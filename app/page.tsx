@@ -219,6 +219,7 @@ export default async function HomePage() {
                 <div className="cta-info">
                   <strong>{t(OFERTA.trial)}</strong>
                   <span>{t(OFERTA.semCartao)}. {t("Equipe de IA pronta, incluída em todos os planos.")}</span>
+                  <span>{t("IA incluída em todos os planos, com franquia mensal")}</span>
                 </div>
               </div>
             </div>

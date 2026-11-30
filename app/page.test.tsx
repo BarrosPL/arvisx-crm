@@ -158,6 +158,7 @@ describe("/ — landing v3", () => {
   it("⭐ o hero diz que a IA vem incluída em todos os planos, com franquia mensal", async () => {
     const { container } = await montar();
     const hero = container.querySelector(".hero") as HTMLElement;
+    expect(within(hero).getByText("IA incluída em todos os planos, com franquia mensal")).toBeTruthy();
     expect(within(hero).getByText(/Equipe de IA pronta, incluída em todos os planos\./)).toBeTruthy();
   });
 
