@@ -48,7 +48,7 @@ export async function GET(): Promise<Response> {
       acoes_ligadas: acoes,
       // Só o administrador: o painel abre sozinho, uma vez, quando a conta está nova.
       implantacao: implantacao
-        ? { completa: implantacao.completa, feitos: implantacao.feitos, total: implantacao.total }
+        ? { completa: implantacao.completa, feitos: implantacao.feitos, total: implantacao.total, passos: implantacao.passos }
         : null,
       primeira_vez: conversas === 0,
     },

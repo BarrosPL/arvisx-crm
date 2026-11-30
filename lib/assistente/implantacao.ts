@@ -14,20 +14,14 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { listarConexoesCaidas } from "@/lib/channels/health";
 
-export const PASSOS_DA_IMPLANTACAO = ["canal", "agente", "agente_publicado", "conhecimento", "contatos", "equipe"] as const;
-export type PassoDaImplantacao = (typeof PASSOS_DA_IMPLANTACAO)[number];
+import {
+  PASSOS_DA_IMPLANTACAO,
+  ROTULO_DO_PASSO,
+  type PassoDaImplantacao,
+  type SituacaoDoPasso,
+} from "./passos";
 
-export type SituacaoDoPasso = "feito" | "pendente" | "desconhecido";
-
-/** O nome que a PESSOA vê, nunca o de tabela. O prompt usa este texto. */
-export const ROTULO_DO_PASSO: Record<PassoDaImplantacao, string> = {
-  canal: "Conectar um canal de atendimento (WhatsApp, Instagram etc.)",
-  agente: "Criar o primeiro agente de IA",
-  agente_publicado: "Publicar o agente para ele começar a atender",
-  conhecimento: "Dar conhecimento ao agente (o que ele precisa saber sobre a empresa)",
-  contatos: "Ter contatos no CRM (importados ou vindos das conversas)",
-  equipe: "Convidar a equipe",
-};
+export { PASSOS_DA_IMPLANTACAO, ROTULO_DO_PASSO, type PassoDaImplantacao, type SituacaoDoPasso };
 
 export interface Implantacao {
   passos: { passo: PassoDaImplantacao; situacao: SituacaoDoPasso }[];

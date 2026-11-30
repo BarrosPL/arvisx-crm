@@ -264,7 +264,8 @@ describe("conta nova: o Vix recebe a pessoa", () => {
     comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 0, total: 6 } }));
     render(<PainelDoVix />);
     await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
-    expect(screen.getByTestId("vix-boas-vindas").textContent).toMatch(/o que a sua empresa faz/);
+    expect(screen.getByTestId("vix-boas-vindas").textContent).toMatch(/o que a sua empresa vende\?/);
+    expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comeco");
   });
 
   it("abre sozinho UMA vez só: ao voltar, fica fechado", async () => {
@@ -369,5 +370,168 @@ describe("voz", () => {
     responder = () => new Response(new ReadableStream({ start() {} }), { headers: { "content-type": "text/event-stream" } });
     await abrirEPerguntar("oi");
     await waitFor(() => expect(within(screen.getByTestId("vix-resposta")).getByRole("status").textContent).toMatch(/Pensando/));
+  });
+});
+
+describe("painel novo: abertura contextual, progresso, largura, histórico, parar", () => {
+  const PASSOS = [
+    { passo: "canal", situacao: "feito" },
+    { passo: "agente", situacao: "feito" },
+    { passo: "agente_publicado", situacao: "pendente" },
+    { passo: "conhecimento", situacao: "pendente" },
+    { passo: "contatos", situacao: "feito" },
+    { passo: "equipe", situacao: "pendente" },
+  ];
+  const comRotas = (rotas: Record<string, unknown>, enviar?: (init?: RequestInit) => Response) =>
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        const u = String(url);
+        if (u.endsWith("/estado")) return json(rotas.estado);
+        if (u.endsWith("/mensagens") && enviar) return enviar(init);
+        for (const [fim, corpo] of Object.entries(rotas)) if (fim !== "estado" && u.endsWith(fim)) return json(corpo);
+        return json({});
+      }),
+    );
+  const estadoDeAdmin = (feitos: number, passos = PASSOS, completa = false) => ({
+    data: { ligado: true, mensagens_no_mes: 0, acoes_ligadas: false, primeira_vez: false, implantacao: { completa, feitos, total: 6, passos } },
+  });
+  beforeEach(() => window.localStorage.clear());
+
+  it("conta que já avançou: retoma de onde parou, em vez de começar do zero", async () => {
+    comRotas({ estado: estadoDeAdmin(3) });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await new Promise((r) => setTimeout(r, 30));
+    await user.click(screen.getByTestId("vix-botao"));
+    const boasVindas = screen.getByTestId("vix-boas-vindas");
+    expect(boasVindas.getAttribute("data-modo")).toBe("retomada");
+    expect(boasVindas.textContent).toMatch(/3 de 6 passos prontos/);
+    expect(boasVindas.textContent).toMatch(/falta: publicar o agente/i);
+    expect(boasVindas.textContent).not.toMatch(/do zero/);
+  });
+
+  it("os atalhos mandam a frase como se a pessoa a tivesse escrito", async () => {
+    let corpo: Record<string, unknown> = {};
+    comRotas({ estado: estadoDeAdmin(3) }, (init) => {
+      corpo = JSON.parse(String(init?.body));
+      return sse([{ tipo: "inicio", conversa_id: "c1" }, { tipo: "texto", texto: "Vamos." }, { tipo: "fim" }]);
+    });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await new Promise((r) => setTimeout(r, 30));
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByRole("button", { name: "Continuar a configuração" }));
+    await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Vamos/));
+    expect(String(corpo.texto)).toMatch(/continuar a configuração/);
+    expect(screen.queryByTestId("vix-atalhos")).toBeNull();
+  });
+
+  it("conta pronta: mostra a dica do atalho e atalhos comuns", async () => {
+    comRotas({ estado: estadoDeAdmin(6, PASSOS.map((p) => ({ ...p, situacao: "feito" })), true) });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await new Promise((r) => setTimeout(r, 30));
+    await user.click(screen.getByTestId("vix-botao"));
+    expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comum");
+    expect(screen.getByTestId("vix-dica-atalho").textContent).toMatch(/(Ctrl|⌘)\+J/);
+    expect(screen.getByRole("button", { name: "Olhar os dados da minha conta" })).toBeTruthy();
+    expect(screen.queryByTestId("vix-progresso")).toBeNull();
+  });
+
+  it("barra de progresso: mostra X de 6 e abre a lista de passos com o próximo marcado", async () => {
+    comRotas({ estado: estadoDeAdmin(3) });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await new Promise((r) => setTimeout(r, 30));
+    await user.click(screen.getByTestId("vix-botao"));
+    const barra = screen.getByTestId("vix-progresso");
+    expect(barra.textContent).toMatch(/Implantação 3 de 6/);
+    expect(within(barra).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("50");
+    expect(screen.queryByTestId("vix-passos")).toBeNull();
+    await user.click(within(barra).getByRole("button"));
+    const lista = screen.getByTestId("vix-passos");
+    expect(within(lista).getAllByRole("listitem")).toHaveLength(6);
+    expect(within(lista).getByText("Próximo").closest("li")?.textContent).toMatch(/Publicar o agente/);
+  });
+
+  it("ampliar o painel lembra a escolha no aparelho", async () => {
+    comRotas({ estado: estadoDeAdmin(6, PASSOS, true) });
+    const user = userEvent.setup();
+    const { unmount } = render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    expect(screen.getByTestId("vix-painel").getAttribute("data-largo")).toBe("nao");
+    await user.click(screen.getByTestId("vix-largura"));
+    expect(screen.getByTestId("vix-painel").getAttribute("data-largo")).toBe("sim");
+    unmount();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await waitFor(() => expect(screen.getByTestId("vix-painel").getAttribute("data-largo")).toBe("sim"));
+  });
+
+  it("conversas anteriores: lista e retoma uma conversa com o texto e o cartão", async () => {
+    comRotas({
+      estado: estadoDeAdmin(6, PASSOS, true),
+      "/conversas": { data: { conversas: [{ id: "11111111-1111-4111-8111-111111111111", titulo: "Montar o funil", updated_at: "2026-11-29T10:00:00Z" }] } },
+      "/conversas/11111111-1111-4111-8111-111111111111": {
+        data: {
+          mensagens: [
+            { id: "m1", autor: "usuario", corpo: "monta meu funil" },
+            { id: "m2", autor: "assistente", corpo: "Montei um rascunho." },
+          ],
+          cartoes: [{ id: "a1", nivel: "escrever", resumo: "Criar o funil", itens: [], estado: "executada", expira_em: "2026-11-29T11:00:00Z" }],
+        },
+      },
+    });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("vix-historico"));
+    await user.click(await screen.findByText("Montar o funil"));
+    await waitFor(() => expect(screen.getByText("Montei um rascunho.")).toBeTruthy());
+    expect(screen.getByText("monta meu funil")).toBeTruthy();
+    expect(screen.getByTestId("vix-cartao").getAttribute("data-estado")).toBe("executada");
+  });
+
+  it("sem conversas anteriores: diz isso em uma frase", async () => {
+    comRotas({ estado: estadoDeAdmin(6, PASSOS, true), "/conversas": { data: { conversas: [] } } });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("vix-historico"));
+    expect(await screen.findByText("Você ainda não tem conversas anteriores.")).toBeTruthy();
+  });
+
+  it("Parar interrompe a resposta, mantém o que já chegou e libera o envio", async () => {
+    comRotas({ estado: estadoDeAdmin(6, PASSOS, true) }, (init) => {
+      const sinal = init?.signal as AbortSignal;
+      const enc = new TextEncoder();
+      const corpo = new ReadableStream({
+        start(c) {
+          c.enqueue(enc.encode(`data: ${JSON.stringify({ tipo: "inicio", conversa_id: "c1" })}\n\n`));
+          c.enqueue(enc.encode(`data: ${JSON.stringify({ tipo: "texto", texto: "Começando a explicar" })}\n\n`));
+          sinal.addEventListener("abort", () => c.error(new DOMException("abortado", "AbortError")));
+        },
+      });
+      return new Response(corpo, { status: 200, headers: { "content-type": "text/event-stream" } });
+    });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.type(screen.getByLabelText("Mensagem para o assistente"), "explica tudo");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Começando a explicar/));
+    await user.click(screen.getByTestId("vix-parar"));
+    await waitFor(() => expect(screen.queryByTestId("vix-parar")).toBeNull());
+    expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Começando a explicar/);
+    expect(screen.getByRole("button", { name: "Enviar" })).toBeTruthy();
+  });
+
+  it("o campo diz que dá para pedir tarefas, não só perguntar", async () => {
+    comRotas({ estado: estadoDeAdmin(6, PASSOS, true) });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    expect(screen.getByPlaceholderText("Pergunte ou peça algo...")).toBeTruthy();
   });
 });

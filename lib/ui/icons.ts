@@ -164,6 +164,7 @@ export {
   GoogleLogo,
   MapPin,
   ArrowsOutSimple,
+  ArrowsInSimple,
   // /admin/modulos: módulo opcional com tabela própria (ADR-0002)
   Stack,
   // atalhos do card (#3487): carrinho do app de pedidos e o link genérico.
