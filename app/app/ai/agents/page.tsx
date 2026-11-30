@@ -12,7 +12,9 @@ import { equipeProntaNoPlanoDaOrg } from "@/lib/onboarding/contexto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { AgentRow } from "@/hooks/ai/useAgent";
+import { CHAVE_DE_CONFIG } from "@/lib/ai/equipe-pronta/constantes";
 import { AgentsList } from "./_components/AgentsList";
+import { EquipeProntaDestaque } from "./_components/EquipeProntaDestaque";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -63,6 +65,14 @@ export default async function AgentsListPage() {
   const equipePronta =
     ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager && (await equipeProntaNoPlanoDaOrg(activeOrg.orgId));
 
+  // O destaque some quando a equipe já foi instalada (algum agente carrega a marca
+  // da equipe pronta, arquivado ou não: reinstalar é na tela dela, não aqui).
+  const equipeInstalada = agents.some((a) => {
+    const config = a.config as Record<string, unknown> | null;
+    return config !== null && typeof config === "object" && CHAVE_DE_CONFIG in config;
+  });
+  const semAgentes = agents.filter((a) => !a.archived_at).length === 0;
+
   // Agentes da equipe pronta que o plano de AGORA não deixa agir. É a MESMA
   // pergunta que o motor faz a cada turno (`agentesDaEquipeForaDoPlano`): a
   // tela não pode dizer "pausado" de um agente que está respondendo, nem o
@@ -99,17 +109,15 @@ export default async function AgentsListPage() {
             {traduzir("Configure o comportamento dos agentes que respondem no WhatsApp.", idioma)}
           </p>
         </div>
-        {equipePronta ? (
+        {equipePronta && equipeInstalada ? (
           <div className="flex flex-wrap items-center gap-3" data-testid="atalho-equipe-pronta">
-            <p className="text-sm text-muted-foreground">
-              {traduzir("Prefere começar com quatro agentes já escritos?", idioma)}
-            </p>
             <Button asChild variant="outline" size="sm">
               <Link href="/app/ai/equipe-pronta">{traduzir("Abrir a equipe pronta", idioma)}</Link>
             </Button>
           </div>
         ) : null}
       </header>
+      {equipePronta && !equipeInstalada ? <EquipeProntaDestaque modo={semAgentes ? "vazio" : "compacto"} /> : null}
       <AgentsList initialData={agents} canWrite={canWrite} />
     </div>
   );
