@@ -112,6 +112,7 @@ import { crmAddLeadNote, crmListLeadNotes } from "./notas-do-negocio";
 import { crmAttachToLead, crmListLeadAttachments } from "./anexos-do-negocio";
 import { crmSetNextAction } from "./proxima-acao";
 import { crmCloseConversation } from "./fechar-conversa";
+import { crmContactOptOut } from "./contato-nao-quer-mensagens";
 import { crmListLeadEvents } from "./eventos-do-negocio";
 import { crmFindDuplicateContacts } from "./contatos-duplicados";
 
@@ -235,6 +236,8 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmSetNextAction,
   // write — fechar a conversa sem falar com o cliente (ajustes, AJ-1)
   crmCloseConversation,
+  // write — registrar o pedido de parar de receber mensagem (Equipe pronta, agentes)
+  crmContactOptOut,
   // handoff (special)
   crmRequestHumanHandoff,
 ] as unknown as ReadonlyArray<McpToolDefinition>;

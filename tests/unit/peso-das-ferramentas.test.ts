@@ -140,6 +140,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_attach_to_lead": { tokens: 428, motivo: SUPERFICIE_DE_AGENTE },
   "crm_set_next_action": { tokens: 233, motivo: SUPERFICIE_DE_AGENTE },
   "crm_close_conversation": { tokens: 261, motivo: "capacidade nova (ajustes, AJ-1): o agente fecha a conversa que ficou sem resposta, sem falar com o cliente; a descrição diz o que ela NÃO fecha (chamado, negócio) para o modelo não a confundir com as duas que já existem; +15 (revisão 20/11, item 2.31): a descrição avisa que ela fecha também a conversa que uma pessoa assumiu, porque a régua de controle da tela não vale para token; +11 (decisão do dono em 23/11, que troca a de 20/11): a descrição passa a dizer que ela NÃO fecha conversa assumida por uma pessoa e que nesse caso recusa" },
+  "crm_contact_opt_out": { tokens: 326, motivo: "capacidade nova (Equipe pronta, agentes): o agente registra o pedido de parar de receber mensagem que a regra de texto da ingestão não pegou; a descrição separa pedido claro de pausa ('agora não') e diz que a ferramenta já envia a despedida e encerra o turno, para o modelo não escrever por cima" },
   "crm_get_proposal": { tokens: 338, motivo: "capacidade nova (superfície de agente, PR 2): o agente consulta status, validade, itens, valor e link do PDF de uma proposta; a descrição lista os status porque o modelo os recebe como estão no banco" },
   "crm_list_lead_events": { tokens: 504, motivo: "+10 (revisão 20/11, item 2.32): a descrição diz que o id e o nome de outro token só saem para gerente. +24 (revisão 20/11, item 2.28): a descrição diz que a página pode vir vazia com `has_more` e que o autor `nao_registrado` da troca de responsável nunca casa o filtro `author`; capacidade nova (ajustes, AJ-2): a linha do tempo de um negócio ou de um funil por MCP, com filtro de período, tipo e autor. A descrição diz o que não entra (mensagem) e que a página pode vir menor que o limite, porque o modelo pararia de paginar numa página curta. +7 de `is_self` (ajustes, AJ-4): diz ao agente que a linha feita por ele vem marcada" },
   "crm_find_duplicate_contacts": { tokens: 201, motivo: "capacidade nova (ajustes, AJ-3): os grupos de contatos que parecem a mesma pessoa. A descrição diz que `nome_parecido` é sugestão e não prova, porque é o motivo que junta gente diferente" },
@@ -160,7 +161,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "schedule_followup (com negócio)": { tokens: 314, motivo: BASE },
 };
 
-const TETO_TOTAL = 37000;
+const TETO_TOTAL = 37326;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

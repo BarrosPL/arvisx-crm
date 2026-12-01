@@ -194,6 +194,8 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   // Ajustes (AJ-1): fecha a CONVERSA por `conversation_id`; não lê nem grava
   // negócio. Quem a limita no turno é o dono `conversa` de `ESCOPO_DAS_ESCRITAS`.
   crm_close_conversation: "sem_funil",
+  // Bloqueia o contato por `conversation_id`; não lê nem move negócio (a tarefa só aponta para o aberto).
+  crm_contact_opt_out: "sem_funil",
   // Configuração da casa. Já não é alcançável pelo agente (papel acima do dele);
   // entram aqui para o teste de vacuidade não as acusar, e com a nota de que a
   // barreira delas é OUTRA.

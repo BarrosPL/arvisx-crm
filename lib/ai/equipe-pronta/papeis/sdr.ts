@@ -8,9 +8,9 @@ import type { PapelDaEquipe } from "../tipos";
  */
 export const PAPEL_SDR: PapelDaEquipe = {
   id: "sdr",
-  versao: 2,
+  versao: 3,
   notasDaVersao:
-    "Passa a gravar direto os dados do contato e do negócio, vê compras anteriores, marca perdido com motivo, atribui atendente e setor, cria tarefa e passa a vez para Agendamento e Propostas.",
+    "Passa a gravar direto os dados do contato e do negócio, vê compras anteriores, marca perdido com motivo, atribui atendente e setor, cria tarefa e passa a vez para Agendamento e Propostas. Passa também a registrar quem pede claramente para não receber mais mensagens: envia uma despedida curta, bloqueia o contato e avisa a equipe.",
   nomePadrao: "Atendimento",
   descricao: "Recebe quem chega, tira dúvidas, qualifica, cadastra tudo no funil e passa a vez para o colega certo.",
   prompt: `## Seu papel: receber quem chega
@@ -57,6 +57,8 @@ Para a equipe humana:
     "crm_assign_conversation",
     "crm_set_conversation_sector",
     "crm_create_task",
+    // Registrar quem pediu para parar de receber mensagem (regras comuns, versão 3).
+    "crm_contact_opt_out",
     "crm_add_lead_note",
     "crm_schedule_followup",
   ],

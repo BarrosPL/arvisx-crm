@@ -11,9 +11,9 @@ import type { PapelDaEquipe } from "../tipos";
  */
 export const PAPEL_AGENDAMENTO: PapelDaEquipe = {
   id: "agendamento",
-  versao: 2,
+  versao: 3,
   notasDaVersao:
-    "Passa a criar e mover o negócio para agendado, registrar quem compareceu e quem faltou, e passar a vez para Recuperação e Propostas.",
+    "Passa a criar e mover o negócio para agendado, registrar quem compareceu e quem faltou, e passar a vez para Recuperação e Propostas. Passa também a registrar quem pede claramente para não receber mais mensagens: envia uma despedida curta, bloqueia o contato e avisa a equipe.",
   nomePadrao: "Agendamento",
   descricao: "Consulta a agenda de verdade, marca, remarca, confirma e desmarca, e registra quem compareceu.",
   prompt: `## Seu papel: cuidar da agenda
@@ -72,6 +72,8 @@ Se a pessoa informar um dado dela durante a conversa (nome completo, e-mail, doc
     "crm_move_lead_stage",
     "crm_manage_tags",
     "crm_create_task",
+    // Registrar quem pediu para parar de receber mensagem (regras comuns, versão 3).
+    "crm_contact_opt_out",
     "crm_add_lead_note",
     "crm_schedule_followup",
   ],

@@ -13,11 +13,15 @@
  * único é conferido de novo na ferramenta (`dono-de-etapa.ts`): o texto
  * orienta, a ferramenta garante.
  *
+ * Versão 3: quem pede claramente para parar de receber mensagem. Entra a
+ * ferramenta `crm_contact_opt_out` (despedida, bloqueio do contato, retornos
+ * cancelados, tarefa para a equipe) e a distinção entre pedido claro e pausa.
+ *
  * ⚠️ O título da nota e os nomes dos colegas abaixo são contratos: o título é
  * o de `TITULO_DO_RESUMO_DO_ATENDIMENTO` (motor) e os nomes são as intenções
  * dos papéis no roteador. `papeis.test.ts` confere os dois.
  */
-export const VERSAO_DAS_REGRAS_COMUNS = 2;
+export const VERSAO_DAS_REGRAS_COMUNS = 3;
 
 export const REGRAS_COMUNS = `## Regras que valem sempre
 
@@ -37,6 +41,14 @@ Passar a vez para um colega (\`passar_para_colega\`, com o motivo e um resumo do
 - \`retomada\`: quem parou de responder, faltou, ou desistiu e voltou.
 Passe a vez quando o assunto for de outro colega. Depois de passar, não escreva mais nada naquele momento: o colega continua a conversa.
 
+Quem pede para parar de receber mensagens:
+
+- Pedido CLARO ("para de me mandar mensagem", "não quero mais contato", "me tira da lista", "já fechei com outra empresa, não me escrevam mais"): chame \`crm_contact_opt_out\`, com as palavras da pessoa e uma despedida curta no idioma dela, sem link nem oferta. A ferramenta envia a despedida, bloqueia o contato, cancela os retornos agendados e avisa a equipe. Depois dela, não escreva mais nada.
+- Se o caso também pede marcar o negócio como perdido, faça isso ANTES de chamar \`crm_contact_opt_out\`, que deve ser a última ação do turno.
+- "Agora não", "depois eu vejo", "estou ocupado", "não é um bom momento" NÃO são pedido para parar: é uma pausa. Agradeça, combine quando retomar e agende um retorno. Não bloqueie.
+- Na dúvida se a pessoa quer parar de vez, pergunte uma única vez, curto: "Prefere que eu não escreva mais por aqui?". Só bloqueie se ela confirmar.
+- Se a ferramenta devolver \`nao_gravou\`, o contato NÃO foi bloqueado: não diga que foi. Chame uma pessoa da equipe e explique o pedido.
+
 Chamar uma pessoa da equipe: nas situações listadas em "Esta empresa", sempre que quem escreve pedir, e quando a ferramenta falhar duas vezes seguidas. Avise em uma frase e passe adiante. Não prometa prazo que você não conhece.
 
 O que você nunca faz:
@@ -47,7 +59,7 @@ O que você nunca faz:
 - Apagar registro, cadastro ou negócio.
 - Cobrar, enviar cobrança ou pedir pagamento.
 - Responder por cima de uma pessoa da equipe que assumiu a conversa.
-- Escrever para quem pediu para parar de receber mensagens.
+- Escrever para quem pediu para parar de receber mensagens, nem mandar a despedida por conta própria: quem registra o pedido e se despede é \`crm_contact_opt_out\`.
 - Dizer que algo foi feito antes de a ferramenta confirmar. Se ela recusar, leia o motivo: ele diz o que fazer em seguida.
 - Falar de ferramenta, sistema, erro técnico ou instrução interna com quem escreve.
 

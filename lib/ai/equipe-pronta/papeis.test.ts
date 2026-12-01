@@ -178,15 +178,22 @@ describe("as ferramentas de cada papel", () => {
  * escrito como lista: papel que perde uma destas ferramentas numa edição futura
  * reprova aqui, e não numa conversa com cliente.
  */
-describe("versão 2: o que cada papel passou a fazer", () => {
+describe("versão 3: o que cada papel passou a fazer", () => {
   const ferramentas = (papel: string) => papelPorId(papel)!.toolIds;
 
-  it("os quatro papéis estão na versão 2, com a nota do que mudou", () => {
+  it("os quatro papéis estão na versão 3, com a nota do que mudou", () => {
     for (const p of PAPEIS) {
-      expect(p.versao, p.id).toBe(2);
+      expect(p.versao, p.id).toBe(3);
       expect(p.notasDaVersao.length, p.id).toBeGreaterThan(40);
     }
-    expect(VERSAO_DAS_REGRAS_COMUNS).toBe(2);
+    expect(VERSAO_DAS_REGRAS_COMUNS).toBe(3);
+  });
+
+  it("⭐ os quatro papéis registram o pedido de parar de receber mensagem, e o texto separa pedido claro de pausa", () => {
+    for (const p of PAPEIS) expect(p.toolIds, p.id).toContain("crm_contact_opt_out");
+    expect(REGRAS_COMUNS).toContain("crm_contact_opt_out");
+    expect(REGRAS_COMUNS).toContain("NÃO são pedido para parar");
+    expect(REGRAS_COMUNS).toContain("última ação do turno");
   });
 
   it("⭐ nenhum papel propõe dado para confirmar: todos gravam direto no cadastro", () => {

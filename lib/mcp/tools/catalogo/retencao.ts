@@ -132,6 +132,19 @@ export const TOOLS_RETENCAO = declararTools([
     pacotes: ["reter"],
   },
   {
+    // CRÍTICA, como `crm_send_proposal`: fala com o cliente (a despedida) e muda o que
+    // a empresa pode fazer com ele (bloqueia o contato). Nunca entra ligada por pacote:
+    // aparece em "reter" para ser marcada à mão. Só quem pediu claramente para sair.
+    name: "crm_contact_opt_out",
+    category: "write",
+    rotulo: "Registrar quem pediu para não receber mensagens",
+    explicacao:
+      "Quando a pessoa pede claramente para não receber mais mensagens, envia uma despedida curta, bloqueia o contato (nada mais sai para ele, nem pela equipe), cancela os retornos agendados e deixa uma tarefa para a equipe. Não fecha o negócio. Só um gerente desbloqueia, pela ficha do contato.",
+    oQueToca: "Privacidade e dados do cliente",
+    risco: "critico",
+    pacotes: ["reter"],
+  },
+  {
     // Fica em "reter" e não em "evoluir" de propósito: o pacote "Aprender e
     // evoluir" já cabe no teto só com as 27 vagas que tem, e uma capacidade a
     // mais nele tiraria todas as jornadas da lista de "cabem depois do agente

@@ -12,9 +12,9 @@ import type { PapelDaEquipe } from "../tipos";
  */
 export const PAPEL_RECUPERADOR: PapelDaEquipe = {
   id: "recuperador",
-  versao: 2,
+  versao: 3,
   notasDaVersao:
-    "Passa a usar as sequências e as respostas prontas da empresa, marcar perdido com motivo, reabrir o negócio, passar a vez de volta ao colega certo quando a pessoa volta com interesse, e retomar sozinho quem faltou ao compromisso e quem deixou a proposta parada.",
+    "Passa a usar as sequências e as respostas prontas da empresa, marcar perdido com motivo, reabrir o negócio, passar a vez de volta ao colega certo quando a pessoa volta com interesse, e retomar sozinho quem faltou ao compromisso e quem deixou a proposta parada. Passa também a registrar quem pede claramente para não receber mais mensagens: envia uma despedida curta, bloqueia o contato e avisa a equipe.",
   nomePadrao: "Recuperação de vendas",
   descricao: "Retoma quem parou de responder, faltou ou não decidiu a proposta, e devolve a conversa ao colega certo.",
   prompt: `## Seu papel: retomar quem esfriou
@@ -65,6 +65,8 @@ Se ficar algo para a equipe fazer, crie uma tarefa (\`crm_create_task\`). Se a p
     // faltou. Marcar continua sendo do Agendamento (passagem entre colegas).
     "crm_find_free_slots",
     "crm_create_task",
+    // Registrar quem pediu para parar de receber mensagem (regras comuns, versão 3).
+    "crm_contact_opt_out",
     "crm_add_lead_note",
   ],
   usaReguaDeFollowup: true,

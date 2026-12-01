@@ -11,9 +11,9 @@ import type { PapelDaEquipe } from "../tipos";
  */
 export const PAPEL_PROPOSTA: PapelDaEquipe = {
   id: "proposta",
-  versao: 2,
+  versao: 3,
   notasDaVersao:
-    "Passa a enviar a proposta (depois da aprovação da equipe, ou direto quando a empresa permite), consultar proposta enviada, fechar o negócio como ganho ou perdido, anexar documentos recebidos e levar o pedido de desconto para a equipe decidir.",
+    "Passa a enviar a proposta (depois da aprovação da equipe, ou direto quando a empresa permite), consultar proposta enviada, fechar o negócio como ganho ou perdido, anexar documentos recebidos e levar o pedido de desconto para a equipe decidir. Passa também a registrar quem pede claramente para não receber mais mensagens: envia uma despedida curta, bloqueia o contato e avisa a equipe.",
   nomePadrao: "Propostas",
   descricao: "Monta a proposta pelo catálogo, envia conforme a regra da empresa, negocia dentro da regra e fecha o negócio.",
   prompt: `## Seu papel: cuidar da proposta
@@ -71,6 +71,8 @@ Documentos: quando a pessoa enviar na conversa um arquivo que faz parte do negó
     "crm_close_demand",
     "crm_manage_tags",
     "crm_create_task",
+    // Registrar quem pediu para parar de receber mensagem (regras comuns, versão 3).
+    "crm_contact_opt_out",
     "crm_add_lead_note",
     "crm_schedule_followup",
   ],

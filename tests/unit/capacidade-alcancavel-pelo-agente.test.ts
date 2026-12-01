@@ -147,6 +147,10 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   // Fechar conversa é o gesto de quem atende; a ferramenta usa a MESMA regra
   // da rota (`lib/inbox/fechar-conversa.ts`) e não envia nada ao cliente.
   "crm_close_conversation",
+  // Registrar o pedido de parar de receber mensagem é o gesto de quem atende: a
+  // ingestão já o grava (`is_blocked`) por regra de texto, e a ferramenta é a mesma
+  // marca para o que a regra não pega. O desbloqueio continua sendo de gerente.
+  "crm_contact_opt_out",
   // Equipe pronta v2. `PATCH /api/v1/contacts/[id]` exige `agent`: editar a
   // ficha de um cliente é trabalho de quem atende, e esta ferramenta grava
   // pelo MESMO handler da rota.

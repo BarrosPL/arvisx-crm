@@ -86,6 +86,8 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   crm_resume_ai_attendance: { conversation_id: "conversa" },
   // Ajustes (AJ-1): num turno, o agente só fecha conversa do cliente que atende.
   crm_close_conversation: { conversation_id: "conversa" },
+  // Pedido de parar de receber mensagem: num turno, só o cliente que o agente atende.
+  crm_contact_opt_out: { conversation_id: "conversa" },
 
   // ---- casos humanos ----
   crm_add_case_note: { case_id: "chamado" },
