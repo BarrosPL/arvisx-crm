@@ -250,7 +250,7 @@ test("liga o módulo, cria um roteiro pela tela, o cliente responde pelo WhatsAp
       // exposta evita force e conserva a ação real de fechar clicando no fundo.
       const pontoLivre = await page.locator(".react-flow__pane").evaluate((pane) => {
         const r = pane.getBoundingClientRect();
-        for (const fy of [0.6, 0.8, 0.4]) for (const fx of [0.4, 0.6, 0.2, 0.8]) {
+        for (const fy of [0.6, 0.8, 0.4, 0.9, 0.5, 0.7, 0.3, 0.2]) for (const fx of [0.4, 0.6, 0.2, 0.8, 0.5, 0.3, 0.7, 0.1, 0.9]) {
           const x = r.left + r.width * fx;
           const y = r.top + r.height * fy;
           if (document.elementFromPoint(x, y) === pane) return { x, y };
