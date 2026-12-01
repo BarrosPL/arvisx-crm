@@ -40,6 +40,8 @@ const CHAMADORES: Record<string, string> = {
   "lib/campanhas/acoes.ts": "ação disparada da tela: o erro sobe para quem clicou, sem estado gravado",
   "lib/mcp/tools/messages.ts": "ferramenta MCP: o erro sobe ao cliente; o token da org parada já é recusado antes",
   "lib/mcp/tools/start-conversation.ts": "ferramenta MCP: o erro sobe ao cliente; o token da org parada já é recusado antes",
+  "lib/mcp/tools/contato-nao-quer-mensagens.ts":
+    "o catch da despedida engole qualquer erro (inclusive a suspensão) e segue para o bloqueio: nada de envio fica gravado, a despedida é de um instante e sem retentativa; o token da org parada já é recusado antes",
   "lib/inbox/encaminhar-mensagem.ts":
     "propaga o 403 org_suspended ao chamador da rota `forward`; nada é gravado — a linha do destino só nasce se o envio aceitar",
 };
