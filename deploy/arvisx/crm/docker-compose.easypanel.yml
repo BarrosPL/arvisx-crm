@@ -83,7 +83,8 @@ services:
     networks: [internal, crm]
 
   waha:
-    image: ${WAHA_IMAGE:-devlikeapro/waha:latest-2026.7.2}
+    # 2026.10.1 desde 01/12/2026: o WhatsApp recusa o registro do 2026.7.2 e o QR nunca sai.
+    image: ${WAHA_IMAGE:-devlikeapro/waha:latest-2026.10.1}
     restart: unless-stopped
     # Teto via env (WAHA_MEM_LIMIT), como no docker-compose.prod.yml: em 17/11 o
     # WAHA encostou em 1.280 MB com 13 sessões e o envio passou a estourar 15 s.
