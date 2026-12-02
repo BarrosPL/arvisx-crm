@@ -46,6 +46,8 @@ test("criar conta: signup → e-mail de confirmação → onboarding → re-logi
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Senha", { exact: true }).fill(password);
   await page.getByLabel("Confirmar senha").fill(password);
+  // O aceite dos Termos é do cadastro (antes era do formulário de boas-vindas).
+  await page.getByLabel(/Li e aceito os/).check();
   await page.getByRole("button", { name: "Criar conta", exact: true }).click();
   await expect(page.getByText("Confirme seu e-mail")).toBeVisible();
 

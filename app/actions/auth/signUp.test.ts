@@ -62,6 +62,7 @@ const entrada = () => ({
   email: `cadastro-${++n}-${Date.now()}@exemplo.test`,
   password: "SenhaForte!2026",
   password_confirm: "SenhaForte!2026",
+  aceite_termos: true as const,
 });
 
 describe("signUp — a tela precisa saber se a sessão já veio aberta", () => {
@@ -89,6 +90,21 @@ describe("signUp — a tela precisa saber se a sessão já veio aberta", () => {
     const res = await signUp(entrada());
 
     expect(res).toEqual({ ok: true, sessao_ativa: true });
+  });
+
+  it("⭐ o aceite dos Termos é obrigatório, e o CARIMBO é do servidor (o que o cliente mandar é ignorado)", async () => {
+    signUpDoProvedor.mockResolvedValue({ data: { user: { id: "u-3" }, session: null }, error: null });
+    const { signUp } = await import("./signUp");
+
+    const semAceite = await signUp({ ...entrada(), aceite_termos: false } as never);
+    expect(semAceite).toMatchObject({ ok: false, error: "validation_error" });
+    expect(signUpDoProvedor).not.toHaveBeenCalled();
+
+    const antes = Date.now();
+    const falsificado = { ...entrada(), terms_accepted_at: "2000-01-01T00:00:00.000Z" };
+    expect(await signUp(falsificado as never)).toEqual({ ok: true, sessao_ativa: false });
+    const gravado = signUpDoProvedor.mock.calls[0]?.[0]?.options?.data?.terms_accepted_at as string;
+    expect(Date.parse(gravado)).toBeGreaterThanOrEqual(antes);
   });
 
   it("CONTROLE — confirmação LIGADA: sem sessão, a tela do e-mail continua certa", async () => {

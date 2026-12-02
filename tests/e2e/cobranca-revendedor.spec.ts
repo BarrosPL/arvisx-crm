@@ -158,6 +158,7 @@ test("[P0] primeira cobrança: conectar, assinar, atrasar, suspender e voltar so
     await pB.getByLabel("Email").fill(emailB);
     await pB.getByLabel("Senha", { exact: true }).fill(senha);
     await pB.getByLabel("Confirmar senha").fill(senha);
+    await pB.getByLabel(/Li e aceito os/).check();
     await pB.getByRole("button", { name: `Criar conta e testar o ${ESSENCIAL}`, exact: true }).click();
     await expect(pB.getByText("Confirme seu e-mail")).toBeVisible();
     const confirmacao = extractAuthConfirmLink(await waitForEmail(emailB, "Confirme seu e-mail"), test.info().project.use.baseURL!);
