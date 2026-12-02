@@ -37,6 +37,8 @@ async function preencherEEnviar(comEmpresa = true) {
   await user.type(screen.getByLabelText(/^Email$/i), "dono@plata.test");
   await user.type(screen.getByLabelText(/^Senha$/i), "SenhaForte!2026");
   await user.type(screen.getByLabelText(/Confirmar senha/i), "SenhaForte!2026");
+  const aceite = screen.queryByLabelText(/Li e aceito os/); // só no cadastro de quem abre empresa, não no convite
+  if (aceite) await user.click(aceite);
   await user.click(screen.getByRole("button", { name: /criar conta/i }));
 }
 

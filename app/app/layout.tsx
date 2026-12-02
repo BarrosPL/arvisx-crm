@@ -42,6 +42,7 @@ import { ProvedorDaOcupacaoDoRodape } from "@/lib/ui/rodape-ocupado";
 import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
 import { loadOnboardingState } from "@/app/actions/onboarding/_shared";
 import { boasVindasFeitas, onboardingGuiadoLigado } from "@/lib/onboarding/guia";
+import { guiaCedeAoVix } from "@/lib/onboarding/guia-cede-ao-vix";
 import { GuiaDoOnboarding } from "./_components/guia/GuiaDoOnboarding";
 import { PainelDoVix } from "@/components/assistente/PainelDoVix";
 import { estadoDoVix } from "@/lib/assistente/disponibilidade";
@@ -190,7 +191,12 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         : null;
       if (!estadoDoOnboarding || !boasVindasFeitas(estadoDoOnboarding)) redirect("/onboarding");
       // Quem monta a empresa é quem a administra; os outros só entram.
-      if (roleAtLeast(activeOrg.role, "admin")) {
+      // Com o Vix ligado ele é o único condutor: o guia de montagem não aparece
+      // (antes ficava por baixo do painel dele, e eram dois roteiros paralelos).
+      if (
+        roleAtLeast(activeOrg.role, "admin") &&
+        !(await guiaCedeAoVix(createAdminClient(), activeOrg.orgId))
+      ) {
         guiaDoOnboarding = (
           <GuiaDoOnboarding orgId={activeOrg.orgId} estado={estadoDoOnboarding} idioma={user.idioma} />
         );

@@ -281,13 +281,15 @@ async function confirmar({
   // (`recoverOrganization`), não nesta rota.
   if (modo === "com_aprovacao") return redirectTo("/get-started");
 
+  let entradaDireta = false;
   try {
     // O idioma e o fuso de quem se cadastrou já vêm no `user_metadata` (gravados
     // pelo `signUp`); o `Accept-Language` deste clique é a pista de reserva para
     // contas criadas antes de o cadastro guardá-los.
-    await ensureTenantForUser(usuario, {
+    const nascida = await ensureTenantForUser(usuario, {
       pistas: { acceptLanguage: request.headers.get("accept-language") },
     });
+    entradaDireta = nascida?.entradaDireta === true;
   } catch (e) {
     const motivo = e instanceof Error ? e.message : String(e);
 
@@ -351,5 +353,7 @@ async function confirmar({
     requestId,
   });
 
-  return redirectTo("/onboarding/welcome");
+  // Aceitou os Termos no cadastro: o Vix recebe a pessoa dentro do CRM. Sem o
+  // aceite (conta antiga, wizard, falha ao gravar) o formulário de boas-vindas segue.
+  return redirectTo(entradaDireta ? "/app/inbox" : "/onboarding/welcome");
 }

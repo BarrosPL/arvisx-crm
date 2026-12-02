@@ -19,6 +19,7 @@ import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { audit, hashEmail } from "@/lib/audit";
 import { authRateLimited, AUTH_LIMITS } from "@/lib/auth/rate-limit";
 import { env } from "@/lib/env";
+import { CHAVE_ACEITE_DOS_TERMOS } from "@/lib/onboarding/entrada-direta";
 import {
   CHAVE_FUSO_DO_CADASTRO,
   CHAVE_IDIOMA_DO_CADASTRO,
@@ -261,6 +262,7 @@ export async function signUp(
           }
         : {
             org_name: (parsed.data as SignupInput).org_name,
+            [CHAVE_ACEITE_DOS_TERMOS]: new Date().toISOString(),
             ...(planoEscolhido ? { cobranca_plan_id: planoEscolhido } : {}),
             ...metadadosDasPistas(pistas),
           },

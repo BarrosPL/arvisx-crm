@@ -243,6 +243,17 @@ describe("GET /auth/confirm", () => {
     expect(destino(res)).toBe("/onboarding/welcome");
   });
 
+  it("⭐ quem aceitou os Termos no cadastro entra direto no CRM, sem o formulário de boas-vindas", async () => {
+    comSupabase({ verifyOtp: { data: { user: USUARIO }, error: null }, getUser: { data: { user: null } } });
+    vi.mocked(decidirConviteDoSignup).mockReturnValue({ tipo: "provisionar" });
+    vi.mocked(ensureTenantForUser).mockResolvedValueOnce({ provisioned: true, organizationId: "org-1", entradaDireta: true });
+
+    const { POST } = await import("./route");
+    const res = await POST(envio("type=signup&token_hash=abc"));
+
+    expect(destino(res)).toBe("/app/inbox");
+  });
+
   it("sem convite em instalação com_aprovacao: e-mail confirmado, mas a empresa espera o pedido", async () => {
     // Recorte do PR #714 (migration 0383). O e-mail acabou de ser provado pelo
     // `verifyOtp` do provedor; a empresa só nasce na aprovação do administrador.

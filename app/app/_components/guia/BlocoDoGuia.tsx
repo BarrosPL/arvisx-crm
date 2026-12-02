@@ -23,6 +23,8 @@ import { perfilDoPais } from "@/lib/legal/perfil-do-pais";
 import { TOOL_CATALOG } from "@/lib/mcp/tools/catalog";
 import { contextoDoOnboarding } from "@/lib/onboarding/contexto";
 import { boasVindasFeitas, missaoAtual, onboardingGuiadoLigado } from "@/lib/onboarding/guia";
+import { guiaCedeAoVix } from "@/lib/onboarding/guia-cede-ao-vix";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 
 /** As missões que são feitas num quadro no topo de uma tela do CRM. */
@@ -53,6 +55,8 @@ export async function BlocoDoGuia({ segmento }: { segmento: SegmentoComBloco }) 
 
   const { state, onboardedAt } = await loadOnboardingState(activeOrg.orgId);
   if (onboardedAt || !boasVindasFeitas(state)) return null;
+  // Com o Vix ligado ele conduz; o quadro do guia no topo da tela não aparece.
+  if (await guiaCedeAoVix(createAdminClient(), activeOrg.orgId)) return null;
 
   const contexto = await contextoDoOnboarding(activeOrg.orgId);
   if (missaoAtual(state, contexto)?.segmento !== segmento) return null;

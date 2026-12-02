@@ -11795,6 +11795,7 @@ export const DICIONARIO: Traducoes = {
   "Senha deve ter pelo menos um número": { es: "La contraseña debe tener al menos un número" },
   "Senha deve ter pelo menos um símbolo": { es: "La contraseña debe tener al menos un símbolo" },
   "As senhas não coincidem": { es: "Las contraseñas no coinciden" },
+  "Aceite os Termos para criar a conta": { es: "Acepta los Términos para crear la cuenta" },
 
   // ═══ Agenda, Desempenho, Radar e Respostas rápidas ═══
   //

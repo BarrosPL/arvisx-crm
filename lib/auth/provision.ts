@@ -4,6 +4,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { audit } from "@/lib/audit";
 import { invalidarUsuario } from "@/lib/auth/cache-curto";
 import { EmailNaoConfirmadoError, emailConfirmado } from "@/lib/auth/email-confirmado";
+import { CHAVE_ACEITE_DOS_TERMOS, prepararEntradaDireta } from "@/lib/onboarding/entrada-direta";
 import {
   CHAVE_FUSO_DO_CADASTRO,
   CHAVE_IDIOMA_DO_CADASTRO,
@@ -108,7 +109,7 @@ export async function vinculoAtivo(userId: string): Promise<string | null> {
 export async function ensureTenantForUser(
   user: ProvisionUser,
   options: ProvisionOptions = {},
-): Promise<{ provisioned: boolean; organizationId?: string }> {
+): Promise<{ provisioned: boolean; organizationId?: string; entradaDireta?: boolean }> {
   const admin = createAdminClient();
 
   const organizationId = await vinculoAtivo(user.id);
@@ -194,7 +195,17 @@ export async function ensureTenantForUser(
     metadata: { slug: org.slug, ...perfil },
   });
 
-  return { provisioned: true, organizationId: org.id };
+  // Quem aceitou os Termos no cadastro entra direto no CRM, sem o formulário de
+  // boas-vindas. `false` (sem aceite, wizard antigo, erro) = caminho de sempre.
+  const entradaDireta = await prepararEntradaDireta(admin, {
+    organizationId: org.id,
+    userId: user.id,
+    aceitoEm: meta[CHAVE_ACEITE_DOS_TERMOS],
+    nomeDaEmpresa: orgName,
+    fuso: perfil.timezone ?? "America/Sao_Paulo",
+  });
+
+  return { provisioned: true, organizationId: org.id, ...(entradaDireta ? { entradaDireta } : {}) };
 }
 
 type ExternalProvisionInput = {

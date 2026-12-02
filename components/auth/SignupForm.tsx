@@ -90,6 +90,9 @@ export function SignupForm({
       email: convite?.email ?? "",
       password: "",
       password_confirm: "",
+      // Começa desmarcada de propósito: o aceite é um ato, não um padrão. O
+      // schema exige `true`, então a pessoa nunca envia sem ter marcado.
+      aceite_termos: false as unknown as true,
     },
   });
   const password = useWatch({ control, name: "password" });
@@ -105,7 +108,7 @@ export function SignupForm({
           password: values.password,
           password_confirm: values.password_confirm,
         }
-      : values;
+      : { ...values, aceite_termos: values.aceite_termos };
     // O idioma desta tela e o fuso do navegador: a empresa nasce com eles
     // quando o e-mail for confirmado (`lib/auth/perfil-da-empresa-nova.ts`).
     void enviar(() => signUp(entrada, convite?.token, { idioma, fuso: fusoDoNavegador() }), (res) => {
@@ -371,6 +374,33 @@ export function SignupForm({
           <p className="text-xs text-destructive">{t(errors.password_confirm.message ?? "")}</p>
         )}
       </div>
+      {!convite && (
+        <div className="space-y-1">
+          <label className="flex items-start gap-2 text-[13px]">
+            <input
+              type="checkbox"
+              id="aceite_termos"
+              className="mt-1"
+              aria-invalid={errors.aceite_termos ? true : undefined}
+              {...register("aceite_termos")}
+            />
+            <span>
+              {t("Li e aceito os")}{" "}
+              <a className="underline" href="/legal/terms" target="_blank" rel="noreferrer">
+                {t("Termos de Uso")}
+              </a>{" "}
+              {t("e a")}{" "}
+              <a className="underline" href="/legal/privacy" target="_blank" rel="noreferrer">
+                {t("Política de Privacidade")}
+              </a>
+              .
+            </span>
+          </label>
+          {errors.aceite_termos && (
+            <p className="text-xs text-destructive">{t(errors.aceite_termos.message ?? "")}</p>
+          )}
+        </div>
+      )}
       {serverError && (
         <div
           className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"

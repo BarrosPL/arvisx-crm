@@ -26,6 +26,10 @@ export const signupSchema = z
     email: z.string().email("Email inválido"),
     password: z.string().min(8, "Senha deve ter pelo menos 8 caracteres"),
     password_confirm: z.string(),
+    // O aceite dos Termos é daqui, do cadastro: o formulário de boas-vindas do
+    // wizard só repetia o que o cadastro já tinha e esta caixa. O CARIMBO não vem
+    // do cliente — `signUp` o grava com o relógio do servidor.
+    aceite_termos: z.literal(true, { message: "Aceite os Termos para criar a conta" }),
   })
   .refine((v) => v.password === v.password_confirm, {
     path: ["password_confirm"],

@@ -67,6 +67,7 @@ describe("⭐ cadastro com o plano Teste: sem seletor", () => {
     await u.type(screen.getByLabelText(/^Email$/i), "dono@bemviver.test");
     await u.type(screen.getByLabelText(/^Senha$/i), "SenhaForte!2026");
     await u.type(screen.getByLabelText(/Confirmar senha/i), "SenhaForte!2026");
+    await u.click(screen.getByLabelText(/Li e aceito os/));
     await u.click(screen.getByRole("button", { name: /criar conta/i }));
     await waitFor(() => expect(h.signUp).toHaveBeenCalledTimes(1));
     const entrada = h.signUp.mock.calls[0]![0] as Record<string, unknown>;

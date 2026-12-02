@@ -1,4 +1,9 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
+
+import { PASSOS_DO_QUESTIONARIO } from "@/lib/ai/equipe-pronta/questionario";
+import { NAV_CATALOG } from "@/lib/navigation/catalogo";
 
 import { montarPrompt } from "./prompt";
 
@@ -30,6 +35,47 @@ describe("o prompt do Vix", () => {
     const p = montarPrompt({ ...base, implantacao: null });
     expect(p).not.toMatch(/AINDA ESTÁ MONTANDO/);
     expect(p).toMatch(/UM assistente só/);
+  });
+
+  it.each([
+    ["conta em montagem", { implantacao: "- Criar o primeiro agente de IA: FALTA" }],
+    ["conta pronta", { implantacao: null }],
+  ])("⭐ %s: conhece a Equipe pronta pelos nomes que a pessoa lê e a oferece antes do agente do zero", (_n, extra) => {
+    const p = montarPrompt({ ...base, ...extra });
+    expect(p).toMatch(/Equipe pronta: quatro agentes/);
+    expect(p).toMatch(/OFEREÇA a Equipe pronta ANTES/);
+    expect(p).toMatch(/Nunca diga que a Equipe pronta não existe/);
+    for (const botao of ["Abrir a equipe pronta", "Salvar e continuar", "Instalar a equipe", "Ativar para todos os contatos"]) {
+      expect(p).toContain(`"${botao}"`);
+    }
+  });
+
+  it("⭐ WhatsApp comum: o QR é o caminho padrão, a API oficial só para quem já a usa", () => {
+    const p = montarPrompt(base);
+    expect(p).toContain('aba "Números por QR"');
+    expect(p).toMatch(/PADRÃO; não pergunte "Business ou comum\?"/);
+  });
+
+  it("⭐ os passos do questionário no prompt são os da tela, na ordem (sem lista paralela)", () => {
+    const p = montarPrompt(base);
+    const nomes = [...PASSOS_DO_QUESTIONARIO.map((x) => x.titulo), "Revisar e instalar"];
+    expect(p).toContain(`${nomes.length} passos, nesta ordem: ${nomes.join(", ")}`);
+  });
+
+  it("⭐ os nomes de tela e de botão citados existem no produto (trava a divergência)", () => {
+    expect(NAV_CATALOG.some((n) => n.label === "Equipe pronta" && n.href === "/app/ai/equipe-pronta")).toBe(true);
+    const raiz = process.cwd();
+    const agentes = readFileSync(`${raiz}/app/app/ai/agents/page.tsx`, "utf8");
+    const painel = readFileSync(`${raiz}/app/app/ai/equipe-pronta/_components/Painel.tsx`, "utf8");
+    const revisao = readFileSync(`${raiz}/app/app/ai/equipe-pronta/_components/Revisao.tsx`, "utf8");
+    const questionario = readFileSync(`${raiz}/app/app/ai/equipe-pronta/_components/Questionario.tsx`, "utf8");
+    expect(agentes).toContain('"Abrir a equipe pronta"');
+    expect(painel).toContain('"Ativar para todos os contatos"');
+    expect(revisao).toContain('"Instalar a equipe"');
+    expect(questionario).toContain('"Salvar e continuar"');
+    const pareamento = readFileSync(`${raiz}/components/connections/PairingOptions.tsx`, "utf8");
+    expect(pareamento).toContain('"Conectar por código"');
+    expect(readFileSync(`${raiz}/content/ajuda-curso/licoes/textos/conexoes.json`, "utf8")).toContain("Números por QR");
   });
 
   it("só pede texto de fala quando a resposta será lida em voz alta", () => {

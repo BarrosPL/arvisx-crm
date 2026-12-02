@@ -163,6 +163,7 @@ describe("⭐ segundo passo: o plano clicado é o que vai", () => {
     await userEvent.type(screen.getByLabelText("Email"), "ana@clinica.test");
     await userEvent.type(screen.getByLabelText("Senha"), "Senha-Forte-2026!");
     await userEvent.type(screen.getByLabelText("Confirmar senha"), "Senha-Forte-2026!");
+    await userEvent.click(screen.getByLabelText(/Li e aceito os/));
     await userEvent.click(screen.getByRole("button", { name: "Criar conta e testar o Standard" }));
     await waitFor(() => expect(h.signUp).toHaveBeenCalledTimes(1));
     expect((h.signUp.mock.calls[0]?.[0] as { cobranca_plan_id?: string }).cobranca_plan_id).toBe(ID.standard);
