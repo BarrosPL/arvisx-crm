@@ -303,6 +303,12 @@ export function PainelDoVix() {
   const [falando, setFalando] = useState(false);
   const [erroDeVoz, setErroDeVoz] = useState<string | null>(null);
   const escuta = useRef<Escuta | null>(null);
+  // A conversa por voz: depois que o Vix fala, o microfone abre de novo. Os refs deixam o callback
+  // (que roda renders depois) chamar a versão ATUAL do microfone e saber se o painel ainda está aberto.
+  const microfoneAtual = useRef<() => void>(() => undefined);
+  const painelAberto = useRef(false);
+  const jaFalouAsBoasVindas = useRef(false);
+  const microfoneAbriuSozinho = useRef(false);
   const idiomaDaVoz = idiomaDaFala(typeof document !== "undefined" ? document.documentElement.lang : null);
   const [itens, setItens] = useState<Item[]>([]);
   const [texto, setTexto] = useState("");
@@ -322,6 +328,14 @@ export function PainelDoVix() {
   const [abrindoConversa, setAbrindoConversa] = useState(false);
 
   const abrirPainel = useCallback(() => setAberto(true), []);
+
+  useEffect(() => {
+    painelAberto.current = aberto;
+    if (!aberto) {
+      escuta.current?.parar();
+      pararDeFalar();
+    }
+  }, [aberto]);
 
   useHotkeys("mod+j", () => (aberto ? setAberto(false) : abrirPainel()), { preventDefault: true, enableOnFormTags: true });
 
@@ -351,8 +365,10 @@ export function PainelDoVix() {
   // A preferência da pessoa: ler a resposta em voz alta ou só mostrar o texto.
   useEffect(() => {
     try {
+      // Quem nunca escolheu recebe o Vix falando (se o aparelho sabe falar); quem desligou, continua desligado.
+      const salvo = window.localStorage.getItem(CHAVE_RESPOSTA_EM_VOZ);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- lê a preferência salva no aparelho (só existe no navegador)
-      setRespostaEmVoz(window.localStorage.getItem(CHAVE_RESPOSTA_EM_VOZ) === "1");
+      setRespostaEmVoz(salvo === null ? podeFalar() : salvo === "1");
       setLargo(window.localStorage.getItem(CHAVE_PAINEL_LARGO) === "1");
     } catch {
       /* sem armazenamento: fica em texto */
@@ -422,7 +438,8 @@ export function PainelDoVix() {
     setFalando(false);
   };
 
-  const falarMicrofone = () => {
+  const falarMicrofone = (sozinho = false) => {
+    microfoneAbriuSozinho.current = sozinho;
     if (ouvindo) {
       escuta.current?.parar();
       return;
@@ -440,7 +457,9 @@ export function PainelDoVix() {
           motivo === "not-allowed" || motivo === "service-not-allowed"
             ? t("O microfone está bloqueado. Libere o acesso ao microfone no navegador para falar com o Vix.")
             : motivo === "no-speech"
-              ? t("Não ouvi nada. Tente de novo.")
+              ? microfoneAbriuSozinho.current
+                ? null // o microfone abriu sozinho e a pessoa não falou: sem aviso, ela só continua
+                : t("Não ouvi nada. Tente de novo.")
               : t("Não consegui ouvir agora. Você pode digitar."),
         ),
       aoFim: () => {
@@ -573,7 +592,11 @@ export function PainelDoVix() {
     // Quem escolheu ouvir: a resposta é lida ao fim, na voz mais natural que o aparelho tiver.
     if (!controle.signal.aborted && respostaEmVoz && podeFalar() && respostaCompleta.trim() !== "") {
       setFalando(true);
-      falar(respostaCompleta, idiomaDaVoz, () => setFalando(false));
+      falar(respostaCompleta, idiomaDaVoz, () => {
+        setFalando(false);
+        // Quem falou, é respondido falando e continua falando; quem digitou, não ganha microfone.
+        if (origem === "voz_transcrita" && painelAberto.current) microfoneAtual.current();
+      });
     }
   };
 
@@ -665,9 +688,35 @@ export function PainelDoVix() {
     if (a.mensagem) void enviar(t(a.mensagem).replace("{tela}", destinoAtual ? t(destinoAtual.label) : ""));
   };
 
+  microfoneAtual.current = () => {
+    if (!podeOuvir() || escuta.current) return;
+    falarMicrofone(true);
+  };
+
   const modo = modoDaAbertura(estado?.implantacao ?? null);
   const atalhos = atalhosDoPainel(modo, tela);
   const proximo = proximoPasso(estado?.implantacao ?? null);
+
+  // As boas-vindas de quem acabou de chegar são FALADAS (uma vez por abertura), e em seguida o microfone abre.
+  // O navegador só deixa falar depois de a pessoa ter clicado ou digitado em algo nesta página: sem isso
+  // (ex.: logo após o link do e-mail) não tentamos, e a primeira resposta do Vix já sai falada.
+  const falaAsBoasVindas = aberto && vista === "conversa" && itens.length === 0 && modo === "comeco" && respostaEmVoz;
+  useEffect(() => {
+    if (!falaAsBoasVindas || jaFalouAsBoasVindas.current || !podeFalar()) return;
+    const ativacao = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
+    if (ativacao && !ativacao.hasBeenActive) return;
+    jaFalouAsBoasVindas.current = true;
+    const frase = [
+      t("Oi! Eu sou o Vix e vou te ajudar a deixar o seu CRM pronto, do zero até atender os seus clientes."),
+      t("Para começar: o que a sua empresa vende?"),
+    ].join(" ");
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- começa uma fala (efeito externo ao React) e marca que o Vix está falando
+    setFalando(true);
+    falar(frase, idiomaDaVoz, () => {
+      setFalando(false);
+      if (painelAberto.current) microfoneAtual.current();
+    });
+  }, [falaAsBoasVindas, idiomaDaVoz, t]);
 
   const botaoDoCabecalho =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-elevated hover:text-text md:h-9 md:w-9";
@@ -960,7 +1009,7 @@ export function PainelDoVix() {
                   variant={ouvindo ? "default" : "outline"}
                   data-testid="vix-microfone"
                   aria-pressed={ouvindo}
-                  onClick={falarMicrofone}
+                  onClick={() => falarMicrofone()}
                   disabled={enviando}
                   className="h-11 w-11 shrink-0 p-0 lg:h-11"
                   aria-label={ouvindo ? t("Parar de ouvir") : t("Ditar mensagem")}

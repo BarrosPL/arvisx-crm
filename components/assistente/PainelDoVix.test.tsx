@@ -355,6 +355,7 @@ describe("voz", () => {
     });
     vi.stubGlobal("SpeechSynthesisUtterance", class { constructor(public text: string) {} onend: (() => void) | null = null; onerror = null; lang = ""; voice = null; rate = 1; pitch = 1; });
     Object.defineProperty(window, "speechSynthesis", { value: globalThis.speechSynthesis, configurable: true });
+    window.localStorage.setItem("vix:resposta-em-voz", "0"); // quem desligou, liga clicando
     const user = userEvent.setup();
     render(<PainelDoVix />);
     await user.click(screen.getByTestId("vix-botao"));
@@ -533,5 +534,228 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
     render(<PainelDoVix />);
     await user.click(screen.getByTestId("vix-botao"));
     expect(screen.getByPlaceholderText("Pergunte ou peça algo...")).toBeTruthy();
+  });
+});
+
+describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
+  type Ev = { results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }> };
+  let reconhecimentos: { start: () => void; onresult: ((e: Ev) => void) | null; onend: (() => void) | null; onerror: ((e: { error?: string }) => void) | null }[];
+  let falado: string[];
+  let terminarFala: (() => void)[];
+  // A fala sai frase a frase: cada `onend` chama a próxima. Isto "deixa o Vix terminar".
+  const terminarTudo = () => {
+    while (terminarFala.length > 0) terminarFala.shift()!();
+  };
+
+  const estadoNovo = {
+    data: {
+      ligado: true,
+      mensagens_no_mes: 0,
+      acoes_ligadas: false,
+      primeira_vez: true,
+      implantacao: { completa: false, feitos: 0, total: 6 },
+    },
+  };
+
+  function prepararNavegador(opcoes: { ativacao?: boolean; fala?: boolean } = {}) {
+    reconhecimentos = [];
+    falado = [];
+    terminarFala = [];
+    class Falso {
+      lang = "";
+      continuous = false;
+      interimResults = false;
+      onresult: ((e: Ev) => void) | null = null;
+      onerror: ((e: { error?: string }) => void) | null = null;
+      onend: (() => void) | null = null;
+      constructor() {
+        reconhecimentos.push(this);
+      }
+      start() {}
+      stop() {}
+      abort() {}
+    }
+    Object.defineProperty(window, "webkitSpeechRecognition", { value: Falso, configurable: true });
+    if (opcoes.fala !== false) {
+      vi.stubGlobal("speechSynthesis", {
+        getVoices: () => [],
+        cancel: vi.fn(),
+        speak: (u: { text: string; onend: (() => void) | null }) => {
+          falado.push(u.text);
+          terminarFala.push(() => u.onend?.());
+        },
+      });
+      vi.stubGlobal(
+        "SpeechSynthesisUtterance",
+        class {
+          constructor(public text: string) {}
+          onend: (() => void) | null = null;
+          onerror = null;
+          lang = "";
+          voice = null;
+          rate = 1;
+          pitch = 1;
+        },
+      );
+      Object.defineProperty(window, "speechSynthesis", { value: globalThis.speechSynthesis, configurable: true });
+    }
+    Object.defineProperty(navigator, "userActivation", {
+      value: { hasBeenActive: opcoes.ativacao !== false },
+      configurable: true,
+    });
+  }
+
+  function comConta(estado: unknown) {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string, init?: RequestInit) => {
+        if (String(url).endsWith("/estado")) return json(estado);
+        chamadas.push({ url: String(url), corpo: init?.body ? JSON.parse(String(init.body)) : {} });
+        return responder(String(url), {});
+      }),
+    );
+  }
+
+  beforeEach(() => {
+    window.localStorage.clear();
+    prepararNavegador();
+  });
+
+  it("⭐ quem nunca escolheu recebe o Vix falando; quem desligou continua desligado", async () => {
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    expect(screen.getByTestId("vix-resposta-em-voz").getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByTestId("vix-resposta-em-voz"));
+    expect(window.localStorage.getItem("vix:resposta-em-voz")).toBe("0");
+  });
+
+  it("sem síntese de voz no aparelho, o padrão é só texto", async () => {
+    vi.unstubAllGlobals();
+    Reflect.deleteProperty(window, "speechSynthesis");
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    expect(screen.queryByTestId("vix-resposta-em-voz")).toBeNull();
+    expect(window.localStorage.getItem("vix:resposta-em-voz")).toBeNull();
+  });
+
+  it("⭐ boas-vindas da conta nova são faladas, uma vez, e o microfone abre quando termina", async () => {
+    comConta(estadoNovo);
+    render(<PainelDoVix />);
+    await waitFor(() => expect(falado.length).toBeGreaterThan(0));
+    expect(reconhecimentos.length).toBe(0); // ainda falando: o microfone não pode ouvir o próprio Vix
+    terminarTudo();
+    expect(falado.join(" ")).toMatch(/Eu sou o Vix.*o que a sua empresa vende\?/);
+    await waitFor(() => expect(reconhecimentos.length).toBe(1));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(falado.join(" ").match(/Eu sou o Vix/g)?.length).toBe(1); // falou uma vez só
+  });
+
+  it("⭐ sem clique ou toque prévio na página o navegador não deixa falar: não tenta, nem abre o microfone", async () => {
+    prepararNavegador({ ativacao: false });
+    comConta(estadoNovo);
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(falado).toEqual([]);
+    expect(reconhecimentos.length).toBe(0);
+  });
+
+  it("voz desligada: as boas-vindas ficam em texto e o microfone não abre sozinho", async () => {
+    window.localStorage.setItem("vix:resposta-em-voz", "0");
+    comConta(estadoNovo);
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(falado).toEqual([]);
+    expect(reconhecimentos.length).toBe(0);
+  });
+
+  it("conta que já conversou (retomada): o painel não fala sozinho as boas-vindas", async () => {
+    const user = userEvent.setup();
+    comConta({ data: { ...estadoNovo.data, primeira_vez: false, implantacao: { completa: false, feitos: 2, total: 6 } } });
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(falado).toEqual([]);
+  });
+
+  it("⭐ falou com o Vix: ele responde falando e o microfone abre de novo para a pessoa continuar", async () => {
+    const user = userEvent.setup();
+    comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("vix-microfone"));
+    reconhecimentos[0]!.onresult!({ results: [Object.assign([{ transcript: "quero conectar o whatsapp" }], { isFinal: true })] });
+    reconhecimentos[0]!.onend!();
+    await waitFor(() => expect(falado).toEqual(["Olá."]));
+    expect(reconhecimentos.length).toBe(1);
+    terminarTudo();
+    await waitFor(() => expect(reconhecimentos.length).toBe(2));
+  });
+
+  it("⭐ digitou: o Vix responde falando, mas o microfone NÃO abre", async () => {
+    const user = userEvent.setup();
+    comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.type(screen.getByLabelText("Mensagem para o assistente"), "oi");
+    await user.click(screen.getByRole("button", { name: "Enviar" }));
+    await waitFor(() => expect(falado).toEqual(["Olá."]));
+    terminarTudo();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(reconhecimentos.length).toBe(0);
+  });
+
+  it("⭐ fechou o painel enquanto o Vix falava: a fala para e o microfone não abre", async () => {
+    const user = userEvent.setup();
+    comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("vix-microfone"));
+    reconhecimentos[0]!.onresult!({ results: [Object.assign([{ transcript: "oi" }], { isFinal: true })] });
+    reconhecimentos[0]!.onend!();
+    await waitFor(() => expect(falado.length).toBe(1));
+    await user.click(screen.getByRole("button", { name: "Fechar o assistente" }));
+    terminarTudo();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(reconhecimentos.length).toBe(1);
+  });
+
+  it("⭐ microfone que abriu sozinho e ouviu silêncio: sem aviso de erro e sem reabrir em laço", async () => {
+    comConta(estadoNovo);
+    render(<PainelDoVix />);
+    await waitFor(() => expect(falado.length).toBeGreaterThan(0));
+    terminarTudo();
+    await waitFor(() => expect(reconhecimentos.length).toBe(1));
+    reconhecimentos[0]!.onerror!({ error: "no-speech" });
+    reconhecimentos[0]!.onend!();
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByText(/Não ouvi nada/)).toBeNull();
+    expect(reconhecimentos.length).toBe(1);
+  });
+
+  it("microfone bloqueado: explica como liberar, e não tenta de novo sozinho", async () => {
+    comConta(estadoNovo);
+    render(<PainelDoVix />);
+    await waitFor(() => expect(falado.length).toBeGreaterThan(0));
+    terminarTudo();
+    await waitFor(() => expect(reconhecimentos.length).toBe(1));
+    reconhecimentos[0]!.onerror!({ error: "not-allowed" });
+    reconhecimentos[0]!.onend!();
+    await waitFor(() => expect(screen.getByText(/O microfone está bloqueado/)).toBeTruthy());
+    expect(reconhecimentos.length).toBe(1);
+  });
+
+  it("o botão do microfone, clicado pela pessoa, continua mostrando o aviso de silêncio", async () => {
+    const user = userEvent.setup();
+    comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("vix-microfone"));
+    reconhecimentos[0]!.onerror!({ error: "no-speech" });
+    reconhecimentos[0]!.onend!();
+    await waitFor(() => expect(screen.getByText(/Não ouvi nada/)).toBeTruthy());
   });
 });
