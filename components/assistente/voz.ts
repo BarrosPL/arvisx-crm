@@ -177,7 +177,64 @@ let numeroDaFala = 0;
 
 export function pararDeFalar(): void {
   numeroDaFala++;
+  if (audioDoServidor) {
+    audioDoServidor.pause();
+    audioDoServidor = null;
+  }
   if (podeFalar()) window.speechSynthesis.cancel();
+}
+
+let audioDoServidor: HTMLAudioElement | null = null;
+
+/**
+ * A voz natural (servidor): pede o áudio da fala e toca. QUALQUER falha (recusa, teto, rede, o
+ * navegador não deixar tocar) chama `alternativa`, que fala com a voz do navegador: a pessoa nunca
+ * fica sem ouvir, e nunca vê erro. `pedido` diz QUAL fala (a saudação ou o turno), nunca o texto.
+ */
+export async function falarComVozNatural(
+  pedido: { saudacao: true } | { turn_id: string },
+  cabecalhos: Record<string, string>,
+  aoTerminar: () => void,
+  alternativa: () => void,
+): Promise<void> {
+  pararDeFalar();
+  const minha = numeroDaFala;
+  const cair = () => {
+    if (minha === numeroDaFala) alternativa();
+  };
+  let url: string | null = null;
+  try {
+    const r = await fetch("/api/v1/assistente/voz", { method: "POST", headers: cabecalhos, body: JSON.stringify(pedido) });
+    if (minha !== numeroDaFala) return; // outra fala (ou o botão de parar) tomou a vez
+    if (!r.ok || r.status === 204 || !(r.headers.get("content-type") ?? "").startsWith("audio/")) return cair();
+    url = URL.createObjectURL(await r.blob());
+    if (minha !== numeroDaFala) {
+      URL.revokeObjectURL(url);
+      return;
+    }
+    const audio = new Audio(url);
+    audioDoServidor = audio;
+    const limpar = () => {
+      if (url) URL.revokeObjectURL(url);
+      url = null;
+      if (audioDoServidor === audio) audioDoServidor = null;
+    };
+    audio.onended = () => {
+      limpar();
+      if (minha === numeroDaFala) aoTerminar();
+    };
+    audio.onerror = () => {
+      limpar();
+      cair();
+    };
+    await audio.play().catch(() => {
+      limpar();
+      cair();
+    });
+  } catch {
+    if (url) URL.revokeObjectURL(url);
+    cair();
+  }
 }
 
 /** Lê o texto em voz alta, frase a frase. `aoTerminar` roda ao fim ou ao ser interrompida. */

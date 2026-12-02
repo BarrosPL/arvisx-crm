@@ -11,6 +11,7 @@ import { ok } from "@/lib/api/wrappers";
 import { mensagensUsadasNoMes } from "@/lib/assistente/custo";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { lerImplantacao } from "@/lib/assistente/implantacao";
+import { configuracaoDaVoz } from "@/lib/assistente/voz/sintese";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -46,6 +47,8 @@ export async function GET(): Promise<Response> {
       ligado: true,
       mensagens_no_mes: usadas,
       acoes_ligadas: acoes,
+      // A voz natural (servidor) está configurada: o painel tenta ela antes da voz do navegador.
+      voz_natural: configuracaoDaVoz().pronta,
       // Só o administrador: o painel abre sozinho, uma vez, quando a conta está nova.
       implantacao: implantacao
         ? { completa: implantacao.completa, feitos: implantacao.feitos, total: implantacao.total, passos: implantacao.passos }

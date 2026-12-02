@@ -20616,6 +20616,7 @@ export const DICIONARIO: Traducoes = {
   "Você ainda não tem conversas anteriores.": { es: "Todavía no tienes conversaciones anteriores." },
   "Conversa sem título": { es: "Conversación sin título" },
   "Para começar: o que a sua empresa vende?": { es: "Para empezar: ¿qué vende tu empresa?" },
+  "O resto está na tela.": { es: "El resto está en la pantalla." },
   "Oi de novo! Já temos {feitos} de {total} passos prontos.": { es: "¡Hola de nuevo! Ya tenemos {feitos} de {total} pasos listos." },
   "Agora falta: {passo}. Quer continuar daí?": { es: "Ahora falta: {passo}. ¿Quieres seguir desde ahí?" },
   "Dica: {tecla}+J abre e fecha o Vix em qualquer tela.": { es: "Consejo: {tecla}+J abre y cierra a Vix en cualquier pantalla." },

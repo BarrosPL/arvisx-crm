@@ -56,7 +56,7 @@ import {
   type ImplantacaoDoPainel,
 } from "./contexto";
 import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
-import { falar, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
+import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
 
 const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
 const CHAVE_PAINEL_LARGO = "vix:painel-largo";
@@ -299,6 +299,8 @@ export function PainelDoVix() {
   const [aberto, setAberto] = useState(false);
   const [estado, setEstado] = useState<EstadoDoPainel | null>(null);
   const [respostaEmVoz, setRespostaEmVoz] = useState(false);
+  // A instalação tem a voz natural (servidor) ligada: o painel tenta ela primeiro e cai na do navegador.
+  const [vozNatural, setVozNatural] = useState(false);
   const [ouvindo, setOuvindo] = useState(false);
   const [falando, setFalando] = useState(false);
   const [erroDeVoz, setErroDeVoz] = useState<string | null>(null);
@@ -385,9 +387,10 @@ export function PainelDoVix() {
     let vivo = true;
     void fetch("/api/v1/assistente/estado", { headers: cabecalhos() })
       .then((r) => (r.ok ? r.json() : null))
-      .then((corpo: { data?: { ligado?: boolean; primeira_vez?: boolean; implantacao?: ImplantacaoDoPainel | null } } | null) => {
+      .then((corpo: { data?: { ligado?: boolean; primeira_vez?: boolean; voz_natural?: boolean; implantacao?: ImplantacaoDoPainel | null } } | null) => {
         const d = corpo?.data;
         if (!vivo || !d?.ligado) return;
+        setVozNatural(d.voz_natural === true);
         const e = {
           implantacaoPendente: d.implantacao ? !d.implantacao.completa : false,
           primeiraVez: d.primeira_vez === true,
@@ -590,13 +593,19 @@ export function PainelDoVix() {
       if (controleDaResposta.current === controle) controleDaResposta.current = null;
     }
     // Quem escolheu ouvir: a resposta é lida ao fim, na voz mais natural que o aparelho tiver.
-    if (!controle.signal.aborted && respostaEmVoz && podeFalar() && respostaCompleta.trim() !== "") {
+    if (!controle.signal.aborted && respostaEmVoz && (podeFalar() || vozNatural) && respostaCompleta.trim() !== "") {
       setFalando(true);
-      falar(respostaCompleta, idiomaDaVoz, () => {
+      const aoTerminar = () => {
         setFalando(false);
         // Quem falou, é respondido falando e continua falando; quem digitou, não ganha microfone.
         if (origem === "voz_transcrita" && painelAberto.current) microfoneAtual.current();
-      });
+      };
+      const dizerNoNavegador = () => falar(respostaCompleta, idiomaDaVoz, aoTerminar);
+      if (vozNatural) {
+        void falarComVozNatural({ turn_id: turno }, cabecalhos(), aoTerminar, () => (podeFalar() ? dizerNoNavegador() : aoTerminar()));
+      } else {
+        dizerNoNavegador();
+      }
     }
   };
 
@@ -702,7 +711,7 @@ export function PainelDoVix() {
   // (ex.: logo após o link do e-mail) não tentamos, e a primeira resposta do Vix já sai falada.
   const falaAsBoasVindas = aberto && vista === "conversa" && itens.length === 0 && modo === "comeco" && respostaEmVoz;
   useEffect(() => {
-    if (!falaAsBoasVindas || jaFalouAsBoasVindas.current || !podeFalar()) return;
+    if (!falaAsBoasVindas || jaFalouAsBoasVindas.current || !(podeFalar() || vozNatural)) return;
     const ativacao = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
     if (ativacao && !ativacao.hasBeenActive) return;
     jaFalouAsBoasVindas.current = true;
@@ -712,11 +721,17 @@ export function PainelDoVix() {
     ].join(" ");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- começa uma fala (efeito externo ao React) e marca que o Vix está falando
     setFalando(true);
-    falar(frase, idiomaDaVoz, () => {
+    const aoTerminar = () => {
       setFalando(false);
       if (painelAberto.current) microfoneAtual.current();
-    });
-  }, [falaAsBoasVindas, idiomaDaVoz, t]);
+    };
+    const dizerNoNavegador = () => falar(frase, idiomaDaVoz, aoTerminar);
+    if (vozNatural) {
+      void falarComVozNatural({ saudacao: true }, cabecalhos(), aoTerminar, () => (podeFalar() ? dizerNoNavegador() : aoTerminar()));
+    } else {
+      dizerNoNavegador();
+    }
+  }, [falaAsBoasVindas, idiomaDaVoz, t, vozNatural]);
 
   const botaoDoCabecalho =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-elevated hover:text-text md:h-9 md:w-9";

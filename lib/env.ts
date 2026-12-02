@@ -328,6 +328,16 @@ const schema = z.object({
   VERCEL_AI_GATEWAY_URL: z.string().optional().default(""),
   ANTHROPIC_API_KEY: z.string().optional().default(""),
   OPENAI_API_KEY: z.string().optional().default(""),
+  // A VOZ DO VIX (`lib/assistente/voz/sintese.ts`): síntese de fala da OpenAI. A chave é
+  // PRÓPRIA e de propósito não é a `OPENAI_API_KEY` acima: com ela, a OpenAI passaria a valer
+  // também para os agentes dos clientes, e não é isso que esta chave autoriza. Vazia = o Vix
+  // fala só com a voz do navegador. Modelo `tts-1` (ou `tts-1-hd`); voz entre alloy, echo,
+  // fable, nova, onyx e shimmer; teto mensal em CHAMADAS (cada uma tem no máximo ~420
+  // caracteres). Valor fora da lista cai no padrão, sem derrubar o boot.
+  VIX_VOZ_CHAVE: z.string().optional().default(""),
+  VIX_VOZ_MODELO: z.string().optional().default(""),
+  VIX_VOZ_VOZ: z.string().optional().default(""),
+  VIX_VOZ_TETO_MENSAL: z.string().optional().default(""),
   // Esforço de raciocínio dos modelos da OpenAI (o*, gpt-5*, gpt-6*). `z.string()`
   // e NUNCA `z.enum` (motivo mais abaixo, em AGENT_DISPATCH_CONSUMER): quem valida
   // a grafia é o boot do worker, em `lib/agent-engine/env.ts`.
