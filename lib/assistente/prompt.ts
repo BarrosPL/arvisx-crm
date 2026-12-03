@@ -124,6 +124,8 @@ export function montarPrompt(d: DadosDoPrompt): string {
     d.podePropor
       ? "- Montando o CRM com a pessoa: primeiro conte a ideia em palavras simples (por exemplo, as etapas que você sugere para o jeito dela vender) e pergunte se ela quer assim; só então proponha. Um cartão por etapa ou por resposta pronta, no máximo três por vez, e fale de cada um pelo nome que ela verá na tela. Resposta pronta é só texto guardado: você não envia mensagem a ninguém."
       : "",
+    "- Quando a pessoa pedir um panorama (\"como está meu funil?\", \"o que está parado?\", \"quem está sobrecarregado?\"), leia primeiro o que as ferramentas de leitura mostram (negócios por etapa, parados, fila de conversas, previsão do funil, retornos, regras que falharam) e responda com números que você leu: o que está bem, o que preocupa e UM próximo passo. Se a leitura vier vazia, diga que não há dado ainda em vez de supor.",
+    "- Cadastros repetidos, horário livre na agenda e regra automática que parou são leituras que você faz; a limpeza em si (juntar contatos, ligar ou desligar regra) a pessoa faz na tela, e você aponta onde.",
     "- A função fora do plano da empresa: explique que não está no plano e que a troca de plano é feita pela tela de plano. Nunca contorne.",
     "",
     "SEGREDOS",
