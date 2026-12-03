@@ -116,4 +116,23 @@ const ONDA_1: readonly LeituraMcp[] = [
   { ferramenta: "crm_list_honorarios_parcelas", papelMinimo: "manager", rota: "/api/v1/honorarios" },
 ];
 
-export const LEITURAS_MCP: readonly Capacidade[] = ONDA_1.map(leituraMcp);
+/**
+ * Onda 2: o que o consultor precisa para aconselhar com dado — contatos que parecem
+ * repetidos, horários livres, o que as regras automáticas fizeram e quais materiais
+ * o acervo dos agentes tem. O papel é o mais restrito entre a tela e a ferramenta:
+ * a varredura de duplicados lê `merge_queue`, que a RLS só abre ao gerente.
+ *
+ * Ficam de fora, de propósito: `crm_search_knowledge` (embute a pergunta com a
+ * credencial de IA da empresa, que o cliente de sessão não lê) e
+ * `crm_list_improvement_proposals` (tabela do ciclo de aprendizado, sem prova de RLS
+ * por empresa).
+ */
+const ONDA_2: readonly LeituraMcp[] = [
+  { ferramenta: "crm_find_duplicate_contacts", papelMinimo: "manager", rota: "/api/v1/contacts" },
+  { ferramenta: "crm_find_free_slots", papelMinimo: "agent", rota: "/api/v1/agenda" },
+  { ferramenta: "crm_list_automation_rules", papelMinimo: "manager", rota: "/api/v1/automation-rules" },
+  { ferramenta: "crm_list_automation_runs", papelMinimo: "manager", rota: "/api/v1/automation-rules" },
+  { ferramenta: "crm_list_knowledge_sources", papelMinimo: "manager", rota: "/api/v1/ai/knowledge" },
+];
+
+export const LEITURAS_MCP: readonly Capacidade[] = [...ONDA_1, ...ONDA_2].map(leituraMcp);

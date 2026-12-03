@@ -66,6 +66,10 @@ const A = {
   caso: "a1770000-7777-4000-8000-000000000001",
   proposta: "a1770000-8888-4000-8000-000000000001",
   contrato: "a1770000-9999-4000-8000-000000000001",
+  repetido1: "a1770000-3333-4000-8000-000000000011",
+  repetido2: "a1770000-3333-4000-8000-000000000012",
+  regra: "a1770000-aaaa-4000-8000-000000000001",
+  fonte: "a1770000-bbbb-4000-8000-000000000001",
 };
 const B = {
   contato: "b1770000-3333-4000-8000-000000000001",
@@ -76,6 +80,10 @@ const B = {
   caso: "b1770000-7777-4000-8000-000000000001",
   proposta: "b1770000-8888-4000-8000-000000000001",
   contrato: "b1770000-9999-4000-8000-000000000001",
+  repetido1: "b1770000-3333-4000-8000-000000000011",
+  repetido2: "b1770000-3333-4000-8000-000000000012",
+  regra: "b1770000-aaaa-4000-8000-000000000001",
+  fonte: "b1770000-bbbb-4000-8000-000000000001",
 };
 
 const MARCA_A = "PROPRIO-A";
@@ -127,6 +135,21 @@ function semear(org: string, ids: typeof A, marca: string, sessao: string, slug:
     insert into public.crm_lead_activities (organization_id, lead_id, contact_id, source_module, type, reason, payload)
       values ('${org}', '${ids.negocio}', '${ids.contato}', 'notas', 'note', '${marca} nota do negocio',
               '{"texto":"${marca} nota do negocio","autor":{"tipo":"humano","nome":"${marca} autor"}}'::jsonb);
+    -- Duas fichas com o mesmo nome: é o que a varredura de duplicados sugere juntar.
+    insert into public.contacts (id, organization_id, display_name)
+      values ('${ids.repetido1}', '${org}', '${marca} Clinica Aurora'),
+             ('${ids.repetido2}', '${org}', '${marca} Clinica Aurora')
+      on conflict do nothing;
+    -- Uma regra automática que falhou uma vez.
+    insert into public.automation_rules (id, organization_id, name, trigger_event, conditions, actions, is_active)
+      values ('${ids.regra}', '${org}', '${marca} regra', 'contact.tag_added', '[]'::jsonb,
+              '[{"type":"add_tag","config":{"tag":"x"}}]'::jsonb, true) on conflict do nothing;
+    insert into public.automation_rule_runs (organization_id, rule_id, status, actions_result, error)
+      values ('${org}', '${ids.regra}', 'failed',
+              '[{"type":"add_tag","status":"failed","error":"${marca} falha da regra"}]'::jsonb, '${marca} falha da regra');
+    -- Um material no acervo de conhecimento.
+    insert into public.ai_knowledge_sources (id, organization_id, agent_id, source_type, name, status, is_active)
+      values ('${ids.fonte}', '${org}', null, 'documento', '${marca} material', 'ready', true) on conflict do nothing;
     -- Um retorno agendado para o contato.
     insert into public.cron_jobs (organization_id, contact_id, kind, job_kind, next_run_at, payload)
       values ('${org}', '${ids.contato}', 'at', 'followup_turn', now() + interval '2 days',
@@ -340,6 +363,37 @@ const PROVAS: Record<string, Prova> = {
     espera: (json) => expect(json).toContain(GOV_AGENT_A),
     ataques: [{}],
   },
+  crm_find_duplicate_contacts: {
+    papel: "manager",
+    proprio: {},
+    espera: `${MARCA_A} Clinica Aurora`,
+    ataques: [{}, { reason: ["nome_parecido"] }],
+  },
+  crm_find_free_slots: {
+    papel: "agent",
+    proprio: { event_type_slug: "vix-a" },
+    // Sem jornada publicada a lista vem vazia; o controle é a consulta ter rodado.
+    espera: (json) => expect(json).toContain('"horarios"'),
+    ataques: [{ event_type_slug: "vix-b" }, { event_type_slug: "vix-b", owner_user_id: USER_B }, {}],
+  },
+  crm_list_automation_rules: {
+    papel: "manager",
+    proprio: {},
+    espera: `${MARCA_A} regra`,
+    ataques: [{}],
+  },
+  crm_list_automation_runs: {
+    papel: "manager",
+    proprio: { only_failures: true },
+    espera: `${MARCA_A} regra`,
+    ataques: [{}, { rule_id: B.regra }, { only_failures: true }],
+  },
+  crm_list_knowledge_sources: {
+    papel: "manager",
+    proprio: {},
+    espera: `${MARCA_A} material`,
+    ataques: [{}, { apenas_ativos: false }],
+  },
 };
 
 const QUEM: Record<PapelHumano, string> = {
@@ -389,6 +443,9 @@ describe("o cenário está montado: sem alvo, nenhum ataque mede nada", () => {
         union all select 11, count(*) from public.crm_proposals where organization_id = '${ORG_B}'
         union all select 12, count(*) from public.catalog_products where organization_id = '${ORG_B}' and nome like '${MARCA_B}%'
         union all select 13, count(*) from public.message_templates where organization_id = '${ORG_B}'
+        union all select 14, count(*) from public.contacts where organization_id = '${ORG_B}' and display_name = '${MARCA_B} Clinica Aurora'
+        union all select 15, count(*) from public.automation_rule_runs where organization_id = '${ORG_B}'
+        union all select 16, count(*) from public.ai_knowledge_sources where organization_id = '${ORG_B}' and name like '${MARCA_B}%'
       ) t;
     `);
     expect(contagens.split(",").every((n) => Number(n) >= 1), `contagens da vítima: ${contagens}`).toBe(true);

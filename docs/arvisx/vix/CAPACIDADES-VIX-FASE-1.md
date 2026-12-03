@@ -58,6 +58,11 @@ Todas são nível ler, inverso não se aplica, e o teste é `tests/invariants/as
 | `crm_list_team_members` | agent | agent | `/api/v1/team` (livre; só a leitura) |
 | `crm_get_honorarios_contrato` | **manager** | agent | `/api/v1/honorarios` (tela Honorários) |
 | `crm_list_honorarios_parcelas` | **manager** | agent | `/api/v1/honorarios` (tela Honorários) |
+| `crm_find_duplicate_contacts` | **manager** | agent | `/api/v1/contacts` (a varredura lê `merge_queue`, só do gerente) |
+| `crm_find_free_slots` | agent | agent | `/api/v1/agenda` (livre) |
+| `crm_list_automation_rules` | **manager** | agent | `/api/v1/automation-rules` (tela Webhooks e automações) |
+| `crm_list_automation_runs` | **manager** | agent | `/api/v1/automation-rules` (idem) |
+| `crm_list_knowledge_sources` | **manager** | agent | `/api/v1/ai/knowledge` (acervo dos agentes) |
 
 Notas sobre a prova:
 
@@ -66,7 +71,7 @@ Notas sobre a prova:
 - O papel dos funis (`manager`) vem da tela (`app/api/v1/pipelines/route.ts`), que é mais restrita que o MCP.
 - Nenhuma leitura é oferecida a `viewer`. Onde a tela aceita viewer (contatos, tarefas) e o MCP pede `agent`, ficou `agent`.
 
-## 3. Leituras do MCP que ficaram FORA (24 de 49), e por quê
+## 3. Leituras do MCP que ficaram FORA (19 de 49), e por quê
 
 | Ferramenta MCP | Por que ficou fora |
 |---|---|
@@ -79,23 +84,18 @@ Notas sobre a prova:
 | `crm_get_prospecting_site_audit` | É do turno de atendimento: só responde com o contato da conversa |
 | `crm_list_comments` | Onda 2. Papel `manager`. Sem prova escrita |
 | `crm_get_comment` | Onda 2, mesmo motivo |
-| `crm_find_free_slots` | Onda 2. Sem prova: precisa de agenda com horários configurados |
-| `crm_search_knowledge` | Onda 2. Exige o id de um assistente; sem prova escrita |
-| `crm_list_knowledge_sources` | Onda 2. Sem prova escrita |
+| `crm_search_knowledge` | Embute a pergunta com a credencial de IA da empresa, que o cliente de sessão não lê. Ficou fora de propósito |
 | `crm_get_org_memory` | Onda 2. Sem prova escrita |
-| `crm_list_improvement_proposals` | Onda 2. Sem prova escrita |
+| `crm_list_improvement_proposals` | Onda 2. Tabela do ciclo de aprendizado, sem prova de RLS por empresa |
 | `crm_list_lead_attachments` | Onda 2. Sem prova escrita |
 | `crm_list_lead_events` | Onda 2. Sem prova escrita; é uma das duas leituras que usam o id do token |
-| `crm_find_duplicate_contacts` | Onda 2. Sem prova escrita |
 | `crm_list_contact_orders` | Onda 2. Sem prova escrita |
 | `crm_render_message_template` | Onda 2. Sem prova escrita |
 | `crm_list_available_attendants` | Onda 2. Sem prova escrita |
-| `crm_list_automation_rules` | Onda 2. Sem prova escrita |
-| `crm_list_automation_runs` | Onda 2. Sem prova escrita |
 | `crm_list_webhook_sources` | Onda 2. Sem prova escrita |
 | `crm_list_webhook_source_events` | Onda 2. Sem prova escrita |
 
-"Sem prova escrita" quer dizer só isso: o teste de isolamento daquela ferramenta não foi escrito. Numa sonda exploratória (não commitada), as 49 leituras responderam com o cliente de sessão sem erro de permissão, mas responder não é prova de isolamento, e por isso não entraram.
+`crm_find_free_slots` entrou com controle positivo fraco: a semente não publica jornada de atendente, então a prova é a consulta rodar e não alcançar o tipo de atendimento da outra empresa. "Sem prova escrita" quer dizer só isso: o teste de isolamento daquela ferramenta não foi escrito. Numa sonda exploratória (não commitada), as 49 leituras responderam com o cliente de sessão sem erro de permissão, mas responder não é prova de isolamento, e por isso não entraram.
 
 Das seis leituras de dado restrito, as duas de honorários entraram (como `manager`) e as três de banco externo e receitas ficaram fora porque não funcionam com o cliente de sessão. Para entrarem, a pergunta do módulo precisaria ser feita pelo servidor antes de chamar a ferramenta, o que é mudança no núcleo e não foi feita aqui. A de LGPD está fora por decisão.
 
