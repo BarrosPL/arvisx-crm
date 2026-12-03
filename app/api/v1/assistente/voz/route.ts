@@ -32,6 +32,7 @@ import {
   sintetizar,
 } from "@/lib/assistente/voz/sintese";
 import { requireRole } from "@/lib/auth/require-role";
+import { requireSupportWrite } from "@/lib/impersonate/support";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,6 +49,10 @@ const corpoDoPost = z.union([
 ]);
 
 export async function POST(req: NextRequest): Promise<Response> {
+  // Gasta a cota de voz da plataforma: quem só acompanha (suporte em modo leitura) não aciona.
+  const supportDenied = await requireSupportWrite();
+  if (supportDenied) return supportDenied;
+
   const requestId = randomUUID();
   const authz = await requireRole("viewer", { requestId, resource: "assistente" });
   if (!authz.ok) return authz.response;

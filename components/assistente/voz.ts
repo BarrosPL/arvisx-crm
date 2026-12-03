@@ -12,6 +12,8 @@
  * mascarou, e o texto reconhecido entra como uma mensagem comum.
  */
 
+import { desligarMedidor, ligarMedidor } from "./nivel-da-voz";
+
 export type OrigemDaEntrada = "texto" | "voz_transcrita";
 
 /** O que o navegador expõe do reconhecimento de fala (não está nos tipos do TS). */
@@ -177,6 +179,7 @@ let numeroDaFala = 0;
 
 export function pararDeFalar(): void {
   numeroDaFala++;
+  desligarMedidor();
   if (audioDoServidor) {
     audioDoServidor.pause();
     audioDoServidor = null;
@@ -218,6 +221,7 @@ export async function falarComVozNatural(
       if (url) URL.revokeObjectURL(url);
       url = null;
       if (audioDoServidor === audio) audioDoServidor = null;
+      desligarMedidor();
     };
     audio.onended = () => {
       limpar();
@@ -227,6 +231,12 @@ export async function falarComVozNatural(
       limpar();
       cair();
     };
+    // O orbe mede o som da fala. Se não der para medir, a voz toca igual (ver `nivel-da-voz.ts`).
+    await ligarMedidor(audio);
+    if (minha !== numeroDaFala) {
+      limpar();
+      return;
+    }
     await audio.play().catch(() => {
       limpar();
       cair();

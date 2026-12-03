@@ -241,11 +241,12 @@ describe("uma conversa só, sem escolher modo", () => {
     expect(within(painel).queryByRole("group", { name: "Modo do assistente" })).toBeNull();
   });
 
-  it("mostra o núcleo animado do Vix, parado enquanto ninguém falou nada", async () => {
+  it("mostra o orbe animado do Vix, parado e grande enquanto ninguém falou nada", async () => {
     const user = userEvent.setup();
     render(<PainelDoVix />);
     await user.click(screen.getByTestId("vix-botao"));
-    expect(screen.getByTestId("vix-nucleo")).toHaveAttribute("data-estado", "parado");
+    expect(screen.getByTestId("vix-orbe")).toHaveAttribute("data-estado", "parado");
+    expect(screen.getByTestId("vix-palco")).toHaveAttribute("data-compacto", "nao");
   });
 });
 

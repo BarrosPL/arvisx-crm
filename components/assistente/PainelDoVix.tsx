@@ -56,6 +56,8 @@ import {
   type ImplantacaoDoPainel,
 } from "./contexto";
 import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
+import { OrbeDoVix } from "./OrbeDoVix";
+import type { EstadoDoOrbe } from "./orbe-modelo";
 import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
 
 const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
@@ -150,25 +152,22 @@ function Onda({ rotulo }: { rotulo: string }) {
   );
 }
 
-type EstadoDoNucleo = "parado" | "pensando" | "ouvindo" | "falando";
-
-/** O núcleo animado do Vix (estilo "Jarvis"): só enfeite, o aviso em texto é o de `Onda`. */
-function Nucleo({ estado }: { estado: EstadoDoNucleo }) {
+/**
+ * O palco do Vix: o orbe animado no topo do painel, num fundo escuro de painel de comando
+ * (igual em tema claro e escuro). Fica sempre visível; encolhe quando a conversa começa,
+ * para sobrar espaço às mensagens. É enfeite (`aria-hidden`): o aviso em texto é o de `Onda`.
+ */
+function PalcoDoVix({ estado, compacto }: { estado: EstadoDoOrbe; compacto: boolean }) {
+  const tamanho = compacto ? 96 : 172;
   return (
-    <div className="vix-nucleo" data-estado={estado} data-testid="vix-nucleo" aria-hidden>
-      <span className="eco" />
-      <svg viewBox="0 0 100 100" fill="none" stroke="currentColor" strokeLinecap="round">
-        <g className="anel anel-1" strokeWidth="2.2" opacity="0.9">
-          <circle cx="50" cy="50" r="46" strokeDasharray="38 18 6 18" />
-        </g>
-        <g className="anel anel-2" strokeWidth="1.6" opacity="0.75">
-          <circle cx="50" cy="50" r="38" strokeDasharray="4 9" />
-        </g>
-        <g className="anel anel-3" strokeWidth="2.6" opacity="0.6">
-          <circle cx="50" cy="50" r="30" strokeDasharray="22 40" />
-        </g>
-      </svg>
-      <span className="miolo" />
+    <div
+      data-testid="vix-palco"
+      data-compacto={compacto ? "sim" : "nao"}
+      aria-hidden
+      className="vix-palco relative flex shrink-0 items-center justify-center overflow-hidden border-b border-border-strong transition-[height] duration-300 motion-reduce:transition-none"
+      style={{ height: tamanho + 16 }}
+    >
+      <OrbeDoVix estado={estado} tamanho={tamanho} />
     </div>
   );
 }
@@ -765,15 +764,7 @@ export function PainelDoVix() {
           )}
         >
           <header className="flex items-center gap-1 border-b border-border py-2 pl-4 pr-2">
-            {itens.length > 0 ? (
-              <div className="relative h-7 w-7 shrink-0" data-testid="vix-nucleo-pequeno">
-                <div className="absolute left-0 top-0 origin-top-left scale-[0.34]">
-                  <Nucleo estado={ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado"} />
-                </div>
-              </div>
-            ) : (
-              <Sparkle size={18} aria-hidden className="shrink-0 text-cta" />
-            )}
+            <Sparkle size={18} aria-hidden className="shrink-0 text-cta" />
             <div className="ml-1 min-w-0 flex-1">
               <p className="text-[14px] font-semibold text-text">Vix</p>
               <p className="truncate text-[12px] text-muted-foreground">{t("Assistente do CRM")}</p>
@@ -839,6 +830,13 @@ export function PainelDoVix() {
             </button>
           </header>
 
+          {vista === "conversa" && (
+            <PalcoDoVix
+              estado={ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado"}
+              compacto={itens.length > 0}
+            />
+          )}
+
           {estado?.implantacao && !estado.implantacao.completa && <ProgressoDaImplantacao implantacao={estado.implantacao} />}
 
           {destinoAtual && (
@@ -890,11 +888,6 @@ export function PainelDoVix() {
             </div>
           ) : (
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" data-testid="vix-conversa">
-              {itens.length === 0 && (
-                <div className="flex justify-center pb-1 pt-1">
-                  <Nucleo estado={ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado"} />
-                </div>
-              )}
               {itens.length === 0 && (
                 <div className="text-[13px] text-muted-foreground" data-testid="vix-boas-vindas" data-modo={modo}>
                   {modo === "comeco" && (
