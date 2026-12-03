@@ -114,6 +114,8 @@ export {
   SpeakerHigh,
   SpeakerSlash,
   Stop,
+  ThumbsDown,
+  ThumbsUp,
   Image as ImageIcon,
   ImageSquare,
   MusicNote,

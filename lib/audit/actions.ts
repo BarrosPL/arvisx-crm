@@ -1530,6 +1530,8 @@ export const AUDIT_ACTIONS = [
   "assistente.configuracao_alterada",
   "assistente.chamado_visto",
   "assistente.chamado_resolvido",
+  // O usuário avaliou uma resposta do Vix (boa/ruim, com um motivo de uma lista fixa). Nunca leva texto.
+  "assistente.avaliacao",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

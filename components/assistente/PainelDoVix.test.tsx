@@ -86,6 +86,28 @@ describe("abrir e conversar", () => {
     expect(Object.keys(envio.corpo).sort()).toEqual(["origem_da_entrada", "texto", "turn_id"].sort());
   });
 
+  it("polegar: avalia a resposta com o turno dela; para baixo oferece motivos prontos, nunca texto livre", async () => {
+    const user = await abrirEPerguntar("quantos leads hoje?");
+    await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toContain("Olá."));
+    const turno = String(chamadas.find((c) => c.url.endsWith("/mensagens"))!.corpo.turn_id);
+    await user.click(await screen.findByTestId("vix-polegar-baixo"));
+    expect(screen.getByTestId("vix-avaliacao-motivos")).toBeTruthy();
+    expect(chamadas.filter((c) => c.url.endsWith("/avaliacoes"))).toHaveLength(0);
+    await user.click(screen.getByRole("button", { name: "Confuso" }));
+    const aval = chamadas.filter((c) => c.url.endsWith("/avaliacoes"));
+    // Um registro só, com o motivo: o polegar sozinho não grava nada.
+    expect(aval.map((c) => c.corpo)).toEqual([{ turn_id: turno, nota: "ruim", motivo: "confuso" }]);
+    expect(screen.getByTestId("vix-avaliacao-obrigado")).toBeTruthy();
+  });
+
+  it("polegar para cima registra na hora, sem perguntar nada", async () => {
+    const user = await abrirEPerguntar("quantos leads hoje?");
+    await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toContain("Olá."));
+    await user.click(await screen.findByTestId("vix-polegar-cima"));
+    expect(chamadas.filter((c) => c.url.endsWith("/avaliacoes")).map((c) => c.corpo.nota)).toEqual(["boa"]);
+    expect(screen.queryByTestId("vix-avaliacao-motivos")).toBeNull();
+  });
+
   it("a segunda pergunta segue na mesma conversa", async () => {
     const user = await abrirEPerguntar("primeira");
     await waitFor(() => expect(screen.getAllByTestId("vix-resposta")[0]!.textContent).toContain("Olá."));

@@ -121,6 +121,9 @@ export function montarPrompt(d: DadosDoPrompt): string {
     d.podePropor
       ? "- Qualquer alteração vira um CARTÃO que a pessoa confirma. Você PROPÕE; quem executa é o clique dela. Depois de propor, diga em uma frase o que o cartão fará e espere. Nunca diga que já fez."
       : "- Nesta conta você só consulta e orienta: não altera dados do CRM. A única proposta que você pode fazer é abrir um chamado para o suporte, que a pessoa confirma num cartão.",
+    d.podePropor
+      ? "- Montando o CRM com a pessoa: primeiro conte a ideia em palavras simples (por exemplo, as etapas que você sugere para o jeito dela vender) e pergunte se ela quer assim; só então proponha. Um cartão por etapa ou por resposta pronta, no máximo três por vez, e fale de cada um pelo nome que ela verá na tela. Resposta pronta é só texto guardado: você não envia mensagem a ninguém."
+      : "",
     "- A função fora do plano da empresa: explique que não está no plano e que a troca de plano é feita pela tela de plano. Nunca contorne.",
     "",
     "SEGREDOS",

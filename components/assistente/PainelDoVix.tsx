@@ -42,6 +42,8 @@ import {
   SpeakerHigh,
   SpeakerSlash,
   Stop,
+  ThumbsDown,
+  ThumbsUp,
   X,
 } from "@/lib/ui/icons";
 import { randomId } from "@/lib/random-id";
@@ -181,12 +183,97 @@ interface Cartao {
   aviso?: string;
 }
 
+const MOTIVOS_DO_POLEGAR = [
+  { id: "errou", rotulo: "Errou" },
+  { id: "nao_ajudou", rotulo: "Não ajudou" },
+  { id: "confuso", rotulo: "Confuso" },
+  { id: "demorou", rotulo: "Demorou" },
+  { id: "outro", rotulo: "Outro" },
+] as const;
+
+/**
+ * O polegar sob a resposta do Vix. Para cima registra na hora; para baixo pergunta o que houve,
+ * com opções prontas (nunca texto livre). O erro de rede é silencioso: avaliar não pode atrapalhar a conversa.
+ */
+function AvaliarResposta({ turnId }: { turnId: string }) {
+  const t = useT();
+  const [nota, setNota] = useState<"boa" | "ruim" | null>(null);
+  const [motivoAberto, setMotivoAberto] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+
+  const enviar = (n: "boa" | "ruim", motivo?: string) => {
+    setNota(n);
+    // Polegar para baixo só PERGUNTA o motivo; o registro sai uma vez só, quando ele é escolhido.
+    if (n === "ruim" && !motivo) {
+      setMotivoAberto(true);
+      return;
+    }
+    setMotivoAberto(false);
+    setEnviado(true);
+    void fetch("/api/v1/assistente/avaliacoes", {
+      method: "POST",
+      headers: cabecalhos(),
+      body: JSON.stringify({ turn_id: turnId, nota: n, ...(motivo ? { motivo } : {}) }),
+    }).catch(() => undefined);
+  };
+
+  if (enviado) {
+    return (
+      <p className="mt-1.5 text-[11px] text-muted-foreground" data-testid="vix-avaliacao-obrigado">
+        {t("Obrigado! Isso ajuda o Vix a melhorar.")}
+      </p>
+    );
+  }
+  return (
+    <div className="mt-1.5" data-testid="vix-avaliacao">
+      <div className="flex items-center gap-1">
+        <button
+          type="button"
+          aria-label={t("Resposta boa")}
+          aria-pressed={nota === "boa"}
+          data-testid="vix-polegar-cima"
+          onClick={() => enviar("boa")}
+          className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-surface hover:text-text md:size-7"
+        >
+          <ThumbsUp size={14} aria-hidden />
+        </button>
+        <button
+          type="button"
+          aria-label={t("Resposta ruim")}
+          aria-pressed={nota === "ruim"}
+          data-testid="vix-polegar-baixo"
+          onClick={() => enviar("ruim")}
+          className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-surface hover:text-text md:size-7"
+        >
+          <ThumbsDown size={14} aria-hidden />
+        </button>
+      </div>
+      {motivoAberto && (
+        <div className="mt-1 flex flex-wrap gap-1.5" data-testid="vix-avaliacao-motivos">
+          {MOTIVOS_DO_POLEGAR.map((m) => (
+            <button
+              key={m.id}
+              type="button"
+              onClick={() => enviar("ruim", m.id)}
+              className="min-h-11 rounded-md border border-border-strong px-2.5 text-[12px] text-text hover:bg-surface md:min-h-0 md:py-1"
+            >
+              {t(m.rotulo)}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface Item {
   chave: string;
   autor: "usuario" | "assistente";
   texto: string;
   cartoes: Cartao[];
   telas: { nome: string; abrir: string }[];
+  /** O turno da resposta: é com ele que o polegar diz a qual resposta se refere. */
+  turnId?: string;
   /** Resposta fixa do servidor (bloqueio de segredo, limite, indisponível). */
   aviso?: boolean;
 }
@@ -495,7 +582,7 @@ export function PainelDoVix() {
     setItens((atuais) => [
       ...atuais,
       { chave: `${turno}:usuario`, autor: "usuario", texto: pergunta, cartoes: [], telas: [] },
-      { chave: chaveDaResposta, autor: "assistente", texto: "", cartoes: [], telas: [] },
+      { chave: chaveDaResposta, autor: "assistente", texto: "", cartoes: [], telas: [], turnId: turno },
     ]);
     const naResposta = (mudar: (item: Item) => Item) =>
       setItens((atuais) => atuais.map((item) => (item.chave === chaveDaResposta ? mudar(item) : item)));
@@ -638,7 +725,7 @@ export function PainelDoVix() {
       if (!r.ok) throw new Error("falhou");
       const corpo = (await r.json()) as {
         data?: {
-          mensagens?: { id: string; autor: "usuario" | "assistente"; corpo: string }[];
+          mensagens?: { id: string; turn_id?: string; autor: "usuario" | "assistente"; corpo: string }[];
           cartoes?: { id: string; nivel: Cartao["nivel"]; resumo: string; itens: Cartao["itens"]; estado: string; expira_em: string }[];
         };
       };
@@ -663,6 +750,7 @@ export function PainelDoVix() {
         texto: m.corpo,
         cartoes: [],
         telas: [],
+        ...(m.autor === "assistente" && m.turn_id ? { turnId: m.turn_id } : {}),
       }));
       // Os cartões ficam na última resposta: o histórico não guarda em qual turno cada um nasceu.
       for (let i = recebidos.length - 1; i >= 0 && cartoes.length > 0; i--) {
@@ -968,6 +1056,9 @@ export function PainelDoVix() {
                     {item.cartoes.map((cartao) => (
                       <CartaoDeAcao key={cartao.id} cartao={cartao} aoMudar={mudarCartao} />
                     ))}
+                    {item.autor === "assistente" && item.turnId && item.texto !== "" && !item.aviso && !enviando && (
+                      <AvaliarResposta key={item.turnId} turnId={item.turnId} />
+                    )}
                   </div>
                 </div>
               ))}

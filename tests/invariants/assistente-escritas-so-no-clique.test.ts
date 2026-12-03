@@ -6,7 +6,7 @@ import type { DependenciasDoExecutor as Deps } from "@/lib/assistente/executor";
 import type { ContextoDoAssistente as Ctx, PapelHumano as Papel } from "@/lib/assistente/tipos";
 
 import { subirPostgrest, type PostgrestEfemero } from "../db/postgrest-efemero";
-import { GOV_AGENT_A, GOV_AGENT_B, GOV_ORG, GOV_SESSION, GOV_VIEWER, seedGov, sql } from "./gov-helpers";
+import { GOV_AGENT_A, GOV_AGENT_B, GOV_MANAGER, GOV_ORG, GOV_SESSION, GOV_VIEWER, seedGov, sql } from "./gov-helpers";
 
 /**
  * NENHUMA ESCRITA DO VIX ACONTECE SEM O CLIQUE — medido no BANCO.
@@ -128,12 +128,16 @@ function fotografiaDoCrm(): string {
       union all select 'contato:' || id || ':' || display_name from public.contacts where organization_id in ('${GOV_ORG}', '${ORG_B}')
       union all select 'atividade:' || id from public.crm_lead_activities where organization_id in ('${GOV_ORG}', '${ORG_B}')
       union all select 'chamado:' || id from public.assistente_chamados where organization_id in ('${GOV_ORG}', '${ORG_B}')
+      union all select 'etapa:' || id || ':' || name from public.crm_stages where organization_id in ('${GOV_ORG}', '${ORG_B}')
+      union all select 'modelo:' || id || ':' || title from public.message_templates where organization_id in ('${GOV_ORG}', '${ORG_B}')
     ) t;
   `);
 }
 
 const etiquetasDe = (lead: string) => sql(`select array_to_string(tags, ',') from public.crm_leads where id = '${lead}';`);
 const tarefasCom = (titulo: string) => Number(sql(`select count(*) from public.crm_tasks where title = '${titulo}';`));
+const etapasCom = (nome: string) => Number(sql(`select count(*) from public.crm_stages where name = '${nome}';`));
+const modelosCom = (titulo: string) => Number(sql(`select count(*) from public.message_templates where title = '${titulo}';`));
 const estadoDe = (acao: string) => sql(`select estado from public.assistente_acoes where id = '${acao}';`);
 
 beforeAll(async () => {
@@ -277,6 +281,101 @@ describe("o clique executa uma vez, pelo código da tela, na própria empresa", 
     expect(
       sql(`select organization_id || ':' || assigned_to || ':' || created_by from public.crm_tasks where title = 'Ligar para o cliente';`),
     ).toBe(`${GOV_ORG}:${GOV_AGENT_A}:${GOV_AGENT_A}`);
+  });
+});
+
+describe("o construtor: etapa_criar e modelo_de_mensagem_criar", () => {
+  it("etapa_criar: propor não cria; confirmar cria UMA etapa no funil da própria empresa, pelo código da tela", async () => {
+    const contexto = await ctx(GOV_MANAGER, "manager");
+    const proposta = await proporEscrita("etapa_criar", { funil_id: FUNIL_A, nome: "Etapa do construtor" }, CONVERSA_DO_VIX, contexto, deps());
+    expect(proposta.ok).toBe(true);
+    if (!proposta.ok) return;
+    expect(etapasCom("Etapa do construtor")).toBe(0);
+
+    const r = await executarConfirmada(servico.cliente as SupabaseClient, proposta.acaoId, undefined, contexto, deps());
+    expect(r).toMatchObject({ ok: true, capacidade: "etapa_criar" });
+    expect(etapasCom("Etapa do construtor")).toBe(1);
+    expect(sql(`select organization_id || ':' || pipeline_id from public.crm_stages where name = 'Etapa do construtor';`)).toBe(
+      `${GOV_ORG}:${FUNIL_A}`,
+    );
+    // Repetir o clique não repete o efeito.
+    expect(await executarConfirmada(servico.cliente as SupabaseClient, proposta.acaoId, undefined, contexto, deps())).toEqual({
+      ok: false,
+      motivo: "cartao_indisponivel",
+    });
+    expect(etapasCom("Etapa do construtor")).toBe(1);
+  });
+
+  it("etapa_criar: funil de outra empresa não vira cartão; nome repetido também não; atendente não propõe", async () => {
+    const gerente = await ctx(GOV_MANAGER, "manager");
+    const antes = fotografiaDoCrm();
+    expect((await proporEscrita("etapa_criar", { funil_id: FUNIL_B, nome: "Invadida" }, CONVERSA_DO_VIX, gerente, deps())).ok).toBe(false);
+    expect((await proporEscrita("etapa_criar", { funil_id: FUNIL_A, nome: "Novo" }, CONVERSA_DO_VIX, gerente, deps())).ok).toBe(false);
+    expect(
+      await proporEscrita("etapa_criar", { funil_id: FUNIL_A, nome: "Do atendente" }, CONVERSA_DO_VIX, await ctx(GOV_AGENT_A, "agent"), deps()),
+    ).toMatchObject({ ok: false, motivo: "papel_insuficiente" });
+    expect(fotografiaDoCrm()).toBe(antes);
+    expect(etapasCom("Invadida")).toBe(0);
+  });
+
+  it("etapa_criar: cartão forjado mirando o funil de outra empresa não executa", async () => {
+    const gerente = await ctx(GOV_MANAGER, "manager");
+    const acao = sql(`
+      insert into public.assistente_acoes
+        (organization_id, conversa_id, user_id, capacidade, nivel, entrada, resumo, expira_em)
+      values ('${GOV_ORG}', '${CONVERSA_DO_VIX}', '${GOV_MANAGER}', 'etapa_criar', 'escrever',
+              '${JSON.stringify({ funil_id: FUNIL_B, nome: "Forjada" })}'::jsonb, 'forjado', now() + interval '10 minutes')
+      returning id;
+    `).split(/\r?\n/)[0]!;
+    const r = await executarConfirmada(servico.cliente as SupabaseClient, acao, undefined, gerente, deps());
+    expect(r.ok).toBe(false);
+    expect(etapasCom("Forjada")).toBe(0);
+  });
+
+  it("modelo_de_mensagem_criar: propor não grava; confirmar grava UM modelo pessoal do próprio usuário", async () => {
+    const contexto = await ctx(GOV_AGENT_A, "agent");
+    const proposta = await proporEscrita(
+      "modelo_de_mensagem_criar",
+      { titulo: "Boas-vindas do Vix", mensagem: "Olá! Como posso ajudar?" },
+      CONVERSA_DO_VIX,
+      contexto,
+      deps(),
+    );
+    expect(proposta.ok).toBe(true);
+    if (!proposta.ok) return;
+    expect(modelosCom("Boas-vindas do Vix")).toBe(0);
+
+    const r = await executarConfirmada(servico.cliente as SupabaseClient, proposta.acaoId, undefined, contexto, deps());
+    expect(r).toMatchObject({ ok: true, capacidade: "modelo_de_mensagem_criar" });
+    expect(modelosCom("Boas-vindas do Vix")).toBe(1);
+    expect(sql(`select organization_id || ':' || owner_user_id from public.message_templates where title = 'Boas-vindas do Vix';`)).toBe(
+      `${GOV_ORG}:${GOV_AGENT_A}`,
+    );
+    // Texto guardado não é mensagem enviada: nada novo em `messages`.
+    expect(Number(sql(`select count(*) from public.messages where body = 'Olá! Como posso ajudar?';`))).toBe(0);
+  });
+
+  it("modelo_de_mensagem_criar: compartilhar com a equipe é de gerente; o atendente não propõe, nem cartão forjado executa", async () => {
+    const atendente = await ctx(GOV_AGENT_A, "agent");
+    const pedido = { titulo: "Para todos", mensagem: "Texto", compartilhado: true };
+    expect((await proporEscrita("modelo_de_mensagem_criar", pedido, CONVERSA_DO_VIX, atendente, deps())).ok).toBe(false);
+
+    const acao = sql(`
+      insert into public.assistente_acoes
+        (organization_id, conversa_id, user_id, capacidade, nivel, entrada, resumo, expira_em)
+      values ('${GOV_ORG}', '${CONVERSA_DO_VIX}', '${GOV_AGENT_A}', 'modelo_de_mensagem_criar', 'escrever',
+              '${JSON.stringify(pedido)}'::jsonb, 'forjado', now() + interval '10 minutes')
+      returning id;
+    `).split(/\r?\n/)[0]!;
+    expect((await executarConfirmada(servico.cliente as SupabaseClient, acao, undefined, atendente, deps())).ok).toBe(false);
+    expect(modelosCom("Para todos")).toBe(0);
+
+    const gerente = await ctx(GOV_MANAGER, "manager");
+    const proposta = await proporEscrita("modelo_de_mensagem_criar", pedido, CONVERSA_DO_VIX, gerente, deps());
+    expect(proposta.ok).toBe(true);
+    if (!proposta.ok) return;
+    expect((await executarConfirmada(servico.cliente as SupabaseClient, proposta.acaoId, undefined, gerente, deps())).ok).toBe(true);
+    expect(sql(`select coalesce(owner_user_id::text, 'equipe') from public.message_templates where title = 'Para todos';`)).toBe("equipe");
   });
 });
 
