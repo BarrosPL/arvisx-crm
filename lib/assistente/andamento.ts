@@ -40,6 +40,8 @@ export const FRASES_DE_ANDAMENTO = {
   ajuda_buscar: "Procurando na ajuda do sistema…",
   telas_apontar: "Achando a tela certa…",
   diagnostico_canais: "Conferindo as conexões…",
+  metricas_atendentes: "Lendo os números do time…",
+  metricas_canais: "Lendo os números por canal…",
   diagnostico_turno: "Investigando a conversa…",
   configuracao_credencial_de_ia: "Conferindo a credencial de IA…",
   configuracao_agentes: "Olhando os seus agentes…",

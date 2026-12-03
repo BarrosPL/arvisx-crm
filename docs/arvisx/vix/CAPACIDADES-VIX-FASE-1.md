@@ -18,6 +18,8 @@ Como ler as colunas:
 | `telas_apontar` | ler | viewer | a própria tela apontada | `lib/assistente/capacidades/proprias.test.ts` | não se aplica |
 | `configuracao_plano` | ler | viewer | não decide | `lib/assistente/capacidades/proprias.test.ts` | não se aplica |
 | `diagnostico_canais` | ler | viewer | `/api/v1/channel-sessions` (livre) | `tests/invariants/assistente-proprias-isolamento.test.ts` | não se aplica |
+| `metricas_atendentes` | ler | agent | `/api/v1/metrics/attendants` (livre) | `tests/invariants/assistente-proprias-isolamento.test.ts` | não se aplica |
+| `metricas_canais` | ler | agent | `/api/v1/metrics/channels` (livre) | `tests/invariants/assistente-proprias-isolamento.test.ts` | não se aplica |
 | `diagnostico_turno` | ler | manager | `/api/v1/ai/turn-traces` (tela Execuções) | `tests/invariants/assistente-proprias-isolamento.test.ts` | não se aplica |
 | `configuracao_credencial_de_ia` | ler | manager | `/api/v1/ai/credentials` | `tests/invariants/assistente-proprias-isolamento.test.ts` | não se aplica |
 | `configuracao_agentes` | ler | manager | `/api/v1/ai/agents` | `tests/invariants/assistente-proprias-isolamento.test.ts` | não se aplica |

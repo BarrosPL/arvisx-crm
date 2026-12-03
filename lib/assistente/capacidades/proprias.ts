@@ -20,6 +20,7 @@ import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { NAV_CATALOG, type NavMetadata } from "@/lib/navigation/catalogo";
 import { botoesDaTela, procurarBotao } from "../alvos";
+import { montarLinhas, type LinhaCanalBruta } from "@/lib/metrics/canais";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { capacidade, type Capacidade } from "../tipos";
@@ -414,10 +415,112 @@ const suporteAbrirChamado = capacidade({
   },
 });
 
+// ───────────────────────────── números do negócio ─────────────────────────────
+
+const DIAS_DA_JANELA = 30;
+const MS_POR_DIA = 24 * 60 * 60 * 1000;
+
+function janelaDeMetricas(dias: number | undefined): { de: string; ate: string; dias: number } {
+  const n = dias ?? DIAS_DA_JANELA;
+  const ate = new Date();
+  return { de: new Date(ate.getTime() - n * MS_POR_DIA).toISOString(), ate: ate.toISOString(), dias: n };
+}
+
+/**
+ * Os números por atendente e do funil, EXATAMENTE os da tela de Métricas: é a
+ * mesma função do banco (`fn_attendant_metrics`, SECURITY INVOKER), chamada com a
+ * sessão da pessoa. A RLS decide o que ela enxerga (atendente vê só os próprios
+ * números; gerente vê a empresa). Nenhuma conta é refeita aqui.
+ */
+const metricasAtendentes = capacidade({
+  nome: "metricas_atendentes",
+  descricao:
+    "Lê os números da tela de Métricas: quantos negócios cada atendente ganhou e perdeu, quantas conversas atendeu e em quanto tempo respondeu pela primeira vez (média e mediana, em segundos; vazio = não medido), mais a contagem de negócios por etapa do funil. Janela padrão de 30 dias. Cada atendente vem com o id: para o nome, cruze com crm_list_team_members. Use para 'como está meu time?' e 'onde o funil trava?'. Nunca arredonde nem estime: use os números como vieram.",
+  nivel: "ler",
+  papelMinimo: "agent",
+  rotaDaTela: { caminho: "/api/v1/metrics/attendants", metodo: "GET" },
+  entrada: z.object({ dias: z.number().int().min(1).max(90).optional() }),
+  temInverso: "nao_se_aplica",
+  teste: TESTE_DAS_PROPRIAS,
+  origem: { tipo: "propria" },
+  executar: async (entrada, ctx) => {
+    const j = janelaDeMetricas(entrada.dias);
+    const { data, error } = await ctx.db.rpc("fn_attendant_metrics", {
+      p_org: ctx.orgId,
+      p_from: j.de,
+      p_to: j.ate,
+      p_owner: null,
+      p_excluir_etiqueta: null,
+    });
+    if (error) throw new Error("não consegui ler as métricas agora");
+    const m = (data ?? { funnel: [], attendants: [] }) as {
+      funnel?: { stage_name: string; position: number; count: number }[];
+      attendants?: {
+        user_id: string;
+        won: number;
+        lost: number;
+        conversations_handled: number;
+        avg_first_response_seconds: number | null;
+        median_first_response_seconds?: number | null;
+      }[];
+    };
+    return {
+      janela_em_dias: j.dias,
+      funil: (m.funnel ?? []).map((e) => ({ etapa: e.stage_name, posicao: e.position, negocios: e.count })),
+      atendentes: (m.attendants ?? []).map((a) => ({
+        user_id: a.user_id,
+        ganhos: a.won,
+        perdidos: a.lost,
+        conversas_atendidas: a.conversations_handled,
+        primeira_resposta_media_s: a.avg_first_response_seconds ?? null,
+        primeira_resposta_mediana_s: a.median_first_response_seconds ?? null,
+      })),
+    };
+  },
+});
+
+/** Os números por canal, os da tela de Métricas: volume, tempo de resposta e conversas sem resposta. */
+const metricasCanais = capacidade({
+  nome: "metricas_canais",
+  descricao:
+    "Lê os números por canal (cada WhatsApp ou Instagram conectado): conversas atendidas, tempo médio da primeira resposta em segundos (vazio = não medido) e quantas conversas ficaram sem resposta. Janela padrão de 30 dias, máximo 90. Use para 'qual canal demora mais?' e 'onde estou perdendo cliente sem resposta?'. Use os números como vieram.",
+  nivel: "ler",
+  papelMinimo: "agent",
+  rotaDaTela: { caminho: "/api/v1/metrics/channels", metodo: "GET" },
+  entrada: z.object({ dias: z.number().int().min(1).max(90).optional() }),
+  temInverso: "nao_se_aplica",
+  teste: TESTE_DAS_PROPRIAS,
+  origem: { tipo: "propria" },
+  executar: async (entrada, ctx) => {
+    const j = janelaDeMetricas(entrada.dias);
+    const { data, error } = await ctx.db.rpc("fn_channel_metrics", {
+      p_org: ctx.orgId,
+      p_from: j.de,
+      p_to: j.ate,
+      p_owner: null,
+    });
+    if (error) throw new Error("não consegui ler as métricas agora");
+    const m = (data ?? { channels: [] }) as { channels: LinhaCanalBruta[] };
+    return {
+      janela_em_dias: j.dias,
+      canais: montarLinhas(m.channels).map((c) => ({
+        nome: c.channel_name,
+        tipo: c.channel,
+        arquivado: c.is_archived,
+        conversas_atendidas: c.conversations_handled,
+        primeira_resposta_media_s: c.avg_first_response_seconds,
+        conversas_sem_resposta: c.sem_resposta,
+      })),
+    };
+  },
+});
+
 export const CAPACIDADES_PROPRIAS: readonly Capacidade[] = [
   ajudaBuscar,
   telasApontar,
   diagnosticoCanais,
+  metricasAtendentes,
+  metricasCanais,
   diagnosticoTurno,
   configuracaoCredencialDeIa,
   configuracaoAgentes,

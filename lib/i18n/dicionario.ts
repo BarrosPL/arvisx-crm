@@ -18661,6 +18661,8 @@ export const DICIONARIO: Traducoes = {
   "Obrigado! Isso ajuda o Vix a melhorar.": { es: "¡Gracias! Esto ayuda a Vix a mejorar." },
   "Resposta boa": { es: "Buena respuesta" },
   "Resposta ruim": { es: "Mala respuesta" },
+  "Lendo os números do time…": { es: "Leyendo los números del equipo…" },
+  "Lendo os números por canal…": { es: "Leyendo los números por canal…" },
   "Lendo os negócios do seu funil…": { es: "Leyendo los negocios de tu embudo…" },
   "Abrindo o negócio…": { es: "Abriendo el negocio…" },
   "Procurando negócios parados…": { es: "Buscando negocios detenidos…" },

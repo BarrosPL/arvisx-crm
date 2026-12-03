@@ -143,6 +143,57 @@ describe("telas_apontar", () => {
   });
 });
 
+describe("metricas_*: os números da tela, sem conta refeita", () => {
+  const comBanco = (resposta: { data: unknown; error: { message: string } | null }) => {
+    const rpc = vi.fn(async () => resposta);
+    return { rpc, ctx: { ...ctx("agent"), db: { rpc } as never } };
+  };
+
+  it("atendentes: chama a MESMA função do banco, com a empresa da sessão e sem filtro de dono, e devolve os números como vieram", async () => {
+    const { rpc, ctx: c } = comBanco({
+      data: {
+        funnel: [{ stage_id: "e1", stage_name: "Novo", position: 1, count: 7 }],
+        attendants: [
+          { user_id: "u1", won: 3, lost: 1, conversations_handled: 20, avg_first_response_seconds: 90, median_first_response_seconds: null },
+        ],
+      },
+      error: null,
+    });
+    const r = (await cap("metricas_atendentes").executar({ dias: 7 } as never, c)) as Record<string, unknown>;
+    expect(rpc).toHaveBeenCalledWith("fn_attendant_metrics", expect.objectContaining({ p_org: ORG, p_owner: null }));
+    expect(r.janela_em_dias).toBe(7);
+    expect(r.funil).toEqual([{ etapa: "Novo", posicao: 1, negocios: 7 }]);
+    expect(r.atendentes).toEqual([
+      { user_id: "u1", ganhos: 3, perdidos: 1, conversas_atendidas: 20, primeira_resposta_media_s: 90, primeira_resposta_mediana_s: null },
+    ]);
+  });
+
+  it("canais: 'não medido' continua null (nunca vira 0) e o que não respondeu aparece à parte", async () => {
+    const { rpc, ctx: c } = comBanco({
+      data: {
+        channels: [
+          { channel_session_id: "s1", channel_name: " ", channel: "whatsapp", is_archived: false, conversations_handled: 4, avg_first_response_seconds: null, sem_resposta: 4 },
+        ],
+      },
+      error: null,
+    });
+    const r = (await cap("metricas_canais").executar({} as never, c)) as { janela_em_dias: number; canais: Record<string, unknown>[] };
+    expect(rpc).toHaveBeenCalledWith("fn_channel_metrics", expect.objectContaining({ p_org: ORG, p_owner: null }));
+    expect(r.janela_em_dias).toBe(30);
+    expect(r.canais[0]).toMatchObject({ nome: null, primeira_resposta_media_s: null, conversas_sem_resposta: 4 });
+  });
+
+  it("erro do banco não vaza a mensagem crua", async () => {
+    const { ctx: c } = comBanco({ data: null, error: { message: "permission denied for table x" } });
+    await expect(cap("metricas_atendentes").executar({} as never, c)).rejects.toThrow("não consegui ler as métricas agora");
+  });
+
+  it("janela de mais de 90 dias é recusada pelo esquema", () => {
+    expect(cap("metricas_canais").entrada.safeParse({ dias: 91 }).success).toBe(false);
+    expect(cap("metricas_atendentes").entrada.safeParse({ dias: 0 }).success).toBe(false);
+  });
+});
+
 describe("telas_apontar: o botão que o painel acende", () => {
   const apontar = (entrada: Record<string, unknown>, papel: PapelHumano = "admin") =>
     cap("telas_apontar").executar(entrada as never, ctx(papel)) as Promise<Record<string, unknown>>;
