@@ -492,3 +492,22 @@ describe("agente_testar: o teste do agente só nasce de cartão, só do administ
     }
   });
 });
+
+describe("conhecimento_criar_perguntas: o material só nasce de cartão, de gerente, e na empresa da sessão", () => {
+  const PEDIDO_DO_MATERIAL = {
+    nome: "Material do teste de isolamento",
+    itens: [{ pergunta: "Qual o horário?", resposta: "Das 9h às 18h." }],
+  };
+  const materiaisCom = (nome: string) => Number(sql(`select count(*) from public.ai_knowledge_sources where name = '${nome}';`));
+
+  it("propor não grava; atendente não propõe", async () => {
+    const antes = materiaisCom(PEDIDO_DO_MATERIAL.nome);
+    const proposta = await proporEscrita("conhecimento_criar_perguntas", PEDIDO_DO_MATERIAL, CONVERSA_DO_VIX, await ctx(GOV_MANAGER, "manager"), deps());
+    expect(proposta.ok).toBe(true);
+    expect(materiaisCom(PEDIDO_DO_MATERIAL.nome)).toBe(antes);
+    expect(
+      await proporEscrita("conhecimento_criar_perguntas", PEDIDO_DO_MATERIAL, CONVERSA_DO_VIX, await ctx(GOV_AGENT_A, "agent"), deps()),
+    ).toMatchObject({ ok: false, motivo: "papel_insuficiente" });
+    expect(materiaisCom(PEDIDO_DO_MATERIAL.nome)).toBe(antes);
+  });
+});

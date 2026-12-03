@@ -16,11 +16,11 @@ import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { z } from "zod";
 import { ok, fail } from "@/lib/api/wrappers";
-import { audit } from "@/lib/audit";
 import { loadAuthUser } from "@/lib/auth/server";
 import { orgAtivaDaApi, requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { gravarFonteDeConhecimento } from "@/lib/ai/knowledge/gravar-fonte";
 import { parseFaqMarkdown } from "@/lib/ai/rag/ingest/faq";
 import { temChaveDeEmbedding } from "@/lib/ai/embeddings/chave";
 import {
@@ -241,26 +241,18 @@ export async function POST(req: NextRequest): Promise<Response> {
     metadata = { ...metadata, blob_path: blobPath, ext: "md", origem: "texto_colado" };
   }
 
-  const { data: ks, error: ksErr } = await admin
-    .from("ai_knowledge_sources")
-    .insert({
-      organization_id: activeOrg.orgId,
-      agent_id: input.agent_id ?? null,
-      source_type: tipo,
-      name: input.name,
-      status: "ready",
-      is_active: true,
-      source_metadata: metadata,
-      ingested_at: new Date().toISOString(),
-    })
-    .select("id")
-    .single();
-
-  if (ksErr || !ks) {
-    // `ai_knowledge_sources_nome_unico_por_org`: dois materiais ativos não podem
-    // ter o mesmo nome — é por ele que a pessoa os distingue na tela e no
-    // seletor do assistente. Sem esta tradução o 23505 saía como 500.
-    if (ksErr?.code === "23505") {
+  const gravada = await gravarFonteDeConhecimento({
+    organizationId: activeOrg.orgId,
+    userId: authz.user.id,
+    requestId,
+    agentId: input.agent_id ?? null,
+    tipo,
+    nome: input.name,
+    metadata,
+    itens: faqItems,
+  });
+  if (!gravada.ok) {
+    if (gravada.motivo === "nome_em_uso") {
       return fail(
         "knowledge_source_name_in_use",
         `Já existe um material chamado "${input.name}". Escolha outro nome.`,
@@ -268,63 +260,13 @@ export async function POST(req: NextRequest): Promise<Response> {
         { requestId },
       );
     }
-    console.error("[ai-knowledge-sources] insert falhou:", ksErr?.message);
-    return fail("internal_error", "Erro ao criar o material.", 500, { requestId });
-  }
-
-  const ksId: string = (ks as { id: string }).id;
-
-  let itemsCount = 0;
-  if (faqItems.length > 0) {
-    const rows = faqItems.map((item, idx) => ({
-      organization_id: activeOrg.orgId,
-      knowledge_source_id: ksId,
-      question: item.question,
-      answer: item.answer,
-      tags: item.tags,
-      locale: item.locale,
-      position: idx,
-    }));
-
-    const { error: itemsErr } = await admin.from("ai_faq_items").insert(rows);
-
-    if (itemsErr) {
-      // Fonte sem item nenhum é fonte vazia: melhor desfazer do que deixar uma
-      // linha que promete conteúdo e nunca vai indexar nada.
-      await admin.from("ai_knowledge_sources").delete().eq("organization_id", activeOrg.orgId).eq("id", ksId);
-      console.error("[ai-knowledge-sources] insert dos itens falhou:", itemsErr.message);
+    if (gravada.motivo === "falha_ao_gravar_itens") {
       return fail("internal_error", t("Erro ao gravar o conteúdo do material."), 500, { requestId });
     }
-    itemsCount = rows.length;
+    return fail("internal_error", "Erro ao criar o material.", 500, { requestId });
   }
-
-  const { error: emitErr } = await admin.rpc("emit_event" as never, {
-    p_event_type: "knowledge_source.updated",
-    p_entity_kind: "ai_knowledge_source",
-    p_entity_id: ksId,
-    p_payload: {
-      knowledge_source_id: ksId,
-      agent_id: input.agent_id ?? null,
-      source_type: tipo,
-    },
-    p_organization_id: activeOrg.orgId,
-  } as never);
-
-  if (emitErr) {
-    console.warn("[ai-knowledge-sources] emit_event falhou (não bloqueia):", emitErr.message);
-  }
-
-  // Quem pôs este material no acervo? A trilha responde — com tipo e contagem,
-  // nunca com o texto (a tabela é append-only e a cascata da LGPD não a alcança).
-  void audit({
-    action: "ai.knowledge_source_created",
-    actorUserId: authz.user.id,
-    organizationId: activeOrg.orgId,
-    resourceType: "ai_knowledge_source",
-    resourceId: ksId,
-    requestId,
-    metadata: { source_type: tipo, items_count: itemsCount },
-  });
+  const ksId = gravada.id;
+  const itemsCount = gravada.itens;
 
   // A resposta DIZ se a indexação vai acontecer. Sem isto a tela prometia
   // "começa em instantes" para uma organização sem chave de embedding, e o

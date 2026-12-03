@@ -112,6 +112,8 @@ Só são oferecidas com o módulo "Ações do assistente" ligado na instalação
 
 Do construtor (aprovadas depois, mesmas travas do cartão): `etapa_criar` e `modelo_de_mensagem_criar` (gerente), e `agente_testar` (só administrador): roda o teste do agente com uma mensagem de exemplo, o mesmo código da aba Teste (`lib/ai/agents/executar-teste-da-versao.ts`), sem WhatsApp, gastando o crédito de IA da empresa; o cartão mostra a versão testada (rascunho antes da publicada) e a resposta volta só como texto e conferência de texto. Teste: `tests/invariants/assistente-escritas-so-no-clique.test.ts` e `tests/unit/assistente-agente-testar.test.ts`.
 
+`conhecimento_criar_perguntas` (gerente): cria um material de perguntas e respostas (de 1 a 8 pares) pelo mesmo código da tela Conhecimento (`lib/ai/knowledge/gravar-fonte.ts`, que a rota `POST /api/v1/ai/knowledge/sources` também usa). O cartão mostra todas as respostas; o texto vem do que a pessoa disse, nunca de leituras. Documento, arquivo e catálogo seguem só pela tela. Teste: `tests/unit/assistente-conhecimento-criar.test.ts`.
+
 **Avisos do painel** (`lib/assistente/avisos.ts`, campo `avisos` de `GET /api/v1/assistente/estado`, só gerente e administrador): contagem de canais desconectados e de regras de automação cuja última execução em 24 h falhou. Uma linha discreta no painel, dispensável; não abre o painel nem entra na conversa sozinha.
 
 Nenhuma capacidade de nível sensível existe na Fase 1. O mecanismo (cartão reforçado, palavra digitada) está implementado e é testado com capacidades de teste.
