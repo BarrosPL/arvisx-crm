@@ -140,6 +140,29 @@ describe("diagnostico_canais", () => {
   });
 });
 
+describe("metricas_atendentes e metricas_canais: os números da tela, só da própria empresa", () => {
+  for (const nome of ["metricas_atendentes", "metricas_canais"] as const) {
+    it(`${nome}: o atendente lê e a resposta não traz nada da outra empresa`, async () => {
+      const json = await ler(nome, {}, GOV_AGENT_A, "agent");
+      expect(JSON.parse(json).ok).toBe(true);
+      naoVaza(json, nome);
+    });
+
+    it(`${nome}: com a organização B no contexto e a sessão de A, não devolve número de B`, async () => {
+      naoVaza(await ler(nome, {}, GOV_AGENT_A, "agent", ORG_B), `${nome} com org B`);
+    });
+
+    it(`${nome}: o leitor (viewer) não lê (a tela é de atendente para cima)`, async () => {
+      expect(JSON.parse(await ler(nome, {}, GOV_VIEWER, "viewer"))).toEqual({ ok: false, motivo: "papel_insuficiente" });
+    });
+  }
+
+  it("a janela é a do esquema: mais de 90 dias é recusado antes de tocar o banco", async () => {
+    const r = JSON.parse(await ler("metricas_canais", { dias: 91 }, GOV_AGENT_A, "agent"));
+    expect(r.ok).toBe(false);
+  });
+});
+
 describe("diagnostico_turno", () => {
   it("o gerente lê o traço da conversa da própria empresa", async () => {
     const json = await ler("diagnostico_turno", { conversation_id: CONV_A }, GOV_MANAGER, "manager");
