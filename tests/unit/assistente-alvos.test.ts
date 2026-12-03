@@ -26,7 +26,7 @@ describe("alvos de botão do Vix", () => {
   });
 
   it("toda tela dos alvos está no catálogo de navegação", () => {
-    const hrefs = new Set(NAV_CATALOG.map((n) => n.href));
+    const hrefs = new Set<string>(NAV_CATALOG.map((n) => n.href));
     for (const a of ALVOS_DE_BOTAO) expect(hrefs.has(a.tela), `${a.tela} fora do catálogo`).toBe(true);
   });
 

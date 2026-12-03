@@ -43,14 +43,12 @@ export function DestaqueNaTela({
   const [quadro, setQuadro] = useState<Quadro | null>(null);
   const [deslizando, setDeslizando] = useState(false);
   const terminar = useRef(aoTerminar);
-  terminar.current = aoTerminar;
+  useEffect(() => {
+    terminar.current = aoTerminar;
+  });
 
   useEffect(() => {
-    if (!alvo) {
-      setQuadro(null);
-      setDeslizando(false);
-      return;
-    }
+    if (!alvo) return;
     const inicio = performance.now();
     const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
     let rolou = false;
@@ -120,6 +118,7 @@ export function DestaqueNaTela({
     };
   }, [alvo]);
 
+  // Sem alvo não há anel; o quadro antigo só é esquecido quando o efeito encerra (ver `encerrar`).
   if (!alvo || !quadro) return null;
   const etiquetaEmbaixo = quadro.y < 44;
   return (

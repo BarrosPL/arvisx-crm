@@ -62,7 +62,6 @@ import {
 } from "./contexto";
 import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
 import { OrbeDoVix } from "./OrbeDoVix";
-import type { EstadoDoOrbe } from "./orbe-modelo";
 import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
 
 const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
