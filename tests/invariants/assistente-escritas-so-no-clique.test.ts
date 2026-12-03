@@ -458,3 +458,37 @@ describe("recusas que param sem efeito", () => {
     expect(tarefasCom("Não deve nascer")).toBe(0);
   });
 });
+
+describe("agente_testar: o teste do agente só nasce de cartão, só do administrador e só de agente da própria empresa", () => {
+  const AGENTE_QUE_NAO_EXISTE = "a3770000-aaaa-4000-8000-0000000000ff";
+
+  it("agente que a empresa não tem não vira cartão, e nenhum cartão é gravado", async () => {
+    const admin = await ctx(GOV_MANAGER, "admin");
+    const cartoesAntes = cartoesGravados;
+    const r = await proporEscrita(
+      "agente_testar",
+      { agente_id: AGENTE_QUE_NAO_EXISTE, mensagem: "Oi, quanto custa?" },
+      CONVERSA_DO_VIX,
+      admin,
+      deps(),
+    );
+    expect(r.ok).toBe(false);
+    expect(cartoesGravados).toBe(cartoesAntes);
+  });
+
+  it("gerente e atendente não propõem: testar gasta o crédito de IA da empresa", async () => {
+    for (const [id, papel] of [
+      [GOV_MANAGER, "manager"],
+      [GOV_AGENT_A, "agent"],
+    ] as const) {
+      const r = await proporEscrita(
+        "agente_testar",
+        { agente_id: AGENTE_QUE_NAO_EXISTE, mensagem: "Oi" },
+        CONVERSA_DO_VIX,
+        await ctx(id, papel),
+        deps(),
+      );
+      expect(r).toMatchObject({ ok: false, motivo: "papel_insuficiente" });
+    }
+  });
+});

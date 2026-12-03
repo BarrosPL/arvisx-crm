@@ -23,6 +23,12 @@ export interface ImplantacaoDoPainel {
   passos?: { passo: PassoDaImplantacao; situacao: SituacaoDoPasso }[];
 }
 
+/** Avisos de saúde da conta (canal fora do ar, regra que falhou); só gerente e administrador recebem. */
+export interface AvisosDoPainel {
+  canais_fora: number;
+  regras_com_falha: number;
+}
+
 /** A tela do menu em que a pessoa está, ou `null` se não for uma tela conhecida. `label` é a chave de tradução. */
 export function destinoDaTela(pathname: string | null | undefined): { href: string; label: string } | null {
   if (!pathname) return null;

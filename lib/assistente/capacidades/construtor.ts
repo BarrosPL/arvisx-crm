@@ -8,6 +8,10 @@
  * executam pelo mesmo código da tela, com a PESSOA logada como ator e o cliente de sessão (a RLS
  * vale). O modelo só consegue PROPOR; quem executa é o clique no cartão (`confirmar.ts`).
  *
+ * E uma terceira, que não constrói nada: `agente_testar` roda o TESTE do agente (a aba Teste da tela)
+ * com uma mensagem de exemplo, sem WhatsApp. Não fala com ninguém, mas gasta o crédito de IA da
+ * empresa, por isso passa pelo cartão e executa o mesmo código da aba (`executarTesteDaVersao`).
+ *
  * Fora desta onda, de propósito: instalar a Equipe pronta (mexe em agentes e canal, é o fluxo
  * guiado da própria tela), importar planilha (o arquivo não passa pelo chat) e gravar
  * conhecimento do agente (a rota da tela usa a chave de serviço; entra quando virar serviço
@@ -15,12 +19,15 @@
  */
 import { z } from "zod";
 
+import { executarTesteDaVersao } from "@/lib/ai/agents/executar-teste-da-versao";
+import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
 import { audit } from "@/lib/audit";
+import { traduzir } from "@/lib/i18n/dicionario";
 import { validarNomeDeEtapa } from "@/lib/leads/stage-editing";
 import { criarEtapa, lerFunil } from "@/lib/leads/stage-operations";
 import { posicaoEntre } from "@/lib/templates/ordem";
 
-import { capacidade, RANK_DO_PAPEL, type Capacidade } from "../tipos";
+import { capacidade, RANK_DO_PAPEL, type Capacidade, type ContextoDoAssistente } from "../tipos";
 
 export const TESTE_DO_CONSTRUTOR = "tests/invariants/assistente-escritas-so-no-clique.test.ts";
 
@@ -144,4 +151,99 @@ const modeloDeMensagemCriar = capacidade({
   },
 });
 
-export const ESCRITAS_DO_CONSTRUTOR: readonly Capacidade[] = [etapaCriar, modeloDeMensagemCriar];
+const TAMANHO_DA_RESPOSTA_MOSTRADA = 1500;
+
+const entradaDoTeste = z.object({
+  agente_id: z.string().uuid(),
+  mensagem: z.string().trim().min(1).max(1000),
+});
+
+interface AgenteParaTeste {
+  nome: string;
+  versaoId: string;
+  rotuloDaVersao: string;
+}
+
+/**
+ * A versão que a aba Teste usa (rascunho se houver, senão a publicada), lida com o cliente da
+ * SESSÃO: agente de outra empresa, ou que a pessoa não enxerga, não aparece e o cartão não nasce.
+ */
+async function agenteParaTeste(agenteId: string, ctx: ContextoDoAssistente): Promise<AgenteParaTeste> {
+  const { data: agente } = await ctx.db
+    .from("ai_agents")
+    .select("id, name, published_version_id")
+    .eq("organization_id", ctx.orgId)
+    .eq("id", agenteId)
+    .is("archived_at", null)
+    .maybeSingle();
+  if (!agente) throw new Error("agente_inexistente");
+  const { data: versoes, error } = await ctx.db
+    .from("ai_agent_versions")
+    .select("id, version_number, status")
+    .eq("organization_id", ctx.orgId)
+    .eq("agent_id", agenteId);
+  if (error) throw new Error("falha_ao_ler_as_versoes");
+  const { draft, published } = escolherVersoesDaTela(
+    (versoes ?? []) as { id: string; version_number: number; status: string }[],
+    (agente as { published_version_id: string | null }).published_version_id,
+  );
+  const alvo = draft ?? published;
+  if (!alvo) throw new Error("agente_sem_versao");
+  return {
+    nome: (agente as { name: string }).name,
+    versaoId: alvo.id,
+    rotuloDaVersao: `v${alvo.version_number} ${draft ? "rascunho" : "publicada"}`,
+  };
+}
+
+/** Testar um agente com uma mensagem de exemplo. Não altera o agente: só registra o teste no histórico dele. */
+const agenteTestar = capacidade({
+  nome: "agente_testar",
+  descricao:
+    "Propõe TESTAR um agente de IA com uma mensagem de exemplo, como a aba Teste do agente (`agente_id` vem de `configuracao_agentes`; `mensagem` é o que um cliente escreveria). Nada é enviado a ninguém e nenhum WhatsApp é usado, mas o teste gasta o crédito de IA da empresa e exige credencial válida. Só administrador. Nada roda até o usuário confirmar no cartão; depois, o cartão mostra a resposta do agente. Se a pessoa pedir para testar com um cliente real ou mandar mensagem de verdade, não é isto: explique que o teste é simulado.",
+  nivel: "escrever",
+  papelMinimo: "admin",
+  rotaDaTela: { caminho: "/api/v1/ai/agents", metodo: "POST" },
+  entrada: entradaDoTeste,
+  temInverso: { parcial: "o teste fica no histórico de testes do agente, que não altera o agente; não há o que desfazer" },
+  teste: TESTE_DO_CONSTRUTOR,
+  origem: { tipo: "tela", handler: "lib/ai/agents/executar-teste-da-versao.ts#executarTesteDaVersao" },
+  preparar: async ({ agente_id, mensagem }, ctx) => {
+    const alvo = await agenteParaTeste(agente_id, ctx);
+    return {
+      resumo: `Testar o agente "${alvo.nome}" (${alvo.rotuloDaVersao}) com a mensagem: "${mensagem}". Nada é enviado a ninguém; o teste usa o crédito de IA da empresa.`,
+      itens: [{ id: agente_id, rotulo: alvo.nome }],
+    };
+  },
+  executar: async ({ agente_id, mensagem }, ctx) => {
+    const alvo = await agenteParaTeste(agente_id, ctx);
+    const r = await executarTesteDaVersao({
+      organizationId: ctx.orgId,
+      agentId: agente_id,
+      versionId: alvo.versaoId,
+      amostra: { sample_message: mensagem },
+      requestId: ctx.requestId,
+      ator: { userId: ctx.userId, apiTokenId: null },
+    });
+    if (!r.ok) {
+      // Sem detalhe do provedor: a causa crua fica no log do servidor, como na aba Teste.
+      const aviso =
+        r.motivo === "banco_indisponivel"
+          ? traduzir("O banco de dados não respondeu. Tente de novo em instantes.", ctx.idioma)
+          : r.motivo === "conteudo_bloqueado" && r.mensagem
+            ? r.mensagem
+            : traduzir("Não foi possível executar o teste. Confira modelo, credencial e materiais do agente.", ctx.idioma);
+      return { testado: false, aviso };
+    }
+    const texto = typeof r.payload.final_text === "string" ? r.payload.final_text : "";
+    const passou = (r.payload.guardrails as { passou?: boolean } | undefined)?.passou === true;
+    return {
+      testado: true,
+      situacao: r.payload.status === "ok" ? "respondeu" : "sem_resposta_utilizavel",
+      conferencia_de_texto: passou ? "passou" : "nao_passou",
+      resposta_do_agente: texto.slice(0, TAMANHO_DA_RESPOSTA_MOSTRADA),
+    };
+  },
+});
+
+export const ESCRITAS_DO_CONSTRUTOR: readonly Capacidade[] = [etapaCriar, modeloDeMensagemCriar, agenteTestar];

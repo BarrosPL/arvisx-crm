@@ -58,6 +58,7 @@ import {
   proximoPasso,
   destinoDaTela,
   type Atalho,
+  type AvisosDoPainel,
   type ImplantacaoDoPainel,
 } from "./contexto";
 import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
@@ -73,6 +74,7 @@ interface EstadoDoPainel {
   implantacaoPendente: boolean;
   primeiraVez: boolean;
   implantacao: ImplantacaoDoPainel | null;
+  avisos: AvisosDoPainel | null;
 }
 
 interface ConversaDaLista {
@@ -84,6 +86,67 @@ interface ConversaDaLista {
 /** A tecla do atalho: ⌘ no Mac, Ctrl no resto. */
 function teclaDoAtalho(): string {
   return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
+}
+
+const chaveDosAvisos = (orgId: string | undefined) => `vix:avisos-dispensados:${orgId ?? "-"}`;
+
+/**
+ * Uma linha discreta quando algo da conta quebrou (canal fora do ar, regra que falhou).
+ * Não abre o painel nem interrompe a conversa: fica no alto, a pessoa pergunta ao Vix ou dispensa.
+ * Dispensar vale para esta aba; se o problema continuar, volta na próxima visita.
+ */
+function AvisosDaConta({
+  avisos,
+  aoPerguntar,
+}: {
+  avisos: AvisosDoPainel;
+  aoPerguntar: (pergunta: string) => void;
+}) {
+  const t = useT();
+  const [dispensado, setDispensado] = useState(() => {
+    try {
+      return window.sessionStorage.getItem(chaveDosAvisos(orgDaAba()?.orgId)) === `${avisos.canais_fora}:${avisos.regras_com_falha}`;
+    } catch {
+      return false;
+    }
+  });
+  if (dispensado || (avisos.canais_fora === 0 && avisos.regras_com_falha === 0)) return null;
+  const frases: string[] = [];
+  if (avisos.canais_fora === 1) frases.push(t("Um canal de atendimento está desconectado."));
+  else if (avisos.canais_fora > 1) frases.push(t("{n} canais de atendimento estão desconectados.").replace("{n}", String(avisos.canais_fora)));
+  if (avisos.regras_com_falha === 1) frases.push(t("Uma regra de automação falhou nas últimas 24 horas."));
+  else if (avisos.regras_com_falha > 1) {
+    frases.push(t("{n} regras de automação falharam nas últimas 24 horas.").replace("{n}", String(avisos.regras_com_falha)));
+  }
+  const pergunta =
+    avisos.canais_fora > 0
+      ? t("Meu canal de atendimento está desconectado. Me ajuda a resolver?")
+      : t("Uma regra de automação falhou. O que aconteceu e como resolvo?");
+  return (
+    <div className="flex items-start gap-2 border-b border-border bg-surface-elevated px-4 py-2 text-[12px]" data-testid="vix-avisos">
+      <p className="flex-1 text-text">
+        {frases.join(" ")}{" "}
+        <button type="button" onClick={() => aoPerguntar(pergunta)} className="font-medium underline underline-offset-2">
+          {t("Ver com o Vix")}
+        </button>
+      </p>
+      <button
+        type="button"
+        aria-label={t("Dispensar o aviso")}
+        onClick={() => {
+          try {
+            window.sessionStorage.setItem(chaveDosAvisos(orgDaAba()?.orgId), `${avisos.canais_fora}:${avisos.regras_com_falha}`);
+          } catch {
+            /* sem armazenamento: some só até a próxima tela */
+          }
+          setDispensado(true);
+        }}
+        className="flex min-h-11 min-w-11 items-center justify-center text-muted-foreground hover:text-text md:min-h-0 md:min-w-0"
+      >
+        <X size={12} aria-hidden />
+      </button>
+    </div>
+  );
 }
 
 /** Barra fina e lista de passos da implantação: some quando a conta está pronta. */
@@ -475,7 +538,7 @@ export function PainelDoVix() {
     let vivo = true;
     void fetch("/api/v1/assistente/estado", { headers: cabecalhos() })
       .then((r) => (r.ok ? r.json() : null))
-      .then((corpo: { data?: { ligado?: boolean; primeira_vez?: boolean; voz_natural?: boolean; implantacao?: ImplantacaoDoPainel | null } } | null) => {
+      .then((corpo: { data?: { ligado?: boolean; primeira_vez?: boolean; voz_natural?: boolean; implantacao?: ImplantacaoDoPainel | null; avisos?: AvisosDoPainel | null } } | null) => {
         const d = corpo?.data;
         if (!vivo || !d?.ligado) return;
         setVozNatural(d.voz_natural === true);
@@ -483,6 +546,7 @@ export function PainelDoVix() {
           implantacaoPendente: d.implantacao ? !d.implantacao.completa : false,
           primeiraVez: d.primeira_vez === true,
           implantacao: d.implantacao ?? null,
+          avisos: d.avisos ?? null,
         };
         setEstado(e);
         if (!e.implantacaoPendente || !e.primeiraVez) return;
@@ -959,6 +1023,16 @@ export function PainelDoVix() {
           </header>
 
           {estado?.implantacao && !estado.implantacao.completa && <ProgressoDaImplantacao implantacao={estado.implantacao} />}
+
+          {estado?.avisos && (
+            <AvisosDaConta
+              avisos={estado.avisos}
+              aoPerguntar={(pergunta) => {
+                setVista("conversa");
+                void enviar(pergunta);
+              }}
+            />
+          )}
 
           {destinoAtual && (
             <p className="border-b border-border px-4 py-1.5 text-[12px] text-muted-foreground" data-testid="vix-tela-atual">
