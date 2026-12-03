@@ -35,10 +35,8 @@ function statusAceitosPelaColuna(): string[] {
 }
 
 function statusEscritosPelaRota(): string[] {
-  const rota = readFileSync(
-    join(RAIZ, "app", "api", "v1", "ai", "agents", "[id]", "versions", "[vid]", "test", "route.ts"),
-    "utf8",
-  );
+  // O fechamento do run mora no serviço que a rota e o Vix compartilham (`executarTesteDaVersao`).
+  const rota = readFileSync(join(RAIZ, "lib", "ai", "agents", "executar-teste-da-versao.ts"), "utf8");
   // `status: "x"` em objeto de escrita. O `status` do payload de RESPOSTA (que é
   // outro vocabulário, da API, e legitimamente usa "ok"/"blocked") fica de fora
   // porque é montado com template/ternário, não com literal direto.

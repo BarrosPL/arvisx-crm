@@ -18,7 +18,7 @@
  *    transformar endereço em link.
  *  - Nenhuma mensagem técnica: erro vira frase simples.
  */
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useHotkeys } from "react-hotkeys-hook";
@@ -88,6 +88,7 @@ function teclaDoAtalho(): string {
   return typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform) ? "⌘" : "Ctrl";
 }
 
+const semAssinatura = () => () => undefined;
 const chaveDosAvisos = (orgId: string | undefined) => `vix:avisos-dispensados:${orgId ?? "-"}`;
 
 /**
@@ -103,13 +104,22 @@ function AvisosDaConta({
   aoPerguntar: (pergunta: string) => void;
 }) {
   const t = useT();
-  const [dispensado, setDispensado] = useState(() => {
-    try {
-      return window.sessionStorage.getItem(chaveDosAvisos(orgDaAba()?.orgId)) === `${avisos.canais_fora}:${avisos.regras_com_falha}`;
-    } catch {
-      return false;
-    }
-  });
+  const assinatura = `${avisos.canais_fora}:${avisos.regras_com_falha}`;
+  // O armazenamento da aba entra por `useSyncExternalStore`: no servidor (e na hidratação) vale `null`,
+  // então o primeiro render do cliente é igual ao HTML; depois o valor real aparece.
+  const guardado = useSyncExternalStore(
+    semAssinatura,
+    () => {
+      try {
+        return window.sessionStorage.getItem(chaveDosAvisos(orgDaAba()?.orgId));
+      } catch {
+        return null;
+      }
+    },
+    () => null,
+  );
+  const [dispensouAgora, setDispensouAgora] = useState(false);
+  const dispensado = dispensouAgora || guardado === assinatura;
   if (dispensado || (avisos.canais_fora === 0 && avisos.regras_com_falha === 0)) return null;
   const frases: string[] = [];
   if (avisos.canais_fora === 1) frases.push(t("Um canal de atendimento está desconectado."));
@@ -135,11 +145,11 @@ function AvisosDaConta({
         aria-label={t("Dispensar o aviso")}
         onClick={() => {
           try {
-            window.sessionStorage.setItem(chaveDosAvisos(orgDaAba()?.orgId), `${avisos.canais_fora}:${avisos.regras_com_falha}`);
+            window.sessionStorage.setItem(chaveDosAvisos(orgDaAba()?.orgId), assinatura);
           } catch {
             /* sem armazenamento: some só até a próxima tela */
           }
-          setDispensado(true);
+          setDispensouAgora(true);
         }}
         className="flex min-h-11 min-w-11 items-center justify-center text-muted-foreground hover:text-text md:min-h-0 md:min-w-0"
       >
