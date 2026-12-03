@@ -143,6 +143,36 @@ describe("telas_apontar", () => {
   });
 });
 
+describe("telas_apontar: o botão que o painel acende", () => {
+  const apontar = (entrada: Record<string, unknown>, papel: PapelHumano = "admin") =>
+    cap("telas_apontar").executar(entrada as never, ctx(papel)) as Promise<Record<string, unknown>>;
+
+  it("devolve o botão só se ele estiver na lista fechada da tela, e lista os que podem ser mostrados", async () => {
+    const r = await apontar({ href: "/app/contacts", botao: "importar csv" });
+    expect(r.botao).toBe("Importar CSV");
+    expect(r.botoes_da_tela).toEqual(["Novo contato", "Importar CSV"]);
+  });
+
+  it("botão inventado não vira anel: a resposta marca botao_desconhecido e não traz botao", async () => {
+    const r = await apontar({ href: "/app/contacts", botao: "Apagar todos os contatos" });
+    expect(r.botao).toBeUndefined();
+    expect(r.botao_desconhecido).toBe(true);
+    expect(r.pode_abrir).toBe(true);
+  });
+
+  it("botão de outra tela não é aceito nesta", async () => {
+    const r = await apontar({ href: "/app/contacts", botao: "Novo funil" });
+    expect(r.botao).toBeUndefined();
+  });
+
+  it("quem não pode abrir a tela não recebe botão nenhum", async () => {
+    const r = await apontar({ href: "/app/ai/equipe-pronta", botao: "Instalar a equipe" }, "viewer");
+    expect(r.pode_abrir).toBe(false);
+    expect(r.botao).toBeUndefined();
+    expect(r.botoes_da_tela).toBeUndefined();
+  });
+});
+
 describe("configuracao_plano", () => {
   it("pergunta pelo plano com a organização do CONTEXTO e lista o que está fora", async () => {
     vi.mocked(telaForaDoPlano).mockImplementation(async (_org, destino) => destino === "/app/products");

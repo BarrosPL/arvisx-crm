@@ -19,6 +19,7 @@ import { telaForaDoPlano } from "@/lib/cobranca/trava-do-plano";
 import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { NAV_CATALOG, type NavMetadata } from "@/lib/navigation/catalogo";
+import { botoesDaTela, procurarBotao } from "../alvos";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { capacidade, type Capacidade } from "../tipos";
@@ -153,19 +154,21 @@ const ajudaBuscar = capacidade({
 const telasApontar = capacidade({
   nome: "telas_apontar",
   descricao:
-    "Confere se uma tela do CRM existe e se ESTE usuário pode abri-la, e faz o painel mostrar o botão de abrir. Passe em `nome` o NOME da tela como aparece no menu do sistema (ex.: Conexões, Agentes, Credenciais de IA); NUNCA um endereço. Use sempre que for levar o usuário a uma tela. Se o nome não existir, a resposta traz `parecidas` com os nomes certos.",
+    "Confere se uma tela do CRM existe e se ESTE usuário pode abri-la, e faz o painel mostrar o botão de abrir. Passe em `nome` o NOME da tela como aparece no menu do sistema (ex.: Conexões, Agentes, Credenciais de IA); NUNCA um endereço. Use sempre que for levar o usuário a uma tela. Se o nome não existir, a resposta traz `parecidas` com os nomes certos. Para MOSTRAR um botão da tela (o painel acende um anel nele), passe também `botao` com o nome do botão como aparece na tela; a resposta traz `botoes_da_tela` com os que você pode mostrar. Só mostre botão que veio dessa lista.",
   nivel: "ler",
   papelMinimo: "viewer",
   rotaDaTela: null,
   entrada: z.object({
     nome: z.string().trim().min(2).max(80).optional(),
+    /** O botão da tela a acender. Só vale se estiver na lista fechada de `alvos.ts`. */
+    botao: z.string().trim().min(3).max(60).optional(),
     // Só para o código e os testes: o modelo não conhece endereços e passa o `nome`.
     href: z.string().trim().startsWith("/app").max(200).optional(),
   }),
   temInverso: "nao_se_aplica",
   teste: "lib/assistente/capacidades/proprias.test.ts",
   origem: { tipo: "propria" },
-  executar: async ({ nome, href }, ctx) => {
+  executar: async ({ nome, href, botao }, ctx) => {
     const procurado = nome ? semAcento(nome) : null;
     const destino = href
       ? DESTINOS.find((d) => d.href === href)
@@ -196,7 +199,18 @@ const telasApontar = capacidade({
     if (await telaForaDoPlano(ctx.orgId, destino.href)) {
       return { existe: true, pode_abrir: false, motivo: "fora_do_plano", nome: destino.label, abrir: "/app/fora-do-plano" };
     }
-    return { existe: true, pode_abrir: true, nome: destino.label, descricao: destino.description, abrir: destino.href };
+    const botoesDaTelaAtual = botoesDaTela(destino.href);
+    const botaoAcendido = botao ? procurarBotao(destino.href, botao) : null;
+    return {
+      existe: true,
+      pode_abrir: true,
+      nome: destino.label,
+      descricao: destino.description,
+      abrir: destino.href,
+      ...(botoesDaTelaAtual.length ? { botoes_da_tela: botoesDaTelaAtual } : {}),
+      ...(botaoAcendido ? { botao: botaoAcendido } : {}),
+      ...(botao && !botaoAcendido ? { botao_desconhecido: true } : {}),
+    };
   },
 });
 

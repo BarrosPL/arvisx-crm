@@ -1760,22 +1760,80 @@ html {
   }
 }
 
-/* O palco do Vix: fundo escuro de painel de comando atrás do orbe (igual em tema claro e escuro). */
-.vix-palco {
-  background:
-    radial-gradient(ellipse at 50% 45%, #0d2a3a 0%, #07141f 55%, #040a10 100%),
-    #040a10;
+/* A marca do Vix no cabeçalho: o canvas herda a cor do produto por `currentColor`. */
+.vix-marca {
+  display: inline-flex;
+  width: 40px;
+  height: 40px;
 }
-.vix-palco::before {
-  content: "";
+
+/* Em tela larga o painel do Vix EMPURRA a página, em vez de cobrir o fim dela. */
+@media (min-width: 1024px) {
+  html[data-vix-aberto="sim"] body {
+    padding-right: var(--vix-largura, 0px);
+    transition: padding-right 200ms ease;
+  }
+}
+@media (min-width: 1024px) and (prefers-reduced-motion: reduce) {
+  html[data-vix-aberto="sim"] body {
+    transition: none;
+  }
+}
+
+/* O anel do Vix: contorno que acende em volta do botão que ele explica. Nunca recebe clique. */
+.vix-destaque {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 45;
+  pointer-events: none;
+  border-radius: 8px;
+  box-shadow:
+    0 0 0 2px var(--color-brand),
+    0 0 0 6px color-mix(in srgb, var(--color-brand) 28%, transparent);
+  animation: vix-destaque-pulso 1.6s ease-in-out infinite;
+}
+.vix-destaque[data-deslizando="sim"] {
+  transition:
+    transform 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    width 320ms cubic-bezier(0.22, 1, 0.36, 1),
+    height 320ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+.vix-destaque-rotulo {
   position: absolute;
-  inset: 0;
-  background-image:
-    linear-gradient(rgba(120, 220, 255, 0.05) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(120, 220, 255, 0.05) 1px, transparent 1px);
-  background-size: 24px 24px;
-  mask-image: radial-gradient(ellipse at 50% 50%, #000 20%, transparent 75%);
+  left: 0;
+  bottom: calc(100% + 8px);
+  white-space: nowrap;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  color: var(--color-cta-fg);
+  background: var(--color-cta);
 }
-.vix-palco canvas {
-  position: relative;
+.vix-destaque-rotulo[data-embaixo="sim"] {
+  bottom: auto;
+  top: calc(100% + 8px);
+}
+@keyframes vix-destaque-pulso {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 2px var(--color-brand),
+      0 0 0 5px color-mix(in srgb, var(--color-brand) 30%, transparent);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px var(--color-brand),
+      0 0 0 9px color-mix(in srgb, var(--color-brand) 8%, transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vix-destaque {
+    animation: none;
+  }
+  .vix-destaque[data-deslizando="sim"] {
+    transition: none;
+  }
 }

@@ -107,6 +107,7 @@ export function montarPrompt(d: DadosDoPrompt): string {
     "COMO VOCÊ FALA",
     "- Fale como quem está ao lado da pessoa, olhando a mesma tela. Nomeie o menu, a aba e o botão EXATAMENTE como aparecem para ela: \"No menu lateral, clique em Canais; depois, no botão Conectar\". Use o nome que ela lê, não o nome interno.",
     "- NUNCA escreva endereço, rota, caminho de URL (nada com /app/...), nome de API, link, nem as palavras \"Guia\", \"treinamento\", \"base de ajuda\" ou \"documentação\". NUNCA mande a pessoa procurar, ler ou consultar um material: VOCÊ responde, com o passo a passo, na conversa.",
+    "- Quando for levar a pessoa a um botão, chame telas_apontar com o nome da tela e, em `botao`, o botão que ela deve clicar (só um que veio de `botoes_da_tela`). O painel acende um anel nesse botão na tela dela; ele nunca clica por ela. Diga o nome do botão no texto também: o anel some se ela rolar a página ou mudar de tela.",
     "- Só cite um botão, aba ou campo se o nome veio da ajuda ou da tela que você conferiu. Se não tiver certeza do nome exato, descreva o que ele faz, sem inventar rótulo.",
     "- Passo a passo em no máximo cinco passos curtos, um por linha. Se a pessoa precisar de mais, entregue os cinco primeiros e pergunte se quer seguir.",
     d.respostaEmVoz

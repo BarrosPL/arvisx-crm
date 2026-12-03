@@ -263,12 +263,25 @@ describe("uma conversa só, sem escolher modo", () => {
     expect(within(painel).queryByRole("group", { name: "Modo do assistente" })).toBeNull();
   });
 
-  it("mostra o orbe animado do Vix, parado e grande enquanto ninguém falou nada", async () => {
+  it("mostra a marca animada do Vix no cabeçalho, parada, sem palco escuro", async () => {
     const user = userEvent.setup();
     render(<PainelDoVix />);
     await user.click(screen.getByTestId("vix-botao"));
-    expect(screen.getByTestId("vix-orbe")).toHaveAttribute("data-estado", "parado");
-    expect(screen.getByTestId("vix-palco")).toHaveAttribute("data-compacto", "nao");
+    const marca = within(screen.getByTestId("vix-marca")).getByTestId("vix-orbe");
+    expect(marca).toHaveAttribute("data-estado", "parado");
+    expect(marca).toHaveAttribute("data-variante", "marca");
+    expect(screen.queryByTestId("vix-palco")).toBeNull();
+  });
+
+  it("empurra a página em vez de cobri-la: marca o <html> enquanto aberto e limpa ao fechar", async () => {
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(screen.getByTestId("vix-botao"));
+    expect(document.documentElement.getAttribute("data-vix-aberto")).toBe("sim");
+    expect(document.documentElement.style.getPropertyValue("--vix-largura")).toBe("420px");
+    await user.click(screen.getByRole("button", { name: "Fechar o assistente" }));
+    expect(document.documentElement.getAttribute("data-vix-aberto")).toBeNull();
+    expect(document.documentElement.style.getPropertyValue("--vix-largura")).toBe("");
   });
 });
 

@@ -1,0 +1,139 @@
+"use client";
+
+/**
+ * O ANEL DO VIX: acende um contorno em volta do botão (ou do item do menu) que
+ * ele está explicando, para a pessoa ver ONDE clicar sem procurar na tela.
+ *
+ * Só mostra: `pointer-events: none`, nunca clica. Segue o elemento se a página
+ * rolar ou mudar de tamanho, desliza de um alvo para o outro e some quando a
+ * pessoa clica em qualquer lugar, aperta Esc ou passam 12 s. Se o elemento não
+ * aparece em 3 s (menu fechado, tela ainda carregando, botão que mudou de
+ * nome), desiste em silêncio e avisa o painel, que continua com o botão de abrir.
+ *
+ * É enfeite com propósito, mas o aviso em texto existe no painel (`aria-live`):
+ * o anel é `aria-hidden`.
+ */
+import { useEffect, useRef, useState } from "react";
+
+import { acharAlvo, type AlvoDoDestaque } from "./destaque";
+
+export type FimDoDestaque = "clique" | "tempo" | "nao_achou" | "trocou";
+
+const TEMPO_PARA_ACHAR_MS = 3000;
+const TEMPO_DO_ANEL_MS = 12000;
+const FOLGA_PX = 4;
+
+interface Quadro {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+export function DestaqueNaTela({
+  alvo,
+  rotulo,
+  aoTerminar,
+}: {
+  alvo: AlvoDoDestaque | null;
+  /** O nome do botão ou da tela, já traduzido, para a etiqueta do anel. */
+  rotulo: string;
+  aoTerminar: (motivo: FimDoDestaque) => void;
+}) {
+  const [quadro, setQuadro] = useState<Quadro | null>(null);
+  const [deslizando, setDeslizando] = useState(false);
+  const terminar = useRef(aoTerminar);
+  terminar.current = aoTerminar;
+
+  useEffect(() => {
+    if (!alvo) {
+      setQuadro(null);
+      setDeslizando(false);
+      return;
+    }
+    const inicio = performance.now();
+    const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
+    let rolou = false;
+    let achou = false;
+    let encerrado = false;
+    let quadroDaAnimacao = 0;
+
+    const encerrar = (motivo: FimDoDestaque) => {
+      if (encerrado) return;
+      encerrado = true;
+      cancelAnimationFrame(quadroDaAnimacao);
+      setQuadro(null);
+      setDeslizando(false);
+      terminar.current(motivo);
+    };
+
+    const ler = (agora: number) => {
+      if (encerrado) return;
+      const el = acharAlvo(document, alvo);
+      if (el) {
+        achou = true;
+        if (!rolou) {
+          rolou = true;
+          el.scrollIntoView?.({ block: "center", behavior: reduzido ? "auto" : "smooth" });
+        }
+        const r = el.getBoundingClientRect();
+        const novo = {
+          x: Math.round(r.left) - FOLGA_PX,
+          y: Math.round(r.top) - FOLGA_PX,
+          w: Math.round(r.width) + FOLGA_PX * 2,
+          h: Math.round(r.height) + FOLGA_PX * 2,
+        };
+        setQuadro((antes) =>
+          antes && antes.x === novo.x && antes.y === novo.y && antes.w === novo.w && antes.h === novo.h ? antes : novo,
+        );
+      } else if (!achou && agora - inicio > TEMPO_PARA_ACHAR_MS) {
+        encerrar("nao_achou");
+        return;
+      }
+      if (agora - inicio > TEMPO_DO_ANEL_MS) {
+        encerrar("tempo");
+        return;
+      }
+      quadroDaAnimacao = requestAnimationFrame(ler);
+    };
+    quadroDaAnimacao = requestAnimationFrame(ler);
+
+    const aoClicar = (e: PointerEvent) => {
+      // Ler ou rolar a conversa do Vix não apaga o anel: ele some quando a pessoa age na PÁGINA.
+      if (e.target instanceof Element && e.target.closest('[data-testid="vix-painel"]')) return;
+      encerrar("clique");
+    };
+    const aoTecla = (e: KeyboardEvent) => {
+      if (e.key === "Escape") encerrar("clique");
+    };
+    window.addEventListener("pointerdown", aoClicar, true);
+    window.addEventListener("keydown", aoTecla, true);
+    // O deslize entre alvos só liga depois do primeiro quadro: o anel nasce no lugar, não vem do canto da tela.
+    const ligarDeslize = window.setTimeout(() => setDeslizando(true), 80);
+
+    return () => {
+      encerrado = true;
+      cancelAnimationFrame(quadroDaAnimacao);
+      window.clearTimeout(ligarDeslize);
+      window.removeEventListener("pointerdown", aoClicar, true);
+      window.removeEventListener("keydown", aoTecla, true);
+    };
+  }, [alvo]);
+
+  if (!alvo || !quadro) return null;
+  const etiquetaEmbaixo = quadro.y < 44;
+  return (
+    <div
+      data-testid="vix-destaque"
+      data-alvo={alvo.tipo}
+      data-deslizando={deslizando ? "sim" : "nao"}
+      aria-hidden
+      className="vix-destaque"
+      style={{ transform: `translate(${quadro.x}px, ${quadro.y}px)`, width: quadro.w, height: quadro.h }}
+    >
+      <span className="vix-destaque-rotulo" data-embaixo={etiquetaEmbaixo ? "sim" : "nao"}>
+        {rotulo}
+      </span>
+    </div>
+  );
+}

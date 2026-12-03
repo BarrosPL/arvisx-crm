@@ -148,7 +148,64 @@ function desenhar(
   ctx.globalAlpha = 1;
 }
 
-export function OrbeDoVix({ estado, tamanho }: { estado: EstadoDoOrbe; tamanho: number }) {
+/**
+ * A MARCA: a versão calma do orbe, para o cabeçalho (40 px). Um anel da cor do
+ * produto, um arco dourado da marca que gira (mais rápido ao pensar) e um núcleo
+ * que respira e cresce com a voz. Sem barras, sem pontos e sem brilho: em 40 px
+ * isso viraria mancha, e o design system pede interface calma.
+ */
+function desenharMarca(
+  ctx: CanvasRenderingContext2D,
+  lado: number,
+  cor: string,
+  ouro: string,
+  estado: EstadoDoOrbe,
+  t: number,
+  nivel: number,
+): void {
+  const c = lado / 2;
+  const R = c * 0.9;
+  const perfil = PERFIL_DO_ESTADO[estado];
+  ctx.clearRect(0, 0, lado, lado);
+  ctx.lineCap = "round";
+  ctx.strokeStyle = cor;
+  ctx.globalAlpha = 0.3;
+  ctx.lineWidth = Math.max(1.25, lado / 32);
+  ctx.beginPath();
+  ctx.arc(c, c, R, 0, VOLTA);
+  ctx.stroke();
+
+  const inicio = t * perfil.giro * VOLTA * 2 - Math.PI / 2;
+  const comprimento = estado === "pensando" ? VOLTA * 0.3 : VOLTA * 0.18;
+  ctx.strokeStyle = ouro;
+  ctx.globalAlpha = 0.5 + 0.5 * Math.min(1, perfil.brilho);
+  ctx.lineWidth = Math.max(2, lado / 16);
+  ctx.beginPath();
+  ctx.arc(c, c, R, inicio, inicio + comprimento);
+  ctx.stroke();
+
+  const rn = Math.min(0.85, raioDoNucleo(estado, t, nivel) * 1.35) * R;
+  ctx.fillStyle = cor;
+  ctx.globalAlpha = 0.16 + nivel * 0.12;
+  ctx.beginPath();
+  ctx.arc(c, c, rn * 1.35, 0, VOLTA);
+  ctx.fill();
+  ctx.globalAlpha = 0.95;
+  ctx.beginPath();
+  ctx.arc(c, c, rn, 0, VOLTA);
+  ctx.fill();
+  ctx.globalAlpha = 1;
+}
+
+export function OrbeDoVix({
+  estado,
+  tamanho,
+  variante = "palco",
+}: {
+  estado: EstadoDoOrbe;
+  tamanho: number;
+  variante?: "palco" | "marca";
+}) {
   const tela = useRef<HTMLCanvasElement>(null);
   // O nível suavizado sobrevive à troca de estado: o orbe não "pisca" ao passar de pensando para falando.
   const nivelAtual = useRef(0);
@@ -162,11 +219,14 @@ export function OrbeDoVix({ estado, tamanho }: { estado: EstadoDoOrbe; tamanho: 
     canvas.height = Math.round(tamanho * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cor = getComputedStyle(canvas).color || "#1d8a99";
+    const ouro = getComputedStyle(document.documentElement).getPropertyValue("--color-brand").trim() || "#d4af37";
+    const quadroDaVariante = (t: number, nivel: number, barras: number[]) =>
+      variante === "marca" ? desenharMarca(ctx, tamanho, cor, ouro, estado, t, nivel) : desenhar(ctx, tamanho, cor, estado, t, nivel, barras);
     const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
 
     if (reduzido) {
       const q = quadroParado(estado);
-      desenhar(ctx, tamanho, cor, estado, 0, q.nivel, q.barras);
+      quadroDaVariante(0, q.nivel, q.barras);
       return;
     }
 
@@ -177,18 +237,19 @@ export function OrbeDoVix({ estado, tamanho }: { estado: EstadoDoOrbe; tamanho: 
       anterior = agora;
       const t = agora / 1000;
       nivelAtual.current = suavizar(nivelAtual.current, alvoDoNivel(estado, t, estado === "falando" ? nivelDaVoz() : null), dt);
-      desenhar(ctx, tamanho, cor, estado, t, nivelAtual.current, comprimentoDasBarras(estado, t, nivelAtual.current));
+      quadroDaVariante(t, nivelAtual.current, variante === "marca" ? [] : comprimentoDasBarras(estado, t, nivelAtual.current));
       quadro = requestAnimationFrame(passo);
     };
     quadro = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(quadro);
-  }, [estado, tamanho]);
+  }, [estado, tamanho, variante]);
 
   return (
     <canvas
       ref={tela}
       data-testid="vix-orbe"
       data-estado={estado}
+      data-variante={variante}
       aria-hidden
       className="text-cta"
       style={{ width: tamanho, height: tamanho }}

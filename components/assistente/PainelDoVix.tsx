@@ -29,6 +29,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
 import { ROTULO_CURTO_DO_PASSO } from "@/lib/assistente/passos";
+import { FRASES_DE_ANDAMENTO, temFrase, type FerramentaComFrase } from "@/lib/assistente/andamento";
+import { DestaqueNaTela, type FimDoDestaque } from "./DestaqueNaTela";
+import { estaNaTela, type AlvoDoDestaque } from "./destaque";
 import {
   ArrowsInSimple,
   ArrowsOutSimple,
@@ -38,7 +41,7 @@ import {
   Microphone,
   PaperPlaneTilt,
   Plus,
-  Sparkle,
+  Brain,
   SpeakerHigh,
   SpeakerSlash,
   Stop,
@@ -151,26 +154,6 @@ function Onda({ rotulo }: { rotulo: string }) {
       </span>
       <span>{rotulo}</span>
     </span>
-  );
-}
-
-/**
- * O palco do Vix: o orbe animado no topo do painel, num fundo escuro de painel de comando
- * (igual em tema claro e escuro). Fica sempre visível; encolhe quando a conversa começa,
- * para sobrar espaço às mensagens. É enfeite (`aria-hidden`): o aviso em texto é o de `Onda`.
- */
-function PalcoDoVix({ estado, compacto }: { estado: EstadoDoOrbe; compacto: boolean }) {
-  const tamanho = compacto ? 96 : 172;
-  return (
-    <div
-      data-testid="vix-palco"
-      data-compacto={compacto ? "sim" : "nao"}
-      aria-hidden
-      className="vix-palco relative flex shrink-0 items-center justify-center overflow-hidden border-b border-border-strong transition-[height] duration-300 motion-reduce:transition-none"
-      style={{ height: tamanho + 16 }}
-    >
-      <OrbeDoVix estado={estado} tamanho={tamanho} />
-    </div>
   );
 }
 
@@ -401,6 +384,10 @@ export function PainelDoVix() {
   const [itens, setItens] = useState<Item[]>([]);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // A frase do que o Vix está fazendo agora ("Lendo as etapas do funil…"); some quando o turno acaba.
+  const [andamento, setAndamento] = useState<FerramentaComFrase | null>(null);
+  // O que o anel mostra na tela: a tela apontada, o botão dela e o que já foi mostrado.
+  const [guia, setGuia] = useState<{ href: string; nome: string; botao?: string; menuFeito: boolean; botaoFeito: boolean } | null>(null);
   const [conversaId, setConversaId] = useState<string | null>(null);
   const fim = useRef<HTMLDivElement | null>(null);
   const campo = useRef<HTMLTextAreaElement | null>(null);
@@ -416,6 +403,22 @@ export function PainelDoVix() {
   const [abrindoConversa, setAbrindoConversa] = useState(false);
 
   const abrirPainel = useCallback(() => setAberto(true), []);
+  // Em tela larga o painel EMPURRA a página (para a pessoa ver a tela enquanto é guiada) em vez de cobri-la.
+  // O CSS só age de 1024px para cima; no celular o painel continua por cima.
+  useEffect(() => {
+    const raiz = document.documentElement;
+    if (!aberto) {
+      raiz.removeAttribute("data-vix-aberto");
+      raiz.style.removeProperty("--vix-largura");
+      return;
+    }
+    raiz.setAttribute("data-vix-aberto", "sim");
+    raiz.style.setProperty("--vix-largura", largo ? "640px" : "420px");
+    return () => {
+      raiz.removeAttribute("data-vix-aberto");
+      raiz.style.removeProperty("--vix-largura");
+    };
+  }, [aberto, largo]);
 
   useEffect(() => {
     painelAberto.current = aberto;
@@ -655,8 +658,16 @@ export function PainelDoVix() {
             const c = evento.cartao as Omit<Cartao, "estado">;
             naResposta((item) => ({ ...item, cartoes: [...item.cartoes, { ...c, estado: "proposta" }] }));
           }
+          if (evento.tipo === "andamento" && typeof evento.ferramenta === "string" && temFrase(evento.ferramenta)) setAndamento(evento.ferramenta);
           if (evento.tipo === "tela" && typeof evento.abrir === "string" && typeof evento.nome === "string") {
             const tela = { nome: evento.nome, abrir: evento.abrir };
+            setGuia({
+              href: evento.abrir,
+              nome: evento.nome,
+              ...(typeof evento.botao === "string" ? { botao: evento.botao } : {}),
+              menuFeito: false,
+              botaoFeito: false,
+            });
             naResposta((item) =>
               item.telas.some((x) => x.abrir === tela.abrir) ? item : { ...item, telas: [...item.telas, tela] },
             );
@@ -676,6 +687,7 @@ export function PainelDoVix() {
       }
     } finally {
       setEnviando(false);
+      setAndamento(null);
       if (controleDaResposta.current === controle) controleDaResposta.current = null;
     }
     // Quem escolheu ouvir: a resposta é lida ao fim, na voz mais natural que o aparelho tiver.
@@ -820,6 +832,23 @@ export function PainelDoVix() {
     }
   }, [falaAsBoasVindas, idiomaDaVoz, t, vozNatural]);
 
+  const alvoDoAnel: AlvoDoDestaque | null = !guia
+    ? null
+    : estaNaTela(pathname, guia.href)
+      ? guia.botao && !guia.botaoFeito
+        ? { tipo: "botao", texto: t(guia.botao), href: guia.href }
+        : null
+      : !guia.menuFeito
+        ? { tipo: "menu", href: guia.href, nome: guia.nome }
+        : null;
+  const aoTerminarOAnel = (motivo: FimDoDestaque) => {
+    setGuia((g) => {
+      if (!g) return g;
+      return estaNaTela(pathname, g.href) ? { ...g, botaoFeito: true } : { ...g, menuFeito: true };
+    });
+    void motivo;
+  };
+
   const botaoDoCabecalho =
     "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-elevated hover:text-text md:h-9 md:w-9";
 
@@ -837,8 +866,14 @@ export function PainelDoVix() {
           aberto && "hidden",
         )}
       >
-        <Sparkle size={22} aria-hidden />
+        <Brain size={22} aria-hidden />
       </button>
+
+      <DestaqueNaTela
+        alvo={alvoDoAnel}
+        rotulo={alvoDoAnel?.tipo === "botao" ? alvoDoAnel.texto : t(guia?.nome ?? "")}
+        aoTerminar={aoTerminarOAnel}
+      />
 
       {aberto && (
         <aside
@@ -852,7 +887,13 @@ export function PainelDoVix() {
           )}
         >
           <header className="flex items-center gap-1 border-b border-border py-2 pl-4 pr-2">
-            <Sparkle size={18} aria-hidden className="shrink-0 text-cta" />
+            <span className="vix-marca shrink-0 text-cta" data-testid="vix-marca" aria-hidden>
+              <OrbeDoVix
+                estado={ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado"}
+                tamanho={40}
+                variante="marca"
+              />
+            </span>
             <div className="ml-1 min-w-0 flex-1">
               <p className="text-[14px] font-semibold text-text">Vix</p>
               <p className="truncate text-[12px] text-muted-foreground">{t("Assistente do CRM")}</p>
@@ -917,13 +958,6 @@ export function PainelDoVix() {
               <X size={16} aria-hidden />
             </button>
           </header>
-
-          {vista === "conversa" && (
-            <PalcoDoVix
-              estado={ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado"}
-              compacto={itens.length > 0}
-            />
-          )}
 
           {estado?.implantacao && !estado.implantacao.completa && <ProgressoDaImplantacao implantacao={estado.implantacao} />}
 
@@ -1039,7 +1073,7 @@ export function PainelDoVix() {
                     )}
                   >
                     {item.texto === "" && item.cartoes.length === 0 ? (
-                      <Onda rotulo={t("Pensando...")} />
+                      <Onda rotulo={andamento ? t(FRASES_DE_ANDAMENTO[andamento]) : t("Pensando...")} />
                     ) : (
                       <p className="whitespace-pre-wrap break-words">{item.texto}</p>
                     )}

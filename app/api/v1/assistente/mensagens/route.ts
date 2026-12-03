@@ -284,7 +284,9 @@ export async function POST(req: NextRequest): Promise<Response> {
           ferramentasPorTurno: config.ferramentasPorTurno,
           deps,
           aoEscrever: (pedaco) => enviar({ tipo: "texto", texto: pedaco }),
-          aoApontarTela: (tela) => enviar({ tipo: "tela", nome: tela.nome, abrir: tela.abrir }),
+          aoApontarTela: (tela) =>
+            enviar({ tipo: "tela", nome: tela.nome, abrir: tela.abrir, ...(tela.botao ? { botao: tela.botao } : {}) }),
+          aoAndamento: (ferramenta) => enviar({ tipo: "andamento", ferramenta }),
           aoCartao: (cartao) =>
             enviar({
               tipo: "cartao",

@@ -59,7 +59,13 @@ export interface EntradaDoTurno {
    * do catálogo de navegação (a capacidade `telas_apontar` confere), nunca do
    * texto do modelo: é com ele que o painel desenha o botão de abrir.
    */
-  aoApontarTela?: (tela: { nome: string; abrir: string }) => void;
+  aoApontarTela?: (tela: { nome: string; abrir: string; botao?: string }) => void;
+  /**
+   * O modelo foi consultar algo. Recebe só o NOME da ferramenta; o painel o
+   * transforma na frase fixa de `andamento.ts` ("Lendo as etapas do funil…").
+   * Nunca passa o que foi lido.
+   */
+  aoAndamento?: (ferramenta: string) => void;
 }
 
 export interface ResultadoDoTurno {
@@ -120,12 +126,13 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
       execute: async (args: unknown) => {
         chamadas += 1;
         if (chamadas > e.ferramentasPorTurno) return RECUSA_POR_LIMITE_DE_FERRAMENTAS;
+        e.aoAndamento?.(cap.nome);
         if (cap.nivel === "ler") {
           const r = await executarLeitura(cap.nome, args, e.ctx, e.deps);
           if (r.ok && cap.nome === CAPACIDADE_DE_APONTAR_TELA) {
-            const d = r.dados as { pode_abrir?: unknown; nome?: unknown; abrir?: unknown } | null;
+            const d = r.dados as { pode_abrir?: unknown; nome?: unknown; abrir?: unknown; botao?: unknown } | null;
             if (d?.pode_abrir === true && typeof d.abrir === "string" && typeof d.nome === "string") {
-              e.aoApontarTela?.({ nome: d.nome, abrir: d.abrir });
+              e.aoApontarTela?.({ nome: d.nome, abrir: d.abrir, ...(typeof d.botao === "string" ? { botao: d.botao } : {}) });
             }
           }
           return embrulharComoDado(cap.nome, r.ok ? r.dados : { recusado: true, motivo: r.motivo });
