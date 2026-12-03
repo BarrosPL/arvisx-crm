@@ -234,8 +234,10 @@ interface Cartao {
   nivel: "escrever" | "sensivel";
   resumo: string;
   itens: { id: string; rotulo: string }[];
-  estado: "proposta" | "executada" | "cancelada" | "falhou";
+  estado: "proposta" | "executando" | "executada" | "cancelada" | "falhou";
   aviso?: string;
+  /** O que a ação fez de verdade, em uma frase (vem do servidor, no idioma da pessoa). */
+  frase?: string;
 }
 
 const MOTIVOS_DO_POLEGAR = [
@@ -344,9 +346,12 @@ const PALAVRA = "confirmar";
 function CartaoDeAcao({
   cartao,
   aoMudar,
+  aoExecutar,
 }: {
   cartao: Cartao;
   aoMudar: (id: string, mudanca: Partial<Cartao>) => void;
+  /** O cartão foi executado de verdade: o Vix comenta o desfecho sozinho. */
+  aoExecutar: (id: string) => void;
 }) {
   const t = useT();
   const [palavra, setPalavra] = useState("");
@@ -356,23 +361,38 @@ function CartaoDeAcao({
 
   const chamar = async (acao: "confirmar" | "cancelar") => {
     setOcupado(true);
+    if (acao === "confirmar") aoMudar(cartao.id, { estado: "executando", aviso: undefined });
     try {
       const r = await fetch(`/api/v1/assistente/acoes/${cartao.id}/${acao}`, {
         method: "POST",
         headers: cabecalhos(),
         body: JSON.stringify(acao === "confirmar" && reforcado ? { confirmacao: palavra.trim() } : {}),
       });
+      const corpo = (await r.json().catch(() => null)) as {
+        data?: { frase?: string };
+        error?: { message?: string };
+      } | null;
       if (r.ok) {
-        aoMudar(cartao.id, { estado: acao === "confirmar" ? "executada" : "cancelada", aviso: undefined });
+        // O desfecho vem do servidor: o que a ação devolveu, não o que se esperava dela.
+        const frase = acao === "confirmar" && typeof corpo?.data?.frase === "string" ? corpo.data.frase : undefined;
+        aoMudar(cartao.id, {
+          estado: acao === "confirmar" ? "executada" : "cancelada",
+          aviso: undefined,
+          ...(frase ? { frase } : {}),
+        });
+        if (acao === "confirmar") aoExecutar(cartao.id);
         return;
       }
-      const corpo = (await r.json().catch(() => null)) as { error?: { message?: string } } | null;
       aoMudar(cartao.id, {
         estado: "falhou",
         aviso: corpo?.error?.message ?? t("Não consegui concluir esta ação. Nada foi alterado."),
       });
     } catch {
-      aoMudar(cartao.id, { estado: "falhou", aviso: t("Não consegui concluir esta ação. Nada foi alterado.") });
+      // Sem resposta: a ação pode ter rodado. Não se afirma nem uma coisa nem outra.
+      aoMudar(cartao.id, {
+        estado: "falhou",
+        aviso: t("Perdi a resposta desta ação. Confira na tela correspondente se ela foi feita antes de pedir de novo."),
+      });
     } finally {
       setOcupado(false);
     }
@@ -397,6 +417,11 @@ function CartaoDeAcao({
         </ul>
       )}
 
+      {cartao.estado === "executando" && (
+        <p role="status" className="mt-2 text-muted-foreground">
+          {t("Executando… isso pode levar até 30 segundos. Não precisa clicar de novo.")}
+        </p>
+      )}
       {cartao.estado === "proposta" && (
         <>
           <p className="mt-2 text-muted-foreground">{t("Nada foi alterado ainda. A ação só acontece se você confirmar.")}</p>
@@ -424,7 +449,7 @@ function CartaoDeAcao({
           </div>
         </>
       )}
-      {cartao.estado === "executada" && <p className="mt-2 font-medium text-success">{t("Feito.")}</p>}
+      {cartao.estado === "executada" && <p className="mt-2 font-medium text-success">{cartao.frase ?? t("Feito.")}</p>}
       {cartao.estado === "cancelada" && <p className="mt-2 text-muted-foreground">{t("Cancelado. Nada foi alterado.")}</p>}
       {cartao.estado === "falhou" && (
         <p role="alert" className="mt-2 text-error">
@@ -456,11 +481,21 @@ export function PainelDoVix() {
   const [itens, setItens] = useState<Item[]>([]);
   const [texto, setTexto] = useState("");
   const [enviando, setEnviando] = useState(false);
+  // Trava que não depende do ciclo de renderização: o painel por voz e o teclado chamam `enviar`
+  // de callbacks guardados, e o estado `enviando` deles pode estar um passo atrás.
+  const enviandoAgora = useRef(false);
+  // Cartões executados enquanto uma resposta ainda corria: o comentário sai quando ela termina.
+  const comentariosPendentes = useRef<string[]>([]);
+  // A conversa vista por callbacks de uma renderização antiga (o comentário que espera a resposta acabar).
+  const conversaRef = useRef<string | null>(null);
   // A frase do que o Vix está fazendo agora ("Lendo as etapas do funil…"); some quando o turno acaba.
   const [andamento, setAndamento] = useState<FerramentaComFrase | null>(null);
   // O que o anel mostra na tela: a tela apontada, o botão dela e o que já foi mostrado.
   const [guia, setGuia] = useState<{ href: string; nome: string; botao?: string; menuFeito: boolean; botaoFeito: boolean } | null>(null);
   const [conversaId, setConversaId] = useState<string | null>(null);
+  useEffect(() => {
+    conversaRef.current = conversaId;
+  }, [conversaId]);
   const fim = useRef<HTMLDivElement | null>(null);
   const campo = useRef<HTMLTextAreaElement | null>(null);
   const controleDaResposta = useRef<AbortController | null>(null);
@@ -645,24 +680,34 @@ export function PainelDoVix() {
       atuais.map((item) => ({ ...item, cartoes: item.cartoes.map((c) => (c.id === id ? { ...c, ...mudanca } : c)) })),
     );
 
-  const enviar = async (falado?: string, origem: "texto" | "voz_transcrita" = "texto") => {
-    const pergunta = (falado ?? texto).trim();
-    if (pergunta === "" || enviando) return;
+  // `acaoId`: o aviso de cartão concluído. Não há fala da pessoa; o turno leva o id do cartão
+  // (um comentário só por cartão) e qualquer falha some em silêncio: o cartão já mostra o desfecho.
+  const enviar = async (falado?: string, origem: "texto" | "voz_transcrita" = "texto", acaoId?: string) => {
+    const pergunta = acaoId ? "" : (falado ?? texto).trim();
+    if (!acaoId && pergunta === "") return;
+    const conversaAtual = conversaRef.current ?? conversaId;
+    if (acaoId && !conversaAtual) return;
+    if (enviandoAgora.current) {
+      if (acaoId) comentariosPendentes.current.push(acaoId);
+      return;
+    }
+    enviandoAgora.current = true;
     pararFala();
     setErroDeVoz(null);
     let respostaCompleta = "";
-    const turno = randomId();
+    const turno = acaoId ?? randomId();
     const chaveDaResposta = `${turno}:assistente`;
-    setTexto("");
+    if (!acaoId) setTexto("");
     setEnviando(true);
     setItens((atuais) => [
       ...atuais,
-      { chave: `${turno}:usuario`, autor: "usuario", texto: pergunta, cartoes: [], telas: [] },
+      ...(acaoId ? [] : [{ chave: `${turno}:usuario`, autor: "usuario" as const, texto: pergunta, cartoes: [], telas: [] }]),
       { chave: chaveDaResposta, autor: "assistente", texto: "", cartoes: [], telas: [], turnId: turno },
     ]);
     const naResposta = (mudar: (item: Item) => Item) =>
       setItens((atuais) => atuais.map((item) => (item.chave === chaveDaResposta ? mudar(item) : item)));
-    const falhar = (frase: string) => naResposta((item) => ({ ...item, texto: frase, aviso: true }));
+    const sumir = () => setItens((atuais) => atuais.filter((item) => item.chave !== chaveDaResposta));
+    const falhar = (frase: string) => (acaoId ? sumir() : naResposta((item) => ({ ...item, texto: frase, aviso: true })));
     const controle = new AbortController();
     controleDaResposta.current = controle;
 
@@ -673,10 +718,10 @@ export function PainelDoVix() {
         signal: controle.signal,
         body: JSON.stringify({
           turn_id: turno,
-          texto: pergunta,
+          ...(acaoId ? { acao_id: acaoId } : { texto: pergunta }),
           origem_da_entrada: origem,
           ...(respostaEmVoz && podeFalar() ? { resposta_em_voz: true } : {}),
-          ...(conversaId ? { conversa_id: conversaId } : {}),
+          ...(conversaAtual ? { conversa_id: conversaAtual } : {}),
           ...(typeof window !== "undefined" && window.location.pathname.startsWith("/app")
             ? { tela_atual: window.location.pathname.slice(0, 200) }
             : {}),
@@ -689,6 +734,10 @@ export function PainelDoVix() {
           data?: { mensagem?: string; abrir?: string; conversa_id?: string };
           error?: { message?: string };
         } | null;
+        if (acaoId) {
+          sumir();
+          return;
+        }
         if (corpo?.data?.conversa_id) setConversaId(corpo.data.conversa_id);
         const frase = corpo?.data?.mensagem ?? corpo?.error?.message ?? t("Não consegui concluir a resposta agora. Tente de novo em instantes.");
         naResposta((item) => ({
@@ -754,14 +803,19 @@ export function PainelDoVix() {
     } catch {
       if (controle.signal.aborted) {
         // A pessoa mandou parar: o que já chegou fica; se nada chegou, uma frase simples.
-        naResposta((item) => (item.texto === "" && item.cartoes.length === 0 ? { ...item, texto: t("Parei por aqui."), aviso: true } : item));
+        if (acaoId) sumir();
+        else naResposta((item) => (item.texto === "" && item.cartoes.length === 0 ? { ...item, texto: t("Parei por aqui."), aviso: true } : item));
       } else {
         falhar(t("Não consegui concluir a resposta agora. Tente de novo em instantes."));
       }
     } finally {
+      if (acaoId && respostaCompleta.trim() === "") sumir();
+      enviandoAgora.current = false;
       setEnviando(false);
       setAndamento(null);
       if (controleDaResposta.current === controle) controleDaResposta.current = null;
+      const proximo = comentariosPendentes.current.shift();
+      if (proximo) setTimeout(() => void enviar(undefined, "texto", proximo), 0);
     }
     // Quem escolheu ouvir: a resposta é lida ao fim, na voz mais natural que o aparelho tiver.
     if (!controle.signal.aborted && respostaEmVoz && (podeFalar() || vozNatural) && respostaCompleta.trim() !== "") {
@@ -811,7 +865,7 @@ export function PainelDoVix() {
       const corpo = (await r.json()) as {
         data?: {
           mensagens?: { id: string; turn_id?: string; autor: "usuario" | "assistente"; corpo: string }[];
-          cartoes?: { id: string; nivel: Cartao["nivel"]; resumo: string; itens: Cartao["itens"]; estado: string; expira_em: string }[];
+          cartoes?: { id: string; nivel: Cartao["nivel"]; resumo: string; itens: Cartao["itens"]; estado: string; expira_em: string; frase?: string }[];
         };
       };
       const agora = Date.now();
@@ -823,11 +877,14 @@ export function PainelDoVix() {
         estado:
           c.estado === "proposta" && new Date(c.expira_em).getTime() > agora
             ? "proposta"
-            : c.estado === "executada" || c.estado === "confirmada"
+            : c.estado === "executada"
               ? "executada"
-              : c.estado === "falhou"
-                ? "falhou"
-                : "cancelada",
+              : c.estado === "confirmada"
+                ? "executando"
+                : c.estado === "falhou"
+                  ? "falhou"
+                  : "cancelada",
+        ...(c.frase ? { frase: c.frase } : {}),
       }));
       const recebidos: Item[] = (corpo.data?.mensagens ?? []).map((m) => ({
         chave: m.id,
@@ -1171,7 +1228,12 @@ export function PainelDoVix() {
                       </Link>
                     ))}
                     {item.cartoes.map((cartao) => (
-                      <CartaoDeAcao key={cartao.id} cartao={cartao} aoMudar={mudarCartao} />
+                      <CartaoDeAcao
+                        key={cartao.id}
+                        cartao={cartao}
+                        aoMudar={mudarCartao}
+                        aoExecutar={(id) => void enviar(undefined, "texto", id)}
+                      />
                     ))}
                     {item.autor === "assistente" && item.turnId && item.texto !== "" && !item.aviso && !enviando && (
                       <AvaliarResposta key={item.turnId} turnId={item.turnId} />

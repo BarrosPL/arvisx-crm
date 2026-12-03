@@ -20,6 +20,7 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { executarConfirmada, type MotivoDaConfirmacao } from "@/lib/assistente/confirmar";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { FRASES, FRASES_DA_CONFIRMACAO } from "@/lib/assistente/frases";
+import { frasesDoResultado } from "@/lib/assistente/resultado-do-cartao";
 import { auditarVix, dependenciasReais } from "@/lib/assistente/servidor";
 import { RANK_DO_PAPEL, type ContextoDoAssistente, type PapelHumano } from "@/lib/assistente/tipos";
 import { requireRole } from "@/lib/auth/require-role";
@@ -109,5 +110,15 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     recursoId: id,
     metadata: { capacidade: r.capacidade },
   });
-  return ok({ id, estado: "executada", capacidade: r.capacidade, resultado: r.resultado ?? null }, { requestId });
+  return ok(
+    {
+      id,
+      estado: "executada",
+      capacidade: r.capacidade,
+      resultado: r.resultado ?? null,
+      // O que o cartão mostra: a frase do desfecho real, no idioma da pessoa.
+      frase: frasesDoResultado(r.capacidade, r.resultado, t),
+    },
+    { requestId },
+  );
 }

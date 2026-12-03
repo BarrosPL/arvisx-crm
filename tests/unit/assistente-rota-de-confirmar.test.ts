@@ -158,6 +158,15 @@ describe("confirmar", () => {
     expect(vi.mocked(audit).mock.calls[1]![0]).toMatchObject({ actorUserId: USER, organizationId: ORG, resourceId: id });
   });
 
+  it("a resposta leva o que a ação devolveu e a frase do desfecho, que a tela mostra no cartão", async () => {
+    const id = cartao();
+    const corpo = (await (await chamar(confirmar, id)).json()) as { data: { estado: string; resultado: unknown; frase: string } };
+    expect(corpo.data.estado).toBe("executada");
+    expect(corpo.data.resultado).toEqual({ feito: true });
+    // Capacidade sem frase própria: a neutra, sem afirmar nada que não se sabe.
+    expect(corpo.data.frase).toBe("Feito.");
+  });
+
   it("cartão repetido: o segundo clique é 409 e não executa de novo", async () => {
     const id = cartao();
     await chamar(confirmar, id);

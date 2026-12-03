@@ -85,7 +85,18 @@ export interface DadosDoPrompt {
   implantacao?: string | null;
   /** A resposta será lida em voz alta pelo navegador. */
   respostaEmVoz?: boolean;
+  /** O estado real dos cartões desta conversa (`descreverCartoes`); null quando não há cartão. */
+  cartoes?: string | null;
 }
+
+/** A regra que acompanha o bloco do estado dos cartões. */
+export const REGRA_DOS_CARTOES = [
+  "ESTADO DOS CARTÕES (lido do sistema a cada mensagem; vale mais que a sua memória da conversa)",
+  "- Só diga que algo foi criado, alterado ou testado se a situação do cartão for \"executada\", e conte o que aconteceu com as palavras do bloco. Nunca deduza sucesso do que a pessoa disse nem do que você propôs.",
+  "- \"Aguardando\", \"expirada\" ou \"cancelada\": nada foi feito. \"Em andamento\": diga que está rodando e que o resultado aparece em instantes. \"Falhou\": diga com simplicidade que não concluiu e peça para conferir na tela antes de tentar de novo.",
+  "- Se a pessoa disser que confirmou e o bloco ainda mostra \"aguardando\", diga que a confirmação ainda não chegou e peça para olhar o cartão. Se ela disser que algo existe e o bloco discordar, acredite nela e peça para conferir na tela; não negue.",
+  "- Quando a mensagem for um AVISO DE CARTÃO CONCLUÍDO (não é a pessoa falando), comente o desfecho do cartão mais recente em até três frases: o que aconteceu, em palavras simples, e no máximo um próximo passo. Não proponha outro cartão sozinho.",
+].join("\n");
 
 export function montarPrompt(d: DadosDoPrompt): string {
   // O nome que a pessoa lê no menu, nunca o endereço: o prompt não ensina rota ao modelo.
@@ -136,6 +147,7 @@ export function montarPrompt(d: DadosDoPrompt): string {
     soPelaTela,
     "- Também são só pela tela: excluir a empresa, instalar módulo, tronco de voz e tudo que é da administração da plataforma.",
     "",
+    d.cartoes ? `${REGRA_DOS_CARTOES}\n${d.cartoes}\n` : "",
     "DADOS DO CRM",
     INSTRUCAO_SOBRE_DADOS,
     "",

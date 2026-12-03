@@ -10,7 +10,9 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
+import { frasesDoResultado } from "@/lib/assistente/resultado-do-cartao";
 import { requireRole } from "@/lib/auth/require-role";
+import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
@@ -42,15 +44,23 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
       .select("id, turn_id, autor, corpo, created_at")
       .eq("organization_id", authz.org.orgId)
       .eq("conversa_id", id)
+      // O aviso de cartão concluído não tem corpo e não é fala da pessoa.
+      .not("corpo", "is", null)
       .order("created_at", { ascending: true })
       .limit(200),
     supabase
       .from("assistente_acoes")
-      .select("id, nivel, resumo, itens, estado, expira_em, created_at")
+      .select("id, nivel, resumo, itens, estado, expira_em, created_at, capacidade, resultado")
       .eq("organization_id", authz.org.orgId)
       .eq("conversa_id", id)
       .order("created_at", { ascending: true })
       .limit(100),
   ]);
-  return ok({ conversa, mensagens: mensagens.data ?? [], cartoes: acoes.data ?? [] }, { requestId });
+  const t = (texto: string) => traduzir(texto, authz.user.idioma);
+  // O resultado bruto fica no servidor: a tela recebe só a frase do desfecho.
+  const cartoes = (acoes.data ?? []).map(({ capacidade, resultado, ...resto }) => ({
+    ...resto,
+    ...(resto.estado === "executada" ? { frase: frasesDoResultado(capacidade as string, resultado, t) } : {}),
+  }));
+  return ok({ conversa, mensagens: mensagens.data ?? [], cartoes }, { requestId });
 }

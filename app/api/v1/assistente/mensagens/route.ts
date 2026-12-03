@@ -49,7 +49,10 @@ import { fail, ok } from "@/lib/api/wrappers";
 import { TAMANHO_MAXIMO_ABSOLUTO, concluirUso, registrarMensagem } from "@/lib/assistente/custo";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { detectarSegredo } from "@/lib/assistente/filtro-de-segredo";
+import { neutralizarDelimitadores } from "@/lib/assistente/dado-nao-confiavel";
+import { descreverCartoes, lerCartoesDaConversa } from "@/lib/assistente/estado-dos-cartoes";
 import { FRASES } from "@/lib/assistente/frases";
+import { paraMensagensDoModelo } from "@/lib/assistente/historico";
 import { descreverImplantacao, lerImplantacao } from "@/lib/assistente/implantacao";
 import { montarPrompt } from "@/lib/assistente/prompt";
 import { provedorDoVix } from "@/lib/assistente/provedor";
@@ -75,7 +78,10 @@ const corpoDoPost = z
     // Gerado no cliente: agrupa pergunta e resposta e é a idempotência do envio.
     turn_id: z.string().uuid(),
     // Texto já transcrito também entra por aqui (`origem_da_entrada`): a voz é fase posterior.
-    texto: z.string().trim().min(1).max(TAMANHO_MAXIMO_ABSOLUTO),
+    // Vazio só no aviso de cartão concluído (`acao_id`): a fala, nesse caso, é do servidor.
+    texto: z.string().trim().min(1).max(TAMANHO_MAXIMO_ABSOLUTO).optional(),
+    // O cartão que acabou de ser concluído: o Vix comenta o desfecho sem a pessoa digitar.
+    acao_id: z.string().uuid().optional(),
     origem_da_entrada: z.enum(["texto", "voz_transcrita"]).default("texto"),
     // O painel não escolhe mais o modo (quem decide é o servidor). O campo continua aceito,
     // e ignorado, para uma aba aberta com a versão anterior não receber 422.
@@ -84,7 +90,8 @@ const corpoDoPost = z
     resposta_em_voz: z.boolean().optional(),
     tela_atual: z.string().trim().startsWith("/app").max(200).optional(),
   })
-  .strict();
+  .strict()
+  .refine((c) => (c.texto === undefined) !== (c.acao_id === undefined) && (c.acao_id === undefined || c.conversa_id !== undefined));
 
 function linhaSse(dados: unknown): string {
   return `data: ${JSON.stringify(dados)}\n\n`;
@@ -105,6 +112,10 @@ export async function POST(req: NextRequest): Promise<Response> {
     return fail("validation_failed", t("Dados inválidos."), 422, { requestId });
   }
   const corpo = lido.data;
+  // No aviso de cartão concluído a fala não é da pessoa, e o turno tem o id do próprio cartão:
+  // a unique do turno garante UM comentário por cartão, mesmo com dois cliques ou duas abas.
+  const textoDaPessoa = corpo.texto ?? "";
+  const turnoId = corpo.acao_id ?? corpo.turn_id;
 
   // O papel vem do banco (`requireRole`), e só um papel de PESSOA serve aqui.
   const papel = org.role as PapelHumano;
@@ -132,7 +143,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   // FREIO TÉCNICO 1: o tamanho da mensagem, da configuração da instalação.
   // Antes de taxa, de banco e de modelo: mensagem recusada aqui não gasta nada.
-  if (corpo.texto.length > config.tamanhoMaximoDaMensagem) {
+  if (textoDaPessoa.length > config.tamanhoMaximoDaMensagem) {
     return fail("assistente_mensagem_longa", t(FRASES.longa), 413, {
       requestId,
       details: { maximo: config.tamanhoMaximoDaMensagem },
@@ -160,7 +171,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
   // O FILTRO DE SEGREDO, antes de o texto ir a qualquer lugar. A auditoria leva
   // só o TIPO do padrão; o texto não é gravado nem logado.
-  const segredo = detectarSegredo(corpo.texto);
+  const segredo = detectarSegredo(textoDaPessoa);
   if (segredo) {
     auditarVix("assistente.segredo_bloqueado", ctx, { metadata: { tipo: segredo } });
     return ok({ tipo: "segredo_bloqueado", mensagem: t(FRASES.segredo), abrir: "/app/ai/credentials" }, { requestId });
@@ -182,12 +193,23 @@ export async function POST(req: NextRequest): Promise<Response> {
     conversaId: corpo.conversa_id,
     modo: emImplantacao ? "onboarding" : "consultor",
     telaDeOrigem: corpo.tela_atual ?? null,
-    titulo: corpo.texto,
+    titulo: textoDaPessoa,
   });
   if (!conversa.ok) {
     return conversa.motivo === "nao_encontrada"
       ? fail("not_found", t("Conversa não encontrada."), 404, { requestId })
       : fail("internal_error", t(FRASES.naoConseguiu), 500, { requestId });
+  }
+
+  // O aviso de cartão concluído: o cartão tem de ser desta conversa, desta pessoa e desta empresa,
+  // e já ter um desfecho. Sem isso não há o que comentar, e o modelo não é chamado.
+  let falaDoAviso: string | null = null;
+  if (corpo.acao_id) {
+    const cartao = (await lerCartoesDaConversa(admin, ctx, conversa.id)).find((c) => c.id === corpo.acao_id);
+    if (!cartao || !["executada", "falhou", "cancelada"].includes(cartao.estado)) {
+      return fail("conflict", t("Esta ação ainda não terminou."), 409, { requestId });
+    }
+    falaDoAviso = `AVISO DE CARTÃO CONCLUÍDO (não é a pessoa falando; o cartão acabou de terminar): comente o desfecho do cartão "${neutralizarDelimitadores(cartao.resumo.slice(0, 200))}".`;
   }
 
   // O histórico é lido ANTES de gravar a mensagem nova, que entra por último.
@@ -197,9 +219,10 @@ export async function POST(req: NextRequest): Promise<Response> {
   // um segundo POST do mesmo turno para aqui, antes de contar e de chamar o modelo.
   const gravada = await gravarMensagem(admin, ctx, {
     conversaId: conversa.id,
-    turnId: corpo.turn_id,
+    turnId: turnoId,
     autor: "usuario",
-    corpo: corpo.texto,
+    // O aviso de cartão não é fala da pessoa: não aparece no histórico nem na conversa reaberta.
+    corpo: corpo.acao_id ? null : textoDaPessoa,
     origemDaEntrada: corpo.origem_da_entrada,
   });
   if (!gravada.ok) {
@@ -225,7 +248,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     });
     await gravarMensagem(admin, ctx, {
       conversaId: conversa.id,
-      turnId: corpo.turn_id,
+      turnId: turnoId,
       autor: "assistente",
       corpo: frase,
       erroCodigo: contada.motivo,
@@ -239,16 +262,17 @@ export async function POST(req: NextRequest): Promise<Response> {
   auditarVix("assistente.pedido", ctx, {
     recursoTipo: "assistente_conversa",
     recursoId: conversa.id,
-    metadata: { turn_id: corpo.turn_id, modo: conversa.modo, tamanho: corpo.texto.length, origem: corpo.origem_da_entrada },
+    metadata: { turn_id: turnoId, modo: conversa.modo, tamanho: textoDaPessoa.length, origem: corpo.origem_da_entrada, ...(corpo.acao_id ? { aviso_de_cartao: true } : {}) },
   });
 
   const escritasLigadas = await escritasDoVixLigadas(admin);
   const deps = await dependenciasReais(admin, ctx, { escritasLigadas, limiteDeLote: config.limiteDeLote });
 
-  const mensagens: ModelMessage[] = [
-    ...historico.map((m): ModelMessage => ({ role: m.autor === "usuario" ? "user" : "assistant", content: m.corpo })),
-    { role: "user", content: corpo.texto },
-  ];
+  const cartoes = descreverCartoes(await lerCartoesDaConversa(admin, ctx, conversa.id));
+  const mensagens: ModelMessage[] = paraMensagensDoModelo([
+    ...historico,
+    { autor: "usuario", corpo: falaDoAviso ?? textoDaPessoa },
+  ]);
   const system = montarPrompt({
     papel,
     idioma: user.idioma,
@@ -257,6 +281,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     nomeDoUsuario: user.full_name,
     telaAtual: corpo.tela_atual ?? null,
     podePropor: escritasLigadas && RANK_DO_PAPEL[papel] >= RANK_DO_PAPEL.agent,
+    cartoes,
   });
 
   const encoder = new TextEncoder();
@@ -319,7 +344,7 @@ export async function POST(req: NextRequest): Promise<Response> {
 
       await gravarMensagem(admin, ctx, {
         conversaId: conversa.id,
-        turnId: corpo.turn_id,
+        turnId: turnoId,
         autor: "assistente",
         corpo: texto,
         erroCodigo: falha,
