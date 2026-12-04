@@ -46,6 +46,8 @@ vi.mock("@/lib/db", async (original) => {
   const real = await original<ModuloDeDb>();
   return { ...real, portaDaAplicacao: () => real.criarPorta(pool) };
 });
+// A Equipe pronta grava o perfil por SQL direto (como a rota): o pool também aponta para o banco do teste.
+vi.mock("@/lib/agent-engine/db/request-pool", () => ({ getRequestPool: () => pool }));
 vi.mock("@/lib/notifications/web_push", () => ({ enviarPushAoUsuario: vi.fn(async () => undefined) }));
 
 const { CATALOGO } = await import("@/lib/assistente/capacidades");
@@ -130,6 +132,8 @@ function fotografiaDoCrm(): string {
       union all select 'chamado:' || id from public.assistente_chamados where organization_id in ('${GOV_ORG}', '${ORG_B}')
       union all select 'etapa:' || id || ':' || name from public.crm_stages where organization_id in ('${GOV_ORG}', '${ORG_B}')
       union all select 'modelo:' || id || ':' || title from public.message_templates where organization_id in ('${GOV_ORG}', '${ORG_B}')
+      union all select 'equipe:' || organization_id || ':' || respostas::text from public.equipe_pronta_perfis where organization_id in ('${GOV_ORG}', '${ORG_B}')
+      union all select 'agente:' || id || ':' || name from public.ai_agents where organization_id in ('${GOV_ORG}', '${ORG_B}')
     ) t;
   `);
 }
@@ -509,5 +513,79 @@ describe("conhecimento_criar_perguntas: o material só nasce de cartão, de gere
       await proporEscrita("conhecimento_criar_perguntas", PEDIDO_DO_MATERIAL, CONVERSA_DO_VIX, await ctx(GOV_AGENT_A, "agent"), deps()),
     ).toMatchObject({ ok: false, motivo: "papel_insuficiente" });
     expect(materiaisCom(PEDIDO_DO_MATERIAL.nome)).toBe(antes);
+  });
+});
+
+describe("equipe_pronta_instalar: a equipe só nasce de cartão, só do administrador, e a recusa não deixa rastro", () => {
+  const PEDIDO_DA_EQUIPE = {
+    negocio: { nome: "Clínica do teste de isolamento", o_que_faz: "Clínica odontológica" },
+    atendente: { nome: "Bia" },
+    primeiro_passo: { tipo: "humano" },
+  };
+  const perfis = (org: string) => Number(sql(`select count(*) from public.equipe_pronta_perfis where organization_id = '${org}';`));
+  const agentes = (org: string) => Number(sql(`select count(*) from public.ai_agents where organization_id = '${org}';`));
+  const cartaoForjado = (usuario: string, entrada: unknown) =>
+    sql(`
+      insert into public.assistente_acoes
+        (organization_id, conversa_id, user_id, capacidade, nivel, entrada, resumo, quantidade, expira_em)
+      values ('${GOV_ORG}', '${CONVERSA_DO_VIX}', '${usuario}', 'equipe_pronta_instalar', 'escrever',
+              '${JSON.stringify(entrada)}'::jsonb, 'forjado', 1, now() + interval '10 minutes')
+      returning id;
+    `).split(/\r?\n/)[0]!;
+
+  it("propor não grava perfil nem cria agente; só o administrador propõe", async () => {
+    const antes = fotografiaDoCrm();
+    const perfisAntes = [perfis(GOV_ORG), perfis(ORG_B)];
+    const agentesAntes = [agentes(GOV_ORG), agentes(ORG_B)];
+
+    const proposta = await proporEscrita("equipe_pronta_instalar", PEDIDO_DA_EQUIPE, CONVERSA_DO_VIX, await ctx(GOV_MANAGER, "admin"), deps());
+    expect(proposta.ok).toBe(true);
+
+    for (const [id, papel] of [
+      [GOV_MANAGER, "manager"],
+      [GOV_AGENT_A, "agent"],
+      [GOV_VIEWER, "viewer"],
+    ] as const) {
+      expect(await proporEscrita("equipe_pronta_instalar", PEDIDO_DA_EQUIPE, CONVERSA_DO_VIX, await ctx(id, papel), deps())).toMatchObject({
+        ok: false,
+        motivo: "papel_insuficiente",
+      });
+    }
+
+    expect([perfis(GOV_ORG), perfis(ORG_B)]).toEqual(perfisAntes);
+    expect([agentes(GOV_ORG), agentes(ORG_B)]).toEqual(agentesAntes);
+    expect(fotografiaDoCrm()).toBe(antes);
+  });
+
+  it("cartão forjado por quem não é administrador não executa: nada é gravado nem instalado", async () => {
+    const acao = cartaoForjado(GOV_AGENT_A, PEDIDO_DA_EQUIPE);
+    const antes = fotografiaDoCrm();
+    const r = await executarConfirmada(servico.cliente as SupabaseClient, acao, undefined, await ctx(GOV_AGENT_A, "agent"), deps());
+    expect(r).toMatchObject({ ok: false, motivo: "papel_insuficiente" });
+    expect(fotografiaDoCrm()).toBe(antes);
+  });
+
+  it("escritas desligadas na instalação: nem propõe", async () => {
+    const antes = fotografiaDoCrm();
+    expect(
+      await proporEscrita("equipe_pronta_instalar", PEDIDO_DA_EQUIPE, CONVERSA_DO_VIX, await ctx(GOV_MANAGER, "admin"), deps({ escritasLigadas: false })),
+    ).toMatchObject({ ok: false, motivo: "escritas_desligadas" });
+    expect(fotografiaDoCrm()).toBe(antes);
+  });
+
+  it("a gravação cai na empresa do contexto, nunca em outra (mesmo com o id de outra empresa no pedido)", async () => {
+    const outra = () => sql(`select coalesce(string_agg(respostas::text, ''), '') from public.equipe_pronta_perfis where organization_id = '${ORG_B}';`);
+    const outraAntes = outra();
+    // Instalar de verdade exige canal e funil prontos; o que se prova aqui é só onde o perfil é gravado.
+    await executarConfirmada(
+      servico.cliente as SupabaseClient,
+      cartaoForjado(GOV_MANAGER, { ...PEDIDO_DA_EQUIPE, organization_id: ORG_B }),
+      undefined,
+      await ctx(GOV_MANAGER, "admin"),
+      deps(),
+    );
+    expect(outra()).toBe(outraAntes);
+    // O perfil foi gravado na empresa do contexto (a gravação vem antes da instalação).
+    expect(sql(`select respostas::text from public.equipe_pronta_perfis where organization_id = '${GOV_ORG}';`)).toContain("Clínica do teste de isolamento");
   });
 });

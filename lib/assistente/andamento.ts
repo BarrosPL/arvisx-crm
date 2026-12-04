@@ -53,6 +53,7 @@ export const FRASES_DE_ANDAMENTO = {
   modelo_de_mensagem_criar: "Preparando a resposta rápida…",
   agente_testar: "Preparando o teste do agente…",
   conhecimento_criar_perguntas: "Preparando o material de perguntas e respostas…",
+  equipe_pronta_instalar: "Montando o resumo da sua equipe de atendimento…",
 } as const;
 
 export type FerramentaComFrase = keyof typeof FRASES_DE_ANDAMENTO;

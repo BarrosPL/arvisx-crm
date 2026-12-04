@@ -212,6 +212,8 @@ describe("quem pode executar e o que o assistente alcança", () => {
     const COM_MOTIVO: Record<string, string> = {
       "lib/assistente/capacidades/proprias.ts":
         "abrir chamado grava em tabela do servidor; guia de telas lê módulo da instalação e capacidade da empresa",
+      "lib/assistente/capacidades/equipe-pronta.ts":
+        "monta a Equipe pronta pelo MESMO instalador e pelas mesmas portas da rota /api/v1/ai/equipe-pronta/instalar, que precisa da chave de serviço; só roda no clique do administrador, na empresa da sessão",
     };
     const usam = arquivosTs("lib/assistente")
       .filter((a) => !ehTeste(a))

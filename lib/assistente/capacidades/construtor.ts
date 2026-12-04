@@ -12,8 +12,7 @@
  * com uma mensagem de exemplo, sem WhatsApp. Não fala com ninguém, mas gasta o crédito de IA da
  * empresa, por isso passa pelo cartão e executa o mesmo código da aba (`executarTesteDaVersao`).
  *
- * Fora desta onda, de propósito: instalar a Equipe pronta (mexe em agentes e canal, é o fluxo
- * guiado da própria tela), importar planilha (o arquivo não passa pelo chat) e gravar
+ * Fora desta onda, de propósito: importar planilha (o arquivo não passa pelo chat) e gravar
  * conhecimento do agente (a rota da tela usa a chave de serviço; entra quando virar serviço
  * com o cliente de sessão).
  */

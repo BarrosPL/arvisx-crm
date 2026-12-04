@@ -30,6 +30,13 @@ export function frasesDoResultado(capacidade: string, resultado: unknown, t: Tra
       const base = n === null ? t("O material foi criado.") : `${t("O material foi criado com")} ${n} ${n === 1 ? t("pergunta e resposta.") : t("perguntas e respostas.")}`;
       return r.indexacao_habilitada === false ? `${base} ${t("A busca nos materiais ainda não está ativa nesta empresa.")}` : base;
     }
+    case "equipe_pronta_instalar": {
+      if (r.instalado === true) {
+        return t("A equipe foi montada em modo ensaio: nada é enviado aos seus clientes até você ativar e conectar o WhatsApp.");
+      }
+      const aviso = typeof r.aviso === "string" && r.aviso.trim() !== "" ? ` ${r.aviso.trim()}` : "";
+      return `${t("A equipe não foi montada.")}${aviso}`;
+    }
     case "agente_testar": {
       if (r.testado !== true) {
         const aviso = typeof r.aviso === "string" && r.aviso.trim() !== "" ? ` ${r.aviso.trim()}` : "";

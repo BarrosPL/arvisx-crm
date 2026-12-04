@@ -12,11 +12,12 @@
 import type { Capacidade } from "../tipos";
 
 import { ESCRITAS_DO_CONSTRUTOR } from "./construtor";
+import { ESCRITAS_DA_EQUIPE_PRONTA } from "./equipe-pronta";
 import { ESCRITAS_DE_EXEMPLO } from "./escritas";
 import { LEITURAS_MCP } from "./mcp";
 import { CAPACIDADES_PROPRIAS } from "./proprias";
 
-export const CATALOGO: readonly Capacidade[] = [...CAPACIDADES_PROPRIAS, ...LEITURAS_MCP, ...ESCRITAS_DE_EXEMPLO, ...ESCRITAS_DO_CONSTRUTOR];
+export const CATALOGO: readonly Capacidade[] = [...CAPACIDADES_PROPRIAS, ...LEITURAS_MCP, ...ESCRITAS_DE_EXEMPLO, ...ESCRITAS_DO_CONSTRUTOR, ...ESCRITAS_DA_EQUIPE_PRONTA];
 
 export function capacidadePorNome(nome: string): Capacidade | undefined {
   return CATALOGO.find((c) => c.nome === nome);
