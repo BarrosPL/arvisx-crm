@@ -38,6 +38,7 @@ function comAvisos(avisos: unknown) {
           data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, primeira_vez: false, implantacao: null, avisos },
         });
       }
+      if (String(url).endsWith("/conversas")) return json({ data: { conversas: [] } });
       enviados.push(init?.body ? JSON.parse(String(init.body)) : {});
       return sse([{ tipo: "inicio", conversa_id: "c1" }, { tipo: "texto", texto: "Vamos ver." }, { tipo: "fim" }]);
     }),

@@ -71,6 +71,8 @@ import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar
 
 const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
 const CHAVE_PAINEL_LARGO = "vix:painel-largo";
+/** Conversa mais nova que isto volta sozinha ao abrir o painel; a mais velha começa do zero. */
+const JANELA_PARA_RETOMAR_MS = 12 * 60 * 60 * 1000;
 const chaveDasBoasVindas = (orgId: string | undefined) => `vix:boas-vindas:${orgId ?? "-"}`;
 
 /** O que o painel precisa saber da conta para receber quem acabou de chegar. */
@@ -79,6 +81,8 @@ interface EstadoDoPainel {
   primeiraVez: boolean;
   implantacao: ImplantacaoDoPainel | null;
   avisos: AvisosDoPainel | null;
+  /** O que o administrador contou no cadastro; o Vix não pergunta de novo. */
+  oQueFaz: string | null;
 }
 
 interface ConversaDaLista {
@@ -500,6 +504,10 @@ export function PainelDoVix() {
   useEffect(() => {
     conversaRef.current = conversaId;
   }, [conversaId]);
+  const itensRef = useRef(0);
+  useEffect(() => {
+    itensRef.current = itens.length;
+  }, [itens.length]);
   const fim = useRef<HTMLDivElement | null>(null);
   const campo = useRef<HTMLTextAreaElement | null>(null);
   const controleDaResposta = useRef<AbortController | null>(null);
@@ -588,7 +596,7 @@ export function PainelDoVix() {
     let vivo = true;
     void fetch("/api/v1/assistente/estado", { headers: cabecalhos() })
       .then((r) => (r.ok ? r.json() : null))
-      .then((corpo: { data?: { ligado?: boolean; primeira_vez?: boolean; voz_natural?: boolean; implantacao?: ImplantacaoDoPainel | null; avisos?: AvisosDoPainel | null } } | null) => {
+      .then((corpo: { data?: { ligado?: boolean; primeira_vez?: boolean; voz_natural?: boolean; implantacao?: ImplantacaoDoPainel | null; avisos?: AvisosDoPainel | null; empresa?: { nome?: string | null; o_que_faz?: string | null } | null } } | null) => {
         const d = corpo?.data;
         if (!vivo || !d?.ligado) return;
         setVozNatural(d.voz_natural === true);
@@ -597,6 +605,7 @@ export function PainelDoVix() {
           primeiraVez: d.primeira_vez === true,
           implantacao: d.implantacao ?? null,
           avisos: d.avisos ?? null,
+          oQueFaz: d.empresa?.o_que_faz?.trim() || null,
         };
         setEstado(e);
         const chave = chaveDasBoasVindas(orgDaAba()?.orgId);
@@ -918,6 +927,32 @@ export function PainelDoVix() {
     }
   };
 
+  // Recarregou a página, abriu o painel de novo ou voltou do e-mail: a conversa de pouco tempo atrás
+  // (e o cartão que ainda esperava o clique) volta sozinha, em vez de uma conversa em branco.
+  // "Nova conversa" continua no cabeçalho. Só roda na primeira abertura, e só se a pessoa ainda não escreveu nada.
+  const jaProcurouConversa = useRef(false);
+  const [procurouConversa, setProcurouConversa] = useState(false);
+  useEffect(() => {
+    if (!aberto || jaProcurouConversa.current) return;
+    jaProcurouConversa.current = true;
+    let vivo = true;
+    void fetch("/api/v1/assistente/conversas", { headers: cabecalhos() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then(async (corpo: { data?: { conversas?: ConversaDaLista[] } } | null) => {
+        const ultima = corpo?.data?.conversas?.[0];
+        const recente = ultima ? Date.now() - new Date(ultima.updated_at).getTime() < JANELA_PARA_RETOMAR_MS : false;
+        if (vivo && ultima && recente && itensRef.current === 0 && conversaRef.current === null) await retomarConversa(ultima.id);
+      })
+      .catch(() => undefined)
+      .finally(() => {
+        if (vivo) setProcurouConversa(true);
+      });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- roda uma vez, na primeira abertura
+  }, [aberto]);
+
   const usarAtalho = (a: Atalho) => {
     if (a.acao === "fechar") {
       escuta.current?.parar();
@@ -938,13 +973,13 @@ export function PainelDoVix() {
   };
 
   const modo = modoDaAbertura(estado?.implantacao ?? null, estado?.primeiraVez === true);
-  const atalhos = atalhosDoPainel(modo, tela);
+  const atalhos = atalhosDoPainel(modo, tela, estado?.oQueFaz != null);
   const proximo = passoParaRetomar(estado?.implantacao ?? null);
 
   // As boas-vindas de quem acabou de chegar são FALADAS (uma vez por abertura), e em seguida o microfone abre.
   // O navegador só deixa falar depois de a pessoa ter clicado ou digitado em algo nesta página: sem isso
   // (ex.: logo após o link do e-mail) não tentamos, e a primeira resposta do Vix já sai falada.
-  const falaAsBoasVindas = aberto && vista === "conversa" && itens.length === 0 && modo === "comeco" && respostaEmVoz;
+  const falaAsBoasVindas = aberto && procurouConversa && vista === "conversa" && itens.length === 0 && modo === "comeco" && respostaEmVoz;
   useEffect(() => {
     if (!falaAsBoasVindas || jaFalouAsBoasVindas.current || !(podeFalar() || vozNatural)) return;
     const ativacao = (navigator as Navigator & { userActivation?: { hasBeenActive: boolean } }).userActivation;
@@ -952,7 +987,7 @@ export function PainelDoVix() {
     jaFalouAsBoasVindas.current = true;
     const frase = [
       t("Oi! Eu sou o Vix e vou te ajudar a deixar o seu CRM pronto, do zero até atender os seus clientes."),
-      t("Para começar: o que a sua empresa vende?"),
+      estado?.oQueFaz ? t("Quer que eu monte agora a sua equipe de atendimento?") : t("Para começar: o que a sua empresa vende?"),
     ].join(" ");
     // eslint-disable-next-line react-hooks/set-state-in-effect -- começa uma fala (efeito externo ao React) e marca que o Vix está falando
     setFalando(true);
@@ -966,7 +1001,7 @@ export function PainelDoVix() {
     } else {
       dizerNoNavegador();
     }
-  }, [falaAsBoasVindas, idiomaDaVoz, t, vozNatural]);
+  }, [falaAsBoasVindas, idiomaDaVoz, estado?.oQueFaz, t, vozNatural]);
 
   const alvoDoAnel: AlvoDoDestaque | null = !guia
     ? null
@@ -1156,14 +1191,21 @@ export function PainelDoVix() {
             </div>
           ) : (
             <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" data-testid="vix-conversa">
-              {itens.length === 0 && (
+              {itens.length === 0 && procurouConversa && (
                 <div className="text-[13px] text-muted-foreground" data-testid="vix-boas-vindas" data-modo={modo}>
                   {modo === "comeco" && (
                     <>
                       <p className="text-text">
                         {t("Oi! Eu sou o Vix e vou te ajudar a deixar o seu CRM pronto, do zero até atender os seus clientes.")}
                       </p>
-                      <p className="mt-2 text-text">{t("Para começar: o que a sua empresa vende?")}</p>
+                      {estado?.oQueFaz ? (
+                        <>
+                          <p className="mt-2">{t("Pelo que você contou no cadastro, o seu negócio é: {faz}.").replace("{faz}", estado.oQueFaz)}</p>
+                          <p className="mt-2 text-text">{t("Quer que eu monte agora a sua equipe de atendimento?")}</p>
+                        </>
+                      ) : (
+                        <p className="mt-2 text-text">{t("Para começar: o que a sua empresa vende?")}</p>
+                      )}
                     </>
                   )}
                   {modo === "retomada" && estado?.implantacao && (

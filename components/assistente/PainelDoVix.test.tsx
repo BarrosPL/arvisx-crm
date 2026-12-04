@@ -299,7 +299,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
   it("primeira vez com a conta por montar: abre sozinho e começa pelo negócio da pessoa", async () => {
     comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 0, total: 6 } }));
     render(<PainelDoVix />);
-    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
     expect(screen.getByTestId("vix-boas-vindas").textContent).toMatch(/o que a sua empresa vende\?/);
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comeco");
   });
@@ -307,7 +307,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
   it("conta que acabou de passar pelo formulário de boas-vindas (1 de 6) ainda é recebida do começo", async () => {
     comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 1, total: 6 } }));
     render(<PainelDoVix />);
-    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comeco");
     expect(screen.getByTestId("vix-boas-vindas").textContent).not.toMatch(/Oi de novo/);
   });
@@ -339,7 +339,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
       }),
     );
     render(<PainelDoVix />);
-    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("retomada");
     expect(screen.getByTestId("vix-boas-vindas").textContent).toMatch(/criar o primeiro agente/);
   });
@@ -350,6 +350,71 @@ describe("conta nova: o Vix recebe a pessoa", () => {
     render(<PainelDoVix />);
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByTestId("vix-painel")).toBeNull();
+  });
+
+  it("⭐ o que o dono já contou no cadastro não é perguntado de novo: o Vix oferece montar a equipe", async () => {
+    comEstado(
+      estadoNovo({
+        primeira_vez: true,
+        implantacao: { completa: false, feitos: 1, total: 6 },
+        empresa: { nome: "Clínica Sorriso", o_que_faz: "Clínica odontológica em Campo Grande" },
+      }),
+    );
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
+    const texto = screen.getByTestId("vix-boas-vindas").textContent ?? "";
+    expect(texto).toContain("Clínica odontológica em Campo Grande");
+    expect(texto).toMatch(/monte agora a sua equipe de atendimento/);
+    expect(texto).not.toMatch(/o que a sua empresa vende/);
+    expect(screen.getByRole("button", { name: "Sim, vamos montar" })).toBeTruthy();
+  });
+
+  it("⭐ recarregou a página: a conversa recente volta sozinha, com o cartão que esperava o clique", async () => {
+    const agora = new Date().toISOString();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.endsWith("/estado")) {
+          return json(estadoNovo({ primeira_vez: false, implantacao: { completa: false, feitos: 1, total: 6 } }));
+        }
+        if (u.endsWith("/conversas")) return json({ data: { conversas: [{ id: "c1", titulo: "Equipe", updated_at: agora }] } });
+        if (u.endsWith("/conversas/c1")) {
+          return json({
+            data: {
+              mensagens: [
+                { id: "m1", autor: "usuario", corpo: "Quero montar a minha equipe" },
+                { id: "m2", autor: "assistente", corpo: "Montei o resumo, é só confirmar." },
+              ],
+              cartoes: [
+                { id: "a1", nivel: "escrever", resumo: "Montar a equipe pronta", itens: [], estado: "proposta", expira_em: new Date(Date.now() + 600_000).toISOString() },
+              ],
+            },
+          });
+        }
+        return json({});
+      }),
+    );
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByText("Montei o resumo, é só confirmar.")).toBeTruthy());
+    expect(screen.getByText("Quero montar a minha equipe")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Confirmar" })).toBeTruthy();
+    expect(screen.queryByTestId("vix-boas-vindas")).toBeNull();
+  });
+
+  it("conversa antiga (mais de 12 horas) não volta: abre do começo", async () => {
+    const velha = new Date(Date.now() - 13 * 3600_000).toISOString();
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        const u = String(url);
+        if (u.endsWith("/estado")) return json(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 0, total: 6 } }));
+        if (u.endsWith("/conversas")) return json({ data: { conversas: [{ id: "c0", titulo: "Velha", updated_at: velha }] } });
+        return json({});
+      }),
+    );
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
   });
 
   it.each([

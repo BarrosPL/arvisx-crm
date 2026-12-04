@@ -11,6 +11,7 @@ import { ok } from "@/lib/api/wrappers";
 import { lerAvisos } from "@/lib/assistente/avisos";
 import { mensagensUsadasNoMes } from "@/lib/assistente/custo";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
+import { lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
 import { lerImplantacao } from "@/lib/assistente/implantacao";
 import { configuracaoDaVoz } from "@/lib/assistente/voz/sintese";
 import { requireRole } from "@/lib/auth/require-role";
@@ -32,7 +33,7 @@ export async function GET(): Promise<Response> {
   const ehAdmin = authz.org.role === "admin";
   // Avisos de saúde (canal fora do ar, regra que falhou): de gerente para cima, como a tela de Execuções.
   const veAvisos = ehAdmin || authz.org.role === "manager";
-  const [usadas, acoes, implantacao, conversas, avisos] = await Promise.all([
+  const [usadas, acoes, implantacao, conversas, avisos, cadastro] = await Promise.all([
     mensagensUsadasNoMes(admin, authz.org.orgId),
     escritasDoVixLigadas(admin),
     ehAdmin ? lerImplantacao(admin, authz.org.orgId).catch(() => null) : Promise.resolve(null),
@@ -45,6 +46,7 @@ export async function GET(): Promise<Response> {
           .then((r) => (r.error ? null : (r.count ?? 0)))
       : Promise.resolve(null),
     veAvisos ? lerAvisos(admin, authz.org.orgId).catch(() => null) : Promise.resolve(null),
+    ehAdmin ? lerCadastroDaEmpresa(admin, authz.org.orgId) : Promise.resolve(null),
   ]);
   return ok(
     {
@@ -58,6 +60,8 @@ export async function GET(): Promise<Response> {
         ? { completa: implantacao.completa, feitos: implantacao.feitos, total: implantacao.total, passos: implantacao.passos }
         : null,
       primeira_vez: conversas === 0,
+      // O que o administrador contou no cadastro: o painel não pergunta de novo o que ele já escreveu.
+      empresa: cadastro ? { nome: cadastro.nome, o_que_faz: cadastro.oQueFaz } : null,
       avisos,
     },
     { requestId },

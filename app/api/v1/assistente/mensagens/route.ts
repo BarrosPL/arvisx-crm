@@ -52,6 +52,7 @@ import { detectarSegredo } from "@/lib/assistente/filtro-de-segredo";
 import { neutralizarDelimitadores } from "@/lib/assistente/dado-nao-confiavel";
 import { descreverCartoes, lerCartoesDaConversa } from "@/lib/assistente/estado-dos-cartoes";
 import { FRASES } from "@/lib/assistente/frases";
+import { descreverCadastro, lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
 import { paraMensagensDoModelo } from "@/lib/assistente/historico";
 import { descreverImplantacao, lerImplantacao } from "@/lib/assistente/implantacao";
 import { montarPrompt } from "@/lib/assistente/prompt";
@@ -277,6 +278,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     papel,
     idioma: user.idioma,
     implantacao: emImplantacao && implantacao ? descreverImplantacao(implantacao) : null,
+    cadastro: emImplantacao ? descreverCadastro(await lerCadastroDaEmpresa(admin, ctx.orgId)) : null,
     respostaEmVoz: corpo.resposta_em_voz === true,
     nomeDoUsuario: user.full_name,
     telaAtual: corpo.tela_atual ?? null,

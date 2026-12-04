@@ -121,7 +121,14 @@ export interface Atalho {
   acao?: "fechar" | "escrever";
 }
 
-export function atalhosDoPainel(modo: ModoDaAbertura, tela: string | null): Atalho[] {
+export function atalhosDoPainel(modo: ModoDaAbertura, tela: string | null, jaSabeONegocio = false): Atalho[] {
+  if (modo === "comeco" && jaSabeONegocio) {
+    return [
+      { rotulo: "Sim, vamos montar", mensagem: "Sim, quero montar agora a minha equipe de atendimento." },
+      { rotulo: "Como você vai me ajudar?", mensagem: "Como você vai me ajudar a configurar o meu CRM?" },
+      { rotulo: "Prefiro explorar sozinho", acao: "fechar" },
+    ];
+  }
   if (modo === "comeco") {
     return [
       { rotulo: "Como você vai me ajudar?", mensagem: "Como você vai me ajudar a configurar o meu CRM?" },
