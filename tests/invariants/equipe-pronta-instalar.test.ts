@@ -426,8 +426,10 @@ describe("instalar de novo", () => {
     expect(fontes.rows).toHaveLength(1);
     expect(fontes.rows[0].p).not.toBe(caminhoAntes);
     expect(contagem.avisos).toBe(1);
-    // A fonte é a mesma (mesmo id), então os agentes não mudam por causa dela.
-    expect(contagem.publicacoes).toBe(0);
+    // A fonte é a mesma (mesmo id). Mas pagamento e perguntas frequentes agora também vão no
+    // texto dos agentes (para responderem sem busca nos materiais): mudar o FAQ publica uma
+    // versão nova em cada um dos quatro, e só neles — a fonte continua uma.
+    expect(contagem.publicacoes).toBe(4);
   });
 });
 
