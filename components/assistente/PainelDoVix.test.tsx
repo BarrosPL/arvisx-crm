@@ -304,7 +304,15 @@ describe("conta nova: o Vix recebe a pessoa", () => {
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comeco");
   });
 
-  it("abre sozinho UMA vez só: ao voltar, fica fechado", async () => {
+  it("conta que acabou de passar pelo formulário de boas-vindas (1 de 6) ainda é recebida do começo", async () => {
+    comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 1, total: 6 } }));
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comeco");
+    expect(screen.getByTestId("vix-boas-vindas").textContent).not.toMatch(/Oi de novo/);
+  });
+
+  it("abre sozinho uma vez por dia: no mesmo dia, ao voltar, fica fechado", async () => {
     comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 0, total: 6 } }));
     const { unmount } = render(<PainelDoVix />);
     await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
@@ -314,8 +322,38 @@ describe("conta nova: o Vix recebe a pessoa", () => {
     expect(screen.queryByTestId("vix-painel")).toBeNull();
   });
 
+  it("fechou sem montar a equipe: volta no dia seguinte, e retomando pela equipe, não pelo WhatsApp", async () => {
+    window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01"] }));
+    comEstado(
+      estadoNovo({
+        primeira_vez: false,
+        implantacao: {
+          completa: false,
+          feitos: 1,
+          total: 6,
+          passos: [
+            { passo: "canal", situacao: "pendente" },
+            { passo: "agente", situacao: "pendente" },
+          ],
+        },
+      }),
+    );
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("retomada");
+    expect(screen.getByTestId("vix-boas-vindas").textContent).toMatch(/criar o primeiro agente/);
+  });
+
+  it("já abriu 3 dias: não abre mais sozinho", async () => {
+    window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01", "2000-01-02", "2000-01-03"] }));
+    comEstado(estadoNovo({ primeira_vez: false, implantacao: { completa: false, feitos: 1, total: 6 } }));
+    render(<PainelDoVix />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.queryByTestId("vix-painel")).toBeNull();
+  });
+
   it.each([
-    ["já conversou antes", { primeira_vez: false, implantacao: { completa: false, feitos: 1, total: 6 } }],
+    ["equipe já criada", { primeira_vez: false, implantacao: { completa: false, feitos: 2, total: 6, passos: [{ passo: "agente", situacao: "feito" }] } }],
     ["conta já pronta", { primeira_vez: true, implantacao: { completa: true, feitos: 6, total: 6 } }],
     ["não é administrador (sem implantação)", { primeira_vez: false, implantacao: null }],
   ])("%s: não abre sozinho", async (_nome, extra) => {

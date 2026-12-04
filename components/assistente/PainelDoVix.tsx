@@ -54,7 +54,11 @@ import { cn } from "@/lib/utils";
 
 import {
   atalhosDoPainel,
+  deveAbrirSozinho,
+  diaDeHoje,
+  lerAberturas,
   modoDaAbertura,
+  passoParaRetomar,
   proximoPasso,
   destinoDaTela,
   type Atalho,
@@ -577,8 +581,9 @@ export function PainelDoVix() {
     };
   }, []);
 
-  // Quem acabou de criar a conta é recebido: o painel abre sozinho, UMA vez por aparelho e empresa,
-  // e o Vix começa pelo negócio da pessoa. Sem `primeira_vez` (já conversou) ou com a conta pronta, fica quieto.
+  // Quem acabou de criar a conta é recebido: o painel abre sozinho e o Vix começa pelo negócio da pessoa.
+  // Se fechar sem montar a equipe, volta no dia seguinte (no máximo 3 dias, por aparelho e empresa).
+  // Equipe já criada, conta pronta ou quem não é administrador: fica quieto.
   useEffect(() => {
     let vivo = true;
     void fetch("/api/v1/assistente/estado", { headers: cabecalhos() })
@@ -594,11 +599,12 @@ export function PainelDoVix() {
           avisos: d.avisos ?? null,
         };
         setEstado(e);
-        if (!e.implantacaoPendente || !e.primeiraVez) return;
         const chave = chaveDasBoasVindas(orgDaAba()?.orgId);
         try {
-          if (window.localStorage.getItem(chave)) return;
-          window.localStorage.setItem(chave, "1");
+          const abertas = lerAberturas(window.localStorage.getItem(chave));
+          const hoje = diaDeHoje();
+          if (!deveAbrirSozinho(e.implantacao, abertas, hoje)) return;
+          window.localStorage.setItem(chave, JSON.stringify({ dias: [...abertas.dias, hoje] }));
         } catch {
           return; // sem armazenamento não dá para lembrar: não abre sozinho a cada tela
         }
@@ -931,9 +937,9 @@ export function PainelDoVix() {
     falarMicrofone(true);
   };
 
-  const modo = modoDaAbertura(estado?.implantacao ?? null);
+  const modo = modoDaAbertura(estado?.implantacao ?? null, estado?.primeiraVez === true);
   const atalhos = atalhosDoPainel(modo, tela);
-  const proximo = proximoPasso(estado?.implantacao ?? null);
+  const proximo = passoParaRetomar(estado?.implantacao ?? null);
 
   // As boas-vindas de quem acabou de chegar são FALADAS (uma vez por abertura), e em seguida o microfone abre.
   // O navegador só deixa falar depois de a pessoa ter clicado ou digitado em algo nesta página: sem isso

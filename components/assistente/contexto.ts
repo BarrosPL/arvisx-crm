@@ -57,9 +57,59 @@ export function proximoPasso(i: ImplantacaoDoPainel | null): PassoDaImplantacao 
 /** comeco: conta nova; retomada: já avançou e falta coisa; comum: pronta, sem permissão de admin ou sem leitura. */
 export type ModoDaAbertura = "comeco" | "retomada" | "comum";
 
-export function modoDaAbertura(i: ImplantacaoDoPainel | null): ModoDaAbertura {
+export function modoDaAbertura(i: ImplantacaoDoPainel | null, primeiraVez = false): ModoDaAbertura {
   if (!i || i.completa) return "comum";
-  return i.feitos === 0 ? "comeco" : "retomada";
+  // Quem ainda não conversou com o Vix é recebido do começo, mesmo que o formulário de boas-vindas
+  // já tenha contado como um passo: o primeiro assunto é o negócio da pessoa, não "de onde paramos".
+  return i.feitos === 0 || primeiraVez ? "comeco" : "retomada";
+}
+
+/**
+ * O passo que o Vix puxa ao retomar. A equipe de atendimento vem antes do canal: ela é montada
+ * pela conversa e ensaiada sem WhatsApp; conectar o número fica para depois.
+ */
+export function passoParaRetomar(i: ImplantacaoDoPainel | null): PassoDaImplantacao | null {
+  if (i?.passos?.find((p) => p.passo === "agente")?.situacao === "pendente") return "agente";
+  return proximoPasso(i);
+}
+
+/** Quantas vezes (dias diferentes) o painel pode abrir sozinho enquanto a equipe não está montada. */
+export const MAXIMO_DE_ABERTURAS_AUTOMATICAS = 3;
+
+export interface AberturasAutomaticas {
+  /** Os dias (AAAA-MM-DD, hora do aparelho) em que o painel já abriu sozinho; "antes" é o registro do formato antigo. */
+  dias: string[];
+}
+
+/** Lê o que o aparelho guardou. Aceita o formato antigo ("1" = abriu uma vez) e ignora lixo. */
+export function lerAberturas(bruto: string | null): AberturasAutomaticas {
+  if (!bruto) return { dias: [] };
+  if (bruto === "1") return { dias: ["antes"] };
+  try {
+    const v = JSON.parse(bruto) as { dias?: unknown };
+    if (Array.isArray(v.dias)) return { dias: v.dias.filter((d): d is string => typeof d === "string").slice(0, 30) };
+  } catch {
+    /* formato desconhecido: trata como se nunca tivesse aberto */
+  }
+  return { dias: [] };
+}
+
+/** AAAA-MM-DD na hora do aparelho. */
+export function diaDeHoje(agora: Date = new Date()): string {
+  const dois = (n: number) => String(n).padStart(2, "0");
+  return `${agora.getFullYear()}-${dois(agora.getMonth() + 1)}-${dois(agora.getDate())}`;
+}
+
+/**
+ * O painel abre sozinho enquanto a equipe de atendimento não está montada: no máximo uma vez por dia,
+ * no máximo MAXIMO_DE_ABERTURAS_AUTOMATICAS vezes. Quem não é administrador (sem `implantacao`),
+ * conta pronta ou equipe já criada: fica quieto.
+ */
+export function deveAbrirSozinho(i: ImplantacaoDoPainel | null, abertas: AberturasAutomaticas, hoje: string): boolean {
+  if (!i || i.completa) return false;
+  if (i.passos?.find((p) => p.passo === "agente")?.situacao === "feito") return false;
+  if (abertas.dias.includes(hoje)) return false;
+  return abertas.dias.length < MAXIMO_DE_ABERTURAS_AUTOMATICAS;
 }
 
 export interface Atalho {
