@@ -60,6 +60,8 @@ const entradaDaEquipe = z
     formas_de_pagamento: z.string().trim().max(1000).optional(),
     perguntas_frequentes: z.string().trim().max(20000).optional(),
     chamar_uma_pessoa_quando: z.array(linha(200)).max(10).optional(),
+    /** Só o que o dono respondeu à pergunta "a atendente pode informar preço pelo WhatsApp?". Sem resposta, fica de fora (padrão: não informa). */
+    informa_preco_por_mensagem: z.boolean().optional(),
   })
   .refine((e) => e.primeiro_passo.tipo !== "agendar" || Boolean(e.primeiro_passo.agenda_nome), {
     path: ["primeiro_passo", "agenda_nome"],
@@ -105,6 +107,7 @@ export function respostasDaConversa(existentes: unknown, e: EntradaDaEquipe): Re
   if (e.perguntas_de_qualificacao) respostas.qualificacao = sobre("qualificacao", { perguntas: e.perguntas_de_qualificacao });
   if (e.formas_de_pagamento !== undefined) respostas.regras = sobre("regras", { formas_de_pagamento: e.formas_de_pagamento });
   if (e.perguntas_frequentes !== undefined) respostas.faq = sobre("faq", { texto: e.perguntas_frequentes });
+  if (e.informa_preco_por_mensagem !== undefined) respostas.oferta = sobre("oferta", { informa_preco_por_mensagem: e.informa_preco_por_mensagem });
   if (e.chamar_uma_pessoa_quando) respostas.humano = sobre("humano", { situacoes: e.chamar_uma_pessoa_quando });
   // `onde` (canal, funil, telefones de teste) nunca vem da conversa.
   return respostas;
@@ -142,6 +145,12 @@ export function resumoDoCartao(p: PerfilDoNegocio, t: (s: string) => string): st
     linhas.push(`${t("Perguntas que a equipe faz para conhecer o cliente")}:\n${p.qualificacao.perguntas.map((q, n) => `${n + 1}. ${q}`).join("\n")}`);
   }
   if (p.regras.formas_de_pagamento) linhas.push(`${t("Formas de pagamento")}: ${p.regras.formas_de_pagamento}`);
+  linhas.push(
+    p.oferta.informa_preco_por_mensagem
+      ? t("Preço: a atendente pode informar pelo WhatsApp, só o valor cadastrado em Produtos.")
+      : t("Preço: a atendente não informa valor pelo WhatsApp; o valor vem na proposta ou com a equipe."),
+  );
+  if (p.humano.situacoes.length > 0) linhas.push(`${t("Chama uma pessoa da equipe quando")}: ${p.humano.situacoes.join(", ")}.`);
   if (p.faq.texto) {
     const faq = p.faq.texto.length > 600 ? `${p.faq.texto.slice(0, 600).trimEnd()}…` : p.faq.texto;
     linhas.push(`${t("Perguntas frequentes e políticas")}:\n${faq}`);
@@ -177,7 +186,7 @@ async function respostasSalvas(ctx: ContextoDoAssistente): Promise<unknown> {
 const equipeProntaInstalar = capacidade({
   nome: "equipe_pronta_instalar",
   descricao:
-    "Propõe MONTAR a Equipe pronta (4 agentes de IA: Atendimento, Agendamento, Propostas e Recuperação, mais funil e agenda) com o que o dono JÁ contou na conversa: o botão 'Montar minha equipe em minutos' da tela Agentes, sem ele precisar preencher o questionário. Use quando o dono quiser a equipe de atendimento pronta e você já souber o nome e o que a empresa faz, o nome da atendente, e o primeiro passo (agendar, enviar proposta ou passar para uma pessoa). NÃO pergunte de novo o que ele já disse; pergunte só o que faltar. `perguntas_frequentes` e `formas_de_pagamento` são o que o dono escreveu, em texto corrido (nunca invente política, preço ou horário). Nada é criado até o dono confirmar no cartão. A equipe nasce em ENSAIO: não fala com cliente e não liga o WhatsApp; depois de instalar, ofereça testar cada agente (`agente_testar`) e explique que ativar exige conectar o WhatsApp pela tela Conexões.",
+    "Propõe MONTAR a Equipe pronta (4 agentes de IA: Atendimento, Agendamento, Propostas e Recuperação, mais funil e agenda) com o que o dono JÁ contou na conversa: o botão 'Montar minha equipe em minutos' da tela Agentes, sem ele precisar preencher o questionário. Use quando o dono quiser a equipe de atendimento pronta e você já souber o nome e o que a empresa faz, o nome da atendente, e o primeiro passo (agendar, enviar proposta ou passar para uma pessoa). NÃO pergunte de novo o que ele já disse; pergunte só o que faltar. `perguntas_frequentes` e `formas_de_pagamento` são o que o dono escreveu, em texto corrido (nunca invente política, preço ou horário). PREÇO: o valor mora no catálogo (tela Produtos), nunca no FAQ; não ponha preço em `perguntas_frequentes`. Se o dono citou valores, ou antes de propor, PERGUNTE se a atendente pode informar preço pelo WhatsApp e passe a resposta em `informa_preco_por_mensagem` (sem resposta, deixe de fora: ela não informa). Se for sim, diga que ele precisa cadastrar os valores em Produtos (o Vix não cadastra produto) e que a atendente só cita o que estiver lá. Nada é criado até o dono confirmar no cartão. A equipe nasce em ENSAIO: não fala com cliente e não liga o WhatsApp; depois de instalar, ofereça testar cada agente (`agente_testar`) e explique que ativar exige conectar o WhatsApp pela tela Conexões.",
   nivel: "escrever",
   papelMinimo: "admin",
   rotaDaTela: { caminho: "/api/v1/ai/equipe-pronta/instalar", metodo: "POST" },
@@ -245,6 +254,9 @@ const equipeProntaInstalar = capacidade({
         modo: "ensaio",
         agentes: r.agentes.map((a) => ({ papel: a.papel, agent_id: a.agent_id, acao: a.acao })),
         criados: r.criados,
+        ...(feito.perfil.oferta.informa_preco_por_mensagem
+          ? { aviso_de_preco: traduzir("Cadastre os valores em Produtos: a atendente só informa preço que estiver no catálogo.", ctx.idioma) }
+          : {}),
       };
     } catch (erro) {
       // Recusa de negócio (agente editado à mão, mais de um canal ou funil…): vai como aviso, com o

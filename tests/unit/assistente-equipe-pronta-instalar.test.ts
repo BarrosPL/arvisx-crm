@@ -152,6 +152,34 @@ describe("equipe_pronta_instalar", () => {
     expect(meta).not.toContain("Não atendemos convênio");
   });
 
+  it("⭐ a resposta do dono sobre preço vai para o perfil; sem resposta, o perfil não muda e a atendente não informa", () => {
+    const sem = perfilDaConversa({}, ler(PEDIDO));
+    const sim = perfilDaConversa({}, ler({ ...PEDIDO, informa_preco_por_mensagem: true }));
+    expect(sem.ok && sem.perfil.oferta.informa_preco_por_mensagem).toBe(false);
+    expect(sim.ok && sim.perfil.oferta.informa_preco_por_mensagem).toBe(true);
+    // O que a empresa já tinha escolhido pela tela não é desfeito quando a conversa não fala de preço.
+    const jaTinha = perfilDaConversa({ oferta: { informa_preco_por_mensagem: true } }, ler(PEDIDO));
+    expect(jaTinha.ok && jaTinha.perfil.oferta.informa_preco_por_mensagem).toBe(true);
+  });
+
+  it("⭐ o cartão diz se a atendente informa preço e em que situações chama uma pessoa", () => {
+    const nao = perfilDaConversa({}, ler({ ...PEDIDO, chamar_uma_pessoa_quando: ["Urgência", "Reclamação"] }));
+    const sim = perfilDaConversa({}, ler({ ...PEDIDO, informa_preco_por_mensagem: true }));
+    if (!nao.ok || !sim.ok) throw new Error("perfil inválido");
+    const textoNao = resumoDoCartao(nao.perfil, (s) => s);
+    expect(textoNao).toContain("a atendente não informa valor pelo WhatsApp");
+    expect(textoNao).toContain("Chama uma pessoa da equipe quando: Urgência, Reclamação.");
+    expect(resumoDoCartao(sim.perfil, (s) => s)).toContain("só o valor cadastrado em Produtos");
+  });
+
+  it("⭐ instalada com preço liberado, avisa que os valores se cadastram em Produtos", async () => {
+    trocarDependenciasDaEquipePronta({ pool: () => poolDe({}), instalar: vi.fn(async () => instalou) });
+    const com = (await cap.executar!(ler({ ...PEDIDO, informa_preco_por_mensagem: true }), ctx)) as Record<string, unknown>;
+    const sem = (await cap.executar!(ler(PEDIDO), ctx)) as Record<string, unknown>;
+    expect(String(com.aviso_de_preco)).toContain("Produtos");
+    expect(sem).not.toHaveProperty("aviso_de_preco");
+  });
+
   it("recusa do instalador (agente editado à mão, mais de um canal…) volta como aviso e as respostas ficam salvas", async () => {
     const instalar = vi.fn(async () => {
       throw new EquipeProntaError("canal_invalido", "Há mais de um canal: escolha pela tela.");
