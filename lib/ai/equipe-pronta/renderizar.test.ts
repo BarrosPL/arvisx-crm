@@ -366,3 +366,53 @@ describe("gatilhos: o que o renderizador liga em cada agente", () => {
     }
   });
 });
+
+
+describe("o que o dono escreveu (pagamento e perguntas frequentes) no texto do agente", () => {
+  const ctx: ContextoDaInstalacao = CTX_CLINICA;
+  const com = (extra: Record<string, unknown>) =>
+    perfilSchema.parse({ ...CLINICA, ...extra, regras: { ...CLINICA.regras, ...((extra.regras as object) ?? {}) } });
+
+  it("⭐ sem pagamento nem perguntas: o texto é o de sempre (nada muda nas instalações existentes)", () => {
+    const bloco = blocoEstaEmpresa(CLINICA, ctx);
+    expect(bloco).toContain("NÃO estão neste texto: consulte o catálogo, a agenda e a base de conhecimento.");
+    expect(bloco).not.toContain("Informações que o dono da empresa escreveu");
+  });
+
+  it("⭐ com pagamento e perguntas: o agente recebe o que o dono escreveu, mesmo sem busca nos materiais", () => {
+    const perfil = com({
+      faq: { texto: "Atendemos seg a sex, 8h às 18h. Não atendemos convênio." },
+      regras: { formas_de_pagamento: "Pix, crédito em até 10x e débito." },
+    });
+    const bloco = blocoEstaEmpresa(perfil, ctx);
+    expect(bloco).toContain("Informações que o dono da empresa escreveu");
+    expect(bloco).toContain("Não atendemos convênio.");
+    expect(bloco).toContain("Pix, crédito em até 10x e débito.");
+    expect(bloco).toMatch(/valem eles/);
+    expect(bloco).not.toContain("NÃO estão neste texto");
+  });
+
+  it("texto enorme é cortado no teto e avisa que o resto está na base", () => {
+    const longo = `Pergunta ${"palavra ".repeat(2000)}`;
+    const bloco = blocoEstaEmpresa(com({ faq: { texto: longo } }), ctx);
+    expect(bloco).toContain("O restante está na base de conhecimento.");
+    expect(bloco.length).toBeLessThan(longo.length);
+  });
+
+  it("a versão renderizada continua válida para o schema de versão do agente", () => {
+    const perfil = com({ faq: { texto: "Atendemos seg a sex." } });
+    const campos = renderizarAgente(papelPorId("sdr")!, perfil, ctx);
+    const lido = versionCreateSchema.safeParse({
+      ...campos,
+      provider: "openai",
+      model: "modelo-de-teste",
+      credential_id: null,
+      channel_session_id: null,
+    });
+    expect(lido.success, JSON.stringify(lido.error?.issues)).toBe(true);
+    // O teto do prompt do agente: base de 6000 caracteres não estoura.
+    const grande = com({ faq: { texto: "x".repeat(20000) } });
+    const campos2 = renderizarAgente(papelPorId("sdr")!, grande, ctx);
+    expect(versionCreateSchema.safeParse({ ...campos2, provider: "openai", model: "m", credential_id: null, channel_session_id: null }).success).toBe(true);
+  });
+});

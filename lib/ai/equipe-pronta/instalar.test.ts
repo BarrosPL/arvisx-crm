@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { perfilSchema } from "@/lib/schemas/equipe-pronta";
 import {
   canalEstaEmProducao,
+  jornadaPadrao,
   EquipeProntaError,
   memoriaComOBloco,
   recusaAntesDeInstalar,
@@ -167,5 +168,14 @@ describe("a recusa de antes de instalar", () => {
     const recusa = recusaAntesDeInstalar({ ...nada, editados: [{ papel: "sdr", agent_id: "s1" }] });
 
     expect(recusa!.detalhes).toEqual({ agentes: [{ papel: "sdr", agent_id: "s1" }] });
+  });
+});
+
+
+describe("a jornada que a instalação dá ao responsável da agenda", () => {
+  it("⭐ segunda a sexta, 8h às 18h, no fuso da empresa", () => {
+    const j = jornadaPadrao("America/Campo_Grande");
+    expect(j.timezone).toBe("America/Campo_Grande");
+    expect(j.windows).toEqual([1, 2, 3, 4, 5].map((dow) => ({ dow, start: "08:00", end: "18:00" })));
   });
 });

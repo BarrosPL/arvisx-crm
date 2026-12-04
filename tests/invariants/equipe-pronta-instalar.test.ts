@@ -254,6 +254,18 @@ describe("a primeira instalação", () => {
     ]);
     expect(r.instalacao.tipos_de_agenda_desativados).toHaveLength(3);
 
+    // O responsável nasce com jornada seg–sex 8h–18h e disponível: sem isso o
+    // checklist acusava "agenda sem horário" e o cliente não achava onde resolver.
+    const jornada = await pool.query(
+      "select is_available, schedule from attendant_availability where organization_id=$1 and user_id=$2",
+      [org, GOV_ADMIN],
+    );
+    expect(jornada.rows).toHaveLength(1);
+    expect(jornada.rows[0].is_available).toBe(true);
+    expect(jornada.rows[0].schedule.windows.map((w: { dow: number }) => w.dow)).toEqual([1, 2, 3, 4, 5]);
+    expect(jornada.rows[0].schedule.windows[0]).toMatchObject({ start: "08:00", end: "18:00" });
+    expect(r.criados).toContain("jornada_do_responsavel");
+
     // O agente de Agendamento recebeu o id e o slug REAIS do tipo principal.
     const agendamento = await pool.query(
       `select v.system_prompt from ai_agents a join ai_agent_versions v on v.id = a.published_version_id
@@ -278,6 +290,23 @@ describe("a primeira instalação", () => {
     const meta = await pool.query("select metadata from channel_sessions where id=$1", [canal]);
     expect(meta.rows[0].metadata.ai_gate).toBe("allowlist");
     expect(meta.rows[0].metadata.ai_test_phone_numbers).toEqual(["+5511999990001"]);
+  });
+
+  it("⭐ a jornada que o responsável já tinha NÃO é trocada pela padrão", async () => {
+    const { org, ctx } = await novaOrganizacao();
+    const dele = { windows: [{ dow: 6, start: "09:00", end: "12:00" }], timezone: "America/Campo_Grande" };
+    await pool.query(
+      "insert into attendant_availability (organization_id, user_id, is_available, schedule) values ($1,$2,false,$3::jsonb)",
+      [org, GOV_ADMIN, JSON.stringify(dele)],
+    );
+    const r = await instalarEquipePronta(pool, portas(zero()), ctx);
+    const depois = await pool.query(
+      "select is_available, schedule from attendant_availability where organization_id=$1 and user_id=$2",
+      [org, GOV_ADMIN],
+    );
+    expect(depois.rows[0].schedule).toEqual(dele);
+    expect(depois.rows[0].is_available).toBe(false);
+    expect(r.criados).not.toContain("jornada_do_responsavel");
   });
 
   it("depois de instalar, o estado diz que cada agente está em dia", async () => {

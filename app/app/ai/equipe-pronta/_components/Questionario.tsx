@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
+import { FUSOS_OFERECIDOS, fusoSugeridoPelaCidade } from "@/lib/ai/equipe-pronta/fusos";
 import { PACOTES, pacoteDoTipo, tipoDeNegocioDe } from "@/lib/ai/equipe-pronta/nichos";
 import type { OpcoesDaInstalacao } from "@/lib/ai/equipe-pronta/opcoes";
 import {
@@ -265,17 +266,33 @@ export function Questionario({
                 id="ep-negocio-cidade"
                 maxLength={120}
                 value={texto("negocio", "cidade")}
-                onChange={(e) => mudar("negocio", { cidade: e.target.value })}
+                onChange={(e) => {
+                  // A cidade que mora em outro fuso ajusta o campo ao lado; a pessoa ainda pode trocar.
+                  const sugerido = fusoSugeridoPelaCidade(e.target.value);
+                  mudar("negocio", sugerido ? { cidade: e.target.value, fuso: sugerido } : { cidade: e.target.value });
+                }}
               />
             </Campo>
             <div className="grid gap-4 sm:grid-cols-2">
               <Campo id="ep-negocio-fuso" rotulo={t("Fuso horário")}>
-                <Input
+                <select
                   id="ep-negocio-fuso"
-                  maxLength={64}
+                  className={SELECT}
                   value={texto("negocio", "fuso", "America/Sao_Paulo")}
                   onChange={(e) => mudar("negocio", { fuso: e.target.value })}
-                />
+                >
+                  {FUSOS_OFERECIDOS.map((f) => (
+                    <option key={f.valor} value={f.valor}>
+                      {t(f.nome)}
+                    </option>
+                  ))}
+                  {/* O fuso já salvo que não está na lista (rascunho antigo) continua escolhível. */}
+                  {FUSOS_OFERECIDOS.some((f) => f.valor === texto("negocio", "fuso", "America/Sao_Paulo")) ? null : (
+                    <option value={texto("negocio", "fuso", "America/Sao_Paulo")}>
+                      {texto("negocio", "fuso", "America/Sao_Paulo")}
+                    </option>
+                  )}
+                </select>
               </Campo>
               <Campo id="ep-negocio-idioma" rotulo={t("Idioma do atendimento")}>
                 <select

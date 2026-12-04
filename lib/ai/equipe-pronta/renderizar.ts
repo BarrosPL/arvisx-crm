@@ -17,15 +17,16 @@
  * agenda entra com o id e o slug REAIS, resolvidos pelo instalador; a etapa do
  * funil entra com o id real. Ninguém digita identificador neste arquivo.
  *
- * ⚠️ PREÇO E HORÁRIO NÃO ENTRAM NEM AQUI. O bloco diz ONDE consultar (catálogo,
- * agenda, base), nunca o valor. Formas de pagamento e perguntas frequentes vão
- * para a base de conhecimento, pelo instalador.
+ * ⚠️ PREÇO E HORÁRIO DE CATÁLOGO/AGENDA NÃO ENTRAM AQUI: o bloco diz ONDE
+ * consultar. O que o dono escreveu em pagamento e perguntas frequentes vai para a
+ * base de conhecimento (instalador) e, limitado, também para o texto do agente,
+ * marcado como "o que o dono escreveu" — catálogo e agenda prevalecem.
  */
 import { createHash } from "node:crypto";
 
 import type { PerfilDoNegocio } from "@/lib/schemas/equipe-pronta";
 import { DEFINICOES_DAS_ETAPAS, ETAPAS_DA_EQUIPE } from "./etapas";
-import { pacoteDoTipo, secaoDoRamo, type PacoteDeNicho } from "./nichos";
+import { pacoteDoTipo, secaoDoRamo, semCamposPorPreencher, type PacoteDeNicho } from "./nichos";
 import { REGRAS_COMUNS } from "./papeis/comum";
 import type { CamposDoAgente, ContextoDaInstalacao, PapelDaEquipe } from "./tipos";
 
@@ -174,10 +175,43 @@ export function blocoEstaEmpresa(
     perfil.ligacoes.pode_ligar
       ? "Ligações: a equipe pode ligar para a pessoa, se ela aceitar."
       : "Ligações: não ofereça ligação. O atendimento é por mensagem.",
-    "Serviços, preços, horários, políticas e perguntas frequentes NÃO estão neste texto: consulte o catálogo, a agenda e a base de conhecimento.",
+    secaoDaBaseNoTexto(perfil),
     ...(pacote ? [secaoDoRamo(pacote)] : []),
   ];
   return partes.join("\n\n");
+}
+
+/**
+ * O texto que o dono escreveu sobre pagamento e perguntas frequentes. Vai para a
+ * fonte de conhecimento (instalar.ts) e, em cópia limitada, para o próprio texto
+ * do agente: sem busca nos materiais (que depende de chave de embeddings) o
+ * agente ainda responde o que o dono já disse. Vazio = o dono não respondeu.
+ */
+export function textoDaBase(perfil: PerfilDoNegocio): string {
+  const partes: string[] = [];
+  const pagamento = perfil.regras.formas_de_pagamento.trim();
+  if (pagamento) partes.push(`## Formas de pagamento\n\n${pagamento}`);
+  // O modelo de perguntas de um pacote de nicho traz campos a preencher: o item
+  // que a empresa deixou em branco não vira "conhecimento" do agente.
+  const faq = semCamposPorPreencher(perfil.faq.texto.trim());
+  if (faq) partes.push(`## Perguntas frequentes e políticas\n\n${faq}`);
+  return partes.join("\n\n");
+}
+
+/** Teto da cópia da base no texto do agente: o resto continua só na fonte de conhecimento. */
+export const TETO_DA_BASE_NO_TEXTO = 6000;
+
+function secaoDaBaseNoTexto(perfil: PerfilDoNegocio): string {
+  const base = textoDaBase(perfil);
+  if (base === "") {
+    return "Serviços, preços, horários, políticas e perguntas frequentes NÃO estão neste texto: consulte o catálogo, a agenda e a base de conhecimento.";
+  }
+  const cortou = base.length > TETO_DA_BASE_NO_TEXTO;
+  const texto = cortou ? `${base.slice(0, TETO_DA_BASE_NO_TEXTO).trimEnd()}\n[...] O restante está na base de conhecimento.` : base;
+  return [
+    "Informações que o dono da empresa escreveu (use para responder; se o catálogo, a agenda ou a base de conhecimento disserem outra coisa, valem eles, e se a pergunta não estiver aqui nem lá, não invente: diga que vai confirmar com a equipe):",
+    texto,
+  ].join("\n\n");
 }
 
 /** Sem repetição, na ordem em que apareceram, sem diferença de caixa. */

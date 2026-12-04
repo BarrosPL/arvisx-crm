@@ -78,9 +78,8 @@ import {
   grafoDoFluxoDePropostaParada,
   regraDePropostaParada,
 } from "./gatilhos/fluxos";
-import { semCamposPorPreencher } from "./nichos";
 import { NOME_DA_REGUA, gatilhoDaRegua, grafoDaRegua } from "./regua";
-import { hashDosCampos, renderizarAgente, situacaoDoAgente, type SituacaoDoAgente } from "./renderizar";
+import { hashDosCampos, renderizarAgente, situacaoDoAgente, textoDaBase, type SituacaoDoAgente } from "./renderizar";
 import {
   type CamposDoAgente,
   type ContextoDaInstalacao,
@@ -208,17 +207,7 @@ export function resumoDoNegocio(perfil: PerfilDoNegocio): string {
   ].join("\n");
 }
 
-/** O texto da fonte de conhecimento. Vazio = a empresa não respondeu os blocos 7 e 10. */
-export function textoDaBase(perfil: PerfilDoNegocio): string {
-  const partes: string[] = [];
-  const pagamento = perfil.regras.formas_de_pagamento.trim();
-  if (pagamento) partes.push(`## Formas de pagamento\n\n${pagamento}`);
-  // O modelo de perguntas de um pacote de nicho traz campos a preencher: o item
-  // que a empresa deixou em branco não vira "conhecimento" do agente.
-  const faq = semCamposPorPreencher(perfil.faq.texto.trim());
-  if (faq) partes.push(`## Perguntas frequentes e políticas\n\n${faq}`);
-  return partes.join("\n\n");
-}
+export { textoDaBase };
 
 /**
  * A memória com o bloco da equipe pronta trocado — o resto do texto, que é da
@@ -649,6 +638,14 @@ async function passoDaBase(
   return fonteId;
 }
 
+/** Segunda a sexta, 8h às 18h (`dow` 1 a 5, como em `attendant_availability.schedule`). */
+export function jornadaPadrao(fuso: string): { windows: { dow: number; start: string; end: string }[]; timezone: string } {
+  return {
+    windows: [1, 2, 3, 4, 5].map((dow) => ({ dow, start: "08:00", end: "18:00" })),
+    timezone: fuso,
+  };
+}
+
 async function passoDaAgenda(
   db: pg.PoolClient,
   ctx: ContextoDeQuemChama,
@@ -713,6 +710,30 @@ async function passoDaAgenda(
       );
       agenda = { id: String(novo.rows[0].id), slug: String(novo.rows[0].slug), nome: String(novo.rows[0].name) };
       criados.push("tipo_de_agenda");
+    }
+  }
+
+  // Sem jornada do responsável não há horário livre: o checklist acusava "agenda
+  // sem horário" e o caminho para resolver estava em quatro telas. A jornada
+  // nasce segunda a sexta, 8h às 18h, no fuso da empresa, e só quando o
+  // responsável ainda não tem nenhuma — o que a pessoa já definiu não é tocado.
+  if (agenda !== null) {
+    const dono = await db.query(
+      "select default_owner_user_id as dono from calendar_event_types where organization_id=$1 and id=$2",
+      [ctx.orgId, agenda.id],
+    );
+    const donoId = dono.rows[0]?.dono ? String(dono.rows[0].dono) : null;
+    if (donoId !== null) {
+      const feita = await db.query(
+        `insert into attendant_availability (organization_id, user_id, is_available, schedule)
+         values ($1, $2, true, $3::jsonb)
+         on conflict (organization_id, user_id) do update
+            set is_available = true, schedule = excluded.schedule, updated_at = now()
+          where jsonb_array_length(coalesce(attendant_availability.schedule->'windows', '[]'::jsonb)) = 0
+         returning user_id`,
+        [ctx.orgId, donoId, JSON.stringify(jornadaPadrao(perfil.negocio.fuso))],
+      );
+      if (feita.rows.length > 0) criados.push("jornada_do_responsavel");
     }
   }
 

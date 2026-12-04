@@ -30,6 +30,11 @@ export const ALVOS_DE_BOTAO: readonly AlvoDeBotao[] = [
   },
   { tela: "/app/templates", rotulo: "Nova resposta rápida", arquivo: "app/app/templates/_components/TemplatesClient.tsx" },
   { tela: "/app/ai/agents", rotulo: "Criar novo", arquivo: "app/app/ai/agents/_components/AgentsList.tsx" },
+  {
+    tela: "/app/ai/agents",
+    rotulo: "Montar minha equipe em minutos",
+    arquivo: "app/app/ai/agents/_components/EquipeProntaDestaque.tsx",
+  },
   { tela: "/app/ai/knowledge/sources", rotulo: "Adicionar material", arquivo: "app/app/ai/knowledge/sources/_client.tsx" },
   { tela: "/app/ai/credentials", rotulo: "Adicionar credencial", arquivo: "app/app/ai/credentials/_components/CredentialsList.tsx" },
   { tela: "/app/ai/equipe-pronta", rotulo: "Instalar a equipe", arquivo: "app/app/ai/equipe-pronta/_components/Revisao.tsx" },

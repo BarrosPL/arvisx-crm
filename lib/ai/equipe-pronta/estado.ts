@@ -180,8 +180,8 @@ async function itemDaAgenda(
     ok,
     texto: ok
       ? `A agenda tem horário livre nos próximos ${DIAS_DE_AGENDA_NO_CHECKLIST} dias.`
-      : `A agenda não tem horário livre nos próximos ${DIAS_DE_AGENDA_NO_CHECKLIST} dias. Defina o responsável e os dias de atendimento.`,
-    link: "/app/agenda",
+      : `A agenda não tem horário livre nos próximos ${DIAS_DE_AGENDA_NO_CHECKLIST} dias. Falta a jornada do responsável: em Equipe, aba Atendimento, publique os horários dele e ligue a disponibilidade.`,
+    link: "/app/team",
   };
 }
 
