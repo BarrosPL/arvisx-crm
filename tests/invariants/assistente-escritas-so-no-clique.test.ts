@@ -576,16 +576,12 @@ describe("equipe_pronta_instalar: a equipe só nasce de cartão, só do administ
   it("a gravação cai na empresa do contexto, nunca em outra (mesmo com o id de outra empresa no pedido)", async () => {
     const outra = () => sql(`select coalesce(string_agg(respostas::text, ''), '') from public.equipe_pronta_perfis where organization_id = '${ORG_B}';`);
     const outraAntes = outra();
+    const acao = cartaoForjado(GOV_MANAGER, { ...PEDIDO_DA_EQUIPE, organization_id: ORG_B });
     // Instalar de verdade exige canal e funil prontos; o que se prova aqui é só onde o perfil é gravado.
-    await executarConfirmada(
-      servico.cliente as SupabaseClient,
-      cartaoForjado(GOV_MANAGER, { ...PEDIDO_DA_EQUIPE, organization_id: ORG_B }),
-      undefined,
-      await ctx(GOV_MANAGER, "admin"),
-      deps(),
-    );
-    expect(outra()).toBe(outraAntes);
+    const r = await executarConfirmada(servico.cliente as SupabaseClient, acao, undefined, await ctx(GOV_MANAGER, "admin"), deps());
+    const onde = `confirmação=${JSON.stringify(r)} cartão=${sql(`select estado || ' / ' || coalesce(erro, '') from public.assistente_acoes where id = '${acao}';`)}`;
+    expect(outra(), onde).toBe(outraAntes);
     // O perfil foi gravado na empresa do contexto (a gravação vem antes da instalação).
-    expect(sql(`select respostas::text from public.equipe_pronta_perfis where organization_id = '${GOV_ORG}';`)).toContain("Clínica do teste de isolamento");
+    expect(sql(`select respostas::text from public.equipe_pronta_perfis where organization_id = '${GOV_ORG}';`), onde).toContain("Clínica do teste de isolamento");
   });
 });
