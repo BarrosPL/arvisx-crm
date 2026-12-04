@@ -75,10 +75,11 @@ describe("equipe_pronta_instalar", () => {
   it("a entrada não aceita canal, funil, telefone de teste nem forçar (nada de `onde`)", () => {
     expect(cap.entrada.safeParse(PEDIDO).success).toBe(true);
     const comOnde = { ...PEDIDO, onde: { channel_session_id: "11111111-1111-4111-8111-111111111111" }, forcar: true };
-    const lido = cap.entrada.safeParse(comOnde);
-    // Chave desconhecida é descartada: nunca chega ao perfil.
-    expect(lido.success && "onde" in lido.data).toBe(false);
-    expect(lido.success && "forcar" in lido.data).toBe(false);
+    // O executor lê a entrada em modo estrito (lib/assistente/executor.ts): campo fora do esquema é recusado, não descartado.
+    expect(cap.entrada.strict().safeParse(comOnde).success).toBe(false);
+    expect(cap.entrada.strict().safeParse({ ...PEDIDO, forcar: true }).success).toBe(false);
+    expect(cap.entrada.strict().safeParse({ ...PEDIDO, onde: {} }).success).toBe(false);
+    expect(cap.entrada.strict().safeParse(PEDIDO).success).toBe(true);
   });
 
   it("agendar exige o nome do tipo de atendimento", () => {
