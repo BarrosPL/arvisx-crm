@@ -220,7 +220,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
   const routing = useQuery({ queryKey: ["channel-routing-settings"], queryFn: () => apiClient.get<{ data: ChannelRoutingSettings }>("/api/v1/settings/routing/channels") });
   const [creating, setCreating] = useState(false);
   const [checking, setChecking] = useState(false);
-  const [qr, setQr] = useState<{ sessionId: string; title: string } | null>(null);
+  const [qr, setQr] = useState<{ sessionId: string; title: string; novo: boolean } | null>(null);
   const [antiBanId, setAntiBanId] = useState<string | null>(null);
   const [gruposId, setGruposId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<ChannelSession | null>(null);
@@ -280,7 +280,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
       );
       invalidate();
       createKey.current = null;
-      setQr({ sessionId: res.data.id, title: t("Conectar novo WhatsApp") });
+      setQr({ sessionId: res.data.id, title: t("Conectar novo WhatsApp"), novo: true });
     } catch (err) {
       toast.error(errMsg(err, "Não foi possível iniciar a conexão.", t));
       if (err instanceof ApiError) setConnectionDetail(JSON.stringify({ code: err.code, request_id: err.requestId, ...err.details }, null, 2));
@@ -301,7 +301,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
       try {
         await apiClient.post(`/api/v1/channel-sessions/${c.id}/reconnect`, {});
         invalidate();
-        setQr({ sessionId: c.id, title: `${t("Reconectar")} ${channelLabel(c, t)}` });
+        setQr({ sessionId: c.id, title: `${t("Reconectar")} ${channelLabel(c, t)}`, novo: false });
       } catch (err) {
         toast.error(errMsg(err, "Não foi possível reconectar.", t));
       } finally {
@@ -705,6 +705,7 @@ export function ConnectionsClient({ wahaConfigured }: { wahaConfigured: boolean 
         <QrDialog
           sessionId={qr.sessionId}
           title={qr.title}
+          novo={qr.novo}
           wahaConfigured={wahaConfigured}
           onClose={() => setQr(null)}
           onConnected={handleConnected}
@@ -887,6 +888,7 @@ function ExcluirCanalDialog({
 function QrDialog({
   sessionId,
   title,
+  novo,
   wahaConfigured,
   onClose,
   onConnected,
@@ -894,6 +896,8 @@ function QrDialog({
 }: {
   sessionId: string;
   title: string;
+  /** Número que nunca foi pareado: o "falhou" dele é código vencido, não número desvinculado. */
+  novo: boolean;
   wahaConfigured: boolean;
   onClose: () => void;
   onConnected: () => void;
@@ -903,6 +907,9 @@ function QrDialog({
   const [status, setStatus] = useState<string>("STARTING");
   const [tick, setTick] = useState(0);
   const [pairing, setPairing] = useState(false);
+  // "Preparando o código…" sem fim era um beco: o transporte às vezes não chega
+  // ao QR. Passado este tempo sem QR, a tela diz que demorou e oferece outro.
+  const [demorou, setDemorou] = useState(false);
   const done = useRef(false);
 
   useEffect(() => {
@@ -916,6 +923,7 @@ function QrDialog({
         if (cancelled) return;
         const s = res.data.status;
         setStatus(s);
+        if (s !== "STARTING") setDemorou(false);
         if (s === "WORKING" && !done.current) {
           done.current = true;
           onConnected();
@@ -954,6 +962,35 @@ function QrDialog({
     return () => clearInterval(iv);
   }, [status]);
 
+  useEffect(() => {
+    if (status !== "STARTING") return;
+    const espera = setTimeout(() => setDemorou(true), 45_000);
+    return () => clearTimeout(espera);
+  }, [status]);
+
+  const gerarOutro = async () => {
+    setPairing(true);
+    try {
+      await onForcePair(sessionId);
+      setStatus("STARTING");
+      setDemorou(false);
+    } catch (err) {
+      toast.error(errMsg(err, "Não foi possível gerar um novo QR.", t));
+    } finally {
+      setPairing(false);
+    }
+  };
+  const botaoDeOutroQr = (
+    <Button size="sm" disabled={pairing} onClick={() => void gerarOutro()}>
+      {pairing ? (
+        <CircleNotch size={14} className="animate-spin" aria-hidden />
+      ) : (
+        <ArrowsClockwise size={14} aria-hidden />
+      )}
+      {t("Gerar novo QR")}
+    </Button>
+  );
+
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="sm:max-w-md">
@@ -991,37 +1028,24 @@ function QrDialog({
             // única ação que de fato resolve.
             <div className="flex flex-col items-center gap-3 text-center">
               <p className="text-sm text-error-fg">
-                {t(
-                  "Este número foi desvinculado do WhatsApp. Para usá-lo de novo é preciso parear outra vez.",
-                )}
+                {novo
+                  ? t("O código venceu antes de ser escaneado. Gere outro e deixe o celular por perto.")
+                  : t(
+                      "Este número foi desvinculado do WhatsApp. Para usá-lo de novo é preciso parear outra vez.",
+                    )}
               </p>
-              <Button
-                size="sm"
-                disabled={pairing}
-                onClick={async () => {
-                  setPairing(true);
-                  try {
-                    await onForcePair(sessionId);
-                    setStatus("STARTING");
-                  } catch (err) {
-                    toast.error(errMsg(err, "Não foi possível gerar um novo QR.", t));
-                  } finally {
-                    setPairing(false);
-                  }
-                }}
-              >
-                {pairing ? (
-                  <CircleNotch size={14} className="animate-spin" aria-hidden />
-                ) : (
-                  <ArrowsClockwise size={14} aria-hidden />
-                )}
-                {t("Gerar novo QR")}
-              </Button>
+              {botaoDeOutroQr}
             </div>
           ) : (
-            <div className="flex flex-col items-center gap-2 text-sm text-muted-foreground">
+            <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground">
               <CircleNotch size={28} className="animate-spin" aria-hidden />
               {t("Preparando o código…")}
+              {demorou && (
+                <>
+                  <p role="status">{t("Está demorando mais que o normal. Gere outro código.")}</p>
+                  {botaoDeOutroQr}
+                </>
+              )}
             </div>
           )}
         </div>
