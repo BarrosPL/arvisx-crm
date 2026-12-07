@@ -11,9 +11,16 @@ vi.mock("@/lib/channels/health", () => ({
 import { descreverImplantacao, lerImplantacao } from "./implantacao";
 
 /** Um cliente de mentira: cada tabela responde com a contagem combinada (ou erro). */
-function banco(contagens: Record<string, number | "erro">, publicados = 0) {
+function banco(contagens: Record<string, number | "erro">, publicados = 0, perfil: { modo: string; instalado_em: string | null } | null = null) {
   return {
     from: (tabela: string) => {
+      if (tabela === "equipe_pronta_perfis") {
+        const c: Record<string, unknown> = {};
+        c.select = () => c;
+        c.eq = () => c;
+        c.maybeSingle = async () => ({ data: perfil, error: null });
+        return c;
+      }
       let soPublicados = false;
       const cadeia: Record<string, unknown> = {};
       const resposta = () => {
@@ -89,6 +96,7 @@ describe("descreverImplantacao", () => {
       completa: false,
       feitos: 0,
       total: 2,
+      equipePronta: null,
     });
     expect(texto).toContain("Criar o primeiro agente de IA: FALTA");
     expect(texto).toContain("não consegui conferir");
@@ -115,5 +123,23 @@ describe("contatos e a conta do anel", () => {
     );
     expect(i.total).toBe(3);
     expect(i.feitos).toBe(1);
+  });
+});
+
+describe("Equipe pronta em ensaio", () => {
+  const montada = { channel_sessions: 1, ai_agents: 4, ai_knowledge_sources: 0, contacts: 0, user_organizations: 1 };
+  it("agentes publicados, mas a equipe só fala com os telefones de teste: publicar ainda falta", async () => {
+    caidas.valor = [];
+    const i = await lerImplantacao(banco(montada, 4, { modo: "ensaio", instalado_em: "2026-12-07T10:00:00Z" }), "org");
+    expect(i.passos.find((p) => p.passo === "agente_publicado")?.situacao).toBe("pendente");
+    expect(i.equipePronta).toBe("ensaio");
+    expect(i.completa).toBe(false);
+  });
+
+  it("equipe ativada para todos: publicar está feito", async () => {
+    caidas.valor = [];
+    const i = await lerImplantacao(banco(montada, 4, { modo: "ativo", instalado_em: "2026-12-07T10:00:00Z" }), "org");
+    expect(i.passos.find((p) => p.passo === "agente_publicado")?.situacao).toBe("feito");
+    expect(i.completa).toBe(true);
   });
 });

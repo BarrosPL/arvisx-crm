@@ -2083,6 +2083,90 @@ html {
   border: 1px solid color-mix(in srgb, var(--vix-ok) 45%, transparent);
   box-shadow: 0 18px 36px -18px rgb(14 32 35 / 0.35);
 }
+/* A trilha da implantação: um passo por linha, ligados por um fio; o atual traz os dois caminhos. */
+.vix-trilha {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.vix-trilha > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.vix-trilha > li::before {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 30px;
+  bottom: -7px;
+  width: 1px;
+  background: var(--vix-linha);
+}
+.vix-trilha > li:last-child::before {
+  display: none;
+}
+.vix-trilha-marca {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 21px;
+  border-radius: 9999px;
+  border: 1.5px solid var(--vix-linha);
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 11px;
+  color: var(--vix-apagado);
+  background: var(--vix-fundo);
+}
+.vix-trilha-opcional .vix-trilha-marca {
+  border-style: dashed;
+}
+.vix-trilha > li[data-estado="feito"] .vix-trilha-marca {
+  border-color: var(--vix-ok);
+  color: var(--vix-ok);
+}
+.vix-trilha > li[data-estado="feito"] .vix-trilha-nome {
+  color: var(--vix-apagado);
+  text-decoration: line-through;
+}
+.vix-trilha > li[data-estado="atual"] .vix-trilha-marca {
+  border-color: var(--vix-h);
+  color: var(--vix-h);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--vix-marca) 30%, transparent);
+}
+.vix-trilha > li[data-estado="atual"] .vix-trilha-nome {
+  font-weight: 600;
+  color: var(--vix-forte);
+}
+.vix-trilha-botao {
+  display: inline-flex;
+  min-height: 32px;
+  align-items: center;
+  gap: 6px;
+  border-radius: 9999px;
+  padding: 0 12px;
+  font-size: 12px;
+  font-weight: 600;
+}
+/* O cartão de guia mora acima do botão do Vix; com uma janela aberta em tela estreita, sobe para não cobri-la. */
+.vix-cartao-guia {
+  bottom: 9rem;
+}
+@media (min-width: 768px) {
+  .vix-cartao-guia {
+    bottom: 84px;
+  }
+}
+@media (max-width: 899px) {
+  .vix-cartao-guia[data-lugar="alto"] {
+    top: 1rem;
+    bottom: auto;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .vix-hud-ponto,
   .vix-lancador-aviso,

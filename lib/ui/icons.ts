@@ -8,6 +8,12 @@
  */
 
 export {
+  // Vix: a condução da implantação (trilha, cartão de guia, fechamento)
+  BookOpenText,
+  ChatCircleText,
+  NavigationArrow,
+  SunHorizon,
+  WarningCircle,
   // navigation (inbox icon = Tray in Phosphor)
   Tray as Inbox,
   ListChecks,

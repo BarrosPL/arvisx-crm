@@ -20,7 +20,7 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useHotkeys } from "react-hotkeys-hook";
 
 import { useT } from "@/hooks/i18n/useT";
@@ -28,6 +28,8 @@ import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
 import { ROTULO_CURTO_DO_PASSO, passoEhOpcional, type PassoDaImplantacao } from "@/lib/assistente/passos";
 import { FRASES_DE_ANDAMENTO, temFrase, type FerramentaComFrase } from "@/lib/assistente/andamento";
 import { DestaqueNaTela, type FimDoDestaque } from "./DestaqueNaTela";
+import { CartaoDeGuia, ProntoDaImplantacao, TrilhaDaImplantacao } from "./MissaoDoVix";
+import { missaoDoPasso } from "./missao";
 import { estaNaTela, type AlvoDoDestaque } from "./destaque";
 import {
   ArrowUp,
@@ -83,6 +85,12 @@ const chaveDasBoasVindas = (orgId: string | undefined) => `vix:boas-vindas:${org
 const chaveDoConvite = (orgId: string | undefined) => `vix:convite-dispensado:${orgId ?? "-"}`;
 /** O aviso da conta que já virou balão nesta aba (uma vez por sessão). */
 const chaveDoBalaoDeAviso = (orgId: string | undefined) => `vix:aviso-balao:${orgId ?? "-"}`;
+/** A implantação já foi vista incompleta neste navegador: o fechamento ("pronto") tem razão de aparecer. */
+const chaveDaImplantacaoVista = (orgId: string | undefined) => `vix:implantacao-vista:${orgId ?? "-"}`;
+/** O fechamento já foi mostrado (uma vez só, por conta e navegador). */
+const chaveDoProntoMostrado = (orgId: string | undefined) => `vix:pronto-mostrado:${orgId ?? "-"}`;
+/** Com a missão em curso e o painel fechado, a implantação é relida neste intervalo (o QR conecta sem trocar de tela). */
+const RELEITURA_NA_MISSAO_MS = 8000;
 /** Quanto tempo a faixa de "passo concluído" fica no alto da tela. */
 const FAIXA_MS = 5000;
 
@@ -94,6 +102,8 @@ interface EstadoDoPainel {
   avisos: AvisosDoPainel | null;
   /** O que o administrador contou no cadastro; o Vix não pergunta de novo. */
   oQueFaz: string | null;
+  /** O nome da empresa, para o fechamento da implantação. */
+  empresa: string | null;
 }
 
 interface ConversaDaLista {
@@ -177,91 +187,6 @@ function AvisosDaConta({
       >
         <X size={12} aria-hidden />
       </button>
-    </div>
-  );
-}
-
-/**
- * A implantação num cartão: anel com "feitos/total", o próximo passo escrito e a lista
- * de passos ao abrir. Some quando a conta está pronta. O "próximo" é o mesmo que o Vix fala.
- */
-function ProgressoDaImplantacao({ implantacao }: { implantacao: ImplantacaoDoPainel }) {
-  const t = useT();
-  const [aberta, setAberta] = useState(false);
-  const percentual = implantacao.total > 0 ? Math.round((implantacao.feitos / implantacao.total) * 100) : 0;
-  const proximo = proximoPasso(implantacao);
-  return (
-    <div className="vix-hud-vidro vix-hud-corte mx-3 mt-3 px-3 py-2.5" data-testid="vix-progresso">
-      <div className="flex items-center gap-3">
-        <div
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={100}
-          aria-valuenow={percentual}
-          aria-label={t("Andamento da implantação")}
-          className="grid h-10 w-10 shrink-0 place-items-center rounded-full"
-          style={{
-            background: `conic-gradient(var(--vix-h) ${percentual}%, color-mix(in srgb, var(--vix-h) 15%, transparent) 0)`,
-          }}
-        >
-          <span className="vix-hud-mono grid h-8 w-8 place-items-center rounded-full bg-[var(--vix-fundo)] text-[10px] text-[var(--vix-h)]">
-            {implantacao.feitos}/{implantacao.total}
-          </span>
-        </div>
-        <div className="min-w-0 flex-1">
-          <p className="vix-hud-apagado text-[12px]">
-            {t("Implantação {feitos} de {total}")
-              .replace("{feitos}", String(implantacao.feitos))
-              .replace("{total}", String(implantacao.total))}
-          </p>
-          {proximo && (
-            <p className="truncate text-[13px] font-semibold text-[var(--vix-texto)]">
-              {t("Próximo:")} {noMeioDaFrase(t(ROTULO_CURTO_DO_PASSO[proximo]))}
-            </p>
-          )}
-        </div>
-        <button
-          type="button"
-          aria-expanded={aberta}
-          onClick={() => setAberta((v) => !v)}
-          className="min-h-11 shrink-0 text-[12px] font-semibold text-[var(--vix-h)] md:min-h-0"
-        >
-          {aberta ? t("Ocultar") : t("Ver passos")}
-        </button>
-      </div>
-      {aberta && implantacao.passos && (
-        <ul className="mt-2.5 space-y-0 text-[12.5px]" data-testid="vix-passos">
-          {implantacao.passos.map((p) => (
-            <li key={p.passo} className="flex items-center gap-2.5 py-1">
-              {p.situacao === "feito" ? (
-                <CheckCircle
-                  size={16}
-                  weight="fill"
-                  aria-hidden
-                  className="shrink-0 text-[var(--vix-h)]"
-                />
-              ) : (
-                <span aria-hidden className="inline-block h-4 w-4 shrink-0 rounded-full border border-[color-mix(in_srgb,var(--vix-h)_40%,transparent)]" />
-              )}
-              <span className={p.situacao === "feito" ? "vix-hud-apagado line-through decoration-[color-mix(in_srgb,var(--vix-h)_30%,transparent)]" : "text-[var(--vix-texto)]"}>
-                {t(ROTULO_CURTO_DO_PASSO[p.passo])}
-              </span>
-              {p.passo === proximo ? (
-                <span className="ml-auto rounded-full bg-[color-mix(in_srgb,var(--vix-h)_15%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vix-h)]">
-                  {t("Próximo")}
-                </span>
-              ) : (
-                p.situacao !== "feito" &&
-                passoEhOpcional(p.passo) && (
-                  <span className="vix-hud-mono ml-auto rounded-sm border border-[var(--vix-linha)] px-1.5 text-[9.5px] uppercase text-[var(--vix-apagado)]">
-                    {t("Opcional")}
-                  </span>
-                )
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -604,6 +529,16 @@ export function PainelDoVix() {
   const [convite, setConvite] = useState(false);
   const [balaoDeAviso, setBalaoDeAviso] = useState(false);
   const [faixa, setFaixa] = useState<string | null>(null);
+  // A MISSÃO: "Me leva até lá" recolhe o painel num cartão de guia do passo. `feito` é o passo que
+  // acabou de ficar pronto (o cartão comemora e oferece o próximo).
+  const [missao, setMissao] = useState<{ passo: PassoDaImplantacao; feito: PassoDaImplantacao | null } | null>(null);
+  const missaoRef = useRef(missao);
+  useEffect(() => {
+    missaoRef.current = missao;
+  }, [missao]);
+  // O fechamento da implantação, mostrado uma vez no lugar das boas-vindas.
+  const [pronto, setPronto] = useState(false);
+  const router = useRouter();
   const abrirPainel = useCallback(() => {
     setAberto(true);
     setRespostaPronta(false);
@@ -707,12 +642,18 @@ export function PainelDoVix() {
       implantacao: d.implantacao ?? null,
       avisos: d.avisos ?? null,
       oQueFaz: d.empresa?.o_que_faz?.trim() || null,
+      empresa: d.empresa?.nome?.trim() || null,
     };
     const antes = estadoRef.current?.implantacao?.passos;
     if (!primeira && antes && e.implantacao?.passos) {
       const novo = e.implantacao.passos.find(
         (p) => p.situacao === "feito" && antes.find((x) => x.passo === p.passo)?.situacao === "pendente",
       );
+      if (novo && missaoRef.current) {
+        // A missão segue sozinha: o cartão comemora e engata o próximo obrigatório; pronto, fecha.
+        const seguinte = e.implantacao.completa ? null : proximoPasso(e.implantacao);
+        setMissao(seguinte && !passoEhOpcional(seguinte) ? { passo: seguinte, feito: novo.passo as PassoDaImplantacao } : null);
+      }
       if (novo) {
         setFaixa(
           e.implantacao.completa
@@ -722,6 +663,25 @@ export function PainelDoVix() {
                 .replace("{total}", String(e.implantacao.total))}`,
         );
       }
+    }
+    // O FECHAMENTO, uma vez: só para quem viu a implantação incompleta neste navegador (conta antiga,
+    // montada antes do Vix, não recebe um "pronto" que não acompanhou).
+    try {
+      const orgId = orgDaAba()?.orgId;
+      if (e.implantacao && !e.implantacao.completa) {
+        window.localStorage.setItem(chaveDaImplantacaoVista(orgId), "1");
+      } else if (
+        e.implantacao?.completa &&
+        window.localStorage.getItem(chaveDaImplantacaoVista(orgId)) === "1" &&
+        !window.localStorage.getItem(chaveDoProntoMostrado(orgId))
+      ) {
+        window.localStorage.setItem(chaveDoProntoMostrado(orgId), diaDeHoje());
+        setMissao(null);
+        setPronto(true);
+        setAberto(true);
+      }
+    } catch {
+      /* sem armazenamento não dá para garantir "uma vez": o fechamento não aparece */
     }
     estadoRef.current = e;
     setEstado(e);
@@ -782,6 +742,50 @@ export function PainelDoVix() {
     if (!mudouDeTela && !aberto) return;
     void carregarEstado(false).catch(() => undefined);
   }, [pathname, aberto, carregarEstado]);
+
+  // Missão em curso com o painel fechado: relê de tempos em tempos (com a aba à vista), porque o passo
+  // pode ficar pronto sem a pessoa trocar de tela (o WhatsApp conecta dentro da janela do QR).
+  useEffect(() => {
+    if (!missao || aberto) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void carregarEstado(false).catch(() => undefined);
+    }, RELEITURA_NA_MISSAO_MS);
+    return () => window.clearInterval(id);
+  }, [missao, aberto, carregarEstado]);
+
+  /** "Me leva até lá": abre a tela do passo, recolhe o painel no cartão de guia e acende o botão. */
+  const irParaOPasso = (passo: PassoDaImplantacao) => {
+    const m = missaoDoPasso(passo, { equipePronta: estadoRef.current?.implantacao?.equipe_pronta ?? null });
+    setPronto(false);
+    setConvite(false);
+    setMissao({ passo, feito: null });
+    setGuia({
+      href: m.tela,
+      nome: destinoDaTela(m.tela)?.label ?? ROTULO_CURTO_DO_PASSO[passo],
+      ...(m.botao ? { botao: m.botao } : {}),
+      menuFeito: true,
+      botaoFeito: false,
+    });
+    setAberto(false);
+    if (!estaNaTela(pathname, m.tela)) router.push(m.tela);
+  };
+
+  /** "Faz comigo" e "Travei aqui": a conversa já sabe onde a pessoa está. */
+  const fazerComigo = (passo: PassoDaImplantacao) => {
+    setVista("conversa");
+    void enviar(t("Faz comigo este passo: {passo}.").replace("{passo}", t(ROTULO_CURTO_DO_PASSO[passo])));
+  };
+  /** `parte` já vem traduzida do cartão (o sub-passo que a pessoa está vendo). */
+  const travei = (passo: PassoDaImplantacao, parte: string) => {
+    abrirPainel();
+    setVista("conversa");
+    void enviar(
+      t("Travei no passo {passo}, nesta parte: {parte}. Me ajuda?")
+        .replace("{passo}", t(ROTULO_CURTO_DO_PASSO[passo]))
+        .replace("{parte}", parte),
+    );
+  };
 
   const dispensarConvite = () => {
     setConvite(false);
@@ -1228,7 +1232,7 @@ export function PainelDoVix() {
           },
           aoDispensar: () => setBalaoDeAviso(false),
         }
-      : convite && proximoDoConvite
+      : convite && proximoDoConvite && !missao
         ? {
             tom: "convite",
             titulo: t("Próximo passo"),
@@ -1236,11 +1240,10 @@ export function PainelDoVix() {
               "{passo}",
               noMeioDaFrase(t(ROTULO_CURTO_DO_PASSO[proximoDoConvite])),
             ),
-            acao: t("Vamos"),
+            acao: t("Me leva até lá"),
             aoAceitar: () => {
-              abrirPainel();
-              setVista("conversa");
-              void enviar(t("Quero continuar a configuração do meu CRM de onde paramos."));
+              setConvite(false);
+              irParaOPasso(proximoDoConvite);
             },
             dispensar: t("Depois"),
             aoDispensar: dispensarConvite,
@@ -1266,7 +1269,22 @@ export function PainelDoVix() {
         alvo={alvoDoAnel}
         rotulo={alvoDoAnel?.tipo === "botao" ? alvoDoAnel.texto : t(guia?.nome ?? "")}
         aoTerminar={aoTerminarOAnel}
+        semPrazo={Boolean(missao)}
       />
+
+      {missao && !aberto && estado?.implantacao && (
+        <CartaoDeGuia
+          implantacao={estado.implantacao}
+          passo={missao.passo}
+          feito={missao.feito}
+          aoIr={irParaOPasso}
+          aoTravar={travei}
+          aoSair={() => {
+            setMissao(null);
+            setGuia(null);
+          }}
+        />
+      )}
 
       {aberto && (
         <aside
@@ -1351,7 +1369,9 @@ export function PainelDoVix() {
             </button>
           </header>
 
-          {implantacaoEmCurso && vista === "conversa" && <ProgressoDaImplantacao implantacao={implantacaoEmCurso} />}
+          {implantacaoEmCurso && vista === "conversa" && (
+            <TrilhaDaImplantacao implantacao={implantacaoEmCurso} aoIr={irParaOPasso} aoFazerComigo={fazerComigo} />
+          )}
 
           {estado?.avisos && (
             <AvisosDaConta
@@ -1413,7 +1433,20 @@ export function PainelDoVix() {
             </div>
           ) : (
             <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" data-testid="vix-conversa">
-              {itens.length === 0 && procurouConversa && (
+              {itens.length === 0 && pronto && estado?.implantacao?.completa && (
+                <ProntoDaImplantacao
+                  implantacao={estado.implantacao}
+                  empresa={estado.empresa}
+                  tecla={tecla}
+                  aoVerOFunil={() => {
+                    setPronto(false);
+                    setAberto(false);
+                    router.push("/app/kanban");
+                  }}
+                  aoIr={irParaOPasso}
+                />
+              )}
+              {itens.length === 0 && procurouConversa && !(pronto && estado?.implantacao?.completa) && (
                 <div className="flex flex-col gap-2.5 text-[13.5px]" data-testid="vix-boas-vindas" data-modo={modo}>
                   <span className="vix-hud-cor self-center" aria-hidden>
                     <OrbeDoVix estado={estadoDoOrbe} tamanho={132} classeDaCor="vix-hud-cor" />

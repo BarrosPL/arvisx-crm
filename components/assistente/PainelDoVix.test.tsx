@@ -19,6 +19,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
+const navegacao = vi.hoisted(() => ({ empurrados: [] as string[] }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/app/inbox",
+  useRouter: () => ({ push: (h: string) => void navegacao.empurrados.push(h), replace() {}, refresh() {}, prefetch() {} }),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...resto}>
@@ -350,19 +355,41 @@ describe("conta nova: o Vix recebe a pessoa", () => {
     expect(window.localStorage.getItem("vix:convite-dispensado:-")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("convite aceito: abre o painel e já pede para continuar de onde parou", async () => {
+  it("convite aceito: leva à tela do passo e recolhe no cartão de guia, sem abrir o painel", async () => {
     window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01"] }));
+    navegacao.empurrados.splice(0);
     comEstado(
       estadoNovo({
         primeira_vez: false,
-        implantacao: { completa: false, feitos: 1, total: 6, passos: [{ passo: "agente", situacao: "pendente" }] },
+        implantacao: { completa: false, feitos: 1, total: 3, passos: [{ passo: "agente", situacao: "pendente" }] },
       }),
     );
     const user = userEvent.setup();
     render(<PainelDoVix />);
-    await user.click(await screen.findByRole("button", { name: "Vamos" }));
+    await user.click(await screen.findByRole("button", { name: "Me leva até lá" }));
+    expect(screen.queryByTestId("vix-painel")).toBeNull();
+    expect(navegacao.empurrados).toEqual(["/app/ai/agents"]);
+    const cartao = screen.getByTestId("vix-cartao-guia");
+    expect(cartao.getAttribute("data-passo")).toBe("agente");
+    expect(within(cartao).getByTestId("vix-subpassos").textContent).toMatch(/Montar minha equipe em minutos/);
+  });
+
+  it("“Travei aqui” abre a conversa já dizendo o passo e a parte", async () => {
+    window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01"] }));
+    comEstado(
+      estadoNovo({
+        primeira_vez: false,
+        implantacao: { completa: false, feitos: 1, total: 3, passos: [{ passo: "canal", situacao: "pendente" }] },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(await screen.findByRole("button", { name: "Me leva até lá" }));
+    await user.click(screen.getByRole("button", { name: /Travei aqui/ }));
     expect(screen.getByTestId("vix-painel")).toBeTruthy();
-    await waitFor(() => expect(screen.getByTestId("vix-pergunta").textContent).toMatch(/continuar a configuração/));
+    await waitFor(() =>
+      expect(screen.getByTestId("vix-pergunta").textContent).toMatch(/Travei no passo Conectar o WhatsApp ou outro canal, nesta parte: Clique em Conectar novo WhatsApp/),
+    );
   });
 
   it("já abriu antes: não abre mais sozinho", async () => {
@@ -631,7 +658,7 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
     expect(screen.queryByTestId("vix-progresso")).toBeNull();
   });
 
-  it("barra de progresso: mostra X de 6 e abre a lista de passos com o próximo marcado", async () => {
+  it("trilha: nasce aberta, mostra X de 6, o atual tem os dois caminhos e os opcionais ficam à parte", async () => {
     comRotas({ estado: estadoDeAdmin(3) });
     const user = userEvent.setup();
     render(<PainelDoVix />);
@@ -640,11 +667,15 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
     const barra = screen.getByTestId("vix-progresso");
     expect(barra.textContent).toMatch(/Implantação 3 de 6/);
     expect(within(barra).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("50");
-    expect(screen.queryByTestId("vix-passos")).toBeNull();
-    await user.click(within(barra).getByRole("button"));
     const lista = screen.getByTestId("vix-passos");
     expect(within(lista).getAllByRole("listitem")).toHaveLength(6);
-    expect(within(lista).getByText("Próximo").closest("li")?.textContent).toMatch(/Publicar o agente/);
+    const atual = lista.querySelector('li[data-estado="atual"]');
+    expect(atual?.textContent).toMatch(/Publicar o agente/);
+    expect(within(atual as HTMLElement).getByRole("button", { name: /Me leva até lá/ })).toBeTruthy();
+    expect(within(atual as HTMLElement).getByRole("button", { name: /Faz comigo/ })).toBeTruthy();
+    expect(lista.querySelector('li[data-passo="equipe"]')?.textContent).toMatch(/Opcional/);
+    await user.click(within(barra).getByRole("button", { name: "Ocultar" }));
+    expect(screen.queryByTestId("vix-passos")).toBeNull();
   });
 
   it("ampliar o painel lembra a escolha no aparelho", async () => {

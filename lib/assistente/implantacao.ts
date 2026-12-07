@@ -32,6 +32,12 @@ export interface Implantacao {
   feitos: number;
   /** Quantos passos obrigatórios existem. Os opcionais aparecem na lista, fora da conta. */
   total: number;
+  /**
+   * A Equipe pronta instalada e em que modo. Em "ensaio" os agentes já têm versão
+   * publicada, mas só os telefones de teste falam com eles: o passo "publicar" só
+   * termina quando a equipe é ativada para todos. `null` = não instalada (ou ilegível).
+   */
+  equipePronta: "ensaio" | "ativo" | null;
 }
 
 async function contar(consulta: PromiseLike<{ count: number | null; error: unknown }>): Promise<number | null> {
@@ -46,7 +52,7 @@ async function contar(consulta: PromiseLike<{ count: number | null; error: unkno
 const situacao = (n: number | null): SituacaoDoPasso => (n === null ? "desconhecido" : n > 0 ? "feito" : "pendente");
 
 export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise<Implantacao> {
-  const [canaisTotal, caidas, agentes, publicados, conhecimento, contatos, equipe] = await Promise.all([
+  const [canaisTotal, caidas, agentes, publicados, conhecimento, contatos, equipe, perfil] = await Promise.all([
     contar(
       db
         .from("channel_sessions")
@@ -87,13 +93,21 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
         .eq("organization_id", orgId)
         .is("revoked_at", null),
     ),
+    Promise.resolve(
+      db.from("equipe_pronta_perfis").select("modo, instalado_em").eq("organization_id", orgId).maybeSingle(),
+    )
+      .then((r) => (r.error ? null : ((r.data as { modo?: string; instalado_em?: string | null } | null) ?? null)))
+      .catch(() => null),
   ]);
+  const equipePronta: Implantacao["equipePronta"] =
+    perfil?.instalado_em && (perfil.modo === "ensaio" || perfil.modo === "ativo") ? perfil.modo : null;
 
   const conectados = canaisTotal === null || caidas === null ? null : Math.max(0, canaisTotal - caidas);
   const situacoes: Record<PassoDaImplantacao, SituacaoDoPasso> = {
     canal: situacao(conectados),
     agente: situacao(agentes),
-    agente_publicado: situacao(publicados),
+    // Equipe em ensaio: publicada, mas sem atender cliente nenhum. Ainda falta ativar.
+    agente_publicado: equipePronta === "ensaio" && publicados !== null ? "pendente" : situacao(publicados),
     conhecimento: situacao(conhecimento),
     contatos: situacao(contatos),
     // A pessoa que criou a conta já é um membro: "equipe" só conta com mais de um.
@@ -108,6 +122,7 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
     passos,
     feitos,
     total: obrigatorios.length,
+    equipePronta,
     // Opcional pendente não segura o "pronto" (ver PASSOS_OPCIONAIS).
     completa: passos.every((p) => p.situacao !== "pendente" || passoEhOpcional(p.passo)),
   };
