@@ -1,0 +1,128 @@
+/**
+ * A MISSÃO DE CADA PASSO DA IMPLANTAÇÃO — para onde o Vix leva, que botão acende,
+ * quanto tempo leva e em que partes o passo se divide.
+ *
+ * Protótipo aprovado em 07/12/2026 (`docs/arvisx/prototipo/vix-painel/missao-pronto-resumo.html`):
+ * "Me leva até lá" abre a tela certa, recolhe o painel num cartão de guia e acende
+ * o botão; o cartão acompanha o que acontece na tela (abriu o QR, avança sozinho).
+ *
+ * Módulo PURO (sem React nem DOM): os botões são do catálogo fechado de
+ * `lib/assistente/alvos.ts`, cuja cerca quebra o build se alguém renomear o botão.
+ */
+import type { PassoDaImplantacao } from "@/lib/assistente/passos";
+
+export interface MissaoDoPasso {
+  /** A tela onde o passo é feito (href do catálogo de navegação). */
+  tela: string;
+  /** O texto do botão que o anel acende (chave de tradução), ou nenhum. */
+  botao: string | null;
+  /** Quanto leva, para a pessoa decidir se faz agora. */
+  tempo: string;
+  /** Uma linha do que o passo entrega (já traduzida). */
+  descricao: string;
+  /** As partes do passo, na ordem (já traduzidas); o cartão marca a atual. */
+  subpassos: string[];
+}
+
+export interface ContextoDaMissao {
+  equipePronta: "ensaio" | "ativo" | null;
+}
+
+/** Tradutor: o painel passa o `t` dele; sem ele (testes, servidor) os textos saem em português. */
+type Traduzir = (texto: string) => string;
+const semTraducao: Traduzir = (texto) => texto;
+
+/**
+ * Os textos já saem traduzidos (`t("literal")` em cada ramo): a cerca de i18n não deixa
+ * traduzir string que chega por parâmetro, e é assim que ela enxerga que são chaves fixas.
+ * `botao` volta como CHAVE (o anel procura o botão pelo texto traduzido, quem traduz é ele).
+ */
+export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, t: Traduzir = semTraducao): MissaoDoPasso {
+  switch (passo) {
+    case "agente":
+      return {
+        tela: "/app/ai/agents",
+        botao: "Montar minha equipe em minutos",
+        tempo: "5 min",
+        descricao: t("Os agentes que vão atender, montados pelas suas respostas"),
+        subpassos: [
+          t("Clique em Montar minha equipe em minutos"),
+          t("Responda as perguntas sobre o seu negócio"),
+          t("Revise e instale a equipe"),
+        ],
+      };
+    case "canal":
+      return {
+        tela: "/app/connections",
+        botao: "Conectar novo WhatsApp",
+        tempo: "3 min",
+        descricao: t("O número em que os clientes vão falar com você"),
+        subpassos: [
+          t("Clique em Conectar novo WhatsApp"),
+          t("No celular: WhatsApp › Aparelhos conectados › Conectar um aparelho, e aponte para o QR"),
+          t("Espere aparecer Conectado"),
+        ],
+      };
+    case "agente_publicado":
+      return ctx.equipePronta === "ensaio"
+        ? {
+            tela: "/app/ai/equipe-pronta",
+            botao: "Ativar para todos os contatos",
+            tempo: "1 min",
+            descricao: t("Hoje a equipe só responde os telefones de teste"),
+            subpassos: [t("Confira a lista do que está pronto"), t("Clique em Ativar para todos os contatos")],
+          }
+        : {
+            tela: "/app/ai/agents",
+            botao: null,
+            tempo: "1 min",
+            descricao: t("O agente começa a responder os seus clientes"),
+            subpassos: [t("Abra o agente"), t("Clique em Publicar")],
+          };
+    case "contatos":
+      return {
+        tela: "/app/contacts",
+        botao: "Importar CSV",
+        tempo: "2 min",
+        descricao: t("Importe uma planilha ou deixe chegar pelas conversas"),
+        subpassos: [t("Clique em Importar CSV"), t("Escolha a planilha e confira as colunas")],
+      };
+    case "conhecimento":
+      return {
+        tela: "/app/ai/knowledge/sources",
+        botao: "Adicionar material",
+        tempo: "5 min",
+        descricao: t("Preços, endereço, perguntas frequentes"),
+        subpassos: [t("Clique em Adicionar material"), t("Envie o arquivo ou cole o texto")],
+      };
+    case "equipe":
+      return {
+        tela: "/app/team",
+        botao: "Convidar membros",
+        tempo: "2 min",
+        descricao: t("Para quem não trabalha sozinho"),
+        subpassos: [t("Clique em Convidar membros"), t("Escreva o e-mail e o papel de cada pessoa")],
+      };
+  }
+}
+
+/** O que o cartão consegue ver na tela, sem ler conteúdo nenhum. */
+export interface SinaisDaTela {
+  pathname: string | null;
+  /** A janela do QR do WhatsApp está aberta. */
+  qrAberto: boolean;
+}
+
+/** Em qual parte do passo a pessoa está (índice em `subpassos`). */
+export function subpassoAtual(passo: PassoDaImplantacao, ctx: ContextoDaMissao, sinais: SinaisDaTela): number {
+  const caminho = sinais.pathname ?? "";
+  if (passo === "canal") return sinais.qrAberto ? 1 : 0;
+  if (passo === "agente") {
+    if (caminho.startsWith("/app/ai/equipe-pronta")) return 1;
+    return 0;
+  }
+  if (passo === "agente_publicado" && ctx.equipePronta !== "ensaio") {
+    return /^\/app\/ai\/agents\/[^/]+/.test(caminho) ? 1 : 0;
+  }
+  return 0;
+}

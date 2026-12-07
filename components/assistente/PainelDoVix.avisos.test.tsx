@@ -8,6 +8,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
+const navegacao = vi.hoisted(() => ({ empurrados: [] as string[] }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/app/inbox",
+  useRouter: () => ({ push: (h: string) => void navegacao.empurrados.push(h), replace() {}, refresh() {}, prefetch() {} }),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...resto}>

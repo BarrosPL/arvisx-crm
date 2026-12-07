@@ -21,6 +21,8 @@ export type FimDoDestaque = "clique" | "tempo" | "nao_achou" | "trocou";
 
 const TEMPO_PARA_ACHAR_MS = 3000;
 const TEMPO_DO_ANEL_MS = 12000;
+/** Na missão ("Me leva até lá") a tela acabou de abrir: o botão pode demorar mais a aparecer. */
+const TEMPO_PARA_ACHAR_NA_MISSAO_MS = 10000;
 const FOLGA_PX = 4;
 
 interface Quadro {
@@ -34,8 +36,14 @@ export function DestaqueNaTela({
   alvo,
   rotulo,
   aoTerminar,
+  semPrazo = false,
 }: {
   alvo: AlvoDoDestaque | null;
+  /**
+   * Missão em curso: o anel fica até a pessoa clicar (sem os 12 s). É o "botão
+   * certo pulsa" do cartão de guia; o clique em qualquer lugar ainda o apaga.
+   */
+  semPrazo?: boolean;
   /** O nome do botão ou da tela, já traduzido, para a etiqueta do anel. */
   rotulo: string;
   aoTerminar: (motivo: FimDoDestaque) => void;
@@ -43,8 +51,10 @@ export function DestaqueNaTela({
   const [quadro, setQuadro] = useState<Quadro | null>(null);
   const [deslizando, setDeslizando] = useState(false);
   const terminar = useRef(aoTerminar);
+  const prazoLivre = useRef(semPrazo);
   useEffect(() => {
     terminar.current = aoTerminar;
+    prazoLivre.current = semPrazo;
   });
 
   useEffect(() => {
@@ -84,11 +94,11 @@ export function DestaqueNaTela({
         setQuadro((antes) =>
           antes && antes.x === novo.x && antes.y === novo.y && antes.w === novo.w && antes.h === novo.h ? antes : novo,
         );
-      } else if (!achou && agora - inicio > TEMPO_PARA_ACHAR_MS) {
+      } else if (!achou && agora - inicio > (prazoLivre.current ? TEMPO_PARA_ACHAR_NA_MISSAO_MS : TEMPO_PARA_ACHAR_MS)) {
         encerrar("nao_achou");
         return;
       }
-      if (agora - inicio > TEMPO_DO_ANEL_MS) {
+      if (!prazoLivre.current && agora - inicio > TEMPO_DO_ANEL_MS) {
         encerrar("tempo");
         return;
       }

@@ -22,6 +22,15 @@ export interface ImplantacaoDoPainel {
   feitos: number;
   total: number;
   passos?: { passo: PassoDaImplantacao; situacao: SituacaoDoPasso }[];
+  /** A Equipe pronta instalada e em que modo; decide para onde o passo "publicar" leva. */
+  equipe_pronta?: "ensaio" | "ativo" | null;
+  /** Só com a implantação completa: o que ficou pronto, com os nomes reais. */
+  pronto?: {
+    agentes: string[];
+    numero: string | null;
+    contatos: number | null;
+    minutos: number | null;
+  } | null;
 }
 
 /** Avisos de saúde da conta (canal fora do ar, regra que falhou); só gerente e administrador recebem. */
