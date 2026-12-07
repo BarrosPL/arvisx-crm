@@ -1,0 +1,411 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Painel do Vix — Hoje × Proposta</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Hanken+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+:root{
+  --bg:#eef2f1; --surface:#fff; --elev:#f5f8f7; --text:#0e2023; --muted:#5b6f72;
+  --border:#e3e9e7; --strong:#d0d9d6; --cta:#0f3d45; --cta-fg:#fff; --leve:#e7ecec;
+  --ouro:#d4af37; --ouro-leve:#faf3dc; --ok:#1b7650; --ok-leve:#e6f3ec; --warn:#9a5e0c; --warn-leve:#fbf1e1; --err:#b42f2f;
+}
+*{box-sizing:border-box;margin:0}
+body{font-family:"Hanken Grotesk",system-ui,sans-serif;background:#dfe5e3;color:var(--text);font-size:14px}
+button{font:inherit;color:inherit;cursor:pointer;background:none;border:0}
+.barra{position:sticky;top:0;z-index:9;background:#0e2023;color:#e9f0ef;display:flex;flex-wrap:wrap;gap:16px;align-items:center;padding:10px 16px}
+.barra b{font-weight:600;margin-right:8px}
+.grupo{display:flex;gap:4px;background:#1c3338;border-radius:999px;padding:3px}
+.grupo button{padding:6px 12px;border-radius:999px;font-size:13px;color:#c9d6d4}
+.grupo button[aria-pressed=true]{background:#e9f0ef;color:#0e2023}
+.palco{display:flex;gap:24px;justify-content:center;padding:24px 16px;flex-wrap:wrap}
+.coluna{display:flex;flex-direction:column;gap:8px;align-items:center}
+.coluna h2{font-size:13px;font-weight:600;color:#33494d;letter-spacing:.02em}
+.moldura{width:420px;max-width:calc(100vw - 32px);height:760px;background:var(--surface);border:1px solid var(--strong);border-radius:6px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 20px 50px -20px rgba(14,32,35,.35);position:relative}
+.notas{max-width:900px;margin:0 auto 40px;padding:0 16px;color:#33494d;line-height:1.55}
+.notas h3{font-size:15px;margin:18px 0 6px;color:var(--text)}
+.notas li{margin:3px 0 3px 18px}
+/* ---------- HOJE (réplica) ---------- */
+.h-head{display:flex;align-items:center;gap:4px;border-bottom:1px solid var(--border);padding:8px 8px 8px 16px}
+.h-orbe{width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#0f3d45 0 28%,#e6eeee 30% 46%,transparent 48%),conic-gradient(var(--ouro) 0 30%,#d0d9d6 30% 100%);flex:none}
+.h-ic{width:36px;height:36px;display:grid;place-items:center;color:var(--muted);border-radius:6px;font-size:16px}
+.h-linha{border-bottom:1px solid var(--border);padding:8px 16px;font-size:12px}
+.h-prog{height:6px;background:var(--elev);border-radius:9px;margin-top:4px;overflow:hidden}.h-prog i{display:block;height:100%;width:66%;background:var(--cta);border-radius:9px}
+.h-corpo{flex:1;overflow:auto;padding:16px;font-size:13px;display:flex;flex-direction:column;gap:12px}
+.h-chip{border:1px solid var(--strong);border-radius:999px;padding:7px 12px;font-size:13px}
+.h-msg{max-width:92%;border-radius:8px;padding:8px 12px;line-height:1.6}
+.h-user{align-self:flex-end;background:var(--leve)}.h-vix{background:var(--elev)}
+.h-card{margin-top:8px;border:1px solid var(--strong);border-radius:6px;background:#fff;padding:12px}
+.h-btn{background:var(--cta);color:#fff;border-radius:999px;padding:6px 14px;font-size:13px}
+.h-btn.o{background:#fff;color:var(--text);border:1px solid var(--strong)}
+.h-pe{border-top:1px solid var(--border);padding:12px 16px;display:flex;gap:8px;align-items:flex-end}
+.h-campo{flex:1;height:44px;border:1px solid var(--strong);border-radius:12px;padding:12px;color:#8a9a9c;font-size:13px}
+.h-qd{width:44px;height:44px;border-radius:999px;display:grid;place-items:center;border:1px solid var(--strong)}
+.h-qd.c{background:var(--cta);color:#fff;border:0}
+/* ---------- PROPOSTA ---------- */
+.p-head{display:flex;align-items:center;gap:10px;padding:14px 12px 12px 16px}
+.p-head.escuro{background:var(--cta);color:#e9f0ef}
+.p-orbe{position:relative;width:38px;height:38px;flex:none;border-radius:50%;background:radial-gradient(circle at 50% 50%,#0f3d45 0 30%,transparent 31%),radial-gradient(circle,#fff 0 52%,transparent 53%);box-shadow:0 0 0 1.5px var(--ouro) inset}
+.p-orbe::after{content:"";position:absolute;inset:-3px;border-radius:50%;border:2px solid transparent;border-top-color:var(--ouro);animation:gira 2.4s linear infinite;opacity:0}
+.pensando .p-orbe::after,.p-orbe.vivo::after{opacity:1}
+.escuro .p-orbe{background:radial-gradient(circle,var(--ouro) 0 26%,transparent 27%),radial-gradient(circle,#123f47 0 54%,transparent 55%);box-shadow:0 0 0 1.5px var(--ouro) inset}
+@keyframes gira{to{transform:rotate(360deg)}}
+.p-nome{flex:1;min-width:0;line-height:1.25}
+.p-nome b{font-size:15px;font-weight:600}
+.p-status{font-size:12px;color:var(--muted);display:flex;align-items:center;gap:6px}
+.escuro .p-status{color:#a9c1c4}
+.p-status i.pt{width:7px;height:7px;border-radius:50%;background:var(--ok)}
+.p-ic{width:34px;height:34px;display:grid;place-items:center;border-radius:10px;color:var(--muted);font-size:17px}
+.p-ic:hover{background:var(--elev);color:var(--text)}
+.escuro .p-ic{color:#cfe0e2}.escuro .p-ic:hover{background:rgba(255,255,255,.08);color:#fff}
+.p-ic.on{color:var(--cta);background:var(--leve)}
+.escuro .p-ic.on{color:var(--ouro);background:rgba(212,175,55,.14)}
+.p-impl{margin:0 12px 4px;border:1px solid var(--border);border-radius:14px;padding:10px 12px;display:flex;gap:12px;align-items:center;background:var(--elev)}
+.escuro + .p-impl{margin-top:12px}
+.anel{--p:66;width:38px;height:38px;border-radius:50%;flex:none;background:conic-gradient(var(--cta) calc(var(--p)*1%),var(--strong) 0);display:grid;place-items:center}
+.anel span{width:30px;height:30px;border-radius:50%;background:var(--elev);display:grid;place-items:center;font-size:11px;font-weight:600}
+.p-impl small{display:block;font-size:12px;color:var(--muted)}
+.p-impl b{font-weight:600;font-size:13px}
+.p-impl .ver{margin-left:auto;font-size:12px;color:var(--cta);font-weight:600;white-space:nowrap}
+.p-passos{margin:6px 12px 0;padding:4px 14px 10px;list-style:none;font-size:13px}
+.p-passos li{display:flex;align-items:center;gap:10px;padding:5px 0}
+.p-passos .f{color:var(--muted);text-decoration:line-through;text-decoration-color:#b5c3c1}
+.p-passos .ph-check-circle{color:var(--ok);font-size:17px}
+.p-passos .vazio{width:17px;height:17px;border-radius:50%;border:1.5px solid var(--strong)}
+.p-passos .prox{margin-left:auto;font-size:11px;background:var(--ouro-leve);color:#7a5d0a;border-radius:999px;padding:2px 8px;font-weight:600}
+.p-aviso{margin:8px 12px 0;border-radius:12px;background:var(--warn-leve);color:#6b430a;padding:9px 12px;font-size:12.5px;display:flex;gap:8px;align-items:flex-start}
+.p-aviso a{font-weight:600;text-decoration:underline;cursor:pointer}
+.p-corpo{flex:1;overflow:auto;padding:12px 16px 16px;display:flex;flex-direction:column;gap:16px;scroll-behavior:smooth}
+.p-ola{display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-top:8px}
+.p-ola h3{font-size:19px;font-weight:600;line-height:1.3;letter-spacing:-.01em}
+.p-ola p{color:var(--muted);line-height:1.55;font-size:13.5px}
+.p-ola .eco{background:var(--elev);border-radius:12px;padding:10px 12px;color:var(--text);font-size:13px;width:100%}
+.p-ola .eco small{display:block;color:var(--muted);font-size:11.5px;margin-bottom:2px}
+.p-sug{display:flex;flex-direction:column;gap:8px;width:100%;margin-top:4px}
+.p-sug button{display:flex;align-items:center;gap:10px;text-align:left;border:1px solid var(--border);border-radius:14px;padding:10px 12px;font-size:13.5px;background:#fff;transition:.15s}
+.p-sug button:hover{border-color:var(--strong);background:var(--elev)}
+.p-sug button i.ph{font-size:18px;color:var(--cta);width:30px;height:30px;border-radius:10px;background:var(--leve);display:grid;place-items:center;flex:none}
+.p-sug button.pri{background:var(--cta);color:#fff;border-color:var(--cta)}
+.p-sug button.pri i.ph{background:rgba(255,255,255,.14);color:var(--ouro)}
+.p-sug button i.ph.ph-arrow-right{margin-left:auto;font-size:14px;opacity:.6;background:none;width:auto;height:auto;color:inherit}
+.p-dica{font-size:11.5px;color:var(--muted);display:flex;gap:6px;align-items:center}
+kbd{font:inherit;font-size:11px;border:1px solid var(--strong);border-bottom-width:2px;border-radius:5px;padding:0 5px;background:#fff}
+.m-u{align-self:flex-end;max-width:85%;background:var(--cta);color:#fff;border-radius:18px 18px 6px 18px;padding:9px 14px;line-height:1.5}
+.m-v{display:flex;gap:10px;align-items:flex-start}
+.m-v .mini{width:24px;height:24px;border-radius:50%;flex:none;margin-top:2px;background:radial-gradient(circle,#0f3d45 0 28%,transparent 30%),radial-gradient(circle,#fff 0 50%,transparent 52%);box-shadow:0 0 0 1.5px var(--ouro) inset}
+.m-v .txt{flex:1;min-width:0;line-height:1.6}
+.m-v .txt p+p{margin-top:8px}
+.abrir{display:inline-flex;align-items:center;gap:6px;margin-top:10px;border:1px solid var(--strong);border-radius:999px;padding:5px 12px 5px 10px;font-size:12.5px;font-weight:600}
+.abrir i{color:var(--cta)}
+.aval{display:flex;gap:2px;margin-top:6px;opacity:.0;transition:.15s}
+.m-v:hover .aval,.aval.fixo{opacity:1}
+.aval button{width:28px;height:28px;border-radius:8px;color:var(--muted);display:grid;place-items:center}
+.aval button:hover{background:var(--elev);color:var(--text)}
+.card{margin-top:12px;border:1px solid var(--strong);border-radius:16px;overflow:hidden;background:#fff}
+.card .topo{display:flex;align-items:center;gap:8px;padding:10px 14px;background:var(--elev);font-size:12px;font-weight:600;color:var(--cta);border-bottom:1px solid var(--border)}
+.card.sens{border-color:#e6c48c}.card.sens .topo{background:var(--warn-leve);color:var(--warn);border-color:#f0dcb8}
+.card .meio{padding:12px 14px}
+.card .res{font-weight:600;line-height:1.45}
+.card ul{list-style:none;padding:0;margin-top:8px;display:flex;flex-direction:column;gap:5px}
+.card li{display:flex;gap:8px;font-size:13px;color:#33494d}
+.card li i{color:var(--cta);margin-top:2px}
+.card .nada{font-size:12px;color:var(--muted);margin-top:10px;display:flex;gap:6px;align-items:center}
+.card .pal{margin-top:10px;font-size:12.5px;color:var(--muted)}
+.card .pal input{display:block;width:100%;margin-top:6px;border:1px solid var(--strong);border-radius:10px;padding:8px 10px;font:inherit}
+.card .acoes{display:flex;gap:8px;padding:0 14px 14px}
+.bt{border-radius:999px;padding:8px 16px;font-size:13px;font-weight:600}
+.bt.c{background:var(--cta);color:#fff}.bt.o{border:1px solid var(--strong)}
+.bt:disabled{opacity:.45;cursor:not-allowed}
+.card.feita{border-color:#bfe0cd}.card.feita .topo{background:var(--ok-leve);color:var(--ok);border-color:#d3ebdd}
+.and{display:flex;align-items:center;gap:10px;color:var(--muted);font-size:13px}
+.ondas{display:inline-flex;gap:3px;align-items:center;height:16px}
+.ondas i{width:3px;border-radius:3px;background:var(--cta);animation:onda 1s ease-in-out infinite}
+.ondas i:nth-child(2){animation-delay:.12s}.ondas i:nth-child(3){animation-delay:.24s}.ondas i:nth-child(4){animation-delay:.36s}
+@keyframes onda{0%,100%{height:4px}50%{height:15px}}
+.esqueleto{height:10px;border-radius:6px;background:linear-gradient(90deg,var(--elev),#e8eeec,var(--elev));background-size:200% 100%;animation:brilho 1.4s infinite}
+@keyframes brilho{to{background-position:-200% 0}}
+.p-pe{padding:10px 12px 12px}
+.voz{display:flex;align-items:center;gap:10px;margin:0 2px 8px;padding:8px 10px 8px 12px;border-radius:12px;background:var(--leve);font-size:12.5px}
+.voz .bt{margin-left:auto;padding:4px 12px;font-size:12px;background:#fff;border:1px solid var(--strong);display:flex;gap:6px;align-items:center}
+.caixa{border:1px solid var(--strong);border-radius:18px;background:#fff;padding:10px 10px 8px 14px;transition:.15s}
+.caixa:focus-within{border-color:var(--cta);box-shadow:0 0 0 3px rgba(15,61,69,.12)}
+.caixa textarea{width:100%;border:0;outline:0;resize:none;font:inherit;font-size:14px;min-height:22px;color:var(--text)}
+.caixa .lin{display:flex;align-items:center;gap:6px;margin-top:6px}
+.ctx{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--muted);background:var(--elev);border-radius:999px;padding:3px 10px 3px 8px}
+.ctx b{color:var(--text);font-weight:600}
+.r{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:16px;color:var(--muted)}
+.r:hover{background:var(--elev);color:var(--text)}
+.r.env{background:var(--cta);color:#fff;margin-left:2px}
+.r.env.off{background:var(--leve);color:#9aabad}
+.r.parar{background:var(--text);color:#fff}
+.sp{flex:1}
+.lancador{position:absolute;right:20px;bottom:20px;display:flex;align-items:center;gap:8px;background:var(--cta);color:#fff;border-radius:999px;padding:6px 14px 6px 6px;box-shadow:0 10px 30px -8px rgba(15,61,69,.55);font-weight:600;font-size:13px}
+.lancador .p-orbe{width:34px;height:34px;background:radial-gradient(circle,var(--ouro) 0 26%,transparent 27%),radial-gradient(circle,#155059 0 54%,transparent 55%)}
+.lancador kbd{background:transparent;color:#a9c1c4;border-color:#3d6a71}
+.h-lanc{position:absolute;right:20px;bottom:20px;width:48px;height:48px;border-radius:50%;background:var(--cta);color:#fff;display:grid;place-items:center;font-size:22px;box-shadow:0 8px 20px -6px rgba(0,0,0,.4)}
+.fechado{background:linear-gradient(#f3f6f5,#eef2f1);align-items:center;justify-content:center;color:#8a9a9c;font-size:13px}
+.hist{list-style:none;display:flex;flex-direction:column;gap:4px}
+.hist .dia{font-size:11.5px;color:var(--muted);font-weight:600;margin:10px 0 2px}
+.hist button{width:100%;display:flex;gap:10px;align-items:flex-start;text-align:left;padding:9px 10px;border-radius:12px}
+.hist button:hover{background:var(--elev)}
+.hist i{color:var(--muted);margin-top:2px}
+.hist small{display:block;color:var(--muted);font-size:11.5px}
+.voltar{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:13px}
+/* ---------- HUD (C ciano, D dourado) ---------- */
+.orbe-grande{display:none}
+.hud{--h:#5ee7ff;--h2:#1fb6d9;--hr:94,231,255;--fundo:#050d10;--vidro:rgba(10,32,38,.72);--linha:rgba(94,231,255,.18);--txt:#d8f6fb;--mut:#7fa9b1;
+  background:radial-gradient(120% 60% at 50% 0%,#0b2a31 0%,var(--fundo) 60%);border-color:rgba(var(--hr),.35);color:var(--txt);
+  box-shadow:0 0 0 1px rgba(var(--hr),.08),0 30px 60px -20px rgba(0,0,0,.7),0 0 40px -10px rgba(var(--hr),.25)}
+.hud.ouro{--h:#f2cf63;--h2:#d4af37;--hr:242,207,99;--linha:rgba(242,207,99,.18);--txt:#f3efe2;--mut:#a9a48f;background:radial-gradient(120% 60% at 50% 0%,#14302f 0%,#060d0e 60%)}
+.hud.crm{--h:#b3c9cd;--h2:#80a2a9;--hr:179,201,205;--forte:#dbe6e9;--nucleo:#d4af37;--linha:rgba(128,162,169,.2);--vidro:rgba(15,28,30,.78);--txt:#e9f0ef;--mut:#8a9da0;
+  background:radial-gradient(120% 60% at 50% 0%,#14353b 0%,#0a1517 45%,#070f11 75%)}
+.hud.crm .p-nome b,.hud.crm .ctx b,.hud.crm .p-impl .ver,.hud.crm .card .topo{color:var(--forte)}
+.hud.crm .bt.c,.hud.crm .r.env{color:#070f11}
+.hud.crm .card.sens{border-color:rgba(224,161,74,.6);box-shadow:inset 0 0 30px -12px rgba(224,161,74,.45)}
+.hud.crm .card.sens .topo{background:rgba(224,161,74,.14);color:#f0c27b;border-color:rgba(224,161,74,.25)}
+.hud.crm .card.feita{border-color:rgba(79,168,119,.6)}.hud.crm .card.feita .topo{background:rgba(79,168,119,.18);color:#8fd4a8}
+.hud.crm .r.parar{background:#e07070;color:#070f11}
+.hud.crm .m-v .mini{background:radial-gradient(circle,#d4af37 0 22%,transparent 26%),radial-gradient(circle,transparent 0 46%,rgba(128,162,169,.9) 48% 54%,transparent 56%)}
+.hud.crm .p-status i.pt{background:#4fa877;box-shadow:0 0 8px #4fa877}
+.hud::before{content:"";position:absolute;inset:0;pointer-events:none;z-index:0;
+  background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 3px),
+  linear-gradient(rgba(var(--hr),.05) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(var(--hr),.05) 1px,transparent 1px) 0 0/24px 24px;
+  mask-image:linear-gradient(#000,transparent 55%)}
+.hud>*{position:relative;z-index:1}
+.hud .cant{position:absolute;width:14px;height:14px;border:2px solid var(--h);z-index:2;opacity:.8;pointer-events:none}
+.hud .cant.a{top:6px;left:6px;border-right:0;border-bottom:0}.hud .cant.b{top:6px;right:6px;border-left:0;border-bottom:0}
+.hud .cant.c{bottom:6px;left:6px;border-right:0;border-top:0}.hud .cant.d{bottom:6px;right:6px;border-left:0;border-top:0}
+.hud .p-head,.hud .p-head.escuro{background:transparent;color:var(--txt);border-bottom:1px solid var(--linha);padding:16px 14px 12px 18px}
+.hud .p-orbe{display:none}
+.hud canvas.orbe-mini{width:40px;height:40px;flex:none}
+.hud .p-nome b{font-family:"JetBrains Mono",monospace;letter-spacing:.32em;font-size:14px;color:var(--h);text-shadow:0 0 12px rgba(var(--hr),.6)}
+.hud .p-status{white-space:nowrap;letter-spacing:0!important;color:var(--mut);font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.04em}
+.hud .p-status i.pt{background:var(--h);box-shadow:0 0 8px var(--h);animation:pisca 2s infinite}
+@keyframes pisca{50%{opacity:.35}}
+.hud .p-ic{color:var(--mut);border:1px solid transparent}
+.hud .p-ic:hover{color:var(--h);background:rgba(var(--hr),.08);border-color:var(--linha)}
+.hud .p-ic.on{color:var(--h);background:rgba(var(--hr),.1);border-color:rgba(var(--hr),.4);box-shadow:0 0 12px -2px rgba(var(--hr),.5)}
+.hud .p-impl{background:var(--vidro);border:1px solid var(--linha);border-radius:4px;margin:12px 14px 4px;clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.hud .anel{background:conic-gradient(var(--h) calc(var(--p)*1%),rgba(var(--hr),.15) 0);filter:drop-shadow(0 0 6px rgba(var(--hr),.6))}
+.hud .anel span{background:#081a1f;color:var(--h);font-family:"JetBrains Mono",monospace;font-size:10px}
+.hud.ouro .anel span{background:#0b1716}
+.hud .p-impl small{color:var(--mut)}.hud .p-impl .ver{color:var(--h)}
+.hud .p-passos li{color:var(--txt)}.hud .p-passos .f{color:var(--mut)}
+.hud .p-passos .ph-check-circle{color:var(--h);filter:drop-shadow(0 0 4px var(--h))}
+.hud .p-passos .vazio{border-color:rgba(var(--hr),.4)}
+.hud .p-passos .prox{background:rgba(var(--hr),.15);color:var(--h)}
+.hud .orbe-grande{display:block;width:150px;height:150px;align-self:center;margin:4px 0 2px}
+.hud .p-ola{align-items:stretch}
+.hud .p-ola h3{text-align:center;font-weight:500;font-size:17px;color:var(--txt)}
+.hud .p-ola p{color:var(--mut);text-align:center}
+.hud .p-ola .eco{background:rgba(var(--hr),.06);border:1px solid var(--linha);border-left:2px solid var(--h);border-radius:2px;color:var(--txt)}
+.hud .p-ola .eco small{color:var(--h);font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.08em}
+.hud .p-ola p[style]{color:var(--txt)!important}
+.hud .p-sug button{background:var(--vidro);border:1px solid var(--linha);border-radius:3px;color:var(--txt);clip-path:polygon(8px 0,100% 0,100% calc(100% - 8px),calc(100% - 8px) 100%,0 100%,0 8px)}
+.hud .p-sug button:hover{border-color:rgba(var(--hr),.6);background:rgba(var(--hr),.1);box-shadow:inset 0 0 20px -6px rgba(var(--hr),.5)}
+.hud .p-sug button i.ph{background:rgba(var(--hr),.1);color:var(--h);border-radius:2px}
+.hud .p-sug button.pri{background:linear-gradient(90deg,rgba(var(--hr),.28),rgba(var(--hr),.08));border-color:rgba(var(--hr),.7);color:#fff;box-shadow:0 0 20px -6px rgba(var(--hr),.7)}
+.hud .p-sug button.pri i.ph{color:var(--h);background:rgba(0,0,0,.25)}
+.hud .p-dica{color:var(--mut);justify-content:center}
+.hud kbd{background:rgba(var(--hr),.08);border-color:rgba(var(--hr),.35);color:var(--h);font-family:"JetBrains Mono",monospace}
+.hud .m-u{background:rgba(var(--hr),.14);border:1px solid rgba(var(--hr),.4);color:#fff;border-radius:3px;clip-path:polygon(0 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%)}
+.hud .m-v .mini{background:radial-gradient(circle,var(--h) 0 22%,transparent 26%),radial-gradient(circle,transparent 0 46%,rgba(var(--hr),.9) 48% 54%,transparent 56%);box-shadow:0 0 10px rgba(var(--hr),.6)}
+.hud .m-v .txt{color:var(--txt);border-left:1px solid var(--linha);padding-left:12px;margin-left:-4px}
+.hud .abrir{border-color:var(--linha);color:var(--h)}
+.hud .aval button{color:var(--mut)}.hud .aval button:hover{background:rgba(var(--hr),.08);color:var(--h)}
+.hud .card{background:var(--vidro);border:1px solid rgba(var(--hr),.4);border-radius:3px;box-shadow:inset 0 0 30px -12px rgba(var(--hr),.5);clip-path:polygon(12px 0,100% 0,100% calc(100% - 12px),calc(100% - 12px) 100%,0 100%,0 12px)}
+.hud .card .topo{background:rgba(var(--hr),.1);color:var(--h);border-color:var(--linha);font-family:"JetBrains Mono",monospace;font-size:11px;letter-spacing:.06em}
+.hud .card .res{color:#fff}.hud .card li{color:var(--txt)}.hud .card li i{color:var(--h)}.hud .card .nada{color:var(--mut)}
+.hud .card.sens{border-color:rgba(255,170,60,.6);box-shadow:inset 0 0 30px -12px rgba(255,170,60,.5)}
+.hud .card.sens .topo{background:rgba(255,170,60,.12);color:#ffb648;border-color:rgba(255,170,60,.25)}
+.hud .card.feita{border-color:rgba(80,230,150,.6)}.hud .card.feita .topo{background:rgba(80,230,150,.1);color:#5ff0a0}
+.hud .card .pal{color:var(--mut)}
+.hud .card .pal input{background:rgba(0,0,0,.35);border:1px solid var(--linha);color:var(--h);font-family:"JetBrains Mono",monospace;border-radius:2px}
+.hud .bt.c{background:var(--h);color:#04161b;box-shadow:0 0 16px -2px rgba(var(--hr),.7)}
+.hud.ouro .bt.c{color:#1a1405}
+.hud .bt.o{border-color:var(--linha);color:var(--txt)}
+.hud .and{color:var(--h);font-family:"JetBrains Mono",monospace;font-size:12px}
+.hud .ondas i{background:var(--h);box-shadow:0 0 6px var(--h)}
+.hud .esqueleto{background:linear-gradient(90deg,rgba(var(--hr),.06),rgba(var(--hr),.22),rgba(var(--hr),.06));background-size:200% 100%}
+.hud .p-pe{border-top:1px solid var(--linha);background:rgba(0,0,0,.25)}
+.hud .voz{background:rgba(var(--hr),.08);border:1px solid var(--linha);color:var(--h);border-radius:3px}
+.hud .voz .bt{background:transparent;border-color:rgba(var(--hr),.5);color:var(--h)}
+.hud .caixa{background:rgba(0,0,0,.35);border:1px solid var(--linha);border-radius:3px}
+.hud .caixa:focus-within{border-color:var(--h);box-shadow:0 0 0 1px var(--h),0 0 18px -4px rgba(var(--hr),.7)}
+.hud .caixa textarea{background:transparent;color:var(--txt)}
+.hud .caixa textarea::placeholder{color:var(--mut)}
+.hud .ctx{background:rgba(var(--hr),.08);color:var(--mut);font-family:"JetBrains Mono",monospace;font-size:10.5px;border-radius:2px}
+.hud .ctx b{color:var(--h)}
+.hud .r{color:var(--mut)}.hud .r:hover{background:rgba(var(--hr),.1);color:var(--h)}
+.hud .r.env{background:var(--h);color:#04161b;box-shadow:0 0 14px -2px rgba(var(--hr),.8)}
+.hud .r.env.off{background:rgba(var(--hr),.1);color:rgba(var(--hr),.4);box-shadow:none}
+.hud .r.parar{background:#ff5a6a;color:#fff}
+.hud .voltar{color:var(--mut)}
+.hud .hist .dia{color:var(--h);font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.1em}
+.hud .hist button{color:var(--txt);border-left:1px solid var(--linha);border-radius:0}
+.hud .hist button:hover{background:rgba(var(--hr),.08);border-left-color:var(--h)}
+.hud .hist i,.hud .hist small{color:var(--mut)}
+.hud.fechado{background:linear-gradient(#f3f6f5,#eef2f1);border-color:var(--strong)}
+.hud.fechado::before{display:none}
+.lanc-hud{position:absolute;right:20px;bottom:20px;display:flex;align-items:center;gap:10px;background:#06141a;border:1px solid rgba(var(--hr),.5);border-radius:999px;padding:4px 16px 4px 4px;color:var(--h);font-family:"JetBrains Mono",monospace;letter-spacing:.25em;font-size:12px;box-shadow:0 0 24px -4px rgba(var(--hr),.7)}
+.lanc-hud canvas{width:44px;height:44px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<div class="barra">
+  <b>Painel do Vix</b>
+  <div class="grupo" id="g-vista">
+    <button data-v="lado">Lado a lado</button>
+    <button data-v="hoje">Hoje</button>
+    <button data-v="a">Proposta A · clara</button>
+    <button data-v="b">Proposta B · cabeçalho petróleo</button>
+    <button data-v="e" aria-pressed="true">E · HUD nas cores do CRM</button>
+    <button data-v="c">C · HUD ciano</button>
+    <button data-v="d">D · HUD dourado</button>
+  </div>
+  <div class="grupo" id="g-estado">
+    <button data-e="ola" aria-pressed="true">Boas-vindas</button>
+    <button data-e="conversa">Conversa + cartão</button>
+    <button data-e="sensivel">Cartão sensível</button>
+    <button data-e="pensando">Pensando</button>
+    <button data-e="falando">Falando</button>
+    <button data-e="historico">Histórico</button>
+    <button data-e="fechado">Fechado</button>
+  </div>
+</div>
+<div class="palco" id="palco"></div>
+
+<div class="notas">
+  <h3>O que muda na proposta (só visual; nenhum texto, botão ou função sai)</h3>
+  <ul>
+    <li><b>Cabeçalho vivo:</b> a linha "Assistente do CRM" vira o estado do Vix (Pronto, Pensando, Falando, Ouvindo), e o orbe ganha um anel dourado girando enquanto ele trabalha. Ícones com área de clique maior, voz ligada aparece marcada.</li>
+    <li><b>Implantação compacta:</b> as duas faixas finas (barra de progresso + "Você está em") viram um cartão com anel de progresso e o próximo passo escrito. "Ver passos" abre a lista com o "Próximo" em dourado.</li>
+    <li><b>"Você está em" vai para dentro da caixa de mensagem</b>, como etiqueta da tela (é o contexto que o Vix usa para responder).</li>
+    <li><b>Boas-vindas como abertura</b>: título maior, o que a pessoa contou no cadastro em destaque, sugestões viram botões largos com ícone; a principal ("Sim, vamos montar") em petróleo.</li>
+    <li><b>Mensagens:</b> a da pessoa em balão petróleo à direita; a do Vix sem balão, com o mini-orbe ao lado (lê melhor em texto longo). Polegares aparecem ao passar o mouse.</li>
+    <li><b>Cartão de ação</b> com faixa de título e ícone: petróleo (normal), âmbar com cadeado (sensível), verde quando feito. Itens com marcador em vez de lista com bolinha.</li>
+    <li><b>Caixa de mensagem única</b> (campo + tela atual + microfone + enviar), borda petróleo ao focar. "Parar" vira botão redondo escuro.</li>
+    <li><b>Falando:</b> a faixa ganha ondas animadas e um botão "Parar" com texto (hoje é um quadradinho que parece caixa de seleção).</li>
+    <li><b>Botão flutuante</b>: troca o ícone de cérebro genérico pelo orbe do Vix + nome + atalho.</li>
+    <li><b>Histórico</b> agrupado por dia (Hoje, Ontem, Esta semana).</li>
+  </ul>
+  <h3>Fora do visual, achado ao abrir o painel</h3>
+  <ul><li>O Vix começa a <b>falar sozinho</b> ao abrir (voz ligada por padrão para quem nunca escolheu). Em escritório isso assusta. Sugestão: começar em texto e oferecer a voz.</li></ul>
+</div>
+
+<script>
+const TXT={
+  ola1:"Oi! Eu sou o Vix e vou te ajudar a deixar o seu CRM pronto, do zero até atender os seus clientes.",
+  cad:"Pelo que você contou no cadastro, o seu negócio é: Teste.",
+  perg:"Quer que eu monte agora a sua equipe de atendimento?",
+  pode:"Você pode escrever ou clicar no microfone e falar.",
+  dica:"Dica: Ctrl+J abre e fecha o Vix em qualquer tela.",
+};
+const SUG=[["Sim, vamos montar","ph-users-three",1],["Como você vai me ajudar?","ph-question"],["Prefiro explorar sozinho","ph-compass"]];
+const PASSOS=[["Conectar o WhatsApp ou outro canal",1],["Criar o primeiro agente",1],["Publicar o agente",1],["Dar conhecimento ao agente",1],["Ter contatos no CRM",0,1],["Convidar a equipe",0]];
+const USER="Cria uma etapa “Orçamento enviado” no funil de Vendas, depois de “Qualificado”.";
+const VIX1="Olhei o funil Vendas: ele tem 5 etapas e nenhuma se chama “Orçamento enviado”. Preparei a mudança abaixo. Nada foi alterado ainda.";
+const CARD={res:"Criar a etapa “Orçamento enviado” no funil Vendas",itens:["Posição: depois de “Qualificado”","Leads que já estão no funil não mudam de etapa"]};
+const SENS={res:"Apagar 12 contatos duplicados",itens:["Os 12 contatos serão juntados ao contato mais antigo","As conversas e tarefas passam para o contato que fica"]};
+
+let vista="e",estado="ola";
+const $=s=>document.querySelector(s);
+document.querySelectorAll("#g-vista button").forEach(b=>b.onclick=()=>{vista=b.dataset.v;marcar("#g-vista",b);render()});
+document.querySelectorAll("#g-estado button").forEach(b=>b.onclick=()=>{estado=b.dataset.e;marcar("#g-estado",b);render()});
+function marcar(g,b){document.querySelectorAll(g+" button").forEach(x=>x.setAttribute("aria-pressed",x===b))}
+
+/* ---------- HOJE ---------- */
+function hoje(){
+  if(estado==="fechado")return `<div class="moldura fechado">a tela do CRM<div class="h-lanc"><i class="ph ph-brain"></i></div></div>`;
+  const head=`<div class="h-head"><div class="h-orbe"></div><div style="flex:1;margin-left:4px"><div style="font-weight:600">Vix</div><div style="font-size:12px;color:var(--muted)">Assistente do CRM</div></div>
+  <span class="h-ic"><i class="ph ph-speaker-high"></i></span><span class="h-ic"><i class="ph ph-clock-counter-clockwise"></i></span><span class="h-ic" style="opacity:.4"><i class="ph ph-plus"></i></span><span class="h-ic"><i class="ph ph-arrows-out-simple"></i></span><span class="h-ic"><i class="ph ph-x"></i></span></div>
+  <div class="h-linha"><div style="display:flex;justify-content:space-between"><b style="font-weight:500">Implantação 4 de 6</b><span style="color:var(--muted)">Ver passos</span></div><div class="h-prog"><i></i></div></div>
+  <div class="h-linha" style="color:var(--muted)">Você está em: <b style="color:var(--text);font-weight:500">Inbox</b></div>`;
+  let corpo="";
+  if(estado==="ola"||estado==="falando")corpo=`<div><p>${TXT.ola1}</p><p style="margin-top:8px;color:var(--muted)">${TXT.cad}</p><p style="margin-top:8px">${TXT.perg}</p><p style="margin-top:8px;color:var(--muted)">${TXT.pode}</p>
+   <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:12px">${SUG.map(s=>`<span class="h-chip">${s[0]}</span>`).join("")}</div><p style="margin-top:12px;font-size:11px;color:var(--muted)">${TXT.dica}</p></div>`;
+  if(estado==="conversa"||estado==="sensivel"){const c=estado==="sensivel"?SENS:CARD;corpo=`<div class="h-msg h-user">${USER}</div><div class="h-msg h-vix">${VIX1}
+   <div class="h-card" style="${estado==="sensivel"?"border-color:var(--warn)":""}"><b style="font-weight:500">${estado==="sensivel"?"Ação que pede atenção":"Ação proposta"}</b><p style="margin-top:4px">${c.res}</p><ul style="margin:8px 0 0 18px;color:var(--muted)">${c.itens.map(i=>`<li>${i}</li>`).join("")}</ul>
+   <p style="margin-top:8px;color:var(--muted)">Nada foi alterado ainda. A ação só acontece se você confirmar.</p>${estado==="sensivel"?`<p style="margin-top:8px;color:var(--muted)">Para confirmar esta ação, digite a palavra confirmar.</p><div class="h-campo" style="height:36px;margin-top:4px;flex:none"></div>`:""}
+   <div style="display:flex;gap:8px;margin-top:12px"><span class="h-btn">Confirmar</span><span class="h-btn o">Cancelar</span></div></div>
+   <div style="display:flex;gap:4px;margin-top:6px;color:var(--muted)"><i class="ph ph-thumbs-up"></i><i class="ph ph-thumbs-down"></i></div></div>`}
+  if(estado==="pensando")corpo=`<div class="h-msg h-user">${USER}</div><div class="h-msg h-vix"><span class="and"><span class="ondas"><i></i><i></i><i></i><i></i></span>Lendo as etapas do funil…</span></div>`;
+  if(estado==="historico")corpo=`<span style="color:var(--muted)">‹ Voltar para a conversa</span>${["Criar etapa no funil de Vendas","Como conecto o Instagram?","Montar a equipe de atendimento"].map((t,i)=>`<div style="border:1px solid var(--border);border-radius:6px;padding:8px 12px">${t}<div style="font-size:11px;color:var(--muted)">0${7-i} de dez., 1${i}:2${i}</div></div>`).join("")}`;
+  const voz=estado==="falando"?`<div style="display:flex;justify-content:space-between;align-items:center;padding:8px 16px 0;font-size:12px;color:var(--muted)"><span class="and"><span class="ondas"><i></i><i></i><i></i><i></i></span>Falando...</span><span style="width:14px;height:14px;border:1.5px solid var(--muted);border-radius:2px"></span></div>`:"";
+  const env=estado==="pensando"?`<span class="h-qd" style="width:auto;padding:0 12px;gap:6px;display:flex;align-items:center"><i class="ph ph-stop"></i>Parar</span>`:`<span class="h-qd c"><i class="ph ph-paper-plane-tilt"></i></span>`;
+  return `<div class="moldura">${head}<div class="h-corpo">${corpo}</div>${voz}<div class="h-pe"><div class="h-campo">Pergunte ou peça algo...</div><span class="h-qd"><i class="ph ph-microphone"></i></span>${env}</div></div>`;
+}
+
+/* ---------- PROPOSTA ---------- */
+function proposta(escuro){
+  if(estado==="fechado")return `<div class="moldura fechado">a tela do CRM<button class="lancador"><span class="p-orbe"></span>Vix <kbd>Ctrl J</kbd></button></div>`;
+  const st={ola:["Pronto para ajudar","pt"],conversa:["Pronto para ajudar","pt"],sensivel:["Esperando a sua confirmação","pt"],pensando:["Pensando…",""],falando:["Falando…",""],historico:["Conversas anteriores",""]}[estado];
+  const vivo=estado==="pensando"||estado==="falando";
+  const head=`<div class="p-head ${escuro?"escuro":""}"><span class="p-orbe ${vivo?"vivo":""}"></span><canvas class="orbe orbe-mini" data-tam="40" hidden></canvas><div class="p-nome"><b>Vix</b><div class="p-status">${st[1]?'<i class="pt"></i>':""}${st[0]}</div></div>
+   <button class="p-ic on" title="O Vix responde em voz"><i class="ph ph-speaker-high"></i></button><button class="p-ic ${estado==="historico"?"on":""}" title="Conversas anteriores"><i class="ph ph-clock-counter-clockwise"></i></button><button class="p-ic" title="Nova conversa"><i class="ph ph-note-pencil"></i></button><button class="p-ic" title="Ampliar o painel"><i class="ph ph-arrows-out-simple"></i></button><button class="p-ic" title="Fechar"><i class="ph ph-x"></i></button></div>`;
+  const impl=estado==="historico"?"":`<div class="p-impl"><div class="anel" style="--p:66"><span>4/6</span></div><div><small>Implantação 4 de 6</small><b>Próximo: ter contatos no CRM</b></div><button class="ver" onclick="this.closest('.moldura').querySelector('.p-passos').hidden^=1">Ver passos</button></div>
+   <ul class="p-passos" hidden>${PASSOS.map(p=>`<li>${p[1]?'<i class="ph-fill ph-check-circle"></i>':'<span class="vazio"></span>'}<span class="${p[1]?"f":""}">${p[0]}</span>${p[2]?'<span class="prox">Próximo</span>':""}</li>`).join("")}</ul>`;
+  const mini='<span class="mini"></span>';
+  const aval=f=>`<div class="aval ${f?"fixo":""}"><button title="Resposta boa"><i class="ph ph-thumbs-up"></i></button><button title="Resposta ruim"><i class="ph ph-thumbs-down"></i></button></div>`;
+  let corpo="";
+  if(estado==="ola"||estado==="falando")corpo=`<div class="p-ola"><canvas class="orbe orbe-grande" data-tam="150"></canvas><h3>${TXT.ola1}</h3><div class="eco"><small>Do seu cadastro</small>${TXT.cad}</div><p style="color:var(--text);font-weight:500">${TXT.perg}</p>
+    <div class="p-sug">${SUG.map(s=>`<button class="${s[2]?"pri":""}"><i class="ph ${s[1]}"></i>${s[0]}<i class="ph ph-arrow-right"></i></button>`).join("")}</div>
+    <p style="font-size:12.5px">${TXT.pode}</p><span class="p-dica">Dica: <kbd>Ctrl</kbd>+<kbd>J</kbd> abre e fecha o Vix em qualquer tela.</span></div>`;
+  if(estado==="conversa"||estado==="sensivel"){const s=estado==="sensivel",c=s?SENS:CARD;corpo=`<div class="m-u">${USER}</div><div class="m-v">${mini}<div class="txt"><p>${VIX1}</p>
+    <div class="card ${s?"sens":""}"><div class="topo"><i class="ph ${s?"ph-lock-simple":"ph-lightning"}"></i>${s?"Ação que pede atenção":"Ação proposta"}</div><div class="meio"><div class="res">${c.res}</div><ul>${c.itens.map(i=>`<li><i class="ph ph-caret-right"></i>${i}</li>`).join("")}</ul>
+    <div class="nada"><i class="ph ph-shield-check"></i>Nada foi alterado ainda. A ação só acontece se você confirmar.</div>${s?`<label class="pal">Para confirmar esta ação, digite a palavra confirmar.<input placeholder="confirmar" oninput="this.closest('.card').querySelector('.bt.c').disabled=this.value.trim().toLowerCase()!=='confirmar'"></label>`:""}</div>
+    <div class="acoes"><button class="bt c" ${s?"disabled":""} onclick="feito(this)">Confirmar</button><button class="bt o">Cancelar</button></div></div>${aval(1)}</div></div>`}
+  if(estado==="pensando")corpo=`<div class="m-u">${USER}</div><div class="m-v">${mini}<div class="txt"><span class="and"><span class="ondas"><i></i><i></i><i></i><i></i></span>Lendo as etapas do funil…</span><div class="esqueleto" style="width:90%;margin-top:12px"></div><div class="esqueleto" style="width:70%;margin-top:8px"></div></div></div>`;
+  if(estado==="historico")corpo=`<button class="voltar"><i class="ph ph-caret-left"></i>Voltar para a conversa</button><ul class="hist"><li class="dia">Hoje</li><li><button><i class="ph ph-chat-circle"></i><span>Criar etapa no funil de Vendas<small>14:20</small></span></button></li><li class="dia">Ontem</li><li><button><i class="ph ph-chat-circle"></i><span>Como conecto o Instagram?<small>11:12</small></span></button></li><li class="dia">Esta semana</li><li><button><i class="ph ph-chat-circle"></i><span>Montar a equipe de atendimento<small>qui., 09:05</small></span></button></li></ul>`;
+  const voz=estado==="falando"?`<div class="voz"><span class="ondas"><i></i><i></i><i></i><i></i></span>Falando...<button class="bt"><i class="ph-fill ph-stop"></i>Parar</button></div>`:"";
+  const env=estado==="pensando"?`<button class="r parar" title="Parar a resposta"><i class="ph-fill ph-stop"></i></button>`:`<button class="r env ${estado==="ola"||estado==="falando"?"off":""}" title="Enviar"><i class="ph ph-arrow-up"></i></button>`;
+  return `<div class="moldura ${vivo?"pensando":""}">${head}${impl}<div class="p-corpo">${corpo}</div><div class="p-pe">${voz}<div class="caixa"><textarea rows="1" placeholder="Pergunte ou peça algo..."></textarea><div class="lin"><span class="ctx"><i class="ph ph-map-pin"></i>Você está em: <b>Inbox</b></span><span class="sp"></span><button class="r" title="Ditar mensagem"><i class="ph ph-microphone"></i></button>${env}</div></div></div></div>`;
+}
+function hud(ouro,crm){
+  if(estado==="fechado")return `<div class="moldura hud fechado ${ouro?"ouro":""} ${crm?"crm":""}">a tela do CRM<button class="lanc-hud"><canvas class="orbe" data-tam="44"></canvas>VIX</button></div>`;
+  return proposta(false).replace('<div class="moldura','<div class="moldura hud '+(ouro?"ouro ":"")+(crm?"crm ":"")).replace(/<\/div>$/,'<span class="cant a"></span><span class="cant b"></span><span class="cant c"></span><span class="cant d"></span></div>').replace('class="orbe orbe-mini" data-tam="40" hidden','class="orbe orbe-mini" data-tam="40"');
+}
+/* orbe holográfico: anéis que giram, barras em volta do núcleo, núcleo que respira */
+let orbes=[],raf;
+function ligarOrbes(){
+  orbes=[...document.querySelectorAll("canvas.orbe:not([hidden])")].map(c=>{const t=+c.dataset.tam,d=devicePixelRatio||1;c.width=t*d;c.height=t*d;const x=c.getContext("2d");x.scale(d,d);
+    const cs=getComputedStyle(c.closest(".moldura")),cor=cs.getPropertyValue("--h").trim()||"#5ee7ff",nuc=cs.getPropertyValue("--nucleo").trim()||cor;return{x,t,cor,nuc,barras:Array(48).fill(0)}});
+  cancelAnimationFrame(raf);const t0=performance.now();
+  const ativo=estado==="pensando"||estado==="falando";
+  (function q(now){const t=(now-t0)/1000;for(const o of orbes)desenhar(o,t,ativo);raf=requestAnimationFrame(q)})(t0);
+}
+function desenhar(o,t,ativo){
+  const {x,t:L,cor,nuc}=o,c=L/2,R=c*.95;x.clearRect(0,0,L,L);x.lineCap="round";x.strokeStyle=cor;x.fillStyle=cor;x.shadowColor=cor;
+  const fala=estado==="falando",nivel=fala?.5+.5*Math.abs(Math.sin(t*7)*Math.sin(t*2.3)):ativo?.35:.15;
+  // brilho
+  const g=x.createRadialGradient(c,c,0,c,c,R);g.addColorStop(0,cor+"55");g.addColorStop(.45,cor+"18");g.addColorStop(1,"transparent");x.fillStyle=g;x.beginPath();x.arc(c,c,R,0,7);x.fill();x.fillStyle=cor;
+  // anel externo tracejado
+  x.globalAlpha=.35;x.lineWidth=Math.max(1,L/150);x.setLineDash([L/60,L/40]);x.beginPath();x.arc(c,c,R*.96,t*.2,t*.2+6.283);x.stroke();x.setLineDash([]);
+  // arcos que giram
+  const v=ativo?1.6:.5;[[.86,.9,1],[.74,1.6,-1],[.62,.5,1.4]].forEach(([r,len,dir],i)=>{x.globalAlpha=.85-i*.2;x.lineWidth=Math.max(1.2,L/(55+i*20));x.shadowBlur=L/12;const a=t*v*dir+i*2;
+    x.beginPath();x.arc(c,c,R*r,a,a+len);x.stroke();x.beginPath();x.arc(c,c,R*r,a+Math.PI,a+Math.PI+len*.5);x.stroke()});
+  x.shadowBlur=0;
+  // barras em volta do núcleo
+  if(L>60){const n=o.barras.length;for(let i=0;i<n;i++){const alvo=(fala?nivel*(.4+.6*Math.abs(Math.sin(i*1.7+t*9))):ativo?.25+.2*Math.sin(i*.5+t*4):.08+.04*Math.sin(i+t));o.barras[i]+= (alvo-o.barras[i])*.2;
+    const a=i/n*6.283,r0=R*.42,r1=r0+R*.14*o.barras[i]+1;x.globalAlpha=.7;x.lineWidth=L/120;x.beginPath();x.moveTo(c+Math.cos(a)*r0,c+Math.sin(a)*r0);x.lineTo(c+Math.cos(a)*r1,c+Math.sin(a)*r1);x.stroke()}}
+  // núcleo
+  const rn=R*(.26+.03*Math.sin(t*2)+(fala?.06*nivel:0));x.globalAlpha=1;x.shadowBlur=L/6;
+  const n=x.createRadialGradient(c,c,0,c,c,rn);n.addColorStop(0,"#ffffff");x.shadowColor=nuc;n.addColorStop(.35,nuc);n.addColorStop(1,nuc+"00");x.fillStyle=n;x.beginPath();x.arc(c,c,rn,0,7);x.fill();
+  x.shadowBlur=0;x.globalAlpha=.9;x.lineWidth=Math.max(1,L/90);x.beginPath();x.arc(c,c,rn*1.15,0,7);x.stroke();x.globalAlpha=1;
+}
+function feito(b){const c=b.closest(".card");c.className="card feita";c.querySelector(".topo").innerHTML='<i class="ph-fill ph-check-circle"></i>Feito';c.querySelector(".nada").outerHTML='<div class="nada" style="color:var(--ok);font-weight:600">Etapa “Orçamento enviado” criada no funil Vendas.</div>';c.querySelector(".acoes").remove()}
+function render(){
+  const col=(t,h)=>`<div class="coluna"><h2>${t}</h2>${h}</div>`;
+  $("#palco").innerHTML= vista==="lado"? col("Hoje",hoje())+col("Proposta A · clara",proposta(false))+col("Proposta B · cabeçalho petróleo",proposta(true))
+   : vista==="hoje"?col("Hoje",hoje()): vista==="e"?col("E · HUD nas cores do CRM",hud(false,true))+col("C · HUD ciano",hud(false)): vista==="c"?col("C · HUD ciano",hud(false))+col("D · HUD dourado",hud(true)): vista==="d"?col("D · HUD dourado",hud(true))+col("Hoje",hoje()): col(vista==="a"?"Proposta A · clara":"Proposta B · cabeçalho petróleo",proposta(vista==="b"));
+  ligarOrbes();
+}
+if(location.hash){const [v,e]=location.hash.slice(1).split(",");if(v)vista=v;if(e)estado=e;document.querySelectorAll("#g-vista button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.v===vista));document.querySelectorAll("#g-estado button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.e===estado))}
+render();
+</script>
+</body>
+</html>
