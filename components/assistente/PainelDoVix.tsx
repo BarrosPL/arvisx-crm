@@ -690,6 +690,10 @@ export function PainelDoVix() {
       ) {
         window.localStorage.setItem(chaveDoProntoMostrado(orgId), diaDeHoje());
         setMissao(null);
+        // O fechamento toma o lugar da conversa em branco: a que estava na tela segue no histórico.
+        setItens([]);
+        setConversaId(null);
+        setVista("conversa");
         setPronto(true);
         setAberto(true);
       }
@@ -1172,12 +1176,17 @@ export function PainelDoVix() {
     if (!aberto || jaProcurouConversa.current) return;
     jaProcurouConversa.current = true;
     let vivo = true;
+    // O painel abriu para o fechamento da implantação: ele aparece no lugar da conversa em branco,
+    // então a conversa recente NÃO volta sozinha (o histórico segue no cabeçalho).
+    const abriuParaOPronto = pronto;
     void fetch("/api/v1/assistente/conversas", { headers: cabecalhos() })
       .then((r) => (r.ok ? r.json() : null))
       .then(async (corpo: { data?: { conversas?: ConversaDaLista[] } } | null) => {
         const ultima = corpo?.data?.conversas?.[0];
         const recente = ultima ? Date.now() - new Date(ultima.updated_at).getTime() < JANELA_PARA_RETOMAR_MS : false;
-        if (vivo && ultima && recente && itensRef.current === 0 && conversaRef.current === null) await retomarConversa(ultima.id);
+        if (vivo && !abriuParaOPronto && ultima && recente && itensRef.current === 0 && conversaRef.current === null) {
+          await retomarConversa(ultima.id);
+        }
       })
       .catch(() => undefined)
       .finally(() => {
