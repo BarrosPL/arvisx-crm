@@ -44,6 +44,7 @@ function comAvisos(avisos: unknown) {
         });
       }
       if (String(url).endsWith("/conversas")) return json({ data: { conversas: [] } });
+      if (String(url).endsWith("/resumo")) return json({ data: { ligado: false } });
       enviados.push(init?.body ? JSON.parse(String(init.body)) : {});
       return sse([{ tipo: "inicio", conversa_id: "c1" }, { tipo: "texto", texto: "Vamos ver." }, { tipo: "fim" }]);
     }),

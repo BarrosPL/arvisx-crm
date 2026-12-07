@@ -9,12 +9,13 @@
  *  - implantação: um anel de progresso em volta do orbe (passos feitos / total);
  *  - aviso da conta: um ponto âmbar, e um balão uma vez por sessão;
  *  - convite: um balão com o próximo passo, no lugar de abrir o painel inteiro;
+ *  - resumo do dia: na primeira entrada do dia, um balão com 3 números da conta;
  *  - trabalhando: "Pensando…" enquanto a resposta corre com o painel fechado, e
  *    "Resposta pronta" quando ela termina, até a pessoa abrir.
  *
  * Só desenha e chama de volta: quem decide quando convidar ou avisar é o painel.
  */
-import { CheckCircle, RocketLaunch, Warning, X } from "@/lib/ui/icons";
+import { CheckCircle, RocketLaunch, SunHorizon, Warning, X } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 
@@ -22,9 +23,11 @@ import { OrbeDoVix } from "./OrbeDoVix";
 import type { EstadoDoOrbe } from "./orbe-modelo";
 
 export interface BalaoDoVix {
-  tom: "convite" | "aviso";
+  tom: "convite" | "aviso" | "resumo";
   titulo: string;
   texto: string;
+  /** Resumo do dia: os números no lugar do texto. */
+  numeros?: { chave: string; valor: string; rotulo: string }[];
   acao: string;
   aoAceitar: () => void;
   /** Rótulo do segundo botão ("Depois"); sem ele, só o X fecha. */
@@ -84,7 +87,7 @@ export function LancadorDoVix({
         <div
           role={balao.tom === "aviso" ? "alert" : "dialog"}
           aria-label={balao.titulo}
-          data-testid={balao.tom === "aviso" ? "vix-balao-aviso" : "vix-convite"}
+          data-testid={balao.tom === "aviso" ? "vix-balao-aviso" : balao.tom === "resumo" ? "vix-balao-resumo" : "vix-convite"}
           data-tom={balao.tom}
           className="vix-balao vix-hud-entra vix-hud-corte fixed bottom-36 right-4 z-40 w-[min(300px,calc(100vw-32px))] px-4 py-3 text-[13px] leading-relaxed md:bottom-[84px] md:right-6"
         >
@@ -102,10 +105,27 @@ export function LancadorDoVix({
               balao.tom === "aviso" ? "text-[var(--vix-ambar)]" : "text-[var(--vix-h)]",
             )}
           >
-            {balao.tom === "aviso" ? <Warning size={12} aria-hidden /> : <RocketLaunch size={12} aria-hidden />}
+            {balao.tom === "aviso" ? (
+              <Warning size={12} aria-hidden />
+            ) : balao.tom === "resumo" ? (
+              <SunHorizon size={12} aria-hidden />
+            ) : (
+              <RocketLaunch size={12} aria-hidden />
+            )}
             {balao.titulo}
           </p>
-          <p className="pr-4 text-[var(--vix-texto)]">{balao.texto}</p>
+          {balao.numeros ? (
+            <ul className="flex flex-col gap-1 pr-4" data-testid="vix-balao-numeros">
+              {balao.numeros.map((n) => (
+                <li key={n.chave} className="flex items-baseline gap-2 text-[var(--vix-texto)]">
+                  <b className="min-w-[2ch] text-[15px] font-semibold text-[var(--vix-forte)]">{n.valor}</b>
+                  <span>{n.rotulo}</span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <p className="pr-4 text-[var(--vix-texto)]">{balao.texto}</p>
+          )}
           <div className="mt-2.5 flex gap-2">
             <button
               type="button"
