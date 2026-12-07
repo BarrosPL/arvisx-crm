@@ -27,10 +27,23 @@ function fmtDate(iso: string, idioma: string): string {
   }
 }
 
+/**
+ * Os detalhes da linha em "chave: valor", sem as chaves vazias. O JSON cru
+ * (`{"x":null,...}`) aparecia na tela com `null` escrito — ruído para quem lê,
+ * e o objeto inteiro segue no CSV exportado.
+ */
 function truncJson(v: unknown, max = 80): string {
   if (v == null) return "—";
-  const s = JSON.stringify(v);
-  if (!s) return "—";
+  if (typeof v !== "object" || Array.isArray(v)) {
+    const s = JSON.stringify(v);
+    if (!s) return "—";
+    return s.length > max ? s.slice(0, max) + "…" : s;
+  }
+  const partes = Object.entries(v as Record<string, unknown>)
+    .filter(([, valor]) => valor !== null && valor !== undefined && valor !== "")
+    .map(([chave, valor]) => `${chave}: ${typeof valor === "object" ? JSON.stringify(valor) : String(valor)}`);
+  if (partes.length === 0) return "—";
+  const s = partes.join(" · ");
   return s.length > max ? s.slice(0, max) + "…" : s;
 }
 
@@ -108,8 +121,8 @@ export function AuditClient() {
               <TableHead>{t("Ator")}</TableHead>
               <TableHead>{t("Ação")}</TableHead>
               <TableHead>{t("Recurso")}</TableHead>
-              <TableHead>Request ID</TableHead>
-              <TableHead>Metadata</TableHead>
+              <TableHead>{t("ID da requisição")}</TableHead>
+              <TableHead>{t("Detalhes")}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

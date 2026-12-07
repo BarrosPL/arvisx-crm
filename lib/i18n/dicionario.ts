@@ -20809,6 +20809,9 @@ export const DICIONARIO: Traducoes = {
   "Próximo:": { es: "Siguiente:" },
   "Resposta pronta": { es: "Respuesta lista" },
   "Vamos": { es: "Vamos" },
+  "Quem mudou o quê na organização, e quando. O histórico não se apaga. Só gerentes e administradores veem.": { es: "Quién cambió qué en la organización, y cuándo. El historial no se borra. Solo lo ven gerentes y administradores." },
+  "ID da requisição": { es: "ID de la solicitud" },
+  "Dados da empresa, retenção de mídia e encarregado de dados (DPO). Só administradores.": { es: "Datos de la empresa, retención de medios y encargado de datos (DPO). Solo administradores." },
 };
 
 /**

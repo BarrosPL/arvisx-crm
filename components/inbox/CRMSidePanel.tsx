@@ -1452,14 +1452,17 @@ export function CRMSidePanel({
           recolher do menu da esquerda, e o botão que abre a personalização da
           lateral. `sticky` para não rolar para fora com o conteúdo, e o
           `-mx-4 -mt-4` esticam a faixa até as bordas do painel cancelando o
-          padding do `<aside>`.
+          padding do `<aside>`. O `-top-4` (e não `top-0`) é porque o Chrome
+          prende o `sticky` DENTRO do padding do contêiner que rola: com
+          `top-0` a faixa parava 16px abaixo do topo e o conteúdo passava por
+          cima dela ao rolar (achado do dono do produto, 07/12/2026).
 
           A faixa existe MESMO sem `onAlternarRecolhido` (o `Sheet` do celular,
           que já tem o próprio gesto de fechar): é por ela que o painel do
           celular chega à personalização. Sem o controle de recolher, o espaço
           dele fica com um vazio — o botão de módulos não muda de lugar. */}
       <div
-        className="sticky top-0 z-10 -mx-4 -mt-4 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4 py-1"
+        className="sticky -top-4 z-10 -mx-4 -mt-4 flex shrink-0 items-center justify-between gap-2 border-b border-border bg-background px-4 py-1"
         data-testid="inbox-cabecalho-do-painel"
       >
         <DialogoDosModulos modulos={modulos} onSalvos={setModulos} />
