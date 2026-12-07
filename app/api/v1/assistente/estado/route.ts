@@ -13,6 +13,8 @@ import { mensagensUsadasNoMes } from "@/lib/assistente/custo";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
 import { lerImplantacao } from "@/lib/assistente/implantacao";
+import { logger } from "@/lib/logger";
+import { marcarOnboardingConcluido } from "@/lib/onboarding/concluir";
 import { configuracaoDaVoz } from "@/lib/assistente/voz/sintese";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -48,6 +50,20 @@ export async function GET(): Promise<Response> {
     veAvisos ? lerAvisos(admin, authz.org.orgId).catch(() => null) : Promise.resolve(null),
     ehAdmin ? lerCadastroDaEmpresa(admin, authz.org.orgId) : Promise.resolve(null),
   ]);
+  // O Vix conduz a implantação e o guia de montagem não aparece com ele ligado:
+  // fechar os passos obrigatórios É concluir o onboarding. Só o administrador
+  // (quem monta a conta) carimba; o carimbo é idempotente e só a virada audita.
+  if (ehAdmin && implantacao?.completa) {
+    const conclusao = await marcarOnboardingConcluido(admin, authz.org.orgId, authz.user.id, "vix").catch(
+      (e: unknown) => ({ ok: false as const, erro: e instanceof Error ? e.message : String(e) }),
+    );
+    if (!conclusao.ok) {
+      logger.warn("assistente: implantação completa, mas o onboarding não foi carimbado", {
+        organization_id: authz.org.orgId,
+        erro: conclusao.erro,
+      });
+    }
+  }
   return ok(
     {
       ligado: true,
