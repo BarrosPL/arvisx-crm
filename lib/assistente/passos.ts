@@ -20,8 +20,12 @@ export type PassoDaImplantacao = (typeof PASSOS_DA_IMPLANTACAO)[number];
  * (pagamento, perguntas frequentes) no texto dos agentes, sem material à parte.
  * Antes disso a implantação de quem trabalha sozinho nunca terminava, e o Vix
  * ficava para sempre no papel de implantador.
+ *
+ * "Ter contatos" também não segura (07/12/2026): não é algo que a pessoa FAZ. Quem
+ * acabou de conectar o WhatsApp e ainda não recebeu mensagem ficava com a
+ * implantação aberta esperando um cliente escrever.
  */
-export const PASSOS_OPCIONAIS: readonly PassoDaImplantacao[] = ["conhecimento", "equipe"];
+export const PASSOS_OPCIONAIS: readonly PassoDaImplantacao[] = ["contatos", "conhecimento", "equipe"];
 
 export function passoEhOpcional(passo: PassoDaImplantacao): boolean {
   return PASSOS_OPCIONAIS.includes(passo);

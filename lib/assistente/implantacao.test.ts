@@ -95,3 +95,25 @@ describe("descreverImplantacao", () => {
     expect(texto).not.toMatch(/ai_agents|channel_sessions|\/app\//);
   });
 });
+
+describe("contatos e a conta do anel", () => {
+  it("WhatsApp conectado e agente publicado, sem nenhum contato ainda: a implantação termina", async () => {
+    caidas.valor = [];
+    const i = await lerImplantacao(
+      banco({ channel_sessions: 1, ai_agents: 1, ai_knowledge_sources: 0, contacts: 0, user_organizations: 1 }, 1),
+      "org",
+    );
+    expect(i.passos.find((p) => p.passo === "contatos")?.situacao).toBe("pendente");
+    expect(i.completa).toBe(true);
+  });
+
+  it("feitos e total contam só os obrigatórios (agente, canal, publicar)", async () => {
+    caidas.valor = [];
+    const i = await lerImplantacao(
+      banco({ channel_sessions: 0, ai_agents: 1, ai_knowledge_sources: 2, contacts: 9, user_organizations: 3 }, 0),
+      "org",
+    );
+    expect(i.total).toBe(3);
+    expect(i.feitos).toBe(1);
+  });
+});

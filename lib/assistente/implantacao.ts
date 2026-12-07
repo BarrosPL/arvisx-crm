@@ -26,9 +26,11 @@ export { PASSOS_DA_IMPLANTACAO, ROTULO_DO_PASSO, type PassoDaImplantacao, type S
 
 export interface Implantacao {
   passos: { passo: PassoDaImplantacao; situacao: SituacaoDoPasso }[];
-  /** Todos os passos conhecidos estão feitos. */
+  /** Todos os passos obrigatórios conhecidos estão feitos. */
   completa: boolean;
+  /** Passos OBRIGATÓRIOS feitos: é o "2 de 3" do anel e da lista. */
   feitos: number;
+  /** Quantos passos obrigatórios existem. Os opcionais aparecem na lista, fora da conta. */
   total: number;
 }
 
@@ -98,11 +100,14 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
     equipe: equipe === null ? "desconhecido" : equipe > 1 ? "feito" : "pendente",
   };
   const passos = PASSOS_DA_IMPLANTACAO.map((passo) => ({ passo, situacao: situacoes[passo] }));
-  const feitos = passos.filter((p) => p.situacao === "feito").length;
+  // A conta é só dos obrigatórios: "3 de 6" com dois opcionais pendentes parecia
+  // que a conta nunca ficava pronta, e o anel não fechava nunca para quem trabalha sozinho.
+  const obrigatorios = passos.filter((p) => !passoEhOpcional(p.passo));
+  const feitos = obrigatorios.filter((p) => p.situacao === "feito").length;
   return {
     passos,
     feitos,
-    total: passos.length,
+    total: obrigatorios.length,
     // Opcional pendente não segura o "pronto" (ver PASSOS_OPCIONAIS).
     completa: passos.every((p) => p.situacao !== "pendente" || passoEhOpcional(p.passo)),
   };
