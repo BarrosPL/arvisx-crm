@@ -20812,6 +20812,10 @@ export const DICIONARIO: Traducoes = {
   "Quem mudou o quê na organização, e quando. O histórico não se apaga. Só gerentes e administradores veem.": { es: "Quién cambió qué en la organización, y cuándo. El historial no se borra. Solo lo ven gerentes y administradores." },
   "ID da requisição": { es: "ID de la solicitud" },
   "Dados da empresa, retenção de mídia e encarregado de dados (DPO). Só administradores.": { es: "Datos de la empresa, retención de medios y encargado de datos (DPO). Solo administradores." },
+  "O código venceu antes de ser escaneado. Gere outro e deixe o celular por perto.": { es: "El código venció antes de ser escaneado. Genere otro y tenga el celular cerca." },
+  "Está demorando mais que o normal. Gere outro código.": { es: "Está tardando más de lo normal. Genere otro código." },
+  "No celular: WhatsApp → Aparelhos conectados → Conectar um aparelho, e aponte a câmera para o código. Ele se renova sozinho.": { es: "En el celular: WhatsApp → Dispositivos vinculados → Vincular un dispositivo, y apunte la cámara al código. Se renueva solo." },
+  "Se o celular disser que não conseguiu conectar, use Conectar por código.": { es: "Si el celular dice que no pudo conectar, use Conectar por código." },
 };
 
 /**

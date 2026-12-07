@@ -10109,5 +10109,9 @@
   "Auditoria": "Audit log",
   "Quem mudou o quê na organização, e quando. O histórico não se apaga. Só gerentes e administradores veem.": "Who changed what in the organization, and when. The history cannot be erased. Only managers and admins can see it.",
   "ID da requisição": "Request ID",
-  "Dados da empresa, retenção de mídia e encarregado de dados (DPO). Só administradores.": "Company data, media retention and data protection officer (DPO). Admins only."
+  "Dados da empresa, retenção de mídia e encarregado de dados (DPO). Só administradores.": "Company data, media retention and data protection officer (DPO). Admins only.",
+  "O código venceu antes de ser escaneado. Gere outro e deixe o celular por perto.": "The code expired before it was scanned. Generate another one and keep your phone nearby.",
+  "Está demorando mais que o normal. Gere outro código.": "This is taking longer than usual. Generate another code.",
+  "No celular: WhatsApp → Aparelhos conectados → Conectar um aparelho, e aponte a câmera para o código. Ele se renova sozinho.": "On your phone: WhatsApp → Linked devices → Link a device, and point the camera at the code. It refreshes on its own.",
+  "Se o celular disser que não conseguiu conectar, use Conectar por código.": "If your phone says it couldn't connect, use Connect by code."
 }

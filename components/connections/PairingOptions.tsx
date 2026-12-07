@@ -99,7 +99,17 @@ export function PairingOptions({
         </Button>
       </div>
       {mode === "qr" ? (
-        <div className="flex justify-center">{qr}</div>
+        <div className="space-y-2">
+          <div className="flex justify-center">{qr}</div>
+          <p className="text-sm text-muted-foreground">
+            {t(
+              "No celular: WhatsApp → Aparelhos conectados → Conectar um aparelho, e aponte a câmera para o código. Ele se renova sozinho.",
+            )}
+          </p>
+          <p className="text-xs text-muted-foreground">
+            {t("Se o celular disser que não conseguiu conectar, use Conectar por código.")}
+          </p>
+        </div>
       ) : (
         <form
           className="space-y-3"
