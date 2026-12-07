@@ -70,6 +70,18 @@ describe("lerImplantacao", () => {
   });
 });
 
+describe("quem trabalha sozinho", () => {
+  it("sem segunda pessoa e sem material, mas com o resto montado: a implantação termina", async () => {
+    caidas.valor = [];
+    const i = await lerImplantacao(
+      banco({ channel_sessions: 1, ai_agents: 4, ai_knowledge_sources: 0, contacts: 12, user_organizations: 1 }, 4),
+      "org",
+    );
+    expect(i.passos.find((p) => p.passo === "equipe")?.situacao).toBe("pendente");
+    expect(i.completa).toBe(true);
+  });
+});
+
 describe("descreverImplantacao", () => {
   it("usa o nome que a pessoa lê e nunca nome de tabela ou rota", () => {
     const texto = descreverImplantacao({
