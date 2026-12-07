@@ -27,6 +27,7 @@ const json = (dados: unknown) =>
 
 type Situ = "feito" | "pendente";
 let passos: { passo: string; situacao: Situ }[];
+let conversasRecentes: { id: string; titulo: string; updated_at: string }[] = [];
 
 function implantacao() {
   const obrig = passos.filter((p) => ["agente", "canal", "agente_publicado"].includes(p.passo));
@@ -45,6 +46,7 @@ function implantacao() {
 beforeEach(() => {
   window.localStorage.clear();
   window.sessionStorage.clear();
+  conversasRecentes = [];
   window.localStorage.setItem("vix:boas-vindas:-", JSON.stringify({ dias: ["2000-01-01", "2000-01-02"] }));
   vi.stubGlobal(
     "fetch",
@@ -60,6 +62,10 @@ beforeEach(() => {
             empresa: { nome: "Clínica Vitalis", o_que_faz: "estética" },
           },
         });
+      }
+      if (String(url).endsWith("/conversas")) return json({ data: { conversas: conversasRecentes } });
+      if (String(url).includes("/conversas/")) {
+        return json({ data: { conversa: { id: "c-velha" }, mensagens: [{ id: "m1", autor: "usuario", corpo: "Travei no passo" }], cartoes: [] } });
       }
       return json({ data: { conversas: [] } });
     }),
@@ -113,6 +119,21 @@ describe("fechamento", () => {
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByTestId("vix-pronto")).toBeNull();
     expect(screen.queryByTestId("vix-painel")).toBeNull();
+  });
+
+  it("com uma conversa de minutos atrás, o fechamento aparece no lugar dela (não é retomada)", async () => {
+    window.localStorage.setItem("vix:implantacao-vista:-", "1");
+    conversasRecentes = [{ id: "c-velha", titulo: "Travei", updated_at: new Date().toISOString() }];
+    passos = [
+      { passo: "agente", situacao: "feito" },
+      { passo: "canal", situacao: "feito" },
+      { passo: "agente_publicado", situacao: "feito" },
+    ];
+    render(<PainelDoVix />);
+    expect(await screen.findByTestId("vix-pronto")).toBeTruthy();
+    await new Promise((r) => setTimeout(r, 50));
+    expect(screen.queryByTestId("vix-pergunta")).toBeNull();
+    expect(screen.getByTestId("vix-pronto")).toBeTruthy();
   });
 
   it("conta montada antes do Vix (nunca vista incompleta): nenhum fechamento", async () => {
