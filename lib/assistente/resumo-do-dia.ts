@@ -18,6 +18,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { diaLocalISO, instanteDe } from "@/lib/agenda/fuso";
 import { orgTemAutomatico } from "@/lib/ai/agents/org-tem-automatico";
+import { nomeDoContato as nomeDoContatoNaTela } from "@/lib/contacts/rotulo-do-contato";
 import { comandosDaFila } from "@/lib/inbox/comando-da-conversa";
 import { getQueueStatus } from "@/lib/routing/queue";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
@@ -76,7 +77,7 @@ const minutosDesde = (iso: string | null | undefined, agora: Date) =>
 
 const nomeDoContato = (c: unknown): string => {
   const contato = (Array.isArray(c) ? c[0] : c) as { display_name?: string | null; name?: string | null } | null;
-  return contato?.display_name?.trim() || contato?.name?.trim() || "";
+  return nomeDoContatoNaTela(contato) ?? "";
 };
 
 /** O fim do dia local da empresa, como instante (tarefas "para hoje" vencem até ele). */
@@ -102,7 +103,7 @@ export async function lerResumoDoDia(
   const parados = async (soMeus: boolean) => {
     let q = db
       .from("crm_leads")
-      .select("id, title, value_cents, currency, stage_changed_at, crm_stages(name)")
+      .select("id, title, value_cents, currency, stage_changed_at, crm_stages!crm_leads_stage_id_fkey(name)")
       .eq("organization_id", orgId)
       .eq("status", "open")
       .lt("stage_changed_at", corteParado);

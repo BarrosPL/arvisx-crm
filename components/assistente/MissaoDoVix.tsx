@@ -326,7 +326,7 @@ export function ProntoDaImplantacao({
       </p>
       <p className="text-[17px] font-semibold leading-snug text-[var(--vix-forte)]">
         {empresa
-          ? t("A {empresa} está atendendo com IA.").replace("{empresa}", empresa)
+          ? t("A {org} está atendendo com IA.").replace("{org}", empresa)
           : t("O seu CRM está atendendo com IA.")}
       </p>
       <p className="vix-hud-apagado text-[13px]">

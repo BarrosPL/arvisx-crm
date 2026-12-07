@@ -11,7 +11,7 @@
  * Idempotente: só a virada de NULL para data emite evento e auditoria, e o
  * `update ... is null` garante que duas chamadas ao mesmo tempo viram uma só.
  */
-import type { SupabaseClient } from "@supabase/supabase-js";
+import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { audit } from "@/lib/audit";
 
@@ -20,7 +20,7 @@ export type ResultadoDaConclusao =
   | { ok: false; erro: string };
 
 export async function marcarOnboardingConcluido(
-  admin: SupabaseClient,
+  admin: ReturnType<typeof createAdminClient>,
   orgId: string,
   userId: string,
   origem: "wizard" | "vix",

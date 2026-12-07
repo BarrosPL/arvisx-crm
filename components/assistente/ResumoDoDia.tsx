@@ -98,9 +98,9 @@ export function escreverFoco(f: FocoDoResumo, t: Traduzir): { texto: string; bot
         botao: t("Ver a conversa sem dono"),
       };
     case "negocio_parado": {
-      const base = t("Comece pelos negócios parados: {titulo} está em {etapa} há {dias} dias.")
+      const base = t("Comece pelos negócios parados: {titulo} está em {stage} há {dias} dias.")
         .replace("{titulo}", f.titulo || t("um negócio"))
-        .replace("{etapa}", f.etapa || t("uma etapa"))
+        .replace("{stage}", f.etapa || t("uma etapa"))
         .replace("{dias}", String(f.dias));
       return {
         texto: f.centavos ? `${base} ${t("Valor: {valor}.").replace("{valor}", formatCents(f.centavos, f.moeda))}` : base,
