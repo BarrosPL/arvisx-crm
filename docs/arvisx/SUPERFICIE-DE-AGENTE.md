@@ -55,7 +55,7 @@ linha do tempo dele.
 | `crm_create_task` | Cria. `title` obrigatório; `description`, `due_date`, `priority`, `kind` (tipo, texto livre), `assigned_to`, `lead_id`, `contact_id` opcionais. |
 | `crm_list_tasks` | Lista, da mais antiga para a mais nova. Filtros: `lead_id`, `contact_id`, `assigned_to`, `state` (`open`, `completed`, `all`), `overdue`, `since`. Paginada por `cursor`. |
 | `crm_complete_task` | Conclui, com `result` em texto. Concluir de novo não muda nada e responde `already_completed: true`. Tarefa cancelada não é concluída. |
-| `crm_update_task` | Muda `due_date` e/ou `assigned_to`. |
+| `crm_update_task` | Muda `title`, `description` (substitui o texto; `null` apaga), `due_date` e/ou `assigned_to`. |
 
 - `assigned_to` aceita o `user_id` de um atendente ou a palavra `equipe` (sem responsável). O atendente tem de ser
   da equipe da organização e não pode ser só leitor: é a mesma conferência da tela.
