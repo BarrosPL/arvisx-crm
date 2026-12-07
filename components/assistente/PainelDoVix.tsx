@@ -30,6 +30,8 @@ import { FRASES_DE_ANDAMENTO, temFrase, type FerramentaComFrase } from "@/lib/as
 import { DestaqueNaTela, type FimDoDestaque } from "./DestaqueNaTela";
 import { CartaoDeGuia, ProntoDaImplantacao, TrilhaDaImplantacao } from "./MissaoDoVix";
 import { missaoDoPasso } from "./missao";
+import { PainelDoResumo, escreverNumero, saudacaoDaHora } from "./ResumoDoDia";
+import type { ResumoDoDia } from "@/lib/assistente/resumo-do-dia";
 import { estaNaTela, type AlvoDoDestaque } from "./destaque";
 import {
   ArrowUp,
@@ -39,6 +41,7 @@ import {
   CaretRight,
   CheckCircle,
   ClockCounterClockwise,
+  SunHorizon,
   Lightning,
   Lock,
   MapPin,
@@ -89,6 +92,12 @@ const chaveDoBalaoDeAviso = (orgId: string | undefined) => `vix:aviso-balao:${or
 const chaveDaImplantacaoVista = (orgId: string | undefined) => `vix:implantacao-vista:${orgId ?? "-"}`;
 /** O fechamento já foi mostrado (uma vez só, por conta e navegador). */
 const chaveDoProntoMostrado = (orgId: string | undefined) => `vix:pronto-mostrado:${orgId ?? "-"}`;
+/** O resumo do dia já foi visto (ou dispensado) hoje: guarda o dia local da empresa. */
+const chaveDoResumoVisto = (orgId: string | undefined) => `vix:resumo-visto:${orgId ?? "-"}`;
+/** "Mais tarde": não volta nesta aba; na próxima entrada, volta. */
+const chaveDoResumoAdiado = (orgId: string | undefined) => `vix:resumo-adiado:${orgId ?? "-"}`;
+/** A pessoa desligou o balão da manhã (o resumo continua no botão do cabeçalho). */
+const chaveDoResumoDesligado = (orgId: string | undefined) => `vix:resumo-desligado:${orgId ?? "-"}`;
 /** Com a missão em curso e o painel fechado, a implantação é relida neste intervalo (o QR conecta sem trocar de tela). */
 const RELEITURA_NA_MISSAO_MS = 8000;
 /** Quanto tempo a faixa de "passo concluído" fica no alto da tela. */
@@ -519,7 +528,11 @@ export function PainelDoVix() {
   const tela = destinoAtual?.label ?? null;
   const tecla = teclaDoAtalho();
   const [largo, setLargo] = useState(false);
-  const [vista, setVista] = useState<"conversa" | "historico">("conversa");
+  const [vista, setVista] = useState<"conversa" | "historico" | "resumo">("conversa");
+  // O RESUMO DO DIA: carregado depois da implantação (ou para quem não monta a conta).
+  const [resumo, setResumo] = useState<ResumoDoDia | null>(null);
+  const [balaoDoResumo, setBalaoDoResumo] = useState(false);
+  const [resumoDesligado, setResumoDesligado] = useState(false);
   const [historico, setHistorico] = useState<ConversaDaLista[] | null>(null);
   const [erroDoHistorico, setErroDoHistorico] = useState(false);
   const [abrindoConversa, setAbrindoConversa] = useState(false);
@@ -694,6 +707,15 @@ export function PainelDoVix() {
     return () => clearTimeout(id);
   }, [faixa]);
 
+  const carregarResumo = useCallback(async (): Promise<ResumoDoDia | null> => {
+    const r = await fetch("/api/v1/assistente/resumo", { headers: cabecalhos() }).catch(() => null);
+    if (!r?.ok) return null;
+    const d = ((await r.json().catch(() => null)) as { data?: (ResumoDoDia & { ligado: boolean }) | { ligado: false } } | null)?.data;
+    if (!d || !d.ligado || !("numeros" in d)) return null;
+    setResumo(d);
+    return d;
+  }, []);
+
   // Quem acabou de criar a conta é recebido: o painel abre sozinho UMA vez e o Vix começa pelo negócio
   // da pessoa. Nos dias seguintes, enquanto faltar passo, quem lembra é o convite (balão no botão).
   // Conta pronta ou quem não é administrador: fica quieto. Aviso da conta: balão uma vez por aba.
@@ -726,12 +748,52 @@ export function PainelDoVix() {
         } catch {
           /* sem armazenamento não dá para lembrar: não abre sozinho nem convida a cada tela */
         }
+        // O resumo do dia é de quem já está operando: depois da implantação, ou quem não monta a conta.
+        if (e.implantacao && !e.implantacao.completa) return;
+        void carregarResumo().then((r) => {
+          if (!vivo || !r) return;
+          try {
+            const desligado = window.localStorage.getItem(chaveDoResumoDesligado(orgId)) === "1";
+            setResumoDesligado(desligado);
+            if (desligado) return;
+            if (window.localStorage.getItem(chaveDoResumoVisto(orgId)) === r.dia) return;
+            if (window.sessionStorage.getItem(chaveDoResumoAdiado(orgId)) === r.dia) return;
+            setBalaoDoResumo(true);
+          } catch {
+            /* sem armazenamento não dá para garantir "uma vez por dia": sem balão (o resumo segue no cabeçalho) */
+          }
+        });
       })
       .catch(() => undefined);
     return () => {
       vivo = false;
     };
-  }, [carregarEstado]);
+  }, [carregarEstado, carregarResumo]);
+
+  /** Grava, sem lançar, uma marca do resumo. */
+  const marcarResumo = (chave: string, valor: string | null, sessao = false) => {
+    try {
+      const armazenamento = sessao ? window.sessionStorage : window.localStorage;
+      if (valor === null) armazenamento.removeItem(chave);
+      else armazenamento.setItem(chave, valor);
+    } catch {
+      /* sem armazenamento: vale só nesta tela */
+    }
+  };
+  const abrirOResumo = () => {
+    const orgId = orgDaAba()?.orgId;
+    if (resumo) marcarResumo(chaveDoResumoVisto(orgId), resumo.dia);
+    setBalaoDoResumo(false);
+    setPronto(false);
+    abrirPainel();
+    setVista("resumo");
+    if (!resumo) void carregarResumo();
+  };
+  const alternarResumoDaManha = () => {
+    const orgId = orgDaAba()?.orgId;
+    marcarResumo(chaveDoResumoDesligado(orgId), resumoDesligado ? null : "1");
+    setResumoDesligado(!resumoDesligado);
+  };
 
   // Mudou de tela ou abriu o painel durante a implantação: relê, para o passo feito pela tela aparecer.
   const telaAnterior = useRef(pathname);
@@ -871,6 +933,8 @@ export function PainelDoVix() {
   const enviar = async (falado?: string, origem: "texto" | "voz_transcrita" = "texto", acaoId?: string) => {
     const pergunta = acaoId ? "" : (falado ?? texto).trim();
     if (!acaoId && pergunta === "") return;
+    // Perguntou com o resumo aberto: a resposta aparece na conversa.
+    setVista((v) => (v === "resumo" ? "conversa" : v));
     const conversaAtual = conversaRef.current ?? conversaId;
     if (acaoId && !conversaAtual) return;
     if (enviandoAgora.current) {
@@ -1202,7 +1266,9 @@ export function PainelDoVix() {
         ? t("Pensando...")
         : vista === "historico"
           ? t("Conversas anteriores")
-          : t("Pronto para ajudar");
+          : vista === "resumo"
+            ? t("Resumo do dia")
+            : t("Pronto para ajudar");
 
   // O que o botão fechado mostra: aviso da conta primeiro (é problema agora), depois o convite do passo.
   const proximoDoConvite = proximoPasso(estado?.implantacao ?? null);
@@ -1248,7 +1314,25 @@ export function PainelDoVix() {
             dispensar: t("Depois"),
             aoDispensar: dispensarConvite,
           }
-        : null;
+        : balaoDoResumo && resumo && !missao && !pronto
+          ? {
+              tom: "resumo",
+              titulo: `${saudacaoDaHora(new Date(), t)} · ${t("Resumo do dia")}`,
+              texto: "",
+              numeros: resumo.numeros.slice(0, 3).map((n) => {
+                const e = escreverNumero(n, t);
+                return { chave: n.chave, valor: e.valor, rotulo: e.rotulo };
+              }),
+              acao: t("Ver o resumo"),
+              aoAceitar: abrirOResumo,
+              dispensar: t("Mais tarde"),
+              aoDispensar: () => {
+                // "Mais tarde" adia para a próxima entrada; o X também (só "Ver o resumo" conta como visto).
+                marcarResumo(chaveDoResumoAdiado(orgDaAba()?.orgId), resumo.dia, true);
+                setBalaoDoResumo(false);
+              },
+            }
+          : null;
   const implantacaoEmCurso = estado?.implantacao && !estado.implantacao.completa ? estado.implantacao : null;
 
   return (
@@ -1321,6 +1405,20 @@ export function PainelDoVix() {
                 {respostaEmVoz ? <SpeakerHigh size={17} aria-hidden /> : <SpeakerSlash size={17} aria-hidden />}
               </button>
             )}
+            {resumo && !implantacaoEmCurso && (
+              <button
+                type="button"
+                data-testid="vix-abrir-resumo"
+                aria-pressed={vista === "resumo"}
+                aria-label={t("Resumo do dia")}
+                title={t("Resumo do dia")}
+                onClick={() => (vista === "resumo" ? setVista("conversa") : abrirOResumo())}
+                disabled={enviando}
+                className={cn(botaoDoCabecalho, "disabled:opacity-40")}
+              >
+                <SunHorizon size={17} aria-hidden />
+              </button>
+            )}
             <button
               type="button"
               data-testid="vix-historico"
@@ -1383,7 +1481,23 @@ export function PainelDoVix() {
             />
           )}
 
-          {vista === "historico" ? (
+          {vista === "resumo" && resumo ? (
+            <PainelDoResumo
+              resumo={resumo}
+              desligado={resumoDesligado}
+              aoIr={(href) => {
+                setAberto(false);
+                setVista("conversa");
+                router.push(href);
+              }}
+              aoPerguntar={(pergunta) => {
+                setVista("conversa");
+                void enviar(pergunta);
+              }}
+              aoVoltar={() => setVista("conversa")}
+              aoAlternar={alternarResumoDaManha}
+            />
+          ) : vista === "historico" ? (
             <div className="flex-1 overflow-y-auto px-4 py-4" data-testid="vix-lista-de-conversas">
               <button
                 type="button"
