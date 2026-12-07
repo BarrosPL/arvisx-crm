@@ -1838,34 +1838,35 @@ html {
   }
 }
 
-/* ───────────── Vix: o painel em HUD (painel de comando holográfico) ─────────────
+/* ───────────── Vix: o painel em HUD, nas cores do CRM ─────────────
    Escolha do dono do produto em 07/12/2026 (protótipo em
-   docs/arvisx/prototipo/vix-painel/): o Vix é a única peça escura e ciano do CRM,
-   nos dois temas, para ser lido como "a IA" e não como mais uma tela. As cores
-   moram aqui, em `--vix-*`, fora da régua da marca: não entram na paleta do
-   revendedor nem nos tokens `--color-*`. Contraste medido sobre `--vix-fundo`
-   (#050d10): texto 15,6:1, texto apagado 7,4:1, ciano 13,1:1, âmbar 10,9:1. */
+   docs/arvisx/prototipo/vix-painel/cores-do-crm.html, direção B): o Vix guarda o
+   jeito de painel de comando (letra mono, cantos cortados, orbe, grade discreta),
+   mas as CORES são as do CRM. Antes ele era preto e ciano nos dois temas e
+   destoava de todas as telas. Por isso `--vix-*` não tem mais valor próprio: é um
+   apelido dos tokens `--color-*`, e o Vix acompanha o tema claro/escuro e a marca
+   do revendedor sem regra a mais. Transparência sai de `color-mix` sobre a cor do
+   token (não há mais tripla RGB fixa para derivar). */
 .vix-hud {
-  --vix-h: #5ee7ff;
-  --vix-h-rgb: 94 231 255;
-  --vix-fundo: #050d10;
-  --vix-topo: #0b2a31;
-  --vix-vidro: rgb(10 32 38 / 0.78);
-  --vix-linha: rgb(94 231 255 / 0.2);
-  --vix-texto: #d8f6fb;
-  --vix-apagado: #7fa9b1;
-  --vix-ambar: #ffb648;
-  --vix-ok: #5ff0a0;
-  --vix-erro: #ff7a87;
+  --vix-h: var(--color-cta);
+  --vix-sobre-h: var(--color-cta-fg);
+  --vix-marca: var(--color-brand);
+  --vix-fundo: var(--color-surface);
+  --vix-topo: var(--color-surface-elevated);
+  --vix-vidro: var(--color-surface-elevated);
+  --vix-linha: var(--color-border);
+  --vix-texto: var(--color-text);
+  --vix-forte: var(--color-text);
+  --vix-apagado: var(--color-text-muted);
+  --vix-ambar: var(--color-warning);
+  --vix-ok: var(--color-success);
+  --vix-erro: var(--color-error);
   color: var(--vix-texto);
-  color-scheme: dark;
 }
 .vix-hud-painel {
-  background: radial-gradient(120% 55% at 50% 0%, var(--vix-topo) 0%, var(--vix-fundo) 62%);
-  border-left: 1px solid rgb(var(--vix-h-rgb) / 0.35);
-  box-shadow:
-    0 0 40px -12px rgb(var(--vix-h-rgb) / 0.35),
-    0 30px 60px -20px rgb(0 0 0 / 0.7);
+  background: linear-gradient(180deg, var(--vix-fundo) 0%, var(--vix-topo) 100%);
+  border-left: 1px solid var(--vix-linha);
+  box-shadow: 0 24px 48px -24px rgb(14 32 35 / 0.35), 0 2px 6px rgb(14 32 35 / 0.06);
 }
 /* Grade e linhas de varredura, só no alto: enfeite que não atrapalha a leitura. */
 .vix-hud-painel::before {
@@ -1874,16 +1875,20 @@ html {
   inset: 0;
   pointer-events: none;
   background:
-    repeating-linear-gradient(0deg, rgb(255 255 255 / 0.025) 0 1px, transparent 1px 3px),
-    linear-gradient(rgb(var(--vix-h-rgb) / 0.05) 1px, transparent 1px) 0 0 / 24px 24px,
-    linear-gradient(90deg, rgb(var(--vix-h-rgb) / 0.05) 1px, transparent 1px) 0 0 / 24px 24px;
+    linear-gradient(color-mix(in srgb, var(--vix-h) 5%, transparent) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, color-mix(in srgb, var(--vix-h) 5%, transparent) 1px, transparent 1px) 0 0 / 24px 24px;
   mask-image: linear-gradient(#000, transparent 55%);
+  opacity: 0.5;
 }
 .vix-hud-painel > * {
   position: relative;
 }
 .vix-hud-cor {
   color: var(--vix-h);
+}
+/* O orbe sobre a pílula do botão fechado, que já é da cor do destaque. */
+.vix-hud-sobre {
+  color: var(--vix-sobre-h);
 }
 .vix-hud-mono {
   font-family: var(--font-mono, ui-monospace, monospace);
@@ -1892,7 +1897,6 @@ html {
   font-family: var(--font-mono, ui-monospace, monospace);
   letter-spacing: 0.32em;
   color: var(--vix-h);
-  text-shadow: 0 0 12px rgb(var(--vix-h-rgb) / 0.6);
 }
 .vix-hud-apagado {
   color: var(--vix-apagado);
@@ -1919,15 +1923,14 @@ html {
 .vix-hud-icone:hover,
 .vix-hud-icone:focus-visible {
   color: var(--vix-h);
-  background: rgb(var(--vix-h-rgb) / 0.08);
+  background: color-mix(in srgb, var(--vix-h) 8%, transparent);
   border-color: var(--vix-linha);
   outline: none;
 }
 .vix-hud-icone[aria-pressed="true"] {
   color: var(--vix-h);
-  background: rgb(var(--vix-h-rgb) / 0.1);
-  border-color: rgb(var(--vix-h-rgb) / 0.4);
-  box-shadow: 0 0 12px -2px rgb(var(--vix-h-rgb) / 0.5);
+  background: color-mix(in srgb, var(--vix-h) 10%, transparent);
+  border-color: color-mix(in srgb, var(--vix-h) 40%, transparent);
 }
 .vix-hud-opcao {
   background: var(--vix-vidro);
@@ -1940,25 +1943,25 @@ html {
 }
 .vix-hud-opcao:hover:not(:disabled),
 .vix-hud-opcao:focus-visible {
-  border-color: rgb(var(--vix-h-rgb) / 0.6);
-  background: rgb(var(--vix-h-rgb) / 0.1);
-  box-shadow: inset 0 0 20px -6px rgb(var(--vix-h-rgb) / 0.5);
+  border-color: color-mix(in srgb, var(--vix-h) 60%, transparent);
+  background: color-mix(in srgb, var(--vix-h) 8%, var(--vix-fundo));
   outline: none;
 }
 .vix-hud-opcao[data-principal="sim"] {
-  background: linear-gradient(90deg, rgb(var(--vix-h-rgb) / 0.28), rgb(var(--vix-h-rgb) / 0.08));
-  border-color: rgb(var(--vix-h-rgb) / 0.7);
-  color: #fff;
-  box-shadow: 0 0 20px -6px rgb(var(--vix-h-rgb) / 0.7);
+  background: var(--vix-h);
+  border-color: var(--vix-h);
+  color: var(--vix-sobre-h);
+}
+.vix-hud-opcao[data-principal="sim"] svg {
+  color: var(--vix-marca);
 }
 .vix-hud-primario {
   background: var(--vix-h);
-  color: #04161b;
-  box-shadow: 0 0 16px -2px rgb(var(--vix-h-rgb) / 0.7);
+  color: var(--vix-sobre-h);
 }
 .vix-hud-primario:disabled {
-  background: rgb(var(--vix-h-rgb) / 0.12);
-  color: rgb(var(--vix-h-rgb) / 0.45);
+  background: color-mix(in srgb, var(--vix-h) 12%, transparent);
+  color: color-mix(in srgb, var(--vix-h) 45%, transparent);
   box-shadow: none;
 }
 .vix-hud-secundario {
@@ -1966,20 +1969,18 @@ html {
   color: var(--vix-texto);
 }
 .vix-hud-secundario:hover:not(:disabled) {
-  border-color: rgb(var(--vix-h-rgb) / 0.6);
+  border-color: color-mix(in srgb, var(--vix-h) 60%, transparent);
   color: var(--vix-h);
 }
 .vix-hud-campo {
-  background: rgb(0 0 0 / 0.35);
+  background: var(--vix-fundo);
   border: 1px solid var(--vix-linha);
   color: var(--vix-texto);
 }
 .vix-hud-campo:focus-within,
 .vix-hud-campo:focus {
   border-color: var(--vix-h);
-  box-shadow:
-    0 0 0 1px var(--vix-h),
-    0 0 18px -4px rgb(var(--vix-h-rgb) / 0.7);
+  box-shadow: 0 0 0 1px var(--vix-h);
   outline: none;
 }
 .vix-hud-campo textarea::placeholder,
@@ -1987,48 +1988,44 @@ html {
   color: var(--vix-apagado);
 }
 .vix-hud-fala-pessoa {
-  background: rgb(var(--vix-h-rgb) / 0.14);
-  border: 1px solid rgb(var(--vix-h-rgb) / 0.4);
-  color: #fff;
+  background: color-mix(in srgb, var(--vix-h) 8%, var(--vix-fundo));
+  border: 1px solid color-mix(in srgb, var(--vix-h) 25%, transparent);
+  color: var(--vix-forte);
   clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
 }
 .vix-hud-cartao {
   background: var(--vix-vidro);
-  border: 1px solid rgb(var(--vix-h-rgb) / 0.4);
-  box-shadow: inset 0 0 30px -12px rgb(var(--vix-h-rgb) / 0.5);
+  border: 1px solid color-mix(in srgb, var(--vix-h) 40%, transparent);
 }
 .vix-hud-cartao[data-nivel="sensivel"] {
-  border-color: rgb(255 182 72 / 0.6);
-  box-shadow: inset 0 0 30px -12px rgb(255 182 72 / 0.5);
+  border-color: color-mix(in srgb, var(--vix-ambar) 60%, transparent);
 }
 .vix-hud-cartao[data-estado="executada"] {
-  border-color: rgb(95 240 160 / 0.6);
+  border-color: color-mix(in srgb, var(--vix-ok) 60%, transparent);
 }
 .vix-hud-cartao-topo {
-  background: rgb(var(--vix-h-rgb) / 0.1);
+  background: color-mix(in srgb, var(--vix-h) 10%, transparent);
   border-bottom: 1px solid var(--vix-linha);
   color: var(--vix-h);
 }
 .vix-hud-cartao[data-nivel="sensivel"] .vix-hud-cartao-topo {
-  background: rgb(255 182 72 / 0.12);
-  border-color: rgb(255 182 72 / 0.25);
+  background: color-mix(in srgb, var(--vix-ambar) 12%, transparent);
+  border-color: color-mix(in srgb, var(--vix-ambar) 25%, transparent);
   color: var(--vix-ambar);
 }
 .vix-hud-cartao[data-estado="executada"] .vix-hud-cartao-topo {
-  background: rgb(95 240 160 / 0.1);
+  background: color-mix(in srgb, var(--vix-ok) 10%, transparent);
   color: var(--vix-ok);
 }
 .vix-hud .vix-onda > span {
   background: var(--vix-h);
-  box-shadow: 0 0 6px var(--vix-h);
 }
 /* O ponto de "pronto" do cabeçalho pisca devagar. */
 .vix-hud-ponto {
   width: 7px;
   height: 7px;
   border-radius: 9999px;
-  background: var(--vix-h);
-  box-shadow: 0 0 8px var(--vix-h);
+  background: var(--vix-ok);
   animation: vix-hud-pisca 2s ease-in-out infinite;
 }
 @keyframes vix-hud-pisca {
@@ -2046,14 +2043,13 @@ html {
   animation: vix-hud-entra 300ms ease-out both;
 }
 
-/* O botão do Vix com o painel fechado: o orbe numa pílula escura que se abre ao passar o mouse. */
+/* O botão do Vix com o painel fechado: o orbe numa pílula na cor do botão
+   principal do CRM, que se abre ao passar o mouse. */
 .vix-lancador {
-  background: var(--vix-fundo);
-  border: 1px solid rgb(var(--vix-h-rgb) / 0.45);
-  color: var(--vix-h);
-  box-shadow:
-    0 0 22px -6px rgb(var(--vix-h-rgb) / 0.8),
-    0 10px 24px -10px rgb(0 0 0 / 0.6);
+  background: var(--vix-h);
+  border: 1px solid var(--vix-h);
+  color: var(--vix-sobre-h);
+  box-shadow: 0 10px 24px -10px rgb(14 32 35 / 0.55);
 }
 .vix-lancador-rotulo {
   max-width: 0;
@@ -2071,23 +2067,21 @@ html {
 }
 .vix-lancador-aviso {
   background: var(--vix-ambar);
-  border: 2px solid var(--vix-fundo);
-  box-shadow: 0 0 10px var(--vix-ambar);
+  border: 2px solid var(--vix-h);
   animation: vix-hud-pisca 1.6s ease-in-out infinite;
 }
 .vix-balao[data-tom="aviso"] {
-  border-color: rgb(255 182 72 / 0.6);
-  box-shadow: inset 0 0 26px -12px rgb(255 182 72 / 0.6);
+  border-color: color-mix(in srgb, var(--vix-ambar) 60%, transparent);
 }
 .vix-balao {
-  border: 1px solid rgb(var(--vix-h-rgb) / 0.45);
-  background: rgb(8 26 31 / 0.94);
-  box-shadow: inset 0 0 26px -12px rgb(var(--vix-h-rgb) / 0.6);
+  border: 1px solid var(--vix-linha);
+  background: var(--vix-fundo);
+  box-shadow: 0 18px 36px -18px rgb(14 32 35 / 0.35);
 }
 .vix-faixa-feito {
-  background: rgb(8 26 31 / 0.94);
-  border: 1px solid rgb(95 240 160 / 0.6);
-  box-shadow: 0 0 24px -6px rgb(95 240 160 / 0.7);
+  background: var(--vix-fundo);
+  border: 1px solid color-mix(in srgb, var(--vix-ok) 45%, transparent);
+  box-shadow: 0 18px 36px -18px rgb(14 32 35 / 0.35);
 }
 @media (prefers-reduced-motion: reduce) {
   .vix-hud-ponto,

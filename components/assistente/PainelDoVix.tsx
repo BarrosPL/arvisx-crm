@@ -153,7 +153,7 @@ function AvisosDaConta({
       : t("Uma regra de automação falhou. O que aconteceu e como resolvo?");
   return (
     <div
-      className="vix-hud-corte-p mx-3 mt-3 flex items-start gap-2 border border-[rgb(255_182_72/0.45)] bg-[rgb(255_182_72/0.1)] px-3 py-2 text-[12.5px]"
+      className="vix-hud-corte-p mx-3 mt-3 flex items-start gap-2 border border-[color-mix(in_srgb,var(--vix-ambar)_45%,transparent)] bg-[color-mix(in_srgb,var(--vix-ambar)_10%,transparent)] px-3 py-2 text-[12.5px]"
       data-testid="vix-avisos"
     >
       <p className="flex-1 text-[var(--vix-texto)]">
@@ -201,11 +201,10 @@ function ProgressoDaImplantacao({ implantacao }: { implantacao: ImplantacaoDoPai
           aria-label={t("Andamento da implantação")}
           className="grid h-10 w-10 shrink-0 place-items-center rounded-full"
           style={{
-            background: `conic-gradient(var(--vix-h) ${percentual}%, rgb(var(--vix-h-rgb) / 0.15) 0)`,
-            filter: "drop-shadow(0 0 6px rgb(var(--vix-h-rgb) / 0.6))",
+            background: `conic-gradient(var(--vix-h) ${percentual}%, color-mix(in srgb, var(--vix-h) 15%, transparent) 0)`,
           }}
         >
-          <span className="vix-hud-mono grid h-8 w-8 place-items-center rounded-full bg-[#081a1f] text-[10px] text-[var(--vix-h)]">
+          <span className="vix-hud-mono grid h-8 w-8 place-items-center rounded-full bg-[var(--vix-fundo)] text-[10px] text-[var(--vix-h)]">
             {implantacao.feitos}/{implantacao.total}
           </span>
         </div>
@@ -239,16 +238,16 @@ function ProgressoDaImplantacao({ implantacao }: { implantacao: ImplantacaoDoPai
                   size={16}
                   weight="fill"
                   aria-hidden
-                  className="shrink-0 text-[var(--vix-h)] drop-shadow-[0_0_4px_var(--vix-h)]"
+                  className="shrink-0 text-[var(--vix-h)]"
                 />
               ) : (
-                <span aria-hidden className="inline-block h-4 w-4 shrink-0 rounded-full border border-[rgb(var(--vix-h-rgb)/0.4)]" />
+                <span aria-hidden className="inline-block h-4 w-4 shrink-0 rounded-full border border-[color-mix(in_srgb,var(--vix-h)_40%,transparent)]" />
               )}
-              <span className={p.situacao === "feito" ? "vix-hud-apagado line-through decoration-[rgb(var(--vix-h-rgb)/0.3)]" : "text-[var(--vix-texto)]"}>
+              <span className={p.situacao === "feito" ? "vix-hud-apagado line-through decoration-[color-mix(in_srgb,var(--vix-h)_30%,transparent)]" : "text-[var(--vix-texto)]"}>
                 {t(ROTULO_CURTO_DO_PASSO[p.passo])}
               </span>
               {p.passo === proximo ? (
-                <span className="ml-auto rounded-full bg-[rgb(var(--vix-h-rgb)/0.15)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vix-h)]">
+                <span className="ml-auto rounded-full bg-[color-mix(in_srgb,var(--vix-h)_15%,transparent)] px-2 py-0.5 text-[11px] font-semibold text-[var(--vix-h)]">
                   {t("Próximo")}
                 </span>
               ) : (
@@ -476,7 +475,7 @@ function CartaoDeAcao({
               : t("Ação proposta")}
       </p>
       <div className="px-3.5 py-3">
-        <p className="font-semibold leading-snug text-white">{cartao.resumo}</p>
+        <p className="font-semibold leading-snug text-[var(--vix-forte)]">{cartao.resumo}</p>
         {cartao.itens.length > 0 && (
           <ul className="mt-2 space-y-1">
             {cartao.itens.map((item) => (
@@ -1282,7 +1281,7 @@ export function PainelDoVix() {
         >
           <header className="vix-hud-linha flex items-center gap-1 border-b py-3 pl-4 pr-2">
             <span className="vix-marca vix-hud-cor shrink-0" data-testid="vix-marca" aria-hidden>
-              <OrbeDoVix estado={estadoDoOrbe} tamanho={40} variante="marca" corDoArco="var(--vix-h)" classeDaCor="vix-hud-cor" />
+              <OrbeDoVix estado={estadoDoOrbe} tamanho={40} variante="marca" corDoArco="var(--vix-marca)" classeDaCor="vix-hud-cor" />
             </span>
             <div className="ml-2 min-w-0 flex-1">
               <p className="vix-hud-nome text-[14px] font-semibold">Vix</p>
@@ -1393,7 +1392,7 @@ export function PainelDoVix() {
                             type="button"
                             disabled={abrindoConversa}
                             onClick={() => void retomarConversa(c.id)}
-                            className="flex min-h-11 w-full flex-col items-start border-l border-[var(--vix-linha)] px-3 py-2 text-left hover:border-[var(--vix-h)] hover:bg-[rgb(var(--vix-h-rgb)/0.08)]"
+                            className="flex min-h-11 w-full flex-col items-start border-l border-[var(--vix-linha)] px-3 py-2 text-left hover:border-[var(--vix-h)] hover:bg-[color-mix(in_srgb,var(--vix-h)_8%,transparent)]"
                           >
                             <span className="line-clamp-2 text-[13px] text-[var(--vix-texto)]">{c.titulo?.trim() || t("Conversa sem título")}</span>
                             <span className="vix-hud-apagado text-[11px]">
@@ -1421,12 +1420,12 @@ export function PainelDoVix() {
                   </span>
                   {modo === "comeco" && (
                     <>
-                      <p className="text-center text-[16px] font-medium leading-snug text-white">
+                      <p className="text-center text-[16px] font-medium leading-snug text-[var(--vix-forte)]">
                         {t("Oi! Eu sou o Vix e vou te ajudar a deixar o seu CRM pronto, do zero até atender os seus clientes.")}
                       </p>
                       {estado?.oQueFaz ? (
                         <>
-                          <p className="vix-hud-corte-p border border-l-2 border-[var(--vix-linha)] border-l-[var(--vix-h)] bg-[rgb(var(--vix-h-rgb)/0.06)] px-3 py-2 text-[var(--vix-texto)]">
+                          <p className="vix-hud-corte-p border border-l-2 border-[var(--vix-linha)] border-l-[var(--vix-h)] bg-[color-mix(in_srgb,var(--vix-h)_6%,transparent)] px-3 py-2 text-[var(--vix-texto)]">
                             {t("Pelo que você contou no cadastro, o seu negócio é: {faz}.").replace("{faz}", estado.oQueFaz)}
                           </p>
                           <p className="text-center font-medium text-[var(--vix-texto)]">{t("Quer que eu monte agora a sua equipe de atendimento?")}</p>
@@ -1438,7 +1437,7 @@ export function PainelDoVix() {
                   )}
                   {modo === "retomada" && estado?.implantacao && (
                     <>
-                      <p className="text-center text-[16px] font-medium leading-snug text-white">
+                      <p className="text-center text-[16px] font-medium leading-snug text-[var(--vix-forte)]">
                         {t("Oi de novo! Já temos {feitos} de {total} passos prontos.")
                           .replace("{feitos}", String(estado.implantacao.feitos))
                           .replace("{total}", String(estado.implantacao.total))}
@@ -1452,7 +1451,7 @@ export function PainelDoVix() {
                   )}
                   {modo === "comum" && (
                     <>
-                      <p className="text-center text-[15px] font-medium leading-snug text-white">
+                      <p className="text-center text-[15px] font-medium leading-snug text-[var(--vix-forte)]">
                         {t("Oi! Sou o Vix. Pergunte como usar o sistema, peça para eu olhar os dados da sua conta ou me diga o que você quer melhorar.")}
                       </p>
                       <p className="vix-hud-apagado text-center text-[12.5px]">{t("Nunca cole chave, senha ou código aqui: isso é feito pela tela de Credenciais.")}</p>
@@ -1496,8 +1495,7 @@ export function PainelDoVix() {
                       className="mt-1 h-5 w-5 shrink-0 rounded-full"
                       style={{
                         background:
-                          "radial-gradient(circle, var(--vix-h) 0 22%, transparent 26%), radial-gradient(circle, transparent 0 46%, rgb(var(--vix-h-rgb) / 0.9) 48% 54%, transparent 56%)",
-                        boxShadow: "0 0 10px rgb(var(--vix-h-rgb) / 0.6)",
+                          "radial-gradient(circle, var(--vix-h) 0 22%, transparent 26%), radial-gradient(circle, transparent 0 46%, color-mix(in srgb, var(--vix-h) 90%, transparent) 48% 54%, transparent 56%)",
                       }}
                     />
                     <div
@@ -1545,10 +1543,10 @@ export function PainelDoVix() {
             </div>
           )}
 
-          <footer className="vix-hud-linha border-t bg-black/25 px-3 pb-3 pt-2.5">
+          <footer className="vix-hud-linha border-t bg-[var(--vix-topo)] px-3 pb-3 pt-2.5">
             {(ouvindo || falando || erroDeVoz) && (
               <div
-                className="vix-hud-corte-p mb-2 flex items-center justify-between gap-2 border border-[var(--vix-linha)] bg-[rgb(var(--vix-h-rgb)/0.08)] px-3 py-1.5 text-[12px] text-[var(--vix-h)]"
+                className="vix-hud-corte-p mb-2 flex items-center justify-between gap-2 border border-[var(--vix-linha)] bg-[color-mix(in_srgb,var(--vix-h)_8%,transparent)] px-3 py-1.5 text-[12px] text-[var(--vix-h)]"
                 data-testid="vix-voz-estado"
               >
                 {ouvindo ? (
@@ -1592,7 +1590,7 @@ export function PainelDoVix() {
               <div className="mt-1.5 flex items-center gap-1.5">
                 {destinoAtual ? (
                   <p
-                    className="vix-hud-mono inline-flex min-w-0 items-center gap-1 rounded-sm bg-[rgb(var(--vix-h-rgb)/0.08)] px-2 py-0.5 text-[10.5px] text-[var(--vix-apagado)]"
+                    className="vix-hud-mono inline-flex min-w-0 items-center gap-1 rounded-sm bg-[color-mix(in_srgb,var(--vix-h)_8%,transparent)] px-2 py-0.5 text-[10.5px] text-[var(--vix-apagado)]"
                     data-testid="vix-tela-atual"
                   >
                     <MapPin size={11} aria-hidden className="shrink-0" />
@@ -1621,7 +1619,7 @@ export function PainelDoVix() {
                     type="button"
                     data-testid="vix-parar"
                     onClick={pararResposta}
-                    className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-[var(--vix-erro)] px-3 text-[12.5px] font-semibold text-[#1a0508] md:h-9"
+                    className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-[var(--vix-erro)] px-3 text-[12.5px] font-semibold text-[var(--vix-fundo)] md:h-9"
                     aria-label={t("Parar a resposta")}
                   >
                     <Stop size={13} weight="fill" aria-hidden /> {t("Parar")}

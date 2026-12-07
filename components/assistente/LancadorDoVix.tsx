@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * O VIX COM O PAINEL FECHADO: o orbe numa pílula escura no canto da tela.
+ * O VIX COM O PAINEL FECHADO: o orbe numa pílula na cor do botão principal do CRM, no canto da tela.
  *
  * O próprio botão conta o estado do Vix, sem abrir nada (escolha do dono do produto
  * em 07/12/2026, protótipo `docs/arvisx/prototipo/vix-painel/fechado-e-onboarding.html`):
@@ -112,7 +112,7 @@ export function LancadorDoVix({
               onClick={balao.aoAceitar}
               className={cn(
                 "min-h-9 rounded-full px-3.5 text-[12.5px] font-semibold",
-                balao.tom === "aviso" ? "bg-[var(--vix-ambar)] text-[#1a1203]" : "vix-hud-primario",
+                balao.tom === "aviso" ? "bg-[var(--vix-ambar)] text-[var(--vix-fundo)]" : "vix-hud-primario",
               )}
             >
               {balao.acao}
@@ -144,23 +144,23 @@ export function LancadorDoVix({
         <span className="relative flex h-[46px] w-[46px] shrink-0 items-center justify-center">
           {progresso && (
             <svg aria-hidden viewBox="0 0 52 52" className="pointer-events-none absolute -inset-[3px] h-[52px] w-[52px]" data-testid="vix-botao-anel">
-              <circle cx="26" cy="26" r={RAIO_DO_ANEL} fill="none" stroke="rgb(var(--vix-h-rgb) / 0.18)" strokeWidth="2.5" />
+              <circle cx="26" cy="26" r={RAIO_DO_ANEL} fill="none" stroke="color-mix(in srgb, var(--vix-sobre-h) 25%, transparent)" strokeWidth="2.5" />
               <circle
                 cx="26"
                 cy="26"
                 r={RAIO_DO_ANEL}
                 fill="none"
-                stroke="var(--vix-h)"
+                stroke="var(--vix-marca)"
                 strokeWidth="2.5"
                 strokeLinecap="round"
                 strokeDasharray={`${VOLTA_DO_ANEL * fracao} ${VOLTA_DO_ANEL}`}
                 transform="rotate(-90 26 26)"
-                style={{ filter: "drop-shadow(0 0 4px var(--vix-h))", transition: "stroke-dasharray 600ms ease" }}
+                style={{ transition: "stroke-dasharray 600ms ease" }}
               />
             </svg>
           )}
           <span className="vix-hud-cor inline-flex">
-            <OrbeDoVix estado={estadoDoOrbe} tamanho={40} variante="marca" corDoArco="var(--vix-h)" classeDaCor="vix-hud-cor" />
+            <OrbeDoVix estado={estadoDoOrbe} tamanho={40} variante="marca" corDoArco="var(--vix-marca)" classeDaCor="vix-hud-sobre" />
           </span>
           {temAviso && <span aria-hidden className="vix-lancador-aviso absolute -right-0.5 top-0 h-3 w-3 rounded-full" />}
         </span>
