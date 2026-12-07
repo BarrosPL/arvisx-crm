@@ -88,7 +88,8 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     await entrar(page, email);
 
     // ── 1. Primeira visita: o painel abre sozinho, com a trilha ─────────────
-    await page.goto("/app/inbox");
+    // Na tela em que a pessoa cai depois do login: recarregar aqui provaria o contrário
+    // (ele abre UMA vez por dia, e a segunda carga do dia não o reabre).
     const painel = page.getByTestId("vix-painel");
     await expect(painel).toBeVisible({ timeout: 30_000 });
     const trilha = painel.getByTestId("vix-progresso");
