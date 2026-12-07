@@ -10105,5 +10105,9 @@
   "Pronto para ajudar": "Ready to help",
   "Próximo:": "Next:",
   "Resposta pronta": "Answer ready",
-  "Vamos": "Let's go"
+  "Vamos": "Let's go",
+  "Auditoria": "Audit log",
+  "Quem mudou o quê na organização, e quando. O histórico não se apaga. Só gerentes e administradores veem.": "Who changed what in the organization, and when. The history cannot be erased. Only managers and admins can see it.",
+  "ID da requisição": "Request ID",
+  "Dados da empresa, retenção de mídia e encarregado de dados (DPO). Só administradores.": "Company data, media retention and data protection officer (DPO). Admins only."
 }
