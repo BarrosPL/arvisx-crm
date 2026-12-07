@@ -4,8 +4,28 @@
  * Mora à parte de `implantacao.ts` (que lê o banco) para o painel do Vix, que roda no
  * navegador, poder usar os mesmos nomes sem puxar o cliente do Supabase junto.
  */
-export const PASSOS_DA_IMPLANTACAO = ["canal", "agente", "agente_publicado", "conhecimento", "contatos", "equipe"] as const;
+/**
+ * A ORDEM em que o Vix conduz, e a única ordem do produto: a lista do painel, o
+ * "próximo" e a fala do Vix saem todos daqui. A equipe de IA vem antes do canal
+ * (ela é montada pela conversa e ensaiada sem WhatsApp; conectar o número fica
+ * para depois). Até 07/12/2026 a lista do painel marcava o canal como próximo e
+ * a fala puxava a equipe: dois "próximos" na mesma tela.
+ */
+export const PASSOS_DA_IMPLANTACAO = ["agente", "canal", "agente_publicado", "contatos", "conhecimento", "equipe"] as const;
 export type PassoDaImplantacao = (typeof PASSOS_DA_IMPLANTACAO)[number];
+
+/**
+ * Passos que ajudam mas não seguram o "pronto". Quem trabalha sozinho nunca tem
+ * uma segunda pessoa na equipe, e a Equipe pronta já leva o que o dono escreveu
+ * (pagamento, perguntas frequentes) no texto dos agentes, sem material à parte.
+ * Antes disso a implantação de quem trabalha sozinho nunca terminava, e o Vix
+ * ficava para sempre no papel de implantador.
+ */
+export const PASSOS_OPCIONAIS: readonly PassoDaImplantacao[] = ["conhecimento", "equipe"];
+
+export function passoEhOpcional(passo: PassoDaImplantacao): boolean {
+  return PASSOS_OPCIONAIS.includes(passo);
+}
 
 export type SituacaoDoPasso = "feito" | "pendente" | "desconhecido";
 

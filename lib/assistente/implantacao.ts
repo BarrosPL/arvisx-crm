@@ -16,6 +16,7 @@ import { listarConexoesCaidas } from "@/lib/channels/health";
 
 import {
   PASSOS_DA_IMPLANTACAO,
+  passoEhOpcional,
   ROTULO_DO_PASSO,
   type PassoDaImplantacao,
   type SituacaoDoPasso,
@@ -102,13 +103,14 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
     passos,
     feitos,
     total: passos.length,
-    completa: passos.every((p) => p.situacao !== "pendente"),
+    // Opcional pendente não segura o "pronto" (ver PASSOS_OPCIONAIS).
+    completa: passos.every((p) => p.situacao !== "pendente" || passoEhOpcional(p.passo)),
   };
 }
 
 /** O bloco do prompt: o que está pronto e o que falta, em palavras da pessoa. */
 export function descreverImplantacao(i: Implantacao): string {
   const linha = (p: Implantacao["passos"][number]) =>
-    `- ${ROTULO_DO_PASSO[p.passo]}: ${p.situacao === "feito" ? "pronto" : p.situacao === "pendente" ? "FALTA" : "não consegui conferir"}`;
+    `- ${ROTULO_DO_PASSO[p.passo]}: ${p.situacao === "feito" ? "pronto" : p.situacao === "pendente" ? (passoEhOpcional(p.passo) ? "falta (opcional: ofereça, sem insistir)" : "FALTA") : "não consegui conferir"}`;
   return i.passos.map(linha).join("\n");
 }

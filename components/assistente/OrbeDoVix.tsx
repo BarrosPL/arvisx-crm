@@ -201,10 +201,16 @@ export function OrbeDoVix({
   estado,
   tamanho,
   variante = "palco",
+  corDoArco,
+  classeDaCor = "text-cta",
 }: {
   estado: EstadoDoOrbe;
   tamanho: number;
   variante?: "palco" | "marca";
+  /** Cor do arco que gira na marca (padrão: o ouro da marca). Aceita `var(--x)`. */
+  corDoArco?: string;
+  /** De onde o canvas tira a cor do orbe (`color`). No HUD do Vix, `vix-hud-cor`. */
+  classeDaCor?: string;
 }) {
   const tela = useRef<HTMLCanvasElement>(null);
   // O nível suavizado sobrevive à troca de estado: o orbe não "pisca" ao passar de pensando para falando.
@@ -219,7 +225,12 @@ export function OrbeDoVix({
     canvas.height = Math.round(tamanho * dpr);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     const cor = getComputedStyle(canvas).color || "#1d8a99";
-    const ouro = getComputedStyle(document.documentElement).getPropertyValue("--color-brand").trim() || "#d4af37";
+    // `var(--x)` não vale dentro do canvas: lê o valor da variável no próprio elemento.
+    const variavel = corDoArco?.match(/^var\((--[\w-]+)\)$/)?.[1];
+    const ouro =
+      (variavel ? getComputedStyle(canvas).getPropertyValue(variavel).trim() : corDoArco) ||
+      getComputedStyle(document.documentElement).getPropertyValue("--color-brand").trim() ||
+      "#d4af37";
     const quadroDaVariante = (t: number, nivel: number, barras: number[]) =>
       variante === "marca" ? desenharMarca(ctx, tamanho, cor, ouro, estado, t, nivel) : desenhar(ctx, tamanho, cor, estado, t, nivel, barras);
     const reduzido = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false;
@@ -242,7 +253,7 @@ export function OrbeDoVix({
     };
     quadro = requestAnimationFrame(passo);
     return () => cancelAnimationFrame(quadro);
-  }, [estado, tamanho, variante]);
+  }, [estado, tamanho, variante, corDoArco]);
 
   return (
     <canvas
@@ -251,7 +262,7 @@ export function OrbeDoVix({
       data-estado={estado}
       data-variante={variante}
       aria-hidden
-      className="text-cta"
+      className={classeDaCor}
       style={{ width: tamanho, height: tamanho }}
     />
   );

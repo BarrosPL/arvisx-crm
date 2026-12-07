@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { atalhosDoPainel, deveAbrirSozinho, diaDeHoje, lerAberturas, modoDaAbertura, passoParaRetomar, proximoPasso, tituloDaTela } from "./contexto";
+import { atalhosDoPainel, deveAbrirSozinho, deveConvidar, diaDeHoje, lerAberturas, modoDaAbertura, passoParaRetomar, proximoPasso, tituloDaTela } from "./contexto";
 
 const passos = (...s: ("feito" | "pendente" | "desconhecido")[]) =>
   (["canal", "agente", "agente_publicado", "conhecimento", "contatos", "equipe"] as const).map((passo, i) => ({
@@ -69,7 +69,23 @@ describe("conta recém-criada e retomada", () => {
   });
 });
 
-describe("abertura automática: no máximo 3 dias, só até a equipe existir", () => {
+describe("passos opcionais: quem trabalha sozinho termina a implantação", () => {
+  it("convidar a equipe e dar conhecimento não seguram o próximo enquanto falta obrigatório", () => {
+    // canal, agente, publicado e contatos feitos; conhecimento e equipe pendentes
+    const soOpcionais = passos("feito", "feito", "feito", "pendente", "feito", "pendente");
+    expect(proximoPasso({ completa: true, feitos: 4, total: 6, passos: soOpcionais })).toBe("conhecimento");
+    // com obrigatório faltando, o opcional nunca é o próximo
+    expect(proximoPasso({ completa: false, feitos: 3, total: 6, passos: passos("pendente", "feito", "feito", "pendente", "feito", "pendente") })).toBe("canal");
+  });
+  it("a lista e a fala apontam o MESMO próximo passo", () => {
+    for (const s of [passos("pendente", "pendente"), passos("feito"), passos("pendente", "feito"), passos("feito", "feito")]) {
+      const i = { completa: false, feitos: 0, total: 6, passos: s };
+      expect(passoParaRetomar(i)).toBe(proximoPasso(i));
+    }
+  });
+});
+
+describe("abertura automática: só na primeira visita, depois o convite", () => {
   const faltando = { completa: false, feitos: 1, total: 6, passos: passos("feito", "pendente") };
   it("lê o formato novo, o antigo e lixo", () => {
     expect(lerAberturas(null)).toEqual({ dias: [] });
@@ -78,13 +94,23 @@ describe("abertura automática: no máximo 3 dias, só até a equipe existir", (
     expect(lerAberturas("{quebrado")).toEqual({ dias: [] });
     expect(lerAberturas('{"dias":"x"}')).toEqual({ dias: [] });
   });
-  it("abre no primeiro dia, não repete no mesmo dia, volta no dia seguinte e para no terceiro", () => {
+  it("abre só na primeira visita; nos dias seguintes fica fechado", () => {
     expect(deveAbrirSozinho(faltando, { dias: [] }, "2026-12-04")).toBe(true);
     expect(deveAbrirSozinho(faltando, { dias: ["2026-12-04"] }, "2026-12-04")).toBe(false);
-    expect(deveAbrirSozinho(faltando, { dias: ["2026-12-04"] }, "2026-12-05")).toBe(true);
-    expect(deveAbrirSozinho(faltando, { dias: ["2026-12-04", "2026-12-05"] }, "2026-12-06")).toBe(true);
-    expect(deveAbrirSozinho(faltando, { dias: ["2026-12-04", "2026-12-05", "2026-12-06"] }, "2026-12-07")).toBe(false);
-    expect(deveAbrirSozinho(faltando, lerAberturas("1"), "2026-12-04")).toBe(true);
+    expect(deveAbrirSozinho(faltando, { dias: ["2026-12-04"] }, "2026-12-05")).toBe(false);
+    expect(deveAbrirSozinho(faltando, lerAberturas("1"), "2026-12-04")).toBe(false);
+  });
+  it("convite: uma vez por dia enquanto faltar passo obrigatório; 'Depois' segura até amanhã", () => {
+    expect(deveConvidar(faltando, null, { dias: ["2026-12-04"] }, "2026-12-04")).toBe(false); // abriu hoje
+    expect(deveConvidar(faltando, null, { dias: ["2026-12-04"] }, "2026-12-05")).toBe(true);
+    expect(deveConvidar(faltando, "2026-12-05", { dias: ["2026-12-04"] }, "2026-12-05")).toBe(false);
+    expect(deveConvidar(faltando, "2026-12-05", { dias: ["2026-12-04"] }, "2026-12-06")).toBe(true);
+    expect(deveConvidar(faltando, null, { dias: [] }, "2026-12-20")).toBe(true); // sem prazo para sumir
+  });
+  it("sem convite com a conta pronta, só opcional faltando ou sem permissão", () => {
+    expect(deveConvidar({ completa: true, feitos: 6, total: 6 }, null, { dias: [] }, "2026-12-05")).toBe(false);
+    expect(deveConvidar({ completa: true, feitos: 4, total: 6, passos: passos("feito", "feito", "feito", "pendente", "feito", "pendente") }, null, { dias: [] }, "2026-12-05")).toBe(false);
+    expect(deveConvidar(null, null, { dias: [] }, "2026-12-05")).toBe(false);
   });
   it("fica quieto com equipe criada, conta pronta ou sem permissão de administrador", () => {
     expect(deveAbrirSozinho({ ...faltando, passos: passos("feito", "feito") }, { dias: [] }, "2026-12-04")).toBe(false);
