@@ -167,7 +167,7 @@ export function LancadorDoVix({
         <span className="vix-lancador-rotulo vix-hud-mono text-[11.5px] uppercase tracking-[0.2em]">
           {rotulo}
           {!rotuloFixo && !progresso && (
-            <kbd className="ml-2 rounded border border-[var(--vix-linha)] px-1 text-[10px] tracking-normal text-[var(--vix-apagado)]">
+            <kbd className="ml-2 rounded-sm border border-[var(--vix-linha)] px-1 text-[10px] tracking-normal text-[var(--vix-apagado)]">
               {tecla} J
             </kbd>
           )}

@@ -20796,6 +20796,19 @@ export const DICIONARIO: Traducoes = {
   "Acima do número de alerta": { es: "Por encima del número de alerta" },
   "Muito acima das outras empresas": { es: "Muy por encima de las otras empresas" },
   "O assistente usa a IA da plataforma. Ele não usa a chave da sua empresa nem gasta o orçamento de IA dos seus agentes, então não há o que escolher aqui.": { es: "El asistente usa la IA de la plataforma. No usa la clave de tu empresa ni gasta el presupuesto de IA de tus agentes, así que no hay nada que elegir aquí." },
+  // Vix em HUD: botão fechado, convite e implantação (07/12/2026)
+  "Ação cancelada": { es: "Acción cancelada" },
+  "Ação feita": { es: "Acción realizada" },
+  "Depois": { es: "Después" },
+  "Falta pouco para o seu CRM ficar pronto. Agora: {passo}. Te levo até lá?": { es: "Falta poco para que tu CRM esté listo. Ahora: {passo}. ¿Te llevo hasta allí?" },
+  "Implantação concluída. O seu CRM está pronto.": { es: "Implementación concluida. Tu CRM está listo." },
+  "Implantação {feitos}/{total}": { es: "Implementación {feitos}/{total}" },
+  "Opcional": { es: "Opcional" },
+  "Ouvindo...": { es: "Escuchando..." },
+  "Pronto para ajudar": { es: "Listo para ayudar" },
+  "Próximo:": { es: "Siguiente:" },
+  "Resposta pronta": { es: "Respuesta lista" },
+  "Vamos": { es: "Vamos" },
 };
 
 /**

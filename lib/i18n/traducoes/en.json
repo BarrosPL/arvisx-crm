@@ -10093,5 +10093,17 @@
   "Parar de falar": "Stop speaking",
   "Parar de ouvir": "Stop listening",
   "Falar com o Vix": "Talk to Vix",
-  "Modo do assistente": "Assistant mode"
+  "Modo do assistente": "Assistant mode",
+  "Ação cancelada": "Action cancelled",
+  "Ação feita": "Action done",
+  "Depois": "Later",
+  "Falta pouco para o seu CRM ficar pronto. Agora: {passo}. Te levo até lá?": "Your CRM is almost ready. Next: {passo}. Shall I take you there?",
+  "Implantação concluída. O seu CRM está pronto.": "Setup complete. Your CRM is ready.",
+  "Implantação {feitos}/{total}": "Setup {feitos}/{total}",
+  "Opcional": "Optional",
+  "Ouvindo...": "Listening...",
+  "Pronto para ajudar": "Ready to help",
+  "Próximo:": "Next:",
+  "Resposta pronta": "Answer ready",
+  "Vamos": "Let's go"
 }
