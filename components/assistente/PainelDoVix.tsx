@@ -254,7 +254,7 @@ function ProgressoDaImplantacao({ implantacao }: { implantacao: ImplantacaoDoPai
               ) : (
                 p.situacao !== "feito" &&
                 passoEhOpcional(p.passo) && (
-                  <span className="vix-hud-mono ml-auto rounded border border-[var(--vix-linha)] px-1.5 text-[9.5px] uppercase text-[var(--vix-apagado)]">
+                  <span className="vix-hud-mono ml-auto rounded-sm border border-[var(--vix-linha)] px-1.5 text-[9.5px] uppercase text-[var(--vix-apagado)]">
                     {t("Opcional")}
                   </span>
                 )
@@ -1587,7 +1587,7 @@ export function PainelDoVix() {
                 aria-label={t("Mensagem para o assistente")}
                 maxLength={4000}
                 rows={1}
-                className="block max-h-28 min-h-[22px] w-full resize-none bg-transparent text-[14px] text-[var(--vix-texto)] outline-none"
+                className="block max-h-28 min-h-[22px] w-full resize-none bg-transparent text-[14px] text-[var(--vix-texto)] outline-hidden"
               />
               <div className="mt-1.5 flex items-center gap-1.5">
                 {destinoAtual ? (
