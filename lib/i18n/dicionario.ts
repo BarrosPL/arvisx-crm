@@ -20917,7 +20917,6 @@ export const DICIONARIO: Traducoes = {
   "fechou": { es: "cerró" },
   "Substitui as etapas de hoje": { es: "Reemplaza las etapas de hoy" },
   "Se o funil já tiver clientes dentro, nada é trocado e você ajusta as etapas pela tela.": { es: "Si el embudo ya tiene clientes dentro, no se cambia nada y usted ajusta las etapas desde la pantalla." },
-  "Funil": { es: "Embudo" },
   "O funil foi montado. Ele já aparece na tela Funis.": { es: "El embudo se montó. Ya aparece en la pantalla Embudos." },
   "O funil não foi trocado.": { es: "El embudo no se cambió." },
   "Montando a proposta do seu funil…": { es: "Armando la propuesta de su embudo…" },
