@@ -18,6 +18,7 @@
 import { z } from "zod";
 
 import { LEAD_STAGES } from "@/lib/agent-engine/agent/lead-state";
+import { idDaEtapa } from "@/lib/assistente/cartao-do-funil";
 import { audit } from "@/lib/audit";
 import { traduzir } from "@/lib/i18n/dicionario";
 import {
@@ -115,7 +116,11 @@ const funilMontar = capacidade({
     const atual = await dependencias.atual(ctx.orgId);
     return {
       resumo: resumoDoFunil(proposta, atual, t),
-      itens: [{ id: "funil", rotulo: `${t("Funil")} ${proposta.nome}` }],
+      // Cada etapa vai como item: o painel desenha a lista (`lib/assistente/cartao-do-funil.ts`).
+      itens: [
+        { id: "funil", rotulo: `${t("Funil")} ${proposta.nome}` },
+        ...proposta.etapas.map((e, i) => ({ id: idDaEtapa(i + 1, e.passo), rotulo: e.nome })),
+      ],
     };
   },
   executar: async (entrada, ctx) => {

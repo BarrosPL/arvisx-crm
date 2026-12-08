@@ -12,13 +12,42 @@
  *    em tela estreita (o QR nunca fica coberto);
  *  - PRONTO: uma vez, quando o último passo obrigatório fecha, com os nomes reais.
  *
+ * Etapa 3 do onboarding (08/12/2026, `docs/arvisx/prototipo/vix-painel/onboarding-visual.html`):
+ *  - a trilha vira MAPA de estações, que acendem quando o passo fica pronto (releitura do estado);
+ *  - "FAZ PRA MIM" é o terceiro caminho, só nos passos que o Vix consegue fazer: pedido livre ou
+ *    sugestão vai para a conversa, e a ação passa pelo cartão de confirmação de sempre;
+ *  - o CARTÃO DE GUIA fica ao lado do botão aceso pelo holofote (`DestaqueNaTela`), por cima do véu;
+ *  - o PRONTO lista também o funil e a primeira conversa respondida pela IA.
+ *
  * Só desenha e chama de volta: quem decide a ordem e o "feito" é o servidor
  * (`lib/assistente/implantacao.ts`), e quem decide quando mostrar é o painel.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { usePathname } from "next/navigation";
 
-import { ArrowRight, BookOpenText, ChatCircleText, CheckCircle, Kanban, Keyboard, NavigationArrow, SunHorizon, UsersThree, WarningCircle, X } from "@/lib/ui/icons";
+import type { Icon } from "@phosphor-icons/react";
+
+import {
+  AddressBook,
+  ArrowRight,
+  ArrowUp,
+  BookOpenText,
+  ChatCircleDots,
+  ChatCircleText,
+  Check,
+  CheckCircle,
+  Kanban,
+  Keyboard,
+  MagicWand,
+  NavigationArrow,
+  Robot,
+  RocketLaunch,
+  SunHorizon,
+  UsersThree,
+  WarningCircle,
+  WhatsappLogo,
+  X,
+} from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { passoEhOpcional, ROTULO_CURTO_DO_PASSO, type PassoDaImplantacao } from "@/lib/assistente/passos";
 import { cn } from "@/lib/utils";
@@ -28,25 +57,78 @@ import { missaoDoPasso, subpassoAtual, type ContextoDaMissao } from "./missao";
 
 const ctxDa = (i: ImplantacaoDoPainel): ContextoDaMissao => ({ equipePronta: i.equipe_pronta ?? null });
 
-/** A trilha da missão, dentro do painel. */
+/** O ícone de cada estação do mapa (e dos opcionais). */
+const ICONE_DO_PASSO: Record<PassoDaImplantacao, Icon> = {
+  agente: Robot,
+  funil: Kanban,
+  canal: WhatsappLogo,
+  agente_publicado: RocketLaunch,
+  primeira_resposta: ChatCircleDots,
+  contatos: AddressBook,
+  conhecimento: BookOpenText,
+  equipe: UsersThree,
+};
+
+/** Quanto a estação recém-feita fica acesa (a animação dura 0,9 s). */
+const ACESA_MS = 1200;
+
+/**
+ * Os passos que viraram "feito" entre uma leitura e a seguinte, para a estação acender.
+ * Na primeira leitura nada acende: quem abre o painel com 2 passos feitos não vê festa velha.
+ */
+export function passosRecemFeitos(antes: readonly string[] | null, agora: readonly string[]): string[] {
+  if (!antes) return [];
+  return agora.filter((p) => !antes.includes(p));
+}
+
+/** A trilha da missão, dentro do painel: o mapa de estações da implantação. */
 export function TrilhaDaImplantacao({
   implantacao,
   aoIr,
   aoFazerComigo,
+  aoFazerPraMim,
 }: {
   implantacao: ImplantacaoDoPainel;
   aoIr: (passo: PassoDaImplantacao) => void;
   aoFazerComigo: (passo: PassoDaImplantacao) => void;
+  /** "Faz pra mim": o pedido escrito (ou tocado nas sugestões) vai para a conversa do Vix. */
+  aoFazerPraMim: (passo: PassoDaImplantacao, pedido: string) => void;
 }) {
   const t = useT();
   // A trilha nasce aberta: é ela que diz o que fazer. Fechada, sobra a linha do andamento.
   const [aberta, setAberta] = useState(true);
+  // O passo com o campo do "Faz pra mim" aberto, e o que a pessoa escreveu nele.
+  const [pedindo, setPedindo] = useState<PassoDaImplantacao | null>(null);
+  const [pedido, setPedido] = useState("");
   const percentual = implantacao.total > 0 ? Math.round((implantacao.feitos / implantacao.total) * 100) : 0;
   const proximo = proximoPasso(implantacao);
   const passos = implantacao.passos ?? [];
   const obrigatorios = passos.filter((p) => !passoEhOpcional(p.passo));
   const opcionais = passos.filter((p) => passoEhOpcional(p.passo));
   const ctx = ctxDa(implantacao);
+
+  // A estação que acabou de ficar pronta acende uma vez (a releitura do estado é quem avisa).
+  const feitosAgora = passos.filter((p) => p.situacao === "feito").map((p) => p.passo);
+  const chaveDosFeitos = feitosAgora.join(",");
+  const feitosAntes = useRef<string[] | null>(null);
+  const [acesas, setAcesas] = useState<string[]>([]);
+  useEffect(() => {
+    const agora = chaveDosFeitos ? chaveDosFeitos.split(",") : [];
+    const novas = passosRecemFeitos(feitosAntes.current, agora);
+    feitosAntes.current = agora;
+    if (novas.length === 0) return;
+    setAcesas(novas);
+    const id = window.setTimeout(() => setAcesas([]), ACESA_MS);
+    return () => window.clearTimeout(id);
+  }, [chaveDosFeitos]);
+
+  const mandarPedido = (passo: PassoDaImplantacao, texto: string) => {
+    const limpo = texto.trim();
+    if (!limpo) return;
+    setPedindo(null);
+    setPedido("");
+    aoFazerPraMim(passo, limpo);
+  };
 
   return (
     <div className="vix-hud-vidro vix-hud-corte mx-3 mt-3 px-3 py-2.5" data-testid="vix-progresso">
@@ -90,19 +172,25 @@ export function TrilhaDaImplantacao({
 
       {aberta && passos.length > 0 && (
         <div data-testid="vix-passos" className="mt-2.5">
-          <ol className="vix-trilha">
-            {obrigatorios.map((p, i) => {
+          <ol className="vix-estacoes" aria-label={t("Mapa da implantação")}>
+            {obrigatorios.map((p) => {
               const feito = p.situacao === "feito";
               const atual = p.passo === proximo;
               const m = missaoDoPasso(p.passo, ctx, t);
+              const Icone = ICONE_DO_PASSO[p.passo];
               return (
-                <li key={p.passo} data-estado={feito ? "feito" : atual ? "atual" : "espera"} data-passo={p.passo}>
-                  <span className="vix-trilha-marca" aria-hidden>
-                    {feito ? <CheckCircle size={18} weight="fill" /> : i + 1}
+                <li
+                  key={p.passo}
+                  data-estado={feito ? "feito" : atual ? "atual" : "espera"}
+                  data-passo={p.passo}
+                  data-acende={acesas.includes(p.passo) ? "sim" : undefined}
+                >
+                  <span className="vix-estacao-no" aria-hidden>
+                    {feito ? <Check size={20} weight="bold" /> : <Icone size={20} />}
                   </span>
                   <span className="min-w-0">
-                    <span className="vix-trilha-nome">{t(ROTULO_CURTO_DO_PASSO[p.passo])}</span>
-                    {!feito && <small className="vix-hud-apagado block text-[12px]">{m.descricao}</small>}
+                    <span className="vix-estacao-nome">{t(ROTULO_CURTO_DO_PASSO[p.passo])}</span>
+                    <small className="vix-hud-apagado block text-[12px]">{feito ? t("Feito") : m.descricao}</small>
                     {atual && (
                       <span className="mt-2 flex flex-wrap gap-1.5">
                         <button type="button" className="vix-hud-primario vix-trilha-botao" onClick={() => aoIr(p.passo)}>
@@ -111,50 +199,120 @@ export function TrilhaDaImplantacao({
                         <button type="button" className="vix-hud-secundario vix-trilha-botao" onClick={() => aoFazerComigo(p.passo)}>
                           <ChatCircleText size={13} aria-hidden /> {t("Faz comigo")}
                         </button>
+                        {m.fazPraMim && (
+                          <button
+                            type="button"
+                            aria-expanded={pedindo === p.passo}
+                            className="vix-faz-pra-mim vix-trilha-botao"
+                            onClick={() => setPedindo((x) => (x === p.passo ? null : p.passo))}
+                          >
+                            <MagicWand size={13} weight="fill" aria-hidden /> {t("Faz pra mim")}
+                          </button>
+                        )}
+                      </span>
+                    )}
+                    {atual && m.fazPraMim && pedindo === p.passo && (
+                      <span className="mt-2.5 flex flex-col gap-2" data-testid="vix-faz-pra-mim">
+                        <span className="text-[12.5px] text-[var(--vix-texto)]">
+                          {t("Me conta do seu jeito o que você quer, que eu monto e te mostro antes de criar.")}
+                        </span>
+                        <span className="flex flex-wrap gap-1.5">
+                          {m.fazPraMim.map((s) => (
+                            <button key={s} type="button" className="vix-sugestao" onClick={() => mandarPedido(p.passo, s)}>
+                              {s}
+                            </button>
+                          ))}
+                        </span>
+                        <form
+                          className="flex items-center gap-1.5"
+                          onSubmit={(e) => {
+                            e.preventDefault();
+                            mandarPedido(p.passo, pedido);
+                          }}
+                        >
+                          <input
+                            value={pedido}
+                            onChange={(e) => setPedido(e.target.value)}
+                            aria-label={t("O que você quer que o Vix faça")}
+                            placeholder={t("Ex.: monta uma equipe que atende e agenda os meus clientes")}
+                            className="vix-hud-campo min-h-9 min-w-0 flex-1 rounded-sm px-2.5 text-[13px]"
+                          />
+                          <button
+                            type="submit"
+                            disabled={!pedido.trim()}
+                            aria-label={t("Enviar")}
+                            className="vix-hud-primario grid h-9 w-9 shrink-0 place-items-center rounded-full disabled:opacity-50"
+                          >
+                            <ArrowUp size={15} weight="bold" aria-hidden />
+                          </button>
+                        </form>
                       </span>
                     )}
                   </span>
-                  {!feito && <span className="vix-hud-mono vix-hud-apagado pt-0.5 text-[10px]">{m.tempo}</span>}
+                  <span className="vix-estacao-estado">{feito ? t("FEITO") : atual ? t("AGORA") : m.tempo}</span>
                 </li>
               );
             })}
           </ol>
           {opcionais.length > 0 && (
-            <ol className="vix-trilha vix-trilha-opcional mt-1 border-t border-[var(--vix-linha)] pt-1.5">
-              {opcionais.map((p) => {
-                const feito = p.situacao === "feito";
-                const m = missaoDoPasso(p.passo, ctx, t);
-                const atual = p.passo === proximo;
-                return (
-                  <li key={p.passo} data-estado={feito ? "feito" : atual ? "atual" : "espera"} data-passo={p.passo}>
-                    <span className="vix-trilha-marca" aria-hidden>
-                      {feito ? <CheckCircle size={18} weight="fill" /> : null}
-                    </span>
-                    <span className="min-w-0">
-                      <span className="vix-trilha-nome">{t(ROTULO_CURTO_DO_PASSO[p.passo])}</span>
-                      {!feito && <small className="vix-hud-apagado block text-[12px]">{m.descricao}</small>}
-                      {atual && (
-                        <span className="mt-2 flex flex-wrap gap-1.5">
-                          <button type="button" className="vix-hud-secundario vix-trilha-botao" onClick={() => aoIr(p.passo)}>
-                            <NavigationArrow size={13} aria-hidden /> {t("Me leva até lá")}
-                          </button>
-                        </span>
-                      )}
-                    </span>
-                    {!feito && (
-                      <span className="vix-hud-mono rounded-sm border border-[var(--vix-linha)] px-1.5 text-[9.5px] uppercase text-[var(--vix-apagado)]">
-                        {t("Opcional")}
-                      </span>
-                    )}
-                  </li>
-                );
-              })}
-            </ol>
+            <>
+              <p className="vix-hud-mono vix-hud-apagado mt-1.5 border-t border-dashed border-[var(--vix-linha)] pt-2 text-[10px] uppercase tracking-[0.1em]">
+                {t("Opcionais · não seguram o “pronto”")}
+              </p>
+              <ol className="vix-opcionais mt-1.5">
+                {opcionais.map((p) => {
+                  const feito = p.situacao === "feito";
+                  const Icone = ICONE_DO_PASSO[p.passo];
+                  const atual = p.passo === proximo;
+                  return (
+                    <li key={p.passo} data-estado={feito ? "feito" : atual ? "atual" : "espera"} data-passo={p.passo}>
+                      <button type="button" disabled={feito} onClick={() => aoIr(p.passo)} className="vix-opcional">
+                        {feito ? <CheckCircle size={18} weight="fill" aria-hidden /> : <Icone size={18} aria-hidden />}
+                        <span className="vix-estacao-nome text-[12.5px]">{t(ROTULO_CURTO_DO_PASSO[p.passo])}</span>
+                        <span className="vix-hud-mono text-[9.5px] uppercase">{feito ? t("Feito") : t("Opcional")}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ol>
+            </>
           )}
         </div>
       )}
     </div>
   );
+}
+
+/** O retângulo do botão aceso, em pixels da janela. */
+export interface QuadroNaTela {
+  x: number;
+  y: number;
+  w: number;
+  h: number;
+}
+
+const LARGURA_DO_BALAO = 320;
+const ALTURA_DO_BALAO = 250;
+const MARGEM = 12;
+const DISTANCIA = 16;
+
+/**
+ * Onde o balão fica ao lado do botão aceso: embaixo dele, alinhado pela direita; sem
+ * espaço embaixo, em cima. Nunca cobre o botão. Em tela estreita (celular) não há lado:
+ * o balão fica no rodapé (o CSS de sempre), e o véu já deixa o botão à vista.
+ */
+export function lugarDoBalao(alvo: QuadroNaTela, tela: { w: number; h: number }): CSSProperties | null {
+  if (tela.w < 768) return null;
+  const left = Math.min(Math.max(alvo.x + alvo.w - LARGURA_DO_BALAO, MARGEM), tela.w - LARGURA_DO_BALAO - MARGEM);
+  const embaixo = alvo.y + alvo.h + DISTANCIA;
+  if (embaixo + ALTURA_DO_BALAO <= tela.h - MARGEM) {
+    return { left, top: embaixo, right: "auto", bottom: "auto" };
+  }
+  const emCima = alvo.y - DISTANCIA;
+  if (emCima - ALTURA_DO_BALAO >= MARGEM) {
+    return { left, top: "auto", right: "auto", bottom: tela.h - emCima };
+  }
+  return null;
 }
 
 /** A janela do QR está aberta? Procurada pela imagem do QR, sem ler conteúdo nenhum. */
@@ -180,6 +338,7 @@ export function CartaoDeGuia({
   aoIr,
   aoTravar,
   aoSair,
+  perto = null,
 }: {
   implantacao: ImplantacaoDoPainel;
   passo: PassoDaImplantacao;
@@ -188,6 +347,11 @@ export function CartaoDeGuia({
   aoIr: (passo: PassoDaImplantacao) => void;
   aoTravar: (passo: PassoDaImplantacao, subpasso: string) => void;
   aoSair: () => void;
+  /**
+   * Onde está o botão aceso na tela (o holofote do Vix). Com ele, o balão fica AO LADO do
+   * botão, acima do véu; sem ele (ou com uma janela aberta, como a do QR), volta ao canto.
+   */
+  perto?: QuadroNaTela | null;
 }) {
   const t = useT();
   const pathname = usePathname();
@@ -211,6 +375,14 @@ export function CartaoDeGuia({
   const atual = subpassoAtual(passo, ctx, { pathname, qrAberto: sinais.qrAberto });
   const total = implantacao.total;
   const percentual = total > 0 ? Math.round((implantacao.feitos / total) * 100) : 0;
+  const [tela, setTela] = useState<{ w: number; h: number } | null>(null);
+  useEffect(() => {
+    const medir = () => setTela({ w: window.innerWidth, h: window.innerHeight });
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, []);
+  const lugar = perto && !sinais.janela && !feito && tela ? lugarDoBalao(perto, tela) : null;
 
   return (
     <div
@@ -218,8 +390,9 @@ export function CartaoDeGuia({
       aria-label={t("Guia do Vix")}
       data-testid="vix-cartao-guia"
       data-passo={passo}
-      data-lugar={sinais.janela ? "alto" : "baixo"}
-      className="vix-hud vix-balao vix-hud-entra vix-hud-corte vix-cartao-guia fixed right-4 z-40 w-[min(320px,calc(100vw-32px))] px-4 py-3 text-[13px] leading-relaxed md:right-6"
+      data-lugar={lugar ? "junto" : sinais.janela ? "alto" : "baixo"}
+      style={lugar ?? undefined}
+      className="vix-hud vix-balao vix-hud-entra vix-hud-corte vix-cartao-guia fixed right-4 z-[46] w-[min(320px,calc(100vw-32px))] px-4 py-3 text-[13px] leading-relaxed md:right-6"
     >
       <button
         type="button"
@@ -316,11 +489,14 @@ export function ProntoDaImplantacao({
   const t = useT();
   const p = implantacao.pronto ?? null;
   const opcionaisPendentes = (implantacao.passos ?? []).filter((x) => passoEhOpcional(x.passo) && x.situacao === "pendente");
+  // Só com a resposta da IA que SAIU de verdade (o passo `primeira_resposta` medido no servidor).
+  const respondeu = (implantacao.passos ?? []).some((x) => x.passo === "primeira_resposta" && x.situacao === "feito");
   const iconeDoOpcional = (passo: PassoDaImplantacao) =>
     passo === "equipe" ? UsersThree : passo === "conhecimento" ? BookOpenText : ChatCircleText;
 
   return (
-    <div className="vix-hud-entra flex flex-col items-stretch gap-3 px-4 pb-4 pt-2 text-center" data-testid="vix-pronto">
+    <div className="vix-hud-entra relative flex flex-col items-stretch gap-3 px-4 pb-4 pt-2 text-center" data-testid="vix-pronto">
+      <Confete />
       <p className="vix-hud-mono text-[10.5px] uppercase tracking-[0.18em] text-[var(--vix-h)]">
         {implantacao.total} / {implantacao.total} · {t("Pronto")}
       </p>
@@ -352,6 +528,21 @@ export function ProntoDaImplantacao({
               <CheckCircle size={16} weight="fill" aria-hidden className="shrink-0 text-[var(--vix-ok)]" />
               <span className="flex-1">{t("WhatsApp conectado")}</span>
               <small className="vix-hud-mono vix-hud-apagado text-[11px]">{p.numero}</small>
+            </li>
+          )}
+          {p.funil && p.funil.etapas > 0 && (
+            <li className="flex items-center gap-2" data-item="funil">
+              <CheckCircle size={16} weight="fill" aria-hidden className="shrink-0 text-[var(--vix-ok)]" />
+              <span className="flex-1">{t("Funil montado")}</span>
+              <small className="vix-hud-mono vix-hud-apagado truncate text-[11px]">
+                {t("{n} etapas").replace("{n}", String(p.funil.etapas))}
+              </small>
+            </li>
+          )}
+          {respondeu && (
+            <li className="flex items-center gap-2" data-item="primeira_resposta">
+              <CheckCircle size={16} weight="fill" aria-hidden className="shrink-0 text-[var(--vix-ok)]" />
+              <span className="flex-1">{t("Primeira conversa respondida pela IA")}</span>
             </li>
           )}
           {p.contatos !== null && p.contatos > 0 && (
@@ -398,5 +589,32 @@ export function ProntoDaImplantacao({
         );
       })}
     </div>
+  );
+}
+
+/** As cores do confete: as do CRM (marca, destaque, sucesso), nunca uma paleta à parte. */
+const CORES_DO_CONFETE = ["var(--vix-marca)", "var(--vix-h)", "var(--vix-ok)"];
+const PECAS_DO_CONFETE = 28;
+
+/**
+ * O confete do fechamento: cai uma vez e some. Enfeite puro (`aria-hidden`, sem clique),
+ * desligado por inteiro com `prefers-reduced-motion` (o CSS não anima e a peça nem aparece).
+ * As posições saem do índice, não do acaso: a mesma tela em toda renderização.
+ */
+function Confete() {
+  return (
+    <span className="vix-confete" aria-hidden data-testid="vix-confete">
+      {Array.from({ length: PECAS_DO_CONFETE }, (_, i) => (
+        <i
+          key={i}
+          style={{
+            left: `${(i * 37) % 100}%`,
+            background: CORES_DO_CONFETE[i % CORES_DO_CONFETE.length],
+            animationDelay: `${(i % 7) * 90}ms`,
+            animationDuration: `${1800 + (i % 5) * 220}ms`,
+          }}
+        />
+      ))}
+    </span>
   );
 }

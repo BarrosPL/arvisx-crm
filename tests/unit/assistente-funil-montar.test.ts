@@ -8,6 +8,7 @@ const auditar = vi.fn();
 vi.mock("@/lib/audit", () => ({ audit: (...a: unknown[]) => auditar(...a) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 
+import { etapasDoCartao } from "@/lib/assistente/cartao-do-funil";
 import { ESCRITAS_DO_FUNIL, propostaDaConversa, resumoDoFunil, trocarDependenciasDoFunil } from "@/lib/assistente/capacidades/funil";
 import { frasesDoResultado } from "@/lib/assistente/resultado-do-cartao";
 import type { ContextoDoAssistente } from "@/lib/assistente/tipos";
@@ -59,7 +60,15 @@ describe("funil_montar", () => {
     expect(r.resumo).toContain("3. Em tratamento (fechou)");
     expect(r.resumo).toContain("4. Não seguiu (não fechou)");
     expect(r.resumo).toContain("Carrinho abandonado, Aguardando pagamento, Pago, Cancelado");
-    expect(r.itens).toHaveLength(1);
+    // O nome do funil e uma linha por etapa: o painel desenha a lista (lib/assistente/cartao-do-funil.ts).
+    expect(r.itens[0]).toMatchObject({ id: "funil" });
+    expect(etapasDoCartao(r.itens)).toEqual([
+      { nome: "Novo contato", fim: null },
+      { nome: "Avaliação agendada", fim: null },
+      { nome: "Em tratamento", fim: "ganho" },
+      { nome: "Não seguiu", fim: "perdido" },
+      { nome: "Retorno", fim: null },
+    ]);
     expect(auditar).not.toHaveBeenCalled();
   });
 

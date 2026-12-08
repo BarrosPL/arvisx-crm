@@ -9,7 +9,11 @@
 
 export {
   // Vix: a condução da implantação (trilha, cartão de guia, fechamento)
+  AddressBook,
   BookOpenText,
+  ChatCircleDots,
+  Confetti,
+  MagicWand,
   ChatCircleText,
   NavigationArrow,
   SunHorizon,

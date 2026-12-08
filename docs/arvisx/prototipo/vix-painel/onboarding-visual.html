@@ -1,0 +1,598 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vix: onboarding visual</title>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<script src="https://unpkg.com/@phosphor-icons/web@2.1.1"></script>
+<style>
+/* Direção B "Claro do CRM" (a que está em produção): os --vix-* são apelidos dos tokens do CRM. */
+:root{
+  --color-surface:#ffffff;--color-surface-elevated:#f5f8f7;--color-text:#0e2023;--color-text-muted:#485a5e;--color-border:#e3e9e7;
+  --color-brand:#d4af37;--color-cta:#0f3d45;--color-cta-fg:#ffffff;--color-success:#1b7650;--color-warning:#9a5e0c;--color-error:#b42f2f;
+  --vix-h:var(--color-cta);--vix-sobre-h:var(--color-cta-fg);--vix-marca:var(--color-brand);--vix-fundo:var(--color-surface);--vix-topo:var(--color-surface-elevated);
+  --vix-linha:var(--color-border);--vix-texto:var(--color-text);--vix-forte:var(--color-text);--vix-apagado:#5c6d70;--vix-ok:var(--color-success);--vix-ambar:var(--color-warning);
+  --fundo-app:#eef2f1;--sub:#485a5e}
+*{box-sizing:border-box;margin:0}
+body{font-family:Manrope,system-ui,sans-serif;background:#cfd6dd;color:var(--vix-texto);font-size:14px}
+button,input{font:inherit;color:inherit}
+button{background:none;border:0;cursor:pointer}
+.topo{position:sticky;top:0;z-index:100;background:#0e1724;color:#e8eef5;padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.topo b{font-size:14px;margin-right:6px}
+.cenas,.disp{display:flex;flex-wrap:wrap;gap:4px}
+.cenas button,.disp button{font-size:12.5px;padding:6px 11px;border-radius:999px;background:#1b2738;color:#c5d1de}
+.cenas button[aria-pressed=true],.disp button[aria-pressed=true]{background:var(--color-brand);color:#131f21;font-weight:700}
+.disp{margin-left:auto}
+.explica{max-width:1280px;margin:16px auto 0;padding:0 16px;display:grid;gap:4px}
+.explica h2{font-size:19px;letter-spacing:-.01em}
+.explica p{color:#2c3848;line-height:1.55;max-width:900px}
+.explica .hoje{font-size:13px;color:#5d6878}
+.explica .reiniciar{justify-self:start;margin-top:4px;font-size:12.5px;color:var(--vix-h);font-weight:700;display:inline-flex;gap:6px;align-items:center}
+/* ======= o CRM ======= */
+.palco{max-width:1280px;margin:14px auto 40px;padding:0 16px;display:flex;justify-content:center}
+.app{position:relative;width:100%;height:720px;border-radius:14px;overflow:hidden;background:var(--fundo-app);display:flex;box-shadow:0 30px 60px -30px rgba(14,23,36,.55);border:1px solid #b9c3cd}
+.app.cel{width:390px;height:780px;border-radius:30px;border:8px solid #131f21}
+.lateral{width:208px;flex:none;padding:14px 10px;display:flex;flex-direction:column;gap:2px;font-size:13px;color:#2c3848}
+.app.cel .lateral{display:none}
+.marca{font-weight:800;letter-spacing:.04em;color:var(--color-cta);padding:4px 8px 14px;display:flex;gap:6px;align-items:center}
+.marca span{color:var(--color-brand)}
+.grupo-m{font-size:11px;color:#8792a2;padding:10px 8px 4px}
+.lateral a{display:flex;gap:9px;align-items:center;padding:6px 8px;border-radius:8px}
+.lateral a.at{background:#fff;font-weight:600;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.lateral a i{font-size:16px;color:#5d6878}
+.folha{flex:1;margin:10px 10px 10px 0;background:#fff;border-radius:12px;border:1px solid var(--vix-linha);display:flex;flex-direction:column;overflow:hidden;position:relative;min-width:0}
+.app.cel .folha{margin:0;border-radius:0;border:0}
+.barra-app{height:52px;flex:none;border-bottom:1px solid var(--vix-linha);display:flex;align-items:center;gap:12px;padding:0 18px;color:#5d6878;font-size:13px}
+.busca{margin:0 auto;width:320px;border:1px solid var(--vix-linha);border-radius:999px;padding:6px 12px;display:flex;gap:8px;align-items:center;color:#8792a2}
+.app.cel .busca{display:none}.app.cel .barra-app .esp{flex:1}
+.conteudo{flex:1;padding:24px 28px;overflow:hidden;position:relative}
+.app.cel .conteudo{padding:18px 16px}
+.conteudo h1{font-size:24px;letter-spacing:-.01em}
+.desc{color:var(--sub);margin-top:4px;font-size:13.5px}
+.btn{display:inline-flex;align-items:center;gap:7px;border-radius:999px;padding:8px 15px;font-size:13px;font-weight:600;white-space:nowrap}
+.btn.p{background:var(--color-cta);color:#fff}
+.btn.s{border:1px solid var(--vix-linha);background:#fff}
+.cartao{border:1px solid var(--vix-linha);border-radius:12px;padding:16px;background:#fff}
+.vazio{display:grid;place-items:center;text-align:center;color:var(--sub);gap:6px;padding:40px 10px}
+.vazio i{font-size:34px;color:#b3c2c5}
+.cab-tela{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap}
+/* QR */
+.veu{position:absolute;inset:0;background:rgba(14,23,36,.35);z-index:8;display:grid;place-items:center start;padding-left:60px}
+.app.cel .veu{place-items:start center;padding:70px 14px 0}
+.modal{width:400px;max-width:100%;background:#fff;border-radius:14px;padding:22px;box-shadow:0 30px 60px -20px rgba(0,0,0,.4)}
+.qr{width:160px;height:160px;margin:16px auto;background:conic-gradient(from 90deg at 12% 12%,#111 0 25%,transparent 0) 0 0/24px 24px,#fff;border:8px solid #fff;outline:1px solid var(--vix-linha);position:relative}
+.qr::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,#111 0 6px,transparent 6px 13px),repeating-linear-gradient(0deg,transparent 0 9px,#fff 9px 15px);opacity:.85}
+.simular{display:inline-flex;gap:6px;align-items:center;font-size:12px;font-weight:700;color:#7a5a00;background:#fff6d9;border:1px dashed #d4af37;border-radius:999px;padding:6px 12px}
+/* ======= Vix (HUD claro) ======= */
+.mono{font-family:"JetBrains Mono",monospace;font-size:10.5px;letter-spacing:.12em;color:#2d5f68;text-transform:uppercase}
+.mut{color:var(--vix-apagado)}
+.corte{clip-path:polygon(10px 0,100% 0,100% calc(100% - 10px),calc(100% - 10px) 100%,0 100%,0 10px)}
+.hud{position:relative;background:linear-gradient(180deg,var(--vix-fundo) 0%,var(--vix-topo) 100%);border:1px solid var(--vix-linha);color:var(--vix-texto);box-shadow:0 24px 48px -24px rgba(14,32,35,.35),0 2px 6px rgba(14,32,35,.06);overflow:hidden}
+.hud::before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.35;background:linear-gradient(rgba(15,61,69,.05) 1px,transparent 1px) 0 0/24px 24px,linear-gradient(90deg,rgba(15,61,69,.05) 1px,transparent 1px) 0 0/24px 24px;mask-image:linear-gradient(#000,transparent 55%)}
+.hud>*{position:relative}
+.painel{position:absolute;right:0;top:0;bottom:0;width:420px;z-index:15;display:flex;flex-direction:column;border-width:0 0 0 1px;animation:desliza .35s ease-out both}
+.app.cel .painel{left:0;width:auto;top:auto;height:78%;border-width:1px 0 0;border-radius:18px 18px 0 0}
+@keyframes desliza{from{transform:translateX(30px);opacity:0}}
+.app.cel .painel{animation-name:sobeP}@keyframes sobeP{from{transform:translateY(30px);opacity:0}}
+.cab{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--vix-linha)}
+.cab b{font-family:"JetBrains Mono",monospace;letter-spacing:.32em;color:var(--vix-h);font-size:13px}
+.cab small{display:block;font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--vix-apagado)}
+.cab .acoes-c{margin-left:auto;display:flex;gap:2px;color:var(--vix-apagado)}
+.cab .acoes-c span{width:30px;height:30px;display:grid;place-items:center;font-size:16px}
+.corpo{flex:1;padding:16px;display:flex;flex-direction:column;gap:12px;font-size:13.5px;line-height:1.55;overflow:auto}
+.rod{border-top:1px solid var(--vix-linha);padding:10px 14px;display:flex;gap:8px;align-items:center}
+.campo{flex:1;border:1px solid var(--vix-linha);background:#fff;border-radius:999px;padding:8px 14px;color:var(--vix-apagado);font-size:13px;min-width:0}
+input.campo{color:var(--vix-texto);outline:none}
+input.campo:focus{border-color:var(--vix-h);box-shadow:0 0 0 3px rgba(15,61,69,.12)}
+.env{width:34px;height:34px;flex:none;border-radius:50%;background:var(--vix-h);color:#fff;display:grid;place-items:center}
+.bt{border-radius:999px;padding:7px 13px;font-size:12.5px;font-weight:600;display:inline-flex;gap:6px;align-items:center;white-space:nowrap}
+.bt.c{background:var(--vix-h);color:#fff}
+.bt.o{border:1px solid var(--vix-linha);background:#fff;color:var(--vix-texto)}
+.bt.n{border:1px solid var(--color-brand);background:#fffaf0;color:#5b4508}
+.bt.n i{color:#b48c12}
+.msg{background:#f1f6f7;border:1px solid #d7e3e5;padding:10px 12px;border-radius:12px 12px 12px 4px;max-width:92%}
+.msg.eu{align-self:flex-end;background:var(--vix-h);color:#fff;border-color:var(--vix-h);border-radius:12px 12px 4px 12px}
+.sug{display:flex;flex-wrap:wrap;gap:6px}
+.sug button{font-size:12px;border:1px solid var(--vix-linha);background:#fff;border-radius:999px;padding:5px 10px;color:var(--sub)}
+/* cartão de ação (o padrão do painel) */
+.acao{border:1px solid var(--vix-linha);background:#fff}
+.acao .tit{display:flex;gap:6px;align-items:center;padding:8px 14px;border-bottom:1px solid var(--vix-linha);background:#f5f8f7}
+.acao .tit .mono{color:var(--vix-h)}
+.acao .miolo{padding:12px 14px}
+.acao ul{list-style:none;padding:0;margin-top:8px;display:flex;flex-direction:column;gap:4px}
+.acao li{display:flex;gap:8px}.acao li i{color:var(--vix-h);margin-top:4px;font-size:12px}
+.acao .bts{display:flex;gap:8px;padding:0 14px 14px}
+.ok{color:var(--vix-ok);font-weight:700}
+/* trilha (igual à de produção) */
+.trilha{list-style:none;padding:0;display:flex;flex-direction:column}
+.trilha li{display:grid;grid-template-columns:22px 1fr auto;gap:10px;padding:8px 0;position:relative;align-items:start}
+.trilha li::before{content:"";position:absolute;left:10px;top:28px;bottom:-8px;width:1px;background:var(--vix-linha)}
+.trilha li:last-child::before{display:none}
+.trilha .m{width:21px;height:21px;border-radius:50%;border:1.5px solid #b3c9cd;display:grid;place-items:center;font-size:11px;background:#fff}
+.trilha .f .m{background:var(--vix-h);border-color:var(--vix-h);color:#fff}
+.trilha .a .m{border-color:var(--vix-h);box-shadow:0 0 0 4px rgba(15,61,69,.12)}
+.trilha .f .nm{color:var(--vix-apagado);text-decoration:line-through}
+.trilha .a .nm{font-weight:700;color:var(--vix-forte)}
+.trilha small{display:block;color:var(--vix-apagado);font-size:12px}
+.trilha .tempo{font-family:"JetBrains Mono",monospace;font-size:10px;color:var(--vix-apagado);padding-top:3px}
+.acoes-p{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+/* ======= 1 · Vix aponta ======= */
+.holofote{position:absolute;z-index:9;border-radius:999px;pointer-events:none;box-shadow:0 0 0 4000px rgba(14,32,35,.55);transition:all .45s cubic-bezier(.2,.8,.2,1)}
+.holofote::after{content:"";position:absolute;inset:-4px;border-radius:inherit;border:2px solid var(--color-brand);animation:pulso 1.6s ease-in-out infinite}
+@keyframes pulso{0%,100%{box-shadow:0 0 0 0 rgba(212,175,55,.55)}50%{box-shadow:0 0 0 10px rgba(212,175,55,0)}}
+.balao{position:absolute;z-index:12;width:330px;max-width:calc(100% - 24px);transition:top .45s,left .45s}
+.balao .corpo{padding:12px 14px;gap:8px}
+.balao .topo-g{display:flex;align-items:center;gap:8px}
+.balao .topo-g .x{margin-left:auto;display:flex;gap:2px;color:var(--vix-apagado)}
+.balao .topo-g .x button{width:28px;height:28px;display:grid;place-items:center;border-radius:6px}
+.balao .topo-g .x button[aria-pressed=true]{background:var(--vix-h);color:#fff}
+.bp{height:3px;background:rgba(15,61,69,.12);border-radius:3px;overflow:hidden}
+.bp i{display:block;height:100%;background:var(--color-brand);transition:width .6s}
+.sub-p{list-style:none;padding:0;display:flex;flex-direction:column;gap:5px;font-size:12.5px}
+.sub-p li{display:flex;gap:7px;align-items:flex-start;color:var(--vix-apagado)}
+.sub-p li i{font-size:14px;margin-top:2px}
+.sub-p li.f{text-decoration:line-through}.sub-p li.f i{color:var(--vix-ok)}
+.sub-p li.a{color:var(--vix-forte);font-weight:600}.sub-p li.a i{color:var(--vix-h)}
+.legenda{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);z-index:13;max-width:min(640px,calc(100% - 24px));background:rgba(14,32,35,.9);color:#fff;font-size:13.5px;line-height:1.45;padding:8px 14px;border-radius:8px;display:flex;gap:8px;align-items:flex-start}
+.legenda i{color:var(--color-brand);margin-top:3px}
+.faixa{position:absolute;left:50%;top:64px;transform:translateX(-50%);z-index:25;display:flex;gap:10px;align-items:center;background:#fff;border:1px solid #b8dcc8;padding:9px 16px;font-size:13px;white-space:nowrap;box-shadow:0 18px 36px -18px rgba(14,32,35,.35);animation:sobe .4s both}
+.faixa i{color:var(--vix-ok);font-size:18px}
+@keyframes sobe{from{transform:translate(-50%,10px);opacity:0}}
+.app.cel .faixa{white-space:normal;width:calc(100% - 28px)}
+/* lançador */
+.lanc{position:absolute;right:22px;bottom:22px;z-index:20;display:flex;align-items:center;background:var(--color-cta);border-radius:999px;padding:3px;color:#fff;box-shadow:0 10px 24px -10px rgba(14,32,35,.55)}
+.lanc canvas{width:46px;height:46px}
+.lanc .anelp{position:absolute;left:1px;top:1px;width:52px;height:52px;pointer-events:none}
+/* ======= 2 · mapa ======= */
+.mapa{position:relative;padding:6px 0 4px}
+.estacoes{list-style:none;padding:0;display:flex;flex-direction:column;gap:0}
+.est{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;position:relative;padding:8px 0}
+.est::before{content:"";position:absolute;left:21px;top:-8px;height:24px;width:3px;border-radius:2px;background:#dbe5e4}
+.est:first-child::before{display:none}
+.est.f::before,.est.a::before{background:var(--vix-h)}
+.est .no{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;font-size:20px;background:#fff;border:2px dashed #b3c9cd;color:#8aa0a4;position:relative;z-index:1}
+.est.a .no{border:2px solid var(--vix-h);color:var(--vix-h);box-shadow:0 0 0 6px rgba(15,61,69,.10)}
+.est.f .no{border:2px solid var(--vix-h);background:var(--vix-h);color:var(--color-brand)}
+.est.acende .no{animation:acende .9s cubic-bezier(.2,.8,.2,1)}
+@keyframes acende{0%{transform:scale(.7);box-shadow:0 0 0 0 rgba(212,175,55,.7)}60%{transform:scale(1.12);box-shadow:0 0 0 14px rgba(212,175,55,0)}100%{transform:scale(1)}}
+.est .nm{font-weight:600;color:var(--vix-forte)}
+.est.p .nm{color:var(--vix-apagado);font-weight:500}
+.est small{display:block;font-size:12px;color:var(--vix-apagado);font-weight:400}
+.est .estado{font-family:"JetBrains Mono",monospace;font-size:9.5px;letter-spacing:.1em;padding:2px 6px;border-radius:3px;border:1px solid var(--vix-linha);color:var(--vix-apagado)}
+.est.f .estado{border-color:#b8dcc8;color:var(--vix-ok);background:#eef8f2}
+.est.a .estado{border-color:var(--vix-h);color:var(--vix-h)}
+.est .novo{font-family:"JetBrains Mono",monospace;font-size:9px;color:#7a5a00;background:#fff6d9;border-radius:3px;padding:1px 5px;margin-left:6px;letter-spacing:.06em}
+.opcs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.opc{border:1px dashed #b3c9cd;border-radius:10px;padding:10px;font-size:12px;color:var(--vix-apagado);display:flex;flex-direction:column;gap:4px;background:#fff}
+.opc i{font-size:18px;color:#8aa0a4}
+.opc.f{border-style:solid;border-color:#b8dcc8;color:var(--vix-ok)}.opc.f i{color:var(--vix-ok)}
+.anel{width:58px;height:58px;border-radius:50%;flex:none;display:grid;place-items:center;font-family:"JetBrains Mono",monospace;font-size:13px;position:relative}
+.anel::after{content:"";position:absolute;inset:5px;border-radius:50%;background:#fff}
+.anel span{position:relative;z-index:1}
+.resumo-t{display:flex;align-items:center;gap:14px}
+/* ======= 4 · funil ======= */
+.etapas{display:flex;flex-direction:column;gap:6px}
+.etapa{display:flex;gap:8px;align-items:center;border:1px solid var(--vix-linha);background:#fff;border-radius:8px;padding:4px 6px 4px 10px}
+.etapa .n{font-family:"JetBrains Mono",monospace;font-size:10.5px;color:var(--vix-apagado);width:16px}
+.etapa input{flex:1;border:0;outline:none;padding:6px 2px;font-weight:600;min-width:0;background:transparent}
+.etapa input:focus{background:#f5f8f7;border-radius:4px}
+.etapa .tipo{font-size:10.5px;font-family:"JetBrains Mono",monospace;border-radius:3px;padding:1px 6px}
+.etapa .tipo.g{background:#eef8f2;color:var(--vix-ok)}.etapa .tipo.l{background:#fbeeee;color:var(--color-error)}
+.etapa button{width:28px;height:28px;display:grid;place-items:center;color:var(--vix-apagado);border-radius:6px}
+.etapa button:hover{background:#f1f6f7}
+.add{align-self:flex-start;font-size:12.5px;color:var(--vix-h);font-weight:700;display:inline-flex;gap:6px;align-items:center}
+.quadro{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(150px,1fr);gap:10px;margin-top:18px;overflow:hidden}
+.coluna{background:#f8fafb;border:1px solid var(--vix-linha);border-radius:12px;min-height:420px;padding:10px;font-size:13px}
+.coluna b{display:block}
+.coluna.nova{animation:entra .5s both}
+@keyframes entra{from{opacity:0;transform:translateY(8px)}}
+/* ======= 5 · ver atender ======= */
+.inbox{display:grid;grid-template-columns:280px 1fr;gap:14px;margin-top:18px;height:540px}
+.app.cel .inbox{grid-template-columns:1fr;height:auto}
+.app.cel .inbox .lista{display:none}
+.item-c{display:flex;gap:10px;padding:10px 8px;border-radius:8px;background:#f1f6f7;animation:entra .5s both}
+.item-c .av{width:34px;height:34px;border-radius:50%;background:#e9edf2;display:grid;place-items:center;font-size:15px;color:#25d366}
+.fio{display:flex;flex-direction:column;height:100%;padding:0}
+.fio .cab-c{padding:12px 16px;border-bottom:1px solid var(--vix-linha);display:flex;gap:10px;align-items:center}
+.fio .msgs{flex:1;padding:16px;display:flex;flex-direction:column;gap:10px;background:#f7f9f9;min-height:300px}
+.bolha{max-width:75%;padding:8px 12px;border-radius:12px;font-size:13.5px;line-height:1.45;animation:entra .4s both;background:#fff;border:1px solid var(--vix-linha)}
+.bolha.sai{align-self:flex-end;background:#e3f2ee;border-color:#cfe6df}
+.bolha small{display:block;font-size:10.5px;color:var(--vix-apagado);margin-top:2px}
+.ia{font-family:"JetBrains Mono",monospace;font-size:9.5px;color:var(--vix-h);letter-spacing:.08em}
+.digitando{align-self:flex-end;display:flex;gap:4px;padding:10px 12px;background:#e3f2ee;border-radius:12px}
+.digitando span{width:6px;height:6px;border-radius:50%;background:#5c6d70;animation:pt 1s infinite}
+.digitando span:nth-child(2){animation-delay:.15s}.digitando span:nth-child(3){animation-delay:.3s}
+@keyframes pt{50%{opacity:.25;transform:translateY(-2px)}}
+.pronto{align-items:center;text-align:center}
+.pronto h3{font-size:20px;color:var(--vix-forte);letter-spacing:-.01em}
+.feito-lista{width:100%;text-align:left;display:flex;flex-direction:column;gap:6px}
+.feito-lista div{display:flex;gap:9px;align-items:center;font-size:13px}
+.feito-lista i{color:var(--vix-ok);font-size:16px}
+.agora{width:100%;text-align:left;border:1px solid var(--vix-linha);padding:10px 12px;display:flex;flex-direction:column;gap:6px;font-size:12.5px;background:#fff}
+.agora div{display:flex;gap:8px}.agora i{color:var(--vix-h);font-size:15px;margin-top:2px}
+.chip{display:flex;align-items:center;gap:9px;border:1px solid var(--vix-h);background:var(--vix-h);color:#fff;font-weight:600;padding:9px 11px;font-size:13px;width:100%}
+.chip i{color:var(--color-brand)}.chip .seta{margin-left:auto}
+.confete{position:absolute;inset:0;pointer-events:none;overflow:hidden;z-index:16}
+.confete i{position:absolute;top:-10px;width:7px;height:12px;border-radius:2px;animation:cai 2.4s ease-in forwards}
+@keyframes cai{to{transform:translateY(760px) rotate(540deg);opacity:.2}}
+.notas{max-width:1280px;margin:0 auto 50px;padding:0 16px}
+.notas .cx{background:#fff;border:1px solid #b9c3cd;border-radius:12px;padding:18px 22px}
+.notas h3{font-size:15px;margin-bottom:8px}
+.notas li{margin:5px 0 5px 18px;line-height:1.5;color:#2c3848}
+.tag-novo{font-family:"JetBrains Mono",monospace;font-size:10px;color:#7a5a00;background:#fff6d9;border-radius:3px;padding:1px 6px;margin-left:6px}
+@media (max-width:720px){.disp{margin-left:0}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="topo">
+  <b>Vix · Onboarding visual</b>
+  <div class="cenas" id="cenas"></div>
+  <div class="disp"><button data-d="pc" aria-pressed="true"><i class="ph ph-desktop"></i> Computador</button><button data-d="cel" aria-pressed="false"><i class="ph ph-device-mobile"></i> Celular</button></div>
+</div>
+<div class="explica"><h2 id="titulo"></h2><p id="texto"></p><p class="hoje" id="hoje"></p><button class="reiniciar" id="reiniciar"><i class="ph ph-arrow-counter-clockwise"></i>Recomeçar esta cena</button></div>
+<div class="palco"><div class="app" id="app"></div></div>
+<div class="notas"><div class="cx">
+  <h3>O que é novo e o que já existe</h3>
+  <ul>
+    <li>Textos que já existem no app (trilha, cartão de guia, cartão de ação, fechamento) estão idênticos. O que é novo aparece marcado com <span class="tag-novo">NOVO</span> no mapa e descrito em cada cena.</li>
+    <li>Os botões amarelos tracejados (“Simular…”) só existem no protótipo: no app, quem avança é a releitura do estado da conta (o mesmo sinal que hoje acende a faixa no topo).</li>
+    <li>Os passos obrigatórios passam a ser 5: criar o agente, montar o funil, conectar o WhatsApp, publicar e ver ele atender. Funil e “ver ele atender” são novos (Etapa 2 do plano).</li>
+    <li>“Faz pra mim” usa o cartão de ação que já existe: nada é criado sem o clique em Confirmar.</li>
+    <li>A voz começa desligada; ligada, fala e mostra a legenda ao mesmo tempo.</li>
+  </ul>
+</div></div>
+
+<script>
+/* ---------- dados ---------- */
+const PASSOS = [
+  {id:"agente", nome:"Criar o primeiro agente", d:"Os agentes que vão atender, montados pelas suas respostas", icone:"ph-robot", t:"5 min"},
+  {id:"funil", nome:"Montar o funil", d:"As etapas por onde o cliente passa até fechar", icone:"ph-kanban", t:"2 min", novo:true},
+  {id:"canal", nome:"Conectar o WhatsApp ou outro canal", d:"O número em que os clientes vão falar com você", icone:"ph-whatsapp-logo", t:"3 min"},
+  {id:"publicar", nome:"Publicar o agente", d:"O agente começa a responder os seus clientes", icone:"ph-rocket-launch", t:"1 min"},
+  {id:"atender", nome:"Ver ele atender", d:"Mande um oi do seu celular e veja a resposta", icone:"ph-chat-circle-dots", t:"1 min", novo:true},
+];
+const OPC = [
+  {nome:"Ter contatos no CRM", d:"Importe uma planilha ou deixe chegar pelas conversas", icone:"ph-address-book"},
+  {nome:"Dar conhecimento ao agente", d:"Preços, endereço, perguntas frequentes", icone:"ph-book-open-text"},
+  {nome:"Convidar a equipe", d:"Para quem não trabalha sozinho", icone:"ph-users-three"},
+];
+const SUB_CANAL = [
+  "Clique em Conectar novo WhatsApp",
+  "No celular: WhatsApp › Aparelhos conectados › Conectar um aparelho, e aponte para o QR",
+  "Espere aparecer Conectado",
+];
+
+const CENAS = [
+  {id:"aponta", rot:"1 · Vix aponta na tela",
+   tit:"1. O Vix aponta o botão certo na tela de verdade",
+   txt:"A tela escurece e só o botão do passo fica aceso. O balão do Vix fica ao lado, com a instrução em partes. Clique no botão aceso: o Vix percebe sozinho que o QR abriu e passa para a parte seguinte. Ligue a voz no balão para ouvir e ver a legenda.",
+   hoje:"Hoje: o cartão de guia fica no canto e só um anel marca o botão; o resto da tela continua igual."},
+  {id:"mapa", rot:"2 · Mapa da implantação",
+   tit:"2. O mapa: cinco estações que acendem quando ficam prontas",
+   txt:"A lista de passos vira um caminho. Cada estação mostra se está pendente, é a atual ou já foi feita, e acende com uma animação curta quando termina. Os opcionais ficam à parte e não seguram o “pronto”. Use “Simular: passo feito” para ver a estação acender.",
+   hoje:"Hoje: uma lista com 3 obrigatórios (agente, canal, publicar) e o anel “Implantação N de 3”."},
+  {id:"fazpramim", rot:"3 · Me leva até lá × Faz pra mim",
+   tit:"3. Em cada passo, três saídas: ir até a tela, fazer pela conversa ou pedir pronto",
+   txt:"“Faz pra mim” abre um campo de texto livre. A pessoa escreve do jeito dela; o Vix monta e mostra o cartão de ação de sempre, e só cria depois do Confirmar.",
+   hoje:"Hoje: “Me leva até lá” e “Faz comigo”. “Faz pra mim” é novo."},
+  {id:"funil", rot:"4 · Funil proposto",
+   tit:"4. O Vix propõe o funil a partir do que a pessoa contou",
+   txt:"Pelo que veio no cadastro, o Vix sugere as etapas. A pessoa renomeia, tira ou acrescenta etapas ali mesmo e clica em Montar. O quadro aparece na tela de Funis na hora.",
+   hoje:"Hoje: o Vix não trata do funil; só o guia antigo (sem o Vix) tinha esse passo."},
+  {id:"atender", rot:"5 · Ver ele atender",
+   tit:"5. O último passo: ver o agente responder de verdade",
+   txt:"O Vix pede um oi do celular da pessoa. A mensagem chega no Inbox e o agente responde ao vivo. Só depois disso vem a comemoração, com o resumo do que já funciona.",
+   hoje:"Hoje: o fechamento aparece quando o agente é publicado, sem a pessoa ter visto ele responder."},
+];
+
+/* ---------- estado ---------- */
+let atual = 0, disp = "pc", voz = false;
+let st = {};
+function zerar(){ st = {aponta:0, mapa:2, faz:"inicio", texto:"", funil:"proposta", etapas:["Novo contato","Avaliação marcada","Proposta enviada","Fechado","Perdido"], atender:0}; }
+zerar();
+
+/* ---------- casca do CRM ---------- */
+const LATERAL = `
+  <div class="marca"><i class="ph-bold ph-triangle"></i>ARVISX <span>CRM</span></div>
+  <div class="grupo-m">Atendimento</div>
+  <a data-r="inbox"><i class="ph ph-tray"></i>Inbox</a><a><i class="ph ph-gauge"></i>Radar</a><a><i class="ph ph-calendar-blank"></i>Agenda</a><a><i class="ph ph-lightning"></i>Respostas rápidas</a>
+  <div class="grupo-m">CRM</div>
+  <a data-r="funis"><i class="ph ph-kanban"></i>Funis</a><a><i class="ph ph-address-book"></i>Contatos</a><a><i class="ph ph-check-square"></i>Tarefas</a>
+  <div class="grupo-m">Agente de IA</div>
+  <a data-r="agentes"><i class="ph ph-robot"></i>Agentes</a><a><i class="ph ph-arrows-clockwise"></i>Follow-ups</a><a><i class="ph ph-briefcase"></i>Casos</a>
+  <div class="grupo-m">Canais</div>
+  <a data-r="conexoes"><i class="ph ph-plugs-connected"></i>Conexões</a><a><i class="ph ph-webhooks-logo"></i>Webhooks</a>
+  <div style="flex:1"></div><a><i class="ph ph-gear"></i>Configurações</a>`;
+
+function telaConexoes(conectado){
+  return `<div class="cab-tela"><div><h1>Conexões</h1><p class="desc">Os números e canais por onde os clientes falam com você.</p></div></div>
+  <div class="cartao" style="margin-top:18px;display:flex;gap:16px;align-items:center;flex-wrap:wrap"><span style="width:52px;height:52px;border-radius:12px;background:#e3f5ea;display:grid;place-items:center;font-size:28px;color:#25d366"><i class="ph-fill ph-whatsapp-logo"></i></span>
+    <div style="flex:1;min-width:140px"><b style="font-size:15px">WhatsApp</b><div class="desc" style="margin-top:2px">${conectado?"<span style='color:#1b7650;font-weight:600'>● Conectado</span>":"Nenhum número conectado ainda."}</div></div>
+    ${conectado?`<span class="btn s">Gerenciar</span>`:`<button class="btn p" id="alvo-conectar"><i class="ph ph-qr-code"></i>Conectar novo WhatsApp</button>`}</div>
+  <div class="cartao" style="margin-top:12px;display:flex;gap:16px;align-items:center;opacity:.75;flex-wrap:wrap"><span style="width:52px;height:52px;border-radius:12px;background:#fbe9f1;display:grid;place-items:center;font-size:28px;color:#d62976"><i class="ph-fill ph-instagram-logo"></i></span><div style="flex:1;min-width:140px"><b style="font-size:15px">Instagram</b><div class="desc" style="margin-top:2px">Direct do perfil da empresa.</div></div><span class="btn s">Conectar</span></div>`;
+}
+function telaAgentes(criados){
+  return `<div class="cab-tela"><div><h1>Agentes de IA</h1><p class="desc">Configure o comportamento dos agentes que respondem no WhatsApp.</p></div><span class="btn p"><i class="ph ph-sparkle"></i>Montar minha equipe em minutos</span></div>
+  ${criados?`<div class="cartao" style="margin-top:18px">${["Atendimento","Agendamento","Propostas","Recuperação"].map(n=>`<div style="display:flex;justify-content:space-between;padding:11px 4px;border-top:1px solid var(--vix-linha);font-size:13px;animation:entra .5s both"><b>${n}</b><span style="font-size:11.5px;border-radius:999px;padding:2px 9px;background:#eef1f4;color:#4a5566">Em ensaio</span></div>`).join("")}</div>`
+  :`<div class="cartao vazio" style="margin-top:18px"><i class="ph ph-robot"></i><b style="color:var(--vix-texto)">Nenhum agente ainda</b><span>Monte a equipe pelas suas respostas ou peça ao Vix.</span></div>`}`;
+}
+function telaFunis(etapas){
+  if(!etapas) return `<h1>Funis</h1><p class="desc">Os quadros por onde os negócios andam.</p><div class="cartao vazio" style="margin-top:18px"><i class="ph ph-kanban"></i><b style="color:var(--vix-texto)">Nenhum funil ainda</b><span>O Vix pode montar um a partir do que você contou.</span></div>`;
+  return `<h1>Funil de vendas</h1><p class="desc">${etapas.filter(e=>!/perd/i.test(e)).join(" → ")}</p>
+  <div class="quadro">${etapas.map((e,i)=>`<div class="coluna nova" style="animation-delay:${i*90}ms"><b>${esc(e)} <span style="color:var(--sub);font-weight:500">0</span></b><div class="desc" style="font-size:12px">Nenhum negócio ainda</div></div>`).join("")}</div>`;
+}
+function telaInbox(){
+  const s = st.atender;
+  const temConversa = s>=2;
+  return `<h1>Inbox</h1><p class="desc">Conversas de todos os canais.</p>
+  <div class="inbox">
+    <div class="cartao lista" style="padding:10px">${temConversa?`<div class="item-c"><span class="av"><i class="ph-fill ph-whatsapp-logo"></i></span><div><b style="font-size:13px">Você (teste)</b><div style="font-size:12px;color:var(--sub)">${s>=4?"Oi! Tudo bem? Aqui é o atendimento…":"oi"}</div></div></div>`:`<div class="vazio" style="padding:60px 6px"><i class="ph ph-tray"></i><span>Nenhuma conversa ainda</span></div>`}</div>
+    <div class="cartao fio">${temConversa?`<div class="cab-c"><span class="av" style="width:32px;height:32px;border-radius:50%;background:#e9edf2;display:grid;place-items:center;color:#25d366"><i class="ph-fill ph-whatsapp-logo"></i></span><div><b style="font-size:13.5px">Você (teste)</b><div style="font-size:11.5px;color:var(--sub)">WhatsApp · atendida pela IA</div></div></div>
+      <div class="msgs"><div class="bolha">oi<small>agora</small></div>
+      ${s===3?`<div class="digitando" aria-label="O agente está digitando"><span></span><span></span><span></span></div>`:""}
+      ${s>=4?`<div class="bolha sai"><span class="ia">AGENTE DE IA</span><br>Oi! Tudo bem? Aqui é o atendimento da sua empresa. Posso te ajudar a agendar uma avaliação ou tirar alguma dúvida?<small>agora · respondeu em 4 s</small></div>`:""}</div>`
+      :`<div class="vazio" style="height:100%"><i class="ph ph-chat-circle"></i><span>Selecione uma conversa</span></div>`}</div>
+  </div>`;
+}
+
+/* ---------- peças do Vix ---------- */
+function orbe(tam, modo){return `<canvas class="orbe" data-tam="${tam}" data-modo="${modo}"></canvas>`}
+function cabecalho(status, modo="parado"){return `<div class="cab">${orbe(34,modo)}<div><b>VIX</b><small>${status}</small></div><div class="acoes-c"><span><i class="ph ph-sliders-horizontal"></i></span><span><i class="ph ph-arrows-in-simple"></i></span><span><i class="ph ph-x"></i></span></div></div>`}
+function rodape(){return `<div class="rod"><span class="campo">Pergunte ou peça algo ao Vix…</span><span class="env"><i class="ph-bold ph-arrow-up"></i></span></div>`}
+function lancador(feitos,total){
+  const v=2*Math.PI*24.5, f=total?feitos/total:0;
+  return `<div class="lanc"><svg class="anelp" viewBox="0 0 52 52"><circle cx="26" cy="26" r="24.5" fill="none" stroke="rgba(255,255,255,.25)" stroke-width="2.5"/><circle cx="26" cy="26" r="24.5" fill="none" stroke="#d4af37" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="${v*f} ${v}" transform="rotate(-90 26 26)" style="transition:stroke-dasharray .6s"/></svg>${orbe(46,"parado")}</div>`;
+}
+function botaoVoz(){return `<button data-voz aria-pressed="${voz}" title="${voz?"Desligar a voz":"Ligar a voz"}"><i class="ph ${voz?"ph-speaker-high":"ph-speaker-slash"}"></i></button>`}
+function esc(s){return String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))}
+
+function mapaEstacoes(feitos, recem, botoes=""){
+  const total = PASSOS.length, pct = Math.round(feitos/total*100);
+  return `<div class="resumo-t"><div class="anel" style="background:conic-gradient(var(--vix-h) ${pct}%,rgba(15,61,69,.12) 0)"><span>${feitos}/${total}</span></div>
+    <div><div class="mono">Implantação ${feitos} de ${total}</div><b style="font-size:15px">${feitos>=total?"Tudo pronto.":`Próximo: ${PASSOS[feitos].nome}`}</b><div class="mut" style="font-size:12.5px">${feitos>=total?"O seu CRM está atendendo com IA.":"Depois disso a IA já atende os seus clientes."}</div></div></div>
+  <div class="mapa"><ol class="estacoes">${PASSOS.map((p,i)=>{const c=i<feitos?"f":i===feitos?"a":"p";return `<li class="est ${c}${i===recem?" acende":""}"><span class="no"><i class="${c==="f"?"ph-fill":"ph"} ${c==="f"?"ph-check-fat":p.icone}"></i></span><span><span class="nm">${p.nome}</span>${p.novo?`<span class="novo">NOVO</span>`:""}<small>${c==="f"?"Feito":p.d}</small></span><span class="estado">${c==="f"?"FEITO":c==="a"?"AGORA":p.t}</span></li>`}).join("")}</ol></div>${botoes}
+  <div class="mono" style="color:var(--vix-apagado);border-top:1px dashed var(--vix-linha);padding-top:8px">Opcionais · não seguram o “pronto”</div>
+  <div class="opcs">${OPC.map(o=>`<div class="opc"><i class="ph ${o.icone}"></i><b style="color:var(--vix-texto);font-size:12.5px">${o.nome}</b><span>Opcional</span></div>`).join("")}</div>`;
+}
+
+/* ---------- render ---------- */
+function render(){
+  const c = CENAS[atual];
+  document.querySelectorAll("#cenas button").forEach((b,j)=>b.setAttribute("aria-pressed", j===atual));
+  document.getElementById("titulo").textContent = c.tit;
+  document.getElementById("texto").textContent = c.txt;
+  document.getElementById("hoje").textContent = c.hoje;
+  const app = document.getElementById("app");
+  app.classList.toggle("cel", disp==="cel");
+  let tela="", extra="", ativo="";
+  const cel = disp==="cel";
+
+  if (c.id==="aponta"){
+    ativo="conexoes";
+    const s = st.aponta;
+    tela = telaConexoes(s>=2);
+    if (s===1) extra += `<div class="veu"><div class="modal"><b style="font-size:16px">Conectar WhatsApp</b><p style="color:var(--sub);font-size:13px;margin-top:4px">Abra o WhatsApp no celular da empresa e escaneie o código.</p><div class="qr"></div><p style="text-align:center;color:var(--sub);font-size:12px">O código renova a cada 20 segundos.</p><p style="text-align:center;margin-top:12px"><button class="simular" data-acao="escaneou"><i class="ph ph-hand-pointing"></i>Simular: o celular leu o código</button></p></div></div>`;
+    if (s<2){
+      const sub = SUB_CANAL.map((t,i)=>`<li class="${i<s+0?"f":i===s?"a":""}"><i class="${i<s?"ph-fill ph-check-circle":i===s?"ph-bold ph-caret-right":"ph ph-circle"}"></i><span>${t}</span></li>`).join("");
+      extra += (s===0?`<div class="holofote" id="holofote"></div>`:"") +
+      `<div class="balao hud corte" id="balao"><div class="corpo">
+        <div class="topo-g">${orbe(26,voz?"falando":"parado")}<span class="mono">Passo 3 de 5</span><span class="x">${botaoVoz()}<button title="Recolher"><i class="ph ph-minus"></i></button></span></div>
+        <div class="bp"><i style="width:${s===0?20:60}%"></i></div>
+        <b style="font-size:14px">Conectar o WhatsApp ou outro canal</b>
+        <ul class="sub-p">${sub}</ul>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:2px"><button class="bt o"><i class="ph ph-hand"></i>Travei aqui</button><button class="bt o">Pular por agora</button></div>
+      </div></div>`;
+    } else {
+      extra += `<div class="faixa"><i class="ph-fill ph-check-circle"></i>WhatsApp conectado · Implantação 3 de 5</div>
+      <div class="balao hud corte" id="balao" style="right:22px;bottom:86px"><div class="corpo">
+        <div class="topo-g">${orbe(26,"parado")}<span class="mono">Passo 4 de 5</span><span class="x">${botaoVoz()}</span></div>
+        <div class="bp"><i style="width:60%"></i></div>
+        <span><span style="font-weight:700">Boa! Agora: Publicar o agente.</span></span>
+        <span class="mut" style="font-size:12.5px">O agente começa a responder os seus clientes</span>
+        <div style="display:flex;gap:8px;margin-top:4px"><button class="bt c" data-cena="mapa"><i class="ph ph-navigation-arrow"></i>Me leva até lá</button><button class="bt o">Agora não</button></div>
+      </div></div>`;
+    }
+    extra += lancador(s>=2?3:2,5);
+  }
+
+  if (c.id==="mapa"){
+    ativo="agentes"; tela = telaAgentes(true);
+    const botoesMapa = `<div style="display:flex;gap:6px;flex-wrap:wrap">${st.mapa<PASSOS.length?`<button class="bt c" data-cena="aponta"><i class="ph ph-navigation-arrow"></i>Me leva até lá</button><button class="simular" data-acao="passo"><i class="ph ph-hand-pointing"></i>Simular: passo feito</button>`:`<button class="simular" data-acao="mapa-zero"><i class="ph ph-arrow-counter-clockwise"></i>Voltar ao início</button>`}</div>`;
+    extra = `<div class="painel hud">${cabecalho("Implantação em andamento")}<div class="corpo">${mapaEstacoes(st.mapa, st.recem, botoesMapa)}
+    </div>${rodape()}</div>`;
+    st.recem = undefined;
+  }
+
+  if (c.id==="fazpramim"){
+    ativo="agentes";
+    const f = st.faz;
+    tela = telaAgentes(f==="feito");
+    let conversa = "";
+    if (f==="inicio"){
+      conversa = `<ul class="trilha"><li class="a"><span class="m">1</span><span><span class="nm">Criar o primeiro agente</span><small>Os agentes que vão atender, montados pelas suas respostas</small>
+        <div class="acoes-p"><button class="bt c" data-cena="aponta"><i class="ph ph-navigation-arrow"></i>Me leva até lá</button><button class="bt o"><i class="ph ph-chat-circle-dots"></i>Faz comigo</button><button class="bt n" data-acao="fazpramim"><i class="ph-fill ph-magic-wand"></i>Faz pra mim</button></div></span><span class="tempo">5 min</span></li>
+        ${PASSOS.slice(1).map((p,i)=>`<li><span class="m">${i+2}</span><span><span class="nm">${p.nome}</span><small>${p.d}</small></span><span class="tempo">${p.t}</span></li>`).join("")}</ul>`;
+    } else {
+      conversa = `<div class="msg">Me conta do seu jeito o que você quer, que eu monto e te mostro antes de criar.</div>
+        ${f==="pedido"?`<div class="sug">${["Monta uma equipe pra minha clínica que agenda avaliação","Quero um agente que responde preço e horário","Um agente que passa para uma pessoa quando o cliente quer fechar"].map(t=>`<button data-sug="${esc(t)}">${t}</button>`).join("")}</div>`:""}
+        ${st.texto&&f!=="pedido"?`<div class="msg eu">${esc(st.texto)}</div>`:""}
+        ${f==="pensando"?`<div class="mut" style="font-size:12.5px;display:flex;gap:6px;align-items:center"><i class="ph ph-circle-notch"></i>Montando…</div>`:""}
+        ${["proposta","executando","feito"].includes(f)?`<div class="msg">Montei a sua equipe. Confere antes de eu criar:</div>
+        <div class="acao corte"><div class="tit"><i class="ph ph-lightning" style="color:var(--vix-h)"></i><span class="mono">${f==="feito"?"Ação feita":"Ação proposta"}</span></div>
+          <div class="miolo"><b>Montar a equipe de atendimento da sua empresa</b>
+            <ul><li><i class="ph-bold ph-caret-right"></i>4 agentes: atendimento, agendamento, propostas e recuperação</li><li><i class="ph-bold ph-caret-right"></i>Primeiro passo do cliente: agendar uma avaliação</li><li><i class="ph-bold ph-caret-right"></i>Nascem em ensaio: só os telefones de teste falam com eles</li></ul>
+            ${f==="proposta"?`<p class="mut" style="font-size:12px;margin-top:10px;display:flex;gap:6px"><i class="ph ph-shield-check" style="margin-top:2px"></i>Nada foi alterado ainda. A ação só acontece se você confirmar.</p>`:""}
+            ${f==="executando"?`<p class="mut" style="margin-top:10px">Executando… isso pode levar até 30 segundos. Não precisa clicar de novo.</p>`:""}
+            ${f==="feito"?`<p class="ok" style="margin-top:10px">Feito.</p>`:""}
+          </div>
+          ${f==="proposta"?`<div class="bts"><button class="bt c" data-acao="confirmar">Confirmar</button><button class="bt o" data-acao="cancelar">Cancelar</button></div>`:""}</div>`:""}
+        ${f==="feito"?`<div class="msg">Pronto, os 4 estão na tela de Agentes, em ensaio. Próximo: montar o funil.</div><button class="bt c" data-cena="funil" style="align-self:flex-start"><i class="ph ph-arrow-right"></i>Seguir para o funil</button>`:""}`;
+    }
+    const campo = f==="pedido"
+      ? `<div class="rod"><input class="campo" id="campo-faz" placeholder="Ex.: monta uma equipe pra minha clínica que agenda avaliação" value="${esc(st.texto)}"><button class="env" data-acao="enviar" aria-label="Enviar"><i class="ph-bold ph-arrow-up"></i></button></div>`
+      : rodape();
+    extra = `<div class="painel hud">${cabecalho(f==="pensando"?"Pensando…":"Implantação em andamento", f==="pensando"?"pensando":"parado")}<div class="corpo">${conversa}</div>${campo}</div>`;
+  }
+
+  if (c.id==="funil"){
+    ativo="funis";
+    const montado = st.funil==="feito";
+    tela = telaFunis(montado?st.etapas:null);
+    const linhas = st.etapas.map((e,i)=>{const fim=/fech|ganh/i.test(e)?`<span class="tipo g">GANHO</span>`:/perd/i.test(e)?`<span class="tipo l">PERDIDO</span>`:"";
+      return `<div class="etapa"><span class="n">${i+1}</span><input value="${esc(e)}" data-etapa="${i}" aria-label="Nome da etapa ${i+1}" ${st.funil!=="proposta"?"disabled":""}>${fim}${st.funil==="proposta"?`<button data-tira="${i}" title="Tirar esta etapa"><i class="ph ph-x"></i></button>`:""}</div>`}).join("");
+    extra = `<div class="painel hud">${cabecalho("Implantação em andamento")}<div class="corpo">
+      <div class="mono">Passo 2 de 5 · Montar o funil</div>
+      <div class="msg">Pelo que você contou no cadastro, o seu negócio é: clínica de estética. Para isso, sugiro estas etapas. Pode mudar o nome, tirar ou pôr outra:</div>
+      <div class="etapas">${linhas}</div>
+      ${st.funil==="proposta"?`<button class="add" data-acao="add"><i class="ph ph-plus"></i>Acrescentar etapa</button>`:""}
+      ${st.funil==="proposta"?`<div style="display:flex;gap:8px"><button class="bt c" data-acao="montar"><i class="ph ph-kanban"></i>Montar este funil</button><button class="bt o">Agora não</button></div>`:""}
+      ${montado?`<p class="ok">Feito. O funil está em Funis, com ${st.etapas.length} etapas.</p><button class="bt c" data-cena="atender" style="align-self:flex-start"><i class="ph ph-arrow-right"></i>Seguir</button>`:""}
+    </div>${rodape()}</div>`;
+  }
+
+  if (c.id==="atender"){
+    ativo="inbox";
+    const s = st.atender;
+    tela = telaInbox();
+    if (s<5){
+      const fala = s<2
+        ? `<b style="font-size:14px">Último passo: ver ele atender.</b><span style="font-size:13px">Pegue o seu celular e mande um <b>oi</b> para o número que você conectou. Eu fico olhando o Inbox com você.</span>`
+        : s<4 ? `<b style="font-size:14px">Chegou! O agente está respondendo…</b>`
+        : `<b style="font-size:14px">Viu? Ele respondeu sozinho em 4 segundos.</b><span class="mut" style="font-size:12.5px">É assim que os seus clientes vão ser atendidos a partir de agora.</span>`;
+      extra = `<div class="balao hud corte" style="right:22px;bottom:86px"><div class="corpo">
+        <div class="topo-g">${orbe(26,s===3?"pensando":voz?"falando":"parado")}<span class="mono">Passo 5 de 5</span><span class="x">${botaoVoz()}</span></div>
+        <div class="bp"><i style="width:${s<2?10:s<4?60:100}%"></i></div>${fala}
+        <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:4px">${s<2?`<button class="simular" data-acao="oi"><i class="ph ph-hand-pointing"></i>Simular: mandei o oi</button><button class="bt o"><i class="ph ph-hand"></i>Travei aqui</button>`:s>=4?`<button class="bt c" data-acao="pronto"><i class="ph ph-confetti"></i>Ver o que já funciona</button>`:""}</div>
+      </div></div>${lancador(s>=4?5:4,5)}`;
+    } else {
+      extra = `<div class="confete" id="confete"></div><div class="painel hud">${cabecalho("Implantação concluída","falando")}<div class="corpo pronto">
+        ${orbe(110,"falando")}<span class="mono">5 / 5 · Pronto</span>
+        <h3>O seu CRM está atendendo com IA.</h3>
+        <p class="mut" style="font-size:13px">Levou 14 minutos. Daqui para a frente eu fico no canto e só apareço quando tiver algo útil.</p>
+        <div class="feito-lista"><div><i class="ph-fill ph-check-circle"></i>4 agentes publicados</div><div><i class="ph-fill ph-check-circle"></i>WhatsApp conectado</div><div><i class="ph-fill ph-check-circle"></i>Funil montado<span class="tag-novo">NOVO</span></div><div><i class="ph-fill ph-check-circle"></i>Primeira conversa respondida pela IA<span class="tag-novo">NOVO</span></div></div>
+        <div class="agora"><span class="mono">O que muda agora</span>
+          <div><i class="ph ph-sun-horizon"></i><span>Toda manhã, um resumo do dia com o que precisa de você.</span></div>
+          <div><i class="ph ph-warning-circle"></i><span>Se o WhatsApp cair ou uma regra falhar, eu aviso no botão.</span></div>
+          <div><i class="ph ph-keyboard"></i><span>Para falar comigo: Ctrl J.</span></div></div>
+        <div class="chip corte"><i class="ph ph-kanban"></i>Ver o funil hoje<span class="seta"><i class="ph ph-arrow-right"></i></span></div>
+      </div>${rodape()}</div>`;
+    }
+  }
+
+  app.innerHTML = `<div class="lateral">${LATERAL}</div><div class="folha"><div class="barra-app">${cel?`<i class="ph ph-list" style="font-size:20px"></i><span class="esp"></span>`:""}<span><i class="ph ph-buildings"></i> Sua empresa</span><span class="busca"><i class="ph ph-magnifying-glass"></i>Buscar…</span><i class="ph ph-bell"></i><span style="width:28px;height:28px;border-radius:50%;background:#e9edf2;display:grid;place-items:center;font-size:11px;font-weight:700">VC</span></div><div class="conteudo">${tela}</div></div>${extra}`;
+  app.querySelectorAll(".lateral a").forEach(a=>a.classList.toggle("at", a.dataset.r===ativo));
+  ligarEventos();
+  posicionar();
+  if (c.id==="atender" && st.atender===5) confete();
+  ligarOrbes();
+}
+
+/* holofote e balão grudados no botão aceso */
+function posicionar(){
+  const app=document.getElementById("app"), alvo=document.getElementById("alvo-conectar"), h=document.getElementById("holofote"), b=document.getElementById("balao");
+  if (CENAS[atual].id!=="aponta" || st.aponta>=2) return;
+  const a=app.getBoundingClientRect();
+  if (alvo && h){const r=alvo.getBoundingClientRect();Object.assign(h.style,{left:(r.left-a.left-6)+"px",top:(r.top-a.top-6)+"px",width:(r.width+12)+"px",height:(r.height+12)+"px"});}
+  if (!b) return;
+  if (disp==="cel"){Object.assign(b.style,{left:"12px",right:"12px",width:"auto",top:"auto",bottom:"84px"});return;}
+  if (st.aponta===0 && alvo){const r=alvo.getBoundingClientRect();
+    let left=r.left-a.left-340, top=r.bottom-a.top+16;
+    if (left<12) left=Math.min(r.left-a.left, a.width-342);
+    Object.assign(b.style,{left:left+"px",top:top+"px"});
+  } else Object.assign(b.style,{left:"auto",right:"22px",top:"auto",bottom:"86px"}); /* QR aberto: o balão sai da frente do código */
+}
+
+function ligarEventos(){
+  const app=document.getElementById("app");
+  const alvo=document.getElementById("alvo-conectar");
+  if (alvo) alvo.onclick=()=>{ if(CENAS[atual].id==="aponta"&&st.aponta===0){st.aponta=1;render();falar(SUB_CANAL[1]);} };
+  app.querySelectorAll("[data-cena]").forEach(b=>b.onclick=()=>ir(CENAS.findIndex(c=>c.id===b.dataset.cena)));
+  app.querySelectorAll("[data-voz]").forEach(b=>b.onclick=()=>{voz=!voz;if(!voz)calar();render();if(voz)falar(textoDaVez());});
+  app.querySelectorAll("[data-sug]").forEach(b=>b.onclick=()=>{st.texto=b.dataset.sug;render();const i=document.getElementById("campo-faz");if(i)i.focus();});
+  const campo=document.getElementById("campo-faz");
+  if (campo){campo.oninput=()=>st.texto=campo.value;campo.onkeydown=e=>{if(e.key==="Enter")acao("enviar")};}
+  app.querySelectorAll("[data-etapa]").forEach(i=>i.oninput=()=>{st.etapas[+i.dataset.etapa]=i.value});
+  app.querySelectorAll("[data-tira]").forEach(b=>b.onclick=()=>{st.etapas.splice(+b.dataset.tira,1);render();});
+  app.querySelectorAll("[data-acao]").forEach(b=>b.onclick=()=>acao(b.dataset.acao));
+}
+
+function acao(a){
+  if (a==="escaneou"){st.aponta=2;render();falar("Pronto, o WhatsApp está conectado. Agora: publicar o agente.");}
+  if (a==="passo"&&st.mapa<PASSOS.length){st.recem=st.mapa;st.mapa++;render();}
+  if (a==="mapa-zero"){st.mapa=0;render();}
+  if (a==="fazpramim"){st.faz="pedido";render();const i=document.getElementById("campo-faz");if(i)i.focus();}
+  if (a==="enviar"){ if(!st.texto.trim()) st.texto="Monta uma equipe pra minha clínica que agenda avaliação"; st.faz="pensando";render();setTimeout(()=>{if(st.faz==="pensando"){st.faz="proposta";render();}},1300);}
+  if (a==="confirmar"){st.faz="executando";render();setTimeout(()=>{if(st.faz==="executando"){st.faz="feito";render();}},1400);}
+  if (a==="cancelar"){st.faz="pedido";render();}
+  if (a==="add"){st.etapas.splice(Math.max(0,st.etapas.length-2),0,"Nova etapa");render();const ins=document.querySelectorAll("[data-etapa]");const i=ins[Math.max(0,st.etapas.length-3)];if(i){i.focus();i.select();}}
+  if (a==="montar"){st.etapas=st.etapas.map(e=>e.trim()).filter(Boolean);st.funil="feito";render();}
+  if (a==="oi"){st.atender=2;render();setTimeout(()=>{if(st.atender===2){st.atender=3;render();}},900);setTimeout(()=>{if(st.atender===3){st.atender=4;render();falar("Viu? Ele respondeu sozinho em 4 segundos.");}},2900);}
+  if (a==="pronto"){st.atender=5;render();falar("O seu CRM está atendendo com IA.");}
+}
+
+function textoDaVez(){
+  const id=CENAS[atual].id;
+  if(id==="aponta") return st.aponta<2?SUB_CANAL[st.aponta]:"Boa! Agora: Publicar o agente.";
+  if(id==="atender") return st.atender<2?"Pegue o seu celular e mande um oi para o número que você conectou.":"Viu? Ele respondeu sozinho em 4 segundos.";
+  return "";
+}
+
+/* voz com legenda: só quando ligada */
+let legendaTimer;
+function falar(texto){
+  if(!voz||!texto) return;
+  const app=document.getElementById("app");
+  let l=app.querySelector(".legenda"); if(!l){l=document.createElement("div");l.className="legenda";app.appendChild(l);}
+  l.innerHTML=`<i class="ph-fill ph-speaker-high"></i><span>${esc(texto)}</span>`;
+  clearTimeout(legendaTimer); legendaTimer=setTimeout(()=>l.remove(), 6000);
+  try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(texto); u.lang="pt-BR"; speechSynthesis.speak(u);}catch(e){}
+}
+function calar(){try{speechSynthesis.cancel()}catch(e){} const l=document.querySelector(".legenda"); if(l) l.remove();}
+
+function confete(){
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const c=document.getElementById("confete"); if(!c) return;
+  const cores=["#d4af37","#0f3d45","#1b7650","#e9c86a"];
+  for(let i=0;i<46;i++){const p=document.createElement("i");p.style.left=Math.random()*100+"%";p.style.background=cores[i%4];p.style.animationDelay=(Math.random()*.6)+"s";p.style.transform=`rotate(${Math.random()*180}deg)`;c.appendChild(p);}
+}
+
+/* ---------- navegação ---------- */
+function ir(i){ if(i<0||i>=CENAS.length) return; calar(); atual=i; history.replaceState(null,"","#"+CENAS[i].id); render(); window.scrollTo({top:0,behavior:"smooth"}); }
+document.getElementById("cenas").innerHTML = CENAS.map((c,i)=>`<button data-i="${i}">${c.rot}</button>`).join("");
+document.querySelectorAll("#cenas button").forEach(b=>b.onclick=()=>ir(+b.dataset.i));
+document.querySelectorAll(".disp button").forEach(b=>b.onclick=()=>{disp=b.dataset.d;document.querySelectorAll(".disp button").forEach(x=>x.setAttribute("aria-pressed",x===b));render();});
+document.getElementById("reiniciar").onclick=()=>{const keep=st.etapas;zerar();calar();render();};
+addEventListener("resize",posicionar);
+
+/* ---------- orbe: o mesmo desenho do painel aprovado, nas cores da direção B ---------- */
+const VOLTA=Math.PI*2; let orbes=[], raf;
+const parado = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function ligarOrbes(){
+  orbes=[...document.querySelectorAll("canvas.orbe")].map(c=>{const t=+c.dataset.tam,d=devicePixelRatio||1;c.width=t*d;c.height=t*d;c.style.width=t+"px";c.style.height=t+"px";const x=c.getContext("2d");x.setTransform(d,0,0,d,0,0);
+    const noLanc=!!c.closest(".lanc");return{x,t,modo:c.dataset.modo,cor:noLanc?"#e9f0ef":"#0f3d45",nuc:"#d4af37",barras:Array(40).fill(0)}});
+  cancelAnimationFrame(raf);const t0=performance.now();
+  if(parado){for(const o of orbes)desenhar(o,0);return;}
+  (function q(n){const t=(n-t0)/1000;for(const o of orbes)desenhar(o,t);raf=requestAnimationFrame(q)})(t0);
+}
+function desenhar(o,t){
+  const {x,t:L,cor,nuc,modo}=o,c=L/2,R=c*.95,ativo=modo!=="parado",fala=modo==="falando";x.clearRect(0,0,L,L);x.lineCap="round";x.strokeStyle=cor;x.shadowColor=cor;
+  const nivel=fala?.5+.5*Math.abs(Math.sin(t*7)*Math.sin(t*2.3)):ativo?.35:.12;
+  const g=x.createRadialGradient(c,c,0,c,c,R);g.addColorStop(0,cor+"33");g.addColorStop(.45,cor+"10");g.addColorStop(1,"transparent");x.fillStyle=g;x.beginPath();x.arc(c,c,R,0,VOLTA);x.fill();
+  x.globalAlpha=.35;x.lineWidth=Math.max(1,L/150);if(L>40){x.setLineDash([L/60,L/40]);x.beginPath();x.arc(c,c,R*.96,t*.2,t*.2+VOLTA);x.stroke();x.setLineDash([])}
+  const v=modo==="pensando"?2.4:ativo?1.4:.35;[[.86,.9,1],[.72,1.6,-1],[.6,.5,1.4]].forEach(([r,len,dir],i)=>{x.globalAlpha=.85-i*.2;x.lineWidth=Math.max(1.1,L/(55+i*20));x.shadowBlur=0;const a=t*v*dir+i*2;
+    x.beginPath();x.arc(c,c,R*r,a,a+len);x.stroke();x.beginPath();x.arc(c,c,R*r,a+Math.PI,a+Math.PI+len*.5);x.stroke()});
+  if(L>60){const n=o.barras.length;for(let i=0;i<n;i++){const alvo=fala?nivel*(.4+.6*Math.abs(Math.sin(i*1.7+t*9))):ativo?.25+.2*Math.sin(i*.5+t*4):.08;o.barras[i]+=(alvo-o.barras[i])*.2;
+    const a=i/n*VOLTA,r0=R*.42,r1=r0+R*.14*o.barras[i]+1;x.globalAlpha=.7;x.lineWidth=L/120;x.beginPath();x.moveTo(c+Math.cos(a)*r0,c+Math.sin(a)*r0);x.lineTo(c+Math.cos(a)*r1,c+Math.sin(a)*r1);x.stroke()}}
+  const rn=R*(.26+.03*Math.sin(t*2)+(fala?.06*nivel:0));x.globalAlpha=1;x.shadowColor=nuc;x.shadowBlur=L/8;
+  const nn=x.createRadialGradient(c,c,0,c,c,rn);nn.addColorStop(0,"#ffffff");nn.addColorStop(.35,nuc);nn.addColorStop(1,nuc+"00");x.fillStyle=nn;x.beginPath();x.arc(c,c,rn,0,VOLTA);x.fill();
+  x.shadowBlur=0;x.globalAlpha=.9;x.lineWidth=Math.max(1,L/90);x.strokeStyle=nuc;x.beginPath();x.arc(c,c,rn*1.15,0,VOLTA);x.stroke();x.globalAlpha=1;
+}
+
+const inicio = CENAS.findIndex(c=>"#"+c.id===location.hash.split("?")[0]);
+if (/cel/.test(location.hash)) { disp="cel"; document.querySelectorAll(".disp button").forEach(x=>x.setAttribute("aria-pressed",x.dataset.d==="cel")); }
+atual = inicio<0?0:inicio; render();
+</script>
+</body>
+</html>

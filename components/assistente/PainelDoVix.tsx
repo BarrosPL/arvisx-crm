@@ -27,7 +27,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
 import { ROTULO_CURTO_DO_PASSO, passoEhOpcional, type PassoDaImplantacao } from "@/lib/assistente/passos";
 import { FRASES_DE_ANDAMENTO, temFrase, type FerramentaComFrase } from "@/lib/assistente/andamento";
-import { DestaqueNaTela, type FimDoDestaque } from "./DestaqueNaTela";
+import { etapasDoCartao, itensForaDasEtapas, partesDoResumo } from "@/lib/assistente/cartao-do-funil";
+import { DestaqueNaTela, type FimDoDestaque, type Quadro } from "./DestaqueNaTela";
 import { CartaoDeGuia, ProntoDaImplantacao, TrilhaDaImplantacao } from "./MissaoDoVix";
 import { missaoDoPasso } from "./missao";
 import { PainelDoResumo, escreverNumero, saudacaoDaHora } from "./ResumoDoDia";
@@ -99,7 +100,7 @@ const chaveDoResumoAdiado = (orgId: string | undefined) => `vix:resumo-adiado:${
 /** A pessoa desligou o balão da manhã (o resumo continua no botão do cabeçalho). */
 const chaveDoResumoDesligado = (orgId: string | undefined) => `vix:resumo-desligado:${orgId ?? "-"}`;
 /** Com a missão em curso e o painel fechado, a implantação é relida neste intervalo (o QR conecta sem trocar de tela). */
-const RELEITURA_NA_MISSAO_MS = 8000;
+const RELEITURA_NA_MISSAO_MS = 5000;
 /** Quanto tempo a faixa de "passo concluído" fica no alto da tela. */
 const FAIXA_MS = 5000;
 
@@ -344,6 +345,10 @@ function CartaoDeAcao({
   const [palavra, setPalavra] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const reforcado = cartao.nivel === "sensivel";
+  // O funil proposto vem com as etapas em itens: vira lista, e o resumo perde as linhas repetidas.
+  const etapas = etapasDoCartao(cartao.itens);
+  const partes = etapas ? partesDoResumo(cartao.resumo) : null;
+  const outrosItens = etapas ? itensForaDasEtapas(cartao.itens) : cartao.itens;
   const liberado = !reforcado || palavra.trim().toLowerCase() === PALAVRA;
 
   const chamar = async (acao: "confirmar" | "cancelar") => {
@@ -409,10 +414,35 @@ function CartaoDeAcao({
               : t("Ação proposta")}
       </p>
       <div className="px-3.5 py-3">
-        <p className="font-semibold leading-snug text-[var(--vix-forte)]">{cartao.resumo}</p>
-        {cartao.itens.length > 0 && (
+        <p className="font-semibold leading-snug text-[var(--vix-forte)]">{partes ? partes.titulo : cartao.resumo}</p>
+        {etapas && (
+          <ol className="vix-etapas mt-2" data-testid="vix-cartao-etapas">
+            {etapas.map((e, i) => (
+              <li key={`${i}-${e.nome}`}>
+                <span className="vix-hud-mono vix-hud-apagado w-4 text-[10.5px]">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{e.nome}</span>
+                {e.fim && (
+                  <span className="vix-etapa-fim" data-fim={e.fim}>
+                    {e.fim === "ganho" ? t("Ganho") : t("Perdido")}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {partes?.notas.map((n) => (
+          <p key={n} className="vix-hud-apagado mt-2 text-[12px]">
+            {n}
+          </p>
+        ))}
+        {etapas && cartao.estado === "proposta" && (
+          <p className="vix-hud-apagado mt-2 text-[12px]">
+            {t("Quer mudar alguma etapa? Escreva aqui embaixo e eu refaço a proposta.")}
+          </p>
+        )}
+        {outrosItens.length > 0 && !etapas && (
           <ul className="mt-2 space-y-1">
-            {cartao.itens.map((item) => (
+            {outrosItens.map((item) => (
               <li key={item.id} className="flex gap-2 text-[var(--vix-texto)]">
                 <CaretRight size={12} aria-hidden className="mt-1 shrink-0 text-[var(--vix-h)]" />
                 {item.rotulo}
@@ -545,6 +575,8 @@ export function PainelDoVix() {
   // A MISSÃO: "Me leva até lá" recolhe o painel num cartão de guia do passo. `feito` é o passo que
   // acabou de ficar pronto (o cartão comemora e oferece o próximo).
   const [missao, setMissao] = useState<{ passo: PassoDaImplantacao; feito: PassoDaImplantacao | null } | null>(null);
+  // Onde está o botão aceso: o balão do guia fica ao lado dele (holofote da missão).
+  const [quadroDoAlvo, setQuadroDoAlvo] = useState<Quadro | null>(null);
   const missaoRef = useRef(missao);
   useEffect(() => {
     missaoRef.current = missao;
@@ -841,6 +873,18 @@ export function PainelDoVix() {
   const fazerComigo = (passo: PassoDaImplantacao) => {
     setVista("conversa");
     void enviar(t("Faz comigo este passo: {passo}.").replace("{passo}", t(ROTULO_CURTO_DO_PASSO[passo])));
+  };
+  /**
+   * "Faz pra mim": o pedido livre vai para a conversa, com o passo junto para o Vix saber o
+   * que montar. Ele responde com o cartão de ação de sempre: nada é criado sem o Confirmar.
+   */
+  const fazerPraMim = (passo: PassoDaImplantacao, pedido: string) => {
+    setVista("conversa");
+    void enviar(
+      t("Faz pra mim o passo {passo}: {pedido}")
+        .replace("{passo}", t(ROTULO_CURTO_DO_PASSO[passo]))
+        .replace("{pedido}", pedido),
+    );
   };
   /** `parte` já vem traduzida do cartão (o sub-passo que a pessoa está vendo). */
   const travei = (passo: PassoDaImplantacao, parte: string) => {
@@ -1363,6 +1407,8 @@ export function PainelDoVix() {
         rotulo={alvoDoAnel?.tipo === "botao" ? alvoDoAnel.texto : t(guia?.nome ?? "")}
         aoTerminar={aoTerminarOAnel}
         semPrazo={Boolean(missao)}
+        holofote={Boolean(missao) && !aberto && alvoDoAnel?.tipo === "botao"}
+        aoMover={setQuadroDoAlvo}
       />
 
       {missao && !aberto && estado?.implantacao && (
@@ -1370,6 +1416,7 @@ export function PainelDoVix() {
           implantacao={estado.implantacao}
           passo={missao.passo}
           feito={missao.feito}
+          perto={alvoDoAnel?.tipo === "botao" ? quadroDoAlvo : null}
           aoIr={irParaOPasso}
           aoTravar={travei}
           aoSair={() => {
@@ -1477,7 +1524,12 @@ export function PainelDoVix() {
           </header>
 
           {implantacaoEmCurso && vista === "conversa" && (
-            <TrilhaDaImplantacao implantacao={implantacaoEmCurso} aoIr={irParaOPasso} aoFazerComigo={fazerComigo} />
+            <TrilhaDaImplantacao
+              implantacao={implantacaoEmCurso}
+              aoIr={irParaOPasso}
+              aoFazerComigo={fazerComigo}
+              aoFazerPraMim={fazerPraMim}
+            />
           )}
 
           {estado?.avisos && (

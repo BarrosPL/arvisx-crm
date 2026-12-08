@@ -30,6 +30,8 @@ export interface ImplantacaoDoPainel {
     numero: string | null;
     contatos: number | null;
     minutos: number | null;
+    /** O funil padrão e quantas etapas ele tem (ausente em resposta antiga). */
+    funil?: { nome: string; etapas: number } | null;
   } | null;
 }
 
