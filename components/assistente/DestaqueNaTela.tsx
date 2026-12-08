@@ -125,6 +125,10 @@ export function DestaqueNaTela({
     const aoClicar = (e: PointerEvent) => {
       // Ler ou rolar a conversa do Vix não apaga o anel: ele some quando a pessoa age na PÁGINA.
       if (e.target instanceof Element && e.target.closest('[data-testid="vix-painel"]')) return;
+      // Nem usar o cartão de guia: com o holofote o cartão está ao lado do botão, e apagar o
+      // anel no `pointerdown` o mandava de volta ao canto ANTES do `click` — o clique em
+      // "Travei aqui" caía no vazio (pego pelo e2e da implantação).
+      if (e.target instanceof Element && e.target.closest('[data-testid="vix-cartao-guia"]')) return;
       encerrar("clique");
     };
     const aoTecla = (e: KeyboardEvent) => {

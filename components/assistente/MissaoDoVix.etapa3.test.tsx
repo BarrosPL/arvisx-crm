@@ -4,7 +4,7 @@
  * balão ao lado do botão aceso sem cobri-lo, o cartão do funil em lista e o
  * fechamento com o funil e a primeira resposta da IA.
  */
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -14,6 +14,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => "/app/connections" }));
 import { etapasDoCartao, idDaEtapa, itensForaDasEtapas, partesDoResumo } from "@/lib/assistente/cartao-do-funil";
 
 import type { ImplantacaoDoPainel } from "./contexto";
+import { DestaqueNaTela } from "./DestaqueNaTela";
 import { lugarDoBalao, passosRecemFeitos, ProntoDaImplantacao, TrilhaDaImplantacao } from "./MissaoDoVix";
 import { missaoDoPasso } from "./missao";
 
@@ -168,5 +169,48 @@ describe("fechamento", () => {
     const fim = screen.getByTestId("vix-pronto");
     expect(fim.querySelector('[data-item="primeira_resposta"]')).toBeNull();
     expect(fim.querySelector('[data-item="funil"]')).toBeNull();
+  });
+});
+
+describe("holofote", () => {
+  it("escurece a tela sem etiqueta; usar o cartão de guia não o apaga, clicar na página apaga", async () => {
+    // jsdom não calcula layout: sem isto o botão "não tem caixa" e o anel o trataria como escondido.
+    Element.prototype.getClientRects = function () {
+      return [{ x: 10, y: 100, width: 120, height: 32 }] as unknown as DOMRectList;
+    };
+    Element.prototype.getBoundingClientRect = function () {
+      return { x: 10, y: 100, left: 10, top: 100, right: 130, bottom: 132, width: 120, height: 32, toJSON() {} } as DOMRect;
+    };
+    Element.prototype.scrollIntoView = vi.fn();
+    const fim = vi.fn();
+    const quadros: unknown[] = [];
+    render(
+      <>
+        <button type="button">Conectar novo WhatsApp</button>
+        <div data-testid="vix-cartao-guia">
+          <button type="button">Travei aqui</button>
+        </div>
+        <DestaqueNaTela
+          alvo={{ tipo: "botao", texto: "Conectar novo WhatsApp", href: "/app/connections" }}
+          rotulo="Conectar novo WhatsApp"
+          semPrazo
+          holofote
+          aoTerminar={fim}
+          aoMover={(q) => quadros.push(q)}
+        />
+      </>,
+    );
+    const anel = await screen.findByTestId("vix-destaque");
+    expect(anel.getAttribute("data-holofote")).toBe("sim");
+    expect(anel.textContent).toBe("");
+    await waitFor(() => expect(quadros.some((q) => q !== null)).toBe(true));
+
+    fireEvent.pointerDown(screen.getByRole("button", { name: "Travei aqui" }));
+    expect(fim).not.toHaveBeenCalled();
+    expect(screen.getByTestId("vix-destaque")).toBeTruthy();
+
+    fireEvent.pointerDown(document.body);
+    expect(fim).toHaveBeenCalledWith("clique");
+    await waitFor(() => expect(screen.queryByTestId("vix-destaque")).toBeNull());
   });
 });
