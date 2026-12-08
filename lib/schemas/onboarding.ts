@@ -109,7 +109,8 @@ export const onboardingStateSchema = z.object({
   funil: z
     .object({
       pipeline_id: z.string().optional(),
-      origem: z.enum(["ia", "pacote"]).optional(),
+      // "vix": o Vix montou pela conversa (`lib/assistente/capacidades/funil.ts`).
+      origem: z.enum(["ia", "pacote", "vix"]).optional(),
       etapas: z.number().optional(),
       skipped: z.boolean().optional(),
     })

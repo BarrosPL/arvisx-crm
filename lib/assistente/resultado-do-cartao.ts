@@ -37,6 +37,11 @@ export function frasesDoResultado(capacidade: string, resultado: unknown, t: Tra
       const aviso = typeof r.aviso === "string" && r.aviso.trim() !== "" ? ` ${r.aviso.trim()}` : "";
       return `${t("A equipe não foi montada.")}${aviso}`;
     }
+    case "funil_montar": {
+      if (r.montado === true) return t("O funil foi montado. Ele já aparece na tela Funis.");
+      const aviso = typeof r.aviso === "string" && r.aviso.trim() !== "" ? ` ${r.aviso.trim()}` : "";
+      return `${t("O funil não foi trocado.")}${aviso}`;
+    }
     case "agente_testar": {
       if (r.testado !== true) {
         const aviso = typeof r.aviso === "string" && r.aviso.trim() !== "" ? ` ${r.aviso.trim()}` : "";
