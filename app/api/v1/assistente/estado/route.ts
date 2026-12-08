@@ -14,8 +14,7 @@ import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilid
 import { lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
 import { lerImplantacao } from "@/lib/assistente/implantacao";
 import { lerProntoDaImplantacao } from "@/lib/assistente/pronto";
-import { logger } from "@/lib/logger";
-import { marcarOnboardingConcluido } from "@/lib/onboarding/concluir";
+import { registrarAndamento } from "@/lib/onboarding/andamento";
 import { configuracaoDaVoz } from "@/lib/assistente/voz/sintese";
 import { requireRole } from "@/lib/auth/require-role";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -57,16 +56,11 @@ export async function GET(): Promise<Response> {
   // Os nomes reais do que ficou pronto: o painel mostra UMA vez, quando a implantação fecha.
   const pronto =
     ehAdmin && implantacao?.completa ? await lerProntoDaImplantacao(admin, authz.org.orgId).catch(() => null) : null;
-  if (ehAdmin && implantacao?.completa) {
-    const conclusao = await marcarOnboardingConcluido(admin, authz.org.orgId, authz.user.id, "vix").catch(
-      (e: unknown) => ({ ok: false as const, erro: e instanceof Error ? e.message : String(e) }),
-    );
-    if (!conclusao.ok) {
-      logger.warn("assistente: implantação completa, mas o onboarding não foi carimbado", {
-        organization_id: authz.org.orgId,
-        erro: conclusao.erro,
-      });
-    }
+  // Cada passo recém-feito deixa rastro (`onboarding.passo_feito`) e, com os
+  // obrigatórios fechados, carimba `onboarded_at`. O layout do CRM faz o mesmo
+  // com origem "tela", para quem monta tudo sem abrir este painel.
+  if (ehAdmin && implantacao) {
+    await registrarAndamento(admin, { orgId: authz.org.orgId, userId: authz.user.id, origem: "vix", implantacao });
   }
   return ok(
     {

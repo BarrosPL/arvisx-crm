@@ -15,6 +15,12 @@ import type { createAdminClient } from "@/lib/supabase/admin";
 
 import { audit } from "@/lib/audit";
 
+/**
+ * Quem fechou: o wizard/guia (`wizard`), a rota do painel do Vix (`vix`) ou o
+ * layout do CRM, quando a pessoa montou tudo pelas telas sem abrir o painel (`tela`).
+ */
+export type OrigemDaConclusao = "wizard" | "vix" | "tela";
+
 export type ResultadoDaConclusao =
   | { ok: true; jaConcluido: boolean }
   | { ok: false; erro: string };
@@ -23,7 +29,7 @@ export async function marcarOnboardingConcluido(
   admin: ReturnType<typeof createAdminClient>,
   orgId: string,
   userId: string,
-  origem: "wizard" | "vix",
+  origem: OrigemDaConclusao,
 ): Promise<ResultadoDaConclusao> {
   const { data: virou, error } = await admin
     .from("organizations")
