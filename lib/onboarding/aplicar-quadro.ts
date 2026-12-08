@@ -97,26 +97,53 @@ export async function gravarQuadroAprovado(
   const atual = await carregarQuadroAtual(admin, e.orgId);
   if (!atual) return { ok: false, erro: "Não encontrei o quadro desta empresa.", motivo: "funil_nao_encontrado" };
 
+  // "O funil de hoje está bom": as mesmas etapas, na mesma ordem, só REGISTRAM o
+  // passo. Regravar passaria pela troca de etapas do banco, que recusa funil com
+  // clientes dentro, e o passo obrigatório `funil` nunca fecharia para quem já usa o quadro.
+  if (!mesmasEtapas(atual, e.proposta)) {
+    const r = await trocarEtapas(admin, e.orgId, atual, e.proposta);
+    if (r) return r;
+  }
+
+  return registrarPasso(admin, e.orgId, atual.pipelineId, e.origem, e.proposta.etapas.length);
+}
+
+/** As etapas propostas são as de hoje, na mesma ordem (sem diferença de caixa nem de espaço)? */
+export function mesmasEtapas(atual: QuadroAtual, proposta: PropostaDeFunil): boolean {
+  const norm = (s: string) => s.trim().toLocaleLowerCase("pt-BR");
+  return (
+    atual.colunas.length === proposta.etapas.length &&
+    atual.colunas.every((c, i) => norm(c) === norm(proposta.etapas[i]!.nome))
+  );
+}
+
+/** Troca as etapas pela função do banco. Devolve a recusa, ou `null` quando gravou. */
+async function trocarEtapas(
+  admin: Admin,
+  orgId: string,
+  atual: QuadroAtual,
+  proposta: PropostaDeFunil,
+): Promise<ResultadoDaGravacao | null> {
   // O slug do funil não pode colidir com o de outro funil da organização
   // (`uniq_crm_pipelines_org_slug`). O do próprio funil sai da lista: renomear
   // "Pedidos" para "Pedidos" não pode virar "pedidos_2".
   const { data: outros } = await admin
     .from("crm_pipelines")
     .select("slug")
-    .eq("organization_id", e.orgId)
+    .eq("organization_id", orgId)
     .neq("id", atual.pipelineId);
   const slug = slugDeNome(
-    e.proposta.nome,
+    proposta.nome,
     (outros ?? []).map((p) => String(p.slug ?? "")),
     "funil",
   );
 
   const { data: resposta, error } = await admin.rpc("fn_aplicar_quadro_do_onboarding", {
-    p_organization_id: e.orgId,
+    p_organization_id: orgId,
     p_pipeline_id: atual.pipelineId,
-    p_nome: e.proposta.nome,
+    p_nome: proposta.nome,
     p_slug: slug,
-    p_etapas: etapasParaGravar(e.proposta, slugDeNome).map((x) => ({
+    p_etapas: etapasParaGravar(proposta, slugDeNome).map((x) => ({
       nome: x.nome,
       slug: x.slug,
       position: x.position,
@@ -130,20 +157,29 @@ export async function gravarQuadroAprovado(
 
   const r = (resposta ?? {}) as { ok?: boolean; motivo?: string; quantos?: number };
   if (!r.ok) return { ok: false, erro: explicarRecusa(r.motivo, r.quantos), motivo: r.motivo };
+  return null;
+}
 
-  const etapas = e.proposta.etapas.length;
+/** Registra o passo `funil` do onboarding em `organizations.onboarding_state.funil`. */
+async function registrarPasso(
+  admin: Admin,
+  orgId: string,
+  pipelineId: string,
+  origem: OrigemDoQuadro,
+  etapas: number,
+): Promise<ResultadoDaGravacao> {
   try {
     const { data: org, error: leitura } = await admin
       .from("organizations")
       .select("onboarding_state")
-      .eq("id", e.orgId)
+      .eq("id", orgId)
       .maybeSingle();
     if (leitura) throw new Error(leitura.message);
     const estado = ((org?.onboarding_state as OnboardingState | null) ?? {}) as OnboardingState;
     const { error: escrita } = await admin
       .from("organizations")
-      .update({ onboarding_state: { ...estado, funil: { pipeline_id: atual.pipelineId, origem: e.origem, etapas } } })
-      .eq("id", e.orgId);
+      .update({ onboarding_state: { ...estado, funil: { pipeline_id: pipelineId, origem: origem, etapas } } })
+      .eq("id", orgId);
     if (escrita) throw new Error(escrita.message);
   } catch {
     return {
@@ -152,7 +188,7 @@ export async function gravarQuadroAprovado(
       quadroGravado: true,
     };
   } finally {
-    invalidarOrg(e.orgId);
+    invalidarOrg(orgId);
   }
-  return { ok: true, pipelineId: atual.pipelineId, etapas };
+  return { ok: true, pipelineId: pipelineId, etapas };
 }
