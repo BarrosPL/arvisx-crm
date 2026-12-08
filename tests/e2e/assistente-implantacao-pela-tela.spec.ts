@@ -16,6 +16,9 @@
  *     fechamento aparece UMA vez, com os nomes reais, e a conclusão do
  *     onboarding é carimbada pelo Vix.
  *  5. Depois da implantação: o balão do resumo do dia, e o panorama do dono.
+ *
+ * Etapa 3 do onboarding (visual): o mapa de estações, o "Faz pra mim" com sugestões,
+ * o holofote da missão e o fechamento com o funil e a primeira resposta da IA.
  */
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
@@ -97,7 +100,20 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     const passos = trilha.getByTestId("vix-passos");
     await expect(passos.locator('li[data-estado="atual"]')).toContainText("Criar o primeiro agente");
     await expect(passos.locator('li[data-passo="equipe"]')).toContainText("Opcional");
+    // O mapa da implantação (Etapa 3): as cinco estações, a atual marcada AGORA.
+    const mapa = passos.getByRole("list", { name: "Mapa da implantação" });
+    await expect(mapa.getByRole("listitem")).toHaveCount(5);
+    await expect(mapa.locator('li[data-estado="atual"]')).toContainText("AGORA");
     await page.screenshot({ path: `${EVIDENCIA}/1-trilha.png`, fullPage: true });
+
+    // "Faz pra mim": o terceiro caminho abre o pedido livre com sugestões (nada é enviado aqui).
+    await passos.locator('li[data-estado="atual"]').getByRole("button", { name: /Faz pra mim/ }).click();
+    const fazPraMim = passos.getByTestId("vix-faz-pra-mim");
+    await expect(fazPraMim).toContainText("Me conta do seu jeito o que você quer");
+    await expect(fazPraMim.getByRole("button", { name: "Quero um agente que responde preço e horário" })).toBeVisible();
+    await page.screenshot({ path: `${EVIDENCIA}/1b-faz-pra-mim.png`, fullPage: true });
+    await passos.locator('li[data-estado="atual"]').getByRole("button", { name: /Faz pra mim/ }).click();
+    await expect(fazPraMim).toHaveCount(0);
 
     // ── 2. "Me leva até lá": tela do passo + cartão de guia ──────────────────
     await passos.locator('li[data-estado="atual"]').getByRole("button", { name: /Me leva até lá/ }).click();
@@ -107,6 +123,13 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     await expect(cartao).toBeVisible();
     await expect(cartao).toHaveAttribute("data-passo", "agente");
     await expect(cartao.getByTestId("vix-subpassos")).toContainText("Montar minha equipe em minutos");
+    // Na missão o anel é holofote: escurece o resto da tela e o balão fica ao lado do botão.
+    // O botão da Equipe pronta depende do plano; quando a tela o mostra, o holofote acende nele.
+    const destaque = page.getByTestId("vix-destaque");
+    if (await destaque.isVisible().catch(() => false)) {
+      await expect(destaque).toHaveAttribute("data-holofote", "sim");
+      await expect(cartao).toHaveAttribute("data-lugar", "junto");
+    }
     await page.screenshot({ path: `${EVIDENCIA}/2-cartao-de-guia.png`, fullPage: true });
 
     // ── 3. "Travei aqui" sem chave de IA ─────────────────────────────────────
@@ -210,6 +233,9 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     await expect(pronto).toBeVisible({ timeout: 30_000 });
     await expect(pronto).toContainText(`A Clínica ${sufixo} está atendendo com IA.`);
     await expect(pronto).toContainText("Sofia");
+    // O fechamento da Etapa 3: o funil e a primeira resposta da IA, com o que foi medido.
+    await expect(pronto.locator('[data-item="funil"]')).toContainText("Funil montado");
+    await expect(pronto.locator('[data-item="primeira_resposta"]')).toContainText("Primeira conversa respondida pela IA");
     await expect(page.getByTestId("vix-botao-anel")).toHaveCount(0);
     await page.screenshot({ path: `${EVIDENCIA}/4-pronto.png`, fullPage: true });
 

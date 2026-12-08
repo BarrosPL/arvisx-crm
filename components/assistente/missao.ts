@@ -22,6 +22,14 @@ export interface MissaoDoPasso {
   descricao: string;
   /** As partes do passo, na ordem (já traduzidas); o cartão marca a atual. */
   subpassos: string[];
+  /**
+   * "Faz pra mim": pedidos prontos para a pessoa tocar (já traduzidos), ou `null` quando o
+   * Vix não consegue fazer o passo sozinho. Só os passos com capacidade de escrita do Vix
+   * têm o botão: equipe (`equipe_pronta_instalar`), funil (`funil_montar`) e conhecimento
+   * (`conhecimento_criar_perguntas`). Conectar o WhatsApp pede o celular; publicar e ver
+   * atender são da pessoa. Tudo continua passando pelo cartão de confirmação.
+   */
+  fazPraMim: string[] | null;
 }
 
 export interface ContextoDaMissao {
@@ -50,6 +58,11 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
           t("Responda as perguntas sobre o seu negócio"),
           t("Revise e instale a equipe"),
         ],
+        fazPraMim: [
+          t("Monta uma equipe que atende e agenda os meus clientes"),
+          t("Quero um agente que responde preço e horário"),
+          t("Um agente que passa para uma pessoa quando o cliente quer fechar"),
+        ],
       };
     case "funil":
       // Sem botão: o funil é montado pela conversa (cartão `funil_montar`); a tela é
@@ -64,6 +77,11 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
           t("Confira as etapas que o Vix propõe"),
           t("Confirme no cartão"),
         ],
+        fazPraMim: [
+          t("Monta o funil pelo que eu contei no cadastro"),
+          t("O funil que já tenho está bom"),
+          t("Quero um funil curto, com poucas etapas"),
+        ],
       };
     case "canal":
       return {
@@ -76,6 +94,7 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
           t("No celular: WhatsApp › Aparelhos conectados › Conectar um aparelho, e aponte para o QR"),
           t("Espere aparecer Conectado"),
         ],
+        fazPraMim: null,
       };
     case "agente_publicado":
       return ctx.equipePronta === "ensaio"
@@ -85,6 +104,7 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
             tempo: "1 min",
             descricao: t("Hoje a equipe só responde os telefones de teste"),
             subpassos: [t("Confira a lista do que está pronto"), t("Clique em Ativar para todos os contatos")],
+            fazPraMim: null,
           }
         : {
             tela: "/app/ai/agents",
@@ -92,6 +112,7 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
             tempo: "1 min",
             descricao: t("O agente começa a responder os seus clientes"),
             subpassos: [t("Abra o agente"), t("Clique em Publicar")],
+            fazPraMim: null,
           };
     case "primeira_resposta":
       // O "ver ele atender" do wizard: só fica feito com uma resposta da IA que SAIU.
@@ -105,6 +126,7 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
           t("Abra a conversa que chegou no Inbox"),
           t("Veja o agente responder"),
         ],
+        fazPraMim: null,
       };
     case "contatos":
       return {
@@ -113,6 +135,7 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
         tempo: "2 min",
         descricao: t("Importe uma planilha ou deixe chegar pelas conversas"),
         subpassos: [t("Clique em Importar CSV"), t("Escolha a planilha e confira as colunas")],
+        fazPraMim: null,
       };
     case "conhecimento":
       return {
@@ -121,6 +144,7 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
         tempo: "5 min",
         descricao: t("Preços, endereço, perguntas frequentes"),
         subpassos: [t("Clique em Adicionar material"), t("Envie o arquivo ou cole o texto")],
+        fazPraMim: [t("Cria as perguntas frequentes pelo que eu contei do meu negócio")],
       };
     case "equipe":
       return {
@@ -129,6 +153,7 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
         tempo: "2 min",
         descricao: t("Para quem não trabalha sozinho"),
         subpassos: [t("Clique em Convidar membros"), t("Escreva o e-mail e o papel de cada pessoa")],
+        fazPraMim: null,
       };
   }
 }

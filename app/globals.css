@@ -2167,6 +2167,266 @@ html {
     bottom: auto;
   }
 }
+/* ── Etapa 3 do onboarding (protótipo onboarding-visual.html, direção B "Claro do CRM") ── */
+/* O holofote: o anel da missão escurece o resto da tela e só o botão fica aceso. O véu é a
+   própria sombra do anel, sem clique: a pessoa clica no botão de verdade. */
+.vix-destaque[data-holofote="sim"] {
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 2px var(--color-brand),
+    0 0 0 4000px rgb(14 32 35 / 0.55);
+  animation: none;
+}
+.vix-destaque[data-holofote="sim"]::after {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: inherit;
+  border: 2px solid var(--color-brand);
+  animation: vix-holofote-pulso 1.6s ease-in-out infinite;
+}
+@keyframes vix-holofote-pulso {
+  0%,
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand) 55%, transparent);
+  }
+  50% {
+    box-shadow: 0 0 0 10px color-mix(in srgb, var(--color-brand) 0%, transparent);
+  }
+}
+.vix-cartao-guia[data-lugar="junto"] {
+  transition:
+    top 450ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    left 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+/* O mapa da implantação: cinco estações ligadas por um fio que acendem quando ficam prontas. */
+.vix-estacoes {
+  list-style: none;
+  margin: 0;
+  padding: 4px 0;
+}
+.vix-estacoes > li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 7px 0;
+  font-size: 13px;
+}
+.vix-estacoes > li::before {
+  content: "";
+  position: absolute;
+  left: 19px;
+  top: -7px;
+  height: 14px;
+  width: 3px;
+  border-radius: 2px;
+  background: var(--vix-linha);
+}
+.vix-estacoes > li:first-child::before {
+  display: none;
+}
+.vix-estacoes > li[data-estado="feito"]::before,
+.vix-estacoes > li[data-estado="atual"]::before {
+  background: var(--vix-h);
+}
+.vix-estacao-no {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 9999px;
+  border: 2px dashed var(--vix-linha);
+  background: var(--vix-fundo);
+  color: var(--vix-apagado);
+}
+.vix-estacoes > li[data-estado="atual"] .vix-estacao-no {
+  border: 2px solid var(--vix-h);
+  color: var(--vix-h);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--vix-h) 12%, transparent);
+}
+.vix-estacoes > li[data-estado="feito"] .vix-estacao-no {
+  border: 2px solid var(--vix-h);
+  background: var(--vix-h);
+  color: var(--vix-marca);
+}
+.vix-estacoes > li[data-acende="sim"] .vix-estacao-no {
+  animation: vix-estacao-acende 0.9s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes vix-estacao-acende {
+  0% {
+    transform: scale(0.7);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--vix-marca) 70%, transparent);
+  }
+  60% {
+    transform: scale(1.12);
+    box-shadow: 0 0 0 14px color-mix(in srgb, var(--vix-marca) 0%, transparent);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+.vix-estacao-nome {
+  display: block;
+  font-weight: 600;
+  color: var(--vix-forte);
+}
+.vix-estacoes > li[data-estado="espera"] .vix-estacao-nome {
+  font-weight: 500;
+  color: var(--vix-apagado);
+}
+.vix-estacao-estado {
+  margin-top: 2px;
+  border: 1px solid var(--vix-linha);
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 9.5px;
+  letter-spacing: 0.1em;
+  color: var(--vix-apagado);
+  white-space: nowrap;
+}
+.vix-estacoes > li[data-estado="feito"] .vix-estacao-estado {
+  border-color: color-mix(in srgb, var(--vix-ok) 45%, transparent);
+  color: var(--vix-ok);
+  background: color-mix(in srgb, var(--vix-ok) 8%, transparent);
+}
+.vix-estacoes > li[data-estado="atual"] .vix-estacao-estado {
+  border-color: var(--vix-h);
+  color: var(--vix-h);
+}
+/* Os opcionais: três cartões à parte, que não seguram o "pronto". */
+.vix-opcionais {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.vix-opcional {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  min-height: 44px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  border: 1px dashed var(--vix-linha);
+  border-radius: 10px;
+  padding: 9px;
+  text-align: left;
+  color: var(--vix-apagado);
+  background: var(--vix-fundo);
+}
+.vix-opcional:hover:not(:disabled) {
+  border-color: var(--vix-h);
+}
+.vix-opcionais > li[data-estado="feito"] .vix-opcional {
+  border-style: solid;
+  border-color: color-mix(in srgb, var(--vix-ok) 45%, transparent);
+  color: var(--vix-ok);
+}
+/* "Faz pra mim": o terceiro caminho, no dourado da marca. */
+.vix-faz-pra-mim {
+  border: 1px solid var(--vix-marca);
+  background: color-mix(in srgb, var(--vix-marca) 10%, var(--vix-fundo));
+  color: var(--vix-forte);
+}
+.vix-faz-pra-mim svg {
+  color: var(--vix-marca);
+}
+.vix-sugestao {
+  border: 1px solid var(--vix-linha);
+  border-radius: 9999px;
+  padding: 5px 10px;
+  font-size: 12px;
+  text-align: left;
+  color: var(--vix-apagado);
+  background: var(--vix-fundo);
+}
+.vix-sugestao:hover {
+  border-color: var(--vix-h);
+  color: var(--vix-texto);
+}
+/* O funil proposto no cartão de ação: as etapas numeradas, com a de ganho e a de perda marcadas. */
+.vix-etapas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.vix-etapas > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border: 1px solid var(--vix-linha);
+  border-radius: 8px;
+  padding: 6px 10px;
+  background: var(--vix-fundo);
+}
+.vix-etapa-fim {
+  border-radius: 3px;
+  padding: 1px 6px;
+  font-family: var(--font-mono, ui-monospace, monospace);
+  font-size: 10.5px;
+  text-transform: uppercase;
+}
+.vix-etapa-fim[data-fim="ganho"] {
+  color: var(--vix-ok);
+  background: color-mix(in srgb, var(--vix-ok) 10%, transparent);
+}
+.vix-etapa-fim[data-fim="perdido"] {
+  color: var(--vix-erro);
+  background: color-mix(in srgb, var(--vix-erro) 10%, transparent);
+}
+/* O confete do fechamento: cai uma vez. */
+.vix-confete {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.vix-confete i {
+  position: absolute;
+  top: -12px;
+  width: 7px;
+  height: 12px;
+  border-radius: 2px;
+  opacity: 0;
+  animation-name: vix-confete-cai;
+  animation-timing-function: ease-in;
+  animation-fill-mode: forwards;
+}
+@keyframes vix-confete-cai {
+  0% {
+    opacity: 1;
+    transform: translateY(0) rotate(0deg);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(640px) rotate(540deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .vix-destaque[data-holofote="sim"]::after,
+  .vix-estacoes > li[data-acende="sim"] .vix-estacao-no {
+    animation: none;
+  }
+  .vix-cartao-guia[data-lugar="junto"] {
+    transition: none;
+  }
+  .vix-confete {
+    display: none;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .vix-hud-ponto,
   .vix-lancador-aviso,
