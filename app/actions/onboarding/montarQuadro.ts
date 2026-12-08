@@ -15,23 +15,14 @@ import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { buildModel, chaveDePlataforma } from "@/lib/ai/runtime/agent";
 import { loadCredential } from "@/lib/ai/credentials";
-import { slugDeNome } from "@/lib/leads/stage-editing";
-import {
-  etapasParaGravar,
-  normalizarProposta,
-  validarProposta,
-  type PropostaDeFunil,
-} from "@/lib/onboarding/proposta-de-funil";
+import { carregarQuadroAtual, gravarQuadroAprovado, type QuadroAtual } from "@/lib/onboarding/aplicar-quadro";
+import { normalizarProposta, validarProposta, type PropostaDeFunil } from "@/lib/onboarding/proposta-de-funil";
 import { escolherPacotePorTexto, sugerirFunil, type Sugestao } from "@/lib/onboarding/sugerir-funil";
 import { iaNoPlanoDaOrg } from "@/lib/onboarding/contexto";
 import { requireOnboardingCtx, patchOnboardingState, loadOnboardingState, OnboardingError } from "./_shared";
 
-/** O funil que o gatilho semeou — o que a pessoa tem antes deste passo. */
-export interface QuadroAtual {
-  pipelineId: string;
-  nome: string;
-  colunas: string[];
-}
+/** O funil que o gatilho semeou — o que a pessoa tem antes deste passo (mora em `lib/onboarding/aplicar-quadro.ts`). */
+export type { QuadroAtual };
 
 /**
  * A versão publicada do funcionário criado no passo anterior.
@@ -85,34 +76,6 @@ async function cerebroDoFuncionario(
   const daInstalacao = chaveDePlataforma(provider);
   if (!daInstalacao) return { erro: `esta instalação não tem chave de ${provider}` };
   return { provider, model, apiKey: daInstalacao };
-}
-
-async function carregarQuadroAtual(
-  admin: ReturnType<typeof createAdminClient>,
-  orgId: string,
-): Promise<QuadroAtual | null> {
-  const { data: funil } = await admin
-    .from("crm_pipelines")
-    .select("id, name")
-    .eq("organization_id", orgId)
-    .eq("is_default", true)
-    .eq("is_archived", false)
-    .maybeSingle();
-  if (!funil) return null;
-
-  const { data: etapas } = await admin
-    .from("crm_stages")
-    .select("name, position")
-    .eq("organization_id", orgId)
-    .eq("pipeline_id", funil.id)
-    .eq("is_archived", false)
-    .order("position");
-
-  return {
-    pipelineId: funil.id as string,
-    nome: String(funil.name ?? ""),
-    colunas: (etapas ?? []).map((e) => String(e.name ?? "")),
-  };
 }
 
 export interface DadosDoPasso {
@@ -223,86 +186,21 @@ export async function aplicarQuadro(formData: FormData): Promise<ResultadoDoQuad
   const veredito = validarProposta(proposta);
   if (!veredito.ok) return { ok: false, erro: veredito.erros.join(" ") };
 
-  const admin = createAdminClient();
-  const atual = await carregarQuadroAtual(admin, ctx.orgId);
-  if (!atual) return { ok: false, erro: "Não encontrei o quadro desta empresa." };
-
-  // O slug do funil não pode colidir com o de outro funil da organização
-  // (`uniq_crm_pipelines_org_slug`). O do próprio funil sai da lista: renomear
-  // "Pedidos" para "Pedidos" não pode virar "pedidos_2".
-  const { data: outros } = await admin
-    .from("crm_pipelines")
-    .select("slug")
-    .eq("organization_id", ctx.orgId)
-    .neq("id", atual.pipelineId);
-  const slug = slugDeNome(
-    proposta.nome,
-    (outros ?? []).map((p) => String(p.slug ?? "")),
-    "funil",
-  );
-
-  const { data: resposta, error } = await admin.rpc("fn_aplicar_quadro_do_onboarding", {
-    p_organization_id: ctx.orgId,
-    p_pipeline_id: atual.pipelineId,
-    p_nome: proposta.nome,
-    p_slug: slug,
-    p_etapas: etapasParaGravar(proposta, slugDeNome).map((e) => ({
-      nome: e.nome,
-      slug: e.slug,
-      position: e.position,
-      is_won: e.is_won,
-      is_lost: e.is_lost,
-      agent_stage_hint: e.agent_stage_hint,
-    })),
-  });
-
-  if (error) return { ok: false, erro: `Não consegui salvar o quadro: ${error.message}` };
-
-  const r = (resposta ?? {}) as { ok?: boolean; motivo?: string; quantos?: number };
-  if (!r.ok) {
-    return { ok: false, erro: explicarRecusa(r.motivo, r.quantos) };
-  }
-
   const origem = String(formData.get("origem") ?? "pacote") === "ia" ? "ia" : "pacote";
-  try {
-    await patchOnboardingState(ctx.orgId, {
-      funil: { pipeline_id: atual.pipelineId, origem, etapas: proposta.etapas.length },
-    });
-  } catch (err) {
-    if (err instanceof OnboardingError) return { ok: false, erro: "Salvei o quadro, mas não consegui registrar o passo. Tente continuar de novo." };
-    throw err;
-  }
+  // A gravação e o registro do passo são os mesmos do Vix (`lib/onboarding/aplicar-quadro.ts`).
+  const gravado = await gravarQuadroAprovado(createAdminClient(), { orgId: ctx.orgId, proposta, origem });
+  if (!gravado.ok) return { ok: false, erro: gravado.erro };
 
   await audit({
     action: "onboarding.quadro_montado",
     actorUserId: ctx.userId,
     organizationId: ctx.orgId,
     resourceType: "crm_pipeline",
-    resourceId: atual.pipelineId,
-    metadata: { origem, etapas: proposta.etapas.length, nome: proposta.nome },
+    resourceId: gravado.pipelineId,
+    metadata: { origem, etapas: gravado.etapas, nome: proposta.nome },
   });
 
   return seguirNoRoteiro(ctx.orgId);
-}
-
-/** As recusas da função do banco, ditas para quem não sabe o que é uma FK. */
-function explicarRecusa(motivo: string | undefined, quantos: number | undefined): string {
-  switch (motivo) {
-    case "funil_com_negocios":
-      return (
-        `Este quadro já tem ${quantos ?? "alguns"} cliente(s) dentro, então trocar as colunas agora ` +
-        `deixaria eles sem lugar. Você pode ajustar as colunas depois, em CRM › Ver tudo em CRM › Etapas do funil.`
-      );
-    case "etapa_em_uso_por_webhook":
-      return (
-        "Uma das colunas atuais está sendo usada por uma integração que traz clientes de fora. " +
-        "Trocar o quadro desligaria essa integração, então preferi não mexer — ajuste em CRM › Ver tudo em CRM › Etapas do funil."
-      );
-    case "funil_nao_encontrado":
-      return "Não encontrei o quadro desta empresa. Recarregue a página.";
-    default:
-      return "Não consegui montar o quadro agora. Você pode fazer isso depois em CRM › Ver tudo em CRM › Etapas do funil.";
-  }
 }
 
 export async function pularQuadro(): Promise<void> {

@@ -7,12 +7,12 @@
  * quem acabou de instalar ainda não tem chave nenhuma.
  *
  *  1. Conta nova, Vix ligado: o painel abre sozinho na primeira visita, com a
- *     trilha aberta ("Implantação 0 de 3") e os opcionais à parte.
+ *     trilha aberta ("Implantação 0 de 5") e os opcionais à parte.
  *  2. "Me leva até lá": a tela do passo abre, o painel recolhe num cartão de
  *     guia com o passo em partes.
  *  3. "Travei aqui" sem chave de IA: o painel abre já dizendo onde a pessoa
  *     travou, e a resposta é a frase de indisponível (sem detalhe técnico).
- *  4. Os três obrigatórios ficam prontos (semeados como a tela deixaria): o
+ *  4. Os cinco obrigatórios ficam prontos (semeados como a tela deixaria): o
  *     fechamento aparece UMA vez, com os nomes reais, e a conclusão do
  *     onboarding é carimbada pelo Vix.
  *  5. Depois da implantação: o balão do resumo do dia, e o panorama do dono.
@@ -93,7 +93,7 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     const painel = page.getByTestId("vix-painel");
     await expect(painel).toBeVisible({ timeout: 30_000 });
     const trilha = painel.getByTestId("vix-progresso");
-    await expect(trilha).toContainText("Implantação 0 de 3");
+    await expect(trilha).toContainText("Implantação 0 de 5");
     const passos = trilha.getByTestId("vix-passos");
     await expect(passos.locator('li[data-estado="atual"]')).toContainText("Criar o primeiro agente");
     await expect(passos.locator('li[data-passo="equipe"]')).toContainText("Opcional");
@@ -119,7 +119,9 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     await page.screenshot({ path: `${EVIDENCIA}/3-travei-sem-chave.png`, fullPage: true });
     await painel.getByRole("button", { name: "Fechar o assistente" }).click();
 
-    // ── 4. Os três obrigatórios prontos: o fechamento, uma vez ───────────────
+    // ── 4. Os cinco obrigatórios prontos: o fechamento, uma vez ──────────────
+    // (agente, funil, canal, publicar e ver o agente atender; o funil e o "ver atender"
+    // voltaram na Etapa 2 do onboarding)
     const canal = await db
       .from("channel_sessions")
       .insert({
@@ -164,6 +166,44 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
       .single();
     falhou(versao, "versão");
     falhou(await db.from("ai_agents").update({ published_version_id: versao.data!.id }).eq("id", agente.data!.id), "publicar");
+    // O funil montado (como o cartão `funil_montar` grava) e uma resposta da IA que saiu.
+    falhou(
+      await db
+        .from("organizations")
+        .update({ onboarding_state: { funil: { pipeline_id: "e2e", origem: "vix", etapas: 5 } } })
+        .eq("id", orgId),
+      "funil",
+    );
+    const contato = await db.from("contacts").insert({ organization_id: orgId, display_name: "Cliente do teste" }).select("id").single();
+    falhou(contato, "contato");
+    const agoraIso = new Date().toISOString();
+    const conversaDoTeste = await db
+      .from("conversations")
+      .insert({
+        organization_id: orgId,
+        contact_id: contato.data!.id,
+        channel_session_id: canal.data!.id,
+        status: "closed",
+        last_message_at: agoraIso,
+        last_message_preview: "Olá! Como posso ajudar?",
+      })
+      .select("id")
+      .single();
+    falhou(conversaDoTeste, "conversa");
+    falhou(
+      await db.from("messages").insert({
+        organization_id: orgId,
+        conversation_id: conversaDoTeste.data!.id,
+        channel_session_id: canal.data!.id,
+        contact_id: contato.data!.id,
+        type: "text",
+        direction: "outbound",
+        status: "sent",
+        sent_via: "ai",
+        body: "Olá! Como posso ajudar?",
+      }),
+      "resposta da IA",
+    );
 
     await page.goto("/app/kanban");
     const pronto = page.getByTestId("vix-pronto");

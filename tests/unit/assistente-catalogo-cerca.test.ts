@@ -214,6 +214,8 @@ describe("quem pode executar e o que o assistente alcança", () => {
         "abrir chamado grava em tabela do servidor; guia de telas lê módulo da instalação e capacidade da empresa",
       "lib/assistente/capacidades/equipe-pronta.ts":
         "monta a Equipe pronta pelo MESMO instalador e pelas mesmas portas da rota /api/v1/ai/equipe-pronta/instalar, que precisa da chave de serviço; só roda no clique do administrador, na empresa da sessão",
+      "lib/assistente/capacidades/funil.ts":
+        "monta o funil pela MESMA gravação do passo do wizard (lib/onboarding/aplicar-quadro.ts, função do banco fn_aplicar_quadro_do_onboarding, que a action também chama com a chave de serviço); lê o funil atual para o cartão e só grava no clique do administrador, na empresa da sessão",
     };
     const usam = arquivosTs("lib/assistente")
       .filter((a) => !ehTeste(a))

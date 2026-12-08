@@ -52,7 +52,7 @@ async function contar(consulta: PromiseLike<{ count: number | null; error: unkno
 const situacao = (n: number | null): SituacaoDoPasso => (n === null ? "desconhecido" : n > 0 ? "feito" : "pendente");
 
 export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise<Implantacao> {
-  const [canaisTotal, caidas, agentes, publicados, conhecimento, contatos, equipe, perfil] = await Promise.all([
+  const [canaisTotal, caidas, agentes, publicados, conhecimento, contatos, equipe, perfil, estadoDoFunil, respostasDaIa] = await Promise.all([
     contar(
       db
         .from("channel_sessions")
@@ -98,17 +98,40 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
     )
       .then((r) => (r.error ? null : ((r.data as { modo?: string; instalado_em?: string | null } | null) ?? null)))
       .catch(() => null),
+    // O funil que conta é o que a empresa MONTOU ou CONFIRMOU (wizard, guia ou Vix),
+    // gravado em `onboarding_state.funil`. O funil que o gatilho semeia em toda
+    // empresa nova (`trg_seed_default_pipeline_for_org`, o de e-commerce) não conta.
+    Promise.resolve(db.from("organizations").select("onboarding_state").eq("id", orgId).maybeSingle())
+      .then((r) => (r.error ? undefined : situacaoDoFunil((r.data as { onboarding_state?: unknown } | null)?.onboarding_state)))
+      .catch(() => undefined),
+    // Uma resposta da IA que SAIU para o cliente (não a que ficou na fila ou falhou):
+    // é o "ver ele atender" que o wizard tinha e que ninguém nunca fez.
+    contar(
+      db
+        .from("messages")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", orgId)
+        .eq("direction", "outbound")
+        .eq("sent_via", "ai")
+        .in("status", ["sent", "delivered", "read"]),
+    ),
   ]);
   const equipePronta: Implantacao["equipePronta"] =
     perfil?.instalado_em && (perfil.modo === "ensaio" || perfil.modo === "ativo") ? perfil.modo : null;
+
+  // A Equipe pronta instalada já monta o funil dela (com as etapas que os agentes usam).
+  const funil: SituacaoDoPasso =
+    perfil?.instalado_em ? "feito" : estadoDoFunil === undefined ? "desconhecido" : estadoDoFunil ? "feito" : "pendente";
 
   const conectados = canaisTotal === null || caidas === null ? null : Math.max(0, canaisTotal - caidas);
   const situacoes: Record<PassoDaImplantacao, SituacaoDoPasso> = {
     canal: situacao(conectados),
     agente: situacao(agentes),
+    funil,
     // Equipe em ensaio: publicada, mas sem atender cliente nenhum. Ainda falta ativar.
     agente_publicado: equipePronta === "ensaio" && publicados !== null ? "pendente" : situacao(publicados),
     conhecimento: situacao(conhecimento),
+    primeira_resposta: situacao(respostasDaIa),
     contatos: situacao(contatos),
     // A pessoa que criou a conta já é um membro: "equipe" só conta com mais de um.
     equipe: equipe === null ? "desconhecido" : equipe > 1 ? "feito" : "pendente",
@@ -126,6 +149,20 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
     // Opcional pendente não segura o "pronto" (ver PASSOS_OPCIONAIS).
     completa: passos.every((p) => p.situacao !== "pendente" || passoEhOpcional(p.passo)),
   };
+}
+
+/**
+ * `onboarding_state.funil` diz que o funil foi montado ou confirmado? Pular não conta:
+ * em produção, 13 de 14 empresas "concluíram" o passo pulando, e o quadro de
+ * e-commerce semeado ficou de pé numa clínica.
+ */
+export function situacaoDoFunil(estado: unknown): boolean {
+  if (estado === null || typeof estado !== "object") return false;
+  const funil = (estado as { funil?: unknown }).funil;
+  if (funil === null || typeof funil !== "object") return false;
+  const f = funil as { skipped?: unknown; pipeline_id?: unknown; etapas?: unknown };
+  if (f.skipped === true) return false;
+  return typeof f.pipeline_id === "string" || typeof f.etapas === "number";
 }
 
 /** O bloco do prompt: o que está pronto e o que falta, em palavras da pessoa. */

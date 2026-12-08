@@ -51,6 +51,20 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
           t("Revise e instale a equipe"),
         ],
       };
+    case "funil":
+      // Sem botão: o funil é montado pela conversa (cartão `funil_montar`); a tela é
+      // onde a pessoa vê o quadro de hoje e confere o que vai mudar.
+      return {
+        tela: "/app/kanban",
+        botao: null,
+        tempo: "2 min",
+        descricao: t("As etapas por onde o seu cliente passa, do primeiro contato à venda"),
+        subpassos: [
+          t("Conte ao Vix como você vende"),
+          t("Confira as etapas que o Vix propõe"),
+          t("Confirme no cartão"),
+        ],
+      };
     case "canal":
       return {
         tela: "/app/connections",
@@ -79,6 +93,19 @@ export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, 
             descricao: t("O agente começa a responder os seus clientes"),
             subpassos: [t("Abra o agente"), t("Clique em Publicar")],
           };
+    case "primeira_resposta":
+      // O "ver ele atender" do wizard: só fica feito com uma resposta da IA que SAIU.
+      return {
+        tela: "/app/inbox",
+        botao: null,
+        tempo: "1 min",
+        descricao: t("Mande um oi e veja o agente responder de verdade"),
+        subpassos: [
+          t("De um celular diferente do conectado, mande um oi para o número da empresa"),
+          t("Abra a conversa que chegou no Inbox"),
+          t("Veja o agente responder"),
+        ],
+      };
     case "contatos":
       return {
         tela: "/app/contacts",
@@ -117,6 +144,7 @@ export interface SinaisDaTela {
 export function subpassoAtual(passo: PassoDaImplantacao, ctx: ContextoDaMissao, sinais: SinaisDaTela): number {
   const caminho = sinais.pathname ?? "";
   if (passo === "canal") return sinais.qrAberto ? 1 : 0;
+  if (passo === "primeira_resposta") return /^\/app\/inbox(\/|$)/.test(caminho) ? 1 : 0;
   if (passo === "agente") {
     if (caminho.startsWith("/app/ai/equipe-pronta")) return 1;
     return 0;
