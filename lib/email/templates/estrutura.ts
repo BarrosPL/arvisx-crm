@@ -5,6 +5,8 @@ import {
   marcaEhADoProduto,
 } from "@/lib/branding";
 import { NEUTROS_DE_SAIDA, type MarcaDeSaida } from "@/lib/branding/saida";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 
 function escaparHtml(valor: string): string {
   return valor
@@ -59,7 +61,12 @@ export type ConteudoDoEmail = {
   nota?: string;
   /** "Não foi você?" — vai no rodapé escuro. Texto puro. */
   rodape: string;
-  idioma?: string;
+  /**
+   * O idioma de quem lê (#4302): vai no `lang` do documento (um e-mail em
+   * espanhol com `lang="pt-BR"` faz o cliente hifenizar e ler em português) e
+   * traduz a frase fixa da casca. Sem ele, `pt-BR` — nenhum molde antigo muda.
+   */
+  idioma?: Idioma;
 };
 
 /**
@@ -84,6 +91,7 @@ export function estruturaDeEmail(marca: MarcaDeSaida, c: ConteudoDoEmail): strin
   const botaoFrente = doProduto ? OURO.frente : marca.accentFg;
   const corDoLink = doProduto ? OURO.sobreBranco : marca.accent;
   const linha = NEUTROS_DE_SAIDA.linha;
+  const idioma = c.idioma ?? IDIOMA_PADRAO;
 
   const logo = logoUrl
     ? `<img src="${escaparHtml(logoUrl)}" alt="${nome}" height="36" style="height:36px;width:auto;max-width:240px;border:0;display:block">`
@@ -116,7 +124,7 @@ export function estruturaDeEmail(marca: MarcaDeSaida, c: ConteudoDoEmail): strin
   const link = c.link
     ? `
   <tr><td bgcolor="${MOLDURA.corpo}" style="background:${MOLDURA.corpo};padding:24px 32px 30px;border-left:1px solid ${linha};border-right:1px solid ${linha}">
-    <div style="border-top:1px solid ${linha};padding-top:16px;font-size:12px;line-height:1.6;color:${NEUTROS_DE_SAIDA.suave}">O botão não funciona? Copie e cole este endereço no navegador:</div>
+    <div style="border-top:1px solid ${linha};padding-top:16px;font-size:12px;line-height:1.6;color:${NEUTROS_DE_SAIDA.suave}">${escaparHtml(traduzir("O botão não funciona? Copie e cole este endereço no navegador:", idioma))}</div>
     <div style="margin-top:8px;padding:10px 12px;background:${NEUTROS_DE_SAIDA.fundo};border-radius:6px;font-family:Consolas,Menlo,'Courier New',monospace;font-size:11px;line-height:1.55;word-break:break-word;overflow-wrap:anywhere"><span style="color:${corDoLink}">${c.link}</span></div>
   </td></tr>`
     : "";
@@ -126,7 +134,7 @@ export function estruturaDeEmail(marca: MarcaDeSaida, c: ConteudoDoEmail): strin
     : nome;
 
   return `<!doctype html>
-<html lang="${escaparHtml(c.idioma ?? "pt-BR")}">
+<html lang="${escaparHtml(idioma)}">
 <head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><title>${escaparHtml(c.titulo)}</title></head>
 <body style="margin:0;padding:0;background:${NEUTROS_DE_SAIDA.fundo};font-family:Arial,'Segoe UI',Helvetica,sans-serif;color:${NEUTROS_DE_SAIDA.texto}">
 ${preheader}<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" bgcolor="${NEUTROS_DE_SAIDA.fundo}" style="background:${NEUTROS_DE_SAIDA.fundo}"><tr><td align="center" style="padding:32px 12px">

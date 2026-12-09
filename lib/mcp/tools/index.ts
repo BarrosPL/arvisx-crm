@@ -10,25 +10,41 @@
  *  `apenasHumano` no catálogo — nunca alcançável pelo agente publicado).
  */
 import type { McpToolDefinition } from "../types";
+import { amigoTools } from "./amigo";
 import { TOOL_CATALOG, VALID_TOOL_IDS } from "./catalog";
+// `crm_update_contact` registrado é o de `./atualizar-contato` (Equipe pronta v2,
+// só preenche campo vazio); o homônimo de `./contacts` (#4517) não entra no
+// registro — dois handlers com o mesmo nome se sombreariam.
 import { crmSearchContacts, crmGetContact, crmProposeContactField } from "./contacts";
+// `crm_close_conversation` registrado é o de `./fechar-conversa` (AJ-1: o agente
+// fecha sem falar com o cliente); o homônimo de `./comandos-de-conversa` recusa
+// o próprio agente e não entra no registro.
+import { crmPauseAi, crmResumeAi, crmReopenConversation } from "./comandos-de-conversa";
 import {
   crmListConversations,
+  crmCountConversations,
   crmGetConversation,
   crmGetConversationHistory,
   crmCreateConversationDraft,
 } from "./conversations";
 import {
   crmListLeads,
+  crmCountLeads,
   crmGetLead,
   crmCreateLead,
   crmUpdateLead,
   crmMoveLeadStage,
   crmRetomarLead,
   crmProposeLeadFieldsFromDocument,
+  // `crm_list_lead_attachments` registrado é o de `./anexos-do-negocio`.
+  crmGetLeadAttachment,
 } from "./leads";
 import { crmGetPipelineForecast, crmListPipelines } from "./pipelines";
-import { crmSendWhatsappMessage } from "./messages";
+import { crmSendMaterial, crmSendWhatsappMessage } from "./messages";
+// #5836 — o upload que faltava: guarda o arquivo que o próprio integrador gerou
+// e devolve o `storage_path` que o envio acima aceita.
+import { crmUploadConversationMedia } from "./midia";
+import { crmPublishWhatsappStatus } from "./status";
 import { crmStartConversationAndSend } from "./start-conversation";
 import {
   crmAssignConversation,
@@ -77,6 +93,9 @@ import {
   crmListTags,
   crmListTeamMembers,
   crmListWebhookSourceEvents,
+  crmGetChannelStatus,
+  crmGetIgnoredDeviceMessages,
+  crmSetIgnoredDeviceMessages,
   crmListWebhookSources,
   crmRenderMessageTemplate,
   crmSetAutomationRuleActive,
@@ -115,6 +134,18 @@ import { crmCloseConversation } from "./fechar-conversa";
 import { crmContactOptOut } from "./contato-nao-quer-mensagens";
 import { crmListLeadEvents } from "./eventos-do-negocio";
 import { crmFindDuplicateContacts } from "./contatos-duplicados";
+import {
+  crmGetAiAgentTurn,
+  crmGetAiAgentVersion,
+  crmListAiAgents,
+  crmPublishAiAgentVersion,
+  crmRollbackAiAgent,
+  crmSaveAiAgentDraft,
+  crmTestAiAgentVersion,
+} from "./agentes";
+import { crmSaveLeadDiagnosis } from "./diagnostico";
+// A exclusão de tarefa (#4516), a única que `./tarefas` não tem.
+import { crmDeleteTask } from "./tarefas-escrita";
 
 // Cast via `unknown` porque McpToolDefinition<TInput> nao e covariante
 // em TInput (handler usa TInput em posicao contravariante). Coletar
@@ -122,6 +153,8 @@ import { crmFindDuplicateContacts } from "./contatos-duplicados";
 // nivel do array — o server core ja recebe args como `Record<string,
 // unknown>` e cada handler valida no Zod do registerTool.
 export const allTools: ReadonlyArray<McpToolDefinition> = [
+  // módulo opcional `amigo` — fora do catálogo quando desligado (`deModuloDesligado`)
+  ...amigoTools,
   // read
   crmListEventTypes,
   crmFindFreeSlots,
@@ -132,11 +165,23 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   // write — grava direto no cadastro (Equipe pronta v2)
   crmUpdateContact,
   crmListConversations,
+  crmCountConversations,
+  // #4517 — os quatro comandos da conversa, por token e pelo agente.
+  crmPauseAi,
+  crmResumeAi,
+  crmCloseConversation,
+  crmReopenConversation,
   crmGetConversation,
   crmGetConversationHistory,
   crmGetQueueStatus,
   crmListLeads,
+  crmCountLeads,
   crmGetLead,
+  // #4544 (item 2) — o documento anexado ao card: listar para descobrir o id,
+  // ler para tirar dali os valores. Entram logo depois do get_lead porque são a
+  // leitura do MESMO negócio, um nível abaixo.
+  crmListLeadAttachments,
+  crmGetLeadAttachment,
   crmListPipelines,
   crmGetPipelineForecast,
   crmSearchKnowledge,
@@ -164,6 +209,9 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmRenderMessageTemplate,
   crmListWebhookSources,
   crmListWebhookSourceEvents,
+  crmGetChannelStatus,
+  crmGetIgnoredDeviceMessages,
+  crmSetIgnoredDeviceMessages,
   crmListAutomationRules,
   crmListAutomationRuns,
   crmListTeamMembers,
@@ -172,16 +220,20 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmListAvailableAttendants,
   crmListHumanCases,
   crmGetHumanCase,
-  // read — acompanhamento do negócio (superfície de agente, PR 1)
+  // read — acompanhamento do negócio (superfície de agente, PR 1).
+  // `crmListLeadAttachments` já entrou acima, ao lado do `crmGetLeadAttachment`.
   crmListTasks,
   crmListLeadNotes,
-  crmListLeadAttachments,
   // read — consulta de proposta (superfície de agente, PR 2)
   crmGetProposal,
   // read — linha do tempo do negócio (ajustes, AJ-2)
   crmListLeadEvents,
   // read — contatos duplicados (ajustes, AJ-3)
   crmFindDuplicateContacts,
+  // read — editar os assistentes de IA (só admin; ver `./agentes.ts`)
+  crmListAiAgents,
+  crmGetAiAgentVersion,
+  crmGetAiAgentTurn,
   // write
   // A que consulta E marca numa chamada só vem primeiro: quando o cliente já deu
   // dia e hora, é o caminho curto, e é o que evita o turno morrer no meio (#831).
@@ -196,7 +248,20 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmMoveLeadStage,
   crmRetomarLead,
   crmProposeLeadFieldsFromDocument,
+  // Diagnóstico da empresa na ficha do contato (decisão D7: grava direto).
+  crmSaveLeadDiagnosis,
   crmSendWhatsappMessage,
+  // #5836 — o PRIMEIRO passo do envio de arquivo sem link público. Vem antes
+  // do material de propósito: é ele que produz o `storage_path` que os dois
+  // envios abaixo consomem.
+  crmUploadConversationMedia,
+  // #4129 — o material cadastrado da empresa, como documento. Serve ao wire
+  // (API/MCP); no turno, o envio é da nativa `send_message` com `material_id`.
+  crmSendMaterial,
+  // Status não é mensagem: não tem destinatário nem conversa, e quem publica
+  // escolhe um PÚBLICO. Vem logo depois do envio porque é a outra forma de
+  // alcançar o cliente pelo mesmo número.
+  crmPublishWhatsappStatus,
   crmStartConversationAndSend,
   crmCreateConversationDraft,
   // write — comentários das publicações (migration 9812). As duas de resposta
@@ -234,10 +299,15 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmAddLeadNote,
   crmAttachToLead,
   crmSetNextAction,
-  // write — fechar a conversa sem falar com o cliente (ajustes, AJ-1)
-  crmCloseConversation,
+  // Apagar (#4516): a única de tarefa que `./tarefas` não traz.
+  crmDeleteTask,
   // write — registrar o pedido de parar de receber mensagem (Equipe pronta, agentes)
   crmContactOptOut,
+  // write — editar os assistentes de IA: rascunho, teste, publicar, reverter
+  crmSaveAiAgentDraft,
+  crmTestAiAgentVersion,
+  crmPublishAiAgentVersion,
+  crmRollbackAiAgent,
   // handoff (special)
   crmRequestHumanHandoff,
 ] as unknown as ReadonlyArray<McpToolDefinition>;

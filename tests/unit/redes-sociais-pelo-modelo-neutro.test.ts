@@ -126,6 +126,7 @@ describe("CONTROLE: os canais que já existiam continuam declarados", () => {
     expect(SOCIAL_NETWORKS.filter((r) => r.inbox).map((r) => r.id)).toEqual([
       "instagram",
       "facebook",
+      "tiktok", // A21: o TikTok vira canal de conversa (migration 9520)
     ]);
     // `googlebusiness` e `telegram` entram aqui de propósito: são as duas redes
     // que o produto nomeia sem ter transporte próprio, e o modelo não as toca.
@@ -134,7 +135,18 @@ describe("CONTROLE: os canais que já existiam continuam declarados", () => {
   });
 
   it("o vocabulário de canal da conversa não mudou", () => {
-    expect([...CANAIS_DE_CONVERSA]).toEqual(["whatsapp", "instagram", "facebook"]);
+    // `telegram` entrou pelo #3440 (o bot do @BotFather é canal de conversa,
+    // diferente do Telegram do catálogo social, que segue `inbox: false`): é a
+    // mudança que o PR faz de propósito, e a fotografia acompanha. `webchat` é o
+    // chat no site (Spec 36): canal de conversa sem rede social por trás.
+    expect([...CANAIS_DE_CONVERSA]).toEqual([
+      "whatsapp",
+      "telegram",
+      "webchat",
+      "instagram",
+      "facebook",
+      "tiktok",
+    ]);
   });
 
   it("a matriz de capabilities segue respondendo por todos os canais de mensagem", () => {
@@ -146,6 +158,11 @@ describe("CONTROLE: os canais que já existiam continuam declarados", () => {
       "datafy",
       // A porta direta do Instagram e do Messenger (migration 9800).
       "meta_social",
+      // O canal do bot do Telegram (#3440) é provider de MENSAGEM, com matriz
+      // de capabilities própria — a matriz continua respondendo por todos.
+      "telegram",
+      // O chat no site (Spec 36) manda texto livre na conversa, sem telefone.
+      "webchat",
     ]);
     for (const provider of PROVIDERS_DE_MENSAGEM) {
       const caps = capabilitiesOf(provider);

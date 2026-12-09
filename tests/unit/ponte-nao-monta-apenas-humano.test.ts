@@ -52,7 +52,9 @@ describe("a ponte do turno respeita `apenasHumano`", () => {
   // (mesma regra de `deModuloDesligado`/`pickToolsFromMcp`). Contar isso à
   // parte, e não estufar o "-3" fixo, é o que mantém este teste medindo o
   // filtro cego que ele foi escrito para pegar, e não a soma dos dois efeitos.
-  const semModulo = TOOL_CATALOG.filter((t) => t.modulo).length;
+  // Sem as `apenasHumano`, que já saem na conta delas: uma tool de módulo que
+  // também é só de pessoa (ex.: `crm_amigo_attendances`) seria descontada duas vezes.
+  const semModulo = TOOL_CATALOG.filter((t) => t.modulo && !t.apenasHumano).length;
   // Capacidade OPCIONAL da empresa (`capacidade:` no catálogo, hoje as quatro de
   // proposta: rascunhar, preparar, consultar e enviar) some do turno quando a empresa
   // não a ligou — `contexto()` não passa `capacidadesLigadas`, então

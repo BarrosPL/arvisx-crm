@@ -62,7 +62,7 @@ function montar(busca = "") {
   const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={cliente}>
-      <ConexoesShell wahaConfigured wacallsConfigured />
+      <ConexoesShell wahaConfigured wacallsConfigured podeCriarAgenteDeVoz />
     </QueryClientProvider>,
   );
 }

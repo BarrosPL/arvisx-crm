@@ -60,6 +60,10 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/lgpd/requests": "atender",
   "/app/settings/atendimento": "atender",
   "/app/settings/recursos": "atender",
+  "/app/settings/links-de-contato": "atender",
+  "/app/agenda/lista-de-espera": "atender",
+  "/app/painel": "atender",
+  "/app/ouvidoria": "atender",
   // Automatizar com IA
   "/app/ai/agents": "automatizar",
   "/app/ai/followups": "automatizar",
@@ -72,6 +76,8 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/ai/cases/avisos": "automatizar",
   "/app/ai/usage": "automatizar",
   "/app/settings/automacoes": "automatizar",
+  "/app/settings/followup-por-etapa": "automatizar",
+  "/app/settings/materiais": "automatizar",
   // Vender
   "/app/proposals": "vender",
   "/app/products": "vender",
@@ -81,11 +87,14 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/settings/tenant/proposals/modelos": "vender",
   "/app/settings/tenant/financeiro": "vender",
   "/app/settings/metas": "vender",
+  "/app/servicos": "vender",
   // Prospectar
   "/app/prospecting": "prospectar",
   "/app/cold-call": "prospectar",
   "/app/calls": "prospectar",
   "/app/settings/voip-trunk": "prospectar",
+  "/app/cadencias": "prospectar",
+  "/app/settings/cadencias": "prospectar",
   // Medir e gerir
   "/app/activities": "medir",
   "/app/metrics": "medir",
@@ -96,6 +105,10 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/audit": "medir",
   "/app/settings/conversoes": "medir",
   "/app/settings/meta-ads": "medir",
+  "/app/ads/google": "medir",
+  "/app/vendas": "medir",
+  "/app/operacao": "medir",
+  "/app/operacao/relatorios": "medir",
   // Integrar
   "/app/webhooks": "integrar",
   "/app/integrations/nuvemshop": "integrar",
@@ -104,6 +117,8 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/extensions": "integrar",
   "/app/integracao-dados": "integrar",
   "/app/settings/marca": "integrar",
+  "/app/settings/aparencia": "integrar",
+  "/app/integrations/amigo": "integrar",
   // IA avançada
   "/app/ai/equipe-pronta": "ia_avancada",
   "/app/ai/routers": "ia_avancada",

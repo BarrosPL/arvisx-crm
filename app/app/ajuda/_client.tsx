@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { blocosVisiveis } from "@/lib/ajuda/hub";
 import { destinosDaInterface } from "@/lib/navigation/interface";
+import { BlocoDoPapel } from "./_papel";
 
 export function AjudaConteudo({
   atualizacaoPelaTela = false,
@@ -44,6 +45,8 @@ export function AjudaConteudo({
         </p>
       </header>
 
+      {/* O alcance do papel vem ANTES do índice: "posso" antes de "onde". */}
+      <BlocoDoPapel papel={activeOrg?.role ?? null} destinos={destinos} />
       {treinamento && (
         <Link
           href="/app/ajuda/treinamento"

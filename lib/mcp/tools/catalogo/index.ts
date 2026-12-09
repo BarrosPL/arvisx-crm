@@ -17,6 +17,8 @@ import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { TOOLS_ACOMPANHAMENTO } from "./acompanhamento";
 import { TOOLS_AGENDAMENTO } from "./agendamento";
+import { TOOLS_AGENTES } from "./agentes";
+import { TOOLS_AMIGO } from "./amigo";
 import { TOOLS_ATENDIMENTO } from "./atendimento";
 import { TOOLS_COMENTARIOS } from "./comentarios";
 import { TOOLS_COMERCIO } from "./comercio";
@@ -27,30 +29,56 @@ import { TOOLS_ESCALACAO } from "./escalacao";
 import { TOOLS_FUNIL } from "./funil";
 import { TOOLS_GOVERNANCA } from "./governanca";
 import { TOOLS_HONORARIOS } from "./honorarios";
+import { TOOLS_MARKETING } from "./marketing";
 import { TOOLS_OPERACAO } from "./operacao";
 import { TOOLS_RECEITAS_EXTERNAS } from "./receitas-externas";
 import { TOOLS_RETENCAO } from "./retencao";
+import { TOOLS_TAREFAS } from "./tarefas";
 import type { McpToolCatalogEntry } from "./tipos";
 
 export type { McpToolCatalogEntry } from "./tipos";
 export { declararTools } from "./tipos";
 
+/**
+ * Nomes que os dois lados do merge com o Deskcomm declararam, cada um com o seu
+ * handler. O registro (`lib/mcp/tools/index.ts`) serve o desta casa, e o
+ * catálogo fica com a entrada que descreve esse handler:
+ *  - `crm_close_conversation` → `retencao.ts` (fechar sem falar com o cliente),
+ *    e não a de `atendimento.ts` (comando de encerrar que recusa o agente);
+ *  - `crm_list_lead_attachments` → `acompanhamento.ts`, e não a de `funil.ts`.
+ * Sem este recorte, a guarda abaixo derruba o catálogo por nome repetido.
+ */
+const DECLARADAS_PELA_CASA: ReadonlySet<string> = new Set([
+  "crm_close_conversation",
+  "crm_list_lead_attachments",
+]);
+const semAsDaCasa = (lista: ReadonlyArray<McpToolCatalogEntry>) =>
+  lista.filter((t) => !DECLARADAS_PELA_CASA.has(t.name));
+
 export const TOOL_CATALOG: ReadonlyArray<McpToolCatalogEntry> = [
   ...TOOLS_AGENDAMENTO,
-  ...TOOLS_ATENDIMENTO,
+  ...TOOLS_AMIGO,
+  ...semAsDaCasa(TOOLS_ATENDIMENTO),
   ...TOOLS_ESCALACAO,
-  ...TOOLS_FUNIL,
+  ...semAsDaCasa(TOOLS_FUNIL),
   ...TOOLS_GOVERNANCA,
   ...TOOLS_EVOLUCAO,
+  ...TOOLS_AGENTES,
   ...TOOLS_COMERCIO,
   ...TOOLS_COMENTARIOS,
   ...TOOLS_DADOS_EXTERNOS,
   ...TOOLS_RECEITAS_EXTERNAS,
   ...TOOLS_HONORARIOS,
+  ...TOOLS_MARKETING,
   ...TOOLS_OPERACAO,
   ...TOOLS_RETENCAO,
   ...TOOLS_ACOMPANHAMENTO,
   ...TOOLS_CONTATOS_DUPLICADOS,
+  // As três tarefas que os dois lados declaram (listar, criar, editar) ficam
+  // com o texto de `acompanhamento.ts`, que descreve os handlers desta casa
+  // (`crm_complete_task` conclui, `crm_update_task` não). De `tarefas.ts` entra
+  // o que só ele declara — hoje, `crm_delete_task`.
+  ...TOOLS_TAREFAS.filter((t) => !TOOLS_ACOMPANHAMENTO.some((a) => a.name === t.name)),
 ];
 
 /**

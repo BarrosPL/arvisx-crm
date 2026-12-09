@@ -23,8 +23,12 @@ export function SearchTrigger() {
         onClick={() => setOpen(true)}
       >
         <MagnifyingGlass size={14} aria-hidden />
-        <span className="text-muted-foreground max-md:sr-only">{t("Buscar...")}</span>
-        <kbd className="ml-auto hidden md:inline rounded-sm bg-surface px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-border">⌘K</kbd>
+        {/* Rótulo visível e atalho só de `lg` para cima. Com eles, o botão mede 139 px e não
+            encolhe: entre 768 e ~830 px, com um botão a mais no topo (o do módulo
+            conectado), ele passava por cima do seletor de organização. O rótulo segue
+            para leitor de tela em toda largura. */}
+        <span className="text-muted-foreground max-lg:sr-only">{t("Buscar...")}</span>
+        <kbd className="ml-auto hidden lg:inline rounded-sm bg-surface px-1.5 py-0.5 text-[11px] font-medium ring-1 ring-border">⌘K</kbd>
       </Button>
       <CommandPalette open={open} onOpenChange={setOpen} />
     </>

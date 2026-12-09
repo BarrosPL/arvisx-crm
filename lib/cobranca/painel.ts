@@ -5,6 +5,7 @@ import { cobraIva, provedorDaInstalacao } from "@/lib/cobranca/configuracao";
 import { sugestaoDoCadastro } from "@/lib/cobranca/documento";
 import { telasDoPlanoNoSeletor } from "@/lib/cobranca/comparativo";
 import { aguardaContatoDaEquipe } from "@/lib/cobranca/equipe-completa";
+import { declararPlano, limitesDaTela } from "@/lib/cobranca/planos";
 import { excedenteDoPlano, lerUsoDaOrganizacao, type Excedente, type UsoDaOrganizacao } from "@/lib/cobranca/uso";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { provedorCobraEm, type EstadoDaAssinatura, type Modo, type Moeda, type ProvedorDeCobranca } from "@/lib/cobranca/vocabulario";
@@ -188,7 +189,7 @@ export async function lerPainelDaAssinatura(db: SupabaseClient, orgId: string): 
     !a.provedor_assinatura_id && a.assinaturas_vivas === 0 && a.estado !== "ativa";
   const paraTela = (p: PlanoLido): PlanoParaTroca => ({
     id: p.id, nome: p.nome, preco_cents: p.preco_cents, moeda: p.moeda, intervalo: p.intervalo,
-    max_assentos: p.max_assentos, max_canais: p.max_canais, teto_ia_usd_cents: p.teto_ia_usd_cents,
+    ...limitesDaTela(declararPlano(p)),
   });
   const paraComparar = (p: PlanoLido): PlanoDoComparativo => ({
     ...paraTela(p),
@@ -233,7 +234,10 @@ export async function lerPainelDaAssinatura(db: SupabaseClient, orgId: string): 
     plano: plano
       ? {
           id: plano.id, nome: plano.nome, preco_cents: plano.preco_cents, moeda: plano.moeda, intervalo: plano.intervalo,
-          max_assentos: plano.max_assentos, max_canais: plano.max_canais, teto_ia_usd_cents: plano.teto_ia_usd_cents,
+          // o teto de cada recurso DERIVA da declaração do plano (planos.ts): a
+          // linha que não trouxe uma coluna lança aqui, em vez de a tela mostrar
+          // "sem limite" para um SELECT que só esqueceu o campo.
+          ...limitesDaTela(declararPlano(plano)),
           inclui_agentes_arvisx: plano.inclui_agentes_arvisx === true,
         }
       : null,
@@ -254,7 +258,10 @@ export async function lerPainelDaAssinatura(db: SupabaseClient, orgId: string): 
     planosParaTroca: plano
       ? todos
           // Plano numa moeda que o provedor que cobra não cobra (EUR com o Asaas) não é oferecido.
+          // Com assinatura viva no provedor, só a mesma moeda (migration 9332): a troca
+          // entre moedas é recusada em `troca.ts` (`troca_de_moeda`), então a tela nem a oferece.
           .filter((p) => p.arquivado_em === null && p.oferecido_ao_cliente && p.intervalo === plano.intervalo && p.id !== plano.id && cobravel(p))
+          .filter((p) => !a?.provedor_assinatura_id || p.moeda === plano.moeda)
           .map(paraTela)
       : [],
     escolheAoAssinar,

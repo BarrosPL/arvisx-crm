@@ -30,37 +30,19 @@ import { type NextRequest } from "next/server";
 
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
-import { executarTesteDaVersao } from "@/lib/ai/agents/executar-teste-da-versao";
-import { testRunSchema } from "@/lib/ai/agents/validation";
+import { createAdminClient } from "@/lib/supabase/admin";
+import {
+  testRunSchema,
+  LIMITE_DO_HISTORICO_EM_MENSAGENS,
+  LIMITE_DO_HISTORICO_EM_CARACTERES,
+} from "@/lib/ai/agents/validation";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { testarVersaoDoAgente } from "@/lib/ai/agents/teste-da-versao";
 
 export const dynamic = "force-dynamic";
 
 const UUID_RX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-/**
- * A frase que a tela diz quando a falha é do PROVEDOR (chave recusada, modelo
- * fora de `enabled_models`, cota, endereço próprio sem chave) — ou quando não
- * dá para provar de onde veio. É a frase de antes do #4020, e ela continua
- * certa para esse caso: o que estava errado era usá-la para tudo.
- */
-const MENSAGEM_GENERICA =
-  "Não foi possível executar o teste. Confira modelo, credencial e materiais do agente.";
-
-/**
- * Código de wire da falha de banco. Declarado em `lib/api/errors.ts`: `fail()`
- * aceita qualquer string, então só é contrato se estiver na lista.
- */
-const MENSAGEM_BANCO_CODIGO = "preview_banco_indisponivel";
-
-/**
- * A frase para quando o banco não atendeu. Ela precisa NEGAR a orientação da
- * genérica ("não é modelo nem credencial"), senão quem lê refaz o que já fez —
- * foi exatamente esse o atrito do #4020 — e apontar onde está o erro cru, que
- * continua sendo o log do app (mesmo marcador de sempre).
- */
-const MENSAGEM_BANCO =
-  "Não foi possível executar o teste: o banco de dados não respondeu (indisponibilidade ou tempo esgotado). Modelo e credencial do agente não têm relação com esta falha — tente de novo em instantes. O motivo exato fica no log do app, em [ai.test].";
 
 type Ctx = { params: Promise<{ id: string; vid: string }> };
 
@@ -95,6 +77,36 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   } catch {
     return fail("invalid_request", t("Body JSON inválido."), 400, { requestId });
   }
+  /**
+   * #4424 — o histórico do teste é recusado ANTES de qualquer trabalho, com uma
+   * frase legível e 400 (o corpo está semanticamente errado, não malformado em
+   * um campo). Os limites são os mesmos que o schema e o painel usam: sem eles,
+   * cada turno reenviaria a conversa inteira e o custo do teste cresceria sem
+   * teto. `sample_message` não entra na conta — history é só o PASSADO.
+   */
+  const historicoPedido = (raw as { history?: unknown } | null)?.history;
+  if (Array.isArray(historicoPedido)) {
+    const caracteres = historicoPedido.reduce<number>((total, m) => {
+      const corpo =
+        m && typeof m === "object" && "body" in m && typeof m.body === "string"
+          ? m.body.trim().length
+          : 0;
+      return total + corpo;
+    }, 0);
+    if (
+      historicoPedido.length > LIMITE_DO_HISTORICO_EM_MENSAGENS ||
+      caracteres > LIMITE_DO_HISTORICO_EM_CARACTERES
+    ) {
+      return fail(
+        "invalid_request",
+        t(
+          "O histórico da conversa passou do limite: até 30 mensagens e 20.000 caracteres. Recomece a conversa para seguir.",
+        ),
+        400,
+        { requestId },
+      );
+    }
+  }
   const parsed = testRunSchema.safeParse(raw);
   if (!parsed.success) {
     return fail("validation_failed", t("Campos inválidos."), 422, {
@@ -103,30 +115,21 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
     });
   }
 
-  const r = await executarTesteDaVersao({
-    organizationId,
+  const admin = createAdminClient();
+
+  // A execução inteira (linha de `ai_agent_runs`, prévia, fechamento, tradução
+  // da falha, auditoria) mora em `lib/ai/agents/teste-da-versao.ts` — a mesma
+  // que o MCP do CRM usa para testar um rascunho pelo ChatGPT.
+  const r = await testarVersaoDoAgente(admin, {
+    orgId: organizationId,
     agentId: id,
     versionId: vid,
-    amostra: parsed.data,
-    requestId,
-    ator: { userId: authUserId, apiTokenId: authz.apiTokenId ?? null },
+    pedido: parsed.data,
+    ator: { userId: authUserId, apiTokenId: authz.apiTokenId ?? null, requestId },
   });
   if (!r.ok) {
-    switch (r.motivo) {
-      case "versao_nao_encontrada":
-        return fail("not_found", t("Version não encontrada."), 404, { requestId });
-      case "run_nao_iniciou":
-        return fail("internal_error", "Erro ao iniciar test run.", 500, { requestId });
-      case "conteudo_bloqueado":
-        return fail("preview_failed", r.mensagem ?? t(MENSAGEM_GENERICA), 422, { requestId });
-      case "banco_indisponivel":
-        // 502, não 503: `lib/api/client.ts` repete sozinho todo POST que recebe 503 e esta rota não é
-        // idempotente — cada repetição cria um run e roda o turno inteiro, inclusive o modelo pago (#783).
-        return fail(MENSAGEM_BANCO_CODIGO, t(MENSAGEM_BANCO), 502, { requestId });
-      default:
-        return fail("preview_failed", t(MENSAGEM_GENERICA), 422, { requestId });
-    }
+    return fail(r.codigo, r.traduzivel ? t(r.mensagem) : r.mensagem, r.status, { requestId });
   }
 
-  return ok(r.payload, { requestId });
+  return ok(r.data, { requestId });
 }

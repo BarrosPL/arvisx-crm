@@ -55,6 +55,8 @@ export const PAGINAS_COM_DESTINO: Readonly<Record<string, NavDestinationId>> = {
   "/app/leads": "/app/kanban",
   // O quadro de um funil é o quadro (Funis).
   "/app/pipelines": "/app/kanban",
+  // A tela de um módulo conectado (`/app/m/<slug>`) é parte de Extensões.
+  "/app/m": "/app/extensions",
 };
 
 export type ClasseDaPagina =
@@ -129,6 +131,7 @@ export const PREFIXOS_POR_SUB_ROTA = ["ai", "settings", "reports", "financeiro"]
 export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/admin": LIVRE, // painel da plataforma; gate próprio (platform admin)
   "/api/v1/ads": "/app/ads/meta",
+  "/api/v1/agencia": LIVRE, // agência: troca de cliente da conta e faixa da casca; gate próprio
   "/api/v1/agenda": LIVRE, // Atendimento (Agenda) e componentes dentro do Inbox
   "/api/v1/ai": LIVRE, // classificado por sub-rota abaixo
   "/api/v1/ai/agents": {
@@ -143,6 +146,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/ai/automatico-ativo": LIVRE, // Inbox
   "/api/v1/ai/budget": "/app/ai/usage",
   "/api/v1/ai/cases": LIVRE, // contador da casca (todas as telas)
+  "/api/v1/ai/credit-health": LIVRE, // faixa de saldo da IA na casca (todas as telas)
   "/api/v1/ai/credentials": {
     destino: "/app/ai/credentials",
     // O editor do agente escolhe a credencial; Conhecimento e Provedores mostram qual está em uso.
@@ -178,6 +182,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/auth": LIVRE,
   "/api/v1/automation-rules": "/app/webhooks",
   "/api/v1/avisos": LIVRE, // sem consumidor na tela; recado da equipe
+  "/api/v1/cadencias": { destino: "/app/cadencias", tambem: ["/app/settings/cadencias"] },
   "/api/v1/calls": "/app/calls", // o alerta de chamada recebida da casca é Realtime (voice_calls), não passa por aqui
   "/api/v1/campaign-suppressions": "/app/campaigns",
   "/api/v1/campaign-templates": "/app/campaigns",
@@ -218,17 +223,20 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/leads": LIVRE, // Funis, Inbox e Radar
   "/api/v1/lgpd": LIVRE, // direito do titular: nunca bloqueado
   "/api/v1/marca": LIVRE,
+  "/api/v1/materiais": "/app/settings/materiais",
   // Só existe `mcp/tools` (GET): o catálogo de ferramentas. A integração de fora é
   // API Tokens (Premium); o editor do agente (Standard) precisa ler a lista para marcar.
   "/api/v1/mcp": { destino: "/app/settings/api-tokens", leituras: { "/api/v1/mcp/tools": ["/app/ai/agents"] } },
   "/api/v1/mcp-oauth": LIVRE, // callback
   "/api/v1/message-template-groups": LIVRE, // Inbox e Respostas rápidas
   "/api/v1/message-templates": LIVRE, // Inbox e Respostas rápidas
+  "/api/v1/mensagens-agendadas": LIVRE, // Inbox (mensagem agendada na conversa)
   "/api/v1/messages": LIVRE, // Inbox (núcleo)
   "/api/v1/metrics": "/app/metrics",
   "/api/v1/modulos": LIVRE, // instalação de módulo (gate próprio)
   "/api/v1/notifications": LIVRE, // preferência pessoal
   "/api/v1/onboarding": LIVRE,
+  "/api/v1/operacao": { destino: "/app/operacao", tambem: ["/app/operacao/relatorios"] },
   "/api/v1/people": "/app/people",
   "/api/v1/phone-numbers": LIVRE, // Conexões
   "/api/v1/pipelines": LIVRE, // Funis e Inbox
@@ -244,14 +252,20 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/rastreio": LIVRE, // link rastreável: o clique vem de fora (D-11)
   "/api/v1/reports": LIVRE, // classificado por sub-rota abaixo
   "/api/v1/reports/activities": "/app/activities",
+  "/api/v1/reports/comercial": "/app/faturamento", // rankings de negócios ganhos do Faturamento
   "/api/v1/reports/financeiro": "/app/faturamento",
+  "/api/v1/reports/painel-de-vendas": "/app/vendas",
   "/api/v1/reports/tags": "/app/activities",
+  "/api/v1/reports/vendas": "/app/metrics", // exportação da tabela de vendas do Desempenho
   "/api/v1/settings": LIVRE, // classificado por sub-rota abaixo
   "/api/v1/settings/agenda-apresentacao": LIVRE, // Agenda (Atendimento)
   "/api/v1/settings/api-tokens": "/app/settings/api-tokens",
   "/api/v1/settings/art15": LIVRE, // dados da empresa
   "/api/v1/settings/assinatura": LIVRE, // assinatura das mensagens do Inbox
+  "/api/v1/settings/atendimento": "/app/settings/atendimento", // pesquisa de satisfação, na tela Distribuição de atendimento
   "/api/v1/settings/campanhas": "/app/campaigns",
+  "/api/v1/settings/catalogo": LIVRE, // chave da empresa, em /app/settings/tenant (porta essencial)
+  "/api/v1/settings/links-de-contato": "/app/settings/links-de-contato",
   "/api/v1/settings/proposal-templates": { destino: "/app/proposals", tambem: ["/app/settings/tenant/proposals/modelos"] },
   "/api/v1/settings/proposals": { destino: "/app/proposals", tambem: ["/app/settings/tenant/proposals"] },
   "/api/v1/settings/prospeccao": "/app/prospecting",
@@ -262,14 +276,18 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   },
   "/api/v1/settings/sons": LIVRE, // casca
   "/api/v1/settings/task-plans": "/app/tasks/planos",
+  "/api/v1/servicos": "/app/servicos",
   "/api/v1/system": LIVRE, // versão/relógio: casca
+  "/api/v1/tabelas-de-valores": "/app/products", // tabela de valores de negociação: catálogo de venda, sem tela própria
   "/api/v1/tags": LIVRE, // casca e Inbox
   "/api/v1/tasks": LIVRE, // casca e Inbox
   "/api/v1/team": LIVRE, // Equipe (essencial) e Inbox
   "/api/v1/tenants": LIVRE, // provisionamento
+  "/api/v1/vendas": LIVRE, // vendas registradas do negócio: Funis (cartão do negócio)
   "/api/v1/voice": LIVRE, // chamada de voz: casca e Inbox
   "/api/v1/voip": "/app/settings/voip-trunk",
   "/api/v1/social-comments": LIVRE, // Atendimento: comentário é entrada de conversa, como a mensagem direta. Segue o Inbox e `/api/v1/channels`, que o plano não decide; não há tela própria no catálogo
+  "/api/v1/webchat": LIVRE, // ENTRADA do visitante do chat do site (token próprio), como os webhooks
   "/api/v1/webhook-sources": "/app/webhooks", // a gestão das fontes; só a tela Webhooks consome
   "/api/v1/webhooks": LIVRE, // só ENTRADA (WhatsApp, Meta, cobrança, Nuvemshop): nunca para por plano nem por suspensão. Nenhuma rota de gestão mora aqui (cerca em telas-do-plano-cercas)
 };

@@ -3,6 +3,7 @@ import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { amigoOperations, isAmigoMutation } from "@/lib/amigo/contracts";
 import { TOOL_CATALOG } from "@/lib/mcp/tools/catalogo";
 
 /**
@@ -77,6 +78,20 @@ function definicoesDeTool(): Definicao[] {
       achadas.push({ name: nome[1]!, category: cat[1]!, corpo: bloco, arquivo });
     }
   }
+  // Ferramentas de FÁBRICA: `amigo.ts` monta uma tool por operação em
+  // `operationTool`, com nome em template — o split acima não as enxerga. O
+  // corpo varrido é o da fábrica inteira, e a categoria vem do mesmo predicado
+  // que a fábrica usa (`isAmigoMutation`), para cada operação.
+  const amigo = readFileSync(path.join(DIR, "amigo.ts"), "utf8");
+  const fabrica = amigo.slice(amigo.indexOf("function operationTool("), amigo.indexOf("const linkPatient"));
+  for (const operation of amigoOperations) {
+    achadas.push({
+      name: `crm_amigo_${operation}`,
+      category: isAmigoMutation(operation) ? "write" : "read",
+      corpo: fabrica,
+      arquivo: "amigo.ts",
+    });
+  }
   return achadas;
 }
 
@@ -88,7 +103,19 @@ describe("tool declarada read não grava no banco", () => {
     // abaixo passaria varrendo o vazio — verde por instrumento morto, indistinguível
     // de verde por estar tudo certo. Este número já me pegou uma vez: uma janela de
     // regex truncou uma entrada em silêncio e a contagem saiu menor que a real.
-    expect(definicoes.length).toBe(TOOL_CATALOG.length);
+    //
+    // ⚠️ Integração ArvisX (sync deskcomm): três nomes têm DUAS definições em
+    // `lib/mcp/tools/` — a do ArvisX (a que o catálogo registra, via `index.ts`)
+    // e a do upstream (ainda importada por testes do upstream). As duas são
+    // varridas abaixo, o que é o certo para esta cerca; a contagem confere os
+    // NOMES únicos contra o catálogo e congela a lista de duplicatas, para uma
+    // quarta não entrar em silêncio. Unificar é decisão pendente da integração.
+    const DUPLICATAS_DO_MERGE = ["crm_close_conversation", "crm_list_lead_attachments", "crm_update_contact"];
+    const nomes = definicoes.map((d) => d.name);
+    const duplicadas = [...new Set(nomes.filter((n, i) => nomes.indexOf(n) !== i))].sort();
+    expect(duplicadas).toEqual(DUPLICATAS_DO_MERGE);
+    expect(new Set(nomes).size).toBe(TOOL_CATALOG.length);
+    expect([...new Set(nomes)].sort()).toEqual(TOOL_CATALOG.map((t) => t.name).sort());
   });
 
   it("CONTROLE: o detector reconhece mutação quando ela existe", () => {

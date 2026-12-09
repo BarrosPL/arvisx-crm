@@ -236,6 +236,23 @@ describe("o ambiente da suíte desliga a telemetria", () => {
 
   it("e `off` de fato desliga — a guarda acima não vale nada se o valor não desligasse", () => {
     expect(resolveSentryDsn("off")).toBeUndefined();
+    // Controle do contrato novo (#4936): o VAZIO também desliga. O silêncio do
+    // `.env` deixou de ser consentimento.
+    expect(resolveSentryDsn("")).toBeUndefined();
+    expect(resolveSentryDsn("   ")).toBeUndefined();
+    // No ArvisX não há DSN do projeto (`DEFAULT_SENTRY_DSN` é `undefined`): o
+    // token do aceite do upstream (`comunidade`) também não envia nada.
+    expect(resolveSentryDsn("comunidade")).toBeUndefined();
+    expect(isCommunityDsn(resolveSentryDsn("comunidade"))).toBe(false);
+  });
+
+  it("o token `comunidade` desliga em qualquer caixa — e o DSN próprio passa intacto", () => {
+    expect(resolveSentryDsn("Comunidade")).toBeUndefined();
+    // DSN literal continua valendo (escolha escrita, não default) e não é
+    // confundido com o da comunidade — é o que decide amostragem e integrações.
+    const proprio = "https://abc123@o0.ingest.sentry.io/42";
+    expect(resolveSentryDsn(`  ${proprio}  `)).toBe(proprio);
+    expect(isCommunityDsn(resolveSentryDsn(proprio))).toBe(false);
   });
 });
 

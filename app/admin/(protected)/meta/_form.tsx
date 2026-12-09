@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import {
   rotacionarVerifyTokenDaMeta,
   salvarAppIdDaMeta,
+  updateEmbeddedSignupDaMeta,
   updateMetaApp,
   type UpdateMetaAppResult,
 } from "@/app/actions/settings/updateMetaApp";
@@ -54,6 +55,8 @@ interface Props {
     termos: string;
     paginaDeExclusao: string;
   } | null;
+  /** Configuration ID do Embedded Signup (#4074). Não é segredo — volta preenchido. O App ID é `appIdSalvo`. */
+  readonly configId?: string;
 }
 
 /** O piso do schema da action. Abaixo disso o Zod recusa e a tela culparia o dono. */
@@ -69,6 +72,7 @@ export function FormularioDaMeta({
   appIdSalvo,
   appIdNoAmbiente,
   enderecos,
+  configId = "",
 }: Props) {
   const t = useT();
   const router = useRouter();
@@ -82,6 +86,9 @@ export function FormularioDaMeta({
   const [confirmandoTroca, setConfirmandoTroca] = useState(false);
   const [appId, setAppId] = useState(appIdSalvo ?? "");
   const [ocupado, iniciar] = useTransition();
+  const [configIdDigitado, setConfigIdDigitado] = useState(configId);
+  const idValido = (v: string) => v.trim() === "" || /^\d{5,30}$/.test(v.trim());
+  const podeSalvarEmbedded = idValido(configIdDigitado) && configIdDigitado.trim() !== configId;
 
   const podeSalvar = chave.trim().length >= TAMANHO_MINIMO_DA_CHAVE;
 
@@ -129,6 +136,22 @@ export function FormularioDaMeta({
         return;
       }
       aoGravar(r, t("App ID salvo."));
+    });
+  }
+
+  function salvarEmbedded() {
+    iniciar(async () => {
+      // O App ID é o MESMO da conexão direta (a coluna é uma só): vai o que está
+      // salvo, e este cartão só mexe no Configuration ID.
+      const r = await updateEmbeddedSignupDaMeta({
+        app_id: (appIdSalvo ?? "").trim(),
+        config_id: configIdDigitado.trim(),
+      });
+      if (!r.ok && r.error === "embedded_invalido") {
+        toast.error(t("O App ID e o Configuration ID são só números. Copie de novo do painel da Meta."));
+        return;
+      }
+      aoGravar(r, t("Conexão pelo Facebook salva."));
     });
   }
 
@@ -339,6 +362,51 @@ export function FormularioDaMeta({
             {t("O endereço público desta instalação não está configurado (NEXT_PUBLIC_APP_URL). Sem ele não há endereço para cadastrar na Meta.")}
           </p>
         )}
+      </Card>
+
+      {/* Embedded Signup (#4074): extensão do upstream, DESLIGADA de fábrica —
+          sem Configuration ID salvo, o botão "Conectar com o Facebook" não aparece. */}
+      <Card className="flex flex-col gap-4 p-4" data-testid="meta-embedded-signup">
+        <div className="flex flex-col gap-1">
+          <h2 className="font-medium">{t("Conexão pelo Facebook (Embedded Signup)")}</h2>
+          <p className="text-sm text-muted-foreground">
+            {t("Para quem tem o app aprovado como Tech Provider. Com estes dois campos e a chave secreta acima, aparece em Conexões › API Oficial o botão “Conectar com o Facebook”: a empresa escolhe o número numa janela da Meta, sem copiar token nenhum.")}
+          </p>
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Label htmlFor="meta-config-id">{t("Configuration ID (ID da configuração)")}</Label>
+          <Input
+            id="meta-config-id"
+            data-testid="meta-config-id"
+            inputMode="numeric"
+            autoComplete="off"
+            value={configIdDigitado}
+            onChange={(e) => setConfigIdDigitado(e.target.value)}
+            placeholder="123456789012345"
+          />
+          <p className="text-xs text-muted-foreground">
+            {t("No painel da Meta, em Login do Facebook para Empresas › Configurações, a configuração do WhatsApp Embedded Signup.")}
+          </p>
+        </div>
+        {!appIdSalvo ? (
+          <p className="text-xs text-destructive">
+            {t("Salve também o App ID acima — sem ele o botão não aparece.")}
+          </p>
+        ) : null}
+        {!temSegredoSalvo ? (
+          <p className="text-xs text-destructive">
+            {t("Cadastre também a chave secreta do aplicativo acima — sem ela o botão não aparece.")}
+          </p>
+        ) : null}
+        <div className="flex justify-end">
+          <Button
+            data-testid="meta-salvar-embedded"
+            disabled={!podeSalvarEmbedded || ocupado}
+            onClick={salvarEmbedded}
+          >
+            {ocupado ? t("Salvando…") : t("Salvar")}
+          </Button>
+        </div>
       </Card>
 
       <AlertDialog open={confirmandoTroca} onOpenChange={setConfirmandoTroca}>

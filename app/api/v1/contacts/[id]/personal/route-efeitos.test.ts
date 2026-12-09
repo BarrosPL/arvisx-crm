@@ -12,6 +12,8 @@ vi.mock("@/lib/auth/server", () => ({ loadAuthUser: vi.fn() }));
 vi.mock("@/lib/auth/require-role", () => ({ requireRole: vi.fn() }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: vi.fn() }));
 vi.mock("@/lib/audit", () => ({ audit: vi.fn() }));
+// resolveAuthDual abre o cliente de sessão (cookies); a rota só usa o admin client.
+vi.mock("@/lib/supabase/server", () => ({ createClient: vi.fn(async () => ({})) }));
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const CONTATO = "22222222-2222-4222-8222-222222222222";
@@ -351,10 +353,13 @@ describe("marcar: fecha conversas e tira do atendente", () => {
       requestId: expect.any(String),
       metadata: { via: "contato_pessoal" },
     });
+    // O soltar leva `actorApiTokenId` (upstream: a rota aceita token de
+    // integração); a sessão de pessoa grava `null` ali.
+    const solta = (id: string) => ({ ...linha("conversation.released", id), actorApiTokenId: null });
     expect(daConversa).toEqual([
-      linha("conversation.released", "c1"),
+      solta("c1"),
       linha("conversation.closed", "c1"),
-      linha("conversation.released", "c2"),
+      solta("c2"),
       linha("conversation.closed", "c2"),
     ]);
   });

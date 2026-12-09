@@ -23,7 +23,7 @@ import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto
 
 import { z } from "zod";
 
-import { MODOS_FISCAIS, type ModoFiscal } from "@/lib/cobranca/vocabulario";
+import { MODOS_FISCAIS, type ModoFiscal, type Moeda } from "@/lib/cobranca/vocabulario";
 import { logger } from "@/lib/logger";
 
 import {
@@ -264,12 +264,21 @@ function pagouAssinaturaEncerrada(pagas: FaturaDaStripe[], assinaturas: Assinatu
 }
 
 /**
- * A Stripe quer a moeda em minúscula. É a do PLANO (BRL ou EUR, migration 9801),
- * nunca um literal. `payment_method_types` segue sem ser enviado (ver
- * STRIPE_VERSION): a Stripe escolhe os meios que a conta tem ligados PARA ESSA
- * moeda — boleto só aparece em BRL; em EUR, o cartão.
+ * A Stripe quer a moeda em minúscula. É a do PLANO (CHECK de
+ * `cobranca_planos.moeda`), nunca um literal. `payment_method_types` segue sem
+ * ser enviado (ver STRIPE_VERSION): a Stripe escolhe os meios que a conta tem
+ * ligados PARA ESSA moeda — boleto só aparece em BRL; em EUR, o cartão.
  */
 const moedaDaStripe = (plano: PlanoParaProvedor) => plano.moeda.toLowerCase();
+
+/**
+ * O idioma da página de pagamento: real fica em português, como sempre; dólar e
+ * euro deixam a Stripe escolher pelo navegador de quem paga, que é quem a moeda
+ * diz estar fora do Brasil.
+ */
+function idiomaDoCheckout(moeda: Moeda): "pt-BR" | "auto" {
+  return moeda === "BRL" ? "pt-BR" : "auto";
+}
 
 function precoRecorrente(plano: PlanoParaProvedor, produto: string, iva = false) {
   return {
@@ -562,7 +571,7 @@ export function criarAdaptadorStripe(dep: DependenciasDaStripe): AdaptadorDeCobr
           metadata: metadados,
           success_url: sucesso.toString(),
           cancel_url: p.urlDeVolta,
-          locale: "pt-BR",
+          locale: idiomaDoCheckout(p.plano.moeda),
         },
         `${p.chaveIdempotencia}:checkout`,
       ),
@@ -601,7 +610,7 @@ export function criarAdaptadorStripe(dep: DependenciasDaStripe): AdaptadorDeCobr
         ...fiscalDoCheckout(modo),
         success_url: sucesso.toString(),
         cancel_url: p.urlDeVolta,
-        locale: "pt-BR",
+        locale: idiomaDoCheckout(p.plano.moeda),
       },
       `ajuste:${orgId}:${p.chaveIdempotencia}`),
     );
@@ -652,7 +661,7 @@ export function criarAdaptadorStripe(dep: DependenciasDaStripe): AdaptadorDeCobr
 
   // ponytail: 10 assinaturas e 10 faturas por cliente, sem paginar. Um cliente
   // de revendedor tem 1 ou 2; paginar quando `has_more` aparecer medido.
-  async function lerSituacao(p: { clienteRef: string }): Promise<Situacao> {
+  async function lerSituacao(p: { clienteRef: string; organizacao: string }): Promise<Situacao> {
     const cliente = encodeURIComponent(p.clienteRef);
     const [assinaturas, pagas] = await Promise.all([
       chamar("GET", `/subscriptions?customer=${cliente}&status=all&limit=10`).then((d) => ler(listaDe(assinaturaDaStripe), d).data),
@@ -811,7 +820,7 @@ export function criarAdaptadorStripe(dep: DependenciasDaStripe): AdaptadorDeCobr
     };
   }
 
-  async function urlDeGerenciar(p: { clienteRef: string; urlDeVolta: string }): Promise<string> {
+  async function urlDeGerenciar(p: { clienteRef: string; urlDeVolta: string; organizacao: string }): Promise<string> {
     const configuracao = await portal(false);
     const sessao = ler(
       z.object({ url: z.string() }),

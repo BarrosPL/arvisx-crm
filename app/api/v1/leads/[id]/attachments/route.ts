@@ -4,31 +4,34 @@ import { z } from "zod";
 
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { fail, ok } from "@/lib/api/wrappers";
-import { requireRole } from "@/lib/auth/require-role";
+import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { lerCorpoComTeto } from "@/lib/api/corpo-com-teto";
 import { audit } from "@/lib/audit";
 import {
   BUCKET_DOS_ANEXOS,
   COLUNAS_DO_ANEXO,
-  campoDeArquivoDoNegocio,
+  TAMANHO_MAXIMO_DO_ANEXO,
   gravarAnexoDoNegocio,
   listarAnexosDoNegocio,
   recusaDoArquivo,
   serializarAnexo,
 } from "@/lib/leads/anexos-do-negocio";
+import { camposDoFunil, escopoDoCampo } from "@/lib/leads/campos-do-funil";
+import { settingsDoFunil } from "@/lib/leads/campos-exigidos";
 import { customFieldSchema } from "@/lib/schemas/settings";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { createClient } from "@/lib/supabase/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
 import { isLeadAttachmentPathOwnedBy } from "@/lib/messaging/media/upload-validation";
+import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 
 export const dynamic = "force-dynamic";
 
 /**
  * Formatos, tamanho, caminho no Storage e a gravação moram em
  * `lib/leads/anexos-do-negocio.ts`: a ferramenta do agente
- * (`lib/mcp/tools/anexos-do-negocio.ts`) anexa pela MESMA função, porque o token
- * de API não entra nesta rota.
+ * (`lib/mcp/tools/anexos-do-negocio.ts`) anexa pela MESMA função. A rota aceita
+ * sessão OU token de integração (`resolveAuthDual`, Spec 33).
  */
 const BUCKET = BUCKET_DOS_ANEXOS;
 
@@ -54,16 +57,22 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // LER o anexo é ler o negócio (#3431): quem enxerga o lead enxerga o
   // documento dele — o `viewer` inclusive. A escrita (POST/DELETE, abaixo)
   // segue em `agent`: lista é leitura, upload e remoção não são.
-  const authz = await requireRole("viewer", { requestId, resource: "crm_leads" });
+  const authz = await resolveAuthDual(req, {
+    requestId,
+    resource: "crm_leads",
+    role: "viewer",
+    scope: "mcp:read",
+  });
   if (!authz.ok) return authz.response;
-  const t = (texto: string) => traduzir(texto, authz.user.idioma);
+  const teto = await tetoDeEscritaDoToken(authz, "leads_attachments", requestId);
+  if (teto) return teto;
+  const { supabase, organizationId, actor, idioma } = authz;
+  const t = (texto: string) => traduzir(texto, idioma ?? IDIOMA_PADRAO);
   const { id: leadId } = await ctx.params;
-  const orgId = authz.org.orgId;
+  const orgId = organizationId;
 
   const url = new URL(req.url);
   const fieldKey = url.searchParams.get("field_key");
-
-  const supabase = await createClient();
 
   // Verifica existência e posse do lead
   const { data: lead, error: leadErr } = await supabase
@@ -92,13 +101,28 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   if (supportDenied) return supportDenied;
 
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "crm_leads" });
+  const authz = await resolveAuthDual(req, {
+    requestId,
+    resource: "crm_leads",
+    role: "agent",
+    scope: "mcp:write",
+  });
   if (!authz.ok) return authz.response;
-  const t = (texto: string) => traduzir(texto, authz.user.idioma);
+  const teto = await tetoDeEscritaDoToken(authz, "leads_attachments", requestId);
+  if (teto) return teto;
+  const { supabase, organizationId, actor, idioma } = authz;
+  const t = (texto: string) => traduzir(texto, idioma ?? IDIOMA_PADRAO);
   const { id: leadId } = await ctx.params;
-  const orgId = authz.org.orgId;
+  const orgId = organizationId;
 
-  const form = await req.formData().catch(() => null);
+  // 1 MB de folga para o envelope multipart; o file.size abaixo é o check do anexo.
+  const corpo = await lerCorpoComTeto(req, TAMANHO_MAXIMO_DO_ANEXO + 1_048_576, {
+    requestId,
+    idioma: authz.idioma,
+    acimaDoTeto: t("O arquivo excede o limite de 50 MB."),
+  });
+  if (!corpo.ok) return corpo.response;
+  const form = await corpo.corpo.formData().catch(() => null);
   if (!form) {
     return fail("validation_failed", t("Requisição multipart inválida."), 400, { requestId });
   }
@@ -138,10 +162,9 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     );
   }
 
-  const supabase = await createClient();
   const { data: lead, error: leadErr } = await supabase
     .from("crm_leads")
-    .select("id, pipeline_id")
+    .select("id, pipeline_id, contact_id")
     .eq("id", leadId)
     .eq("organization_id", orgId)
     .maybeSingle();
@@ -151,20 +174,31 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   }
 
   // Só se anexa a um campo `file` do NEGÓCIO que o funil deste lead declara.
-  const campo = await campoDeArquivoDoNegocio(supabase, lead.pipeline_id, fieldKey);
-  if (!campo) {
+  // A chave do funil é lida com a organização do pedido (fonte confiável): no
+  // ramo do token o cliente é a service role e a RLS não filtra o funil.
+  const settings = await settingsDoFunil(supabase, lead.pipeline_id, orgId);
+  const campoDoFunil = camposDoFunil(settings as Record<string, unknown> | null).find(
+    (c) => c.key === fieldKey,
+  );
+  if (!campoDoFunil || campoDoFunil.type !== "file" || escopoDoCampo(campoDoFunil) !== "negocio") {
     return fail("validation_failed", t("Este funil não tem um campo de arquivo com essa chave."), 422, {
       requestId,
     });
   }
+  const campo = { key: campoDoFunil.key, ...(campoDoFunil.label ? { label: campoDoFunil.label } : {}) };
 
   // `lead.id` (do banco), não o parâmetro da URL: o banco confere o caminho
   // contra `lead_id::text`, sempre minúsculo.
+  //
+  // A gravação (Storage, linha, auditoria sem o nome cru, timeline e evento de
+  // saída) mora em `lib/leads/anexos-do-negocio.ts`, a mesma da ferramenta do
+  // agente. O ator vem do `resolveAuthDual`: pessoa da sessão ou token.
   const gravacao = await gravarAnexoDoNegocio({
     supabase,
     admin: createAdminClient(),
     organizationId: orgId,
     leadId: lead.id,
+    contactId: (lead as { contact_id?: string | null }).contact_id ?? null,
     campo,
     arquivo: {
       nome: file.name,
@@ -172,9 +206,13 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
       tamanho: file.size,
       bytes: new Uint8Array(await file.arrayBuffer()),
     },
-    criadoPor: authz.user.id,
-    ator: { type: "user", id: authz.user.id },
-    auditoria: { actorUserId: authz.user.id, requestId },
+    criadoPor: actor.type === "user" ? actor.id : null,
+    ator: actor,
+    auditoria: {
+      actorUserId: actor.type === "user" ? actor.id : null,
+      actorApiTokenId: authz.apiTokenId ?? null,
+      requestId,
+    },
   });
 
   if (!gravacao.ok) {
@@ -204,11 +242,19 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx): Promise<Response>
   if (supportDenied) return supportDenied;
 
   const requestId = randomUUID();
-  const authz = await requireRole("agent", { requestId, resource: "crm_leads" });
+  const authz = await resolveAuthDual(req, {
+    requestId,
+    resource: "crm_leads",
+    role: "agent",
+    scope: "mcp:write",
+  });
   if (!authz.ok) return authz.response;
-  const t = (texto: string) => traduzir(texto, authz.user.idioma);
+  const teto = await tetoDeEscritaDoToken(authz, "leads_attachments", requestId);
+  if (teto) return teto;
+  const { supabase, organizationId, actor, idioma } = authz;
+  const t = (texto: string) => traduzir(texto, idioma ?? IDIOMA_PADRAO);
   const { id: leadId } = await ctx.params;
-  const orgId = authz.org.orgId;
+  const orgId = organizationId;
 
   let body: unknown;
   try {
@@ -225,8 +271,6 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx): Promise<Response>
   }
 
   const { field_key: fieldKey, attachment_id: attachmentId } = parsed.data;
-
-  const supabase = await createClient();
 
   // Mesmo portão do GET/POST/mídia: o negócio tem de ser visível para quem pede.
   const { data: lead, error: leadErr } = await supabase
@@ -281,6 +325,9 @@ export async function DELETE(req: NextRequest, ctx: RouteCtx): Promise<Response>
 
   await audit({
     action: "lead.attachment_deleted",
+    actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
+    actorApiTokenId: authz.apiTokenId ?? null,
+    organizationId,
     resourceType: "crm_leads",
     resourceId: leadId,
     metadata: {

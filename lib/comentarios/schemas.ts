@@ -14,9 +14,9 @@ import {
   type ModoDeComentarios,
 } from "@/lib/channels/meta-social/comentarios";
 
-/** Quem respondeu, ocultou ou ignorou: pessoa, agente ou integração. */
+/** Quem respondeu, ocultou ou ignorou: pessoa, agente, integração ou módulo conectado. */
 export const autorDaAcaoSchema = z.object({
-  tipo: z.enum(["user", "ai_agent", "api_token", "webhook_source"]),
+  tipo: z.enum(["user", "ai_agent", "api_token", "webhook_source", "module"]),
   id: z.string().min(1),
   /** O token que agiu, quando foi por token. */
   api_token_id: z.string().nullable().optional(),

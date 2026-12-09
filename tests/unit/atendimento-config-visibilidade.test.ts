@@ -100,6 +100,7 @@ describe("config de atendimento — routing + visibilidade na mesma porta", () =
     const {
       handoff_return_after_minutes: _padrao,
       conversation_stays_with_attendant: _fica,
+      claim_fills_empty_carteira: _carteira,
       manual_reply_silence_minutes: _silencio,
       screen_reply_silence_minutes: _silencioDaTela,
       unanswered_return_minutes: _devolveAoRodizio,

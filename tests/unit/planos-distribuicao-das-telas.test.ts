@@ -36,11 +36,12 @@ function leituraDe(plano: NomeDoPlano): LeituraDoPlano {
 const SELETOR = permitidos(false, "admin").filter((d) => !essencial(d, "admin"));
 
 describe("a distribuição bate com o seletor de telas", () => {
-  it("12 + 19 + 33 = 64, o tamanho do seletor", () => {
-    expect(ESSENCIAL).toHaveLength(12);
-    expect(STANDARD_A_MAIS).toHaveLength(19);
-    expect(PREMIUM_A_MAIS).toHaveLength(33);
-    expect(SELETOR).toHaveLength(64);
+  // As telas do upstream (merge deskcomm 1141) entraram nos degraus pelo critério de docs/arvisx/PLANOS.md.
+  it("13 + 26 + 40 = 79, o tamanho do seletor", () => {
+    expect(ESSENCIAL).toHaveLength(13);
+    expect(STANDARD_A_MAIS).toHaveLength(26);
+    expect(PREMIUM_A_MAIS).toHaveLength(40);
+    expect(SELETOR).toHaveLength(79);
   });
 
   it("nenhuma tela em dois degraus", () => {

@@ -20,6 +20,8 @@
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { duplicadosPorNomeLigado } from "@/lib/schemas/settings";
+
 import { lerParesDispensados } from "./dispensar-par";
 import {
   encontrarContatosDuplicados,
@@ -54,7 +56,35 @@ export const TETO_DE_VARREDURA = 2000;
 const TAMANHO_DA_PAGINA = 1000;
 
 const COLUNAS_DO_CONTATO =
-  "id, name, display_name, address_book_name, email, email_normalized, phone_number, is_merged_into, is_anonymized, source_metadata, created_at, last_activity_at";
+  "id, name, display_name, address_book_name, email, email_normalized, phone_number, wa_identity, wa_lid, is_merged_into, is_anonymized, source_metadata, created_at, last_activity_at";
+
+/** Cada id custa ~37 caracteres na URL do PostgREST; 100 ficam abaixo do limite comum de 8 KB de um proxy. */
+const LOTE_DE_IDS = 100;
+
+/**
+ * O CPF de cada ficha, para comparar — a mesma leitura da rota
+ * (`app/api/v1/contacts/duplicates/route.ts`). Cliente de serviço, filtrado pela
+ * organização de quem chama. `cpf_hash` é PII derivada: entra na comparação e
+ * não sai na resposta de ninguém.
+ */
+async function comHashDeCpf(
+  admin: SupabaseClient,
+  orgId: string,
+  linhas: Omit<ContatoParaDeduplicar, "cpf_hash">[],
+): Promise<ContatoParaDeduplicar[]> {
+  const hashPorId = new Map<string, string>();
+  for (let inicio = 0; inicio < linhas.length; inicio += LOTE_DE_IDS) {
+    const { data, error } = await admin
+      .from("contacts")
+      .select("id, cpf_hash")
+      .eq("organization_id", orgId)
+      .in("id", linhas.slice(inicio, inicio + LOTE_DE_IDS).map((c) => c.id))
+      .not("cpf_hash", "is", null);
+    if (error) throw new Error(error.message);
+    for (const r of (data ?? []) as { id: string; cpf_hash: string }[]) hashPorId.set(r.id, r.cpf_hash);
+  }
+  return linhas.map((c) => ({ ...c, cpf_hash: hashPorId.get(c.id) ?? null }));
+}
 
 export interface GrupoVarrido {
   grupo: GrupoDeDuplicados;
@@ -62,8 +92,19 @@ export interface GrupoVarrido {
 }
 
 export type VarreduraDeDuplicados =
-  | { ok: true; grupos: GrupoVarrido[]; varreuTudo: boolean; contatosVarridos: number }
-  /** `contatos` leva a mensagem do banco; `dispensas` não (ela não é para quem opera). */
+  | {
+      ok: true;
+      grupos: GrupoVarrido[];
+      varreuTudo: boolean;
+      contatosVarridos: number;
+      /** A opção da empresa (#4138): desligada, não há grupo por nome. */
+      sugestaoPorNome: boolean;
+    }
+  /**
+   * `contatos` leva a mensagem do banco; `dispensas` não (ela não é para quem
+   * opera). `dispensas` cobre as leituras de serviço: a opção da empresa, os
+   * pares dispensados e o CPF.
+   */
   | { ok: false; etapa: "contatos"; mensagem: string }
   | { ok: false; etapa: "dispensas" };
 
@@ -86,7 +127,7 @@ export async function varrerContatosDuplicados(
   // fim — numa instalação com `max_rows` menor que a página, ela vem curta sem
   // ser o fim. O `+1` além do teto é o que prova que existia mais do que a
   // varredura alcança.
-  const linhas: ContatoParaDeduplicar[] = [];
+  const linhas: Omit<ContatoParaDeduplicar, "cpf_hash">[] = [];
   let totalDeVivos: number | null = null;
   let acabou = false;
   for (let pagina = 0; linhas.length <= TETO_DE_VARREDURA && !acabou; pagina++) {
@@ -107,32 +148,48 @@ export async function varrerContatosDuplicados(
       .range(inicio, inicio + pedaco - 1);
     if (error) return { ok: false, etapa: "contatos", mensagem: error.message };
     if (pagina === 0) totalDeVivos = count;
-    const lote = (data ?? []) as unknown as ContatoParaDeduplicar[];
+    const lote = (data ?? []) as unknown as Omit<ContatoParaDeduplicar, "cpf_hash">[];
     linhas.push(...lote);
     acabou = lote.length === 0 || (totalDeVivos !== null && linhas.length >= totalDeVivos);
   }
 
   const varreuTudo =
     totalDeVivos !== null ? totalDeVivos <= TETO_DE_VARREDURA : linhas.length <= TETO_DE_VARREDURA;
-  const varridos = linhas.slice(0, TETO_DE_VARREDURA);
 
   // As dispensas são lidas com o cliente de serviço, filtrado pela organização
   // de quem chama (nunca do pedido): a policy de `merge_queue` só deixa gestor
   // ler, e o par dispensado tem de sumir para todo papel que vê esta lista. Se a
   // leitura falhar, a varredura falha — mostrar a lista sem as dispensas faria
   // um par tirado voltar calado.
+  //
+  // As MESMAS duas regras da rota (#4138): o CPF entra na comparação (sem ele,
+  // o par de mesmo documento some sem aviso), e a opção da empresa
+  // `settings.crm.duplicados_por_nome` — desligada por padrão — decide se há
+  // sugestão por nome. Desligada, as dispensas nem são lidas.
   let dispensados: Set<string>;
+  let varridos: ContatoParaDeduplicar[];
+  let sugestaoPorNome: boolean;
   try {
-    dispensados = await lerParesDispensados(clientes.dispensas, organizationId);
+    const { data: organizacao, error: erroOrg } = await clientes.dispensas
+      .from("organizations")
+      .select("settings")
+      .eq("id", organizationId)
+      .maybeSingle();
+    if (erroOrg) throw new Error(erroOrg.message);
+    sugestaoPorNome = duplicadosPorNomeLigado((organizacao as { settings?: unknown } | null)?.settings);
+    dispensados = sugestaoPorNome
+      ? await lerParesDispensados(clientes.dispensas, organizationId)
+      : new Set<string>();
+    varridos = await comHashDeCpf(clientes.dispensas, organizationId, linhas.slice(0, TETO_DE_VARREDURA));
   } catch {
     return { ok: false, etapa: "dispensas" };
   }
 
-  // Os fortes vêm primeiro, com o mesmo formato. O nome vem depois, em grupos de
-  // dois: sugestão para conferir, não prova.
+  // Os fortes vêm sempre, com o mesmo formato. O nome vem depois, em grupos de
+  // dois — sugestão para conferir, não prova — e SÓ se a empresa ligou a opção.
   const grupos = [
     ...encontrarContatosDuplicados(varridos),
-    ...encontrarParecidosPorNome(varridos, { dispensados }),
+    ...(sugestaoPorNome ? encontrarParecidosPorNome(varridos, { dispensados }) : []),
   ];
 
   return {
@@ -140,5 +197,6 @@ export async function varrerContatosDuplicados(
     grupos: grupos.map((grupo) => ({ grupo, principalSugerido: principalSugerido(grupo) })),
     varreuTudo,
     contatosVarridos: Math.min(linhas.length, TETO_DE_VARREDURA),
+    sugestaoPorNome,
   };
 }

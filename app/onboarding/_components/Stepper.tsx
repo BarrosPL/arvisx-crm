@@ -37,7 +37,7 @@ export function Stepper({ passos }: { passos: PassoVisivel[] }) {
 
   return (
     <ol
-      aria-label="onboarding steps"
+      aria-label={t("Etapas da configuração")}
       className="flex w-full items-center justify-between gap-2 px-2 py-3"
     >
       {passos.map((p, i) => {
@@ -53,7 +53,7 @@ export function Stepper({ passos }: { passos: PassoVisivel[] }) {
                 "flex h-7 w-7 items-center justify-center rounded-full border text-[11px] font-medium",
                 isActive && "border-cta bg-cta text-cta-foreground",
                 !isActive && p.cumprido && "border-cta/40 bg-cta-leve text-cta-forte",
-                !isActive && !p.cumprido && "border-border-strong text-text-subtle",
+                !isActive && !p.cumprido && "border-border-control text-text-subtle",
               )}
             >
               {i + 1}

@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { fail } from "@/lib/api/wrappers";
+import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { appDaConexaoDireta } from "@/lib/channels/meta-social/app";
 import {
@@ -63,8 +63,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   const codigo = codigoDeConfirmacao({ recebidoEm: new Date(), conexoes: total }, env.INTERNAL_SECRET);
   const base = basePublicaConfiguradaDaInstalacao({ aceitarMaquinaLocal: true }) ?? req.nextUrl.origin;
-  return NextResponse.json(
-    { url: `${base}/exclusao-de-dados?codigo=${encodeURIComponent(codigo)}`, confirmation_code: codigo },
-    { status: 200 },
+  return comIdDaRequisicao(
+    NextResponse.json(
+      { url: `${base}/exclusao-de-dados?codigo=${encodeURIComponent(codigo)}`, confirmation_code: codigo },
+      { status: 200 },
+    ),
+    requestId,
   );
 }

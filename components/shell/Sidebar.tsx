@@ -5,6 +5,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
 import {
   ArrowRight,
+  ArrowSquareOut,
   BookOpen,
   CaretDoubleLeft,
   CaretDoubleRight,
@@ -23,7 +24,14 @@ import { VersionFooter } from "@/components/shell/VersionFooter";
 import { LogotipoDoProduto, SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
+import { useAtalhosDoMenu } from "@/lib/branding/atalhos-contexto";
+import { hostDoAtalho } from "@/lib/branding/atalhos-do-menu";
 import { GRUPO_NO_RODAPE, sidebarGroups } from "@/lib/navigation/registry";
+import {
+  CLASSE_DO_ITEM_ATIVO,
+  classeDoGrupo,
+  classeDoItem,
+} from "@/lib/navigation/classes-estaveis";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 
 const CHAVE_GRUPOS_FECHADOS = "sidebar-grupos-fechados";
@@ -66,6 +74,7 @@ export function SidebarContent({
     activeOrg?.interface_settings,
     activeOrg?.modulos_ligados ?? [],
     activeOrg?.capacidades_ligadas ?? [],
+    activeOrg?.modulos_conectados ?? [],
   );
   // Configurações sai da área que rola e vai para o rodapé fixo: medido em
   // 1280x768, ele caía fora da dobra mesmo em telas de 1080px.
@@ -157,6 +166,18 @@ export function SidebarContent({
   // Só quando NINGUÉM — nem a instalação, nem a organização — pôs marca própria:
   // é a condição de `lib/branding.ts`, avaliada sobre o que a barra vai mostrar.
   const marcaDoProduto = marcaEhADoProduto({ name: nome, logoUrl: logo ?? null });
+  /**
+   * O símbolo do trilho recolhido (64px), onde o logotipo inteiro não cabe.
+   *
+   * É o ícone da aba que a INSTALAÇÃO subiu (`platform_branding.favicon_path`,
+   * migration 0443) — o mesmo arquivo que o `<head>` já usa, entregue por prop
+   * do servidor junto do resto da marca. Por isso só vale quando a barra está
+   * mostrando a marca da instalação: uma organização com nome ou logo próprios
+   * (cliente de revendedor) veria o símbolo do revendedor ao lado do nome dela,
+   * e recolher o menu trocaria a marca — nesse caso, a inicial, como antes.
+   */
+  const marcaDaOrganizacao = Boolean(activeOrg?.marca?.nome || activeOrg?.marca?.logoUrl);
+  const simbolo = marcaDaOrganizacao ? null : brand.simboloUrl || null;
 
   return (
     <>
@@ -175,6 +196,9 @@ export function SidebarContent({
           // clareou — a arte feita para fundo escuro aparecia sobre a barra clara.
           // Medido por tests/e2e/logo-moldura-no-tema-escuro.spec.ts, casos 2 e 7.
           <div
+            // `data-logo-selo`: sem logo do tema escuro, o selo branco do modo
+            // escuro também vale no menu escuro de um template (`aparencia.css`).
+            data-logo-selo={logoEscuro ? undefined : ""}
             className={cn(
               // `min-w-0`: item de flex não encolhe abaixo do `min-width: auto`,
               // que é o valor padrão — sem isso, uma arte própria larga empurra o
@@ -193,6 +217,7 @@ export function SidebarContent({
               <img
                 src={logo}
                 alt={nome}
+                data-logo={logoEscuro ? "claro" : undefined}
                 className={cn(
                   // `max-w-[min(10rem,100%)]` e não `max-w-[10rem]` sozinho, como o
                   // review mediu (#2723): a linha da logo tem ~207px úteis na barra
@@ -223,6 +248,7 @@ export function SidebarContent({
               <img
                 src={logoEscuro}
                 alt={nome}
+                data-logo="escuro"
                 className="hidden h-7 w-auto max-w-[min(10rem,100%)] object-contain dark:block"
               />
             ) : null}
@@ -246,7 +272,18 @@ export function SidebarContent({
             {nome}
           </span>
         )}
-        {collapsed && !marcaDoProduto && (
+        {collapsed && !marcaDoProduto && simbolo ? (
+          // `alt=""` + `aria-hidden`: o nome já está no `<span className="sr-only">`
+          // acima; repetir no `alt` faria o leitor de tela dizer a marca duas vezes.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={simbolo}
+            alt=""
+            aria-hidden
+            data-simbolo-da-marca=""
+            className="h-8 w-8 max-w-none shrink-0 object-contain"
+          />
+        ) : collapsed && !marcaDoProduto ? (
           <span aria-hidden className="text-lg font-bold text-cta">
             {/* Spread e não `[0]`: nome começando com emoji ou acento composto
                 quebraria no meio do code point. Mesma regra de `resolveBranding`
@@ -254,7 +291,7 @@ export function SidebarContent({
                 recolher o menu troca a marca. */}
             {[...nome][0]?.toUpperCase() ?? brand.initial}
           </span>
-        )}
+        ) : null}
         {/* Issue #2722 — o controle de recolher mora no ALTO, como no
             mercado: na linha da logo, à direita, quando a barra está aberta. */}
         {showCollapseControl && !collapsed && (
@@ -345,7 +382,12 @@ export function SidebarContent({
           // seus itens — não há onde desenhar cabeçalho nem seta para fechá-lo.
           const aberto = collapsed || !gruposFechados.has(group.id);
           return (
-            <div key={group.id} className="space-y-1">
+            // `nav-grupo` (comum a todo grupo) e `nav-grupo-<id>` são contrato
+            // público: é por elas que o CSS personalizado de /admin/marca, que só
+            // aceita seletor de classe, dá cor ao menu inteiro ou a uma seção dele
+            // (#4463). Renomear quebra a folha de quem já instalou; documentado em
+            // docs/white-label.md.
+            <div key={group.id} className={cn("space-y-1 nav-grupo", classeDoGrupo(group.id))}>
               {/* Colapsado, o sidebar tem 64px: seis rótulos ali seriam ilegíveis.
                   Vira um filete separador, que preserva o agrupamento sem texto. */}
               {collapsed ? (
@@ -389,6 +431,14 @@ export function SidebarContent({
                           aria-current={isActive ? "page" : undefined}
                           onClick={onNavigate}
                           className={cn(
+                            // A classe do DESTINO é contrato estável para o CSS da
+                            // tela Marca (#4463): `nav-item-inbox`, `nav-item-kanban`…
+                            classeDoItem(item.href),
+                            // O item da tela aberta é o único com fundo na cor de
+                            // destaque; a classe estável é o que deixa o dono
+                            // pintá-lo — ou tirá-lo da regra do grupo — sem
+                            // atributo e sem `:not()` (#4463).
+                            isActive && CLASSE_DO_ITEM_ATIVO,
                             "relative flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
                             isActive
                               ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
@@ -421,6 +471,12 @@ export function SidebarContent({
                         aria-current={pathname === group.hub.href ? "page" : undefined}
                         onClick={onNavigate}
                         className={cn(
+                          // O hub é destino como qualquer outro: leva a classe do
+                          // próprio href (`nav-item-crm`, `nav-item-ai`…). Sem ela,
+                          // "Ver tudo em …" — a única porta de três grupos — ficava
+                          // fora do contrato que a doc promete (#4463).
+                          classeDoItem(group.hub.href),
+                          pathname === group.hub.href && CLASSE_DO_ITEM_ATIVO,
                           "flex h-[34px] items-center gap-2.5 rounded-full px-3 text-xs font-medium transition-colors",
                           pathname === group.hub.href
                             ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
@@ -438,8 +494,9 @@ export function SidebarContent({
             </div>
           );
         })}
+        <AtalhosExternos collapsed={collapsed} onNavigate={onNavigate} />
       </nav>
-      <div className="p-2">
+      <div className={cn("p-2 nav-grupo", classeDoGrupo(GRUPO_NO_RODAPE))}>
         {rodape && (
           <Link
             href={rodape.href}
@@ -449,6 +506,8 @@ export function SidebarContent({
             onClick={onNavigate}
             className={cn(
               "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              classeDoItem(rodape.href),
+              pathname.startsWith(rodape.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(rodape.href)
                 ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
@@ -469,6 +528,8 @@ export function SidebarContent({
             onClick={onNavigate}
             className={cn(
               "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              classeDoItem(guia.href),
+              pathname.startsWith(guia.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(guia.href)
                 ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
@@ -492,6 +553,8 @@ export function SidebarContent({
             onClick={onNavigate}
             className={cn(
               "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              classeDoItem(ajuda.href),
+              pathname.startsWith(ajuda.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(ajuda.href)
                 ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
@@ -505,6 +568,97 @@ export function SidebarContent({
         <VersionFooter collapsed={collapsed} onNavigate={onNavigate} />
       </div>
     </>
+  );
+}
+
+/**
+ * ATALHOS EXTERNOS NO MENU (`/admin/marca`): até 3 links da INSTALAÇÃO, vistos
+ * por todo membro de toda organização.
+ *
+ * ── Onde, e por quê ──────────────────────────────────────────────────────────
+ *
+ * No FIM desta `<nav>`, que rola — nunca no rodapé fixo: o rodapé (Configurações,
+ * Ajuda) é medido para o menu caber em 1280×900 (`tests/e2e/navegacao.spec.ts`),
+ * e três linhas a mais ali o empurrariam para fora da dobra. Aqui, quem tem
+ * atalhos rola até eles; quem não tem não ganha um pixel.
+ *
+ * ── Por que `<a>`, e não o Link do Next ──────────────────────────────────────
+ *
+ * O destino é outro sistema: nada de prefetch (a cerca
+ * `menu-prefetch-so-por-intencao` continua valendo para os destinos internos),
+ * nova aba com `rel="noopener noreferrer"` (sem tabnabbing e sem Referer), e o
+ * HOST no `title` — quem passa o mouse vê para onde vai. Não entra no
+ * `NAV_CATALOG`, no ⌘K nem nos hubs: não é tela do produto.
+ *
+ * Recolhido, cada atalho vira a INICIAL do nome num círculo (`Array.from`, para
+ * não partir um emoji): três ícones iguais seriam indistinguíveis. Nunca o
+ * favicon do destino — seria uma requisição externa a cada render.
+ *
+ * O NOME é dado, não texto da interface: não passa por `t()`.
+ */
+function AtalhosExternos({
+  collapsed,
+  onNavigate,
+}: {
+  collapsed: boolean;
+  onNavigate?: () => void;
+}) {
+  const t = useT();
+  const atalhos = useAtalhosDoMenu();
+  if (atalhos.length === 0) return null;
+  const tituloId = "nav-grupo-atalhos-externos";
+  return (
+    <div className="space-y-1 nav-grupo nav-grupo-atalhos-externos">
+      {collapsed ? (
+        <div aria-hidden className="mx-2 border-t" />
+      ) : (
+        <h2 id={tituloId} className="px-3 py-1 text-xs font-medium text-muted-foreground">
+          {t("Atalhos")}
+        </h2>
+      )}
+      <ul
+        aria-labelledby={collapsed ? undefined : tituloId}
+        aria-label={collapsed ? t("Atalhos") : undefined}
+        className="space-y-1"
+      >
+        {atalhos.map((atalho) => {
+          const host = hostDoAtalho(atalho.url);
+          const rotulo = `${atalho.nome} ${t("(abre em nova aba)")}`;
+          return (
+            <li key={atalho.nome}>
+              <a
+                href={atalho.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-atalho-externo=""
+                title={collapsed ? `${atalho.nome} — ${host}` : host}
+                aria-label={rotulo}
+                onClick={onNavigate}
+                className={cn(
+                  "relative flex items-center gap-3 rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                  collapsed && "justify-center px-2",
+                )}
+              >
+                {collapsed ? (
+                  <span
+                    aria-hidden
+                    className="flex size-[18px] items-center justify-center rounded-full border text-[10px] font-semibold uppercase"
+                  >
+                    {Array.from(atalho.nome)[0]}
+                  </span>
+                ) : (
+                  <>
+                    {/* Na coluna dos ícones dos outros itens: o nome alinha com o deles. */}
+                    <ArrowSquareOut size={18} className="shrink-0" aria-hidden />
+                    <span className="truncate">{atalho.nome}</span>
+                  </>
+                )}
+              </a>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
   );
 }
 
@@ -562,6 +716,10 @@ function BotaoDeRecolher({
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   return (
     <aside
+      // Ganchos da tela Aparência (`app/app/aparencia.css`): sem template
+      // escolhido nenhuma regra os usa, e o menu é exatamente o de antes.
+      data-casca="menu"
+      data-casca-lugar="lateral"
       className={cn(
         // ⚠️ `sticky`, e NUNCA `fixed`.
         //
@@ -602,7 +760,15 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         collapsed ? "w-16" : "w-60",
       )}
     >
-      <SidebarContent collapsed={collapsed} />
+      {/*
+        O painel que DESENHA o menu num template de menu flutuante: o recuo vira
+        padding do `<aside>`, e é este painel que ganha fundo, raio e vidro — a
+        altura do `<aside>` (e do menu inteiro, medido por `navegacao.spec.ts`)
+        não muda. Sem template, é uma coluna flex que só repassa os filhos.
+      */}
+      <div data-casca="menu-painel" className="flex h-full min-h-0 flex-col">
+        <SidebarContent collapsed={collapsed} />
+      </div>
     </aside>
   );
 }

@@ -8,7 +8,10 @@ import { InviteTeamForm } from "@/app/onboarding/invite-team/_form";
 import { SetupAiForm } from "@/app/onboarding/setup-ai/_form";
 import { InteligenciaDele } from "@/app/onboarding/setup-ai/_inteligencia";
 import { capacidadesPadraoDoOnboarding } from "@/lib/ai/agents/capacidades-padrao";
-import { CONFERENCIAS_DE_SAIDA } from "@/lib/ai/guardrails/lista-de-conferencia";
+import { NUNCA_FAZ, itensDaColuna } from "@/lib/ai/guardrails/lista-de-conferencia";
+import { estadoEfetivoDasCamadas } from "@/lib/agent-engine/guardrails/camadas-da-org";
+import { lerConfigDoJev } from "@/lib/ai/decisao/config";
+import { estadoEfetivoDaTarefa, TAREFA_DA_AFIRMACAO_DE_FATO } from "@/lib/ai/decisao/tarefas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { roleAtLeast } from "@/lib/auth/types";
 import { DEFAULT_CHANNEL_PROVIDER, getAdapter } from "@/lib/channels";
@@ -107,7 +110,18 @@ export async function BlocoDoGuia({ segmento }: { segmento: SegmentoComBloco }) 
       .map((id) => porNome.get(id)?.rotulo)
       .filter((r): r is string => Boolean(r))
       .map((r) => traduzir(r, idioma));
-    const conferencias = CONFERENCIAS_DE_SAIDA.map((c) => traduzir(c.rotulo, idioma));
+    // O estado REAL de cada conferência (#1041), lido como o motor lê — a
+    // mesma leitura de `app/onboarding/setup-ai/page.tsx`.
+    const [{ data: linhasDasCamadas }, { data: orgRow }] = await Promise.all([
+      supabase.from("org_guardrail_layers").select("layer, enabled").eq("organization_id", activeOrg.orgId),
+      supabase.from("organizations").select("settings").eq("id", activeOrg.orgId).maybeSingle(),
+    ]);
+    const itens = itensDaColuna({
+      painel: estadoEfetivoDasCamadas(linhasDasCamadas ?? []),
+      afirmacaoDeFato: estadoEfetivoDaTarefa(lerConfigDoJev(orgRow?.settings), TAREFA_DA_AFIRMACAO_DE_FATO),
+    });
+    const frases = Object.values(NUNCA_FAZ).map((frase) => traduzir(frase, idioma));
+    const conferencias = itens.map((item, i) => ({ ...item, frase: frases[i] ?? item.frase }));
     return (
       <Moldura
         idioma={idioma}
