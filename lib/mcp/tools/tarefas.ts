@@ -469,6 +469,8 @@ export const crmCompleteTask: McpToolDefinition<typeof conclusaoInputShape> = {
 
 const edicaoInputShape = {
   task_id: z.string().uuid(),
+  title: z.string().trim().min(1).max(255).optional(),
+  description: z.string().max(5000).nullable().optional().describe("Substitui o texto atual; null apaga."),
   due_date: INSTANTE.nullable().optional().describe("Novo prazo (ISO-8601 com fuso); null tira o prazo."),
   assigned_to: RESPONSAVEL.optional().describe(DESCRICAO_DO_RESPONSAVEL),
 };
@@ -476,7 +478,7 @@ const edicaoInputShape = {
 export const crmUpdateTask: McpToolDefinition<typeof edicaoInputShape> = {
   name: "crm_update_task",
   description:
-    "Muda o prazo ou o responsável de uma tarefa interna; envie só o que muda. Não conclui.",
+    "Muda título, texto, prazo ou responsável de uma tarefa interna; envie só o que muda. Não conclui.",
   inputSchema: edicaoInputShape,
   category: "write",
   requiresRole: "agent",
@@ -487,11 +489,21 @@ export const crmUpdateTask: McpToolDefinition<typeof edicaoInputShape> = {
     const prazo = input.due_date ? instanteDoArgumento("due_date", input.due_date) : null;
     if (prazo && !prazo.ok) return prazo.recusa;
 
-    const mudancas: { due_date?: string | null; assigned_to?: string | null } = {};
+    const mudancas: {
+      title?: string;
+      description?: string | null;
+      due_date?: string | null;
+      assigned_to?: string | null;
+    } = {};
+    if (input.title !== undefined) mudancas.title = input.title;
+    if (input.description !== undefined) mudancas.description = input.description;
     if (input.due_date !== undefined) mudancas.due_date = prazo?.ok ? prazo.iso : null;
     if (responsavel.responsavel !== undefined) mudancas.assigned_to = responsavel.responsavel;
     if (Object.keys(mudancas).length === 0) {
-      return recusa("nada_para_alterar", "informe `due_date` e/ou `assigned_to` — nada foi enviado para mudar.");
+      return recusa(
+        "nada_para_alterar",
+        "informe `title`, `description`, `due_date` e/ou `assigned_to` — nada foi enviado para mudar.",
+      );
     }
 
     if (ctx.contatoDoTurno) {

@@ -80,3 +80,4 @@
 20261125120000_9825_ia_por_plano.sql
 20261125123000_9830_assistente_vix_fundacao.sql
 20261125123100_9831_assistente_vix_retencao_lgpd_e_chamados.sql
+20261207160000_9836_negocio_do_setor.sql

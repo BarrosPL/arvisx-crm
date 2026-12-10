@@ -8,6 +8,7 @@
  * com `pnpm test:db` (`tests/invariants/superficie-de-agente-9809.test.ts`).
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { z } from "zod";
 
 import { bancoEmMemoria, portaEmMemoria, type BancoEmMemoria } from "../helpers/banco-em-memoria";
 
@@ -340,6 +341,45 @@ describe("crm_update_task", () => {
     expect(h.audit).toHaveBeenCalledWith(
       expect.objectContaining({ action: "crm_task.updated", actorApiTokenId: TOKEN_A, actorUserId: null }),
     );
+  });
+
+  it("⭐ reescreve o título e o texto da MESMA tarefa (uma tarefa por cliente, atualizada em vez de duplicada)", async () => {
+    const criada = await criar({ title: "Cobrar documentos", description: "12/11 falta o passaporte" });
+    h.audit.mockClear();
+    const id = (criada.task as Resposta).id as string;
+
+    const r = await editar({
+      task_id: id,
+      title: "Cobrar documentos (2 itens)",
+      description: "12/11 falta o passaporte\n14/11 falta a certidão",
+    });
+
+    expect(r.task).toMatchObject({
+      id,
+      title: "Cobrar documentos (2 itens)",
+      description: "12/11 falta o passaporte\n14/11 falta a certidão",
+      status: "pending",
+    });
+    expect(tarefasDaA()).toHaveLength(1);
+    expect(h.audit).toHaveBeenCalledWith(
+      expect.objectContaining({
+        action: "crm_task.updated",
+        metadata: expect.objectContaining({ campos: ["title", "description"] }),
+      }),
+    );
+  });
+
+  it("`description: null` apaga o texto; título vazio é recusado e nada muda", async () => {
+    const criada = await criar({ title: "Ligar", description: "texto antigo" });
+    const id = (criada.task as Resposta).id as string;
+
+    const apagou = await editar({ task_id: id, description: null });
+    expect(apagou.task).toMatchObject({ title: "Ligar", description: null });
+
+    // Quem recusa título vazio é o schema da ferramenta (a camada MCP o aplica antes do handler).
+    const vazio = z.object(crmUpdateTask.inputSchema).safeParse({ task_id: id, title: "   " });
+    expect(vazio.success).toBe(false);
+    expect(tarefasDaA()[0]!.title).toBe("Ligar");
   });
 
   it("'equipe' tira o responsável; null tira o prazo", async () => {

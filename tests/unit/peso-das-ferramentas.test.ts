@@ -133,7 +133,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_list_tasks": { tokens: 431, motivo: SUPERFICIE_DE_AGENTE },
   "crm_create_task": { tokens: 441, motivo: SUPERFICIE_DE_AGENTE },
   "crm_complete_task": { tokens: 206, motivo: SUPERFICIE_DE_AGENTE },
-  "crm_update_task": { tokens: 240, motivo: SUPERFICIE_DE_AGENTE },
+  "crm_update_task": { tokens: 293, motivo: "+53 de `title` e `description`: o Pedro mantém UMA tarefa por cliente e por pessoa e reescreve o texto dela a cada novo pedido (junta em vez de abrir outra); sem os dois campos o agente teria de concluir e recriar, e a tarefa perderia o histórico (paridade Kommo→CRM, 07/12/2026)" },
   "crm_list_lead_notes": { tokens: 325, motivo: SUPERFICIE_DE_AGENTE },
   "crm_add_lead_note": { tokens: 247, motivo: SUPERFICIE_DE_AGENTE },
   "crm_list_lead_attachments": { tokens: 194, motivo: SUPERFICIE_DE_AGENTE },
@@ -161,7 +161,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "schedule_followup (com negócio)": { tokens: 314, motivo: BASE },
 };
 
-const TETO_TOTAL = 37326;
+const TETO_TOTAL = 37379;
 
 const VARIANTE = "schedule_followup (com negócio)";
 
