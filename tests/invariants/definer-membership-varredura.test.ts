@@ -116,6 +116,18 @@ const SEM_CONFERENCIA_PERMITIDO: readonly Excecao[] = [
       "conferência aqui não fecharia porta: o que ela revela a mais é um bit — " +
       "se aquela organização desligou a opção.",
   },
+  {
+    fn: "fn_dono_e_do_meu_setor(p_org uuid, p_owner uuid)",
+    razao:
+      "Predicado `stable` de UM booleano usado só dentro de `fn_can_view_lead` (policies " +
+      "de crm_leads). A pergunta é sempre sobre QUEM CHAMA: ela junta " +
+      "`attendant_sector_members` por `eu.user_id = auth.uid()` e `eu.organization_id = " +
+      "p_org`, então quem não pertence à org do argumento recebe `false` — não há como " +
+      "perguntar 'em nome' de outro usuário nem de outro tenant. Não devolve dado de " +
+      "negócio e não escreve. Raise `caller_not_authorized_for_org` aqui quebraria a " +
+      "query inteira de crm_leads (a função roda por linha na RLS) em vez de só esconder " +
+      "a linha.",
+  },
 ];
 
 interface Fn {
