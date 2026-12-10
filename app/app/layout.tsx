@@ -43,6 +43,7 @@ import { acessoFoiRevogado } from "@/lib/auth/vinculo-revogado";
 import { loadOnboardingState } from "@/app/actions/onboarding/_shared";
 import { boasVindasFeitas, onboardingGuiadoLigado } from "@/lib/onboarding/guia";
 import { guiaCedeAoVix } from "@/lib/onboarding/guia-cede-ao-vix";
+import { registrarAndamento } from "@/lib/onboarding/andamento";
 import { GuiaDoOnboarding } from "./_components/guia/GuiaDoOnboarding";
 import { PainelDoVix } from "@/components/assistente/PainelDoVix";
 import { estadoDoVix } from "@/lib/assistente/disponibilidade";
@@ -193,13 +194,22 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       // Quem monta a empresa é quem a administra; os outros só entram.
       // Com o Vix ligado ele é o único condutor: o guia de montagem não aparece
       // (antes ficava por baixo do painel dele, e eram dois roteiros paralelos).
-      if (
-        roleAtLeast(activeOrg.role, "admin") &&
-        !(await guiaCedeAoVix(createAdminClient(), activeOrg.orgId))
-      ) {
-        guiaDoOnboarding = (
-          <GuiaDoOnboarding orgId={activeOrg.orgId} estado={estadoDoOnboarding} idioma={user.idioma} />
-        );
+      if (roleAtLeast(activeOrg.role, "admin")) {
+        if (!(await guiaCedeAoVix(createAdminClient(), activeOrg.orgId))) {
+          guiaDoOnboarding = (
+            <GuiaDoOnboarding orgId={activeOrg.orgId} estado={estadoDoOnboarding} idioma={user.idioma} />
+          );
+        } else {
+          // O Vix conduz, mas a pessoa pode montar tudo pelas telas sem abrir o
+          // painel: cada tela registra o andamento e conclui quando os passos
+          // obrigatórios fecham. Fora do caminho da renderização (não espera) e
+          // nunca lança (`registrarAndamento` engole e registra o erro).
+          void registrarAndamento(createAdminClient(), {
+            orgId: activeOrg.orgId,
+            userId: user.id,
+            origem: "tela",
+          });
+        }
       }
     }
     // G4-02: expõe visibility_mode ao client (inbox decide visões visíveis).

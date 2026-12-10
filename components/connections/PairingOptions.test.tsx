@@ -1,4 +1,4 @@
-import { beforeEach, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, cleanup } from "@testing-library/react";
 import { PairingOptions } from "./PairingOptions";
 const h = vi.hoisted(() => ({ post: vi.fn() }));
@@ -44,4 +44,12 @@ it("shows a failure and allows returning to QR without generating another code",
   fireEvent.click(screen.getByRole("button", { name: "QR Code" }));
   expect(screen.getByText("QR existente")).toBeTruthy();
   expect(h.post).toHaveBeenCalledTimes(1);
+});
+
+describe("modo QR: diz onde escanear e qual é a saída", () => {
+  it("mostra o caminho no celular e oferece o código quando o celular recusa", () => {
+    render(<PairingOptions sessionId="s1" qr={<span>QR</span>} />);
+    expect(screen.getByText(/Aparelhos conectados → Conectar um aparelho/)).toBeTruthy();
+    expect(screen.getByText(/use Conectar por código/)).toBeTruthy();
+  });
 });

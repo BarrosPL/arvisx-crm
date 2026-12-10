@@ -16,7 +16,7 @@ vi.mock("next/link", () => ({
   ),
 }));
 let caminho = "/app/ai/credentials";
-vi.mock("next/navigation", () => ({ usePathname: () => caminho }));
+vi.mock("next/navigation", () => ({ usePathname: () => caminho, useRouter: () => ({ push() {}, replace() {}, refresh() {}, prefetch() {} }) }));
 
 import { PainelDoVix } from "./PainelDoVix";
 

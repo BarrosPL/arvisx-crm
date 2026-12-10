@@ -19,6 +19,11 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
+const navegacao = vi.hoisted(() => ({ empurrados: [] as string[] }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/app/inbox",
+  useRouter: () => ({ push: (h: string) => void navegacao.empurrados.push(h), replace() {}, refresh() {}, prefetch() {} }),
+}));
 vi.mock("next/link", () => ({
   default: ({ href, children, ...resto }: { href: string; children: React.ReactNode }) => (
     <a href={href} {...resto}>
@@ -322,7 +327,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
     expect(screen.queryByTestId("vix-painel")).toBeNull();
   });
 
-  it("fechou sem montar a equipe: volta no dia seguinte, e retomando pela equipe, não pelo WhatsApp", async () => {
+  it("fechou sem montar a equipe: no dia seguinte NÃO abre o painel; convida pelo botão, puxando a equipe e não o WhatsApp", async () => {
     window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01"] }));
     comEstado(
       estadoNovo({
@@ -338,13 +343,56 @@ describe("conta nova: o Vix recebe a pessoa", () => {
         },
       }),
     );
+    const user = userEvent.setup();
     render(<PainelDoVix />);
-    await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
-    expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("retomada");
-    expect(screen.getByTestId("vix-boas-vindas").textContent).toMatch(/criar o primeiro agente/);
+    await waitFor(() => expect(screen.getByTestId("vix-convite")).toBeTruthy());
+    expect(screen.queryByTestId("vix-painel")).toBeNull();
+    expect(screen.getByTestId("vix-convite").textContent).toMatch(/criar o primeiro agente/);
+    expect(screen.getByTestId("vix-botao").getAttribute("data-progresso")).toBe("1/6");
+    // "Depois" some com o convite e segura até amanhã
+    await user.click(screen.getByRole("button", { name: "Depois" }));
+    expect(screen.queryByTestId("vix-convite")).toBeNull();
+    expect(window.localStorage.getItem("vix:convite-dispensado:-")).toMatch(/^\d{4}-\d{2}-\d{2}$/);
   });
 
-  it("já abriu 3 dias: não abre mais sozinho", async () => {
+  it("convite aceito: leva à tela do passo e recolhe no cartão de guia, sem abrir o painel", async () => {
+    window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01"] }));
+    navegacao.empurrados.splice(0);
+    comEstado(
+      estadoNovo({
+        primeira_vez: false,
+        implantacao: { completa: false, feitos: 1, total: 3, passos: [{ passo: "agente", situacao: "pendente" }] },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(await screen.findByRole("button", { name: "Me leva até lá" }));
+    expect(screen.queryByTestId("vix-painel")).toBeNull();
+    expect(navegacao.empurrados).toEqual(["/app/ai/agents"]);
+    const cartao = screen.getByTestId("vix-cartao-guia");
+    expect(cartao.getAttribute("data-passo")).toBe("agente");
+    expect(within(cartao).getByTestId("vix-subpassos").textContent).toMatch(/Montar minha equipe em minutos/);
+  });
+
+  it("“Travei aqui” abre a conversa já dizendo o passo e a parte", async () => {
+    window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01"] }));
+    comEstado(
+      estadoNovo({
+        primeira_vez: false,
+        implantacao: { completa: false, feitos: 1, total: 3, passos: [{ passo: "canal", situacao: "pendente" }] },
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await user.click(await screen.findByRole("button", { name: "Me leva até lá" }));
+    await user.click(screen.getByRole("button", { name: /Travei aqui/ }));
+    expect(screen.getByTestId("vix-painel")).toBeTruthy();
+    await waitFor(() =>
+      expect(screen.getByTestId("vix-pergunta").textContent).toMatch(/Travei no passo Conectar o WhatsApp ou outro canal, nesta parte: Clique em Conectar novo WhatsApp/),
+    );
+  });
+
+  it("já abriu antes: não abre mais sozinho", async () => {
     window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01", "2000-01-02", "2000-01-03"] }));
     comEstado(estadoNovo({ primeira_vez: false, implantacao: { completa: false, feitos: 1, total: 6 } }));
     render(<PainelDoVix />);
@@ -567,6 +615,37 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
     expect(screen.queryByTestId("vix-atalhos")).toBeNull();
   });
 
+  it("passo feito pela tela aparece sem recarregar: abrir o painel relê a implantação e avisa no alto", async () => {
+    let leituras = 0;
+    const depois = PASSOS.map((p) => (p.passo === "agente_publicado" ? { ...p, situacao: "feito" } : p));
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(async (url: string) => {
+        if (String(url).endsWith("/estado")) return json(leituras++ === 0 ? estadoDeAdmin(3) : estadoDeAdmin(4, depois));
+        return json({});
+      }),
+    );
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-botao").getAttribute("data-progresso")).toBe("3/6"));
+    await user.click(screen.getByTestId("vix-botao"));
+    const faixa = await screen.findByTestId("vix-faixa-feito");
+    expect(faixa.textContent).toMatch(/Publicar o agente · Implantação 4 de 6/);
+    expect(screen.getByTestId("vix-progresso").textContent).toMatch(/4\/6/);
+  });
+
+  it("quem trabalha sozinho, com o resto montado: sem cartão de implantação e sem anel no botão", async () => {
+    const soOpcionais = PASSOS.map((p) => (p.passo === "conhecimento" || p.passo === "equipe" ? p : { ...p, situacao: "feito" }));
+    comRotas({ estado: estadoDeAdmin(4, soOpcionais, true) });
+    const user = userEvent.setup();
+    render(<PainelDoVix />);
+    await new Promise((r) => setTimeout(r, 30));
+    expect(screen.getByTestId("vix-botao").getAttribute("data-progresso")).toBeNull();
+    await user.click(screen.getByTestId("vix-botao"));
+    expect(screen.queryByTestId("vix-progresso")).toBeNull();
+    expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comum");
+  });
+
   it("conta pronta: mostra a dica do atalho e atalhos comuns", async () => {
     comRotas({ estado: estadoDeAdmin(6, PASSOS.map((p) => ({ ...p, situacao: "feito" })), true) });
     const user = userEvent.setup();
@@ -579,7 +658,7 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
     expect(screen.queryByTestId("vix-progresso")).toBeNull();
   });
 
-  it("barra de progresso: mostra X de 6 e abre a lista de passos com o próximo marcado", async () => {
+  it("trilha: nasce aberta, mostra X de 6, o atual tem os dois caminhos e os opcionais ficam à parte", async () => {
     comRotas({ estado: estadoDeAdmin(3) });
     const user = userEvent.setup();
     render(<PainelDoVix />);
@@ -588,11 +667,15 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
     const barra = screen.getByTestId("vix-progresso");
     expect(barra.textContent).toMatch(/Implantação 3 de 6/);
     expect(within(barra).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("50");
-    expect(screen.queryByTestId("vix-passos")).toBeNull();
-    await user.click(within(barra).getByRole("button"));
     const lista = screen.getByTestId("vix-passos");
     expect(within(lista).getAllByRole("listitem")).toHaveLength(6);
-    expect(within(lista).getByText("Próximo").closest("li")?.textContent).toMatch(/Publicar o agente/);
+    const atual = lista.querySelector('li[data-estado="atual"]');
+    expect(atual?.textContent).toMatch(/Publicar o agente/);
+    expect(within(atual as HTMLElement).getByRole("button", { name: /Me leva até lá/ })).toBeTruthy();
+    expect(within(atual as HTMLElement).getByRole("button", { name: /Faz comigo/ })).toBeTruthy();
+    expect(lista.querySelector('li[data-passo="equipe"]')?.textContent).toMatch(/Opcional/);
+    await user.click(within(barra).getByRole("button", { name: "Ocultar" }));
+    expect(screen.queryByTestId("vix-passos")).toBeNull();
   });
 
   it("ampliar o painel lembra a escolha no aparelho", async () => {
@@ -757,19 +840,33 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
+    // Os casos de conversa por voz partem de quem LIGOU a voz (o padrão, desde 07/12/2026, é texto).
+    window.localStorage.setItem("vix:resposta-em-voz", "1");
     prepararNavegador();
   });
 
-  it("⭐ quem nunca escolheu recebe o Vix falando; quem desligou continua desligado", async () => {
+  it("⭐ quem nunca escolheu recebe o Vix em texto (não fala sozinho); ligar fica lembrado", async () => {
+    window.localStorage.removeItem("vix:resposta-em-voz");
     const user = userEvent.setup();
     render(<PainelDoVix />);
     await user.click(screen.getByTestId("vix-botao"));
-    expect(screen.getByTestId("vix-resposta-em-voz").getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("vix-resposta-em-voz").getAttribute("aria-pressed")).toBe("false");
     await user.click(screen.getByTestId("vix-resposta-em-voz"));
-    expect(window.localStorage.getItem("vix:resposta-em-voz")).toBe("0");
+    expect(window.localStorage.getItem("vix:resposta-em-voz")).toBe("1");
+  });
+
+  it("⭐ conta nova sem escolha de voz: as boas-vindas ficam em texto, sem fala nem microfone", async () => {
+    window.localStorage.removeItem("vix:resposta-em-voz");
+    comConta(estadoNovo);
+    render(<PainelDoVix />);
+    await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
+    await new Promise((r) => setTimeout(r, 30));
+    expect(falado).toEqual([]);
+    expect(reconhecimentos.length).toBe(0);
   });
 
   it("sem síntese de voz no aparelho, o padrão é só texto", async () => {
+    window.localStorage.removeItem("vix:resposta-em-voz");
     vi.unstubAllGlobals();
     Reflect.deleteProperty(window, "speechSynthesis");
     const user = userEvent.setup();

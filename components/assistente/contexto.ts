@@ -11,6 +11,7 @@
 import { NAV_CATALOG } from "@/lib/navigation/catalogo";
 import {
   PASSOS_DA_IMPLANTACAO,
+  passoEhOpcional,
   type PassoDaImplantacao,
   type SituacaoDoPasso,
 } from "@/lib/assistente/passos";
@@ -21,6 +22,17 @@ export interface ImplantacaoDoPainel {
   feitos: number;
   total: number;
   passos?: { passo: PassoDaImplantacao; situacao: SituacaoDoPasso }[];
+  /** A Equipe pronta instalada e em que modo; decide para onde o passo "publicar" leva. */
+  equipe_pronta?: "ensaio" | "ativo" | null;
+  /** Só com a implantação completa: o que ficou pronto, com os nomes reais. */
+  pronto?: {
+    agentes: string[];
+    numero: string | null;
+    contatos: number | null;
+    minutos: number | null;
+    /** O funil padrão e quantas etapas ele tem (ausente em resposta antiga). */
+    funil?: { nome: string; etapas: number } | null;
+  } | null;
 }
 
 /** Avisos de saúde da conta (canal fora do ar, regra que falhou); só gerente e administrador recebem. */
@@ -45,13 +57,18 @@ export function tituloDaTela(pathname: string | null | undefined): string | null
   return destinoDaTela(pathname)?.label ?? null;
 }
 
-/** O primeiro passo que falta, na ordem em que a conta costuma ser montada. */
+/**
+ * O primeiro passo que falta, na ordem de PASSOS_DA_IMPLANTACAO: primeiro os
+ * obrigatórios; os opcionais só quando não falta mais nenhum obrigatório.
+ */
 export function proximoPasso(i: ImplantacaoDoPainel | null): PassoDaImplantacao | null {
   if (!i?.passos) return null;
-  for (const passo of PASSOS_DA_IMPLANTACAO) {
-    if (i.passos.find((p) => p.passo === passo)?.situacao === "pendente") return passo;
-  }
-  return null;
+  const pendente = (passo: PassoDaImplantacao) => i.passos?.find((p) => p.passo === passo)?.situacao === "pendente";
+  return (
+    PASSOS_DA_IMPLANTACAO.find((p) => !passoEhOpcional(p) && pendente(p)) ??
+    PASSOS_DA_IMPLANTACAO.find((p) => passoEhOpcional(p) && pendente(p)) ??
+    null
+  );
 }
 
 /** comeco: conta nova; retomada: já avançou e falta coisa; comum: pronta, sem permissão de admin ou sem leitura. */
@@ -64,17 +81,18 @@ export function modoDaAbertura(i: ImplantacaoDoPainel | null, primeiraVez = fals
   return i.feitos === 0 || primeiraVez ? "comeco" : "retomada";
 }
 
-/**
- * O passo que o Vix puxa ao retomar. A equipe de atendimento vem antes do canal: ela é montada
- * pela conversa e ensaiada sem WhatsApp; conectar o número fica para depois.
- */
+/** O passo que o Vix puxa ao retomar: o mesmo "próximo" da lista (uma ordem só, a de PASSOS_DA_IMPLANTACAO). */
 export function passoParaRetomar(i: ImplantacaoDoPainel | null): PassoDaImplantacao | null {
-  if (i?.passos?.find((p) => p.passo === "agente")?.situacao === "pendente") return "agente";
   return proximoPasso(i);
 }
 
-/** Quantas vezes (dias diferentes) o painel pode abrir sozinho enquanto a equipe não está montada. */
-export const MAXIMO_DE_ABERTURAS_AUTOMATICAS = 3;
+/**
+ * Quantas vezes o painel abre sozinho: UMA, na primeira visita de quem acabou de criar a conta.
+ * Nos dias seguintes quem lembra o próximo passo é o CONVITE (um balão pequeno saindo do botão do
+ * Vix, `deveConvidar`), que não cobre a tela. Até 07/12/2026 eram 3 aberturas de painel inteiro,
+ * e depois do terceiro dia nada mais lembrava o dono do que faltava.
+ */
+export const MAXIMO_DE_ABERTURAS_AUTOMATICAS = 1;
 
 export interface AberturasAutomaticas {
   /** Os dias (AAAA-MM-DD, hora do aparelho) em que o painel já abriu sozinho; "antes" é o registro do formato antigo. */
@@ -110,6 +128,23 @@ export function deveAbrirSozinho(i: ImplantacaoDoPainel | null, abertas: Abertur
   if (i.passos?.find((p) => p.passo === "agente")?.situacao === "feito") return false;
   if (abertas.dias.includes(hoje)) return false;
   return abertas.dias.length < MAXIMO_DE_ABERTURAS_AUTOMATICAS;
+}
+
+/**
+ * O convite do próximo passo (o balão do botão fechado): enquanto faltar passo obrigatório, uma vez
+ * por dia. "Depois" grava o dia em que a pessoa dispensou, e o convite só volta no dia seguinte.
+ * Não convida no mesmo dia em que o painel abriu sozinho (a pessoa acabou de ver tudo).
+ */
+export function deveConvidar(
+  i: ImplantacaoDoPainel | null,
+  dispensadoEm: string | null,
+  abertas: AberturasAutomaticas,
+  hoje: string,
+): boolean {
+  if (!i || i.completa || proximoPasso(i) === null) return false;
+  if (passoEhOpcional(proximoPasso(i)!)) return false;
+  if (dispensadoEm === hoje) return false;
+  return !abertas.dias.includes(hoje);
 }
 
 export interface Atalho {

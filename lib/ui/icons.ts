@@ -8,6 +8,16 @@
  */
 
 export {
+  // Vix: a condução da implantação (trilha, cartão de guia, fechamento)
+  AddressBook,
+  BookOpenText,
+  ChatCircleDots,
+  Confetti,
+  MagicWand,
+  ChatCircleText,
+  NavigationArrow,
+  SunHorizon,
+  WarningCircle,
   // navigation (inbox icon = Tray in Phosphor)
   Tray as Inbox,
   ListChecks,
@@ -175,4 +185,8 @@ export {
   // erro de compilação na primeira tela que precisasse dos dois.
   ShoppingCart,
   LinkSimple as LinkIcon,
+  // painel do Vix (HUD): enviar, cartão de ação e convite do próximo passo
+  ArrowUp,
+  Lightning,
+  RocketLaunch,
 } from "@phosphor-icons/react/dist/ssr";

@@ -12,6 +12,11 @@
  *
  * É enfeite com propósito, mas o aviso em texto existe no painel (`aria-live`):
  * o anel é `aria-hidden`.
+ *
+ * HOLOFOTE (Etapa 3 do onboarding, protótipo `onboarding-visual.html`, cena 1): na
+ * missão, o anel escurece o resto da tela e só o botão fica aceso; o balão do Vix
+ * (cartão de guia) fica ao lado, por cima do véu. O véu também não recebe clique:
+ * a pessoa clica no botão aceso de verdade, e qualquer clique apaga o holofote.
  */
 import { useEffect, useRef, useState } from "react";
 
@@ -21,9 +26,11 @@ export type FimDoDestaque = "clique" | "tempo" | "nao_achou" | "trocou";
 
 const TEMPO_PARA_ACHAR_MS = 3000;
 const TEMPO_DO_ANEL_MS = 12000;
+/** Na missão ("Me leva até lá") a tela acabou de abrir: o botão pode demorar mais a aparecer. */
+const TEMPO_PARA_ACHAR_NA_MISSAO_MS = 10000;
 const FOLGA_PX = 4;
 
-interface Quadro {
+export interface Quadro {
   x: number;
   y: number;
   w: number;
@@ -34,8 +41,20 @@ export function DestaqueNaTela({
   alvo,
   rotulo,
   aoTerminar,
+  semPrazo = false,
+  holofote = false,
+  aoMover,
 }: {
+  /** Escurece o resto da tela (missão em curso apontando um botão). */
+  holofote?: boolean;
+  /** Onde o anel está agora (ou `null` quando some): o balão do Vix se posiciona por ele. */
+  aoMover?: (quadro: Quadro | null) => void;
   alvo: AlvoDoDestaque | null;
+  /**
+   * Missão em curso: o anel fica até a pessoa clicar (sem os 12 s). É o "botão
+   * certo pulsa" do cartão de guia; o clique em qualquer lugar ainda o apaga.
+   */
+  semPrazo?: boolean;
   /** O nome do botão ou da tela, já traduzido, para a etiqueta do anel. */
   rotulo: string;
   aoTerminar: (motivo: FimDoDestaque) => void;
@@ -43,9 +62,16 @@ export function DestaqueNaTela({
   const [quadro, setQuadro] = useState<Quadro | null>(null);
   const [deslizando, setDeslizando] = useState(false);
   const terminar = useRef(aoTerminar);
+  const prazoLivre = useRef(semPrazo);
+  const mover = useRef(aoMover);
   useEffect(() => {
     terminar.current = aoTerminar;
+    prazoLivre.current = semPrazo;
+    mover.current = aoMover;
   });
+  useEffect(() => {
+    mover.current?.(alvo ? quadro : null);
+  }, [alvo, quadro]);
 
   useEffect(() => {
     if (!alvo) return;
@@ -84,11 +110,11 @@ export function DestaqueNaTela({
         setQuadro((antes) =>
           antes && antes.x === novo.x && antes.y === novo.y && antes.w === novo.w && antes.h === novo.h ? antes : novo,
         );
-      } else if (!achou && agora - inicio > TEMPO_PARA_ACHAR_MS) {
+      } else if (!achou && agora - inicio > (prazoLivre.current ? TEMPO_PARA_ACHAR_NA_MISSAO_MS : TEMPO_PARA_ACHAR_MS)) {
         encerrar("nao_achou");
         return;
       }
-      if (agora - inicio > TEMPO_DO_ANEL_MS) {
+      if (!prazoLivre.current && agora - inicio > TEMPO_DO_ANEL_MS) {
         encerrar("tempo");
         return;
       }
@@ -99,6 +125,10 @@ export function DestaqueNaTela({
     const aoClicar = (e: PointerEvent) => {
       // Ler ou rolar a conversa do Vix não apaga o anel: ele some quando a pessoa age na PÁGINA.
       if (e.target instanceof Element && e.target.closest('[data-testid="vix-painel"]')) return;
+      // Nem usar o cartão de guia: com o holofote o cartão está ao lado do botão, e apagar o
+      // anel no `pointerdown` o mandava de volta ao canto ANTES do `click` — o clique em
+      // "Travei aqui" caía no vazio (pego pelo e2e da implantação).
+      if (e.target instanceof Element && e.target.closest('[data-testid="vix-cartao-guia"]')) return;
       encerrar("clique");
     };
     const aoTecla = (e: KeyboardEvent) => {
@@ -126,13 +156,17 @@ export function DestaqueNaTela({
       data-testid="vix-destaque"
       data-alvo={alvo.tipo}
       data-deslizando={deslizando ? "sim" : "nao"}
+      data-holofote={holofote ? "sim" : "nao"}
       aria-hidden
       className="vix-destaque"
       style={{ transform: `translate(${quadro.x}px, ${quadro.y}px)`, width: quadro.w, height: quadro.h }}
     >
-      <span className="vix-destaque-rotulo" data-embaixo={etiquetaEmbaixo ? "sim" : "nao"}>
-        {rotulo}
-      </span>
+      {/* Com o holofote, quem explica é o balão ao lado: a etiqueta sairia em cima do véu. */}
+      {holofote ? null : (
+        <span className="vix-destaque-rotulo" data-embaixo={etiquetaEmbaixo ? "sim" : "nao"}>
+          {rotulo}
+        </span>
+      )}
     </div>
   );
 }

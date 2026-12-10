@@ -38,6 +38,7 @@ export const ALVOS_DE_BOTAO: readonly AlvoDeBotao[] = [
   { tela: "/app/ai/knowledge/sources", rotulo: "Adicionar material", arquivo: "app/app/ai/knowledge/sources/_client.tsx" },
   { tela: "/app/ai/credentials", rotulo: "Adicionar credencial", arquivo: "app/app/ai/credentials/_components/CredentialsList.tsx" },
   { tela: "/app/ai/equipe-pronta", rotulo: "Instalar a equipe", arquivo: "app/app/ai/equipe-pronta/_components/Revisao.tsx" },
+  { tela: "/app/ai/equipe-pronta", rotulo: "Ativar para todos os contatos", arquivo: "app/app/ai/equipe-pronta/_components/Painel.tsx" },
   { tela: "/app/connections", rotulo: "Conectar novo WhatsApp", arquivo: "components/connections/ConnectionsClient.tsx" },
   { tela: "/app/contacts", rotulo: "Novo contato", arquivo: "app/app/contacts/_client.tsx" },
   { tela: "/app/contacts", rotulo: "Importar CSV", arquivo: "app/app/contacts/_client.tsx" },

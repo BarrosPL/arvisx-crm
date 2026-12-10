@@ -54,6 +54,7 @@ export const FRASES_DE_ANDAMENTO = {
   agente_testar: "Preparando o teste do agente…",
   conhecimento_criar_perguntas: "Preparando o material de perguntas e respostas…",
   equipe_pronta_instalar: "Montando o resumo da sua equipe de atendimento…",
+  funil_montar: "Montando a proposta do seu funil…",
 } as const;
 
 export type FerramentaComFrase = keyof typeof FRASES_DE_ANDAMENTO;

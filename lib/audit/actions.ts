@@ -1532,6 +1532,10 @@ export const AUDIT_ACTIONS = [
   "assistente.chamado_resolvido",
   // O usuário avaliou uma resposta do Vix (boa/ruim, com um motivo de uma lista fixa). Nunca leva texto.
   "assistente.avaliacao",
+  // Cada passo da implantação conduzida pelo Vix que fica pronto pela primeira
+  // vez (`lib/onboarding/andamento.ts`), com { passo, opcional, origem }. É o
+  // que permite ver onde as empresas novas travam, como os eventos do wizard.
+  "onboarding.passo_feito",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

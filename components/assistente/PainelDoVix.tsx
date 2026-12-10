@@ -20,28 +20,35 @@
  */
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useHotkeys } from "react-hotkeys-hook";
 
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
-import { ROTULO_CURTO_DO_PASSO } from "@/lib/assistente/passos";
+import { ROTULO_CURTO_DO_PASSO, passoEhOpcional, type PassoDaImplantacao } from "@/lib/assistente/passos";
 import { FRASES_DE_ANDAMENTO, temFrase, type FerramentaComFrase } from "@/lib/assistente/andamento";
-import { DestaqueNaTela, type FimDoDestaque } from "./DestaqueNaTela";
+import { etapasDoCartao, itensForaDasEtapas, partesDoResumo } from "@/lib/assistente/cartao-do-funil";
+import { DestaqueNaTela, type FimDoDestaque, type Quadro } from "./DestaqueNaTela";
+import { CartaoDeGuia, ProntoDaImplantacao, TrilhaDaImplantacao } from "./MissaoDoVix";
+import { missaoDoPasso } from "./missao";
+import { PainelDoResumo, escreverNumero, saudacaoDaHora } from "./ResumoDoDia";
+import type { ResumoDoDia } from "@/lib/assistente/resumo-do-dia";
 import { estaNaTela, type AlvoDoDestaque } from "./destaque";
 import {
+  ArrowUp,
   ArrowsInSimple,
   ArrowsOutSimple,
   CaretLeft,
+  CaretRight,
   CheckCircle,
   ClockCounterClockwise,
+  SunHorizon,
+  Lightning,
+  Lock,
+  MapPin,
+  ShieldCheck,
   Microphone,
-  PaperPlaneTilt,
   Plus,
-  Brain,
   SpeakerHigh,
   SpeakerSlash,
   Stop,
@@ -55,6 +62,7 @@ import { cn } from "@/lib/utils";
 import {
   atalhosDoPainel,
   deveAbrirSozinho,
+  deveConvidar,
   diaDeHoje,
   lerAberturas,
   modoDaAbertura,
@@ -66,6 +74,7 @@ import {
   type ImplantacaoDoPainel,
 } from "./contexto";
 import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
+import { LancadorDoVix, type BalaoDoVix } from "./LancadorDoVix";
 import { OrbeDoVix } from "./OrbeDoVix";
 import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
 
@@ -73,7 +82,27 @@ const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
 const CHAVE_PAINEL_LARGO = "vix:painel-largo";
 /** Conversa mais nova que isto volta sozinha ao abrir o painel; a mais velha começa do zero. */
 const JANELA_PARA_RETOMAR_MS = 12 * 60 * 60 * 1000;
+/** O rótulo do passo dentro de uma frase: só a primeira letra desce ("Conectar o WhatsApp" vira "conectar o WhatsApp"). */
+const noMeioDaFrase = (rotulo: string) => rotulo.charAt(0).toLowerCase() + rotulo.slice(1);
 const chaveDasBoasVindas = (orgId: string | undefined) => `vix:boas-vindas:${orgId ?? "-"}`;
+/** O dia em que a pessoa respondeu "Depois" ao convite do próximo passo. */
+const chaveDoConvite = (orgId: string | undefined) => `vix:convite-dispensado:${orgId ?? "-"}`;
+/** O aviso da conta que já virou balão nesta aba (uma vez por sessão). */
+const chaveDoBalaoDeAviso = (orgId: string | undefined) => `vix:aviso-balao:${orgId ?? "-"}`;
+/** A implantação já foi vista incompleta neste navegador: o fechamento ("pronto") tem razão de aparecer. */
+const chaveDaImplantacaoVista = (orgId: string | undefined) => `vix:implantacao-vista:${orgId ?? "-"}`;
+/** O fechamento já foi mostrado (uma vez só, por conta e navegador). */
+const chaveDoProntoMostrado = (orgId: string | undefined) => `vix:pronto-mostrado:${orgId ?? "-"}`;
+/** O resumo do dia já foi visto (ou dispensado) hoje: guarda o dia local da empresa. */
+const chaveDoResumoVisto = (orgId: string | undefined) => `vix:resumo-visto:${orgId ?? "-"}`;
+/** "Mais tarde": não volta nesta aba; na próxima entrada, volta. */
+const chaveDoResumoAdiado = (orgId: string | undefined) => `vix:resumo-adiado:${orgId ?? "-"}`;
+/** A pessoa desligou o balão da manhã (o resumo continua no botão do cabeçalho). */
+const chaveDoResumoDesligado = (orgId: string | undefined) => `vix:resumo-desligado:${orgId ?? "-"}`;
+/** Com a missão em curso e o painel fechado, a implantação é relida neste intervalo (o QR conecta sem trocar de tela). */
+const RELEITURA_NA_MISSAO_MS = 5000;
+/** Quanto tempo a faixa de "passo concluído" fica no alto da tela. */
+const FAIXA_MS = 5000;
 
 /** O que o painel precisa saber da conta para receber quem acabou de chegar. */
 interface EstadoDoPainel {
@@ -83,6 +112,8 @@ interface EstadoDoPainel {
   avisos: AvisosDoPainel | null;
   /** O que o administrador contou no cadastro; o Vix não pergunta de novo. */
   oQueFaz: string | null;
+  /** O nome da empresa, para o fechamento da implantação. */
+  empresa: string | null;
 }
 
 interface ConversaDaLista {
@@ -141,10 +172,13 @@ function AvisosDaConta({
       ? t("Meu canal de atendimento está desconectado. Me ajuda a resolver?")
       : t("Uma regra de automação falhou. O que aconteceu e como resolvo?");
   return (
-    <div className="flex items-start gap-2 border-b border-border bg-surface-elevated px-4 py-2 text-[12px]" data-testid="vix-avisos">
-      <p className="flex-1 text-text">
+    <div
+      className="vix-hud-corte-p mx-3 mt-3 flex items-start gap-2 border border-[color-mix(in_srgb,var(--vix-ambar)_45%,transparent)] bg-[color-mix(in_srgb,var(--vix-ambar)_10%,transparent)] px-3 py-2 text-[12.5px]"
+      data-testid="vix-avisos"
+    >
+      <p className="flex-1 text-[var(--vix-texto)]">
         {frases.join(" ")}{" "}
-        <button type="button" onClick={() => aoPerguntar(pergunta)} className="font-medium underline underline-offset-2">
+        <button type="button" onClick={() => aoPerguntar(pergunta)} className="font-semibold text-[var(--vix-ambar)] underline underline-offset-2">
           {t("Ver com o Vix")}
         </button>
       </p>
@@ -159,64 +193,10 @@ function AvisosDaConta({
           }
           setDispensouAgora(true);
         }}
-        className="flex min-h-11 min-w-11 items-center justify-center text-muted-foreground hover:text-text md:min-h-0 md:min-w-0"
+        className="flex min-h-11 min-w-11 items-center justify-center text-[var(--vix-apagado)] hover:text-[var(--vix-texto)] md:min-h-0 md:min-w-0"
       >
         <X size={12} aria-hidden />
       </button>
-    </div>
-  );
-}
-
-/** Barra fina e lista de passos da implantação: some quando a conta está pronta. */
-function ProgressoDaImplantacao({ implantacao }: { implantacao: ImplantacaoDoPainel }) {
-  const t = useT();
-  const [aberta, setAberta] = useState(false);
-  const percentual = implantacao.total > 0 ? Math.round((implantacao.feitos / implantacao.total) * 100) : 0;
-  const proximo = proximoPasso(implantacao);
-  return (
-    <div className="border-b border-border px-4 py-2" data-testid="vix-progresso">
-      <button
-        type="button"
-        aria-expanded={aberta}
-        onClick={() => setAberta((v) => !v)}
-        className="flex min-h-11 w-full items-center justify-between gap-2 text-left text-[12px] md:min-h-0"
-      >
-        <span className="font-medium text-text">
-          {t("Implantação {feitos} de {total}")
-            .replace("{feitos}", String(implantacao.feitos))
-            .replace("{total}", String(implantacao.total))}
-        </span>
-        <span className="text-muted-foreground">{aberta ? t("Ocultar") : t("Ver passos")}</span>
-      </button>
-      <div
-        role="progressbar"
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={percentual}
-        aria-label={t("Andamento da implantação")}
-        className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-elevated"
-      >
-        <div className="h-full rounded-full bg-cta transition-all" style={{ width: `${percentual}%` }} />
-      </div>
-      {aberta && implantacao.passos && (
-        <ul className="mt-2 space-y-1.5 text-[12px]" data-testid="vix-passos">
-          {implantacao.passos.map((p) => (
-            <li key={p.passo} className="flex items-center gap-2">
-              {p.situacao === "feito" ? (
-                <CheckCircle size={14} weight="fill" aria-hidden className="shrink-0 text-success" />
-              ) : (
-                <span aria-hidden className="inline-block h-3.5 w-3.5 shrink-0 rounded-full border border-border-strong" />
-              )}
-              <span className={p.situacao === "feito" ? "text-muted-foreground" : "text-text"}>
-                {t(ROTULO_CURTO_DO_PASSO[p.passo])}
-              </span>
-              {p.passo === proximo && (
-                <span className="ml-auto rounded-full bg-cta-leve px-2 py-0.5 text-[11px] text-text">{t("Próximo")}</span>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
     </div>
   );
 }
@@ -284,7 +264,7 @@ function AvaliarResposta({ turnId }: { turnId: string }) {
 
   if (enviado) {
     return (
-      <p className="mt-1.5 text-[11px] text-muted-foreground" data-testid="vix-avaliacao-obrigado">
+      <p className="vix-hud-apagado mt-1.5 text-[11px]" data-testid="vix-avaliacao-obrigado">
         {t("Obrigado! Isso ajuda o Vix a melhorar.")}
       </p>
     );
@@ -298,7 +278,7 @@ function AvaliarResposta({ turnId }: { turnId: string }) {
           aria-pressed={nota === "boa"}
           data-testid="vix-polegar-cima"
           onClick={() => enviar("boa")}
-          className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-surface hover:text-text md:size-7"
+          className="vix-hud-icone inline-flex size-11 items-center justify-center md:size-7"
         >
           <ThumbsUp size={14} aria-hidden />
         </button>
@@ -308,7 +288,7 @@ function AvaliarResposta({ turnId }: { turnId: string }) {
           aria-pressed={nota === "ruim"}
           data-testid="vix-polegar-baixo"
           onClick={() => enviar("ruim")}
-          className="inline-flex size-11 items-center justify-center rounded-md text-muted-foreground hover:bg-surface hover:text-text md:size-7"
+          className="vix-hud-icone inline-flex size-11 items-center justify-center md:size-7"
         >
           <ThumbsDown size={14} aria-hidden />
         </button>
@@ -320,7 +300,7 @@ function AvaliarResposta({ turnId }: { turnId: string }) {
               key={m.id}
               type="button"
               onClick={() => enviar("ruim", m.id)}
-              className="min-h-11 rounded-md border border-border-strong px-2.5 text-[12px] text-text hover:bg-surface md:min-h-0 md:py-1"
+              className="vix-hud-opcao vix-hud-corte-p min-h-11 px-2.5 text-[12px] md:min-h-0 md:py-1"
             >
               {t(m.rotulo)}
             </button>
@@ -365,6 +345,10 @@ function CartaoDeAcao({
   const [palavra, setPalavra] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const reforcado = cartao.nivel === "sensivel";
+  // O funil proposto vem com as etapas em itens: vira lista, e o resumo perde as linhas repetidas.
+  const etapas = etapasDoCartao(cartao.itens);
+  const partes = etapas ? partesDoResumo(cartao.resumo) : null;
+  const outrosItens = etapas ? itensForaDasEtapas(cartao.itens) : cartao.itens;
   const liberado = !reforcado || palavra.trim().toLowerCase() === PALAVRA;
 
   const chamar = async (acao: "confirmar" | "cancelar") => {
@@ -410,59 +394,117 @@ function CartaoDeAcao({
     <div
       data-testid="vix-cartao"
       data-estado={cartao.estado}
-      className={cn(
-        "mt-2 rounded-md border bg-surface p-3 text-[13px]",
-        reforcado ? "border-warning" : "border-border-strong",
-      )}
+      data-nivel={cartao.nivel}
+      className="vix-hud-cartao vix-hud-corte mt-3 overflow-hidden text-[13px]"
     >
-      <p className="font-medium text-text">{reforcado ? t("Ação que pede atenção") : t("Ação proposta")}</p>
-      <p className="mt-1 text-text">{cartao.resumo}</p>
-      {cartao.itens.length > 0 && (
-        <ul className="mt-2 list-disc space-y-0.5 pl-5 text-muted-foreground">
-          {cartao.itens.map((item) => (
-            <li key={item.id}>{item.rotulo}</li>
-          ))}
-        </ul>
-      )}
+      <p className="vix-hud-cartao-topo vix-hud-mono flex items-center gap-2 px-3.5 py-2 text-[11px] uppercase tracking-[0.06em]">
+        {cartao.estado === "executada" ? (
+          <CheckCircle size={14} weight="fill" aria-hidden />
+        ) : reforcado ? (
+          <Lock size={14} aria-hidden />
+        ) : (
+          <Lightning size={14} aria-hidden />
+        )}
+        {cartao.estado === "executada"
+          ? t("Ação feita")
+          : cartao.estado === "cancelada"
+            ? t("Ação cancelada")
+            : reforcado
+              ? t("Ação que pede atenção")
+              : t("Ação proposta")}
+      </p>
+      <div className="px-3.5 py-3">
+        <p className="font-semibold leading-snug text-[var(--vix-forte)]">{partes ? partes.titulo : cartao.resumo}</p>
+        {etapas && (
+          <ol className="vix-etapas mt-2" data-testid="vix-cartao-etapas">
+            {etapas.map((e, i) => (
+              <li key={`${i}-${e.nome}`}>
+                <span className="vix-hud-mono vix-hud-apagado w-4 text-[10.5px]">{i + 1}</span>
+                <span className="min-w-0 flex-1 truncate font-semibold">{e.nome}</span>
+                {e.fim && (
+                  <span className="vix-etapa-fim" data-fim={e.fim}>
+                    {e.fim === "ganho" ? t("Ganho") : t("Perdido")}
+                  </span>
+                )}
+              </li>
+            ))}
+          </ol>
+        )}
+        {partes?.notas.map((n) => (
+          <p key={n} className="vix-hud-apagado mt-2 text-[12px]">
+            {n}
+          </p>
+        ))}
+        {etapas && cartao.estado === "proposta" && (
+          <p className="vix-hud-apagado mt-2 text-[12px]">
+            {t("Quer mudar alguma etapa? Escreva aqui embaixo e eu refaço a proposta.")}
+          </p>
+        )}
+        {outrosItens.length > 0 && !etapas && (
+          <ul className="mt-2 space-y-1">
+            {outrosItens.map((item) => (
+              <li key={item.id} className="flex gap-2 text-[var(--vix-texto)]">
+                <CaretRight size={12} aria-hidden className="mt-1 shrink-0 text-[var(--vix-h)]" />
+                {item.rotulo}
+              </li>
+            ))}
+          </ul>
+        )}
 
-      {cartao.estado === "executando" && (
-        <p role="status" className="mt-2 text-muted-foreground">
-          {t("Executando… isso pode levar até 30 segundos. Não precisa clicar de novo.")}
-        </p>
-      )}
+        {cartao.estado === "executando" && (
+          <p role="status" className="vix-hud-apagado mt-2.5">
+            {t("Executando… isso pode levar até 30 segundos. Não precisa clicar de novo.")}
+          </p>
+        )}
+        {cartao.estado === "proposta" && (
+          <>
+            <p className="vix-hud-apagado mt-2.5 flex items-start gap-1.5 text-[12px]">
+              <ShieldCheck size={14} aria-hidden className="mt-0.5 shrink-0" />
+              {t("Nada foi alterado ainda. A ação só acontece se você confirmar.")}
+            </p>
+            {reforcado && (
+              <div className="mt-2.5">
+                <label htmlFor={`vix-palavra-${cartao.id}`} className="vix-hud-apagado text-[12.5px]">
+                  {t("Para confirmar esta ação, digite a palavra confirmar.")}
+                </label>
+                <input
+                  id={`vix-palavra-${cartao.id}`}
+                  value={palavra}
+                  onChange={(e) => setPalavra(e.target.value)}
+                  autoComplete="off"
+                  className="vix-hud-campo vix-hud-mono mt-1.5 block w-full rounded-sm px-2.5 py-2 text-[13px] text-[var(--vix-h)]"
+                />
+              </div>
+            )}
+          </>
+        )}
+        {cartao.estado === "executada" && <p className="mt-2.5 font-semibold text-[var(--vix-ok)]">{cartao.frase ?? t("Feito.")}</p>}
+        {cartao.estado === "cancelada" && <p className="vix-hud-apagado mt-2.5">{t("Cancelado. Nada foi alterado.")}</p>}
+        {cartao.estado === "falhou" && (
+          <p role="alert" className="mt-2.5 text-[var(--vix-erro)]">
+            {cartao.aviso ?? t("Não consegui concluir esta ação. Nada foi alterado.")}
+          </p>
+        )}
+      </div>
       {cartao.estado === "proposta" && (
-        <>
-          <p className="mt-2 text-muted-foreground">{t("Nada foi alterado ainda. A ação só acontece se você confirmar.")}</p>
-          {reforcado && (
-            <div className="mt-2">
-              <label htmlFor={`vix-palavra-${cartao.id}`} className="text-muted-foreground">
-                {t("Para confirmar esta ação, digite a palavra confirmar.")}
-              </label>
-              <Input
-                id={`vix-palavra-${cartao.id}`}
-                value={palavra}
-                onChange={(e) => setPalavra(e.target.value)}
-                autoComplete="off"
-                className="mt-1"
-              />
-            </div>
-          )}
-          <div className="mt-3 flex gap-2">
-            <Button size="sm" disabled={ocupado || !liberado} onClick={() => void chamar("confirmar")}>
-              {t("Confirmar")}
-            </Button>
-            <Button size="sm" variant="outline" disabled={ocupado} onClick={() => void chamar("cancelar")}>
-              {t("Cancelar")}
-            </Button>
-          </div>
-        </>
-      )}
-      {cartao.estado === "executada" && <p className="mt-2 font-medium text-success">{cartao.frase ?? t("Feito.")}</p>}
-      {cartao.estado === "cancelada" && <p className="mt-2 text-muted-foreground">{t("Cancelado. Nada foi alterado.")}</p>}
-      {cartao.estado === "falhou" && (
-        <p role="alert" className="mt-2 text-error">
-          {cartao.aviso ?? t("Não consegui concluir esta ação. Nada foi alterado.")}
-        </p>
+        <div className="flex gap-2 px-3.5 pb-3.5">
+          <button
+            type="button"
+            disabled={ocupado || !liberado}
+            onClick={() => void chamar("confirmar")}
+            className="vix-hud-primario min-h-9 rounded-full px-4 text-[13px] font-semibold"
+          >
+            {t("Confirmar")}
+          </button>
+          <button
+            type="button"
+            disabled={ocupado}
+            onClick={() => void chamar("cancelar")}
+            className="vix-hud-secundario min-h-9 rounded-full px-4 text-[13px] font-semibold disabled:opacity-50"
+          >
+            {t("Cancelar")}
+          </button>
+        </div>
       )}
     </div>
   );
@@ -516,12 +558,38 @@ export function PainelDoVix() {
   const tela = destinoAtual?.label ?? null;
   const tecla = teclaDoAtalho();
   const [largo, setLargo] = useState(false);
-  const [vista, setVista] = useState<"conversa" | "historico">("conversa");
+  const [vista, setVista] = useState<"conversa" | "historico" | "resumo">("conversa");
+  // O RESUMO DO DIA: carregado depois da implantação (ou para quem não monta a conta).
+  const [resumo, setResumo] = useState<ResumoDoDia | null>(null);
+  const [balaoDoResumo, setBalaoDoResumo] = useState(false);
+  const [resumoDesligado, setResumoDesligado] = useState(false);
   const [historico, setHistorico] = useState<ConversaDaLista[] | null>(null);
   const [erroDoHistorico, setErroDoHistorico] = useState(false);
   const [abrindoConversa, setAbrindoConversa] = useState(false);
 
-  const abrirPainel = useCallback(() => setAberto(true), []);
+  // A resposta terminou com o painel fechado: o botão diz "Resposta pronta" até a pessoa abrir.
+  const [respostaPronta, setRespostaPronta] = useState(false);
+  const [convite, setConvite] = useState(false);
+  const [balaoDeAviso, setBalaoDeAviso] = useState(false);
+  const [faixa, setFaixa] = useState<string | null>(null);
+  // A MISSÃO: "Me leva até lá" recolhe o painel num cartão de guia do passo. `feito` é o passo que
+  // acabou de ficar pronto (o cartão comemora e oferece o próximo).
+  const [missao, setMissao] = useState<{ passo: PassoDaImplantacao; feito: PassoDaImplantacao | null } | null>(null);
+  // Onde está o botão aceso: o balão do guia fica ao lado dele (holofote da missão).
+  const [quadroDoAlvo, setQuadroDoAlvo] = useState<Quadro | null>(null);
+  const missaoRef = useRef(missao);
+  useEffect(() => {
+    missaoRef.current = missao;
+  }, [missao]);
+  // O fechamento da implantação, mostrado uma vez no lugar das boas-vindas.
+  const [pronto, setPronto] = useState(false);
+  const router = useRouter();
+  const abrirPainel = useCallback(() => {
+    setAberto(true);
+    setRespostaPronta(false);
+    setConvite(false);
+    setBalaoDeAviso(false);
+  }, []);
   // Em tela larga o painel EMPURRA a página (para a pessoa ver a tela enquanto é guiada) em vez de cobri-la.
   // O CSS só age de 1024px para cima; no celular o painel continua por cima.
   useEffect(() => {
@@ -575,10 +643,11 @@ export function PainelDoVix() {
   // A preferência da pessoa: ler a resposta em voz alta ou só mostrar o texto.
   useEffect(() => {
     try {
-      // Quem nunca escolheu recebe o Vix falando (se o aparelho sabe falar); quem desligou, continua desligado.
+      // Começa em TEXTO: o Vix não fala sozinho no escritório de ninguém (até 07/12/2026 quem nunca
+      // escolheu recebia o Vix falando). Voz é escolha da pessoa, no botão do alto, e fica lembrada.
       const salvo = window.localStorage.getItem(CHAVE_RESPOSTA_EM_VOZ);
       // eslint-disable-next-line react-hooks/set-state-in-effect -- lê a preferência salva no aparelho (só existe no navegador)
-      setRespostaEmVoz(salvo === null ? podeFalar() : salvo === "1");
+      setRespostaEmVoz(salvo === "1" && podeFalar());
       setLargo(window.localStorage.getItem(CHAVE_PAINEL_LARGO) === "1");
     } catch {
       /* sem armazenamento: fica em texto */
@@ -589,41 +658,253 @@ export function PainelDoVix() {
     };
   }, []);
 
-  // Quem acabou de criar a conta é recebido: o painel abre sozinho e o Vix começa pelo negócio da pessoa.
-  // Se fechar sem montar a equipe, volta no dia seguinte (no máximo 3 dias, por aparelho e empresa).
-  // Equipe já criada, conta pronta ou quem não é administrador: fica quieto.
+  // O estado da conta (ligado, implantação, avisos). Lido ao carregar a página e RELIDO quando um cartão
+  // é executado, quando a pessoa muda de tela e quando abre o painel: o passo que ficou pronto aparece
+  // na hora (faixa no alto + anel do botão), sem recarregar. Até 07/12/2026 era lido uma vez só.
+  const estadoRef = useRef<EstadoDoPainel | null>(null);
+  // `t` muda de identidade entre renderizações: lido por ref, para a leitura não virar um laço.
+  const tRef = useRef(t);
+  tRef.current = t;
+  const carregarEstado = useCallback(async (primeira: boolean) => {
+    const t = tRef.current;
+    const r = await fetch("/api/v1/assistente/estado", { headers: cabecalhos() }).catch(() => null);
+    const corpo = (r?.ok ? await r.json().catch(() => null) : null) as {
+      data?: {
+        ligado?: boolean;
+        primeira_vez?: boolean;
+        voz_natural?: boolean;
+        implantacao?: ImplantacaoDoPainel | null;
+        avisos?: AvisosDoPainel | null;
+        empresa?: { nome?: string | null; o_que_faz?: string | null } | null;
+      };
+    } | null;
+    const d = corpo?.data;
+    if (!d?.ligado) return null;
+    setVozNatural(d.voz_natural === true);
+    const e: EstadoDoPainel = {
+      implantacaoPendente: d.implantacao ? !d.implantacao.completa : false,
+      primeiraVez: d.primeira_vez === true,
+      implantacao: d.implantacao ?? null,
+      avisos: d.avisos ?? null,
+      oQueFaz: d.empresa?.o_que_faz?.trim() || null,
+      empresa: d.empresa?.nome?.trim() || null,
+    };
+    const antes = estadoRef.current?.implantacao?.passos;
+    if (!primeira && antes && e.implantacao?.passos) {
+      const novo = e.implantacao.passos.find(
+        (p) => p.situacao === "feito" && antes.find((x) => x.passo === p.passo)?.situacao === "pendente",
+      );
+      if (novo && missaoRef.current) {
+        // A missão segue sozinha: o cartão comemora e engata o próximo obrigatório; pronto, fecha.
+        const seguinte = e.implantacao.completa ? null : proximoPasso(e.implantacao);
+        setMissao(seguinte && !passoEhOpcional(seguinte) ? { passo: seguinte, feito: novo.passo as PassoDaImplantacao } : null);
+      }
+      if (novo) {
+        setFaixa(
+          e.implantacao.completa
+            ? t("Implantação concluída. O seu CRM está pronto.")
+            : `${t(ROTULO_CURTO_DO_PASSO[novo.passo as PassoDaImplantacao])} · ${t("Implantação {feitos} de {total}")
+                .replace("{feitos}", String(e.implantacao.feitos))
+                .replace("{total}", String(e.implantacao.total))}`,
+        );
+      }
+    }
+    // O FECHAMENTO, uma vez: só para quem viu a implantação incompleta neste navegador (conta antiga,
+    // montada antes do Vix, não recebe um "pronto" que não acompanhou).
+    try {
+      const orgId = orgDaAba()?.orgId;
+      if (e.implantacao && !e.implantacao.completa) {
+        window.localStorage.setItem(chaveDaImplantacaoVista(orgId), "1");
+      } else if (
+        e.implantacao?.completa &&
+        window.localStorage.getItem(chaveDaImplantacaoVista(orgId)) === "1" &&
+        !window.localStorage.getItem(chaveDoProntoMostrado(orgId))
+      ) {
+        window.localStorage.setItem(chaveDoProntoMostrado(orgId), diaDeHoje());
+        setMissao(null);
+        // O fechamento toma o lugar da conversa em branco: a que estava na tela segue no histórico.
+        setItens([]);
+        setConversaId(null);
+        setVista("conversa");
+        setPronto(true);
+        setAberto(true);
+      }
+    } catch {
+      /* sem armazenamento não dá para garantir "uma vez": o fechamento não aparece */
+    }
+    estadoRef.current = e;
+    setEstado(e);
+    return e;
+  }, []);
+
+  useEffect(() => {
+    if (!faixa) return;
+    const id = setTimeout(() => setFaixa(null), FAIXA_MS);
+    return () => clearTimeout(id);
+  }, [faixa]);
+
+  const carregarResumo = useCallback(async (): Promise<ResumoDoDia | null> => {
+    const r = await fetch("/api/v1/assistente/resumo", { headers: cabecalhos() }).catch(() => null);
+    if (!r?.ok) return null;
+    const d = ((await r.json().catch(() => null)) as { data?: (ResumoDoDia & { ligado: boolean }) | { ligado: false } } | null)?.data;
+    if (!d || !d.ligado || !("numeros" in d)) return null;
+    setResumo(d);
+    return d;
+  }, []);
+
+  // Quem acabou de criar a conta é recebido: o painel abre sozinho UMA vez e o Vix começa pelo negócio
+  // da pessoa. Nos dias seguintes, enquanto faltar passo, quem lembra é o convite (balão no botão).
+  // Conta pronta ou quem não é administrador: fica quieto. Aviso da conta: balão uma vez por aba.
   useEffect(() => {
     let vivo = true;
-    void fetch("/api/v1/assistente/estado", { headers: cabecalhos() })
-      .then((r) => (r.ok ? r.json() : null))
-      .then((corpo: { data?: { ligado?: boolean; primeira_vez?: boolean; voz_natural?: boolean; implantacao?: ImplantacaoDoPainel | null; avisos?: AvisosDoPainel | null; empresa?: { nome?: string | null; o_que_faz?: string | null } | null } } | null) => {
-        const d = corpo?.data;
-        if (!vivo || !d?.ligado) return;
-        setVozNatural(d.voz_natural === true);
-        const e = {
-          implantacaoPendente: d.implantacao ? !d.implantacao.completa : false,
-          primeiraVez: d.primeira_vez === true,
-          implantacao: d.implantacao ?? null,
-          avisos: d.avisos ?? null,
-          oQueFaz: d.empresa?.o_que_faz?.trim() || null,
-        };
-        setEstado(e);
-        const chave = chaveDasBoasVindas(orgDaAba()?.orgId);
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- o estado vem do servidor; o set acontece depois do fetch
+    void carregarEstado(true)
+      .then((e) => {
+        if (!vivo || !e) return;
+        const orgId = orgDaAba()?.orgId;
         try {
+          const assinatura = e.avisos ? `${e.avisos.canais_fora}:${e.avisos.regras_com_falha}` : "0:0";
+          if (assinatura !== "0:0" && window.sessionStorage.getItem(chaveDoBalaoDeAviso(orgId)) !== assinatura) {
+            window.sessionStorage.setItem(chaveDoBalaoDeAviso(orgId), assinatura);
+            setBalaoDeAviso(true);
+          }
+        } catch {
+          /* sem armazenamento: o ponto âmbar no botão continua avisando */
+        }
+        try {
+          const chave = chaveDasBoasVindas(orgId);
           const abertas = lerAberturas(window.localStorage.getItem(chave));
           const hoje = diaDeHoje();
-          if (!deveAbrirSozinho(e.implantacao, abertas, hoje)) return;
-          window.localStorage.setItem(chave, JSON.stringify({ dias: [...abertas.dias, hoje] }));
+          if (deveAbrirSozinho(e.implantacao, abertas, hoje)) {
+            window.localStorage.setItem(chave, JSON.stringify({ dias: [...abertas.dias, hoje] }));
+            setAberto(true);
+            return;
+          }
+          if (deveConvidar(e.implantacao, window.localStorage.getItem(chaveDoConvite(orgId)), abertas, hoje)) setConvite(true);
         } catch {
-          return; // sem armazenamento não dá para lembrar: não abre sozinho a cada tela
+          /* sem armazenamento não dá para lembrar: não abre sozinho nem convida a cada tela */
         }
-        setAberto(true);
+        // O resumo do dia é de quem já está operando: depois da implantação, ou quem não monta a conta.
+        if (e.implantacao && !e.implantacao.completa) return;
+        void carregarResumo().then((r) => {
+          if (!vivo || !r) return;
+          try {
+            const desligado = window.localStorage.getItem(chaveDoResumoDesligado(orgId)) === "1";
+            setResumoDesligado(desligado);
+            if (desligado) return;
+            if (window.localStorage.getItem(chaveDoResumoVisto(orgId)) === r.dia) return;
+            if (window.sessionStorage.getItem(chaveDoResumoAdiado(orgId)) === r.dia) return;
+            setBalaoDoResumo(true);
+          } catch {
+            /* sem armazenamento não dá para garantir "uma vez por dia": sem balão (o resumo segue no cabeçalho) */
+          }
+        });
       })
       .catch(() => undefined);
     return () => {
       vivo = false;
     };
-  }, []);
+  }, [carregarEstado, carregarResumo]);
+
+  /** Grava, sem lançar, uma marca do resumo. */
+  const marcarResumo = (chave: string, valor: string | null, sessao = false) => {
+    try {
+      const armazenamento = sessao ? window.sessionStorage : window.localStorage;
+      if (valor === null) armazenamento.removeItem(chave);
+      else armazenamento.setItem(chave, valor);
+    } catch {
+      /* sem armazenamento: vale só nesta tela */
+    }
+  };
+  const abrirOResumo = () => {
+    const orgId = orgDaAba()?.orgId;
+    if (resumo) marcarResumo(chaveDoResumoVisto(orgId), resumo.dia);
+    setBalaoDoResumo(false);
+    setPronto(false);
+    abrirPainel();
+    setVista("resumo");
+    if (!resumo) void carregarResumo();
+  };
+  const alternarResumoDaManha = () => {
+    const orgId = orgDaAba()?.orgId;
+    marcarResumo(chaveDoResumoDesligado(orgId), resumoDesligado ? null : "1");
+    setResumoDesligado(!resumoDesligado);
+  };
+
+  // Mudou de tela ou abriu o painel durante a implantação: relê, para o passo feito pela tela aparecer.
+  const telaAnterior = useRef(pathname);
+  useEffect(() => {
+    const mudouDeTela = telaAnterior.current !== pathname;
+    telaAnterior.current = pathname;
+    if (!estadoRef.current?.implantacaoPendente) return;
+    if (!mudouDeTela && !aberto) return;
+    void carregarEstado(false).catch(() => undefined);
+  }, [pathname, aberto, carregarEstado]);
+
+  // Missão em curso com o painel fechado: relê de tempos em tempos (com a aba à vista), porque o passo
+  // pode ficar pronto sem a pessoa trocar de tela (o WhatsApp conecta dentro da janela do QR).
+  useEffect(() => {
+    if (!missao || aberto) return;
+    const id = window.setInterval(() => {
+      if (document.visibilityState !== "visible") return;
+      void carregarEstado(false).catch(() => undefined);
+    }, RELEITURA_NA_MISSAO_MS);
+    return () => window.clearInterval(id);
+  }, [missao, aberto, carregarEstado]);
+
+  /** "Me leva até lá": abre a tela do passo, recolhe o painel no cartão de guia e acende o botão. */
+  const irParaOPasso = (passo: PassoDaImplantacao) => {
+    const m = missaoDoPasso(passo, { equipePronta: estadoRef.current?.implantacao?.equipe_pronta ?? null });
+    setPronto(false);
+    setConvite(false);
+    setMissao({ passo, feito: null });
+    setGuia({
+      href: m.tela,
+      nome: destinoDaTela(m.tela)?.label ?? ROTULO_CURTO_DO_PASSO[passo],
+      ...(m.botao ? { botao: m.botao } : {}),
+      menuFeito: true,
+      botaoFeito: false,
+    });
+    setAberto(false);
+    if (!estaNaTela(pathname, m.tela)) router.push(m.tela);
+  };
+
+  /** "Faz comigo" e "Travei aqui": a conversa já sabe onde a pessoa está. */
+  const fazerComigo = (passo: PassoDaImplantacao) => {
+    setVista("conversa");
+    void enviar(t("Faz comigo este passo: {passo}.").replace("{passo}", t(ROTULO_CURTO_DO_PASSO[passo])));
+  };
+  /**
+   * "Faz pra mim": o pedido livre vai para a conversa, com o passo junto para o Vix saber o
+   * que montar. Ele responde com o cartão de ação de sempre: nada é criado sem o Confirmar.
+   */
+  const fazerPraMim = (passo: PassoDaImplantacao, pedido: string) => {
+    setVista("conversa");
+    void enviar(
+      t("Faz pra mim o passo {passo}: {pedido}")
+        .replace("{passo}", t(ROTULO_CURTO_DO_PASSO[passo]))
+        .replace("{pedido}", pedido),
+    );
+  };
+  /** `parte` já vem traduzida do cartão (o sub-passo que a pessoa está vendo). */
+  const travei = (passo: PassoDaImplantacao, parte: string) => {
+    abrirPainel();
+    setVista("conversa");
+    void enviar(
+      t("Travei no passo {passo}, nesta parte: {parte}. Me ajuda?")
+        .replace("{passo}", t(ROTULO_CURTO_DO_PASSO[passo]))
+        .replace("{parte}", parte),
+    );
+  };
+
+  const dispensarConvite = () => {
+    setConvite(false);
+    try {
+      window.localStorage.setItem(chaveDoConvite(orgDaAba()?.orgId), diaDeHoje());
+    } catch {
+      /* vale só até a próxima tela */
+    }
+  };
 
   const escolherResposta = (emVoz: boolean) => {
     setRespostaEmVoz(emVoz);
@@ -700,6 +981,8 @@ export function PainelDoVix() {
   const enviar = async (falado?: string, origem: "texto" | "voz_transcrita" = "texto", acaoId?: string) => {
     const pergunta = acaoId ? "" : (falado ?? texto).trim();
     if (!acaoId && pergunta === "") return;
+    // Perguntou com o resumo aberto: a resposta aparece na conversa.
+    setVista((v) => (v === "resumo" ? "conversa" : v));
     const conversaAtual = conversaRef.current ?? conversaId;
     if (acaoId && !conversaAtual) return;
     if (enviandoAgora.current) {
@@ -826,6 +1109,7 @@ export function PainelDoVix() {
     } finally {
       if (acaoId && respostaCompleta.trim() === "") sumir();
       enviandoAgora.current = false;
+      if (!acaoId && !painelAberto.current && !controle.signal.aborted) setRespostaPronta(true);
       setEnviando(false);
       setAndamento(null);
       if (controleDaResposta.current === controle) controleDaResposta.current = null;
@@ -936,12 +1220,17 @@ export function PainelDoVix() {
     if (!aberto || jaProcurouConversa.current) return;
     jaProcurouConversa.current = true;
     let vivo = true;
+    // O painel abriu para o fechamento da implantação: ele aparece no lugar da conversa em branco,
+    // então a conversa recente NÃO volta sozinha (o histórico segue no cabeçalho).
+    const abriuParaOPronto = pronto;
     void fetch("/api/v1/assistente/conversas", { headers: cabecalhos() })
       .then((r) => (r.ok ? r.json() : null))
       .then(async (corpo: { data?: { conversas?: ConversaDaLista[] } } | null) => {
         const ultima = corpo?.data?.conversas?.[0];
         const recente = ultima ? Date.now() - new Date(ultima.updated_at).getTime() < JANELA_PARA_RETOMAR_MS : false;
-        if (vivo && ultima && recente && itensRef.current === 0 && conversaRef.current === null) await retomarConversa(ultima.id);
+        if (vivo && !abriuParaOPronto && ultima && recente && itensRef.current === 0 && conversaRef.current === null) {
+          await retomarConversa(ultima.id);
+        }
       })
       .catch(() => undefined)
       .finally(() => {
@@ -1020,31 +1309,122 @@ export function PainelDoVix() {
     void motivo;
   };
 
-  const botaoDoCabecalho =
-    "flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground hover:bg-surface-elevated hover:text-text md:h-9 md:w-9";
+  const botaoDoCabecalho = "vix-hud-icone flex h-11 w-11 shrink-0 items-center justify-center md:h-9 md:w-9";
+  const estadoDoOrbe = ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado";
+  const statusDoVix = ouvindo
+    ? t("Ouvindo...")
+    : falando
+      ? t("Falando...")
+      : enviando
+        ? t("Pensando...")
+        : vista === "historico"
+          ? t("Conversas anteriores")
+          : vista === "resumo"
+            ? t("Resumo do dia")
+            : t("Pronto para ajudar");
+
+  // O que o botão fechado mostra: aviso da conta primeiro (é problema agora), depois o convite do passo.
+  const proximoDoConvite = proximoPasso(estado?.implantacao ?? null);
+  const pergunteDoAviso =
+    estado?.avisos && estado.avisos.canais_fora > 0
+      ? t("Meu canal de atendimento está desconectado. Me ajuda a resolver?")
+      : t("Uma regra de automação falhou. O que aconteceu e como resolvo?");
+  const temAviso = Boolean(estado?.avisos && (estado.avisos.canais_fora > 0 || estado.avisos.regras_com_falha > 0));
+  const balao: BalaoDoVix | null =
+    balaoDeAviso && temAviso && estado?.avisos
+      ? {
+          tom: "aviso",
+          titulo: t("Atenção"),
+          texto:
+            estado.avisos.canais_fora === 1
+              ? t("Um canal de atendimento está desconectado.")
+              : estado.avisos.canais_fora > 1
+                ? t("{n} canais de atendimento estão desconectados.").replace("{n}", String(estado.avisos.canais_fora))
+                : estado.avisos.regras_com_falha === 1
+                  ? t("Uma regra de automação falhou nas últimas 24 horas.")
+                  : t("{n} regras de automação falharam nas últimas 24 horas.").replace("{n}", String(estado.avisos.regras_com_falha)),
+          acao: t("Ver com o Vix"),
+          aoAceitar: () => {
+            abrirPainel();
+            setVista("conversa");
+            void enviar(pergunteDoAviso);
+          },
+          aoDispensar: () => setBalaoDeAviso(false),
+        }
+      : convite && proximoDoConvite && !missao
+        ? {
+            tom: "convite",
+            titulo: t("Próximo passo"),
+            texto: t("Falta pouco para o seu CRM ficar pronto. Agora: {passo}. Te levo até lá?").replace(
+              "{passo}",
+              noMeioDaFrase(t(ROTULO_CURTO_DO_PASSO[proximoDoConvite])),
+            ),
+            acao: t("Me leva até lá"),
+            aoAceitar: () => {
+              setConvite(false);
+              irParaOPasso(proximoDoConvite);
+            },
+            dispensar: t("Depois"),
+            aoDispensar: dispensarConvite,
+          }
+        : balaoDoResumo && resumo && !missao && !pronto
+          ? {
+              tom: "resumo",
+              titulo: `${saudacaoDaHora(new Date(), t)} · ${t("Resumo do dia")}`,
+              texto: "",
+              numeros: resumo.numeros.slice(0, 3).map((n) => {
+                const e = escreverNumero(n, t);
+                return { chave: n.chave, valor: e.valor, rotulo: e.rotulo };
+              }),
+              acao: t("Ver o resumo"),
+              aoAceitar: abrirOResumo,
+              dispensar: t("Mais tarde"),
+              aoDispensar: () => {
+                // "Mais tarde" adia para a próxima entrada; o X também (só "Ver o resumo" conta como visto).
+                marcarResumo(chaveDoResumoAdiado(orgDaAba()?.orgId), resumo.dia, true);
+                setBalaoDoResumo(false);
+              },
+            }
+          : null;
+  const implantacaoEmCurso = estado?.implantacao && !estado.implantacao.completa ? estado.implantacao : null;
 
   return (
     <>
-      <button
-        type="button"
-        data-testid="vix-botao"
-        aria-label={t("Abrir o assistente")}
-        title={t("Assistente ({tecla}+J)").replace("{tecla}", tecla)}
-        onClick={abrirPainel}
-        className={cn(
-          "fixed bottom-20 right-4 z-40 flex h-12 w-12 items-center justify-center rounded-full bg-cta text-cta-foreground shadow-lg",
-          "transition-transform hover:scale-105 focus-visible:outline-hidden focus-visible:ring-[3px] focus-visible:ring-cta-leve md:bottom-6 md:right-6",
-          aberto && "hidden",
-        )}
-      >
-        <Brain size={22} aria-hidden />
-      </button>
+      <LancadorDoVix
+        escondido={aberto}
+        estadoDoOrbe={enviando ? "pensando" : "parado"}
+        tecla={tecla}
+        progresso={implantacaoEmCurso ? { feitos: implantacaoEmCurso.feitos, total: implantacaoEmCurso.total } : null}
+        temAviso={temAviso}
+        rotuloFixo={enviando ? t("Pensando...") : respostaPronta ? t("Resposta pronta") : null}
+        balao={balao}
+        faixa={faixa}
+        aoAbrir={abrirPainel}
+      />
 
       <DestaqueNaTela
         alvo={alvoDoAnel}
         rotulo={alvoDoAnel?.tipo === "botao" ? alvoDoAnel.texto : t(guia?.nome ?? "")}
         aoTerminar={aoTerminarOAnel}
+        semPrazo={Boolean(missao)}
+        holofote={Boolean(missao) && !aberto && alvoDoAnel?.tipo === "botao"}
+        aoMover={setQuadroDoAlvo}
       />
+
+      {missao && !aberto && estado?.implantacao && (
+        <CartaoDeGuia
+          implantacao={estado.implantacao}
+          passo={missao.passo}
+          feito={missao.feito}
+          perto={alvoDoAnel?.tipo === "botao" ? quadroDoAlvo : null}
+          aoIr={irParaOPasso}
+          aoTravar={travei}
+          aoSair={() => {
+            setMissao(null);
+            setGuia(null);
+          }}
+        />
+      )}
 
       {aberto && (
         <aside
@@ -1053,21 +1433,20 @@ export function PainelDoVix() {
           role="dialog"
           aria-label={t("Assistente")}
           className={cn(
-            "fixed inset-y-0 right-0 z-50 flex w-full flex-col border-l border-border-strong bg-surface shadow-xl",
+            "vix-hud vix-hud-painel fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-hidden",
             largo ? "max-w-[640px]" : "max-w-[420px]",
           )}
         >
-          <header className="flex items-center gap-1 border-b border-border py-2 pl-4 pr-2">
-            <span className="vix-marca shrink-0 text-cta" data-testid="vix-marca" aria-hidden>
-              <OrbeDoVix
-                estado={ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado"}
-                tamanho={40}
-                variante="marca"
-              />
+          <header className="vix-hud-linha flex items-center gap-1 border-b py-3 pl-4 pr-2">
+            <span className="vix-marca vix-hud-cor shrink-0" data-testid="vix-marca" aria-hidden>
+              <OrbeDoVix estado={estadoDoOrbe} tamanho={40} variante="marca" corDoArco="var(--vix-marca)" classeDaCor="vix-hud-cor" />
             </span>
-            <div className="ml-1 min-w-0 flex-1">
-              <p className="text-[14px] font-semibold text-text">Vix</p>
-              <p className="truncate text-[12px] text-muted-foreground">{t("Assistente do CRM")}</p>
+            <div className="ml-2 min-w-0 flex-1">
+              <p className="vix-hud-nome text-[14px] font-semibold">Vix</p>
+              <p className="vix-hud-mono vix-hud-apagado flex items-center gap-1.5 truncate text-[11px]" data-testid="vix-status" aria-live="polite">
+                {!enviando && !falando && !ouvindo && <span aria-hidden className="vix-hud-ponto inline-block shrink-0" />}
+                <span className="truncate">{statusDoVix}</span>
+              </p>
             </div>
             {podeFalar() && (
               <button
@@ -1077,9 +1456,23 @@ export function PainelDoVix() {
                 aria-label={respostaEmVoz ? t("Desligar as respostas em voz") : t("Ligar as respostas em voz")}
                 title={respostaEmVoz ? t("O Vix responde em voz. Clique para só texto.") : t("O Vix responde em texto. Clique para ouvir.")}
                 onClick={() => escolherResposta(!respostaEmVoz)}
-                className={cn(botaoDoCabecalho, respostaEmVoz && "text-cta")}
+                className={botaoDoCabecalho}
               >
-                {respostaEmVoz ? <SpeakerHigh size={16} aria-hidden /> : <SpeakerSlash size={16} aria-hidden />}
+                {respostaEmVoz ? <SpeakerHigh size={17} aria-hidden /> : <SpeakerSlash size={17} aria-hidden />}
+              </button>
+            )}
+            {resumo && !implantacaoEmCurso && (
+              <button
+                type="button"
+                data-testid="vix-abrir-resumo"
+                aria-pressed={vista === "resumo"}
+                aria-label={t("Resumo do dia")}
+                title={t("Resumo do dia")}
+                onClick={() => (vista === "resumo" ? setVista("conversa") : abrirOResumo())}
+                disabled={enviando}
+                className={cn(botaoDoCabecalho, "disabled:opacity-40")}
+              >
+                <SunHorizon size={17} aria-hidden />
               </button>
             )}
             <button
@@ -1090,9 +1483,9 @@ export function PainelDoVix() {
               title={t("Conversas anteriores")}
               onClick={mostrarHistorico}
               disabled={enviando}
-              className={cn(botaoDoCabecalho, vista === "historico" && "text-cta")}
+              className={cn(botaoDoCabecalho, "disabled:opacity-40")}
             >
-              <ClockCounterClockwise size={16} aria-hidden />
+              <ClockCounterClockwise size={17} aria-hidden />
             </button>
             <button
               type="button"
@@ -1103,7 +1496,7 @@ export function PainelDoVix() {
               disabled={enviando || (itens.length === 0 && vista === "conversa")}
               className={cn(botaoDoCabecalho, "disabled:opacity-40")}
             >
-              <Plus size={16} aria-hidden />
+              <Plus size={17} aria-hidden />
             </button>
             <button
               type="button"
@@ -1114,7 +1507,7 @@ export function PainelDoVix() {
               onClick={alternarLargura}
               className={cn(botaoDoCabecalho, "hidden md:flex")}
             >
-              {largo ? <ArrowsInSimple size={16} aria-hidden /> : <ArrowsOutSimple size={16} aria-hidden />}
+              {largo ? <ArrowsInSimple size={17} aria-hidden /> : <ArrowsOutSimple size={17} aria-hidden />}
             </button>
             <button
               type="button"
@@ -1126,11 +1519,18 @@ export function PainelDoVix() {
               }}
               className={botaoDoCabecalho}
             >
-              <X size={16} aria-hidden />
+              <X size={17} aria-hidden />
             </button>
           </header>
 
-          {estado?.implantacao && !estado.implantacao.completa && <ProgressoDaImplantacao implantacao={estado.implantacao} />}
+          {implantacaoEmCurso && vista === "conversa" && (
+            <TrilhaDaImplantacao
+              implantacao={implantacaoEmCurso}
+              aoIr={irParaOPasso}
+              aoFazerComigo={fazerComigo}
+              aoFazerPraMim={fazerPraMim}
+            />
+          )}
 
           {estado?.avisos && (
             <AvisosDaConta
@@ -1142,178 +1542,244 @@ export function PainelDoVix() {
             />
           )}
 
-          {destinoAtual && (
-            <p className="border-b border-border px-4 py-1.5 text-[12px] text-muted-foreground" data-testid="vix-tela-atual">
-              {t("Você está em:")} <span className="font-medium text-text">{destinoAtual ? t(destinoAtual.label) : ""}</span>
-            </p>
-          )}
-
-          {vista === "historico" ? (
+          {vista === "resumo" && resumo ? (
+            <PainelDoResumo
+              resumo={resumo}
+              desligado={resumoDesligado}
+              aoIr={(href) => {
+                setAberto(false);
+                setVista("conversa");
+                router.push(href);
+              }}
+              aoPerguntar={(pergunta) => {
+                setVista("conversa");
+                void enviar(pergunta);
+              }}
+              aoVoltar={() => setVista("conversa")}
+              aoAlternar={alternarResumoDaManha}
+            />
+          ) : vista === "historico" ? (
             <div className="flex-1 overflow-y-auto px-4 py-4" data-testid="vix-lista-de-conversas">
               <button
                 type="button"
                 onClick={() => setVista("conversa")}
-                className="mb-3 flex min-h-11 items-center gap-1 text-[13px] text-muted-foreground hover:text-text md:min-h-0"
+                className="vix-hud-apagado mb-3 flex min-h-11 items-center gap-1 text-[13px] hover:text-[var(--vix-h)] md:min-h-0"
               >
                 <CaretLeft size={14} aria-hidden /> {t("Voltar para a conversa")}
               </button>
               {erroDoHistorico && (
-                <p role="alert" className="text-[13px] text-muted-foreground">
+                <p role="alert" className="vix-hud-apagado text-[13px]">
                   {t("Não consegui abrir as conversas agora. Tente de novo em instantes.")}
                 </p>
               )}
               {!erroDoHistorico && historico === null && <Onda rotulo={t("Pensando...")} />}
               {!erroDoHistorico && historico !== null && historico.length === 0 && (
-                <p className="text-[13px] text-muted-foreground">{t("Você ainda não tem conversas anteriores.")}</p>
+                <p className="vix-hud-apagado text-[13px]">{t("Você ainda não tem conversas anteriores.")}</p>
               )}
-              <ul className="space-y-1.5">
-                {(historico ?? []).map((c) => (
-                  <li key={c.id}>
-                    <button
-                      type="button"
-                      disabled={abrindoConversa}
-                      onClick={() => void retomarConversa(c.id)}
-                      className="flex min-h-11 w-full flex-col items-start rounded-md border border-border px-3 py-2 text-left hover:bg-surface-elevated"
-                    >
-                      <span className="line-clamp-2 text-[13px] text-text">{c.titulo?.trim() || t("Conversa sem título")}</span>
-                      <span className="text-[11px] text-muted-foreground">
-                        {new Date(c.updated_at).toLocaleString(typeof document !== "undefined" ? document.documentElement.lang || undefined : undefined, {
-                          day: "2-digit",
-                          month: "short",
-                          hour: "2-digit",
-                          minute: "2-digit",
-                        })}
-                      </span>
-                    </button>
+              <ul className="space-y-1">
+                {gruposDoHistorico(historico ?? [], t).map((grupo) => (
+                  <li key={grupo.rotulo}>
+                    <p className="vix-hud-mono mb-1 mt-3 text-[10.5px] uppercase tracking-[0.1em] text-[var(--vix-h)]">{grupo.rotulo}</p>
+                    <ul className="space-y-1">
+                      {grupo.conversas.map((c) => (
+                        <li key={c.id}>
+                          <button
+                            type="button"
+                            disabled={abrindoConversa}
+                            onClick={() => void retomarConversa(c.id)}
+                            className="flex min-h-11 w-full flex-col items-start border-l border-[var(--vix-linha)] px-3 py-2 text-left hover:border-[var(--vix-h)] hover:bg-[color-mix(in_srgb,var(--vix-h)_8%,transparent)]"
+                          >
+                            <span className="line-clamp-2 text-[13px] text-[var(--vix-texto)]">{c.titulo?.trim() || t("Conversa sem título")}</span>
+                            <span className="vix-hud-apagado text-[11px]">
+                              {new Date(c.updated_at).toLocaleString(typeof document !== "undefined" ? document.documentElement.lang || undefined : undefined, {
+                                day: "2-digit",
+                                month: "short",
+                                hour: "2-digit",
+                                minute: "2-digit",
+                              })}
+                            </span>
+                          </button>
+                        </li>
+                      ))}
+                    </ul>
                   </li>
                 ))}
               </ul>
             </div>
           ) : (
-            <div className="flex-1 space-y-3 overflow-y-auto px-4 py-4" data-testid="vix-conversa">
-              {itens.length === 0 && procurouConversa && (
-                <div className="text-[13px] text-muted-foreground" data-testid="vix-boas-vindas" data-modo={modo}>
+            <div className="flex-1 space-y-4 overflow-y-auto px-4 py-4" data-testid="vix-conversa">
+              {itens.length === 0 && pronto && estado?.implantacao?.completa && (
+                <ProntoDaImplantacao
+                  implantacao={estado.implantacao}
+                  empresa={estado.empresa}
+                  tecla={tecla}
+                  aoVerOFunil={() => {
+                    setPronto(false);
+                    setAberto(false);
+                    router.push("/app/kanban");
+                  }}
+                  aoIr={irParaOPasso}
+                />
+              )}
+              {itens.length === 0 && procurouConversa && !(pronto && estado?.implantacao?.completa) && (
+                <div className="flex flex-col gap-2.5 text-[13.5px]" data-testid="vix-boas-vindas" data-modo={modo}>
+                  <span className="vix-hud-cor self-center" aria-hidden>
+                    <OrbeDoVix estado={estadoDoOrbe} tamanho={132} classeDaCor="vix-hud-cor" />
+                  </span>
                   {modo === "comeco" && (
                     <>
-                      <p className="text-text">
+                      <p className="text-center text-[16px] font-medium leading-snug text-[var(--vix-forte)]">
                         {t("Oi! Eu sou o Vix e vou te ajudar a deixar o seu CRM pronto, do zero até atender os seus clientes.")}
                       </p>
                       {estado?.oQueFaz ? (
                         <>
-                          <p className="mt-2">{t("Pelo que você contou no cadastro, o seu negócio é: {faz}.").replace("{faz}", estado.oQueFaz)}</p>
-                          <p className="mt-2 text-text">{t("Quer que eu monte agora a sua equipe de atendimento?")}</p>
+                          <p className="vix-hud-corte-p border border-l-2 border-[var(--vix-linha)] border-l-[var(--vix-h)] bg-[color-mix(in_srgb,var(--vix-h)_6%,transparent)] px-3 py-2 text-[var(--vix-texto)]">
+                            {t("Pelo que você contou no cadastro, o seu negócio é: {faz}.").replace("{faz}", estado.oQueFaz)}
+                          </p>
+                          <p className="text-center font-medium text-[var(--vix-texto)]">{t("Quer que eu monte agora a sua equipe de atendimento?")}</p>
                         </>
                       ) : (
-                        <p className="mt-2 text-text">{t("Para começar: o que a sua empresa vende?")}</p>
+                        <p className="text-center font-medium text-[var(--vix-texto)]">{t("Para começar: o que a sua empresa vende?")}</p>
                       )}
                     </>
                   )}
                   {modo === "retomada" && estado?.implantacao && (
                     <>
-                      <p className="text-text">
+                      <p className="text-center text-[16px] font-medium leading-snug text-[var(--vix-forte)]">
                         {t("Oi de novo! Já temos {feitos} de {total} passos prontos.")
                           .replace("{feitos}", String(estado.implantacao.feitos))
                           .replace("{total}", String(estado.implantacao.total))}
                       </p>
                       {proximo && (
-                        <p className="mt-2 text-text">
-                          {t("Agora falta: {passo}. Quer continuar daí?").replace("{passo}", t(ROTULO_CURTO_DO_PASSO[proximo]).toLowerCase())}
+                        <p className="text-center text-[var(--vix-texto)]">
+                          {t("Agora falta: {passo}. Quer continuar daí?").replace("{passo}", noMeioDaFrase(t(ROTULO_CURTO_DO_PASSO[proximo])))}
                         </p>
                       )}
                     </>
                   )}
                   {modo === "comum" && (
                     <>
-                      <p className="text-text">
+                      <p className="text-center text-[15px] font-medium leading-snug text-[var(--vix-forte)]">
                         {t("Oi! Sou o Vix. Pergunte como usar o sistema, peça para eu olhar os dados da sua conta ou me diga o que você quer melhorar.")}
                       </p>
-                      <p className="mt-2">{t("Nunca cole chave, senha ou código aqui: isso é feito pela tela de Credenciais.")}</p>
+                      <p className="vix-hud-apagado text-center text-[12.5px]">{t("Nunca cole chave, senha ou código aqui: isso é feito pela tela de Credenciais.")}</p>
                     </>
                   )}
-                  <p className="mt-2">{podeOuvir() ? t("Você pode escrever ou clicar no microfone e falar.") : t("Você pode escrever aqui embaixo.")}</p>
-                  <div className="mt-3 flex flex-wrap gap-2" data-testid="vix-atalhos">
-                    {atalhos.map((a) => (
+                  <div className="mt-1 flex flex-col gap-2" data-testid="vix-atalhos">
+                    {atalhos.map((a, i) => (
                       <button
                         key={a.rotulo}
                         type="button"
                         data-testid="vix-atalho"
+                        data-principal={i === 0 && modo !== "comum" && a.mensagem ? "sim" : "nao"}
                         disabled={enviando}
                         onClick={() => usarAtalho(a)}
-                        className="min-h-11 rounded-full border border-border-strong px-3 py-1.5 text-[13px] text-text hover:bg-surface-elevated md:min-h-9"
+                        className="vix-hud-opcao vix-hud-corte-p flex min-h-11 items-center gap-2 px-3 py-2 text-left text-[13.5px]"
                       >
-                        {t(a.rotulo)}
+                        <span className="flex-1">{t(a.rotulo)}</span>
+                        <CaretRight size={14} aria-hidden className="shrink-0 opacity-60" />
                       </button>
                     ))}
                   </div>
-                  <p className="mt-3 hidden text-[11px] md:block" data-testid="vix-dica-atalho">
+                  <p className="vix-hud-apagado text-center text-[12.5px]">
+                    {podeOuvir() ? t("Você pode escrever ou clicar no microfone e falar.") : t("Você pode escrever aqui embaixo.")}
+                  </p>
+                  <p className="vix-hud-apagado hidden text-center text-[11.5px] md:block" data-testid="vix-dica-atalho">
                     {t("Dica: {tecla}+J abre e fecha o Vix em qualquer tela.").replace("{tecla}", tecla)}
                   </p>
                 </div>
               )}
-              {itens.map((item) => (
-                <div key={item.chave} className={cn("flex", item.autor === "usuario" ? "justify-end" : "justify-start")}>
-                  <div
-                    data-testid={item.autor === "usuario" ? "vix-pergunta" : "vix-resposta"}
-                    className={cn(
-                      "max-w-[92%] rounded-lg px-3 py-2 text-[13px] leading-relaxed",
-                      item.autor === "usuario" ? "bg-cta-leve text-text" : "bg-surface-elevated text-text",
-                      item.aviso && "border border-border-strong",
-                    )}
-                  >
-                    {item.texto === "" && item.cartoes.length === 0 ? (
-                      <Onda rotulo={andamento ? t(FRASES_DE_ANDAMENTO[andamento]) : t("Pensando...")} />
-                    ) : (
+              {itens.map((item) =>
+                item.autor === "usuario" ? (
+                  <div key={item.chave} className="flex justify-end">
+                    <div data-testid="vix-pergunta" className="vix-hud-fala-pessoa max-w-[88%] px-3.5 py-2 text-[13.5px] leading-relaxed">
                       <p className="whitespace-pre-wrap break-words">{item.texto}</p>
-                    )}
-                    {item.telas.map((tela) => (
-                      <Link
-                        key={tela.abrir}
-                        href={tela.abrir}
-                        data-testid="vix-abrir-tela"
-                        className="mt-2 inline-flex items-center rounded-md border border-border-strong px-2.5 py-1 text-[12px] font-medium text-text hover:bg-surface"
-                      >
-                        {t("Abrir a tela")} {tela.nome}
-                      </Link>
-                    ))}
-                    {item.cartoes.map((cartao) => (
-                      <CartaoDeAcao
-                        key={cartao.id}
-                        cartao={cartao}
-                        aoMudar={mudarCartao}
-                        aoExecutar={(id) => void enviar(undefined, "texto", id)}
-                      />
-                    ))}
-                    {item.autor === "assistente" && item.turnId && item.texto !== "" && !item.aviso && !enviando && (
-                      <AvaliarResposta key={item.turnId} turnId={item.turnId} />
-                    )}
+                    </div>
                   </div>
-                </div>
-              ))}
+                ) : (
+                  <div key={item.chave} className="flex items-start gap-2.5">
+                    <span
+                      aria-hidden
+                      className="mt-1 h-5 w-5 shrink-0 rounded-full"
+                      style={{
+                        background:
+                          "radial-gradient(circle, var(--vix-h) 0 22%, transparent 26%), radial-gradient(circle, transparent 0 46%, color-mix(in srgb, var(--vix-h) 90%, transparent) 48% 54%, transparent 56%)",
+                      }}
+                    />
+                    <div
+                      data-testid="vix-resposta"
+                      className={cn(
+                        "min-w-0 flex-1 border-l border-[var(--vix-linha)] pl-3 text-[13.5px] leading-relaxed text-[var(--vix-texto)]",
+                        item.aviso && "border-l-[var(--vix-ambar)]",
+                      )}
+                    >
+                      {item.texto === "" && item.cartoes.length === 0 ? (
+                        <span className="vix-hud-mono text-[12px] text-[var(--vix-h)]">
+                          <Onda rotulo={andamento ? t(FRASES_DE_ANDAMENTO[andamento]) : t("Pensando...")} />
+                        </span>
+                      ) : (
+                        <p className="whitespace-pre-wrap break-words">{item.texto}</p>
+                      )}
+                      {item.telas.map((tela) => (
+                        <Link
+                          key={tela.abrir}
+                          href={tela.abrir}
+                          data-testid="vix-abrir-tela"
+                          className="vix-hud-secundario mt-2.5 inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[12.5px] font-semibold text-[var(--vix-h)]"
+                        >
+                          {t("Abrir a tela")} {tela.nome}
+                          <CaretRight size={12} aria-hidden />
+                        </Link>
+                      ))}
+                      {item.cartoes.map((cartao) => (
+                        <CartaoDeAcao
+                          key={cartao.id}
+                          cartao={cartao}
+                          aoMudar={mudarCartao}
+                          aoExecutar={(id) => {
+                            void enviar(undefined, "texto", id);
+                            if (estadoRef.current?.implantacaoPendente) void carregarEstado(false).catch(() => undefined);
+                          }}
+                        />
+                      ))}
+                      {item.turnId && item.texto !== "" && !item.aviso && !enviando && <AvaliarResposta key={item.turnId} turnId={item.turnId} />}
+                    </div>
+                  </div>
+                ),
+              )}
               <div ref={fim} />
             </div>
           )}
 
-          <footer className="border-t border-border px-4 py-3">
+          <footer className="vix-hud-linha border-t bg-[var(--vix-topo)] px-3 pb-3 pt-2.5">
             {(ouvindo || falando || erroDeVoz) && (
-              <div className="mb-2 flex items-center justify-between gap-2 text-[12px]" data-testid="vix-voz-estado">
+              <div
+                className="vix-hud-corte-p mb-2 flex items-center justify-between gap-2 border border-[var(--vix-linha)] bg-[color-mix(in_srgb,var(--vix-h)_8%,transparent)] px-3 py-1.5 text-[12px] text-[var(--vix-h)]"
+                data-testid="vix-voz-estado"
+              >
                 {ouvindo ? (
                   <Onda rotulo={t("Ouvindo... pode falar")} />
                 ) : falando ? (
                   <>
                     <Onda rotulo={t("Falando...")} />
-                    <Button size="sm" variant="ghost" onClick={pararFala} aria-label={t("Parar de falar")}>
-                      <Stop size={14} aria-hidden />
-                    </Button>
+                    <button
+                      type="button"
+                      onClick={pararFala}
+                      aria-label={t("Parar de falar")}
+                      className="vix-hud-secundario inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 text-[12px] font-semibold text-[var(--vix-h)]"
+                    >
+                      <Stop size={12} weight="fill" aria-hidden /> {t("Parar")}
+                    </button>
                   </>
                 ) : (
-                  <p role="alert" className="text-muted-foreground">
+                  <p role="alert" className="text-[var(--vix-texto)]">
                     {erroDeVoz}
                   </p>
                 )}
               </div>
             )}
-            <div className="flex items-end gap-2">
-              <Textarea
+            <div className="vix-hud-campo rounded-sm px-3 pb-2 pt-2.5">
+              <textarea
                 ref={campo}
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
@@ -1327,49 +1793,81 @@ export function PainelDoVix() {
                 aria-label={t("Mensagem para o assistente")}
                 maxLength={4000}
                 rows={1}
-                className="max-h-28 min-h-[44px] flex-1 resize-none"
+                className="block max-h-28 min-h-[22px] w-full resize-none bg-transparent text-[14px] text-[var(--vix-texto)] outline-hidden"
               />
-              {podeOuvir() && (
-                <Button
-                  size="sm"
-                  variant={ouvindo ? "default" : "outline"}
-                  data-testid="vix-microfone"
-                  aria-pressed={ouvindo}
-                  onClick={() => falarMicrofone()}
-                  disabled={enviando}
-                  className="h-11 w-11 shrink-0 p-0 lg:h-11"
-                  aria-label={ouvindo ? t("Parar de ouvir") : t("Ditar mensagem")}
-                  title={ouvindo ? t("Parar de ouvir") : t("Ditar mensagem")}
-                >
-                  <Microphone size={16} aria-hidden />
-                </Button>
-              )}
-              {enviando ? (
-                <Button
-                  size="sm"
-                  variant="outline"
-                  data-testid="vix-parar"
-                  onClick={pararResposta}
-                  className="h-11 shrink-0 gap-1.5 px-3 lg:h-11"
-                  aria-label={t("Parar a resposta")}
-                >
-                  <Stop size={14} aria-hidden /> {t("Parar")}
-                </Button>
-              ) : (
-                <Button
-                  size="sm"
-                  onClick={() => void enviar()}
-                  disabled={texto.trim() === ""}
-                  className="h-11 w-11 shrink-0 p-0 lg:h-11"
-                  aria-label={t("Enviar")}
-                >
-                  <PaperPlaneTilt size={16} aria-hidden />
-                </Button>
-              )}
+              <div className="mt-1.5 flex items-center gap-1.5">
+                {destinoAtual ? (
+                  <p
+                    className="vix-hud-mono inline-flex min-w-0 items-center gap-1 rounded-sm bg-[color-mix(in_srgb,var(--vix-h)_8%,transparent)] px-2 py-0.5 text-[10.5px] text-[var(--vix-apagado)]"
+                    data-testid="vix-tela-atual"
+                  >
+                    <MapPin size={11} aria-hidden className="shrink-0" />
+                    <span className="truncate">
+                      {t("Você está em:")} <span className="font-semibold text-[var(--vix-h)]">{t(destinoAtual.label)}</span>
+                    </span>
+                  </p>
+                ) : null}
+                <span className="flex-1" />
+                {podeOuvir() && (
+                  <button
+                    type="button"
+                    data-testid="vix-microfone"
+                    aria-pressed={ouvindo}
+                    onClick={() => falarMicrofone()}
+                    disabled={enviando}
+                    className={cn(botaoDoCabecalho, "rounded-full md:h-9 md:w-9", "disabled:opacity-40")}
+                    aria-label={ouvindo ? t("Parar de ouvir") : t("Ditar mensagem")}
+                    title={ouvindo ? t("Parar de ouvir") : t("Ditar mensagem")}
+                  >
+                    <Microphone size={17} aria-hidden />
+                  </button>
+                )}
+                {enviando ? (
+                  <button
+                    type="button"
+                    data-testid="vix-parar"
+                    onClick={pararResposta}
+                    className="inline-flex h-11 shrink-0 items-center gap-1.5 rounded-full bg-[var(--vix-erro)] px-3 text-[12.5px] font-semibold text-[var(--vix-fundo)] md:h-9"
+                    aria-label={t("Parar a resposta")}
+                  >
+                    <Stop size={13} weight="fill" aria-hidden /> {t("Parar")}
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => void enviar()}
+                    disabled={texto.trim() === ""}
+                    className="vix-hud-primario flex h-11 w-11 shrink-0 items-center justify-center rounded-full md:h-9 md:w-9"
+                    aria-label={t("Enviar")}
+                  >
+                    <ArrowUp size={17} weight="bold" aria-hidden />
+                  </button>
+                )}
+              </div>
             </div>
           </footer>
         </aside>
       )}
     </>
   );
+}
+
+/** As conversas anteriores agrupadas por dia: Hoje, Ontem, Esta semana, Mais antigas. */
+function gruposDoHistorico(
+  conversas: ConversaDaLista[],
+  t: (s: string) => string,
+  agora: Date = new Date(),
+): { rotulo: string; conversas: ConversaDaLista[] }[] {
+  const inicioDoDia = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+  const DIA = 24 * 60 * 60 * 1000;
+  const grupos: { rotulo: string; conversas: ConversaDaLista[] }[] = [];
+  for (const c of conversas) {
+    const quando = new Date(c.updated_at).getTime();
+    const rotulo =
+      quando >= inicioDoDia ? t("Hoje") : quando >= inicioDoDia - DIA ? t("Ontem") : quando >= inicioDoDia - 6 * DIA ? t("Esta semana") : t("Mais antigas");
+    const g = grupos.find((x) => x.rotulo === rotulo);
+    if (g) g.conversas.push(c);
+    else grupos.push({ rotulo, conversas: [c] });
+  }
+  return grupos;
 }
