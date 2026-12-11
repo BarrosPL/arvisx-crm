@@ -8,6 +8,12 @@ Se você roda o DeskcommCRM numa VPS, **leia a seção da versão para a qual es
 
 ## [Não lançado]
 
+## [1.110.0] — 2026-12-11
+
+### Alterado
+
+- **Qualquer pessoa da equipe devolve a conversa ao automático, mesmo a de um colega** O botão "Devolver ao automático" e a opção de devolver ao fechar a conversa passam a funcionar para qualquer pessoa da equipe com papel de atendente ou acima, também em conversa assumida por um colega. Antes, só gerente ou administrador devolvia a conversa de outra pessoa. Quem só tem acesso de leitura continua sem poder devolver. Se alguém assumir a conversa no mesmo instante, a devolução é recusada e a tela avisa. Nas empresas que mostram ao atendente as conversas do próprio setor, o banco agora aceita a devolução das conversas do setor, inclusive a da própria pessoa, que antes não voltava ao automático. A atualização aplica uma migration no banco.
+
 ## [1.109.0] — 2026-12-10
 
 ### ⚠️ Requer atenção
@@ -14565,7 +14571,8 @@ Primeira versão marcada do DeskcommCRM. O projeto vinha sendo desenvolvido publ
 
 - **Node 22 é obrigatório para desenvolvimento.** A suíte de invariantes instancia o cliente do Supabase, que exige o `WebSocket` global — nativo apenas a partir do Node 22. Isso não afeta quem apenas hospeda: a VPS roda a imagem pronta.
 
-[Não lançado]: https://github.com/melgarafael/DeskcommCRM/compare/v1.109.0...HEAD
+[Não lançado]: https://github.com/melgarafael/DeskcommCRM/compare/v1.110.0...HEAD
+[1.110.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.109.0...v1.110.0
 [1.109.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.102.0...v1.109.0
 [1.102.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.101.0...v1.102.0
 [1.101.0]: https://github.com/melgarafael/DeskcommCRM/compare/v1.100.0...v1.101.0
