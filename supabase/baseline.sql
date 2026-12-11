@@ -61375,11 +61375,12 @@ notify pgrst, 'reload schema';
 -- escrevia: owner, gestor e o modo de visibilidade configurado no banco.
 -- WITH CHECK true preserva a mudança de responsável que já era permitida;
 -- o USING mede a linha ANTES da escrita, não a identidade que o corpo propõe.
-drop policy if exists conversation_participant_read_is_not_control_update on public.conversations;
-create policy conversation_participant_read_is_not_control_update
-  on public.conversations as restrictive for update to authenticated
-  using (public.fn_can_view_conversation(organization_id, assigned_to_user_id))
-  with check (true);
+-- A policy de UPDATE (`conversation_participant_read_is_not_control_update`)
+-- é instalada uma vez só, na versão final, no bloco da migration 9837 no fim do
+-- arquivo (ela referencia `conversations.sector_id` e
+-- `fn_conversation_sector_scope`). Reinstalá-la aqui seria definição
+-- intermediária a cada update (tests/unit/baseline-nao-constroi-o-que-derruba.test.ts);
+-- o `drop policy if exists` de lá cuida do banco que já a tem.
 drop policy if exists conversation_participant_read_is_not_control_delete on public.conversations;
 create policy conversation_participant_read_is_not_control_delete
   on public.conversations as restrictive for delete to authenticated
