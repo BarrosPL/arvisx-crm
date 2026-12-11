@@ -244,7 +244,7 @@ describe("close — devolver ao fechar segue a regra do botão (qualquer pessoa 
     expect(devolverAtendimentoAoAgente).toHaveBeenCalledTimes(1);
     const [deps, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
     expect(deps.actor).toEqual({ type: "user", id: ATENDENTE, role: "agent" });
-    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA });
+    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA, limparClassificacaoDaIa: true });
   });
 
   it("gerente fechando conversa de colega devolve, exigindo que o dono ainda seja o lido", async () => {

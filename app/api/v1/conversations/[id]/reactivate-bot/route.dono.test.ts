@@ -129,7 +129,7 @@ describe("reactivate-bot — qualquer pessoa da equipe devolve", () => {
     const [deps, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
     // A proteção de corrida continua: se o dono mudar entre a leitura e a
     // escrita, a função recusa com `assignment_conflict`.
-    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA });
+    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA, limparClassificacaoDaIa: true });
     expect(deps.organizationId).toBe(ORG);
     expect(deps.actor).toEqual({ type: "user", id: EU, role: "agent" });
   });
@@ -186,6 +186,7 @@ describe("reactivate-bot — qualquer pessoa da equipe devolve", () => {
     expect(vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]![1]).toEqual({
       conversationId: CONVERSA,
       expectedAssignee: null,
+      limparClassificacaoDaIa: true,
     });
   });
 
