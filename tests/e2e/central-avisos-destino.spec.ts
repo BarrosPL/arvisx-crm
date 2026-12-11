@@ -169,7 +169,7 @@ test("viewer continua sem acesso à API Central e bearer não autentica", async 
 });
 
 // Mesmo fixture, organização própria desta spec; nada muda na organização comum do CI.
-test("devolver ao automático recusa colega e respeita o CAS real do banco", async ({ page, browser }) => {
+test("devolver ao automático: qualquer atendente devolve a conversa do colega, e o CAS real do banco vale", async ({ page }) => {
   test.setTimeout(180_000);
   const evidencia = "evidence/atendimento-cercas";
   mkdirSync(evidencia, { recursive: true });
@@ -189,11 +189,12 @@ test("devolver ao automático recusa colega e respeita o CAS real do banco", asy
     expect(r.error).toBeNull();
     return r.data;
   };
-  // all permite enxergar o colega; isso não concede o direito de liberar o dono.
+  // `all` deixa o atendente enxergar a conversa do colega — e, desde 11/12/2026,
+  // qualquer pessoa da equipe (agent+) que a vê pode devolvê-la ao automático.
   expect((await db.from("organizations").update({ settings: { visibility_mode: "all" } }).eq("id", org)).error).toBeNull();
-  const contexto = await browser.newContext();
   try {
     await preparar();
+    // O CAS do banco continua: release com dono esperado errado não solta nada.
     const conflito = await db.rpc("fn_conversation_assign", {
       p_organization_id: org, p_conversation_id: conversa, p_to_user_id: null,
       p_reason: "release", p_expected_assignee: atendente.id, p_enforce_expected: true,
@@ -202,32 +203,18 @@ test("devolver ao automático recusa colega e respeita o CAS real do banco", asy
     expect(conflito.data, "o CAS perdido é SETOF vazio, sem erro").toEqual([]);
     expect(await estado()).toMatchObject({ assigned_to_user_id: colega.id, bot_silenced_until: "infinity" });
 
+    // O atendente (não é o dono nem gerente) devolve pela tela a conversa do colega.
     await login(page, "agent");
     await page.goto(`/app/inbox/${conversa}`);
-    // O idioma do agent fica gravado entre os testes deste arquivo (o da Central troca para es).
-    // Fixar aqui tira a dependência da ordem e faz a tela provar a recusa traduzida (#3436).
-    await trocarIdiomaPelaTela(page, "es");
-    const resposta = page.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
+    const devolvida = page.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
     await page.getByTestId("devolver-ao-automatico").click();
-    expect((await resposta).status()).toBe(403);
-    await expect(page.getByText("Esta conversación es de otro atendente. Pídele a un gerente o asume la conversación.")).toBeVisible();
-    expect(await estado()).toMatchObject({ assigned_to_user_id: colega.id, bot_silenced_until: "infinity" });
-    await page.screenshot({ path: `${evidencia}/devolucao-colega-recusada.png`, fullPage: true });
-
-    // Controle pelo mesmo botão: a pessoa dona da conversa consegue devolver.
-    const propria = await contexto.newPage();
-    await login(propria, "other");
-    await propria.goto(`/app/inbox/${conversa}`);
-    const devolvida = propria.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
-    await propria.getByTestId("devolver-ao-automatico").click();
     expect((await devolvida).status()).toBe(200);
     await expect.poll(estado).toMatchObject({ assigned_to_user_id: null, assignee_kind: "ai", bot_silenced_until: null });
     const contato = await db.from("contacts").select("force_human").eq("organization_id", org).eq("id", contacts[2]!).single();
     expect(contato.error).toBeNull();
     expect(contato.data!.force_human).toBe(false);
-    await propria.screenshot({ path: `${evidencia}/devolucao-pelo-dono.png`, fullPage: true });
+    await page.screenshot({ path: `${evidencia}/devolucao-do-colega-pelo-atendente.png`, fullPage: true });
   } finally {
-    await contexto.close();
     expect((await db.from("organizations").update({ settings: { visibility_mode: "own_and_unassigned" } }).eq("id", org)).error).toBeNull();
   }
 });

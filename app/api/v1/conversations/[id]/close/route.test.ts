@@ -195,18 +195,19 @@ describe("close — 'Devolver ao automático ao fechar' (o padrão marcado)", ()
 });
 
 /**
- * A MESMA REGRA DE DONO DO BOTÃO "Devolver ao automático" (#3436).
+ * A MESMA REGRA DO BOTÃO "Devolver ao automático" — QUALQUER PESSOA DA EQUIPE
+ * DEVOLVE (11/12/2026).
  *
- * `reactivate-bot` só devolve conversa de outro atendente pela mão de um
- * `manager` ou acima, e passa o dono lido como `expectedAssignee`. Fechar com
- * "devolver" marcado é o mesmo gesto por outra porta: sem a regra aqui, o
- * agente que não pode clicar o botão conseguiria o mesmo efeito fechando.
+ * `reactivate-bot` deixou de exigir `manager` para devolver conversa de outro
+ * atendente: qualquer `agent`+ devolve, passando o dono lido como
+ * `expectedAssignee`. Fechar com "devolver" marcado é o mesmo gesto por outra
+ * porta, e as duas portas respondem igual.
  *
- * SABOTAGEM: tirar a guarda de dono da rota faz o primeiro caso acusar (a regra
- * é chamada e a devolução sai `ok: true`); tirar o `expectedAssignee` faz o
- * segundo acusar.
+ * SABOTAGEM: reintroduzir a guarda de dono/gerente na rota faz o primeiro caso
+ * acusar (a regra não é chamada e a devolução sai recusada); tirar o
+ * `expectedAssignee` faz os dois acusarem.
  */
-describe("close — devolver ao fechar segue a regra de dono do botão", () => {
+describe("close — devolver ao fechar segue a regra do botão (qualquer pessoa da equipe)", () => {
   function conversaDoColega(papel: "agent" | "manager") {
     vi.mocked(requireRole).mockResolvedValue({
       ok: true,
@@ -226,20 +227,23 @@ describe("close — devolver ao fechar segue a regra de dono do botão", () => {
           }),
         }),
       }),
-      // Quem pode ver pode encerrar: o fechamento em si não é o que se recusa.
+      // Quem pode ver pode encerrar.
       rpc: async () => ({ data: true, error: null }),
     } as unknown as Awaited<ReturnType<typeof createClient>>);
   }
 
-  it("agente fechando conversa de colega com 'devolver': fecha, mas a trava NÃO é solta", async () => {
+  it("agente fechando conversa de colega com 'devolver': fecha E devolve, exigindo que o dono ainda seja o lido", async () => {
     conversaDoColega("agent");
 
     const res = await chamar({ expected_revision: 7, devolver_ao_automatico: true });
     const corpo = (await res.json()) as Resposta;
 
     expect(res.status).toBe(200);
-    expect(corpo.data.devolucao).toEqual({ ok: false, motivo: "conversa_de_outro_atendente" });
-    expect(devolverAtendimentoAoAgente, "agente não devolve conversa de colega").not.toHaveBeenCalled();
+    expect(corpo.data.devolucao).toEqual({ ok: true });
+    expect(devolverAtendimentoAoAgente).toHaveBeenCalledTimes(1);
+    const [deps, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
+    expect(deps.actor).toEqual({ type: "user", id: ATENDENTE, role: "agent" });
+    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA });
   });
 
   it("gerente fechando conversa de colega devolve, exigindo que o dono ainda seja o lido", async () => {
@@ -252,5 +256,22 @@ describe("close — devolver ao fechar segue a regra de dono do botão", () => {
     expect(corpo.data.devolucao).toEqual({ ok: true });
     const [, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
     expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA });
+  });
+
+  it("viewer NÃO fecha nem devolve: a rota pede `agent` e o 403 do papel sai antes de qualquer escrita", async () => {
+    // Dublê com o contrato da função real: papel abaixo do mínimo → 403.
+    vi.mocked(requireRole).mockImplementation(async (min: string) => {
+      expect(min, "a rota exige agent+ (viewer é só leitura)").toBe("agent");
+      return {
+        ok: false,
+        response: new Response(JSON.stringify({ error: { code: "forbidden_role" } }), { status: 403 }),
+      } as Awaited<ReturnType<typeof requireRole>>;
+    });
+
+    const res = await chamar({ expected_revision: 7, devolver_ao_automatico: true });
+
+    expect(res.status).toBe(403);
+    expect(createAdminClient, "nada é fechado").not.toHaveBeenCalled();
+    expect(devolverAtendimentoAoAgente, "nada é devolvido").not.toHaveBeenCalled();
   });
 });

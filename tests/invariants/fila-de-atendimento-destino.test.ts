@@ -202,6 +202,9 @@ describe("fila de atendimento: o destino e o horário (9062)", () => {
       // A `conversations_select` da 9214 lê `sector_id`; antes da 9062 ela não lia.
       // Sem tirá-la, o Postgres recusa o drop da coluna (2BP01). O rollback abaixo a devolve.
       await query('drop policy if exists "conversations_select" on conversations');
+      // Idem a policy restritiva de UPDATE: desde a 9837 ela aceita a fila sem
+      // dono do setor e lê `sector_id`; a versão de antes (9016) não lia.
+      await query("drop policy if exists conversation_participant_read_is_not_control_update on conversations");
       await query("alter table conversations drop column if exists sector_id");
 
       await query(arquivo);
