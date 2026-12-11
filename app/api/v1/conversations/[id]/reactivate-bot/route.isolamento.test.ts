@@ -305,19 +305,28 @@ describe("reactivate-bot — a conversa de outro tenant não existe para mim (#3
     expect(evento?.params.p_payload).toMatchObject({ conversation_id: CONV_A, organization_id: ORG_A });
   });
 
-  it("CONTROLE: agent do tenant A na conversa do COLEGA (mesma org) também não devolve", async () => {
-    // Depende da regra da rota, não do filtro de org: prova que os dois
-    // invariantes convivem.
+  it("CONTROLE: agent do tenant A na conversa do COLEGA (mesma org) devolve de verdade (200)", async () => {
+    // Qualquer pessoa da equipe devolve (11/12/2026): o que barra é a ORG, não
+    // o dono. Prova que os dois invariantes convivem — o tenant B recebe 404
+    // acima, o colega do tenant A devolve aqui, com o CAS no dono lido.
     semear({ dono: USER_A });
 
     const res = await chamarComo(ORG_A, "aaaaaaaa-9999-4000-8000-00000000000a");
 
-    expect(res.status).toBe(403);
+    expect(res.status).toBe(200);
     expect(linhaDe(estado.tabelas.conversations!, CONV_A)).toMatchObject({
-      assigned_to_user_id: USER_A,
-      assignee_kind: "user",
+      organization_id: ORG_A,
+      assigned_to_user_id: null,
+      assignee_kind: "ai",
+      bot_silenced_until: null,
     });
-    expect(estado.escritasDeComando).toHaveLength(0);
+    expect(estado.escritasDeComando).toHaveLength(1);
+    expect(estado.escritasDeComando[0]).toMatchObject({
+      p_organization_id: ORG_A,
+      p_reason: "release",
+      p_expected_assignee: USER_A,
+      p_enforce_expected: true,
+    });
   });
 });
 

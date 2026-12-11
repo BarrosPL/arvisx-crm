@@ -75,9 +75,9 @@ export const TOOLS_ACOMPANHAMENTO = declararTools([
   {
     name: "crm_update_task",
     category: "write",
-    rotulo: "Mudar prazo ou responsável da tarefa",
+    rotulo: "Mudar título, texto, prazo ou responsável da tarefa",
     explicacao:
-      "Altera o prazo de uma tarefa interna ou passa a tarefa para outro atendente, para o trabalho combinado não ficar parado com quem não pode cumprir.",
+      "Reescreve o título ou o texto de uma tarefa interna, muda o prazo ou passa a tarefa para outro atendente, para o trabalho combinado ficar numa tarefa só, atualizada, e não parado com quem não pode cumprir.",
     oQueToca: "Tarefas da equipe",
     risco: "atencao",
     pacotes: ["organizar"],

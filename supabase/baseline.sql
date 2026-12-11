@@ -61319,11 +61319,12 @@ notify pgrst, 'reload schema';
 -- escrevia: owner, gestor e o modo de visibilidade configurado no banco.
 -- WITH CHECK true preserva a mudança de responsável que já era permitida;
 -- o USING mede a linha ANTES da escrita, não a identidade que o corpo propõe.
-drop policy if exists conversation_participant_read_is_not_control_update on public.conversations;
-create policy conversation_participant_read_is_not_control_update
-  on public.conversations as restrictive for update to authenticated
-  using (public.fn_can_view_conversation(organization_id, assigned_to_user_id))
-  with check (true);
+-- A policy de UPDATE (`conversation_participant_read_is_not_control_update`)
+-- é instalada uma vez só, na versão final, no bloco da migration 9837 no fim do
+-- arquivo (ela referencia `conversations.sector_id` e
+-- `fn_conversation_sector_scope`). Reinstalá-la aqui seria definição
+-- intermediária a cada update (tests/unit/baseline-nao-constroi-o-que-derruba.test.ts);
+-- o `drop policy if exists` de lá cuida do banco que já a tem.
 drop policy if exists conversation_participant_read_is_not_control_delete on public.conversations;
 create policy conversation_participant_read_is_not_control_delete
   on public.conversations as restrictive for delete to authenticated
@@ -79302,6 +79303,379 @@ revoke all     on function public.fn_conversation_assign(uuid, uuid, uuid, text,
 revoke execute on function public.fn_conversation_assign(uuid, uuid, uuid, text, uuid, boolean, uuid, boolean) from anon;
 grant  execute on function public.fn_conversation_assign(uuid, uuid, uuid, text, uuid, boolean, uuid, boolean)
   to authenticated, service_role;
+
+-- ---- o NEGÓCIO do setor: visibility_mode = own_and_sector em crm_leads (migration 9836) ----
+-- Espelho da 9836. Cria FUNÇÃO, então entra ANTES da VARREDURA anon e DEPOIS do bloco da
+-- 9090 (para ser a última definição de fn_can_view_lead). Helper plpgsql pelo mesmo motivo da 9214.
+-- manifest: **O atendente vê os NEGÓCIOS do próprio setor.** Estende `visibility_mode = 'own_and_sector'` (9214, que só cobria conversas) para `crm_leads`: o papel restrito (agent/ai_operator) passa a ver o negócio cujo DONO está em um setor em que ele também está, além dos seus. Mudança só em `fn_can_view_lead` (+ helper `fn_dono_e_do_meu_setor`); as quatro policies de crm_leads, as filhas (atividades, links) e os outros três modos não mudam.
+--
+-- ─── O defeito ──────────────────────────────────────────────────────────────
+--
+-- A 9214 deu o quarto modo às CONVERSAS e deixou o negócio de fora de propósito
+-- ("o valor novo cai no `else false` daquela escada"). Quem escolhe "Os seus e os
+-- do seu setor" em Configurações → Atendimento passa a ver as conversas do setor,
+-- mas o kanban continua "só os seus" — e nem a fila sem dono aparece. Para uma
+-- equipe separada por setor, o Inbox e o funil mostram coisas diferentes.
+--
+-- ─── A régua ────────────────────────────────────────────────────────────────
+--
+--   negócio visível = é meu  OU  o dono do negócio está em algum setor em que eu estou.
+--
+-- Não existe `sector_id` em crm_leads; o setor do negócio é o do DONO dele. Como
+-- `attendant_sector_members` tem PK (organização, usuário), cada atendente está em
+-- no máximo UM setor — "mesmo setor do dono" é uma comparação simples.
+--
+-- · Negócio SEM dono continua invisível para o agente neste modo (não é "o seu" e
+--   não tem dono para ser do setor). Gerente/admin/viewer o veem; é por isso que
+--   o dono precisa ser atribuído na entrada.
+-- · ESCRITA: as policies de insert/update/delete de crm_leads usam a MESMA função,
+--   então quem vê o negócio do colega de setor também o edita (mover de etapa,
+--   cobrir férias — o propósito do modo). Isto é igual ao que 'all' já faz hoje,
+--   só que restrito ao setor. Excluir segue a mesma régua.
+-- · Só quem tem papel restrito é afetado: viewer/manager/admin retornam antes, e
+--   organização que não escolheu 'own_and_sector' tem o comportamento de antes.
+--
+-- ─── Por que o helper é plpgsql ─────────────────────────────────────────────
+--
+-- Mesmo motivo da 9214: no `baseline.sql` a função entra ANTES da varredura anon
+-- (que proíbe `create function` depois dela) e `attendant_sector_members` só nasce
+-- no apêndice da 0801/9062, mais abaixo. Corpo `sql` seria resolvido na criação e
+-- reprovaria toda instalação nova; plpgsql resolve na primeira execução.
+
+create or replace function public.fn_dono_e_do_meu_setor(p_org uuid, p_owner uuid)
+returns boolean
+language plpgsql stable security definer
+set search_path = public
+as $$
+begin
+  return p_owner is not null and exists (
+    select 1
+      from public.attendant_sector_members eu
+      join public.attendant_sector_members ele
+        on ele.organization_id = eu.organization_id
+       and ele.sector_id = eu.sector_id
+     where eu.organization_id = p_org
+       and eu.user_id = auth.uid()
+       and ele.user_id = p_owner
+  );
+end;
+$$;
+
+create or replace function public.fn_can_view_lead(
+  p_org uuid,
+  p_owner_user_id uuid
+) returns boolean
+language sql stable security definer
+set search_path = public
+as $$
+  select case
+    when public.fn_is_platform_admin() then true
+    else (
+      with actor as materialized (
+        select public.fn_user_role_in_org(p_org) as role
+      )
+      select case
+        when actor.role is null then false
+        when actor.role in ('viewer','manager','admin') then true
+        when p_owner_user_id = auth.uid() then true
+        else case coalesce(
+               (select settings->>'visibility_mode' from public.organizations where id = p_org),
+               'own_and_unassigned')
+             when 'all' then true
+             when 'own_and_unassigned' then p_owner_user_id is null
+             when 'own_and_sector' then public.fn_dono_e_do_meu_setor(p_org, p_owner_user_id)
+             else false
+           end
+      end
+      from actor
+    )
+  end;
+$$;
+
+revoke all on function public.fn_dono_e_do_meu_setor(uuid, uuid) from public, anon;
+grant execute on function public.fn_dono_e_do_meu_setor(uuid, uuid) to authenticated, service_role;
+revoke execute on function public.fn_can_view_lead(uuid, uuid) from public, anon;
+grant execute on function public.fn_can_view_lead(uuid, uuid) to authenticated, service_role;
+
+-- ---- devolver ao automático a conversa do SETOR (migrations 9837 e 9838) ----
+-- Espelho da parte da 9837/9838 que CRIA FUNÇÃO: o corpo da 9361 (8 argumentos) com
+-- uma disjunção a mais. Fica DEPOIS do bloco da 9361 (última definição), ACIMA da
+-- VARREDURA anon e ACIMA do bloco da 9243. Sem sobrecarga de 7 argumentos (a 9838
+-- derruba a que a 9837 criava no banco que já a aplicou).
+drop function if exists public.fn_conversation_assign(uuid, uuid, uuid, text, uuid, boolean, uuid);
+create or replace function public.fn_conversation_assign(
+  p_organization_id uuid,
+  p_conversation_id uuid,
+  p_to_user_id uuid,
+  p_reason text,
+  p_expected_assignee uuid default null,
+  p_enforce_expected boolean default false,
+  p_source_job_id uuid default null,
+  -- #4019: com `true`, o negócio aberto só ganha dono se estiver SEM dono,
+  -- qualquer que seja o motivo. Fora de `'transfer'` essa já é a régua.
+  p_negocio_so_sem_dono boolean default false
+)
+ RETURNS SETOF conversations
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_from uuid;
+  v_conv public.conversations%rowtype;
+  v_numero uuid;
+  v_trocou_de_numero boolean := false;
+  v_continua uuid;
+  -- #4019 — o negócio ABERTO do contato que acompanha o dono novo.
+  v_negocios integer;
+  v_negocio public.crm_leads%rowtype;
+  -- Doc 178 (B) / doc 267 (A): só a transferência tira o negócio de alguém.
+  v_so_sem_dono boolean := p_negocio_so_sem_dono or p_reason is distinct from 'transfer';
+begin
+  if not public.fn_support_write_allowed(p_organization_id) then raise exception 'support_readonly' using errcode='42501'; end if;
+  -- #3926 — `p_source_job_id` é do RUNTIME (o turno que está executando),
+  -- nunca de uma sessão de pessoa: recusar em vez de ignorar, porque ignorar
+  -- em silêncio deixaria a atribuição de uma pessoa passando com o turno
+  -- revogado sem ninguém saber por quê.
+  if p_source_job_id is not null and auth.uid() is not null then
+    raise exception 'source_job_requires_runtime_caller'
+      using hint = 'p_source_job_id is set by the agent runtime, never by a user session';
+  end if;
+  if auth.uid() is not null
+     and not public.fn_role_at_least(p_organization_id, 'agent') then
+    raise exception 'caller_not_authorized_for_org'
+      using hint = 'caller must be an active agent+ member of the organization';
+  end if;
+
+  if p_to_user_id is not null then
+    if coalesce(public.fn_member_role_in_org(p_to_user_id, p_organization_id), 'none')
+         not in ('agent','manager','admin') then
+      raise exception 'assignee_not_eligible_member'
+        using hint = 'target must be an active agent+ member of the organization';
+    end if;
+  end if;
+
+  -- Conversa fora da visibilidade de quem chama responde como conversa
+  -- inexistente (zero linhas). A regra fica no WHERE, com o dono da própria
+  -- linha (reavaliado na versão nova se houver espera), nunca um valor do
+  -- corpo. Service role (sem auth.uid) segue.
+  --
+  -- A EXCEÇÃO DA #3479: conversa SEM dono pode ser assumida por quem assume
+  -- para si. Sem ela o modo "Só os seus" se morde: a conversa que nasceu do
+  -- cadastro do contato tem dono nulo, o predicado do modo responde "não vejo"
+  -- para dono nulo, e o claim — a operação que daria dono a ela — era recusado,
+  -- com a tela dizendo "está com outro atendente" sobre uma conversa de
+  -- ninguém. O termo se limita sozinho: exige dono nulo E dono novo =
+  -- chamador, então conversa de colega (o caso que a 0685 protege), a
+  -- transferência para terceiro e o release continuam respondendo zero linhas
+  -- exatamente como antes.
+  select * into v_conv
+    from public.conversations
+   where id = p_conversation_id
+     and organization_id = p_organization_id
+     and (
+       auth.uid() is null
+       or public.fn_can_view_conversation(organization_id, assigned_to_user_id)
+       or (assigned_to_user_id is null and p_to_user_id = auth.uid()
+           and p_reason = 'claim' and p_enforce_expected)
+       -- 9837: DEVOLVER AO AUTOMÁTICO a conversa que a pessoa enxerga pelo
+       -- SETOR (visibility_mode = own_and_sector), inclusive a de um colega.
+       -- Só o release com o dono conferido (p_enforce_expected): transferir e
+       -- assumir a conversa do colega continuam recusados. O par
+       -- (organização, setor) vem de fn_conversation_sector_scope, que só
+       -- devolve setor das organizações de que o chamador é membro.
+       or (p_to_user_id is null and p_reason = 'release' and p_enforce_expected
+           and sector_id is not null
+           and (organization_id, sector_id) in (
+                 select s.organization_id, s.sector_id
+                   from public.fn_conversation_sector_scope() s)
+           and not exists (
+                 select 1 from public.contacts pc
+                  where pc.id = conversations.contact_id
+                    and pc.organization_id = conversations.organization_id
+                    and pc.is_personal))
+     )
+   for no key update;
+
+  if not found then
+    return;
+  end if;
+
+  v_from := v_conv.assigned_to_user_id;
+
+  if p_enforce_expected and v_from is distinct from p_expected_assignee then
+    return;
+  end if;
+
+  -- ─── #3642: o número segue o vendedor ──────────────────────────────────────
+  -- Numa empresa com um número por vendedor (`channel_routing_policies` +
+  -- `channel_routing_responsibles`), a troca de dono mudava só o dono: a
+  -- conversa continuava no `channel_session_id` do vendedor ANTERIOR e o envio
+  -- (que sai pela sessão da conversa) fazia o vendedor novo responder pelo
+  -- WhatsApp do colega. Aqui a conversa passa para o número conectado do dono
+  -- novo, na MESMA transação — e como esta é a porta única da atribuição, a
+  -- regra vale para Transferir (um e em lote), Assumir, MCP, automação e a
+  -- passagem de carteira sem nenhum deles precisar conhecê-la.
+  --
+  -- QUAL número é a `fn_numero_da_transferencia` — a mesma que o diálogo de
+  -- Transferir consulta para avisar antes de confirmar, então o aviso e o efeito
+  -- não divergem. Nulo = o número fica (número compartilhado, número sem dono,
+  -- dono novo sem número conectado do mesmo canal, grupo, ou o contato já tem
+  -- conversa no número novo). A transferência nunca falha por causa do número.
+  v_numero := public.fn_numero_da_transferencia(p_organization_id, p_conversation_id, p_to_user_id);
+  v_trocou_de_numero := v_numero is not null;
+
+  -- ─── #3732: e quando o número NÃO pode seguir ──────────────────────────────
+  -- O caso que a 9039 deixou em pé: o contato já tem conversa no número do dono
+  -- novo, então o número fica, e a conversa ficava presa com o dono novo num
+  -- número que não é dele (envio em 409, "transfira para você" — já feito).
+  --
+  -- A conversa que está NESSE número passa para o dono novo quando estava sem
+  -- dono ou com o dono ANTERIOR: é a metade que faltava para ele ter onde
+  -- responder. Conversa que já é de uma TERCEIRA pessoa não é tomada — quem a
+  -- assumiu no meio continua com ela, e o aviso do envio diz o nome dele. A
+  -- adoção passa por esta mesma função, então o evento da linha do tempo e o
+  -- resto vão junto.
+  if not v_trocou_de_numero and p_to_user_id is not null then
+    select o.id into v_continua
+      from public.conversations o
+     where o.id = public.fn_conversa_que_continua(
+             p_organization_id, p_conversation_id, p_to_user_id)
+       and (o.assigned_to_user_id is null
+            or o.assigned_to_user_id is not distinct from v_from)
+       and o.assigned_to_user_id is distinct from p_to_user_id
+       -- Doc 237, escolha 3-B: a conversa que a IA está atendendo fica com a
+       -- IA. Sem esta condição, conversa sem dono e com a IA ativa era adotada
+       -- e calada sem prazo (`bot_silenced_until = 'infinity'`), inclusive por
+       -- tabela numa troca de carteira, que pula essa conversa de propósito.
+       and public.comando_da_conversa(o) <> 'automatico';
+  end if;
+
+  update public.conversations
+     set assigned_to_user_id = p_to_user_id,
+         -- Desnormalizado JUNTO com o dono, na mesma transação: nunca existe
+         -- uma janela em que id e nome discordam. NULL junto com o id quando
+         -- a atribuição é removida (release) — nunca sobra um nome órfão de
+         -- dono nenhum. Lido de auth.users porque quem chama esta função
+         -- (RPC) não necessariamente tem acesso ao Admin API — a definer
+         -- resolve por dentro.
+         assigned_to_user_name = case
+           when p_to_user_id is null then null
+           else (select raw_user_meta_data ->> 'full_name' from auth.users where id = p_to_user_id)
+         end,
+         assigned_at = case when p_to_user_id is null then null else now() end,
+         assignee_kind = case when p_to_user_id is null then null else 'user' end,
+         status = case when p_to_user_id is null then 'open' else 'claimed' end,
+         status_changed_at = now(),
+         unread_count_for_assignee = 0,
+         bot_silenced_until = case
+           when p_reason = 'routing'  then bot_silenced_until
+           when p_to_user_id is null  then (case when last_handoff_at is null
+                                                 then null
+                                                 else bot_silenced_until end)
+           else 'infinity'::timestamptz
+         end,
+         -- #3642: o número acompanha o dono, e a thread do provider ANTERIOR não
+         -- viaja — ela pertence ao número antigo.
+         channel_session_id = case when v_trocou_de_numero then v_numero
+                                   else channel_session_id end,
+         provider_conversation_id = case when v_trocou_de_numero then null
+                                         else provider_conversation_id end,
+         updated_at = now()
+   where id = p_conversation_id
+   returning * into v_conv;
+
+  insert into public.conversation_assignment_events
+    (organization_id, conversation_id, from_user_id, to_user_id, changed_by, reason, source_job_id)
+  values
+    (p_organization_id, p_conversation_id, v_from, p_to_user_id, auth.uid(), p_reason, p_source_job_id);
+
+  -- #3732: a conversa que continua no número do dono novo vai junto (depois do
+  -- evento da conversa transferida, para a linha do tempo contar na ordem).
+  if v_continua is not null then
+    perform public.fn_conversation_assign(
+      p_organization_id, v_continua, p_to_user_id, 'transfer', null, false, p_source_job_id,
+      v_so_sem_dono);
+  end if;
+
+  -- ─── #4019: o NEGÓCIO ABERTO do contato acompanha o dono novo ──────────────
+  --
+  -- Porta única: Transferir (um e em lote), Assumir, MCP, automação, fila e
+  -- carteira entram todos por aqui. A régua:
+  --   · só status = 'open'; zero aberto = nada criado; mais de um = nada tocado
+  --     (caminho 4 da issue, decisão de produto);
+  --   · já é o dono novo: não escreve (o gatilho de crm_leads emite
+  --     `lead.assigned` a cada UPDATE);
+  --   · v_so_sem_dono (todo motivo que não é 'transfer'): só card SEM
+  --     responsável — nunca tira o card de um colega;
+  --   · com sessão, a escrita é a que a RLS de crm_leads_update já daria a quem
+  --     clicou: enxergar o responsável atual E o novo (fn_can_view_lead) — mais
+  --     a exceção do #4312, o dono do card entregando o próprio negócio.
+  if p_to_user_id is not null then
+    select count(*) into v_negocios
+      from public.crm_leads l
+     where l.organization_id = p_organization_id
+       and l.contact_id = v_conv.contact_id
+       and l.status = 'open';
+
+    if v_negocios = 1 then
+      -- Sem `for update`: o UPDATE abaixo repete `status = 'open'`, então uma
+      -- corrida que feche o card entre a leitura e a escrita não é vencida por
+      -- engano. Travar a linha aqui só acrescentaria, no caminho mais quente da
+      -- atribuição, um lock de crm_leads DEPOIS do lock de conversations — a
+      -- ordem inversa da automação que cria card e mexe na conversa.
+      select * into v_negocio
+        from public.crm_leads l
+       where l.organization_id = p_organization_id
+         and l.contact_id = v_conv.contact_id
+         and l.status = 'open';
+
+      if found
+         and v_negocio.owner_user_id is distinct from p_to_user_id
+         and (not v_so_sem_dono
+              or (v_negocio.owner_user_id is null and v_negocio.owner_agent_id is null))
+         -- A permissão é a de quem clicou: a mesma conta de crm_leads_update
+         -- (USING sobre o responsável atual, WITH CHECK sobre o novo) — com a
+         -- exceção do DONO do card, que entrega o que é dele (#4312).
+         and (auth.uid() is null
+              -- #4312: quando quem transfere é o DONO ATUAL do card, o destino
+              -- não precisa ser visível a ele. Sem este termo, em `own`/
+              -- `own_and_unassigned` o `fn_can_view_lead(A → B)` é falso, a
+              -- escrita é pulada em SILÊNCIO e o negócio fica com quem saiu (o
+              -- defeito da issue). Estreito de propósito: exige `'transfer'` —
+              -- claim/routing/handoff entram com `v_so_sem_dono = true` e não
+              -- passam por aqui — e exige que o card seja DELE.
+              or (p_reason = 'transfer' and v_negocio.owner_user_id = auth.uid())
+              or (public.fn_can_view_lead(p_organization_id, v_negocio.owner_user_id)
+                  and public.fn_can_view_lead(p_organization_id, p_to_user_id)))
+      then
+        -- O trio dono/kind é o da migration 0070: owner_user_id sozinho produz
+        -- card com dono e sem kind, que some do filtro e das métricas sem erro.
+        update public.crm_leads
+           set owner_user_id = p_to_user_id,
+               owner_agent_id = null,
+               owner_kind = 'user',
+               assigned_at = now()
+         where id = v_negocio.id
+           and organization_id = p_organization_id
+           and status = 'open'
+           -- Sem lock na leitura: o responsável lido é a condição da escrita.
+           -- Se alguém trocou o card no meio, a escrita não acontece.
+           and owner_user_id is not distinct from v_negocio.owner_user_id
+           and owner_agent_id is not distinct from v_negocio.owner_agent_id;
+      end if;
+    end if;
+  end if;
+
+  return next v_conv;
+end;
+$function$;
+
+revoke all     on function public.fn_conversation_assign(uuid, uuid, uuid, text, uuid, boolean, uuid, boolean) from public;
+revoke execute on function public.fn_conversation_assign(uuid, uuid, uuid, text, uuid, boolean, uuid, boolean) from anon;
+grant  execute on function public.fn_conversation_assign(uuid, uuid, uuid, text, uuid, boolean, uuid, boolean)
+  to authenticated, service_role;
+
 -- ─── (1b) a prévia do negócio para o diálogo de Transferir ─────────────────
 -- A MESMA regra da escrita, numa função só, porque DUAS peças precisam da
 -- mesma resposta: `fn_conversation_assign` (que aplica) e o diálogo de
@@ -101166,6 +101540,31 @@ create unique index if not exists uq_crm_lead_activities_nota_idempotencia
 
 comment on index public.uq_crm_lead_activities_nota_idempotencia is
   'Uma nota do negócio por Idempotency-Key (migration 9818): decide no banco a corrida entre duas chamadas simultâneas de crm_add_lead_note. Parcial — só type=note, source_module=notas, com chave.';
+
+-- ---- devolver ao automático a conversa do SETOR (migration 9837): a policy ----
+-- Espelho da policy da 9837 (o porquê está no cabeçalho da migration). Não cria função.
+drop policy if exists conversation_participant_read_is_not_control_update on public.conversations;
+create policy conversation_participant_read_is_not_control_update
+  on public.conversations as restrictive for update to authenticated
+  using (
+    public.fn_can_view_conversation(organization_id, assigned_to_user_id)
+    -- 9837: a FILA DO SETOR (conversa sem dono do setor do chamador, em
+    -- own_and_sector) é escrevível como a fila sem dono já é em
+    -- own_and_unassigned. Conversa com dono de colega continua só leitura.
+    or (
+      assigned_to_user_id is null
+      and sector_id is not null
+      and (organization_id, sector_id) in (
+            select s.organization_id, s.sector_id
+              from public.fn_conversation_sector_scope() s)
+      and not exists (
+            select 1 from public.contacts pc
+             where pc.id = conversations.contact_id
+               and pc.organization_id = conversations.organization_id
+               and pc.is_personal)
+    )
+  )
+  with check (true);
 
 -- ---- empresa suspensa não grava pelo banco (migration 9806): a chamada ----
 -- As funções nasceram antes da VARREDURA anon; aqui, no fim, toda tabela já

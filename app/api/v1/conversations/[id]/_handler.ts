@@ -41,7 +41,6 @@ import { ApiError } from "@/lib/api/types";
 import { pedirSatisfacaoAoEncerrar } from "@/lib/atendimento/satisfacao";
 import { logger } from "@/lib/logger";
 import type { HandlerCtx } from "@/lib/api/handlers/types";
-import { roleAtLeast } from "@/lib/auth/types";
 import {
   camposDaRetomadaDaConversa,
   devolverAtendimentoAoAgente,
@@ -277,20 +276,20 @@ export async function retomarIaHandler(
   const autor = autorDoAudit(ctx);
 
   if (ctx.actor.type === "user") {
-    // #3436 — conversa com dono que NÃO é quem pediu só volta pela mão de um
-    // `manager` ou acima. A regra fica AQUI (e não em `devolverAtendimento…`)
-    // porque o cron `handoff-devolucao` chama a mesma função sem sessão.
+    // QUALQUER PESSOA DA EQUIPE DEVOLVE (decisão do dono do CRM, 11/12/2026).
+    // A #3436 só deixava `manager`+ devolver conversa assumida por OUTRO
+    // atendente; na operação isso virava beco sem saída (o colega sai de turno e
+    // a conversa fica com o automático parado até um gerente aparecer). O papel
+    // mínimo é o da rota (`agent`): viewer continua de fora pelo guard da rota, e
+    // o `ai_opt_out` ("sempre humano") continua recusando dentro de
+    // `devolverAtendimentoAoAgente`. Só PESSOAS e integrações: o agente já foi
+    // recusado acima (`resume_requires_person` na ferramenta MCP).
+    //
+    // O dono ainda é LIDO (pela leitura escopada por organização de
+    // `lerConversa`): vai como `expectedAssignee`, e se alguém assumir a conversa
+    // entre a leitura e a devolução ela recusa (`assignment_conflict`, 409) em
+    // vez de tirar a conversa de quem acabou de assumir.
     const dono = conv.assigned_to_user_id;
-    const papel = ctx.actor.role ?? "agent";
-    if (dono !== null && dono !== ctx.actor.id && !roleAtLeast(papel, "manager")) {
-      throw new ApiError(
-        403,
-        "forbidden",
-        undefined,
-        ctx.requestId,
-        "Esta conversa é de outro atendente. Peça a um gerente ou assuma a conversa.",
-      );
-    }
 
     const resultado = await devolverAtendimentoAoAgente(
       {
@@ -551,47 +550,38 @@ export async function fecharConversaHandler(
 
   let devolucao: DesfechoDaDevolucao | null = null;
   if (opcoes.devolverAoAutomatico === true) {
+    // A MESMA regra do botão "Devolver ao automático" (`retomarIaHandler`):
+    // desde 11/12/2026 qualquer pessoa da equipe (`agent`+, exigido pela rota)
+    // devolve, mesmo conversa assumida por outro atendente — fechar com
+    // "devolver" marcado é o mesmo gesto por outra porta, e as duas portas
+    // respondem igual. O dono lido vai como `expectedAssignee`: se alguém assumiu
+    // a conversa entre a leitura e a devolução, ela recusa (`assignment_conflict`)
+    // e o motivo viaja no corpo, sem impedir o fechamento.
     const dono = conv.assigned_to_user_id;
-    // ⚠️ O PAPEL SÓ EXISTE NO ATOR-PESSOA. `Actor` é discriminado
-    // (`lib/api/handlers/types.ts`) e `role` não está em `webhook_source`:
-    // ler `ctx.actor.role` ANTES do discriminante é erro de tipo (TS2339) e
-    // derrubou o build deste PR. Por isso o discriminante abre a condição e a
-    // leitura acontece já estreitada — a ordem daqui pra frente é contrato,
-    // não estilo.
-    if (
-      ctx.actor.type === "user" &&
-      dono !== null &&
-      dono !== ctx.actor.id &&
-      !roleAtLeast(ctx.actor.role ?? "agent", "manager")
-    ) {
-      // A recusa não é erro: fechar é o gesto pedido e segue. O motivo viaja.
-      devolucao = { ok: false, motivo: "conversa_de_outro_atendente" };
-    } else {
-      const resultado = await devolverAtendimentoAoAgente(
-        {
-          supabase,
-          organizationId: ctx.organization_id,
-          actor: ctx.actor,
-          requestId: ctx.requestId,
-        },
-        // Encerrar marcando a devolução é decisão explícita: o atendimento acabou,
-        // e o setor que a IA escolheu para ele deixa de valer (`limparClassificacaoDaIa`).
-        { conversationId, expectedAssignee: dono, limparClassificacaoDaIa: true },
-      );
-      if (!resultado.ok && resultado.erro !== "contato_sempre_humano") {
-        // A recusa esperada (`contato_sempre_humano`) não é notícia; o resto é
-        // falha de banco no meio do gesto e precisa de rastro — o fechamento já
-        // seguiu, então esta linha é o único lugar em que ela aparece.
-        logger.error("[conversations.close] devolução ao automático falhou antes de fechar", {
-          conversation_id: conversationId,
-          organization_id: ctx.organization_id,
-          erro: resultado.erro,
-          detalhe: resultado.detalhe,
-          requestId: ctx.requestId,
-        });
-      }
-      devolucao = resultado.ok ? { ok: true } : { ok: false, motivo: resultado.erro };
+    const resultado = await devolverAtendimentoAoAgente(
+      {
+        supabase,
+        organizationId: ctx.organization_id,
+        actor: ctx.actor,
+        requestId: ctx.requestId,
+      },
+      // Encerrar marcando a devolução é decisão explícita: o atendimento acabou,
+      // e o setor que a IA escolheu para ele deixa de valer (`limparClassificacaoDaIa`).
+      { conversationId, expectedAssignee: dono, limparClassificacaoDaIa: true },
+    );
+    if (!resultado.ok && resultado.erro !== "contato_sempre_humano") {
+      // A recusa esperada (`contato_sempre_humano`) não é notícia; o resto é
+      // falha de banco no meio do gesto e precisa de rastro — o fechamento já
+      // seguiu, então esta linha é o único lugar em que ela aparece.
+      logger.error("[conversations.close] devolução ao automático falhou antes de fechar", {
+        conversation_id: conversationId,
+        organization_id: ctx.organization_id,
+        erro: resultado.erro,
+        detalhe: resultado.detalhe,
+        requestId: ctx.requestId,
+      });
     }
+    devolucao = resultado.ok ? { ok: true } : { ok: false, motivo: resultado.erro };
   }
 
   // Regra 2.31 (ArvisX) dentro do banco: quem não é pessoa viaja como

@@ -165,8 +165,9 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
       authz.supabase,
       {
         organization_id: authz.organizationId,
-        // O papel da sessão vai no ator: o handler decide por ele se um gerente
-        // devolve ao automático a conversa de um colega (#3436).
+        // O papel da sessão vai no ator (o handler o repassa às regras de
+        // `devolverAtendimentoAoAgente`); devolver conversa de colega não exige
+        // mais gerente desde 11/12/2026.
         actor: authz.papelDaSessao && authz.actor.type === "user"
           ? { ...authz.actor, role: authz.papelDaSessao }
           : authz.actor,
