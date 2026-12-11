@@ -1,25 +1,35 @@
 /**
- * "Devolver ao automático" NÃO TIRA A CONVERSA DE OUTRO ATENDENTE (#3436).
+ * "Devolver ao automático" — QUALQUER PESSOA DA EQUIPE DEVOLVE (11/12/2026).
  *
- * A rota soltava o dono (`fn_conversation_assign` com `release`), limpava o
- * silêncio e devolvia o comando ao agente para qualquer `agent` da organização,
- * sem olhar `conversations.assigned_to_user_id`. Agora: conversa com dono que
- * não é quem pediu só é devolvida por `manager` ou acima.
+ * A #3436 recusava (403) o `agent` que tentava devolver conversa assumida por
+ * OUTRO atendente; só `manager`+ podia. Decisão do dono do CRM, para todas as
+ * empresas: qualquer membro da equipe com papel `agent` ou acima devolve, mesmo
+ * conversa de colega. O que continua barrando:
+ *   - papel abaixo de `agent` (viewer): a rota exige `requireRole("agent")`;
+ *   - conversa de outra empresa: a leitura é escopada pela org da sessão → 404;
+ *   - corrida: o dono lido vai como `expectedAssignee` (409 se mudou);
+ *   - contato "sempre humano": recusa dentro de `devolverAtendimentoAoAgente`.
  *
  * ─── SABOTAGEM ─────────────────────────────────────────────────────────────
- * - Tirar o ramo de recusa da rota (`if (dono && … roleAtLeast …)`): o caso
- *   "agent na conversa de OUTRO atendente" acusa (200 em vez de 403).
- * - Trocar `roleAtLeast(activeOrg.role, "manager")` por `true`: o mesmo caso
- *   acusa — é o papel que decide, não a leitura do dono sozinha.
+ * - Reintroduzir o ramo `if (dono && dono !== eu && !roleAtLeast(..., "manager"))`
+ *   na rota: o caso "agent devolve conversa assumida por COLEGA" acusa (403 em
+ *   vez de 200).
+ * - Trocar `requireRole("agent")` por `requireRole("viewer")`: o caso do viewer
+ *   acusa (o dublê de `requireRole` aplica o mínimo pedido).
+ * - Deixar de passar `expectedAssignee: dono`: o caso do colega acusa (a
+ *   proteção de corrida tem de continuar valendo para quem não é o dono).
+ * - Tirar `.eq("organization_id", …)` da leitura do dono: o caso de outra
+ *   empresa acusa.
  *
  * O que este arquivo mede: a REGRA da rota (`devolverAtendimentoAoAgente` é
  * mockada). O isolamento por organização, com a função de verdade e dois
  * tenants semeados, está em `route.isolamento.test.ts`.
  */
-import { NextRequest } from "next/server";
+import { NextResponse, NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { requireRole } from "@/lib/auth/require-role";
+import { ROLE_RANK, type Role } from "@/lib/auth/types";
 import { devolverAtendimentoAoAgente } from "@/lib/escalacao/retomada";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createClient } from "@/lib/supabase/server";
@@ -36,25 +46,49 @@ const EU = "22222222-2222-4222-8222-222222222222";
 const COLEGA = "33333333-3333-4333-8333-333333333333";
 const CONVERSA = "44444444-4444-4444-8444-444444444444";
 
-function sessao(role: string, idioma = "pt-BR") {
-  vi.mocked(requireRole).mockResolvedValue({
-    ok: true,
-    user: { id: EU, idioma },
-    org: { orgId: ORG, role },
-  } as Awaited<ReturnType<typeof requireRole>>);
+/**
+ * Sessão com o papel dado. O dublê de `requireRole` segue o contrato da função
+ * real: papel abaixo do mínimo pedido → `{ ok: false, response: 403 }`.
+ */
+function sessao(role: Role, idioma = "pt-BR") {
+  vi.mocked(requireRole).mockImplementation(async (min: Role) => {
+    if (ROLE_RANK[role] < ROLE_RANK[min]) {
+      return {
+        ok: false,
+        response: NextResponse.json(
+          { error: { code: "forbidden_role", message: "Sem permissão." } },
+          { status: 403 },
+        ),
+      } as Awaited<ReturnType<typeof requireRole>>;
+    }
+    return {
+      ok: true,
+      user: { id: EU, idioma },
+      org: { orgId: ORG, role },
+    } as Awaited<ReturnType<typeof requireRole>>;
+  });
 }
 
 /**
- * A conversa pertence a `dono` (ou a ninguém, com `null`). O dublê responde a
- * única leitura que a rota faz antes de devolver — e é de propósito que ele
- * NÃO implementa filtro: quem prova que o filtro de org existe é o teste de
- * isolamento, com a função de verdade.
+ * A conversa pertence a `dono` (ou a ninguém, com `null`). O dublê aplica o
+ * filtro de organização de verdade: a conversa mora em `orgDaConversa`, e se a
+ * leitura não filtrar por essa org (ou filtrar por outra) ela não é achada.
  */
-function conversaDe(dono: string | null) {
+function conversaDe(dono: string | null, orgDaConversa = ORG) {
+  const filtros = new Map<string, unknown>();
   const b: Record<string, unknown> = {};
   b.select = () => b;
-  b.eq = () => b;
-  b.maybeSingle = async () => ({ data: { id: CONVERSA, assigned_to_user_id: dono }, error: null });
+  b.eq = (coluna: string, valor: unknown) => {
+    filtros.set(coluna, valor);
+    return b;
+  };
+  b.maybeSingle = async () => ({
+    data:
+      filtros.get("id") === CONVERSA && filtros.get("organization_id") === orgDaConversa
+        ? { id: CONVERSA, assigned_to_user_id: dono }
+        : null,
+    error: null,
+  });
   vi.mocked(createClient).mockResolvedValue({ from: () => b } as never);
 }
 
@@ -81,33 +115,66 @@ beforeEach(() => {
   } as Awaited<ReturnType<typeof devolverAtendimentoAoAgente>>);
 });
 
-describe("reactivate-bot e o dono da conversa (#3436)", () => {
-  it("agent na conversa de OUTRO atendente: 403 e nada é devolvido", async () => {
+describe("reactivate-bot — qualquer pessoa da equipe devolve", () => {
+  it("agent devolve conversa assumida por COLEGA (200), com o dono lido como precondição", async () => {
     sessao("agent");
     conversaDe(COLEGA);
     const res = await chamar();
     const corpo = await res.json();
 
-    expect(res.status).toBe(403);
-    expect(corpo.error.code).toBe("forbidden");
-    expect(corpo.error.message).toContain("outro atendente");
-    expect(devolverAtendimentoAoAgente).not.toHaveBeenCalled();
+    expect(res.status).toBe(200);
+    expect(corpo.data.reactivated).toBe(true);
+    expect(vi.mocked(requireRole).mock.calls[0]![0]).toBe("agent");
+    expect(devolverAtendimentoAoAgente).toHaveBeenCalledTimes(1);
+    const [deps, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
+    // A proteção de corrida continua: se o dono mudar entre a leitura e a
+    // escrita, a função recusa com `assignment_conflict`.
+    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA });
+    expect(deps.organizationId).toBe(ORG);
+    expect(deps.actor).toEqual({ type: "user", id: EU, role: "agent" });
   });
 
-  it("a recusa sai no idioma de quem pediu (espanhol), não em português", async () => {
-    // A frase da recusa mora na ROTA (API), e o guarda de i18n varre o AST das
-    // TELAS — por isso ela precisa de um caso próprio: sem a entrada em
-    // `lib/i18n/dicionario.ts`, `traduzir` degrada para o português e quem usa a
-    // interface em espanhol lê a recusa no idioma errado.
-    sessao("agent", "es");
+  it("viewer NÃO devolve: 403 do papel e nada é lido nem devolvido", async () => {
+    sessao("viewer");
     conversaDe(COLEGA);
     const res = await chamar();
     const corpo = await res.json();
 
     expect(res.status).toBe(403);
-    expect(corpo.error.message).toBe(
-      "Esta conversación es de otro atendente. Pídele a un gerente o asume la conversación.",
-    );
+    expect(corpo.error.code).toBe("forbidden_role");
+    expect(createClient).not.toHaveBeenCalled();
+    expect(devolverAtendimentoAoAgente).not.toHaveBeenCalled();
+  });
+
+  it("conversa de OUTRA empresa: 404 e nada é devolvido (a leitura filtra pela org da sessão)", async () => {
+    sessao("agent");
+    conversaDe(COLEGA, "99999999-9999-4999-8999-999999999999");
+    const res = await chamar();
+    const corpo = await res.json();
+
+    expect(res.status).toBe(404);
+    expect(corpo.error.code).toBe("not_found");
+    expect(devolverAtendimentoAoAgente).not.toHaveBeenCalled();
+  });
+
+  it("corrida: alguém assumiu entre a leitura e a devolução → 409, sem sucesso falso", async () => {
+    sessao("agent");
+    conversaDe(COLEGA);
+    vi.mocked(devolverAtendimentoAoAgente).mockResolvedValue({ ok: false, erro: "assignment_conflict" } as never);
+    const res = await chamar();
+
+    expect(res.status).toBe(409);
+  });
+
+  it("contato 'sempre humano' continua recusando (409), mesmo para quem pode devolver", async () => {
+    sessao("agent");
+    conversaDe(COLEGA);
+    vi.mocked(devolverAtendimentoAoAgente).mockResolvedValue({ ok: false, erro: "contato_sempre_humano" } as never);
+    const res = await chamar();
+    const corpo = await res.json();
+
+    expect(res.status).toBe(409);
+    expect(corpo.error.message).toContain("sempre atendimento humano");
   });
 
   it("CONTROLE: agent na conversa sem dono devolve (200)", async () => {
@@ -116,7 +183,10 @@ describe("reactivate-bot e o dono da conversa (#3436)", () => {
     const res = await chamar();
 
     expect(res.status).toBe(200);
-    expect(devolverAtendimentoAoAgente).toHaveBeenCalledTimes(1);
+    expect(vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]![1]).toEqual({
+      conversationId: CONVERSA,
+      expectedAssignee: null,
+    });
   });
 
   it("CONTROLE: agent na PRÓPRIA conversa devolve (200)", async () => {
