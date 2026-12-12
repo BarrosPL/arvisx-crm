@@ -60,6 +60,7 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/lgpd/requests": "atender",
   "/app/settings/atendimento": "atender",
   "/app/settings/recursos": "atender",
+  "/app/settings/modulos": "atender",
   "/app/settings/links-de-contato": "atender",
   "/app/agenda/lista-de-espera": "atender",
   "/app/painel": "atender",
@@ -98,6 +99,8 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   // Medir e gerir
   "/app/activities": "medir",
   "/app/metrics": "medir",
+  "/app/analise/conversas": "medir",
+  "/app/analise/leads": "medir",
   "/app/faturamento": "medir",
   "/app/honorarios": "medir",
   "/app/ads/meta": "medir",
@@ -119,6 +122,9 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/settings/marca": "integrar",
   "/app/settings/aparencia": "integrar",
   "/app/integrations/amigo": "integrar",
+  "/app/hotelaria": "integrar",
+  "/app/hotelaria/hoteis": "integrar",
+  "/app/settings/hotelaria": "integrar",
   // IA avançada
   "/app/ai/equipe-pronta": "ia_avancada",
   "/app/ai/routers": "ia_avancada",

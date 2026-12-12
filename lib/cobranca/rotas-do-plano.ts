@@ -177,6 +177,8 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/ai/voz": { destino: "/app/ai/agents", tambem: ["/app/ai/providers"] }, // a voz do agente é escolhida em Provedores; o motor lê do banco, não desta rota
   "/api/v1/anuncios": LIVRE, // landing de clique (entrada externa, D-11)
   "/api/v1/assistente": LIVRE, // o assistente decide o plano por dentro: sem marca nem plano com linha, a rota recusa
+  // IA dos editores de follow-up e automação (módulo `studio`, 1.145): serve só a essas duas telas.
+  "/api/v1/assistente-gerencial": { destino: "/app/ai/followups", tambem: ["/app/settings/automacoes"] },
   "/api/v1/attendants": LIVRE, // presença: casca
   "/api/v1/audit": "/app/audit",
   "/api/v1/auth": LIVRE,
@@ -217,6 +219,9 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/financeiro/lancamentos": "/app/faturamento",
   "/api/v1/health": LIVRE,
   "/api/v1/honorarios": "/app/honorarios",
+  // Hotelaria (1.145): LIVRE porque `entrada/[token]` recebe a reserva do sistema do hotel (vem de
+  // fora, sem sessão); as rotas de tela têm o gate do módulo e da capacidade por dentro.
+  "/api/v1/hotelaria": LIVRE,
   "/api/v1/imports": "/app/imports",
   "/api/v1/integrations": "/app/integrations/nuvemshop",
   "/api/v1/lead-captures": "/app/webhooks",
@@ -262,6 +267,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/settings/api-tokens": "/app/settings/api-tokens",
   "/api/v1/settings/art15": LIVRE, // dados da empresa
   "/api/v1/settings/assinatura": LIVRE, // assinatura das mensagens do Inbox
+  "/api/v1/settings/assistente-do-crm": LIVRE, // chave da empresa, em /app/settings/tenant (porta essencial)
   "/api/v1/settings/atendimento": "/app/settings/atendimento", // pesquisa de satisfação, na tela Distribuição de atendimento
   "/api/v1/settings/campanhas": "/app/campaigns",
   "/api/v1/settings/catalogo": LIVRE, // chave da empresa, em /app/settings/tenant (porta essencial)

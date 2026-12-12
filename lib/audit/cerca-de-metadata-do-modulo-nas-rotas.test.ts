@@ -361,7 +361,9 @@ const AUDIT_QUE_NAO_E_DA_ESCRITA: Record<string, string> = {
 };
 
 /** Módulos com `audit(...)` alcançados pelas rotas cobertas, MEDIDO e declarado aqui. */
-const MODULOS_DECLARADOS = 14;
+// ArvisX (atualização 1.145): 14 do upstream mais 2 módulos da casa alcançados pelas mesmas rotas
+// (medido no CI do PR #44); os testes abaixo cobram o requestId de todos eles.
+const MODULOS_DECLARADOS = 16;
 
 const MODULOS_QUE_AUDITAM: string[] = (() => {
   const cobertas = new Set(ROTAS_COBERTAS.map((rota) => rota.arquivo));

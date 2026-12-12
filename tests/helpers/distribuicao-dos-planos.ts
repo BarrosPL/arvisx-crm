@@ -22,7 +22,7 @@ export const ESSENCIAL = [
   "/app/lgpd/requests", // Organização › LGPD (obrigação legal: nunca fica de fora)
 ] as const;
 
-/** STANDARD — mais 26: automatizar com IA e organizar a operação (total 39). */
+/** STANDARD — mais 27: automatizar com IA e organizar a operação (total 40). */
 export const STANDARD_A_MAIS = [
   "/app/radar", // Atendimento › Radar
   "/app/companies", // CRM › Empresas
@@ -50,9 +50,10 @@ export const STANDARD_A_MAIS = [
   "/app/ouvidoria", // Organização › Ouvidoria (atendimento de reclamação, com protocolo)
   "/app/settings/followup-por-etapa", // Organização › Follow-up por etapa (automatizar)
   "/app/settings/materiais", // Organização › Materiais da empresa (o que a IA envia)
+  "/app/settings/modulos", // Organização › Módulos desta empresa (veio na 1.145, junto de Recursos opcionais)
 ] as const;
 
-/** PREMIUM — mais 40: vender, prospectar, medir, integrar e IA avançada (total 79). */
+/** PREMIUM — mais 45: vender, prospectar, medir, integrar e IA avançada (total 85). */
 export const PREMIUM_A_MAIS = [
   // Vender
   "/app/proposals", // CRM › Propostas
@@ -89,10 +90,15 @@ export const PREMIUM_A_MAIS = [
   "/app/audit", // Análise › Audit Log
   "/app/settings/conversoes", // Organização › Conversões
   "/app/settings/meta-ads", // Organização › Meta Ads (configuração)
+  "/app/analise/conversas", // Análise › Conversas e vendas (veio na 1.145)
+  "/app/analise/leads", // Análise › Leads por origem (veio na 1.145)
   // Integrar e controlar
   "/app/webhooks", // Canais › Webhooks
   "/app/integrations/nuvemshop", // Canais › Nuvemshop
   "/app/integrations/amigo", // CRM › Amigo (integração com o sistema de clínicas)
+  "/app/hotelaria", // CRM › Hotelaria (módulo de hotéis, veio na 1.145)
+  "/app/hotelaria/hoteis", // CRM › Hotéis (módulo de hotéis, veio na 1.145)
+  "/app/settings/hotelaria", // Organização › Configurar hotelaria (veio na 1.145)
   "/app/settings/api-tokens", // Organização › API Tokens
   "/app/settings/servidor-mcp-externo", // Organização › Servidor MCP externo
   "/app/extensions", // Organização › Extensões
