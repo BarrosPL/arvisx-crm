@@ -9588,10 +9588,9 @@ alter table public.channel_sessions
 
 alter table public.channel_sessions
   add constraint channel_sessions_provider_check
-  -- 'wacalls' (0233), 'zernio_social' (0368), 'datafy' (0387), 'telegram'
-  -- (9342) e 'meta_social' (9800, ArvisX) somados AQUI — UM bloco só por
-  -- constraint (não duplicar drop+add por migration).
-  -- 'webchat' (9471, chat no site) somado aqui também.
+  -- 'wacalls' (0233), 'zernio_social' (0368), 'datafy' (0387) e 'telegram'
+  -- (9342) somados AQUI — UM bloco só por constraint (não duplicar drop+add
+  -- por migration). 'webchat' (9471) e 'meta_social' (9800, ArvisX) também.
   check (provider = any (array['waha'::text, 'meta_cloud'::text, 'zernio'::text, 'wacalls'::text, 'zernio_social'::text, 'datafy'::text, 'telegram'::text, 'webchat'::text, 'meta_social'::text]));
 end
 $x$;
