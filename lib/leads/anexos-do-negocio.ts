@@ -79,12 +79,13 @@ import { caminhoDaMidiaDoAnexo } from "@/lib/kanban/anexos-no-card";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { camposDoFunil, escopoDoCampo } from "@/lib/leads/campos-do-funil";
 import { settingsDoFunil } from "@/lib/leads/campos-exigidos";
-import { logger } from "@/lib/logger";
 import { isLeadAttachmentPathOwnedBy } from "@/lib/messaging/media/upload-validation";
+import { MAX_MEDIA_BYTES, MAX_MEDIA_MB } from "@/lib/messaging/media/types";
+import { logger } from "@/lib/logger";
 /** O bucket privado dos documentos do negócio. */
 export const BUCKET_DOS_ANEXOS = "internal-media";
 
-export const TAMANHO_MAXIMO_DO_ANEXO = 50 * 1024 * 1024; // 50 MB
+export const TAMANHO_MAXIMO_DO_ANEXO = MAX_MEDIA_BYTES; // 50 MB — o MESMO teto do bucket (`lib/messaging/media/types.ts`)
 
 export const MIMES_ACEITOS_NO_ANEXO: ReadonlySet<string> = new Set([
   "application/pdf",
@@ -380,7 +381,7 @@ export async function gravarAnexoDoNegocio(entrada: {
 /** O bucket onde o anexo de campo do negócio mora (o mesmo do upload). */
 export const BUCKET_DO_ANEXO_DO_NEGOCIO = "internal-media";
 
-/** O teto de BYTES do arquivo — o mesmo que a rota de anexos impõe no upload. */
+/** O teto de BYTES do arquivo — o MESMO da rota de anexos, sem cópia do número. */
 export const TETO_DE_BYTES_DO_ANEXO = TAMANHO_MAXIMO_DO_ANEXO;
 
 /**
@@ -780,7 +781,7 @@ export async function lerAnexoDoNegocio(
         codigo: "anexo_grande_demais",
         mensagem:
           `este anexo tem ${anexo.tamanho_bytes} bytes e o limite de leitura é ` +
-          `${TETO_DE_BYTES_DO_ANEXO} (50 MB) — peça para anexarem uma versão menor.`,
+          `${TETO_DE_BYTES_DO_ANEXO} (${MAX_MEDIA_MB} MB) — peça para anexarem uma versão menor.`,
       },
     };
   }

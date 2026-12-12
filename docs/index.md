@@ -88,6 +88,7 @@ Detalham schema SQL e payloads exatos. **Consulte antes de modelar qualquer cois
 | [`integracao/webhooks-de-saida.md`](integracao/webhooks-de-saida.md) | Webhook de saída do lado de quem recebe: cabeçalhos, assinatura com carimbo de tempo, id de entrega, exemplos em Node e Python |
 | [`integracao/comentarios-do-instagram.md`](integracao/comentarios-do-instagram.md) | Comentários do Instagram pela conexão direta: passo manual no painel da Meta, permissões, modo por conexão, o que é guardado, o aviso `comment.received`, as rotas e ferramentas para ler e responder, e a tela (estado em Conexões, reautorização e Comentários) |
 | [`integracao/mcp-oauth-por-contato.md`](integracao/mcp-oauth-por-contato.md) | Servidores MCP por agente com OAuth por contato: cadastro, link de autorização na conversa, escrita delegada, revogação e LGPD |
+| [`integracao/hotelaria-adaptadores.md`](integracao/hotelaria-adaptadores.md) | Hotelaria: ligar qualquer PMS pela conexão universal (webhook + tradutor) e construir um adaptador (contrato, kit de conformidade, exemplo Cloudbeds); mapa em [`architecture/hotelaria.architecture.json`](architecture/hotelaria.architecture.json) |
 | [`specs/RECONCILIATION-LOG.md`](specs/RECONCILIATION-LOG.md) | Log de reconciliação entre specs |
 
 ## 4. Doutrina e arquitetura

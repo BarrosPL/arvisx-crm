@@ -215,6 +215,12 @@ const MARCA_CONGELADA: Record<string, EntradaDeMarca> = {
       "o nome LEGADO do header que o webhook de ENTRADA confere (`HEADER_ASSINATURA_DE_ENTRADA_LEGADO`). O nome ensinado agora é `x-arvisx-signature`, e a rota aceita os dois (o novo tem precedência): apagar o legado invalidaria a assinatura de todo integrador já configurado, e o sintoma para ele é 401 sem explicação. A rota e a tela importam as constantes — o literal não se repete em nenhuma das duas",
     marcas: ["x-deskcomm-signature"],
   },
+  "lib/hotelaria/cabecalho.ts": {
+    categoria: "PROTOCOLO",
+    motivo:
+      "header do segredo que o webhook da HOTELARIA aceita de quem não sabe assinar (PMS como a Cloudbeds, Zapier, Make). É configurado uma vez no sistema do hotel; renomear faz toda entrega voltar 401. A rota, o teste e a tela da aba Conexão importam ESTA constante (mora fora de autenticacao.ts para o navegador poder importá-la sem node:crypto)",
+    marcas: ["x-deskcomm-segredo"],
+  },
   "lib/automation/actions/call-webhook.ts": {
     categoria: "PROTOCOLO",
     motivo:
@@ -922,6 +928,22 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     categoria: "FORNECEDOR",
     motivo:
       "endpoint da API da Serper que busca os lugares do Google Maps (`lib/prospecting/provedor-serper.ts`), só para a organização que escolheu `serper` em `settings.prospecting.provider`. É o destino do request, com a chave da PRÓPRIA organização — trocar pelo domínio do revendedor quebraria a chamada.",
+  },
+  // ── prospecção: o mapa com raio da busca (`app/app/prospecting/_mapa-da-busca.tsx`) ──
+  "nominatim.openstreetmap.org": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "geocodificação do OpenStreetMap que o NAVEGADOR consulta no mapa da busca da Prospecção (`app/app/prospecting/_mapa-da-busca.tsx`): o ponto clicado vira nome de bairro e o botão \"Achar a cidade no mapa\" vira ponto. Só quando a pessoa abre o mapa e clica; o servidor não chama.",
+  },
+  "www.openstreetmap.org": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "link da atribuição \"© OpenStreetMap\" no canto do mapa da busca da Prospecção (`app/app/prospecting/_mapa-da-busca.tsx`), que a política de uso dos blocos exige apontar para a página de direitos. É um link que a pessoa clica; nem o navegador nem o servidor o chamam sozinhos.",
+  },
+  "tile.openstreetmap.org": {
+    categoria: "FORNECEDOR",
+    motivo:
+      "servidor de blocos do OpenStreetMap que o NAVEGADOR baixa para desenhar o mapa da busca da Prospecção (`app/app/prospecting/_mapa-da-busca.tsx`). Só quando a pessoa liga a busca por raio; o servidor não chama.",
   },
   // ── identificador de fio: NÃO é destino de chamada nem texto de tela ──────
   "s.whatsapp.net": {

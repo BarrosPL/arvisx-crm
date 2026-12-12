@@ -21,6 +21,7 @@ import {
   RETENCAO_FILA_DIAS_PADRAO,
   RETENCAO_PASSAGEM_DIAS_PADRAO,
   RETENCAO_FILA_DIAS_PISO,
+  RETENCAO_IDENTIDADE_DO_CLIQUE_DIAS_PADRAO,
   RETENCAO_MIDIA_DIAS_PISO,
   RETENCAO_HISTORICO_DO_ASSISTENTE_DIAS_PADRAO,
   RETENCAO_HISTORICO_DO_ASSISTENTE_DIAS_PISO,
@@ -411,11 +412,11 @@ describe("podarHistorico — o laço de lotes", () => {
     };
     const r = await podarHistorico(db, {});
 
-    // 20 drenos: 18 pelo rpc (o 15º é o aviso de agendamento, 0753; o 16º é o
+    // 21 drenos: 19 pelo rpc (o 15º é o aviso de agendamento, 0753; o 16º é o
     // traço do turno, 0778; o 17º as chaves de idempotência, 9506 (upstream);
-    // o 18º é o histórico do assistente, 9831 (ArvisX)) + a mídia + a décima
-    // poda (o DELETE do admin).
-    expect(r.falhas).toHaveLength(20);
+    // o 18º a identidade do clique Meta, #5391 (upstream); o 19º o histórico do
+    // assistente, 9831 (ArvisX)) + a mídia + a décima poda (o DELETE do admin).
+    expect(r.falhas).toHaveLength(21);
     expect(r.falhas.some((f) => f.includes("conversation_drafts"))).toBe(true);
     expect(r.falhas.some((f) => f.includes("fn_enfileirar_midia_vencida"))).toBe(true);
     expect(r.jobs_apagados).toBe(0);
@@ -469,8 +470,8 @@ describe("podarHistorico — o laço de lotes", () => {
     };
     const r = await podarHistorico(db, {});
 
-    // Só os 18 drenos do rpc falham nesta rodada (mídia e rascunhos vão bem).
-    expect(r.falhas).toHaveLength(18);
+    // Só os 19 drenos do rpc falham nesta rodada (mídia e rascunhos vão bem).
+    expect(r.falhas).toHaveLength(19);
     for (const f of r.falhas) expect(f.length).toBeLessThanOrEqual(300);
   });
 });
@@ -675,6 +676,11 @@ describe("houveEfeito — as duas direções", () => {
     lotes_tracos: 0,
     tracos_tem_resto: false,
     retencao_traco_dias: 400,
+    // Identidade do clique Meta (#5391, fatia 4b): IP, navegador e fbc/fbp de query_raw após 90 dias.
+    identidade_do_clique_redigida: 0,
+    lotes_identidade_do_clique: 0,
+    identidade_do_clique_tem_resto: false,
+    retencao_identidade_do_clique_dias: RETENCAO_IDENTIDADE_DO_CLIQUE_DIAS_PADRAO,
     // Décima oitava etapa (issue #5139): o arquivo órfão da primeira abordagem,
     // removido do Storage. Não é poda de banco — mas é mutação e precisa de
     // trilha como qualquer DELETE (por isso entra em `houveEfeito`).
@@ -775,6 +781,10 @@ describe("houveEfeito — as duas direções", () => {
     // em `houveEfeito`, um dia em que só ela agiu seria indistinguível de "nada
     // a fazer" — e a remoção de um arquivo não deixaria rastro nenhum.
     expect(houveEfeito({ ...base, arquivos_orfaos_da_abordagem_removidos: 1 })).toBe(true);
+  });
+
+  it("...e redigiu identidade do clique Meta → TAMBÉM audita (#5391)", () => {
+    expect(houveEfeito({ ...base, identidade_do_clique_redigida: 1 })).toBe(true);
   });
 });
 

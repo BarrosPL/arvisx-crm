@@ -145,6 +145,7 @@ export {
   LockOpen,
   Receipt,
   Tag,
+  ToggleLeft,
   Question,
   Keyboard,
   // followup flow builder (Task 6.2)
