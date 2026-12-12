@@ -148,7 +148,7 @@ describe("9810 — forma da tabela", () => {
   it("⭐ o mesmo comentário duas vezes na MESMA organização é recusado pela chave única (23505)", () => {
     const erro = erroDe(comoServidor(insercao(ORG_A, CANAL_A, COMENTARIO, "a segunda entrega")));
     expect(erro).toContain("23505");
-    expect(erro).toContain("social_comments_org_comment_unique");
+    expect(erro).toContain("social_comments_org_rede_comment_unique");
     expect(valor(`select count(*) from ${T} where organization_id = '${ORG_A}' and comment_id = '${COMENTARIO}';`)).toBe("1");
     expect(textoEm(ORG_A)).toBe("comentario da empresa A");
   });
@@ -196,6 +196,6 @@ describe("9810 — forma da tabela", () => {
     );
     expect(indices).toContain("social_comments_org_estado_quando_idx");
     expect(indices).toContain("social_comments_poda_idx");
-    expect(indices).toContain("social_comments_org_comment_unique");
+    expect(indices).toContain("social_comments_org_rede_comment_unique");
   });
 });

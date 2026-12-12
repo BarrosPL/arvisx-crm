@@ -71,8 +71,20 @@ export type ModoDeComentarios = (typeof MODOS_DE_COMENTARIOS)[number];
 /** A chave do modo em `channel_sessions.metadata`. */
 export const CHAVE_DO_MODO_DE_COMENTARIOS = "comentarios_modo";
 
-/** O mesmo vocabulário do CHECK de `social_comments.estado` (migration 9810). */
-export const ESTADOS_DO_COMENTARIO = ["novo", "ignorado", "respondido", "sem_acao"] as const;
+/**
+ * O mesmo vocabulário do CHECK de `social_comments.estado` (migrations 9810 e 9841).
+ * `sugerido` (o agente de comentários sugeriu, a equipe aprova) e `com_a_equipe`
+ * (passado para a equipe) nascem com a fundação do agente de comentários (9841);
+ * nenhum código grava os dois antes do motor do agente.
+ */
+export const ESTADOS_DO_COMENTARIO = [
+  "novo",
+  "ignorado",
+  "respondido",
+  "sem_acao",
+  "sugerido",
+  "com_a_equipe",
+] as const;
 export type EstadoDoComentario = (typeof ESTADOS_DO_COMENTARIO)[number];
 
 /**
