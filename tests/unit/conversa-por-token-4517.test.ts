@@ -531,6 +531,8 @@ describe("#4517 entrega 3 — fechar e reabrir por token com o efeito da tela", 
       p_conversation: CONVERSA,
       p_status: "closed",
       p_expected: 7,
+      // ArvisX (migration 9824): o token fala como agente e a função recusa conversa assumida.
+      p_ator: "agente",
     });
     // Nenhum UPDATE direto em `conversations`: revisão, carimbo e demanda são do banco.
     expect(b.atualizacoes).toHaveLength(0);
@@ -593,6 +595,8 @@ describe("#4517 entrega 3 — fechar e reabrir por token com o efeito da tela", 
       p_conversation: CONVERSA,
       p_status: "open",
       p_expected: 11,
+      // ArvisX (migration 9824): o token fala como agente e a função recusa conversa assumida.
+      p_ator: "agente",
     });
     expect(r).toMatchObject({ reopened: true });
     expect(audit).toHaveBeenCalledWith(

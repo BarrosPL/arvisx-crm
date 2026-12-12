@@ -99,6 +99,13 @@ function condicao(texto: string): Predicado {
     const todas = dividirNoTopo(texto.slice(4, -1)).map(condicao);
     return (l) => todas.every((p) => p(l));
   }
+  // `col.not.in.(a,b)`: a exclusão de contatos pessoais (`lib/contacts/excluir-pessoais.ts`).
+  const negado = /^([a-z_]+)\.not\.in\.(.*)$/s.exec(texto);
+  if (negado) {
+    const [, colunaNegada, lista] = negado as unknown as [string, string, string];
+    const fora = lista.replace(/^\(|\)$/g, "").split(",");
+    return (l) => l[colunaNegada] !== null && l[colunaNegada] !== undefined && !fora.includes(String(l[colunaNegada]));
+  }
   const m = /^([a-z_]+)\.(eq|gt|lt|in|is|cs)\.(.*)$/s.exec(texto);
   if (!m) throw new Error(`banco em memória: condição não entendida em or(): ${texto}`);
   const [, coluna, op, bruto] = m as unknown as [string, string, string, string];
