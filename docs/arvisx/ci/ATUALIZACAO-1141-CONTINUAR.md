@@ -1,27 +1,34 @@
-# Atualização DeskcommCRM → ArvisX: onde parou (12/12/2026)
+# Atualização DeskcommCRM → ArvisX: onde parou (12/12/2026, tarde)
 
-## 12/12: CI vermelho do PR #44 (estado ao parar)
-Commits 52d8dbcef..9dca52ac3 enviados na `upstream/sync-deskcomm-1141` (sem merge, sem deploy, PR segue rascunho):
-- Teto de 31 ferramentas por agente estourou no merge (reter 44, organizar 34). Ferramentas compartilhadas voltaram
-  aos pacotes do Deskcomm, leituras só do ArvisX viraram `manual: true`, propostas foram para `vender` e o opt-out
-  para `escalar`. Medido: atender 31, vender 28, reter 31, escalar 27, organizar 30, evoluir 5. **Decisão de
-  produto para o Lucas conferir.**
+## 12/12: CI do PR #44 verde (estado ao parar)
+Sem merge, sem deploy, PR segue rascunho. Verde em `bb4e30dbd`: ci 48981979700 e e2e 48981979601.
+Depois, em commits separados, `e0fb1897d` e o seguinte: o cartão único do Vix (ids dos runs no relato ao coordenador).
+
+Corrigido (causa e correção):
+- Teto de 31 ferramentas por agente estourou no merge (reter 44, organizar 34). Ferramentas compartilhadas
+  voltaram aos pacotes do Deskcomm, leituras só do ArvisX viraram `manual: true`, propostas foram para
+  `vender` e o opt-out para `escalar`. Medido: atender 31, vender 28, reter 31, escalar 27, organizar 30,
+  evoluir 5. **Decisão de produto para o Lucas conferir.**
 - Telas novas da 1.145 nos planos (13/27/45 = 85) e rotas de API novas no mapa do plano.
 - Filtro de entrada arma o teto de respostas (#5938); `p_ator` no 4517; `not.in` no banco em memória.
 - Rondônia como nome próprio, white-label reselado, confirmação sem empresa pela ponte.
-- CHANGELOG: o texto do ArvisX foi para `docs/arvisx/CHANGELOG-ARVISX.md` (a tela de novidades tem teto de 30000 bytes).
+- CHANGELOG: o texto do ArvisX foi para `docs/arvisx/CHANGELOG-ARVISX.md` (tela de novidades tem teto de 30000 bytes).
 - Migration 9840 (políticas do assistente com `(select auth.uid())`) e invariantes ajustados.
-- e2e: rótulos do ArvisX (preço em R$, rodapé com "Guia de uso", menu "Folha suave").
+- Invariante das leituras do Vix: `agendaAuthority` do Amigo usa `createAdminClient()`; o teste aponta o
+  admin para o PostgREST efêmero (antes esperava `fetch failed` e estourava 30 s).
+- Editor de follow-up e automação: `--altura-do-editor` não descontava `--folha-vao` (18 px). A página
+  rolava, e o screenshot de página inteira redimensionava a janela e fechava o popover do gatilho.
+- Baseline: comentário do CHECK de provider encurtado (o teste do Zernio procura `'zernio'` a 300 chars).
+- e2e: rótulos do ArvisX (preço em R$, rodapé "Guia de uso", menu "Folha suave"); painel do Vix com as
+  boas-vindas marcadas como vistas; alvo do canvas com `ratio: 0.999` (subpixel do zoom do React Flow).
+- Layout de /app: primeiro caso do teste do convite com 60 s (importação fria passou dos 15 s no CI).
 
-Falta (e2e, sem causa achada; reproduzir local precisa do Docker, que respondeu 500):
-- Popover do gatilho FECHA no `page.screenshot({ fullPage: true })`: gatilho-de-caso:154, gatilho-de-etapa:140,
-  pausa-de-reentrada:44 e :114, followup-builder:1032. Na `main` passam; o código do popover é igual ao do Deskcomm.
-  Pista: a página do editor (agora `CanvasPageFrame`) fica uns 18 px mais alta que a janela no ArvisX, e o
-  screenshot de página inteira redimensiona a janela.
-- designer-de-automacoes:403 e :423: `caixa-gatilho` com proporção 0,9999998 na janela (subpixel).
-- assistente-painel-pela-tela:67: o painel do Vix abre sozinho (boas-vindas da implantação) antes do clique.
-- Timeouts nos invariantes `assistente-leituras-isolamento` (crm_find_free_slots e "defesa em profundidade").
-- Depois do verde: juntar o cartão do assistente no do Vix (decisão do Lucas, commit separado).
+Cartão do assistente (decisão do Lucas): Configurações › Empresa tem um cartão só, "Vix", com a chave
+"Ajudar nos editores de follow-up e automação" (rota `/api/v1/settings/assistente-do-crm`, a mesma do
+cartão do Deskcomm, que saiu da tela e ficou no código). A chave só aparece com o `studio` instalado.
+Limite: o cartão do Vix só existe com o Vix ligado na instalação; sem ele, a chave dos editores não aparece.
+
+Falta: merge e deploy (com o coordenador).
 
 ## 11/12/2026, noite
 
