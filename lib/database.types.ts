@@ -929,6 +929,164 @@ export type Database = {
           },
         ];
       };
+      agentes_de_comentarios: {
+        Row: {
+          agent_id: string;
+          autonomia: string;
+          chamar_no_privado: boolean;
+          created_at: string;
+          criar_lead: boolean;
+          ocultar_ofensivo: boolean;
+          organization_id: string;
+          passar_para_equipe: boolean;
+          pipeline_id: string | null;
+          preco_em_publico: boolean;
+          responder_publico: boolean;
+          responder_respostas: boolean;
+          revision: number;
+          stage_id: string | null;
+          tambem_em_anuncios: boolean;
+          teto_por_hora: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id: string;
+          autonomia?: string;
+          chamar_no_privado?: boolean;
+          created_at?: string;
+          criar_lead?: boolean;
+          ocultar_ofensivo?: boolean;
+          organization_id: string;
+          passar_para_equipe?: boolean;
+          pipeline_id?: string | null;
+          preco_em_publico?: boolean;
+          responder_publico?: boolean;
+          responder_respostas?: boolean;
+          revision?: number;
+          stage_id?: string | null;
+          tambem_em_anuncios?: boolean;
+          teto_por_hora?: number;
+          updated_at?: string;
+        };
+        Update: {
+          agent_id?: string;
+          autonomia?: string;
+          chamar_no_privado?: boolean;
+          created_at?: string;
+          criar_lead?: boolean;
+          ocultar_ofensivo?: boolean;
+          organization_id?: string;
+          passar_para_equipe?: boolean;
+          pipeline_id?: string | null;
+          preco_em_publico?: boolean;
+          responder_publico?: boolean;
+          responder_respostas?: boolean;
+          revision?: number;
+          stage_id?: string | null;
+          tambem_em_anuncios?: boolean;
+          teto_por_hora?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "agentes_de_comentarios_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: true;
+            referencedRelation: "ai_agents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "agentes_de_comentarios_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "agentes_de_comentarios_pipeline_id_fkey";
+            columns: ["pipeline_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_pipelines";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "agentes_de_comentarios_stage_id_fkey";
+            columns: ["stage_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_stages";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      agentes_de_comentarios_canais: {
+        Row: {
+          agent_id: string;
+          channel_session_id: string;
+          created_at: string;
+          filtro_anuncios: string[];
+          filtro_palavras: string[];
+          filtro_publicacoes: string[];
+          id: string;
+          organization_id: string;
+          padrao: boolean;
+          prioridade: number;
+          revision: number;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          agent_id: string;
+          channel_session_id: string;
+          created_at?: string;
+          filtro_anuncios?: string[];
+          filtro_palavras?: string[];
+          filtro_publicacoes?: string[];
+          id?: string;
+          organization_id: string;
+          padrao?: boolean;
+          prioridade?: number;
+          revision?: number;
+          updated_at?: string;
+        };
+        Update: {
+          agent_id?: string;
+          channel_session_id?: string;
+          created_at?: string;
+          filtro_anuncios?: string[];
+          filtro_palavras?: string[];
+          filtro_publicacoes?: string[];
+          id?: string;
+          organization_id?: string;
+          padrao?: boolean;
+          prioridade?: number;
+          revision?: number;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "agentes_de_comentarios_canais_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: false;
+            referencedRelation: "agentes_de_comentarios";
+            referencedColumns: ["agent_id"];
+          },
+          {
+            foreignKeyName: "agentes_de_comentarios_canais_channel_session_id_fkey";
+            columns: ["channel_session_id"];
+            isOneToOne: false;
+            referencedRelation: "channel_sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "agentes_de_comentarios_canais_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       ai_agent_runs: {
         Row: {
           abort_reason: string | null;
@@ -8821,6 +8979,116 @@ export type Database = {
           },
         ];
       };
+      decisoes_de_comentario: {
+        Row: {
+          acoes: string[];
+          agent_id: string | null;
+          agent_version_id: string | null;
+          aprovada_por_user_id: string | null;
+          classe: string;
+          created_at: string;
+          decidida_por: string;
+          estado: string;
+          id: string;
+          llm_call_id: string | null;
+          motivo: string | null;
+          organization_id: string;
+          regra_id: string | null;
+          revision: number;
+          social_comment_id: string;
+          texto_privado: string | null;
+          texto_publico: string | null;
+          updated_at: string;
+          veto: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          acoes?: string[];
+          agent_id?: string | null;
+          agent_version_id?: string | null;
+          aprovada_por_user_id?: string | null;
+          classe: string;
+          created_at?: string;
+          decidida_por?: string;
+          estado?: string;
+          id?: string;
+          llm_call_id?: string | null;
+          motivo?: string | null;
+          organization_id: string;
+          regra_id?: string | null;
+          revision?: number;
+          social_comment_id: string;
+          texto_privado?: string | null;
+          texto_publico?: string | null;
+          updated_at?: string;
+          veto?: string | null;
+        };
+        Update: {
+          acoes?: string[];
+          agent_id?: string | null;
+          agent_version_id?: string | null;
+          aprovada_por_user_id?: string | null;
+          classe?: string;
+          created_at?: string;
+          decidida_por?: string;
+          estado?: string;
+          id?: string;
+          llm_call_id?: string | null;
+          motivo?: string | null;
+          organization_id?: string;
+          regra_id?: string | null;
+          revision?: number;
+          social_comment_id?: string;
+          texto_privado?: string | null;
+          texto_publico?: string | null;
+          updated_at?: string;
+          veto?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "decisoes_de_comentario_agent_id_fkey";
+            columns: ["agent_id"];
+            isOneToOne: false;
+            referencedRelation: "ai_agents";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "decisoes_de_comentario_agent_version_id_fkey";
+            columns: ["agent_version_id"];
+            isOneToOne: false;
+            referencedRelation: "ai_agent_versions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "decisoes_de_comentario_llm_call_id_fkey";
+            columns: ["llm_call_id"];
+            isOneToOne: false;
+            referencedRelation: "llm_calls";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "decisoes_de_comentario_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "decisoes_de_comentario_regra_id_fkey";
+            columns: ["regra_id"];
+            isOneToOne: false;
+            referencedRelation: "agentes_de_comentarios_canais";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "decisoes_de_comentario_social_comment_id_fkey";
+            columns: ["social_comment_id"];
+            isOneToOne: false;
+            referencedRelation: "social_comments";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       demanda_conversas: {
         Row: {
           conversation_id: string;
@@ -14397,6 +14665,64 @@ export type Database = {
           },
         ];
       };
+      publicacoes_sociais: {
+        Row: {
+          channel_session_id: string;
+          created_at: string;
+          id: string;
+          legenda: string | null;
+          lida_em: string;
+          organization_id: string;
+          permalink: string | null;
+          post_id: string;
+          rede: string;
+          tipo: string | null;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          channel_session_id: string;
+          created_at?: string;
+          id?: string;
+          legenda?: string | null;
+          lida_em?: string;
+          organization_id: string;
+          permalink?: string | null;
+          post_id: string;
+          rede: string;
+          tipo?: string | null;
+          updated_at?: string;
+        };
+        Update: {
+          channel_session_id?: string;
+          created_at?: string;
+          id?: string;
+          legenda?: string | null;
+          lida_em?: string;
+          organization_id?: string;
+          permalink?: string | null;
+          post_id?: string;
+          rede?: string;
+          tipo?: string | null;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "publicacoes_sociais_channel_session_id_fkey";
+            columns: ["channel_session_id"];
+            isOneToOne: false;
+            referencedRelation: "channel_sessions";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "publicacoes_sociais_organization_id_fkey";
+            columns: ["organization_id"];
+            isOneToOne: false;
+            referencedRelation: "organizations";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       push_subscriptions: {
         Row: {
           auth: string;
@@ -14939,6 +15265,7 @@ export type Database = {
           parent_comment_id: string | null;
           private_reply: Json | null;
           public_reply: Json | null;
+          rede: string;
           text: string | null;
           updated_at: string;
         };
@@ -14964,6 +15291,7 @@ export type Database = {
           parent_comment_id?: string | null;
           private_reply?: Json | null;
           public_reply?: Json | null;
+          rede?: string;
           text?: string | null;
           updated_at?: string;
         };
@@ -14988,6 +15316,7 @@ export type Database = {
           parent_comment_id?: string | null;
           private_reply?: Json | null;
           public_reply?: Json | null;
+          rede?: string;
           text?: string | null;
           updated_at?: string;
         };

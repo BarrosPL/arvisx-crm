@@ -487,6 +487,46 @@ const PROVA_PROPRIA: readonly Excecao[] = [
       "por anon dão permission denied. Migrations 9810 e 9819.",
   },
   {
+    tabela: "agentes_de_comentarios",
+    razao:
+      "tests/invariants/agente-de-comentarios-fundacao.test.ts (migration 9841) — dois " +
+      "tenants reais por JWT: gerente e admin de A leem a linha de A e 0 de B, gerente " +
+      "de B o espelho, agent e viewer de A leem 0 (leitura de gerente para cima, o " +
+      "molde de social_comments: não cabe em TABLES, cujo usuário semeado é agent), " +
+      "INSERT/UPDATE/DELETE pela sessão e leitura por anon dão permission denied, e o " +
+      "gatilho recusa referência de outra organização.",
+  },
+  {
+    tabela: "agentes_de_comentarios_canais",
+    razao:
+      "tests/invariants/agente-de-comentarios-fundacao.test.ts (migration 9841) — dois " +
+      "tenants reais por JWT: gerente e admin de A leem a linha de A e 0 de B, gerente " +
+      "de B o espelho, agent e viewer de A leem 0 (leitura de gerente para cima, o " +
+      "molde de social_comments: não cabe em TABLES, cujo usuário semeado é agent), " +
+      "INSERT/UPDATE/DELETE pela sessão e leitura por anon dão permission denied, e o " +
+      "gatilho recusa referência de outra organização.",
+  },
+  {
+    tabela: "decisoes_de_comentario",
+    razao:
+      "tests/invariants/agente-de-comentarios-fundacao.test.ts (migration 9841) — dois " +
+      "tenants reais por JWT: gerente e admin de A leem a linha de A e 0 de B, gerente " +
+      "de B o espelho, agent e viewer de A leem 0 (leitura de gerente para cima, o " +
+      "molde de social_comments: não cabe em TABLES, cujo usuário semeado é agent), " +
+      "INSERT/UPDATE/DELETE pela sessão e leitura por anon dão permission denied, e o " +
+      "gatilho recusa referência de outra organização.",
+  },
+  {
+    tabela: "publicacoes_sociais",
+    razao:
+      "tests/invariants/agente-de-comentarios-fundacao.test.ts (migration 9841) — dois " +
+      "tenants reais por JWT: gerente e admin de A leem a linha de A e 0 de B, gerente " +
+      "de B o espelho, agent e viewer de A leem 0 (leitura de gerente para cima, o " +
+      "molde de social_comments: não cabe em TABLES, cujo usuário semeado é agent), " +
+      "INSERT/UPDATE/DELETE pela sessão e leitura por anon dão permission denied, e o " +
+      "gatilho recusa referência de outra organização.",
+  },
+  {
     tabela: "crm_materiais",
     razao:
       "tests/invariants/crm-materiais-rls.test.ts (migration 9222, #4129) — dois " +

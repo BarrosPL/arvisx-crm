@@ -63,12 +63,16 @@ const ROTULO_DO_ESTADO: Record<Estado, string> = {
   respondido: "Respondido",
   sem_acao: "Sem ação",
   ignorado: "Ignorado",
+  sugerido: "Sugestão do agente",
+  com_a_equipe: "Com a equipe",
 };
 const SELO_DO_ESTADO: Record<Estado, "default" | "success" | "neutral"> = {
   novo: "default",
   respondido: "success",
   sem_acao: "neutral",
   ignorado: "neutral",
+  sugerido: "default",
+  com_a_equipe: "default",
 };
 
 const ROTA = "/api/v1/social-comments";

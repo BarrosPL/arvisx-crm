@@ -114,7 +114,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_consultar_receita": { tokens: 403, motivo: BASE },
   "crm_list_privacy_requests": { tokens: 248, motivo: BASE },
   "crm_get_prospecting_site_audit": { tokens: 220, motivo: BASE },
-  "crm_list_comments": { tokens: 311, motivo: COMENTARIOS },
+  "crm_list_comments": { tokens: 320, motivo: COMENTARIOS + " +9 na 9841: o filtro `estado` ganhou `sugerido` e `com_a_equipe`, os estados do agente de comentários, para a fila de sugestões ser filtrável pelo MCP" },
   "crm_get_comment": { tokens: 192, motivo: COMENTARIOS },
   "crm_reply_comment": { tokens: 281, motivo: COMENTARIOS },
   "crm_private_reply_comment": { tokens: 311, motivo: COMENTARIOS },
@@ -365,7 +365,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // Merge Deskcomm 1.145 (11/12/2026): +272 e +357 das duas leituras da hotelaria
 // (`crm_hotelaria_reservas_do_hospede` e `crm_hotelaria_disponibilidade`), que o
 // upstream somou ao seu teto. MEDIDO pelo próprio teste: 54177 = 53548 + 272 + 357.
-const TETO_TOTAL = 54177;
+const TETO_TOTAL = 54186;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

@@ -36,10 +36,17 @@ export function elegivelParaWorkerLegado(_a: FatosDoAgente): boolean {
 }
 type FatosDoAgenteComCanal = FatosDoAgente & { channel: string };
 
+/**
+ * Canais de agente que nunca atendem conversa de mensagens: a voz (configurada na
+ * telefonia) e o agente de comentários (9841, motor próprio de um turno de
+ * comentário). Nenhum dos dois entra no roteador de conversas.
+ */
+const CANAIS_FORA_DA_CONVERSA: ReadonlySet<string> = new Set(["voice", "comments"]);
+
 /** This is eligibility for recovery/zero-model triage, never permission to send. */
 export function precisaRecuperarLegado(a: FatosDoAgenteComCanal): boolean {
   return (
-    a.channel !== "voice" &&
+    !CANAIS_FORA_DA_CONVERSA.has(a.channel) &&
     a.kind === "rag_bot" &&
     a.is_active === true &&
     !a.published_version_id &&
@@ -50,5 +57,5 @@ export function precisaRecuperarLegado(a: FatosDoAgenteComCanal): boolean {
 
 /** A telefonia configura e ativa o agente no cadastro, fora da conversa de mensagens. */
 export function agenteElegivelParaConversa(a: FatosDoAgenteComCanal): boolean {
-  return a.channel !== "voice" && (agenteAtende(a) || precisaRecuperarLegado(a));
+  return !CANAIS_FORA_DA_CONVERSA.has(a.channel) && (agenteAtende(a) || precisaRecuperarLegado(a));
 }

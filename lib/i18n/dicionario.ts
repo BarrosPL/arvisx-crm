@@ -8982,6 +8982,8 @@ export const DICIONARIO: Traducoes = {
   "Respondido": { es: "Respondido" },
   "Sem ação": { es: "Sin acción" },
   "Ignorado": { es: "Ignorado" },
+  "Sugestão do agente": { es: "Sugerencia del agente" },
+  "Com a equipe": { es: "Con el equipo" },
   "Incerta": { es: "Incierta" },
   "Simulada": { es: "Simulada" },
   "Publicada": { es: "Publicada" },

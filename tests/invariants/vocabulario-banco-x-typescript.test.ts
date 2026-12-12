@@ -451,6 +451,49 @@ const PARES: Array<{
     simbolo: "ESTADOS_DO_COMENTARIO",
   },
   {
+    tabela: "social_comments",
+    coluna: "rede",
+    // Migration 9841: Instagram ou página do Facebook. Uma rede só no CHECK seria
+    // comentário que o agente não sabe responder; só no TypeScript, `23514` no webhook.
+    arquivo: "lib/comentarios/agentes/vocabulario.ts",
+    simbolo: "REDES_DE_COMENTARIO",
+  },
+  {
+    tabela: "publicacoes_sociais",
+    coluna: "rede",
+    // Migration 9841: o cache da publicação usa as mesmas redes do comentário.
+    arquivo: "lib/comentarios/agentes/vocabulario.ts",
+    simbolo: "REDES_DE_COMENTARIO",
+  },
+  {
+    tabela: "agentes_de_comentarios",
+    coluna: "autonomia",
+    // Migration 9841: "Só sugerir" ou "Responder sozinho".
+    arquivo: "lib/comentarios/agentes/vocabulario.ts",
+    simbolo: "AUTONOMIAS_DO_AGENTE",
+  },
+  {
+    tabela: "decisoes_de_comentario",
+    coluna: "classe",
+    // Migration 9841: a classe que o modelo dá ao comentário (decisaoDoModeloSchema).
+    arquivo: "lib/comentarios/agentes/vocabulario.ts",
+    simbolo: "CLASSES_DE_COMENTARIO",
+  },
+  {
+    tabela: "decisoes_de_comentario",
+    coluna: "estado",
+    // Migration 9841: o estado da aprovação da sugestão.
+    arquivo: "lib/comentarios/agentes/vocabulario.ts",
+    simbolo: "ESTADOS_DA_DECISAO",
+  },
+  {
+    tabela: "decisoes_de_comentario",
+    coluna: "decidida_por",
+    // Migration 9841: o agente sozinho ou a pessoa que aprovou.
+    arquivo: "lib/comentarios/agentes/vocabulario.ts",
+    simbolo: "QUEM_DECIDIU",
+  },
+  {
     tabela: "entregas_de_aviso_de_agendamento",
     coluna: "tipo",
     // Migration 0707: aviso de um evento, ou o resumo das 7h.
