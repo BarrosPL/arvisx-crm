@@ -334,7 +334,7 @@ async function confirmar({
         metadata: { motivo: "email_nao_confirmado" },
         requestId,
       });
-      return redirectTo("/get-started");
+      return await sair("/get-started");
     }
 
     // O PLANO QUE A CONTA TROUXE FOI RECUSADO pelo gatilho da cobrança. A tela
@@ -361,7 +361,7 @@ async function confirmar({
       }
       // Não deu para apagar (já teve empresa, ou a leitura falhou): o caminho de
       // antes continua valendo, e lá a pessoa escolhe um plano.
-      return redirectTo("/get-started");
+      return await sair("/get-started");
     }
 
     await audit({
