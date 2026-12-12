@@ -268,7 +268,12 @@
 }
 
 .fundo-do-editor-canvas {
-  --altura-do-editor: calc(100dvh - 3.5rem - var(--faixas-de-cima, 0px) - var(--rodape-ocupado, 0px));
+  /* ArvisX: a folha (design "Folha") tira `--folha-vao` (18px) da altura da janela. Sem esse desconto o
+     editor passava 18px da tela: a página rolava, o canto do desenho ficava cortado e o screenshot de
+     página inteira redimensionava a janela e fechava o popover do gatilho (e2e da 1.145). */
+  --altura-do-editor: calc(
+    100dvh - 3.5rem - var(--faixas-de-cima, 0px) - var(--rodape-ocupado, 0px) - var(--folha-vao, 0px)
+  );
   height: var(--altura-do-editor);
   min-height: var(--altura-do-editor);
   background-image: radial-gradient(circle, var(--color-border) 1px, transparent 1px);
