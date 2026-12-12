@@ -230,7 +230,9 @@ test("C7 (com 3 atalhos a 1280×900): o rodapé fixo segue inteiro e os atalhos 
     };
   });
   expect(rodape.dentro, "o rodapé fixo inteiro na janela").toBe(true);
-  for (const nome of ["Configurações", "Ajuda"]) {
+  // ArvisX: a "Ajuda" do Deskcomm fica fora do menu do cliente (`lib/navigation/catalogo.ts`); o rodapé
+  // fixo leva Configurações e o "Guia de uso".
+  for (const nome of ["Configurações", "Guia de uso"]) {
     expect(rodape.links.find((l) => l.texto?.startsWith(nome))?.visivel, `${nome} visível no rodapé fixo`).toBe(true);
   }
 
