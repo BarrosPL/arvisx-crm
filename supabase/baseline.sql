@@ -94845,11 +94845,14 @@ begin
       raise exception 'agente_de_comentarios_invalido: o agente % não é um agente de comentários desta organização', new.agent_id
         using errcode = '23514';
     end if;
-    -- O funil sumiu (on delete set null): o agente para de criar negócio,
-    -- em vez de a exclusão do funil travar no CHECK.
-    if new.pipeline_id is null then
+    -- O funil SUMIU (on delete set null, ou alguém tirou o funil do agente):
+    -- o agente para de criar negócio, em vez de a exclusão do funil travar no
+    -- CHECK. Ligar `criar_lead` sem funil continua recusado pelo CHECK.
+    if new.pipeline_id is null and tg_op = 'UPDATE' and old.pipeline_id is not null then
       new.criar_lead := false;
       new.stage_id := null;
+    elsif new.pipeline_id is null then
+      null;
     elsif (novo_registro or new.pipeline_id is distinct from old.pipeline_id
            or new.organization_id is distinct from old.organization_id)
           and not exists (

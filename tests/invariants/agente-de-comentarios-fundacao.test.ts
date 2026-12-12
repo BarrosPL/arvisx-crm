@@ -273,7 +273,7 @@ describe("9841 — as regras de roteamento (vários agentes por conexão)", () =
       valor(`select concat_ws(',', autonomia, responder_publico, chamar_no_privado, criar_lead, ocultar_ofensivo,
                               passar_para_equipe, responder_respostas, preco_em_publico, tambem_em_anuncios, teto_por_hora, revision)
                from public.agentes_de_comentarios where agent_id = '${IA_A1}';`),
-    ).toBe("sugerir,true,false,false,false,true,false,false,true,30,1");
+    ).toBe("sugerir,t,f,f,f,t,f,f,t,30,1");
   });
 
   it("apagar o agente leva a configuração e as regras; a decisão fica, sem o agente", () => {
