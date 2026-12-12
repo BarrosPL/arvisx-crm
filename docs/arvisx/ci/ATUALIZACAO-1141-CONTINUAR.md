@@ -1,4 +1,29 @@
-# Atualização DeskcommCRM → ArvisX: onde parou (11/12/2026, noite)
+# Atualização DeskcommCRM → ArvisX: onde parou (12/12/2026)
+
+## 12/12: CI vermelho do PR #44 (estado ao parar)
+Commits 52d8dbcef..9dca52ac3 enviados na `upstream/sync-deskcomm-1141` (sem merge, sem deploy, PR segue rascunho):
+- Teto de 31 ferramentas por agente estourou no merge (reter 44, organizar 34). Ferramentas compartilhadas voltaram
+  aos pacotes do Deskcomm, leituras só do ArvisX viraram `manual: true`, propostas foram para `vender` e o opt-out
+  para `escalar`. Medido: atender 31, vender 28, reter 31, escalar 27, organizar 30, evoluir 5. **Decisão de
+  produto para o Lucas conferir.**
+- Telas novas da 1.145 nos planos (13/27/45 = 85) e rotas de API novas no mapa do plano.
+- Filtro de entrada arma o teto de respostas (#5938); `p_ator` no 4517; `not.in` no banco em memória.
+- Rondônia como nome próprio, white-label reselado, confirmação sem empresa pela ponte.
+- CHANGELOG: o texto do ArvisX foi para `docs/arvisx/CHANGELOG-ARVISX.md` (a tela de novidades tem teto de 30000 bytes).
+- Migration 9840 (políticas do assistente com `(select auth.uid())`) e invariantes ajustados.
+- e2e: rótulos do ArvisX (preço em R$, rodapé com "Guia de uso", menu "Folha suave").
+
+Falta (e2e, sem causa achada; reproduzir local precisa do Docker, que respondeu 500):
+- Popover do gatilho FECHA no `page.screenshot({ fullPage: true })`: gatilho-de-caso:154, gatilho-de-etapa:140,
+  pausa-de-reentrada:44 e :114, followup-builder:1032. Na `main` passam; o código do popover é igual ao do Deskcomm.
+  Pista: a página do editor (agora `CanvasPageFrame`) fica uns 18 px mais alta que a janela no ArvisX, e o
+  screenshot de página inteira redimensiona a janela.
+- designer-de-automacoes:403 e :423: `caixa-gatilho` com proporção 0,9999998 na janela (subpixel).
+- assistente-painel-pela-tela:67: o painel do Vix abre sozinho (boas-vindas da implantação) antes do clique.
+- Timeouts nos invariantes `assistente-leituras-isolamento` (crm_find_free_slots e "defesa em profundidade").
+- Depois do verde: juntar o cartão do assistente no do Vix (decisão do Lucas, commit separado).
+
+## 11/12/2026, noite
 
 **Estado atual:** a branch `upstream/sync-deskcomm-1141` traz agora o Deskcomm até a **1.145** (main de 11/12), e não
 só a 1.141. Ela foi enviada ao GitHub e está no **PR rascunho #44** (BarrosPL/arvisx-crm). Nada foi para a `main` nem
