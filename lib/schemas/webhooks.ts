@@ -154,14 +154,6 @@ export const ENTIDADE_ESPERADA_POR_GATILHO = {
   // ele que a ação de WhatsApp precisa no contexto do motor; o telefone e o
   // `call_id` viajam no payload.
   "voice_call.missed": "contact",
-  // A convivência entre pessoa e IA (superfície de agente, parte 3): o
-  // atendimento automático parou ou voltou NAQUELA conversa. Nascem do gatilho
-  // do banco `fn_anunciar_pausa_da_ia` (migration 9811), que olha o estado da
-  // linha de `conversations`, então valem para todo caminho que pausa ou
-  // devolve: assumir, responder, pausar, o agente passar o caso, devolver ao
-  // automático. A entidade é a CONVERSA. Servem para o agente externo obedecer.
-  "conversation.ai_paused": "conversation",
-  "conversation.ai_resumed": "conversation",
   // A NOTA DE 1 A 5 QUE O CLIENTE RESPONDEU (núcleo, PR da hotelaria). Nasce em
   // `capturarRespostaDeSatisfacao` (`lib/atendimento/satisfacao.ts`), depois do
   // UPDATE com CAS que gravou a nota — só a mensagem que ganhou emite. A
@@ -225,6 +217,14 @@ export const ENTIDADE_ESPERADA_POR_GATILHO = {
   // com esta palavra" mora em `trigger_config` e é aplicado por
   // `lib/automation/recorte-do-gatilho.ts`.
   "instagram.comment": "contact",
+  // A convivência entre pessoa e IA (superfície de agente, parte 3): o
+  // atendimento automático parou ou voltou NAQUELA conversa. Nascem do gatilho
+  // do banco `fn_anunciar_pausa_da_ia` (migration 9811), que olha o estado da
+  // linha de `conversations`, então valem para todo caminho que pausa ou
+  // devolve: assumir, responder, pausar, o agente passar o caso, devolver ao
+  // automático. A entidade é a CONVERSA. Servem para o agente externo obedecer.
+  "conversation.ai_paused": "conversation",
+  "conversation.ai_resumed": "conversation",
 } as const;
 
 export type GatilhoDeAutomacao = keyof typeof ENTIDADE_ESPERADA_POR_GATILHO;

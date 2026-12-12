@@ -362,7 +362,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // mesclada, não somado à mão: 53548 (+107 sobre a estimativa: `crm_find_free_slots`
 // +29, `crm_list_tasks` +46, `crm_create_task` +43, `crm_update_task` +17 — os
 // campos dos dois lados juntos pesam mais que a soma das diferenças estimada).
-const TETO_TOTAL = 53548;
+// Merge Deskcomm 1.145 (11/12/2026): +272 e +357 das duas leituras da hotelaria
+// (`crm_hotelaria_reservas_do_hospede` e `crm_hotelaria_disponibilidade`), que o
+// upstream somou ao seu teto. MEDIDO pelo próprio teste: 54177 = 53548 + 272 + 357.
+const TETO_TOTAL = 54177;
 
 const VARIANTE = "schedule_followup (com negócio)";
 
