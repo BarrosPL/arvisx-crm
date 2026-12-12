@@ -4,9 +4,12 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
+import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
+import { apiClient } from "@/lib/api/client";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
 
 interface Props {
@@ -14,6 +17,47 @@ interface Props {
   ligadoNaEmpresa: boolean;
   /** A empresa tem assinatura ativa ou a liberação da plataforma? */
   temDireito: boolean;
+  /**
+   * A ajuda nos editores de follow-up e automação (o assistente do Deskcomm, capacidade
+   * `assistente_do_crm` do módulo `studio`). Só vem quando o `studio` está instalado; sem ela,
+   * a chave não aparece. Decisão do Lucas (12/12): um cartão só, o do Vix, com esta chave a mais.
+   */
+  editores?: { habilitado: boolean; organizacao: string };
+}
+
+/** A chave dos editores: grava pela MESMA rota do cartão do Deskcomm, que segue no código. */
+function AjudaNosEditores({ habilitado, organizacao }: { habilitado: boolean; organizacao: string }) {
+  const t = useT();
+  const router = useRouter();
+  const [ligado, setLigado] = useState(habilitado);
+  const [salvando, setSalvando] = useState(false);
+  async function gravar(enabled: boolean) {
+    setSalvando(true);
+    try {
+      const resultado = await apiClient.patch<{ data: { enabled: boolean } }>("/api/v1/settings/assistente-do-crm", {
+        enabled,
+        organizacao_da_aba: organizacao,
+      });
+      setLigado(resultado.data.enabled);
+      router.refresh();
+      toast.success(t("Configuração salva."));
+    } catch (erro) {
+      showApiError(erro);
+    } finally {
+      setSalvando(false);
+    }
+  }
+  return (
+    <label className="flex items-center justify-between gap-4 border-t pt-3" data-testid="assistente-editores">
+      <span className="text-sm">{t("Ajudar nos editores de follow-up e automação")}</span>
+      <Switch
+        checked={ligado}
+        disabled={salvando}
+        onCheckedChange={gravar}
+        aria-label={t("Ajudar nos editores de follow-up e automação")}
+      />
+    </label>
+  );
 }
 
 /**
@@ -24,7 +68,7 @@ interface Props {
  * as telas e as rotas dele recusam. Manda só `ligado`; quem é a empresa o
  * servidor tira da sessão.
  */
-export function AssistenteDaEmpresa({ ligadoNaEmpresa, temDireito }: Props) {
+export function AssistenteDaEmpresa({ ligadoNaEmpresa, temDireito, editores }: Props) {
   const t = useT();
   const router = useRouter();
   const [ligado, setLigado] = useState(ligadoNaEmpresa);
@@ -54,7 +98,7 @@ export function AssistenteDaEmpresa({ ligadoNaEmpresa, temDireito }: Props) {
 
   return (
     <Card className="space-y-3 p-4" data-testid="assistente-da-empresa">
-      <h2 className="text-sm font-medium">{t("Assistente")}</h2>
+      <h2 className="text-sm font-medium">{t("Vix")}</h2>
       <p className="max-w-2xl text-sm text-muted-foreground">
         {t(
           "O assistente tira dúvidas de uso, consulta os dados da empresa com a permissão de quem pergunta e mostra a tela certa. Desligado, o botão dele some de todas as telas para todos da empresa.",
@@ -73,6 +117,7 @@ export function AssistenteDaEmpresa({ ligadoNaEmpresa, temDireito }: Props) {
           {ligado ? t("Desligar o assistente") : t("Ligar o assistente")}
         </Button>
       </div>
+      {editores ? <AjudaNosEditores habilitado={editores.habilitado} organizacao={editores.organizacao} /> : null}
     </Card>
   );
 }

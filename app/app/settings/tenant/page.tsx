@@ -1,4 +1,3 @@
-import { AssistenteDaEmpresaForm } from "./_assistente";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { redirect } from "next/navigation";
@@ -143,16 +142,23 @@ export default async function TenantSettingsPage() {
           camposDeCompra={camposDeCompra}
         />
       )}
-      {ofereceAssistente && (
-        <AssistenteDaEmpresaForm
-          key={activeOrg.orgId}
-          organizacao={activeOrg.orgId}
-          habilitado={capacidadesLigadas(row.settings, ["studio"]).includes("assistente_do_crm")}
-        />
-      )}
+      {/* ArvisX (12/12): o cartão do assistente do Deskcomm (`./_assistente.tsx`) sai da tela; a chave
+          dele virou "Ajudar nos editores de follow-up e automação" no cartão do Vix, abaixo. A regra e a
+          rota seguem as mesmas. */}
       {row && <InboxDaEmpresaForm initial={row.interface_settings} />}
       {row && assistente && (
-        <AssistenteDaEmpresa ligadoNaEmpresa={assistente.ligadoNaEmpresa} temDireito={assistente.temDireito} />
+        <AssistenteDaEmpresa
+          ligadoNaEmpresa={assistente.ligadoNaEmpresa}
+          temDireito={assistente.temDireito}
+          editores={
+            ofereceAssistente
+              ? {
+                  organizacao: activeOrg.orgId,
+                  habilitado: capacidadesLigadas(row.settings, ["studio"]).includes("assistente_do_crm"),
+                }
+              : undefined
+          }
+        />
       )}
       {/* Permissões (#4500): quem pode revelar o texto de uma mensagem que o
           contato apagou. Abre VAZIA — o admin marca e salva. */}

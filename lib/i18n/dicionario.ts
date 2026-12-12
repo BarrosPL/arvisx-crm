@@ -81,6 +81,8 @@ export const DICIONARIO: Traducoes = {
   "Oferece a IA nos editores de follow-up e automação.": { es: "Ofrece IA en los editores de seguimiento y automatización.", en: "Makes AI available in the follow-up and automation editors." },
   "Permite que cada empresa habilite a IA nos editores de follow-up e automação.": { es: "Permite que cada empresa habilite la IA en los editores de seguimiento y automatización.", en: "Lets each company enable AI in the follow-up and automation editors." },
   "Usar o assistente do CRM nesta empresa": { es: "Usar el asistente del CRM en esta empresa", en: "Use the CRM assistant in this company" },
+  "Ajudar nos editores de follow-up e automação": { es: "Ayudar en los editores de seguimiento y automatización", en: "Help in the follow-up and automation editors" },
+  "Vix": { es: "Vix", en: "Vix" },
   "Habilita a IA nos editores de follow-up e automação.": { es: "Habilita la IA en los editores de seguimiento y automatización.", en: "Enable AI in the follow-up and automation editors." },
   "A organização mudou. Reabra a tela.": { es: "La organización ha cambiado. Vuelve a abrir la pantalla.", en: "The organization has changed. Reopen this screen." },
   "O módulo não está instalado.": { es: "El módulo no está instalado.", en: "The module is not installed." },
