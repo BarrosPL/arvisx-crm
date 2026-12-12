@@ -24,7 +24,6 @@ import { configDoVix } from "@/lib/assistente/custo";
 import { empresaDeixouLigado } from "@/lib/assistente/disponibilidade";
 import { pagadorDoVix } from "@/lib/assistente/provedor";
 import { AssistenteDaEmpresa } from "./_assistente-vix";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { capacidadesLigadas } from "@/lib/organizacao/capacidades";
 
 export const dynamic = "force-dynamic";
