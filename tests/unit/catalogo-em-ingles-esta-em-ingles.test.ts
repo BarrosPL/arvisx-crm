@@ -55,6 +55,7 @@ const NOMES_PROPRIOS_COM_ACENTO = new Set([
   "Pará",
   "Cuiabá",
   "Brasília",
+  "Rondônia", // estado (fuso de Porto Velho)
   "Bogotá",
   "Asunción", // capital do Paraguai: o inglês usa a grafia espanhola
   "María", // nome de exemplo num placeholder
