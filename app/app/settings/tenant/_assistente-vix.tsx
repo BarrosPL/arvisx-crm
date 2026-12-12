@@ -18,14 +18,14 @@ interface Props {
   /** A empresa tem assinatura ativa ou a liberação da plataforma? */
   temDireito: boolean;
   /**
-   * A ajuda nos editores de follow-up e automação (o assistente do Deskcomm, capacidade
+   * A ajuda nos editores de follow-up e automação (o assistente do upstream, capacidade
    * `assistente_do_crm` do módulo `studio`). Só vem quando o `studio` está instalado; sem ela,
    * a chave não aparece. Decisão do Lucas (12/12): um cartão só, o do Vix, com esta chave a mais.
    */
   editores?: { habilitado: boolean; organizacao: string };
 }
 
-/** A chave dos editores: grava pela MESMA rota do cartão do Deskcomm, que segue no código. */
+/** A chave dos editores: grava pela MESMA rota do cartão do upstream, que segue no código. */
 function AjudaNosEditores({ habilitado, organizacao }: { habilitado: boolean; organizacao: string }) {
   const t = useT();
   const router = useRouter();

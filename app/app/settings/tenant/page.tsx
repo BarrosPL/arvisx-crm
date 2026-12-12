@@ -142,7 +142,7 @@ export default async function TenantSettingsPage() {
           camposDeCompra={camposDeCompra}
         />
       )}
-      {/* ArvisX (12/12): o cartão do assistente do Deskcomm (`./_assistente.tsx`) sai da tela; a chave
+      {/* ArvisX (12/12): o cartão do assistente do upstream (`./_assistente.tsx`) sai da tela; a chave
           dele virou "Ajudar nos editores de follow-up e automação" no cartão do Vix, abaixo. A regra e a
           rota seguem as mesmas. */}
       {row && <InboxDaEmpresaForm initial={row.interface_settings} />}
