@@ -3110,6 +3110,7 @@ async function barrarPeloFiltroDeEntrada(
     {
       channel: () => (deps.channel ?? ((p: pg.Pool) => new WahaChannelAdapter(p, deps.crmCfg)))(pool),
       origem: tipoDeEnvio(eTurnoDeResposta(job)),
+      tetoDeRespostasBase: deps.knobs.tetoDeRespostas,
       now: deps.clock?.() ?? new Date(),
       log,
       ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
