@@ -289,3 +289,4 @@
 20261207160000_9836_negocio_do_setor.sql
 20261211120000_9837_devolver_conversa_do_setor.sql
 20261211180000_9838_devolver_do_setor_sobre_a_9361.sql
+20261211190000_9839_negocio_do_setor_na_leitura_por_conjunto.sql
