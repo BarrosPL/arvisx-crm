@@ -1,4 +1,4 @@
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { LEITURAS_MCP } from "@/lib/assistente/capacidades/mcp";
@@ -6,6 +6,16 @@ import { executarLeitura, type DependenciasDoExecutor } from "@/lib/assistente/e
 import type { ContextoDoAssistente, PapelHumano } from "@/lib/assistente/tipos";
 
 import { subirPostgrest, type PostgrestEfemero } from "../db/postgrest-efemero";
+
+// Atualização 1.145: `crm_find_free_slots` pergunta ao módulo Amigo quem manda na agenda
+// (`agendaAuthority`), e essa leitura usa `createAdminClient()`. Sem servidor do Supabase
+// aqui, cada leitura esperava o `fetch failed` e o caso estourava os 30 s. O cliente de
+// serviço aponta para o PostgREST deste teste, como em `assistente-escritas-so-no-clique`.
+const servicoDoAdmin = vi.hoisted(() => ({ cliente: null as unknown }));
+vi.mock("@/lib/supabase/admin", () => ({
+  createAdminClient: () => servicoDoAdmin.cliente,
+  isServiceRoleConfigured: () => true,
+}));
 import {
   GOV_AGENT_A,
   GOV_AGENT_B,
@@ -429,6 +439,7 @@ beforeAll(async () => {
   `);
   idsDaVitima = [ORG_B, USER_B, SESS_B, ...Object.values(B)];
   rest = await subirPostgrest();
+  servicoDoAdmin.cliente = await rest.clienteDeServico();
 }, 240_000);
 
 afterAll(() => rest?.derrubar());
