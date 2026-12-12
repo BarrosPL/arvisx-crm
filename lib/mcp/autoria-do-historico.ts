@@ -107,6 +107,13 @@ export async function autoresDoHistorico(
   ctx: Pick<McpContext, "supabase" | "organizationId"> &
     Partial<Pick<McpContext, "apiTokenId" | "role" | "actor" | "contatoDoTurno">>,
   mensagens: ReadonlyArray<MensagemComAutoria>,
+  opcoes: {
+    /**
+     * Nomes de pessoa JÁ lidos por quem chama (id → nome), para a página não
+     * pagar duas leituras do mesmo nome. Ausente = esta função lê.
+     */
+    nomesDeUsuario?: Map<string, string | null>;
+  } = {},
 ): Promise<Map<string, AutorDaMensagem>> {
   // De quais tokens quem lê recebe o id e o nome (revisão 20/11, item 2.32).
   const alcance = alcanceDaIdentidadeDoToken(ctx);
@@ -138,7 +145,9 @@ export async function autoresDoHistorico(
   // Duas leituras independentes: a falha de uma não tira o que a outra sabe.
   // Sem nomes, a origem (`kind`) continua certa, que é o que decide.
   try {
-    if (usuarios.some(Boolean)) {
+    if (opcoes.nomesDeUsuario) {
+      nomeDoUsuario = opcoes.nomesDeUsuario;
+    } else if (usuarios.some(Boolean)) {
       nomeDoUsuario = await nomesDosAtendentesCom(ctx.supabase, ctx.organizationId, usuarios);
     }
   } catch {

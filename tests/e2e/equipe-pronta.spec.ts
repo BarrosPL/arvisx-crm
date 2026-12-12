@@ -24,7 +24,7 @@
 import { randomUUID } from "node:crypto";
 import { mkdirSync } from "node:fs";
 
-import { test, expect, type BrowserContext, type Page } from "./helpers/test";
+import { esperarARevelacaoNasCargas, test, expect, type BrowserContext, type Page } from "./helpers/test";
 import {
   criarPessoa, db, entrar, fotografarChaves, inserir, restaurarChaves, type FotoDasChaves,
 } from "./helpers/cobranca";
@@ -262,6 +262,7 @@ test("[P0] Equipe de IA pronta: Premium instala pelo questionário; Standard nã
 
     // ── 2. Standard: sem a tela, e a API recusa ─────────────────────────────
     const ctxB = await browser.newContext();
+    ctxB.on("page", esperarARevelacaoNasCargas);
     contextos.push(ctxB);
     const pB = await ctxB.newPage();
     pB.setDefaultTimeout(30_000);

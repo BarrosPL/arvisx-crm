@@ -110,6 +110,8 @@ export const TOOLS_ATENDIMENTO = declararTools([
     // auditoria. Fica em `reter`, com as outras ferramentas de acompanhamento,
     // pela mesma conta de `crm_get_proposal`: `vender` é o pacote com que todo
     // agente nasce e `atender` é o que encosta no teto primeiro.
+    // O handler registrado é o de `atualizar-contato.ts`; o homônimo de
+    // `contacts.ts` (#4517, do Deskcomm) fica fora do registro.
     name: "crm_update_contact",
     category: "write",
     rotulo: "Gravar dado no cadastro do contato",
@@ -117,7 +119,8 @@ export const TOOLS_ATENDIMENTO = declararTools([
       "Grava direto no cadastro o que a pessoa informou na conversa: nome, e-mail, outro telefone, documento, endereço, data de nascimento e campos personalizados. Só preenche o que está vazio: o que já tem valor não é trocado e fica para a equipe conferir. O documento nunca é mostrado.",
     oQueToca: "Cadastro de clientes",
     risco: "atencao",
-    pacotes: ["reter"],
+    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream.
+    pacotes: ["vender"],
   },
   {
     name: "crm_list_conversations",
@@ -127,6 +130,70 @@ export const TOOLS_ATENDIMENTO = declararTools([
       "Mostra as conversas em andamento, quem está cuidando de cada uma e a posição de cada cliente na fila de espera.",
     oQueToca: "Atendimento",
     risco: "seguro",
+    pacotes: ["atender", "escalar"],
+  },
+  {
+    name: "crm_count_conversations",
+    category: "read",
+    rotulo: "Contar conversas",
+    explicacao:
+      "Conta quantas conversas existem, no total e por situação (abertas, pendentes, com a IA, encerradas), sem abrir nenhuma delas: devolve só números.",
+    oQueToca: "Atendimento",
+    risco: "seguro",
+    // "escalar" e não "atender": "atender" já está no teto de 31 capacidades
+    // (tests/unit/pacote-reserva-vaga-da-critica.test.ts), e ligar mais uma ali
+    // faria o pacote deixar de caber. Continua alcançável pelo modo avançado.
+    pacotes: ["escalar"],
+  },
+  {
+    name: "crm_pause_ai",
+    category: "write",
+    rotulo: "Pausar a IA nesta conversa",
+    explicacao:
+      "Desliga o atendimento automático de uma conversa: a IA deixa de responder o cliente até " +
+      "alguém retomar. O responsável pela conversa e o dono do negócio não mudam — pausar não " +
+      "transfere o atendimento para ninguém.",
+    oQueToca: "Atendimento",
+    // `atencao`: o efeito é visível para o cliente (ele deixa de ser respondido), mas
+    // é reversível num clique e NÃO mexe em dono, negócio nem cadastro.
+    risco: "atencao",
+    pacotes: ["atender", "escalar"],
+  },
+  {
+    name: "crm_resume_ai",
+    category: "write",
+    rotulo: "Deixar a IA responder de novo",
+    explicacao:
+      "Religa o atendimento automático de uma conversa pausada. Se uma pessoa é responsável pela " +
+      "conversa, a IA continua sem responder e o retorno avisa — retomar aqui não tira a conversa " +
+      "de quem está com ela.",
+    oQueToca: "Atendimento",
+    risco: "atencao",
+    pacotes: ["atender", "escalar"],
+  },
+  {
+    name: "crm_close_conversation",
+    category: "write",
+    rotulo: "Encerrar a conversa",
+    explicacao:
+      "Encerra o atendimento de uma conversa, igual ao botão da tela: registra o fim, libera a " +
+      "fila e para de contar o tempo de espera. A conversa pode ser reaberta depois, e reabrir é " +
+      "uma ferramenta separada.",
+    oQueToca: "Atendimento",
+    // `atencao`, não `critico`: encerrar é o gesto mais comum do dia e é reversível
+    // pela própria ferramenta de reabrir. `critico` seria encerrar SEM poder voltar.
+    risco: "atencao",
+    pacotes: ["atender", "escalar"],
+  },
+  {
+    name: "crm_reopen_conversation",
+    category: "write",
+    rotulo: "Reabrir conversa encerrada",
+    explicacao:
+      "Reabre uma conversa que tinha sido encerrada, igual ao botão da tela. O atendimento volta a " +
+      "contar a partir de agora e a conversa volta para a fila de quem estava com ela.",
+    oQueToca: "Atendimento",
+    risco: "atencao",
     pacotes: ["atender", "escalar"],
   },
   {
@@ -157,6 +224,49 @@ export const TOOLS_ATENDIMENTO = declararTools([
       "Envia uma mensagem de WhatsApp para o cliente. Ele recebe de verdade, no celular dele, e não dá para desfazer.",
     oQueToca: "Atendimento",
     risco: "critico",
+    pacotes: ["atender"],
+  },
+  {
+    name: "crm_upload_conversation_media",
+    category: "write",
+    rotulo: "Guardar um arquivo na conversa",
+    explicacao:
+      "Guarda um arquivo (PDF, foto) na conversa para poder ser enviado ao cliente em seguida. " +
+      "Nada sai para o cliente por conta desta ação: o arquivo fica pronto no sistema e o envio " +
+      "é outro passo.",
+    oQueToca: "Atendimento",
+    // `critico` por dois motivos que se somam: o arquivo é gravado no storage
+    // com a credencial de serviço e não há como apagá-lo pela tela (não volta
+    // atrás), e é o PRIMEIRO passo de um envio — marcar à mão é o que impede o
+    // dono de dar ao assistente uma ferramenta que ele não tem como usar
+    // (o assistente não gera arquivo; quem gera é quem integra por fora).
+    risco: "critico",
+    // `vender`, não `atender`: a jornada de "atender" está exatamente no teto
+    // (31 de 31 em `vagasExigidasPeloPacote`, medido em 07/12 com
+    // `TETO_TOOLS_POR_AGENTE = 31`), e uma vaga a mais ali estoura o teto por
+    // agente e o caso de recusa da e2e (`teto-do-atender-bate-com-a-recusa-da-spec`).
+    // `vender` é a jornada do material que se leva ao cliente — a mesma de
+    // `crm_publish_whatsapp_status` e `crm_start_conversation_and_send`.
+    pacotes: ["vender"],
+  },
+  {
+    name: "crm_send_material",
+    category: "write",
+    rotulo: "Enviar material da empresa",
+    explicacao:
+      "Envia um material da empresa já cadastrado — catálogo em PDF, tabela de preços, ficha — " +
+      "como documento no WhatsApp, com a legenda que acompanha. O arquivo sai do material " +
+      "cadastrado, não de um link: nada é lido nem consultado pela IA.",
+    oQueToca: "Atendimento",
+    // `critico` como `crm_send_whatsapp_message`: alcança o cliente de verdade e
+    // não dá para desfazer. Crítica não entra por pacote (`entraPorPacote`), então
+    // ligar "Atender e responder" não dá ao agente o direito de mandar arquivo.
+    risco: "critico",
+    // `atender` é a jornada do envio, e o pacote tem vaga para a crítica: a conta
+    // dele vai de 21 para 22 vagas com esta capacidade, contra o teto de 27
+    // (`tests/unit/pacote-reserva-vaga-da-critica.test.ts`). Fica FORA de
+    // `evoluir` de propósito — era o único pacote que ainda cabia a partir do
+    // onboarding, e uma capacidade a mais ali fecharia o beco que a #162 mede.
     pacotes: ["atender"],
   },
   {

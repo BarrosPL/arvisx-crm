@@ -11,7 +11,7 @@
 export const ESTADOS_DA_ASSINATURA = ["trial", "ativa", "em_atraso", "cancelada"] as const;
 export type EstadoDaAssinatura = (typeof ESTADOS_DA_ASSINATURA)[number];
 
-export const PROVEDORES_DE_COBRANCA = ["stripe", "asaas"] as const;
+export const PROVEDORES_DE_COBRANCA = ["stripe", "asaas", "efi"] as const;
 export type ProvedorDeCobranca = (typeof PROVEDORES_DE_COBRANCA)[number];
 
 export const MODOS = ["teste", "producao"] as const;
@@ -21,10 +21,19 @@ export const INTERVALOS = ["mes", "ano"] as const;
 export type Intervalo = (typeof INTERVALOS)[number];
 
 /**
- * A moeda do plano (CHECK de `cobranca_planos.moeda`, migrations 0583 e 9801).
- * Alargar = alargar o CHECK. QUEM cobra em qual moeda é `MOEDAS_DO_PROVEDOR`.
+ * A moeda do plano (CHECK de `cobranca_planos.moeda`: migrations 0583, 9801,
+ * 9332 e 9625). Alargar = alargar o CHECK no mesmo commit. QUEM cobra em qual
+ * moeda é `MOEDAS_DO_PROVEDOR`.
+ *
+ * `AOA` (kwanza, Angola) entrou pela #5429: o revendedor anuncia o plano na
+ * moeda local, e a tela e o preço já sabem escrevê-la (`lib/money.ts` serve
+ * AOA desde a moeda da organização — «249,90 Kz»). O MEIO de pagamento
+ * angolano ainda não tem adaptador: nenhum dos provedores de
+ * `PROVEDORES_DE_COBRANCA` cobra AOA, então o plano em kwanza nasce com preço
+ * cadastrado e exibido, e o checkout depende do adaptador da #5429 (saída 3).
+ * Não é moeda de Asaas nem de Efi — a recusa deles continua valendo.
  */
-export const MOEDAS = ["BRL", "EUR"] as const;
+export const MOEDAS = ["BRL", "USD", "EUR", "AOA"] as const;
 export type Moeda = (typeof MOEDAS)[number];
 
 /**
@@ -35,9 +44,14 @@ export type Moeda = (typeof MOEDAS)[number];
  * e, por segunda linha, no próprio adaptador do Asaas.
  */
 export const MOEDAS_DO_PROVEDOR: Readonly<Record<ProvedorDeCobranca, readonly Moeda[]>> = {
-  stripe: ["BRL", "EUR"],
+  stripe: ["BRL", "USD", "EUR"],
   asaas: ["BRL"],
+  efi: ["BRL"],
 };
+/** As moedas que o Asaas cobra: plano fora delas é recusado na rota e no adaptador. */
+export const MOEDAS_DO_ASAAS: readonly Moeda[] = MOEDAS_DO_PROVEDOR.asaas;
+/** As moedas que o Efi cobra: ele não tem moeda (só BRL), mesma régua do Asaas. */
+export const MOEDAS_DO_EFI: readonly Moeda[] = MOEDAS_DO_PROVEDOR.efi;
 
 export function provedorCobraEm(provedor: ProvedorDeCobranca, moeda: string): boolean {
   return (MOEDAS_DO_PROVEDOR[provedor] as readonly string[]).includes(moeda);
@@ -65,5 +79,39 @@ export const ERROS_DE_LEITURA = [
 ] as const;
 export type ErroDeLeitura = (typeof ERROS_DE_LEITURA)[number];
 
-export const RECURSOS_DO_PLANO = ["assentos", "canais", "ia_usd_cents"] as const;
-export type RecursoDoPlano = (typeof RECURSOS_DO_PLANO)[number];
+/**
+ * O RECURSO DO PLANO é uma DECLARAÇÃO, não um nome solto: ela diz onde o teto é
+ * guardado (`cobranca_planos.<coluna>`), qual é o piso do CHECK (`minimo`) e
+ * como o admin chama o recurso. É a fonte única do eixo: o schema zod, o
+ * `SELECT` do painel e a derivação do limite saem daqui — nenhum outro módulo
+ * repete `max_assentos`/`max_canais`/`teto_ia_usd_cents`.
+ *
+ * Recurso novo = uma entrada aqui + o literal no `fn_limite_do_plano` (migration
+ * e apêndice do baseline) + a coluna na tabela, no MESMO commit. Faltar um dos
+ * lados não compila (o tipo exige a coluna) ou reprova em
+ * `lib/cobranca/vocabulario.test.ts` (o SQL não aceita o recurso).
+ */
+export interface DeclaracaoDeRecurso {
+  /** Coluna de `cobranca_planos` que guarda o teto; `null` na linha = sem limite. */
+  readonly coluna: string;
+  /** Piso do CHECK do banco — o schema zod usa o MESMO número, não uma cópia. */
+  readonly minimo: number;
+  /** Como a tela de planos chama o recurso. */
+  readonly rotulo: string;
+}
+
+export const RECURSOS = {
+  assentos: { coluna: "max_assentos", minimo: 1, rotulo: "Pessoas" },
+  canais: { coluna: "max_canais", minimo: 1, rotulo: "Números conectados" },
+  ia_usd_cents: { coluna: "teto_ia_usd_cents", minimo: 100, rotulo: "IA" },
+} as const satisfies Record<string, DeclaracaoDeRecurso>;
+
+/**
+ * O que `public.fn_limite_do_plano` aceita. Derivado de `RECURSOS` para não
+ * existir uma segunda lista: a tupla e o tipo saem da MESMA declaração, e o
+ * invariante `tests/invariants/cobranca-limite-do-plano.test.ts` confere no
+ * Postgres que o SQL aceita exatamente isto.
+ */
+export type RecursoDoPlano = keyof typeof RECURSOS;
+
+export const RECURSOS_DO_PLANO = Object.keys(RECURSOS) as readonly RecursoDoPlano[];

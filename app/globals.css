@@ -45,6 +45,24 @@
   /* Borders (light) */
   --color-border: #e3e9e7;
   --color-border-strong: #d0d9d6;
+  /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
+     (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. ArvisX: tom
+     da paleta Sage (3,2:1 contra #eef2f1, 3,6:1 contra #ffffff). */
+  --color-border-control: #7a8a87;
+
+  /* ---- Identidade de canal (#4094) -------------------------------------
+   * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
+   * e logo da conversa). Token porque a mesma marca precisa ser legível nos
+   * DOIS temas: o tom de marca pensado para fundo claro some no escuro, e um
+   * hex cravado no componente obriga a repetir o par em cada consumidor.
+   * Todos eles passam no piso de componente da WCAG (3:1) contra o --color-bg
+   * do próprio tema — medido em lib/channels/marca-do-canal.test.ts. */
+  --color-canal-whatsapp: #128c4a;
+  --color-canal-instagram: #c13584;
+  --color-canal-messenger: #0866ff;
+  --color-canal-telegram: #0088cc;
+  --color-canal-webchat: #6d28d9;
+  --color-canal-tiktok: #111111;
 
   /* Accent — Sage (11 stops) */
   --color-accent-50: #f1f6f7;
@@ -193,7 +211,7 @@
   --destructive: var(--color-error);
   --destructive-foreground: #ffffff;
   --border: var(--color-border);
-  --input: var(--color-border);
+  --input: var(--color-border-control);
   --ring: var(--color-accent-500);
   --radius: var(--radius-md);
   /* ---- Agenda · cor de pessoa (8 trilhas) ------------------------------
@@ -249,6 +267,30 @@
   --agenda-pessoa-8: #cc77b1; /* framboesa */
 }
 
+.fundo-do-editor-canvas {
+  /* ArvisX: a folha (design "Folha") tira `--folha-vao` (18px) da altura da janela. Sem esse desconto o
+     editor passava 18px da tela: a página rolava, o canto do desenho ficava cortado e o screenshot de
+     página inteira redimensionava a janela e fechava o popover do gatilho (e2e da 1.145). */
+  --altura-do-editor: calc(
+    100dvh - 3.5rem - var(--faixas-de-cima, 0px) - var(--rodape-ocupado, 0px) - var(--folha-vao, 0px)
+  );
+  height: var(--altura-do-editor);
+  min-height: var(--altura-do-editor);
+  background-image: radial-gradient(circle, var(--color-border) 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+.react-flow.canvas-conexoes-compartilhadas {
+  background-color: var(--color-bg);
+  --xy-edge-stroke-width: 1.5px;
+  --xy-connectionline-stroke-width: 1.5px;
+}
+
+.react-flow.canvas-conexoes-compartilhadas .react-flow__handle {
+  width: 0.625rem;
+  height: 0.625rem;
+}
+
 /* ─────────────────────────────────────────────────────────────────────────
    Espelho do tema claro para SUBÁRVORE.
 
@@ -292,6 +334,23 @@
   --color-text-subtle: #5c6d70;
   --color-border: #e3e9e7;
   --color-border-strong: #d0d9d6;
+  /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
+     (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. */
+  --color-border-control: #7a8a87;
+
+  /* ---- Identidade de canal (#4094) -------------------------------------
+   * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
+   * e logo da conversa). Token porque a mesma marca precisa ser legível nos
+   * DOIS temas: o tom de marca pensado para fundo claro some no escuro, e um
+   * hex cravado no componente obriga a repetir o par em cada consumidor.
+   * Todos eles passam no piso de componente da WCAG (3:1) contra o --color-bg
+   * do próprio tema — medido em lib/channels/marca-do-canal.test.ts. */
+  --color-canal-whatsapp: #128c4a;
+  --color-canal-instagram: #c13584;
+  --color-canal-messenger: #0866ff;
+  --color-canal-telegram: #0088cc;
+  --color-canal-webchat: #6d28d9;
+  --color-canal-tiktok: #111111;
   --color-accent: var(--color-accent-600);
   --color-accent-fg: #ffffff;
   --color-accent-soft: var(--color-accent-100);
@@ -358,7 +417,7 @@
   --destructive: var(--color-error);
   --destructive-foreground: #ffffff;
   --border: var(--color-border);
-  --input: var(--color-border);
+  --input: var(--color-border-control);
   --ring: var(--color-accent-500);
   /* ---- Agenda · cor de pessoa (espelho do :root) -----------------------
    * Espelhado aqui porque o tema escuro sobrescreve estas oito chaves, e
@@ -387,11 +446,28 @@
   /* Text (dark) */
   --color-text: #e9f0ef;
   --color-text-muted: #8a9da0;
-  --color-text-subtle: #5b6b6e;
+  /* #5847: 4,5:1 sobre bg/surface/surface-elevated (era #5b6b6e, 3,48:1). */
+  --color-text-subtle: #73888b;
 
   /* Borders (dark) */
   --color-border: #17282c;
   --color-border-strong: #2a474d;
+  /* ArvisX: borda de controle no tom Sage escuro (3,4:1 ou mais contra as superfícies escuras). */
+  --color-border-control: #557378;
+
+  /* ---- Identidade de canal (#4094) -------------------------------------
+   * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
+   * e logo da conversa). Token porque a mesma marca precisa ser legível nos
+   * DOIS temas: o tom de marca pensado para fundo claro some no escuro, e um
+   * hex cravado no componente obriga a repetir o par em cada consumidor.
+   * Todos eles passam no piso de componente da WCAG (3:1) contra o --color-bg
+   * do próprio tema — medido em lib/channels/marca-do-canal.test.ts. */
+  --color-canal-whatsapp: #25d366;
+  --color-canal-instagram: #f472b6;
+  --color-canal-messenger: #60a5fa;
+  --color-canal-telegram: #38bdf8;
+  --color-canal-webchat: #a78bfa;
+  --color-canal-tiktok: #f1f1f2;
 
   /* Accent stays same hex stops; default shifts up for dark contrast */
   --color-accent-50: #f1f6f7;
@@ -473,9 +549,9 @@
   --muted-foreground: var(--color-text-muted);
   --accent-foreground: var(--color-accent-fg);
   --destructive: var(--color-error);
-  --destructive-foreground: #ffffff;
+  --destructive-foreground: #161510;
   --border: var(--color-border);
-  --input: var(--color-border);
+  --input: var(--color-border-control);
   --ring: var(--color-accent-400);
   /* ---- Agenda · cor de pessoa (tema escuro) ----------------------------
    * Mais claras e menos saturadas que as do claro: sobre `#0b0f15` a versão
@@ -592,7 +668,8 @@
      é decisão de design, não de migração. */
   --color-border: var(--color-border);
   --color-border-strong: var(--color-border-strong);
-  --color-input: var(--color-border);
+  --color-border-control: var(--color-border-control);
+  --color-input: var(--color-border-control);
   --color-ring: var(--color-accent-500);
   --color-background: var(--color-bg);
   --color-foreground: var(--color-text);
@@ -601,7 +678,7 @@
   --color-secondary: var(--color-surface-elevated);
   --color-secondary-foreground: var(--color-text);
   --color-destructive: var(--color-error);
-  --color-destructive-foreground: #ffffff;
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-muted: var(--color-surface-elevated);
   --color-muted-foreground: var(--color-text-muted);
   --color-popover: var(--color-surface);
@@ -799,30 +876,11 @@
 
   html {
     color-scheme: light;
-    /* Rede de segurança DE VERDADE contra scroll horizontal da PÁGINA — a
-       de `main` (app/app/_components/AppShell.tsx) não bastava porque
-       TopBar e Sidebar ficam FORA de `main`; qualquer estouro ali (ou em
-       qualquer página que esqueça de conter o próprio overflow) ainda
-       chegava até aqui e movia a tela inteira. Isto NUNCA deixa a barra de
-       scroll horizontal aparecer, não importa o que role solto lá dentro —
-       o componente que precisa de scroll horizontal (tabela, kanban)
-       continua rolando, contido nele mesmo; só a página como um todo não.
-
-       ⚠️ `clip` DEPOIS de `hidden`, e as duas linhas são necessárias.
-
-       `overflow-x: hidden` faz o elemento virar CONTÊINER DE ROLAGEM (a
-       especificação computa o eixo oposto para `auto`), e um contêiner de
-       rolagem no `<html>` quebra `position: sticky` lá dentro: a barra lateral
-       — que é `sticky top-0 h-screen` em `components/shell/Sidebar.tsx`, com um
-       comentário longo explicando por que não é `fixed` — deixava de grudar e
-       rolava com a página, sumindo do alto e deixando faixa vazia embaixo.
-
-       `overflow-x: clip` corta igual e NÃO cria contêiner de rolagem, então a
-       proteção continua inteira e o sticky volta. A linha `hidden` fica como
-       reserva para motor que não conhece `clip` (Safari < 16): lá o
-       comportamento segue exatamente o de hoje — protegido, sem sticky. */
-    overflow-x: hidden;
-    overflow-x: clip;
+    /* SEM overflow aqui, de propósito (#5215). Com `overflow` no `<html>`, o
+       do `<body>` deixa de passar para a janela e o `<body>` vira contêiner
+       próprio: quando o Radix trava a rolagem (menu do perfil, seletor de
+       organização, busca), a página salta e a barra lateral sticky some para
+       cima. A rede contra rolagem lateral mora num `div` do app/layout.tsx. */
   }
   [data-theme="dark"] {
     color-scheme: dark;
@@ -836,14 +894,11 @@
   }
 
   body {
-    /* Mesma trava do `html` logo acima, duplicada aqui de propósito: alguns
-       motores móveis (Safari/iOS em particular) ignoram `overflow-x` só no
-       `html` em certas versões — as duas juntas é o par que realmente
-       bloqueia em todo navegador testado pela comunidade.
-
-       Mesmo par `hidden` + `clip` do `<html>`, e pela mesma razão: sem o `clip`
-       aqui o `<body>` volta a ser contêiner de rolagem e a barra lateral perde
-       o sticky de novo — consertar só um dos dois não conserta nada. */
+    /* Reserva da rede contra rolagem lateral. A rede de verdade é o `div`
+       `overflow-x-clip` em volta das páginas (app/layout.tsx): este valor, com
+       o `<html>` sem overflow, passa para a janela como `hidden` — segura a
+       roda, mas não o foco num campo fora da tela. Fica para motor que não
+       conhece `clip` (Safari < 16), onde o `div` não corta nada. */
     overflow-x: hidden;
     overflow-x: clip;
     background-color: var(--color-bg);
@@ -992,8 +1047,10 @@
   /* A linha que liga dois passos é o desenho do fluxo, não enfeite: no cinza
      padrão da lib (#b1b1b7) ela dava 2,03:1 sobre o fundo claro — abaixo dos
      3:1 que a WCAG pede para elemento gráfico essencial, e no print do canvas
-     ela some. `text-muted` é o único token que passa nos DOIS temas
-     (claro 6,63:1, escuro 5,35:1); `text-subtle` cairia para 2,81:1 no escuro. */
+     ela some. `text-muted` passa nos DOIS temas (claro 6,63:1, escuro 6,81:1
+     contra `bg`); `text-subtle` também passa desde o #5850 (claro 4,89:1,
+     escuro 5,63:1), mas fica com a margem menor no escuro — a aresta segue
+     no `text-muted`. */
   --xy-edge-stroke: var(--color-text-muted);
   --xy-edge-stroke-selected: var(--color-accent);
   /* A linha que segue o cursor enquanto se arrasta uma ligação lia a mesma var
@@ -1596,6 +1653,30 @@
   .animate-spin {
     animation-duration: 1s !important;
     animation-iteration-count: infinite !important;
+  }
+
+  /* ─── Sobreposto que está FECHANDO: sai da árvore no mesmo quadro ─────────
+
+     `0.01ms` NÃO é instantâneo para o Radix. O `Presence` desmonta a camada
+     quando chega o `animationend`, e o navegador entrega esse evento no QUADRO
+     seguinte. Até lá a camada do `DismissableLayer` segue montada — invisível
+     (`opacity: 0` do `both`) — e segurando `pointer-events: none` no body e
+     `aria-hidden` no resto da página: o fundo do que está atrás não recebe
+     clique nenhum, nem o `elementFromPoint` o enxerga.
+
+     Medido no e2e do #4606 (`e2e-parte (5)`, job 132418618829): o seletor
+     "Tipo da resposta" fechou 17ms antes de a spec amostrar o fundo do canvas,
+     e o `elementFromPoint` devolveu `<html>` — nunca `.react-flow__pane`. A
+     spec reprovou com "o canvas precisa ter fundo exposto para fechar o
+     painel" tendo o canvas visível e vazio na tela.
+
+     Sem nome de animação, o `Presence` desmonta no próprio efeito de layout
+     (`currentAnimationName === "none"` → `UNMOUNT`) e o `pointer-events` do
+     body volta no mesmo quadro. Para quem pediu movimento reduzido nada muda
+     no que se vê: a saída já durava 0.01ms. */
+  .ds-painel[data-state="closed"],
+  .ds-modal[data-state="closed"] {
+    animation: none !important;
   }
 }
 

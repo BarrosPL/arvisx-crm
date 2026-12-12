@@ -226,13 +226,17 @@ describe("crm_list_event_types diz quais tipos têm horário", () => {
     expect(JSON.stringify(r)).not.toContain("tipo-antigo");
   });
 
-  it("custa TRÊS idas ao banco para a lista inteira, nunca uma por tipo", async () => {
+  // QUATRO, não três: o coletor de tipos passou a ler quem atende cada tipo
+  // (`calendar_service_professionals`, #5291) — também UMA leitura para a
+  // organização inteira, nunca uma por tipo.
+  it("custa QUATRO idas ao banco para a lista inteira, nunca uma por tipo", async () => {
     const { cliente, consultas } = bancoDoEnsaio();
 
     await crmListEventTypes.handler({}, contexto(cliente));
 
     expect(consultas.map((c) => c.tabela)).toEqual([
       "calendar_event_types",
+      "calendar_service_professionals",
       "attendant_availability",
       "calendar_service_schedule",
     ]);

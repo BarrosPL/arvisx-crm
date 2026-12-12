@@ -48,6 +48,7 @@ import {
 import { deriveLgpdFromContact, type LgpdInput } from '../guardrails/lgpd/legal-basis';
 import type { Logger } from '../obs/logger';
 import type { JobClaim } from '../queue/claim';
+import { resolverTetoDeRespostasDaOrganizacao, type TetoDeRespostasKnobs } from './teto-de-respostas';
 import { detectAmbiguousOptOut, detectHumanHandoffRequest } from './human-handoff';
 import type { FerramentaNoTraco } from './traco-do-turno';
 
@@ -94,6 +95,11 @@ export interface OpcoesDoFiltroDeEntrada {
   now: Date;
   log: Logger;
   origem?: TipoDeEnvio;
+  /**
+   * O padrão de INSTALAÇÃO do teto de respostas (`deps.knobs.tetoDeRespostas`, #5938): a resposta
+   * do filtro é resposta a quem escreveu e conta no teto da conversa, como o aviso de escalação.
+   */
+  tetoDeRespostasBase?: Partial<TetoDeRespostasKnobs> | null;
   disclosureMode?: 'inject' | 'veto';
   sleep?: (ms: number) => Promise<void>;
 }
@@ -180,6 +186,16 @@ async function enviarRespostaDoFiltro(
       );
     }
 
+    // #5938 — a resposta do filtro é resposta a quem escreveu: arma o teto da conversa pela mesma
+    // régua do aviso de escalação (`aviso-de-escalacao.ts`). `disparo` fica fora, como lá.
+    const tetoDaResposta =
+      opts.origem !== 'disparo'
+        ? await resolverTetoDeRespostasDaOrganizacao(pool, {
+            organizationId: ids.tenantId,
+            base: opts.tetoDeRespostasBase ?? null,
+            log: opts.log,
+          })
+        : null;
     const chain = await runBeforeSend({
       pool,
       log: opts.log,
@@ -195,6 +211,15 @@ async function enviarRespostaDoFiltro(
       enforceSpinning: false,
       // Não é texto da IA: a restrição comercial não o julga.
       enforceCommercialRestriction: false,
+      ...(tetoDaResposta !== null
+        ? {
+            tetoDeRespostas: {
+              conversationId: ids.conversationId,
+              porConversa: tetoDaResposta.porConversa,
+              janelaMinutos: tetoDaResposta.janelaMinutos,
+            },
+          }
+        : {}),
       crmDailyLimit: null,
       now: opts.now,
       ...(opts.sleep !== undefined ? { sleep: opts.sleep } : {}),

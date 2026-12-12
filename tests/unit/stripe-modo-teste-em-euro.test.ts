@@ -151,7 +151,7 @@ describe("produto e preço em euro a partir do plano", () => {
       "GET /subscriptions": () => lista(assinatura),
       "GET /invoices": (url) => (url.searchParams.get("status") === "paid" ? lista({ ...objetos.fatura, amount_paid: 5990 }) : lista()),
     });
-    expect(await adaptador.lerSituacao({ clienteRef: CLIENTE })).toMatchObject({ existe: true, emAtraso: false, jaPagou: true, precoCents: 5990, statusBruto: "active" });
+    expect(await adaptador.lerSituacao({ clienteRef: CLIENTE, organizacao: ORG })).toMatchObject({ existe: true, emAtraso: false, jaPagou: true, precoCents: 5990, statusBruto: "active" });
   });
 
   it("⭐ portal de gestão: sessão com o customer pedido, a volta para Plano e cobrança e a configuração DESTA instalação", async () => {
@@ -160,7 +160,7 @@ describe("produto e preço em euro a partir do plano", () => {
       "POST /billing_portal/configurations": () => ({ corpo: { id: "bpc_nossa" } }),
       "POST /billing_portal/sessions": () => ({ corpo: { url: "https://billing.stripe.com/p/session/test_x" } }),
     });
-    const url = await adaptador.urlDeGerenciar({ clienteRef: CLIENTE, urlDeVolta: assinar.urlDeVolta });
+    const url = await adaptador.urlDeGerenciar({ clienteRef: CLIENTE, urlDeVolta: assinar.urlDeVolta, organizacao: ORG });
     expect(url).toBe("https://billing.stripe.com/p/session/test_x");
     expect(doCorpo(chamadas.find((c) => c.rota === "POST /billing_portal/sessions"))).toEqual({
       customer: CLIENTE,

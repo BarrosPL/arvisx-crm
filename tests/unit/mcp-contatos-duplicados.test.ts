@@ -86,7 +86,12 @@ function contato(id: string, org: string, extra: Linha = {}): Linha {
     email: null,
     email_normalized: null,
     phone_number: null,
-    cpf_hash: "hash-que-nunca-sai",
+    // Sem CPF por padrão: a varredura compara o CPF (#4138, a mesma regra da
+    // rota) — o mesmo hash em todas juntaria a base inteira num grupo só, e um
+    // hash DIFERENTE por ficha é contradição de documento, que cala a sugestão
+    // por nome (`identidadeForteConflita`). Só ANA_13 leva um, para a prova de
+    // que o CPF não sai na resposta ter o que provar.
+    cpf_hash: null,
     cpf_encrypted: "cifra-que-nunca-sai",
     is_merged_into: null,
     is_anonymized: false,
@@ -107,6 +112,7 @@ function semear(): BancoEmMemoria {
     contacts: [
       contato(ANA_13, ORG_A, {
         name: "Ana Souza",
+        cpf_hash: "hash-que-nunca-sai-ana",
         phone_number: "+5531998966398",
         created_at: "2026-10-01T10:00:00.000Z",
         last_activity_at: "2026-11-10T10:00:00.000Z",
@@ -165,6 +171,12 @@ function semear(): BancoEmMemoria {
       { id: "l4", organization_id: ORG_B, contact_id: ANA_12, pipeline_id: FUNIL_1 },
     ],
     merge_queue: [],
+    // A sugestão por NOME é opção da empresa (#4138), desligada por padrão: as
+    // duas organizações daqui a ligaram, para os casos de nome parecido valerem.
+    organizations: [
+      { id: ORG_A, settings: { crm: { duplicados_por_nome: true } } },
+      { id: ORG_B, settings: { crm: { duplicados_por_nome: true } } },
+    ],
     fusoes_de_contatos: [],
     api_tokens: [{ id: TOKEN, organization_id: ORG_A, name: "Sophia" }],
     ai_agents: [{ id: AGENTE, organization_id: ORG_A, name: "Pedro" }],
@@ -404,7 +416,7 @@ describe("a regra é a da tela, sem cópia", () => {
 
 describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
   const LEITURA = "crm_find_duplicate_contacts";
-  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
 
   it("a leitura é de qualquer token de agente, e não é só de pessoa", () => {
     expect(getToolByName(LEITURA)).toMatchObject({ category: "read", requiresScope: "mcp:read", requiresRole: "agent" });
@@ -413,10 +425,14 @@ describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
     expect(IDS_DO_HARNESS.has(LEITURA)).toBe(false);
   });
 
-  it("só `reter` liga a leitura", () => {
+  // Atualização 1.145 (ArvisX): o `reter` estourou o teto de 31 no merge; a leitura ficou nele,
+  // de marcação manual (aparece na jornada e só entra marcada uma a uma).
+  it("mora no `reter`, de marcação manual: nenhum pacote a liga sozinho", () => {
+    expect(catalogEntry(LEITURA)!.pacotes).toEqual(["reter"]);
+    expect(catalogEntry(LEITURA)!.manual).toBe(true);
     for (const p of PACOTES) {
       const ligadas = ligarPacote([], CATALOGO as never, p.id);
-      expect(ligadas.includes(LEITURA), `pacote ${p.id}`).toBe(p.id === "reter");
+      expect(ligadas.includes(LEITURA), `pacote ${p.id}`).toBe(false);
     }
   });
 

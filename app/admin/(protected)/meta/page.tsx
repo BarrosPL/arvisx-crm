@@ -51,7 +51,7 @@ export default async function Page() {
   // anon/authenticated): o admin client é o único caminho.
   const { data, error } = await createAdminClient()
     .from("platform_meta_app")
-    .select("app_secret_encrypted, verify_token_encrypted, verify_token_created_at, updated_at")
+    .select("app_secret_encrypted, verify_token_encrypted, verify_token_created_at, updated_at, app_id, config_id")
     .eq("id", 1)
     .maybeSingle();
   // O App ID em leitura SEPARADA: um banco sem a 9800 responde 42703 aqui, e
@@ -69,6 +69,8 @@ export default async function Page() {
         verify_token_encrypted: string | null;
         verify_token_created_at: string | null;
         updated_at: string | null;
+        app_id?: string | null;
+        config_id?: string | null;
       }
     | null;
 
@@ -101,6 +103,9 @@ export default async function Page() {
             }
           : null
       }
+      // Configuration ID do Embedded Signup (#4074) não é segredo: a tela o
+      // mostra preenchido, ao contrário da chave. O App ID é o de cima (`appIdSalvo`).
+      configId={linha?.config_id ?? ""}
     />
   );
 }

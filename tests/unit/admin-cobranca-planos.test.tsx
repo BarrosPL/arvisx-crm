@@ -115,6 +115,18 @@ describe("Planos da instalação", () => {
     expect(screen.getByText(/59,90\s€/)).toBeTruthy();
   });
 
+  it("⭐ criar em dólar (migration 9332): a moeda escolhida vai no corpo e dá o símbolo ao campo de preço", async () => {
+    const u = userEvent.setup();
+    render(<PlanosDaInstalacao planos={[]} />);
+    await u.selectOptions(screen.getByLabelText("Moeda"), "USD");
+    await u.type(screen.getByLabelText("Nome do plano"), "Pro");
+    // O rótulo do preço leva o SÍMBOLO da moeda (`simboloDaMoeda`, ArvisX), não o código.
+    await u.type(screen.getByLabelText(/^Preço \((US)?\$\)$/), "500");
+    await u.click(screen.getByRole("button", { name: "Salvar plano" }));
+    await waitFor(() => expect(h.post).toHaveBeenCalledTimes(1));
+    expect(h.post.mock.calls[0]![1]).toMatchObject({ preco_cents: 50000, moeda: "USD" });
+  });
+
   it("preço abaixo de R$ 5 não chega à rota", async () => {
     const u = userEvent.setup();
     render(<PlanosDaInstalacao planos={[]} />);

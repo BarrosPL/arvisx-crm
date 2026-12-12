@@ -29,7 +29,7 @@ dele, nunca pela Arvisx). Empresas que já existem ficam em Premium sem cobranç
 | Preço mensal | €59,90 | €129,90 | €199,90 |
 | Máximo de números conectados | 3 | 6 | vazio (ilimitado) |
 | Máximo de pessoas | 5 | 10 | vazio (ilimitado) |
-| Telas | 12 | 31 | 64 (todas) |
+| Telas | 13 | 40 | 85 (todas) |
 | Inclui agentes Arvisx (campo do plano) | não | não | não |
 
 Nenhum plano ofertado marca "Inclui os agentes de IA feitos sob medida": os
@@ -43,30 +43,30 @@ Perfil, Segurança, Notificações, App no celular, Equipe, Plano e cobrança, A
 e Guia de uso valem em todo plano e não aparecem no seletor.
 
 As listas estão escritas à mão em `tests/helpers/distribuicao-dos-planos.ts`; a conferência automática é `tests/unit/planos-distribuicao-das-telas.test.ts`
-(12 + 19 + 33 = 64; tela nova no catálogo sem degrau reprova o teste).
+(13 + 27 + 45 = 85; tela nova no catálogo sem degrau reprova o teste).
 
-### Essencial — 12 telas (atender e organizar)
+### Essencial — 13 telas (atender e organizar)
 
 - Atendimento: Inbox, Agenda, Respostas rápidas.
 - CRM: Funis, Etapas do funil, Contatos, Tarefas.
 - Canais: Conexões.
-- Organização: Tipos de agendamento, Aviso de agendamento, Tags, LGPD (obrigação legal: nunca fica de fora).
+- Organização: Tipos de agendamento, Aviso de agendamento, Tags, Tipos de link do contato, LGPD (obrigação legal: nunca fica de fora).
 
-### Standard — mais 19 telas (total 31)
+### Standard — mais 27 telas (total 40)
 
 - Atendimento: Radar.
-- CRM: Empresas, Pessoas, Planos de tarefa, Importações.
+- CRM: Empresas, Pessoas, Planos de tarefa, Importações, Lista de espera.
 - Agente de IA: Agentes, Follow-ups, Fluxos de atendimento, Conhecimento, Credenciais, Provedores, Casos, Alertas, Aviso no WhatsApp, Uso e orçamento.
-- Análise: Atividades.
-- Organização: Distribuição de atendimento, Recursos opcionais, Automações.
+- Análise: Atividades, Painel de atendimento, Operação do dia, Relatórios do dia.
+- Organização: Distribuição de atendimento, Recursos opcionais, Automações, Follow-up por etapa, Materiais da empresa, Ouvidoria, Módulos desta empresa.
 
-### Premium — mais 33 telas (total 64, tudo)
+### Premium — mais 45 telas (total 85, tudo)
 
-- Vender: Propostas, Produtos, Comandas, Campanhas (CRM); Propostas, Modelos de proposta, Financeiro, Meta de vendas (Organização).
-- Prospectar: Prospecção, Cold Call, Chamadas (CRM); Trunk SIP (Organização).
+- Vender: Propostas, Produtos, Serviços, Comandas, Campanhas (CRM); Propostas, Modelos de proposta, Financeiro, Meta de vendas (Organização).
+- Prospectar: Prospecção, Cold Call, Chamadas, Cadências de e-mail (CRM); Trunk SIP, Configurar cadências (Organização).
 - IA avançada (Agente de IA): Equipe pronta, Roteadores, Memória, Skills, Propostas, Execuções.
-- Medir e gerir: Desempenho, Faturamento, Honorários, Meta Ads, Evolução da IA, Audit Log (Análise); Conversões, Meta Ads (Organização).
-- Integrar e controlar: Webhooks, Nuvemshop (Canais); API Tokens, Servidor MCP externo, Extensões, Dados externos, Marca (Organização).
+- Medir e gerir: Desempenho, Vendas, Faturamento, Honorários, Meta Ads, Google Ads, Evolução da IA, Audit Log, Conversas e vendas, Leads por origem (Análise); Conversões, Meta Ads (Organização).
+- Integrar e controlar: Webhooks, Nuvemshop (Canais); Amigo, Hotelaria, Hotéis (CRM); Configurar hotelaria (Organização); API Tokens, Servidor MCP externo, Extensões, Dados externos, Marca, Aparência (Organização).
 
 No Premium basta deixar o perfil **Completa** sem personalizar: todas as telas.
 

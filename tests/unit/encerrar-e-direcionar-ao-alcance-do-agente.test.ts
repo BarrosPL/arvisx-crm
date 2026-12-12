@@ -36,7 +36,7 @@ const ENCERRAR = "crm_close_demand";
 const DIRECIONAR = "crm_assign_conversation";
 const AS_DUAS = [ENCERRAR, DIRECIONAR];
 
-const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
 
 /** O que `lib/mcp/auth.ts` resolve para um token de API de agente: sem `role:`, papel `agent`. */
 const TOKEN_DE_AGENTE = { role: "agent" as const, scopes: ["mcp:read", "mcp:write"] };

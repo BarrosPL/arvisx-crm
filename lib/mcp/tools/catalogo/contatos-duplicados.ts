@@ -28,6 +28,8 @@ export const TOOLS_CONTATOS_DUPLICADOS = declararTools([
       "Mostra os cadastros que parecem ser da mesma pessoa, por telefone, e-mail ou nome parecido, para alguém decidir se junta. Não funciona durante um atendimento: serve para limpar a base.",
     oQueToca: "Cadastro de contatos",
     risco: "seguro",
+    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); marcação manual: não ocupa vaga ao ligar o reter.
     pacotes: ["reter"],
+    manual: true,
   },
 ]);

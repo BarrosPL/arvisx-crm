@@ -76,6 +76,8 @@ describe("a rota de configuração devolve os avisos", () => {
   it("na leitura (GET) e na gravação (PATCH), no idioma de quem está logado", () => {
     const usos = rota.match(/entry_filter_warnings:\s*avisosDoFiltroParaQuemConfigura\(/g) ?? [];
     expect(usos, "o GET e o PATCH têm de devolver `entry_filter_warnings`").toHaveLength(2);
-    expect(rota.match(/authz\.user\.idioma/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
+    // Com o `resolveAuthDual` do upstream, o idioma de quem está logado vem em
+    // `authz.idioma` (o de um token cai no padrão); antes era `authz.user.idioma`.
+    expect(rota.match(/authz\.(?:user\.)?idioma/g)?.length ?? 0).toBeGreaterThanOrEqual(2);
   });
 });

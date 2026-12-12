@@ -421,7 +421,7 @@ describe("entrada e capacidade", () => {
 
 describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
   const NOME = "crm_get_proposal";
-  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
 
   it("tem handler, entrada de catálogo, é leitura e não é do harness nem só de pessoa", () => {
     expect(getToolByName(NOME)).toMatchObject({ category: "read", requiresScope: "mcp:read", requiresRole: "agent" });
@@ -439,18 +439,21 @@ describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
     expect(() => ensureRole("viewer", exigido.requiresRole)).toThrow();
   });
 
-  it("entra pelo pacote `reter`, e só por ele", () => {
-    expect(catalogEntry(NOME)!.pacotes).toEqual(["reter"]);
+  // Atualização 1.145 (ArvisX): saiu do `reter` (estourou o teto de 31 no merge) para o `vender`,
+  // de marcação manual: aparece na jornada de vendas e só entra marcada uma a uma.
+  it("mora no pacote `vender`, de marcação manual: nenhum pacote a liga sozinho", () => {
+    expect(catalogEntry(NOME)!.pacotes).toEqual(["vender"]);
+    expect(catalogEntry(NOME)!.manual).toBe(true);
     for (const p of PACOTES) {
       const ligadas = ligarPacote([], CATALOGO as never, p.id);
-      expect(ligadas.includes(NOME), `com o pacote ${p.id} ligado`).toBe(p.id === "reter");
+      expect(ligadas.includes(NOME), `com o pacote ${p.id} ligado`).toBe(false);
     }
-    expect(capacidadesAutomaticasDoPacote(CATALOGO as never, "reter")).toContain(NOME);
+    expect(capacidadesAutomaticasDoPacote(CATALOGO as never, "vender")).not.toContain(NOME);
   });
 
-  it("o agente que nasce no onboarding não a ganha, e `reter` continua cabendo no teto", () => {
+  it("o agente que nasce no onboarding não a ganha, e `vender` continua cabendo no teto", () => {
     expect(ligarPacote([], CATALOGO as never, PACOTE_PADRAO_DO_ONBOARDING as never)).not.toContain(NOME);
-    expect(vagasExigidasPeloPacote([], CATALOGO as never, "reter")).toBeLessThanOrEqual(TETO_TOOLS_POR_AGENTE);
+    expect(vagasExigidasPeloPacote([], CATALOGO as never, "vender")).toBeLessThanOrEqual(TETO_TOOLS_POR_AGENTE);
   });
 
   it("com propostas desligadas na organização, a ferramenta não é oferecida", () => {

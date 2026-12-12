@@ -12,7 +12,15 @@ import type { Moeda } from "@/lib/cobranca/vocabulario";
  * mínimo dela é € 0,50. Fonte: a documentação dos dois, não medido aqui. Um
  * ajuste menor vira 0, e o upgrade cai no agendamento, como o de ajuste zero.
  */
-export const AJUSTE_MINIMO_CENTS_POR_MOEDA: Readonly<Record<Moeda, number>> = { BRL: 500, EUR: 50 };
+export const AJUSTE_MINIMO_CENTS_POR_MOEDA: Readonly<Record<Moeda, number>> = {
+  BRL: 500,
+  EUR: 50,
+  // USD: só a Stripe cobra em dólar, e o mínimo dela é US$ 0,50.
+  USD: 50,
+  // AOA (#5429): nenhum provedor cobra kwanza ainda (`MOEDAS_DO_PROVEDOR`), e
+  // `troca.ts` recusa a troca antes de chegar aqui. Sem mínimo conhecido: 0.
+  AOA: 0,
+};
 /** O mínimo em real, o de antes do euro (migration 9801). */
 export const AJUSTE_MINIMO_CENTS = AJUSTE_MINIMO_CENTS_POR_MOEDA.BRL;
 

@@ -117,7 +117,8 @@ const assinaturaComum = (plano: typeof PLANO, modo: ModoFiscal) => ({
   "metadata[plano_id]": plano.id,
   success_url: "https://crm.example.com/app/settings/billing?voltou=1",
   cancel_url: "https://crm.example.com/app/settings/billing",
-  locale: "pt-BR",
+  // Plano em EUR: o Checkout segue o idioma do navegador (idiomaDoCheckout do upstream; pt-BR só para BRL).
+  locale: "auto",
 });
 /** O que a sessão avulsa (ajuste proporcional) sempre leva. */
 const avulsaComum = (plano: typeof PLANO) => ({
@@ -133,7 +134,8 @@ const avulsaComum = (plano: typeof PLANO) => ({
   "metadata[tipo]": "ajuste_proporcional",
   success_url: "https://crm.example.com/app/settings/billing?voltou=1",
   cancel_url: "https://crm.example.com/app/settings/billing",
-  locale: "pt-BR",
+  // Plano em EUR: o Checkout segue o idioma do navegador (idiomaDoCheckout do upstream; pt-BR só para BRL).
+  locale: "auto",
 });
 /** O que o modo `stripe_tax` acrescenta à sessão (o Checkout "com IVA" de antes da 9807). */
 const STRIPE_TAX = {

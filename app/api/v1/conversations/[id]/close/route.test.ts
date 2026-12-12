@@ -146,7 +146,8 @@ describe("close — 'Devolver ao automático ao fechar' (o padrão marcado)", ()
     const [deps, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
     expect(deps.organizationId).toBe(ORG);
     expect(deps.actor).toEqual({ type: "user", id: ATENDENTE, role: "agent" });
-    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: null });
+    // Encerrar com devolução é gesto de PESSOA: a classificação da IA é encerrada junto.
+    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: null, limparClassificacaoDaIa: true });
     // Nenhuma origem automática: quem devolveu foi a pessoa, no gesto de fechar.
     expect(input.origem).toBeUndefined();
   });
@@ -243,7 +244,7 @@ describe("close — devolver ao fechar segue a regra do botão (qualquer pessoa 
     expect(devolverAtendimentoAoAgente).toHaveBeenCalledTimes(1);
     const [deps, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
     expect(deps.actor).toEqual({ type: "user", id: ATENDENTE, role: "agent" });
-    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA });
+    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA, limparClassificacaoDaIa: true });
   });
 
   it("gerente fechando conversa de colega devolve, exigindo que o dono ainda seja o lido", async () => {
@@ -255,7 +256,7 @@ describe("close — devolver ao fechar segue a regra do botão (qualquer pessoa 
     expect(res.status).toBe(200);
     expect(corpo.data.devolucao).toEqual({ ok: true });
     const [, input] = vi.mocked(devolverAtendimentoAoAgente).mock.calls[0]!;
-    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA });
+    expect(input).toEqual({ conversationId: CONVERSA, expectedAssignee: COLEGA, limparClassificacaoDaIa: true });
   });
 
   it("viewer NÃO fecha nem devolve: a rota pede `agent` e o 403 do papel sai antes de qualquer escrita", async () => {

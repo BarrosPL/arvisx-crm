@@ -57,6 +57,9 @@ function bancoFalso(tabelas: Record<string, Linha[]>) {
           filtros[coluna] = valor;
           return q;
         },
+        // O negócio aberto do contato (#3974, upstream) é lido com ordem e limite.
+        order: () => q,
+        limit: () => q,
         async maybeSingle() {
           const achada = (tabelas[tabela] ?? []).find((l) =>
             Object.entries(filtros).every(([c, v]) => l[c] === v),

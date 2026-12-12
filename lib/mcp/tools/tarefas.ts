@@ -8,6 +8,11 @@
  *   - crm_complete_task
  *   - crm_update_task
  *
+ * A exclusão (`crm_delete_task`) mora em `tarefas-escrita.ts` e chama o mesmo
+ * `_handler` da rota `DELETE /api/v1/tasks/[id]`. Concluir continua sendo
+ * `crm_complete_task`: é ela que guarda o `result`, decide no UPDATE
+ * condicionado e, numa tarefa recorrente, cria a próxima ocorrência.
+ *
  * Fachada fina: a regra mora em `lib/tarefas/servico.ts`, a MESMA que a tela usa
  * por `app/api/v1/tasks`. Um token de API não entra naquela rota (`requireRole`
  * só reconhece sessão de usuário), então a superfície do agente — externo, por
@@ -34,6 +39,7 @@ import {
   editarTarefa,
   type RecusaDaTarefa,
 } from "@/lib/tarefas/servico";
+import { criarProximaSemDerrubar } from "@/lib/tarefas/recorrencia";
 import { PRIORIDADES_DA_TAREFA, estaAtrasada, type Tarefa } from "@/lib/tarefas/tipos";
 import { instanteDoArgumento, responsavelDoArgumento } from "../argumentos-do-agente";
 import { auditoriaDoContexto } from "../ator-do-contexto";
@@ -73,6 +79,7 @@ function paraOAgente(tarefa: Tarefa, agora: Date = new Date()) {
     lead_id: tarefa.lead_id,
     lead_title: tarefa.lead?.title ?? null,
     contact_id: tarefa.contact_id,
+    demanda_id: tarefa.demanda_id ?? null,
     result: tarefa.result ?? null,
     created_at: tarefa.created_at,
     updated_at: tarefa.updated_at,
@@ -154,10 +161,13 @@ function recusaDaTarefa(codigo: RecusaDaTarefa): RecusaParaOAgente {
 const listaInputShape = {
   lead_id: z.string().uuid().optional(),
   contact_id: z.string().uuid().optional(),
+  demanda_id: z.string().uuid().optional(),
   assigned_to: RESPONSAVEL.optional().describe(DESCRICAO_DO_RESPONSAVEL),
   state: z.enum(["open", "completed", "all"]).default("open"),
   overdue: z.boolean().optional().describe("true = só as abertas com prazo vencido."),
   since: INSTANTE.optional().describe("Alteradas desde (ISO-8601 com fuso)."),
+  due_from: INSTANTE.optional().describe("Prazo a partir de (ISO-8601 com fuso)."),
+  due_to: INSTANTE.optional().describe("Prazo até (ISO-8601 com fuso)."),
   limit: z.number().int().min(1).max(100).default(25),
   cursor: z.string().optional(),
 };
@@ -203,6 +213,10 @@ export const crmListTasks: McpToolDefinition<typeof listaInputShape> = {
     if (!responsavel.ok) return responsavel.recusa;
     const desde = input.since ? instanteDoArgumento("since", input.since) : null;
     if (desde && !desde.ok) return desde.recusa;
+    const prazoDe = input.due_from ? instanteDoArgumento("due_from", input.due_from) : null;
+    if (prazoDe && !prazoDe.ok) return prazoDe.recusa;
+    const prazoAte = input.due_to ? instanteDoArgumento("due_to", input.due_to) : null;
+    if (prazoAte && !prazoAte.ok) return prazoAte.recusa;
 
     // Num turno de atendimento, só as tarefas do cliente atendido.
     let doTurno: { contato: string; negocios: string[] } | null = null;
@@ -230,6 +244,9 @@ export const crmListTasks: McpToolDefinition<typeof listaInputShape> = {
     query = aplicarFiltrosDaLista(query, {
       lead_id: input.lead_id,
       contact_id: input.contact_id,
+      demanda_id: input.demanda_id,
+      due_from: prazoDe?.ok ? prazoDe.iso : undefined,
+      due_to: prazoAte?.ok ? prazoAte.iso : undefined,
       status: input.state === "completed" ? "done" : undefined,
       abertas: input.state === "open" || input.overdue === true,
       responsavel: responsavel.responsavel,
@@ -280,6 +297,7 @@ const criacaoInputShape = {
   assigned_to: RESPONSAVEL.optional().describe(`${DESCRICAO_DO_RESPONSAVEL} Padrão: 'equipe'.`),
   lead_id: z.string().uuid().optional(),
   contact_id: z.string().uuid().optional(),
+  demanda_id: z.string().uuid().optional().describe("Demanda (assunto do atendimento) da tarefa."),
 };
 
 export const crmCreateTask: McpToolDefinition<typeof criacaoInputShape> = {
@@ -338,6 +356,7 @@ export const crmCreateTask: McpToolDefinition<typeof criacaoInputShape> = {
         ...(input.priority ? { priority: input.priority } : {}),
         lead_id: input.lead_id ?? null,
         contact_id: contactId,
+        demanda_id: input.demanda_id ?? null,
         assigned_to: responsavel.responsavel ?? null,
       });
 
@@ -370,6 +389,9 @@ export const crmCreateTask: McpToolDefinition<typeof criacaoInputShape> = {
 // ---------------------------------------------------------------------------
 // crm_complete_task
 // ---------------------------------------------------------------------------
+
+/** A conclusão lê também a série, para abrir a próxima ocorrência. */
+const COLUNAS_DA_CONCLUSAO = `${COLUNAS_DA_TAREFA_COM_DESFECHO}, recurrence_source_id`;
 
 async function lerTarefa(
   ctx: McpContext,
@@ -440,7 +462,7 @@ export const crmCompleteTask: McpToolDefinition<typeof conclusaoInputShape> = {
       apenasSeAberta: true,
       ator: ctx.actor,
       auditoria: auditoriaDoContexto(ctx),
-      colunas: COLUNAS_DA_TAREFA_COM_DESFECHO,
+      colunas: COLUNAS_DA_CONCLUSAO,
     });
     if (!desfecho.ok && desfecho.recusa === "ja_fechada" && desfecho.situacao === "done") {
       const depois = await lerTarefa(ctx, input.task_id);
@@ -453,6 +475,18 @@ export const crmCompleteTask: McpToolDefinition<typeof conclusaoInputShape> = {
       };
     }
     if (!desfecho.ok) return recusaDaTarefa(desfecho.recusa);
+
+    // Tarefa recorrente: a conclusão que FECHOU agora abre a próxima ocorrência
+    // da série (a mesma regra da tela). Só na transição — repetir a conclusão
+    // não cria uma segunda. `criarProximaSemDerrubar` não lança: falha vira log.
+    if (desfecho.fechouAgora) {
+      await criarProximaSemDerrubar(portaDaAplicacao(), {
+        id: desfecho.tarefa.id,
+        organization_id: ctx.organizationId,
+        recurrence_source_id: desfecho.tarefa.recurrence_source_id ?? null,
+        due_date: desfecho.tarefa.due_date ?? lida.tarefa.due_date ?? null,
+      });
+    }
 
     return {
       task: paraOAgente(desfecho.tarefa),
@@ -470,19 +504,27 @@ export const crmCompleteTask: McpToolDefinition<typeof conclusaoInputShape> = {
 const edicaoInputShape = {
   task_id: z.string().uuid(),
   title: z.string().trim().min(1).max(255).optional(),
-  description: z.string().max(5000).nullable().optional().describe("Substitui o texto atual; null apaga."),
+  description: z.string().max(5000).nullable().optional(),
   due_date: INSTANTE.nullable().optional().describe("Novo prazo (ISO-8601 com fuso); null tira o prazo."),
+  priority: z.enum(PRIORIDADES_DA_TAREFA).optional(),
   assigned_to: RESPONSAVEL.optional().describe(DESCRICAO_DO_RESPONSAVEL),
+  demanda_id: z.string().uuid().nullable().optional().describe("null desvincula a demanda."),
 };
 
 export const crmUpdateTask: McpToolDefinition<typeof edicaoInputShape> = {
   name: "crm_update_task",
   description:
-    "Muda título, texto, prazo ou responsável de uma tarefa interna; envie só o que muda. Não conclui.",
+    "Muda título, descrição, prazo, prioridade, responsável ou demanda de uma tarefa interna; " +
+    "envie só o que muda. Não conclui: para isso, `crm_complete_task`.",
   inputSchema: edicaoInputShape,
   category: "write",
   requiresRole: "agent",
   requiresScope: "mcp:write",
+  // A descrição fala do cliente: na auditoria vai só o tamanho, como na criação.
+  redigirParaAuditoria: (args) =>
+    typeof args.description === "string"
+      ? { ...args, description: `[${args.description.length} caracteres]` }
+      : args,
   handler: async (input, ctx) => {
     const responsavel = responsavelDoArgumento(input.assigned_to);
     if (!responsavel.ok) return responsavel.recusa;
@@ -493,16 +535,20 @@ export const crmUpdateTask: McpToolDefinition<typeof edicaoInputShape> = {
       title?: string;
       description?: string | null;
       due_date?: string | null;
+      priority?: (typeof PRIORIDADES_DA_TAREFA)[number];
       assigned_to?: string | null;
+      demanda_id?: string | null;
     } = {};
     if (input.title !== undefined) mudancas.title = input.title;
     if (input.description !== undefined) mudancas.description = input.description;
     if (input.due_date !== undefined) mudancas.due_date = prazo?.ok ? prazo.iso : null;
+    if (input.priority !== undefined) mudancas.priority = input.priority;
     if (responsavel.responsavel !== undefined) mudancas.assigned_to = responsavel.responsavel;
+    if (input.demanda_id !== undefined) mudancas.demanda_id = input.demanda_id;
     if (Object.keys(mudancas).length === 0) {
       return recusa(
         "nada_para_alterar",
-        "informe `title`, `description`, `due_date` e/ou `assigned_to` — nada foi enviado para mudar.",
+        "informe ao menos um de `title`, `description`, `due_date`, `priority`, `assigned_to` ou `demanda_id` — nada foi enviado para mudar.",
       );
     }
 

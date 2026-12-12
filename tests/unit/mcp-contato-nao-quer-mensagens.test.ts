@@ -303,7 +303,7 @@ describe("cadastro da ferramenta", () => {
     expect(getToolByName("crm_contact_opt_out")).toBe(crmContactOptOut);
     expect(allTools.filter((t) => t.name === "crm_contact_opt_out")).toHaveLength(1);
     expect(crmContactOptOut).toMatchObject({ category: "write", requiresRole: "agent", requiresScope: "mcp:write" });
-    expect(catalogEntry("crm_contact_opt_out")).toMatchObject({ risco: "critico", pacotes: ["reter"] });
+    expect(catalogEntry("crm_contact_opt_out")).toMatchObject({ risco: "critico", pacotes: ["escalar"] }); // 1.145: saiu do reter (teto de 31)
     expect(ESCOPO_DAS_ESCRITAS.crm_contact_opt_out).toEqual({ conversation_id: "conversa" });
     expect(ALVO_DE_FUNIL.crm_contact_opt_out).toBe("sem_funil");
   });

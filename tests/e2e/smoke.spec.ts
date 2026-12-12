@@ -1,4 +1,4 @@
-import { test, expect } from "./helpers/test";
+import { esperarARevelacaoNasCargas, test, expect } from "./helpers/test";
 
 test("home returns 200 and no console errors", async ({ page }) => {
   const errors: string[] = [];
@@ -22,6 +22,7 @@ for (const [idioma, incluida, antiga] of [
 ] as const) {
   test(`a página inicial (${idioma}) diz que a IA vem incluída, e não traz mais a frase das credenciais`, async ({ browser }) => {
     const contexto = await browser.newContext({ locale: idioma });
+    contexto.on("page", esperarARevelacaoNasCargas);
     try {
       const page = await contexto.newPage();
       const res = await page.goto("/");

@@ -37,6 +37,7 @@
  */
 
 import type pg from "pg";
+import { recusaDaChamada } from "@/lib/mcp/desfecho-da-chamada";
 import type { ToolSet } from "../edge/llm/run-model-call";
 import type { Logger } from "../obs/logger";
 import type { TurnAgentResolution } from "./resolve-turn-agent";
@@ -62,6 +63,12 @@ export interface FerramentaNoTraco {
    * CÓDIGO da recusa (`motivo`/`codigo`). `null` quando a chamada deu certo.
    */
   erro: string | null;
+  /**
+   * O CÓDIGO da recusa, quando ela tem um (`sem_destino`, `fora_da_conversa`,
+   * `reabertura_cria_novo`). Sem ele, o traço sabia que a chamada falhou mas
+   * não POR QUE — e a recusa sem efeito do #4342 aparecia como `ok`.
+   */
+  codigo?: string;
   duracao_ms: number;
   /**
    * O que a ferramenta DEVOLVEU, em JSON resumido (teto `LIMITE_DO_RESULTADO`,
@@ -289,6 +296,7 @@ export function criarColetorDeFerramentas(opcoes: OpcoesDoColetor = {}): Coletor
         nome: chamada.nome,
         estado: chamada.estado,
         erro: chamada.erro === null ? null : chamada.erro.slice(0, limiteDoErro),
+        ...(chamada.codigo === undefined ? {} : { codigo: chamada.codigo }),
         duracao_ms: Math.max(0, Math.round(chamada.duracao_ms)),
         ...(chamada.resultado !== undefined
           ? { resultado: resultadoNoTeto(chamada.resultado) }
@@ -305,10 +313,15 @@ export function criarColetorDeFerramentas(opcoes: OpcoesDoColetor = {}): Coletor
   };
 }
 
-/** Convenção do repo: toda tool do run devolve `{ ok: boolean, ... }`. */
-function ehResultadoDeFalha(result: unknown): boolean {
-  return typeof result === "object" && result !== null && (result as { ok?: unknown }).ok === false;
-}
+/**
+ * O ESTADO da chamada no traço usa a MESMA régua do audit e do gate
+ * `registro_sem_efeito` (#4342): `lib/mcp/desfecho-da-chamada.ts`.
+ *
+ * Antes, a régua era `{ ok: false }` — a convenção de uma família de tools, não
+ * a das ferramentas do catálogo MCP, que recusam em `{ erro, mensagem }` e
+ * `{ permitido: false, motivo }`. Resultado medido: a recusa `sem_destino` do
+ * `crm_create_lead` (nenhum negócio criado) entrava no traço como `ok`.
+ */
 
 /**
  * A RECUSA DE NEGÓCIO: a ferramenta rodou e disse NÃO — não é falha dela.
@@ -429,12 +442,17 @@ export function envolverFerramentasComTraco(
         const resultado = await execute(input, options);
         // A ordem importa: o bloqueio do breaker também é `ok: false`, e a
         // recusa nomeada (`ok: false` + `codigo`) também — cada um tem de ser
-        // reconhecido antes de cair em "falhou".
-        const estado: EstadoDaFerramenta = ehBloqueioDoBreaker(resultado)
+        // reconhecido antes de cair em "falhou". Fora a recusa de negócio, a
+        // régua do desfecho é a ÚNICA (`lib/mcp/desfecho-da-chamada.ts`), a mesma
+        // do audit e do gate `registro_sem_efeito`: recusa em qualquer dos
+        // formatos do catálogo não entra no traço como `ok`.
+        const bloqueada = ehBloqueioDoBreaker(resultado);
+        const recusa = bloqueada ? null : recusaDaChamada(resultado);
+        const estado: EstadoDaFerramenta = bloqueada
           ? "bloqueada"
           : ehRecusaDeNegocio(resultado)
             ? "recusado"
-            : ehResultadoDeFalha(resultado) || ehFalhaTecnica(resultado)
+            : recusa !== null || ehFalhaTecnica(resultado)
               ? "falhou"
               : "ok";
         coletor.registrar({
@@ -446,9 +464,12 @@ export function envolverFerramentasComTraco(
               : estado === "recusado"
                 ? motivoDaRecusa(resultado)
                 : // Falha técnica com forma de recusa não traz `error`: o que
-                  // há para ler é o código.
-                  (mensagemDoResultado(resultado) ??
-                  (ehFalhaTecnica(resultado) ? motivoDaRecusa(resultado) : null)),
+                  // há para ler é o código — antes da mensagem genérica que a
+                  // régua do desfecho dá a `{ ok: false }` sem `motivo`.
+                  ehFalhaTecnica(resultado)
+                  ? (motivoDaRecusa(resultado) ?? recusa?.mensagem ?? mensagemDoResultado(resultado))
+                  : (recusa?.mensagem ?? mensagemDoResultado(resultado)),
+          ...(recusa?.codigo ? { codigo: recusa.codigo } : {}),
           duracao_ms: agora() - inicio,
           // O RETORNO, resumido — em todo estado. É o que faltava para provar a
           // causa de uma recusa sem reproduzir o turno.
@@ -519,6 +540,7 @@ export function montarTracoDoTurno(entrada: EntradaDoTraco): TracoDoTurno {
       nome: f.nome,
       estado: f.estado,
       erro: f.erro === null ? null : f.erro.slice(0, limiteDoErro),
+      ...(f.codigo === undefined ? {} : { codigo: f.codigo }),
       duracao_ms: Math.max(0, Math.round(f.duracao_ms)),
       ...(f.resultado !== undefined ? { resultado: resultadoNoTeto(f.resultado) } : {}),
       ...(f.encerra_turno === true ? { encerra_turno: true as const } : {}),

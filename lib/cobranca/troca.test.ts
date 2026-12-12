@@ -22,6 +22,7 @@ const PLANOS = [
   plano("negociado", { preco_cents: 2990, oferecido_ao_cliente: false }),
   // Migration 9807: inclui serviço sob medida, fora do Managed Payments.
   plano("equipe", { preco_cents: 49990, fora_do_managed_payments: true }),
+  plano("dolar", { preco_cents: 9990, moeda: "USD" }),
 ];
 
 interface Mundo { linha: Record<string, unknown> | null; assentos: number; canais: number; casPerdido: boolean; falharAoRegistrarPagamento: boolean }
@@ -238,6 +239,17 @@ describe("trocarPlanoDaOrg", () => {
 
   it("outro intervalo: 422 plano_invalido", async () => {
     expect(await trocar("anual")).toMatchObject({ ok: false, status: 422, code: "plano_invalido" });
+  });
+
+  it("⭐ outra moeda (migration 9332) com assinatura viva no provedor: 422 troca_de_moeda, nem a empresa nem o dono trocam", async () => {
+    // Regra do ArvisX (migration 9801): a recusa vale quando há assinatura no
+    // provedor; no teste grátis sem assinatura a moeda pode mudar (ver o bloco
+    // "troca e moeda do plano").
+    m.linha = { ...PAGANDO };
+    expect(await trocar("dolar")).toMatchObject({ ok: false, status: 422, code: "troca_de_moeda" });
+    expect(await trocar("dolar", "dono")).toMatchObject({ ok: false, status: 422, code: "troca_de_moeda" });
+    expect(escritas()).toEqual([]);
+    expect(trocarNoProvedor).not.toHaveBeenCalled();
   });
 
   it("⭐ plano negociado (não oferecido): a EMPRESA não o escolhe; o DONO o atribui", async () => {

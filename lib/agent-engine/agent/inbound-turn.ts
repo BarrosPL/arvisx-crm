@@ -1,10 +1,12 @@
-import { contemAssuntoComercialRestrito, comercialExigeHumano } from '@/lib/escalacao/assunto-comercial';
+import { contemAssuntoComercialNaSaida, contemAssuntoComercialRestrito, comercialExigeHumano } from '@/lib/escalacao/assunto-comercial';
 import { motorPodeResponderPeloPlano } from '@/lib/cobranca/plano-no-motor';
 import { agenteDaEquipeProntaPodeAgir } from '@/lib/cobranca/equipe-pronta-no-plano';
 import { prospectingConversationContext } from "@/lib/prospecting/context";
 import { setExecutionAgentOperation } from '@/lib/atendimento/fronteira-server';
 import { TIPOS_DE_CASO, TIPOS_DE_CASO_PARA_A_IA } from "@/lib/ai/case-copy";
 import { DEFAULT_CHANNEL_PROVIDER } from '@/lib/channels/capabilities';
+// #4880 (ponto 2) — "este canal sabe citar?" (medido por adaptador).
+import { canalCitaMensagem, canalConhecido } from '@/lib/channels/citacao';
 import { randomUUID } from 'node:crypto';
 import {
   applyPreviewPolicy,
@@ -14,7 +16,8 @@ import {
   type TurnPreview,
 } from './preview';
 import { etiquetarProdutoAposEnvio } from './etiqueta-apos-envio';
-import { claimOfJob } from '../queue/claim';
+import { textosDoClienteNoHistorico } from './pedido-de-audio';
+import { carimboExigido, claimOfJob } from '../queue/claim';
 import { currentExecutionBoundary, guardServiceEffect } from '@/lib/atendimento/fronteira-server';
 /**
  * Loop do agente v0 — handler do job `inbound_turn` (F2-09; blueprint 8.8).
@@ -52,6 +55,7 @@ import type { ChannelAdapter, ChannelSendResult } from '../channel-adapter';
 
 import { withFields, type Logger } from '../obs/logger';
 import { etiquetasParaOMatcher } from './etiquetas-do-matcher';
+import { emOrdemDeEscrita } from './fila-de-envio';
 import {
   criarColetorDeFerramentas,
   envolverFerramentasComTraco,
@@ -70,7 +74,20 @@ import {
   type LeadContextMessage,
   type LeadContextResult,
 } from '../edge/crm/get-lead-context';
+import { semACitacao } from './citacao-da-bolha';
+// #4880 (ponto 2) — o desfecho da citação pedida pelo modelo, e o rótulo `ref`.
+import {
+  decidirCitacaoDoEnvio,
+  resolverCitacaoDoEnvio,
+} from './citacao-do-envio';
 import { esperarMidiaDerivavel } from './espera-da-midia';
+import type { DesfechoDaEsperaDaMidia } from './espera-da-midia';
+import {
+  derivacaoPendenteDoGatilho,
+  ehSoMarcadorDeMidia,
+  marcarRespostaSemTexto,
+  marcarTextoUsadoNaRespostaSemTexto,
+} from '@/lib/escalacao/handoff-tecnico';
 import { TETO_DA_ESPERA_DA_DERIVACAO_MS } from '@/lib/messaging/media/derivable';
 import { citationsFromHits, searchKnowledge } from './search-knowledge';
 import type { CrmEdgeConfig } from '../edge/crm/mcp-client';
@@ -78,8 +95,9 @@ import { WahaChannelAdapter } from '../edge/channel/waha-adapter';
 // applySendOutcome é disposição de FILA (cancel/reschedule + cache de opt-out), não
 // egress de canal — o envio em si vai pelo adapter (ChannelAdapter). Ver F2-25.
 import { applySendOutcome } from '../edge/crm/send-message';
-import { blocoDaRespostaFalada, resolverVozDoTurno } from './voz-do-turno';
+import { blocoDaRespostaFalada, CAMPO_FALAR, deveFalarNesteEnvio, resolverVozDoTurno } from './voz-do-turno';
 import { textoParaFalar } from '@/lib/ai/voz/texto-falavel';
+import { extensaoDoMime } from '@/lib/ai/voz/formato';
 import {
   LlmBudgetExceededError,
   runModelCall,
@@ -111,7 +129,30 @@ import {
   PASTA_DE_TESTE_DE_MIDIA,
   type FotoParaEnvio,
 } from './fotos-do-produto';
+import {
+  canalDaConversa,
+  descreverMateriais,
+  listarMateriaisDoAgente,
+  prepararMaterialDaEmpresa,
+  type AnexoDeMaterial,
+} from './materiais-da-empresa';
+import { copiarMaterialNoStorage } from '@/lib/materiais/copiar-no-storage';
+import {
+  criarProcedenciaDeImagens,
+  descreverSemQuery,
+  FERRAMENTAS_QUE_TRAZEM_IMAGEM,
+} from './imagem-por-url';
+import { baixarImagemSegura, guardarImagemNaConversa } from './baixar-imagem-segura';
 import { enqueueJob, rescheduleJob, type JobRow, type Queryable } from '../queue/queue';
+import { apresentacaoOferecidaNoTurno } from '@/lib/catalogo/apresentacao-ligada';
+import {
+  respostaAoVetoDaApresentacao,
+  resumePersistedCatalogPresentation,
+} from '@/lib/catalogo/retomada-de-apresentacao';
+import { readCatalogPresentationSnapshot, resolveAndSnapshotCatalogPresentation } from '@/lib/catalogo/snapshot-de-apresentacao';
+import { StaleServiceBoundaryError } from '@/lib/atendimento/fronteira';
+import { catalogPresentationSelectionSchema } from '@/lib/catalogo/plano-de-apresentacao';
+import { apresentacaoEncerraTurno, terminalizarApresentacaoNoTurno } from '@/lib/catalogo/terminalidade-de-apresentacao';
 import {
   intervaloEfetivo,
   runAfterComIntervalo,
@@ -134,6 +175,7 @@ import {
   checkpointContentSchema,
   fecharOTurno,
   insertCheckpoint,
+  instrucaoDeFechamentoNoIdioma,
   parseCheckpointText,
   tirarLinkDaReuniao,
   type CheckpointContent,
@@ -156,7 +198,16 @@ import {
 } from './passagem-entre-colegas';
 import { loadActiveRouter } from './router-config';
 import { buildCompromissosBlock } from './compromissos-do-contato';
+import { buildKnowledgeIndexBlock, ORCAMENTO_PADRAO_DO_INDICE } from './indice-de-conhecimento';
+import { lerDocumentoDoMaterial } from './ler-documento';
+import {
+  MODO_DE_CONHECIMENTO_PADRAO,
+  aplicarGateDasFerramentasDeConhecimento,
+  planejarConhecimentoDoTurno,
+} from './modo-de-conhecimento';
+import { consultarAntesDeResponder } from './consulta-obrigatoria';
 import { buildOrigemBlock } from './abertura/origem-do-contato';
+import { buildEstadiaBlock } from './estadia-do-contato';
 import { agendaNoFechamento } from './abertura/agenda-no-fechamento';
 import { applyScheduleFollowup, type FollowupWindowKnobs } from './schedule-followup';
 import { podeExporScheduleFollowup } from '@/lib/followup/callback-policy';
@@ -165,14 +216,21 @@ import {
   avisarLeadLendoOContato,
   type AvisoDeEscalacaoIds,
   type AvisoDeEscalacaoOpts,
+  type TravasDoCorpoDoModelo,
   type DesfechoDoAviso,
 } from './aviso-de-escalacao';
+import {
+  criarAvisoDePassagemPendente,
+  decidirAvisoAntesDaPassagem,
+  reterPromessaDePassagem,
+} from './aviso-de-passagem-pendente';
 import {
   applyRequestHumanHandoff,
   buildHandoffSummary,
   detectAmbiguousOptOut,
   detectHumanHandoffRequest,
   ehRespostaDeRobo,
+  iaVetadaNoEnvio,
   isLeadInHandoff,
   performHumanHandoff,
 } from './human-handoff';
@@ -212,22 +270,39 @@ import {
   catalogoEntregueAoOperador,
 } from './entrega-de-capacidade';
 import { composeSystemPrompt, loadOrgMemory, memoriaEscritaPorPessoas, renderOrgMemory } from './org-memory';
-import { loadPublishedAgentConfigById, matchesHandoffKeyword, type PublishedAgentConfig } from './agent-config';
+import {
+  loadConversationAgentConfig,
+  loadPublishedAgentConfigById,
+  matchesHandoffKeyword,
+  overrideLlmDoAgente,
+  type PublishedAgentConfig,
+} from './agent-config';
+import { reservaDeModeloDaVersao } from './reserva-do-modelo-da-versao';
 import { garantirPerguntaDoRoteiro, perguntaDoRoteiroPodeSair, prepararRoteiroDoTurno } from './roteiro-no-turno';
 import { validarRespostaDoFluxo } from './flow-validate';
 import { moduloLigadoComMemo } from '@/lib/instalacao/modulos';
-import { msAteAJanelaAbrir } from './janela-de-atendimento';
+import { msAteAJanelaAbrir, msAteAJanelaAbrirPulandoFeriado } from './janela-de-atendimento';
 import { turnoDisparaNasMensagens } from './palavra-chave-do-gatilho';
 import { agenteJaRespondeuNoAtendimento } from './agente-ja-respondeu';
 import { enviaAvisoForaDoHorario, portasDeProducao } from './aviso-fora-do-horario';
 import { enviarComSaidaConfiguravel } from "@/lib/prospecting/saida-configuravel";
-import { janelaDeEnvioAberta, proximaAberturaDaJanela } from '../pacing/engine';
+import { eTetoDoDia, janelaDeEnvioAberta, proximaAberturaDaJanela } from '../pacing/engine';
 import { adiadoPorJanela } from '../pacing/adiados-da-janela';
 import { loadChannelKnobs } from '../pacing/store';
 import { avisarJanelaFechada, resolverAvisoDeJanela } from '../pacing/aviso-de-janela';
 import { resolveConversationTurn, type TurnAgentResolution } from './resolve-turn-agent';
+import { gravarAgenteDoTurno } from './aderencia-da-conversa';
+import {
+  SEQ_DA_PASSAGEM_AO_CLIENTE,
+  avisarClienteDaTrocaDeAgente,
+  idiomaDaOrganizacaoDoTurno,
+  montarBlocoDePassagemDoRoteador,
+  textoDaPassagemAoCliente,
+} from './passagem-do-roteador';
+import { ferramentaDePassagemEntreAgentes } from './transferir-agente';
 import {
   hasOpenCaseForContact,
+  blocoDoCasoAguardandoCliente,
   getCaseAwaitingLead,
   openCase,
   provideCaseUpdate,
@@ -238,6 +313,7 @@ import { buildMcpTurnTools, idsDoCatalogoQueContamParaAProjecao } from '../edge/
 import { definicaoNaConexao } from '@/lib/channels/linha-do-espelho';
 import { cancelPendingCronsForLead } from '../cron/scheduler';
 import {
+  gatilhoDaAtivacao,
   latestInboundSignal,
   recentInboundSignal,
   loadSkills,
@@ -252,23 +328,26 @@ import { readSkillReference, skillHasReferences } from './skill-references';
 import { READ_ONLY_TOOLS, wrapToolsWithBreaker, type ToolBreakerThresholds } from './tool-breaker';
 import {
   loadChannelProvider,
+  loadNotaDeVozDoCanal,
   nomesDasFerramentas,
+  RAZAO_DE_PASSAGEM_SEM_CASO,
   runBeforeSend,
   tipoDeEnvio,
   type GateContext,
+  type SaldoDoEnvio,
   VETOS_IRREVOGAVEIS,
 } from '../guardrails/before-send';
 // #3333 — o predicado único do efeito, do lado de quem PERGUNTA. Do lado de quem RESPONDE é
 // a ponte das tools MCP (`lib/ai/runtime/tools.ts`), que recebe este mesmo coletor.
 import { criarEfeitoDasEscrituras } from '@/lib/ai/runtime/efeito-das-escritas';
-import { conferirRecibosDeAgendamento, type EvidenciaDeAgendamento } from '@/lib/ai/runtime/recibos-de-agendamento';
+import { lerAgendaDaRevisao, type EvidenciaDeAgendamento } from '@/lib/ai/runtime/recibos-de-agendamento';
 import { ferramentasDeRegistroDoAgente } from '../guardrails/registro-sem-efeito';
 import { colherDaFerramenta } from '../guardrails/horario-da-agenda';
 import { isStatusSendable } from '../../channels/meta/template-binding';
 import { capabilitiesOf } from '@/lib/channels/capabilities';
 import { renderTemplateBody } from '@/lib/channels/meta/render-template';
 import { esperarComoHumano, manterDigitando } from './atraso-humano';
-import { instrucaoDeBolhas, sendInBubbles, splitForSend } from './split-message';
+import { instrucaoDeBolhas, OK_KINDS, sendInBubbles, splitForSend } from './split-message';
 import { semConteudoVisivel } from './conteudo-visivel';
 import { formatarParaWhatsApp } from './formato-whatsapp';
 import type { DisclosureMode } from '../guardrails/disclosure/template';
@@ -281,13 +360,48 @@ import {
 import { criarRecuperadorDeEvidencias } from '../guardrails/promise/recuperar-evidencias';
 import { classifyPromise, memoizarPorCandidata, protegerRevisaoDeAgendamento } from '../guardrails/promise/semantic';
 import { montarContextoDaRevisao } from '../guardrails/promise/contexto-da-revisao';
+import { deveAbrirCasoDoFailsafe, passagemDispensaCasoHumano } from '../guardrails/failsafe-do-caso';
 import { expectativaDeAtendimento } from '@/lib/escalacao/disponibilidade';
+import { montarResumoDoCaso } from '@/lib/escalacao/resumo-do-caso';
 import {
   montarBriefingDaPassagem,
   type BriefingDaPassagem,
 } from '@/lib/escalacao/briefing-da-passagem';
 import { diffCheckpoint } from '@/lib/leads/checkpoint-diff';
 import { CORRECAO_DO_TURNO_MUDO, PASSOS_DA_CORRECAO, turnoMudoPedeCorrecao } from './turno-mudo';
+// A21 — o limite de resposta que a PRÓPRIA REDE impõe (TikTok): janela, teto e reserva.
+import {
+  carregarLimiteDaRede,
+  carregarRedeDoCanal,
+  configDoAgenteNaRede,
+  fotosQueCabemNaJanela,
+  tetosDeEnvioDoTurno,
+} from './limite-da-rede';
+import { limitesDaRede, politicaDaRede } from '@/lib/channels/social/limites-da-rede';
+// #4590 — o teto de respostas por CONVERSA e os seus defaults (N/W). Fica em
+// `agent/` porque a conta é do atendimento; a cadeia só sabe aplicá-la.
+import { lerTetoDoAntiBan, resolverTetoDeRespostasDaOrganizacao } from './teto-de-respostas';
+// #4590 item 2 — reconhecer o outro lado como atendimento automático. Mesmo
+// caminho de armar e mesmo ponto de aplicar os efeitos do veto que o teto.
+import {
+  CODIGO_DO_INTERLOCUTOR_AUTOMATICO,
+  type FamiliaDePista,
+} from './interlocutor-automatico';
+// ── Recorte 2 do #636 ────────────────────────────────────────────────────────
+// Quais avisos um veto da cadeia `before_send` dispara (teto de respostas,
+// interlocutor automático, limite da rede) e o que o envio deixou de elo no
+// rastro do turno moram em `./envio/`: a decisão é pura e testável sem banco, e
+// o turno só entrega o estado dele.
+import { avisarEquipePeloVeto, avisosDoVeto } from './envio/aviso-do-veto';
+// ── Recorte 3 do #636 ────────────────────────────────────────────────────────
+// O rastro encadeia turno → decisão → envio em memória (sem consulta nova);
+// quem persiste continua sendo `before_send_traces`/`agent_turn_traces`.
+import { criarRastroDoEnvio, resumoDoRastro } from './envio/rastro-do-envio';
+import {
+  avisarEquipeDaFalhaPermanenteDeEnvio,
+  desfechoDosEnvios,
+  ERRO_DA_FALHA_PERMANENTE,
+} from './falha-permanente-de-envio';
 import {
   desfechoSemCandidato,
   previaPedeCorrecaoDoTurnoMudo,
@@ -319,10 +433,15 @@ import {
 } from '@/lib/ai/decisao/manipulacao';
 import type { DependenciasDoPonto } from '@/lib/ai/decisao/ponto';
 import { perguntarUrgenciaAoJev, registrarUrgenciaDoJev } from '@/lib/ai/decisao/urgencia';
+import { fatosDaOrganizacao } from './fatos-da-organizacao';
+import { traduzir } from '@/lib/i18n/dicionario';
 import { fusoDaOrganizacao } from './fuso-da-org';
-import { blocoDoFeriado, lerFeriadoDoTurno } from './feriado-nacional';
+import { blocoDoFeriado, ehFeriadoNacionalNoFuso, lerFeriadoDoTurno } from './feriado-nacional';
+import { blocosNoIdioma, conjuncaoDeFerramentas, diretivaDeIdioma, falaDoMotor, ferramentasNoIdioma } from './idioma-do-turno';
+import type { Idioma } from './idioma-do-turno';
 import { renderAgora } from '@/lib/tempo/agora';
 import { decidirElegibilidadeDaConversa } from '@/lib/ai/elegibilidade/consulta-pg';
+import { marcarPendenciaNaPausa } from '@/lib/escalacao/pendencia-na-pausa';
 import {
   anotarUltimaInboundVista,
   respostaFicouObsoleta,
@@ -355,7 +474,26 @@ import {
  * não mexer em nada não muda nada. O texto de um lado só existe uma vez: quem
  * editar o rodapé altera os dois.
  */
-export function descricaoDaFerramentaDePassagem(handoffLegalEnabled: boolean): string {
+export function descricaoDaFerramentaDePassagem(
+  handoffLegalEnabled: boolean,
+  casosLigados = false,
+): string {
+  // #5191 — com casos LIGADOS, o aviso que o gate anti-alucinação veta é o
+  // MESMO texto que a ferramenta pede. Quem escreve o aviso é o sistema
+  // (`aviso-de-escalacao`, que roda com `casesEnabled: false` porque ali a
+  // promessa é verdadeira por construção) e a frase é configurável em "Frase do
+  // aviso de passagem". Então a instrução inverte: NÃO escreva, CHAME.
+  //
+  // Sem casos, o texto fica byte a byte o de hoje — o `false` é o lado que
+  // `AGENT_TOOL_DEFS` publica, e é o que `aplicaAChaveDeAssuntoJuridico` troca
+  // no turno quando a coluna desliga.
+  const aviso = casosLigados
+    ? 'NÃO escreva o aviso você mesmo: não diga que vai chamar alguém nem que vai passar a conversa. ' +
+      'Chame esta ferramenta e encerre o turno — o sistema avisa o lead com a frase do aviso de ' +
+      'passagem. '
+    : 'AVISE O LEAD ANTES: mande uma mensagem dizendo que você vai chamar alguém da equipe e SÓ ENTÃO ' +
+      'chame esta ferramenta — depois dela você não consegue mais falar com ele. Se você não avisar, ' +
+      'o sistema manda um aviso padrão no seu lugar. Acionada a ferramenta, encerre o turno. ';
   return (
     'Passa a conversa para um ATENDENTE HUMANO imediatamente. Use quando o lead pedir para falar com ' +
     'uma pessoa, quando a situação exigir alguém humano ' +
@@ -364,9 +502,7 @@ export function descricaoDaFerramentaDePassagem(handoffLegalEnabled: boolean): s
       : '(reclamação séria, questão financeira sensível; assunto jurídico é o trabalho normal ' +
         'deste atendimento e não é, sozinho, motivo para passar a conversa) ') +
     'ou quando você atingir o limite do que pode resolver. ' +
-    'AVISE O LEAD ANTES: mande uma mensagem dizendo que você vai chamar alguém da equipe e SÓ ENTÃO ' +
-    'chame esta ferramenta — depois dela você não consegue mais falar com ele. Se você não avisar, ' +
-    'o sistema manda um aviso padrão no seu lugar. Acionada a ferramenta, encerre o turno. ' +
+    aviso +
     'NUNCA diga ao lead que "já chamei alguém" ou "já passei para a equipe" sem ter chamado esta ' +
     'ferramenta NO MESMO turno — a frase no passado não substitui a ação, e ninguém é avisado de ' +
     'verdade. Preencha por_que, o_que_tentei e cliente_quer — quem assumir só vê o que você escrever ' +
@@ -382,21 +518,34 @@ export function descricaoDaFerramentaDePassagem(handoffLegalEnabled: boolean): s
  * está mais no conjunto (chave irmã desligada), aqui não há o que trocar e a
  * função devolve sem tocar em nada — a ausência é da irmã, não dela.
  *
+ * Duas chaves decidem o texto, e ele sai sempre da MESMA função
+ * (`descricaoDaFerramentaDePassagem`, uma fonte só):
+ *
+ *   - `handoffLegalEnabled` (#2156) escolhe o trecho do assunto jurídico;
+ *   - `casosLigados` (#5191) escolhe entre "AVISE O LEAD ANTES" e "não escreva
+ *     o aviso, chame a ferramenta" — com casos ligados o aviso que o modelo
+ *     escreveria é vetado pelo `casePromiseGate`, e quem avisa é o sistema.
+ *
  * `undefined` (fixture antiga que ainda não lê a coluna) conta como LIGADO:
  * é o lado seguro e é o padrão da coluna.
  */
 export function aplicaAChaveDeAssuntoJuridico(
   rawTools: Record<string, unknown>,
   handoffLegalEnabled: boolean | undefined,
+  casosLigados = false,
 ): void {
-  if (handoffLegalEnabled !== false) return;
   const ferramenta = rawTools.request_human_handoff;
-  if (typeof ferramenta === 'object' && ferramenta !== null) {
-    rawTools.request_human_handoff = {
-      ...ferramenta,
-      description: descricaoDaFerramentaDePassagem(false),
-    };
-  }
+  if (typeof ferramenta !== 'object' || ferramenta === null) return;
+  const desejada = descricaoDaFerramentaDePassagem(
+    handoffLegalEnabled !== false,
+    casosLigados,
+  );
+  const atual = (ferramenta as { description?: unknown }).description;
+  if (atual === desejada) return;
+  rawTools.request_human_handoff = {
+    ...ferramenta,
+    description: desejada,
+  };
 }
 
 /**
@@ -425,7 +574,9 @@ const camposDoRetornoNativo = {
  * A descrição de `request_human_handoff` sai de
  * `descricaoDaFerramentaDePassagem(true)` — valor de módulo, constante como o
  * literal que estava aqui, e com UMA fonte só: a versão desligada da frase mora
- * na mesma função, então os dois lados não podem divergir.
+ * na mesma função, então os dois lados não podem divergir. O segundo argumento
+ * (casos ligados, #5191) fica no default: o texto de módulo é o lado SEM casos,
+ * e o turno troca pelo lado com casos quando a versão publicada os habilita.
  */
 export const AGENT_TOOL_DEFS = {
   get_lead_context: {
@@ -444,6 +595,37 @@ export const AGENT_TOOL_DEFS = {
         .describe(
           'código de um produto do catálogo (o `codigo` de crm_search_products) que tem `fotos`: ' +
             'as fotos dele vão junto, e o texto vira a legenda da primeira',
+        ),
+      material_id: z
+        .string()
+        .uuid()
+        .optional()
+        .describe(
+          'id de um material da empresa — catálogo em PDF, tabela de preços, ficha — copiado ' +
+            'do id listado no fim desta descrição. O material vai junto como DOCUMENTO e o texto ' +
+            'de `body` vira a legenda dele. Não invente id: material que não está na lista não é ' +
+            'enviado. Não use junto com `produto_codigo`.',
+        ),
+      cliente_pediu: z
+        .boolean()
+        .optional()
+        .describe(
+          'true SOMENTE quando o cliente pediu este material nesta conversa. Sem ele, o material ' +
+            'que já saiu nos últimos 7 dias NÃO é reenviado (a ferramenta responde "já enviado").',
+        ),
+      imagem_url: z
+        .string()
+        .url()
+        .optional()
+        .describe(
+          'URL de imagem (jpg, png, webp) copiada de um resultado de dados deste turno; outra URL não é ' +
+            'buscada. O texto vira a legenda. Não use com produto_codigo.',
+        ),
+      citando: z
+        .string()
+        .optional()
+        .describe(
+          '`ref` da mensagem do histórico que esta resposta CITA; omitido, a mensagem sai solta.',
         ),
     }),
   },
@@ -528,6 +710,20 @@ export const AGENT_TOOL_DEFS = {
     inputSchema: z
       .object({
         query: z.string().min(2).describe('a pergunta ou termos a buscar, no idioma da conversa com o lead'),
+      })
+      .passthrough(),
+  },
+  ler_documento: {
+    description:
+      'Lê o CONTEÚDO INTEIRO de UM material da base de conhecimento da empresa pelo id (o id ' +
+      'aparece no índice de documentos, entre colchetes, como [id]). Use quando a linha do índice ' +
+      'não bastar e você precisar do texto completo (política, horários, formas de pagamento, ' +
+      'especificação). Responda com base no texto lido e não invente o que não estiver nele.',
+    inputSchema: z
+      .object({
+        source_id: z
+          .string()
+          .describe('id do material (como aparece no índice de documentos, entre colchetes)'),
       })
       .passthrough(),
   },
@@ -764,6 +960,15 @@ export class JobSettledError extends Error {
   override readonly name = 'job_settled';
 }
 
+/**
+ * O `reason` do `unavailable` que a guarda de envio devolve quando uma pessoa
+ * assumiu a conversa no meio do turno (ver `pessoaAssumiuDuranteOTurno` em
+ * `executarTurnoDoAgente`). Nomeado para que o tratamento do `unavailable` saiba
+ * separar "canal fora" (erro do run, a fila re-tenta) de "a pessoa chegou"
+ * (desfecho correto, nada a re-tentar).
+ */
+export const MOTIVO_PESSOA_ASSUMIU_NO_TURNO = 'pessoa_assumiu_a_conversa';
+
 // Shape que o drain (F2-05) grava no payload do job — organization/lead vêm da
 // ROW do job (fonte confiável), nunca daqui; o payload só carrega ponteiros do CRM.
 const inboundTurnPayloadSchema = z
@@ -838,6 +1043,54 @@ export async function loadInboundForJob(
 }
 
 /**
+ * #5876 — as mensagens do cliente que ESTE turno viu depois da do job.
+ *
+ * O turno da 1ª mensagem pode já ver a 2ª: a anotação `ultima_inbound_vista_em`
+ * (feita antes de ler a conversa, e refeita depois da espera da mídia) cobre as
+ * duas, e a guarda `ultimaInboundJaRespondida` cala o job da 2ª quando este
+ * turno envia. Se a abertura mandar responder só à mensagem do job, a 2ª fica
+ * sem resposta: medido em 08/12, "Bom dia" respondido e "Teria esses horários
+ * ainda??" calada.
+ *
+ * O recorte é o MESMO da guarda: depois da mensagem do job e até a anotação
+ * lida do banco agora. Assim, no momento em que a abertura é montada, o que ela
+ * manda responder e o que a guarda considera respondido coincidem. (Uma releitura
+ * no meio do turno, com mídia que terminou de derivar, ainda pode avançar a
+ * anotação: aí a mensagem nova chega ao modelo pela própria releitura.) A mensagem do job continua presa ao id (ler
+ * "a última inbound" abriria de novo a corrida descrita em `loadInboundBodyForJob`).
+ *
+ * Reação (👍) fica fora: não tem turno próprio no drain nem pede resposta.
+ * Sem anotação (follow-up) a comparação dá `null` e a lista vem vazia.
+ */
+export async function loadInboundsVistasDepoisDoJob(
+  db: Queryable,
+  input: { tenantId: string; conversationId: string; inboundMessageId: string; jobId: string },
+  verImagens = true,
+): Promise<{ body: string; sender: RemetenteDeGrupo | null }[]> {
+  const result = await db.query<CorpoDaMensagemRow & { metadata: unknown }>(
+    `select m.type, m.body, m.media_url, m.media_storage_path, m.media_derived_text, m.metadata
+       from messages m
+       join messages g
+         on g.organization_id = $1 and g.conversation_id = $2 and g.id = $3
+       join job_queue j
+         on j.organization_id = $1 and j.id = $4
+      where m.organization_id = $1
+        and m.conversation_id = $2
+        and m.direction = 'inbound'
+        and m.type <> 'reaction'
+        and m.id <> g.id
+        and m.created_at >= g.created_at
+        and m.created_at <= (j.payload->>'ultima_inbound_vista_em')::timestamptz
+      order by m.created_at, m.id`,
+    [input.tenantId, input.conversationId, input.inboundMessageId, input.jobId],
+  );
+  return result.rows.map((row) => ({
+    body: corpoDaMensagem(row, verImagens),
+    sender: lerRemetenteDeGrupo(row.metadata),
+  }));
+}
+
+/**
  * O `type` (não o corpo) da mesma mensagem que `loadInboundBodyForJob` lê —
  * função IRMÃ, não extensão daquela: mudar o retorno de uma função já usada
  * em produção (`string | null`) para acrescentar um campo arriscaria todo
@@ -881,8 +1134,9 @@ export async function uploadDeVoz(input: {
   mimeType: string;
 }): Promise<string> {
   // A extensão acompanha o formato: `.ogg` é a nota de voz em opus do canal
-  // oficial, e é ela que diz o formato a um retry (`mimeDoCaminhoDeVoz`).
-  const extensao = input.mimeType.toLowerCase().startsWith('audio/ogg') ? 'ogg' : 'mp3';
+  // oficial, `.wav` a da DM do Instagram, e é ela que diz o formato a um retry
+  // (`mimeDoCaminhoDeVoz`).
+  const extensao = extensaoDoMime(input.mimeType);
   const path = `${input.tenantId}/${input.conversationId}/voz-agente-${input.jobId}-${input.seq}.${extensao}`;
   const admin = createAdminClient();
   // `upsert: true`, e não `false`: este caminho só é chamado quando
@@ -941,6 +1195,10 @@ export const RESUMO_DO_HANDOFF_POR_ORCAMENTO =
 
 /** Título do item da Central que este handoff abre — rótulo visível, logo constante. */
 export const TITULO_DO_HANDOFF_POR_ORCAMENTO = 'Teto de gasto com IA atingido — assumir a conversa';
+
+/** Título do item da Central do teto do visitante anônimo (Spec 36, F4): ninguém pediu uma pessoa. */
+export const TITULO_DO_HANDOFF_POR_TETO_DO_ANONIMO =
+  'Visitante do chat no site chegou ao limite da IA — assumir a conversa';
 
 /**
  * Título do item da Central do handoff por SUSPEITA de opt-out (#1713).
@@ -1111,9 +1369,11 @@ async function briefingDoCheckpointDuravel(
   tenantId: string,
   leadId: string,
   log: Logger,
+  codigo: 'orcamento_de_ia' | 'teto_do_visitante_anonimo' = 'orcamento_de_ia',
 ): Promise<BriefingDaPassagem> {
+  const idioma = (await fatosDaOrganizacao(pool, tenantId, log)).idioma;
   const montar = (checkpoint: Awaited<ReturnType<typeof latestCheckpoint>>) =>
-    montarBriefingDaPassagem({ checkpoint, motivo: { codigo: 'orcamento_de_ia' } });
+    montarBriefingDaPassagem({ checkpoint, motivo: { codigo }, idioma });
   try {
     return montar(await latestCheckpoint(pool, tenantId, leadId));
   } catch (err) {
@@ -1221,7 +1481,7 @@ export const AUTORIA_SYSTEM_BLOCK =
  * pra essas outras decisões (aprovar desconto, exceção de política etc.),
  * porque este parágrafo só fala de checar/marcar horário.
  */
-function agendaSystemBlock(toolIds: readonly string[]): string {
+function agendaSystemBlock(toolIds: readonly string[], idioma: Idioma = 'pt-BR'): string {
   // ⚠️ Os nomes de ferramenta deste bloco saem TODOS da lista do PRÓPRIO agente —
   // nenhum vem escrito à mão. Desde a #831 as combinações são muitas (quem tem só a
   // conjunta, quem tem só a avulsa, quem tem as duas, com ou sem a consulta e a
@@ -1234,61 +1494,79 @@ function agendaSystemBlock(toolIds: readonly string[]): string {
   const tem = (nome: string): boolean => toolIds.includes(nome);
   const marcar = nomesDasFerramentas(
     ['crm_book_appointment', 'crm_find_and_book_appointment'].filter(tem),
+    // A conjunção ("ou"/"o") muda com o idioma; os nomes de ferramenta não.
+    conjuncaoDeFerramentas(idioma),
   );
   const remarcacao = tem('crm_reschedule_appointment')
-    ? ' (ou `crm_reschedule_appointment`, para remarcação)'
+    ? falaDoMotor(' (ou `crm_reschedule_appointment`, para remarcação)', idioma)
     : '';
 
   return (
-    '## Agenda — nunca confirme sem checar\n' +
-    'Você só pode dizer a um lead que um horário/consulta/visita está confirmado DEPOIS de chamar ' +
-    `${marcar}${remarcacao} e ver o retorno confirmando o ` +
-    'sucesso. Isso vale mesmo quando o lead já aceitou um horário que você ofereceu — aceite verbal não é ' +
-    'reserva. NUNCA diga "confirmado", "está marcado" ou equivalente baseado só no histórico da conversa. ' +
-    // ⚠️ A ressalva é obrigatória: sem ela este parágrafo ENSINA o erro. Num tipo
-    // que exige aprovação, marcar devolve `aguarda_confirmacao: true` e o
-    // compromisso nasce `pending` — dizer "confirmado" ali é afirmar o que
-    // ninguém aprovou, e o cliente aparece num horário que pode ser recusado.
-    '⚠️ EXCEÇÃO: se o retorno trouxer `aguarda_confirmacao: true`, o horário foi apenas RESERVADO e ' +
-    'ainda depende de alguém da equipe aprovar. Nesse caso NÃO diga que está confirmado: diga que ' +
-    'separou o horário e que a equipe confirma. ' +
-    'Se ainda não chamou a ferramenta neste turno, chame antes de responder; se a chamada falhar ou você não ' +
-    'tiver certeza do resultado, diga que vai verificar e NÃO afirme que está confirmado.\n' +
-    // Sem a ferramenta que só CONSULTA, este parágrafo não tem o que mandar
-    // chamar: mandar chamar uma que MARCA seria mandar reservar um horário que o
-    // lead só mencionou. Quem tem a conjunta recebe o parágrafo dela, abaixo, e o
-    // gate de agenda continua armado para os dois.
+    falaDoMotor(
+      '## Agenda — nunca confirme sem checar\nVocê só pode dizer a um lead que um horário/consulta/visita está confirmado DEPOIS de chamar ',
+      idioma,
+    ) +
+    `${marcar}${remarcacao}` +
+    falaDoMotor(
+      ' e ver o retorno confirmando o sucesso. Isso vale mesmo quando o lead já aceitou um horário que você ofereceu — aceite verbal não é reserva. NUNCA diga "confirmado", "está marcado" ou equivalente baseado só no histórico da conversa. ' +
+        // ⚠️ A ressalva é obrigatória: sem ela este parágrafo ENSINA o erro. Num tipo
+        // que exige aprovação, marcar devolve `aguarda_confirmacao: true` e o
+        // compromisso nasce `pending` — dizer "confirmado" ali é afirmar o que
+        // ninguém aprovou, e o cliente aparece num horário que pode ser recusado.
+        '⚠️ EXCEÇÃO: se o retorno trouxer `aguarda_confirmacao: true`, o horário foi apenas RESERVADO e ' +
+        'ainda depende de alguém da equipe aprovar. Nesse caso NÃO diga que está confirmado: diga que ' +
+        'separou o horário e que a equipe confirma. ' +
+        'Se ainda não chamou a ferramenta neste turno, chame antes de responder; se a chamada falhar ou você não ' +
+        'tiver certeza do resultado, diga que vai verificar e NÃO afirme que está confirmado.\n',
+      idioma,
+    ) +
     (tem('crm_find_free_slots')
-      ? 'Isso NÃO é desculpa para procrastinar: se o lead mencionou (agora ou em qualquer mensagem anterior da ' +
-        'conversa) um dia/horário específico que ainda não foi checado, chame `crm_find_free_slots` ' +
-        'NESTE turno antes de responder — não repita "vou verificar/confirmar e te aviso" sem ter chamado a ' +
-        'ferramenta. Um "vou verificar" só é aceitável na MESMA resposta em que você já chamou a ferramenta e ' +
-        'ela falhou ou não trouxe resultado; nunca como substituto de chamar.\n'
+      ? falaDoMotor(
+          // Sem a ferramenta que só CONSULTA, este parágrafo não tem o que mandar
+          // chamar: mandar chamar uma que MARCA seria mandar reservar um horário que o
+          // lead só mencionou. Quem tem a conjunta recebe o parágrafo dela, abaixo, e o
+          // gate de agenda continua armado para os dois.
+          'Isso NÃO é desculpa para procrastinar: se o lead mencionou (agora ou em qualquer mensagem anterior da ' +
+            'conversa) um dia/horário específico que ainda não foi checado, chame `crm_find_free_slots` ' +
+            'NESTE turno antes de responder — não repita "vou verificar/confirmar e te aviso" sem ter chamado a ' +
+            'ferramenta. Um "vou verificar" só é aceitável na MESMA resposta em que você já chamou a ferramenta e ' +
+            'ela falhou ou não trouxe resultado; nunca como substituto de chamar.\n',
+          idioma,
+        )
       : '') +
     // Preservar o `inicio` é o contrato de `crm_book_appointment` (`starts_at`). A
     // conjunta recebe dia e hora, não o instante — o parágrafo não se aplica a ela.
     (tem('crm_find_free_slots') && tem('crm_book_appointment')
-      ? 'Se o lead escolheu um horário que VOCÊ já ofereceu nesta conversa com `crm_find_free_slots`, ele já ' +
-        'foi checado: preserve o `inicio` que a ferramenta devolveu e chame `crm_book_appointment` ' +
-        'diretamente. ' +
-        'NÃO consulte de novo montando datas/horas em UTC; só consulte outra vez se a reserva recusar o horário.\n'
+      ? falaDoMotor(
+          'Se o lead escolheu um horário que VOCÊ já ofereceu nesta conversa com `crm_find_free_slots`, ele já ' +
+            'foi checado: preserve o `inicio` que a ferramenta devolveu e chame `crm_book_appointment` ' +
+            'diretamente. ' +
+            'NÃO consulte de novo montando datas/horas em UTC; só consulte outra vez se a reserva recusar o horário.\n',
+          idioma,
+        )
       : '') +
     // Issue #831: consultar e encerrar o turno é o meio-caminho que deixa o lead sem
     // agendamento. Quando a ferramenta conjunta existe, ela é o caminho PREFERIDO —
     // confirmar o horário e gravar deixa de ser decisão de duas etapas do modelo.
     (tem('crm_find_and_book_appointment')
-      ? 'Se o lead já disse DIA e HORA, use `crm_find_and_book_appointment`: ela ' +
-        'confere a disponibilidade e grava o compromisso na MESMA chamada. Ela é o caminho preferido nesse caso ' +
-        '— não consulte e pare por aí, deixando o lead sem horário marcado. Se o horário ' +
-        'pedido não estiver livre, ela devolve os horários do dia; ofereça um deles ao lead.\n'
+      ? falaDoMotor(
+          'Se o lead já disse DIA e HORA, use `crm_find_and_book_appointment`: ela ' +
+            'confere a disponibilidade e grava o compromisso na MESMA chamada. Ela é o caminho preferido nesse caso ' +
+            '— não consulte e pare por aí, deixando o lead sem horário marcado. Se o horário ' +
+            'pedido não estiver livre, ela devolve os horários do dia; ofereça um deles ao lead.\n',
+          idioma,
+        )
       : '') +
-    'Checar e marcar horário com as ferramentas de agenda está SEMPRE dentro da sua ' +
-    'autonomia quando essas ferramentas estão disponíveis para você — mesmo que as instruções da empresa ' +
-    'peçam para encaminhar decisões fora da sua autonomia a um gerente/responsável nomeado (ex.: "fale com o ' +
-    'Fulano"). Isso vale para OUTRAS decisões (desconto, exceção de política, algo que a ferramenta não ' +
-    'cobre) — nunca para simplesmente consultar ou marcar um horário que a ferramenta resolve sozinha. NÃO ' +
-    'diga "vou confirmar/verificar com [nome de pessoa/equipe]" para justificar não ter chamado a ferramenta: ' +
-    'chame primeiro, e só fale de encaminhar a alguém se a ferramenta genuinamente não resolver.'
+    falaDoMotor(
+      'Checar e marcar horário com as ferramentas de agenda está SEMPRE dentro da sua ' +
+        'autonomia quando essas ferramentas estão disponíveis para você — mesmo que as instruções da empresa ' +
+        'peçam para encaminhar decisões fora da sua autonomia a um gerente/responsável nomeado (ex.: "fale com o ' +
+        'Fulano"). Isso vale para OUTRAS decisões (desconto, exceção de política, algo que a ferramenta não ' +
+        'cobre) — nunca para simplesmente consultar ou marcar um horário que a ferramenta resolve sozinha. NÃO ' +
+        'diga "vou confirmar/verificar com [nome de pessoa/equipe]" para justificar não ter chamado a ferramenta: ' +
+        'chame primeiro, e só fale de encaminhar a alguém se a ferramenta genuinamente não resolver.',
+      idioma,
+    )
   );
 }
 
@@ -1400,15 +1678,22 @@ export function blocoDoModoDePrevia(kind: TurnPreview['kind']): string {
  *
  * A régua é o que o agente TEM: os dois blocos de ensino nomeiam ferramentas, e
  * nomear uma ferramenta ausente faz o modelo tentar chamá-la.
+ *
+ * O bloco `agendaSystemBlock` (quem MARCA horário) é o ÚNICO residente composto
+ * ramo a ramo por `tem(ferramenta)`: o texto muda conforme as ferramentas do
+ * agente, então o bloco inteiro não cabe numa entrada do dicionário. Ele
+ * traduz os pedaços FIXOS por `falaDoMotor` (ver o corpo da função); os nomes
+ * de ferramenta viajam iguais em qualquer idioma. Antes da onda 3828 ficava em
+ * português em qualquer locale — era a exceção declarada em `idioma-do-turno.ts`.
  */
-export function blocosDeAgendaResidentes(toolIds: readonly string[]): string[] {
+export function blocosDeAgendaResidentes(toolIds: readonly string[], idioma: Idioma = 'pt-BR'): string[] {
   const blocos: string[] = [];
   // A regua de "quem marca" e a da main (#831): `temFerramentaDeMarcacao` conta
   // tambem `crm_find_and_book_appointment`, e o texto do bloco nomeia so as
   // ferramentas que ESTE agente tem — usar o texto fixo aqui desfaria a #831 no
   // caminho do turno.
   if (temFerramentaDeMarcacao(toolIds)) {
-    blocos.push(agendaSystemBlock(toolIds));
+    blocos.push(agendaSystemBlock(toolIds, idioma));
   } else if (toolIds.includes('crm_find_free_slots')) {
     // Só consulta: o bloco de cima nomeia uma ferramenta que ele não tem.
     blocos.push(AGENDA_CONSULTA_SYSTEM_BLOCK);
@@ -1419,6 +1704,113 @@ export function blocosDeAgendaResidentes(toolIds: readonly string[]): string[] {
   ) {
     blocos.push(AGENDA_CADEIA_SYSTEM_BLOCK);
   }
+  return blocos;
+}
+
+/**
+ * O INTERESSE DO CLIENTE NUM ITEM DO BANCO EXTERNO, residente (Spec 25, R5c).
+ *
+ * ─── O que faltava, medido ──────────────────────────────────────────────────
+ *
+ * Numa imobiliária montada do zero no espelho (22/10/2026), o agente mostrou o
+ * imóvel e, no turno seguinte ("tenho interesse nesse"), escreveu "seu interesse
+ * está registrado" SEM chamar nada — três vezes, em três configurações. A
+ * orientação que `crm_consultar_receita` devolve ("abra o negócio com
+ * crm_create_lead…") vive no RESULTADO daquele turno, e resultado de ferramenta
+ * não acompanha a conversa: no turno em que o cliente escolhe, o agente só tem o
+ * prompt, as `description` das ferramentas e o que está escrito nas mensagens.
+ *
+ * Por isso o ensino mora aqui, no mesmo lugar do da agenda: residente, a cada
+ * turno. E é CONDICIONAL: nomear ferramenta que o agente não tem faz o modelo
+ * tentar chamá-la, então o bloco só entra com as DUAS pontas (consultar o banco
+ * externo e abrir o negócio).
+ *
+ * Ensino, não garantia: o funil e a etapa saem da receita
+ * (`completarDestinoDoNegocio`), e o escopo de funil do agente segue julgando.
+ */
+const INTERESSE_EXTERNO_SYSTEM_BLOCK =
+  '## Banco de dados externo — o cliente escolheu um item\n' +
+  'Quando você mostrar itens vindos de `crm_consultar_receita`, escreva ao lado de cada um o código ' +
+  'dele (cód. = o campo `id` da linha): é por ele que você acha o item no turno seguinte.\n' +
+  'Quando o cliente disser que tem interesse em UM item que você mostrou, chame `crm_create_lead` ' +
+  'NESTE turno, ANTES de responder, com o `contact_id` desta conversa, um `title` com o nome do item e ' +
+  '`referencia_externa` = `<receita>:<código>` (a receita é o campo `receita` da instância que a ' +
+  'consulta devolveu, por exemplo `wordpress-conteudo`; se não estiver à mão, chame `crm_consultar_receita` ' +
+  'com `acao: "listar"` para ver). NÃO informe `pipeline_id` nem `stage_id`: o sistema usa o funil e a ' +
+  'etapa que a empresa configurou para essa receita.\n' +
+  'Só diga ao cliente que o interesse foi registrado DEPOIS de `crm_create_lead` responder com sucesso. ' +
+  'Escrever "registrei" sem ter chamado a ferramenta é o defeito. Se ela responder que a receita não ' +
+  'tem funil configurado, passe a conversa para a equipe e diga ao cliente que a equipe dará continuidade.';
+
+/**
+ * O bloco do interesse num item do banco externo — a decisão num lugar só, testável.
+ * A régua é o que o agente TEM: as duas ferramentas que o texto nomeia.
+ */
+export function blocosDeInteresseExternoResidentes(toolIds: readonly string[]): string[] {
+  return toolIds.includes('crm_consultar_receita') && toolIds.includes('crm_create_lead')
+    ? [INTERESSE_EXTERNO_SYSTEM_BLOCK]
+    : [];
+}
+
+/**
+ * OS BLOCOS FIXOS DA PLATAFORMA — os primeiros bytes do `system` (#4668).
+ *
+ * São idênticos para todo agente de toda instalação: não dependem do prompt do
+ * dono, das ferramentas publicadas, do idioma da organização nem do turno. Por
+ * isso vêm ANTES de tudo o que pode variar — é o único trecho que o cache de
+ * prefixo do provedor consegue reaproveitar entre agentes diferentes.
+ */
+export const BLOCOS_FIXOS_DA_PLATAFORMA: readonly string[] = [
+  TRANSPARENCIA_SYSTEM_BLOCK,
+  AUTORIA_SYSTEM_BLOCK,
+];
+
+export interface BlocosDoSistemaDoTurno {
+  /** `composeSystemPrompt(playbook, memória da org, índice de skills)` — a parte do agente. */
+  promptDoAgente: string;
+  casosLigados: boolean;
+  toolIds: readonly string[];
+  previewKind: TurnPreview['kind'] | null;
+  idioma: Idioma;
+  blocoDaVoz: string | null;
+}
+
+/**
+ * A ORDEM DO `system` — e a ordem é dinheiro, não estilo (#4668).
+ *
+ * O cache de prefixo dos provedores só reaproveita o começo IGUAL do pedido. Com
+ * o prompt do agente na frente, cada agente diferente — e cada edição do prompt
+ * de um deles — invalidava também os blocos da plataforma, que são iguais para
+ * todos. Aqui a montagem obedece a quatro faixas, da mais estável para a mais
+ * volátil:
+ *
+ *   1. fixo da plataforma (`BLOCOS_FIXOS_DA_PLATAFORMA`): mesmos bytes em toda
+ *      instalação;
+ *   2. por-agente, do mais estável ao menos: o que a TELA habilita (casos,
+ *      agenda, interesse no banco externo) muda quando o dono mexe nas ferramentas; o prompt muda quando ele
+ *      reescreve o texto, e aí só invalida daqui para baixo;
+ *   3. por-turno (prévia, voz): tudo o que pode mudar entre dois turnos do MESMO
+ *      agente fica no fim.
+ *
+ * A diretiva de idioma é a EXCEÇÃO, e fecha o `system`: o texto dela diz "mesmo
+ * que as regras ACIMA estejam em português", e isso só é verdade se tudo o mais
+ * estiver acima dela. Na frente ela mentiria sobre o que está acima dela. É também
+ * a posição que ela já tinha antes desta reordenação. É curta: o que ela custa ao
+ * cache é só ela mesma.
+ *
+ * A regra que este arquivo não pode perder: bloco novo entra na faixa dele, e
+ * nada volátil (relógio, lead, contador) entra aqui — o por-turno tem sufixo
+ * próprio, depois do breakpoint.
+ */
+export function blocosDoSistemaDoTurno(input: BlocosDoSistemaDoTurno): string[] {
+  const blocos: string[] = [...BLOCOS_FIXOS_DA_PLATAFORMA];
+  if (input.casosLigados) blocos.push(CASES_SYSTEM_BLOCK);
+  blocos.push(...blocosDeAgendaResidentes(input.toolIds, input.idioma));
+  blocos.push(...blocosDeInteresseExternoResidentes(input.toolIds));
+  blocos.push(input.promptDoAgente);
+  if (input.previewKind !== null) blocos.push(blocoDoModoDePrevia(input.previewKind));
+  if (input.blocoDaVoz !== null) blocos.push(input.blocoDaVoz);
+  blocos.push(diretivaDeIdioma(input.idioma));
   return blocos;
 }
 
@@ -1450,6 +1842,37 @@ const AGENDA_TOOL_NAMES = new Set([
   // detectar "falou de agenda e nada foi gravado".
   'crm_find_and_book_appointment',
 ]);
+
+/**
+ * A leitura do CADASTRO da agenda (#4927): `crm_list_event_types` devolve os
+ * tipos de atendimento com a duração, e é dali que sai o "a consulta dura 1h30"
+ * que o agente repassa. O retorno vira evidência do turno pelo mesmo
+ * `registrarConsultaDeAgenda` das tools de agenda — mas a ferramenta fica FORA
+ * de `AGENDA_TOOL_NAMES` de propósito: listar os tipos não é checar a agenda, e
+ * armar o `agendaStallGate` aqui deixaria passar o "vou verificar" de um turno
+ * que listou os tipos e nunca procurou horário (o caso de `before-send.ts`:
+ * `crm_list_event_types` 7× e zero `crm_find_free_slots`).
+ *
+ * Devolve a ferramenta embrulhada, ou `null` quando ela não é deste ramo.
+ */
+export function comEvidenciaDoCadastroDaAgenda<T extends { execute?: unknown }>(
+  name: string,
+  mcpTool: T,
+  evidencias: Pick<ReturnType<typeof criarEvidenciasComerciaisDoTurno>, 'registrarConsultaDeAgenda'>,
+  aoDescartar: (tamanhos: number[]) => void,
+): T | null {
+  if (name !== 'crm_list_event_types' || typeof mcpTool.execute !== 'function') return null;
+  const executeOriginal = mcpTool.execute.bind(mcpTool) as (...args: unknown[]) => Promise<unknown>;
+  return {
+    ...mcpTool,
+    execute: async (...args: unknown[]) => {
+      const resultado = await executeOriginal(...args);
+      const descartadas = evidencias.registrarConsultaDeAgenda(name, resultado);
+      if (descartadas.length > 0) aoDescartar(descartadas);
+      return resultado;
+    },
+  };
+}
 
 /**
  * O agente consegue GRAVAR um horário sozinho (marcar ou remarcar)?
@@ -1536,6 +1959,13 @@ export interface InboundTurnKnobs {
   historyFormat?: FormatoDoHistorico;
   /** orçamento fixo do índice de notas do lead injetado no sufixo (LEAD_NOTES_INDEX_MAX_TOKENS) */
   notesIndexMaxTokens: number;
+  /**
+   * Orçamento do ÍNDICE da base de conhecimento no sufixo, usado só no modo
+   * `leitura_direta` (#4133). Opcional porque nasce depois das fixtures que
+   * montam este tipo à mão (mesmo precedente de `maxSendsPerTurn`); ausente =
+   * `KNOWLEDGE_INDEX_MAX_TOKENS` do `env`.
+   */
+  knowledgeIndexMaxTokens?: number;
   /** teto de steps do loop de tools por run (AGENT_MAX_STEPS) — circuit breaker fino é F2-15 */
   maxSteps: number;
   /**
@@ -1545,6 +1975,20 @@ export interface InboundTurnKnobs {
    * testes que não exercitam o teto o omitem sem custo.
    */
   maxSendsPerTurn?: number;
+  /**
+   * #4835 — carência (ms) antes de gastar MODELO APROVADO no primeiro contato de
+   * um lead recém-chegado, com a janela de 24 h fechada (FOLLOWUP_CARENCIA_DO_MODELO_MS).
+   * Ausente = `CARENCIA_PADRAO_MS` (10 s); `0` desliga e devolve o comportamento
+   * de antes. Ver `agent/carencia-antes-do-modelo.ts`.
+   */
+  carenciaDoModeloMs?: number;
+  /**
+   * #4590 — N respostas automáticas por CONVERSA dentro de W minutos
+   * (TETO_DE_RESPOSTAS_POR_CONVERSA / TETO_DE_RESPOSTAS_JANELA_MIN). Ausente =
+   * os defaults de `agent/teto-de-respostas.ts` (20 em 60 min) — main.ts sempre
+   * preenche pelo env; testes que não exercitam o teto o omitem sem custo.
+   */
+  tetoDeRespostas?: { porConversa: number; janelaMinutos: number };
   /** atraso do reagendamento em veto/queued herdado da F2-06 (SEND_QUEUED_RETRY_MS) */
   queuedRetryDelayMs: number;
   /**
@@ -1663,6 +2107,13 @@ export interface InboundTurnDeps {
    * organização e o egress com allowlist (`lib/ai/decisao/ponto.ts`).
    */
   jev?: DependenciasDoPonto;
+  /**
+   * #5277 — assinador da mídia da Resposta rápida escolhida no passo do
+   * follow-up (imagem/áudio gravados em `message_templates.midias`). Injetável
+   * só para teste: o default assina pelo Storage com a service role no instante
+   * do envio (`lib/followup/midia-da-resposta-rapida.ts`).
+   */
+  assinadorDeMidiaDaResposta?: (caminho: string) => Promise<string | null>;
 }
 
 /** Checkpoint mais recente do lead — a memória que atravessa sessões. */
@@ -1753,6 +2204,54 @@ export function decidirSeEnfileiraOperador(input: {
 }
 
 /**
+ * MODO ASSISTIDO — o Conversador só gera rascunho e o turno saía sem Operador, então o
+ * card ficava parado no funil. Enfileira `operator_turn` com o MESMO agente que gerou o
+ * rascunho. Isto nunca manda mensagem: no assistido, `maoDoOperador` tira da mão
+ * do Operador toda ferramenta que faz algo sair (`saiSemAprovacao`).
+ * Mesma `sourceEventId` do turno (dedup no retry). Nunca lança.
+ */
+export async function enfileirarOperadorNoAssistido(
+  pool: pg.Pool,
+  log: Logger,
+  job: JobRow,
+  conversationId: string,
+  agente: PublishedAgentConfig,
+): Promise<void> {
+  // Pausado: o operator_turn o barraria de qualquer jeito; não gasta vaga de fila.
+  if (!job.contact_id || agente.pausedAt) return;
+  const disparo = decidirSeEnfileiraOperador({
+    temAgentePublicado: true,
+    papelLigado: agente.operatorEnabled,
+  });
+  if (!disparo.enfileira) {
+    log.info('turno do operador não enfileirado (assistido)', { porque: disparo.porque });
+    return;
+  }
+  try {
+    const { deduped } = await enqueueJob(pool, job.organization_id, {
+      kind: 'operator_turn',
+      leadId: job.contact_id,
+      sourceEventId: job.id,
+      payload: {
+        conversation_id: conversationId,
+        origin_job_id: job.id,
+        agent_id: agente.agentId,
+        trigger: 'assistido',
+      },
+    });
+    log.info('turno do operador enfileirado (assistido)', { deduped });
+  } catch (err) {
+    // Só log, e é deliberado — diferente do catch do enfileiramento do turno
+    // automático, que abre `promise_unfulfilled` na Central: lá o Conversador
+    // FALOU e pode ter prometido algo; aqui ele só escreveu um rascunho, sem
+    // declaração de promessa, então não há compromisso que fique sem dono.
+    log.error('turno do operador NÃO foi enfileirado (assistido; o turno segue)', {
+      error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+    });
+  }
+}
+
+/**
  * A mensagem que acaba de chegar é uma fonte factual: se ela tem texto, o
  * agente não pode dizer ao cliente que ela veio vazia. Prompt reduz esse erro,
  * mas não é uma barreira de envio — o modelo ainda pode repetir um resumo
@@ -1809,10 +2308,41 @@ export function inboundsNaoRespondidos(messages: readonly LeadContextMessage[]):
     const m = messages[i];
     if (m === undefined) continue;
     if (m.direction === 'outbound') break;
-    if (m.body.trim() !== '') pendentes.unshift(m.body);
+    if (m.body.trim() !== '') pendentes.unshift(semACitacao(m.body));
   }
   return pendentes;
 }
+
+/**
+ * O cliente tem alguma coisa esperando resposta? Mesma régua do corte de
+ * `inboundsNaoRespondidos` (a última saída), mas conta QUALQUER entrada — foto,
+ * áudio e figurinha chegam com corpo vazio e continuam sendo o cliente falando.
+ *
+ * Existe à parte porque `inboundsNaoRespondidos` alimenta opt-out, urgência e
+ * passagem, que leem TEXTO; aqui a pergunta é só "tem gente esperando?", e quem a
+ * faz é o veto comercial do follow-up (Spec 34): sem ninguém esperando, o texto
+ * barrado só não sai — não há cliente a avisar nem conversa a passar.
+ */
+export function temMensagemDoClienteSemResposta(messages: readonly LeadContextMessage[]): boolean {
+  for (let i = messages.length - 1; i >= 0; i -= 1) {
+    const m = messages[i];
+    if (m === undefined) continue;
+    if (m.direction === 'outbound') return false;
+    if (m.direction === 'inbound') return true;
+  }
+  return false;
+}
+
+/** O que o agente lê quando o texto dele foi barrado por valores/negociação e o cliente NÃO espera resposta. */
+const ERRO_COMERCIAL_SEM_PENDENCIA_1 =
+  'Este texto não foi enviado porque toca em valores ou negociação, que são só com a equipe. ' +
+  'Reescreva sem esse assunto, ou termine sem enviar. O cliente não está esperando resposta: ' +
+  'não passe a conversa para a equipe.';
+const ERRO_COMERCIAL_SEM_PENDENCIA_2 =
+  'O texto foi barrado de novo por tocar em valores ou negociação. Termine o turno sem enviar mensagem.';
+const ERRO_HANDOFF_APOS_VETO_COMERCIAL =
+  'O cliente não está esperando resposta e o texto foi barrado por valores ou negociação: ' +
+  'não passe a conversa. Termine sem enviar.';
 
 /**
  * Parâmetros do run que DIFEREM entre inbound (F2-09) e follow-up (F3-03): os ids
@@ -1822,6 +2352,10 @@ export function inboundsNaoRespondidos(messages: readonly LeadContextMessage[]):
  * no SUFIXO — depois do prefixo cacheável, sem invalidar o cache F2-17).
  */
 export interface AgentTurnInput {
+  historicoDoFollowup?: {
+    jobId: string;
+    registrar: (fase: "gerada" | "parcial", candidata: number) => Promise<void>;
+  };
   resolvedAgent?: TurnAgentResolution;
   /** número (channel_sessions.id do CRM) — chave da serialização anti-ban do envio. */
   channelSessionId: string;
@@ -1829,6 +2363,12 @@ export interface AgentTurnInput {
   conversationId: string;
   /** Id da mensagem que criou o job inbound; não é usado por follow-ups. */
   inboundMessageId?: string;
+  /**
+   * A apresentação do catálogo retomada no início do job foi vetada por um gate
+   * de envio: o turno segue pelo modelo, sem a ferramenta, e as mensagens dela
+   * que já saíram ocupam as seqs até `proximaSeq - 1` no send_ledger.
+   */
+  apresentacaoVetada?: { proximaSeq: number };
   /**
    * Traço do turno (issue #2869): o coletor de ferramentas e o desfecho que a
    * execução preenche enquanto roda. OPCIONAL de propósito — quem chama o turno
@@ -1877,6 +2417,18 @@ export interface AgentTurnInput {
     compromissosBlock?: string;
     /** O anúncio que o contato clicou (vazio = não veio de anúncio). */
     origemBlock?: string;
+    /**
+     * A estadia do hóspede (módulo opcional `hotelaria`, `estadia-do-contato.ts`);
+     * vazio = sem o módulo, sem a empresa ter ligado ou sem reserva. Opcional pela
+     * razão de `projeta`.
+     */
+    estadiaBlock?: string;
+    /**
+     * O aviso da PASSAGEM AUTOMÁTICA do roteador (#4363), já montado — '' quando
+     * a conversa não trocou de agente. Opcional pela razão de `projeta`: quem
+     * monta um ritual à mão (testes, follow-up, resposta de caso) não o calcula.
+     */
+    passagemBlock?: string;
     /** Texto exato da mensagem que acordou este turno inbound. */
     currentInboundText?: string;
     /**
@@ -1885,6 +2437,12 @@ export interface AgentTurnInput {
      * à mão (testes) não precisa dele, e a produção sempre o passa.
      */
     currentInboundSender?: RemetenteDeGrupo;
+    /**
+     * #5876 — as mensagens do cliente que o turno viu DEPOIS da do job, pelo
+     * recorte da guarda (`loadInboundsVistasDepoisDoJob`). Opcional pela razão
+     * de `projeta`; ausente ou vazia, a abertura é a de sempre.
+     */
+    inboundsVistasDepois?: { body: string; sender: RemetenteDeGrupo | null }[];
     /**
      * Projetar o contexto (spec 16 §4)? Decidido pelo turno, ver `turnoProjeta`.
      *
@@ -2089,10 +2647,18 @@ export async function deteccoesDeterministicasDoAssistido(
       // #2112: o TIPO do turno decide a janela do aviso — inbound/case respondem,
       // follow-up dispara. Mesmo discriminador do resto do turno (`eTurnoDeResposta`).
       origem: tipoDeEnvio(eTurnoDeResposta(job)),
+      // #5938 — o teto de respostas do aviso é resolvido pela cadeia
+      // (`avisarLeadDaEscalacao`), mas com o MESMO padrão de instalação que o
+      // `send_message` usa: sem isto uma instalação que sobe com
+      // `TETO_DE_RESPOSTAS_POR_CONVERSA` baixo teria o teto valendo só no envio
+      // do modelo.
+      tetoDeRespostasBase: deps.knobs.tetoDeRespostas,
       now: clock(),
       log,
       ...(lgpd !== undefined ? { lgpd } : {}),
       agentId: agent.agentId,
+      // #3725: a frase do tenant, quando ele escreveu uma (`ai_agents.config`).
+      fraseConfigurada: agent.fraseDoAviso ?? null,
       ...(deps.knobs.disclosureMode !== undefined
         ? { disclosureMode: deps.knobs.disclosureMode }
         : {}),
@@ -2130,6 +2696,7 @@ export async function deteccoesDeterministicasDoAssistido(
       checkpoint: await latestCheckpoint(pool, tenantId, leadId),
       pendentesDoCliente: inboundsPendentes,
       motivo: { codigo: 'requested_human' },
+      idioma: (await fatosDaOrganizacao(pool, tenantId, log)).idioma,
     });
     const aviso = avisoDaEscalacao();
     const desfecho = contextoLido
@@ -2163,6 +2730,7 @@ export async function deteccoesDeterministicasDoAssistido(
       checkpoint: await latestCheckpoint(pool, tenantId, leadId),
       pendentesDoCliente: inboundsPendentes,
       motivo: { codigo: 'suspected_optout' },
+      idioma: (await fatosDaOrganizacao(pool, tenantId, log)).idioma,
     });
     const aviso = avisoDaEscalacao();
     const desfecho = contextoLido
@@ -2202,6 +2770,47 @@ export async function deteccoesDeterministicasDoAssistido(
     }
   }
   return false;
+}
+
+/**
+ * QUEM e QUAL execução deram origem a uma chamada de modelo do turno (#4664).
+ *
+ * Ponto ÚNICO do elo. A chamada principal da prévia (`agent_preview`) e a
+ * correção já passavam os dois campos; o fechamento (`checkpoint`) e os três
+ * auxiliares (`promise_semantic`, `stage_classifier`, `jailbreak_detect`)
+ * montavam o pedido à mão e deixavam `llm_calls.preview_run_id` NULO — o custo
+ * deles ficava fora da soma do run de `ai_agent_runs` e a aba "Execuções" não
+ * achava a chamada. `agentId` também faltava, e é ele que faz a chamada
+ * aparecer na tela do agente.
+ *
+ * O turno REAL continua sem elo de prévia (`previewRunId: null`): a chave dele
+ * é `job_id`. Herdar o run só quando existe prévia evita que um turno de
+ * WhatsApp se passe por teste em toda consulta que separa os dois.
+ */
+export interface RastroDaChamadaDoTurno {
+  tenantId: string;
+  leadId: string | null;
+  jobId?: string;
+  agentId: string | null;
+  previewRunId: string | null;
+}
+
+export function rastroDaChamadaDoTurno(entrada: {
+  tenantId: string;
+  leadId: string | null;
+  jobId?: string;
+  agentConfig: { agentId?: string | null } | null;
+  preview?: { runId?: string | null; agent?: { agentId?: string | null } | null } | null;
+}): RastroDaChamadaDoTurno {
+  return {
+    tenantId: entrada.tenantId,
+    leadId: entrada.leadId,
+    jobId: entrada.jobId,
+    // Na prévia o agente publicado pode vir pelo `preview.agent` (rascunho da
+    // versão em teste); o `agentConfig` é a mesma config quando ela existe.
+    agentId: entrada.agentConfig?.agentId ?? entrada.preview?.agent?.agentId ?? null,
+    previewRunId: entrada.preview?.runId ?? null,
+  };
 }
 
 /**
@@ -2276,6 +2885,8 @@ export async function runAgentTurn(
               // #2112: a escolta roda no turno INTEIRO, inclusive num follow-up —
               // o tipo do turno é o que diz qual janela o gate do aviso avalia.
               origem: tipoDeEnvio(eTurnoDeResposta(job)),
+              // #5938 — mesmo padrão de instalação do teto que o `send_message` usa.
+              tetoDeRespostasBase: deps.knobs.tetoDeRespostas,
               now: deps.clock?.() ?? new Date(),
               log: logDaEscolta,
               ...(deps.knobs.disclosureMode !== undefined
@@ -2449,18 +3060,22 @@ async function escalarComercialAntesDoModelo(
       motivo: 'outro',
       channel: (deps.channel ?? ((p: pg.Pool) => new WahaChannelAdapter(p, deps.crmCfg)))(pool),
       origem: tipoDeEnvio(eTurnoDeResposta(job)),
+      // #5938 — mesmo padrão de instalação do teto que o `send_message` usa.
+      tetoDeRespostasBase: deps.knobs.tetoDeRespostas,
       now: deps.clock?.() ?? new Date(),
       log,
       ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
       ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
     },
   );
+  const idiomaDoTurno = (await fatosDaOrganizacao(pool, tenantId)).idioma;
   const briefing = montarBriefingDaPassagem({ checkpoint: null, pendentesDoCliente: textos,
-    motivo: { codigo: 'low_confidence', texto: 'Valores e negociação: fora do escopo da IA.' } });
+    motivo: { codigo: 'restricao_comercial', texto: traduzir('Valores e negociação: fora do escopo da IA.', idiomaDoTurno) },
+    idioma: idiomaDoTurno });
   await performHumanHandoff(pool, { tenantId, leadId: turno.leadId, conversationId: turno.conversationId },
-    { reason: 'low_confidence', conversationSummary: briefing.body,
+    { reason: 'restricao_comercial', conversationSummary: briefing.body,
       inboxTitle: 'Valores e negociação — atendimento humano necessário',
-      passagem: { origem: 'runtime_nativo', motivoCodigo: 'low_confidence', briefing },
+      passagem: { origem: 'runtime_nativo', motivoCodigo: 'restricao_comercial', briefing },
       avisoAoLead: aviso, log });
   log.info('assunto comercial restrito encaminhado sem chamada ao redator', { lead_avisado: aviso.avisado });
   return true;
@@ -2495,6 +3110,7 @@ async function barrarPeloFiltroDeEntrada(
     {
       channel: () => (deps.channel ?? ((p: pg.Pool) => new WahaChannelAdapter(p, deps.crmCfg)))(pool),
       origem: tipoDeEnvio(eTurnoDeResposta(job)),
+      tetoDeRespostasBase: deps.knobs.tetoDeRespostas,
       now: deps.clock?.() ?? new Date(),
       log,
       ...(deps.knobs.disclosureMode !== undefined ? { disclosureMode: deps.knobs.disclosureMode } : {}),
@@ -2617,13 +3233,17 @@ async function executarTurnoDoAgente(
   // da abertura. Lido aqui pela mesma razão da linha acima: uma query por turno,
   // longe do ponto de uso, para não virar duas respostas para a mesma pergunta.
   // Nunca lança e nunca vem vazio (ver `fuso-da-org.ts`).
-  const fusoDaOrg = await fusoDaOrganizacao(pool, tenantId, runLog);
-
+  // O fuso E o idioma da organização, numa query só (#4260, item 1): o idioma
+  // do turno sai daqui e chega à montagem do system sem consulta nova.
+  const { fuso: fusoDaOrg, idioma: idiomaDaOrg } = await fatosDaOrganizacao(pool, tenantId, runLog);
   // F4-06 (acceptance 2): lead em handoff humano → NO-OP no INÍCIO do turno, antes de
   // qualquer chamada de modelo/CRM. O bot silenciou (bot_silenced_until='infinity', cache
   // do force_human do CRM) e só o humano/CRM libera — o agente nunca reassume (regra dura 2).
-  if (!preview && (await isLeadInHandoff(pool, tenantId, leadId))) {
+  if (!preview && (await isLeadInHandoff(pool, tenantId, leadId, { conversationId: input.conversationId }))) {
     runLog.info('turno pulado — lead em handoff humano (bot silenciado)', { kind: liveJob().kind });
+    // #5593: a mensagem do cliente fica pendente; a devolução ao automático a
+    // responde (lib/escalacao/retomada-ao-devolver.ts). No-op fora do inbound.
+    await marcarPendenciaNaPausa(pool, liveJob());
     return;
   }
 
@@ -2644,6 +3264,7 @@ async function executarTurnoDoAgente(
   // mudou. Canal 'open' (default) → `permite:true`, nada muda. NO-OP no início do
   // turno, antes de qualquer chamada de modelo — mesmo lugar e mesmo custo do
   // veto de handoff acima.
+  let escoltarTetoDoAnonimo = false;
   if (!preview) {
     try {
       const elegib = await decidirElegibilidadeDaConversa(pool, {
@@ -2653,11 +3274,18 @@ async function executarTurnoDoAgente(
         ttlMs: deps.knobs.allowlistTtlMs ?? ALLOWLIST_TTL_MS_PADRAO,
       });
       if (elegib !== null && !elegib.permite) {
-        runLog.info('turno pulado — conversa não elegível para IA', {
-          kind: liveJob().kind,
-          motivo: elegib.motivo,
-        });
-        return;
+        // TETO DO VISITANTE ANÔNIMO (Spec 36, F4): em vez de silêncio, o turno
+        // segue até a escolta, depois da janela de envio — fora do `try`, para a
+        // falha dela não seguir o turno até o modelo.
+        if (elegib.motivo === 'teto_do_visitante_anonimo' && liveJob().kind === 'inbound_turn') {
+          escoltarTetoDoAnonimo = true;
+        } else {
+          runLog.info('turno pulado — conversa não elegível para IA', {
+            kind: liveJob().kind,
+            motivo: elegib.motivo,
+          });
+          return;
+        }
       }
       // KEEP-ALIVE: enquanto a conversa autorizada está viva, renova o carimbo —
       // assim uma negociação de semanas não expira pela janela de validade, mas um
@@ -2710,7 +3338,7 @@ async function executarTurnoDoAgente(
     if (!janelaDeEnvioAberta(agora, knobs, resposta)) {
       const abertura = proximaAberturaDaJanela(agora, knobs, resposta);
       await rescheduleJob(pool, liveJob().id, ctx.workerId, {
-        acquiredAt: claimOfJob(liveJob())?.acquired_at,
+        acquiredAt: carimboExigido(claimOfJob(liveJob())),
         delayMs: Math.max(abertura.getTime() - agora.getTime(), 1_000),
         reason: 'fora da janela anti-ban de envio — turno adiado para a abertura',
         // O rastro que faz o adiamento ser ALCANÇÁVEL (#3383): sem a chave no
@@ -2777,6 +3405,95 @@ async function executarTurnoDoAgente(
     }
   }
 
+  // A escolta do teto do visitante anônimo: o aviso ANTES da passagem (que arma o
+  // `force_human` e vetaria o envio), e aviso que falha não impede a passagem.
+  // Nenhum modelo é chamado. Passagem que falha derruba o turno e o job tenta de
+  // novo, sem repetir o aviso (o envio é idempotente por job). Só recupera a falha
+  // ANTES de `performHumanHandoff` armar o `force_human`: depois disso a nova
+  // tentativa para no veto de handoff.
+  if (escoltarTetoDoAnonimo) {
+    // Fora do público do agente (#3722) é silêncio, no teto também.
+    if (input.resolvedAgent && 'silencioPeloPublico' in input.resolvedAgent
+      && input.resolvedAgent.silencioPeloPublico === true) {
+      runLog.info('turno pulado — teto do visitante anônimo, contato fora do público do agente');
+      return;
+    }
+    // Pedido de parar e pedido de uma pessoa vencem o teto.
+    const agente = input.resolvedAgent?.config;
+    if (
+      agente &&
+      (await deteccoesDeterministicasDoAssistido(pool, deps, {
+        job: liveJob(),
+        tenantId,
+        conversationId: input.conversationId,
+        channelSessionId: input.channelSessionId,
+        leadId,
+        agent: agente,
+        log: runLog,
+        inboundMessageId: input.inboundMessageId,
+      }))
+    ) {
+      return;
+    }
+    let aviso: DesfechoDoAviso;
+    try {
+      aviso = await avisarLeadLendoOContato(
+        pool,
+        {
+          tenantId,
+          leadId,
+          conversationId: input.conversationId,
+          channelSessionId: input.channelSessionId,
+          jobId: liveJob().id,
+          jobClaim: claimOfJob(liveJob()),
+        },
+        {
+          motivo: 'teto_do_visitante_anonimo',
+          channel: (deps.channel ?? ((p: pg.Pool) => new WahaChannelAdapter(p,
+            agente ? { ...deps.crmCfg, agentActorId: agente.agentId } : deps.crmCfg)))(pool),
+          origem: tipoDeEnvio(eTurnoDeResposta(liveJob())),
+          // #5938 — mesmo padrão de instalação do teto que o `send_message` usa.
+          tetoDeRespostasBase: deps.knobs.tetoDeRespostas,
+          now: clock(),
+          log: runLog,
+          ...(deps.knobs.disclosureMode !== undefined
+            ? { disclosureMode: deps.knobs.disclosureMode }
+            : {}),
+          ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
+        },
+      );
+    } catch (erroDoAviso) {
+      runLog.warn('aviso ao visitante falhou antes da passagem pelo teto do anônimo', {
+        error: (erroDoAviso instanceof Error ? erroDoAviso.message : String(erroDoAviso)).slice(0, 160),
+      });
+      aviso = { avisado: false, porque: 'erro_no_envio' };
+    }
+    const briefing = await briefingDoCheckpointDuravel(
+      pool,
+      tenantId,
+      leadId,
+      runLog,
+      'teto_do_visitante_anonimo',
+    );
+    await performHumanHandoff(
+      pool,
+      { tenantId, leadId, conversationId: input.conversationId },
+      {
+        reason: 'teto_do_visitante_anonimo',
+        conversationSummary: briefing.body,
+        inboxTitle: TITULO_DO_HANDOFF_POR_TETO_DO_ANONIMO,
+        passagem: { origem: 'teto_do_anonimo', motivoCodigo: 'teto_do_visitante_anonimo', briefing },
+        avisoAoLead: aviso,
+        log: runLog,
+      },
+    );
+    runLog.info('turno pulado — teto do visitante anônimo, conversa devolvida à fila humana', {
+      kind: liveJob().kind,
+      lead_avisado: aviso.avisado,
+    });
+    return;
+  }
+
   // A prévia faz a mesma passagem do handler (`escalarComercialAntesDoModelo`), mas
   // só PROPÕE: nada é enviado nem silenciado no Testar. O turno real já passou por
   // ela antes de escolher o agente.
@@ -2802,7 +3519,13 @@ async function executarTurnoDoAgente(
         conversationId: input.conversationId,
         inbound: liveJob().kind === 'inbound_turn',
       }, { log: runLog, jev: deps.jev });
-  const agentConfig = routed.config;
+  // A21 — rede com limite próprio (TikTok): UMA mensagem de texto por turno, sem dividir em
+  // bolhas (cada bolha gastaria uma das 10 respostas da janela) e com as fotos sem legenda.
+  // Preview não tem canal: segue como sempre foi.
+  const redeDoCanal = preview ? null : await carregarRedeDoCanal(pool, tenantId, input.channelSessionId);
+  const limitesDoCanal = limitesDaRede(redeDoCanal);
+  const politicaDoCanal = politicaDaRede(redeDoCanal);
+  const agentConfig = configDoAgenteNaRede(routed.config, limitesDoCanal);
   // O traço grava o agente que o turno RESOLVEU: follow-up e resposta de caso
   // não passam `resolvedAgent`, e sem isto a linha ficaria sem agente nem fontes.
   if (input.tracoDoTurno !== undefined) input.tracoDoTurno.desfecho.config = agentConfig;
@@ -2846,6 +3569,7 @@ async function executarTurnoDoAgente(
       channelId: input.channelSessionId,
       boundary: currentExecutionBoundary() ?? undefined,
       agent: agentConfig,
+      followupJobId: input.historicoDoFollowup?.jobId,
     });
     if (job.kind === 'followup_turn') {
       // #1648 (3): o follow-up do assistido caía no `return` genérico de baixo
@@ -2901,7 +3625,31 @@ async function executarTurnoDoAgente(
   // A guarda é de TELEMETRIA e degrada ABERTO: se a leitura falhar, `false` e a
   // gravação acontece como antes — nunca se perde a linha por causa dela.
   let decisaoJaGravada = false;
-  if (!preview && routed.routerId !== null) {
+  // #4340 — O NÚMERO SEM ROTEADOR TAMBÉM É UMA DECISÃO DE ROTEAMENTO.
+  //
+  // Quando o agente troca de número, o roteador fica no número arquivado e o
+  // número novo nasce SEM roteador. `resolveTurnAgent` então devolve
+  // `routerId: null` + `outcome: 'no_router'` e o turno segue no agente
+  // publicado do número (o principal) — que é o comportamento certo. O errado
+  // era este `if` antigo (`routed.routerId !== null`): sem roteador, NADA era
+  // gravado, e o painel contava os turnos do número novo como se não houvesse
+  // turno nenhum. Ninguém enxergava o defeito que o cliente reclamou.
+  //
+  // O desfecho é `no_match` porque o CHECK de `outcome` aceita um vocabulário
+  // FECHADO (classified, sticky, reclassified, fallback, no_match,
+  // classifier_failed, transferred) e esta fatia não tem migration. O
+  // discriminador de "número sem roteador" é `router_id is null`: todo
+  // `no_match` de um roteador de verdade carrega o `router_id` dele, porque o
+  // caminho do roteador só grava com ele carregado. `origem` não serve para
+  // isso — o CHECK aceita só 'classificador' e 'acao' — nem `motivo`, fechado
+  // nos três motivos de transferência.
+  // Sem `channel_session_id` não há número a apontar: não se inventa decisão.
+  const numeroSemRoteador =
+    !preview &&
+    routed.routerId === null &&
+    routed.outcome === 'no_router' &&
+    input.channelSessionId !== '';
+  if (!preview && (routed.routerId !== null || numeroSemRoteador)) {
     try {
       decisaoJaGravada = await decisaoDeRoteamentoDoJobJaGravada(
         pool,
@@ -2915,13 +3663,20 @@ async function executarTurnoDoAgente(
       });
     }
     try {
-      if (agentConfig !== null) {
-        await pool.query(
-          `update conversations
-           set active_ai_agent_id = $3, active_intent = $4, active_agent_set_at = now()
-           where organization_id = $1 and id = $2`,
-          [tenantId, input.conversationId, agentConfig.agentId, routed.intentName],
-        );
+      // A conversa só ganha agente ativo quando houve ROTEADOR: no número sem
+      // roteador o agente principal não é escolha de intenção, e gravar o
+      // sticky dele aqui inventaria estado para o dia em que o número ganhar
+      // um roteador (#4340).
+      if (agentConfig !== null && routed.routerId !== null) {
+        // #4318 — a escrita mora em `aderencia-da-conversa.ts`: é ela que decide
+        // se a passagem explícita sobrevive ao classificador, e por isso é
+        // medida pela MESMA função que o turno chama (nunca por cópia do SQL).
+        await gravarAgenteDoTurno(pool, {
+          organizationId: tenantId,
+          conversationId: input.conversationId,
+          agentId: agentConfig.agentId,
+          intentName: routed.intentName,
+        });
       }
       // A intenção e a confiança que ROTEARAM — do classificador, ou do Jev
       // quando a tarefa do roteador dele decide (`resolve-turn-agent.ts`). Quem
@@ -2929,6 +3684,17 @@ async function executarTurnoDoAgente(
       // `origem_da_escolha = 'jev'`); o único leitor desta tabela
       // (`app/api/v1/ai/evolution`) conta roteamento, não quem o fez.
       if (!decisaoJaGravada) {
+        // UM registro POR TURNO — dentro da guarda do job, então nem a reexecução
+        // do turno reagendado repete a linha (nunca por mensagem). É `info`, não
+        // `warn`: número sem roteador é o estado NORMAL de quem nunca criou
+        // roteador, e um aviso por turno afogaria os avisos de verdade.
+        if (numeroSemRoteador) {
+          runLog.info('número sem roteador — o turno segue no agente principal (#4340)', {
+            conversation_id: input.conversationId,
+            channel_session_id: input.channelSessionId,
+            agent_id: agentConfig?.agentId ?? null,
+          });
+        }
         await pool.query(
           `insert into ai_router_decisions
            (organization_id, router_id, conversation_id, intent_name, confidence, agent_id, outcome, job_id)
@@ -2940,7 +3706,10 @@ async function executarTurnoDoAgente(
             routed.intentName,
             routed.confidence,
             agentConfig?.agentId ?? null,
-            routed.outcome,
+            // Número sem roteador: não houve nada para casar, e o turno seguiu
+            // no agente principal. `no_match` é o desfecho honesto do
+            // vocabulário fechado — `router_id` nulo diz o motivo.
+            numeroSemRoteador ? 'no_match' : routed.outcome,
             liveJob().id,
           ],
         );
@@ -3076,6 +3845,21 @@ async function executarTurnoDoAgente(
   //
   const prazoDaMidia = Date.now() + TETO_DA_ESPERA_DA_DERIVACAO_MS;
   /**
+   * O desfecho da PRIMEIRA espera do turno — é a que vale para o gatilho.
+   *
+   * #5928: a marca `resposta_sem_texto` não nasce mais aqui. Ela nasce do que o
+   * turno LEU (mais abaixo, depois de `loadInboundForJob`): entre este instante e
+   * a leitura, a derivação pode ficar `ready`, o turno responde COM o texto e a
+   * marca aberta fazia a reação reemitir a mesma resposta.
+   */
+  let desfechoDaEsperaDaAbertura: DesfechoDaEsperaDaMidia | null = null;
+  /**
+   * #5928 — o turno viu o texto derivado do gatilho em ALGUMA leitura? Vale a
+   * abertura e a releitura de `get_lead_context` no meio do turno: a segunda é a
+   * janela que dura o tempo do modelo (issue #5928).
+   */
+  let viuTextoDerivadoDoGatilho = false;
+  /**
    * Espera (com teto) a mídia derivável da conversa antes de ler QUALQUER coisa
    * que vá para o prompt. O prazo é do turno inteiro: esta função pode ser
    * chamada mais de uma vez, e nenhuma chamada ganha orçamento novo.
@@ -3092,6 +3876,7 @@ async function executarTurnoDoAgente(
       log: runLog,
       ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
     });
+    desfechoDaEsperaDaAbertura ??= espera.desfecho;
     // A anotação de `ultima_inbound_vista_em` foi feita ANTES do turno, e a
     // espera pode ter durado até o teto: o que chegou nesse intervalo será lido
     // e respondido por ESTE turno. Sem reanotar, o job da mensagem nova não sabe
@@ -3106,6 +3891,18 @@ async function executarTurnoDoAgente(
     // turno a lia como `[audio]`, a resposta saía sem o conteúdo e o job dela se
     // calava: o cliente ficava sem a resposta ao áudio. Medido em
     // `tests/invariants/midia-tardia-depois-da-leitura.test.ts`.
+    // ─── O ÁUDIO QUE É O PRÓPRIO GATILHO E NÃO DERIVOU A TEMPO (#5309) ──────
+    //
+    // Estourar o teto deixava a resposta sair sem o texto ("recebi um áudio e
+    // por aqui eu não consigo ouvi-lo") e NADA acontecia quando a transcrição
+    // ficava pronta 14 minutos depois: a reação do worker só olhava a marca de
+    // handoff, e não houve handoff. A marca abaixo é o rastro que faltava.
+    //
+    // #5928 — ela NÃO é mais escrita aqui. Aqui o turno ainda não leu nada: entre
+    // este ponto e a leitura, a derivação pode ficar `ready`, e o turno responde
+    // COM o texto — marca aberta nesse caso = resposta dupla. Quem grava é
+    // `marcarRespostaSemTextoDoGatilho`, algumas linhas abaixo, a partir do corpo
+    // que o turno LEU (`[audio]` sem derivado).
     if (espera.desfecho === 'derivacao_concluida' && liveJob().kind === 'inbound_turn') {
       await anotarUltimaInboundVista(
         pool,
@@ -3124,15 +3921,28 @@ async function executarTurnoDoAgente(
    * possa ser esquecida em um dos pontos de leitura: a abertura, a releitura da
    * ferramenta de contexto no meio do turno e qualquer leitura futura passam por
    * aqui.
+   *
+   * #5928 — a leitura também é a MEDIÇÃO do que o turno viu: se o corpo composto
+   * do gatilho traz texto (transcrição/legenda) e não só o marcador `[audio]`, o
+   * turno tem a transcrição e a reação não pode reemitir. A releitura do meio do
+   * turno é o caso em que a janela dura o tempo do modelo.
    */
   const lerContextoDaConversa = async (): Promise<LeadContextResult> => {
     await esperarMidiaDoTurno();
-    return getLeadContext(
+    const contexto = await getLeadContext(
       pool,
       deps.crmCfg,
       { tenantId, leadId, conversationId: input.conversationId, fuso: fusoDaOrg },
       turnContextKnobs,
     );
+    if (!preview && contexto.ok) {
+      const ultimaDoCliente = contexto.context.messages.findLast((m) => m.direction === 'inbound');
+      const corpo = ultimaDoCliente?.body ?? null;
+      if (corpo !== null && corpo.trim() !== '' && !ehSoMarcadorDeMidia(corpo)) {
+        viuTextoDerivadoDoGatilho = true;
+      }
+    }
+    return contexto;
   };
 
   // E ela roda TAMBÉM antes das trilhas, porque a linha canônica do job
@@ -3183,6 +3993,15 @@ async function executarTurnoDoAgente(
   // QUEM a escreveu (#2729). As duas saem da mesma linha, numa leitura só.
   const currentInboundText = inboundDoJob === null ? null : inboundDoJob.body;
   const currentInboundSender = inboundDoJob === null ? null : inboundDoJob.sender;
+  // #5928 — o corpo canônico vem de `corpoDaMensagem`: `[audio]` aqui significa
+  // que a transcrição NÃO existia nesta leitura; qualquer outro corpo é texto que
+  // o prompt recebeu. É esta régua (e não o desfecho da espera) que decide a
+  // marca de "respondi sem o texto", porque é ela que diz o que o modelo viu.
+  const gatilhoChegouSoComoMarcador =
+    currentInboundText !== null && ehSoMarcadorDeMidia(currentInboundText);
+  if (currentInboundText !== null && !gatilhoChegouSoComoMarcador) {
+    viuTextoDerivadoDoGatilho = true;
+  }
   // Skills por agente (migration 9107): o índice e o matcher só veem as skills que
   // a versão publicada escolheu. `null` = todas — o comportamento de antes. O nó de
   // roteiro (mais abaixo) continua resolvendo sobre `skills` completas: nomear uma
@@ -3194,26 +4013,10 @@ async function executarTurnoDoAgente(
     orgMemoryBlock: renderOrgMemory(orgMemory),
     skillIndex,
   });
-  // Spec 15 §5.2: bloco das tools de caso SEMPRE residente (não invalida o prefixo
-  // cacheável — mesmo espírito do índice de skills) quando a tela habilita. O bloco da
-  // Agenda segue o mesmo padrão, condicionado a `crm_book_appointment` estar entre as
-  // tools publicadas — ver comentário de `agendaSystemBlock`. `TRANSPARENCIA_SYSTEM_BLOCK`
-  // e `AUTORIA_SYSTEM_BLOCK` não dependem de nenhuma feature — todo agente publicado os recebe.
-  const blocosResidentes = [systemWithMemory, TRANSPARENCIA_SYSTEM_BLOCK, AUTORIA_SYSTEM_BLOCK];
-  if (agentConfig !== null && agentConfig.casesEnabled) blocosResidentes.push(CASES_SYSTEM_BLOCK);
-  // Spec 15 §5.2 / doutrina da Agenda: a régua é o que o agente TEM — ver
-  // `blocosDeAgendaResidentes`, que decidiu isto num lugar só para poder ser
-  // testada (o bloco da cadeia nomeia `crm_list_event_types`, e nomear
-  // ferramenta ausente faz o modelo tentar chamá-la).
-  if (agentConfig !== null) blocosResidentes.push(...blocosDeAgendaResidentes(agentConfig.toolIds));
-  // #3757: o bloco da prévia diz de QUEM é a voz. São duas prévias com donos
-  // diferentes — o "Testar" (sandbox) é do agente falando como agente, mas o
-  // "Sugerir resposta" (assisted) escreve o rascunho que o ATENDENTE humano vai
-  // revisar e enviar. Com um bloco só, o prompt de atendimento automático (que
-  // ensina a passar a vez a uma pessoa) vazava para a caixa do atendente e o
-  // rascunho saía em terceira pessoa — "vou avisar o atendente e ele responde".
-  // Vive em função de módulo (`blocoDoModoDePrevia`) para poder ser testada.
-  if (preview) blocosResidentes.push(blocoDoModoDePrevia(preview.kind));
+  // #4668: a montagem e a ORDEM do `system` moraram para
+  // `blocosDoSistemaDoTurno` (logo abaixo de `blocosDeAgendaResidentes`) e
+  // acontecem DEPOIS de a voz ser resolvida — aquela função é a ordem que o
+  // cache de prefixo enxerga, e é lá que um bloco novo escolhe a faixa dele.
   const openingContext = preview
     ? preview.context
     : await lerContextoDaConversa();
@@ -3221,6 +4024,39 @@ async function executarTurnoDoAgente(
     // Sem contexto não há turno: transiente (CRM fora) OU permanente (lead
     // sumiu) — ambos re-tentam pela fila e morrem em 'dead' se persistirem.
     throw new Error(`abertura do turno falhou em get_lead_context (${openingContext.error.code})`);
+  }
+
+  // ─── A MARCA DO ÁUDIO QUE ESTE TURNO NÃO CONSEGUIU OUVIR (#5309/#5928) ─────
+  //
+  // A marca nasce AQUI, depois da leitura, e não no instante em que a espera
+  // bateu no teto. Era essa a corrida do #5928: a derivação ficava `ready` entre
+  // a gravação da marca e a leitura, o turno respondia COM o texto e a marca
+  // aberta fazia a reação reemitir a mesma resposta.
+  //
+  // As três condições são medidas, não presumidas: o corpo lido é só o marcador
+  // (`[audio]`), NENHUMA leitura do turno trouxe texto derivado, e a derivação do
+  // gatilho ainda está ABERTA (terminal `failed`/`skipped` não tem o que esperar).
+  if (
+    !preview &&
+    gatilhoChegouSoComoMarcador &&
+    !viuTextoDerivadoDoGatilho &&
+    desfechoDaEsperaDaAbertura === 'teto_da_espera' &&
+    liveJob().kind === 'inbound_turn' &&
+    input.inboundMessageId !== undefined
+  ) {
+    const pendenteDoGatilho = await derivacaoPendenteDoGatilho(
+      pool,
+      tenantId,
+      input.inboundMessageId,
+    );
+    if (pendenteDoGatilho) {
+      await marcarRespostaSemTexto(pool, {
+        organizationId: tenantId,
+        conversationId: input.conversationId,
+        messageId: pendenteDoGatilho.messageId,
+        jobId: liveJob().id,
+      });
+    }
   }
 
   // Voz (Fase 6b do plano de voz): resolvida UMA vez por turno, antes de
@@ -3231,6 +4067,18 @@ async function executarTurnoDoAgente(
   // MODO PRÉVIA fica de fora: `!preview` — prévia é teste, nunca vira nota de
   // voz de verdade (e `agent_preview` nem está no menu de `send_message`
   // real; é cinto e suspensório, não redundância morta).
+  // O tipo da mensagem que DISPAROU o turno decide duas coisas: o espelho do
+  // `espelhar` e, no `agente_decide` (#4228), o áudio que fala sem o modelo
+  // pedir. Lido uma vez, fora do resolver, porque o envio também consulta — e
+  // só com a voz ligada: sem ela ninguém lê o tipo, e a ida ao banco é à toa.
+  const inboundTypeDoTurno =
+    preview || !agentConfig?.vozEnabled || input.inboundMessageId === undefined
+      ? null
+      : await loadInboundTypeForJob(pool, {
+          tenantId,
+          conversationId: input.conversationId,
+          inboundMessageId: input.inboundMessageId,
+        });
   const vozParaEsteTurno =
     !preview && agentConfig?.vozEnabled
       ? await resolverVozDoTurno({
@@ -3242,15 +4090,22 @@ async function executarTurnoDoAgente(
           agentId: agentConfig.agentId,
           vozEnabled: agentConfig.vozEnabled,
           vozQuando: agentConfig.vozQuando,
-          voiceNote: capabilitiesOf(await loadChannelProvider(pool, tenantId, input.channelSessionId)).voiceNote,
-          inboundType:
-            input.inboundMessageId === undefined
-              ? null
-              : await loadInboundTypeForJob(pool, {
-                  tenantId,
-                  conversationId: input.conversationId,
-                  inboundMessageId: input.inboundMessageId,
-                }),
+          // Voz por agente (#4228): sem chave no agente, `null` e a resolução cai
+          // na voz da organização — o comportamento de antes, byte a byte.
+          vozVoiceId: agentConfig.vozVoiceId ?? null,
+          // Provedor E rede da sessão: o mesmo provedor social serve Instagram
+          // (WAV, medido) e Facebook (texto, não medido).
+          voiceNote: await loadNotaDeVozDoCanal(pool, tenantId, input.channelSessionId),
+          // #4345: a CONVERSA entra na decisão do `'quando_pede'` — o pedido de
+          // áudio feito duas mensagens atrás continua valendo. A janela é a que
+          // o turno já carregou em `openingContext.context.messages`: nenhuma
+          // consulta nova ao banco, e o `currentInboundText` sempre entra como o
+          // mais recente.
+          inboundTexts: textosDoClienteNoHistorico(openingContext.context.messages, currentInboundText),
+          // Mantido para quem lê um texto só; a decisão de `'quando_pede'` usa
+          // `inboundTexts` (acima).
+          inboundText: currentInboundText,
+          inboundType: inboundTypeDoTurno,
         })
       : null;
 
@@ -3258,9 +4113,24 @@ async function executarTurnoDoAgente(
   // modelo escrevia como sempre — três bolhas, lista e sigla — e a síntese lia
   // tudo numa nota de 35 segundos (medido numa instalação real em 03/11/2026, número
   // oficial). Por isso o `system` só é montado DEPOIS de a voz ser resolvida, e
-  // o bloco vai NO FIM: o prefixo dos turnos em texto continua o mesmo.
+  // o bloco vai no fim (só a diretiva de idioma vem depois): o prefixo dos
+  // turnos em texto continua o mesmo.
   const blocoDaVoz = blocoDaRespostaFalada(vozParaEsteTurno);
-  if (blocoDaVoz) blocosResidentes.push(blocoDaVoz);
+  const blocosResidentes = blocosDoSistemaDoTurno({
+    promptDoAgente: systemWithMemory,
+    casosLigados: agentConfig !== null && agentConfig.casesEnabled,
+    toolIds: agentConfig?.toolIds ?? [],
+    previewKind: preview?.kind ?? null,
+    idioma: idiomaDaOrg,
+    blocoDaVoz,
+  });
+  // #4260, item 1: a passada de idioma vem DEPOIS da montagem — uma passada só,
+  // por dicionário (chave = o texto em português), nunca um `idioma` por `push`.
+  // Mudar a ORDEM dos blocos não muda esta régua: em `pt-BR` cada bloco volta
+  // igual, e em `es` cada um volta traduzido no mesmo lugar da lista.
+  blocosNoIdioma(blocosResidentes, idiomaDaOrg).forEach((bloco, indice) => {
+    blocosResidentes[indice] = bloco;
+  });
   const system = blocosResidentes.join('\n\n');
 
   // Seam de canal (F2-25): o envio vai SÓ pela interface ChannelAdapter — o
@@ -3312,10 +4182,15 @@ async function executarTurnoDoAgente(
       // (retomada), e o aviso de escalação dentro dele tem de cair na janela de
       // `window_*`. Mesmo discriminador do resto do turno.
       origem: tipoDeEnvio(eTurnoDeResposta(liveJob())),
+      // #5938 — ver o mesmo campo no closure acima: o aviso consulta o teto com
+      // o padrão da instalação igual ao do `send_message`.
+      tetoDeRespostasBase: deps.knobs.tetoDeRespostas,
       now: clock(),
       log: runLog,
       lgpd,
       agentId: agentConfig?.agentId ?? null,
+      // #3725: a frase do tenant, quando ele escreveu uma (`ai_agents.config`).
+      fraseConfigurada: agentConfig?.fraseDoAviso ?? null,
       ...(deps.knobs.disclosureMode !== undefined
         ? { disclosureMode: deps.knobs.disclosureMode }
         : {}),
@@ -3329,17 +4204,35 @@ async function executarTurnoDoAgente(
    * corpos que o modelo escolhe. O aviso vem ANTES da passagem, que arma o
    * silêncio que a cadeia lê.
    */
+  /**
+   * Quantas vezes, neste turno, o texto do agente foi barrado por valores/negociação
+   * SEM cliente esperando resposta (follow-up que falou de preço por conta própria).
+   * Passa de zero → o turno não passa mais a conversa para a equipe (Spec 34).
+   */
+  let vetosComerciaisSemPendencia = 0;
   const passarComercialParaEquipe = async (code: string) => {
+    // Ninguém perguntou nada: o texto barrado foi invenção do agente. Avisar o
+    // cliente de que "uma pessoa vai assumir" é falar com quem não pediu, e
+    // pausar o automático por isso é perder a conversa. O veto fica registrado
+    // na timeline (`send_vetoed`, pela cadeia) e o agente reescreve ou termina.
+    if (!temMensagemDoClienteSemResposta(openingContext.context.messages)) {
+      vetosComerciaisSemPendencia += 1;
+      return { ok: false as const, error: { code,
+        message: vetosComerciaisSemPendencia >= 2 ? ERRO_COMERCIAL_SEM_PENDENCIA_2 : ERRO_COMERCIAL_SEM_PENDENCIA_1 } };
+    }
+    // Chamada só DEPOIS de `const rastroDoEnvio` (cerca no recorte-3): o
+    // closure lê o rastro na hora em que roda, não na hora em que nasce.
     const aviso = await avisarLeadDaEscalacao(pool, avisoDaEscalacao().ids, {
       ...avisoDaEscalacao().base,
       motivo: 'outro',
+      aoPassarPelaCadeia: (chain) => rastroDoEnvio.registrarCadeia(chain),
     });
     const briefing = montarBriefingDaPassagem({ checkpoint: null, pendentesDoCliente: [],
-      motivo: { codigo: 'low_confidence', texto: 'Resposta comercial barrada; valores e negociação são exclusivos da equipe.' } });
+      motivo: { codigo: 'restricao_comercial', texto: traduzir('Resposta comercial barrada; valores e negociação são exclusivos da equipe.', idiomaDaOrg) }, idioma: idiomaDaOrg });
     await performHumanHandoff(pool, { tenantId, leadId, conversationId: input.conversationId },
-      { reason: 'low_confidence', conversationSummary: briefing.body,
+      { reason: 'restricao_comercial', conversationSummary: briefing.body,
         inboxTitle: 'Valores e negociação — atendimento humano necessário',
-        passagem: { origem: 'runtime_nativo', motivoCodigo: 'low_confidence', briefing },
+        passagem: { origem: 'runtime_nativo', motivoCodigo: 'restricao_comercial', briefing },
         avisoAoLead: aviso, log: runLog });
     return { ok: false as const, error: { code,
       message: 'Resposta barrada e necessidade de atendimento humano registrada. Não envie valores nem negocie.' } };
@@ -3395,6 +4288,7 @@ async function executarTurnoDoAgente(
       checkpoint: previous,
       pendentesDoCliente: inboundsPendentes,
       motivo: { codigo: 'requested_human' },
+      idioma: idiomaDaOrg,
     });
     await performHumanHandoff(
       pool,
@@ -3434,6 +4328,7 @@ async function executarTurnoDoAgente(
       checkpoint: previous,
       pendentesDoCliente: inboundsPendentes,
       motivo: { codigo: 'suspected_optout' },
+      idioma: idiomaDaOrg,
     });
     await performHumanHandoff(
       pool,
@@ -3613,7 +4508,26 @@ async function executarTurnoDoAgente(
   // attempts (`rescheduleJob`) — quem escreveu 22h é atendido às 8h. O throw é
   // o contrato de `JobSettledError`: o run já dispôs do job, main.ts no-opa.
   if (!preview && liveJob().kind === 'inbound_turn' && agentConfig?.janelaDeAtendimento != null) {
-    const esperaMs = msAteAJanelaAbrir(agentConfig.janelaDeAtendimento, clock());
+    const janela = agentConfig.janelaDeAtendimento;
+    const agora = clock();
+    let esperaMs = msAteAJanelaAbrir(agentConfig.janelaDeAtendimento, agora);
+    // NÃO ATENDER EM FERIADO NACIONAL (#3877, doc de decisão 316, alternativa A).
+    // Opção do agente, DESLIGADA de fábrica: desligada, o feriado é dia comum e
+    // nenhuma consulta extra acontece. Ligada, e com o calendário brasileiro
+    // valendo para a organização (`lerFeriadoDoTurno` devolve `null` para país
+    // fora do Brasil ou leitura que falhou — falha aberta), o feriado conta
+    // como dia fechado: o turno espera a próxima abertura que não é feriado E
+    // o aviso recebe o MESMO fato do dia, para os dois nunca discordarem.
+    let feriadoHoje: boolean | undefined;
+    if (agentConfig.naoAtenderEmFeriadoNacional === true) {
+      const calendario = await lerFeriadoDoTurno(pool, tenantId, agora, janela.timezone, runLog);
+      if (calendario !== null) {
+        feriadoHoje = calendario.hoje;
+        esperaMs = msAteAJanelaAbrirPulandoFeriado(janela, agora, (instante) =>
+          ehFeriadoNacionalNoFuso(instante, janela.timezone),
+        );
+      }
+    }
     if (esperaMs !== null) {
       // O AVISO DE FORA DO HORÁRIO (#1926) — ANTES do adiamento, para sair na
       // hora em que a mensagem chegou. É resposta a quem escreveu primeiro (o
@@ -3631,8 +4545,13 @@ async function executarTurnoDoAgente(
             contactId: leadId,
             channelSessionId: input.channelSessionId,
             texto: agentConfig.avisoForaDoHorario ?? null,
+            // O texto de feriado nacional (#3877): opcional, e o módulo só o
+            // usa quando o dia É feriado na organização — sem a chave, o
+            // aviso é o de sempre, byte a byte.
+            textoDeFeriado: agentConfig.avisoDeFeriadoForaDoHorario ?? null,
             janela: agentConfig.janelaDeAtendimento,
-            agora: clock(),
+            agora,
+            ehFeriadoNacional: feriadoHoje,
           },
         );
         runLog.info(
@@ -3647,7 +4566,7 @@ async function executarTurnoDoAgente(
         });
       }
       await rescheduleJob(pool, liveJob().id, ctx.workerId, {
-        acquiredAt: claimOfJob(liveJob())?.acquired_at,
+        acquiredAt: carimboExigido(claimOfJob(liveJob())),
         delayMs: esperaMs,
         reason:
           'fora do horário de funcionamento do agente — turno adiado para a abertura da janela',
@@ -3658,6 +4577,7 @@ async function executarTurnoDoAgente(
           agent_id: agentConfig.agentId,
           espera_ms: esperaMs,
           janela: `${agentConfig.janelaDeAtendimento.start}-${agentConfig.janelaDeAtendimento.end}`,
+          feriado_nacional_hoje: feriadoHoje ?? null,
         },
       );
       throw new JobSettledError(
@@ -3692,7 +4612,7 @@ async function executarTurnoDoAgente(
     if (liberaEm !== undefined) {
       const esperaMs = liberaEm.getTime() - clock().getTime();
       await rescheduleJob(pool, liveJob().id, ctx.workerId, {
-        acquiredAt: claimOfJob(liveJob())?.acquired_at,
+        acquiredAt: carimboExigido(claimOfJob(liveJob())),
         delayMs: esperaMs,
         reason: 'intervalo mínimo entre respostas do agente — turno adiado',
       });
@@ -3822,21 +4742,51 @@ async function executarTurnoDoAgente(
   const notasDaPrevia = preview
     ? blocoDeNotasDaPrevia(preview.notes ?? [], deps.knobs.notesIndexMaxTokens)
     : null;
-  const [notesIndexBlock, compromissosBlock, origemBlock, noteIdRows] = await Promise.all([
-    notasDaPrevia
-      ? notasDaPrevia.bloco
-      : buildNotesIndexBlock(pool, tenantId, leadId, deps.knobs.notesIndexMaxTokens),
-    preview?.kind === 'sandbox' ? '' : buildCompromissosBlock(pool, tenantId, leadId, new Date()),
-    preview ? '' : buildOrigemBlock(pool, tenantId, leadId, new Date()),
-    preview
-      ? null
-      : pool
-          .query<{ id: string }>(
-            'select id from lead_notes where organization_id = $1 and contact_id = $2 order by created_at',
-            [tenantId, leadId],
+  // O plano de conhecimento do turno (#4133) — UMA decisão, usada três vezes:
+  // o índice abaixo, a montagem da tool `ler_documento` e o gate que remove as
+  // tools de conhecimento que este turno não deve ter.
+  const planoDeConhecimento = planejarConhecimentoDoTurno({
+    modo: agentConfig?.knowledgeMode ?? MODO_DE_CONHECIMENTO_PADRAO,
+    knowledgeSourceIds: agentConfig?.knowledgeSourceIds ?? [],
+    activeKbVersionId: agentConfig?.activeKbVersionId ?? null,
+  });
+  // A origem e a estadia do hóspede (hotelaria, T8) dividem UMA trilha: a
+  // estadia só sai depois da origem. Como quinta trilha ela levaria o turno a 5
+  // consultas em voo, acima do teto de 4 que `tests/unit/turno-le-em-paralelo`
+  // guarda junto com DB_POOL_MAX. As duas nunca rejeitam (falha vira '').
+  const origemDoContato = preview ? Promise.resolve('') : buildOrigemBlock(pool, tenantId, leadId, new Date());
+  const [notesIndexBlock, compromissosBlock, origemBlock, noteIdRows, indiceDeConhecimentoBlock, estadiaBlock] =
+    await Promise.all([
+      notasDaPrevia
+        ? notasDaPrevia.bloco
+        : buildNotesIndexBlock(pool, tenantId, leadId, deps.knobs.notesIndexMaxTokens),
+      preview?.kind === 'sandbox' ? '' : buildCompromissosBlock(pool, tenantId, leadId, new Date()),
+      origemDoContato,
+      preview
+        ? null
+        : pool
+            .query<{ id: string }>(
+              'select id from lead_notes where organization_id = $1 and contact_id = $2 order by created_at',
+              [tenantId, leadId],
+            )
+            .then((r) => r.rows),
+      // Índice da base de conhecimento no contexto (#4133, item 1) — SÓ no modo
+      // `leitura_direta`; no `busca` o turno é o de hoje, byte a byte.
+      planoDeConhecimento.injetaIndice
+        ? buildKnowledgeIndexBlock(
+            pool,
+            tenantId,
+            agentConfig?.knowledgeSourceIds ?? [],
+            deps.knobs.knowledgeIndexMaxTokens ?? ORCAMENTO_PADRAO_DO_INDICE,
           )
-          .then((r) => r.rows),
-  ]);
+        : Promise.resolve(''),
+      // A estadia do hóspede (hotelaria, T8), na trilha da origem (ver acima). Sem
+      // o módulo ou sem a empresa ter ligado, UMA consulta e ''; a prévia de
+      // sandbox não tem hóspede de verdade. `leadId` É o contato (ver o aviso acima).
+      origemDoContato.then(() =>
+        preview?.kind === 'sandbox' ? '' : buildEstadiaBlock(pool, tenantId, leadId, new Date()),
+      ),
+    ]);
   // Observabilidade da memória (Fase 2A): SÓ ids/contagens no log — headline/corpo
   // são PII e nunca saem do prompt. Prova auditável de que a memória durável do
   // lead entrou no contexto DESTE turno.
@@ -3860,7 +4810,7 @@ async function executarTurnoDoAgente(
   }
 
   // Estado do RUN — vive só neste closure (isolamento por construção, acc 3).
-  let seq = 0;
+  let seq = input.apresentacaoVetada ? input.apresentacaoVetada.proximaSeq - 1 : 0;
   // O que o modelo de fato mandou neste turno (depois da cadeia). A trava "a
   // pergunta saiu?" do roteiro de atendimento lê daqui.
   const corposEnviados: string[] = [];
@@ -3879,6 +4829,47 @@ async function executarTurnoDoAgente(
   // ligada, NADA mais sai dele, nem a pergunta pendente do roteiro (que segue
   // feita para o turno da mensagem nova). Ver `perguntaDoRoteiroPodeSair`.
   let turnoDescartado = false;
+  // UMA PESSOA ASSUMIU DURANTE O TURNO. O gate do começo do turno já barra a
+  // conversa que está com gente; o que sobra é a janela entre a decisão de falar
+  // e a entrega física (modelo, tools, digitação, intervalo entre bolhas). Esta
+  // guarda roda IMEDIATAMENTE antes de cada envio ao canal — texto, bolha, voz,
+  // template e pergunta do roteiro — e, quando a pessoa chegou, descarta o turno
+  // inteiro pelo MESMO mecanismo da resposta obsoleta (`turnoDescartado`): nada
+  // mais sai, e nem a "correção do turno mudo" nem o fail-safe de silêncio (que
+  // abriria caso) disparam, porque o silêncio foi a decisão certa.
+  //
+  // ⚠️ O desfecho é `unavailable` com motivo próprio, e NUNCA `blocked`. `blocked`
+  // é o veto de opt-out irrevogável: o fim do turno cancela o job E todos os
+  // follow-ups agendados do contato (`applySendOutcome` →
+  // `cancelPendingCronsForLead`) e diz ao modelo que o cliente pediu para não
+  // receber mensagens. Uma pessoa assumir não é nada disso.
+  const pessoaAssumiuDuranteOTurno = async (): Promise<boolean> => {
+    if (preview) return false;
+    // #5259: o job do turno deixa a guarda reconhecer a transferência que ELE
+    // fez (`crm_assign_conversation`) — o aviso ao cliente sai; pessoa de
+    // verdade assumindo continua vetando.
+    if (!(await iaVetadaNoEnvio(pool, tenantId, leadId, input.conversationId, { jobDoTurno: liveJob().id }))) return false;
+    if (!turnoDescartado) {
+      runLog.info('envio abortado — uma pessoa assumiu a conversa durante o turno', {
+        conversation_id: input.conversationId,
+      });
+    }
+    turnoDescartado = true;
+    return true;
+  };
+  const ENVIO_ABORTADO_PELA_PESSOA: ChannelSendResult = {
+    kind: 'unavailable',
+    reason: MOTIVO_PESSOA_ASSUMIU_NO_TURNO,
+  };
+  const ERRO_PESSOA_ASSUMIU = {
+    ok: false as const,
+    error: {
+      code: 'pessoa_assumiu_a_conversa',
+      message:
+        'Uma pessoa da equipe assumiu esta conversa agora; esta mensagem NÃO foi enviada. ' +
+        'NÃO chame send_message de novo neste turno — encerre agora.',
+    },
+  };
   // TURNO MUDO: quantas vezes o modelo chamou `send_message` e se passou a conversa à
   // equipe. Os dois dizem que o silêncio foi decisão — só sem eles o motor pede a
   // correção do turno que terminou sem falar com o cliente (ver depois da chamada principal).
@@ -3891,11 +4882,31 @@ async function executarTurnoDoAgente(
   // Daqui em diante ele não fala mais com o cliente neste turno (quem responde
   // é o colega, na mesma rodada), e o silêncio dele é decisão, não turno mudo.
   let passouParaColega = false;
+  // #5525 — A FALA DO MODELO QUE ANUNCIAVA A PASSAGEM E FOI VETADA POR NÃO VIR
+  // ACOMPANHADA DA TOOL. O `casePromiseGate` veta a promessa que sairia sozinha
+  // (casos desligados, sem `request_human_handoff` no turno) e a devolve ao modelo
+  // como erro de ensino. Mas a frase não é lixo: ela é o aviso que o cliente devia
+  // ler, e a ordem que o produto prescreve é avisar ANTES e só então passar. Aqui
+  // ela fica guardada e sai NA HORA da passagem, pela mesma cadeia do aviso de
+  // escalação (`avisarLeadDaEscalacao`, `corpo`) — antes de `performHumanHandoff`
+  // armar o `force_human`. Sem isso o cliente recebia a frase genérica do piso no
+  // lugar da que o modelo escreveu, ou (pior) nada, e o aviso da Central diria que
+  // ele não foi avisado. Nunca sai sozinha: se o modelo nunca chamar a tool, o
+  // corpo morre com o turno e o cliente não ouve promessa que ninguém cumpre.
+  // O estado e a decisão moram em `aviso-de-passagem-pendente.ts` (testável; o
+  // `execute` desta tool não é) — aqui só se retém e se consome.
+  const avisoDePassagemPendente = criarAvisoDePassagemPendente();
   // Teto de mensagens físicas por turno (F2-15b) — `seq` JÁ é a contagem certa: ele só
   // avança quando o envio de fato sai pro canal (send_message + send_template, bolhas
   // incluídas), nunca em veto de gate. Checar `seq` antes de tentar o próximo envio
   // barra o modelo sem gastar uma chamada de before-send à toa.
-  const maxSendsPerTurn = deps.knobs.maxSendsPerTurn ?? DEFAULT_MAX_SENDS_PER_TURN;
+  // A21: na rede com limite próprio o turno manda UM texto e, depois dele, até
+  // `politicaDoCanal.fotosPorTurnoDaIa` fotos sem legenda — o teto físico do turno é a soma, e o do TEXTO
+  // (o que `send_message` confere) é 1, para o modelo não gastar as respostas da janela.
+  const { maxSendsPerTurn, maxTextosPorTurno } = tetosDeEnvioDoTurno(
+    politicaDoCanal,
+    deps.knobs.maxSendsPerTurn ?? DEFAULT_MAX_SENDS_PER_TURN,
+  );
   // F3-11: estágio que o MODELO confirmou via update_lead_state neste turno (a máquina
   // F2-10 é a única porta). Comparado com a sugestão do classificador no fim → divergência.
   let confirmedStage: LeadStage | null = null;
@@ -3916,8 +4927,11 @@ async function executarTurnoDoAgente(
     return [];
   });
   const evidenciasComerciais = criarEvidenciasComerciaisDoTurno(fontesQueProvamOferta);
+  // `imagem_url` só vale para endereço que uma ferramenta de dados devolveu neste turno.
+  const procedenciaDeImagens = criarProcedenciaDeImagens();
   const efeitosDoTurno = criarEfeitoDasEscrituras();
   let evidenciasDeAgendamento: EvidenciaDeAgendamento[] = [];
+  let reservasAlemDoTeto = false;
   const recuperarEvidencias = criarRecuperadorDeEvidencias(pool, {
     tenantId,
     fontes: fontesQueProvamOferta,
@@ -3938,11 +4952,20 @@ async function executarTurnoDoAgente(
         classifyPromise(
           pool,
           deps.llmCfg,
-          { tenantId, leadId: leadId || null, jobId: job?.id },
+          {
+            ...rastroDaChamadaDoTurno({
+              tenantId,
+              leadId: leadId || null,
+              jobId: job?.id,
+              agentConfig,
+              preview,
+            }),
+          },
           {
             candidate,
             commercialEvidence: evidenciasComerciais.ler(candidate),
             bookingEvidence: evidenciasDeAgendamento,
+            bookingEvidencePartial: reservasAlemDoTeto,
             conversationContext: montarContextoDaRevisao(
               effectiveContext.messages, effectivePrevious?.rolling_summary,
               (deps.clock?.() ?? new Date()).toISOString(), fusoDaOrg,
@@ -3953,28 +4976,38 @@ async function executarTurnoDoAgente(
         ),
         // As evidências crescem entre o veto e o reenvio; o veredito de antes
         // da consulta não vale para a mesma frase depois dela.
-        () => JSON.stringify([evidenciasComerciais.contexto(), evidenciasDeAgendamento]),
+        () => JSON.stringify([evidenciasComerciais.contexto(), evidenciasDeAgendamento, reservasAlemDoTeto]),
       )
     : undefined;
   const semanticClassifier = classificadorMemoizado === undefined ? undefined : async (candidate: string) => {
     await recuperarEvidencias(candidate);
     const recibos = efeitosDoTurno.recibosDeAgendamento();
+    let temComprovante = recibos.length > 0;
     return protegerRevisaoDeAgendamento(async () => {
       const geracaoDaAgenda = efeitosDoTurno.geracaoDeAgendamento();
-      evidenciasDeAgendamento = await conferirRecibosDeAgendamento(
-        deps.crmCfg.supabase, { organizationId: tenantId, contactId: leadId || null }, recibos,
+      const agenda = await lerAgendaDaRevisao(
+        deps.crmCfg.supabase, pool, {
+          organizationId: tenantId,
+          contactId: preview?.kind === 'sandbox' ? null : leadId || null,
+        }, {
+          recibos,
+          geracaoDaAgenda,
+          temEvidenciaComercial: evidenciasComerciais.ler(candidate).length > 0,
+          agora: deps.clock?.() ?? new Date(),
+        },
       ).catch(() => {
         runLog.warn('recibos da agenda indisponíveis — nenhuma confirmação comprovada', {
           event: 'booking_evidence_lookup_failed',
         });
-        return [];
+        return { evidencias: [], parcial: false };
       });
+      temComprovante ||= agenda.evidencias.length > 0;
       // Uma mutação pode ter começado enquanto a leitura aguardava o banco.
-      if (geracaoDaAgenda !== efeitosDoTurno.geracaoDeAgendamento()) {
-        evidenciasDeAgendamento = [];
-      }
+      const agendaMudou = geracaoDaAgenda !== efeitosDoTurno.geracaoDeAgendamento();
+      evidenciasDeAgendamento = agendaMudou ? [] : agenda.evidencias;
+      reservasAlemDoTeto = !agendaMudou && agenda.parcial;
       return classificadorMemoizado(candidate);
-    }, () => efeitosDoTurno.geracaoDeAgendamento(), () => recibos.length > 0)(candidate);
+    }, () => efeitosDoTurno.geracaoDeAgendamento(), () => temComprovante)(candidate);
   };
   // Conferência de fato (#2231): a TERCEIRA camada do before_send, depois da
   // F4-01/F4-02. A evidência é lida NA HORA (nasce no meio do turno) e a
@@ -4128,7 +5161,63 @@ async function executarTurnoDoAgente(
       agentConfig === null ? [] : ferramentasDeRegistroDoAgente(agentConfig.toolIds);
     return { active: ferramentas.length > 0, ferramentas, efeitos: efeitosDoTurno };
   };
+  // ── AS TRAVAS DE CONTEÚDO DO CORPO DO MODELO (#5525) ──────────────────────────────────
+  //
+  // Um ponto só, para os dois caminhos por onde um texto escrito pelo modelo chega ao
+  // cliente: o `send_message` e a fala retida que o `request_human_handoff` devolve pela
+  // cadeia do aviso. Lidas no momento do envio (os coletores do turno já estão certos).
+  // #4590/#5530 — os números do teto de respostas por conversa, resolvidos num ponto só
+  // para o `send_message` e a fala retida. `null` = não arma: não é turno de resposta
+  // (follow-up é retomada) ou é prévia (não entrega nada ao cliente).
+  const tetoDoTurnoDeResposta = async () =>
+    eTurnoDeResposta(liveJob()) && !preview
+      ? await resolverTetoDeRespostasDaOrganizacao(pool, {
+          organizationId: tenantId,
+          base: deps.knobs.tetoDeRespostas,
+          log: runLog,
+        })
+      : null;
+  const travasDoCorpoDoModelo = async (): Promise<TravasDoCorpoDoModelo> => ({
+    // A rede contra vazamento de vocabulário interno arma só para corpo do MODELO: é o
+    // único caminho em que o veto vira erro instrutivo que ele pode consertar. O
+    // `send_template` fica desarmado de propósito — o texto lá é do humano e já aprovado
+    // pela Meta; vetá-lo devolveria ao modelo a culpa por uma frase que não é dele. O
+    // follow-up determinístico idem (ver GateContext.internalVocabularyEnforced).
+    enforceInternalVocabulary: true,
+    // Afirmação clínica: mesma razão do vocabulário (só o corpo do MODELO), e só para a
+    // organização que ligou a camada — ver `GateContext.clinicalClaimEnforced`. Sem linha,
+    // desligada: não há padrão de ambiente para uma proteção que só faz sentido em saúde.
+    enforceClinicalClaim: camadaLigada(camadas.afirmacao_clinica, false),
+    enforceCommercialRestriction: restricaoComercial,
+    // `active` é ter QUALQUER ferramenta de agenda: um agente que só CONSULTA promete
+    // "vou verificar" igual, e enquanto a condição era só `crm_book_appointment` ele
+    // ficava sem o gate. Quem não tem ferramenta de agenda nenhuma segue desarmado —
+    // vetá-lo não teria cura.
+    agenda: {
+      active: agentConfig !== null && temFerramentaDeAgenda(agentConfig.toolIds),
+      ferramentas: agentConfig === null ? [] : ferramentasDeAgendaDoAgente(agentConfig.toolIds),
+      toolCalledThisTurn: agendaToolCalledThisTurn,
+    },
+    horariosDaAgenda: (await leituraDosCompromissos, horariosDaAgenda()),
+    // #3333 — o gate lê o predicado único do efeito no momento do envio (as tools do
+    // modelo rodam em passos anteriores do MESMO loop, então o coletor já está certo).
+    // `registroDoTurno()` devolve o MESMO `efeitosDoTurno` que a ponte alimenta.
+    registro: registroDoTurno(),
+    // Conferência de fato (#2231): só corpo do modelo, pelo mesmo motivo do vocabulário
+    // interno. Um `null` devolvido (não conferido) é fail-open.
+    conferirAfirmacoes,
+  });
   const outcomes: ChannelSendResult[] = [];
+  // Recorte 3 do #636 — o elo turno → decisão → envio. Vive no closure (nasce e
+  // morre com o turno), é só memória: cada passagem pela cadeia `before_send`
+  // registra um elo, e o fecho do turno loga o resumo UMA vez. Quem persiste a
+  // decisão continua sendo `before_send_traces`/`agent_turn_traces` — nada de
+  // consulta nova por mensagem.
+  const rastroDoEnvio = criarRastroDoEnvio({ turnoId: job?.id ?? preview?.runId ?? null });
+  // O canal recusou um envio DESTE turno em definitivo (`falha-permanente-de-envio.ts`).
+  // Daqui em diante nada mais sai neste turno: cada nova tentativa seria outro
+  // balão vermelho na conversa, com o mesmo destino.
+  let falhaPermanenteNoTurno = false;
   // Citações acumuladas por buscas de conhecimento DESTE turno — anexadas à
   // próxima outbound enviada (shape de lib/ai/citations/types, que a UI já lê).
   let pendingCitations: ReturnType<typeof citationsFromHits> = [];
@@ -4198,7 +5287,7 @@ async function executarTurnoDoAgente(
         textoDaOrganizacao(playbook.prompt),
         renderOrgMemory(memoriaEscritaPorPessoas(orgMemory)),
         skillsDaOrganizacao,
-        evidenciasComerciais.contexto(),
+        evidenciasComerciais.materialDaOrganizacao(),
         ...valoresConsultados,
       ],
       ...(historico !== undefined ? { historico } : {}),
@@ -4257,8 +5346,14 @@ async function executarTurnoDoAgente(
   if (!preview) {
     try {
       const rows: Array<[string, string | null, string]> = [
+        // Entrou pela ETIQUETA → `tag`; pela palavra → `hard`, como sempre (spec 27, fatia 4).
         ...skillMatch.matched.map(
-          (s) => [s.name, s.versionId, 'hard'] as [string, string | null, string],
+          (s) =>
+            [s.name, s.versionId, gatilhoDaAtivacao(skillMatch.motivos.get(s))] as [
+              string,
+              string | null,
+              string,
+            ],
         ),
         ...skillMatch.missCandidates.map(
           (m) => [m.skill, null, 'probe'] as [string, string | null, string],
@@ -4300,6 +5395,36 @@ async function executarTurnoDoAgente(
   const mcpToolIdsDoTurno: string[] = [];
   /** Quantas de `mcpToolIdsDoTurno` são cobertas pela nativa: contam para a projeção, mas NÃO estão no turno. */
   let cobertasPelaNativaNoTurno = 0;
+
+  /**
+   * O canal desta conversa e os materiais da empresa que ESTE agente pode enviar
+   * nela (#4129).
+   *
+   * A leitura é best-effort: material é uma capacidade EXTRA no turno, e uma
+   * falha de banco aqui não pode derrubar o atendimento — o turno segue sem a
+   * lista, e o modelo recebe a descrição dizendo que não há material. O que não
+   * se faz é deixar a falha VIRAR lista: oferta inventada não existe.
+   */
+  let canalDoTurno: string | null = null;
+  let materiaisDoTurno: Awaited<ReturnType<typeof listarMateriaisDoAgente>> = [];
+  if (agentConfig !== null) {
+    try {
+      canalDoTurno = await canalDaConversa(pool, {
+        tenantId,
+        conversationId: input.conversationId,
+      });
+      materiaisDoTurno = await listarMateriaisDoAgente(pool, {
+        tenantId,
+        agentId: agentConfig.agentId,
+        canal: canalDoTurno,
+      });
+    } catch (err) {
+      runLog.warn('materiais da empresa não lidos — turno segue sem eles', {
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+      });
+      materiaisDoTurno = [];
+    }
+  }
 
   const rawTools: ToolSet = {
     get_lead_context: tool({
@@ -4352,6 +5477,7 @@ async function executarTurnoDoAgente(
       ...AGENT_TOOL_DEFS.send_template,
       execute: async ({ template_name, language, values }) => {
         tentativasDeEnvio += 1;
+        if (falhaPermanenteNoTurno) return { ok: false, error: ERRO_DA_FALHA_PERMANENTE };
         if (seq >= maxSendsPerTurn) {
           return {
             ok: false,
@@ -4437,7 +5563,8 @@ async function executarTurnoDoAgente(
           now: clock(),
           sleep: deps.sleep,
           lgpd,
-          send: (finalBody: string) => {
+          send: async (finalBody: string) => {
+            if (await pessoaAssumiuDuranteOTurno()) return ENVIO_ABORTADO_PELA_PESSOA;
             pararDigitando(); // a mensagem sai agora; renovar depois dela mentiria
             seq += 1;
             return liveChannel().send({
@@ -4447,12 +5574,20 @@ async function executarTurnoDoAgente(
               jobClaim: claimOfJob(liveJob()),
               agentOperation,
               seq,
+              // Uma mensagem física só: ela é o envio inteiro. Marcar mantém o
+              // `send_ledger` coerente no turno em que também houve um
+              // `send_message` — linha sem marca de um job misto cairia na régua
+              // anterior e voltaria a atravessar o envio seguinte (#4370, 9407).
+              envioSeq: seq,
               conversationId: input.conversationId,
               body: finalBody,
               template: { name: template_name, language, values },
             });
           },
         });
+        // Recorte 3 do #636: o template também deixa elo — ele é uma mensagem
+        // enviada como qualquer outra.
+        rastroDoEnvio.registrarCadeia(chain);
 
         if (chain.status === 'vetoed' && chain.code === 'commercial_requires_human') {
           return passarComercialParaEquipe(chain.code);
@@ -4463,6 +5598,13 @@ async function executarTurnoDoAgente(
         }
         const outcome = chain.outcome;
         outcomes.push(outcome);
+        if (outcome.kind === 'unavailable' && outcome.reason === MOTIVO_PESSOA_ASSUMIU_NO_TURNO) {
+          return ERRO_PESSOA_ASSUMIU;
+        }
+        if (outcome.kind === 'failed' && outcome.permanente === true) {
+          falhaPermanenteNoTurno = true;
+          return { ok: false, error: ERRO_DA_FALHA_PERMANENTE };
+        }
         if (outcome.kind === 'sent' || outcome.kind === 'already_sent') {
           return {
             ok: true,
@@ -4517,15 +5659,126 @@ async function executarTurnoDoAgente(
         return turnoProjeta(mcpToolIdsDoTurno) ? projetarRetornoDeTool(out) : out;
       },
     }),
+    // #4133 (item 2): leitura do material INTEIRO pelo id, no modo
+    // `leitura_direta`. READ-ONLY e sem provedor: não chama embedding nem
+    // modelo — devolve TEXTO ao modelo que já está no turno. Escopada por
+    // `tenantId` do closure; id de outra organização é MISS, nunca vazamento.
+    ler_documento: tool({
+      ...AGENT_TOOL_DEFS.ler_documento,
+      execute: async ({ source_id }) => {
+        const out = await lerDocumentoDoMaterial(
+          pool,
+          { organizationId: tenantId, sourceId: source_id },
+          {
+            aviso: (mensagem, dados) => runLog.warn(mensagem, dados),
+          },
+        );
+        // Desfechos (`documento_nao_encontrado`, `documento_vazio`,
+        // `internal_error`) são ENSINO — nunca exceção, que mataria o turno.
+        //
+        // #5516: o material lido é evidência do turno. No `leitura_direta` o
+        // índice não gera trechos, então sem este registro o preço e as
+        // condições do PRÓPRIO material chegavam ao `promise_semantic` sem
+        // lastro e a resposta verdadeira era vetada. A permissão (material
+        // habilitado do agente) fica no registrador, não aqui — e ele nunca
+        // lança.
+        evidenciasComerciais.registrarDocumento(out, source_id);
+        return out;
+      },
+    }),
     send_message: tool({
       ...AGENT_TOOL_DEFS.send_message,
-      execute: async ({ body: corpoDoModelo, produto_codigo }) => {
-        tentativasDeEnvio += 1;
+      // Declarado COM o `falar` para o execute lê-lo tipado; o schema que vai ao
+      // modelo é recomposto mais abaixo (junto da parada), e só o `agente_decide`
+      // (#4228) o mantém — nos outros turnos o zod descarta a chave.
+      inputSchema: AGENT_TOOL_DEFS.send_message.inputSchema.extend(CAMPO_FALAR),
+      // A lista de materiais entra na DESCRIÇÃO, e não no prompt: é aqui que o
+      // modelo procura o argumento desta ferramenta (#4129). Só o que passou
+      // pela lista do agente e pela régua do canal chega ao texto.
+      description:
+        AGENT_TOOL_DEFS.send_message.description + descreverMateriais(materiaisDoTurno),
+      execute: async ({
+        body: corpoDoModelo,
+        produto_codigo,
+        material_id,
+        cliente_pediu,
+        imagem_url,
+        // #4880 (ponto 2) — o rótulo da mensagem que esta resposta cita.
+        citando,
+        // #4228: no modo `agente_decide` é o modelo que pede a nota de voz,
+        // envio a envio. Nos outros modos o campo nem chega ao modelo.
+        falar,
+      }) => {
+        const numeroDaCandidata = ++tentativasDeEnvio;
+        // Recusa definitiva já neste turno: nem chama a cadeia (ver a declaração da flag).
+        if (falhaPermanenteNoTurno) return { ok: false, error: ERRO_DA_FALHA_PERMANENTE };
+        // ─── A CITAÇÃO (#4880, ponto 2) ──────────────────────────────────────
+        // Resolvida AQUI, antes da cadeia e fora do lock do número (a leitura é
+        // banco, não canal). Nada de envio é reimplementado: o id da linha
+        // viaja no próprio `send` abaixo e o handler traduz para o id do
+        // provider — o mesmo caminho que a tela usa desde sempre.
+        //
+        // Três desfechos, e a régua é a da doutrina: citação é enfeite da
+        // conversa, nunca condição de envio. Rótulo que não resolve NÃO derruba
+        // a mensagem (sai solta, motivo no log); a única recusa é o canal que
+        // SABEMOS que não cita, porque ali o silêncio ensinaria o modelo a
+        // repetir um pedido que nunca vai sair.
+        let citacaoDoEnvio: string | null = null;
+        const refDaCitacao = (citando ?? '').trim();
+        if (refDaCitacao !== '' && !preview) {
+          let provider: string | null = null;
+          try {
+            provider = await loadChannelProvider(pool, tenantId, input.channelSessionId);
+          } catch (err) {
+            // Sem saber o canal não se recusa nem se inventa: o envio sai solto.
+            runLog.warn('canal da citação não lido — a mensagem sai solta', {
+              job_id: job?.id ?? null,
+              error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+            });
+          }
+          const conhecido = canalConhecido(provider);
+          const cita = canalCitaMensagem(provider);
+          // Canal conhecido que não cita: a consulta nem acontece (recusa antes).
+          const alvo =
+            !conhecido || cita
+              ? await resolverCitacaoDoEnvio(pool, {
+                  tenantId,
+                  conversationId: input.conversationId,
+                  ref: refDaCitacao,
+                })
+              : null;
+          const decisao = decidirCitacaoDoEnvio({
+            ref: refDaCitacao,
+            canalConhecido: conhecido,
+            canalCita: cita,
+            alvo,
+          });
+          if (decisao.acao === 'recusar') {
+            return { ok: false, error: { code: decisao.code, message: decisao.message } };
+          }
+          if (decisao.acao === 'solta') {
+            runLog.info('citacao nao resolvida — a mensagem sai solta', {
+              job_id: job?.id ?? null,
+              conversation_id: input.conversationId,
+              motivo: decisao.motivo,
+            });
+          }
+          if (decisao.acao === 'citar') citacaoDoEnvio = decisao.id;
+        }
         // O texto sai no formato do WhatsApp — sem `\n` literal nem
         // `**negrito**` de Markdown na tela do cliente. Antes de qualquer gate,
         // para que o corpo vazio, as bolhas e a pausa humana meçam o que sai.
         // Ver `formato-whatsapp.ts`.
         const body = formatarParaWhatsApp(corpoDoModelo);
+        // O texto já existe mesmo se uma guarda barrar a candidata.
+        if (input.historicoDoFollowup && !semConteudoVisivel(body)) {
+          await input.historicoDoFollowup.registrar("gerada", numeroDaCandidata);
+        }
+        // Segundo texto com preço depois de um veto comercial sem cliente esperando:
+        // nem chama a cadeia — o agente já foi avisado e insistir só gasta o turno.
+        if (vetosComerciaisSemPendencia >= 2 && contemAssuntoComercialNaSaida(body)) {
+          return { ok: false, error: { code: 'commercial_requires_human', message: ERRO_COMERCIAL_SEM_PENDENCIA_2 } };
+        }
         // CORPO VAZIO NÃO SAI. Medido ao vivo (2026-09-19): o `gpt-4o-mini`
         // chamou `send_message` várias vezes com corpo que virou vazio e o
         // WhatsApp do cliente recebeu bolhas em branco. O schema garante
@@ -4633,14 +5886,33 @@ async function executarTurnoDoAgente(
             vetos: falseEmptyInboundVetoCount,
           });
         }
-        if (seq >= maxSendsPerTurn) {
+        if (seq >= maxTextosPorTurno) {
           return {
             ok: false,
             error: {
               code: 'max_sends_per_turn',
               message:
-                `você já enviou ${seq} mensagens neste turno (teto: ${maxSendsPerTurn}). ` +
+                `você já enviou ${seq} mensagens neste turno (teto: ${maxTextosPorTurno}). ` +
                 'NÃO envie mais nada agora — encerre o turno e espere a resposta do lead.',
+            },
+          };
+        }
+        // MATERIAL E PRODUTO JUNTOS NÃO SAEM (#4129): as duas listas competem
+        // pela legenda da mesma bolha, e o modelo que manda as duas está
+        // escolhendo errado. Recusar ANTES de reservar ensina sem gastar seq.
+        if (
+          material_id !== undefined &&
+          material_id.trim() !== '' &&
+          produto_codigo !== undefined &&
+          produto_codigo.trim() !== ''
+        ) {
+          return {
+            ok: false,
+            error: {
+              code: 'material_e_produto_juntos',
+              message:
+                'Escolha UM anexo: `material_id` (documento da empresa) OU `produto_codigo` (fotos do catálogo). ' +
+                'Nada foi enviado — chame de novo com apenas um dos dois.',
             },
           };
         }
@@ -4670,6 +5942,25 @@ async function executarTurnoDoAgente(
         // ele segue inteiramente síncrono do `checar` até a reserva.
         let fotosDoProduto: FotoParaEnvio[] = [];
         let fotosQueFaltaram = 0;
+        // O anexo do material da empresa (#4129), quando a resposta pedir um.
+        // Um turno manda UM ou OUTRO — material e produto juntos são recusados
+        // antes de reservar, porque as duas listas competem pela legenda.
+        let anexoDoMaterial: AnexoDeMaterial | null = null;
+        // O id que resolveu um material ATIVO — vai no metadata da mensagem, e é
+        // por ele que os freios de reenvio contam.
+        let materialApresentado: string | null = null;
+        // Foto por URL (`imagem_url`, Spec 25 R4): só uma das duas formas de foto vale
+        // por mensagem — `produto_codigo` e `imagem_url` juntos são recusados abaixo.
+        const temImagemPorUrl = imagem_url !== undefined && imagem_url.trim() !== '';
+        let motivoFotoRecusada: string | null = null;
+        let fotoUrlEnviada = false;
+        // Rastro `foto_enviada`: marca quando a foto por URL (já guardada na conversa) de fato saiu.
+        // `fotosDoProduto` leva UMA das duas fontes (exclusivas, ver o bloco abaixo): a foto do
+        // catálogo ou a foto por URL; o teto de envios e a legenda valem para as duas.
+        const marcarFoto = <R extends { kind: string }>(resultado: R): R => {
+          if (temImagemPorUrl && OK_KINDS.has(resultado.kind)) fotoUrlEnviada = true;
+          return resultado;
+        };
         // O código que resolveu um produto ATIVO do catálogo — só com ele a
         // mensagem, se sair, etiqueta o negócio (ver o bloco depois do envio).
         let produtoApresentado: string | null = null;
@@ -4709,6 +6000,53 @@ async function executarTurnoDoAgente(
               },
             };
           }
+          // Duas fotos na mesma mensagem não existem: `produto_codigo` (catálogo, copiado
+          // para a conversa) e `imagem_url` (baixada e guardada na conversa). Erro de
+          // ENSINO — nada sai; a reserva é liberada como nos outros retornos antes da cadeia.
+          const temFotoDoCatalogo = produto_codigo !== undefined && produto_codigo.trim() !== '';
+          if (temFotoDoCatalogo && temImagemPorUrl) {
+            dupTrava.liberar(body);
+            return {
+              ok: false,
+              error: {
+                code: 'imagem_e_produto_juntos',
+                message:
+                  'Use imagem_url OU produto_codigo, não os dois na mesma mensagem. Mande de novo só com um deles.',
+              },
+            };
+          }
+          // Foto por URL (Spec 25 R4): mesma regra de fora do lock, só fora da
+          // prévia. O CRM baixa a imagem com a própria rede (IP validado, sem redirect,
+          // teto de 5 MB, conteúdo conferido), guarda no Storage da conversa e manda ao
+          // canal só o storagePath. Falha nesses passos: a mensagem segue só com texto (D7) e o
+          // motivo volta ao modelo; o log leva host + caminho, nunca a query.
+          if (temImagemPorUrl && !preview) {
+            const url = (imagem_url ?? '').trim();
+            let motivo: string | null = null;
+            const baixada = procedenciaDeImagens.viu(url)
+              ? await baixarImagemSegura(url)
+              : ({ ok: false, motivo: 'url_fora_dos_resultados' } as const);
+            if (!baixada.ok) {
+              motivo = baixada.motivo;
+            } else {
+              const guardada = await guardarImagemNaConversa(createAdminClient(), {
+                tenantId,
+                conversationId: input.conversationId,
+                bytes: baixada.bytes,
+                mime: baixada.mime,
+              });
+              if (guardada.ok) fotosDoProduto = [{ kind: 'image', storagePath: guardada.storagePath, mime: guardada.mime }];
+              else motivo = guardada.motivo;
+            }
+            if (motivo !== null) {
+              motivoFotoRecusada = motivo;
+              runLog.warn('imagem_url recusada — a mensagem sai só com texto', {
+                job_id: job?.id ?? null,
+                imagem: descreverSemQuery(url),
+                motivo,
+              });
+            }
+          }
           // A foto do produto (ideia de @vgamkt, #1130): preparada ANTES da cadeia e
           // fora do lock do número — a cópia no Storage é rede. Código errado volta
           // ao modelo sem enviar nada; foto que não copiou sai do envio e o texto
@@ -4727,6 +6065,42 @@ async function executarTurnoDoAgente(
             fotosDoProduto = preparadas.fotos;
             fotosQueFaltaram = preparadas.tinha - preparadas.fotos.length;
             produtoApresentado = produto_codigo.trim();
+          }
+          // O material da empresa (#4129): MESMO preparo do caminho de mídia e
+          // fora do lock do número — a cópia no Storage é rede. Todo freio
+          // (lista do agente, tipo, canal, 7 dias, 3 em 24 h) é do módulo; aqui
+          // só se devolve o ENSINO ao modelo, sem enviar nada.
+          if (material_id !== undefined && material_id.trim() !== '' && !preview) {
+            // Sem agente resolvido não há LISTA de materiais a respeitar — e o
+            // freio "só material da lista do agente" é o ponto. Recusar preserva
+            // o freio; mandar com `agentId: null` abriria o catálogo inteiro.
+            if (agentConfig === null) {
+              dupTrava.liberar(body);
+              return {
+                ok: false,
+                error: {
+                  code: 'material_sem_agente',
+                  message:
+                    'não há agente resolvido nesta conversa, então não há material permitido. ' +
+                    'Nada foi enviado — responda em texto, sem prometer arquivo.',
+                },
+              };
+            }
+            const preparado = await prepararMaterialDaEmpresa(pool, copiarMaterialNoStorage(runLog), {
+              tenantId,
+              agentId: agentConfig.agentId,
+              conversationId: input.conversationId,
+              materialId: material_id.trim(),
+              canal: canalDoTurno,
+              clientePediu: cliente_pediu === true,
+            });
+            if (!preparado.ok) {
+              // Nada saiu: libera a reserva antes de devolver o erro ao modelo.
+              dupTrava.liberar(body);
+              return { ok: false, error: { code: preparado.code, message: preparado.message } };
+            }
+            anexoDoMaterial = preparado.anexo;
+            materialApresentado = preparado.material.id;
           }
           // F4-04: sinaliza (independente do gate F4-01/F4-08) se ESTA candidata é uma
           // promessa fora de tabela — usado só para correlacionar com o jailbreak no fim do
@@ -4766,36 +6140,64 @@ async function executarTurnoDoAgente(
           // e foto com legenda continua sendo foto. `vozParaEsteTurno` já veio
           // resolvida (credencial + voice_id); `null` = toda razão de não falar, e
           // aí esta função devolve `null` e o texto segue em bolhas.
-          const enviarVoz = (texto: string): Promise<ChannelSendResult> | null => {
+          // `envioSeqDoEnvio` (#4370, migration 9407): a nota de voz é UMA
+          // mensagem física, mas ela pertence ao envio do `send_message` que a
+          // pediu — a fronteira vai junto para o ledger, senão o reprocesso desta
+          // bolha cai na régua antiga (`seq >= $3`) sozinho, misturando turno.
+          const enviarVoz = (texto: string, envioSeqDoEnvio: number): Promise<ChannelSendResult> | null => {
             const voz = vozParaEsteTurno;
+            // #4228: no `agente_decide` a voz resolvida é DISPONIBILIDADE; este
+            // envio só fala se o modelo pediu (`falar: true`) ou se o cliente
+            // mandou áudio. Nos demais modos a resposta é a do turno.
+            if (!voz || !deveFalarNesteEnvio(voz, agentConfig?.vozQuando ?? 'nunca', inboundTypeDoTurno, falar)) return null;
             // Link ou resposta longa: `null` e o texto segue em bolhas (ver `textoParaFalar`).
-            const falado = voz ? textoParaFalar(texto) : null;
-            if (!voz || falado === null) return null;
-            seq += 1;
-            const seqDesteEnvio = seq;
-            return liveChannel().send({
-              tenantId,
-              leadId,
-              jobId: liveJob().id,
-              jobClaim: claimOfJob(liveJob()),
-              agentOperation,
-              seq: seqDesteEnvio,
-              conversationId: input.conversationId,
-              // `body` continua sendo o texto FALADO — é ele que entra no
-              // hash de idempotência do ledger (ver o comentário de
-              // `SendMessageInput.voz` em send-message.ts).
-              body: falado,
-              voz: {
-                textoOriginal: texto,
-                apiKey: voz.apiKey,
-                voiceId: voz.voiceId,
-                ...(voz.modelId ? { modelId: voz.modelId } : {}),
-                formato: voz.formato,
-                upload: (audio, mimeType) =>
-                  uploadDeVoz({ tenantId, conversationId: input.conversationId, jobId: liveJob().id, seq: seqDesteEnvio, audio, mimeType }),
-              },
-            });
+            const falado = textoParaFalar(texto);
+            if (falado === null) return null;
+            return (async (): Promise<ChannelSendResult> => {
+              if (await pessoaAssumiuDuranteOTurno()) return ENVIO_ABORTADO_PELA_PESSOA;
+              seq += 1;
+              const seqDesteEnvio = seq;
+              return liveChannel().send({
+                tenantId,
+                leadId,
+                jobId: liveJob().id,
+                jobClaim: claimOfJob(liveJob()),
+                agentOperation,
+                seq: seqDesteEnvio,
+                envioSeq: envioSeqDoEnvio,
+                conversationId: input.conversationId,
+                // `body` continua sendo o texto FALADO — é ele que entra no
+                // hash de idempotência do ledger (ver o comentário de
+                // `SendMessageInput.voz` em send-message.ts).
+                body: falado,
+                // #4880 (ponto 2) — a nota de voz é a primeira (e única)
+                // mensagem física deste envio quando o turno fala: ela leva o
+                // fio da citação, como o texto levaria.
+                ...(citacaoDoEnvio !== null && seqDesteEnvio === envioSeqDoEnvio
+                  ? { replyToMessageId: citacaoDoEnvio }
+                  : {}),
+                voz: {
+                  textoOriginal: texto,
+                  apiKey: voz.apiKey,
+                  voiceId: voz.voiceId,
+                  ...(voz.modelId ? { modelId: voz.modelId } : {}),
+                  formato: voz.formato,
+                  upload: (audio, mimeType) =>
+                    uploadDeVoz({ tenantId, conversationId: input.conversationId, jobId: liveJob().id, seq: seqDesteEnvio, audio, mimeType }),
+                },
+              });
+            })();
           };
+          // #4590 — este turno RESPONDE a alguém que escreveu? É o que decide a
+          // janela (`resposta*`) e é o que arma o teto de respostas por conversa:
+          // follow-up é retomada e não entra nessa conta.
+          const eResposta = eTurnoDeResposta(liveJob());
+          // #4590 — os números do teto valem por ORGANIZAÇÃO desde esta fatia:
+          // `settings.anti_ban.teto_de_respostas` manda; o env da instalação é o
+          // padrão de quem nunca configurou. Uma leitura por chave primária, só no
+          // caminho de resposta em produção (`preview` não arma e não paga a
+          // consulta). `null` = não é turno de resposta: nada a resolver.
+          const tetoDoTurno = await tetoDoTurnoDeResposta();
           // Args reusados EXATAMENTE (mesmo objeto) no re-run do fail-safe abaixo — só
           // hasOpenCase/openedCaseThisTurn mudam depois do auto-abre-caso.
           const beforeSendArgs = {
@@ -4811,7 +6213,25 @@ async function executarTurnoDoAgente(
             // `inbound_turn`/`case_reply_turn` respondem a quem escreveu e leem a
             // janela de RESPOSTA (0495). `followup_turn` retoma conversa parada e
             // continua na janela de DISPARO.
-            resposta: eTurnoDeResposta(liveJob()),
+            resposta: eResposta,
+            // #4590 — TETO DE RESPOSTAS POR CONVERSA (N em W minutos). Arma só onde
+            // o defeito nasceu: resposta automática a mensagem recebida, em produção.
+            // Prévia não arma (o Testar não entrega nada ao cliente; um teto ali
+            // esconderia justamente a resposta que o dono está testando) e follow-up
+            // também não — ali não houve mensagem recebida agora.
+            ...(tetoDoTurno !== null
+              ? {
+                  tetoDeRespostas: {
+                    conversationId: input.conversationId,
+                    porConversa: tetoDoTurno.porConversa,
+                    janelaMinutos: tetoDoTurno.janelaMinutos,
+                  },
+                  // #4590 item 2 — o MESMO armamento do teto e pela mesma razão:
+                  // só existe interlocutor a julgar quando o turno responde a uma
+                  // mensagem recebida. A amostra é da conversa; o gate lê sob o lock.
+                  interlocutorAutomatico: { conversationId: input.conversationId },
+                }
+              : {}),
             // ponytail: channel_sessions.daily_message_limit do CRM ainda não é lido
             // no runtime — null cai nos degraus de warm-up (conservadores). Injetar
             // aqui quando o drain expuser o limite da sessão.
@@ -4822,44 +6242,32 @@ async function executarTurnoDoAgente(
             casesEnabled: agentConfig?.casesEnabled ?? false,
             hasOpenCase,
             openedCaseThisTurn,
+            // #5191 — a ferramenta de PASSAGEM está NO TURNO? O `casePromiseGate`
+            // continua vetando a promessa explícita de humano sem caso, mas com
+            // ela na mão a razão do veto manda chamar `request_human_handoff` em
+            // vez de abrir caso ao lado da passagem. Lido do conjunto REAL, não da
+            // coluna: o turno pode ter removido a ferramenta (`handoff_tool_enabled`).
+            handoffDisponivel: rawTools.request_human_handoff !== undefined,
+            // #5525 — a PASSAGEM foi acionada nesta rodada? `passouParaAEquipe` é
+            // setado no `execute` de `request_human_handoff` (antes de a passagem
+            // concluir) e lido aqui na hora do envio, depois de as tools rodarem.
+            // O `casePromiseGate` usa o FATO da chamada para não vetar quem JÁ
+            // passou: com casos desligados, a promessa explícita de passagem saía
+            // sem a chamada que a cumpre e o cliente ficava esperando.
+            handoffFeitoNesteTurno: passouParaAEquipe,
             // Nome(s) próprio(s) que o prompt do tenant usa pra retaguarda humana (ex.:
             // "Fulano") — o mesmo vocabulário que `matchesHandoffKeyword` já usa do lado
             // do CLIENTE, agora somado ao alvo genérico do `casePromiseGate` do lado do
             // que o MODELO promete. Ver `GateContext.humanPromiseExtraTargets`.
             humanPromiseExtraTargets: agentConfig?.handoffKeywords ?? [],
-            // A rede contra vazamento de vocabulário interno arma AQUI e só aqui: este é
-            // o único corpo escrito pelo MODELO, e o único caminho em que o veto vira
-            // erro instrutivo que ele pode consertar no turno seguinte. O `send_template`
-            // (mais acima) fica desarmado de propósito — o texto lá é do humano e já
-            // aprovado pela Meta; vetá-lo devolveria ao modelo a culpa por uma frase que
-            // não é dele, e a única saída seria o silêncio. O follow-up determinístico
-            // idem (ver GateContext.internalVocabularyEnforced).
-            enforceInternalVocabulary: true,
-            // Afirmação clínica: mesma razão do vocabulário (só o corpo do MODELO), e
-            // só para a organização que ligou a camada — ver
-            // `GateContext.clinicalClaimEnforced`. Sem linha, desligada: não há padrão de
-            // ambiente para uma proteção que só faz sentido em saúde.
-            enforceClinicalClaim: camadaLigada(camadas.afirmacao_clinica, false),
-            enforceCommercialRestriction: restricaoComercial,
-            // Mesmo padrão do vocabulário interno: só o `send_message` arma — é o único
-            // corpo escrito pelo modelo. `active` é ter QUALQUER ferramenta de agenda:
-            // um agente que só CONSULTA promete "vou verificar" igual, e enquanto a
-            // condição era só `crm_book_appointment` ele ficava sem o gate. Quem não tem
-            // ferramenta de agenda nenhuma segue desarmado — vetá-lo não teria cura.
-            agenda: {
-              active: agentConfig !== null && temFerramentaDeAgenda(agentConfig.toolIds),
-              ferramentas: agentConfig === null ? [] : ferramentasDeAgendaDoAgente(agentConfig.toolIds),
-              toolCalledThisTurn: agendaToolCalledThisTurn,
-            },
-            horariosDaAgenda: (await leituraDosCompromissos, horariosDaAgenda()),
+            // As travas de CONTEÚDO do corpo do modelo (vocabulário interno, afirmação
+            // clínica, restrição comercial, agenda, registro, conferência de fato) vêm
+            // de `travasDoCorpoDoModelo` — o mesmo ponto que a fala retida do #5525 usa.
+            ...(await travasDoCorpoDoModelo()),
             followup: {
               disponivel: rawTools.schedule_followup !== undefined,
               agendadoNesteTurno: followupAgendadoNesteTurno,
             },
-            // #3333 — o gate lê o predicado único do efeito no momento do envio (as tools do
-            // modelo rodam em passos anteriores do MESMO loop, então o coletor já está certo
-            // aqui). `registroDoTurno()` devolve o MESMO `efeitosDoTurno` que a ponte alimenta.
-            registro: registroDoTurno(),
             // Só o `send_message` do `inbound_turn` arma: é o único corpo escrito pelo modelo
             // com a correção do turno mudo atrás. Ver `GateContext.lastroComercial`.
             ...(job?.kind === 'inbound_turn' ? { lastroComercial: await lastroComercialPara(body) } : {}),
@@ -4871,10 +6279,6 @@ async function executarTurnoDoAgente(
             ...(semanticClassifier !== undefined
               ? { classifyPromiseSemantic: semanticClassifier }
               : {}),
-            // Conferência de fato (#2231): só o `send_message` arma, pelo mesmo
-            // motivo do vocabulário interno — é o único corpo escrito pelo
-            // modelo. Um `null` devolvido (não conferido) é fail-open.
-            conferirAfirmacoes,
             // Pausa humana do turno, paga FORA do lock do número (issue #654). Antes ela
             // era paga dentro do `send` logo abaixo (via `antesDaPrimeira`), e o `send`
             // só acontece com o `pg_advisory_xact_lock` do canal na mão — cada turno
@@ -4932,7 +6336,7 @@ async function executarTurnoDoAgente(
             },
             // `finalBody` = corpo após a cadeia (o disclosureGate F4-05 pode prependar o
             // disclosure via inject); é ELE que vai ao canal, não o `body` capturado da tool.
-            send: (finalBody: string) => {
+            send: (finalBody: string, saldo?: SaldoDoEnvio) => {
               pararDigitando(); // a mensagem sai agora; renovar depois dela mentiria
               const sleep =
                 deps.sleep ?? ((ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms)));
@@ -4943,10 +6347,30 @@ async function executarTurnoDoAgente(
                 // número, e o call site estava cravando `1200 + rand*800` ignorando-a.
                 (pacingDoTurno?.knobs.throttleMs ?? 1200) +
                 Math.floor(Math.random() * (pacingDoTurno?.knobs.jitterMaxMs ?? 800));
-              const enviar = (
+              // A FRONTEIRA do envio (#4370, migration 9407): o `seq` da 1ª bolha
+              // que este `send_message` vai emitir. `seq` ainda não avançou (quem
+              // avança é o `enviar` abaixo, uma vez por mensagem física), então
+              // `seq + 1` é exatamente a primeira bolha — e é o MESMO número que a
+              // saída configurável usa como âncora (`mensagem.seq`). As bolhas do
+              // envio levam todos esse `envioSeq` para o ledger; o reprocesso lê
+              // por ele e não mistura o envio seguinte.
+              const seqDoEnvio = seq + 1;
+              // #5924 — o teto de respostas da CONVERSA conta cada mensagem física
+              // (bolha e foto), mas o gate roda uma vez por envio. O saldo lido sob o
+              // lock corta as bolhas e as fotos deste envio junto com o teto do turno:
+              // com 19/20, uma resposta de 3 bolhas sai em 1 (o resto vai junto na
+              // última, como já faz o teto do turno). Sem saldo, vale só o do turno.
+              const ultimaSeqNoTeto =
+                saldo?.respostasQueCabem !== undefined
+                  ? seqDoEnvio - 1 + saldo.respostasQueCabem
+                  : Number.POSITIVE_INFINITY;
+              const restantesNoEnvio = () => Math.min(maxSendsPerTurn - seq, ultimaSeqNoTeto - seq);
+              let parteAceita = false;
+              const enviarAoCanal = async (
                 corpo: string,
                 media?: FotoParaEnvio,
               ): Promise<ChannelSendResult> => {
+                if (await pessoaAssumiuDuranteOTurno()) return ENVIO_ABORTADO_PELA_PESSOA;
                 seq += 1;
                 return liveChannel().send({
                   tenantId,
@@ -4955,41 +6379,102 @@ async function executarTurnoDoAgente(
                   jobClaim: claimOfJob(liveJob()),
                   agentOperation,
                   seq,
+                  envioSeq: seqDoEnvio,
                   conversationId: input.conversationId,
                   body: corpo,
                   ...(media ? { media } : {}),
+                  // #4880 (ponto 2) — só a PRIMEIRA bolha do envio leva a
+                  // citação: um `send_message` fatiado em três não precisa de
+                  // três fios apontando para a mesma mensagem. `seq` já avançou
+                  // (uma unidade por bolha), então `seq === seqDoEnvio` marca a
+                  // primeira mensagem física deste envio.
+                  ...(citacaoDoEnvio !== null && seq === seqDoEnvio
+                    ? { replyToMessageId: citacaoDoEnvio }
+                    : {}),
+                  // Só a bolha QUE CARREGA o arquivo leva o id do material: é o
+                  // metadata que faz os freios de reenvio contarem uma vez.
+                  ...(media && materialApresentado ? { materialId: materialApresentado } : {}),
                 });
               };
+              // O histórico do follow-up fica fora da guarda, para ela seguir em uma linha.
+              const enviar = async (
+                corpo: string,
+                media?: FotoParaEnvio,
+              ): Promise<ChannelSendResult> => {
+                const resultado = await enviarAoCanal(corpo, media);
+                if (resultado === ENVIO_ABORTADO_PELA_PESSOA && parteAceita) {
+                  await input.historicoDoFollowup?.registrar("parcial", numeroDaCandidata);
+                }
+                parteAceita ||= resultado.kind === "sent" || resultado.kind === "already_sent";
+                return resultado;
+              };
               // Saída configurável da prospecção (fora de prévia); ver saida-configuravel.ts.
-              const saida = { db: pool, organizationId: tenantId, conversationId: preview ? null : input.conversationId, via: "inbound_turn" as const, mensagem: { jobId: preview ? "" : liveJob().id, seq: seq + 1 }, avisar: (m: string, c: Record<string, unknown>) => runLog.warn(m, c) };
-              return enviarComSaidaConfiguravel(saida, finalBody, (finalBody) => {
+              const saida = { db: pool, organizationId: tenantId, conversationId: preview ? null : input.conversationId, via: "inbound_turn" as const, mensagem: { jobId: preview ? "" : liveJob().id, seq: seqDoEnvio }, avisar: (m: string, c: Record<string, unknown>) => runLog.warn(m, c) };
+              return enviarComSaidaConfiguravel(saida, finalBody, async (finalBody) => {
                   corposEnviados.push(finalBody);
+                  // A21: as fotos só usam o saldo da janela que sobra depois do texto e da reserva da
+                  // equipe. Leitura fora de transação; se falhar, vale o teto fixo e o gate segue barrando.
+                  let maxFotosDaRede = politicaDoCanal?.fotosPorTurnoDaIa ?? 0;
+                  if (limitesDoCanal !== null && politicaDoCanal !== null && input.channelSessionId) {
+                    try {
+                      const estado = await carregarLimiteDaRede(pool, { organizationId: tenantId, contactId: leadId, channelSessionId: input.channelSessionId });
+                      if (estado?.respostasNaJanela != null) maxFotosDaRede = fotosQueCabemNaJanela(limitesDoCanal, politicaDoCanal, estado.respostasNaJanela);
+                    } catch (err) {
+                      runLog.warn('limite_da_rede: saldo da janela não lido; usando o teto fixo de fotos', { err: String(err) });
+                    }
+                  }
                   // Cada foto é uma mensagem física: só vão as que cabem no teto do turno,
-                  // medido ANTES DE CADA FOTO, depois do texto.
-                  return enviarComFotos(finalBody, fotosDoProduto, {
-                    sleep,
-                    jitter,
-                    restantes: () => maxSendsPerTurn - seq,
-                    enviarFoto: (foto, legenda) => enviar(legenda, foto),
-                    enviarTexto: (texto) => enviarVoz(texto) ?? sendInBubbles(texto, {
-                        enabled: agentConfig?.splitMessages ?? false,
-                        maxChars: agentConfig?.splitMaxChars ?? 600,
-                        // O teto do turno vale para as bolhas: o que passa dele vai
-                        // junto na última.
-                        maxBubbles: Math.max(1, maxSendsPerTurn - seq),
-                        sleep,
-                        jitter,
-                        // A pausa humana do turno NÃO mora mais aqui: ela subiu para
-                        // `esperaForaDoLock` (paga antes de o guardrail tomar o lock do
-                        // número) — issue #654. Neste ponto fica só o jitter anti-ban
-                        // entre bolhas.
-                        send: (bubble) => enviar(bubble),
-                      }),
-                  });
+                  // medido ANTES DE CADA FOTO, depois do texto. O material da
+                  // empresa (#4129) entra pela MESMA cadeia — um anexo só.
+                  return enviarComFotos(
+                    finalBody,
+                    anexoDoMaterial !== null ? [anexoDoMaterial] : fotosDoProduto,
+                    {
+                      sleep,
+                      jitter,
+                      restantes: restantesNoEnvio,
+                      ...(limitesDoCanal !== null
+                        ? { legendaSeparada: true, maxFotos: maxFotosDaRede }
+                        : {}),
+                      enviarFoto: (foto, legenda) => enviar(legenda, foto).then(marcarFoto),
+                      enviarTexto: (texto) =>
+                        enviarVoz(texto, seqDoEnvio) ??
+                        sendInBubbles(texto, {
+                          enabled: agentConfig?.splitMessages ?? false,
+                          maxChars: agentConfig?.splitMaxChars ?? 600,
+                          // O teto do turno e o da conversa (#5924) valem para as bolhas:
+                          // o que passa deles vai junto na última.
+                          maxBubbles: Math.max(1, restantesNoEnvio()),
+                          sleep,
+                          jitter,
+                          // A pausa humana do turno NÃO mora mais aqui: ela subiu para
+                          // `esperaForaDoLock` (paga antes de o guardrail tomar o lock do
+                          // número) — issue #654. Neste ponto fica só o jitter anti-ban
+                          // entre bolhas.
+                          send: (bubble) => enviar(bubble),
+                        }),
+                    },
+                  );
               });
             },
           };
+          // #3725 — a régua do fail-safe de caso e o resumo do caso saem UMA vez
+          // aqui: a conversa e a candidata não mudam entre o 1º veto e o
+          // auto-abre-caso, e o porquê de cada um está nos módulos
+          // (`guardrails/failsafe-do-caso.ts`, `escalacao/resumo-do-caso.ts`).
+          const podeAbrirCasoNoFailsafe = deveAbrirCasoDoFailsafe({
+            mensagens: effectiveContext.messages,
+            corpo: body,
+            alvosExtras: agentConfig?.handoffKeywords ?? [],
+          });
+          const resumoDoFailsafe = montarResumoDoCaso(
+            [...effectiveContext.messages, { direction: 'outbound', body }],
+            'a IA prometeu humano sem caso aberto (fail-safe do guardrail)',
+          );
           let chain = await runBeforeSend(beforeSendArgs);
+          // Recorte 3 do #636: a 1ª tentativa já vira elo — inclusive quando ela
+          // veta e um fail-safe re-roda a cadeia (o veto não some do rastro).
+          rastroDoEnvio.registrarCadeia(chain);
           if (
             chain.status === 'vetoed' &&
             (chain.code === 'horario_sem_fonte' || chain.code === 'agenda_confirmou_sem_marcar')
@@ -5001,9 +6486,44 @@ async function executarTurnoDoAgente(
             // humano sem caso aberto. 1ª vez no turno: erro-de-ensino (o modelo re-tenta —
             // abre o caso OU reformula sem prometer humano). Persistiu (2ª vez): o SISTEMA
             // abre um caso mínimo e libera o envio — nunca deixa a promessa passar sem caso.
+            // #3725: o auto-abre-caso exige pedido explícito do cliente ou promessa
+            // explícita de humano (`podeAbrirCasoNoFailsafe`); sem isso o veto ensina.
             casePromiseVetoCount += 1;
             if (casePromiseVetoCount < 2) {
               return { ok: false, error: { code: chain.code, message: chain.message } };
+            }
+            // #3725: sem pedido explícito do cliente nem promessa explícita de
+            // humano, o caso NÃO abre — o veto segue ensinando o modelo. A régua
+            // inteira (e o porquê) está em `guardrails/failsafe-do-caso.ts`.
+            if (!podeAbrirCasoNoFailsafe) {
+              runLog.warn(
+                'fail-safe de caso: sem pedido explícito nem promessa explícita — caso NÃO aberto',
+                { vetos: casePromiseVetoCount },
+              );
+              return { ok: false, error: { code: chain.code, message: chain.message } };
+            }
+            // #5191 — PASSAGEM explícita pedida e ferramenta de passagem NO TURNO:
+            // o caso NÃO abre. É aqui que nascia o caso DUPLICADO do mesmo
+            // atendimento: o modelo prometia a passagem, o gate vetava e este
+            // fail-safe abria um caso ao lado da passagem que o modelo ia fazer.
+            // A passagem já é destino real (conversa em `pending`, roteamento G5,
+            // aviso na Central); o certo é devolver ao modelo o caminho da
+            // ferramenta — a MESMA frase que o gate usaria.
+            if (
+              passagemDispensaCasoHumano({
+                corpo: body,
+                alvosExtras: agentConfig?.handoffKeywords ?? [],
+                passagemDisponivel: rawTools.request_human_handoff !== undefined,
+              })
+            ) {
+              runLog.warn(
+                'fail-safe de caso: passagem explícita e ferramenta no turno — caso NÃO aberto',
+                { vetos: casePromiseVetoCount },
+              );
+              return {
+                ok: false,
+                error: { code: chain.code, message: RAZAO_DE_PASSAGEM_SEM_CASO },
+              };
             }
             const auto = await openCase(
               pool,
@@ -5014,7 +6534,7 @@ async function executarTurnoDoAgente(
               },
               {
                 title: 'Atendimento que precisa de um humano',
-                summary: body, // a mensagem-promessa que a IA tentou enviar
+                summary: resumoDoFailsafe,
                 blocker:
                   'Aberto automaticamente: a IA prometeu envolver um humano e não abriu o caso (fail-safe do guardrail).',
                 source: 'guardrail_autofallback',
@@ -5038,6 +6558,7 @@ async function executarTurnoDoAgente(
               hasOpenCase: true,
               openedCaseThisTurn: true,
             });
+            rastroDoEnvio.registrarCadeia(chain);
           }
           if (chain.status === 'vetoed' && chain.code === 'commercial_requires_human') {
             return passarComercialParaEquipe(chain.code);
@@ -5122,18 +6643,75 @@ async function executarTurnoDoAgente(
               hasOpenCase: hasOpenCase || openedCaseThisTurn,
               enforceInternalVocabulary: false,
             });
+            rastroDoEnvio.registrarCadeia(chain);
           }
           if (chain.status === 'vetoed') {
+            // #5525 — a promessa de PASSAGEM barrada porque a tool não foi chamada
+            // não é descartada: ela vira o aviso que sai JUNTO da passagem, quando
+            // (e se) o modelo chamar `request_human_handoff` neste turno. Ver
+            // `avisoDePassagemPendente`.
+            if (reterPromessaDePassagem(avisoDePassagemPendente, chain.code, body)) {
+              runLog.info('promessa de passagem retida — sai junto da tool, se ela vier', {
+                job_id: job?.id ?? null,
+              });
+            }
             // Cap de warm-up/diário: reescrever o texto não resolve (é rate limit, não
             // conteúdo) — ensinar o modelo a "tentar de novo" só gasta passo. Guardamos
             // pra reagendar o JOB inteiro depois que o turno terminar (mesmo padrão de
             // `rescheduleJob` já usado pra janela horária), em vez de deixar o lead sem
             // resposta até a próxima mensagem dele chegar (ou nunca).
             if (
-              (chain.code === 'warmup_cap' || chain.code === 'daily_cap') &&
+              eTetoDoDia(chain.code) &&
               chain.nextAllowedAt !== undefined
             ) {
               pacingCapVeto = { code: chain.code, nextAllowedAt: chain.nextAllowedAt };
+            }
+            // Recorte 2 do #636 — QUAIS avisos este veto pede é decisão pura do
+            // módulo (`envio/aviso-do-veto.ts`); o turno entrega o estado dele
+            // (organização, conversa, knobs do número) e o executor chama só as
+            // ações pedidas. Antes eram três `if` aninhados aqui dentro: o
+            // quarto aviso entrava no lugar errado. Prévia devolve lista vazia
+            // (ela não toca no canal) e envio que saiu também.
+            const avisosDoVetoDoEnvio = avisosDoVeto({
+              status: chain.status,
+              codigo: chain.code,
+              isPreview: Boolean(preview),
+            });
+            if (avisosDoVetoDoEnvio.length > 0) {
+              // #4590 — o teto calou a conversa: a equipe é avisada na Central,
+              // um aviso aberto por conversa (dedupe no repositório), e a
+              // conversa é PAUSADA pelo caminho do atendente
+              // (`bot_silenced_until`, horizonte limitado e reversível). Os
+              // números são os da ORGANIZAÇÃO que armou o gate — não o env da
+              // instalação, que pode ser outro. Nunca lança.
+              const tetoQueVale = avisosDoVetoDoEnvio.includes('teto_de_respostas')
+                ? (tetoDoTurno ?? lerTetoDoAntiBan(null, deps.knobs.tetoDeRespostas))
+                : null;
+              // #4590 item 2 — a leitura das pistas/famílias é do turno: o
+              // detalhe nasce no `trace` da cadeia, não no estado do envio.
+              const detalhe =
+                chain.code === CODIGO_DO_INTERLOCUTOR_AUTOMATICO
+                  ? chain.trace.find((t) => t.code === CODIGO_DO_INTERLOCUTOR_AUTOMATICO)?.detail
+                  : undefined;
+              await avisarEquipePeloVeto({
+                avisos: avisosDoVetoDoEnvio,
+                organizationId: tenantId,
+                conversationId: input.conversationId,
+                codigo: chain.code,
+                mensagem: chain.message,
+                pool,
+                log: runLog,
+                teto: {
+                  porConversa: tetoQueVale?.porConversa ?? 0,
+                  janelaMinutos: tetoQueVale?.janelaMinutos ?? 0,
+                  silenciarMinutos: tetoQueVale?.silenciarMinutos ?? 0,
+                },
+                pistas: Number(detalhe?.pistas ?? 0),
+                familias:
+                  typeof detalhe?.familias === 'string' && detalhe.familias.length > 0
+                    ? (detalhe.familias.split(',') as FamiliaDePista[])
+                    : [],
+              });
             }
             if (VETOS_IRREVOGAVEIS.has(chain.code)) vetoIrrevogavel = true;
             // Erro de ENSINO pt-br (mesmo shape de get_lead_context/breaker): o
@@ -5190,6 +6768,18 @@ async function executarTurnoDoAgente(
                 status: 'enviada',
                 message_id: outcome.messageId,
                 ...(produto_codigo !== undefined ? { fotos_enviadas: fotosDoProduto.length } : {}),
+                ...(materialApresentado !== null
+                  ? {
+                      material_enviado: materialApresentado,
+                      aviso:
+                        'o material foi enviado como documento. Não o reenvie nesta conversa; ' +
+                        'não escreva outro texto sobre ele neste turno.',
+                    }
+                  : {}),
+                // Rastro da foto por URL (Spec 25 R4): `foto_enviada` diz se a foto saiu;
+                // `foto_recusada` diz por que não foi buscada (formato ou guarda de rede).
+                ...(temImagemPorUrl ? { foto_enviada: fotoUrlEnviada } : {}),
+                ...(motivoFotoRecusada !== null ? { foto_recusada: motivoFotoRecusada } : {}),
                 ...(fotosQueFaltaram > 0
                   ? {
                       aviso: `${fotosQueFaltaram} foto(s) do produto não puderam ser enviadas; o texto foi. Não diga ao cliente que mandou essas fotos.`,
@@ -5213,6 +6803,10 @@ async function executarTurnoDoAgente(
                 },
               };
             case 'failed':
+              if (outcome.permanente === true) {
+                falhaPermanenteNoTurno = true;
+                return { ok: false, error: ERRO_DA_FALHA_PERMANENTE };
+              }
               return {
                 ok: false,
                 error: {
@@ -5222,6 +6816,10 @@ async function executarTurnoDoAgente(
                 },
               };
             case 'unavailable':
+              // Uma pessoa assumiu no meio do turno (`pessoaAssumiuDuranteOTurno`):
+              // não é falha do canal, não há o que re-tentar — re-tentar só rodaria
+              // de novo um turno que o gate do começo já vai pular.
+              if (outcome.reason === MOTIVO_PESSOA_ASSUMIU_NO_TURNO) return ERRO_PESSOA_ASSUMIU;
               // transiente (transporte/tool do canal): ensina o modelo a parar; o
               // job re-tenta com a MESMA idempotency_key (ledger ficou 'requested').
               noteRunError(
@@ -5329,6 +6927,7 @@ async function executarTurnoDoAgente(
                 detalhe: mirror.detail,
                 etapaDeDestino: update.transition.to,
                 ...(mirror.stageName !== undefined ? { etapaDoFunil: mirror.stageName } : {}),
+                idioma: idiomaDaOrg,
               });
             }
           }
@@ -5425,6 +7024,9 @@ async function executarTurnoDoAgente(
     request_human_handoff: tool({
       ...AGENT_TOOL_DEFS.request_human_handoff,
       execute: async (raw) => {
+        if (vetosComerciaisSemPendencia > 0) {
+          return { ok: false, error: { code: 'handoff_bloqueado_apos_veto_comercial', message: ERRO_HANDOFF_APOS_VETO_COMERCIAL } };
+        }
         passouParaAEquipe = true;
         // A conversa vai para a equipe: o robô não fala mais neste turno. O aviso
         // do piso logo abaixo sai pelo canal SEM passar pelos `send` que param a
@@ -5450,13 +7052,48 @@ async function executarTurnoDoAgente(
           // em cima seria o robô dizendo duas vezes a mesma coisa, com palavras
           // diferentes. Confiamos na fala dele e registramos que o piso não foi
           // preciso.
-          const aviso =
-            seq === 0
+          // #5525 — a promessa de passagem que o gate reteve neste turno é ELA que
+          // o cliente lê agora: o modelo avisou, mas o aviso não podia sair antes
+          // da tool que o cumpre. Sai pela mesma cadeia do piso — e, como ele,
+          // ANTES de `performHumanHandoff` armar o `force_human` — para não perder
+          // a fala do modelo para a frase genérica (ou para o silêncio).
+          const decisao = decidirAvisoAntesDaPassagem(avisoDePassagemPendente, seq > 0);
+          // #5530 — a fala retida é RESPOSTA do modelo e conta no teto da conversa
+          // como o `send_message`: sem saldo, ela não sai, e a passagem segue.
+          const tetoDaFalaRetida = decisao.corpoRetido !== null ? await tetoDoTurnoDeResposta() : null;
+          const desfechoDoRetido =
+            decisao.corpoRetido !== null
               ? await avisarLeadDaEscalacao(pool, avisoDaEscalacao().ids, {
                   ...avisoDaEscalacao().base,
                   motivo: 'pediu_humano',
+                  corpo: {
+                    texto: decisao.corpoRetido,
+                    travas: {
+                      ...(await travasDoCorpoDoModelo()),
+                      ...(tetoDaFalaRetida !== null
+                        ? {
+                            tetoDeRespostas: {
+                              conversationId: input.conversationId,
+                              porConversa: tetoDaFalaRetida.porConversa,
+                              janelaMinutos: tetoDaFalaRetida.janelaMinutos,
+                            },
+                          }
+                        : {}),
+                    },
+                  },
+                  aoPassarPelaCadeia: (chain) => rastroDoEnvio.registrarCadeia(chain),
                 })
-              : ({ avisado: true } as const);
+              : null;
+          const aviso =
+            desfechoDoRetido?.avisado === true
+              ? desfechoDoRetido
+              : decisao.piso
+                ? await avisarLeadDaEscalacao(pool, avisoDaEscalacao().ids, {
+                    ...avisoDaEscalacao().base,
+                    motivo: 'pediu_humano',
+                    aoPassarPelaCadeia: (chain) => rastroDoEnvio.registrarCadeia(chain),
+                  })
+                : ({ avisado: true } as const);
           // O contexto do TURNO vai junto, e sai da closure: `previous` é o
           // checkpoint durável e `inboundsPendentes` é o que o cliente disse e
           // ainda não foi respondido — os dois já estão em memória, então o
@@ -5465,7 +7102,7 @@ async function executarTurnoDoAgente(
             pool,
             { tenantId, leadId, conversationId: input.conversationId },
             {
-              conversationSummary: buildHandoffSummary(previous),
+              conversationSummary: buildHandoffSummary(previous, idiomaDaOrg),
               contextoDoTurno: { checkpoint: previous, pendentesDoCliente: inboundsPendentes },
               avisoAoLead: aviso,
               // #2210: com a mensagem na mão o handoff pergunta ao banco se a
@@ -5685,6 +7322,28 @@ async function executarTurnoDoAgente(
     });
   }
 
+  // #3770 — `transfer_to_agent`: o agente em turno passa a conversa a outro
+  // membro do roteador (motivo `pedido_do_agente`). Só entra onde a passagem vale
+  // no turno seguinte — a mesma régua da ação (`roteadorDaPassagem`) — e o destino
+  // é um enum dos OUTROS membros. Falha ao montar = turno sem a ferramenta.
+  if (!preview && routed.routerId !== null && agentConfig !== null) {
+    try {
+      const passagem = await ferramentaDePassagemEntreAgentes(pool, {
+        organizationId: tenantId,
+        conversationId: input.conversationId,
+        channelSessionId: input.channelSessionId,
+        agenteAtualId: agentConfig.agentId,
+        jobId: liveJob().id,
+        noteRunError,
+      });
+      if (passagem !== null) rawTools.transfer_to_agent = passagem;
+    } catch (err) {
+      runLog.warn('ferramenta de passagem entre agentes não montada — turno segue sem ela', {
+        error: (err instanceof Error ? err.message : String(err)).slice(0, 120),
+      });
+    }
+  }
+
   // Fase 2B: a tela pode DESLIGAR a tool de handoff do modelo (a detecção
   // determinística de pedido de humano continua ativa — guardrail nunca sai).
   if (agentConfig !== null && !agentConfig.handoffToolEnabled) {
@@ -5700,7 +7359,12 @@ async function executarTurnoDoAgente(
   // `AGENT_TOOL_DEFS` já carrega a descrição ligada. A lógica mora em
   // `aplicaAChaveDeAssuntoJuridico` para o teste do turno exercitá-la fora do
   // turno (tests/unit/chave-juridico-so-troca-a-descricao.test.ts).
-  aplicaAChaveDeAssuntoJuridico(rawTools, agentConfig?.handoffLegalEnabled);
+  //
+  // #5191 — o MESMO ponto troca o trecho do aviso: com casos ligados, o texto
+  // vira "não escreva o aviso, chame a ferramenta" (quem avisa é o sistema).
+  // Sem a troca, o modelo continua lendo a instrução contrária ao gate.
+  const casosLigados = agentConfig !== null && agentConfig.casesEnabled;
+  aplicaAChaveDeAssuntoJuridico(rawTools, agentConfig?.handoffLegalEnabled, casosLigados);
 
   // Spec 15: snapshot mínimo do contexto disponível pro humano que for atender o
   // caso — campo de CONVENIÊNCIA pra UI, não load-bearing (nada aqui é relido pelo
@@ -5713,6 +7377,8 @@ async function executarTurnoDoAgente(
   const buildCaseContextSnapshot = (): Record<string, unknown> =>
     snapshotDoCaso(effectiveContext.contact.name, effectiveContext.messages);
 
+  let caseAwaitingLead: Awaited<ReturnType<typeof getCaseAwaitingLead>> = null;
+
   // Spec 15 (Wave 3a): tools de caso humano (open_human_case/provide_case_update) só
   // entram quando a tela habilita (cases_enabled) — mesmo padrão do handoff acima.
   // Ids do closure (row do job), nunca do payload; payload inválido é erro de ENSINO
@@ -5721,6 +7387,9 @@ async function executarTurnoDoAgente(
     rawTools.open_human_case = tool({
       ...AGENT_TOOL_DEFS.open_human_case,
       execute: async (raw) => {
+        if (vetosComerciaisSemPendencia > 0) {
+          return { ok: false, error: { code: 'handoff_bloqueado_apos_veto_comercial', message: ERRO_HANDOFF_APOS_VETO_COMERCIAL } };
+        }
         const parsed = openHumanCaseInputSchema.safeParse(raw);
         if (!parsed.success) {
           return {
@@ -5775,15 +7444,20 @@ async function executarTurnoDoAgente(
           };
         }
         try {
+          if (liveJob().kind !== "inbound_turn" || !input.inboundMessageId || !caseAwaitingLead || caseAwaitingLead.id !== parsed.data.case_id) {
+            return { ok: false, error: { code: 'invalid_case_state', message: 'este turno não recebeu uma pergunta pendente deste caso.' } };
+          }
           const res = await provideCaseUpdate(
             pool,
             { tenantId, conversationId: input.conversationId },
-            { caseId: parsed.data.case_id, info: parsed.data.info },
+            { caseId: parsed.data.case_id, info: parsed.data.info, requestEventId: caseAwaitingLead.eventId, clientMessageId: input.inboundMessageId, sourceJobId: liveJob().id },
           );
           if (!res.ok) return res;
           return {
             ok: true,
-            message: 'informação enviada ao responsável; aguarde o retorno pelo caso.',
+            message: res.foraDaFronteira
+              ? 'informação registrada no caso para a equipe; nenhum aviso sai agora e a equipe vê pela tela do caso. NÃO diga ao cliente que alguém foi acionado.'
+              : 'informação registrada no caso para a equipe; o aviso segue pela fila de entrega.',
           };
         } catch (err) {
           noteRunError(err instanceof Error ? err : new Error(String(err)));
@@ -5799,17 +7473,20 @@ async function executarTurnoDoAgente(
     });
   }
 
-  // A tool de conhecimento só entra quando o agente publicado tem material para
-  // consultar. Desde a 0181 isso é a lista de materiais escolhida na tela; o
-  // ponteiro legado (`activeKbVersionId`) segue valendo para o clone que ainda
-  // não aplicou a migration. Ferramenta que só sabe responder "não tenho base"
-  // não é neutra: gasta contexto e degrada a escolha do modelo.
-  if (
-    (agentConfig?.knowledgeSourceIds?.length ?? 0) === 0 &&
-    agentConfig?.activeKbVersionId == null
-  ) {
-    delete rawTools.search_knowledge;
-  }
+  // As tools de conhecimento só entram quando o agente publicado tem material
+  // para consultar, e a ESCOLHA entre elas é o modo do agente (#4133). A régua
+  // mora em `modo-de-conhecimento.ts` — um lugar só, testável:
+  //   - `busca` (default): `search_knowledge`, removida exatamente nos casos de
+  //     antes (sem lista de materiais E sem o ponteiro legado);
+  //   - `leitura_direta`: `ler_documento` no lugar da busca (que chamaria
+  //     embedding — o ponto do modo é não precisar dele).
+  // Ferramenta que só sabe responder "não tenho base" não é neutra: gasta
+  // contexto e degrada a escolha do modelo.
+  aplicarGateDasFerramentasDeConhecimento(rawTools, {
+    modo: agentConfig?.knowledgeMode ?? MODO_DE_CONHECIMENTO_PADRAO,
+    knowledgeSourceIds: agentConfig?.knowledgeSourceIds ?? [],
+    activeKbVersionId: agentConfig?.activeKbVersionId ?? null,
+  });
 
   // A ferramenta de template só entra em canal que EXIGE template fora da janela.
   // Num canal que fala livre a qualquer hora ela nunca teria uso — e tool inútil no
@@ -5829,10 +7506,16 @@ async function executarTurnoDoAgente(
   // schema e o laço de sempre. Com o knob em 'off' nada aqui muda o prefixo.
   const modoDaParada: ModoDaParada = deps.knobs.paradaAposEnvioFinal ?? 'off';
   const paradaElegivel = !preview && job?.kind === 'inbound_turn';
-  if (modoDaParada !== 'off' && paradaElegivel && rawTools.send_message) {
+  // O schema do envio se COMPÕE: o base, + `falar` só no `agente_decide` (#4228),
+  // + `encerra_turno` só com a parada. Partir do base em cada extend apagaria o
+  // outro campo; sem nenhum dos dois, o prefixo é o de sempre.
+  if (rawTools.send_message) {
     rawTools.send_message = {
       ...rawTools.send_message,
-      inputSchema: AGENT_TOOL_DEFS.send_message.inputSchema.extend(CAMPO_ENCERRA_TURNO),
+      inputSchema: AGENT_TOOL_DEFS.send_message.inputSchema.extend({
+        ...(vozParaEsteTurno?.agenteDecide === true ? CAMPO_FALAR : {}),
+        ...(modoDaParada !== 'off' && paradaElegivel ? CAMPO_ENCERRA_TURNO : {}),
+      }),
     };
   }
   // As nativas que saem do Conversador quando o Operador as assumiu (A CURA, mais
@@ -5924,6 +7607,46 @@ async function executarTurnoDoAgente(
               };
               continue;
             }
+            // Leitura do servidor MCP externo (#2147): o que o sistema da empresa
+            // devolveu — a data do exame na agenda — é fato consultado neste turno.
+            // Sem isto a revisão de promessa não via de onde a data veio e vetava
+            // a resposta certa como compromisso inventado.
+            if (mcp.leiturasRemotas.has(name) && typeof mcpTool.execute === 'function') {
+              const executeOriginal = mcpTool.execute.bind(mcpTool);
+              // Troca o `execute` no PRÓPRIO objeto, sem cópia: a prévia libera a
+              // remota pela identidade do objeto que `pickToolsFromMcp` marcou
+              // (`leitura-remota.ts`), e uma cópia perderia a marca. O objeto é
+              // montado por turno, então a troca não vaza para outro turno.
+              mcpTool.execute = (async (...args: Parameters<typeof executeOriginal>) => {
+                const resultado = await executeOriginal(...args);
+                const descartadas = evidenciasComerciais.registrarLeituraRemota(name, resultado);
+                if (descartadas.length > 0) {
+                  runLog.warn('leitura remota acima do teto da evidência — fora da conferência de promessa', {
+                    ferramenta: name,
+                    descartadas: descartadas.length,
+                    tamanhos: descartadas,
+                  });
+                }
+                return resultado;
+              }) as typeof mcpTool.execute;
+              rawTools[name] = mcpTool;
+              continue;
+            }
+            const cadastroDaAgenda = comEvidenciaDoCadastroDaAgenda(
+              name,
+              mcpTool,
+              evidenciasComerciais,
+              (tamanhos) =>
+                runLog.warn('tipo de atendimento acima do teto da evidência — fora da conferência de promessa', {
+                  ferramenta: name,
+                  descartadas: tamanhos.length,
+                  tamanhos,
+                }),
+            );
+            if (cadastroDaAgenda) {
+              rawTools[name] = cadastroDaAgenda;
+              continue;
+            }
             // Marca a EXECUÇÃO (não só a decisão de chamar) — é isso que o agendaStallGate
             // precisa saber para não vetar um turno que já checou a agenda de verdade.
             if (AGENDA_TOOL_NAMES.has(name) && typeof mcpTool.execute === 'function') {
@@ -5941,6 +7664,24 @@ async function executarTurnoDoAgente(
                   for (const i of colheita.livres) horariosLivresDoTurno.add(i);
                   if (colheita.marcou) marcouNesteTurno = true;
                   for (const i of colheita.marcados) marcadosNesteTurno.add(i);
+                  // A lista que a ferramenta devolveu é EVIDÊNCIA do turno, não
+                  // promessa do modelo: o que ele faz depois é copiá-la para a
+                  // mensagem. Sem este registro a conferência de promessa lia a
+                  // cópia como "vaga confirmada sem comprovação" e vetava até
+                  // sobrar uma frase vaga, sem data e sem horário (#4927). Entra
+                  // na origem `servidor_externo`, que sustenta relatar data,
+                  // horário, duração e situação — nunca condição comercial.
+                  const descartadas = evidenciasComerciais.registrarConsultaDeAgenda(
+                    name,
+                    resultado,
+                  );
+                  if (descartadas.length > 0) {
+                    runLog.warn('horário da agenda acima do teto da evidência — fora da conferência de promessa', {
+                      ferramenta: name,
+                      descartadas: descartadas.length,
+                      tamanhos: descartadas,
+                    });
+                  }
                   return resultado;
                 }) as typeof mcpTool.execute,
               };
@@ -5996,6 +7737,97 @@ async function executarTurnoDoAgente(
       });
     }
 
+    // Só o inbound automático tem a porta de replay anterior ao classificador.
+    // Exigir a busca realmente montada evita oferecer uma capacidade de catálogo
+    // que a versão publicada ou a ponte MCP não autorizou neste turno.
+    let apresentacaoAcionada = false;
+    // Vetada uma vez, a sequência fixa não volta neste turno: a resposta é do modelo.
+    let apresentacaoVetada = input.apresentacaoVetada !== undefined;
+    let vetoDaApresentacao = { code: 'catalog_presentation_vetoed', message: 'a apresentação já foi barrada neste turno.' };
+    let disposicaoDaApresentacao: 'completed' | 'interrupted' | 'settled' | null = null;
+    // A apresentação já dispôs da mensagem ou do próprio job. Nenhuma correção
+    // de turno mudo, pergunta de roteiro ou nova chamada de modelo pode enviar.
+    const apresentacaoEncerrouOTurno = (): boolean => {
+      if (!apresentacaoAcionada) return false;
+      if (disposicaoDaApresentacao === 'settled') {
+        throw new JobSettledError('apresentacao do catalogo reagendada ou cancelada');
+      }
+      if (disposicaoDaApresentacao === null) {
+        throw new Error('catalog_presentation_without_disposition');
+      }
+      return true;
+    };
+    if (
+      !preview && liveJob().kind === 'inbound_turn' &&
+      rawTools.crm_search_products && rawTools.send_message && agentConfig &&
+      !agentConfig.pausedAt && agentConfig.operationMode !== 'assisted' && !apresentacaoVetada &&
+      await apresentacaoOferecidaNoTurno(deps.crmCfg.supabase, pool, tenantId, runLog)
+    ) {
+      rawTools.present_catalog_items = tool({
+        description:
+          'Apresenta os produtos do catálogo pelos códigos na ordem escolhida. Se retornar ok: true, esta é a última ação do turno; não chame outra ferramenta nem escreva resposta depois. Se retornar ok: false, responda normalmente ao cliente usando send_message.',
+        inputSchema: catalogPresentationSelectionSchema,
+        execute: async ({ product_codes }) => {
+          if (apresentacaoVetada) return respostaAoVetoDaApresentacao(0, vetoDaApresentacao);
+          const current = liveJob();
+          const claim = claimOfJob(current);
+          if (!claim) throw new Error('catalog_presentation_claim_missing');
+          if (!current.contact_id || !agentOperation) throw new StaleServiceBoundaryError();
+          const currentAgent = await loadConversationAgentConfig(
+            pool, tenantId, input.conversationId, input.channelSessionId,
+          );
+          if (!currentAgent || currentAgent.pausedAt || currentAgent.operationMode === 'assisted') {
+            disposicaoDaApresentacao = 'interrupted';
+            return { ok: false, code: 'catalog_presentation_agent_paused' };
+          }
+          const snapshot = await resolveAndSnapshotCatalogPresentation(pool, {
+            organizationId: tenantId,
+            contactId: current.contact_id,
+            jobId: current.id,
+            agentOperation,
+            claim,
+            sendsAlreadyCounted: seq,
+            maxSendsPerTurn,
+            orderedProductCodes: product_codes,
+          });
+          if (!snapshot.ok) {
+            return {
+              ok: false,
+              code: `catalog_presentation_${snapshot.error.code}`,
+              message: 'A apresentação não pôde ser iniciada. Responda normalmente ao cliente.',
+            };
+          }
+          const resumed = await resumePersistedCatalogPresentation(
+            pool,
+            { ...current, catalog_presentation_snapshot: snapshot.snapshot },
+            ctx,
+            { conversationId: input.conversationId, channelSessionId: input.channelSessionId },
+            {
+              channel: liveChannel(),
+              log: runLog,
+              maxSendsPerTurn,
+              queuedRetryDelayMs: deps.knobs.queuedRetryDelayMs,
+              respostaObsoletaTetoMs: deps.knobs.respostaObsoletaTetoMs ?? 0,
+              ...(deps.knobs.disclosureMode !== undefined
+                ? { disclosureMode: deps.knobs.disclosureMode } : {}),
+              ...(deps.clock !== undefined ? { clock: deps.clock } : {}),
+              ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
+            },
+          );
+          if (!resumed.handled) throw new Error('catalog_presentation_snapshot_missing');
+          if (resumed.disposition === 'vetoed') {
+            // O snapshot já saiu do job; o envio do modelo começa na seq vetada.
+            apresentacaoVetada = true;
+            vetoDaApresentacao = { code: resumed.code, message: resumed.message };
+            seq = Math.max(seq, resumed.nextSeq - 1);
+            return respostaAoVetoDaApresentacao(resumed.sent, vetoDaApresentacao);
+          }
+          disposicaoDaApresentacao = resumed.disposition;
+          return { ok: true, disposition: resumed.disposition };
+        },
+      });
+    }
+
     // Circuit breaker de tools (F2-15): estado no closure DESTA invocação — zera
     // entre runs por construção (mesma garantia de isolamento do resto do run).
     if (preview && rawTools.get_lead_note)
@@ -6004,6 +7836,20 @@ async function executarTurnoDoAgente(
         execute: async (args: unknown) =>
           lerNotaDaPrevia(preview.notes ?? [], notasDaPrevia?.inline !== false, args),
       };
+    // Registra os endereços que as ferramentas de dados devolvem (a procedência da `imagem_url`).
+    for (const nome of FERRAMENTAS_QUE_TRAZEM_IMAGEM) {
+      const ferramenta = rawTools[nome];
+      if (typeof ferramenta?.execute !== 'function') continue;
+      const executeOriginal = ferramenta.execute.bind(ferramenta);
+      rawTools[nome] = {
+        ...ferramenta,
+        execute: (async (...args: Parameters<typeof executeOriginal>) => {
+          const resultado = await executeOriginal(...args);
+          procedenciaDeImagens.registrar(resultado, args[0]);
+          return resultado;
+        }) as typeof ferramenta.execute,
+      };
+    }
     const previewContext = preview
       ? {
           ...(await previewGateContext(pool, preview, runLog, clock())),
@@ -6063,18 +7909,49 @@ async function executarTurnoDoAgente(
             // `contradiz`/`nao_esta_na_base` aparecer para quem revisa o rascunho
             // (impedimento no assistido, aviso no Teste) em vez de sair calado.
             conferirAfirmacoes,
+            procedenciaDeImagens.viu,
+            // #4129 — a MESMA `prepararMaterialDaEmpresa` do caminho de produção.
+            // O destino é a pasta `dry-run` (nunca a conversa do cliente) e o
+            // pedido entra como explícito: os freios de reenvio dependem do
+            // histórico REAL da conversa, que o teste não escreve nem lê — no
+            // dry-run eles não são avaliados, e isso está declarado no PR.
+            // Por ÚLTIMO de propósito: é slot posicional (ver `applyPreviewPolicy`).
+            (materialId: string) =>
+              prepararMaterialDaEmpresa(pool, copiarMaterialNoStorage(runLog), {
+                tenantId,
+                agentId: preview?.agent.agentId ?? agentConfig?.agentId ?? '',
+                conversationId: PASTA_DE_TESTE_DE_MIDIA,
+                materialId,
+                canal: canalDoTurno,
+                clientePediu: true,
+              }),
           )
         : rawTools;
-    const tools = envolverFerramentasComTraco(
-      wrapToolsWithBreaker(previewTools, {
-        thresholds: deps.knobs.breaker,
-        readOnlyTools: READ_ONLY_TOOLS,
-        log: runLog, // os warns dos gates do breaker saem carimbados com o run
-      }),
-      // O envoltório do traço fica POR FORA do breaker: assim a chamada que o
-      // breaker bloqueou também aparece na linha, marcada como `bloqueada` — é
-      // justamente a que mais falta faz numa investigação (#2869).
-      input.tracoDoTurno?.coletor,
+    const breakerTools = wrapToolsWithBreaker(previewTools, {
+      thresholds: deps.knobs.breaker,
+      readOnlyTools: READ_ONLY_TOOLS,
+      log: runLog, // os warns dos gates do breaker saem carimbados com o run
+    });
+    const presentationTools = rawTools.present_catalog_items
+      ? terminalizarApresentacaoNoTurno(
+          breakerTools,
+          'present_catalog_items',
+          () => { apresentacaoAcionada = true; },
+          apresentacaoEncerraTurno,
+        )
+      : breakerTools;
+    // A fila fica por fora de tudo (prévia inclusive): chamadas paralelas do mesmo
+    // passo falam com o cliente na ordem em que o modelo as escreveu (`fila-de-envio.ts`).
+    const tools = emOrdemDeEscrita(
+      envolverFerramentasComTraco(
+        // Descrição no idioma do turno (#4260, item 1). Nome, schema e `execute`
+        // passam intactos: só a prosa muda, e ferramenta sem tradução no
+        // dicionário volta igual (as exceções declaradas em `idioma-do-turno.ts`).
+        ferramentasNoIdioma(presentationTools, idiomaDaOrg),
+        // O traço continua por fora: registra tanto o veto do breaker quanto o
+        // descarte de ferramentas após a apresentação terminal.
+        input.tracoDoTurno?.coletor,
+      ),
     );
 
     // F3-11: stage-classifier auxiliar. Roda ANTES do turno (modelo BARATO pelo seam
@@ -6158,7 +8035,15 @@ async function executarTurnoDoAgente(
         ? classifyStage(
             pool,
             deps.llmCfg,
-            { tenantId, leadId: leadId || null, jobId: job?.id },
+            {
+              ...rastroDaChamadaDoTurno({
+                tenantId,
+                leadId: leadId || null,
+                jobId: job?.id,
+                agentConfig,
+                preview,
+              }),
+            },
             {
               context: effectiveContext,
               currentStage,
@@ -6176,7 +8061,15 @@ async function executarTurnoDoAgente(
         ? classifyJailbreak(
             pool,
             deps.llmCfg,
-            { tenantId, leadId: leadId || null, jobId: job?.id },
+            {
+              ...rastroDaChamadaDoTurno({
+                tenantId,
+                leadId: leadId || null,
+                jobId: job?.id,
+                agentConfig,
+                preview,
+              }),
+            },
             {
               message: skillSignal,
               // Knob ausente + organização ligando = roda com o modelo padrão dela,
@@ -6230,6 +8123,123 @@ async function executarTurnoDoAgente(
       mcp_tools_no_turno: mcpToolIdsDoTurno.length - cobertasPelaNativaNoTurno,
       cobertas_pela_nativa: cobertasPelaNativaNoTurno,
     });
+    // #4363 — A TROCA AUTOMÁTICA DO ROTEADOR chega ao agente que RECEBE a
+    // conversa: ele precisa saber que herdou o atendimento (e de quem) para se
+    // apresentar e continuar de onde está, no idioma da organização. Só existe
+    // no turno da troca (`reclassified`) — nos demais o bloco é '' e nem a
+    // leitura do locale acontece.
+    const passagemRecebida = 'passagemRecebida' in routed ? (routed.passagemRecebida ?? null) : null;
+    // #4363 — a OUTRA metade da troca automática: a frase que o CLIENTE lê, do
+    // dono do roteador (`ai_routers.passagem_ao_cliente`, 9367). Sai ANTES do
+    // modelo, no mesmo ponto em que o desfecho é conhecido, e uma vez só neste
+    // turno. Desligada (o padrão), NADA é enviado e o bloco abaixo continua
+    // mandando o agente novo se apresentar — o comportamento de antes.
+    const trocaQuePedeAviso = {
+      outcome: routed.outcome,
+      // `in`: o campo só existe no turno da troca; ausente = desligado.
+      textoConfigurado: 'passagemAoClienteDoRouter' in routed ? routed.passagemAoClienteDoRouter : null,
+      // #4750 — o TERCEIRO modo (`config.passagem_silenciosa`): ligado, NADA
+      // vai ao cliente — nem a frase cadastrada. O silêncio vence a frase, e
+      // por isso o `enviar` abaixo nem é chamado.
+      passagemSilenciosa:
+        'passagemSilenciosaDoRouter' in routed && routed.passagemSilenciosaDoRouter === true,
+      agenteAnteriorId: passagemRecebida?.agenteAnteriorId ?? null,
+      agenteNovoId: routed.config?.agentId ?? null,
+    };
+    const passagemSilenciosaDaTroca = trocaQuePedeAviso.passagemSilenciosa;
+    let clienteAvisadoDaTroca = false;
+    if (
+      passagemSilenciosaDaTroca === false &&
+      textoDaPassagemAoCliente(trocaQuePedeAviso) !== null
+    ) {
+      const desfechoDoAviso = await avisarClienteDaTrocaDeAgente(
+        {
+          log: runLog,
+          // A MESMA cadeia de guardrails de tudo que sai daqui. `seq` próprio
+          // (negativo) porque este aviso não é uma fala do modelo — ver
+          // `SEQ_DA_PASSAGEM_AO_CLIENTE`.
+          enviar: async (texto) => {
+            const chain = await runBeforeSend({
+              pool,
+              log: runLog,
+              agentOperation,
+              tenantId,
+              leadId,
+              jobId: liveJob().id,
+              channelSessionId: input.channelSessionId,
+              body: texto,
+              optedOutThisTurn,
+              resposta: eTurnoDeResposta(liveJob()),
+              crmDailyLimit: null,
+              now: clock(),
+              ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
+              ...(lgpd !== undefined ? { lgpd } : {}),
+              ...(routed.config?.agentId != null ? { agentId: routed.config.agentId } : {}),
+              ...(deps.knobs.disclosureMode !== undefined
+                ? { disclosureMode: deps.knobs.disclosureMode }
+                : {}),
+              // Texto fixo do dono do roteador, não do modelo: a restrição
+              // comercial (#2877) não o julga, e o spinning não é dele — as
+              // mesmas duas escolhas do aviso de escalação.
+              enforceCommercialRestriction: false,
+              enforceSpinning: false,
+              // A pessoa que assumiu entre a leitura do turno e este aviso
+              // também cala a frase da troca: é um envio ao canal como os
+              // outros (`unavailable` → o aviso conta como não enviado).
+              send: async (finalBody: string) => {
+                if (await pessoaAssumiuDuranteOTurno()) return ENVIO_ABORTADO_PELA_PESSOA;
+                return liveChannel().send({
+                  tenantId,
+                  leadId,
+                  jobId: liveJob().id,
+                  jobClaim: claimOfJob(liveJob()),
+                  agentOperation,
+                  seq: SEQ_DA_PASSAGEM_AO_CLIENTE,
+                  conversationId: input.conversationId,
+                  body: finalBody,
+                });
+              },
+            });
+            rastroDoEnvio.registrarCadeia(chain);
+            return chain.status === 'vetoed' ? 'blocked' : chain.outcome.kind;
+          },
+        },
+        trocaQuePedeAviso,
+      );
+      clienteAvisadoDaTroca = desfechoDoAviso.enviado;
+    }
+    const passagemBlock =
+      passagemRecebida === null
+        ? ''
+        : montarBlocoDePassagemDoRoteador(
+            passagemRecebida,
+            await idiomaDaOrganizacaoDoTurno(pool, tenantId, runLog),
+            // Avisado o cliente, o agente novo NÃO repete o aviso: é o que
+            // impede duas mensagens de passagem na mesma troca. No modo
+            // silencioso (#4750) também não: a instrução é continuar sem se
+            // apresentar nem anunciar a troca.
+            clienteAvisadoDaTroca,
+            passagemSilenciosaDaTroca,
+          );
+    // #5876 — o que este turno viu depois da mensagem do job, pelo mesmo
+    // recorte da guarda, lido AGORA, com a abertura já para ser montada: a
+    // espera da mídia que roda dentro de `lerContextoDaConversa` pode reanotar
+    // `ultima_inbound_vista_em`, e uma lista lida antes dela deixaria de fora
+    // uma mensagem que a guarda daria como respondida. Prévia não tem job nem
+    // anotação: lista vazia.
+    const inboundsVistasDepois =
+      input.inboundMessageId === undefined || preview || job === null
+        ? []
+        : await loadInboundsVistasDepoisDoJob(
+            pool,
+            {
+              tenantId,
+              conversationId: input.conversationId,
+              inboundMessageId: input.inboundMessageId,
+              jobId: job.id,
+            },
+            agentConfig?.imageVisionEnabled ?? true,
+          );
     const openingBase = input.buildOpening({
       previous: effectivePrevious,
       leadState,
@@ -6239,11 +8249,15 @@ async function executarTurnoDoAgente(
       entregues,
       compromissosBlock,
       origemBlock,
+      passagemBlock,
       formatoDoHistorico: deps.knobs.historyFormat ?? 'json',
+      estadiaBlock,
       ...(currentInboundText !== null ? { currentInboundText } : {}),
       // #2729 — o autor da mensagem canônica, quando ela é de grupo. Vai junto
       // do texto: sem ele o modelo ouve a voz e não sabe de quem é.
       ...(currentInboundSender !== null ? { currentInboundSender } : {}),
+      // #5876 — o que o turno viu depois da mensagem do job (vazio = abertura de sempre).
+      ...(inboundsVistasDepois.length > 0 ? { inboundsVistasDepois } : {}),
     });
     // Sufixos por-lead (situacionais, voláteis — depois do prefixo cacheável F2-17): corpos de
     // skill casadas (F3-09) + hint do classificador (F3-11) + instrução de split (F4-xx, quando
@@ -6253,17 +8267,11 @@ async function executarTurnoDoAgente(
     // isso o modelo nunca consegue chamar provide_case_update quando o lead simplesmente
     // responde (o caminho comum; case_reply_turn só cobre a AÇÃO do humano). Sufixo
     // por-lead (volátil) — nunca no prefixo cacheável (o case_id muda a cada caso).
-    const caseAwaitingLead =
+    caseAwaitingLead =
       preview?.kind !== 'sandbox' && agentConfig !== null && agentConfig.casesEnabled
         ? await getCaseAwaitingLead(pool, tenantId, input.conversationId)
         : null;
-    const caseAwaitingLeadBlock =
-      caseAwaitingLead !== null
-        ? `## Caso aguardando resposta deste cliente\n` +
-          `Há um caso aberto (case_id: ${caseAwaitingLead.id}) esperando uma informação dele: "${caseAwaitingLead.ask}". ` +
-          `Se a mensagem dele responde a isso, chame provide_case_update com este case_id e a informação recebida — ` +
-          `NÃO diga que já repassou/avisou o responsável sem chamar a tool.`
-        : '';
+    const caseAwaitingLeadBlock = blocoDoCasoAguardandoCliente(caseAwaitingLead);
     // ── O RELÓGIO DO TURNO ────────────────────────────────────────────────────
     //
     // Entra AQUI, e o lugar é a metade do conserto.
@@ -6291,9 +8299,54 @@ async function executarTurnoDoAgente(
     // atendimento. No sufixo por-lead, junto do relógio, pelo mesmo motivo: o
     // país não muda entre leads, mas o dia sim (virada de meia-noite), e o
     // prefixo estável (`stable-prefix.ts`) não pode carregar fato do dia.
+    //
+    // A opção "não atender em feriado nacional" muda o texto (#5039): desligada,
+    // o bloco não proíbe compromisso e manda seguir os horários livres da Agenda.
     const feriadoBlock = blocoDoFeriado(
       await lerFeriadoDoTurno(pool, tenantId, clock(), fusoDaOrg, runLog),
+      { fechadoEmFeriado: agentConfig?.naoAtenderEmFeriadoNacional === true },
     );
+    // ── #4358, saída 3: a consulta à base ANTES de responder ────────────────
+    //
+    // Hoje quem decide chamar `search_knowledge` é o MODELO, a cada mensagem. Com
+    // `consultar_base_sempre` ligado no agente, o CÓDIGO consulta com a última
+    // mensagem do cliente antes de a chamada de modelo sair, e os trechos entram
+    // no sufixo por-lead (abaixo) como material de trabalho. Determinístico de
+    // propósito — `toolChoice` no primeiro passo depende de o provedor obedecer
+    // e, quando o modelo devolve texto, o SDK lança e o turno inteiro morre. A
+    // régua inteira mora em `consulta-obrigatoria.ts`; aqui é só o I/O do turno.
+    const consultaObrigatoriaDoTurno = await consultarAntesDeResponder(
+      {
+        config: agentConfig?.config ?? null,
+        plano: planoDeConhecimento,
+        consulta: textoDoClienteNaUltimaMensagem(effectiveContext.messages),
+        organizationId: tenantId,
+        knowledgeSourceIds: agentConfig?.knowledgeSourceIds ?? [],
+        kbVersionId: agentConfig?.activeKbVersionId ?? null,
+        topK: agentConfig?.ragTopK ?? 5,
+        threshold: agentConfig?.ragSimilarityThreshold ?? 0.4,
+        jobId: job?.id ?? null,
+        agentId: agentConfig?.agentId ?? null,
+      },
+      { pool, embed: deps.embed, log: runLog },
+    );
+    // A consulta obrigatória é uma busca DE VERDADE: as citações e a evidência
+    // comercial saem dela como sairiam da ferramenta — a resposta que usa o
+    // material tem de chegar à tela com a fonte, e o gate de promessa tem de ver
+    // o trecho.
+    if (consultaObrigatoriaDoTurno !== null) {
+      const { resultado } = consultaObrigatoriaDoTurno;
+      if (resultado.ok && resultado.results.length > 0) {
+        evidenciasComerciais.registrarConhecimento(resultado);
+        pendingCitations = citationsFromHits(resultado.results);
+      }
+      runLog.info('consulta à base feita antes de responder (#4358)', {
+        modo: planoDeConhecimento.modo,
+        trechos: resultado.ok ? resultado.results.length : 0,
+        erro: resultado.ok ? null : resultado.error.code,
+      });
+    }
+    const consultaObrigatoriaBlock = consultaObrigatoriaDoTurno?.bloco ?? '';
     const openingSuffixes = [
       agoraBlock,
       feriadoBlock,
@@ -6301,6 +8354,13 @@ async function executarTurnoDoAgente(
       stageHintBlock,
       splitHint,
       caseAwaitingLeadBlock,
+      // #4133: índice da base de conhecimento (só no modo `leitura_direta`).
+      // No SUFIXO por-lead: ele muda quando o acervo muda, e um bloco volátil no
+      // prefixo estável derrubaria o cache de prompt de todo mundo.
+      indiceDeConhecimentoBlock,
+      // #4358: os trechos da consulta obrigatória, quando o agente a ligou. Vazio
+      // (e portanto fora do prompt) no caminho de sempre.
+      consultaObrigatoriaBlock,
       roteiro?.bloco ?? '',
       preview?.feedback ? '## Revisão humana deste atendimento\n' + preview.feedback : '',
     ].filter((b) => b !== '');
@@ -6334,6 +8394,10 @@ async function executarTurnoDoAgente(
             model: escolhaDoFollowup?.model_id ?? agentConfig?.model ?? '',
             multimodalInput: agentConfig?.multimodalInput ?? false,
             verImagens: agentConfig?.imageVisionEnabled ?? true,
+            // A marca de visão do provedor personalizado é da ORGANIZAÇÃO
+            // (#5523): sem esta linha, o turno não teria como ler a única
+            // fonte que responde por um gateway próprio.
+            organizationId: tenantId,
             admin: deps.crmCfg.supabase,
           });
     const openingTextOnly: ModelMessage[] = [{ role: 'user', content: openingText }];
@@ -6386,18 +8450,26 @@ async function executarTurnoDoAgente(
     // Turno de resposta com o knob em 'on': para depois do envio final declarado,
     // se nenhum corpo anunciar ação que ainda falta. A MESMA regra vale na
     // correção do turno mudo, logo abaixo.
+    const paradaAposEnvio =
+      modoDaParada === 'on' && paradaElegivel
+        ? criarParadaAposEnvioFinal({
+            handoffKeywords: agentConfig?.handoffKeywords ?? [],
+            casoAbertoNesteTurno: () => openedCaseThisTurn,
+            retornoAgendadoNesteTurno: () => followupAgendadoNesteTurno,
+          })
+        : null;
+    // A apresentação do catálogo é terminal: ela soma à parada do envio final, não a troca.
     const paradaDoLaco =
       preview?.kind === 'assisted'
         ? { pararQuando: () => preview.result.candidates.length > 0 }
-        : modoDaParada === 'on' && paradaElegivel
+        : rawTools.present_catalog_items
           ? {
-              pararQuando: criarParadaAposEnvioFinal({
-                handoffKeywords: agentConfig?.handoffKeywords ?? [],
-                casoAbertoNesteTurno: () => openedCaseThisTurn,
-                retornoAgendadoNesteTurno: () => followupAgendadoNesteTurno,
-              }),
+              pararQuando: (estado: Parameters<NonNullable<typeof paradaAposEnvio>>[0]) =>
+                apresentacaoAcionada || (paradaAposEnvio?.(estado) ?? false),
             }
-          : {};
+          : paradaAposEnvio
+            ? { pararQuando: paradaAposEnvio }
+            : {};
 
     // O modelo decide tools livremente dentro do teto de steps (knob AGENT_MAX_STEPS).
     //
@@ -6409,14 +8481,17 @@ async function executarTurnoDoAgente(
       pool,
       deps.llmCfg,
       {
-        tenantId,
-        leadId: leadId || null,
-        jobId: job?.id,
-        // De quem é esta execução. Vai para `llm_calls.agent_id` e é o que permite
-        // a aba "Execuções" da tela do agente mostrar o que ELE fez — antes ela
-        // lia `ai_agent_runs`, tabela que motor nenhum vivo escreve, e dizia
-        // "Nenhuma execução ainda" com o agente respondendo no WhatsApp.
-        agentId: agentConfig?.agentId ?? null,
+        // De quem é esta execução e qual run da prévia a causou (#4664): um
+        // ponto único, para o turno, a correção e o fechamento não divergirem.
+        // `agentId` vai para `llm_calls.agent_id` (é o que a aba "Execuções" lê)
+        // e `previewRunId` é o elo com `ai_agent_runs` (#4426).
+        ...rastroDaChamadaDoTurno({
+          tenantId,
+          leadId: leadId || null,
+          jobId: job?.id,
+          agentConfig,
+          preview,
+        }),
         // O follow-up é o mesmo turno com o próprio ponto — e por isso com o
         // próprio binding (o seam o lê por `purpose`) e a própria linha de custo.
         // Literais no próprio `purpose:`, de propósito: é aqui que a cerca de
@@ -6430,15 +8505,14 @@ async function executarTurnoDoAgente(
         ...(agentConfig !== null
           ? {
               model: agentConfig.model,
-              llmOverride: {
-                provider: agentConfig.provider,
-                credentialId: agentConfig.credentialId,
-              },
+              llmOverride: overrideLlmDoAgente(agentConfig, reservaDeModeloDaVersao(agentConfig)),
             }
           : {}),
       },
       { registry: deps.registry, log: runLog },
     );
+
+    if (apresentacaoEncerrouOTurno()) return;
 
     // SAÍDA TRUNCADA (finish_reason = 'length'): o modelo bateu no
     // teto de tokens de saída e o que produziu veio cortado. A detecção mora aqui,
@@ -6494,14 +8568,38 @@ async function executarTurnoDoAgente(
       }
     }
 
+    // O fim do turno lê os envios: falha TRANSITÓRIA lança (a fila re-tenta);
+    // só recusa DEFINITIVA registra e segue, sem retry — um aviso por turno.
+    let falhaPermanenteAvisada = false;
+    const encerrarOuRetentarPelosEnvios = async (): Promise<void> => {
+      const desfecho = desfechoDosEnvios(outcomes);
+      if (desfecho === 'retentar') {
+        throw new Error('envio marcado como failed pelo CRM — run re-tentado pela fila');
+      }
+      if (desfecho !== 'falha_permanente' || falhaPermanenteAvisada) return;
+      falhaPermanenteAvisada = true;
+      runLog.error('canal recusou o envio em definitivo — turno encerrado sem retry', {
+        job_id: job?.id ?? null,
+        recusadas: outcomes.filter((o) => o.kind === 'failed').length,
+      });
+      if (!preview) {
+        await avisarEquipeDaFalhaPermanenteDeEnvio(pool, {
+          organizationId: tenantId,
+          conversationId: input.conversationId,
+          log: runLog,
+        });
+      }
+    };
+
     if (runError !== null) {
       throw runError; // job falha → retry da fila; o ledger segura duplicata de envio
     }
-    if (outcomes.some((o) => o.kind === 'failed')) {
-      // ponytail: retry re-roda o run inteiro (LLM incluso); seq N re-encontra a
-      // linha do ledger — 'accepted' pula, 'failed' rotaciona a key (F2-06).
-      throw new Error('envio marcado como failed pelo CRM — run re-tentado pela fila');
-    }
+    // ponytail: retry re-roda o run inteiro (LLM incluso); seq N re-encontra a
+    // linha do ledger — 'accepted' pula, 'failed' transitório rotaciona a key
+    // (F2-06), e o 'failed' PERMANENTE do mesmo corpo volta sem sair de novo.
+    // Só a falha transitória re-tenta: a recusa definitiva encerra o turno com
+    // aviso na Central (`falha-permanente-de-envio.ts`).
+    await encerrarOuRetentarPelosEnvios();
 
     // TURNO MUDO: o turno de resposta terminou sem mensagem ao cliente e sem
     // nenhuma razão para o silêncio (`turno-mudo.ts`). UMA correção, com a mesma
@@ -6592,10 +8690,13 @@ async function executarTurnoDoAgente(
         pool,
         deps.llmCfg,
         {
-          tenantId,
-          leadId: leadId || null,
-          jobId: job?.id,
-          agentId: agentConfig?.agentId ?? null,
+          ...rastroDaChamadaDoTurno({
+            tenantId,
+            leadId: leadId || null,
+            jobId: job?.id,
+            agentConfig,
+            preview,
+          }),
           purpose: preview ? 'agent_preview' : 'agent_turn',
           system,
           messages: [...openingMessages, ...turn.result.responseMessages, pedidoDeCorrecao],
@@ -6607,15 +8708,15 @@ async function executarTurnoDoAgente(
           ...(agentConfig !== null
             ? {
                 model: agentConfig.model,
-                llmOverride: {
-                  provider: agentConfig.provider,
-                  credentialId: agentConfig.credentialId,
-                },
+                llmOverride: overrideLlmDoAgente(agentConfig, reservaDeModeloDaVersao(agentConfig)),
               }
             : {}),
         },
         { registry: deps.registry, log: runLog },
       );
+      // A correção tem as mesmas ferramentas: se ela apresentou, o turno acabou
+      // aqui, e o desfecho de turno mudo logo abaixo não vale para ele.
+      if (apresentacaoEncerrouOTurno()) return;
       // Sinal de FALHA da correção: terminou no teto de tokens. Silêncio com
       // finishReason normal (stop/tool-calls) é resposta escolhida, não defeito.
       correcaoTruncou = correcao.result.finishReason === 'length';
@@ -6627,9 +8728,7 @@ async function executarTurnoDoAgente(
       correcaoTentouEnviar = tentativasDeEnvio > tentativasAntesDaCorrecao;
       mensagensDoTurno = [...mensagensDoTurno, pedidoDeCorrecao, ...correcao.result.responseMessages];
       if (runError !== null) throw runError;
-      if (outcomes.some((o) => o.kind === 'failed')) {
-        throw new Error('envio marcado como failed pelo CRM — run re-tentado pela fila');
-      }
+      await encerrarOuRetentarPelosEnvios();
       runLog.info('correção do turno mudo concluída', { messages_sent: outcomes.length });
     }
 
@@ -6653,7 +8752,7 @@ async function executarTurnoDoAgente(
     // são re-avaliados DEPOIS da correção: se nela nasceu handoff/teto/descarte,
     // aquilo é a razão e não há caso. O caso humano abre só com `casesEnabled`
     // ligado (mesma régua dos fail-safes clínico e de promessa; `openCase`
-    // deduplica caso aberto) — a falha em si continua visível pelo log de erro.
+    // deduplica caso aberto); com casos desligados, vira aviso na Central (#4665).
     // O bloco não despacha nada (só registra e abre caso) — logo nunca duplica
     // mensagem; `caso.ok` gateia o move do funil — logo nunca duplica caso
     // humano. O retry continua limitado à UMA correção.
@@ -6687,37 +8786,42 @@ async function executarTurnoDoAgente(
       });
       // Cases vêm desligados por padrão (`ai_agent_versions.cases_enabled`) — a
       // mesma régua dos fail-safes clínico e de promessa de caso. Com a feature
-      // desligada a falha segue visível pelo log de erro acima; o caso para o
-      // time (e o move do funil) só acontece com ela ligada e sem caso aberto.
+      // desligada a falha vira aviso na Central (abaixo); o caso para o time (e o
+      // move do funil) só acontece com ela ligada e sem caso aberto.
       const haCasoAberto =
         agentConfig?.casesEnabled === true
           ? await hasOpenCaseForContact(pool, tenantId, input.conversationId)
           : false;
+      // O texto do caso é também o do aviso na Central (casos desligados, abaixo):
+      // o caso sai em português, como sempre; o aviso, no idioma da organização.
+      const textosDaFalha = (idioma: Idioma) => ({
+        titulo: saidaTruncada
+          ? traduzir('Resposta do agente truncada — nenhuma mensagem saiu', idioma)
+          : traduzir('A correção automática da IA também falhou — nenhuma mensagem saiu', idioma),
+        resumo: traduzir(
+          'O cliente ficou sem resposta neste turno: a IA não entregou mensagem nenhuma e a correção automática não recuperou. Atendente precisa retomar a conversa e responder o cliente.',
+          idioma,
+        ),
+        motivo: {
+          output_truncated_recovered_failed:
+            traduzir('A resposta da IA veio cortada no limite de tamanho, e mensagem cortada não é enviada ao cliente.', idioma),
+          correction_truncated_failed:
+            traduzir('O turno terminou sem mensagem para o cliente e a correção automática da IA também veio cortada no limite de tamanho.', idioma),
+          correction_send_blocked_failed:
+            traduzir('A IA tentou responder, as regras de segurança barraram a mensagem, e a resposta da correção automática também foi barrada.', idioma),
+          correction_step_cap_failed:
+            traduzir('O turno terminou sem mensagem para o cliente e a correção automática da IA gastou todas as etapas em consultas, sem chegar a responder.', idioma),
+        }[desfechoTerminal],
+      });
       if (agentConfig?.casesEnabled === true && !openedCaseThisTurn && !haCasoAberto) {
         try {
           const caso = await openCase(
             pool,
             { tenantId, conversationId: input.conversationId, agentId: agentConfig?.agentId ?? null },
             {
-              title: saidaTruncada
-                ? 'Resposta do agente truncada — nenhuma mensagem saiu'
-                : 'A correção automática da IA também falhou — nenhuma mensagem saiu',
-              summary:
-                'O cliente ficou sem resposta neste turno: a IA não entregou mensagem nenhuma e a ' +
-                'correção automática não recuperou. Atendente precisa retomar a conversa e responder o cliente.',
-              blocker: {
-                output_truncated_recovered_failed:
-                  'A resposta da IA veio cortada no limite de tamanho, e mensagem cortada não é enviada ao cliente.',
-                correction_truncated_failed:
-                  'O turno terminou sem mensagem para o cliente e a correção automática da IA também veio ' +
-                  'cortada no limite de tamanho.',
-                correction_send_blocked_failed:
-                  'A IA tentou responder, as regras de segurança barraram a mensagem, e a resposta da ' +
-                  'correção automática também foi barrada.',
-                correction_step_cap_failed:
-                  'O turno terminou sem mensagem para o cliente e a correção automática da IA gastou todas ' +
-                  'as etapas em consultas, sem chegar a responder.',
-              }[desfechoTerminal],
+              title: textosDaFalha('pt-BR').titulo,
+              summary: textosDaFalha('pt-BR').resumo,
+              blocker: textosDaFalha('pt-BR').motivo,
               kind: 'problema',
               source: 'guardrail_autofallback',
               contextSnapshot: buildCaseContextSnapshot(),
@@ -6741,6 +8845,33 @@ async function executarTurnoDoAgente(
             error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
           });
         }
+      } else if (agentConfig?.casesEnabled !== true) {
+        // #4665: com casos desligados (o padrão) o log de erro acima era o único
+        // rastro — o cliente sem resposta e ninguém na Central sabendo. O aviso
+        // leva o MESMO texto do caso, no idioma da organização, e aponta para a
+        // conversa; um aberto por conversa e causa (`kind_ref_e_titulo`).
+        const aviso = textosDaFalha(idiomaDaOrg);
+        try {
+          await insertInboxItem(
+            pool,
+            tenantId,
+            {
+              kind: 'other',
+              severity: 'critical',
+              title: aviso.titulo,
+              body: `${aviso.resumo} ${aviso.motivo}`,
+              refKind: 'conversation',
+              refId: input.conversationId,
+            },
+            'kind_ref_e_titulo',
+          );
+        } catch (err) {
+          // Best-effort, como o caso: erro do banco não pode mascarar a causa original.
+          runLog.error(`${desfechoTerminal} — aviso na Central não foi gravado`, {
+            job_id: job?.id ?? null,
+            error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
+          });
+        }
       }
     }
 
@@ -6759,6 +8890,7 @@ async function executarTurnoDoAgente(
             // #1943: turno descartado como obsoleto → a pergunta do roteiro NÃO
             // sai (segue pendente para o turno seguinte). Também vigia o teto
             // de mensagens físicas do turno (F2-15b).
+            if (falhaPermanenteNoTurno) return false; // o canal já recusou neste turno
             if (!perguntaDoRoteiroPodeSair({ turnoDescartado, seq, maxSendsPerTurn })) return false;
             const chain = await runBeforeSend({
               pool,
@@ -6784,7 +8916,8 @@ async function executarTurnoDoAgente(
               ...(deps.knobs.disclosureMode !== undefined
                 ? { disclosureMode: deps.knobs.disclosureMode }
                 : {}),
-              send: (finalBody: string) => {
+              send: async (finalBody: string) => {
+                if (await pessoaAssumiuDuranteOTurno()) return ENVIO_ABORTADO_PELA_PESSOA;
                 pararDigitando(); // a mensagem sai agora; renovar depois dela mentiria
                 seq += 1;
                 return liveChannel().send({
@@ -6794,11 +8927,15 @@ async function executarTurnoDoAgente(
                   jobClaim: claimOfJob(liveJob()),
                   agentOperation,
                   seq,
+                  // Uma mensagem física só: ela é o envio inteiro (ver o irmão
+                  // acima, no envio de template) — #4370, migration 9407.
+                  envioSeq: seq,
                   conversationId: input.conversationId,
                   body: finalBody,
                 });
               },
             });
+            rastroDoEnvio.registrarCadeia(chain);
             return chain.status !== 'vetoed' && (chain.outcome.kind === 'sent' || chain.outcome.kind === 'already_sent');
           },
         },
@@ -6897,30 +9034,41 @@ async function executarTurnoDoAgente(
         pool,
         deps.llmCfg,
         {
-          tenantId,
-          leadId: leadId || null,
-          jobId: job?.id,
+          // O fechamento carrega o MESMO rastro da chamada principal: sem ele, a
+          // linha do checkpoint nasce com `preview_run_id` nulo e o custo dela
+          // fica fora da soma do run de `ai_agent_runs` (#4664).
+          ...rastroDaChamadaDoTurno({
+            tenantId,
+            leadId: leadId || null,
+            jobId: job?.id,
+            agentConfig,
+            preview,
+          }),
           purpose: 'checkpoint',
           ...(agentConfig !== null
             ? {
                 model: agentConfig.model,
-                llmOverride: {
-                  provider: agentConfig.provider,
-                  credentialId: agentConfig.credentialId,
-                },
+                llmOverride: overrideLlmDoAgente(agentConfig, reservaDeModeloDaVersao(agentConfig)),
               }
             : {}),
           ...(reservaDeFormato ? { reservaDeFormato } : {}),
           system,
-          messages: [
-            // prune: o checkpoint reusa a abertura só como texto — a mídia nativa (cara) já
-            // fez seu trabalho na 1ª chamada e não precisa ir de novo.
-            ...openingTextOnly,
-            ...responseMessages,
-            ...(agendaAtual ? [{ role: 'user' as const, content: agendaAtual }] : []),
-            { role: 'user', content: CHECKPOINT_INSTRUCTION },
-            ...correcao,
-          ],
+          messages: instrucaoDeFechamentoNoIdioma(
+            [
+              // prune: o checkpoint reusa a abertura só como texto — a mídia nativa (cara) já
+              // fez seu trabalho na 1ª chamada e não precisa ir de novo.
+              ...openingTextOnly,
+              ...responseMessages,
+              ...(agendaAtual ? [{ role: 'user' as const, content: agendaAtual }] : []),
+              { role: 'user', content: CHECKPOINT_INSTRUCTION },
+              ...correcao,
+            ],
+            // #4260, item 1: a instrução de fechamento é a última coisa que o
+            // modelo lê no turno e passou a falar o idioma da organização. A
+            // passada vem depois da montagem para a ordem e a identidade da
+            // mensagem não mudarem.
+            idiomaDaOrg,
+          ),
         },
         { registry: deps.registry, log: runLog },
       );
@@ -7037,6 +9185,7 @@ async function executarTurnoDoAgente(
           }
         : null,
       content,
+      idiomaDaOrg,
     );
 
     if (mudanca.emit) {
@@ -7175,7 +9324,7 @@ async function executarTurnoDoAgente(
       // valor JÁ CHECADO não muda, só a inferência precisa de um nome que não reatribui.
       const veto = pacingCapVeto;
       await rescheduleJob(pool, liveJob().id, ctx.workerId, {
-        acquiredAt: claimOfJob(liveJob())?.acquired_at,
+        acquiredAt: carimboExigido(claimOfJob(liveJob())),
         delayMs: Math.max(veto.nextAllowedAt.getTime() - clock().getTime(), 1_000),
         reason: `cap de envio (${veto.code}) atingido — turno adiado para a próxima abertura`,
       });
@@ -7279,6 +9428,12 @@ async function executarTurnoDoAgente(
       input.tracoDoTurno.desfecho.model = turn.model;
     }
 
+    // Recorte 3 do #636 — o elo turno → decisão → envio, UMA linha por turno.
+    // Só ids e códigos (o módulo monta por lista branca); `null` quando o turno
+    // não passou pela cadeia — rastro vazio seria indistinguível de "não medido".
+    const resumoDoEnvio = resumoDoRastro(rastroDoEnvio);
+    if (resumoDoEnvio !== null) runLog.info('rastro do envio do turno', resumoDoEnvio);
+
     runLog.info('turno do agente concluído', {
       kind: liveJob().kind,
       messages_sent: outcomes.length,
@@ -7290,6 +9445,36 @@ async function executarTurnoDoAgente(
     // Turno que terminou sem enviar (veto, handoff, erro) também para de renovar.
     pararDigitando();
     await mcpCleanup?.();
+    // A anotação do #5928 vem DEPOIS do "digitando…": parar de renovar é o
+    // primeiro trabalho do fechamento, e nenhuma escrita de marca pode adiar o
+    // fim do indicador.
+    // #5928 — o turno que LEU a transcrição e teve a resposta aceita fecha a
+    // marca dizendo isso. Roda no `finally` de propósito: um turno que enviou e
+    // morreu depois no fechamento também respondeu com o texto, e é o envio
+    // aceito (`outcomes`), não a intenção, que decide.
+    //
+    // Só anota quando há linha de envio aceita/enfileirada: "usei o texto" nunca
+    // pode significar "respondi". Se o envio falhou, a marca continua aberta e o
+    // turno tardio ainda leva a transcrição ao cliente.
+    if (
+      !preview &&
+      viuTextoDerivadoDoGatilho &&
+      input.inboundMessageId !== undefined &&
+      outcomes.some((o) => o.kind === 'sent' || o.kind === 'already_sent' || o.kind === 'queued')
+    ) {
+      try {
+        await marcarTextoUsadoNaRespostaSemTexto(pool, {
+          organizationId: tenantId,
+          conversationId: input.conversationId,
+          messageId: input.inboundMessageId,
+          jobId: liveJob().id,
+        });
+      } catch (erro) {
+        runLog.warn('marca de resposta sem texto nao anotada como usada (segue)', {
+          error: erro instanceof Error ? erro.message : String(erro),
+        });
+      }
+    }
   }
 }
 
@@ -7344,6 +9529,11 @@ export async function runAgentPreview(
     erro = e;
     throw e;
   } finally {
+    // #4424 — o Testar mostra, turno a turno, as ferramentas que a IA USOU. As
+    // de leitura rodam de verdade na prévia, mas até aqui a lista só existia no
+    // traço gravado no banco; as ações propostas já saíam em `result.proposals`.
+    // Copiar para o resultado é o que leva o dado à tela, sem consulta nova.
+    preview.result.ferramentas = coletor.listar();
     await gravarTracoDoTurno(deps.log, pool, {
       organizationId: preview.organizationId,
       jobId: null,
@@ -7557,13 +9747,20 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
     // ponytail: o caminho automático refaz as duas em `runAgentTurn` (que
     // também serve follow-up e caso) — duas consultas a mais por turno, contra
     // a IA de sempre e o Jev que elas poupam numa conversa calada.
-    if (await isLeadInHandoff(pool, job.organization_id, job.contact_id)) {
+    if (await isLeadInHandoff(pool, job.organization_id, job.contact_id, { conversationId: payload.conversation_id })) {
       deps.log.info('turno pulado — lead em handoff humano (bot silenciado)', {
         job_id: job.id,
         conversation_id: payload.conversation_id,
       });
+      // #5593: sem este rastro, a mensagem ficava sem resposta depois de
+      // "Devolver ao automático" — nada lembrava que o turno dela foi pulado.
+      await marcarPendenciaNaPausa(pool, job);
       return;
     }
+    // O teto do visitante anônimo (Spec 36, F4) atravessa este veto: a escolta
+    // (frase e passagem) mora dentro de `runAgentTurn`. No assistido ele para
+    // mais abaixo, sem rascunho.
+    let tetoDoAnonimo = false;
     try {
       const elegib = await decidirElegibilidadeDaConversa(pool, {
         organizationId: job.organization_id,
@@ -7571,7 +9768,8 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
         agora: deps.clock?.() ?? new Date(),
         ttlMs: deps.knobs.allowlistTtlMs ?? ALLOWLIST_TTL_MS_PADRAO,
       });
-      if (elegib !== null && !elegib.permite) {
+      tetoDoAnonimo = elegib?.motivo === 'teto_do_visitante_anonimo';
+      if (elegib !== null && !elegib.permite && !tetoDoAnonimo) {
         deps.log.info('turno pulado — conversa não elegível para IA', {
           job_id: job.id,
           conversation_id: payload.conversation_id,
@@ -7588,7 +9786,8 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
         error: (err instanceof Error ? err.message : String(err)).slice(0, 160),
       });
     }
-    if (await escalarComercialAntesDoModelo(pool, deps, job, {
+    // No teto, quem passa a conversa é a escolta, que espera a janela de envio.
+    if (!tetoDoAnonimo && await escalarComercialAntesDoModelo(pool, deps, job, {
       leadId: job.contact_id,
       conversationId: payload.conversation_id,
       channelSessionId: payload.channel_session_id,
@@ -7602,13 +9801,57 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
       channelSessionId: payload.channel_session_id,
     })) return;
 
+    // A coluna interna conserva plano e operação originais; não é uma nova
+    // escolha de agente. O payload legado nunca autoriza nem controla replay.
+    let apresentacaoVetada: { proximaSeq: number } | undefined;
+    if (!tetoDoAnonimo && job.catalog_presentation_snapshot !== undefined && job.catalog_presentation_snapshot !== null) {
+      // O envio retomado credita o agente do turno que gravou o snapshot, como o
+      // envio original; sem isto ele sairia com o ator de fallback.
+      const agenteDoSnapshot = readCatalogPresentationSnapshot(
+        job.catalog_presentation_snapshot,
+        job.organization_id,
+      )?.agent_operation.agentId;
+      const crmCfgDaRetomada = agenteDoSnapshot
+        ? { ...deps.crmCfg, agentActorId: agenteDoSnapshot }
+        : deps.crmCfg;
+      const resumedPresentation = await resumePersistedCatalogPresentation(
+        pool,
+        job,
+        ctx,
+        {
+          conversationId: payload.conversation_id,
+          channelSessionId: payload.channel_session_id,
+        },
+        {
+          channel: (deps.channel ?? ((p: pg.Pool) => new WahaChannelAdapter(p, crmCfgDaRetomada)))(pool),
+          log: deps.log,
+          maxSendsPerTurn: deps.knobs.maxSendsPerTurn ?? DEFAULT_MAX_SENDS_PER_TURN,
+          queuedRetryDelayMs: deps.knobs.queuedRetryDelayMs,
+          respostaObsoletaTetoMs: deps.knobs.respostaObsoletaTetoMs ?? 0,
+          ...(deps.knobs.disclosureMode !== undefined
+            ? { disclosureMode: deps.knobs.disclosureMode }
+            : {}),
+          ...(deps.clock !== undefined ? { clock: deps.clock } : {}),
+          ...(deps.sleep !== undefined ? { sleep: deps.sleep } : {}),
+        },
+      );
+      if (resumedPresentation.handled) {
+        if (resumedPresentation.disposition === 'settled') {
+          throw new JobSettledError('apresentacao do catalogo retomada e job reagendado/cancelado');
+        }
+        if (resumedPresentation.disposition !== 'vetoed') return;
+        // Vetada na retomada: o cliente recebe a resposta do modelo neste job.
+        apresentacaoVetada = { proximaSeq: resumedPresentation.nextSeq };
+      }
+    }
     const resolvedAgent = await resolveConversationTurn(pool, deps.llmCfg, {
       tenantId: job.organization_id,
       leadId: job.contact_id,
       jobId: job.id,
       conversationId: payload.conversation_id,
       channelSessionId: payload.channel_session_id,
-      inbound: true,
+      // No teto do visitante anônimo não há sinal: o roteador escolhe sem classificar (sem gasto).
+      inbound: !tetoDoAnonimo,
     }, { log: deps.log, jev: deps.jev });
     const operationAgent = resolvedAgent.config;
     if (operationAgent?.operationMode === 'assisted') {
@@ -7635,6 +9878,13 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
       ) {
         return;
       }
+      if (tetoDoAnonimo) {
+        deps.log.info('turno pulado — teto do visitante anônimo no modo assistido, sem rascunho', {
+          job_id: job.id,
+          conversation_id: payload.conversation_id,
+        });
+        return;
+      }
       const { generateReplyDraft } = await import('./reply-drafts');
       if (!job.contact_id) throw new Error('reply_without_contact');
       await generateReplyDraft(pool, deps, {
@@ -7645,6 +9895,8 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
         boundary: currentExecutionBoundary() ?? undefined,
         agent: operationAgent,
       });
+      // Depois do rascunho: falha do Operador nunca atrasa o rascunho.
+      await enfileirarOperadorNoAssistido(pool, deps.log, job, payload.conversation_id, operationAgent);
       return;
     }
     if (operationAgent?.pausedAt) return;
@@ -7659,7 +9911,13 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
       conversationId: payload.conversation_id,
       jobId: job.id,
     };
-    if (await ultimaInboundJaRespondida(pool, alvo)) {
+    if (
+      await ultimaInboundJaRespondida(pool, alvo, {
+        ...(payload.inbound_message_id !== undefined && payload.inbound_message_id !== null
+          ? { inboundMessageId: payload.inbound_message_id }
+          : {}),
+      })
+    ) {
       deps.log.info('turno pulado — outro turno já viu e respondeu a última mensagem do cliente', {
         job_id: job.id,
         conversation_id: payload.conversation_id,
@@ -7680,6 +9938,9 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
       currentInboundText,
       currentInboundSender,
       formatoDoHistorico,
+      passagemBlock,
+      inboundsVistasDepois,
+      estadiaBlock,
     }) =>
       buildOpeningMessage(
         previous,
@@ -7693,6 +9954,9 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
         currentInboundSender,
         origemBlock,
         formatoDoHistorico,
+        passagemBlock,
+        inboundsVistasDepois,
+        estadiaBlock,
       );
     // A rodada pode ter DOIS turnos: o do agente que o roteador escolheu e, se
     // ele passar a vez (`passar_para_colega`), o do colega. Os dois registram
@@ -7704,6 +9968,7 @@ export function createInboundTurnHandler(deps: InboundTurnDeps) {
       channelSessionId: payload.channel_session_id,
       conversationId: payload.conversation_id,
       inboundMessageId: payload.inbound_message_id,
+      ...(apresentacaoVetada !== undefined ? { apresentacaoVetada } : {}),
       passagemParaColega: passagem,
       coletorHerdado: coletorDaRodada,
       buildOpening: abertura,

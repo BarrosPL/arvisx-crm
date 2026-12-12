@@ -84,9 +84,13 @@ interface ContactRow {
 /**
  * Identidade do contato → o chatId que o adapter espera.
  *
- * MESMA ORDEM de `resolveWahaChatId` (lib/waha/send.ts) e de `chatIdOf`
- * (session-reconciler): `wa_lid` primeiro, `wa_identity` depois, telefone por
- * último. Esta função só lia `wa_identity` — que é GERADA com o telefone antes
+ * A ORDEM daqui é a de `resolveWahaChatId` (lib/waha/send.ts) e de `chatIdOf`
+ * (session-reconciler) DEPOIS do passo que só eles têm: o número da última
+ * mensagem recebida (Spec 31, B4). Aquele passo é do ENVIO — responder pelo
+ * número por onde a pessoa escreveu; aqui a foto é a DA FICHA, então este cron
+ * segue no principal de propósito. Do `wa_lid` em diante a ordem é a mesma:
+ * `wa_lid` primeiro, `wa_identity` depois, telefone por último. Esta função só
+ * lia `wa_identity` — que é GERADA com o telefone antes
  * do lid (migration 0122). Num número BR cujo wa_id não tem o nono dígito, isso
  * produzia `55AA9BBBBCCCC@c.us`, endereço inexistente: o provider devolvia
  * `profilePictureURL: null`, o job carimbava "sem foto" e o avatar nunca vinha.
@@ -140,6 +144,12 @@ async function handle(req: NextRequest): Promise<Response> {
     // a conexão direta da Meta sabe buscar a foto de quem escreve).
     .or("wa_identity.not.is.null,social_identity.not.is.null")
     .eq("is_anonymized", false)
+    // Foto colocada pela EQUIPE fora da varredura (migration 9663). Sem este
+    // filtro o refresh reescreveria `avatar_storage_path` — o caminho é estável
+    // por contato, com upsert — e a imagem que alguém escolheu de propósito
+    // sumiria sozinha, dias depois, sem ninguém ter pedido. A origem é o que
+    // separa "o WhatsApp não tem foto" de "a decisão foi outra".
+    .eq("avatar_source", "whatsapp")
     .or(`avatar_updated_at.is.null,avatar_updated_at.lt.${cutoff}`)
     .order("avatar_updated_at", { ascending: true, nullsFirst: true })
     .limit(SCAN_LIMIT);

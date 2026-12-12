@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
 import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { LoginForm } from "@/components/auth/LoginForm";
+import { SeOGoogleNaoEstiverDesligado } from "@/components/auth/SeOGoogleNaoEstiverDesligado";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { marcaDaSaida } from "@/lib/branding/saida";
-import { estadoDoProvedorGoogle } from "@/lib/auth/provedor-google";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -37,10 +38,6 @@ export default async function LoginPage({
   );
   const t = (texto: string) => traduzir(texto, idioma);
   const marca = await marcaDaSaida(null);
-  // O botão do Google só aparece quando o provedor está ligado no Supabase desta
-  // instalação; sem isso ele só renderia um erro ao clicar. ("desconhecido" = o
-  // Supabase não respondeu: também não mostra, para não prometer o que pode falhar.)
-  const googleLigado = (await estadoDoProvedorGoogle()) === "ligado";
 
   return (
     <div className="space-y-6">
@@ -172,7 +169,14 @@ export default async function LoginPage({
         </div>
       )}
       <LoginForm next={next} email={convite?.email} />
-      {googleLigado ? <EntrarComGoogle next={next} /> : null}
+      {/* O botão some quando o GoTrue diz que o Google está desligado (#5504).
+          A pergunta tem prazo de segundos: dentro do Suspense, só o botão
+          espera — o formulário acima sai na hora. */}
+      <Suspense fallback={null}>
+        <SeOGoogleNaoEstiverDesligado>
+          <EntrarComGoogle next={next} />
+        </SeOGoogleNaoEstiverDesligado>
+      </Suspense>
       <div className="space-y-2 text-center text-sm">
         <p>
           <Link

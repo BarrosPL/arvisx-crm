@@ -19,10 +19,12 @@ import { useVoiceCall } from "@/components/voice/VoiceCallContext";
 import { useActiveOrg, useUser } from "@/hooks/auth/AuthProvider";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
+import { useTasks } from "@/hooks/tasks/useTasks";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import { useVoiceSessionStatus } from "@/hooks/voice/useVoiceSessionStatus";
 import { apiClient } from "@/lib/api/client";
 import { copyToClipboard } from "@/lib/clipboard";
+import { filtrarLigacoes } from "@/lib/cold-call/filtrar-ligacoes";
 import { ROLE_RANK } from "@/lib/auth/types";
 import {
   aceitaResultadoDaLigacao,
@@ -339,12 +341,9 @@ function Fila({
 
   const visiveis = useMemo(() => {
     const base = etapa === "fila" ? fila : etapa === "todos" ? leads : leads.filter((l) => l.etapa === etapa);
-    const termo = busca.trim().toLowerCase();
-    return base.filter(
-      (l) =>
-        (!termo || l.titulo.toLowerCase().includes(termo) || (l.telefone ?? "").includes(termo)) &&
-        (!titular || l.responsavel_id === titular),
-    );
+    // #4167: o casamento do termo é de `lib/cold-call/filtrar-ligacoes.ts`, fora
+    // do componente. O recorte por etapa e por titular continua sendo da tela.
+    return filtrarLigacoes(base, busca).filter((l) => !titular || l.responsavel_id === titular);
   }, [busca, etapa, fila, leads, titular]);
 
   const paginas = Math.max(1, Math.ceil(visiveis.length / POR_PAGINA));
@@ -1366,20 +1365,31 @@ function Sessao({
   );
 }
 
-function TarefasDoContato({ contatoId }: { contatoId: string | null }) {
+/**
+ * As tarefas do CONTATO, na aba da ligação.
+ *
+ * ─── Por que a lista vem do `useTasks` (#6022) ──────────────────────────────
+ *
+ * A rota responde `{ data: { tasks } }`: `ok()` embrulha o `{ tasks }` que o
+ * `listarTarefasHandler` devolve. Aqui havia um tipo escrito à mão
+ * (`{ data: Tarefa[] }`) lendo `.data` como se fosse a lista — o painel recebia
+ * o objeto `{ tasks: [] }`, `tarefas.length` virava `undefined`, o `=== 0` não
+ * batia e o `.map` estourava `TypeError` mesmo sem tarefa nenhuma. O typecheck
+ * não pegava porque o genérico do `apiClient.get` é o que a chamada declara.
+ *
+ * A forma do envelope agora é lida num lugar só — o hook, que é o mesmo da tela
+ * de Tarefas, do painel da conversa e do dossiê do negócio. De quebra o painel
+ * entra na chave `crm_tasks`, que as mutações de tarefa já invalidam, e ganha o
+ * estado de erro que antes caía no vazio sem dizer nada (a falha da rota virava
+ * "Ainda não há tarefas").
+ */
+export function TarefasDoContato({ contatoId }: { contatoId: string | null }) {
   const t = useT();
   const idioma = useTagDeIdioma();
-  const consulta = useQuery({
-    enabled: !!contatoId,
-    queryKey: ["cold-call", "tarefas", contatoId],
-    queryFn: async () =>
-      (
-        await apiClient.get<{ data: { id: string; title: string; due_date: string | null; status: string }[] }>(
-          `/api/v1/tasks?contact_id=${contatoId}`,
-        )
-      ).data,
-  });
-  const tarefas = consulta.data ?? [];
+  const { tarefas, falhou } = useTasks(
+    { contact_id: contatoId ?? undefined },
+    { enabled: !!contatoId },
+  );
   return (
     <div data-testid="tarefas-do-contato">
       <div className="mb-3 flex items-center justify-between gap-2">
@@ -1388,7 +1398,15 @@ function TarefasDoContato({ contatoId }: { contatoId: string | null }) {
           + {t("Adicionar")}
         </Link>
       </div>
-      {tarefas.length === 0 ? (
+      {falhou ? (
+        <p
+          role="alert"
+          data-testid="tarefas-erro"
+          className="py-8 text-center text-sm text-text-muted"
+        >
+          {t("Não foi possível carregar as tarefas.")}
+        </p>
+      ) : tarefas.length === 0 ? (
         <div className="flex flex-col items-center gap-1 py-8 text-center">
           <ListChecks size={26} className="text-text-muted" aria-hidden />
           <p className="text-sm font-medium text-text">{t("Ainda não há tarefas")}</p>

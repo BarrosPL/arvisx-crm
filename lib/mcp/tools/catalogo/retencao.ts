@@ -129,7 +129,8 @@ export const TOOLS_RETENCAO = declararTools([
     // E o pacote de operação ("organizar") não tem folga: com as críticas ele
     // já exige 26 das 27 vagas por agente, e "atender" é o maior depois dele
     // (`tests/unit/pacote-reserva-vaga-da-critica.test.ts`).
-    pacotes: ["reter"],
+    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream: atender sozinho volta a 31, o caso "faltam 1 vaga" da e2e.
+    pacotes: ["atender", "escalar"],
   },
   {
     // CRÍTICA, como `crm_send_proposal`: fala com o cliente (a despedida) e muda o que
@@ -142,7 +143,8 @@ export const TOOLS_RETENCAO = declararTools([
       "Quando a pessoa pede claramente para não receber mais mensagens, envia uma despedida curta, bloqueia o contato (nada mais sai para ele, nem pela equipe), cancela os retornos agendados e deixa uma tarefa para a equipe. Não fecha o negócio. Só um gerente desbloqueia, pela ficha do contato.",
     oQueToca: "Privacidade e dados do cliente",
     risco: "critico",
-    pacotes: ["reter"],
+    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); sai do reter para o reter caber no teto.
+    pacotes: ["escalar"],
   },
   {
     // Fica em "reter" e não em "evoluir" de propósito: o pacote "Aprender e
@@ -156,6 +158,29 @@ export const TOOLS_RETENCAO = declararTools([
       "O agente pode consultar o que o sistema achou no site da empresa prospectada (tem site, está fora do ar, problemas) em qualquer momento da conversa.",
     oQueToca: "Análise do site da empresa",
     risco: "seguro",
+    pacotes: ["reter"],
+  },
+  {
+    name: "crm_save_lead_diagnosis",
+    category: "write",
+    rotulo: "Registrar o diagnóstico da empresa",
+    explicacao:
+      "Grava na ficha do contato o segmento, o CNPJ, o diagnóstico da empresa e a oferta sugerida, com o selo Escrito pela IA. Depois que alguém da equipe escreve o diagnóstico ou a oferta na aba Diagnóstico, a IA não troca mais o que está lá. Não mexe nas observações da equipe nem nos outros campos da ficha.",
+    oQueToca: "Cadastro de clientes",
+    // `atencao`: muda a ficha, mas nada sai para o cliente, o texto fica à
+    // vista com o selo e a equipe desfaz editando a aba.
+    risco: "atencao",
+    // "reter", ao lado da análise do site e pela MESMA conta: o plano pedia
+    // "vender", mas em "vender" ela entraria no agente que nasce no onboarding
+    // e tiraria a última jornada que ainda cabe depois dele ("evoluir" passaria
+    // de 27 para 28 vagas, medido em `pacote-reserva-vaga-da-critica.test.ts`).
+    // Quem precisa dela é o agente da prospecção, e `lib/prospecting/agent-setup.ts`
+    // a liga por nome.
+    // O ALCANCE do pacote: ligar "reter" numa tela de capacidades também a liga
+    // (o risco `atencao` entra por pacote), inclusive em agente de retenção que
+    // atende cliente antigo. Por isso a cerca não depende de quem a liga: o que
+    // uma pessoa da equipe assinou não é sobrescrito (`gravacaoDoAgente`), e o
+    // agente só alcança o contato da conversa.
     pacotes: ["reter"],
   },
 ]);

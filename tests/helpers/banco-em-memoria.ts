@@ -99,6 +99,13 @@ function condicao(texto: string): Predicado {
     const todas = dividirNoTopo(texto.slice(4, -1)).map(condicao);
     return (l) => todas.every((p) => p(l));
   }
+  // `col.not.in.(a,b)`: a exclusão de contatos pessoais (`lib/contacts/excluir-pessoais.ts`).
+  const negado = /^([a-z_]+)\.not\.in\.(.*)$/s.exec(texto);
+  if (negado) {
+    const [, colunaNegada, lista] = negado as unknown as [string, string, string];
+    const fora = lista.replace(/^\(|\)$/g, "").split(",");
+    return (l) => l[colunaNegada] !== null && l[colunaNegada] !== undefined && !fora.includes(String(l[colunaNegada]));
+  }
   const m = /^([a-z_]+)\.(eq|gt|lt|in|is|cs)\.(.*)$/s.exec(texto);
   if (!m) throw new Error(`banco em memória: condição não entendida em or(): ${texto}`);
   const [, coluna, op, bruto] = m as unknown as [string, string, string, string];
@@ -293,8 +300,12 @@ export function bancoEmMemoria(
         else throw new Error(`banco em memória: filter(${op}) não previsto`);
         return cadeia;
       },
-      not: (coluna: string, op: string, valor: string) => {
-        if (op === "cs") predicados.push((l) => !contemOArray(l[coluna], valor));
+      not: (coluna: string, op: string, valor: string | null) => {
+        // `.not(col, "is", null)`: a leitura do CPF da varredura de duplicados.
+        if (op === "is" && valor === null) predicados.push((l) => l[coluna] != null);
+        else if (op === "is") throw new Error(`banco em memória: not(is ${String(valor)}) não previsto`);
+        else if (valor === null) throw new Error(`banco em memória: not(${op}, null) não previsto`);
+        else if (op === "cs") predicados.push((l) => !contemOArray(l[coluna], valor));
         else if (op === "ov") predicados.push((l) => !cruzaOArray(l[coluna], valor));
         else if (op === "in") {
           // Como no Postgres: `not (null in (...))` é nulo, e a linha não passa.

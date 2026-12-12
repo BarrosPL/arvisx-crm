@@ -23,7 +23,7 @@ import type { NextRequest } from "next/server";
 import { z } from "zod";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
-import { fail } from "@/lib/api/wrappers";
+import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
 import { estadoDoVix } from "@/lib/assistente/disponibilidade";
 import {
   audioGuardado,
@@ -94,7 +94,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     if (corpo === null) return fail("not_found", "não encontrada", 404, { requestId });
     texto = resumoParaFalar(corpo, aviso)?.texto ?? null;
   }
-  if (texto === null || texto === "") return new Response(null, { status: 204 });
+  if (texto === null || texto === "") return comIdDaRequisicao(new Response(null, { status: 204 }), requestId);
 
   const respostaDeAudio = (audio: Buffer, deOndeVeio: "guardado" | "provedor"): Response =>
     new Response(new Uint8Array(audio), {
@@ -104,6 +104,7 @@ export async function POST(req: NextRequest): Promise<Response> {
         "content-length": String(audio.length),
         "cache-control": "private, no-store",
         "x-voz-origem": deOndeVeio,
+        "X-Request-Id": requestId,
       },
     });
 

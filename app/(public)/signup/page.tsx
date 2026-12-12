@@ -1,21 +1,23 @@
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
 import { EscolhaDoPlano } from "@/components/auth/EscolhaDoPlano";
+import { SeOGoogleNaoEstiverDesligado } from "@/components/auth/SeOGoogleNaoEstiverDesligado";
 import { SignupForm } from "@/components/auth/SignupForm";
 import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
 import { Button } from "@/components/ui/button";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { marcaDaSaida } from "@/lib/branding/saida";
-import { estadoDoProvedorGoogle } from "@/lib/auth/provedor-google";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { lerCadastroNaTela, planoInicialDoSeletor, planosDoSeletor } from "@/lib/cobranca/cadastro";
+import { lerCadastroNaTela, planoInicialDoSeletor, planosDoSeletor, planosNaMoedaDoLink } from "@/lib/cobranca/cadastro";
 import { cartoesDoCadastro, planoDaUrl } from "@/lib/cobranca/cartoes-do-cadastro";
+import { selecionarPlanoDoLink } from "@/lib/cobranca/selecao-do-link";
 import { planosDaVitrine } from "@/lib/landing/planos";
 import { tituloDaTelaPublica } from "@/lib/i18n/titulo-da-tela-publica";
 
@@ -47,9 +49,10 @@ export const generateMetadata = () => tituloDaTelaPublica((t) => t("Criar conta"
 export default async function SignupPage({
   searchParams,
 }: {
-  searchParams: Promise<{ invite?: string; plano?: string }>;
+  searchParams: Promise<{ invite?: string; plano?: string | string[]; moeda?: string | string[] }>;
 }) {
-  const { invite, plano: planoPedido } = await searchParams;
+  const { invite, plano, moeda } = await searchParams;
+  const planoPedido = Array.isArray(plano) ? plano[0] : plano;
   const payload = invite ? verifyInviteToken(invite) : null;
   const convite = invite && payload ? { token: invite, email: payload.email } : undefined;
   const conviteExpirado = Boolean(invite) && !payload;
@@ -74,8 +77,18 @@ export default async function SignupPage({
   // Plano de entrada (o "Teste", padrão e não oferecido): sem seletor, a
   // empresa nasce nele; os planos pagos se escolhem depois, em Plano e cobrança.
   const cadastro = convite ? null : await lerCadastroNaTela(createAdminClient());
-  const planos = planosDoSeletor(cadastro);
-  const googleSemPlano = cadastro?.exigeEscolha ?? false;
+  // Migration 9332: o link escolhe a moeda (`?moeda=`, ou a do `?plano=`), e o
+  // seletor mostra só os planos nela. Sem pedido, a lista inteira, como sempre.
+  const planos = planosNaMoedaDoLink(planosDoSeletor(cadastro), { moeda, plano });
+  const selecao = selecionarPlanoDoLink(
+    plano,
+    planos,
+    planoInicialDoSeletor(planos, cadastro?.padraoId ?? null),
+    Boolean(invite),
+  );
+  // O Google atual cria no padrão; um link que escolheu um plano oferecido não
+  // pode perdê-la. Link inválido ou instalação sem plano seguem a regra de sempre.
+  const googleSemPlano = (cadastro?.exigeEscolha ?? false) || selecao.linkEscolheuPlano;
   // Cadastro em dois passos: com plano oferecido, a pessoa escolhe o plano ANTES
   // do formulário, em cartões com o texto de cada um (os mesmos da página
   // inicial). `?plano=<id>` é o botão do cartão da página inicial: a escolha já
@@ -120,10 +133,6 @@ export default async function SignupPage({
     );
   }
 
-  // O Google só aparece quando o provedor está ligado no Supabase desta
-  // instalação, como no /login: desligado, o botão só renderia um erro ao clicar.
-  const googleLigado = (await estadoDoProvedorGoogle()) === "ligado";
-
   return (
     <EscolhaDoPlano planos={cartoes} planoInicial={planoDaUrl(cartoes, planoPedido)} cabecalho={icone}>
     <div className="space-y-6">
@@ -155,31 +164,40 @@ export default async function SignupPage({
         </p>
       )}
 
+      {selecao.linkInvalido && (
+        <p role="alert" className="rounded-md border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-950/20">
+          {t("O plano deste link não está disponível. Confira o plano e o período no seletor antes de continuar.")}
+        </p>
+      )}
       <SignupForm
         convite={convite}
         planos={planos}
-        planoInicial={planoInicialDoSeletor(planos, cadastro?.padraoId ?? null)}
+        planoInicial={selecao.planoInicial}
         diasDeTesteGratis={cadastro?.diasDeTesteSemEscolha ?? null}
       />
       {/* O convite atravessa o Google na URL de retorno: sem ele, quem foi
-          convidado e cria a conta com Google ganharia uma empresa própria. */}
-      {!googleLigado ? null : googleSemPlano ? (
+          convidado e cria a conta com Google ganharia uma empresa própria.
+          Com o provedor desligado no GoTrue (#5504), o botão some e a frase do
+          plano padrão some junto — sem botão, ela não teria do que falar. */}
+      {googleSemPlano ? (
         <p className="text-center text-xs text-muted-foreground">
           {t(
             "Para garantir que o plano selecionado seja contratado, conclua o cadastro com e-mail e senha.",
           )}
         </p>
       ) : (
-        <>
-          <EntrarComGoogle convite={convite?.token} />
-          {planos.length > 0 && (
-            <p className="text-center text-xs text-muted-foreground">
-              {t(
-                "Com o Google, a empresa começa no plano padrão. Para escolher outro, use e-mail e senha.",
-              )}
-            </p>
-          )}
-        </>
+        <Suspense fallback={null}>
+          <SeOGoogleNaoEstiverDesligado>
+            <EntrarComGoogle convite={convite?.token} />
+            {planos.length > 0 && (
+              <p className="text-center text-xs text-muted-foreground">
+                {t(
+                  "Com o Google, a empresa começa no plano padrão. Para escolher outro, use e-mail e senha.",
+                )}
+              </p>
+            )}
+          </SeOGoogleNaoEstiverDesligado>
+        </Suspense>
       )}
 
       <p className="text-center text-sm text-muted-foreground">

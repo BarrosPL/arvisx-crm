@@ -48,6 +48,9 @@ const MENSAGEM_DE_B = "ffffffff-2222-4222-8222-222222222222";
 // Equipe pronta v2: a proposta que `crm_send_proposal` envia ao cliente.
 const PROPOSTA_DO_TURNO = "abababab-1111-4111-8111-111111111111";
 const PROPOSTA_DE_B = "abababab-2222-4222-8222-222222222222";
+// #4516 (upstream): a tarefa presa só ao NEGÓCIO é a mesma linha que o PR 1
+// (ArvisX) já semeia em `TAREFA_SO_DO_NEGOCIO_DO_TURNO`.
+const TAREFA_PELO_NEGOCIO = TAREFA_SO_DO_NEGOCIO_DO_TURNO;
 
 type Linha = Record<string, unknown>;
 
@@ -68,6 +71,11 @@ const TABELAS: Record<string, Linha[]> = {
     { id: CASO_DE_B, organization_id: ORG, conversation_id: CONVERSA_DE_B },
     { id: CASO_DO_TURNO, organization_id: ORG, conversation_id: CONVERSA_DO_TURNO },
   ],
+  /**
+   * Tarefas (#4516): presas ao CONTATO e presas só ao NEGÓCIO — as segundas são
+   * o caso que o dono `tarefa` tem de resolver pelo lead, e não pelo
+   * `contact_id` (que é nulo). Uma tabela só: a chave não pode repetir no objeto.
+   */
   crm_tasks: [
     { id: TAREFA_DE_B, organization_id: ORG, contact_id: DE_B, lead_id: null },
     { id: TAREFA_DO_TURNO, organization_id: ORG, contact_id: DO_TURNO, lead_id: null },
@@ -141,7 +149,7 @@ afterEach(() => vi.restoreAllMocks());
 
 /** Ferramenta → como montar os args com um alvo, e os alvos do turno e de B. */
 const CASOS: Array<{ nome: string; args: (alvo: string) => Linha; doTurno: string; deB: string }> = [
-  ...["crm_book_appointment", "crm_find_and_book_appointment", "crm_propose_contact_field", "crm_update_contact", "crm_schedule_followup", "crm_create_task"].map(
+  ...["crm_book_appointment", "crm_find_and_book_appointment", "crm_propose_contact_field", "crm_update_contact", "crm_save_lead_diagnosis", "crm_schedule_followup", "crm_create_task"].map(
     (nome) => ({ nome, args: (a: string) => ({ contact_id: a }), doTurno: DO_TURNO, deB: DE_B }),
   ),
   { nome: "crm_enroll_followup_flow", args: (a) => ({ contact_id: a, flow_id: FUNIL }), doTurno: DO_TURNO, deB: DE_B },
@@ -185,6 +193,9 @@ const CASOS: Array<{ nome: string; args: (alvo: string) => Linha; doTurno: strin
   { nome: "crm_manage_tags", args: (a) => ({ target_kind: "contact", target_id: a }), doTurno: DO_TURNO, deB: DE_B },
   { nome: "crm_manage_tags", args: (a) => ({ target_kind: "conversation", target_id: a }), doTurno: CONVERSA_DO_TURNO, deB: CONVERSA_DE_B },
   { nome: "crm_manage_tags", args: (a) => ({ target_kind: "lead", target_id: a }), doTurno: NEGOCIO_DO_TURNO, deB: NEGOCIO_DE_B },
+  // #4516: a tarefa entra pela própria linha (`task_id`), e o dono dela é o
+  // contato do turno — ver o `case "tarefa"` de `escopo-das-escritas.ts`.
+  { nome: "crm_delete_task", args: (a) => ({ task_id: a }), doTurno: TAREFA_DO_TURNO, deB: TAREFA_DE_B },
 ];
 
 describe.each(CASOS)("$nome $args", ({ nome, args, doTurno, deB }) => {
@@ -206,6 +217,19 @@ describe.each(CASOS)("$nome $args", ({ nome, args, doTurno, deB }) => {
   it("controle sem turno: o registro de outro cliente chega ao handler, como antes", async () => {
     const semTurno = await executar(nome, args(deB));
     expect(semTurno.r).toEqual({ chegou_ao_handler: true });
+  });
+});
+
+describe("tarefa presa só ao NEGÓCIO (#4516)", () => {
+  it("o dono é o contato do lead, porque o `contact_id` da tarefa é nulo", async () => {
+    const propria = await executar("crm_delete_task", { task_id: TAREFA_PELO_NEGOCIO }, DO_TURNO);
+    expect(propria.r).toEqual({ chegou_ao_handler: true });
+  });
+
+  it("a mesma tarefa, no turno de outro cliente, é recusada", async () => {
+    const alheia = await executar("crm_delete_task", { task_id: TAREFA_PELO_NEGOCIO }, DE_B);
+    expect(alheia.r).toMatchObject({ permitido: false, motivo: "fora_da_conversa" });
+    expect(alheia.chamou).toBe(false);
   });
 });
 

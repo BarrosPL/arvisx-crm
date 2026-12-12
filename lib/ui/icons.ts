@@ -8,8 +8,9 @@
  */
 
 export {
-  // Vix: a condução da implantação (trilha, cartão de guia, fechamento)
-  AddressBook,
+  // Vix: a condução da implantação (trilha, cartão de guia, fechamento).
+  // `AddressBook` também é do Vix, mas sai mais abaixo (#5011, upstream):
+  // exportar duas vezes é erro de compilação.
   BookOpenText,
   ChatCircleDots,
   Confetti,
@@ -44,11 +45,16 @@ export {
   Clock,
   // marca da instalação (o revendedor troca nome e cor do produto)
   Palette,
+  // aparência da organização (template visual, Configurações › Aparência)
+  PaintBrush,
   // anúncios (Análise → Meta Ads). Megaphone e não outro ChartX: os dois
   // vizinhos do grupo já são gráficos (ChartBar em Desempenho, ChartLineUp em
   // Evolução da IA), e um terceiro gráfico deixaria as três linhas do menu
   // indistinguíveis de relance. Mesma família Phosphor, mesmo peso.
   Megaphone,
+  // Vendas (Análise › Vendas): o cifrão separa a tela de dinheiro das telas
+  // de gráfico vizinhas (Desempenho usa ChartBar).
+  CurrencyDollar,
   // health dashboard
   WifiHigh,
   Brain,
@@ -85,6 +91,8 @@ export {
   SkipForward,
   Copy,
   DownloadSimple,
+  // contato que sai do CRM para a agenda do celular (#5011)
+  AddressBook,
   Archive,
   // origem de uma captação de formulário (página, IP, link para o lead)
   Globe,
@@ -114,6 +122,8 @@ export {
   WhatsappLogo,
   InstagramLogo,
   MessengerLogo,
+  TelegramLogo,
+  TiktokLogo,
   Phone,
   PhoneIncoming,
   PhoneOutgoing,
@@ -135,6 +145,7 @@ export {
   LockOpen,
   Receipt,
   Tag,
+  ToggleLeft,
   Question,
   Keyboard,
   // followup flow builder (Task 6.2)
@@ -177,6 +188,9 @@ export {
   MapPin,
   ArrowsOutSimple,
   ArrowsInSimple,
+  // Construtor de cadências — mesma família da interface. (`Lightning` já sai
+  // abaixo, com o painel do Vix: exportar duas vezes é erro de compilação.)
+  Hourglass, Minus, StopCircle, CheckSquare, ArrowLeft,
   // /admin/modulos: módulo opcional com tabela própria (ADR-0002)
   Stack,
   // atalhos do card (#3487): carrinho do app de pedidos e o link genérico.

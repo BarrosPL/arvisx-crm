@@ -16,8 +16,8 @@ import {
   PROVEDORES_DE_COBRANCA,
   type ErroDeLeitura,
   type Intervalo,
-  type Modo,
   type Moeda,
+  type Modo,
   type ProvedorDeCobranca,
 } from "@/lib/cobranca/vocabulario";
 
@@ -29,8 +29,8 @@ export interface PlanoParaProvedor {
   readonly nome: string;
   readonly precoCents: number;
   /**
-   * A moeda do plano (`cobranca_planos.moeda`): BRL ou EUR. A Stripe cobra
-   * nela; o Asaas só cobra BRL e recusa as outras (`provedorCobraEm`).
+   * A moeda do plano (CHECK de `cobranca_planos.moeda`). A Stripe cobra nela;
+   * Asaas e Efi só cobram BRL e recusam as outras (`provedorCobraEm`).
    */
   readonly moeda: Moeda;
   readonly intervalo: Intervalo;
@@ -150,8 +150,15 @@ export interface AdaptadorDeCobranca {
    * Asaas `GET /customers/{id}`).
    */
   clienteExiste(clienteRef: string): Promise<boolean>;
-  /** null = inválido. Corpo CRU. Tempo constante. Nunca lança. */
-  verificarWebhook(corpoCru: string, headers: Headers, segredo: string, agora: Date): SinalDoWebhook | null;
+  /**
+   * null = inválido. Corpo CRU. Tempo constante. Nunca lança.
+   *
+   * `url` é a URL do aviso COMO CHEGOU. Stripe e Asaas autenticam no cabeçalho e
+   * a ignoram; o Efi não assina o callback (manda só `notification=<token>`), e
+   * a única coisa que ele ecoa é a URL que registramos na cobrança — é dela que
+   * saem o token e a empresa dona. Sem ela, um aviso do Efi é recusado.
+   */
+  verificarWebhook(corpoCru: string, headers: Headers, segredo: string, agora: Date, url?: URL): SinalDoWebhook | null;
   garantirCliente(org: { id: string; nome: string; email: string; documento: string | null }): Promise<string>;
   iniciarAssinatura(p: {
     clienteRef: string;
@@ -168,7 +175,23 @@ export interface AdaptadorDeCobranca {
    */
   iniciarAjusteProporcional(p: { clienteRef: string; orgId: string; plano: PlanoParaProvedor; valorCents: number; chaveIdempotencia: string; urlDeVolta: string; assinaturaRef?: string }): Promise<{ pagamentoRef: string; url: string }>;
   lerPagamentoProporcional(pagamentoRef: string): Promise<"pendente" | "pago" | "encerrado">;
-  lerSituacao(p: { clienteRef: string }): Promise<Situacao>;
+  /**
+   * A situação DA ORGANIZAÇÃO no cliente (#4862). `organizacao` não é decoração: o
+   * cliente pode ser ADOTADO do painel (a #4768) e carregar assinaturas e cobranças
+   * de OUTRA integração. O Asaas devolve tudo que está vinculado à organização —
+   * assinatura, cobrança, `assinaturaRef`, `jaPagou` e `proximoVencimento`; nada de
+   * fora entra. A Stripe amarra o vínculo no `metadata.organization_id` desde a
+   * criação (não existe assinatura de fora no cliente dela) e ignora o parâmetro.
+   *
+   * `assinaturaRef` é a assinatura que quem chama JÁ tem na linha (#4056). O Efi não
+   * tem cliente nem lista assinaturas por cliente: com a referência, a leitura é a
+   * dela (`GET /v1/subscription/:id`); sem ela, o adaptador cai na lista de
+   * cobranças da empresa. Stripe e Asaas ignoram o campo.
+   *
+   * Os dois campos convivem: o `organizacao` é o recorte da leitura no Asaas, o
+   * `assinaturaRef` é o atalho do Efi. Nenhum deles afrouxa o outro.
+   */
+  lerSituacao(p: { clienteRef: string; organizacao: string; assinaturaRef?: string | null }): Promise<Situacao>;
   /**
    * Atualiza o preço recorrente sem mudar a data de renovação. Pode recusar com
    * ErroDoProvedor não transitório — entre eles `troca_exige_novo_checkout`
@@ -196,5 +219,6 @@ export interface AdaptadorDeCobranca {
    */
   expirarSessao(sessaoId: string): Promise<void>;
   cancelarNoFim(assinaturaRef: string): Promise<void>;
-  urlDeGerenciar(p: { clienteRef: string; urlDeVolta: string }): Promise<string | null>;
+  /** No Asaas é a leitura filtrada pela organização (#4862): `organizacao` é obrigatória. A Stripe não a usa. */
+  urlDeGerenciar(p: { clienteRef: string; urlDeVolta: string; organizacao: string }): Promise<string | null>;
 }

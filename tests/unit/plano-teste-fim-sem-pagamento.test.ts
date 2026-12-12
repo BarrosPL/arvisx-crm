@@ -18,7 +18,7 @@ const ATIVA = { status: "active", suspendedKind: null };
 const noTeste = (p: Partial<AssinaturaNaRegua> = {}): AssinaturaNaRegua => ({
   estado: "trial", temProvedor: false, cancelaNoFim: false, assinaturasVivas: 0, trialAte: FIM_DO_TESTE,
   vencidaDesde: null, proximoVencimento: null, prazoExtraAte: null, ultimoAviso: null, ultimoAvisoEm: null,
-  relidaEm: null, entradaPendente: false, ...p,
+  relidaEm: null, entradaPendente: false, periodoPagoDesde: null, ...p,
 });
 const em = (horasDepoisDoFim: number) => new Date(FIM_DO_TESTE.getTime() + horasDepoisDoFim * HORA);
 

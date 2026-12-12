@@ -18,11 +18,11 @@ import { type NextRequest } from "next/server";
 import { z } from "zod";
 
 import { fail, ok } from "@/lib/api/wrappers";
-import { createClient } from "@/lib/supabase/server";
-import { requireRole } from "@/lib/auth/require-role";
+import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { lerPropostaDoNegocio } from "@/lib/leads/proposta-de-proxima-acao";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 
 export const dynamic = "force-dynamic";
 
@@ -51,12 +51,18 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
 
   // Mesmo piso do move: quem não pode mexer no negócio não decide por ele.
   // `viewer` lê o board e vê a proposta, mas não aprova nem descarta.
-  const authz = await requireRole("agent", { requestId, resource: "crm_leads" });
+  const authz = await resolveAuthDual(req, {
+    requestId,
+    resource: "crm_leads",
+    role: "agent",
+    scope: "mcp:write",
+  });
   if (!authz.ok) return authz.response;
-  const t = (texto: string) => traduzir(texto, authz.user.idioma);
-  const { user } = authz;
-
-  const supabase = await createClient();
+  const teto = await tetoDeEscritaDoToken(authz, "leads_next_action", requestId);
+  if (teto) return teto;
+  const { supabase, organizationId, actor, idioma } = authz;
+  const t = (texto: string) => traduzir(texto, idioma ?? IDIOMA_PADRAO);
+  const userId = actor.type === "user" ? actor.id : null;
 
   const parsed = Body.safeParse(await req.json().catch(() => null));
   if (!parsed.success) {
@@ -67,10 +73,11 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   }
   const { decision, approved_seq } = parsed.data;
 
-  // O lead vem pela RLS do caller — é ele que prova a org, nunca o body. A
-  // leitura mora em `lib/leads/proposta-de-proxima-acao.ts`, que a ferramenta do
-  // agente também usa (o token de API não entra nesta rota).
-  const leitura = await lerPropostaDoNegocio(supabase, leadId);
+  // O lead vem da organização de quem chama (sessão ou token) — é ela que prova
+  // a org, nunca o body. A leitura mora em `lib/leads/proposta-de-proxima-acao.ts`,
+  // que a ferramenta do agente também usa; o `organizationId` explícito é o que
+  // protege o ramo do token, em que o cliente é a service role.
+  const leitura = await lerPropostaDoNegocio(supabase, leadId, organizationId);
   if (!leitura.ok) {
     if (leitura.recusa === "falha") return fail("internal_error", leitura.erro, 500, { requestId });
     if (leitura.recusa === "negocio_nao_encontrado") {
@@ -110,7 +117,7 @@ export async function POST(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     type: decision === "approve" ? "next_action_approved" : "next_action_dismissed",
     sourceModule: "crm",
     sourceId: row.id,
-    actor: { type: "user", id: user.id },
+    actor: authz.actor,
     reason: decision === "approve" ? `Aprovou: ${atual}` : `Descartou: ${atual}`,
     payload: { next_action: atual, decision },
   });

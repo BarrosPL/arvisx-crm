@@ -61,6 +61,8 @@ function decidir(conversa: { assigneeKind: string | null; botSilencedUntil: stri
       forceHuman: false,
       aiOptOut: false,
       assigneeKind: conversa.assigneeKind,
+      // Sem o modo "IA com o dono" (#3967): a convivência padrão.
+      metadataDaConversa: null,
       botSilencedUntil: conversa.botSilencedUntil,
       aiAuthorizedAt: null,
       agora: AGORA,
@@ -122,6 +124,7 @@ describe("a IA só volta sozinha conforme a configuração da empresa", () => {
     last_handoff_at: null,
     last_outbound_at: "2026-11-20T13:30:00.000Z",
     status_changed_at: "2026-11-20T13:00:00.000Z",
+    metadata: null,
   };
   const sessoesComAgente = new Map([[ORG, new Set([CANAL])]]);
 
@@ -190,6 +193,11 @@ function adminFalso(linhas: Record<string, unknown>) {
   };
   const admin = {
     from,
+    // O nome do atendente sai de `fn_nomes_dos_membros` (upstream, migration 9314).
+    rpc: async (fn: string) => ({
+      data: fn === "fn_nomes_dos_membros" ? [{ user_id: ATENDENTE, full_name: "Ana Atendente", email: null }] : null,
+      error: null,
+    }),
     auth: {
       admin: {
         getUserById: async () => ({ data: { user: { user_metadata: { full_name: "Ana Atendente" } } }, error: null }),

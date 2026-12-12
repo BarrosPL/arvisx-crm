@@ -24,7 +24,7 @@
 import { randomUUID } from "node:crypto";
 import { NextResponse, type NextRequest } from "next/server";
 
-import { fail } from "@/lib/api/wrappers";
+import { comIdDaRequisicao, fail } from "@/lib/api/wrappers";
 import { appDaConexaoDireta } from "@/lib/channels/meta-social/app";
 import { processarEventosDiretos } from "@/lib/channels/meta-social/ingest";
 import { lerWebhookDireto } from "@/lib/channels/meta-social/webhook";
@@ -41,8 +41,11 @@ const TETO_DO_CORPO = 1_000_000;
 export async function GET(req: NextRequest): Promise<NextResponse> {
   const { verifyToken } = await appDaConexaoDireta();
   const challenge = verificationChallenge(req.nextUrl.searchParams, verifyToken ?? "");
-  if (challenge === null) return new NextResponse("forbidden", { status: 403 });
-  return new NextResponse(challenge, { status: 200, headers: { "content-type": "text/plain" } });
+  if (challenge === null) return fail("forbidden", "invalid_verify_token", 403);
+  return comIdDaRequisicao(
+    new NextResponse(challenge, { status: 200, headers: { "content-type": "text/plain" } }),
+    req,
+  );
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
@@ -70,5 +73,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       desfechos,
     });
   }
-  return NextResponse.json({ received: eventos.length, outcomes: desfechos }, { status: 200 });
+  return comIdDaRequisicao(
+    NextResponse.json({ received: eventos.length, outcomes: desfechos }, { status: 200 }),
+    requestId,
+  );
 }

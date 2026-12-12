@@ -38,6 +38,7 @@ import { alocarNumero } from "@/lib/propostas/numeracao";
 import { buscarPadroesDaOrganizacao } from "@/lib/propostas/padroes-da-organizacao";
 import { montarPdfDaProposta } from "@/lib/propostas/pdf-da-proposta";
 import { salvarPdfDaProposta } from "@/lib/propostas/storage";
+import { gravarValorDaPropostaNoNegocio } from "@/lib/propostas/valor-do-negocio";
 import { decidirVersao } from "@/lib/propostas/versao";
 
 /** Quem está enviando — a pessoa da tela, ou um agente. */
@@ -487,19 +488,24 @@ export async function enviarProposta(
   const totalDoLead = propostaAlvo.total_cents;
   const valorAntes = lead?.value_cents ?? null;
   if (proposta.lead_id) {
-    await admin.from("crm_leads").update({ value_cents: totalDoLead }).eq("organization_id", orgId).eq("id", proposta.lead_id);
+    // Com venda registrada o valor é a soma das vendas, e o envio não o troca (#5254).
+    const valorMudou = await gravarValorDaPropostaNoNegocio(admin, {
+      organizationId: orgId, leadId: proposta.lead_id, totalCents: totalDoLead,
+    });
     await emitLeadActivity(admin, {
       organizationId: orgId, leadId: proposta.lead_id, contactId: proposta.contact_id,
       type: "proposal_sent", sourceModule: "proposals", sourceId: propostaAlvo.id,
       actor: quem.actor,
       reason: `Proposta ${numeroEAno.numero}/${numeroEAno.ano} enviada ao cliente`,
     });
-    await emitLeadActivity(admin, {
-      organizationId: orgId, leadId: proposta.lead_id, contactId: proposta.contact_id,
-      type: "proposal_value_changed", sourceModule: "proposals", sourceId: propostaAlvo.id,
-      actor: quem.actor,
-      reason: `Valor do negócio atualizado de ${valorAntes ?? "—"} para ${totalDoLead} centavos (proposta enviada)`,
-    });
+    if (valorMudou) {
+      await emitLeadActivity(admin, {
+        organizationId: orgId, leadId: proposta.lead_id, contactId: proposta.contact_id,
+        type: "proposal_value_changed", sourceModule: "proposals", sourceId: propostaAlvo.id,
+        actor: quem.actor,
+        reason: `Valor do negócio atualizado de ${valorAntes ?? "—"} para ${totalDoLead} centavos (proposta enviada)`,
+      });
+    }
 
     // N2 — ao enviar, agenda o retorno automático (nunca bloqueia o envio:
     // qualquer recusa/erro do agendamento é fire-and-forget).

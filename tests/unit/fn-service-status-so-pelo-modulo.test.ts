@@ -115,10 +115,24 @@ describe("todo chamador que fecha conversa declara de quem é o pedido", () => {
    * origem trocada muda esta tabela, à vista de quem revisa.
    */
   const PORTAS: Record<string, { funcao: "fecharConversa" | "mudarEstadoDoAtendimento"; origem: RegExp }[]> = {
-    // Tela, sessão de usuário (`requireRole("agent")` + `exigirControleDaConversa`).
-    "app/api/v1/conversations/[id]/close/route.ts": [{ funcao: "fecharConversa", origem: /origem: "pessoa"/ }],
-    // Tela, decisão de gerente (`requireRole("manager")`).
-    "app/api/v1/contacts/[id]/personal/route.ts": [{ funcao: "fecharConversa", origem: /origem: "pessoa"/ }],
+    // Fechar e reabrir por `[id]/close` e `[id]/reopen` (tela ou token, #4517 do
+    // upstream): a sequência mora em `fecharConversaHandler`/`reabrirConversaHandler`,
+    // e a origem sai do ator — token e agente viajam como `agente` (regra 2.31).
+    "app/api/v1/conversations/[id]/_handler.ts": [
+      { funcao: "mudarEstadoDoAtendimento", origem: /origem: origemDoAtor\(ctx\.actor\)/ },
+      { funcao: "mudarEstadoDoAtendimento", origem: /origem: origemDoAtor\(ctx\.actor\)/ },
+    ],
+    // Tela, decisão de gerente (`requireRole("manager")`), ou token: a origem sai do ator.
+    "app/api/v1/contacts/[id]/personal/route.ts": [
+      { funcao: "fecharConversa", origem: /origem: origemDoAtor\(authz\.actor\)/ },
+    ],
+    // Regra de automação configurada pela empresa (arquivar, upstream): a mesma
+    // chamada de antes da 9824, sem `p_ator`.
+    "lib/automation/actions/archive-conversation.ts": [
+      { funcao: "mudarEstadoDoAtendimento", origem: /origem: "pessoa"/ },
+    ],
+    // O sistema desfaz a reabertura que a própria nota causou (upstream).
+    "lib/channels/pos-entrada.ts": [{ funcao: "mudarEstadoDoAtendimento", origem: /origem: "pessoa"/ }],
     // PATCH: a origem sai do ator (`origemDoAtor(ctx.actor)`), nos dois ramos.
     "app/api/v1/conversations/_handler.ts": [
       { funcao: "fecharConversa", origem: /\n\s+origem,\n/ },

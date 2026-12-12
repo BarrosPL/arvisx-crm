@@ -14,9 +14,11 @@ describe("plano de cobrança — moeda (migration 9801)", () => {
     expect(semMoeda.success && semMoeda.data.moeda).toBe(undefined);
   });
 
-  it("recusa moeda fora do CHECK (USD)", () => {
-    expect(novoPlanoSchema.safeParse({ ...PLANO, moeda: "USD" }).success).toBe(false);
-    expect(edicaoDoPlanoSchema.safeParse({ moeda: "USD" }).success).toBe(false);
+  // Depois das migrations 9332 e 9625 (upstream), o CHECK aceita BRL, USD, EUR e AOA;
+  // fora dele (ex.: GBP) a recusa sai no schema, antes do banco.
+  it("recusa moeda fora do CHECK (GBP)", () => {
+    expect(novoPlanoSchema.safeParse({ ...PLANO, moeda: "GBP" }).success).toBe(false);
+    expect(edicaoDoPlanoSchema.safeParse({ moeda: "GBP" }).success).toBe(false);
   });
 
   it("o piso é o mesmo nas duas moedas (500 = R$ 5,00 / € 5,00), e a recusa fala a moeda do plano", () => {

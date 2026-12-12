@@ -496,8 +496,11 @@ describe("as travas desta porta", () => {
 
 describe("⭐ no catálogo: aparece / não aparece conforme o pacote", () => {
   const NOME = "crm_close_conversation";
-  const PACOTE = "reter";
-  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+  // Atualização 1.145 (ArvisX): os pacotes do upstream (`atender` e `escalar`); no `reter` ela
+  // estourava o teto de 31 e tirava do `atender` o caso "faltam 1 vaga" da e2e.
+  const PACOTES_DELA = ["atender", "escalar"];
+  const PACOTE = "atender";
+  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
 
   it("tem handler e entrada de catálogo, é escrita e não é do harness nem só de pessoa", () => {
     expect(getToolByName(NOME)).toMatchObject({ category: "write", requiresScope: "mcp:write" });
@@ -520,10 +523,10 @@ describe("⭐ no catálogo: aparece / não aparece conforme o pacote", () => {
   });
 
   it("entra pelo pacote dela, e só por ele", () => {
-    expect(catalogEntry(NOME)!.pacotes).toEqual([PACOTE]);
+    expect(catalogEntry(NOME)!.pacotes).toEqual(PACOTES_DELA);
     for (const p of PACOTES) {
       const ligadas = ligarPacote([], CATALOGO as never, p.id);
-      expect(ligadas.includes(NOME), `com o pacote ${p.id} ligado`).toBe(p.id === PACOTE);
+      expect(ligadas.includes(NOME), `com o pacote ${p.id} ligado`).toBe(PACOTES_DELA.includes(p.id));
     }
   });
 

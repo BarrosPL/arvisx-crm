@@ -12,6 +12,7 @@ import { fusoDoNavegador } from "@/lib/tempo/fuso-do-navegador";
 import {
   signupSchema,
   signupComConviteSchema,
+  SENHA_LONGA_DEMAIS,
   type SignupInput,
   type SignupComConviteInput,
 } from "@/lib/auth/schemas";
@@ -96,6 +97,8 @@ export function SignupForm({
     },
   });
   const password = useWatch({ control, name: "password" });
+  const planoSelecionadoId = useWatch({ control, name: "cobranca_plan_id" });
+  const planoSelecionado = planos.find((plano) => plano.id === planoSelecionadoId);
 
   const onSubmit = (values: SignupInput & { full_name: string }) => {
     setServerError(null);
@@ -108,7 +111,7 @@ export function SignupForm({
           password: values.password,
           password_confirm: values.password_confirm,
         }
-      : { ...values, aceite_termos: values.aceite_termos };
+      : { ...values, aceite_termos: values.aceite_termos, continuar_pagamento: planoSelecionado?.trial_dias === 0 };
     // O idioma desta tela e o fuso do navegador: a empresa nasce com eles
     // quando o e-mail for confirmado (`lib/auth/perfil-da-empresa-nova.ts`).
     void enviar(() => signUp(entrada, convite?.token, { idioma, fuso: fusoDoNavegador() }), (res) => {
@@ -159,6 +162,11 @@ export function SignupForm({
         // não na tela inicial (que, para quem foi revogado, é a tela de acesso
         // revogado, com um botão Sair e mais nada).
         setContaExistente(true);
+      } else if (res.error === "password_too_long") {
+        // O GoTrue recusou por tamanho depois do schema (defesa em
+        // profundidade): a frase é a mesma do erro de campo, em vez do
+        // "Tente novamente" que nunca ia funcionar.
+        setServerError(t(SENHA_LONGA_DEMAIS));
       } else if (res.error === "somente_convite") {
         // Ramo próprio porque o `else` diria "Tente novamente", e aqui tentar
         // de novo nunca vai funcionar — é política, não falha transitória.
@@ -205,6 +213,9 @@ export function SignupForm({
         <p className="text-sm text-muted-foreground">
           {t("Enviamos um link de confirmação para")} <strong>{sentTo}</strong>.{" "}
           {t("Abra o e-mail e clique no link para ativar sua conta.")}
+          {!convite && planoSelecionado?.trial_dias === 0 && (
+            <> {t("Seu plano está preservado. Depois da confirmação, continue para o pagamento.")}</>
+          )}
         </p>
       </div>
     );
@@ -294,6 +305,16 @@ export function SignupForm({
               </option>
             ))}
           </select>
+          {planoSelecionado && (
+            <div data-plan-context role="status" aria-live="polite" className="rounded-lg border bg-muted/30 p-3 text-sm">
+              <p className="text-xs text-muted-foreground">{t("Plano selecionado")}</p>
+              <p className="mt-1 font-semibold">{planoSelecionado.nome}</p>
+              <p className="mt-1 text-muted-foreground">
+                {formatCents(planoSelecionado.preco_cents, planoSelecionado.moeda)}
+                {planoSelecionado.intervalo === "ano" ? " / " + t("ano") + " · " + t("pagamento anual de uma vez") : " / " + t("mês")}
+              </p>
+            </div>
+          )}
         </div>
       )}
       <div className="space-y-1.5">
@@ -413,9 +434,11 @@ export function SignupForm({
       <Button type="submit" className="w-full" disabled={isPending}>
         {isPending
           ? t("Criando conta...")
-          : escolhido && escolhido.plano.trial_dias > 0
-            ? t("Criar conta e testar o {plano}").replace("{plano}", escolhido.plano.nome)
-            : t("Criar conta")}
+          : !convite && planoSelecionado?.trial_dias === 0
+            ? t("Criar conta e continuar para pagamento")
+            : escolhido && escolhido.plano.trial_dias > 0
+              ? t("Criar conta e testar o {plano}").replace("{plano}", escolhido.plano.nome)
+              : t("Criar conta")}
       </Button>
       {escolhido && escolhido.plano.trial_dias > 0 && (
         <p className="text-center text-xs text-muted-foreground">

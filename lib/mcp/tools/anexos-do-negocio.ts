@@ -373,7 +373,7 @@ export const crmAttachToLead: McpToolDefinition<typeof anexoInputShape> = {
       if (!negocio.ok) return negocio.recusa;
 
       const escolha = escolherCampo(
-        await camposDeArquivoDoNegocio(ctx.supabase, negocio.lead.pipeline_id),
+        await camposDeArquivoDoNegocio(ctx.supabase, negocio.lead.pipeline_id, ctx.organizationId),
         input.field_key,
       );
       if (!escolha.ok) return escolha.recusa;
@@ -421,6 +421,7 @@ export const crmAttachToLead: McpToolDefinition<typeof anexoInputShape> = {
         admin: ctx.supabase,
         organizationId: ctx.organizationId,
         leadId: negocio.lead.id,
+        contactId: negocio.lead.contact_id,
         campo: escolha.campo,
         arquivo: {
           nome,

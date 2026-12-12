@@ -132,6 +132,10 @@ test("assistente: desligado some, ligado abre, chave colada é recusada, e a emp
       .from("assistente_estado_da_empresa")
       .upsert({ organization_id: orgId, ligado: true, isenta: true }, { onConflict: "organization_id" });
     if (marca.error) throw marca.error;
+    // ArvisX: a conta nova é recebida pelo painel aberto sozinho (boas-vindas da implantação, uma vez).
+    // Esta prova mede a abertura pelo botão; marca as boas-vindas como já vistas para o painel não
+    // abrir sozinho no meio dela (corrida entre o botão aparecer e o estado do Vix chegar).
+    await page.addInitScript((chave) => window.localStorage.setItem(chave, "1"), `vix:boas-vindas:${orgId}`);
 
     await expect(async () => {
       await page.reload();
