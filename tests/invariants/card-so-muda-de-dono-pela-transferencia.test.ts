@@ -312,12 +312,17 @@ describe("#4371 — o card só troca de dono pela transferência", () => {
             where schemaname = 'public' and tablename = 'crm_leads' order by cmd, policyname;`),
     ).toBe(
       [
+        // `org_suspensa_nao_grava_*` (ArvisX, migration 9806): RESTRICTIVE, só tiram (empresa
+        // suspensa não grava pela sessão). Não abrem nada.
         "DELETE:crm_leads_delete",
+        "DELETE:org_suspensa_nao_grava_del",
         "DELETE:support_write_delete",
         "INSERT:crm_leads_insert",
+        "INSERT:org_suspensa_nao_grava_ins",
         "INSERT:support_write_insert",
         "SELECT:crm_leads_select",
         "UPDATE:crm_leads_update",
+        "UPDATE:org_suspensa_nao_grava_upd",
         "UPDATE:support_write_update",
       ].join("\n"),
     );

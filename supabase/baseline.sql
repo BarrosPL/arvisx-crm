@@ -94177,17 +94177,17 @@ alter table public.assistente_usos enable row level security;
 drop policy if exists tenant_isolation_assistente_conversas_select on public.assistente_conversas;
 create policy tenant_isolation_assistente_conversas_select on public.assistente_conversas
   for select to authenticated
-  using (organization_id in (select public.fn_user_org_ids()) and user_id = auth.uid());
+  using (organization_id in (select public.fn_user_org_ids()) and user_id = (select auth.uid()));
 
 drop policy if exists tenant_isolation_assistente_mensagens_select on public.assistente_mensagens;
 create policy tenant_isolation_assistente_mensagens_select on public.assistente_mensagens
   for select to authenticated
-  using (organization_id in (select public.fn_user_org_ids()) and user_id = auth.uid());
+  using (organization_id in (select public.fn_user_org_ids()) and user_id = (select auth.uid()));
 
 drop policy if exists tenant_isolation_assistente_acoes_select on public.assistente_acoes;
 create policy tenant_isolation_assistente_acoes_select on public.assistente_acoes
   for select to authenticated
-  using (organization_id in (select public.fn_user_org_ids()) and user_id = auth.uid());
+  using (organization_id in (select public.fn_user_org_ids()) and user_id = (select auth.uid()));
 
 drop policy if exists tenant_isolation_assistente_estado_da_empresa_select on public.assistente_estado_da_empresa;
 create policy tenant_isolation_assistente_estado_da_empresa_select on public.assistente_estado_da_empresa
@@ -94204,7 +94204,7 @@ create policy tenant_isolation_assistente_chamados_select on public.assistente_c
   for select to authenticated
   using (
     organization_id in (select public.fn_user_org_ids())
-    and (user_id = auth.uid() or public.fn_user_role_in(organization_id) >= 3)
+    and (user_id = (select auth.uid()) or public.fn_user_role_in(organization_id) >= 3)
   );
 
 drop policy if exists tenant_isolation_assistente_usos_select on public.assistente_usos;

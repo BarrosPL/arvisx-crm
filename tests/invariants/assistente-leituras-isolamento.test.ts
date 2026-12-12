@@ -419,6 +419,13 @@ beforeAll(async () => {
       values ('${SESS_B}', '${ORG_B}', 'vix-vitima', '\\x00'::bytea) on conflict (id) do nothing;
     ${semear(GOV_ORG, A, MARCA_A, GOV_SESSION, "a")}
     ${semear(ORG_B, B, MARCA_B, SESS_B, "b")}
+    -- 1.145 (#4138): a sugestão de duplicado por nome é opção da empresa, desligada por padrão.
+    -- As duas empresas a ligam, senão "Clinica Aurora" repetido não forma grupo e o controle
+    -- positivo de crm_find_duplicate_contacts não mede nada.
+    update public.organizations
+       set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{crm}',
+                                coalesce(settings->'crm', '{}'::jsonb) || '{"duplicados_por_nome": true}'::jsonb)
+     where id in ('${GOV_ORG}', '${ORG_B}');
   `);
   idsDaVitima = [ORG_B, USER_B, SESS_B, ...Object.values(B)];
   rest = await subirPostgrest();

@@ -304,3 +304,4 @@
 20261211205500_9684_settle_da_entrega_reconfere_o_contato.sql
 20261212000923_9688_ativacao_ia_dos_editores.sql
 20261212000934_9689_historico_dos_editores.sql
+20261212100000_9840_assistente_auth_uid_uma_vez.sql
