@@ -119,7 +119,10 @@ beforeEach(() => {
   estado.vinculo = { invited_by: "dono-1" };
 });
 
-describe("layout de /app × empresa ainda em configuração", () => {
+// O primeiro caso paga a importação fria do layout de /app, que cresceu com a 1.145 e o ArvisX:
+// no CI ela passou dos 15 s padrão (parte 5 do PR #44 caiu por tempo, não por regra); cada caso
+// seguinte leva ~7 s.
+describe("layout de /app × empresa ainda em configuração", { timeout: 60_000 }, () => {
   it("quem aceitou convite como atendente entra no CRM, sem passar pelo onboarding", async () => {
     const { default: AppLayout } = await import("@/app/app/layout");
     await expect(AppLayout({ children: null })).resolves.toBeTruthy();
