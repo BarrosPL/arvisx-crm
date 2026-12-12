@@ -964,7 +964,7 @@ describe("argumentos", () => {
 
 describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
   const NOME = "crm_list_lead_events";
-  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
 
   it("tem handler, entrada de catálogo, é leitura e não é do harness nem só de pessoa", () => {
     expect(getToolByName(NOME)).toMatchObject({ category: "read", requiresScope: "mcp:read", requiresRole: "agent" });
@@ -974,11 +974,14 @@ describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
     expect(allTools.map((t) => t.name)).toContain(NOME);
   });
 
-  it("entra pelo pacote `reter`, e só por ele", () => {
+  // Atualização 1.145 (ArvisX): o `reter` estourou o teto de 31 no merge; a leitura ficou nele,
+  // de marcação manual (aparece na jornada e só entra marcada uma a uma).
+  it("mora no `reter`, de marcação manual: nenhum pacote a liga sozinho", () => {
     expect(catalogEntry(NOME)!.pacotes).toEqual(["reter"]);
+    expect(catalogEntry(NOME)!.manual).toBe(true);
     for (const p of PACOTES) {
       const ligadas = ligarPacote([], CATALOGO as never, p.id);
-      expect(ligadas.includes(NOME), `com o pacote ${p.id} ligado`).toBe(p.id === "reter");
+      expect(ligadas.includes(NOME), `com o pacote ${p.id} ligado`).toBe(false);
     }
   });
 

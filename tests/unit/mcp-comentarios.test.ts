@@ -91,7 +91,7 @@ describe("catálogo e registro", () => {
       expect(risco === "critico", nome).toBe(CRITICAS.includes(nome));
       expect(entraPorPacote(risco), nome).toBe(!CRITICAS.includes(nome));
     }
-    const catalogo = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+    const catalogo = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
     const pacotes = [...new Set(TODAS.flatMap((n) => [...catalogEntry(n)!.pacotes]))];
     expect(pacotes.length).toBeGreaterThan(0);
     for (const pacote of pacotes) {

@@ -119,7 +119,8 @@ export const TOOLS_ATENDIMENTO = declararTools([
       "Grava direto no cadastro o que a pessoa informou na conversa: nome, e-mail, outro telefone, documento, endereço, data de nascimento e campos personalizados. Só preenche o que está vazio: o que já tem valor não é trocado e fica para a equipe conferir. O documento nunca é mostrado.",
     oQueToca: "Cadastro de clientes",
     risco: "atencao",
-    pacotes: ["reter"],
+    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); igual ao upstream.
+    pacotes: ["vender"],
   },
   {
     name: "crm_list_conversations",

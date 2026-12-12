@@ -24,6 +24,7 @@ const { PACOTES } = await import("@/lib/mcp/tools/pacotes");
 const {
   TETO_TOOLS_POR_AGENTE,
   capacidadesAutomaticasDoPacote,
+  capacidadesManuaisDoPacote,
   desligarPacote,
   ligarPacote,
   vagasExigidasPeloPacote,
@@ -32,11 +33,14 @@ const { CAPACIDADES_DA_ORGANIZACAO } = await import("@/lib/organizacao/capacidad
 const { PACOTE_PADRAO_DO_ONBOARDING } = await import("@/lib/ai/agents/capacidades-padrao");
 
 /** Ferramenta → o pacote em que ela entra. */
+// Atualização 1.145 (ArvisX): as tarefas foram para o `escalar` (como no upstream, `tarefas.ts`)
+// e o anexo e a próxima ação ficaram no `reter` de marcação manual: o `organizar` e o `reter`
+// estouravam o teto de 31 no merge.
 const NOVAS = {
-  crm_list_tasks: "organizar",
-  crm_create_task: "organizar",
-  crm_complete_task: "organizar",
-  crm_update_task: "organizar",
+  crm_list_tasks: "escalar",
+  crm_create_task: "escalar",
+  crm_complete_task: "escalar",
+  crm_update_task: "escalar",
   crm_list_lead_notes: "escalar",
   crm_add_lead_note: "escalar",
   crm_list_lead_attachments: "reter",
@@ -45,10 +49,12 @@ const NOVAS = {
 } as const;
 
 const NOMES = Object.keys(NOVAS) as Array<keyof typeof NOVAS>;
+/** As de marcação manual: aparecem no pacote, mas só entram marcadas uma a uma. */
+const MANUAIS: ReadonlyArray<string> = ["crm_attach_to_lead", "crm_set_next_action"];
 const LEITURAS = ["crm_list_tasks", "crm_list_lead_notes", "crm_list_lead_attachments"];
 const ESCRITAS = NOMES.filter((n) => !LEITURAS.includes(n));
 
-const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
 
 describe("as nove estão no catálogo, com handler", () => {
   it.each(NOMES)("%s tem handler e entrada de catálogo", (nome) => {
@@ -116,21 +122,27 @@ describe("⭐ aparece / não aparece conforme o pacote", () => {
 
     for (const p of PACOTES) {
       const ligadas = ligarPacote([], CATALOGO as never, p.id);
-      expect(ligadas.includes(nome), `${nome} com o pacote ${p.id} ligado`).toBe(p.id === pacote);
+      const esperado = !MANUAIS.includes(nome) && p.id === pacote;
+      expect(ligadas.includes(nome), `${nome} com o pacote ${p.id} ligado`).toBe(esperado);
     }
   });
 
-  it("não falam com o cliente: nenhuma é `critico`, então o toggle do pacote as liga", () => {
+  it("não falam com o cliente: nenhuma é `critico`, então o toggle do pacote as liga (menos as manuais)", () => {
     for (const nome of NOMES) {
-      expect(capacidadesAutomaticasDoPacote(CATALOGO as never, NOVAS[nome])).toContain(nome);
+      expect(catalogEntry(nome)!.risco, nome).not.toBe("critico");
+      if (MANUAIS.includes(nome)) {
+        expect(capacidadesManuaisDoPacote(CATALOGO as never, NOVAS[nome])).toContain(nome);
+      } else {
+        expect(capacidadesAutomaticasDoPacote(CATALOGO as never, NOVAS[nome])).toContain(nome);
+      }
     }
   });
 
   it("desligar o pacote tira as dele", () => {
-    const comOrganizar = ligarPacote([], CATALOGO as never, "organizar");
-    expect(comOrganizar).toContain("crm_create_task");
+    const comEscalar = ligarPacote([], CATALOGO as never, "escalar");
+    expect(comEscalar).toContain("crm_create_task");
     const todos = PACOTES.map((p) => p.id);
-    expect(desligarPacote(comOrganizar, CATALOGO as never, "organizar", todos)).not.toContain(
+    expect(desligarPacote(comEscalar, CATALOGO as never, "escalar", todos)).not.toContain(
       "crm_create_task",
     );
   });

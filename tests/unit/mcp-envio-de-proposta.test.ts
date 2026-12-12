@@ -495,14 +495,15 @@ describe("crm_send_proposal: no catálogo", () => {
     expect(entrada.risco).toBe("critico");
     expect(entraPorPacote(entrada.risco)).toBe(false);
     expect(entrada.capacidade).toBe("propostas");
-    const catalogo = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+    const catalogo = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
     for (const pacote of PACOTES) {
       expect(capacidadesAutomaticasDoPacote(catalogo as never, pacote.id), pacote.id).not.toContain(
         "crm_send_proposal",
       );
     }
     // Aparece no pacote dela para ser marcada à mão.
-    expect(capacidadesCriticasDoPacote(catalogo as never, "reter")).toContain("crm_send_proposal");
+    // Atualização 1.145 (ArvisX): saiu do `reter` (teto de 31) para o `vender`, a jornada da venda.
+    expect(capacidadesCriticasDoPacote(catalogo as never, "vender")).toContain("crm_send_proposal");
   });
 
   it("é escrita com papel de agente, e nenhum argumento escolhe a organização", () => {

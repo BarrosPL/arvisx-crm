@@ -63,7 +63,9 @@ export const TOOLS_COMERCIO = declararTools([
       "Mostra em que situação está a proposta de um negócio, até quando ela vale, os itens e o valor total, com um acesso temporário ao documento enviado.",
     oQueToca: "Propostas comerciais",
     risco: "seguro",
-    pacotes: ["reter"],
+    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); proposta é venda; manual para o agente que nasce no onboarding não ganhá-la.
+    pacotes: ["vender"],
+    manual: true,
     capacidade: "propostas",
   },
   {
@@ -76,7 +78,8 @@ export const TOOLS_COMERCIO = declararTools([
       "Envia ao cliente, na conversa, a proposta que estava em rascunho. Só sai a proposta que a sua equipe aprovou ou, se a empresa permitir, a que tem só itens do catálogo, com o preço do catálogo e sem desconto.",
     oQueToca: "Propostas comerciais",
     risco: "critico",
-    pacotes: ["reter"],
+    // Atualização 1.145 (ArvisX): o teto de 31 por agente estourou no merge da 1.145 (reter chegou a 44: Amigo e hotelaria do upstream mais as da casa); proposta é venda; critico, o pacote não liga.
+    pacotes: ["vender"],
     capacidade: "propostas",
   },
   {

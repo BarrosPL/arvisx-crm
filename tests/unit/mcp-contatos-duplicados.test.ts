@@ -416,7 +416,7 @@ describe("a regra é a da tela, sem cópia", () => {
 
 describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
   const LEITURA = "crm_find_duplicate_contacts";
-  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes }));
+  const CATALOGO = TOOL_CATALOG.map((t) => ({ name: t.name, risco: t.risco, pacotes: t.pacotes, manual: t.manual }));
 
   it("a leitura é de qualquer token de agente, e não é só de pessoa", () => {
     expect(getToolByName(LEITURA)).toMatchObject({ category: "read", requiresScope: "mcp:read", requiresRole: "agent" });
@@ -425,10 +425,14 @@ describe("⭐ no catálogo: quem alcança e por qual pacote aparece", () => {
     expect(IDS_DO_HARNESS.has(LEITURA)).toBe(false);
   });
 
-  it("só `reter` liga a leitura", () => {
+  // Atualização 1.145 (ArvisX): o `reter` estourou o teto de 31 no merge; a leitura ficou nele,
+  // de marcação manual (aparece na jornada e só entra marcada uma a uma).
+  it("mora no `reter`, de marcação manual: nenhum pacote a liga sozinho", () => {
+    expect(catalogEntry(LEITURA)!.pacotes).toEqual(["reter"]);
+    expect(catalogEntry(LEITURA)!.manual).toBe(true);
     for (const p of PACOTES) {
       const ligadas = ligarPacote([], CATALOGO as never, p.id);
-      expect(ligadas.includes(LEITURA), `pacote ${p.id}`).toBe(p.id === "reter");
+      expect(ligadas.includes(LEITURA), `pacote ${p.id}`).toBe(false);
     }
   });
 

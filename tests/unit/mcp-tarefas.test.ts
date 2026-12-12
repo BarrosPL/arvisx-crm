@@ -102,7 +102,7 @@ describe("MCP Tools — Tarefas (crm_create_task, crm_list_tasks, crm_complete_t
     expect(catalogCreate?.rotulo).toBe("Criar tarefa para a equipe");
     expect(catalogList?.rotulo).toBeTruthy();
     expect(catalogComplete?.rotulo).toBe("Concluir tarefa da equipe");
-    expect(catalogUpdate?.rotulo).toBe("Mudar prazo ou responsável da tarefa");
+    expect(catalogUpdate?.rotulo).toBe("Mudar título, texto, prazo ou responsável da tarefa");
 
     // O papel mínimo mora na definição da tool, não no catálogo. No ArvisX a
     // família inteira pede `agent` — ler inclusive: a superfície é a do agente.
