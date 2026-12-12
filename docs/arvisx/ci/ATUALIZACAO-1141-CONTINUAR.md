@@ -1,4 +1,48 @@
-# Atualização DeskcommCRM 1.141 → ArvisX: onde parou (09/12/2026)
+# Atualização DeskcommCRM → ArvisX: onde parou (11/12/2026, noite)
+
+**Estado atual:** a branch `upstream/sync-deskcomm-1141` traz agora o Deskcomm até a **1.145** (main de 11/12), e não
+só a 1.141. Ela foi enviada ao GitHub e está no **PR rascunho #44** (BarrosPL/arvisx-crm). Nada foi para a `main` nem
+para produção.
+
+## Feito em 11/12
+- Merge com a `main` do ArvisX (120dd2dd2): a devolução ao automático fica liberada para qualquer pessoa da equipe
+  (decisão do dono em 11/12).
+- Migration 9838: `fn_conversation_assign` de 8 argumentos com a regra do setor. A 9837 criava uma sobrecarga
+  de 7 argumentos, e as chamadas ficavam ambíguas.
+- Migration 9839: `fn_lead_sector_owners()` e a regra do setor de volta nas policies de leitura do negócio. A 9313
+  do upstream tinha trocado essas policies por `fn_lead_scope()`.
+  - Limite conhecido: `fn_cadencias_provisionar()` recria as policies das cadências sem a regra do setor se o
+    módulo for provisionado depois.
+- Merge da 1.145 (dc120cd86): 23 conflitos.
+  - Os dois cartões de assistente ficam em Configurações › Empresa: o do ArvisX foi para `_assistente-vix.tsx`.
+  - Anexos com um teto só (`MAX_MEDIA_BYTES`).
+  - Silêncio da IA: o fluxo novo do upstream com a janela da organização.
+  - Passagem entre colegas mais o aviso de passagem pendente do upstream.
+  - LGPD: comentários, assistente e clique Meta juntos.
+  - Traduções: a união das duas versões, sem nenhum valor conflitante.
+  - CHANGELOG: o "Não lançado" do ArvisX fica acima das versões 1.142 a 1.145.
+  - README: fica o do ArvisX.
+- As 14 migrations novas do upstream (9636 a 9689) foram acrescentadas à `migracoes-pos-baseline.txt` (306 linhas).
+  Nenhuma delas redefine função de migration 98xx do ArvisX.
+- Conferência do baseline: em nenhuma função a versão nova do upstream ou a do ArvisX ficou escondida por outra
+  definição posterior (script `ultdef.py`, comparando a última definição).
+- Comentários do Instagram: o upstream criou `channel_comments` (canal Zernio) e o ArvisX tem `social_comments`
+  (Meta direto). São tabelas e caminhos diferentes.
+- `tsc` zerado (precisa de `NODE_OPTIONS=--max-old-space-size=12288`). Os testes dos arquivos com conflito estão
+  verdes: 55 arquivos, mais 74 de schemas e automações.
+- `peso-das-ferramentas` medido: 54177 = 53548 + 272 + 357 (as duas ferramentas da hotelaria).
+
+## Falta
+1. CI do PR #44 verde. As falhas do CI se comparam com a lista de 09/12 abaixo e com a base do comentário do PR #10.
+2. `pnpm lint` e `pnpm test:db` locais (rodando no fim da noite de 11/12; logs em `%TEMP%/sync/lint.log` e `db3.log`).
+3. `pnpm build` e conferência visual.
+4. Tirar o PR do rascunho, fazer o merge na `main` e o redeploy do `crm` no Easypanel (`createDotEnv: true`).
+   Depois, ler o log do `init` (backup e as migrations) e fazer o teste de fumaça (`/api/v1/health`, `/` 200,
+   `/app` 307).
+
+---
+
+## Registro de 09/12/2026
 
 Branch local `upstream/sync-deskcomm-1141` (worktree `C:/Users/lcsin/Desktop/arvisx-sync`), commit de merge
 com pais `4c882e9ac` (main ArvisX) e `f2516d191` (deskcomm/main). **Sem push.** Nada foi para a `main` nem para produção.
