@@ -462,3 +462,33 @@ it("⭐ recusa por papel (403) vira o estado de sem permissão, não um erro cru
   expect(screen.queryByRole("alert")).not.toBeInTheDocument();
   expect(screen.queryByTestId("comentarios-vazio")).not.toBeInTheDocument();
 });
+
+// ─── Comentários da página do Facebook (spec agente-de-comentarios, PR 2) ────
+
+it("⭐ comentário da página do Facebook mostra o NOME (sem @) e os textos falam do Facebook", async () => {
+  h.get.mockResolvedValue(
+    pagina(comentario({ rede: "facebook", author: { id: "23", username: null, name: "Maria Souza" }, media_product_type: null })),
+  );
+  montar();
+  const cartao = await screen.findByTestId("comentario");
+  expect(within(cartao).getByText("Maria Souza")).toBeInTheDocument();
+  expect(within(cartao).queryByText("@Maria Souza")).not.toBeInTheDocument();
+  expect(within(cartao).getByRole("button", { name: "Responder — Maria Souza" })).toBeInTheDocument();
+});
+
+it("⭐ apagado na rede: selo, frase, e Responder, Responder em privado e Ocultar desligados", async () => {
+  h.get.mockResolvedValue(pagina(comentario({ rede: "facebook", removido_na_rede_em: new Date().toISOString() })));
+  montar();
+  const cartao = await screen.findByTestId("comentario");
+  expect(within(cartao).getByTestId("apagado-na-rede")).toHaveTextContent("Apagado na rede");
+  expect(within(cartao).getByText(/foi apagado na rede/)).toBeInTheDocument();
+  expect(within(cartao).getByTestId("responder-em-publico")).toBeDisabled();
+  expect(within(cartao).getByRole("button", { name: /^Responder em privado/ })).toBeDisabled();
+  expect(within(cartao).getByRole("button", { name: /^Ocultar/ })).toBeDisabled();
+});
+
+it("oculto na rede (por quem quer que seja) aparece com selo próprio", async () => {
+  h.get.mockResolvedValue(pagina(comentario({ rede: "facebook", oculto_na_rede_em: new Date().toISOString() })));
+  montar();
+  expect(await screen.findByTestId("oculto-na-rede")).toHaveTextContent("Oculto na rede");
+});

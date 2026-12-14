@@ -156,8 +156,18 @@ describe("iniciar", () => {
     expect(url.searchParams.get("state")).toMatch(/^[A-Za-z0-9_-]+\.[0-9a-f]{64}$/);
   });
 
-  it("`para_comentarios` que não é booleano é recusado na validação", async () => {
+  it("⭐ a reautorização da PÁGINA pede as permissões de comentários do Facebook, e não as do Instagram", async () => {
+    const r = await chamar({ acao: "iniciar", para_comentarios: true, rede: "facebook" });
+    expect(r.status).toBe(200);
+    const url = new URL(((await r.json()) as { data: { url: string } }).data.url);
+    expect(url.searchParams.get("scope")).toBe(
+      "pages_show_list,pages_messaging,pages_manage_metadata,instagram_basic,instagram_manage_messages,business_management,pages_manage_engagement,pages_read_user_content,pages_read_engagement",
+    );
+  });
+
+  it("`para_comentarios` que não é booleano é recusado na validação; rede fora do vocabulário também", async () => {
     expect((await chamar({ acao: "iniciar", para_comentarios: "sim" })).status).toBe(400);
+    expect((await chamar({ acao: "iniciar", para_comentarios: true, rede: "tiktok" })).status).toBe(400);
   });
 });
 
@@ -261,10 +271,10 @@ describe("desconectar", () => {
   });
 });
 
-describe("comentários do Instagram", () => {
+describe("comentários do Instagram e da página do Facebook", () => {
   const ID = "6a0f6a1e-5d7b-4c55-9f4d-6f7a3c1e2b10";
 
-  it("o GET diz o estado dos comentários de cada conexão do Instagram, e só delas", async () => {
+  it("o GET diz o estado dos comentários de cada conexão, a da página inclusive", async () => {
     h.conexoes.mockResolvedValue([
       { id: "s-fb", rede: "facebook", conta: "111", displayName: "facebook · Loja", status: "WORKING", metadata: {} },
       {
@@ -288,7 +298,10 @@ describe("comentários do Instagram", () => {
       },
     ]);
     const { data } = (await (await GET()).json()) as { data: { conexoes: Record<string, unknown>[] } };
-    expect(data.conexoes[0]).not.toHaveProperty("comentarios");
+    // A página tem comentários, com as permissões DELA (aqui, nenhuma concedida).
+    expect(data.conexoes[0]).toMatchObject({
+      comentarios: { modo: "off", escopo_concedido: false, disponivel: false },
+    });
     // Conexão antiga: segue ativa para mensagens, e diz que falta a permissão.
     expect(data.conexoes[1]).toMatchObject({
       status: "WORKING",
@@ -303,7 +316,8 @@ describe("comentários do Instagram", () => {
     const r = await chamar({ acao: "comentarios_modo", channel_session_id: ID, modo: "registrar" });
     expect(r.status).toBe(200);
     expect(((await r.json()) as { data: unknown }).data).toEqual({ modo: "registrar", alterado: true });
-    expect(h.modo).toHaveBeenCalledWith({}, "org-1", ID, "registrar");
+    // O App Secret vai junto: na página do Facebook, ligar põe o `feed` na assinatura.
+    expect(h.modo).toHaveBeenCalledWith({}, "org-1", ID, "registrar", { appSecret: "app-secret" });
     expect(h.audit).toHaveBeenCalledWith(
       expect.objectContaining({
         action: "channel.comentarios_modo_alterado",

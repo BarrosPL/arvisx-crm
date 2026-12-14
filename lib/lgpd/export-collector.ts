@@ -735,9 +735,13 @@ export interface MetaCtwaClickRow {
  */
 export interface SocialCommentRow {
   comment_id: string;
+  /** `instagram` ou `facebook` (página) — migration 9841. */
+  rede: string;
   media_id: string | null;
   media_product_type: string | null;
   author_username: string | null;
+  /** O nome com que comentou (a página do Facebook manda o nome) — migration 9842. */
+  author_name: string | null;
   text: string | null;
   commented_at: string;
   estado: string;
@@ -2626,7 +2630,7 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
   const social_comments: SocialCommentRow[] = [];
   if (contactId) {
     const COLUNAS_DO_COMENTARIO =
-      "comment_id, media_id, media_product_type, author_id, author_username, text, commented_at, estado, public_reply, private_reply";
+      "comment_id, rede, media_id, media_product_type, author_id, author_username, author_name, text, commented_at, estado, public_reply, private_reply";
     type LinhaDoComentario = Omit<SocialCommentRow, "public_reply" | "private_reply"> & {
       author_id: string | null;
       public_reply: unknown;
@@ -2651,9 +2655,10 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
         .order("commented_at")
         .limit(500);
       if (erroDoAutor) throw erroDoAutor;
-      const vistos = new Set(linhas.map((l) => l.comment_id));
+      // A chave única é por rede (9841): o mesmo id pode existir nas duas.
+      const vistos = new Set(linhas.map((l) => `${l.rede}:${l.comment_id}`));
       for (const l of (doAutor ?? []) as unknown as LinhaDoComentario[]) {
-        if (!vistos.has(l.comment_id)) linhas.push(l);
+        if (!vistos.has(`${l.rede}:${l.comment_id}`)) linhas.push(l);
       }
     }
     conferirTeto("social_comments", linhas, 500);
@@ -2665,9 +2670,11 @@ export async function collectExportData(args: CollectArgs): Promise<ExportPayloa
     for (const l of linhas) {
       social_comments.push({
         comment_id: l.comment_id,
+        rede: l.rede,
         media_id: l.media_id,
         media_product_type: l.media_product_type,
         author_username: l.author_username,
+        author_name: l.author_name,
         text: l.text,
         commented_at: l.commented_at,
         estado: l.estado,

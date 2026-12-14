@@ -585,3 +585,49 @@ publicação.
   (modo de registro, e modo real contra uma porta local que não responde, que
   deixa a resposta incerta). **A CONFIRMAR:** a resposta aceita pela Meta nunca
   foi exercitada pela tela; depende de conta real e do Acesso avançado.
+
+## 16. A página do Facebook (spec `agente-de-comentarios`, PR 2)
+
+A página conectada pela conexão direta também recebe e responde comentários,
+pelo mesmo caminho do Instagram. O que muda:
+
+- **Receber.** Objeto `page`, campo `feed` do webhook (`item: "comment"`).
+  `verb: add` grava a linha com `rede = 'facebook'`; `edited` troca o texto
+  enquanto ninguém respondeu nem há decisão do agente; `remove` e `hide`
+  marcam `removido_na_rede_em` / `oculto_na_rede_em` e invalidam a decisão que
+  esperava aprovação; `unhide` limpa a marca de oculto. Publicação, reação e
+  compartilhamento são ignorados. Comentário da própria página (`from.id` =
+  id da página) não entra.
+- **Quem comentou.** O Facebook manda `from { id, name }`: o nome vai em
+  `author_name`, e `author_username` fica nulo (a tela mostra o nome, sem @).
+- **Assinatura.** `feed` NÃO entra em `CAMPOS_DA_ASSINATURA` para todos. Ele
+  entra no `subscribed_apps` da página só quando o modo dos comentários da
+  conexão do Facebook sai de `off` (a assinatura é feita ANTES de gravar o
+  modo; se a Meta recusa, o modo não muda), e sai quando volta para `off` ou
+  quando a conexão do Facebook é desconectada e a do Instagram fica. Como o
+  `subscribed_apps` troca a lista inteira, reconectar a página mantém o `feed`
+  se os comentários do Facebook estão ligados.
+- **Permissões.** `pages_manage_engagement`, `pages_read_user_content` e
+  `pages_read_engagement`, pedidas só no "Reautorizar para comentários" do
+  cartão da página. `escopo_concedido` é calculado por rede: as do Instagram
+  não liberam a página, e vice-versa.
+- **Responder.** Pública: `POST /{comment-id}/comments` com `message`.
+  Ocultar: `POST /{comment-id}` com `is_hidden: true`. Privada:
+  `POST /{page-id}/messages` com `recipient.comment_id`, até 7 dias depois do
+  comentário, uma por comentário; a resposta entra na conversa do Messenger.
+  O id de comentário da página tem a forma `<post>_<comentário>`; só dígitos e
+  sublinhado viram caminho de chamada.
+- **Apagado na rede.** Responder, responder em privado e ocultar recusam com
+  `422 comentario_removido`.
+- **LGPD (migration 9842).** A anonimização acha a pessoa também por
+  `facebook:<página>:<id>`, apaga `author_name` e redige os textos das
+  decisões do agente desses comentários.
+
+**A CONFIRMAR com conta real** (nada disto foi testado contra a Meta):
+o caminho exato da resposta pública (`/{comment-id}/comments` ou
+`/{comment-id}`); se `parent_id` de comentário direto na publicação é mesmo o
+`post_id`; se `from` vem preenchido; como chega o comentário da própria
+página; se trocar os campos do `subscribed_apps` exige reautorização; qual
+permissão o `is_hidden` pede; se a privada funciona em comentário de anúncio;
+se o `from.id` do comentário é o mesmo id da pessoa no Messenger (a LGPD
+depende disso); e a aprovação das três permissões no App Review.

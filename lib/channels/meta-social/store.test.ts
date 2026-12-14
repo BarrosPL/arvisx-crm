@@ -93,8 +93,22 @@ describe("conectarPagina", () => {
     expect(h.inserts[1]!.metadata as Record<string, unknown>).toHaveProperty("instagram_username");
     expect(h.inserts[0]!.metadata as Record<string, unknown>).not.toHaveProperty("instagram_username");
     expect((h.inserts[0]!.metadata as Record<string, unknown>).meta_user_id).toBe("777");
-    expect(h.assinar).toHaveBeenCalledWith("111", "page-token", "s");
+    // Página nova: comentários da página desligados, então o `feed` NÃO entra.
+    expect(h.assinar).toHaveBeenCalledWith("111", "page-token", "s", { comComentariosDaPagina: false });
     expect(h.updates.at(-1)).toMatchObject({ status: "WORKING" });
+  });
+
+  it("⭐ reconectar a página com os comentários do Facebook ligados mantém o `feed` na assinatura", async () => {
+    h.existentes = [
+      {
+        id: "sessao-fb",
+        organization_id: "org-a",
+        meta_social_account_id: "111",
+        metadata: { social_platform: "facebook", comentarios_modo: "registrar" },
+      },
+    ];
+    await conectarPagina(banco(), { ...PEDIDO, redes: ["instagram"] });
+    expect(h.assinar).toHaveBeenCalledWith("111", "page-token", "s", { comComentariosDaPagina: true });
   });
 
   it("conta ativa em OUTRA organização: recusa antes de qualquer gravação", async () => {
@@ -190,10 +204,19 @@ describe("estadoDosComentarios", () => {
     });
   });
 
-  it("no Messenger nunca está disponível, mesmo com as permissões", () => {
-    const metadata = { meta_escopos_concedidos: ["instagram_manage_comments", "pages_read_engagement"] };
-    expect(estadoDosComentarios({ rede: "facebook", metadata }).disponivel).toBe(false);
-    expect(estadoDosComentarios({ rede: "instagram", metadata }).disponivel).toBe(true);
+  it("⭐ cada rede confere as SUAS permissões: as do Instagram não liberam a página, e vice-versa", () => {
+    const doInstagram = { meta_escopos_concedidos: ["instagram_manage_comments", "pages_read_engagement"] };
+    expect(estadoDosComentarios({ rede: "facebook", metadata: doInstagram }).disponivel).toBe(false);
+    expect(estadoDosComentarios({ rede: "instagram", metadata: doInstagram }).disponivel).toBe(true);
+    const daPagina = {
+      meta_escopos_concedidos: ["pages_manage_engagement", "pages_read_user_content", "pages_read_engagement"],
+    };
+    expect(estadoDosComentarios({ rede: "facebook", metadata: daPagina })).toEqual({
+      modo: "off",
+      escopo_concedido: true,
+      disponivel: true,
+    });
+    expect(estadoDosComentarios({ rede: "instagram", metadata: daPagina }).disponivel).toBe(false);
   });
 });
 
@@ -209,7 +232,13 @@ describe("definirModoDeComentarios", () => {
           eq: (c: string, v: unknown) => ((filtros[c] = v), q),
           is: () => q,
           maybeSingle: async () => ({
-            data: linha && linha.organization_id === filtros.organization_id && linha.id === filtros.id ? linha : null,
+            // Pelo id (a conexão) ou pela conta (o token da página, `tokenDaSessao`).
+            data:
+              linha &&
+              linha.organization_id === filtros.organization_id &&
+              (linha.id === filtros.id || (filtros.id === undefined && linha.meta_social_account_id === filtros.meta_social_account_id))
+                ? { ...linha, meta_social_token_encrypted: "cifrado" }
+                : null,
             error: null,
           }),
           update: (row: { metadata: Record<string, unknown> }) => {
@@ -257,10 +286,61 @@ describe("definirModoDeComentarios", () => {
     expect(gravado.metadata).toBeUndefined();
   });
 
-  it("conexão do Messenger recusa: comentários são só do Instagram", async () => {
-    const { db, gravado } = bancoDoModo({ ...IG, metadata: { social_platform: "facebook" } });
-    await expect(definirModoDeComentarios(db, "org-a", "sessao-ig", "real")).rejects.toMatchObject({ status: 422 });
+  const FB = {
+    ...IG,
+    id: "sessao-fb",
+    meta_social_account_id: "111",
+    display_name: "facebook · Loja",
+    metadata: { social_platform: "facebook", meta_page_name: "Loja" },
+  };
+
+  it("o Instagram não mexe na assinatura da página: o campo é do painel do app", async () => {
+    const { db } = bancoDoModo(IG);
+    await definirModoDeComentarios(db, "org-a", "sessao-ig", "real", { appSecret: "s" });
+    expect(h.assinar).not.toHaveBeenCalled();
+  });
+
+  it("⭐ página do Facebook: ligar assina o `feed` ANTES de gravar o modo", async () => {
+    const { db, gravado } = bancoDoModo(FB);
+    expect(await definirModoDeComentarios(db, "org-a", "sessao-fb", "registrar", { appSecret: "s" })).toEqual({
+      anterior: "off",
+      atual: "registrar",
+    });
+    expect(h.assinar).toHaveBeenCalledWith("111", "token", "s", { comComentariosDaPagina: true });
+    expect(gravado.metadata).toEqual({ ...FB.metadata, comentarios_modo: "registrar" });
+  });
+
+  it("⭐ página do Facebook: a Meta recusando a assinatura, o modo NÃO muda (502 com a frase)", async () => {
+    h.assinar.mockRejectedValueOnce(new Error("fora"));
+    const { db, gravado } = bancoDoModo(FB);
+    await expect(definirModoDeComentarios(db, "org-a", "sessao-fb", "real", { appSecret: "s" })).rejects.toMatchObject({
+      status: 502,
+      code: "upstream_unavailable",
+    });
     expect(gravado.metadata).toBeUndefined();
+  });
+
+  it("página do Facebook sem o app da Meta configurado: ligar recusa (503) e nada é gravado", async () => {
+    const { db, gravado } = bancoDoModo(FB);
+    await expect(definirModoDeComentarios(db, "org-a", "sessao-fb", "registrar")).rejects.toMatchObject({ status: 503 });
+    expect(gravado.metadata).toBeUndefined();
+  });
+
+  it("⭐ página do Facebook: desligar grava `off` e tira o `feed`; a Meta falhando não impede desligar", async () => {
+    h.assinar.mockRejectedValueOnce(new Error("fora"));
+    const { db, gravado } = bancoDoModo({ ...FB, metadata: { ...FB.metadata, comentarios_modo: "real" } });
+    expect(await definirModoDeComentarios(db, "org-a", "sessao-fb", "off", { appSecret: "s" })).toEqual({
+      anterior: "real",
+      atual: "off",
+    });
+    expect(gravado.metadata).toMatchObject({ comentarios_modo: "off" });
+    expect(h.assinar).toHaveBeenCalledWith("111", "token", "s", { comComentariosDaPagina: false });
+  });
+
+  it("página do Facebook: de registrar para real não refaz a assinatura (o `feed` já está)", async () => {
+    const { db } = bancoDoModo({ ...FB, metadata: { ...FB.metadata, comentarios_modo: "registrar" } });
+    await definirModoDeComentarios(db, "org-a", "sessao-fb", "real", { appSecret: "s" });
+    expect(h.assinar).not.toHaveBeenCalled();
   });
 
   it("pedir o modo que já está não grava nada", async () => {

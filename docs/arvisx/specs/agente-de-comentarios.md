@@ -698,6 +698,10 @@ agente atende só `social_comments` (conexão direta).
 
 ## 11. Facebook (páginas)
 
+> **Feito no PR 2** (14/12/2026, migration 9842): receber, responder, ocultar,
+> privada, escopos por rede, bloco no cartão e LGPD. Como ficou e o que segue
+> A CONFIRMAR: `docs/integracao/comentarios-do-instagram.md`, seção 16.
+
 ### 11.1 Receber
 
 - Objeto **`page`**, campo **`feed`** do webhook. **CONFIRMADO** na referência

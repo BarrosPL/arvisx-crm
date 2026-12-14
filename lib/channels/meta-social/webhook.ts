@@ -13,7 +13,7 @@
  * escolhe a organização: só aponta a conta, e a conta só existe numa sessão
  * ativa (índice único entre ativas, migration 9800).
  *
- * ─── Comentários (só no Instagram) ──────────────────────────────────────────
+ * ─── Comentários do Instagram ───────────────────────────────────────────────
  *
  * Comentário em publicação não vem em `messaging`: vem em `changes`, um item
  * por comentário, com `field: "comments"` (ou `"live_comments"`, numa
@@ -37,6 +37,25 @@
  * também manda `from.self_ig_scoped_id` nesse caso, mas a referência lista o
  * campo sem dizer quando ele vem, e tratá-lo como "é da conta" arriscaria
  * descartar comentário de cliente.
+ *
+ * ─── Comentários da página do Facebook ──────────────────────────────────────
+ *
+ * Na página, o comentário vem no objeto `page`, em `changes`, com
+ * `field: "feed"` — o mesmo campo que avisa post, reação e compartilhamento.
+ * Só `value.item === "comment"` interessa; o resto some daqui. O `value`
+ * (referência do webhook de página, lida em 14/12/2026):
+ *
+ *   { item: "comment", verb: "add" | "edited" | "remove" | "hide" | "unhide" | …,
+ *     comment_id, post_id, parent_id, from: { id, name }, message, created_time }
+ *
+ *   - `verb: "add"` é o comentário novo (evento `comentario`);
+ *   - `edited`, `remove`, `hide` e `unhide` são mudanças num comentário que
+ *     já existe (evento `comentario_alterado`); `edit` é aceito como sinônimo;
+ *   - `parent_id` é a PUBLICAÇÃO quando o comentário é direto nela (igual a
+ *     `post_id`), e o comentário de cima quando é resposta. Só o segundo caso
+ *     vira `parentId` (A CONFIRMAR com conta real: a referência não diz);
+ *   - `created_time` (segundos) é a hora do comentário; sem ele, a da entrega;
+ *   - o comentário da PRÓPRIA página volta com `from.id` = a página.
  *
  * Tolerante por construção: evento que não interessa (ou que não tem o mínimo
  * para ser lido) some daqui sem lançar — a rota responde 200 e a Meta não
@@ -79,7 +98,7 @@ export type EventoDireto =
     }
   | {
       tipo: "comentario";
-      /** Sempre `instagram`: comentário do Facebook não é lido. */
+      /** `instagram` (campo `comments`/`live_comments`) ou `facebook` (campo `feed` da página). */
       rede: RedeDireta;
       conta: string;
       /** O id do comentário na rede — a chave da idempotência. */
@@ -92,15 +111,34 @@ export type EventoDireto =
       adTitle: string | null;
       autorId: string | null;
       autorUsuario: string | null;
+      /** O nome de quem comentou (o Facebook manda o nome, não um nome de usuário). */
+      autorNome: string | null;
       /** O texto INTEIRO. `null` quando o comentário não tem texto. */
       texto: string | null;
       /** Veio de `live_comments` (transmissão ao vivo). */
       aoVivo: boolean;
       /** Escrito pela própria conta — inclusive a resposta que o CRM publicou. */
       proprio: boolean;
-      /** A hora da notificação: o payload não traz a hora do comentário em si. */
+      /**
+       * A hora do comentário quando a rede a manda (Facebook: `created_time`); no
+       * Instagram, a da notificação: o payload não traz a hora do comentário em si.
+       */
+      quando: string;
+    }
+  | {
+      /** Um comentário que já existe mudou NA REDE (só a página do Facebook avisa). */
+      tipo: "comentario_alterado";
+      rede: RedeDireta;
+      conta: string;
+      commentId: string;
+      alteracao: AlteracaoDoComentario;
+      /** O texto novo, na edição. */
+      texto: string | null;
       quando: string;
     };
+
+/** O que a rede avisou de um comentário que já existe. */
+export type AlteracaoDoComentario = "editado" | "removido" | "oculto" | "reexibido";
 
 const id = z.union([z.string(), z.number()]).transform((v) => String(v));
 const anexoSchema = z
@@ -146,6 +184,21 @@ const comentarioSchema = z
         ad_id: id.nullish(),
         ad_title: z.string().nullish(),
       })
+      .loose()
+      .nullish(),
+  })
+  .loose();
+const comentarioDaPaginaSchema = z
+  .object({
+    item: z.string(),
+    verb: z.string().optional(),
+    comment_id: id.optional(),
+    post_id: id.optional(),
+    parent_id: id.nullish(),
+    message: z.string().nullish(),
+    created_time: z.union([z.number(), z.string()]).optional(),
+    from: z
+      .object({ id: id.optional(), name: z.string().nullish() })
       .loose()
       .nullish(),
   })
@@ -217,8 +270,75 @@ function lerComentario(
     adTitle: textoCurto(c.ad_title ?? c.media?.ad_title, 500),
     autorId,
     autorUsuario: textoCurto(c.from?.username, 100),
+    autorNome: null,
     texto,
     aoVivo: campo === "live_comments",
+    proprio: autorId === conta,
+    quando,
+  };
+}
+
+const ALTERACOES_DA_PAGINA: Record<string, AlteracaoDoComentario> = {
+  edited: "editado",
+  edit: "editado",
+  remove: "removido",
+  hide: "oculto",
+  unhide: "reexibido",
+};
+
+/** `created_time` da página: segundos (número ou texto) ou data ISO. `null` = ilegível. */
+function horaDaPagina(valor: number | string | undefined): string | null {
+  if (typeof valor === "number") return Number.isFinite(valor) && valor > 0 ? iso(valor) : null;
+  if (typeof valor !== "string" || !valor) return null;
+  if (/^[0-9]{1,13}$/.test(valor)) return iso(Number(valor));
+  const ms = Date.parse(valor);
+  return Number.isFinite(ms) ? new Date(ms).toISOString() : null;
+}
+
+/** Uma mudança `feed` da página → o evento de comentário. `null` = não é comentário legível. */
+function lerComentarioDaPagina(conta: string, campo: string, valor: unknown, quandoDaEntrega: string): EventoDireto | null {
+  if (campo !== "feed") return null;
+  const lido = comentarioDaPaginaSchema.safeParse(valor);
+  if (!lido.success || lido.data.item !== "comment") return null;
+  const c = lido.data;
+  const commentId = idDaRede(c.comment_id);
+  if (!commentId) return null;
+  const verbo = c.verb ?? "add";
+  const quando = horaDaPagina(c.created_time) ?? quandoDaEntrega;
+  if (verbo !== "add") {
+    // `hasOwn`: um verbo como "constructor" não pode achar o protótipo do objeto.
+    if (!Object.hasOwn(ALTERACOES_DA_PAGINA, verbo)) return null;
+    const alteracao = ALTERACOES_DA_PAGINA[verbo] as AlteracaoDoComentario;
+    return {
+      tipo: "comentario_alterado",
+      rede: "facebook",
+      conta,
+      commentId,
+      alteracao,
+      texto: alteracao === "editado" && typeof c.message === "string" && c.message.length > 0 ? c.message : null,
+      quando: quandoDaEntrega,
+    };
+  }
+  const postId = idDaRede(c.post_id);
+  const paiBruto = idDaRede(c.parent_id);
+  const autorId = idDaRede(c.from?.id);
+  return {
+    tipo: "comentario",
+    rede: "facebook",
+    conta,
+    commentId,
+    // Comentário direto na publicação traz a própria publicação em `parent_id`.
+    parentId: paiBruto && paiBruto !== postId ? paiBruto : null,
+    mediaId: postId,
+    mediaProductType: null,
+    // A notificação da página não diz se a publicação é anúncio.
+    adId: null,
+    adTitle: null,
+    autorId,
+    autorUsuario: null,
+    autorNome: textoCurto(c.from?.name, 200),
+    texto: typeof c.message === "string" && c.message.length > 0 ? c.message : null,
+    aoVivo: false,
     proprio: autorId === conta,
     quando,
   };
@@ -271,6 +391,13 @@ export function lerWebhookDireto(corpo: unknown): EventoDireto[] {
         const mudanca = mudancaSchema.safeParse(bruta);
         if (!mudanca.success) continue;
         const comentario = lerComentario(conta, mudanca.data.field, mudanca.data.value, iso(entrada.time));
+        if (comentario) eventos.push(comentario);
+      }
+    } else {
+      for (const bruta of entrada.changes ?? []) {
+        const mudanca = mudancaSchema.safeParse(bruta);
+        if (!mudanca.success) continue;
+        const comentario = lerComentarioDaPagina(conta, mudanca.data.field, mudanca.data.value, iso(entrada.time));
         if (comentario) eventos.push(comentario);
       }
     }

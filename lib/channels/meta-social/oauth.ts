@@ -21,6 +21,7 @@
 import { graphVersion } from "@/lib/graph-version";
 
 import { chamarGraph } from "./graph";
+import type { RedeDireta } from "./webhook";
 
 /**
  * As permissões pedidas no diálogo do login NORMAL — as de atendimento por
@@ -53,10 +54,18 @@ export const ESCOPOS_OBRIGATORIOS = ["pages_show_list", "pages_messaging", "page
 export const ESCOPOS_DO_INSTAGRAM = ["instagram_basic", "instagram_manage_messages"] as const;
 
 /**
- * As de COMENTÁRIOS do Instagram — as que o webhook `comments`/`live_comments`
- * exige além das que a conexão já pedia (matriz de campos e permissões da
- * Meta, login do Facebook: `instagram_basic`, `instagram_manage_comments`,
- * `pages_manage_metadata`, `pages_read_engagement`, `pages_show_list`).
+ * As de COMENTÁRIOS, por rede.
+ *
+ * Instagram — as que o webhook `comments`/`live_comments` exige além das que a
+ * conexão já pedia (matriz de campos e permissões da Meta, login do Facebook:
+ * `instagram_basic`, `instagram_manage_comments`, `pages_manage_metadata`,
+ * `pages_read_engagement`, `pages_show_list`).
+ *
+ * Facebook (página) — `pages_manage_engagement` (responder e ocultar
+ * comentários da página), `pages_read_user_content` (ler o que as pessoas
+ * escrevem na página, inclusive quem comentou) e `pages_read_engagement`.
+ * O webhook `feed` em si pede `pages_manage_metadata`, que o login normal já
+ * pede. A resposta privada usa `pages_messaging`, também do login normal.
  *
  * OPCIONAIS, e é por isso que NÃO entram em `ESCOPOS_DO_INSTAGRAM` nem em
  * `ESCOPOS_DO_LOGIN`: aquelas listas decidem se a conexão acontece, e uma
@@ -66,15 +75,37 @@ export const ESCOPOS_DO_INSTAGRAM = ["instagram_basic", "instagram_manage_messag
  * ficam indisponíveis, e a conexão diz isso (`estadoDosComentarios`, em
  * `./store.ts`).
  */
-export const ESCOPOS_DE_COMENTARIOS = ["instagram_manage_comments", "pages_read_engagement"] as const;
+export const ESCOPOS_DE_COMENTARIOS_POR_REDE = {
+  instagram: ["instagram_manage_comments", "pages_read_engagement"],
+  facebook: ["pages_manage_engagement", "pages_read_user_content", "pages_read_engagement"],
+} as const satisfies Record<RedeDireta, readonly string[]>;
+
+/** As de comentários do Instagram (o nome de antes do Facebook ter comentários). */
+export const ESCOPOS_DE_COMENTARIOS = ESCOPOS_DE_COMENTARIOS_POR_REDE.instagram;
 
 /**
- * O que o login de REAUTORIZAÇÃO para comentários pede: tudo do login normal
- * mais as duas de comentários. É um login próprio, que só começa quando
- * alguém pede (`urlDoLogin` com `paraComentarios`); o login normal nunca usa
- * esta lista.
+ * O que o login de REAUTORIZAÇÃO para comentários de UMA rede pede: tudo do
+ * login normal mais as de comentários daquela rede. É um login próprio, que só
+ * começa quando alguém pede (`urlDoLogin` com `paraComentarios`); o login
+ * normal nunca usa esta lista. Uma rede por vez, de propósito: se a Meta ainda
+ * não liberou para o app as permissões de uma rede, pedi-las junto derrubaria
+ * ("Invalid Scopes") a reautorização da outra.
  */
+export function escoposDaReautorizacao(rede: RedeDireta): readonly string[] {
+  return [...new Set([...ESCOPOS_DO_LOGIN, ...ESCOPOS_DE_COMENTARIOS_POR_REDE[rede]])];
+}
+
+/** A reautorização do Instagram (a única que existia antes do Facebook). */
 export const ESCOPOS_DA_REAUTORIZACAO_PARA_COMENTARIOS = [...ESCOPOS_DO_LOGIN, ...ESCOPOS_DE_COMENTARIOS] as const;
+
+/** Todas as permissões que o produto conhece: as do login normal e as de comentários das duas redes. */
+const ESCOPOS_CONHECIDOS: readonly string[] = [
+  ...new Set([
+    ...ESCOPOS_DO_LOGIN,
+    ...ESCOPOS_DE_COMENTARIOS_POR_REDE.instagram,
+    ...ESCOPOS_DE_COMENTARIOS_POR_REDE.facebook,
+  ]),
+];
 
 /** O caminho da volta — o MESMO que o dono cadastra no app da Meta. */
 export const CAMINHO_DA_VOLTA = "/auth/meta-social-return";
@@ -85,13 +116,16 @@ export function urlDoLogin(entrada: {
   estado: string;
   /** Login de reautorização: pede também as permissões de comentários. */
   paraComentarios?: boolean;
+  /** De qual rede são os comentários da reautorização. Ausente = Instagram. */
+  redeDosComentarios?: RedeDireta;
 }): string {
   const url = new URL(`https://www.facebook.com/${graphVersion()}/dialog/oauth`);
   url.searchParams.set("client_id", entrada.appId);
   url.searchParams.set("redirect_uri", entrada.redirectUri);
   url.searchParams.set("state", entrada.estado);
   url.searchParams.set("response_type", "code");
-  const escopos = entrada.paraComentarios === true ? ESCOPOS_DA_REAUTORIZACAO_PARA_COMENTARIOS : ESCOPOS_DO_LOGIN;
+  const escopos =
+    entrada.paraComentarios === true ? escoposDaReautorizacao(entrada.redeDosComentarios ?? "instagram") : ESCOPOS_DO_LOGIN;
   url.searchParams.set("scope", escopos.join(","));
   // Quem negou uma permissão na primeira vez é perguntado de novo: sem isto o
   // diálogo pula o que foi negado e a reconexão nunca conserta nada.
@@ -150,17 +184,18 @@ export async function permissoesNegadas(token: string, appSecret: string): Promi
 
 /**
  * As permissões que a pessoa CONCEDEU, dentre as que o produto conhece (as do
- * login normal e as de comentários). É o que fica gravado na conexão, para ela
- * saber dizer — sem perguntar de novo à Meta — se tem as de comentários.
+ * login normal e as de comentários das duas redes). É o que fica gravado na
+ * conexão, para ela saber dizer — sem perguntar de novo à Meta — se tem as de
+ * comentários.
  *
- * A lista é a da reautorização mesmo num login normal: `me/permissions`
- * devolve TUDO o que a pessoa já concedeu ao app, então quem reautorizou para
- * comentários e depois reconectou pelo login normal continua com as duas
- * gravadas.
+ * A lista é a de todas as reautorizações mesmo num login normal:
+ * `me/permissions` devolve TUDO o que a pessoa já concedeu ao app, então quem
+ * reautorizou para comentários e depois reconectou pelo login normal continua
+ * com elas gravadas.
  */
 export async function escoposConcedidos(token: string, appSecret: string): Promise<string[]> {
   const concedidas = await permissoesConcedidasNaMeta(token, appSecret);
-  return ESCOPOS_DA_REAUTORIZACAO_PARA_COMENTARIOS.filter((e) => concedidas.has(e));
+  return ESCOPOS_CONHECIDOS.filter((e) => concedidas.has(e));
 }
 
 /** O id da pessoa no app (app-scoped). É o que o pedido de exclusão da Meta traz. */
@@ -243,16 +278,39 @@ export const CAMPOS_DA_ASSINATURA = [
 ] as const;
 
 /**
+ * O campo de página que traz os comentários das publicações da página (e
+ * também posts, reações e compartilhamentos, que a leitura descarta). NÃO entra
+ * em `CAMPOS_DA_ASSINATURA`: assinado para toda página, faria toda página
+ * conectada mandar ao webhook cada post e cada reação. Entra só na página cujos
+ * comentários do Facebook estão ligados (modo diferente de `off`).
+ */
+export const CAMPO_DOS_COMENTARIOS_DA_PAGINA = "feed";
+
+/** Os campos da assinatura da página: os de mensagens e, quando pedido, o dos comentários. */
+export function camposDaAssinatura(comComentariosDaPagina: boolean): string[] {
+  return comComentariosDaPagina ? [...CAMPOS_DA_ASSINATURA, CAMPO_DOS_COMENTARIOS_DA_PAGINA] : [...CAMPOS_DA_ASSINATURA];
+}
+
+/**
  * Assina o app NA PÁGINA. É esta assinatura que faz a Meta entregar ao webhook
  * da instalação as mensagens da página — e as do Instagram ligado a ela: na
  * Messenger Platform, o Instagram profissional entrega pelo app assinado na
  * página vinculada, com o objeto `instagram` habilitado no painel do app.
+ *
+ * A lista enviada SUBSTITUI a anterior: quem assina sem `comComentariosDaPagina`
+ * tira o `feed` de uma página que o tinha. Por isso quem chama decide pelo modo
+ * dos comentários da conexão do Facebook daquela página.
  */
-export async function assinarAppNaPagina(pageId: string, pageToken: string, appSecret: string): Promise<void> {
+export async function assinarAppNaPagina(
+  pageId: string,
+  pageToken: string,
+  appSecret: string,
+  opcoes: { comComentariosDaPagina?: boolean } = {},
+): Promise<void> {
   const r = await chamarGraph<{ success?: boolean }>(`${pageId}/subscribed_apps`, {
     token: pageToken,
     appSecret,
-    formulario: { subscribed_fields: CAMPOS_DA_ASSINATURA.join(",") },
+    formulario: { subscribed_fields: camposDaAssinatura(opcoes.comComentariosDaPagina === true).join(",") },
   });
   if (r.success !== true) throw new Error("a Meta não confirmou a assinatura da página");
 }

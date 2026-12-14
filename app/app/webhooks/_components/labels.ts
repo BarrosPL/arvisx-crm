@@ -93,7 +93,7 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   "conversation.ai_resumed": "Quando o atendimento automático voltar numa conversa",
   // Comentário em publicação, não mensagem: a frase diz ONDE, porque quem monta
   // a regra precisa saber que isto não é a caixa de entrada.
-  "comment.received": "Quando chegar um comentário no Instagram",
+  "comment.received": "Quando chegar um comentário no Instagram ou no Facebook",
   // #1749 — "negócio alterado". A frase diz o FATO (a edição do negócio) e não
   // "negócio atualizado", que sugeriria qualquer escrita do sistema: o evento
   // nasce só do PATCH de edição do negócio, e o detalhe do que mudou vai na

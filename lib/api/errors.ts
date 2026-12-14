@@ -485,6 +485,7 @@ export const ApiErrorCodes = {
   janela_de_7_dias: "janela_de_7_dias", // 422: passou o prazo da rede para a resposta privada
   comentario_ao_vivo: "comentario_ao_vivo", // 422: a rede não aceita esta ação em comentário de transmissão ao vivo
   comentario_oculto: "comentario_oculto", // 422: a rede não aceita resposta pública a comentário oculto
+  comentario_removido: "comentario_removido", // 422: a rede avisou que o comentário foi apagado (página do Facebook)
   escopo_ausente: "escopo_ausente", // 422: a conexão não tem a permissão de comentários; reautorizar resolve
   contato_bloqueado: "contato_bloqueado", // 422: a pessoa pediu para não receber mensagens (ou é contato pessoal)
   contato_anonimizado: "contato_anonimizado", // 409: o contato do comentário foi anonimizado a pedido do titular

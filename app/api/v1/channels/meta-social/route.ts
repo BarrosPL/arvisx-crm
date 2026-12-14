@@ -8,10 +8,12 @@
  *   POST { acao: "concluir", estado, erro }  → a recusa, com a frase certa
  *   POST { acao: "conectar", selecao, page_id, redes } → grava as sessões e assina a página
  *   POST { acao: "desconectar", channel_session_id }    → desassina, apaga o token, arquiva
- *   POST { acao: "iniciar", para_comentarios: true } → o login de REAUTORIZAÇÃO, o único
- *        que pede as permissões de comentários; a volta é a mesma (concluir, conectar)
+ *   POST { acao: "iniciar", para_comentarios: true, rede? } → o login de REAUTORIZAÇÃO, o
+ *        único que pede as permissões de comentários — as da `rede` pedida (`instagram`,
+ *        o padrão, ou `facebook`); a volta é a mesma (concluir, conectar)
  *   POST { acao: "comentarios_modo", channel_session_id, modo } → liga, desliga ou põe em
- *        registro os comentários de UMA conexão do Instagram (off | registrar | real)
+ *        registro os comentários de UMA conexão (off | registrar | real). Na página do
+ *        Facebook, ligar e desligar também põe e tira o campo `feed` da assinatura
  *
  * O GET diz, por conexão, em que pé estão os comentários: o modo, se a conexão
  * tem as permissões de comentários e se dá para usá-los.
@@ -75,7 +77,13 @@ const NUMERICO = /^[0-9]{1,40}$/;
 const corpoSchema = z.discriminatedUnion("acao", [
   // `para_comentarios: true` é o login de REAUTORIZAÇÃO: pede também as
   // permissões de comentários. O login normal (sem a chave) nunca as pede.
-  z.object({ acao: z.literal("iniciar"), para_comentarios: z.boolean().optional() }).strict(),
+  z
+    .object({
+      acao: z.literal("iniciar"),
+      para_comentarios: z.boolean().optional(),
+      rede: z.enum(["facebook", "instagram"]).optional(),
+    })
+    .strict(),
   z
     .object({
       acao: z.literal("concluir"),
@@ -141,8 +149,8 @@ export async function GET(): Promise<NextResponse> {
         display_name: c.displayName,
         status: c.status,
         metadata: { disabled: c.metadata.disabled ?? null },
-        // Só o Instagram tem comentários; no Messenger a chave nem aparece.
-        ...(c.rede === "instagram" ? { comentarios: estadoDosComentarios(c) } : {}),
+        // Instagram e página do Facebook têm comentários (as permissões são as da rede).
+        comentarios: estadoDosComentarios(c),
       })),
     },
     { requestId, headers },
@@ -197,7 +205,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       // Não depende do app da Meta estar configurado: desligar tem de
       // funcionar sempre. A conexão é procurada DENTRO da organização da
       // sessão — o id de uma conexão alheia não acha nada (404).
-      const r = await definirModoDeComentarios(admin, orgId, corpo.channel_session_id, corpo.modo);
+      // O App Secret só é usado na página do Facebook, para pôr e tirar o `feed`
+      // da assinatura; sem ele, desligar ainda funciona (o feed fica no log).
+      const r = await definirModoDeComentarios(admin, orgId, corpo.channel_session_id, corpo.modo, {
+        appSecret: app.appSecret,
+      });
       if (r.anterior !== r.atual) {
         void audit({
           action: "channel.comentarios_modo_alterado",
@@ -235,6 +247,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             redirectUri: volta,
             estado,
             paraComentarios: corpo.para_comentarios === true,
+            redeDosComentarios: corpo.rede,
           }),
         },
         { requestId, headers },

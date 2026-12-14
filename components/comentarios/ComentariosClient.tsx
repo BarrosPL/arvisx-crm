@@ -1,7 +1,11 @@
 "use client";
 
 /**
- * Comentários do Instagram — a tela da equipe (gerente e administrador).
+ * Comentários do Instagram e da página do Facebook — a tela da equipe (gerente
+ * e administrador). As regras são as mesmas nas duas redes; o que muda é o nome
+ * da rede nas frases (`TEXTOS_DA_REDE`) e, no Facebook, quem comentou vem pelo
+ * nome (não pelo nome de usuário) e a rede avisa quando o comentário foi
+ * apagado ou ocultado nela.
  *
  * A tela NÃO tem regra própria: lista e age pelas rotas
  * `/api/v1/social-comments`, e quem decide o que pode (uma resposta por
@@ -85,6 +89,48 @@ const POR_PAGINA = 30;
  */
 export const TETO_DO_TEXTO_DA_RESPOSTA = 10_000;
 
+type Rede = Comentario["rede"];
+
+/** As frases que nomeiam a rede. Mesma regra nas duas; só a rede muda. */
+const TEXTOS_DA_REDE: Record<
+  Rede,
+  { confira: string; publicada: string; ocultacaoSimulada: string; ocultado: string; prazo: string; privada: string; publica: string; ocultar: string }
+> = {
+  instagram: {
+    confira: "A rede não confirmou esta resposta: ela pode ter sido publicada ou não. Confira no Instagram antes de enviar de novo.",
+    publicada: "Resposta publicada no Instagram.",
+    ocultacaoSimulada: "Ocultação registrada como simulada. Nada mudou no Instagram.",
+    ocultado: "Comentário ocultado no Instagram.",
+    prazo: "O Instagram só aceita resposta privada até 7 dias depois do comentário, e este prazo já passou.",
+    privada: "A mensagem vai direto para quem comentou. O Instagram aceita uma por comentário, até 7 dias depois dele.",
+    publica: "A resposta aparece na publicação, à vista de todos. O Instagram aceita uma por comentário.",
+    ocultar:
+      "O comentário deixa de aparecer para o público na publicação. Com a conexão em modo de registro, a ocultação fica só anotada e nada muda no Instagram.",
+  },
+  facebook: {
+    confira: "A rede não confirmou esta resposta: ela pode ter sido publicada ou não. Confira na página do Facebook antes de enviar de novo.",
+    publicada: "Resposta publicada na página do Facebook.",
+    ocultacaoSimulada: "Ocultação registrada como simulada. Nada mudou no Facebook.",
+    ocultado: "Comentário ocultado na página do Facebook.",
+    prazo: "O Facebook só aceita resposta privada até 7 dias depois do comentário, e este prazo já passou.",
+    privada: "A mensagem vai pelo Messenger para quem comentou. O Facebook aceita uma por comentário, até 7 dias depois dele.",
+    publica: "A resposta aparece na publicação da página, à vista de todos. O CRM envia uma por comentário.",
+    ocultar:
+      "O comentário deixa de aparecer para o público na publicação. Com a conexão em modo de registro, a ocultação fica só anotada e nada muda no Facebook.",
+  },
+};
+
+/** A rede do comentário. Ausente (servidor anterior ao Facebook) = Instagram. */
+function textosDe(c: Pick<Comentario, "rede"> | null | undefined) {
+  return TEXTOS_DA_REDE[c?.rede === "facebook" ? "facebook" : "instagram"];
+}
+
+/** Quem comentou: `@usuario` (Instagram) ou o nome (Facebook). */
+function autorDoComentario(c: Comentario): string | null {
+  if (c.author?.username) return `@${c.author.username}`;
+  return c.author?.name ?? null;
+}
+
 /**
  * A resposta gravada é uma SIMULADA que a resposta real pode substituir agora?
  * Só quando ela é de modo de registro (nada saiu) e a conexão está hoje em
@@ -143,7 +189,9 @@ function BlocoDaResposta({
   onReenviar,
   ocupado,
   substituivel,
+  rede,
 }: {
+  rede: Rede;
   titulo: string;
   resposta: Resposta;
   quando: string;
@@ -174,7 +222,7 @@ function BlocoDaResposta({
       {resposta.situacao === "incerta" && (
         <div role="status" className="flex flex-col gap-2 rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-text-muted">
           <p>
-            {t("A rede não confirmou esta resposta: ela pode ter sido publicada ou não. Confira no Instagram antes de enviar de novo.")}
+            {t(textosDe({ rede }).confira)}
           </p>
           <div>
             <Button variant="outline" disabled={ocupado} onClick={onReenviar} data-testid="reenviar-incerta">
@@ -263,7 +311,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
           r.data.simulada
             ? "Resposta registrada como simulada. Nada foi publicado."
             : acao === "publica"
-              ? "Resposta publicada no Instagram."
+              ? textosDe(comentario).publicada
               : "Resposta privada enviada.",
         ),
       );
@@ -287,7 +335,11 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
     try {
       const r = await apiClient.post<{ data: { simulada: boolean } }>(`${ROTA}/${ocultando.id}/hide`, {});
       toast.success(
-        t(r.data.simulada ? "Ocultação registrada como simulada. Nada mudou no Instagram." : "Comentário ocultado no Instagram."),
+        t(
+          r.data.simulada
+            ? textosDe(ocultando).ocultacaoSimulada
+            : textosDe(ocultando).ocultado,
+        ),
       );
       await recarregar();
     } catch (e) {
@@ -376,7 +428,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
         <Card className="p-6 text-sm text-muted-foreground" data-testid="comentarios-vazio">
           <p>{t("Nenhum comentário por aqui.")}</p>
           <p>
-            {t("Os comentários só são guardados quando a conexão do Instagram está em modo Registrando ou Ativo. Quem administra liga isso em Conexões › Facebook / Instagram.")}
+            {t("Os comentários só são guardados quando a conexão do Instagram ou da página do Facebook está em modo Registrando ou Ativo. Quem administra liga isso em Conexões › Facebook / Instagram.")}
           </p>
         </Card>
       )}
@@ -390,7 +442,9 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
           const ocultacaoSubstituivel = c.hidden?.simulada === true && c.modo_do_canal === "real";
           // Os botões se repetem em cada cartão: o nome acessível diz de quem
           // é o comentário, para quem navega por leitor de tela.
-          const autor = c.author.username ? `@${c.author.username}` : t("Autor não informado");
+          const autor = autorDoComentario(c) ?? t("Autor não informado");
+          // A rede avisou que o comentário foi apagado: não há o que responder.
+          const apagado = Boolean(c.removido_na_rede_em);
           const publicaSubstituivel = simuladaSubstituivel(c.public_reply, c);
           const privadaSubstituivel = simuladaSubstituivel(c.private_reply, c);
           return (
@@ -400,9 +454,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   <p className="text-xs font-medium text-muted-foreground">
                     {nomeDoCanal(c.channel_session_id)} · {data(c.commented_at)}
                   </p>
-                  <p className="truncate font-semibold">
-                    {c.author.username ? `@${c.author.username}` : t("Autor não informado")}
-                  </p>
+                  <p className="truncate font-semibold">{autor}</p>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   <Badge variant={SELO_DO_ESTADO[c.estado]} data-testid="estado-do-comentario">
@@ -411,6 +463,16 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   {c.ao_vivo && <Badge variant="neutral">{t("Ao vivo")}</Badge>}
                   {c.parent_comment_id && <Badge variant="neutral">{t("Resposta a outro comentário")}</Badge>}
                   {oculto && <Badge variant="neutral">{t(c.hidden?.simulada ? "Oculto (simulado)" : "Oculto")}</Badge>}
+                  {!oculto && c.oculto_na_rede_em && (
+                    <Badge variant="neutral" data-testid="oculto-na-rede">
+                      {t("Oculto na rede")}
+                    </Badge>
+                  )}
+                  {apagado && (
+                    <Badge variant="neutral" data-testid="apagado-na-rede">
+                      {t("Apagado na rede")}
+                    </Badge>
+                  )}
                 </div>
               </div>
 
@@ -442,6 +504,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   quando={data(c.public_reply.quando)}
                   ocupado={ocupado}
                   substituivel={publicaSubstituivel}
+                  rede={c.rede}
                   onReenviar={() => abrirResposta(c, "publica", true)}
                 />
               )}
@@ -452,6 +515,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   quando={data(c.private_reply.quando)}
                   ocupado={ocupado}
                   substituivel={privadaSubstituivel && !prazoVencido}
+                  rede={c.rede}
                   onReenviar={() => abrirResposta(c, "privada", true)}
                 />
               )}
@@ -465,7 +529,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 <Button
                   data-testid="responder-em-publico"
                   aria-label={`${t("Responder")} — ${autor}`}
-                  disabled={ocupado || (c.public_reply !== null && !publicaSubstituivel)}
+                  disabled={ocupado || apagado || (c.public_reply !== null && !publicaSubstituivel)}
                   onClick={() => abrirResposta(c, "publica")}
                 >
                   {t("Responder")}
@@ -474,7 +538,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   variant="outline"
                   data-testid="responder-em-privado"
                   aria-label={`${t("Responder em privado")} — ${autor}`}
-                  disabled={ocupado || (c.private_reply !== null && !privadaSubstituivel) || prazoVencido}
+                  disabled={ocupado || apagado || (c.private_reply !== null && !privadaSubstituivel) || prazoVencido}
                   onClick={() => abrirResposta(c, "privada")}
                 >
                   {t("Responder em privado")}
@@ -483,7 +547,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   variant="outline"
                   data-testid="ocultar-comentario"
                   aria-label={`${t("Ocultar")} — ${autor}`}
-                  disabled={ocupado || (oculto && !ocultacaoSubstituivel)}
+                  disabled={ocupado || apagado || (oculto && !ocultacaoSubstituivel)}
                   onClick={() => setOcultando(c)}
                 >
                   {t("Ocultar")}
@@ -502,10 +566,13 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   {t("Ignorar")}
                 </Button>
               </div>
-              {prazoVencido && c.private_reply === null && (
+              {apagado && (
                 <p className="text-xs text-muted-foreground">
-                  {t("O Instagram só aceita resposta privada até 7 dias depois do comentário, e este prazo já passou.")}
+                  {t("Este comentário foi apagado na rede. Não há mais o que responder.")}
                 </p>
+              )}
+              {!apagado && prazoVencido && c.private_reply === null && (
+                <p className="text-xs text-muted-foreground">{t(textosDe(c).prazo)}</p>
               )}
             </Card>
           );
@@ -532,8 +599,8 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
             <DialogDescription>
               {t(
                 respondendo?.acao === "privada"
-                  ? "A mensagem vai direto para quem comentou. O Instagram aceita uma por comentário, até 7 dias depois dele."
-                  : "A resposta aparece na publicação, à vista de todos. O Instagram aceita uma por comentário.",
+                  ? textosDe(respondendo.comentario).privada
+                  : textosDe(respondendo?.comentario).publica,
               )}
             </DialogDescription>
           </DialogHeader>
@@ -620,7 +687,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Ocultar este comentário?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("O comentário deixa de aparecer para o público na publicação. Com a conexão em modo de registro, a ocultação fica só anotada e nada muda no Instagram.")}
+              {t(textosDe(ocultando).ocultar)}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>

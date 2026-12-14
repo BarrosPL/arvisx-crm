@@ -25,7 +25,11 @@ import {
  *      ligado por `contact_id` também é alcançado, pela identidade social
  *      `instagram:<conta>:<author_id>`; o mesmo autor em OUTRA conta e a mesma
  *      identidade em OUTRA organização ficam intactos; `hidden` fica só com os
- *      campos conhecidos.
+ *      campos conhecidos;
+ *   8. (9842) o comentário da PÁGINA DO FACEBOOK de quem é contato pelo
+ *      Messenger (`facebook:<página>:<id>`) também é alcançado: o nome
+ *      (`author_name`) sai, e as decisões do agente desse comentário perdem os
+ *      textos.
  */
 const P = "e9019812-0000-4000-8000";
 const ORG_A = uuid(P, 1);
@@ -242,6 +246,82 @@ describe("9816 — a anonimização alcança quem já era contato por mensagem d
               where routine_schema = 'public' and routine_name = 'fn_redigir_comentarios_ao_anonimizar'
                 and grantee in ('PUBLIC', 'anon', 'authenticated');`),
     ).toBe("0");
+  });
+});
+
+describe("9842 — a anonimização alcança o comentário da página do Facebook, o nome e as decisões do agente", () => {
+  const CANAL_FB_A = uuid(P, 26);
+  const CANAL_FB_B = uuid(P, 27);
+  const PAGINA_A = "984200000000001";
+  const PAGINA_B = "984200000000002";
+  const AUTOR_FB = "909098420";
+  const CONTATO_FB = uuid(P, 36);
+
+  const canalDaPagina = (id: string, org: string, pagina: string) =>
+    `insert into public.channel_sessions (id, organization_id, provider, meta_social_account_id, webhook_secret_encrypted, metadata)
+       values ('${id}', '${org}', 'meta_social', '${pagina}', '\\x00'::bytea, '{"social_platform":"facebook"}'::jsonb)
+       on conflict (id) do nothing;`;
+  const doFacebook = (nome: string, extra: Record<string, string> = {}) => ({
+    rede: `'facebook'`,
+    author_name: `'${nome}'`,
+    ...extra,
+  });
+  const decisao = (org: string, comentarioId: string) =>
+    `insert into public.decisoes_de_comentario (organization_id, social_comment_id, classe, acoes, texto_publico, texto_privado, motivo)
+       select '${org}', id, 'duvida', array['responder_publico']::text[], 'Oi, Maria!', 'Maria, te chamei', 'A Maria perguntou o preço'
+         from ${T} where organization_id = '${org}' and comment_id = '${comentarioId}';`;
+  const daDecisao = (org: string, comentarioId: string, coluna: string) =>
+    valor(`select coalesce(d.${coluna}, '∅') from public.decisoes_de_comentario d
+             join ${T} sc on sc.id = d.social_comment_id
+            where sc.organization_id = '${org}' and sc.comment_id = '${comentarioId}';`);
+
+  beforeAll(() => {
+    sql(`delete from ${T} where organization_id in ('${ORG_A}', '${ORG_B}') and comment_id like 'f-%';
+         delete from public.contacts where id = '${CONTATO_FB}';`);
+    sql(`${canalDaPagina(CANAL_FB_A, ORG_A, PAGINA_A)}
+         ${canalDaPagina(CANAL_FB_B, ORG_B, PAGINA_B)}
+         ${canalDoInstagram(CANAL_IG_A, ORG_A, CONTA_IG_A)}`);
+    sql(`
+      insert into public.contacts (id, organization_id, name, social_identity) values
+        ('${CONTATO_FB}', '${ORG_A}', 'Maria pelo Messenger', 'facebook:${PAGINA_A}:${AUTOR_FB}');
+      ${comentario(ORG_A, CANAL_FB_A, "f-da-pessoa", AUTOR_FB, doFacebook("Maria Souza"))}
+      ${comentario(ORG_A, CANAL_FB_A, "f-outro-autor", OUTRO_AUTOR, doFacebook("Outra Pessoa"))}
+      ${comentario(ORG_A, CANAL_IG_A, "f-mesmo-id-no-instagram", AUTOR_FB)}
+      ${comentario(ORG_B, CANAL_FB_B, "f-outra-org", AUTOR_FB, doFacebook("Maria de outra empresa"))}
+      ${decisao(ORG_A, "f-da-pessoa")}
+      ${decisao(ORG_A, "f-outro-autor")}
+    `);
+    sql(`select public.fn_lgpd_cascade_redact_contact('${ORG_A}', '${CONTATO_FB}', gen_random_uuid());`);
+  });
+
+  it("⭐ o comentário da página de quem era contato pelo Messenger perde texto, autor e NOME", () => {
+    expect(valor(`select is_anonymized::text from public.contacts where id = '${CONTATO_FB}';`)).toBe("true");
+    expect(campo(ORG_A, "f-da-pessoa", "text")).toBe("(anonimizado)");
+    expect(campo(ORG_A, "f-da-pessoa", "coalesce(author_id, '∅')")).toBe("∅");
+    expect(campo(ORG_A, "f-da-pessoa", "coalesce(author_name, '∅')")).toBe("∅");
+  });
+
+  it("⭐ a decisão do agente desse comentário perde os três textos, e o resto fica", () => {
+    expect(daDecisao(ORG_A, "f-da-pessoa", "texto_publico")).toBe("(anonimizado)");
+    expect(daDecisao(ORG_A, "f-da-pessoa", "texto_privado")).toBe("(anonimizado)");
+    expect(daDecisao(ORG_A, "f-da-pessoa", "motivo")).toBe("(anonimizado)");
+    expect(daDecisao(ORG_A, "f-da-pessoa", "classe")).toBe("duvida");
+  });
+
+  it("CONTROLE: outro autor na mesma página fica intacto, com a decisão dele", () => {
+    expect(campo(ORG_A, "f-outro-autor", "author_name")).toBe("Outra Pessoa");
+    expect(campo(ORG_A, "f-outro-autor", "text")).toBe("texto de f-outro-autor");
+    expect(daDecisao(ORG_A, "f-outro-autor", "texto_publico")).toBe("Oi, Maria!");
+  });
+
+  it("CONTROLE: o mesmo id de pessoa no Instagram não é a mesma identidade", () => {
+    expect(campo(ORG_A, "f-mesmo-id-no-instagram", "text")).toBe("texto de f-mesmo-id-no-instagram");
+    expect(campo(ORG_A, "f-mesmo-id-no-instagram", "author_id")).toBe(AUTOR_FB);
+  });
+
+  it("CONTROLE: o mesmo id de pessoa na página de OUTRA organização fica intacto", () => {
+    expect(campo(ORG_B, "f-outra-org", "author_name")).toBe("Maria de outra empresa");
+    expect(campo(ORG_B, "f-outra-org", "author_id")).toBe(AUTOR_FB);
   });
 });
 

@@ -36,7 +36,7 @@ beforeEach(() => {
 it.each(["manager", "admin"])("%s com conexão direta vê o atalho para a tela", (papel) => {
   h.papel = papel;
   render(<AtalhoDosComentarios />);
-  expect(screen.getByRole("link", { name: "Comentários do Instagram" })).toHaveAttribute(
+  expect(screen.getByRole("link", { name: "Comentários do Instagram e do Facebook" })).toHaveAttribute(
     "href",
     "/app/inbox/comentarios",
   );
@@ -61,7 +61,7 @@ it("quem administra a plataforma E é gerente da empresa vê o atalho, pelo pape
   h.plataforma = true;
   h.papel = "manager";
   render(<AtalhoDosComentarios />);
-  expect(screen.getByRole("link", { name: "Comentários do Instagram" })).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Comentários do Instagram e do Facebook" })).toBeInTheDocument();
 });
 
 it("sem conexão direta com a Meta, não desenha nada", () => {

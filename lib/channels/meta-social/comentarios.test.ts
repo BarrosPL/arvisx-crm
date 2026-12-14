@@ -174,8 +174,10 @@ describe("do payload da Meta à linha e ao aviso", () => {
         ad_id: null,
         ad_title: null,
         ao_vivo: false,
+        rede: "instagram",
         author_id: "232323232",
         author_username: "cliente.exemplo",
+        author_name: null,
         text: "Qual o valor?",
         commented_at: new Date(1_763_640_000_000).toISOString(),
         estado: "novo",
@@ -204,9 +206,10 @@ describe("do payload da Meta à linha e ao aviso", () => {
           ad_id: null,
           ad_title: null,
           ao_vivo: false,
-          author: { id: "232323232", username: "cliente.exemplo" },
+          author: { id: "232323232", username: "cliente.exemplo", name: null },
           text: "Qual o valor?",
           commented_at: new Date(1_763_640_000_000).toISOString(),
+          rede: "instagram",
           channel_session_id: "sessao-a",
           canal: { id: "sessao-a", rede: "instagram", conta: IG_A, nome: "instagram · @loja" },
           modo: "registrar",
@@ -345,6 +348,81 @@ describe("o que NÃO vira linha", () => {
   });
 });
 
+describe("comentário da página do Facebook", () => {
+  const PAGINA = "100200300";
+  const daPagina = (valor: Record<string, unknown>) => ({
+    object: "page",
+    entry: [
+      {
+        id: PAGINA,
+        time: 1_763_640_000,
+        changes: [
+          {
+            field: "feed",
+            value: {
+              item: "comment",
+              verb: "add",
+              comment_id: "5550001_7770001",
+              post_id: `${PAGINA}_5550001`,
+              parent_id: `${PAGINA}_5550001`,
+              from: { id: "2222222222", name: "Maria Souza" },
+              message: "Quanto custa?",
+              created_time: 1_763_640_000,
+              ...valor,
+            },
+          },
+        ],
+      },
+    ],
+  });
+
+  beforeEach(() => {
+    h.sessoes.set(PAGINA, {
+      ...sessao("org-a", "sessao-fb", PAGINA, { comentarios_modo: "registrar" }),
+      rede: "facebook",
+      displayName: "facebook · Loja",
+      metadata: { social_platform: "facebook", comentarios_modo: "registrar" },
+    });
+  });
+
+  it("⭐ vira UMA linha da rede facebook, com o NOME de quem comentou (e sem @usuário)", async () => {
+    expect(await receber(daPagina({}))).toEqual(["comentario_registrado"]);
+    expect(h.linhas[0]).toMatchObject({
+      organization_id: "org-a",
+      channel_session_id: "sessao-fb",
+      rede: "facebook",
+      comment_id: "5550001_7770001",
+      parent_comment_id: null,
+      media_id: `${PAGINA}_5550001`,
+      author_id: "2222222222",
+      author_username: null,
+      author_name: "Maria Souza",
+      text: "Quanto custa?",
+    });
+    expect(h.avisos[0]!.p_payload).toMatchObject({
+      rede: "facebook",
+      author: { id: "2222222222", username: null, name: "Maria Souza" },
+      canal: { rede: "facebook", conta: PAGINA },
+    });
+  });
+
+  it("⭐ comentário da própria página não entra", async () => {
+    expect(await receber(daPagina({ from: { id: PAGINA, name: "Loja" } }))).toEqual(["comentario_proprio"]);
+    expect(h.linhas).toEqual([]);
+  });
+
+  it("com os comentários da página desligados, nada é gravado", async () => {
+    h.sessoes.set(PAGINA, { ...(h.sessoes.get(PAGINA) as SessaoDireta), metadata: { social_platform: "facebook" } });
+    expect(await receber(daPagina({}))).toEqual(["comentarios_desligados"]);
+    expect(h.linhas).toEqual([]);
+  });
+
+  it("comentário da página na conexão do Instagram com o mesmo id não entra", async () => {
+    h.sessoes.set(PAGINA, sessao("org-a", "sessao-a", PAGINA, { comentarios_modo: "registrar" }));
+    expect(await receber(daPagina({}))).toEqual(["rede_diferente_da_sessao"]);
+  });
+});
+
 describe("de quem é o comentário", () => {
   it("⭐ a organização vem SÓ da sessão: um `organization_id` no corpo não muda nada", async () => {
     const corpo = entregaDaDoc(IG_A, { organization_id: "org-b", channel_session_id: "sessao-b" });
@@ -430,6 +508,7 @@ describe("avisoDoComentario", () => {
         "media_product_type",
         "modo",
         "parent_comment_id",
+        "rede",
         "social_comment_id",
         "text",
       ].sort(),

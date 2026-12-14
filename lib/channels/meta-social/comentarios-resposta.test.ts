@@ -138,6 +138,54 @@ describe("o que vai no fio", () => {
   });
 });
 
+describe("o que vai no fio — página do Facebook", () => {
+  const PAGINA: SessaoDireta = {
+    ...SESSAO,
+    rede: "facebook",
+    conta: "100200300",
+    displayName: "facebook · Loja",
+    metadata: { social_platform: "facebook", comentarios_modo: "real" },
+  };
+  const COMENT = "5550001_7770001";
+
+  it("⭐ resposta pública: POST {comentário}/comments com message", async () => {
+    expect(await publicarRespostaPublica(db, PAGINA, COMENT, "Olá!")).toEqual({ ok: true, id: "1" });
+    const [url, init] = rede.mock.calls[0] as [URL, RequestInit];
+    expect(url.pathname).toMatch(/\/5550001_7770001\/comments$/);
+    expect(JSON.parse(String(init.body))).toEqual({ message: "Olá!" });
+    expect((init.headers as Record<string, string>).Authorization).toBe("Bearer TOKEN");
+  });
+
+  it("⭐ resposta privada: POST {página}/messages com recipient.comment_id", async () => {
+    expect(await enviarRespostaPrivada(db, PAGINA, COMENT, "oi")).toEqual({
+      ok: true,
+      messageId: "mid.1",
+      recipientId: "998877",
+    });
+    const [url, init] = rede.mock.calls[0] as [URL, RequestInit];
+    expect(url.pathname).toMatch(/\/100200300\/messages$/);
+    expect(JSON.parse(String(init.body))).toEqual({ recipient: { comment_id: COMENT }, message: { text: "oi" } });
+  });
+
+  it("⭐ ocultar: POST {comentário} com is_hidden (o `hide` é do Instagram)", async () => {
+    expect(await ocultarNaRede(db, PAGINA, COMENT)).toEqual({ ok: true });
+    const [url, init] = rede.mock.calls[0] as [URL, RequestInit];
+    expect(url.pathname).toMatch(/\/5550001_7770001$/);
+    expect(JSON.parse(String(init.body))).toEqual({ is_hidden: true });
+  });
+
+  it("o id da página aceita o sublinhado, e só ele: barra, ponto e letra não viram caminho", async () => {
+    for (const id of ["../me", "123/comments", "abc_1", "1__2", "_1", ""]) {
+      expect(await publicarRespostaPublica(db, PAGINA, id, "x")).toMatchObject({ ok: false, falha: { tipo: "recusada" } });
+    }
+    expect(rede).not.toHaveBeenCalled();
+  });
+
+  it("a identidade da resposta privada é a da página (`facebook:<página>:<pessoa>`)", () => {
+    expect(identidadeCandidataDoAutor(PAGINA, "998877")).toBe("facebook:100200300:998877");
+  });
+});
+
 describe("o desfecho de cada erro", () => {
   it("⭐ limite: recua e repete; as esperas são as declaradas", async () => {
     rede.mockResolvedValueOnce(erro(4)).mockResolvedValueOnce(erro(17));

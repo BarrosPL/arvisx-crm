@@ -115,6 +115,7 @@ function payloadDoComentario(texto: string): Linha {
         adTitle: null,
         autorId: "232323232",
         autorUsuario: "cliente.exemplo",
+        autorNome: null,
         texto,
         aoVivo: false,
         proprio: false,
@@ -193,7 +194,7 @@ describe("comment.received é gatilho de verdade", () => {
     expect(ENTIDADE_ESPERADA_POR_GATILHO["comment.received"]).toBe(ENTIDADE_DO_COMENTARIO);
     expect([...automationRulesHandler.events]).toContain("comment.received");
     const rotulo = TRIGGER_LABELS["comment.received"];
-    expect(rotulo).toBe("Quando chegar um comentário no Instagram");
+    expect(rotulo).toBe("Quando chegar um comentário no Instagram ou no Facebook");
     // Espanhol é coluna do dicionário; inglês é catálogo (ainda em construção,
     // por isso lido do arquivo e não por `traduzir`).
     const ingles = JSON.parse(
@@ -235,9 +236,10 @@ describe("o aviso que chega ao sistema de fora", () => {
       ad_id: null,
       ad_title: null,
       ao_vivo: false,
-      author: { id: "232323232", username: "cliente.exemplo" },
+      author: { id: "232323232", username: "cliente.exemplo", name: null },
       text: "Qual o valor?",
       commented_at: "2026-11-20T12:00:00.000Z",
+      rede: "instagram",
       channel_session_id: CANAL,
       canal: { id: CANAL, rede: "instagram", conta: "17840000000000001", nome: "instagram · @loja" },
       modo: "registrar",

@@ -1,5 +1,5 @@
 /**
- * Comentários do Instagram — receber, guardar e avisar.
+ * Comentários do Instagram e da página do Facebook — receber, guardar e avisar.
  *
  * O webhook da conexão direta (`./webhook.ts`) lê o comentário; aqui ele vira
  * linha em `social_comments` (migration 9810) e evento `comment.received` no
@@ -52,6 +52,21 @@
  * `comment.received` sai pelo mesmo caminho dos outros gatilhos: `emit_event`
  * grava no `event_log`, o motor de automações o consome e a ação "Avisar outro
  * sistema (webhook)" o entrega. O payload leva o texto INTEIRO.
+ *
+ * ─── A rede muda o comentário depois (só a página do Facebook avisa) ────────
+ *
+ * O webhook da página também diz quando um comentário é editado, apagado,
+ * ocultado ou reexibido NA REDE (`aplicarAlteracaoDoComentario`):
+ *
+ *   editado    o texto guardado é trocado — só enquanto ninguém respondeu e o
+ *              agente de comentários não decidiu nada (a decisão foi tomada
+ *              sobre o texto antigo, e trocá-lo esconderia isso);
+ *   removido   `removido_na_rede_em` (a linha fica; responder em público é recusado);
+ *   oculto     `oculto_na_rede_em`; `reexibido` o limpa.
+ *
+ * Removido e oculto INVALIDAM a decisão do agente que esperava aprovação: ela
+ * foi tomada para um comentário que o público via. Comentário que o CRM nunca
+ * guardou (modo `off`, ou chegou antes de ligar) não tem o que alterar.
  *
  * O aviso é melhor esforço e nunca lança: o comentário JÁ está gravado, e
  * devolver erro faria a Meta reentregar um comentário que a chave única
@@ -178,10 +193,12 @@ export interface AvisoDeComentario {
   ad_id: string | null;
   ad_title: string | null;
   ao_vivo: boolean;
-  author: { id: string | null; username: string | null };
+  author: { id: string | null; username: string | null; name: string | null };
   /** O texto inteiro, sem corte. */
   text: string | null;
   commented_at: string;
+  /** `instagram` ou `facebook` (página). */
+  rede: string;
   channel_session_id: string;
   canal: { id: string; rede: string; conta: string; nome: string | null };
   modo: ModoDeComentarios;
@@ -203,9 +220,10 @@ export function avisoDoComentario(
     ad_id: evento.adId,
     ad_title: evento.adTitle,
     ao_vivo: evento.aoVivo,
-    author: { id: evento.autorId, username: evento.autorUsuario },
+    author: { id: evento.autorId, username: evento.autorUsuario, name: evento.autorNome },
     text: evento.texto,
     commented_at: evento.quando,
+    rede: sessao.rede,
     channel_session_id: sessao.id,
     canal: { id: sessao.id, rede: sessao.rede, conta: sessao.conta, nome: sessao.displayName },
     modo,
@@ -269,8 +287,10 @@ export async function registrarComentario(
       ad_id: evento.adId,
       ad_title: evento.adTitle,
       ao_vivo: evento.aoVivo,
+      rede: sessao.rede,
       author_id: evento.autorId,
       author_username: evento.autorUsuario,
+      author_name: evento.autorNome,
       text: evento.texto,
       commented_at: evento.quando,
       estado: "novo" satisfies EstadoDoComentario,
@@ -282,4 +302,89 @@ export async function registrarComentario(
 
   await avisar(db, sessao.organizationId, avisoDoComentario(sessao, evento, (data as { id: string }).id, modo));
   return "comentario_registrado";
+}
+
+export type AlteracaoLida = Extract<EventoDireto, { tipo: "comentario_alterado" }>;
+
+export type DesfechoDaAlteracao =
+  | "comentarios_desligados"
+  | "comentario_desconhecido"
+  | "edicao_ignorada"
+  | "comentario_alterado";
+
+/**
+ * Aplica o que a rede avisou de um comentário JÁ guardado (só a página do
+ * Facebook avisa). Lança só quando o banco recusa — quem chama registra o
+ * evento como falho, sem derrubar os outros do lote.
+ */
+export async function aplicarAlteracaoDoComentario(
+  db: SupabaseClient,
+  sessao: SessaoDireta,
+  evento: AlteracaoLida,
+): Promise<DesfechoDaAlteracao> {
+  if (lerModoDeComentarios(sessao.metadata) === "off") return "comentarios_desligados";
+  const { data, error } = await db
+    .from("social_comments")
+    .select("id, text, author_id, public_reply, private_reply")
+    .eq("organization_id", sessao.organizationId)
+    .eq("rede", sessao.rede)
+    .eq("comment_id", evento.commentId)
+    .maybeSingle();
+  if (error) throw new Error(`social_comments: ${error.message}`);
+  const linha = data as {
+    id: string;
+    text: string | null;
+    author_id: string | null;
+    public_reply: unknown;
+    private_reply: unknown;
+  } | null;
+  if (!linha) return "comentario_desconhecido";
+
+  if (evento.alteracao === "editado") {
+    // Anonimizado não volta a ter texto: a edição traria de novo o que a pessoa
+    // pediu para apagar.
+    const anonimizado = linha.text === "(anonimizado)" && linha.author_id === null;
+    if (anonimizado || linha.public_reply !== null || linha.private_reply !== null || !evento.texto) {
+      return "edicao_ignorada";
+    }
+    const { data: decisao, error: erroDaDecisao } = await db
+      .from("decisoes_de_comentario")
+      .select("id")
+      .eq("organization_id", sessao.organizationId)
+      .eq("social_comment_id", linha.id)
+      .limit(1);
+    if (erroDaDecisao) throw new Error(`decisoes_de_comentario: ${erroDaDecisao.message}`);
+    if (((decisao as { id: string }[] | null) ?? []).length > 0) return "edicao_ignorada";
+    const { error: erroAoGravar } = await db
+      .from("social_comments")
+      .update({ text: evento.texto })
+      .eq("organization_id", sessao.organizationId)
+      .eq("id", linha.id);
+    if (erroAoGravar) throw new Error(`social_comments: ${erroAoGravar.message}`);
+    return "comentario_alterado";
+  }
+
+  const mudanca =
+    evento.alteracao === "removido"
+      ? { removido_na_rede_em: evento.quando }
+      : evento.alteracao === "oculto"
+        ? { oculto_na_rede_em: evento.quando }
+        : { oculto_na_rede_em: null };
+  const { error: erroAoMarcar } = await db
+    .from("social_comments")
+    .update(mudanca)
+    .eq("organization_id", sessao.organizationId)
+    .eq("id", linha.id);
+  if (erroAoMarcar) throw new Error(`social_comments: ${erroAoMarcar.message}`);
+
+  if (evento.alteracao === "removido" || evento.alteracao === "oculto") {
+    const { error: erroAoInvalidar } = await db
+      .from("decisoes_de_comentario")
+      .update({ estado: "invalidada" })
+      .eq("organization_id", sessao.organizationId)
+      .eq("social_comment_id", linha.id)
+      .eq("estado", "aguardando");
+    if (erroAoInvalidar) throw new Error(`decisoes_de_comentario: ${erroAoInvalidar.message}`);
+  }
+  return "comentario_alterado";
 }

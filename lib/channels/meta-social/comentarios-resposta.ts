@@ -1,5 +1,5 @@
 /**
- * Comentários do Instagram — o TRANSPORTE das respostas.
+ * Comentários do Instagram e da página do Facebook — o TRANSPORTE das respostas.
  *
  * Três chamadas à Graph (responder em público, responder em privado, ocultar)
  * e a gravação da resposta privada na conversa do contato. A regra de negócio
@@ -13,6 +13,19 @@
  *   privado   POST /{ig-id}/messages  { recipient: { comment_id }, message: { text } }
  *                                                  → { recipient_id, message_id }
  *   ocultar   POST /{ig-comment-id}  { hide: true }                   → { success }
+ *
+ * Na página do Facebook (lido em 14/12/2026; spec
+ * `docs/arvisx/specs/agente-de-comentarios.md`, seção 11.2):
+ *
+ *   público   POST /{comment-id}/comments  { message }                → { id }
+ *   privado   POST /{page-id}/messages  { recipient: { comment_id }, message: { text } }
+ *                                                  → { recipient_id, message_id }
+ *   ocultar   POST /{comment-id}  { is_hidden: true }                 → { success }
+ *
+ * O caminho exato da resposta pública é A CONFIRMAR com conta real (o guia de
+ * Páginas também mostra `POST /{comment-id}` com `message`); `/comments` é o da
+ * referência do objeto Comentário. O id do comentário da página tem a forma
+ * `<publicação>_<comentário>`.
  *
  * As três com o token da página (login do Facebook). As fontes e o que NÃO foi
  * confirmado estão em `docs/integracao/comentarios-do-instagram.md`.
@@ -63,8 +76,17 @@ export type FalhaDoEnvio =
 
 export type Desfecho<T> = ({ ok: true } & T) | { ok: false; falha: FalhaDoEnvio };
 
-/** Os ids da rede são números. Vão no CAMINHO da chamada, então são conferidos. */
+/**
+ * Os ids da rede vão no CAMINHO da chamada, então são conferidos. No Instagram
+ * são números; o comentário da página do Facebook é `<publicação>_<comentário>`.
+ * Nada de barra, ponto ou espaço passa.
+ */
 const ID_DA_REDE = /^[0-9]{1,40}$/;
+const ID_DO_COMENTARIO_DA_PAGINA = /^[0-9]{1,40}(_[0-9]{1,40}){0,2}$/;
+
+function idDoComentarioValido(sessao: Pick<SessaoDireta, "rede">, commentId: string): boolean {
+  return (sessao.rede === "facebook" ? ID_DO_COMENTARIO_DA_PAGINA : ID_DA_REDE).test(commentId);
+}
 
 /** As esperas do recuo quando a Meta limita as chamadas. Duas tentativas a mais. */
 export const ESPERAS_DO_RECUO_MS: readonly number[] = [1_500, 4_000];
@@ -141,11 +163,13 @@ export async function publicarRespostaPublica(
   commentId: string,
   texto: string,
 ): Promise<Desfecho<{ id: string }>> {
-  if (!ID_DA_REDE.test(commentId)) return ID_INVALIDO;
+  if (!idDoComentarioValido(sessao, commentId)) return ID_INVALIDO;
   const cred = await credencial(db, sessao);
   if (!cred) return SEM_CREDENCIAL;
+  // Instagram: `/replies`. Página do Facebook: `/comments` (a resposta é um comentário no comentário).
+  const caminho = sessao.rede === "facebook" ? `${commentId}/comments` : `${commentId}/replies`;
   const r = await chamarComRecuo(() =>
-    chamarGraph<{ id?: unknown }>(`${commentId}/replies`, { ...cred, corpo: { message: texto } }),
+    chamarGraph<{ id?: unknown }>(caminho, { ...cred, corpo: { message: texto } }),
   );
   if (!r.ok) return r;
   // 200 sem id: a Meta aceitou e não disse o que criou. Não dá para afirmar
@@ -166,9 +190,11 @@ export async function enviarRespostaPrivada(
   commentId: string,
   texto: string,
 ): Promise<Desfecho<{ messageId: string; recipientId: string | null }>> {
-  if (!ID_DA_REDE.test(commentId)) return ID_INVALIDO;
+  if (!idDoComentarioValido(sessao, commentId)) return ID_INVALIDO;
   const cred = await credencial(db, sessao);
   if (!cred) return SEM_CREDENCIAL;
+  // `sessao.conta` é a conta do Instagram ou a PÁGINA: as duas recebem a
+  // privada pelo mesmo `/{conta}/messages`, com `recipient.comment_id`.
   const r = await chamarComRecuo(() =>
     chamarGraph<{ message_id?: unknown; recipient_id?: unknown }>(`${sessao.conta}/messages`, {
       ...cred,
@@ -190,12 +216,12 @@ export async function ocultarNaRede(
   sessao: SessaoDireta,
   commentId: string,
 ): Promise<Desfecho<object>> {
-  if (!ID_DA_REDE.test(commentId)) return ID_INVALIDO;
+  if (!idDoComentarioValido(sessao, commentId)) return ID_INVALIDO;
   const cred = await credencial(db, sessao);
   if (!cred) return SEM_CREDENCIAL;
-  const r = await chamarComRecuo(() =>
-    chamarGraph<{ success?: unknown }>(commentId, { ...cred, corpo: { hide: true } }),
-  );
+  // Instagram: `hide`. Página do Facebook: `is_hidden` ("only applicable to Page comments").
+  const corpo = sessao.rede === "facebook" ? { is_hidden: true } : { hide: true };
+  const r = await chamarComRecuo(() => chamarGraph<{ success?: unknown }>(commentId, { ...cred, corpo }));
   if (!r.ok) return r;
   // 200 sem `success`: a Meta não recusou e não confirmou. Não é recusa
   // definitiva — é não saber. Ocultar é idempotente, então repetir é seguro.
@@ -219,6 +245,8 @@ export interface RespostaPrivadaNaConversa {
   quando: string;
   /** O nome de usuário de quem comentou, para o contato novo não nascer sem nome. */
   usuario: string | null;
+  /** O nome de quem comentou, quando a rede manda o nome e não o usuário (Facebook). */
+  nome?: string | null;
   /** O contato já ligado ao comentário (criado a pedido), quando houver. */
   contatoDoComentario: string | null;
   /** Pode criar contato e conversa quando a pessoa ainda não tem? */
@@ -310,7 +338,7 @@ export async function gravarRespostaPrivadaNaConversa(
       bsuid: null,
       anchor: null,
       username: resposta.usuario,
-      displayName: resposta.usuario ? `@${resposta.usuario}` : null,
+      displayName: resposta.usuario ? `@${resposta.usuario}` : (resposta.nome ?? null),
     },
   } as unknown as SocialMessage;
 

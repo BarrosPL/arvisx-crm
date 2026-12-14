@@ -43,6 +43,13 @@
  *
  * O CRM exige texto não vazio e os limites da própria rede (uma resposta, 7
  * dias, transmissão ao vivo). O que dizer é política de quem responde.
+ *
+ * ─── Duas redes ─────────────────────────────────────────────────────────────
+ *
+ * Instagram e página do Facebook seguem as MESMAS regras daqui; só o transporte
+ * muda (`lib/channels/meta-social/comentarios-resposta.ts`). Comentário que a
+ * rede avisou que foi APAGADO (`removido_na_rede_em`, só a página avisa) não
+ * aceita resposta nem ocultação: não há mais o que responder.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
@@ -100,12 +107,13 @@ export const JANELA_DA_RESPOSTA_PRIVADA_MS = 7 * 24 * 60 * 60 * 1000;
 export const RESERVA_ABANDONADA_MS = 2 * 60 * 1000;
 
 const COLUNAS =
-  "id, organization_id, channel_session_id, comment_id, parent_comment_id, media_id, media_product_type, ad_id, ad_title, ao_vivo, author_id, author_username, text, commented_at, estado, public_reply, private_reply, hidden, ignore_reason, contact_id, created_at, updated_at";
+  "id, organization_id, channel_session_id, rede, comment_id, parent_comment_id, media_id, media_product_type, ad_id, ad_title, ao_vivo, author_id, author_username, author_name, text, commented_at, estado, public_reply, private_reply, hidden, removido_na_rede_em, oculto_na_rede_em, ignore_reason, contact_id, created_at, updated_at";
 
 interface Linha {
   id: string;
   organization_id: string;
   channel_session_id: string;
+  rede: string;
   comment_id: string;
   parent_comment_id: string | null;
   media_id: string | null;
@@ -115,12 +123,15 @@ interface Linha {
   ao_vivo: boolean;
   author_id: string | null;
   author_username: string | null;
+  author_name: string | null;
   text: string | null;
   commented_at: string;
   estado: EstadoDoComentario;
   public_reply: unknown;
   private_reply: unknown;
   hidden: unknown;
+  removido_na_rede_em: string | null;
+  oculto_na_rede_em: string | null;
   ignore_reason: string | null;
   contact_id: string | null;
   created_at: string;
@@ -183,6 +194,7 @@ function apresentar(l: Linha, modos: ReadonlyMap<string, ModoDeComentarios>): Co
     id: l.id,
     comment_id: l.comment_id,
     channel_session_id: l.channel_session_id,
+    rede: l.rede === "facebook" ? "facebook" : "instagram",
     modo_do_canal: modos.get(l.channel_session_id) ?? null,
     parent_comment_id: l.parent_comment_id,
     media_id: l.media_id,
@@ -190,7 +202,7 @@ function apresentar(l: Linha, modos: ReadonlyMap<string, ModoDeComentarios>): Co
     ad_id: l.ad_id,
     ad_title: l.ad_title,
     ao_vivo: l.ao_vivo,
-    author: { id: l.author_id, username: l.author_username },
+    author: { id: l.author_id, username: l.author_username, name: l.author_name },
     text: l.text,
     commented_at: l.commented_at,
     private_reply_deadline: new Date(Date.parse(l.commented_at) + JANELA_DA_RESPOSTA_PRIVADA_MS).toISOString(),
@@ -198,6 +210,8 @@ function apresentar(l: Linha, modos: ReadonlyMap<string, ModoDeComentarios>): Co
     public_reply: lerRespostaPublica(l.public_reply),
     private_reply: lerRespostaPrivada(l.private_reply),
     hidden: lerOcultacao(l.hidden),
+    removido_na_rede_em: l.removido_na_rede_em,
+    oculto_na_rede_em: l.oculto_na_rede_em,
     ignore_reason: l.ignore_reason,
     contact_id: l.contact_id,
     created_at: l.created_at,
@@ -323,13 +337,20 @@ export async function lerComentario(
 
 // ─── o que as respostas têm em comum ────────────────────────────────────────
 
+/** Comentário apagado NA REDE não tem mais o que responder nem ocultar. */
+function conferirQueNaoFoiApagado(linha: Linha, quem: QuemAge): void {
+  if (linha.removido_na_rede_em) {
+    throw recusa(quem, 422, "comentario_removido", "Este comentário foi apagado na rede. Não há mais o que responder.");
+  }
+}
+
 async function canalAtivo(
   db: SupabaseClient,
   linha: Linha,
   quem: QuemAge,
 ): Promise<{ sessao: SessaoDireta; modo: Exclude<ModoDeComentarios, "off"> }> {
   const sessao = await sessaoPorId(db, linha.organization_id, linha.channel_session_id);
-  if (!sessao || sessao.rede !== "instagram") {
+  if (!sessao || sessao.rede !== linha.rede) {
     throw recusa(
       quem,
       409,
@@ -491,6 +512,7 @@ export async function responderEmPublico(
     entrada.confirmar_reenvio === true,
     "ja_respondido",
   );
+  conferirQueNaoFoiApagado(linha, quem);
   const { sessao, modo } = await canalAtivo(db, linha, quem);
   const { condicao, substituida } = resolverSimulada(quem, conferida, modo, existente, "ja_respondido");
   if (linha.ao_vivo) {
@@ -670,6 +692,7 @@ export async function responderEmPrivado(
       { commented_at: linha.commented_at },
     );
   }
+  conferirQueNaoFoiApagado(linha, quem);
   const { sessao, modo } = await canalAtivo(db, linha, quem);
   const { condicao, substituida } = resolverSimulada(quem, conferida, modo, existente, "ja_respondido_em_privado");
   await conferirQueNaoEstaBloqueado(db, linha, sessao, quem);
@@ -740,6 +763,7 @@ export async function responderEmPrivado(
         texto: entrada.text,
         quando: base.quando,
         usuario: linha.author_username,
+        nome: linha.author_name,
         contatoDoComentario,
         criarContato: entrada.criar_contato === true,
         origem: { social_comment_id: linha.id, comment_id: linha.comment_id },
@@ -804,6 +828,7 @@ export async function ocultarComentario(
   const linha = await carregar(db, org, id, quem);
   const existente = lerOcultacao(linha.hidden);
   if (existente && !existente.simulada) return { comment: await apresentarUm(db, linha), simulada: false, ja_estava_oculto: true };
+  conferirQueNaoFoiApagado(linha, quem);
   const { sessao, modo } = await canalAtivo(db, linha, quem);
   if (existente && modo === "registrar") return { comment: await apresentarUm(db, linha), simulada: true, ja_estava_oculto: true };
   if (linha.ao_vivo) {
@@ -945,7 +970,7 @@ export async function criarContatoDoComentario(
     linha.contact_id = daOutra.id;
   }
   if (!contactId) {
-    const nome = linha.author_username ? `@${linha.author_username}` : null;
+    const nome = linha.author_username ? `@${linha.author_username}` : linha.author_name;
     const { data, error } = await db
       .from("contacts")
       .insert({
@@ -959,6 +984,7 @@ export async function criarContatoDoComentario(
           comment_id: linha.comment_id,
           channel_session_id: linha.channel_session_id,
           author_username: linha.author_username,
+          ...(linha.author_name ? { author_name: linha.author_name } : {}),
         },
         ...(quem.actor.type === "user" ? { created_by_user_id: quem.actor.id } : {}),
       })
@@ -987,7 +1013,7 @@ export async function criarContatoDoComentario(
         {
           pipeline_id: entrada.pipeline_id,
           stage_id: stageId,
-          title: entrada.title ?? (linha.author_username ? `@${linha.author_username}` : "Comentário"),
+          title: entrada.title ?? (linha.author_username ? `@${linha.author_username}` : (linha.author_name ?? "Comentário")),
           contact_id: contactId,
           source: "social",
           tags: [],
