@@ -14,22 +14,25 @@
  * (`--color-surface-elevated`) no claro e no escuro. Um tom só não chega lá
  * nos dois — medido em `cor-do-participante.test.ts`, que lê o fundo do
  * `app/globals.css`.
+ *
+ * Design "Órbita": o balão claro passou a `#ebeef4`, e os tons do claro
+ * escureceram uns 2% (mesmo matiz) para voltar a passar de 4,5:1.
  */
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
 export const PALETA_DE_PARTICIPANTES = [
-  { claro: "#c8218a", escuro: "#f24fae" },
-  { claro: "#036adb", escuro: "#398eff" },
-  { claro: "#067a70", escuro: "#02a698" },
-  { claro: "#bc4801", escuro: "#fc6d26" },
-  { claro: "#8f42e8", escuro: "#aa70fe" },
-  { claro: "#077d58", escuro: "#35cd96" },
-  { claro: "#cc3037", escuro: "#f55958" },
-  { claro: "#017892", escuro: "#00b2d6" },
-  { claro: "#846b04", escuro: "#c4a000" },
-  { claro: "#5864cc", escuro: "#7c8cf8" },
-  { claro: "#b24a68", escuro: "#ff8fab" },
-  { claro: "#4d7903", escuro: "#8bc34a" },
+  { claro: "#c42087", escuro: "#f24fae" },
+  { claro: "#0367d4", escuro: "#398eff" },
+  { claro: "#06786e", escuro: "#02a698" },
+  { claro: "#b64601", escuro: "#fc6d26" },
+  { claro: "#8b40e1", escuro: "#aa70fe" },
+  { claro: "#077955", escuro: "#35cd96" },
+  { claro: "#c82f36", escuro: "#f55958" },
+  { claro: "#01748e", escuro: "#00b2d6" },
+  { claro: "#806804", escuro: "#c4a000" },
+  { claro: "#5561c6", escuro: "#7c8cf8" },
+  { claro: "#ad4865", escuro: "#ff8fab" },
+  { claro: "#4b7503", escuro: "#8bc34a" },
 ] as const;
 
 export type CorDoParticipante = (typeof PALETA_DE_PARTICIPANTES)[number];

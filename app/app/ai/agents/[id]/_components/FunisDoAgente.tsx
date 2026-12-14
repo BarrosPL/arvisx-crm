@@ -166,7 +166,7 @@ export function FunisDoAgente({ funis, value, onChange, cobertura, numeros, disa
             className="underline underline-offset-2"
             data-testid="agente-funis-mudos-caminho"
           >
-            {`CRM › ${t("Ver tudo em CRM")} › ${t("Etapas do funil")}`}
+            {`${t("Vendas e CRM")} › ${t("Ver tudo em CRM")} › ${t("Etapas do funil")}`}
           </Link>
           .
         </p>
