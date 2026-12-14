@@ -22191,14 +22191,11 @@ export const DICIONARIO: Traducoes = {
     es: "Envía el enlace por el chat y el contacto entra desde el celular, sin instalar nada. La sala sirve solo para esta llamada.",
   },
   "Abrir sala em nova aba": { es: "Abrir sala en pestaña nueva" },
-  "Videochamada (Jitsi Meet)": {
-    es: "Videollamada (Jitsi Meet)",
-  },
   "Abrir sala de vídeo no header da conversa: o contato entra pelo link no chat, sem instalar nada.": {
     es: "Abrir sala de video en el encabezado de la conversación: el contacto entra por el enlace en el chat, sin instalar nada.",
   },
-  "No arquivo de ambiente, JITSI_SERVER_URL apontando para a origem da sala (ex.: https://meet.jit.si). Vazio = o botão Vídeo não aparece.": {
-    es: "En el archivo de entorno (.env), JITSI_SERVER_URL apunta al origen de la sala (p. ej. https://meet.jit.si). Vacío = el botón Video no aparece.",
+  "No arquivo de ambiente, JITSI_SERVER_URL apontando para a origem da sala (ex.: https://video.suaempresa.com.br). Vazio = o botão Vídeo não aparece.": {
+    es: "En el archivo de entorno (.env), JITSI_SERVER_URL apunta al origen de la sala (p. ej. https://video.suaempresa.com.br). Vacío = el botón Video no aparece.",
   },
   "Link da videochamada copiado.": { es: "Enlace de la videollamada copiado." },
   "Link da videochamada enviado na conversa.": {
