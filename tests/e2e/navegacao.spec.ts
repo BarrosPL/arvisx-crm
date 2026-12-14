@@ -250,7 +250,10 @@ test.describe("navegação agrupada", () => {
       page.evaluate(() => {
         const nav = document.querySelector('nav[aria-label="Navegação principal"]')!;
         const r = nav.getBoundingClientRect();
-        const links = [...nav.querySelectorAll("a")];
+        // Só os links à vista: desde a etapa 1b do design "Órbita" os grupos fora
+        // da tela atual começam fechados (`hidden`, como no protótipo), e um link
+        // de grupo fechado não tem caixa para medir.
+        const links = [...nav.querySelectorAll("a")].filter((a) => a.getClientRects().length > 0);
         nav.scrollTop = nav.scrollHeight;
         const caixa = nav.getBoundingClientRect();
         const ultimo = links.at(-1)!.getBoundingClientRect();

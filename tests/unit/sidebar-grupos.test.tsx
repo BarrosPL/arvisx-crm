@@ -140,7 +140,10 @@ describe("Sidebar agrupado", () => {
     //
     // Canal oficial não está aqui de propósito: virou aba de Conexões no PR
     // #105, e Conexões é a porta.
-    const hubAnalise = screen.getByRole("link", { name: /Ver tudo em Análise/ });
+    // Design "Órbita" (etapa 1b): fora da tela atual, Análise começa FECHADO
+    // (só Atendimento e Vendas e CRM abrem por padrão). O link continua na
+    // árvore, com o grupo `hidden` — por isso o `hidden: true` da consulta.
+    const hubAnalise = screen.getByRole("link", { name: /Ver tudo em Análise/, hidden: true });
     expect(hubAnalise).toHaveAttribute("href", "/app/analise");
     expect(screen.queryByRole("link", { name: /Auditoria/ })).toBeNull();
 
@@ -177,7 +180,20 @@ describe("Sidebar agrupado", () => {
   it("oferece o hub dos grupos que têm um", () => {
     comoPapel("admin");
     render(<Sidebar collapsed={false} />);
-    expect(screen.getByRole("link", { name: /Ver tudo em IA/ })).toHaveAttribute("href", "/app/ai");
+    // Agentes de IA começa fechado fora das telas dele (etapa 1b): o hub segue na árvore.
+    expect(screen.getByRole("link", { name: /Ver tudo em IA/, hidden: true })).toHaveAttribute("href", "/app/ai");
+  });
+
+  it("abre por padrão só Atendimento, Vendas e CRM e o grupo da tela atual (protótipo Órbita)", () => {
+    comoPapel("admin");
+    render(<Sidebar collapsed={false} />);
+    const aberto = (nome: string) =>
+      screen.getByRole("button", { name: nome }).getAttribute("aria-expanded");
+    expect(aberto("Atendimento")).toBe("true");
+    expect(aberto("Vendas e CRM")).toBe("true");
+    expect(aberto("Agentes de IA")).toBe("false");
+    expect(aberto("Canais")).toBe("false");
+    expect(aberto("Análise")).toBe("false");
   });
 
   it("colapsado esconde os títulos mas mantém os links", () => {

@@ -168,7 +168,7 @@ function PainelDoModulo({ estado, aoFechar }: { estado: Estado; aoFechar: () => 
     <aside
       aria-label={titulo}
       data-testid="painel-do-modulo"
-      className="fixed top-[calc(var(--faixas-de-cima,0px)+3.5rem)] right-0 bottom-0 z-30 flex w-[28rem] max-w-[90vw] flex-col border-l bg-background shadow-lg"
+      className="fixed top-[calc(var(--faixas-de-cima,0px)+var(--altura-do-topo,3.5rem))] right-0 bottom-0 z-30 flex w-[28rem] max-w-[90vw] flex-col border-l bg-background shadow-lg"
     >
       <div className="flex items-center justify-between gap-2 border-b px-3 py-2">
         <h2 className="truncate text-sm font-semibold">{titulo}</h2>

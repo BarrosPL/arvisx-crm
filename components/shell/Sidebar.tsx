@@ -33,13 +33,30 @@ import {
   classeDoItem,
 } from "@/lib/navigation/classes-estaveis";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
+import { useTelaLarga } from "@/lib/ui/tela-larga";
+import { PainelDoModuloProvider } from "@/components/modulo/PainelDoModulo";
+import { ContaNoRodapeDoMenu, ControlesDoAltoDoMenu } from "@/components/shell/ControlesDoMenu";
 
-const CHAVE_GRUPOS_FECHADOS = "sidebar-grupos-fechados";
+/**
+ * Design "Órbita" (etapa 1b): os grupos começam como no protótipo — abertos só
+ * Atendimento, Vendas e CRM e o grupo da tela atual. O que a pessoa abre ou
+ * fecha fica lembrado por navegador nesta chave, como `{ [grupo]: aberto }`.
+ * A chave antiga (`sidebar-grupos-fechados`, o conjunto dos fechados com tudo
+ * aberto por padrão) não é lida: o padrão mudou, e ela o desfaria.
+ */
+const CHAVE_GRUPOS = "sidebar-grupos-abertos";
+const GRUPOS_ABERTOS_POR_PADRAO = new Set(["atendimento", "crm"]);
 
 interface SidebarContentProps {
   collapsed: boolean;
   showCollapseControl?: boolean;
   onNavigate?: () => void;
+  /**
+   * Monta os controles globais (organização, busca, sino, painel do módulo e a
+   * conta) nesta coluna. Só a barra lateral do computador pede; a gaveta do
+   * celular não, porque lá eles moram no cabeçalho.
+   */
+  comControles?: boolean;
 }
 
 /**
@@ -54,6 +71,7 @@ export function SidebarContent({
   collapsed,
   showCollapseControl = true,
   onNavigate,
+  comControles = false,
 }: SidebarContentProps) {
   // A barra lateral aparece em TODA tela — traduzi-la aqui é o que faz a
   // escolha de idioma virar algo visível no primeiro clique.
@@ -98,34 +116,48 @@ export function SidebarContent({
   const guia = grupoDoRodape?.items.find((d) => d.href === "/app/ajuda/treinamento");
 
   /**
-   * Grupo fechado é preferência POR NAVEGADOR, não por conta: começa vazio (tudo
-   * aberto) em toda renderização — servidor, primeira pintura do cliente e nos
-   * testes, que nunca clicam em nada — e só muda depois do mount, se o
-   * `localStorage` tiver algo salvo. Guardar o CONJUNTO DOS FECHADOS, e não dos
-   * abertos, é o que faz "sem preferência salva" já significar "tudo aberto".
+   * Grupo aberto ou fechado é preferência POR NAVEGADOR, não por conta. Sem nada
+   * salvo, valem os abertos do protótipo (Atendimento e Vendas e CRM) mais o
+   * grupo da tela atual — calculado do pathname, então servidor e primeira
+   * pintura do cliente concordam. O `localStorage` só entra depois do mount.
    */
-  const [gruposFechados, setGruposFechados] = useState<Set<string>>(() => new Set());
+  const grupoAtual = grupos.find(({ group, items }) =>
+    [...items.map((i) => i.href), ...(group.hub ? [group.hub.href] : [])].some(
+      (href) => pathname === href || pathname.startsWith(href + "/"),
+    ),
+  )?.group.id;
+  const [escolhas, setEscolhas] = useState<Record<string, boolean>>({});
   useEffect(() => {
     try {
-      const salvo = window.localStorage.getItem(CHAVE_GRUPOS_FECHADOS);
-      if (salvo) setGruposFechados(new Set(JSON.parse(salvo) as string[]));
+      const salvo = window.localStorage.getItem(CHAVE_GRUPOS);
+      if (salvo) setEscolhas(JSON.parse(salvo) as Record<string, boolean>);
     } catch {
-      // Storage bloqueado (aba privada) — fica tudo aberto, que é o padrão.
+      // Storage bloqueado (aba privada) — fica o padrão.
     }
   }, []);
+  function estaAberto(id: string): boolean {
+    if (id in escolhas) return escolhas[id] === true;
+    return GRUPOS_ABERTOS_POR_PADRAO.has(id) || id === grupoAtual;
+  }
   function toggleGrupo(id: string) {
-    setGruposFechados((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+    setEscolhas((prev) => {
+      const aberto = id in prev ? prev[id] === true : GRUPOS_ABERTOS_POR_PADRAO.has(id) || id === grupoAtual;
+      const next = { ...prev, [id]: !aberto };
       try {
-        window.localStorage.setItem(CHAVE_GRUPOS_FECHADOS, JSON.stringify([...next]));
+        window.localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(next));
       } catch {
         // Clique continua funcionando nesta sessão; só não sobrevive a um F5.
       }
       return next;
     });
   }
+  /**
+   * Os controles globais moram aqui só na tela larga (`useTelaLarga`); `null` é
+   * "ainda não sei" (servidor e hidratação), e aí a coluna reserva o espaço.
+   */
+  const telaLarga = useTelaLarga();
+  const controles = comControles && telaLarga !== false;
+  const controlesReservados = telaLarga === null;
 
   const brand = useMarcaDaInstalacao();
   /**
@@ -318,6 +350,9 @@ export function SidebarContent({
           />
         </div>
       )}
+      {controles && (
+        <ControlesDoAltoDoMenu collapsed={collapsed} reservado={controlesReservados} />
+      )}
       {/*
         A DENSIDADE É MEDIDA, NÃO ESTÉTICA.
 
@@ -380,7 +415,7 @@ export function SidebarContent({
           const tituloId = `nav-grupo-${group.id}`;
           // Recolhido o sidebar inteiro (rail de 64px), o grupo sempre mostra
           // seus itens — não há onde desenhar cabeçalho nem seta para fechá-lo.
-          const aberto = collapsed || !gruposFechados.has(group.id);
+          const aberto = collapsed || estaAberto(group.id);
           return (
             // `nav-grupo` (comum a todo grupo) e `nav-grupo-<id>` são contrato
             // público: é por elas que o CSS personalizado de /admin/marca, que só
@@ -398,6 +433,7 @@ export function SidebarContent({
                     type="button"
                     onClick={() => toggleGrupo(group.id)}
                     aria-expanded={aberto}
+                    aria-controls={`${tituloId}-itens`}
                     className="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase transition-colors hover:text-sidebar-active-foreground"
                   >
                     {t(group.label)}
@@ -413,8 +449,13 @@ export function SidebarContent({
                   </button>
                 </h2>
               )}
-              {aberto && (
+              {/* Fechado, o grupo continua na árvore com `hidden` (como no
+                  protótipo): some da tela e da árvore acessível, e volta sem
+                  remontar os contadores. */}
+              {(
                 <ul
+                  id={`${tituloId}-itens`}
+                  hidden={!aberto}
                   aria-labelledby={collapsed ? undefined : tituloId}
                   aria-label={collapsed ? t(group.label) : undefined}
                   className="space-y-1"
@@ -566,6 +607,9 @@ export function SidebarContent({
           </Link>
         )}
         <VersionFooter collapsed={collapsed} onNavigate={onNavigate} />
+        {controles && (
+          <ContaNoRodapeDoMenu collapsed={collapsed} reservado={controlesReservados} />
+        )}
       </div>
     </>
   );
@@ -715,6 +759,11 @@ function BotaoDeRecolher({
 
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   return (
+    // O painel do módulo acompanha o botão que o abre, que no computador mora
+    // nesta coluna (etapa 1b). O painel é `fixed`, e fica FORA do `<aside>`
+    // de propósito: um template de vidro (`backdrop-filter`) no menu faria do
+    // aside o bloco de contenção e prenderia o painel dentro dele.
+    <PainelDoModuloProvider>
     <aside
       // Ganchos da tela Aparência (`app/app/aparencia.css`): sem template
       // escolhido nenhuma regra os usa, e o menu é exatamente o de antes.
@@ -767,8 +816,9 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         não muda. Sem template, é uma coluna flex que só repassa os filhos.
       */}
       <div data-casca="menu-painel" className="flex h-full min-h-0 flex-col">
-        <SidebarContent collapsed={collapsed} />
+        <SidebarContent collapsed={collapsed} comControles />
       </div>
     </aside>
+    </PainelDoModuloProvider>
   );
 }

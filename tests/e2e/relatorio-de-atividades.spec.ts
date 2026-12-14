@@ -49,6 +49,15 @@ import { createClient } from "@supabase/supabase-js";
 
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 
+/** Abre um grupo do menu lateral se ele estiver fechado (etapa 1b do design "Órbita"). */
+async function abrirGrupo(page: Page, nome: string): Promise<void> {
+  const botao = page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("button", { name: nome, exact: true });
+  await expect(botao).toBeVisible({ timeout: 30_000 });
+  if ((await botao.getAttribute("aria-expanded")) === "false") await botao.click();
+}
+
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 const EVIDENCIA =
   process.env.E2E_EVIDENCIA ?? path.join(process.cwd(), "evidence/relatorio-atividades");
@@ -283,6 +292,9 @@ test.describe("Relatório de atividades — o período, pela tela", () => {
     await login(page, creds.users.manager!.email, creds.password);
 
     const sidebar = page.getByRole("navigation", { name: "Navegação principal" });
+    // Design "Órbita" (etapa 1b): fora das telas dele, o grupo Análise começa
+    // fechado, como no protótipo. A porta é o título do grupo, e depois o item.
+    await abrirGrupo(page, "Análise");
     const item = sidebar.getByRole("link", { name: "Atividades", exact: true });
     await expect(item, "tela sem porta é tela que só existe para quem digita a URL").toBeVisible({
       timeout: 30_000,
@@ -435,6 +447,7 @@ test.describe("Relatório de atividades — o período, pela tela", () => {
     // rota é `viewer` de propósito: um piso mais alto esconderia da pessoa as
     // atividades dela mesma.
     const sidebar = page.getByRole("navigation", { name: "Navegação principal" });
+    await abrirGrupo(page, "Análise");
     await expect(sidebar.getByRole("link", { name: "Atividades", exact: true })).toBeVisible({
       timeout: 30_000,
     });
