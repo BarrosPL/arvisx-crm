@@ -626,6 +626,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 10 — Telefonia (19 funções)
 
+**Estado: PR da branch `visual/etapa-10-telefonia`** (base `visual/integracao`), primeira passada: título de Chamadas no tamanho do `.page__title`. O Cold Call (módulo opcional, desligado por padrão) não foi mexido: o `h1` dele já sai na fonte de título pela base, e o resto herda os tokens da etapa 1. Nenhuma função mudou.
+
 #### Chamadas (4)
 
 - [ ] Nova ligação: Número, Ligar com IA — ``/app/calls`` (`app/app/calls/_client.tsx`) · protótipo ``#/chamadas``
