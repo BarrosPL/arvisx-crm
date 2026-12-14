@@ -262,7 +262,9 @@ describe("diagnóstico não vaza identidade", () => {
     // Mesma disciplina de `contraste.ts`: com a tabela por organização, esses
     // motivos passam a conviver num log só, e a cor de uma empresa não tem por
     // que aparecer no diagnóstico de outra.
-    const sementes = ["#f5c518", "#808080", "#0f172a", "#dc2626"];
+    // Órbita: a navy `#0f172a` ficou perto demais da navy do produto e não gera motivo
+    // nenhum; o vermelho-rosa `#e11d48` entra no lugar para a guarda de vacuidade.
+    const sementes = ["#f5c518", "#808080", "#e11d48", "#dc2626"];
     for (const hex of sementes) {
       const marca = resolverMarca([camadaDoAmbiente({ APP_ACCENT_HEX: hex })], REGUA);
       expect(marca.motivos.length).toBeGreaterThan(0);

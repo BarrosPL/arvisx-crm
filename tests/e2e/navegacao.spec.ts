@@ -92,8 +92,8 @@ test.describe("navegação agrupada", () => {
     const titulos = sidebar(page).getByRole("heading");
     await expect(titulos).toHaveText([
       "Atendimento",
-      "CRM",
-      "Agente de IA",
+      "Vendas e CRM",
+      "Agentes de IA",
       "Canais",
       "Análise",
     ]);

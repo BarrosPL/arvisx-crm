@@ -1,0 +1,1960 @@
+# Visual novo ("Órbita") — plano das etapas
+
+Este é o plano para trazer o protótipo aprovado `frontend-novo` ("Órbita") para o app. O protótipo fica fora do git, em `docs/arvisx/prototipo/frontend-novo/` no clone de trabalho.
+
+## Regras que valem em todas as etapas
+
+- **Nenhuma função se perde.** A mudança é de lugar e de aparência. Não entra função, fluxo nem botão novo.
+- **Fiel ao protótipo.** Os textos ficam como estão. A única troca de vocabulário aprovada é "Negócio" para "Lead".
+- **O onboarding guiado pelo Vix fica como está:** agente, funil, canal, publicar e primeira resposta, com holofote, mapa de estações e "Faz pra mim". A chave do assistente continua no cartão do Vix.
+- **Sem dado de mentira em produção.** Ícones de marca são os oficiais.
+- **Criar e configurar abrem em modal pequeno.** Cada sub-tela tem endereço próprio. Telas usam skeleton, e botões mostram spinner.
+- **Contraste conferido nos dois temas.** O escuro é o padrão, e o claro continua disponível.
+- **A marca própria (white-label) não pode quebrar.** Isso vale para `cssDaMarca`, para a régua de contraste e para os testes `branding-*`. Token novo não usa o sufixo `-soft`, porque `extrairRegua` trata `-soft` como superfície tingida.
+- **Telas dos agentes de comentários ficam fora desta frente.**
+- **Fluxo de git:** cada etapa sai de `visual/integracao`, abre PR com base `visual/integracao` e é mesclada com o CI verde. A ida para a `main` e o deploy ficam com o coordenador, depois de todas as etapas.
+
+## Etapa 1 — fundação (feita)
+
+- **Tokens** (`app/globals.css`):
+  - Paleta do protótipo nos dois temas, com o escuro como padrão.
+  - Rampa navy gerada por `rampaDeSemente("#15213e")`.
+  - Ouro como sinal: `--color-ouro`, `--color-ouro-texto`, `--color-ouro-fundo`, `--color-ouro-linha`.
+  - `--color-on-status`.
+  - Raios 6/10/14/20 e sombras do protótipo.
+  - A régua congelada (`lib/branding/regua-do-produto.ts`) foi regerada.
+- **Fontes:** Onest no texto, Familjen Grotesk nos títulos, IBM Plex Mono nos rótulos. Todas são versionadas em `app/fonts`.
+- **Componentes base** (`components/ui`), com a mesma API de antes:
+  - Botão de canto 6px com controles de 40px.
+  - Campos de canto 6px.
+  - Etiqueta de 24px.
+  - Aba com fio de ouro.
+  - Interruptor verde quando ligado.
+- **Casca:**
+  - Menu em coluna sólida com fio à direita e grupos com rótulo mono em caixa alta.
+  - Item ativo com fundo e barra de ouro.
+  - Grupos renomeados para "Vendas e CRM" e "Agentes de IA".
+  - A barra do celular ficou Conversas, Funil, Agenda, Contatos e Mais, com o ouro no item ativo.
+  - Sem a folha flutuante: o conteúdo fica sobre `--color-bg`, e o cabeçalho do celular é translúcido.
+
+### O que ficou diferente do protótipo na etapa 1, e por quê
+
+1. **Os controles globais continuam no topo, no computador.** São eles: organização, busca, sino, aviso de proposta, painel do módulo e menu do usuário. No protótipo eles moram na coluna do menu.
+   - Por que ficou assim: movê-los obriga a montar cada controle uma vez só, e não duas escondidas por CSS. Duas montagens duplicam `data-testid` e quebram os e2e no modo estrito. Também duplicariam a busca de avisos.
+   - Fica para a **etapa 1b**: os controles vão para a coluna do menu com uma montagem só, e o `TopBar` fica só no celular.
+2. **Os grupos do menu continuam abertos por padrão.** No protótipo, abrem só Atendimento, Vendas e CRM e o grupo da tela atual.
+   - Por que ficou assim: os testes de unidade do menu contam com tudo aberto.
+   - Fica para a etapa 1b, junto com o teste da dobra (`tests/e2e/navegacao.spec.ts`, 1280×900).
+3. **O anel de foco segue o accent (navy), não o ouro.** Assim ele acompanha a cor do revendedor (`cssDaMarca`).
+4. **No escuro, o accent é o degrau 300 da rampa.** O 400 não chega a 3:1 contra as superfícies escuras do protótipo. Por isso a cor exata de uma marca clara do cliente aparece um degrau acima no escuro (por exemplo, o amarelo `#f5c518` vira `#ffcc08`).
+5. **As cores de estado (sucesso, aviso, erro, info) ficaram as da `main`.** São quase iguais às do protótipo, e a reconciliação de marca está calibrada nelas.
+6. **Textos corridos ainda citam "CRM ›" e "Agente de IA ›"** em vários avisos, por exemplo "Cadastre em CRM › Ver tudo em CRM › Etapas do funil". Eles devem acompanhar os nomes novos dos grupos. Fica para a etapa de cada tela, com as traduções.
+
+## Etapas seguintes
+
+A ordem é a que o Lucas aprovou: Conversas, Funil, Contatos, Agenda, Propostas, Agentes de IA, e depois o resto do inventário.
+
+Cada etapa:
+
+1. Redesenha só as telas dela, seguindo o protótipo.
+2. Confere a lista abaixo, item por item. A lista sai do `INVENTARIO.md` do protótipo, com 1259 funções no total.
+3. Mede o contraste nos dois temas.
+4. Roda a suíte e abre o PR em `visual/integracao`.
+
+A coluna "rodada 4" do inventário (reorganização do menu, com 276 funções mudando de endereço, como Automações, Módulos e IA reduzida) **não está em nenhuma etapa de tela**. Ela é uma etapa própria de navegação, depois das telas. Os endereços antigos precisam continuar abrindo e levar ao novo.
+
+
+### Etapa 2 — Conversas (99 funções)
+
+Telas do inventário: Atendimento › Inbox.
+
+- [ ] Sem organização ativa: aviso + link "Configurar minha organização" — ``/app/inbox`` (`app/app/inbox/page.tsx`) · protótipo ``#/estados``
+- [ ] Link direto da conversa (redireciona para /app/inbox?id=) — ``/app/inbox/[id]`` (`app/app/inbox/[id]/page.tsx`) · protótipo ``#/inbox/c/v1``
+- [ ] Rascunho sugerido por link (?rascunho=): texto pré-preenchido ou aviso (expirado, já usado, não encontrado, de outra conversa) — ``/app/inbox`` (`components/inbox/Composer.tsx`) · protótipo ``#/inbox``
+- [ ] Carregando inbox (skeleton) — ``/app/inbox`` (`app/app/inbox/loading.tsx`) · protótipo ``#/inbox``
+- [ ] Layout em 3 colunas: lista, conversa, ficha do contato — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/inbox``
+- [ ] Arrastar divisórias para ajustar largura da lista e da ficha (duplo clique restaura, teclado) — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/inbox``
+- [ ] Celular: botão "Conversas" (voltar) e "Ficha" (abre ficha em painel lateral) — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/inbox``
+- [ ] Nenhuma selecionada: "Selecione uma conversa / Ou navegue com J e K" — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/estados``
+- [ ] "Conversa não encontrada ou fora do seu acesso." — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/estados``
+- [ ] Suporte: acompanhamento somente leitura (composer e atalhos travados) — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/inbox``
+- [ ] Abas da fila: Automático, Fila, Minhas, Todas, Fechadas, Arquivadas (com contadores e setas Aba anterior/Próxima aba) — ``/app/inbox`` (`components/inbox/InboxFilters.tsx`) · protótipo ``#/inbox``
+- [ ] Buscar por nome, telefone ou última mensagem — ``/app/inbox`` (`components/inbox/InboxFilters.tsx`) · protótipo ``#/inbox``
+- [ ] Alternar "Não lidos" — ``/app/inbox`` (`components/inbox/InboxFilters.tsx`) · protótipo ``#/inbox``
+- [ ] Alternar "Grupos" (só conversas de grupo) — ``/app/inbox`` (`components/inbox/InboxFilters.tsx`) · protótipo ``#/inbox``
+- [ ] Filtrar por número de WhatsApp (Todos os números / Número removido) — ``/app/inbox`` (`components/inbox/InboxFilters.tsx`) · protótipo ``#/inbox``
+- [ ] Filtrar por tag: busca de etiqueta, múltiplas, modo Todas (E) / Qualquer uma (OU), "Todas as tags" limpa — ``/app/inbox`` (`components/inbox/InboxFilters.tsx`) · protótipo ``#/estados``
+- [ ] Filtrar por atendente (Todos os atendentes / Atendente removido) — ``/app/inbox`` (`components/inbox/SeletorDeAtendente.tsx`) · protótipo ``#/inbox``
+- [ ] Filtros lembrados por organização — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/inbox``
+- [ ] Botão "Nova conversa" (iniciar conversa) — ``/app/inbox`` (`components/inbox/PainelIniciarConversa.tsx`) · protótipo ``#/inbox``
+- [ ] Iniciar conversa: Para quem (Contato existente busca por telefone/nome ou Novo contato com Nome opcional), Primeira mensagem opcional, Usar modelo de mensagem, Criar conversa (abre atribuída a você) — ``/app/inbox`` (`components/inbox/PainelIniciarConversa.tsx`) · protótipo ``#/inbox``
+- [ ] Atalho "Comentários do Instagram" (gerente/admin com conexão direta) — ``/app/inbox`` (`components/inbox/AtalhoDosComentarios.tsx`) · protótipo ``#/inbox``
+- [ ] Item da lista: nome, canal "Entrou por", última mensagem, tempo esperando ("Aguardando"/"Desde quando o cliente espera resposta"), posição "na fila", atendente, selos Grupo/Bloqueado/Anonimizado, não lidas — ``/app/inbox`` (`components/inbox/ConversationListItem.tsx`) · protótipo ``#/inbox``
+- [ ] Marcar conversa como "Exemplo para a IA" / "Deixar de usar como exemplo" — ``/app/inbox`` (`components/inbox/ConversationListItem.tsx`) · protótipo ``#/inbox``
+- [ ] Checkbox selecionar conversa e "Selecionar todas" visíveis — ``/app/inbox`` (`components/inbox/ConversationList.tsx`) · protótipo ``#/estados``
+- [ ] Carregar mais conversas (paginação) — ``/app/inbox`` (`components/inbox/ConversationList.tsx`) · protótipo ``#/inbox``
+- [ ] Lista carregando / "Erro ao carregar conversas." / aviso aba Grupos vazia (ligar em Conexões › Grupos) — ``/app/inbox`` (`components/inbox/ConversationList.tsx`) · protótipo ``#/estados``
+- [ ] Vazio por filtro: "Nenhuma conversa com esses filtros" + filtros ativos + Limpar filtros — ``/app/inbox`` (`components/inbox/EmptyPorFiltro.tsx`) · protótipo ``#/inbox``
+- [ ] Ações em lote: Marcar como lida, Arquivar, Pausar IA, Devolver ao automático, Limpar seleção, contador de selecionadas — ``/app/inbox`` (`components/inbox/BarraDeAcoesEmLote.tsx`) · protótipo ``#/inbox``
+- [ ] Transferir em lote: Para quem (atendente), Motivo opcional — ``/app/inbox`` (`components/inbox/BarraDeAcoesEmLote.tsx`) · protótipo ``#/inbox``
+- [ ] Cabeçalho da conversa: nome, status (Aberta/Fechada/Resolvida/Arquivada), selo da janela, logo do canal, "Entrou por", atendente — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Faixa "Este cliente pertence à carteira de {nome}" — ``/app/inbox`` (`components/inbox/FaixaDaCarteira.tsx`) · protótipo ``#/inbox``
+- [ ] Selo da janela 24h: tempo restante, "Janela fechada há", "O cliente nunca escreveu" — ``/app/inbox`` (`components/inbox/JanelaSelo.tsx`) · protótipo ``#/estados``
+- [ ] Buscar nesta conversa (barra de busca nas mensagens carregadas, Esc fecha) — ``/app/inbox`` (`components/inbox/InboxLayout.tsx`) · protótipo ``#/inbox``
+- [ ] Assumir conversa (atendimento automático para) — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Liberar conversa (fica sem dono; volta à fila ou ao automático) — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Devolver ao automático — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Pausar o automático (dono não muda) — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Transferir conversa: escolher atendente (Admin/Gestor/Atendente), Motivo opcional, Continuar por outro número conectado (Conectado/Desconectado) — ``/app/inbox`` (`components/inbox/ReassignDialog.tsx`) · protótipo ``#/inbox``
+- [ ] Lembrar (snooze): Em 1 hora, Em 3 horas, Em 24 horas; Lembrete ativo / Cancelar lembrete — ``/app/inbox`` (`components/inbox/SnoozeButton.tsx`) · protótipo ``#/inbox``
+- [ ] Fechar esta conversa? (contato com equipe: Manter com a equipe / Devolver ao automático ao fechar) — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Reabrir conversa encerrada — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Arquivar esta conversa? (encerra e guarda em Arquivadas) — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Marcar este contato como pessoal? / Desmarcar pessoal (tira/devolve da operação) — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Ver contato (abre ficha completa) — ``/app/inbox`` (`components/inbox/ConversationHeader.tsx`) · protótipo ``#/inbox``
+- [ ] Videochamada: Abrir sala em nova aba, Copiar link, Enviar link na conversa — ``/app/inbox`` (`components/inbox/VideoCallButton.tsx`) · protótipo ``#/inbox``
+- [ ] Participantes: Quem participa, Convidar colega para atender junto (Escolha o colega), Remover participante, Sair do atendimento — ``/app/inbox`` (`components/inbox/ParticipantesDaConversa.tsx`) · protótipo ``#/inbox``
+- [ ] Fio de mensagens com separadores Hoje/Ontem/data — ``/app/inbox`` (`components/inbox/ChatThread.tsx`) · protótipo ``#/inbox``
+- [ ] Carregar mais antigas; "Novas mensagens · Ir para o fim" — ``/app/inbox`` (`components/inbox/ChatThread.tsx`) · protótipo ``#/estados``
+- [ ] Mensagens carregando / "Erro ao carregar mensagens." + Tentar novamente / "Nenhuma mensagem nesta conversa." — ``/app/inbox`` (`components/inbox/ChatThread.tsx`) · protótipo ``#/estados``
+- [ ] Balão: autor (Cliente/Atendente/Automação/Sistema/Celular), hora, status Enviada/Entregue/Lida/Falhou/Aguardando conexão, editada, reações — ``/app/inbox`` (`components/inbox/MessageBubble.tsx`) · protótipo ``#/inbox``
+- [ ] Opções da mensagem: Responder, Encaminhar, Editar mensagem, Apagar para todos, Ocultar no CRM / Restaurar no CRM — ``/app/inbox`` (`components/inbox/MessageBubble.tsx`) · protótipo ``#/inbox``
+- [ ] Reenviar mensagem falhada ("Enviar esta mensagem de novo?") — ``/app/inbox`` (`components/inbox/MessageBubble.tsx`) · protótipo ``#/inbox``
+- [ ] Mensagem "Pulada pela agenda" com link Abrir compromisso — ``/app/inbox`` (`components/inbox/MessageBubble.tsx`) · protótipo ``#/estados``
+- [ ] Mensagem apagada / mídia apagada pela política de retenção / Modelo do WhatsApp / Opções enviadas ao cliente — ``/app/inbox`` (`components/inbox/MessageBubble.tsx`) · protótipo ``#/inbox``
+- [ ] Encaminhar mensagem: Buscar conversa, escolher conversa destino — ``/app/inbox`` (`components/inbox/EncaminharDialog.tsx`) · protótipo ``#/inbox``
+- [ ] Mídias: áudio (play, velocidade, progresso), imagem (ampliar), vídeo, documento (Baixar), localização (Abrir no mapa), cartão de contato (Abrir conversa), sticker, Mídia indisponível — ``/app/inbox`` (`components/inbox/media/MediaRenderer.tsx`) · protótipo ``#/inbox``
+- [ ] Nota interna no fio (só o time vê), Excluir nota — ``/app/inbox`` (`components/inbox/NoteCard.tsx`) · protótipo ``#/inbox``
+- [ ] Cartão de passagem da IA: O cliente quer, Resumo da IA, Últimas palavras, se o cliente foi avisado, Assumir e responder — ``/app/inbox`` (`components/inbox/PassagemCard.tsx`) · protótipo ``#/inbox``
+- [ ] Cartão "Anúncio da Meta" com Ver anúncio — ``/app/inbox`` (`components/inbox/AnuncioCard.tsx`) · protótipo ``#/inbox``
+- [ ] Aviso de retenção/veto acima do composer — ``/app/inbox`` (`components/inbox/RetentionNotice.tsx`) · protótipo ``#/inbox``
+- [ ] "O número desta conversa não está conectado" + Responder por outro número — ``/app/inbox`` (`components/inbox/NumeroForaDoAr.tsx`) · protótipo ``#/estados``
+- [ ] Janela 24h fechada: escolher modelo aprovado e Enviar modelo (link de mídia, salvar link no modelo; sem modelos → Conexões › Templates) — ``/app/inbox`` (`components/inbox/JanelaFechadaAviso.tsx`) · protótipo ``#/inbox``
+- [ ] Composer: modo Responder / Nota interna — ``/app/inbox`` (`components/inbox/Composer.tsx`) · protótipo ``#/inbox``
+- [ ] Caixa de texto (Enter envia, Shift+Enter quebra linha) e botão Enviar — ``/app/inbox`` (`components/inbox/Composer.tsx`) · protótipo ``#/inbox``
+- [ ] Composer bloqueado: "Assuma esta conversa para responder" + Assumir; conversa fechada; motivo de bloqueio com "Abrir a conversa" — ``/app/inbox`` (`components/inbox/Composer.tsx`) · protótipo ``#/estados``
+- [ ] Responder a mensagem citada (Cancelar resposta) — ``/app/inbox`` (`components/inbox/Composer.tsx`) · protótipo ``#/inbox``
+- [ ] Anexar: Fotos e vídeos, Documento, Contato — ``/app/inbox`` (`components/inbox/composer/AttachMenu.tsx`) · protótipo ``#/inbox``
+- [ ] Arrastar/colar arquivo para anexar ("Solte o arquivo para anexar") — ``/app/inbox`` (`components/inbox/Composer.tsx`) · protótipo ``#/inbox``
+- [ ] Prévia do anexo: Legenda opcional, Remover imagem, Enviar — ``/app/inbox`` (`components/inbox/composer/AttachmentPreviewDialog.tsx`) · protótipo ``#/inbox``
+- [ ] Enviar contato: buscar na base ou informar Nome/Telefone — ``/app/inbox`` (`components/inbox/composer/ContactPickerDialog.tsx`) · protótipo ``#/inbox``
+- [ ] Gravar áudio (cancelar/enviar; erro de microfone) — ``/app/inbox`` (`components/inbox/composer/AudioRecorder.tsx`) · protótipo ``#/inbox``
+- [ ] Emoji — ``/app/inbox`` (`components/inbox/composer/EmojiButton.tsx`) · protótipo ``#/inbox``
+- [ ] Menção @ de atendentes na nota — ``/app/inbox`` (`components/inbox/composer/MentionMenu.tsx`) · protótipo ``#/inbox``
+- [ ] Respostas rápidas pelo atalho / (Templates de script) — ``/app/inbox`` (`components/inbox/composer/TemplateMenu.tsx`) · protótipo ``#/inbox``
+- [ ] Barra de recursos: Respostas rápidas / Respostas do grupo / Abordagem (recolhível) — ``/app/inbox`` (`components/inbox/composer/BarraDeRecursos.tsx`) · protótipo ``#/inbox``
+- [ ] Aviso de variáveis {{nome}} literais quando contato sem nome — ``/app/inbox`` (`components/inbox/Composer.tsx`) · protótipo ``#/inbox``
+- [ ] Sugerir resposta (IA) — ``/app/inbox`` (`components/inbox/composer/DraftReplyButton.tsx`) · protótipo ``#/inbox``
+- [ ] Revisão da sugestão: Aprovar e enviar, Rejeitar com feedback, obsoleta, ações propostas — ``/app/inbox`` (`components/inbox/composer/ReplyReviewPanel.tsx`) · protótipo ``#/inbox``
+- [ ] J próxima, K anterior, R focar resposta, A assumir, E fechar (confirma), ? atalhos, Enter/Shift+Enter — ``/app/inbox`` (`components/inbox/InboxKeyboardShortcuts.tsx`) · protótipo ``#/inbox``
+- [ ] Atalhos de teclado (ajuda) — ``/app/inbox`` (`components/inbox/ShortcutsHelpDialog.tsx`) · protótipo ``#/inbox``
+- [ ] Recolher/Expandir painel do contato — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Personalizar lateral: mostrar/ocultar e reordenar módulos, Restaurar padrão, Salvar — ``/app/inbox`` (`components/inbox/DialogoDosModulos.tsx`) · protótipo ``#/inbox``
+- [ ] Ficha sem conversa: "Selecione uma conversa para ver detalhes do contato." — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/estados``
+- [ ] Módulo Contato (dados, Ver contato) — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Tags do contato e tags do negócio (adicionar, criar com cor, remover) — ``/app/inbox`` (`components/inbox/ContactTagsEditor.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Carteira — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Anúncio de origem: Campanha, Conjunto, Anúncio, data do clique — ``/app/inbox`` (`components/inbox/AnuncioDoContato.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Sobre a empresa: Site, Endereço, Avaliações Google, E-mails, Redes sociais — ``/app/inbox`` (`components/inbox/LeadEnrichment.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Tags da conversa (adicionar, criar com cor, remover) — ``/app/inbox`` (`components/inbox/ConversationTagsEditor.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Demandas abertas: estado, próximo passo, Marcar próximo passo, Marcar compromisso — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Encerrar demanda: Desfecho (Resolvida, Convertida, Perdida, Não procede etc.), Confirmar desfecho — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Tarefas desta demanda (+ Nova tarefa) — ``/app/inbox`` (`components/inbox/TarefasDaDemanda.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Follow-up: escolher fluxo, Iniciar / Parar follow-up — ``/app/inbox`` (`components/inbox/FollowupDoContato.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Memória do contato (fatos duráveis) — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Respostas dos roteiros de atendimento — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Negócios recentes: etapa do funil, campos extras, Novo negócio, Abrir no funil, Levar para outro funil — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulos Últimas compras e Pedidos recentes — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Atividade (linha do tempo) — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
+- [ ] Módulo Acervo: Perguntar ao acervo (busca RAG com origem dos trechos) — ``/app/inbox`` (`components/inbox/AcervoSearch.tsx`) · protótipo ``#/inbox``
+
+### Etapa 3 — Funil (83 funções)
+
+Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quadro, CRM › Funil - Card, CRM › Funil - Novo negócio, CRM › Funil - Lote, CRM › Funil - Lista, CRM › Funil - Calendário, CRM › Dossiê do negócio, CRM › Negócio (link).
+
+- [ ] Lista de funis com nome, selos "Padrão"/"Clientes", descrição e /slug; clicar abre o quadro — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Novo funil: campo inline "Nome do funil" + Criar funil/Cancelar (Enter/Esc), só manager+ — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Subir/Descer funil na lista (reordenar) — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Renomear funil inline (Salvar/Cancelar) — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Tornar padrão — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Funil de clientes / Deixar de ser funil de clientes (só se "Clientes pela agenda/venda" estiver ligado) — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/estados``
+- [ ] Arquivar funil: painel inline de confirmação com Arquivar / Excluir de vez / Cancelar, mostra a recusa do servidor — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Gaveta "Funis arquivados (N)": abrir sem desarquivar, Tirar do arquivo, Excluir de vez — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/estados``
+- [ ] Excluir de vez funil arquivado (AlertDialog com erro do servidor inline) — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Importar planilha: Funil de destino, Escolher arquivo CSV, Baixar planilha modelo; resultado (leads criados, contatos novos, linhas, colunas não reconhecidas, erros por linha) — agent+ — ``/app/kanban`` (`app/app/kanban/_components/ImportarLeads.tsx`) · protótipo ``#/funil/funis``
+- [ ] Vazio: "Criar meu primeiro funil" (manager+) ou EmptyPipeline sem ação — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
+- [ ] Rodapé explicando roteamento do funil de clientes + link "Abrir Tipos de agendamento" — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/estados``
+- [ ] Sem permissão de gestão: só leitura (sem botões de criar/editar/arquivar e sem gaveta) — ``/app/kanban`` (`app/app/kanban/page.tsx`) · protótipo ``#/funil/funis``
+- [ ] Bloco do guia (roteiro guiado) no topo — ``/app/kanban`` (`app/app/kanban/page.tsx`) · protótipo ``#/funil/funis``
+- [ ] Loading skeleton — ``/app/kanban`` (`app/app/kanban/loading.tsx`) · protótipo ``#/funil/funis``
+- [ ] Título é seletor "Trocar de funil" (quando há >1 funil) — ``/app/pipelines/[id]`` (`app/app/pipelines/[id]/_client.tsx`) · protótipo ``#/funil``
+- [ ] Quadro / Lista / Calendário (visão na URL ?visao=) — ``/app/pipelines/[id]`` (`app/app/pipelines/[id]/_client.tsx`) · protótipo ``#/funil``
+- [ ] Interruptor "Compacta" (densidade dos cards, só no Quadro) — ``/app/pipelines/[id]`` (`app/app/pipelines/[id]/_client.tsx`) · protótipo ``#/funil``
+- [ ] Novo negócio (desabilitado sem etapas) — ``/app/pipelines/[id]`` (`app/app/pipelines/[id]/_client.tsx`) · protótipo ``#/funil``
+- [ ] Funil arquivado: quadro somente leitura, sem abas/novo negócio, aviso com link "Funis" — ``/app/pipelines/[id]`` (`app/app/pipelines/[id]/_client.tsx`) · protótipo ``#/funil``
+- [ ] Erro "Não consegui carregar este funil" / Carregando… — ``/app/pipelines/[id]`` (`app/app/pipelines/[id]/_client.tsx`) · protótipo ``#/funil``
+- [ ] Buscar por título… — ``/app/pipelines/[id]`` (`components/kanban/FilterBar.tsx`) · protótipo ``#/funil``
+- [ ] Responsável: Todos / Eu / Sem responsável / Agente / membros — ``/app/pipelines/[id]`` (`components/kanban/FilterBar.tsx`) · protótipo ``#/funil``
+- [ ] Tag (multi) com modo Todas (E) / Qualquer uma (OU) — ``/app/pipelines/[id]`` (`components/kanban/FilterBar.tsx`) · protótipo ``#/funil``
+- [ ] Status (aberto/ganho/perdido) — ``/app/pipelines/[id]`` (`components/kanban/FilterBar.tsx`) · protótipo ``#/funil``
+- [ ] Motivo de perda e Categoria do motivo — ``/app/pipelines/[id]`` (`components/kanban/FilterBar.tsx`) · protótipo ``#/funil``
+- [ ] Apenas atrasados — ``/app/pipelines/[id]`` (`components/kanban/FilterBar.tsx`) · protótipo ``#/funil``
+- [ ] Limpar filtros (filtros persistidos na URL) — ``/app/pipelines/[id]`` (`components/kanban/FilterBar.tsx`) · protótipo ``#/funil``
+- [ ] Arrastar card entre etapas e reordenar dentro da etapa (drag-and-drop, tempo real) — ``/app/pipelines/[id]`` (`components/kanban/KanbanBoard.tsx`) · protótipo ``#/funil``
+- [ ] Cabeçalho da etapa: cor, nome, contagem, valor total e "ponderado", "vazio" — ``/app/pipelines/[id]`` (`components/kanban/StageColumn.tsx`) · protótipo ``#/funil``
+- [ ] Renomear etapa inline no cabeçalho (manager+, Enter/Esc) — ``/app/pipelines/[id]`` (`components/kanban/StageColumn.tsx`) · protótipo ``#/funil``
+- [ ] Selecionar/Desmarcar todos em <etapa> (checkbox com indeterminado) — ``/app/pipelines/[id]`` (`components/kanban/StageColumn.tsx`) · protótipo ``#/funil``
+- [ ] "Nenhum negócio neste funil ainda." / "Falha ao carregar o board." — ``/app/pipelines/[id]`` (`components/kanban/KanbanBoard.tsx`) · protótipo ``#/estados``
+- [ ] Card: título, tag canônica, valor + recorrente "/mês" ("Sem valor único"), etapa/tempo — ``/app/pipelines/[id]`` (`components/kanban/KanbanCard.tsx`) · protótipo ``#/estados``
+- [ ] Checkbox Selecionar card (seleção para lote) — ``/app/pipelines/[id]`` (`components/kanban/KanbanCard.tsx`) · protótipo ``#/funil``
+- [ ] Selo de responsável (humano/agente IA/sem responsável) — ``/app/pipelines/[id]`` (`components/kanban/OwnerBadge.tsx`) · protótipo ``#/funil``
+- [ ] Telefone e e-mail do contato no card — ``/app/pipelines/[id]`` (`components/kanban/ContatoNoCard.tsx`) · protótipo ``#/funil``
+- [ ] Contagem de tarefas abertas/atrasadas — ``/app/pipelines/[id]`` (`components/kanban/TarefasNoCard.tsx`) · protótipo ``#/funil``
+- [ ] Arquivos anexados no card (abrir arquivo / "Nenhum arquivo anexado") — ``/app/pipelines/[id]`` (`components/kanban/ArquivosNoCard.tsx`) · protótipo ``#/estados``
+- [ ] Slot de conversa: última mensagem, "sem ler", abrir conversa no Inbox — ``/app/pipelines/[id]`` (`components/kanban/ConversaSlot.tsx`) · protótipo ``#/funil``
+- [ ] Próxima ação sugerida pela IA: Aprovar / Ignorar — ``/app/pipelines/[id]`` (`components/kanban/NextActionSlot.tsx`) · protótipo ``#/funil``
+- [ ] Reativação "Este negócio parou de responder": Retomar / Encerrar (prazo da sugestão) — ``/app/pipelines/[id]`` (`components/kanban/ReactivationSlot.tsx`) · protótipo ``#/funil``
+- [ ] Probabilidade (score) com "Ver o porquê" e evidências — ``/app/pipelines/[id]`` (`components/kanban/ScoreSlot.tsx`) · protótipo ``#/funil``
+- [ ] Eco do valor (valor refletido no card) — ``/app/pipelines/[id]`` (`components/kanban/EcoDoValor.tsx`) · protótipo ``#/funil``
+- [ ] Ações do negócio: Editar, Responsável (atribuir/Sem responsável), Marcar como ganho, Marcar como perdido, Mover para… (etapa), Levar para outro funil, Excluir — ``/app/pipelines/[id]`` (`components/kanban/KanbanCardActions.tsx`) · protótipo ``#/funil``
+- [ ] Excluir negócio (confirmação; proposta continua em Propostas) — ``/app/pipelines/[id]`` (`components/kanban/KanbanCardActions.tsx`) · protótipo ``#/funil``
+- [ ] Editar negócio: Título, Descrição, Valor, Fechamento previsto, Valor recorrente (mensal), Duração (meses)/sem prazo, Tags do negócio — ``/app/pipelines/[id]`` (`components/kanban/EditLeadDialog.tsx`) · protótipo ``#/funil``
+- [ ] Marcar como perdido: Motivo (lista do funil), Detalhe (opcional) — ``/app/pipelines/[id]`` (`components/kanban/LoseLeadDialog.tsx`) · protótipo ``#/funil``
+- [ ] Campos obrigatórios ao mover/ganhar: campos exigidos pela etapa, Motivo do ganho; Mover agora — ``/app/pipelines/[id]`` (`components/kanban/CamposObrigatoriosDialog.tsx`) · protótipo ``#/funil``
+- [ ] Levar para outro funil: Funil de destino, Etapa de entrada (padrão primeira aberta); aviso se só há um funil — ``/app/pipelines/[id]`` (`components/kanban/MoveToOtherPipelineDialog.tsx`) · protótipo ``#/funil``
+- [ ] Retomar como novo negócio (negócio encerrado) — ``/app/pipelines/[id]`` (`components/kanban/RetomarComoNovoNegocioDialog.tsx`) · protótipo ``#/funil``
+- [ ] Novo negócio: Contato (buscar/trocar/criar contato), Título, Descrição, Etapa, Valor, Fechamento previsto, Valor recorrente, Duração, Tags (vírgula), campos do funil/anexos exigidos pela etapa — ``/app/pipelines/[id]`` (`components/kanban/NewLeadDialog.tsx`) · protótipo ``#/funil``
+- [ ] Criar negócio / Salvar e iniciar conversa — ``/app/pipelines/[id]`` (`components/kanban/NewLeadDialog.tsx`) · protótipo ``#/funil``
+- [ ] Aviso sem contato (sem WhatsApp/automações); duplicado "já tem negócio aberto"→ Criar mesmo assim/Não criar; campos obrigatórios faltando — ``/app/pipelines/[id]`` (`components/kanban/NewLeadDialog.tsx`) · protótipo ``#/estados``
+- [ ] Seletor de contato: busca nome/telefone, "Criar contato" — ``/app/pipelines/[id]`` (`components/kanban/SeletorDeContato.tsx`) · protótipo ``#/funil``
+- [ ] Barra de lote "N selecionados": Mover para… (etapa) — ``/app/pipelines/[id]`` (`components/kanban/BulkActionBar.tsx`) · protótipo ``#/funil``
+- [ ] Lote: Responsável… (Eu / membro / Remover responsável) — ``/app/pipelines/[id]`` (`components/kanban/BulkActionBar.tsx`) · protótipo ``#/funil``
+- [ ] Lote: adicionar tag (nova tag/existentes) — ``/app/pipelines/[id]`` (`components/kanban/BulkActionBar.tsx`) · protótipo ``#/funil``
+- [ ] Lote: Marcar como perdido… — ``/app/pipelines/[id]`` (`components/kanban/BulkActionBar.tsx`) · protótipo ``#/funil``
+- [ ] Lote: Excluir (confirmação irreversível) / Cancelar seleção — ``/app/pipelines/[id]`` (`components/kanban/BulkActionBar.tsx`) · protótipo ``#/funil``
+- [ ] Tabela: Negócio, Etapa, Valor (+/mês), Última atividade — ``/app/pipelines/[id]?visao=lista`` (`components/kanban/ListaDoFunil.tsx`) · protótipo ``#/funil``
+- [ ] Paginação Anterior / página N / Próxima — ``/app/pipelines/[id]?visao=lista`` (`components/kanban/ListaDoFunil.tsx`) · protótipo ``#/funil``
+- [ ] Aviso de filtros que não valem na Lista; vazio "Nenhum negócio com este filtro"; erro; carregando — ``/app/pipelines/[id]?visao=lista`` (`components/kanban/ListaDoFunil.tsx`) · protótipo ``#/estados``
+- [ ] Campo de data, Campo de data final / Sem intervalo — ``/app/pipelines/[id]?visao=calendario`` (`components/kanban/CalendarioDoFunil.tsx`) · protótipo ``#/funil/calendario``
+- [ ] Mês / Semana com navegação anterior/próximo; "+mais" no dia — ``/app/pipelines/[id]?visao=calendario`` (`components/kanban/CalendarioDoFunil.tsx`) · protótipo ``#/funil/calendario``
+- [ ] Sem campo de data no funil; nenhum negócio com o campo/no período — ``/app/pipelines/[id]?visao=calendario`` (`components/kanban/CalendarioDoFunil.tsx`) · protótipo ``#/funil/calendario``
+- [ ] Painel lateral (Sheet) com título; abre por ?lead= — ``/app/pipelines/[id]?lead=`` (`components/kanban/LeadDossier.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Cabeçalho: valor, etapa (trocar etapa), responsável, probabilidade, "Editar campos", "Probabilidade recalculada automaticamente" — ``/app/pipelines/[id]?lead=`` (`components/kanban/LeadDossier.tsx`) · protótipo ``#/estados``
+- [ ] Trocar etapa pelo seletor "Etapa do funil" — ``/app/pipelines/[id]?lead=`` (`components/kanban/EtapaNoDossie.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Atalhos do negócio (links configurados: tel:, URLs com marcadores) — ``/app/pipelines/[id]?lead=`` (`components/kanban/AtalhosDoCard.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Conversa: abrir conversa no Inbox, "sem ler"; Abrir conversa (sem telefone desabilita) — ``/app/pipelines/[id]?lead=`` (`components/kanban/ConversaNoDossie.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Seção recolhível Contato: abas Dados / Links — ``/app/pipelines/[id]?lead=`` (`components/kanban/ContatoDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Vincular contato (busca nome/telefone) / Desvincular contato — ``/app/pipelines/[id]?lead=`` (`components/kanban/ContatoDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Telefone/e-mail do contato, Abrir no WhatsApp, Ver ficha completa do contato — ``/app/pipelines/[id]?lead=`` (`components/kanban/ContatoDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Pessoas relacionadas/participantes: + telefone, Nome, Papel; Ligar ao negócio; Remover; Abrir conversa — ``/app/pipelines/[id]?lead=`` (`components/kanban/ContatoDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Links do contato: editar e Salvar links (validação http/s) — ``/app/pipelines/[id]?lead=`` (`components/kanban/ContatoDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Seção recolhível Dados do negócio: Título, Descrição, Valor, Fechamento, Recorrente, Duração, Tags, Campos do funil; Salvar — ``/app/pipelines/[id]?lead=`` (`components/kanban/LeadFieldsForm.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Campo de arquivo: arrastar/soltar, visualizar, baixar, remover (PDF/PNG/JPG/WebP até 50 MB) — ``/app/pipelines/[id]?lead=`` (`components/kanban/FileUploadCustomField.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Dados lidos no documento: Abrir o documento, Corrigir, Está certo/salvar, Descartar por campo — ``/app/pipelines/[id]?lead=`` (`components/kanban/RevisaoDoDocumento.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Tarefas: abertas/atrasadas, Nova tarefa, estado vazio — ``/app/pipelines/[id]?lead=`` (`components/kanban/TarefasDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Linha do tempo recolhível (3 últimas + Ver tudo), estados carregando/erro/vazio — ``/app/pipelines/[id]?lead=`` (`components/kanban/LeadTimeline.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Propostas do negócio: lista, Rascunho, Nova proposta (some se capacidade desligada) — ``/app/pipelines/[id]?lead=`` (`components/kanban/PropostasDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
+- [ ] Redireciona para o funil com o dossiê aberto; 404 se não existir — ``/app/leads/[id]`` (`app/app/leads/[id]/page.tsx`) · protótipo ``#/funil/dossie/d1``
+
+### Etapa 4 — Contatos (38 funções)
+
+Telas do inventário: CRM › Contatos, CRM › Ficha do contato.
+
+- [ ] Duplicados (abre sugestões de junção) — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Importar CSV — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Sincronizar agenda (celular) — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Exportar: Exportar CSV / Exportar vCard — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Novo contato — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Buscar por nome, email ou telefone — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Tag (multi) Todas (E)/Qualquer uma (OU); Pessoais; Itens por página; Limpar filtros — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Tabela: seleção, Nome, Email, Telefone, Tags, Última atividade, Status (Anonimizado/Bloqueado/Pessoal/Cliente/Ativo), Ações — ``/app/contacts`` (`components/contacts/ContactsTable.tsx`) · protótipo ``#/contatos``
+- [ ] Linha: Abrir/Iniciar conversa no Inbox (sem ler), Editar contato, Excluir contato (confirmação) — ``/app/contacts`` (`components/contacts/ContactsTable.tsx`) · protótipo ``#/contatos``
+- [ ] Carregar mais (paginação por cursor) / "há mais resultados" — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Erro ao carregar + Tentar novamente; Carregando; loading skeleton — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
+- [ ] Lote: Adicionar etiqueta, Remover etiqueta, Mudar responsável (carteira), Preencher campo personalizado, Limpar seleção — ``/app/contacts`` (`components/contacts/BarraDeContatosEmLote.tsx`) · protótipo ``#/contatos``
+- [ ] Novo contato: Nome, Email, Telefone (DDD/E.164), Tags; Criar contato / Salvar e iniciar conversa — ``/app/contacts`` (`components/contacts/NewContactDialog.tsx`) · protótipo ``#/contatos``
+- [ ] Editar contato: Nome, Telefone, Data de nascimento, CEP/UF/Logradouro/Número/Complemento/Bairro/Cidade, Tipo de contato, Tags, Campos personalizados — ``/app/contacts`` (`components/contacts/EditContactDialog.tsx`) · protótipo ``#/contatos``
+- [ ] Importar contatos de planilha: Arquivo CSV; resultado importados/existentes/erros por linha — ``/app/contacts`` (`components/contacts/ImportContactsDialog.tsx`) · protótipo ``#/contatos``
+- [ ] Sincronizar agenda do celular: Escolha o número; resultado; Continuar de onde parou / Sincronizar de novo — ``/app/contacts`` (`components/contacts/SyncPhoneContactsDialog.tsx`) · protótipo ``#/contatos``
+- [ ] Contatos duplicados: grupos, Manter este cadastro, Juntar, "Não são a mesma empresa" (dispensar, gestor) — ``/app/contacts`` (`components/contacts/MergeDialog.tsx`) · protótipo ``#/contatos``
+- [ ] Nova etiqueta: nome, cor (seletor/Sem cor), prévia — ``/app/contacts`` (`components/tags/DialogoDeNovaEtiqueta.tsx`) · protótipo ``#/contatos``
+- [ ] Selos: Bloqueado, Pessoal, Fornecedor, Sempre atendimento humano, Anonimizado — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Desbloquear (confirmação) — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Marcar/Desmarcar como pessoal (confirmação) — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Marcar como sempre humano / Remover marca de humano — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Editar contato — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Juntar com outra ficha: buscar nome/telefone, Comparar fichas lado a lado, Manter este cadastro, Juntar — ``/app/contacts/[id]`` (`components/contacts/JuntarComOutraFicha.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Confirmar junção "Juntar estes cadastros?" — ``/app/contacts/[id]`` (`components/contacts/ConfirmarJuncao.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Visão geral: Nome, Nome na agenda do celular, Telefones (Fixo/Celular, WhatsApp sim/não, Principal), Links, Data de nascimento, Endereço — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Origem: Agenda do celular / Campanha, Conjunto, Anúncio, Posicionamento; Última atividade, Criado em, Cliente desde — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Etiquetas: adicionar (busca/sugestões/criar), remover, cor da etiqueta — ``/app/contacts/[id]`` (`components/contacts/EtiquetasDoContato.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Carteira: Dono da carteira (escolher vendedor/Sem vendedor), Salvar carteira — ``/app/contacts/[id]`` (`components/contacts/CartaoDaCarteira.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Campos personalizados (select, multi, busca, telefone E.164, anexos no negócio) — ``/app/contacts/[id]`` (`components/contacts/CustomFieldsEditor.tsx`) · protótipo ``#/contatos/c1``
+- [ ] "O assistente ouviu isto na conversa": Está certo/salvar / Descartar — ``/app/contacts/[id]`` (`components/contacts/PropostasDeDado.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Respostas dos roteiros de atendimento (escolher/confirmar negócio) — ``/app/contacts/[id]`` (`components/contacts/RoteirosDoContato.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Últimas compras (Ganho em…, Abrir negócio) — ``/app/contacts/[id]`` (`components/contacts/UltimasCompras.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Timeline de atividades (Hoje/Ontem, Carregar mais, erro/vazio) — ``/app/contacts/[id]`` (`components/contacts/TimelineView.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Acessos a sistemas externos (MCP): escopos, último uso, Revogar — se módulo ligado — ``/app/contacts/[id]`` (`components/contacts/AcessosMcpDoContato.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Painéis de módulo da entidade contato (dados externos) — ``/app/contacts/[id]`` (`app/app/contacts/[id]/page.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Anonimizar contato (LGPD): Justificativa (≥10 caracteres), digitar confirmação, Anonimizar permanentemente — ``/app/contacts/[id]`` (`components/contacts/AnonymizeDialog.tsx`) · protótipo ``#/contatos/c1``
+- [ ] Contato anonimizado — edição bloqueada; erro ao carregar; 404 — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+
+### Etapa 5 — Agenda (29 funções)
+
+Telas do inventário: Atendimento › Agenda, Atendimento › Aviso de agendamento.
+
+- [ ] Visão Dia / Semana / Mês (celular abre em Dia) — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``
+- [ ] Navegar: Período anterior, Hoje, Próximo período — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``
+- [ ] Pessoas: Todos ou "Ver só a agenda de" uma pessoa — ``/app/agenda`` (`components/agenda/FiltroDePessoas.tsx`) · protótipo ``#/agenda``
+- [ ] Grade com horários livres e blocos Google "Ocupado" — ``/app/agenda`` (`components/agenda/AgendaInterativa.tsx`) · protótipo ``#/agenda``
+- [ ] Clicar horário livre na grade para marcar — ``/app/agenda`` (`components/agenda/GradeDaAgenda.tsx`) · protótipo ``#/agenda``
+- [ ] Arrastar compromisso para remarcar (confirma) — ``/app/agenda`` (`components/agenda/AgendaInterativa.tsx`) · protótipo ``#/agenda``
+- [ ] Botão Novo agendamento — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``
+- [ ] Painel de marcação: Tipo, dia/horário livre, Duração, Título, Endereço, Quem será atendido, Conversa vinculada, Observação, E-mail do convidado, Agendar — ``/app/agenda`` (`components/agenda/PainelDeMarcacao.tsx`) · protótipo ``#/agenda``
+- [ ] Horários não publicados → Configurar meus horários; dia fora da jornada; Google não verificado — ``/app/agenda`` (`components/agenda/PainelDeMarcacao.tsx`) · protótipo ``#/agenda``
+- [ ] Remarcar agendamento — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``
+- [ ] Cancelar agendamento: Por que está cancelando? — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``
+- [ ] Histórico: Próximos, Aguardando confirmação, Passados, Cancelados (com contadores) — ``/app/agenda`` (`components/agenda/HistoricoDaAgenda.tsx`) · protótipo ``#/agenda``
+- [ ] Histórico: Confirmar, Remarcar, Cancelar; Realizado/Faltou — ``/app/agenda`` (`components/agenda/HistoricoDaAgenda.tsx`) · protótipo ``#/agenda``
+- [ ] Detalhe do compromisso (?compromisso=): Confirmar horário, Compareceu/Faltou, Lembrar em uma hora, Ver contato, Cancelar — ``/app/agenda`` (`components/agenda/DetalheDoCompromisso.tsx`) · protótipo ``#/agenda``
+- [ ] Detalhe: Google Meet (criar, copiar link, Enviar link ao cliente, Mandar de novo) — ``/app/agenda`` (`components/agenda/MeetDoCompromisso.tsx`) · protótipo ``#/agenda``
+- [ ] Detalhe: Sincronização Google (conflitos: usar horário do Google, manter daqui, publicar alteração) — ``/app/agenda`` (`components/agenda/SincronizacaoDoCompromisso.tsx`) · protótipo ``#/agenda``
+- [ ] Turmas e reservas coletivas: confirmar, remarcar ou cancelar por pessoa — ``/app/agenda`` (`components/agenda/ReservasColetivas.tsx`) · protótipo ``#/agenda``
+- [ ] Cartão Google Agenda: Conectar Google, Desconectar, credenciais ausentes — ``/app/agenda`` (`app/app/agenda/_components/CartaoDaConexaoGoogle.tsx`) · protótipo ``#/agenda``
+- [ ] Aviso pós-OAuth Google: sucesso, cancelado ou erros + Conectar de novo — ``/app/agenda`` (`app/app/agenda/_components/AvisoDaConexaoGoogle.tsx`) · protótipo ``#/agenda``
+- [ ] Sem tipos: "Cadastre um tipo de agendamento para começar"; carregando; erro + Tentar de novo — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``
+- [ ] Abrir agenda com contexto de contato/conversa via URL — ``/app/agenda`` (`components/agenda/EntradaDaAgenda.tsx`) · protótipo ``#/agenda``
+- [ ] Só admin (senão 403) — ``/app/agenda/avisos`` (`app/app/agenda/avisos/page.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+- [ ] Ligar "Receber avisos de agendamento no WhatsApp" — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+- [ ] Conexão que envia os avisos — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+- [ ] Número que recebe (ou usar o mesmo do aviso de caso), validação +55 — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+- [ ] Grupo do WhatsApp que também recebe (opcional) — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+- [ ] Salvar e Enviar teste — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+- [ ] Últimos avisos (Novo, Remarcado, Cancelado, Resumo do dia) — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+- [ ] Sem número conectado; erro ao abrir — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
+
+### Etapa 6 — Propostas (23 funções)
+
+Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta, Configurações › Propostas, Configurações › Modelos de proposta, Configurações › Editor de modelo.
+
+- [ ] Número, Título, Status (Rascunho/Enviando/Enviada/Aceita/Recusada/Vencida/Cancelada/Substituída), Valor, "Aguardando revisão" — ``/app/proposals`` (`app/app/proposals/_client.tsx`) · protótipo ``#/propostas``
+- [ ] Nova proposta (agent+) — ``/app/proposals`` (`app/app/proposals/_client.tsx`) · protótipo ``#/propostas``
+- [ ] Vazio; erro + Tentar novamente; 404 se capacidade "propostas" desligada — ``/app/proposals`` (`app/app/proposals/layout.tsx`) · protótipo ``#/propostas``
+- [ ] Formulário: Negócio (filtrar por título/cliente/telefone), Título, Validade, Condições de pagamento/Observações; Criar e abrir editor — ``/app/proposals/novo`` (`app/app/proposals/novo/_client.tsx`) · protótipo ``#/propostas/nova``
+- [ ] Título, Condições, Válido até, Prazo (dias úteis), Forma de pagamento — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_client.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Itens: Descrição, Qtd, Preço unit., Desconto, Subtotal, Total; + Item à mão; Buscar produto no catálogo — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_client.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Aviso de preço mudou no catálogo: Atualizar preços / Ignorar aviso — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_client.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Salvar; Enviar ao cliente; Aprovar e deixar o agente enviar; Descartar rascunho — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_client.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Ver como o cliente recebe (prévia) — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_client.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Marcar como aceita / Marcar como recusada (motivo opcional) / Revisar esta proposta — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_client.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Último envio falhou; Na fila do WhatsApp; conflito de versão "Recarregue"; sem papel de gestor — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_client.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Modelo do documento: modelo sugerido pela IA, Usar este modelo/Trocar; seções Preencher/Salvar seção/Voltar ao texto do modelo; pendências; Preencher com a conversa — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_components/DocumentoCanvas.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Assistente: pedir mudança, Gerar, diff, Aplicar/Descartar — ``/app/proposals/[id]`` (`app/app/proposals/[id]/_components/AssistantPanel.tsx`) · protótipo ``#/propostas/p1``
+- [ ] Ligar propostas comerciais, Validade padrão (dias), Condições padrão, Avisar no WhatsApp quando IA rascunhar — ``/app/settings/tenant/proposals`` (`app/app/settings/tenant/proposals/_client.tsx`) · protótipo ``#/configuracoes/propostas``
+- [ ] Modelos de proposta — ``/app/settings/tenant/proposals`` (`app/app/settings/tenant/proposals/_client.tsx`) · protótipo ``#/configuracoes/propostas``
+- [ ] Criar a partir da proposta que a empresa já usa (upload, IA monta seções) — ``/app/settings/tenant/proposals/modelos`` (`app/app/settings/tenant/proposals/modelos/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta``
+- [ ] Novo modelo em branco (nome) — ``/app/settings/tenant/proposals/modelos`` (`app/app/settings/tenant/proposals/modelos/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta``
+- [ ] Usar/Não usar, Personalizar, Editar, Voltar ao modelo da plataforma, Remover — ``/app/settings/tenant/proposals/modelos`` (`app/app/settings/tenant/proposals/modelos/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta``
+- [ ] Propostas desligadas (ir para Configurações › Propostas), IA indisponível, leitura demorada — ``/app/settings/tenant/proposals/modelos`` (`app/app/settings/tenant/proposals/modelos/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta``
+- [ ] Nome do modelo, Para que serve — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
+- [ ] Seções: título, texto, Obrigatória, Só aparece se tiver dado, Subir/Descer, Remover, + Seção — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
+- [ ] Campos usados ({{campo}}) e "Este modelo vai pedir ao cliente" — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
+- [ ] Modelo da plataforma somente leitura / importado expirado — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
+
+### Etapa 7 — Agentes de IA (106 funções)
+
+Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA › Editor de agente, IA › Editor de agente (voz).
+
+- [ ] NavHub do grupo "ia": cartões de todas as telas de IA agrupados (montar, ensinar, acompanhar), com título "Agente de IA" e subtítulo — ``/app/ai`` (`app/app/ai/page.tsx`) · protótipo ``#/ia``
+- [ ] Cartões filtrados por papel, admin da plataforma, módulos ligados e interface_settings da org — ``/app/ai`` (`app/app/ai/page.tsx`) · protótipo ``#/ia``
+- [ ] Sem permissão: abaixo de manager redireciona para /403 — ``/app/ai/agents`` (`app/app/ai/agents/page.tsx`) · protótipo ``#/agentes``
+- [ ] Faixa "Os agentes da Equipe de IA pronta estão pausados: o plano atual não inclui a equipe" (bloqueado pelo plano) — ``/app/ai/agents`` (`app/app/ai/agents/page.tsx`) · protótipo ``#/agentes``
+- [ ] BlocoDoGuia: passo do roteiro guiado "setup-ai" — ``/app/ai/agents`` (`app/app/ai/agents/page.tsx`) · protótipo ``#/agentes``
+- [ ] Botão "Abrir a equipe pronta" (quando a equipe já está instalada e está no plano) — ``/app/ai/agents`` (`app/app/ai/agents/page.tsx`) · protótipo ``#/agentes``
+- [ ] Destaque Equipe de IA pronta (modo vazio/compacto): 4 papéis Atendimento, Agendamento, Propostas, Recuperação de vendas — ``/app/ai/agents`` (`app/app/ai/agents/_components/EquipeProntaDestaque.tsx`) · protótipo ``#/agentes``
+- [ ] "Montar minha equipe em minutos" (abre equipe pronta) — ``/app/ai/agents`` (`app/app/ai/agents/_components/EquipeProntaDestaque.tsx`) · protótipo ``#/agentes``
+- [ ] "Quero que o Vix me guie" (abre o assistente Vix) — ``/app/ai/agents`` (`app/app/ai/agents/_components/EquipeProntaDestaque.tsx`) · protótipo ``#/agentes``
+- [ ] Busca "Buscar por nome…" — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentsListFilters.tsx`) · protótipo ``#/agentes``
+- [ ] Status: Todos, Publicado, Pausado, Arquivado — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentsListFilters.tsx`) · protótipo ``#/agentes``
+- [ ] Caixa "Incluir arquivados" — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentsListFilters.tsx`) · protótipo ``#/agentes``
+- [ ] "Criar novo" agente (só admin) — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentsList.tsx`) · protótipo ``#/agentes``
+- [ ] Vazio "Nenhum agente configurado" e "Nenhum agente corresponde aos filtros atuais." — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentsList.tsx`) · protótipo ``#/agentes``
+- [ ] Cartão do agente: nome, descrição, badge de status (Publicado/Rascunho/Pausado/Arquivado/Inválido), modelo da versão publicada ou do cadastro, Tipo, Prioridade — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentCard.tsx`) · protótipo ``#/agentes``
+- [ ] Botão "Editar" ou "Visualizar" (somente leitura para manager) — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentCard.tsx`) · protótipo ``#/agentes``
+- [ ] Menu de ações: Editar, Duplicar, Renomear, Pausar/Despausar, Arquivar (o agente padrão não pode ser arquivado) — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentRowMenu.tsx`) · protótipo ``#/agentes``
+- [ ] Confirmar arquivamento: Cancelar / Arquivar — ``/app/ai/agents`` (`app/app/ai/agents/_components/AgentRowMenu.tsx`) · protótipo ``#/agentes``
+- [ ] Renomear agente: Nome (só o nome interno muda; versões e histórico preservados) — ``/app/ai/agents`` (`app/app/ai/agents/_components/RenameAgentDialog.tsx`) · protótipo ``#/agentes``
+- [ ] Sem permissão: abaixo de admin vai para /403 — ``/app/ai/agents/new`` (`app/app/ai/agents/new/page.tsx`) · protótipo ``#/agentes/novo``
+- [ ] Formulário AgentForm em modo criar com botão "Criar agente"; provedor padrão herdado da org — ``/app/ai/agents/new`` (`app/app/ai/agents/new/page.tsx`) · protótipo ``#/agentes/novo``
+- [ ] Sem permissão: abaixo de manager /403; manager vê tudo somente leitura; agente inexistente 404 — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/page.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Operação do agente: Modo de operação Assistido (revisar antes de enviar) / Automático — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentOperation.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Recuperar agente legado: Canal, Provedor, Modelo, Credencial da recuperação (chave da instalação) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/LegacyRecovery.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Agente de voz abre editor simples (AgentEditor) sem versões — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/page.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Abas Configuração, Teste (desabilitada sem versão), Capacidades, Execuções, Histórico, Propostas — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentTabs.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Cabeçalho com badge Novo/Publicado/Pausado/Sem versão, "editando a vN" e aviso de rascunho vN superado — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] "Descartar alterações" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] "Salvar rascunho" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] "Publicar vN" (bloqueado por credencial inválida, sem número, erros de formulário ou rascunho não salvo) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Papéis do agente: Conversa com o cliente / Organiza o sistema / Confere antes de enviar — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Quem é este agente: Nome (até 120), Descrição, Ordem de preferência (0 a 1000) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] A inteligência que ele usa: Empresa de inteligência artificial, Modelo, Chave de acesso — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] ModelPicker: busca "Buscar modelo", preço por 1 milhão de tokens (Entrada/Saída, Grátis), digitar identificador manual — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ModelPicker.tsx`) · protótipo ``#/agentes/lia``
+- [ ] ModelPicker: carregando, "Nenhum modelo encontrado", erro ao carregar lista, aviso de modelo de lote, "Conecte a assinatura do ChatGPT" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ModelPicker.tsx`) · protótipo ``#/agentes/lia``
+- [ ] CredentialPicker: "Escolha uma chave", "A chave desta instalação", link "Cadastrar credencial" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/CredentialPicker.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Credencial inválida/não validada bloqueia publicação; instalação sem chave do provedor — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Por qual número ele atende: Número conectado; aviso de roteador; "Conectar WhatsApp"; sem número não publica — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Aviso "Este número está em modo de teste" com "Configurar acesso da IA" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AvisoDoModoDeTeste.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Freios de segurança: Ações por atendimento (1-25), Volume de texto, Custo máximo (centavos), Mensagens anteriores lidas, Tamanho do histórico, Esperar antes de responder (s), Pausa entre respostas (s) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] As instruções dele (prompt, até 20.000 caracteres, com contador e erro) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Estilo de resposta: várias mensagens curtas e tamanho máximo por bolha (80-4000) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Responder falando: nota de voz; Quando falar: só quando cliente mandar áudio / Sempre / Nunca — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] O que o agente pode fazer (ToolPicker): pacotes de capacidades, contador "capacidades ligadas", limite máximo — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ToolPicker.tsx`) · protótipo ``#/agentes/lia``
+- [ ] ToolPicker: "Escolher uma a uma (modo avançado)" / "Esconder a lista completa" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ToolPicker.tsx`) · protótipo ``#/agentes/lia``
+- [ ] ToolPicker: limite atingido, pacote parcial, capacidades que não existem mais com "Desligar", erro e carregando — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ToolPicker.tsx`) · protótipo ``#/agentes/lia``
+- [ ] O que ele consulta antes de responder (BasesDoAgente): marcar materiais do acervo, nº de trechos — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/BasesDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Bases: nenhum material, material ainda não preparado, arquivado marcado bloqueia salvar; link "Ver o acervo" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/BasesDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Quais skills ele usa: "Usar todas as skills da organização (padrão)" ou lista própria — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/SkillsDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Skills: org sem skill (link "Ver as skills"), skill marcada que não existe, nenhuma marcada — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/SkillsDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] TriggerEditor "O que faz ele responder": mensagem nova, não responder em grupos, ignorar mensagens do próprio número, palavras específicas — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TriggerEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Público do agente: atender só/não atender etiquetas — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TriggerEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Público do agente: atender só/não atender quem está em funis — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TriggerEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Público do agente: atender só/não atender origens (WhatsApp, Prospecção, Site, Anúncio Meta/Google, Manual, CSV, Agenda do celular) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TriggerEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Quantos atendimentos ao mesmo tempo: um por conversa / um por cliente — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TriggerEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Horário de funcionamento: Fuso, Início, Fim, Dias, Mensagem fora do horário — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TriggerEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Fotos que o cliente envia: "Ver as fotos que o cliente envia" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Passar para uma pessoa: chamar humano quando não for caso dele; assunto jurídico (Procon, advogado, processo) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] HandoffKeywordsInput "Palavras que chamam uma pessoa na hora": adicionar com Enter, remover chip — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/HandoffKeywordsInput.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Limiar de sentimento: nota mínima do clima de 0 a 1, botão Padrão — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/LimiarDeSentimento.tsx`) · protótipo ``#/agentes/lia``
+- [ ] "Pedir ajuda sem sair da conversa" (pedir tarefa a alguém) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Propostas comerciais: rascunhar proposta quando o cliente pedir orçamento — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Follow-up: o agente marca retornos por conta própria; habilitar gatilhos automáticos — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AgentForm.tsx`) · protótipo ``#/agentes/lia``
+- [ ] FollowupWindowEditor "Só enviar follow-up nestes horários": Início, Fim, Dias Dom-Sáb — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/FollowupWindowEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] FollowupFlowPicker: fluxos publicados (máx. 20); vazio, carregando e erro — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/FollowupFlowPicker.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Comandos pelo celular: aceitar #on/#off — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ComandosDoCelular.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Servidor de ferramentas externo no atendimento: ligar, "Recarregar a lista", marcar ferramentas Leitura/Escrita — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ServidorExternoNoAtendimento.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Servidor externo: sem ferramentas anunciadas, ferramentas que sumiram com "Tirar estas ferramentas da versão", erro de conexão — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ServidorExternoNoAtendimento.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Servidores MCP do agente (módulo mcp_por_agente): lista com status inativo, nº de ferramentas e ações permitidas — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ServidoresMcpDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Adicionar/Editar servidor MCP: Nome de exibição, Autenticação, Endereço (Streamable HTTP), Chave de acesso, Hosts, Escopos, Cliente OAuth manual, Manter acesso (horas), Permitir ações de escrita, Servidor ativo — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ServidoresMcpDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] MCP "Testar conexão": descoberta OAuth, PKCE, registro automático, revogação, endereço de retorno — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ServidoresMcpDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] MCP ferramentas: marcar Leitura/Escrita e "Adicionar ferramenta" pelo nome — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ServidoresMcpDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] MCP Editar / Remover com "Confirmar remoção" (revoga acessos dos clientes) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ServidoresMcpDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Organiza o sistema (PainelDoOperador): "Como está indo (últimos N dias)" com conversas organizadas e promessas com responsável — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/PainelDoOperador.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Operador: "Deixar o agente organizar o sistema depois de cada conversa", modelo próprio ou "A mesma que conversa", "O que ele pode mexer no sistema" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/PainelDoOperador.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Operador vazio: "Nenhuma conversa passou por aqui nos últimos N dias" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/PainelDoOperador.tsx`) · protótipo ``#/agentes/lia``
+- [ ] FunisDoAgente "Em que negócios ele pode mexer": marcar funis, funil padrão, cobertura de etapas — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/FunisDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Funis: sem funil; funil marcado sem etapas traduzidas; funil das conversas novas não marcado; links "Etapas do funil" e "Ver tudo em CRM" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/FunisDoAgente.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Confere antes de enviar (PainelDeSeguranca): camadas "Antes de o assistente ler" e "Antes de cada mensagem sair", ligada/desligada por você ou pelo servidor, custo — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/PainelDeSeguranca.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Ajustes de estilo: ligar/desligar camadas de estilo antes de cada mensagem sair — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/AjustesDeEstilo.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Link para Provedores de IA (escolher modelo das camadas) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/PainelDeSeguranca.tsx`) · protótipo ``#/agentes/lia``
+- [ ] PublishConfirmDialog "Publicar vN": Empresa, Modelo, Tools adicionadas/removidas, diferença do prompt; Cancelar / Publicar — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/PublishConfirmDialog.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Teste: Versão alvo (publicada/rascunho) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TestPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Teste: Mensagem do cliente, Nome (opcional), Telefone (opcional) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TestPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Teste: "Executar teste" (dry-run, não envia WhatsApp, consome créditos) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TestPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Teste Resultado: Status, Latência, Tokens in/out, Custo, trace de tool calls, "Mensagem que SERIA enviada" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TestPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Teste: verificações da resposta (palavras internas) e "Ações propostas: precisam de autorização separada" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TestPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Teste: sem versão salva, nenhum teste executado, executando, erro — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/TestPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Capacidades: uso por capacidade nos últimos N dias (usos, falhas, em teste, última vez, desligada) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/UsoDasCapacidades.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Capacidades: "Atualizar" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/UsoDasCapacidades.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Capacidades: carregando, erro, "Nada pedindo decisão no momento." — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/UsoDasCapacidades.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Execuções: Início, Status, Tipo (teste/produção), Tokens in/out, Custo, Latência, Steps, Ações — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/RunsTable.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Execuções: "Atualizar" e "Detalhes" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/RunsTable.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Execuções: carregando, erro, "Nenhuma execução ainda." — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/RunsTable.tsx`) · protótipo ``#/agentes/lia``
+- [ ] RunDetailDrawer: Iniciado, Concluído, Tokens, Custo, Latência, Steps, erro, Trace (Args/Result/Error); "Ver conversa", "Ver inbound" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/RunDetailDrawer.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Histórico: versões com número, status, "publicada em" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/VersionHistory.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Histórico: "Diff" entre versões (VersionDiff: Configuração, Tools, Skills, Handoff keywords, Follow-up, System prompt) — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/VersionDiff.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Histórico "Reverter para vN": cria e publica versão idêntica; Confirmar revert — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/VersionHistory.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Histórico: nenhuma versão, nada para comparar — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/VersionHistory.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Propostas: "Aplicar como memória da org" / "Aplicar como versão nova" — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ProposalsPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Propostas: "Nenhuma proposta ainda", status aplicada/pendente — ``/app/ai/agents/[id]`` (`app/app/ai/agents/[id]/_components/ProposalsPanel.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Abas Geral, Modelo, Voz; Salvar/Descartar — ``/app/ai/agents/[id]`` (`components/ai/AgentEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Geral: Nome, Descrição, Agent ativo, Default (somente leitura), Janela de contexto (1-50) — ``/app/ai/agents/[id]`` (`components/ai/AgentEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] Voz: Modelo de voz, Voz do modelo, Velocidade da fala (0,25-1,5) — ``/app/ai/agents/[id]`` (`components/ai/AgentEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] SystemPromptEditor: prompt de 20 a 10.000 caracteres, inserir Placeholders — ``/app/ai/agents/[id]`` (`components/ai/SystemPromptEditor.tsx`) · protótipo ``#/agentes/lia``
+- [ ] GuardrailsEditor: adicionar/remover guardrail (conteúdo sensível, exigir citação, termo proibido, janela 7h-22h, pular se pediu humano) — ``/app/ai/agents/[id]`` (`components/ai/GuardrailsEditor.tsx`) · protótipo ``#/agentes/lia``
+
+### Etapa 8 — Atendimento (27 funções)
+
+#### Comentários (9)
+
+> Fora desta frente: as telas dos agentes de comentários são de outra entrega (branch `comentarios/*`). Só conferir que nada quebrou.
+
+- [ ] Só gerente/admin (redireciona); "sem permissão" se o papel mudar — ``/app/inbox/comentarios`` (`app/app/inbox/comentarios/page.tsx`) · protótipo ``#/comentarios``
+- [ ] Filtrar por conexão, por estado (Novo/Respondido/Ignorado/Oculto), Só desta publicação — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+- [ ] Responder em público — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+- [ ] Responder em privado (até 7 dias; cria contato e conversa) — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+- [ ] Ocultar este comentário? — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+- [ ] Marcar como sem ação: Motivo opcional — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+- [ ] Resposta Incerta/Simulada → Conferi, enviar de novo — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+- [ ] Atualizar, Carregar mais, Voltar ao Inbox — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+- [ ] Vazio "Nenhum comentário por aqui." / erro ao carregar — ``/app/inbox/comentarios`` (`components/comentarios/ComentariosClient.tsx`) · protótipo ``#/comentarios``
+
+#### Respostas rápidas (6)
+
+- [ ] Nova resposta rápida — ``/app/templates`` (`app/app/templates/_components/TemplatesClient.tsx`) · protótipo ``#/respostas``
+- [ ] Resposta rápida: Título, Atalho, Mensagem com variáveis, Grupo, Imagens (até 5), Áudio, Compartilhar com a equipe, Mostrar na barra do Inbox — ``/app/templates`` (`app/app/templates/_components/TemplateFormDialog.tsx`) · protótipo ``#/respostas``
+- [ ] Editar, Excluir (confirma), arrastar para reordenar — ``/app/templates`` (`app/app/templates/_components/ListaDeRespostas.tsx`) · protótipo ``#/respostas``
+- [ ] Grupos: Novo grupo, Renomear, Excluir, mover para cima/baixo; seção Sem grupo — ``/app/templates`` (`app/app/templates/_components/TemplatesClient.tsx`) · protótipo ``#/respostas``
+- [ ] Selos Compartilhado/Pessoal, Imagens, Áudio — ``/app/templates`` (`app/app/templates/_components/ListaDeRespostas.tsx`) · protótipo ``#/respostas``
+- [ ] Vazio "Nenhuma resposta rápida ainda." / grupo vazio; compartilhar só gerente+ — ``/app/templates`` (`app/app/templates/_components/TemplatesClient.tsx`) · protótipo ``#/respostas``
+
+#### Radar de risco (5)
+
+- [ ] Contadores Crítico / Em risco / Em voo — ``/app/radar`` (`app/app/radar/_components/RiskRadarList.tsx`) · protótipo ``#/radar``
+- [ ] Demandas sem próximo passo: contato, dono, motivo — ``/app/radar`` (`app/app/radar/_components/RiskRadarList.tsx`) · protótipo ``#/radar``
+- [ ] Propostas sem decisão e rascunhos da IA não revisados — ``/app/radar`` (`app/app/radar/_components/RiskRadarList.tsx`) · protótipo ``#/radar``
+- [ ] Assumir demanda; Ver compromisso — ``/app/radar`` (`app/app/radar/_components/RiskRadarList.tsx`) · protótipo ``#/radar``
+- [ ] Vazio "Nenhuma demanda em risco" — ``/app/radar`` (`app/app/radar/_components/RiskRadarList.tsx`) · protótipo ``#/radar``
+
+#### Atividades (7)
+
+- [ ] Atividades / Por etiqueta (?aba=etiquetas) — ``/app/activities`` (`app/app/activities/_components/Relatorios.tsx`) · protótipo ``#/atividades``
+- [ ] Período: Últimos 7/30/90 dias — ``/app/activities`` (`app/app/activities/_components/ActivityReportClient.tsx`) · protótipo ``#/atividades``
+- [ ] Totais equipe x agentes e série diária — ``/app/activities`` (`app/app/activities/_components/ActivityReportClient.tsx`) · protótipo ``#/atividades``
+- [ ] Linha do tempo: Quando, Quem fez, O que foi feito, Ver conversas — ``/app/activities`` (`app/app/activities/_components/ActivityReportClient.tsx`) · protótipo ``#/atividades``
+- [ ] Carregando / erro / "Nada aconteceu neste período" — ``/app/activities`` (`app/app/activities/_components/ActivityReportClient.tsx`) · protótipo ``#/atividades``
+- [ ] Por etiqueta: Conversas, Abertas, Resolvidas, Espera média, Fatia, Ver conversas — ``/app/activities`` (`app/app/activities/_components/TagReportClient.tsx`) · protótipo ``#/atividades``
+- [ ] Por etiqueta: nenhuma em uso; limite de leitura atingido — ``/app/activities`` (`app/app/activities/_components/TagReportClient.tsx`) · protótipo ``#/atividades``
+
+### Etapa 9 — Tarefas (11 funções)
+
+#### Tarefas (8)
+
+- [ ] Visão Lista / Calendário — ``/app/tasks`` (`app/app/tasks/_components/TarefasClient.tsx`) · protótipo ``#/tarefas/calendario``
+- [ ] Minhas / Todos (?assigned_to=me), Responsável, Funil, Situação — ``/app/tasks`` (`app/app/tasks/_components/TarefasClient.tsx`) · protótipo ``#/tarefas``
+- [ ] Nova tarefa e Atualizar — ``/app/tasks`` (`app/app/tasks/_components/TarefasClient.tsx`) · protótipo ``#/tarefas``
+- [ ] Tarefa: Título, Detalhes, Prazo, Horário, Prioridade, Responsável, Situação — ``/app/tasks`` (`app/app/tasks/_components/FormularioDeTarefa.tsx`) · protótipo ``#/tarefas``
+- [ ] Grupos: Atrasadas, Hoje, Esta semana, Mais tarde, Sem prazo, Encerradas — ``/app/tasks`` (`app/app/tasks/_components/ListaDeTarefas.tsx`) · protótipo ``#/tarefas``
+- [ ] Concluir, Reabrir, Editar, Apagar (confirma) — ``/app/tasks`` (`app/app/tasks/_components/ListaDeTarefas.tsx`) · protótipo ``#/tarefas``
+- [ ] Calendário mensal de tarefas — ``/app/tasks`` (`app/app/tasks/_components/CalendarioDeTarefas.tsx`) · protótipo ``#/tarefas/calendario``
+- [ ] Vazio / erro + Tentar novamente; viewer só vê — ``/app/tasks`` (`app/app/tasks/_components/TarefasClient.tsx`) · protótipo ``#/tarefas``
+
+#### Planos de tarefa (3)
+
+- [ ] Novo plano, Editar, Excluir — ``/app/tasks/planos`` (`app/app/tasks/planos/_client.tsx`) · protótipo ``#/tarefas/planos``
+- [ ] Plano: Nome, Descrição, Passos (Título, Vence em dias, Prioridade, Atribuir a) — ``/app/tasks/planos`` (`app/app/tasks/planos/_client.tsx`) · protótipo ``#/tarefas/planos``
+- [ ] Vazio; erro trava criação — ``/app/tasks/planos`` (`app/app/tasks/planos/_client.tsx`) · protótipo ``#/tarefas/planos``
+
+### Etapa 10 — Telefonia (19 funções)
+
+#### Chamadas (4)
+
+- [ ] Nova ligação: Número, Ligar com IA — ``/app/calls`` (`app/app/calls/_client.tsx`) · protótipo ``#/chamadas``
+- [ ] Quem é, Número, Direção, Status, Duração, Data, Atendido por — ``/app/calls`` (`app/app/calls/_client.tsx`) · protótipo ``#/chamadas``
+- [ ] Abrir chamada e ver transcrição — ``/app/calls`` (`app/app/calls/_client.tsx`) · protótipo ``#/chamadas``
+- [ ] "Nenhuma chamada ainda." — ``/app/calls`` (`app/app/calls/_client.tsx`) · protótipo ``#/chamadas``
+
+#### Cold Call (15)
+
+- [ ] Módulo desligado = 404 — ``/app/cold-call`` (`app/app/cold-call/layout.tsx`) · protótipo ``#/cold-call``
+- [ ] Ações manuais, Roteiro, Funil, Como configurar — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Sem funil: Criar funil de cold call — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Guia: conectar voz, liberar microfone, importar lista — ``/app/cold-call`` (`app/app/cold-call/_guia.tsx`) · protótipo ``#/cold-call``
+- [ ] Importar planilha de leads — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Fila: Contatos, Etapa, Tentativas, Atribuído a, Data; paginação — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Buscar por nome/telefone e filtrar por etapa — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Selecionar em massa, Selecionar responsável, Tirar da fila — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Vamos começar (modo ligação um a um) — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Ligação: Ligar, Desligar, Rediscar, Copiar número, Anterior/Próxima — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Resultado (Não atendeu, Pediu reunião, Número errado etc.) + Anotação — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Pediu reunião → abrir agenda — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Painel: Resumo, Roteiro/Abertura editável, histórico — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Conversa WhatsApp do lead e tarefas — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+- [ ] Fila vazia/concluída, sem telefone, erros — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+
+### Etapa 11 — Financeiro (16 funções)
+
+#### Comandas (7)
+
+- [ ] Módulo financeiro desinstalado = 404 — ``/app/comandas`` (`app/app/comandas/layout.tsx`) · protótipo ``#/comandas``
+- [ ] Nova comanda; lista Aberta/Finalizada/Cancelada — ``/app/comandas`` (`app/app/comandas/_client.tsx`) · protótipo ``#/comandas``
+- [ ] Itens: Serviço ou Avulso, Descrição, Valor; Incluir/Remover; Total — ``/app/comandas`` (`app/app/comandas/_client.tsx`) · protótipo ``#/comandas``
+- [ ] Finalizar com Forma de pagamento e pontos de fidelidade — ``/app/comandas`` (`app/app/comandas/_client.tsx`) · protótipo ``#/comandas``
+- [ ] Cancelar comanda; Estornar com motivo (gerente) — ``/app/comandas`` (`app/app/comandas/_client.tsx`) · protótipo ``#/comandas``
+- [ ] Atendimentos sem comanda: Faturar — ``/app/comandas`` (`app/app/comandas/_pendentes.tsx`) · protótipo ``#/comandas``
+- [ ] Vazio; forma sem conta de destino; viewer só vê — ``/app/comandas`` (`app/app/comandas/_client.tsx`) · protótipo ``#/comandas``
+
+#### Honorários (4)
+
+- [ ] Criar contrato: Modelo, Valor fixo, % de êxito, Repasse, ID do lead — ``/app/honorarios`` (`app/app/honorarios/_client.tsx`) · protótipo ``#/honorarios``
+- [ ] Lista de contratos — ``/app/honorarios`` (`app/app/honorarios/_client.tsx`) · protótipo ``#/honorarios``
+- [ ] Parcelas: Adicionar, Pagar com conta — ``/app/honorarios`` (`app/app/honorarios/_parcelas.tsx`) · protótipo ``#/honorarios``
+- [ ] Vazio/erro; editar só gerente+ — ``/app/honorarios`` (`app/app/honorarios/_client.tsx`) · protótipo ``#/honorarios``
+
+#### Faturamento (5)
+
+- [ ] Período De / Até — ``/app/faturamento`` (`app/app/faturamento/_client.tsx`) · protótipo ``#/faturamento``
+- [ ] Resumo: Faturado, Entrou, Saiu, Saldo, Ticket médio — ``/app/faturamento`` (`app/app/faturamento/_client.tsx`) · protótipo ``#/faturamento``
+- [ ] Rankings: forma de pagamento, comissão, serviços, clientes — ``/app/faturamento`` (`app/app/faturamento/_client.tsx`) · protótipo ``#/faturamento``
+- [ ] Lançamentos: Lançar, Pagar, Remover — ``/app/faturamento`` (`app/app/faturamento/_lancamentos.tsx`) · protótipo ``#/faturamento``
+- [ ] Períodos vazios/erro — ``/app/faturamento`` (`app/app/faturamento/_client.tsx`) · protótipo ``#/faturamento``
+
+### Etapa 12 — Plano (2 funções)
+
+#### Fora do plano (2)
+
+- [ ] "Isso não está no seu plano" (dados guardados) — ``/app/fora-do-plano`` (`app/app/fora-do-plano/page.tsx`) · protótipo ``#/fora-do-plano``
+- [ ] Admin: Ver planos; outros: pedir ao admin; Voltar — ``/app/fora-do-plano`` (`app/app/fora-do-plano/page.tsx`) · protótipo ``#/fora-do-plano``
+
+### Etapa 13 — CRM (25 funções)
+
+#### Hub CRM (2)
+
+- [ ] Hub de navegação CRM (cartões por capacidade/módulo/papel) com subtítulo — ``/app/crm`` (`app/app/crm/page.tsx`) · protótipo ``#/crm``
+- [ ] Guias das extensões ativas no hub; estado "extensões indisponíveis" — ``/app/crm`` (`app/app/crm/page.tsx`) · protótipo ``#/crm``
+
+#### Empresas (4)
+
+- [ ] Nova empresa: Consultar CNPJ (BrasilAPI), Nome fantasia, Razão social, E-mail, Telefone, endereço; aviso de CNPJ duplicado — ``/app/companies`` (`app/app/companies/_client.tsx`) · protótipo ``#/empresas``
+- [ ] Buscar por nome ou CNPJ — ``/app/companies`` (`app/app/companies/_client.tsx`) · protótipo ``#/empresas``
+- [ ] Nome fantasia, Razão social, Cidade/UF, Situação, Atualizado — ``/app/companies`` (`app/app/companies/_client.tsx`) · protótipo ``#/empresas``
+- [ ] Vazio "Nenhuma empresa ainda"; carregando; 404 se módulo crm_b2b desligado — ``/app/companies`` (`app/app/companies/layout.tsx`) · protótipo ``#/empresas``
+
+#### Empresa (4)
+
+- [ ] Enriquecer CNPJ — ``/app/companies/[id]`` (`app/app/companies/[id]/_client.tsx`) · protótipo ``#/empresas/e1``
+- [ ] Editar empresa: Nome fantasia, E-mail, Telefone, Rua, Número, Complemento, Bairro, Cidade — ``/app/companies/[id]`` (`app/app/companies/[id]/_client.tsx`) · protótipo ``#/empresas/e1``
+- [ ] Excluir empresa (confirmação) — ``/app/companies/[id]`` (`app/app/companies/[id]/_client.tsx`) · protótipo ``#/empresas/e1``
+- [ ] Dados cadastrais (Razão social, Situação, Porte, Endereço), Enriquecimento, Pessoas/decisores, Telefones — ``/app/companies/[id]`` (`app/app/companies/[id]/_client.tsx`) · protótipo ``#/empresas/e1``
+
+#### Pessoas (3)
+
+- [ ] Nova pessoa: Nome completo — ``/app/people`` (`app/app/people/_client.tsx`) · protótipo ``#/pessoas``
+- [ ] Buscar por nome ou e-mail — ``/app/people`` (`app/app/people/_client.tsx`) · protótipo ``#/pessoas``
+- [ ] Nome, Atualizado; vazio "Nenhuma pessoa ainda" — ``/app/people`` (`app/app/people/_client.tsx`) · protótipo ``#/pessoas``
+
+#### Pessoa (1)
+
+- [ ] Empresas vinculadas, Telefones (contacts); vazios — ``/app/people/[id]`` (`app/app/people/[id]/_client.tsx`) · protótipo ``#/pessoas/p1``
+
+#### Produtos (8)
+
+- [ ] Buscar por nome, código ou marca (URL ?busca) — ``/app/products`` (`app/app/products/_client.tsx`) · protótipo ``#/produtos``
+- [ ] Novo produto: Código, Nome, Marca, Categoria, Preço de venda, Custo (opcional), Descrição, Controlar estoque/Quantidade — ``/app/products`` (`app/app/products/_client.tsx`) · protótipo ``#/produtos``
+- [ ] Importar planilha + Baixar planilha modelo; resumo novos/atualizados/linhas ignoradas/colunas não usadas — ``/app/products`` (`app/app/products/_client.tsx`) · protótipo ``#/produtos``
+- [ ] Lista: foto, nome, preço, estoque/"sem controle de estoque", "sem descrição" — ``/app/products`` (`app/app/products/_client.tsx`) · protótipo ``#/produtos``
+- [ ] Editar produto (campos acima); produto sincronizado avisa "Edite na origem" — ``/app/products`` (`app/app/products/_edicao.tsx`) · protótipo ``#/produtos``
+- [ ] Fotos: adicionar (JPG/PNG ≤5MB, máx 5), remover, mover esquerda/direita (capa = primeira) — ``/app/products`` (`app/app/products/_client.tsx`) · protótipo ``#/produtos``
+- [ ] Paginação Página anterior/Próxima — ``/app/products`` (`app/app/products/_client.tsx`) · protótipo ``#/produtos``
+- [ ] Vazio "Nenhum produto cadastrado ainda" com dica; sem resultado de busca; só manager+ edita — ``/app/products`` (`app/app/products/page.tsx`) · protótipo ``#/produtos``
+
+#### Importações (2)
+
+- [ ] Importar arquivo CSV/XLSX (empresa, CNPJ, pessoa, cargo, telefone, e-mail) — ``/app/imports`` (`app/app/imports/_client.tsx`) · protótipo ``#/importacoes``
+- [ ] Status, Linhas, Sucesso, Conflitos, Falhas, Data; vazio — ``/app/imports`` (`app/app/imports/_client.tsx`) · protótipo ``#/importacoes``
+
+#### Importação (1)
+
+- [ ] Resumo certas/conflitos/falhas + filtro "Só conflitos"; linhas com Status/Erro — ``/app/imports/[id]`` (`app/app/imports/[id]/_client.tsx`) · protótipo ``#/importacoes/i1``
+
+### Etapa 14 — Marketing (37 funções)
+
+#### Prospecção (16)
+
+- [ ] Só admin (outros redirecionados ao Inbox); carregando/erro — ``/app/prospecting`` (`app/app/prospecting/page.tsx`) · protótipo ``#/prospeccao``
+- [ ] Configurar busca: Chave da Apify (Salvar chave) — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Voz e vocabulário: Seu nome, O que você faz, Diferencial, Vocabulário por nicho — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] 1. Encontrar empresas: Buscar no Google Maps / Usar minha planilha — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Buscar empresas: Público/segmento, Cidade/região, Até quantas, Teto (US$), enriquecer e-mails/redes, avaliar site, gerar prévia — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Planilha: arquivo, Nome da campanha, origem da lista, Baixar modelo, Conferir lista, Importar planilha (linhas fora) — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Suas campanhas: métricas Encontrados, Na fila, Responderam, Pediram para parar, Qualificados, Score médio — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Ritmo: Pausar abordagens / Retomar fila / Editar ritmo (Máximo 24h, Intervalo mínimo) — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] 2. Preparar a abordagem: Configurar por conversa / Usar agente existente; Agente, Conexão de saída, Funil/Etapa, oferta, qualificação, o que vende, entrada no funil, opt-out, LIA — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Iniciar abordagens com IA — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Criar agente por conversa (chat), resumo do agente, Publicar e usar agente, Recuperar rascunho, Configurar assistente de voz — ``/app/prospecting`` (`app/app/prospecting/_create-agent.tsx`) · protótipo ``#/prospeccao``
+- [ ] Testar como cliente (simulação de resposta) — ``/app/prospecting`` (`app/app/prospecting/_agent-preview.tsx`) · protótipo ``#/prospeccao``
+- [ ] 3. Acompanhar resultados: contadores sites/prévias/WhatsApp verificado; Ordenar Recentes/Score — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Marcar/Desmarcar todas, Verificar agora, Completar fichas, Esconder/Mostrar desmarcadas, Excluir desmarcadas — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Tabela: Abordar, Empresa, Informações, Progresso, Auditoria, Conversa (Abrir no Inbox) — ``/app/prospecting`` (`app/app/prospecting/_client.tsx`) · protótipo ``#/prospeccao``
+- [ ] Auditoria do site: o que tem/falta, estratégia, objeções, próximo passo; Reanalisar site; Prévia da abordagem — ``/app/prospecting`` (`app/app/prospecting/_auditoria-site.tsx`) · protótipo ``#/prospeccao``
+
+#### Campanhas (3)
+
+- [ ] Situação (todas/status) — ``/app/campaigns`` (`app/app/campaigns/_client.tsx`) · protótipo ``#/campanhas``
+- [ ] Nova campanha / Configuração — ``/app/campaigns`` (`app/app/campaigns/_client.tsx`) · protótipo ``#/campanhas``
+- [ ] Cartão: nome, estado, contatos na lista/fora, datas; Carregar mais; vazio/erro — ``/app/campaigns`` (`app/app/campaigns/_client.tsx`) · protótipo ``#/campanhas``
+
+#### Nova campanha (6)
+
+- [ ] Informações: Nome, Enviar pelo número, Falar também por estes números, Base legal (Consentimento/LIA + referência) — ``/app/campaigns/new`` (`app/app/campaigns/new/_client.tsx`) · protótipo ``#/campanhas/nova``
+- [ ] Público: com/sem etiquetas, sem falar há (dias), negócio no funil/etapa, máximo de contatos; Ver quantas pessoas — ``/app/campaigns/new`` (`app/app/campaigns/new/_client.tsx`) · protótipo ``#/campanhas/nova``
+- [ ] Mensagem: texto com variáveis ou Modelo aprovado (origem de cada variável) — ``/app/campaigns/new`` (`app/app/campaigns/_components/ModeloDaCampanha.tsx`) · protótipo ``#/campanhas/nova``
+- [ ] Quem responder: Vira card no funil/etapa, Quem atende a resposta — ``/app/campaigns/new`` (`app/app/campaigns/new/_client.tsx`) · protótipo ``#/campanhas/nova``
+- [ ] Ritmo: intervalo, máx/dia, máx/hora, janela de horário; Velocidade Gradual/Rápido — ``/app/campaigns/new`` (`app/app/campaigns/_components/VelocidadeDaCampanha.tsx`) · protótipo ``#/campanhas/nova``
+- [ ] Salvar rascunho; estado sem número conectado — ``/app/campaigns/new`` (`app/app/campaigns/new/_client.tsx`) · protótipo ``#/campanhas/nova``
+
+#### Campanha (5)
+
+- [ ] Ações por estado: Preparar, Enviar teste, Iniciar (confirmação), Pausar, Retomar, Cancelar (confirmação), Duplicar, Editar — ``/app/campaigns/[id]`` (`app/app/campaigns/[id]/_client.tsx`) · protótipo ``#/campanhas/c1``
+- [ ] Métricas: Na lista, Enviadas, Entregues, Responderam; barra de progresso; falharam/pediram para parar; último problema — ``/app/campaigns/[id]`` (`app/app/campaigns/[id]/_client.tsx`) · protótipo ``#/campanhas/c1``
+- [ ] Quem está na lista: Todos, Ainda não enviadas, Enviadas, Lidas, Responderam, Fora da lista, Falharam; Carregar mais — ``/app/campaigns/[id]`` (`app/app/campaigns/[id]/_client.tsx`) · protótipo ``#/campanhas/c1``
+- [ ] Enviar teste: buscar contato, Enviar para este — ``/app/campaigns/[id]`` (`app/app/campaigns/[id]/_client.tsx`) · protótipo ``#/campanhas/c1``
+- [ ] Mensagem/modelo, base legal, destino das respostas, números, Ritmo editável + dividir em balões; Salvar ritmo — ``/app/campaigns/[id]`` (`app/app/campaigns/[id]/_client.tsx`) · protótipo ``#/campanhas/c1``
+
+#### Editar campanha (1)
+
+- [ ] Mesmo formulário da criação (rascunho tudo; preparada só ritmo); Salvar alterações — ``/app/campaigns/[id]/edit`` (`app/app/campaigns/[id]/edit/_client.tsx`) · protótipo ``#/campanhas/c1``
+
+#### Config. campanhas (3)
+
+- [ ] Padrões da organização: janela de resposta (h), intervalo, máx/dia, máx/hora, horário; link Proteção de envio — ``/app/campaigns/settings`` (`app/app/campaigns/settings/_client.tsx`) · protótipo ``#/campanhas/configuracoes``
+- [ ] Textos salvos: Nome, Texto, Salvar/Apagar — ``/app/campaigns/settings`` (`app/app/campaigns/settings/_client.tsx`) · protótipo ``#/campanhas/configuracoes``
+- [ ] Lista de exclusão: Telefone, Motivo, Excluir das campanhas, Tirar da lista — ``/app/campaigns/settings`` (`app/app/campaigns/settings/_client.tsx`) · protótipo ``#/campanhas/configuracoes``
+
+#### Meta Ads (3)
+
+- [ ] Sem permissão (<manager → /403); sem conta "Conectar conta de anúncios" (admin) — ``/app/ads/meta`` (`app/app/ads/meta/page.tsx`) · protótipo ``#/meta-ads``
+- [ ] Conta de anúncios; Período 7/14/30/90 dias/Personalizado (De/Até); Atualizar — ``/app/ads/meta`` (`app/app/ads/meta/_components/MetaAdsClient.tsx`) · protótipo ``#/meta-ads``
+- [ ] Campanha, Status, Veiculação, Resultado, Custo/Resultado, Gasto, Impressões, Alcance, CPM, CTR, Connect rate, Frequência, CPC, Hook Rate, ThruPlays; Ordenar por — ``/app/ads/meta`` (`app/app/ads/meta/_components/TabelaDeCampanhas.tsx`) · protótipo ``#/meta-ads``
+
+### Etapa 15 — Integrações (18 funções)
+
+#### Nuvemshop (2)
+
+- [ ] Conectar com Nuvemshop (OAuth) / Desconectar; só admin — ``/app/integrations/nuvemshop`` (`app/app/integrations/nuvemshop/page.tsx`) · protótipo ``#/integracoes/nuvemshop``
+- [ ] Não configurada; Conectado (Loja, última sync, Escopos, Webhooks); toast de sucesso — ``/app/integrations/nuvemshop`` (`app/app/integrations/nuvemshop/page.tsx`) · protótipo ``#/integracoes/nuvemshop``
+
+#### Dados externos (4)
+
+- [ ] Nova conexão / Conectar banco de dados (admin) — ``/app/integracao-dados`` (`app/app/integracao-dados/_components/ListaDeConexoes.tsx`) · protótipo ``#/integracao-dados``
+- [ ] Cartão: status (Conectada/Falha/Não testada/Desativada), tabelas liberadas; Explorar, Testar, Editar, Remover (confirmação) — ``/app/integracao-dados`` (`app/app/integracao-dados/_components/ListaDeConexoes.tsx`) · protótipo ``#/integracao-dados``
+- [ ] Conexão: Tipo de banco, Nome, Host, Porta, Banco, Usuário, Senha, TLS, Conexão ativa, coluna do cliente, limites; guia de acesso só leitura — ``/app/integracao-dados`` (`app/app/integracao-dados/_components/FormularioDeConexao.tsx`) · protótipo ``#/integracao-dados``
+- [ ] Vazio; 404 se módulo banco_externo desligado — ``/app/integracao-dados`` (`app/app/integracao-dados/layout.tsx`) · protótipo ``#/integracao-dados``
+
+#### Conexão de dados (4)
+
+- [ ] O que o assistente pode ver: modo, buscar tabela, Só views, marcar tabelas, colunas, descrição; Salvar/Descartar — ``/app/integracao-dados/[id]`` (`app/app/integracao-dados/[id]/_components/PainelDeFontes.tsx`) · protótipo ``#/integracao-dados``
+- [ ] Receitas prontas: adicionar/editar (tabela ou WordPress), campos, filtros, Pré-visualizar, Ativa/Inativa — ``/app/integracao-dados/[id]`` (`app/app/integracao-dados/[id]/_components/ReceitasProntas.tsx`) · protótipo ``#/integracao-dados``
+- [ ] Explorador: lista de tabelas, grade paginada, colunas redimensionáveis — ``/app/integracao-dados/[id]`` (`app/app/integracao-dados/[id]/_components/ExploradorDeDados.tsx`) · protótipo ``#/integracao-dados``
+- [ ] Conexão desativada; nada liberado; erro de catálogo; 404 — ``/app/integracao-dados/[id]`` (`app/app/integracao-dados/[id]/page.tsx`) · protótipo ``#/integracao-dados``
+
+#### Extensões (7)
+
+- [ ] Instaladas / Catálogo, com busca e filtro por categoria — ``/app/extensions`` (`components/extensions/ExtensionsManager.tsx`) · protótipo ``#/extensoes``
+- [ ] Admitir catálogo (arquivo JSON ≤512 KiB) — ``/app/extensions`` (`components/extensions/ExtensionCatalog.tsx`) · protótipo ``#/extensoes``
+- [ ] Instalar / Atualizar / Trocar / Reinstalar versão (confirmação) — ``/app/extensions`` (`components/extensions/ExtensionCatalog.tsx`) · protótipo ``#/extensoes``
+- [ ] Card instalada: Ativar/Desativar na organização, densidade, descrição, paleta; Salvar configuração; Abrir guia — ``/app/extensions`` (`components/extensions/InstalledExtensionCard.tsx`) · protótipo ``#/extensoes``
+- [ ] Desfazer a última troca / Remover de todas as organizações (confirmação) — ``/app/extensions`` (`components/extensions/InstalledExtensionCard.tsx`) · protótipo ``#/extensoes``
+- [ ] Atividade recente: recibos, Verificar, Cancelar preparação — ``/app/extensions`` (`components/extensions/ExtensionOperations.tsx`) · protótipo ``#/extensoes``
+- [ ] Desatualizado/não confirmado (Tentar novamente), pedidos bloqueados, vazios, modo suporte — ``/app/extensions`` (`components/extensions/ExtensionsManager.tsx`) · protótipo ``#/extensoes``
+
+#### Guia da extensão (1)
+
+- [ ] Guia com cards (?card=), ações; indisponível/card inexistente; Voltar às extensões — ``/app/extensions/[id]`` (`components/extensions/ExtensionGuide.tsx`) · protótipo ``#/extensoes``
+
+### Etapa 16 — IA (177 funções)
+
+#### Fluxos de atendimento (5)
+
+- [ ] Tela só existe com o módulo fluxos_atendimento (senão 404) — ``/app/ai/atendimento`` (`app/app/ai/atendimento/layout.tsx`) · protótipo ``#/ia/fluxos``
+- [ ] "Como usar os fluxos de atendimento (guia rápido)" recolhível — ``/app/ai/atendimento`` (`app/app/ai/atendimento/_components/ComoUsar.tsx`) · protótipo ``#/ia/fluxos``
+- [ ] Lista de fluxos (surface atendimento): "Novo fluxo de atendimento", Importar, Duplicar, Exportar, Renomear, Excluir — ``/app/ai/atendimento`` (`app/app/ai/followups/_components/FlowsList.tsx`) · protótipo ``#/ia/fluxos``
+- [ ] Editor visual do roteiro (FlowBuilder); sem permissão abaixo de manager /403 — ``/app/ai/atendimento/[id]`` (`app/app/ai/atendimento/[id]/page.tsx`) · protótipo ``#/ia/fluxos``
+- [ ] Etapas do fluxo (lista de perguntas e finalização) — ``/app/ai/atendimento/[id]`` (`app/app/ai/followups/[id]/_components/EtapasDoFluxo.tsx`) · protótipo ``#/ia/fluxos``
+
+#### Casos (10)
+
+- [ ] Abertos / Concluídos — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseList.tsx`) · protótipo ``#/ia/casos``
+- [ ] Vazio "Nenhum caso aberto" / "Nenhum caso concluído"; abaixo de agent redireciona — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseList.tsx`) · protótipo ``#/ia/casos``
+- [ ] Selecionar caso; "Voltar aos casos" no mobile — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseList.tsx`) · protótipo ``#/ia/casos``
+- [ ] Detalhe: contato, telefone, "Aberto automaticamente", "O que o cliente precisa", "Por que a IA travou", "Linha do tempo" — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseDetail.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Ver conversa" do caso — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseDetail.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Selecione um caso à esquerda" — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseDetail.tsx`) · protótipo ``#/ia/casos``
+- [ ] Responder: escolher entre responder à IA ou "Encerrar caso" com nota obrigatória; Enviar — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseReplyPanel.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Conversar sobre o caso": perguntar à IA (Ctrl+Enter envia), perguntas dos colegas em tempo real — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseChatPanel.tsx`) · protótipo ``#/ia/casos``
+- [ ] Citações da resposta (CitationButton/CitationsPanel: trechos do acervo) — ``/app/ai/cases`` (`components/ai/CitationsPanel.tsx`) · protótipo ``#/ia/casos``
+- [ ] Chat do caso: IA lendo, IA fora do ar, limite de perguntas, mensagem apagada, link "Abrir IA › Provedores" — ``/app/ai/cases`` (`app/app/ai/cases/_components/CaseChatPanel.tsx`) · protótipo ``#/ia/casos``
+
+#### Aviso no WhatsApp (11)
+
+- [ ] Só admin ou admin da plataforma (senão /403) — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/page.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Receber avisos no WhatsApp" (liga/desliga) — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoNoWhatsApp.tsx`) · protótipo ``#/ia/casos``
+- [ ] Conexão que envia os avisos e Modelo aprovado que leva o aviso — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoNoWhatsApp.tsx`) · protótipo ``#/ia/casos``
+- [ ] Número que recebe os avisos (com validação de DDI) e "Como chamar esse número" — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoNoWhatsApp.tsx`) · protótipo ``#/ia/casos``
+- [ ] Quem recebe: Sempre o número da empresa / Quem está com o atendimento / WhatsApp de cada pessoa da equipe — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoNoWhatsApp.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Responder casos por este WhatsApp" (RESPONDER/PERGUNTAR) — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoNoWhatsApp.tsx`) · protótipo ``#/ia/casos``
+- [ ] Salvar; "Enviar aviso de teste"; "Usar mesmo assim" / "Escolher outro número" — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoNoWhatsApp.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Remover o destinatário dos avisos?": Remover destinatário / Manter — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoNoWhatsApp.tsx`) · protótipo ``#/ia/casos``
+- [ ] Alertas do número: mensagens de hoje, aquecimento, mensagens ignoradas — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AlertasDoAviso.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Últimos avisos de casos" com "Abrir o atendimento" e métrica "O aviso está adiantando o atendimento?" — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/EntregasDoAviso.tsx`) · protótipo ``#/ia/casos``
+- [ ] "Avisar também nas transferências para atendimento humano" — ``/app/ai/cases/avisos`` (`app/app/ai/cases/avisos/_components/AvisoDeTransferencia.tsx`) · protótipo ``#/ia/casos``
+
+#### Credenciais (9)
+
+- [ ] Sem permissão abaixo de manager (/403); escrita só admin — ``/app/ai/credentials`` (`app/app/ai/credentials/page.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] Conectar a assinatura do ChatGPT (módulo login_codex): Link de acesso, Endereço em que o navegador parou, Conectar/Desconectar — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/PainelDeLoginCodex.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] "Adicionar credencial" — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/CredentialsList.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] Vazio "Nenhuma chave cadastrada ainda"; aviso de que o Jev está sem a chave da IA principal — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/CredentialsList.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] Adicionar credencial: Provedor (inclui serviços de voz), Endereço (base URL), Nome, Chave, "Onde pegar a chave"; Salvar e validar — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/AddCredentialDialog.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] Cartão: provedor, nome, últimos 4 dígitos, Validada/Falha na validação, modelos/vozes, "Em uso por/Usada em" N versões — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/CredentialCard.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] Cartão: Revalidar credencial — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/CredentialCard.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] Editar credencial: Nome, Nova chave (opcional; em branco mantém) — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/RotateCredentialDialog.tsx`) · protótipo ``#/ia/credenciais``
+- [ ] Remover credencial (travada se versões usam a chave) — ``/app/ai/credentials`` (`app/app/ai/credentials/_components/CredentialCard.tsx`) · protótipo ``#/ia/credenciais``
+
+#### Equipe pronta (16)
+
+- [ ] Bloqueado pelo plano (proxy manda para /app/fora-do-plano); abaixo de manager /403; erro de leitura do estado — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/page.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Painel: estado Ativa/Em ensaio/Pausada — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Painel.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Ativar para todos os contatos / Pausar a equipe / Retomar a equipe (só admin) — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Painel.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] "Editar respostas" e "Instalar de novo com estas respostas" — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Painel.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] "O que precisa estar pronto": checklist Pronto/Pendente com "Resolver"; aviso de gatilhos não instalados — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Painel.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] "Os agentes da equipe": Publicado/Não publicado, versão do papel, alterado fora, "Aplicar atualização", "Abrir o agente" — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Painel.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Questionário em passos: Seu negócio, O atendente, Como você vende, Perguntas e regras, Recuperação e respostas, Onde instalar — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Seu negócio: Nome da empresa, O que faz, Tipo de negócio (ramo com sugestões), Cidade, Fuso, Idioma — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] O atendente: Nome, Jeito de falar (Caloroso/Profissional/Direto), Como chama quem escreve — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Como você vende: primeiro passo, agenda/tipo de atendimento, duração, pago, informar preço, proposta e validade — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Perguntas e regras: perguntas para quem chega, desconto, formas de pagamento, quando chamar pessoa, palavras de handoff — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Recuperação e respostas: dias até retorno, quantas vezes, intervalo, contato frio, FAQ e políticas, pode ligar — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Onde instalar: WhatsApp, Funil, etapas qualificado/proposta/perdida, Telefones de teste — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Voltar / Salvar e continuar / Salvar e revisar / Voltar à equipe — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Questionario.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] Revisar e instalar: texto de cada agente, respostas faltantes; "Instalar a equipe" (só admin) — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/Revisao.tsx`) · protótipo ``#/ia/equipe-pronta``
+- [ ] "Confirmar o que a instalação substitui": agentes alterados, roteador existente, conversas 7 dias; Instalar mesmo assim / Substituir e instalar / Manter — ``/app/ai/equipe-pronta`` (`app/app/ai/equipe-pronta/_components/EquipeProntaClient.tsx`) · protótipo ``#/ia/equipe-pronta``
+
+#### Evolução da IA (9)
+
+- [ ] Período analisado: data inicial e Até (padrão 30 dias) — ``/app/ai/evolution`` (`app/app/ai/evolution/_client.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] O que seu agente aprendeu: Regras ensinadas, Melhorias aprovadas, Habilidades instaladas — ``/app/ai/evolution`` (`app/app/ai/evolution/_client.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] Linha do tempo do aprendizado — ``/app/ai/evolution`` (`components/ai/EvolutionTimeline.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] Publicar uma regra / Ver sugestões de melhoria / Instalar uma habilidade — ``/app/ai/evolution`` (`app/app/ai/evolution/_client.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] O que ele fez: Habilidades usadas, Conversas encaminhadas, Consultas aos materiais e da equipe ao acervo — ``/app/ai/evolution`` (`app/app/ai/evolution/_client.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] Habilidades mais usadas e Assuntos mais procurados ("Cadastrar assuntos") — ``/app/ai/evolution`` (`app/app/ai/evolution/_client.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] O que mudou no resultado: negócios fechados/perdidos, mudanças de passo, casos com pessoa, custo da IA — ``/app/ai/evolution`` (`app/app/ai/evolution/_client.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] "O que está travando": lacunas com ações (etapa de cada passo, base de conhecimento, roteadores, conexão de IA) — ``/app/ai/evolution`` (`components/ai/EvolutionGaps.tsx`) · protótipo ``#/ia/evolucao``
+- [ ] Sem permissão abaixo de manager; vazios por seção — ``/app/ai/evolution`` (`app/app/ai/evolution/page.tsx`) · protótipo ``#/ia/evolucao``
+
+#### Follow-ups (14)
+
+- [ ] Fluxos / Fila — ``/app/ai/followups`` (`app/app/ai/followups/page.tsx`) · protótipo ``#/ia/followups``
+- [ ] "Novo fluxo", "Começar de um modelo", "Importar fluxo" — ``/app/ai/followups`` (`app/app/ai/followups/_components/FlowsList.tsx`) · protótipo ``#/ia/followups``
+- [ ] Lista: nome, status, Versão publicada, Handoff, Atualizado em — ``/app/ai/followups`` (`app/app/ai/followups/_components/FlowsList.tsx`) · protótipo ``#/ia/followups``
+- [ ] Por fluxo: Renomear, Duplicar, Exportar (.json), Excluir — ``/app/ai/followups`` (`app/app/ai/followups/_components/FlowsList.tsx`) · protótipo ``#/ia/followups``
+- [ ] Vazio "Nenhum fluxo de follow-up ainda" — ``/app/ai/followups`` (`app/app/ai/followups/_components/FlowsList.tsx`) · protótipo ``#/ia/followups``
+- [ ] Novo fluxo: Nome (nasce rascunho) — ``/app/ai/followups`` (`app/app/ai/followups/_components/NewFlowDialog.tsx`) · protótipo ``#/ia/followups``
+- [ ] Modelos prontos: mensagens, duração, dispara quando, etapa do funil; Instalar — ``/app/ai/followups`` (`app/app/ai/followups/_components/ModelosDialog.tsx`) · protótipo ``#/ia/followups``
+- [ ] Importar fluxo: arquivo .json ou colar conteúdo, Nome; relatório de ajustes e pendências; Abrir o fluxo — ``/app/ai/followups`` (`app/app/ai/followups/_components/ImportFlowDialog.tsx`) · protótipo ``#/ia/followups``
+- [ ] Renomear fluxo: Nome — ``/app/ai/followups`` (`app/app/ai/followups/_components/RenameFollowupFlowDialog.tsx`) · protótipo ``#/ia/followups``
+- [ ] Excluir fluxo (apaga inscrições e versões) — ``/app/ai/followups`` (`app/app/ai/followups/_components/DeleteFollowupFlowButton.tsx`) · protótipo ``#/ia/followups``
+- [ ] Fila: buscar contato, status, fluxo — ``/app/ai/followups`` (`app/app/ai/followups/_components/QueueTab.tsx`) · protótipo ``#/ia/followups``
+- [ ] Fila: Contato, Fluxo/Promessa, Nó atual/Motivo, Próximo disparo, Status — ``/app/ai/followups`` (`app/app/ai/followups/_components/QueueTab.tsx`) · protótipo ``#/ia/followups``
+- [ ] Fila: "Cancelar follow-up" / "Cancelar retorno" (com confirmação); "Carregar mais" — ``/app/ai/followups`` (`app/app/ai/followups/_components/QueueTab.tsx`) · protótipo ``#/ia/followups``
+- [ ] Fila vazia "Nenhum item na fila" — ``/app/ai/followups`` (`app/app/ai/followups/_components/QueueTab.tsx`) · protótipo ``#/ia/followups``
+
+#### Editor de fluxo (25)
+
+- [ ] Canvas visual com nós e arestas, zoom/arrastar — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/FlowCanvas.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] "Adicionar nó": Gatilho, Aguardar, Condição, Classificar (IA), Resposta (texto), Repetir, Pergunta, Skill, Ação, Lembrete interno, Mover lead no funil, Editar tag do lead, Fim — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/NodePalette.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Barra: Salvar, Publicar, Desativar, Rollback, Organizar, Excluir nó/aresta — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/PublishBar.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Política de handoff: "Enviar mesmo com a conversa atribuída a uma pessoa" — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/PublishBar.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] "Alterações não salvas"; "Fluxo reprovado na validação" com nós destacados — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/PublishBar.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] "Excluir este nó?" / "Excluir esta aresta?" — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/PublishBar.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Painel do nó: Rótulo, Somente interno, Excluir nó — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/NodeConfigPanel.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Gatilho: tipo Silêncio, Cliente voltou, Etapa do funil, Falta confirmada, Pedido de ajuda do agente, Webhook, Lead criado, Manual — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/TriggerConfigControl.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Gatilho Silêncio: tempo mínimo/máximo, segmentos (tags), pausa antes de recomeçar, máximo por contato, só se a equipe respondeu, cancelar se o lead responder — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/TriggerConfigControl.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Gatilho Etapa/Falta: etapa que dispara, tipos de compromisso; "Salvar gatilho" — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/TriggerConfigControl.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Atendimento: palavras-gatilho, começar ao entrar na etapa, tentativas por pergunta, encerrar após horas, pode recomeçar — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/NodeConfigPanel.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Aguardar: duração fixa ou mín/máx escolhido pela IA, orientação, só terminar em horário comercial — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/WaitForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Condição: regras juntas (sim/não) ou uma saída por regra; campo, operador, valor, etapa, prazo de data, nome da saída — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/ConditionForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Classificar (IA): classes, o que ler, instrução — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/ClassifyForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Resposta (texto): regras Contém/É igual a, adicionar regra, gravar resposta em campo — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/MatchReplyForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Repetir: no máximo quantas voltas — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/RepeatForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Pergunta: texto, chave do campo, onde guardar (contato/negócio), tipo, opções, obrigatória, permitir correção — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/CollectForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Skill: skill a puxar neste passo — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/SkillForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Ação: texto pronto, instrução para IA ou modelo aprovado; variáveis; mídia; modelo de reserva após 24h — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/ActionForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Lembrete interno: título da tarefa, vence em (dias), prioridade, atribuir a — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/InternalTaskForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Mover lead: etapa de destino, motivo da perda — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/MoveLeadForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Editar tag: tags para gravar no lead — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/EditLeadTagForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Fim: Resultado, Nota, ao concluir (skill ou próximo fluxo), orientação para a IA — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/forms/EndForm.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Aresta: "Quando seguir por esta aresta", Excluir aresta — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/EdgeConfigPanel.tsx`) · protótipo ``#/ia/followups/f1``
+- [ ] Card do nó com alerta (etapa inativa, falta motivo da perda) — ``/app/ai/followups/[id]`` (`app/app/ai/followups/[id]/_components/nodes/NodeCard.tsx`) · protótipo ``#/ia/followups/f1``
+
+#### Dossiê do follow-up (7)
+
+- [ ] Resumo: Fluxo, Agente, Começou, Etapas executadas, Onde está agora, Desfecho, Motivo — ``/app/ai/followups/enrollments/[id]`` (`app/app/ai/followups/enrollments/[id]/_components/DossieDoFollowup.tsx`) · protótipo ``#/ia/followups/fila``
+- [ ] Pausar, Retomar, Adiar, Pular este passo, Cancelar follow-up (manager+) — ``/app/ai/followups/enrollments/[id]`` (`app/app/ai/followups/enrollments/[id]/_components/DossieDoFollowup.tsx`) · protótipo ``#/ia/followups/fila``
+- [ ] Adiar o próximo passo: Novo horário — ``/app/ai/followups/enrollments/[id]`` (`app/app/ai/followups/enrollments/[id]/_components/DossieDoFollowup.tsx`) · protótipo ``#/ia/followups/fila``
+- [ ] "Cancelar este follow-up?" (irreversível) e "Por onde seguir?" ao pular — ``/app/ai/followups/enrollments/[id]`` (`app/app/ai/followups/enrollments/[id]/_components/DossieDoFollowup.tsx`) · protótipo ``#/ia/followups/fila``
+- [ ] "O que já aconteceu": linha do tempo de passos, falhas e novas tentativas — ``/app/ai/followups/enrollments/[id]`` (`app/app/ai/followups/enrollments/[id]/_components/DossieDoFollowup.tsx`) · protótipo ``#/ia/followups/fila``
+- [ ] "O tempo que o agente escolheu" (espera decidida pela IA vs. limite) — ``/app/ai/followups/enrollments/[id]`` (`app/app/ai/followups/enrollments/[id]/_components/PlanoDeTempo.tsx`) · protótipo ``#/ia/followups/fila``
+- [ ] Carregando, erro/removido, sem passos, histórico truncado; "Voltar para a fila" — ``/app/ai/followups/enrollments/[id]`` (`app/app/ai/followups/enrollments/[id]/_components/DossieDoFollowup.tsx`) · protótipo ``#/ia/followups/fila``
+
+#### Central de avisos (4)
+
+- [ ] Lembrete de caso parado (admin): lembrar a equipe, lembrar a cada N horas/dias, avisos por espera; Salvar lembrete — ``/app/ai/inbox`` (`app/app/ai/inbox/_components/LembreteDeCasoParado.tsx`) · protótipo ``#/notificacoes``
+- [ ] Abertos / Resolvidos (os mais graves primeiro) — ``/app/ai/inbox`` (`app/app/ai/inbox/_components/AgentInboxList.tsx`) · protótipo ``#/notificacoes``
+- [ ] Marcar resolvido, Reabrir, "Marcar todos resolvidos", "Pagar agora" em aviso de cobrança — ``/app/ai/inbox`` (`app/app/ai/inbox/_components/AgentInboxList.tsx`) · protótipo ``#/notificacoes``
+- [ ] Vazio "Nenhum aviso em aberto/resolvido"; erro com "Tentar novamente"; sem permissão para resolver — ``/app/ai/inbox`` (`app/app/ai/inbox/_components/AgentInboxList.tsx`) · protótipo ``#/notificacoes``
+
+#### O que o agente sabe (10)
+
+- [ ] Estado da base: materiais prontos, preparando, com erro — ``/app/ai/knowledge/sources`` (`components/ai/StatusDaBase.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Chave de embedding: provedor (OpenRouter/Google/OpenAI), nome, chave; "Trocar e refazer a base" — ``/app/ai/knowledge/sources`` (`components/ai/ChaveDeConhecimento.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] "Adicionar material" e "Preparar tudo de novo" — ``/app/ai/knowledge/sources`` (`app/app/ai/knowledge/sources/_client.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Ensinar algo novo: tipo (Perguntas e respostas, Documento, Conversas anteriores, Catálogo), Nome, Arquivo ou texto — ``/app/ai/knowledge/sources`` (`components/ai/NovoMaterialDialog.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Cartão: status (O agente já sabe, Preparando, Não entrou, Esperando a chave…), trechos, Consultado por, Por que não entrou — ``/app/ai/knowledge/sources`` (`components/ai/KnowledgeSourceCard.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Cartão: Preparar de novo, Ler o material, Ver o que ele aprendeu, Editar conteúdo, Arquivar — ``/app/ai/knowledge/sources`` (`components/ai/KnowledgeSourceCard.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Editar FAQ: conteúdo Pergunta/Resposta — ``/app/ai/knowledge/sources`` (`components/ai/EditarFaqDialog.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] "O que o agente aprendeu de": trechos com tokens — ``/app/ai/knowledge/sources`` (`components/ai/TrechosDoMaterialDialog.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Arquivados recolhível (N arquivados) — ``/app/ai/knowledge/sources`` (`app/app/ai/knowledge/sources/_client.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Vazio "O agente ainda não conhece o seu negócio"; abaixo de manager /403 — ``/app/ai/knowledge/sources`` (`app/app/ai/knowledge/sources/_client.tsx`) · protótipo ``#/ia/conhecimento``
+
+#### Material (2)
+
+- [ ] Leitura do material: Pergunta/Resposta ou primeiros trechos; "Voltar ao acervo" — ``/app/ai/knowledge/sources/[id]`` (`app/app/ai/knowledge/sources/[id]/page.tsx`) · protótipo ``#/ia/conhecimento``
+- [ ] Erro de leitura; 404 se não existe — ``/app/ai/knowledge/sources/[id]`` (`app/app/ai/knowledge/sources/[id]/page.tsx`) · protótipo ``#/ia/conhecimento``
+
+#### Memória da IA (8)
+
+- [ ] Documento da organização: versão ativa, conteúdo, peso em caracteres/tokens — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+- [ ] "Publicar versão" (só admin) — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+- [ ] "Mostrar o aviso de peso acima de" N (só admin) — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+- [ ] Histórico de versões com "Restaurar como nova versão" — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+- [ ] Novo aprendizado: Título, O que o agente deve saber, Vale até (opcional) — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+- [ ] Aprendizados: origem manual/aprendido/anotado, editar validade, Arquivar, Reativar — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+- [ ] Ver aprendizados ativos / Ver aprendizados arquivados — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+- [ ] Nenhuma versão publicada; nenhum aprendizado arquivado; só admin publica — ``/app/ai/memory`` (`app/app/ai/memory/_client.tsx`) · protótipo ``#/ia/memoria``
+
+#### Propostas (3)
+
+- [ ] Aguardando decisão / Já decididas — ``/app/ai/proposals`` (`app/app/ai/proposals/_components/ProposalsList.tsx`) · protótipo ``#/ia/propostas``
+- [ ] Aprovar / Ignorar (agent+) — ``/app/ai/proposals`` (`app/app/ai/proposals/_components/ProposalsList.tsx`) · protótipo ``#/ia/propostas``
+- [ ] Vazio "Nenhuma proposta esperando você" / "Nenhuma decisão registrada ainda"; decididas com Aprovada/Ignorada por — ``/app/ai/proposals`` (`app/app/ai/proposals/_components/ProposalsList.tsx`) · protótipo ``#/ia/propostas``
+
+#### Provedores de IA (13)
+
+- [ ] Abaixo de manager /403; carregando; erro com "Tentar de novo" — ``/app/ai/providers`` (`app/app/ai/providers/_components/PainelDeProvedores.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Aviso "ainda não cadastrou a chave da IA principal" com "Cadastrar uma chave" — ``/app/ai/providers`` (`app/app/ai/providers/_components/PainelDeProvedores.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Modelo padrão: Provedor, Modelo; Salvar padrão — ``/app/ai/providers`` (`app/app/ai/providers/_components/PainelDeProvedores.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Voz do agente: Voice ID, "Ouvir prévia", Salvar voz (exige ElevenLabs) — ``/app/ai/providers`` (`app/app/ai/providers/_components/PainelDeProvedores.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Configuração avançada: pontos por grupo com Serviço, Chave, Modelo, endereço próprio, reserva "Se falhar"; Salvar; "Configurar no agente" — ``/app/ai/providers`` (`app/app/ai/providers/_components/PainelDeProvedores.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Mapas (Google): chave da Geocoding API, Salvar, Testar, Remover — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDeMapas.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Cartão do Jev: estado Observando/Decidindo/Parado/Desligado — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDoJev.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Jev "De onde o Jev responde": TypeSafe AI ou OpenRouter; colar chave; Testar de novo — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDoJev.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Jev "O que o Jev vai fazer": por tarefa Avisar a equipe / Deixar o Jev decidir / Voltar a só observar / Pausar / Religar — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDoJev.tsx`) · protótipo ``#/ia/provedores``
+- [ ] "Ligar o Jev" / "Desligar" (só admin) — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDoJev.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Jev "Como o roteador consulta as IAs": comparar / Jev com IA de sempre como reserva / Jev decide — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDoJev.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Jev métricas (últimos N dias): respostas, clientes irritados, custo, tempo médio, coberturas, última falha, comparação com conversas — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDoJev.tsx`) · protótipo ``#/ia/provedores``
+- [ ] Confirmar "Avisar a equipe?" / "Deixar o Jev decidir?" — ``/app/ai/providers`` (`app/app/ai/providers/_components/CartaoDoJev.tsx`) · protótipo ``#/ia/provedores``
+
+#### Roteadores (4)
+
+- [ ] "Novo roteador" / "Criar meu primeiro roteador" — ``/app/ai/routers`` (`app/app/ai/routers/_client.tsx`) · protótipo ``#/ia/roteadores``
+- [ ] Cartão: nome, ativo/inativo, número, nº de intenções — ``/app/ai/routers`` (`app/app/ai/routers/_client.tsx`) · protótipo ``#/ia/roteadores``
+- [ ] Novo roteador: Nome, Número de WhatsApp (um ativo por número) — ``/app/ai/routers`` (`app/app/ai/routers/_client.tsx`) · protótipo ``#/ia/roteadores``
+- [ ] Vazio; "Número removido"; abaixo de manager /403 — ``/app/ai/routers`` (`app/app/ai/routers/_client.tsx`) · protótipo ``#/ia/roteadores``
+
+#### Roteador (8)
+
+- [ ] Identificação: Nome, Número de WhatsApp, Ativo/Inativo — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+- [ ] Agente por número do remetente: telefone com DDI, agente reservado, adicionar/remover — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+- [ ] Modelo do classificador (Automático ou modelo/chave), mensagens anteriores para o roteamento — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+- [ ] "Os agentes deste roteador passam a vez um para o outro"; Agente de fallback — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+- [ ] Intenções: Nome, Agente que atende, Quando escolher, Funil/Etapa de destino, Fluxo de atendimento, Frases de exemplo; adicionar/remover — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+- [ ] "Testar classificação": intenção, confiança, agente que atenderia, escolha da IA vs. Jev — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+- [ ] Salvar / Excluir roteador (com confirmação) — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+- [ ] Validação por campo; teste bloqueado com roteador inativo; 404 — ``/app/ai/routers/[id]`` (`app/app/ai/routers/[id]/_client.tsx`) · protótipo ``#/ia/roteadores/r1``
+
+#### Execuções de IA (8)
+
+- [ ] Execuções / Roteamento — ``/app/ai/runs`` (`app/app/ai/runs/_components/ExecucoesDeIa.tsx`) · protótipo ``#/ia/execucoes``
+- [ ] "Ver só as falhas" / "Só o Jev" — ``/app/ai/runs`` (`app/app/ai/runs/_components/ExecucoesDeIa.tsx`) · protótipo ``#/ia/execucoes``
+- [ ] Execução: status falhou, tokens, "O que aconteceu", "O que fazer", mensagem técnica e código — ``/app/ai/runs`` (`app/app/ai/runs/_components/ExecucoesDeIa.tsx`) · protótipo ``#/ia/execucoes``
+- [ ] Contador de falhas; vazio; erro com "Tentar de novo"; abaixo de manager /403 — ``/app/ai/runs`` (`app/app/ai/runs/_components/ExecucoesDeIa.tsx`) · protótipo ``#/ia/execucoes``
+- [ ] Roteamento: Período, Modo, Roteador, Modelo do Jev, Mensagens anteriores — ``/app/ai/runs`` (`app/app/ai/runs/_components/RoteamentoResultados.tsx`) · protótipo ``#/ia/execucoes``
+- [ ] Roteamento métricas: decisões, Jev sem reserva, reserva acionada, custo, tempo, concordância, acerto revisado, motivos da reserva — ``/app/ai/runs`` (`app/app/ai/runs/_components/RoteamentoResultados.tsx`) · protótipo ``#/ia/execucoes``
+- [ ] Decisões: escolha final, origem, janela, intenção do Jev vs. IA de sempre, custo, "Abrir conversa" — ``/app/ai/runs`` (`app/app/ai/runs/_components/RoteamentoResultados.tsx`) · protótipo ``#/ia/execucoes``
+- [ ] Revisão: Correto/Incorreto, agente esperado — ``/app/ai/runs`` (`app/app/ai/runs/_components/RoteamentoResultados.tsx`) · protótipo ``#/ia/execucoes``
+
+#### Skills da IA (5)
+
+- [ ] "Enviar skill (.zip)" — ``/app/ai/skills`` (`app/app/ai/skills/_client.tsx`) · protótipo ``#/ia/skills``
+- [ ] Skills instaladas: origem catálogo/manual, atualizada em — ``/app/ai/skills`` (`app/app/ai/skills/_client.tsx`) · protótipo ``#/ia/skills``
+- [ ] "Adotar versão nova" com diff (Descrição, Palavras-chave, Etiquetas, Procedimento); Editar; Desinstalar — ``/app/ai/skills`` (`app/app/ai/skills/_client.tsx`) · protótipo ``#/ia/skills``
+- [ ] Catálogo: skills da plataforma com "Instalar"; vazio quando tudo já foi instalado — ``/app/ai/skills`` (`app/app/ai/skills/_client.tsx`) · protótipo ``#/ia/skills``
+- [ ] Editar skill: Descrição, Palavras-chave, Etiquetas, Corpo, arquivos do pacote (só leitura), histórico com Restaurar — ``/app/ai/skills`` (`app/app/ai/skills/_components/EditorDeSkill.tsx`) · protótipo ``#/ia/skills``
+
+#### Uso de IA (6)
+
+- [ ] IA do plano: franquia e aviso (bloco some sem plano) — ``/app/ai/usage`` (`app/app/ai/usage/page.tsx`) · protótipo ``#/ia/uso``
+- [ ] Orçamento mensal de IA: gasto vs. limite em US$, estado (passou do limite, IA parada) — ``/app/ai/usage`` (`components/ai/BudgetCard.tsx`) · protótipo ``#/ia/uso``
+- [ ] Editar limite (admin): Só acompanhar / Me avisar / Parar a IA; limite US$, % do aviso, começar agora sem esperar 72h — ``/app/ai/usage`` (`components/ai/BudgetCard.tsx`) · protótipo ``#/ia/uso``
+- [ ] Agente, Tipo de uso, período De/Até (na URL) — ``/app/ai/usage`` (`components/ai/UsageFilters.tsx`) · protótipo ``#/ia/uso``
+- [ ] Indicadores: custo, chamadas, turnos, custo médio, cache, passaram para pessoa, tempo de chamada — ``/app/ai/usage`` (`app/app/ai/usage/_client.tsx`) · protótipo ``#/ia/uso``
+- [ ] Gráficos diários: custo, tokens, latência, handoff (%); "Sem dados no período" — ``/app/ai/usage`` (`components/ai/UsageChart.tsx`) · protótipo ``#/ia/uso``
+
+### Etapa 17 — Assistente Vix (27 funções)
+
+#### Lançador do Vix (1)
+
+- [ ] Botão "Abrir o assistente" com progresso "Implantação X/Y"; atalho Ctrl/Cmd+J — ``(global)`` (`components/assistente/LancadorDoVix.tsx`) · protótipo ``#/estados``
+
+#### Painel do Vix (17)
+
+- [ ] Cabeçalho: Nova conversa, Conversas anteriores, Resumo do dia, Reduzir/Ampliar, Fechar — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Status: Pronto para ajudar, Ouvindo, Falando, Pensando, Atenção, Próximo passo — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Caixa "Pergunte ou peça algo...", Enviar, "Parar a resposta"; "Você está em:" mostra a tela atual — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/estados``
+- [ ] Voz: Ditar mensagem / Parar de ouvir; ligar/desligar respostas em voz; Parar de falar — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Erros de voz: microfone bloqueado, não ouvi nada, navegador sem suporte — ``(global)`` (`components/assistente/voz.ts`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Orbe animado do Vix reagindo ao nível da voz — ``(global)`` (`components/assistente/OrbeDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Boas-vindas conforme contexto (primeira vez, retorno com passos, aviso para não colar chaves) — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Avisos proativos: canal desconectado, regra de automação falhou; "Ver com o Vix" / "Dispensar o aviso" — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Cartões de ação: Ação proposta/feita/cancelada/que pede atenção; prévia de etapas Ganho/Perdido — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Cartão de ação: Confirmar / Cancelar; digitar "confirmar" em ações sensíveis; pedir ajuste por texto — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Ação: executando (até 30 s), falha sem alteração, resposta perdida — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Avaliar resposta: Resposta boa / Resposta ruim — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Links "Abrir a tela" e "Credenciais de IA" nas respostas — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Conversas anteriores agrupadas Hoje/Ontem/Esta semana/Mais antigas; "Voltar para a conversa" — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Histórico vazio ou com erro; "Conversa sem título" — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Destaque na tela: realça o elemento da interface citado pelo Vix — ``(global)`` (`components/assistente/DestaqueNaTela.tsx`) · protótipo ``#/inbox/c/v1?vix``
+- [ ] Convite de próximo passo: "Me leva até lá" / "Depois"; resumo do dia: "Ver o resumo" / "Mais tarde" — ``(global)`` (`components/assistente/PainelDoVix.tsx`) · protótipo ``#/inbox/c/v1?vix``
+
+#### Missão do Vix (5)
+
+- [ ] Andamento da implantação "Implantação X de Y", "Próximo:", Ver passos/Ocultar — ``(global)`` (`components/assistente/MissaoDoVix.tsx`) · protótipo ``#/ia/vix/missao``
+- [ ] Mapa da implantação: passos FEITO/AGORA, opcionais — ``(global)`` (`components/assistente/MissaoDoVix.tsx`) · protótipo ``#/ia/vix/missao``
+- [ ] Por passo: Me leva até lá / Faz comigo / Faz pra mim (campo "O que você quer que o Vix faça") — ``(global)`` (`components/assistente/MissaoDoVix.tsx`) · protótipo ``#/ia/vix/missao``
+- [ ] Guia do Vix "Passo N de Y": Pronto / Travei aqui / Agora não / Fechar o guia — ``(global)`` (`components/assistente/MissaoDoVix.tsx`) · protótipo ``#/ia/vix/missao``
+- [ ] Concluído: agentes publicados, WhatsApp, funil, primeira conversa, contatos, tempo levado; "Ver o funil hoje" — ``(global)`` (`components/assistente/MissaoDoVix.tsx`) · protótipo ``#/ia/vix/missao``
+
+#### Resumo do Dia (4)
+
+- [ ] Saudação e indicadores: em jogo, esperando resposta, negócios parados, fechado na semana, tarefas atrasadas, atendentes disponíveis — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
+- [ ] "Por onde começar": abrir conversa, conversa sem dono, negócio parado, tarefas; ou "Nada urgente agora" — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
+- [ ] Perguntas sugeridas: o que responder primeiro, retornos de hoje, desde ontem, semana vs. passada — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
+- [ ] Não mostrar / voltar a mostrar o resumo de manhã; Voltar para a conversa — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
+
+### Etapa 18 — Configurações (165 funções)
+
+#### Hub de configurações (3)
+
+- [ ] Cards agrupados em "Sua conta" (Perfil, Segurança, Notificações, App no celular), "Sua empresa" (Equipe, Distribuição de atendimento, Automações, Tags, Recursos opcionais, Organização, Conversões, Meta Ads, Marca, Plano e cobrança, Meta de vendas) e "Dados e acesso" (LGPD, API Tokens, Trunk SIP, Servidor MCP externo, Extensões, Dados externos) — ``/app/settings`` (`app/app/settings/page.tsx`) · protótipo ``#/configuracoes``
+- [ ] Cards filtrados por papel (minRole manager/admin), dono da plataforma, módulos ligados (banco_externo) e perfil de interface — ``/app/settings`` (`components/shell/NavHub.tsx`) · protótipo ``#/configuracoes``
+- [ ] Aviso "Não foi possível conferir as orientações instaladas" e link "Gerenciar extensões" (hub CRM) — ``/app/settings`` (`components/shell/NavHub.tsx`) · protótipo ``#/configuracoes``
+
+#### Perfil (6)
+
+- [ ] Email somente leitura ("Trocar email — em breve") — ``/app/settings/profile`` (`app/app/settings/profile/_form.tsx`) · protótipo ``#/configuracoes/perfil``
+- [ ] Nome completo — ``/app/settings/profile`` (`app/app/settings/profile/_form.tsx`) · protótipo ``#/configuracoes/perfil``
+- [ ] Idioma (inclui "Seguir o idioma da empresa") — ``/app/settings/profile`` (`app/app/settings/profile/_form.tsx`) · protótipo ``#/configuracoes/perfil``
+- [ ] Fuso horário — ``/app/settings/profile`` (`app/app/settings/profile/_form.tsx`) · protótipo ``#/configuracoes/perfil``
+- [ ] Avatar URL (upload "em breve") — ``/app/settings/profile`` (`app/app/settings/profile/_form.tsx`) · protótipo ``#/configuracoes/perfil``
+- [ ] Salvar perfil (toast "Perfil atualizado.") — ``/app/settings/profile`` (`app/app/settings/profile/_form.tsx`) · protótipo ``#/configuracoes/perfil``
+
+#### Segurança (11)
+
+- [ ] Verificação em duas etapas com selo Ativada/Desativada — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Ativar MFA: Iniciar configuração, QR code, código manual, código de 6 dígitos, códigos de recuperação — ``/app/settings/security`` (`components/auth/MfaEnrollModal.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Desligar a verificação em duas etapas? (confirmação) — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] MFA obrigatória para o usuário: botão Desligar oculto com explicação — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Exigir da equipe (só admin): Nível mínimo (Não exigir/admin/manager/agent/viewer) e Dias de carência + Salvar — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Gerar/Regenerar códigos de recuperação — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Gerar novos códigos de recuperação? (invalida atuais) — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] "Habilite MFA antes de gerar códigos." / mfa_required leva ao desafio de MFA / sessão expirada — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Dispositivos confiáveis: lista com navegador e "Confiável até"; vazio "Nenhum dispositivo confiável." — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Esquecer todos os dispositivos — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+- [ ] Sair de todos os dispositivos (com confirmação); listagem de sessões "em breve" — ``/app/settings/security`` (`app/app/settings/security/_client.tsx`) · protótipo ``#/configuracoes/seguranca``
+
+#### Notificações (6)
+
+- [ ] Matriz Categoria x canal (Email desabilitado, In-app, Push): Nova mensagem, Lead atribuído a você, Lead ganho, Lead perdido, Você foi mencionado, Ligação recebida — ``/app/settings/notifications`` (`app/app/settings/notifications/_client.tsx`) · protótipo ``#/configuracoes/notificacoes``
+- [ ] Permissão de push do navegador; aviso ao desligar push de mensagem; "Email ainda não está disponível." — ``/app/settings/notifications`` (`app/app/settings/notifications/_client.tsx`) · protótipo ``#/configuracoes/notificacoes``
+- [ ] Sem chaves VAPID: instruções (update.sh, npx web-push generate-vapid-keys) e "Receber no celular: instalar o app" — ``/app/settings/notifications`` (`app/app/settings/notifications/page.tsx`) · protótipo ``#/configuracoes/notificacoes``
+- [ ] Lembretes de tarefa: avisar perto do vencimento, antecedência, avisar no vencimento sem conclusão, receber também no WhatsApp (número) — ``/app/settings/notifications`` (`app/app/settings/notifications/_tarefas.tsx`) · protótipo ``#/configuracoes/notificacoes``
+- [ ] Sons dos avisos: Ouvir, Trocar som (MP3/OGG/WAV até 1 MB), Usar o do sistema — ``/app/settings/notifications`` (`app/app/settings/notifications/_sons.tsx`) · protótipo ``#/configuracoes/notificacoes``
+- [ ] O que os avisos mostram fora do app: Esconder tudo / Mostrar quem mandou (recomendado) / Mostrar quem mandou e a mensagem (só admin decide) — ``/app/settings/notifications`` (`app/app/settings/notifications/_tela-bloqueada-escolha.tsx`) · protótipo ``#/configuracoes/notificacoes``
+
+#### App no celular (3)
+
+- [ ] Instalar app (PWA) com instruções por plataforma (iPhone Safari, Android Chrome, navegador embutido) — ``/app/settings/aplicativo`` (`app/app/settings/aplicativo/_client.tsx`) · protótipo ``#/configuracoes/aplicativo``
+- [ ] Já usando o app / instalação sem app / navegador não preparou / iOS < 16.4 — ``/app/settings/aplicativo`` (`app/app/settings/aplicativo/_client.tsx`) · protótipo ``#/configuracoes/aplicativo``
+- [ ] Ligar os avisos em Notificações — ``/app/settings/aplicativo`` (`app/app/settings/aplicativo/_client.tsx`) · protótipo ``#/configuracoes/aplicativo``
+
+#### Distribuição de atendimento (13)
+
+- [ ] Quem recebe o cliente novo: Cada um pega o que quiser / Rodízio automático / Vai para quem tem menos conversas — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Tentativas antes de desistir e Espera entre tentativas (segundos) — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] O que cada atendente enxerga: Todos veem tudo / Os seus mais sem dono / Só os seus / Os seus e os do seu setor — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Devolver ao agente IA depois de X minutos sem resposta da equipe — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Minutos de silêncio da IA depois de resposta pelo celular — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] A conversa fica com quem atendeu — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] "Há mudanças não salvas." + Salvar — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Responsáveis por número: modo próprio por número, Atendente de destino padrão, Voltar ao padrão da organização — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_channels-form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] "Conecte um número para escolher os responsáveis." / "Nenhum atendente ativo na equipe." — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_channels-form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Assinatura: Nome da IA e Assinar com o nome de cada agente + Salvar assinatura — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_assinatura-form.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Preencher o nome que o cliente informa no atendimento (switch) — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_nomeInformado.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Telefone informado pelo cliente entra sozinho na ficha sem número (switch, só admin) — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_telefoneDeFichaVazia.tsx`) · protótipo ``#/configuracoes/atendimento``
+- [ ] Quem já comprou volta pelo funil de clientes + Janela de pós-venda (dias) + Salvar janela — ``/app/settings/atendimento`` (`app/app/settings/atendimento/_clientePelaVenda.tsx`) · protótipo ``#/configuracoes/atendimento``
+
+#### Automações (org) (1)
+
+- [ ] Interruptor "A IA pode decidir entre as opções de uma regra" — ``/app/settings/automacoes`` (`app/app/settings/automacoes/_interruptor.tsx`) · protótipo ``#/configuracoes/automacoes``
+
+#### Atualização do sistema (8)
+
+- [ ] Só dono da plataforma (404 para demais) — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/page.tsx`) · protótipo ``#/configuracoes/atualizacao``
+- [ ] Versão instalada, Última release oficial, Nova versão disponível, O que muda (changelog) — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/_components/UpdatePanel.tsx`) · protótipo ``#/configuracoes/atualizacao``
+- [ ] Atualizar agora (aviso de ~2 min fora do ar) — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/_components/UpdatePanel.tsx`) · protótipo ``#/configuracoes/atualizacao``
+- [ ] Forçar atualização — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/_components/UpdatePanel.tsx`) · protótipo ``#/configuracoes/atualizacao``
+- [ ] Voltar para a versão anterior — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/_components/UpdatePanel.tsx`) · protótipo ``#/configuracoes/atualizacao``
+- [ ] Pedido enviado/Atualizando/Reiniciando/Voltando, servidor sem contato, rollback automático, à frente da versão publicada, instalação personalizada, sem SMTP, não consegui checar — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/_components/UpdatePanel.tsx`) · protótipo ``#/configuracoes/atualizacao``
+- [ ] Copiar comandos de servidor e Detalhes técnicos — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/_components/UpdatePanel.tsx`) · protótipo ``#/configuracoes/atualizacao``
+- [ ] Histórico de atualizações (Da versão, Revisão, terminou/não deu certo) — ``/app/settings/atualizacao`` (`app/app/settings/atualizacao/_components/UpdatePanel.tsx`) · protótipo ``#/configuracoes/atualizacao``
+
+#### Plano e cobrança (1)
+
+- [ ] Placeholder "Em breve — Fase 2" com contato para pagamento — ``/app/settings/billing`` (`app/app/settings/billing/page.tsx`) · protótipo ``#/configuracoes/plano``
+
+#### Canal oficial (atalho) (1)
+
+- [ ] Redireciona para /app/connections?aba=oficial — ``/app/settings/canal-oficial`` (`app/app/settings/canal-oficial/page.tsx`) · protótipo ``#/configuracoes/canal-oficial``
+
+#### Templates (atalho) (1)
+
+- [ ] Redireciona para /app/connections?aba=oficial&sub=templates — ``/app/settings/templates`` (`app/app/settings/templates/page.tsx`) · protótipo ``#/configuracoes/modelos-whatsapp``
+
+#### WhatsApp (atalho) (1)
+
+- [ ] Redireciona para /app/connections — ``/app/settings/tenant/whatsapp`` (`app/app/settings/tenant/whatsapp/page.tsx`) · protótipo ``#/configuracoes/whatsapp``
+
+#### API Tokens (5)
+
+- [ ] Lista: Nome, Prefixo, Escopos, Status (Ativo/Revogado), Expira — ``/app/settings/api-tokens`` (`app/app/settings/api-tokens/_components/ApiTokensClient.tsx`) · protótipo ``#/configuracoes/api-tokens``
+- [ ] Revogar token — ``/app/settings/api-tokens`` (`app/app/settings/api-tokens/_components/ApiTokensClient.tsx`) · protótipo ``#/configuracoes/api-tokens``
+- [ ] Criar novo token: Nome, Escopos (MCP ler/agir, tratar como gerente, ler/editar contatos, ler/editar leads, ler/enviar mensagens, enviar em nome de atendente, ler auditoria), Expira em (dias) — ``/app/settings/api-tokens`` (`app/app/settings/api-tokens/_components/ApiTokensClient.tsx`) · protótipo ``#/configuracoes/api-tokens``
+- [ ] Token criado: exibido uma vez + Copiar para clipboard — ``/app/settings/api-tokens`` (`app/app/settings/api-tokens/_components/ApiTokensClient.tsx`) · protótipo ``#/configuracoes/api-tokens``
+- [ ] Carregando / "Nenhum token criado ainda." — ``/app/settings/api-tokens`` (`app/app/settings/api-tokens/_components/ApiTokensClient.tsx`) · protótipo ``#/configuracoes/api-tokens``
+
+#### Conversões (23)
+
+- [ ] Configuração / Histórico de envios / Diagnóstico / Links rastreáveis — ``/app/settings/conversoes`` (`app/app/settings/conversoes/page.tsx`) · protótipo ``#/configuracoes/conversoes/historico``
+- [ ] Conexão Meta (CAPI): Identificador do destino, Token de acesso, Código de teste, Reportar vendas automaticamente, Salvar conexão — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_form.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Enviar vendas pelo canal da conversa (switch) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_vendaPeloCanal.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Enviar LeadSubmitted por clique CTWA à Meta (switch) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_leadSubmittedCausal.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Deduzir a origem do site pelo horário do clique (switch) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_origemPorHorario.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Identidade da Meta: ID da Página e ID da conta do WhatsApp Business — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_identidadeDaMeta.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Regras Meta: o que cada etapa do funil informa (Enviar evento nesta etapa, Evento enviado, Usar o recomendado, Salvar regras) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_regrasMeta.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Google Ads: Conectar com Google/Reconectar, Customer ID, Conta de gerente MCC, Ação de conversão da venda, Categoria, Valor do negócio, enviar telefone criptografado, Enviar conversões — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_formGoogle.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Regras Google por etapa: Enviar conversão, Nome, Ação de conversão (ID), Categoria, Canal de entrada, Usar o recomendado, Salvar regras — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_regrasGoogle.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Criar no Google (cria ação de conversão no Google Ads) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_criarAcaoGoogle.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Endereço de captura (UTM): WhatsApp destino, Texto que a pessoa envia, ligado, Copiar endereço — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_formCapturaDeUtm.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Copiar script do site (após captura ativa) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_scriptDoSite.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Quem chegou pelo site / Como montar o link do botão (exemplo e limite de caracteres) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/page.tsx`) · protótipo ``#/configuracoes/conversoes/links``
+- [ ] Conversões que não foram reportadas (Negócio, Evento, Origem, Valor, O que houve, Quando, Próximo passo) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/page.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Reprocessar envio / reprocessar clique — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_reprocessar.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Histórico: Período, Status, Evento, Plataforma (Google/Meta), Buscar por negócio + Filtrar — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_historico.tsx`) · protótipo ``#/configuracoes/conversoes/historico``
+- [ ] Histórico: ID do evento, Protocolo, Ação de conversão, Valor, Aconteceu em, Abrir negócio; paginação — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_historico.tsx`) · protótipo ``#/configuracoes/conversoes/historico``
+- [ ] LeadSubmitted por clique CTWA (ID do evento, Primeira mensagem, Motivo) — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_historicoCliques.tsx`) · protótipo ``#/configuracoes/conversoes``
+- [ ] Diagnóstico: Saúde da integração com o Google Ads — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_diagnostico.tsx`) · protótipo ``#/configuracoes/conversoes/diagnostico``
+- [ ] Links rastreáveis: Nome, Cliques, Contatos, Negócios, Estado, Editar — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_linksRastreaveis.tsx`) · protótipo ``#/configuracoes/conversoes/links``
+- [ ] Novo/Editar link: Nome, WhatsApp, Mensagem inicial, Onde (Site/Anúncio/Orgânico), UTM origem/meio/campanha, Link ativo, Prévia — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_linksRastreaveis.tsx`) · protótipo ``#/configuracoes/conversoes/links``
+- [ ] Copiar link, Copiar script do site, Verificar instalação (URL do site), Copiar sufixo Google Ads — ``/app/settings/conversoes`` (`app/app/settings/conversoes/_linksRastreaveis.tsx`) · protótipo ``#/configuracoes/conversoes/links``
+- [ ] Erros de leitura por aba; métricas indisponíveis; "Google Ads autorizado" após OAuth — ``/app/settings/conversoes`` (`app/app/settings/conversoes/page.tsx`) · protótipo ``#/configuracoes/conversoes``
+
+#### Marca (4)
+
+- [ ] Nome da sua empresa (menu lateral) — ``/app/settings/marca`` (`app/app/settings/marca/_form.tsx`) · protótipo ``#/configuracoes/marca``
+- [ ] Cor da marca (seletor visual/hex) e cor no tema escuro, com prévia de botões claro/escuro — ``/app/settings/marca`` (`app/app/settings/marca/_form.tsx`) · protótipo ``#/configuracoes/marca``
+- [ ] E-mails: Nome de exibição e Responder para — ``/app/settings/marca`` (`app/app/settings/marca/_form.tsx`) · protótipo ``#/configuracoes/marca``
+- [ ] De onde vem cada coisa (Nome, Cor, Logo) e O que isto ainda não muda — ``/app/settings/marca`` (`app/app/settings/marca/_form.tsx`) · protótipo ``#/configuracoes/marca``
+
+#### Meta Ads (2)
+
+- [ ] Token de acesso (ads_read) e Conta padrão act_ — ``/app/settings/meta-ads`` (`app/app/settings/meta-ads/_form.tsx`) · protótipo ``#/configuracoes/meta-ads``
+- [ ] Salvar / Desconectar — ``/app/settings/meta-ads`` (`app/app/settings/meta-ads/_form.tsx`) · protótipo ``#/configuracoes/meta-ads``
+
+#### Meta de vendas (2)
+
+- [ ] Mês e Vendas ganhas no mês + Salvar meta (regrava sem duplicar) — ``/app/settings/metas`` (`app/app/settings/metas/_form.tsx`) · protótipo ``#/configuracoes/metas``
+- [ ] "Ainda não há meta para este mês." — ``/app/settings/metas`` (`app/app/settings/metas/_form.tsx`) · protótipo ``#/configuracoes/metas``
+
+#### Recursos opcionais (2)
+
+- [ ] Módulos desta instalação (disponível / desligado pelo servidor) — ``/app/settings/recursos`` (`app/app/settings/recursos/page.tsx`) · protótipo ``#/configuracoes/recursos``
+- [ ] Da sua empresa e Em cada agente, cada linha com estado e botão Ajustar — ``/app/settings/recursos`` (`components/recursos-opcionais/LinhaDoRecurso.tsx`) · protótipo ``#/configuracoes/recursos``
+
+#### Servidor MCP externo (4)
+
+- [ ] Endereço do servidor MCP e Chave de acesso — ``/app/settings/servidor-mcp-externo`` (`app/app/settings/servidor-mcp-externo/_components/CadastroDoServidorMcpExterno.tsx`) · protótipo ``#/configuracoes/mcp``
+- [ ] Salvar / Testar conexão / Remover — ``/app/settings/servidor-mcp-externo`` (`app/app/settings/servidor-mcp-externo/_components/CadastroDoServidorMcpExterno.tsx`) · protótipo ``#/configuracoes/mcp``
+- [ ] O que o servidor oferece (lista de ferramentas) — ``/app/settings/servidor-mcp-externo`` (`app/app/settings/servidor-mcp-externo/_components/CadastroDoServidorMcpExterno.tsx`) · protótipo ``#/configuracoes/mcp``
+- [ ] Só dono da plataforma (fora de suporte) — ``/app/settings/servidor-mcp-externo`` (`app/app/settings/servidor-mcp-externo/page.tsx`) · protótipo ``#/configuracoes/mcp``
+
+#### Tags (8)
+
+- [ ] Buscar etiquetas + paginação — ``/app/settings/tags`` (`app/app/settings/tags/page.tsx`) · protótipo ``#/configuracoes/tags``
+- [ ] Etiqueta, Contatos, Leads, Conversas, Regras de agente, Ações; marca "em uso, fora do vocabulário" — ``/app/settings/tags`` (`app/app/settings/tags/_painel.tsx`) · protótipo ``#/configuracoes/tags``
+- [ ] Renomear etiqueta (Novo nome) — ``/app/settings/tags`` (`app/app/settings/tags/_painel.tsx`) · protótipo ``#/configuracoes/tags``
+- [ ] Juntar em outra etiqueta (Etiqueta de destino) — ``/app/settings/tags`` (`app/app/settings/tags/_painel.tsx`) · protótipo ``#/configuracoes/tags``
+- [ ] Excluir etiqueta (confirma contagem por tipo) — ``/app/settings/tags`` (`app/app/settings/tags/_painel.tsx`) · protótipo ``#/configuracoes/tags``
+- [ ] Cor da etiqueta (Sem cor + prévia) — ``/app/settings/tags`` (`app/app/settings/tags/_painel.tsx`) · protótipo ``#/configuracoes/tags``
+- [ ] Etiquetas de contato interno e Etiquetas de contato da equipe (listas editáveis) — ``/app/settings/tags`` (`app/app/settings/tags/_tags-internas-form.tsx`) · protótipo ``#/configuracoes/tags``
+- [ ] "Nenhuma etiqueta encontrada." / erro ao carregar — ``/app/settings/tags`` (`app/app/settings/tags/page.tsx`) · protótipo ``#/configuracoes/tags``
+
+#### Organização (7)
+
+- [ ] Nome de exibição, razão social, CNPJ, DPO email, Fuso, Idioma, Moeda, País, URL política de privacidade — ``/app/settings/tenant`` (`app/app/settings/tenant/_form.tsx`) · protótipo ``#/configuracoes/empresa``
+- [ ] Retenção de mídia (dias) e Limpeza automática de mídia antiga — ``/app/settings/tenant`` (`app/app/settings/tenant/_form.tsx`) · protótipo ``#/configuracoes/empresa``
+- [ ] Alíneas do art. 15.º do RGPD (finalidades, destinatários, prazo) — ``/app/settings/tenant`` (`app/app/settings/tenant/_art15.tsx`) · protótipo ``#/configuracoes/empresa``
+- [ ] Menu lateral: Perfil de interface Completa/Simplificada, Personalizar áreas visíveis, Últimas compras — ``/app/settings/tenant`` (`app/app/settings/tenant/_interface.tsx`) · protótipo ``#/configuracoes/empresa``
+- [ ] Inbox: Bloquear a caixa de mensagem até o atendente assumir — ``/app/settings/tenant`` (`app/app/settings/tenant/_inbox.tsx`) · protótipo ``#/configuracoes/empresa``
+- [ ] Assistente: Ligar/Desligar para a empresa — ``/app/settings/tenant`` (`app/app/settings/tenant/_assistente.tsx`) · protótipo ``#/configuracoes/empresa``
+- [ ] Zona de perigo: Apagar todos os dados de atendimento (digitar nome para confirmar) — ``/app/settings/tenant`` (`app/app/settings/tenant/_danger-zone.tsx`) · protótipo ``#/configuracoes/empresa``
+
+#### Agendamentos (6)
+
+- [ ] Lista de tipos de agendamento (rascunho/desativado, sem responsável) — ``/app/settings/tenant/agenda`` (`app/app/settings/tenant/agenda/_client.tsx`) · protótipo ``#/configuracoes/tipos-agendamento``
+- [ ] Novo tipo: Nome, Categoria, Duração, Preço padrão, Quem atende, Onde acontece (Individual/Coletivo), Unidade — ``/app/settings/tenant/agenda`` (`app/app/settings/tenant/agenda/_client.tsx`) · protótipo ``#/configuracoes/tipos-agendamento``
+- [ ] Editar / Configurar / Reativar tipo — ``/app/settings/tenant/agenda`` (`app/app/settings/tenant/agenda/_client.tsx`) · protótipo ``#/configuracoes/tipos-agendamento``
+- [ ] Lembretes: avisar antes pelo WhatsApp, Adicionar lembrete (quanto antes, mensagem), canal, modelo aprovado fora de 24h — ``/app/settings/tenant/agenda`` (`app/app/settings/tenant/agenda/_client.tsx`) · protótipo ``#/configuracoes/tipos-agendamento``
+- [ ] Regras gerais da agenda e link Contas e calendários Google — ``/app/settings/tenant/agenda`` (`app/app/settings/tenant/agenda/_client.tsx`) · protótipo ``#/configuracoes/tipos-agendamento``
+- [ ] Carregando / vazio / "Não consegui carregar os tipos de agendamento." — ``/app/settings/tenant/agenda`` (`app/app/settings/tenant/agenda/_client.tsx`) · protótipo ``#/configuracoes/tipos-agendamento``
+
+#### Financeiro (6)
+
+- [ ] Contas: Adicionar conta (nome, tipo), Editar, Desativar — ``/app/settings/tenant/financeiro`` (`app/app/settings/tenant/financeiro/_client.tsx`) · protótipo ``#/configuracoes/financeiro``
+- [ ] Formas de pagamento: Adicionar forma, Conta de destino — ``/app/settings/tenant/financeiro`` (`app/app/settings/tenant/financeiro/_client.tsx`) · protótipo ``#/configuracoes/financeiro``
+- [ ] Plano de contas: Adicionar plano, Entrada ou saída — ``/app/settings/tenant/financeiro`` (`app/app/settings/tenant/financeiro/_client.tsx`) · protótipo ``#/configuracoes/financeiro``
+- [ ] Comissão: regras por Pessoa/Serviço com Percentual — ``/app/settings/tenant/financeiro`` (`app/app/settings/tenant/financeiro/_comissao.tsx`) · protótipo ``#/configuracoes/financeiro``
+- [ ] Lançamentos recorrentes: Nome, Valor, Entrada/Saída, Conta, Dia do mês — ``/app/settings/tenant/financeiro`` (`app/app/settings/tenant/financeiro/_recorrencias.tsx`) · protótipo ``#/configuracoes/financeiro``
+- [ ] Vazios: Nenhuma conta/forma/plano/regra/recorrente — ``/app/settings/tenant/financeiro`` (`app/app/settings/tenant/financeiro/_client.tsx`) · protótipo ``#/configuracoes/financeiro``
+
+#### Funis (21)
+
+- [ ] Etapas deste funil: renomear, criar ("Acrescentar etapa ao fim") — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Reordenar etapas: Mover uma coluna para frente/para trás — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Papel da etapa: de fechamento (ganho) / de perda (exclusivo) — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Chance de fechamento (0-100) com sugestão calibrada "Usar {chance}%?" — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Janela de esfriando (horas/dias) — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Avisar a equipe na Central quando um negócio entrar na etapa — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Arquivar etapa: Para onde vão os negócios (Mover os negócios e arquivar) — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Fluxos de follow-up armados nesta etapa — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_stages.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Para onde o card vai em cada passo (mapeamento do assistente, "Não mover o card") — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_mapping.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Vocabulário: como o funil chama o Negócio/Contato — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Motivos de ganho e de perda; Exigir motivo de ganho — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Etapa de entrada das conversas do Inbox — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Reabrir negócio perdido quando o contato volta (dias) / encerrado volta abre negócio novo — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Esconder do quadro encerrados há mais de N dias — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Abrir comanda ao ganhar um negócio neste funil — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Campos do lead: Adicionar campo (rótulo, chave, tipo, escopo, opções, várias escolhas, valor novo), arrastar para reordenar, remover — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Exigir em Ganho/Perdido e Mostrar só quando (condições todas/qualquer) — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Importar opções (CSV) / Exportar CSV / Buscar opções do campo — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Atalhos do card (até 6: rótulo, ícone, endereço tel/http com marcadores) — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_atalhos-do-card.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Salvar vocabulário e campos — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+- [ ] Sem funil ("Crie o primeiro na tela Funis"), carregando etapas, erro, sem permissão — ``/app/settings/tenant/pipelines`` (`app/app/settings/tenant/pipelines/_client.tsx`) · protótipo ``#/configuracoes/etapas``
+
+#### Trunk SIP (2)
+
+- [ ] Provedor SIP, Host, Porta, Usuário, Senha, From-domain, IP público, Ativo — ``/app/settings/voip-trunk`` (`app/app/settings/voip-trunk/_client.tsx`) · protótipo ``#/configuracoes/voip``
+- [ ] Salvar e copiar bloco para asterisk/pjsip.conf — ``/app/settings/voip-trunk`` (`app/app/settings/voip-trunk/_client.tsx`) · protótipo ``#/configuracoes/voip``
+
+#### Equipe (16)
+
+- [ ] Membros / Atendimento / Setores — ``/app/team`` (`app/app/team/page.tsx`) · protótipo ``#/equipe/atendimento``
+- [ ] Convidar membros — ``/app/team`` (`app/app/team/page.tsx`) · protótipo ``#/equipe``
+- [ ] Membros: Membro, Papel, Interface, Status, Última atividade, Ações — ``/app/team`` (`app/app/team/_components/TeamMembersClient.tsx`) · protótipo ``#/equipe``
+- [ ] Trocar papel e interface (Completa/Simplificada/Personalizada) do membro — ``/app/team`` (`app/app/team/_components/TeamMembersClient.tsx`) · protótipo ``#/equipe``
+- [ ] Revogar acesso (confirmação) / Devolver acesso — ``/app/team`` (`app/app/team/_components/TeamMembersClient.tsx`) · protótipo ``#/equipe``
+- [ ] Convites: E-mail, Papel, Interface, Status, E-mail enviado, Convidado por, Enviado em, Expira em — ``/app/team`` (`app/app/team/_components/TeamInvitesClient.tsx`) · protótipo ``#/equipe``
+- [ ] Convite: Copiar link, Reenviar, Revogar — ``/app/team`` (`app/app/team/_components/TeamInvitesClient.tsx`) · protótipo ``#/equipe``
+- [ ] Modo de roteamento da org (modo, tentativas máx., backoff) — ``/app/team`` (`app/app/team/_components/AttendantsClient.tsx`) · protótipo ``#/equipe``
+- [ ] Filtrar atendentes por setor — ``/app/team`` (`app/app/team/_components/AttendantsClient.tsx`) · protótipo ``#/equipe``
+- [ ] Atendentes: Atendente, Setor, Status (Disponível/De plantão/Fora do horário/Desligado, sinal de tela), Capacidade, Carga, Horário — ``/app/team`` (`app/app/team/_components/AttendantsClient.tsx`) · protótipo ``#/equipe/setores``
+- [ ] Horário do atendente: janelas por dia, fuso, copiar para dias úteis, publicar — ``/app/team`` (`app/app/team/_components/AttendantsClient.tsx`) · protótipo ``#/equipe``
+- [ ] Editar capacidade e setores do atendente — ``/app/team`` (`app/app/team/_components/AttendantsClient.tsx`) · protótipo ``#/equipe``
+- [ ] Novo/Editar setor: Nome, Descrição, Cor — ``/app/team`` (`app/app/team/_components/SectorsClient.tsx`) · protótipo ``#/equipe``
+- [ ] Setor: Adicionar/Remover pessoa, Apagar setor — ``/app/team`` (`app/app/team/_components/SectorsClient.tsx`) · protótipo ``#/equipe/setores``
+- [ ] Horário do setor: janelas, fuso, copiar dias úteis — ``/app/team`` (`app/app/team/_components/HorarioDoSetor.tsx`) · protótipo ``#/equipe``
+- [ ] Vazios: nenhum membro/convite/atendente/setor; erros de carga — ``/app/team`` (`app/app/team/_components/SectorsClient.tsx`) · protótipo ``#/equipe``
+
+#### Convidar membros (2)
+
+- [ ] Emails (até 20, um por linha) e Papel — ``/app/team/invite`` (`app/app/team/invite/_components/InviteForm.tsx`) · protótipo ``#/equipe``
+- [ ] Enviar convites + resultado Enviados/Falhas (link copiável sem Resend) — ``/app/team/invite`` (`app/app/team/invite/_components/InviteForm.tsx`) · protótipo ``#/equipe``
+
+### Etapa 19 — Canais (43 funções)
+
+#### Conexões (2)
+
+- [ ] Números por QR / API Oficial (Meta) / Templates da Meta (Modelos) / Facebook-Instagram / Chamada de voz / Telefone — ``/app/connections`` (`components/connections/ConexoesShell.tsx`) · protótipo ``#/conexoes/social``
+- [ ] Só admin; bloco do guia de onboarding — ``/app/connections`` (`app/app/connections/page.tsx`) · protótipo ``#/conexoes``
+
+#### Números por QR (17)
+
+- [ ] Conectar novo WhatsApp — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+- [ ] Pareamento: QR Code ou Conectar por código (telefone com DDI), gerar novo QR/código, expiração — ``/app/connections`` (`components/connections/PairingOptions.tsx`) · protótipo ``#/conexoes/telefone``
+- [ ] Lista de números com ponto de saúde (Verificado/Ainda não verificado) e status Pausado — ``/app/connections`` (`components/connections/ConnectionHealthDot.tsx`) · protótipo ``#/conexoes``
+- [ ] Atualizar saúde — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+- [ ] Pausar/Retomar número; Pausar todas/Retomar todas — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+- [ ] Reconectar — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+- [ ] Excluir/remover canal (verifica vínculos, arquiva se houver registros) — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+- [ ] Renomear conexão: Nome interno — ``/app/connections`` (`components/connections/RenomearConexao.tsx`) · protótipo ``#/conexoes``
+- [ ] Proteção de envio (anti-ban): ritmo entre envios, variação, teto diário, aquecimento automático, janela de disparo, dias, fuso, atraso humano, janela de resposta — ``/app/connections`` (`components/connections/AntiBanSheet.tsx`) · protótipo ``#/conexoes``
+- [ ] Grupos: buscar, Permitir que a IA responda no grupo, Ligar/Desligar todos, Atualizar lista — ``/app/connections`` (`components/connections/GruposSheet.tsx`) · protótipo ``#/conexoes``
+- [ ] Agendar pausa (janela de manutenção): início, fim, escopo (todas/uma), lista de janelas, Cancelar janela — ``/app/connections`` (`components/connections/AgendaDePausa.tsx`) · protótipo ``#/conexoes``
+- [ ] Acesso da IA: pausada / modo de teste com números autorizados / aberta ao público (confirmação) — ``/app/connections`` (`components/connections/ChannelAiAccess.tsx`) · protótipo ``#/conexoes``
+- [ ] Histórico: Trazer conversas antigas (período 30-365 dias, Só contatos do CRM, Ver prévia, Importar, progresso) — ``/app/connections`` (`components/connections/ChannelHistorico.tsx`) · protótipo ``#/conexoes``
+- [ ] Guardar o histórico anterior à vinculação (acervo) — ``/app/connections`` (`components/connections/ChannelAcervo.tsx`) · protótipo ``#/conexoes``
+- [ ] Configurar responsáveis por número — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+- [ ] Detalhes para suporte + Copiar detalhes — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+- [ ] Serviço WhatsApp não configurado, banco atrasado, vazio "Nenhum número conectado ainda", erro de carga — ``/app/connections`` (`components/connections/ConnectionsClient.tsx`) · protótipo ``#/conexoes``
+
+#### API Oficial (4)
+
+- [ ] Conectar canal oficial: ID do número, ID da conta WABA, Token de acesso — ``/app/connections?aba=oficial`` (`components/connections/CanalOficialClient.tsx`) · protótipo ``#/conexoes/oficial``
+- [ ] Validar e conectar / Trocar credencial / Tentar de novo — ``/app/connections?aba=oficial`` (`components/connections/CanalOficialClient.tsx`) · protótipo ``#/conexoes/oficial``
+- [ ] Cole isto no painel da Meta: URL de callback, Token de verificação, Campos a assinar (copiar) — ``/app/connections?aba=oficial`` (`components/connections/CanalOficialClient.tsx`) · protótipo ``#/conexoes/oficial``
+- [ ] Webhook pendente / registrado / sem credencial — ``/app/connections?aba=oficial`` (`components/connections/CanalOficialClient.tsx`) · protótipo ``#/conexoes/oficial``
+
+#### Canal parceiro (3)
+
+- [ ] Conectar o WhatsApp com um clique (número novo ou já no app Business) / Reconectar — ``/app/connections?aba=oficial`` (`components/connections/CanalParceiroClient.tsx`) · protótipo ``#/conexoes/oficial``
+- [ ] Usar a minha chave: Chave de API e id da conta — ``/app/connections?aba=oficial`` (`components/connections/CanalParceiroClient.tsx`) · protótipo ``#/conexoes/oficial``
+- [ ] Webhook: URL e Segredo (mostrado uma vez); qualidade do número — ``/app/connections?aba=oficial`` (`components/connections/CanalParceiroClient.tsx`) · protótipo ``#/conexoes/oficial``
+
+#### Canal Graph parceiro (1)
+
+- [ ] Token de acesso e Segredo de assinatura; Receber as respostas — ``/app/connections?aba=oficial`` (`components/connections/CanalGraphParceiroClient.tsx`) · protótipo ``#/conexoes/oficial``
+
+#### Para integrar (1)
+
+- [ ] Copiar dados e Onde obter o token — ``/app/connections`` (`components/connections/ParaIntegrar.tsx`) · protótipo ``#/conexoes``
+
+#### Templates da Meta (6)
+
+- [ ] Sincronizar com a Meta — ``/app/connections?aba=oficial&sub=templates`` (`components/connections/TemplatesClient.tsx`) · protótipo ``#/conexoes/modelos``
+- [ ] Lista de templates com status (Recusado), parâmetros, Espelho da conta — ``/app/connections?aba=oficial&sub=templates`` (`components/connections/TemplatesClient.tsx`) · protótipo ``#/conexoes/modelos``
+- [ ] Criar/Editar modelo: Nome, Idioma, Categoria, Cabeçalho texto/imagem, Conteúdo, exemplos, Rodapé, Botões, prévia — ``/app/connections?aba=oficial&sub=templates`` (`components/connections/FormularioDaDefinicao.tsx`) · protótipo ``#/conexoes/modelos``
+- [ ] Salvar/Remover link de mídia do modelo — ``/app/connections?aba=oficial&sub=templates`` (`components/connections/TemplatesClient.tsx`) · protótipo ``#/conexoes/modelos``
+- [ ] Apagar o modelo (alerta se em uso) — ``/app/connections?aba=oficial&sub=templates`` (`components/connections/DialogoDeApagarModelo.tsx`) · protótipo ``#/conexoes/modelos``
+- [ ] Canal oficial não conectado / Nenhum template ainda — ``/app/connections?aba=oficial&sub=templates`` (`components/connections/TemplatesClient.tsx`) · protótipo ``#/conexoes/modelos``
+
+#### Templates parceiro (1)
+
+- [ ] Sincronizar, Criar, Editar, Apagar modelos do provedor parceiro — ``/app/connections?aba=oficial&sub=templates`` (`components/connections/TemplatesParceiroClient.tsx`) · protótipo ``#/conexoes/modelos``
+
+#### Facebook / Instagram (3)
+
+- [ ] Conectar Instagram / Facebook (escolher página), Reconectar, Desconectar — ``/app/connections`` (`components/connections/ConexaoDiretaMeta.tsx`) · protótipo ``#/conexoes/social``
+- [ ] Receber mensagens de (canal), Pausar/Retomar, Modo dos comentários, Reautorizar para comentários — ``/app/connections`` (`components/connections/ConexaoDiretaMeta.tsx`) · protótipo ``#/conexoes/social``
+- [ ] Abrir atendimento / Ver comentários — ``/app/connections`` (`components/connections/ConexaoDiretaMeta.tsx`) · protótipo ``#/conexoes/social``
+
+#### Redes sociais (parceiro) (1)
+
+- [ ] Vincular provedor, Buscar perfis, Autorizar conta, Desvincular perfil, Receber/Remover do atendimento, Ressincronizar webhook, Excluir canal órfão — ``/app/connections`` (`components/connections/RedesSociaisClient.tsx`) · protótipo ``#/conexoes/social``
+
+#### Chamada de voz (2)
+
+- [ ] Parear chamada de voz por QR — ``/app/connections`` (`components/connections/CanalVozClient.tsx`) · protótipo ``#/conexoes/voz``
+- [ ] Não configurado / desligado na empresa / Pareado — ``/app/connections`` (`components/connections/CanalVozClient.tsx`) · protótipo ``#/conexoes/voz``
+
+#### Telefone (2)
+
+- [ ] Novo número: E.164, Rótulo, Agente de voz, Modo de atendimento, Ativo — ``/app/connections`` (`components/connections/TelefoniaClient.tsx`) · protótipo ``#/conexoes/telefone``
+- [ ] "Nenhum número cadastrado ainda." / sem agente de voz publicado — ``/app/connections`` (`components/connections/TelefoniaClient.tsx`) · protótipo ``#/conexoes/telefone``
+
+### Etapa 20 — Automação (24 funções)
+
+#### Webhooks (1)
+
+- [ ] Receber dados / Automações / Leads recebidos / Atividade — ``/app/webhooks`` (`app/app/webhooks/_components/WebhooksClient.tsx`) · protótipo ``#/webhooks/automacoes``
+
+#### Receber dados (9)
+
+- [ ] Lista de fontes (Ativa/Pausada, último recebimento); onboarding em 3 passos — ``/app/webhooks`` (`app/app/webhooks/_components/SourcesTab.tsx`) · protótipo ``#/webhooks``
+- [ ] Nova fonte de captação: Nome, Funil, Estágio de entrada, URL de obrigado — ``/app/webhooks`` (`app/app/webhooks/_components/CreateSourceDialog.tsx`) · protótipo ``#/webhooks``
+- [ ] Fonte: copiar endereço, copiar formulário HTML, Enviar lead de teste — ``/app/webhooks`` (`app/app/webhooks/_components/SourceDetail.tsx`) · protótipo ``#/webhooks``
+- [ ] Fonte: Editar nome, Ativar/Pausar, Excluir — ``/app/webhooks`` (`app/app/webhooks/_components/SourceDetail.tsx`) · protótipo ``#/webhooks``
+- [ ] Reaproveitar o card aberto do contato / Autorizar IA para leads deste formulário — ``/app/webhooks`` (`app/app/webhooks/_components/SourceDetail.tsx`) · protótipo ``#/webhooks``
+- [ ] Assinatura (HMAC): Gerar, Trocar, Remover segredo — ``/app/webhooks`` (`app/app/webhooks/_components/SourceDetail.tsx`) · protótipo ``#/webhooks``
+- [ ] Personalizar perguntas do formulário (até 20: pergunta, chave, tipo, opções, obrigatória) — ``/app/webhooks`` (`app/app/webhooks/_components/WebhookFormFieldsEditor.tsx`) · protótipo ``#/webhooks``
+- [ ] Como conectar no seu caso (WordPress, Elementor, JetFormBuilder, Zapier/n8n, próprio) — ``/app/webhooks`` (`app/app/webhooks/_components/SourceDetail.tsx`) · protótipo ``#/webhooks``
+- [ ] Últimos recebimentos + Cadastrar como campo do lead — ``/app/webhooks`` (`app/app/webhooks/_components/CadastrarCampo.tsx`) · protótipo ``#/webhooks``
+
+#### Automações (5)
+
+- [ ] Lista de automações (Ativa/Pausada, nº ações) — ``/app/webhooks`` (`app/app/webhooks/_components/RulesTab.tsx`) · protótipo ``#/webhooks/automacoes``
+- [ ] Nova automação / Montar no designer / Abrir no designer / Editar / Ligar-Pausar / Excluir — ``/app/webhooks`` (`app/app/webhooks/_components/RulesTab.tsx`) · protótipo ``#/webhooks/automacoes``
+- [ ] Editor em lista: Nome, QUANDO (gatilho), SE (condições todas/qualquer), ENTÃO (ações ordenáveis), uma vez por contato — ``/app/webhooks`` (`app/app/webhooks/_components/RuleEditor.tsx`) · protótipo ``#/webhooks/automacoes``
+- [ ] Gatilhos: contato novo, mudança de etapa, ganho/perdido, reaberto, responsável, mensagem, não entregue, tag, horário, aniversário, data do funil, silêncio, parado na etapa, nota, tarefa, documento, comentário Instagram — ``/app/webhooks`` (`app/app/webhooks/_components/labels.ts`) · protótipo ``#/webhooks/automacoes``
+- [ ] Ações: criar/mover lead, WhatsApp, e-mail, mensagem IA, tag, atribuir/rodízio, webhook externo, fluxo, tarefa, plano de tarefas, gravar data, mensagem para equipe, setor — ``/app/webhooks`` (`app/app/webhooks/_components/ActionConfigForm.tsx`) · protótipo ``#/webhooks/automacoes``
+
+#### Leads recebidos (3)
+
+- [ ] Busca (nome, telefone, e-mail), Fonte, Resultado, De/Até — ``/app/webhooks`` (`app/app/webhooks/_components/CapturasTab.tsx`) · protótipo ``#/webhooks/leads``
+- [ ] Quando, Quem, Contato, Fonte, Origem, Resultado + Carregar mais — ``/app/webhooks`` (`app/app/webhooks/_components/CapturasTab.tsx`) · protótipo ``#/webhooks/leads``
+- [ ] Detalhe da captação: dados, origem, IP, navegador, campos extras, Ver o lead no funil — ``/app/webhooks`` (`app/app/webhooks/_components/CapturaDetail.tsx`) · protótipo ``#/webhooks/leads``
+
+#### Atividade (1)
+
+- [ ] Execuções (Sucesso/Parcial/Falhou/Aguardando), detalhe técnico, Reenviar, Atualizar — ``/app/webhooks`` (`app/app/webhooks/_components/ActivityTab.tsx`) · protótipo ``#/webhooks/atividade``
+
+#### Designer de automação (5)
+
+- [ ] Canvas com caixas Gatilho, Condições, Ações e ligações; Organizar; Adicionar caixa — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/CanvasDaAutomacao.tsx`) · protótipo ``#/webhooks/designer``
+- [ ] Paleta (Filtro, Ações) clique ou arraste — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/PaletaDaAutomacao.tsx`) · protótipo ``#/webhooks/designer``
+- [ ] Painel da caixa: gatilho, condições (até 10), instrução para IA, Editar pelo formulário — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/PainelDaCaixa.tsx`) · protótipo ``#/webhooks/designer``
+- [ ] Salvar alterações, Ligar/Pausar, Excluir caixa/ligação, Voltar para as automações — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/CanvasDaAutomacao.tsx`) · protótipo ``#/webhooks/designer``
+- [ ] Alterações não salvas, erros por caixa, automação inexistente — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/DesignerDeAutomacao.tsx`) · protótipo ``#/webhooks/designer``
+
+### Etapa 21 — Privacidade (13 funções)
+
+#### Solicitações LGPD (3)
+
+- [ ] Status, Tipo, SLA + Limpar filtros — ``/app/lgpd/requests`` (`app/app/lgpd/requests/RequestsTable.tsx`) · protótipo ``#/lgpd``
+- [ ] Sujeito, Tipo, Status, Recebido, Vence, SLA, Ver; paginação — ``/app/lgpd/requests`` (`app/app/lgpd/requests/RequestsTable.tsx`) · protótipo ``#/lgpd``
+- [ ] Banner SLA vencido/crítico; vazio; erro com Tentar novamente — ``/app/lgpd/requests`` (`app/app/lgpd/requests/SlaBanner.tsx`) · protótipo ``#/lgpd``
+
+#### Solicitação LGPD (6)
+
+- [ ] Detalhes: tipo, status, escopo, origem, IDs, tentativas, datas — ``/app/lgpd/requests/[id]`` (`app/app/lgpd/requests/[id]/_client.tsx`) · protótipo ``#/lgpd/418``
+- [ ] Linha do tempo SLA (Recebido a Entrega) — ``/app/lgpd/requests/[id]`` (`app/app/lgpd/requests/[id]/SlaTimeline.tsx`) · protótipo ``#/lgpd/418``
+- [ ] Pré-visualizar dados do titular (expandir amostra) — ``/app/lgpd/requests/[id]`` (`app/app/lgpd/requests/[id]/PreviewPanel.tsx`) · protótipo ``#/lgpd/418``
+- [ ] Aprovar exportação/anonimização: Justificativa (mín. 10) — ``/app/lgpd/requests/[id]`` (`app/app/lgpd/requests/[id]/ApproveButton.tsx`) · protótipo ``#/lgpd/418``
+- [ ] Baixar PDF / Baixar data.json (72h) — ``/app/lgpd/requests/[id]`` (`app/app/lgpd/requests/[id]/_client.tsx`) · protótipo ``#/lgpd/418``
+- [ ] Trilha de auditoria — ``/app/lgpd/requests/[id]`` (`app/app/lgpd/requests/[id]/AuditTrail.tsx`) · protótipo ``#/lgpd/418``
+
+#### Auditoria (4)
+
+- [ ] De, Até, Ação contém, Tipo de recurso — ``/app/audit`` (`app/app/audit/_client.tsx`) · protótipo ``#/auditoria``
+- [ ] Quando, Ator, Ação, Recurso, ID da requisição, Detalhes — ``/app/audit`` (`app/app/audit/_client.tsx`) · protótipo ``#/auditoria``
+- [ ] Exportar CSV / Carregar mais — ``/app/audit`` (`app/app/audit/_client.tsx`) · protótipo ``#/auditoria``
+- [ ] "Nenhum log no período." / carregando — ``/app/audit`` (`app/app/audit/_client.tsx`) · protótipo ``#/auditoria``
+
+### Etapa 22 — Análise (11 funções)
+
+#### Hub Análise (1)
+
+- [ ] Cards "Os números do período" e "O histórico que se consulta" — ``/app/analise`` (`app/app/analise/page.tsx`) · protótipo ``#/analise``
+
+#### Desempenho (10)
+
+- [ ] Atendente (Todos os atendentes) — ``/app/metrics`` (`app/app/metrics/_components/MetricsClient.tsx`) · protótipo ``#/desempenho``
+- [ ] Sua performance / Performance por atendente (conversas, 1ª resposta, ganhos, perdidos) — ``/app/metrics`` (`app/app/metrics/_components/MetricsClient.tsx`) · protótipo ``#/desempenho``
+- [ ] Funil por etapa — ``/app/metrics`` (`app/app/metrics/_components/MetricsClient.tsx`) · protótipo ``#/desempenho``
+- [ ] Atrito com ajuste de horas de silêncio (1-2160) + Salvar — ``/app/metrics`` (`app/app/metrics/_components/AtritoPanel.tsx`) · protótipo ``#/desempenho``
+- [ ] Por canal (conversas, 1ª resposta, sem resposta) — ``/app/metrics`` (`app/app/metrics/_components/CanaisPanel.tsx`) · protótipo ``#/desempenho``
+- [ ] Meta do mês (empresa/funil, faltam, recorrência) + Definir a meta — ``/app/metrics`` (`app/app/metrics/_components/MetaDoMesPanel.tsx`) · protótipo ``#/desempenho``
+- [ ] Perdas por motivo/categoria/etapa e moeda — ``/app/metrics`` (`app/app/metrics/_components/PerdasPanel.tsx`) · protótipo ``#/desempenho``
+- [ ] Previsão bruto/ponderado por mês — ``/app/metrics`` (`app/app/metrics/_components/PrevisaoPanel.tsx`) · protótipo ``#/desempenho``
+- [ ] Ganhos por período: Granularidade Dia/Semana/Mês — ``/app/metrics`` (`app/app/metrics/_components/SeriePanel.tsx`) · protótipo ``#/desempenho``
+- [ ] Carregando, erro com Tentar de novo, sem atividade, leitura parcial — ``/app/metrics`` (`app/app/metrics/_components/MetricsClient.tsx`) · protótipo ``#/desempenho``
+
+### Etapa 23 — Ajuda (5 funções)
+
+#### Ajuda (1)
+
+- [ ] Card Guia de uso + blocos Começar a usar, Agente de IA, Sua empresa, Para quem instala (filtrados pelo menu) — ``/app/ajuda`` (`app/app/ajuda/_client.tsx`) · protótipo ``#/ajuda``
+
+#### Guia de uso (2)
+
+- [ ] Buscar no guia de uso + Limpar busca — ``/app/ajuda/treinamento`` (`app/app/ajuda/treinamento/_componentes/Inicio.tsx`) · protótipo ``#/ajuda/treinamento``
+- [ ] Lateral: Início e busca, Módulos, Histórias por nicho — ``/app/ajuda/treinamento`` (`app/app/ajuda/treinamento/_componentes/Casca.tsx`) · protótipo ``#/ajuda/treinamento``
+
+#### Módulo do guia (1)
+
+- [ ] Lições com passos e dicas; aviso fora do menu — ``/app/ajuda/treinamento/[modulo]`` (`app/app/ajuda/treinamento/_componentes/Modulo.tsx`) · protótipo ``#/ajuda/treinamento/comecar``
+
+#### História por nicho (1)
+
+- [ ] Contexto, operação, ganho, resultado, Para montar isso no seu CRM — ``/app/ajuda/treinamento/historias/[nicho]`` (`app/app/ajuda/treinamento/_componentes/Nicho.tsx`) · protótipo ``#/ajuda/treinamento/historias/moveis``
+
+### Etapa 24 — Casca (18 funções)
+
+#### Sidebar (4)
+
+> Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
+
+- [ ] Grupos recolhíveis e Ver tudo em hub — ``/app/*`` (`components/shell/Sidebar.tsx`) · protótipo ``#/estados``
+- [ ] Recolher/Expandir sidebar — ``/app/*`` (`components/shell/Sidebar.tsx`) · protótipo ``#/estados``
+- [ ] Contadores de fila, casos e tarefas — ``/app/*`` (`components/shell/ContadorDaFila.tsx`) · protótipo ``#/estados``
+- [ ] Rodapé de versão (Nova versão disponível, Personalizada) — ``/app/*`` (`components/shell/VersionFooter.tsx`) · protótipo ``#/estados``
+
+#### Navegação celular (1)
+
+> Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
+
+- [ ] Drawer e Barra inferior com Mais — ``/app/*`` (`components/shell/BarraInferior.tsx`) · protótipo ``#/estados``
+
+#### Topbar (6)
+
+> Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
+
+- [ ] Seletor de organização e Gerenciar organizações — ``/app/*`` (`components/shell/TenantSwitcher.tsx`) · protótipo ``#/estados``
+- [ ] Busca e paleta de telas (⌘K) — ``/app/*`` (`components/shell/PaletaDeDestinos.tsx`) · protótipo ``#/estados``
+- [ ] Perguntar ao assistente pela paleta — ``/app/*`` (`components/shell/CommandPalette.tsx`) · protótipo ``#/estados``
+- [ ] Central de avisos com total em aberto — ``/app/*`` (`components/shell/AlertsBell.tsx`) · protótipo ``#/estados``
+- [ ] Aviso de proposta da IA: Abrir/Dispensar — ``/app/*`` (`components/shell/AvisoDePropostaEmDestaque.tsx`) · protótipo ``#/estados``
+- [ ] Usuário: idioma, tema, Modo administrador, Sair — ``/app/*`` (`components/shell/UserMenu.tsx`) · protótipo ``#/estados``
+
+#### Faixas superiores (3)
+
+> Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
+
+- [ ] Suporte à organização: leitura/edição, Sair do acompanhamento — ``/app/*`` (`components/app/ImpersonateBanner.tsx`) · protótipo ``#/estados``
+- [ ] WhatsApp desconectado: Escanear o QR/Ver conexões — ``/app/*`` (`components/app/ConexaoCaidaBanner.tsx`) · protótipo ``#/estados``
+- [ ] Cobrança/teste/assinatura com Pagar agora — ``/app/*`` (`components/cobranca/FaixaDaCobranca.tsx`) · protótipo ``#/estados``
+
+#### Feedback (2)
+
+> Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
+
+- [ ] Toast de erro de API — ``/app/*`` (`components/feedback/ApiErrorToast.tsx`) · protótipo ``#/estados``
+- [ ] Algo deu errado: Tentar de novo/Copiar ID — ``/app/*`` (`components/feedback/SegmentError.tsx`) · protótipo ``#/estados``
+
+#### Estados vazios (1)
+
+> Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
+
+- [ ] Variantes vazias (contatos, funil, quadro, token, membros, agenda) — ``/app/*`` (`components/empty/variants.tsx`) · protótipo ``#/estados``
+
+#### Transição (1)
+
+> Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
+
+- [ ] Troca de organização e barra de progresso — ``/app/*`` (`components/shell/OrganizationTransitionProvider.tsx`) · protótipo ``#/estados``
+
+### Etapa 25 — Admin da plataforma (168 funções)
+
+#### Shell do admin (13)
+
+- [ ] Tarja fixa "MODO PLATAFORMA — operação cross-tenant" — ``/admin/*`` (`components/admin/PlatformModeBanner.tsx`) · protótipo ``#/admin``
+- [ ] Alternar tema claro/escuro (ThemeToggle) na tarja — ``/admin/*`` (`components/admin/PlatformModeBanner.tsx`) · protótipo ``#/admin``
+- [ ] Link "Sair pra app pessoal" (/app) — ``/admin/*`` (`components/admin/PlatformModeBanner.tsx`) · protótipo ``#/admin``
+- [ ] Aviso "Sem SMTP configurado" com link "Configurar em /admin/email" — ``/admin/*`` (`components/admin/AvisoSemSmtp.tsx`) · protótipo ``#/admin``
+- [ ] Sidebar "Admin Plataforma" com nome da marca e símbolo do produto — ``/admin/*`` (`components/admin/AdminSidebar.tsx`) · protótipo ``#/admin``
+- [ ] Grupo Operação: Dashboard, Inbox, Incidents, Chamados, Audit, LGPD — ``/admin/*`` (`lib/admin/navegacao.ts`) · protótipo ``#/admin``
+- [ ] Grupo Clientes: Tenants, Users, Platform Admins, Usage — ``/admin/*`` (`lib/admin/navegacao.ts`) · protótipo ``#/admin``
+- [ ] Grupo Canais: Google Agenda, API Oficial (Meta), E-mail, Destinos internos — ``/admin/*`` (`lib/admin/navegacao.ts`) · protótipo ``#/admin``
+- [ ] Grupo Plataforma: Marca, Cadastro, Credenciais, Recursos opcionais, Extensões, Módulos, Cobrança (só se módulo cobrança ligado) — ``/admin/*`` (`lib/admin/navegacao.ts`) · protótipo ``#/admin``
+- [ ] Rodapé da sidebar: "Voltar pra app" e e-mail do usuário logado — ``/admin/*`` (`components/admin/AdminSidebar.tsx`) · protótipo ``#/admin``
+- [ ] Botão hambúrguer "Abrir menu de navegação" (gaveta mobile <lg) — ``/admin/*`` (`components/admin/AdminShell.tsx`) · protótipo ``#/admin``
+- [ ] Busca "Buscar..." / ⌘K abre paleta "Buscar telas da instalação" (ex: credenciais, smtp, módulos, lgpd) — ``/admin/*`` (`components/admin/BuscaDoAdmin.tsx`) · protótipo ``#/admin``
+- [ ] Raiz /admin redireciona para /admin/dashboard — ``/admin`` (`app/admin/(protected)/page.tsx`) · protótipo ``#/admin``
+
+#### Acesso negado (2)
+
+- [ ] "Acesso negado": área restrita a platform admins com MFA ativo — ``/admin/forbidden`` (`app/admin/forbidden/page.tsx`) · protótipo ``#/admin/forbidden``
+- [ ] Botões "Início" e "Voltar para /app" — ``/admin/forbidden`` (`app/admin/forbidden/page.tsx`) · protótipo ``#/admin/forbidden``
+
+#### Dashboard (9)
+
+- [ ] Visão cross-tenant que atualiza a cada 30 segundos + alertas em tempo real — ``/admin/dashboard`` (`app/admin/(protected)/dashboard/_client.tsx`) · protótipo ``#/admin``
+- [ ] KPI "Tenants Ativos" (organizações ativas) — ``/admin/dashboard`` (`components/admin/dashboard/KPICards.tsx`) · protótipo ``#/admin``
+- [ ] KPI "Pendentes >10min" (conversas sem resposta) — ``/admin/dashboard`` (`components/admin/dashboard/KPICards.tsx`) · protótipo ``#/admin``
+- [ ] KPI "Alertas WAHA" (sessões com problema) — ``/admin/dashboard`` (`components/admin/dashboard/KPICards.tsx`) · protótipo ``#/admin``
+- [ ] KPI "LGPD em Risco" (requisições próximas do prazo) — ``/admin/dashboard`` (`components/admin/dashboard/KPICards.tsx`) · protótipo ``#/admin``
+- [ ] KPI "Budgets IA" (tenants com gasto acumulado ≥80% do teto) — ``/admin/dashboard`` (`components/admin/dashboard/KPICards.tsx`) · protótipo ``#/admin``
+- [ ] "Alertas ativos" com contador; até 10 itens + "+N alertas adicionais" — ``/admin/dashboard`` (`components/admin/dashboard/AlertsBanner.tsx`) · protótipo ``#/admin``
+- [ ] Clicar no alerta navega para o link (badge severidade Crítico/Atenção/Info + tipo WAHA/LGPD/IA Budget/Overflow) — ``/admin/dashboard`` (`components/admin/dashboard/AlertItem.tsx`) · protótipo ``#/admin``
+- [ ] Vazio "Nenhum alerta crítico no momento. Tudo certo!"; skeletons de KPI e alertas no carregamento — ``/admin/dashboard`` (`components/admin/dashboard/AlertsBanner.tsx`) · protótipo ``#/admin``
+
+#### Tenants (9)
+
+- [ ] Cabeçalho "Tenants" com contagem (N tenants, "+" se há mais) — ``/admin/tenants`` (`app/admin/(protected)/tenants/_client.tsx`) · protótipo ``#/admin/tenants``
+- [ ] Botão "Novo tenant" — ``/admin/tenants`` (`app/admin/(protected)/tenants/_client.tsx`) · protótipo ``#/admin/tenants``
+- [ ] Busca "Buscar por nome, slug ou CNPJ..." — ``/admin/tenants`` (`components/admin/tenants/TenantsFilters.tsx`) · protótipo ``#/admin/tenants``
+- [ ] Status: Todos os status, Ativo, Onboarding, Suspenso, Redigido — ``/admin/tenants`` (`components/admin/tenants/TenantsFilters.tsx`) · protótipo ``#/admin/tenants``
+- [ ] Slug, Nome, CNPJ, Status (badge), Users, Conversas, Criado em, Ações — ``/admin/tenants`` (`components/admin/tenants/TenantsTable.tsx`) · protótipo ``#/admin/tenants``
+- [ ] Ações por linha: Ver, Acompanhar saúde (/health), Editar dados, Suspender/Reativar — ``/admin/tenants`` (`components/admin/tenants/TenantRowActions.tsx`) · protótipo ``#/admin/tenants``
+- [ ] Ícone "Suspensa por falta de pagamento" na linha (leva ao painel) — ``/admin/tenants`` (`components/admin/tenants/TenantRowActions.tsx`) · protótipo ``#/admin/tenants``
+- [ ] "Carregar mais" (paginação infinita) — ``/admin/tenants`` (`components/admin/tenants/TenantsTable.tsx`) · protótipo ``#/admin/tenants``
+- [ ] Vazio "Nenhum tenant encontrado — Ajuste os filtros ou crie um novo tenant"; skeleton ao carregar — ``/admin/tenants`` (`components/admin/tenants/TenantsTable.tsx`) · protótipo ``#/admin/tenants``
+
+#### Novo tenant (6)
+
+- [ ] "Dados da organização": Nome de exibição, Slug (auto, letras minúsculas/números/hífens), Razão social, CNPJ, E-mail do responsável — ``/admin/tenants/new`` (`app/admin/(protected)/tenants/new/_form.tsx`) · protótipo ``#/admin/tenants/novo``
+- [ ] "Plano de cobrança": plano (dias de teste, por mês/ano) ou "Sem cobrança (isenta)" — ``/admin/tenants/new`` (`app/admin/(protected)/tenants/new/_form.tsx`) · protótipo ``#/admin/tenants/novo``
+- [ ] Sem planos: "Nenhum plano criado ainda: a empresa nasce isenta" — ``/admin/tenants/new`` (`app/admin/(protected)/tenants/new/_form.tsx`) · protótipo ``#/admin/tenants/novo``
+- [ ] "Criar organização" / "Cancelar"; erro "Este slug já está em uso" — ``/admin/tenants/new`` (`app/admin/(protected)/tenants/new/_form.tsx`) · protótipo ``#/admin/tenants/novo``
+- [ ] Sucesso "Organização criada": convite enviado por e-mail ou "Link do convite" + "Copiar convite" com validade — ``/admin/tenants/new`` (`app/admin/(protected)/tenants/new/_form.tsx`) · protótipo ``#/admin/tenants/novo``
+- [ ] Após criar: "Ver organização" ou "Voltar ao aplicativo" (quando você já é admin) — ``/admin/tenants/new`` (`app/admin/(protected)/tenants/new/_form.tsx`) · protótipo ``#/admin/tenants/novo``
+
+#### Detalhe do tenant (21)
+
+- [ ] Cabeçalho com voltar "Tenants", nome, slug e badge de status — ``/admin/tenants/[id]`` (`app/admin/(protected)/tenants/[id]/layout.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Abas: Visão Geral, Saúde, Agente; Equipe e Uso desabilitadas "em breve" — ``/admin/tenants/[id]`` (`app/admin/(protected)/tenants/[id]/layout.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Banner "Tenant suspenso" com tempo relativo e motivo — ``/admin/tenants/[id]`` (`components/admin/tenants/SuspendedBanner.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Informações": Razão social, CNPJ, Plano, Criado em, Onboarding concluído, Suspenso em — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantOverview.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Volumes": Usuários, Conversas, Mensagens, Leads, Pedidos — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantOverview.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Integrações": Nuvemshop (Conectado em / Não integrado), WAHA sessions — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantOverview.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Compliance & IA": Pendências LGPD, Invocações IA (30d), alerta de LGPD pendentes — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantOverview.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Membros e e-mails de acesso": lista com badges Dono, Admin da plataforma, Acesso revogado — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantMembers.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Alterar e-mail de acesso": E-mail atual, Novo e-mail, Salvar e-mail — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantMembers.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Membros vazio "Nenhum membro neste tenant"; erro ao carregar membros — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantMembers.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Acompanhar organização" (impersonate): checkbox Somente leitura, dura até 1h, "Confirmar e entrar" — ``/admin/tenants/[id]`` (`components/admin/ImpersonateButton.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Editar dados": Nome de exibição, Razão social, CNPJ, País, Idioma, Fuso horário, Moeda, DPO email, URL política de privacidade, Retenção de mídia (dias), Limpeza automática de mídia antiga — ``/admin/tenants/[id]`` (`components/admin/tenants/EditTenantDialog.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Suspender tenant": Motivo da suspensão (mín. 10 caracteres), Confirmar suspensão — ``/admin/tenants/[id]`` (`components/admin/tenants/SuspendDialog.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Reativar tenant": Motivo da reativação (mín. 10), Confirmar reativação — ``/admin/tenants/[id]`` (`components/admin/tenants/ReactivateDialog.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] "Excluir tenant definitivamente": Motivo da exclusão, digitar identificador; mostra o que será apagado e relatório final (arquivos/logins removidos, integrações sem resposta) — ``/admin/tenants/[id]`` (`components/admin/tenants/DeleteTenantDialog.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Regras: excluir só se suspenso; suspensão por pagamento não exclui/reativa por aqui; tenant redigido sem ações — ``/admin/tenants/[id]`` (`components/admin/tenants/TenantActions.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Card "IA copiada do molde": empresa de origem, modelo padrão, N funções de IA copiadas — ``/admin/tenants/[id]`` (`components/admin/tenants/CartaoDaIaDoMolde.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Card "Cobrança": Situação, Plano, Teste grátis até, Prazo extra até — ``/admin/tenants/[id]`` (`components/admin/tenants/CardDeCobranca.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Cobrança: "Atribuir plano"/"Trocar plano" (bloqueia se uso não cabe), "Dar prazo até", "Tornar isenta" — ``/admin/tenants/[id]`` (`components/admin/tenants/CardDeCobranca.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Cobrança: "Gerar link de pagamento" com campo CPF ou CNPJ de quem paga (Asaas) — ``/admin/tenants/[id]`` (`components/admin/tenants/CardDeCobranca.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+- [ ] Erro "Não foi possível carregar os dados do tenant"; skeleton ao carregar — ``/admin/tenants/[id]`` (`app/admin/(protected)/tenants/[id]/_client.tsx`) · protótipo ``#/admin/tenants/casa-lume``
+
+#### Saúde do tenant (3)
+
+- [ ] "Status de Saúde" com "Atualizado às" — ``/admin/tenants/[id]/health`` (`app/admin/(protected)/tenants/[id]/health/_client.tsx`) · protótipo ``#/admin/tenants/casa-lume/saude``
+- [ ] Cards WAHA (sessões conectadas), Nuvemshop (Conectado, Última sync, Token expira), Orçamento IA (Consumido/Limite/Ilimitado), Audit Lag (Último evento) — ``/admin/tenants/[id]/health`` (`components/admin/tenants/HealthGrid.tsx`) · protótipo ``#/admin/tenants/casa-lume/saude``
+- [ ] Erro ao carregar status; estados Sem sessões / Não conectado / Sem orçamento — ``/admin/tenants/[id]/health`` (`app/admin/(protected)/tenants/[id]/health/_client.tsx`) · protótipo ``#/admin/tenants/casa-lume/saude``
+
+#### Agente do tenant (2)
+
+- [ ] "Agente": Tipo, Ativo/Inativo, Versão publicada, Publicado em, Atualizado às — ``/admin/tenants/[id]/agent`` (`app/admin/(protected)/tenants/[id]/agent/_client.tsx`) · protótipo ``#/admin/tenants/casa-lume/agente``
+- [ ] Vazio "Nenhum agente publicado"; erro ao carregar — ``/admin/tenants/[id]/agent`` (`app/admin/(protected)/tenants/[id]/agent/_client.tsx`) · protótipo ``#/admin/tenants/casa-lume/agente``
+
+#### Usuários (6)
+
+- [ ] Busca "Buscar por email ou nome..." — ``/admin/users`` (`app/admin/(protected)/users/_client.tsx`) · protótipo ``#/admin/usuarios``
+- [ ] Role: Todos os roles, Admin, Manager, Agente, Viewer — ``/admin/users`` (`app/admin/(protected)/users/_client.tsx`) · protótipo ``#/admin/usuarios``
+- [ ] Tenant: Todos os tenants / tenant específico — ``/admin/users`` (`app/admin/(protected)/users/_client.tsx`) · protótipo ``#/admin/usuarios``
+- [ ] Nome, Email, Tenant, Role, Status (Ativo/Revogado), Último acesso, Ver — ``/admin/users`` (`components/admin/users/UsersTableAdmin.tsx`) · protótipo ``#/admin/usuarios``
+- [ ] "Carregar mais"; contador de usuários — ``/admin/users`` (`components/admin/users/UsersTableAdmin.tsx`) · protótipo ``#/admin/usuarios``
+- [ ] Vazio "Nenhum usuário encontrado — Ajuste os filtros" — ``/admin/users`` (`components/admin/users/UsersTableAdmin.tsx`) · protótipo ``#/admin/usuarios``
+
+#### Detalhe do usuário (4)
+
+- [ ] "Informações do usuário": Telefone, Email confirmado, MFA, Criado em, Último acesso — ``/admin/users/[id]`` (`app/admin/(protected)/users/[id]/_client.tsx`) · protótipo ``#/admin/usuarios/u1``
+- [ ] Memberships: Tenant (link p/ tenant), Role, Status (Ativo/Pendente/Revogado), Aceito em — ``/admin/users/[id]`` (`app/admin/(protected)/users/[id]/_client.tsx`) · protótipo ``#/admin/usuarios/u1``
+- [ ] "Audit recente" do usuário — ``/admin/users/[id]`` (`app/admin/(protected)/users/[id]/_client.tsx`) · protótipo ``#/admin/usuarios/u1``
+- [ ] "Usuário não encontrado", "Sem memberships registrados", "Nenhuma entrada de auditoria"; botão Voltar — ``/admin/users/[id]`` (`app/admin/(protected)/users/[id]/_client.tsx`) · protótipo ``#/admin/usuarios/u1``
+
+#### Platform Admins (3)
+
+- [ ] Usuário, Scope, MFA (Sim/Não), Status (Ativo/Revogado), Concedido em, Concedido por, Motivo — ``/admin/platform-admins`` (`components/admin/platform-admins/PlatformAdminsTable.tsx`) · protótipo ``#/admin/admins``
+- [ ] Aviso "Gerenciamento de Platform Admins é restrito ao DBA" + link "Ver runbook →" (só leitura) — ``/admin/platform-admins`` (`components/admin/platform-admins/DBAOnlyNotice.tsx`) · protótipo ``#/admin/admins``
+- [ ] Vazio "Nenhum platform admin encontrado"; erro ao carregar — ``/admin/platform-admins`` (`app/admin/(protected)/platform-admins/_client.tsx`) · protótipo ``#/admin/admins``
+
+#### Audit Log (5)
+
+- [ ] Cabeçalho "Audit Log" com contagem de eventos — ``/admin/audit`` (`app/admin/(protected)/audit/_client.tsx`) · protótipo ``#/admin/auditoria``
+- [ ] Multiseleção Actions e Tenants (busca, Limpar seleção) — ``/admin/audit`` (`components/admin/audit/AuditFiltersAdmin.tsx`) · protótipo ``#/admin/auditoria``
+- [ ] Actor (user ID), período De/Até, botão Limpar — ``/admin/audit`` (`components/admin/audit/AuditFiltersAdmin.tsx`) · protótipo ``#/admin/auditoria``
+- [ ] Quando, Actor, Tenant, Action, Recurso, Ver — ``/admin/audit`` (`components/admin/audit/AuditTable.tsx`) · protótipo ``#/admin/auditoria``
+- [ ] Vazio "Nenhum evento encontrado"; "Carregar mais" — ``/admin/audit`` (`components/admin/audit/AuditTable.tsx`) · protótipo ``#/admin/auditoria``
+
+#### Detalhe do audit (2)
+
+- [ ] Actor (User ID, Email, Actor IP, User Agent), Tenant (Nome, Slug, Ver tenant), Recurso (Resource Type/ID, Abrir recurso), Request ID, Bypassed RLS, Metadata JSON — ``/admin/audit/[entryId]`` (`app/admin/(protected)/audit/[entryId]/_client.tsx`) · protótipo ``#/admin/auditoria/e1``
+- [ ] "Entrada de audit não encontrada", "Sem actor registrado"; voltar Audit Log — ``/admin/audit/[entryId]`` (`app/admin/(protected)/audit/[entryId]/_client.tsx`) · protótipo ``#/admin/auditoria/e1``
+
+#### Inbox cross-tenant (3)
+
+- [ ] Busca "Buscar mensagem..." e status Todos/Pendente/Aberto/Resolvido — ``/admin/inbox`` (`app/admin/(protected)/inbox/_components/InboxList.tsx`) · protótipo ``#/admin/inbox``
+- [ ] Item: contato, badge do tenant, última mensagem, tempo relativo — ``/admin/inbox`` (`app/admin/(protected)/inbox/_components/InboxList.tsx`) · protótipo ``#/admin/inbox``
+- [ ] "Selecione uma conversa para visualizar"; vazio "Nenhuma conversa encontrada"; erro; Carregar mais — ``/admin/inbox`` (`app/admin/(protected)/inbox/page.tsx`) · protótipo ``#/admin/inbox``
+
+#### Conversa (admin) (3)
+
+- [ ] Thread em "Modo somente-leitura" (responder só via acompanhamento) — ``/admin/inbox/[conversationId]`` (`app/admin/(protected)/inbox/_components/AdminThread.tsx`) · protótipo ``#/admin/inbox/v1``
+- [ ] Painel lateral: contato (ou "Contato anonimizado") e organização com link p/ tenant — ``/admin/inbox/[conversationId]`` (`app/admin/(protected)/inbox/_components/AdminSidePanel.tsx`) · protótipo ``#/admin/inbox/v1``
+- [ ] "Sem mensagens nesta conversa", "Falha ao carregar conversa", carregando — ``/admin/inbox/[conversationId]`` (`app/admin/(protected)/inbox/_components/AdminThread.tsx`) · protótipo ``#/admin/inbox/v1``
+
+#### Incidentes (4)
+
+- [ ] Status: Abertos (padrão), Reconhecidos, Resolvidos — ``/admin/incidents`` (`app/admin/(protected)/incidents/_client.tsx`) · protótipo ``#/admin/incidentes``
+- [ ] Severidade: Todas, Crítico, Atenção, Info; "Limpar filtros" — ``/admin/incidents`` (`app/admin/(protected)/incidents/_client.tsx`) · protótipo ``#/admin/incidentes``
+- [ ] Quando, Tenant, Tipo, Severidade, Status, Ver — ``/admin/incidents`` (`components/admin/incidents/IncidentsTable.tsx`) · protótipo ``#/admin/incidentes``
+- [ ] Vazio "Nenhum incidente encontrado"; Carregar mais — ``/admin/incidents`` (`components/admin/incidents/IncidentsTable.tsx`) · protótipo ``#/admin/incidentes``
+
+#### Detalhe do incidente (3)
+
+- [ ] Dados do incidente, Payload JSON, Resolução (Resolvido em, nota), Audit Trail — ``/admin/incidents/[id]`` (`app/admin/(protected)/incidents/[id]/_client.tsx`) · protótipo ``#/admin/incidentes/91``
+- [ ] "Resolver incidente": Nota de resolução (mín. 10 caracteres), Confirmar resolução — ``/admin/incidents/[id]`` (`components/admin/incidents/ResolveIncidentDialog.tsx`) · protótipo ``#/admin/incidentes/91``
+- [ ] "Incidente não encontrado"; voltar — ``/admin/incidents/[id]`` (`app/admin/(protected)/incidents/[id]/_client.tsx`) · protótipo ``#/admin/incidentes/91``
+
+#### Chamados (6)
+
+- [ ] Filtrar chamados: Abertos, Em andamento, Resolvidos, Todos — ``/admin/chamados`` (`app/admin/(protected)/chamados/_client.tsx`) · protótipo ``#/admin/chamados``
+- [ ] "Chamados do assistente": pedidos de ajuda das empresas com "Diagnóstico anexado" — ``/admin/chamados`` (`app/admin/(protected)/chamados/_client.tsx`) · protótipo ``#/admin/chamados``
+- [ ] "Marcar como visto" e "Marcar como resolvido" por chamado — ``/admin/chamados`` (`app/admin/(protected)/chamados/_client.tsx`) · protótipo ``#/admin/chamados``
+- [ ] "Nenhum chamado neste filtro", erro ao carregar/salvar — ``/admin/chamados`` (`app/admin/(protected)/chamados/_client.tsx`) · protótipo ``#/admin/chamados``
+- [ ] "Uso do assistente neste mês": Empresa, Pessoas, Mensagens, Falhas, Tokens de entrada/saída, destaque Atenção (acima do alerta / muito acima das outras) — ``/admin/chamados`` (`app/admin/(protected)/chamados/_uso.tsx`) · protótipo ``#/admin/chamados``
+- [ ] Uso vazio "Nenhuma empresa usou o assistente neste mês"; erro — ``/admin/chamados`` (`app/admin/(protected)/chamados/_uso.tsx`) · protótipo ``#/admin/chamados``
+
+#### LGPD (6)
+
+- [ ] Banner de risco: solicitações vencendo <24h ou vencidas + "Ver detalhes" — ``/admin/lgpd`` (`components/admin/lgpd/LgpdRiskBanner.tsx`) · protótipo ``#/admin/lgpd``
+- [ ] Tipo: Solicitação de dados, Anonimização cliente, Anonimização tenant — ``/admin/lgpd`` (`app/admin/(protected)/lgpd/_client.tsx`) · protótipo ``#/admin/lgpd``
+- [ ] Status: Recebido, Revisão, Processando, Concluído, Falhou — ``/admin/lgpd`` (`app/admin/(protected)/lgpd/_client.tsx`) · protótipo ``#/admin/lgpd``
+- [ ] Risco: OK, Alerta (>50%), Crítico (<24h), Vencido; "Limpar filtros" — ``/admin/lgpd`` (`app/admin/(protected)/lgpd/_client.tsx`) · protótipo ``#/admin/lgpd``
+- [ ] Tenant, Tipo, Status, Risco, Recebido em, Vence em, Ver — ``/admin/lgpd`` (`components/admin/lgpd/LgpdRequestsTable.tsx`) · protótipo ``#/admin/lgpd``
+- [ ] Vazio "Nenhuma solicitação encontrada"; Carregar mais — ``/admin/lgpd`` (`components/admin/lgpd/LgpdRequestsTable.tsx`) · protótipo ``#/admin/lgpd``
+
+#### Detalhe LGPD (4)
+
+- [ ] Detalhes: Tipo, Status, Origem, Escopo, Tentativas, Erro, ID completo, Tenant/Slug, Contact ID, External customer ID — ``/admin/lgpd/requests/[id]`` (`app/admin/(protected)/lgpd/requests/[id]/_client.tsx`) · protótipo ``#/admin/lgpd/1``
+- [ ] "Linha do tempo SLA": Recebido, Revisão intermediária, Processamento, Entrega ao titular/Anonimização concluída, Vence em (Urgente/em atraso) — ``/admin/lgpd/requests/[id]`` (`app/admin/(protected)/lgpd/requests/[id]/_client.tsx`) · protótipo ``#/admin/lgpd/1``
+- [ ] "Trilha de auditoria" da solicitação — ``/admin/lgpd/requests/[id]`` (`app/admin/(protected)/lgpd/requests/[id]/_client.tsx`) · protótipo ``#/admin/lgpd/1``
+- [ ] "Somente leitura — aprovação é feita pelo operador no contexto do tenant"; falha ao carregar — ``/admin/lgpd/requests/[id]`` (`app/admin/(protected)/lgpd/requests/[id]/_client.tsx`) · protótipo ``#/admin/lgpd/1``
+
+#### Uso & Custo (5)
+
+- [ ] Período: Últimos 7, 30, 90 dias — ``/admin/usage`` (`app/admin/(protected)/usage/_client.tsx`) · protótipo ``#/admin/uso``
+- [ ] Gráficos Mensagens/dia, AI Tokens/dia, Custo AI/dia (US$) — ``/admin/usage`` (`components/admin/usage/UsageCharts.tsx`) · protótipo ``#/admin/uso``
+- [ ] "Uso por tenant": Tenant, Agente, Mensagens, Conversas, Invoc. AI, Tokens, Custo AI (chamadas sem preço) — ``/admin/usage`` (`components/admin/usage/UsageTable.tsx`) · protótipo ``#/admin/uso``
+- [ ] "Exportar CSV" — ``/admin/usage`` (`components/admin/usage/UsageTable.tsx`) · protótipo ``#/admin/uso``
+- [ ] "Sem dados no período", "Não há dados de uso no período selecionado", erro ao carregar — ``/admin/usage`` (`components/admin/usage/UsageTable.tsx`) · protótipo ``#/admin/uso``
+
+#### Cadastro (4)
+
+- [ ] "Quem pode criar conta": Cadastro apenas por convite / Cadastro com aprovação — ``/admin/cadastro`` (`app/admin/(protected)/cadastro/_form.tsx`) · protótipo ``#/admin/cadastro``
+- [ ] Aviso "A troca de modo ainda não chegou ao servidor" com comando para rodar na VPS (e chave GoTrue) — ``/admin/cadastro`` (`app/admin/(protected)/cadastro/page.tsx`) · protótipo ``#/admin/cadastro``
+- [ ] "Pedidos aguardando aprovação" com Aprovar (cria empresa e torna admin) e Recusar — ``/admin/cadastro`` (`app/admin/(protected)/cadastro/_pedidos.tsx`) · protótipo ``#/admin/cadastro``
+- [ ] "Nenhum pedido aguardando" — ``/admin/cadastro`` (`app/admin/(protected)/cadastro/_pedidos.tsx`) · protótipo ``#/admin/cadastro``
+
+#### Credenciais (3)
+
+- [ ] Grupos: E-mail, Segurança e privacidade, WhatsApp, Banco de dados, Fila de tarefas, Inteligência artificial (com links p/ /admin/email e /admin/sistema#molde-de-ia) — ``/admin/configuracao`` (`app/admin/(protected)/configuracao/page.tsx`) · protótipo ``#/admin/credenciais``
+- [ ] Cada chave: origem (arquivo do servidor / definido aqui), "Guardado, terminando em", Salvar, "Voltar ao padrão", "Não se troca por aqui — por quê?" — ``/admin/configuracao`` (`components/admin/CampoDaInstalacao.tsx`) · protótipo ``#/admin/credenciais``
+- [ ] Exemplos: E-mail de suporte, DPO, Senha das tarefas automáticas, Chave que tranca as credenciais, senhas WAHA, Assistente (Hermes, limites, alerta), Modo de distribuição da IA — ``/admin/configuracao`` (`lib/instalacao/catalogo.ts`) · protótipo ``#/admin/credenciais``
+
+#### Destinos internos (1)
+
+- [ ] "Endereços liberados" (um endereço por linha) + Salvar; erro "Não entendi estas linhas" — ``/admin/destinos-internos`` (`app/admin/(protected)/destinos-internos/_form.tsx`) · protótipo ``#/admin/destinos``
+
+#### E-mail (3)
+
+- [ ] "Servidor de e-mail desta instalação": Endereço do servidor, Porta, Segurança (STARTTLS / TLS/SSL / Sem criptografia), Usuário, Senha, Nome e E-mail do remetente — ``/admin/email`` (`app/admin/(protected)/email/_form.tsx`) · protótipo ``#/admin/email``
+- [ ] "Salvar" e "Testar conexão" (conectado / falha de conexão / autenticação recusada) — ``/admin/email`` (`app/admin/(protected)/email/_form.tsx`) · protótipo ``#/admin/email``
+- [ ] Estados: Em uso, Serviço externo de envio ativo, Nenhum caminho de e-mail configurado (convites viram link) — ``/admin/email`` (`app/admin/(protected)/email/_form.tsx`) · protótipo ``#/admin/email``
+
+#### Extensões (4)
+
+- [ ] "Instaladas neste servidor": nome, publisher, versão, instalada em, nº de empresas com ela ligada — ``/admin/extensoes`` (`app/admin/(protected)/extensoes/page.tsx`) · protótipo ``#/admin/extensoes``
+- [ ] "De onde vêm as extensões": catálogo admitido (origem, revisão, impressão digital, admitido em) — ``/admin/extensoes`` (`app/admin/(protected)/extensoes/page.tsx`) · protótipo ``#/admin/extensoes``
+- [ ] Link "Extensões da empresa →" (/app/extensions) para instalar/configurar — ``/admin/extensoes`` (`app/admin/(protected)/extensoes/page.tsx`) · protótipo ``#/admin/extensoes``
+- [ ] "Nenhuma extensão instalada ainda"; "Nenhuma empresa usa esta extensão" — ``/admin/extensoes`` (`app/admin/(protected)/extensoes/page.tsx`) · protótipo ``#/admin/extensoes``
+
+#### Google Agenda (2)
+
+- [ ] "Google Agenda desta instalação": ID do cliente, Chave secreta do cliente (cifrada), Endereço de retorno (copiável) — ``/admin/google`` (`app/admin/(protected)/google/_form.tsx`) · protótipo ``#/admin/google``
+- [ ] Avisos: credenciais vindas do arquivo, troca invalida conexões, chave colada com lixo, "Nunca configurado por aqui" — ``/admin/google`` (`app/admin/(protected)/google/_form.tsx`) · protótipo ``#/admin/google``
+
+#### API Oficial (Meta) (6)
+
+- [ ] App ID (só números) + Salvar; Chave secreta do aplicativo (32 caracteres) + Salvar — ``/admin/meta`` (`app/admin/(protected)/meta/_form.tsx`) · protótipo ``#/admin/meta``
+- [ ] "Gerar token"/"Gerar novo token" de verificação + Copiar (mostrado uma vez) — ``/admin/meta`` (`app/admin/(protected)/meta/_form.tsx`) · protótipo ``#/admin/meta``
+- [ ] "Gerar um novo token de verificação?" confirmação (token atual deixa de valer) — ``/admin/meta`` (`app/admin/(protected)/meta/_form.tsx`) · protótipo ``#/admin/meta``
+- [ ] URLs para o painel da Meta: OAuth redirect, Webhook Messenger/Instagram, exclusão de dados, Política de Privacidade, Termos, cada um com Copiar — ``/admin/meta`` (`app/admin/(protected)/meta/_form.tsx`) · protótipo ``#/admin/meta``
+- [ ] "Instagram e Facebook Messenger" (mesmo app) + link "Abrir Conexões em outra aba" — ``/admin/meta`` (`app/admin/(protected)/meta/_form.tsx`) · protótipo ``#/admin/meta``
+- [ ] Erros: falha ao ler config, NEXT_PUBLIC_APP_URL ausente, "Nada mudou", "Última alteração em" — ``/admin/meta`` (`app/admin/(protected)/meta/_form.tsx`) · protótipo ``#/admin/meta``
+
+#### Marca (5)
+
+- [ ] Nome do sistema, Logo (claro/escuro), Cor da marca, Cor no tema escuro (opcional), seletor visual de cor — ``/admin/marca`` (`app/admin/(protected)/marca/_form.tsx`) · protótipo ``#/admin/marca``
+- [ ] Prévia "Botões no modo claro/escuro" e escala de cor (fora da escala fica só no logo) — ``/admin/marca`` (`app/admin/(protected)/marca/_form.tsx`) · protótipo ``#/admin/marca``
+- [ ] "Como está agora": origem de cada item, contraste AA, o que o sistema ajustou; alerta "A sua marca não está sendo aplicada" — ``/admin/marca`` (`app/admin/(protected)/marca/_estado.tsx`) · protótipo ``#/admin/marca``
+- [ ] "Tema da plataforma": Tema (ou Nenhum) + Salvar tema — ``/admin/marca`` (`app/admin/(protected)/marca/_tema-da-plataforma.tsx`) · protótipo ``#/admin/marca``
+- [ ] "CSS personalizado": Regras CSS, Ver exemplo, Salvar CSS; erro de regra inválida — ``/admin/marca`` (`app/admin/(protected)/marca/_css-personalizado.tsx`) · protótipo ``#/admin/marca``
+
+#### Recursos opcionais (5)
+
+- [ ] Módulos (liga/desliga): Avisos para a equipe, Ações do assistente, Banco de dados externo, Cobrança, Cold Call, Conferir WhatsApp na prospecção, Empresas e pessoas, Ferramentas externas por agente, Fluxos de atendimento, Login do Codex, Propostas comerciais, Setores de atendimento — ``/admin/sistema`` (`app/admin/(protected)/sistema/_form.tsx`) · protótipo ``#/admin/sistema``
+- [ ] Desligar Cobrança: lista empresas suspensas por pagamento que serão liberadas — ``/admin/sistema`` (`app/admin/(protected)/sistema/_form.tsx`) · protótipo ``#/admin/sistema``
+- [ ] Comportamento: Conferência de promessa (Desligada/Injetar/Vetar), Divulgação de pagamento, Proteção de gasto de IA (Respeita teto/Só avisa), Exigir assinatura nas entregas do canal — ``/admin/sistema`` (`app/admin/(protected)/sistema/_form.tsx`) · protótipo ``#/admin/sistema``
+- [ ] "IA das empresas novas": "Copiar a IA de" empresa ou Nenhuma; resumo das funções/modelo — ``/admin/sistema`` (`app/admin/(protected)/sistema/_molde-de-ia.tsx`) · protótipo ``#/admin/sistema``
+- [ ] "Depende do servidor" (só leitura): Configurado / Não configurado / Não dá para ver daqui; itens com "Veja na tela dele" — ``/admin/sistema`` (`app/admin/(protected)/sistema/page.tsx`) · protótipo ``#/admin/sistema``
+
+#### Módulos (1)
+
+- [ ] Lista de módulos opcionais com "Instalar" e estado Instalado/Instalando…/Suspenso — ``/admin/modulos`` (`components/modulos/ModulosManager.tsx`) · protótipo ``#/admin/modulos``
+
+#### Cobrança (15)
+
+- [ ] Faixa MODO DE TESTE / PRODUÇÃO — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_visao-geral.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] "Equipe Completa aguardando contato" + "Marcar como contatado" — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_equipe-completa.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Abas: Visão geral, Conexão, Régua, Planos, Clientes — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_abas.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Visão geral: "Situação da cobrança", último aviso, última leitura, "Primeira cobrança: o que falta" (Fazer agora), "Problemas para resolver" — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_visao-geral.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Conexão: Provedor (Asaas/Stripe), Chave de API/Chave secreta, "Testar e conectar" — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_conexao.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Conexão Asaas manual: URL do aviso e Token (Copiar), "Pronto, já cadastrei"; "Publicar mesmo assim" (sai do modo teste) — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_conexao.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Régua: Dias de tolerância (5 a 30), Imposto (IVA), linha do tempo Dia 0 / aviso final / suspensão, "Salvar régua" — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_regua.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Planos (form Novo/Editar): Nome, Preço, Moeda, Intervalo (Mensal/Anual), Dias de teste grátis, Máx. pessoas, Máx. números, Agentes sob medida, Fora do Managed Payments — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_planos.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Planos: "Telas liberadas no plano" (Simplificada/Completa/Personalizada) e "Textos do plano" (Descrição, Para quem é, O que tem/não tem, Como funciona) — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_planos.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Por plano: Editar, Arquivar/Desarquivar, Mostrar/Esconder das empresas, Usar no cadastro/Tirar do cadastro — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_planos.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] "Sincronizar produtos na Stripe" (resultado por plano) — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_planos.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] "Nenhum plano ainda"; alerta "Nenhum plano está marcado para o cadastro" — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/_planos.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Clientes: Empresa, Plano, Situação, Próximo vencimento, Em atraso desde, Última leitura, Problema — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/page.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Clientes: "Copiar link de pagamento" e "Abrir" empresa — ``/admin/cobranca`` (`components/admin/cobranca/CopiarLinkDePagamento.tsx`) · protótipo ``#/admin/cobranca``
+- [ ] Clientes vazio "Nenhuma empresa paga ainda" — ``/admin/cobranca`` (`app/admin/(protected)/cobranca/page.tsx`) · protótipo ``#/admin/cobranca``
+
+### Etapa 26 — Entrada e conta (26 funções)
+
+#### Layout público (1)
+
+- [ ] Painel de marca "O WhatsApp chega. A IA atende e vende." com demo de conversa e destaques — ``/login, /signup`` (`app/(public)/layout.tsx`) · protótipo ``#/estados``
+
+#### Login (4)
+
+- [ ] Email, Senha (mostrar/ocultar) — ``/login`` (`components/auth/LoginForm.tsx`) · protótipo ``#/entrar``
+- [ ] "Entrar"; link "Esqueci minha senha" — ``/login`` (`app/(public)/login/page.tsx`) · protótipo ``#/entrar``
+- [ ] "Entrar com Google" (só se provedor ligado) — ``/login`` (`components/auth/EntrarComGoogle.tsx`) · protótipo ``#/entrar``
+- [ ] Avisos: senha redefinida, link inválido/expirado, Google cancelado/falhou, credenciais incorretas, muitas tentativas — ``/login`` (`app/(public)/login/page.tsx`) · protótipo ``#/entrar``
+
+#### Confirmar acesso (2)
+
+- [ ] "Confirmar acesso": botão Continuar (anti-prefetch do link) — ``/login/continuar`` (`app/(public)/login/continuar/page.tsx`) · protótipo ``#/continuar``
+- [ ] "Link inválido ou incompleto" com link Recuperar senha — ``/login/continuar`` (`app/(public)/login/continuar/page.tsx`) · protótipo ``#/continuar``
+
+#### Recuperar senha (2)
+
+- [ ] Email + "Enviar link de redefinição" — ``/login/forgot`` (`components/auth/ForgotPasswordForm.tsx`) · protótipo ``#/esqueci``
+- [ ] "Verifique seu e-mail"; erros; link "Lembrou a senha? Entrar" — ``/login/forgot`` (`components/auth/ForgotPasswordForm.tsx`) · protótipo ``#/esqueci``
+
+#### Verificação MFA (2)
+
+- [ ] Código de 6 dígitos + "Confiar neste dispositivo por 30 dias" — ``/login/mfa`` (`components/auth/MfaForm.tsx`) · protótipo ``#/mfa``
+- [ ] "Verificar"; link "Perdi acesso ao autenticador"; bloqueio por tentativas — ``/login/mfa`` (`components/auth/MfaForm.tsx`) · protótipo ``#/mfa``
+
+#### Recuperar acesso (2)
+
+- [ ] Email, Código de recuperação + "Recuperar acesso"; "Voltar ao login" — ``/login/recovery`` (`components/auth/RecoveryForm.tsx`) · protótipo ``#/recuperacao``
+- [ ] "Código inválido ou já utilizado"; serviço indisponível — ``/login/recovery`` (`components/auth/RecoveryForm.tsx`) · protótipo ``#/recuperacao``
+
+#### Nova senha (2)
+
+- [ ] Nova senha, Confirmar nova senha, Código de verificação (2 etapas, se MFA) — ``/login/reset`` (`components/auth/ResetPasswordForm.tsx`) · protótipo ``#/redefinir``
+- [ ] Erros: senha igual à atual, código inválido, sessão expirada — ``/login/reset`` (`components/auth/ResetPasswordForm.tsx`) · protótipo ``#/redefinir``
+
+#### Cadastro (6)
+
+- [ ] Passo 1 "Qual plano se encaixa no seu caso?": cards de plano, Recomendado, "Comparar os planos" (tabela) — ``/signup`` (`components/auth/EscolhaDoPlano.tsx`) · protótipo ``#/cadastro``
+- [ ] "Testar o {plano} por {n} dias" / "Escolher o {plano}"; "Trocar" plano — ``/signup`` (`components/auth/EscolhaDoPlano.tsx`) · protótipo ``#/cadastro``
+- [ ] Seu nome, Nome da empresa, Email, Senha (força), Confirmar senha, aceite Termos e Política — ``/signup`` (`components/auth/SignupForm.tsx`) · protótipo ``#/cadastro``
+- [ ] "Criar conta e testar o {plano}"; Entrar com Google; "Já tem conta? Entrar" — ``/signup`` (`components/auth/SignupForm.tsx`) · protótipo ``#/cadastro``
+- [ ] "Confirme seu e-mail"; "Você já tem uma conta com este e-mail"; modo com aprovação; modo só por convite — ``/signup`` (`app/(public)/signup/page.tsx`) · protótipo ``#/cadastro``
+- [ ] Convite: "Crie sua senha para entrar na empresa que te convidou" — ``/signup?invite=`` (`app/(public)/signup/page.tsx`) · protótipo ``#/cadastro/dados``
+
+#### Aceitar convite (3)
+
+- [ ] "Você foi convidado como {papel}": "Aceitar convite" — ``/team/accept-invite/[token]`` (`app/team/accept-invite/[token]/page.tsx`) · protótipo ``#/convite``
+- [ ] Deslogado: "Criar minha conta" ou "Já tenho conta? Entrar" — ``/team/accept-invite/[token]`` (`app/team/accept-invite/[token]/page.tsx`) · protótipo ``#/convite``
+- [ ] "Email não corresponde" + Sair; inválido/expirado; limite de pessoas do plano; muitas tentativas — ``/team/accept-invite/[token]`` (`app/team/accept-invite/[token]/page.tsx`) · protótipo ``#/convite``
+
+#### Configurar organização (2)
+
+- [ ] Nome da empresa, Plano + "Continuar para o onboarding"/"Enviar pedido" — ``/get-started`` (`components/auth/RecoverOrganizationForm.tsx`) · protótipo ``#/get-started``
+- [ ] "Pedido enviado", "Pedido não aprovado", confirmar e-mail antes — ``/get-started`` (`app/get-started/page.tsx`) · protótipo ``#/get-started``
+
+### Etapa 27 — Onboarding (28 funções)
+
+#### Shell do onboarding (4)
+
+- [ ] Stepper: Seu negócio, O telefone dele, Sua loja, Treinar, Onde ele organiza, Ver ele atender, Quem trabalha com ele — ``/onboarding/*`` (`lib/onboarding/passos.ts`) · protótipo ``#/onboarding/boas-vindas``
+- [ ] "Ir para outra organização" — ``/onboarding/*`` (`app/onboarding/_components/OutrasOrganizacoes.tsx`) · protótipo ``#/onboarding/boas-vindas``
+- [ ] "Você já instalou o sistema. Isto aqui já está de pé" (servidor, WhatsApp, IA, funil) — ``/onboarding/*`` (`app/onboarding/_components/JaEstaPronto.tsx`) · protótipo ``#/onboarding/boas-vindas``
+- [ ] "Pular tudo (DEV)" — ``/onboarding/*`` (`app/onboarding/_components/SkipToEnd.tsx`) · protótipo ``#/onboarding/boas-vindas``
+
+#### Boas-vindas (2)
+
+- [ ] Como se chama o seu negócio?, O que vocês fazem?, Onde você atende, aceite Termos — ``/onboarding/welcome`` (`app/onboarding/welcome/_form.tsx`) · protótipo ``#/onboarding/boas-vindas``
+- [ ] "Continuar" — ``/onboarding/welcome`` (`app/onboarding/welcome/_form.tsx`) · protótipo ``#/onboarding/boas-vindas``
+
+#### Conectar WhatsApp (4)
+
+- [ ] Escolha: "Uso o WhatsApp no celular" ou "Tenho conta oficial na Meta"; "Escolher outra forma" — ``/onboarding/connect-whatsapp`` (`app/onboarding/connect-whatsapp/_client.tsx`) · protótipo ``#/onboarding/whatsapp``
+- [ ] QR Code ou código de pareamento; "Gerar novo QR Code" — ``/onboarding/connect-whatsapp`` (`app/onboarding/connect-whatsapp/_client.tsx`) · protótipo ``#/onboarding/whatsapp``
+- [ ] "Conectei em outro lugar", "Pular por enquanto", "Tentar de novo" — ``/onboarding/connect-whatsapp`` (`app/onboarding/connect-whatsapp/_client.tsx`) · protótipo ``#/onboarding/whatsapp``
+- [ ] Preparando código, código expirou, "Conectado! Avançando…", WhatsApp da instalação não subiu — ``/onboarding/connect-whatsapp`` (`app/onboarding/connect-whatsapp/_client.tsx`) · protótipo ``#/onboarding/whatsapp``
+
+#### Conectar Nuvemshop (2)
+
+- [ ] "Conectar" (OAuth), "Já conectei", "Pular por enquanto" — ``/onboarding/connect-nuvemshop`` (`app/onboarding/connect-nuvemshop/_client.tsx`) · protótipo ``#/onboarding/nuvemshop``
+- [ ] "Nuvemshop ainda não configurado neste ambiente" — ``/onboarding/connect-nuvemshop`` (`app/onboarding/connect-nuvemshop/_client.tsx`) · protótipo ``#/onboarding/nuvemshop``
+
+#### Funil (3)
+
+- [ ] Nome do quadro, colunas editáveis (nome, quando a IA move, só vocês movem), "Adicionar coluna", "Remover" — ``/onboarding/funil`` (`app/onboarding/funil/_client.tsx`) · protótipo ``#/onboarding/funil``
+- [ ] "Usar este quadro", "Prefiro começar de um modelo pronto", "Pular por enquanto" — ``/onboarding/funil`` (`app/onboarding/funil/_client.tsx`) · protótipo ``#/onboarding/funil``
+- [ ] Quadro sugerido pela IA; falha da sugestão; limite máximo de colunas — ``/onboarding/funil`` (`app/onboarding/funil/_client.tsx`) · protótipo ``#/onboarding/funil``
+
+#### Treinar IA (4)
+
+- [ ] "O cérebro dele": provedor e chave de API + "Guardar a chave" (teste de crédito) — ``/onboarding/setup-ai`` (`app/onboarding/setup-ai/_inteligencia.tsx`) · protótipo ``#/onboarding/treinar``
+- [ ] Como ele vai se chamar, O jeito dele falar, Ele já vem sabendo, E nunca vai fazer, regras da casa (opcional) — ``/onboarding/setup-ai`` (`app/onboarding/setup-ai/_form.tsx`) · protótipo ``#/onboarding/treinar``
+- [ ] "Criar e continuar", "Continuar sem publicar", "Pular" — ``/onboarding/setup-ai`` (`app/onboarding/setup-ai/_form.tsx`) · protótipo ``#/onboarding/treinar``
+- [ ] Agente criado em rascunho; chave não confirmada; sem lista de modelos — ``/onboarding/setup-ai`` (`app/onboarding/setup-ai/_form.tsx`) · protótipo ``#/onboarding/treinar``
+
+#### Testar (3)
+
+- [ ] Chat de ensaio "Escreva como se fosse um cliente" + "Mandar mensagem" — ``/onboarding/testar`` (`app/onboarding/testar/_client.tsx`) · protótipo ``#/onboarding/testar``
+- [ ] "Continuar", "Pular" — ``/onboarding/testar`` (`app/onboarding/testar/_client.tsx`) · protótipo ``#/onboarding/testar``
+- [ ] "Ele está pensando...", ensaio falhou, sem texto, agente não montado/rascunho — ``/onboarding/testar`` (`app/onboarding/testar/_client.tsx`) · protótipo ``#/onboarding/testar``
+
+#### Convidar equipe (3)
+
+- [ ] E-mails (um por linha, máx. 20) e papel "O que essas pessoas podem fazer" — ``/onboarding/invite-team`` (`app/onboarding/invite-team/_form.tsx`) · protótipo ``#/onboarding/equipe``
+- [ ] "Enviar convites", "Pular por enquanto", "Copiar link" dos não entregues — ``/onboarding/invite-team`` (`app/onboarding/invite-team/_form.tsx`) · protótipo ``#/onboarding/equipe``
+- [ ] "Esta instalação ainda não envia e-mail" — ``/onboarding/invite-team`` (`app/onboarding/invite-team/page.tsx`) · protótipo ``#/onboarding/equipe``
+
+#### Concluído (3)
+
+- [ ] "Tudo pronto!"/"Quase lá!" com resumo (você pulou / ainda não) — ``/onboarding/done`` (`app/onboarding/done/_client.tsx`) · protótipo ``#/onboarding/pronto``
+- [ ] "O que mais tem aqui"; aviso de plano sem agentes de IA (link Plano e cobrança) — ``/onboarding/done`` (`app/onboarding/done/_client.tsx`) · protótipo ``#/onboarding/pronto``
+- [ ] "Começar a usar" — ``/onboarding/done`` (`app/onboarding/done/_client.tsx`) · protótipo ``#/onboarding/pronto``
+
+### Etapa 28 — Páginas públicas (11 funções)
+
+#### Agendar reunião (3)
+
+- [ ] Explica Agentes Arvisx (serviço sob medida), "Esta reunião é para / Não é para", "O que trazer" — ``/agendar`` (`app/agendar/page.tsx`) · protótipo ``#/agendar``
+- [ ] Checkbox de confirmação libera o calendário embutido (30 min, Google Meet) — ``/agendar`` (`components/landing/CartaoDaAgenda.tsx`) · protótipo ``#/agendar``
+- [ ] "Voltar ao site"; rodapé Termos, Privacidade, Exclusão de Dados — ``/agendar`` (`app/agendar/page.tsx`) · protótipo ``#/agendar``
+
+#### Vitrine da Agenda (2)
+
+- [ ] "Kit visual da Agenda": grade, trilhas de cor, painel de marcar, estados — ``/vitrine-agenda`` (`app/vitrine-agenda/_client.tsx`) · protótipo ``#/vitrine-agenda``
+- [ ] "Novo agendamento", "Período anterior/Próximo período" (demonstração) — ``/vitrine-agenda`` (`app/vitrine-agenda/_client.tsx`) · protótipo ``#/vitrine-agenda``
+
+#### Exclusão de dados (2)
+
+- [ ] Seções: O que cobre, Como pedir, O que acontece, Contato (mailto) — ``/exclusao-de-dados`` (`app/exclusao-de-dados/page.tsx`) · protótipo ``#/exclusao-de-dados``
+- [ ] Com código: "Pedido de exclusão concluído", código não reconhecido, sem autorização do Facebook — ``/exclusao-de-dados`` (`app/exclusao-de-dados/page.tsx`) · protótipo ``#/exclusao-de-dados``
+
+#### Termos (produto) (1)
+
+- [ ] Termos de Uso em 9 seções; link para Privacidade — ``/legal/terms`` (`app/legal/terms/page.tsx`) · protótipo ``#/termos``
+
+#### Privacidade (produto) (1)
+
+- [ ] Política de Privacidade (dados, uso, retenção, direitos, Dados do Google); pode redirecionar para política própria — ``/legal/privacy`` (`app/legal/privacy/page.tsx`) · protótipo ``#/privacidade``
+
+#### Termos (site) (1)
+
+- [ ] Termos de uso do Arvisx CRM em 14 seções — ``/termos-de-uso`` (`app/termos-de-uso/page.tsx`) · protótipo ``#/termos-de-uso``
+
+#### Privacidade e cookies (1)
+
+- [ ] Política de privacidade e cookies em 13 seções — ``/privacidade-e-cookies`` (`app/privacidade-e-cookies/page.tsx`) · protótipo ``#/privacidade-e-cookies``
+
+### Etapa 29 — Erros e bloqueios (10 funções)
+
+#### Sem permissão (1)
+
+- [ ] "403 — Sem permissão" + Voltar / Voltar pra Inbox — ``/403`` (`app/403/page.tsx`) · protótipo ``#/403``
+
+#### Erro interno (1)
+
+- [ ] "500 — Erro interno" + Voltar — ``/500`` (`app/500/page.tsx`) · protótipo ``#/500``
+
+#### Manutenção (1)
+
+- [ ] "503 — Em manutenção. Voltamos em alguns minutos" + Voltar — ``/503`` (`app/503/page.tsx`) · protótipo ``#/503``
+
+#### Erro público (1)
+
+- [ ] Boundary de erro das telas públicas — ``(public)/*`` (`app/(public)/error.tsx`) · protótipo ``#/500``
+
+#### Conta suspensa (4)
+
+- [ ] "Conta suspensa": falta de pagamento, administrativo ou motivo; contato de suporte (mailto) — ``/account-suspended`` (`app/account-suspended/page.tsx`) · protótipo ``#/conta-suspensa``
+- [ ] "Pagamento": painel da assinatura, link de pagamento, trocar forma de pagamento, escolher plano — ``/account-suspended`` (`app/account-suspended/page.tsx`) · protótipo ``#/conta-suspensa``
+- [ ] "Solicitações LGPD": lista e detalhe dos pedidos (continuam com prazo) — ``/account-suspended`` (`app/account-suspended/page.tsx`) · protótipo ``#/conta-suspensa``
+- [ ] "Sair" — ``/account-suspended`` (`app/account-suspended/page.tsx`) · protótipo ``#/conta-suspensa``
+
+#### Acesso revogado (1)
+
+- [ ] "Acesso revogado" + botão Sair — ``/acesso-revogado`` (`app/acesso-revogado/page.tsx`) · protótipo ``#/acesso-revogado``
+
+#### Acompanhamento encerrado (1)
+
+- [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``

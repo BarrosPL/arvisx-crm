@@ -3630,6 +3630,7 @@ export const DICIONARIO: Traducoes = {
   "em aberto": { es: "abiertos" },
   // ─── Agentes de IA: lista ───
   "Agentes de IA": { es: "Agentes de IA" },
+  "Vendas e CRM": { es: "Ventas y CRM" },
   "Configure o comportamento dos agentes que respondem no WhatsApp.": {
     es: "Configura el comportamiento de los agentes que responden en WhatsApp.",
   },

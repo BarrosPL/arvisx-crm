@@ -207,8 +207,10 @@ describe("o que o sistema ajustou, com as duas cores (#2482)", () => {
         // mais saturado e mais frio: ele ainda nasce colado (ΔE simulado 0,0301),
         // mas 40° de giro bastam para folgar (0,0506) — então a derivação MOVE a
         // semântica em vez de pedir ícone/rótulo. É o mesmo mecanismo, com saída.
+        //
+        // Órbita: contra as superfícies escuras do protótipo o verde já passa sem andar,
+        // e o único aviso que sobra no escuro é o giro do `success`.
         expect(sigla(caso.camada({ accent_hex: SEMENTE_CLARA, accent_dark_hex: null }))).toEqual([
-          "accent_deslocado|escuro|--color-accent",
           "semantica_deslocada|escuro|success",
         ]);
       });
