@@ -18,6 +18,7 @@ const { user } = vi.hoisted(() => ({
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useUser: () => user,
   useAuth: () => ({ signOut: vi.fn() }),
+  useActiveOrg: () => null,
 }));
 vi.mock("@/app/actions/settings/trocarIdioma", () => ({ trocarIdioma: vi.fn() }));
 // O UserMenu navega pelo `useRouter` (porta do modo administrador, #3608). Aqui ele
