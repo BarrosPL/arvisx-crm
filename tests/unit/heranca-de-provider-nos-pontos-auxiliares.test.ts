@@ -265,7 +265,9 @@ const HERDAM_DE_OUTRA_FONTE = new Set(["intent_router"]);
 describe("nenhum call site empresta o modelo do agente sem o provider dele", () => {
   const objetosPorPurpose = (() => {
     const mapa = new Map<string, { arquivo: string; objeto: string }[]>();
-    const arquivos = ["lib/agent-engine", "lib/prospecting"].flatMap((dir) =>
+    // `lib/comentarios`: o turno do agente de comentários (`comment_turn`,
+    // migration 9843) é um call site do motor fora de `lib/agent-engine`.
+    const arquivos = ["lib/agent-engine", "lib/prospecting", "lib/comentarios"].flatMap((dir) =>
       arquivosDoMotor(join(process.cwd(), dir)),
     );
     for (const arquivo of arquivos) {
