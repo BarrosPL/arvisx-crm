@@ -31,7 +31,10 @@ const INSTRUCOES = "Tom de voz: simpático. Convide para o privado quando houver
 const dubles = vi.hoisted(() => ({ respostaDoModelo: "", escritas: [] as string[] }));
 
 vi.mock("@/lib/impersonate/support", () => ({ requireSupportWrite: vi.fn(async () => null) }));
-vi.mock("@/lib/api/auth-dual", () => ({ resolveAuthDual: vi.fn(async () => ({ ok: true })) }));
+vi.mock("@/lib/api/auth-dual", () => ({
+  resolveAuthDual: vi.fn(async () => ({ ok: true })),
+  tetoDeEscritaDoToken: vi.fn(async () => null),
+}));
 vi.mock("@/lib/comentarios/agentes/rota", () => ({
   opcoesDaPorta: (requestId: string) => ({ requestId }),
   abrirPortaDoAgente: vi.fn(async () => ({

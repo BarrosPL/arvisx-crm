@@ -10,7 +10,7 @@
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
-import { resolveAuthDual } from "@/lib/api/auth-dual";
+import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { regraDeRoteamentoSchema } from "@/lib/comentarios/agentes/schemas";
@@ -29,7 +29,9 @@ export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   const requestIdDaPorta = randomUUID();
   const authz = await resolveAuthDual(req, opcoesDaPorta(requestIdDaPorta));
   if (!authz.ok) return authz.response;
-  const porta = await abrirPortaDoAgente(authz, id, "ai_agents", requestIdDaPorta);
+  const teto = await tetoDeEscritaDoToken(authz, "ai_agents", requestIdDaPorta);
+  if (teto) return teto;
+  const porta = await abrirPortaDoAgente(authz, id, requestIdDaPorta);
   if (!porta.ok) return porta.response;
   const { requestId, t } = porta;
 
