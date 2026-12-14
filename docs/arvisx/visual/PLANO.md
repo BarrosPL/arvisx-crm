@@ -684,6 +684,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 12 — Plano (2 funções)
 
+**Estado: PR da branch `visual/etapa-12-plano`** (base `visual/integracao`), primeira passada: o título "Isso não está no seu plano" passa a 24px na fonte de título. Diferente do protótipo: o título continua dentro do cartão (no protótipo ele fica acima, como título de página) e o cartão não ganhou a ilustração da órbita com lupa. Nenhuma função mudou.
+
 #### Fora do plano (2)
 
 - [ ] "Isso não está no seu plano" (dados guardados) — ``/app/fora-do-plano`` (`app/app/fora-do-plano/page.tsx`) · protótipo ``#/fora-do-plano``

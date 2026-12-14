@@ -37,7 +37,7 @@ export default async function ForaDoPlanoPage() {
   return (
     <div className="flex h-full items-start justify-center p-6">
       <Card className="w-full max-w-xl space-y-4 p-6" role="status" data-testid="fora-do-plano">
-        <h1 className="text-xl font-semibold tracking-tight">{t("Isso não está no seu plano")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("Isso não está no seu plano")}</h1>
         <p className="text-sm text-muted-foreground">
           {tela
             ? t("A tela {tela} não faz parte do plano da sua empresa.").replace("{tela}", t(tela.label))
