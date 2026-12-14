@@ -124,7 +124,7 @@ export function PainelDeAtendimento() {
   const truncado = [abertas, fila, encerradas].some((lista) => lista.data?.meta?.has_more === true);
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:h-[calc(100dvh-var(--faixas-de-cima,0px)-3.5rem-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] md:overflow-visible md:p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] md:overflow-visible md:p-6">
       <header className="flex flex-wrap items-center gap-3">
         <h1 className="mr-auto text-2xl font-semibold tracking-tight">{t("Painel de atendimento")}</h1>
         <select

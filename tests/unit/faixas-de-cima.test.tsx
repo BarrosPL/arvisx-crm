@@ -89,7 +89,7 @@ describe("quem desconta as faixas", () => {
       casca.split("min-h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px))]").length - 1,
     ).toBe(1);
     expect(inbox).toMatch(
-      /h-\[calc\(100dvh-var\(--faixas-de-cima,0px\)-var\(--folha-vao,0px\)-3\.5rem/,
+      /h-\[calc\(100dvh-var\(--faixas-de-cima,0px\)-var\(--folha-vao,0px\)-var\(--altura-do-topo,3\.5rem\)/,
     );
   });
 

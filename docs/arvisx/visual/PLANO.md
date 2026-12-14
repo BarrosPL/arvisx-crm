@@ -39,16 +39,34 @@ Este é o plano para trazer o protótipo aprovado `frontend-novo` ("Órbita") pa
 
 ### O que ficou diferente do protótipo na etapa 1, e por quê
 
-1. **Os controles globais continuam no topo, no computador.** São eles: organização, busca, sino, aviso de proposta, painel do módulo e menu do usuário. No protótipo eles moram na coluna do menu.
+1. **[Resolvido na etapa 1b]** **Os controles globais continuam no topo, no computador.** São eles: organização, busca, sino, aviso de proposta, painel do módulo e menu do usuário. No protótipo eles moram na coluna do menu.
    - Por que ficou assim: movê-los obriga a montar cada controle uma vez só, e não duas escondidas por CSS. Duas montagens duplicam `data-testid` e quebram os e2e no modo estrito. Também duplicariam a busca de avisos.
    - Fica para a **etapa 1b**: os controles vão para a coluna do menu com uma montagem só, e o `TopBar` fica só no celular.
-2. **Os grupos do menu continuam abertos por padrão.** No protótipo, abrem só Atendimento, Vendas e CRM e o grupo da tela atual.
+2. **[Resolvido na etapa 1b]** **Os grupos do menu continuam abertos por padrão.** No protótipo, abrem só Atendimento, Vendas e CRM e o grupo da tela atual.
    - Por que ficou assim: os testes de unidade do menu contam com tudo aberto.
    - Fica para a etapa 1b, junto com o teste da dobra (`tests/e2e/navegacao.spec.ts`, 1280×900).
 3. **O anel de foco segue o accent (navy), não o ouro.** Assim ele acompanha a cor do revendedor (`cssDaMarca`).
 4. **No escuro, o accent é o degrau 300 da rampa.** O 400 não chega a 3:1 contra as superfícies escuras do protótipo. Por isso a cor exata de uma marca clara do cliente aparece um degrau acima no escuro (por exemplo, o amarelo `#f5c518` vira `#ffcc08`).
 5. **As cores de estado (sucesso, aviso, erro, info) ficaram as da `main`.** São quase iguais às do protótipo, e a reconciliação de marca está calibrada nelas.
 6. **Textos corridos ainda citam "CRM ›" e "Agente de IA ›"** em vários avisos, por exemplo "Cadastre em CRM › Ver tudo em CRM › Etapas do funil". Eles devem acompanhar os nomes novos dos grupos. Fica para a etapa de cada tela, com as traduções.
+
+## Etapa 1b — controles globais no menu (feita)
+
+PR #52 (base `visual/integracao`).
+
+- **Controles na coluna do menu, no computador:** organização, busca (Ctrl K), sino e painel do módulo no alto; a conta, com idioma e tema ao lado, no rodapé. No menu recolhido (64px) eles ficam em coluna, só o ícone.
+- **Uma montagem só:** a casca lê a largura por `useTelaLarga` (`lib/ui/tela-larga.ts`, corte de 48rem) e monta cada controle ou no menu (tela larga) ou no cabeçalho do celular (`TopBar`, agora `md:hidden`). Enquanto a largura é desconhecida (servidor e hidratação), os dois lugares reservam o espaço sem nada clicável. Nenhum `data-testid` duplica.
+- **Painel do módulo:** o provider foi para `Sidebar`, ao lado do botão, fora do `<aside>`. O cartão de proposta em destaque continua montado no `TopBar` (é portal, aparece em qualquer largura).
+- **`--altura-do-topo`:** 3.5rem no celular e 0 de `md` para cima. As telas que se dimensionam por `100dvh` (Inbox, Funil, Casos, Painel, editor de canvas, painel do módulo) descontam a variável, não o `3.5rem` literal.
+- **Grupos do menu:** abrem por padrão Atendimento, Vendas e CRM e o grupo da tela atual. A escolha fica no navegador (`sidebar-grupos-abertos`). Grupo fechado continua na árvore com `hidden`.
+- **Testes ajustados:** unitários do menu (`hidden: true` para links de grupo fechado, caso novo dos grupos abertos), e2e da dobra (mede só links à vista), de Atividades (abre o grupo Análise antes) e da lista do menu por empresa (`includeHidden`).
+
+O que ficou diferente do protótipo:
+
+- O botão de recolher o menu continua na linha da logo (no protótipo ele fica na linha da busca). Os testes `sidebar-botao-recolher` prendem esse lugar.
+- O menu da conta tem os mesmos itens de antes (nome e e-mail, Modo administrador, Sair). Idioma e tema ficam como botões ao lado do avatar, e não dentro do menu: "trocar de idioma em dois cliques de qualquer tela" é contrato do `SeletorDeIdioma`, e os e2e de idioma clicam nele direto. Os itens a mais do menu do protótipo (Meu perfil, Notificações, Trocar de empresa, Ajuda) não entraram, para não criar porta nova.
+- A organização não mostra o nome do plano embaixo (o protótipo mostra "Plano Profissional"): a casca não tem esse dado.
+- O botão do Vix e o aviso de nova versão ficaram onde já estavam.
 
 ## Etapas seguintes
 

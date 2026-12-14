@@ -1,6 +1,7 @@
 "use client";
 import { useTransition } from "react";
-import { useUser, useAuth } from "@/hooks/auth/AuthProvider";
+import { useUser, useAuth, useActiveOrg } from "@/hooks/auth/AuthProvider";
+import { cn } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -25,15 +26,29 @@ function initials(name: string | null, email: string): string {
   return email.slice(0, 2).toUpperCase();
 }
 
-export function UserMenu() {
+/**
+ * `lugar`: "topo" é o cabeçalho do celular; "menu" é o rodapé da coluna do menu
+ * no computador (protótipo "Órbita": avatar, nome e organização numa linha, e o
+ * menu da conta abre para cima); "trilho" é o menu recolhido de 64px, em coluna.
+ * Idioma e tema continuam a um clique, ao lado do avatar, nos três lugares — no
+ * menu e no trilho o botão da conta vem primeiro (`order-first`).
+ */
+export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" }) {
   const t = useT();
   const user = useUser();
+  const org = useActiveOrg();
   const { signOut } = useAuth();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
 
   return (
-    <div className="flex items-center gap-2">
+    <div
+      className={cn(
+        "flex items-center gap-2",
+        lugar === "menu" && "w-full min-w-0 gap-0.5",
+        lugar === "trilho" && "flex-col gap-1",
+      )}
+    >
       <SeletorDeIdioma />
       {/*
         ABAIXO DE 360px O TEMA SAI DO TOPO, E ISSO É O QUE LIBERTA A BUSCA.
@@ -51,17 +66,49 @@ export function UserMenu() {
         em `prefers-color-scheme` e a preferência salva vale; em 360px ou mais
         o botão segue na tela.
       */}
-      <ThemeToggle className="max-[359px]:hidden" />
+      <ThemeToggle className={lugar === "topo" ? "max-[359px]:hidden" : undefined} />
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="rounded-full" aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}>
-            <Avatar className="h-8 w-8">
-              {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-              <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>
-            </Avatar>
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" className="min-w-[220px]">
+        {lugar === "menu" ? (
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}
+              className="order-first flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-sidebar-hover"
+            >
+              <Avatar className="h-8 w-8 shrink-0">
+                {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
+                <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>
+              </Avatar>
+              <span className="flex min-w-0 flex-col">
+                <span className="truncate text-[13px] font-semibold text-sidebar-active-foreground">
+                  {user.full_name ?? user.email}
+                </span>
+                {org?.name ? (
+                  <span className="truncate text-[11px] text-sidebar-muted">{org.name}</span>
+                ) : null}
+              </span>
+            </button>
+          </DropdownMenuTrigger>
+        ) : (
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="ghost"
+              size="icon"
+              className={cn("rounded-full", lugar === "trilho" && "order-first")}
+              aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}
+            >
+              <Avatar className="h-8 w-8">
+                {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
+                <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>
+              </Avatar>
+            </Button>
+          </DropdownMenuTrigger>
+        )}
+        <DropdownMenuContent
+          align={lugar === "topo" ? "end" : "start"}
+          side={lugar === "topo" ? undefined : lugar === "trilho" ? "right" : "top"}
+          className="min-w-[220px]"
+        >
           <DropdownMenuLabel>
             <div className="flex flex-col">
               <span className="text-sm font-medium">{user.full_name ?? user.email}</span>

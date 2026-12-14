@@ -284,7 +284,7 @@
      editor passava 18px da tela: a página rolava, o canto do desenho ficava cortado e o screenshot de
      página inteira redimensionava a janela e fechava o popover do gatilho (e2e da 1.145). */
   --altura-do-editor: calc(
-    100dvh - 3.5rem - var(--faixas-de-cima, 0px) - var(--rodape-ocupado, 0px) - var(--folha-vao, 0px)
+    100dvh - var(--altura-do-topo, 3.5rem) - var(--faixas-de-cima, 0px) - var(--rodape-ocupado, 0px) - var(--folha-vao, 0px)
   );
   height: var(--altura-do-editor);
   min-height: var(--altura-do-editor);
@@ -1755,6 +1755,16 @@
    `--color-bg` a 92% com desfoque e fio embaixo. */
 html {
   --folha-vao: 0px;
+  /* A altura do cabeçalho do celular (`TopBar`, `h-14`). No computador não há
+     barra no topo (etapa 1b: os controles moram na coluna do menu), então ela
+     vale zero de `md` para cima. Telas que se dimensionam por `100dvh` descontam
+     esta variável, e não um `3.5rem` literal. */
+  --altura-do-topo: 3.5rem;
+}
+@media (width >= 48rem) {
+  html {
+    --altura-do-topo: 0px;
+  }
 }
 .folha-topo {
   background-color: color-mix(in srgb, var(--color-bg) 92%, transparent);
