@@ -14,6 +14,10 @@ Este é o plano para trazer o protótipo aprovado `frontend-novo` ("Órbita") pa
 - **Telas dos agentes de comentários ficam fora desta frente.**
 - **Fluxo de git:** cada etapa sai de `visual/integracao`, abre PR com base `visual/integracao` e é mesclada com o CI verde. A ida para a `main` e o deploy ficam com o coordenador, depois de todas as etapas.
 
+## Decisão: tela de entrada (login) só muda as cores
+
+Decisão do Lucas (14/12/2026). A fachada de acesso — `app/(public)/layout.tsx`, login, MFA, esqueci a senha e trocar senha — fica com o layout, a estrutura, os textos e os elementos de hoje. Nenhuma etapa redesenha essas telas, e o login do protótipo `frontend-novo` NÃO é usado. Muda só a paleta: o painel continua escuro nos dois temas, trocando o petróleo e o ouro antigos pelo navy (`#111a2b`) e o ouro do Órbita; o celular de amostra do painel (`fachada.css`) usa as superfícies escuras do Órbita; o formulário deixou de ser preso no claro e segue o tema, escuro por padrão, com os tokens da etapa 1. Feito no PR da branch `visual/login-cores`.
+
 ## Etapa 1 — fundação (feita)
 
 - **Tokens** (`app/globals.css`):
