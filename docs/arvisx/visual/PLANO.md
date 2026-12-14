@@ -655,6 +655,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 11 — Financeiro (16 funções)
 
+**Estado: PR da branch `visual/etapa-11-financeiro`** (base `visual/integracao`), primeira passada: título de Comandas, Honorários e Faturamento no tamanho do `.page__title` (antes 20px). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Comandas (7)
 
 - [ ] Módulo financeiro desinstalado = 404 — ``/app/comandas`` (`app/app/comandas/layout.tsx`) · protótipo ``#/comandas``
