@@ -362,6 +362,14 @@ Telas do inventário: CRM › Contatos, CRM › Ficha do contato.
 
 ### Etapa 5 — Agenda (29 funções)
 
+**Estado: PR da branch `visual/etapa-5-agenda`** (base `visual/integracao`). Só aparência: nenhuma das 29 funções abaixo mudou.
+
+- Título da Agenda e do Aviso de agendamento no tamanho do `.page__title` (36px na tela larga).
+- Dia / Semana / Mês no segmento `.seg` (antes o marcado era o botão cheio no accent).
+- Grade: dia da semana em mono caixa alta; hoje no círculo de ouro (semana, dia e mês), como no protótipo.
+
+Diferente do protótipo: a agenda não ganhou a coluna lateral com o minicalendário, o cartão "Hoje" e o seletor de Pessoas em cartão (o filtro de pessoas, o cartão do Google e o Histórico continuam onde estão); o subtítulo continua o texto de hoje, sem "mês · N compromissos"; as trilhas de cor por pessoa continuam as oito de hoje (medidas pelo `agenda-kit-visual`).
+
 Telas do inventário: Atendimento › Agenda, Atendimento › Aviso de agendamento.
 
 - [ ] Visão Dia / Semana / Mês (celular abre em Dia) — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``

@@ -804,7 +804,7 @@ export function AgendaClient({
 
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{tituloDaAgenda ?? t("Agendamentos")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{tituloDaAgenda ?? t("Agendamentos")}</h1>
           <p className="text-sm text-muted-foreground">
             {t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
           </p>
@@ -936,7 +936,8 @@ export function AgendaClient({
           <FiltroDePessoas pessoas={pessoas} isolada={isolada} onIsolar={setIsolada} />
           <div
             data-testid="alternador-de-visao"
-            className="flex items-center gap-0.5 rounded-md border border-border bg-surface p-0.5"
+            // Design "Órbita": o segmento `.seg` do protótipo.
+            className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
           >
             {VISOES.filter((v) => v.id !== "quadro" || temQuadro).map((v) => (
               <button
@@ -954,11 +955,11 @@ export function AgendaClient({
                   //
                   // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
                   // corte que `components/ui/button.tsx` já usa.
-                  "min-h-11 rounded-sm px-3 py-1 text-xs transition-colors duration-fast ease-out lg:min-h-0 lg:px-2.5",
+                  "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8",
                   "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                   visao === v.id
-                    ? "bg-accent font-semibold text-accent-foreground"
-                    : "text-text-muted hover:bg-surface-elevated hover:text-text",
+                    ? "bg-surface text-text shadow-sm"
+                    : "text-text-muted hover:text-text",
                 )}
               >
                 {t(v.rotulo)}
