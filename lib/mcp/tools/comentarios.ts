@@ -88,7 +88,7 @@ const listarShape = {
 export const crmListComments: McpToolDefinition<typeof listarShape> = {
   name: "crm_list_comments",
   description:
-    "Lista os comentários recebidos nas publicações do Instagram, do mais recente para o mais antigo, com o texto " +
+    "Lista os comentários recebidos nas publicações do Instagram e da página do Facebook (campo `rede`), do mais recente para o mais antigo, com o texto " +
     "inteiro, quem comentou, a publicação e o que já foi feito (resposta pública, resposta privada, estado). " +
     "Paginada: repita com o `cursor` devolvido enquanto `tem_mais` for verdadeiro.",
   inputSchema: listarShape,

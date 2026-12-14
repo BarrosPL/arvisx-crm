@@ -29,7 +29,7 @@
  *
  * ─── Comentário não é mensagem ──────────────────────────────────────────────
  *
- * O comentário em publicação do Instagram NÃO passa pela ingestão social: ele
+ * O comentário em publicação do Instagram ou da página NÃO passa pela ingestão social: ele
  * não cria contato, conversa nem negócio. Vai para `./comentarios.ts`, que
  * obedece ao modo do canal (desligado por padrão), grava em `social_comments`
  * e avisa os sistemas de fora. A sessão é achada do mesmo jeito, pela conta.
@@ -41,7 +41,7 @@ import { logger } from "@/lib/logger";
 import { socialMessageId } from "../social/catalog";
 import type { SocialMessage } from "../social/parser";
 import { ingestZernioInbound } from "../zernio/ingest";
-import { registrarComentario } from "./comentarios";
+import { aplicarAlteracaoDoComentario, registrarComentario } from "./comentarios";
 import { perfilDoParticipante } from "./perfil";
 import { sessaoPelaConta, tokenDaSessao, type SessaoDireta } from "./store";
 import type { EventoDireto } from "./webhook";
@@ -191,6 +191,10 @@ export async function processarEventosDiretos(
     try {
       if (evento.tipo === "comentario") {
         desfechos.push(await registrarComentario(db, sessao, evento));
+        continue;
+      }
+      if (evento.tipo === "comentario_alterado") {
+        desfechos.push(await aplicarAlteracaoDoComentario(db, sessao, evento));
         continue;
       }
       if (evento.tipo === "mensagem") {

@@ -8931,7 +8931,7 @@ export const DICIONARIO: Traducoes = {
   // #2812 — o gatilho de ficha SEM número que recebe um.
   "Quando um contato ganhar um telefone": { es: "Cuando un contacto reciba un teléfono" },
   // Comentários do Instagram (migration 9810).
-  "Quando chegar um comentário no Instagram": { es: "Cuando llegue un comentario en Instagram" },
+  "Quando chegar um comentário no Instagram ou no Facebook": { es: "Cuando llegue un comentario en Instagram o en Facebook" },
   "Texto do comentário": { es: "Texto del comentario" },
   "Publicação (id)": { es: "Publicación (id)" },
   "Comentários só existem em conexões do Instagram.": { es: "Los comentarios solo existen en conexiones de Instagram." },
@@ -8940,7 +8940,7 @@ export const DICIONARIO: Traducoes = {
   },
   // Comentários do Instagram (migration 9812): as capacidades do catálogo.
   "Listar comentários das publicações": { es: "Listar comentarios de las publicaciones" },
-  "Mostra os comentários recebidos nas publicações do Instagram, com o texto inteiro, quem comentou e o que já foi respondido.": { es: "Muestra los comentarios recibidos en las publicaciones de Instagram, con el texto completo, quién comentó y lo que ya se respondió." },
+  "Mostra os comentários recebidos nas publicações do Instagram e da página do Facebook, com o texto inteiro, quem comentou e o que já foi respondido.": { es: "Muestra los comentarios recibidos en las publicaciones de Instagram y de la página de Facebook, con el texto completo, quién comentó y lo que ya se respondió." },
   "Comentários das publicações": { es: "Comentarios de las publicaciones" },
   "Ver um comentário": { es: "Ver un comentario" },
   "Mostra um comentário com o texto inteiro, as respostas já dadas e até quando ainda dá para responder em privado.": { es: "Muestra un comentario con el texto completo, las respuestas ya dadas y hasta cuándo todavía se puede responder en privado." },
@@ -9050,6 +9050,27 @@ export const DICIONARIO: Traducoes = {
   "Comentários do Instagram": { es: "Comentarios de Instagram" },
   "O que as pessoas comentaram nas publicações do Instagram, e o que já foi respondido em público e em privado.": { es: "Lo que la gente comentó en las publicaciones de Instagram, y lo que ya se respondió en público y en privado." },
   "Voltar ao Inbox": { es: "Volver al Inbox" },
+  // Comentários da página do Facebook (spec agente-de-comentarios, PR 2).
+  "Os comentários são guardados e as respostas são publicadas de verdade na página do Facebook.": { es: "Los comentarios se guardan y las respuestas se publican de verdad en la página de Facebook." },
+  "Comentários da página": { es: "Comentarios de la página" },
+  "Esta conexão ainda não tem a permissão de comentários da página do Facebook, então a Meta não entrega os comentários nem aceita as respostas. Reautorize e mantenha todas as permissões marcadas. As mensagens continuam funcionando normalmente.": { es: "Esta conexión todavía no tiene el permiso de comentarios de la página de Facebook, así que Meta no entrega los comentarios ni acepta las respuestas. Reautoriza y mantén todos los permisos marcados. Los mensajes siguen funcionando normalmente." },
+  "No modo ativo, toda resposta a comentário feita pela equipe ou por um sistema externo é publicada na página do Facebook, à vista de todos, e a resposta privada chega pelo Messenger a quem comentou. Para testar sem publicar, use Registrando.": { es: "En el modo activo, toda respuesta a un comentario hecha por el equipo o por un sistema externo se publica en la página de Facebook, a la vista de todos, y la respuesta privada llega por Messenger a quien comentó. Para probar sin publicar, usa Registrando." },
+  "A rede não confirmou esta resposta: ela pode ter sido publicada ou não. Confira na página do Facebook antes de enviar de novo.": { es: "La red no confirmó esta respuesta: puede haberse publicado o no. Revisa en la página de Facebook antes de enviarla de nuevo." },
+  "Resposta publicada na página do Facebook.": { es: "Respuesta publicada en la página de Facebook." },
+  "Ocultação registrada como simulada. Nada mudou no Facebook.": { es: "Ocultación registrada como simulada. Nada cambió en Facebook." },
+  "Comentário ocultado na página do Facebook.": { es: "Comentario ocultado en la página de Facebook." },
+  "O Facebook só aceita resposta privada até 7 dias depois do comentário, e este prazo já passou.": { es: "Facebook solo acepta respuesta privada hasta 7 días después del comentario, y ese plazo ya pasó." },
+  "A mensagem vai pelo Messenger para quem comentou. O Facebook aceita uma por comentário, até 7 dias depois dele.": { es: "El mensaje va por Messenger a quien comentó. Facebook acepta uno por comentario, hasta 7 días después de él." },
+  "A resposta aparece na publicação da página, à vista de todos. O CRM envia uma por comentário.": { es: "La respuesta aparece en la publicación de la página, a la vista de todos. El CRM envía una por comentario." },
+  "O comentário deixa de aparecer para o público na publicação. Com a conexão em modo de registro, a ocultação fica só anotada e nada muda no Facebook.": { es: "El comentario deja de aparecer para el público en la publicación. Con la conexión en modo de registro, la ocultación solo queda anotada y nada cambia en Facebook." },
+  "Os comentários só são guardados quando a conexão do Instagram ou da página do Facebook está em modo Registrando ou Ativo. Quem administra liga isso em Conexões › Facebook / Instagram.": { es: "Los comentarios solo se guardan cuando la conexión de Instagram o de la página de Facebook está en modo Registrando o Activo. Quien administra lo activa en Conexiones › Facebook / Instagram." },
+  "Oculto na rede": { es: "Oculto en la red" },
+  "Apagado na rede": { es: "Borrado en la red" },
+  "Este comentário foi apagado na rede. Não há mais o que responder.": { es: "Este comentario se borró en la red. Ya no hay nada que responder." },
+  "O que as pessoas comentaram nas publicações do Instagram e da página do Facebook, e o que já foi respondido em público e em privado.": { es: "Lo que la gente comentó en las publicaciones de Instagram y de la página de Facebook, y lo que ya se respondió en público y en privado." },
+  "Comentários do Instagram e do Facebook": { es: "Comentarios de Instagram y Facebook" },
+  "Esta página está sem autorização da Meta. Reconecte em Conexões › Facebook / Instagram.": { es: "Esta página no tiene autorización de Meta. Vuelve a conectar en Conexiones › Facebook / Instagram." },
+  "A Meta não confirmou a assinatura dos comentários desta página. Tente de novo.": { es: "Meta no confirmó la suscripción a los comentarios de esta página. Inténtalo de nuevo." },
   // #1749 — o gatilho de "negócio alterado" e a recusa da condição que só ele
   // aceita.
   "Quando um negócio for alterado": { es: "Cuando se modifique un negocio" },

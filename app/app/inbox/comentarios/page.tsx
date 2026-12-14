@@ -11,14 +11,14 @@ export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Comentários" };
 
 /**
- * Comentários do Instagram — a tela da equipe humana.
+ * Comentários do Instagram e da página do Facebook — a tela da equipe humana.
  *
  * Mora DENTRO do Atendimento (`/app/inbox/comentarios`) e não tem item próprio
  * no menu: o menu lateral está no limite medido (`tests/e2e/navegacao.spec.ts`),
  * e comentário é uma entrada de conversa como a mensagem direta. Chega-se por
  * dois atalhos: o do Inbox (`AtalhoDosComentarios`, para gerente e
  * administrador, quando a empresa tem a conexão direta) e o do cartão do
- * Instagram em Conexões. Como filha do Inbox, herda o plano dele.
+ * Instagram ou do Facebook em Conexões. Como filha do Inbox, herda o plano dele.
  *
  * Gerente para cima — o mesmo papel que as rotas `/api/v1/social-comments`
  * exigem (`app/api/v1/social-comments/_borda.ts`). Quem recusa de verdade é a
@@ -54,7 +54,7 @@ export default async function ComentariosPage({
           <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Comentários", idioma)}</h1>
           <p className="text-sm text-muted-foreground">
             {traduzir(
-              "O que as pessoas comentaram nas publicações do Instagram, e o que já foi respondido em público e em privado.",
+              "O que as pessoas comentaram nas publicações do Instagram e da página do Facebook, e o que já foi respondido em público e em privado.",
               idioma,
             )}
           </p>

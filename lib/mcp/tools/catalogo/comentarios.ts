@@ -44,7 +44,7 @@ export const TOOLS_COMENTARIOS = declararTools([
     category: "read",
     rotulo: "Listar comentários das publicações",
     explicacao:
-      "Mostra os comentários recebidos nas publicações do Instagram, com o texto inteiro, quem comentou e o que já foi respondido.",
+      "Mostra os comentários recebidos nas publicações do Instagram e da página do Facebook, com o texto inteiro, quem comentou e o que já foi respondido.",
     oQueToca: "Comentários das publicações",
     risco: "seguro",
     pacotes: ["reter"],

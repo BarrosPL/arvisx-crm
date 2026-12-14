@@ -88,6 +88,8 @@ export interface Comentario {
   /** O id do comentário na rede. */
   comment_id: string;
   channel_session_id: string;
+  /** A rede do comentário: `instagram` ou `facebook` (página). */
+  rede: "instagram" | "facebook";
   /**
    * O modo ATUAL de comentários da conexão que recebeu este comentário (`off`,
    * `registrar` ou `real`). `null` quando a conexão foi removida ou não deu
@@ -102,7 +104,11 @@ export interface Comentario {
   ad_id: string | null;
   ad_title: string | null;
   ao_vivo: boolean;
-  author: { id: string | null; username: string | null };
+  /**
+   * Quem comentou. O Instagram manda o nome de usuário (`username`); a página
+   * do Facebook manda o nome (`name`).
+   */
+  author: { id: string | null; username: string | null; name: string | null };
   /** O texto inteiro, sem corte. */
   text: string | null;
   commented_at: string;
@@ -112,6 +118,10 @@ export interface Comentario {
   public_reply: RespostaPublica | null;
   private_reply: RespostaPrivada | null;
   hidden: Ocultacao | null;
+  /** Quando a rede avisou que o comentário foi apagado (só a página avisa). Apagado não aceita resposta. */
+  removido_na_rede_em: string | null;
+  /** Quando a rede avisou que o comentário está oculto, por quem quer que seja (só a página avisa). */
+  oculto_na_rede_em: string | null;
   ignore_reason: string | null;
   contact_id: string | null;
   created_at: string;

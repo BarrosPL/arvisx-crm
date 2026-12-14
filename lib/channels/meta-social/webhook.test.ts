@@ -150,6 +150,7 @@ describe("lerWebhookDireto — comentários do Instagram", () => {
         adTitle: null,
         autorId: "232323232",
         autorUsuario: "cliente.exemplo",
+        autorNome: null,
         texto: "Qual o valor?",
         aoVivo: false,
         proprio: false,
@@ -212,7 +213,7 @@ describe("lerWebhookDireto — comentários do Instagram", () => {
     });
   });
 
-  it("comentário NÃO é lido no objeto `page` (Facebook fica fora) e não atrapalha as mensagens", () => {
+  it("no objeto `page` só o campo `feed` é comentário: `comments` ali não é lido, e não atrapalha as mensagens", () => {
     expect(
       lerWebhookDireto({ object: "page", entry: [{ id: PAGINA, time: 1, changes: [{ field: "comments", value: BASE }] }] }),
     ).toEqual([]);
@@ -228,5 +229,93 @@ describe("lerWebhookDireto — comentários do Instagram", () => {
       ],
     });
     expect(misto.map((e) => e.tipo)).toEqual(["comentario", "mensagem"]);
+  });
+});
+
+describe("lerWebhookDireto — comentários da página do Facebook (campo `feed`)", () => {
+  const POST = `${PAGINA}_5550001`;
+  const COMENT = `${POST.split("_")[1]}_7770001`;
+  const NOVO = {
+    item: "comment",
+    verb: "add",
+    comment_id: COMENT,
+    post_id: POST,
+    parent_id: POST,
+    from: { id: PSID, name: "Maria Souza" },
+    message: "Quanto custa?",
+    created_time: 1_763_640_000,
+  };
+  const feed = (valor: unknown, field = "feed") => ({
+    object: "page",
+    entry: [{ id: PAGINA, time: 1_763_640_005, changes: [{ field, value: valor }] }],
+  });
+
+  it("⭐ comentário novo: a conta é a página, o autor vem com o NOME, a mídia é a publicação", () => {
+    expect(lerWebhookDireto(feed(NOVO))).toEqual([
+      {
+        tipo: "comentario",
+        rede: "facebook",
+        conta: PAGINA,
+        commentId: COMENT,
+        // Direto na publicação: o `parent_id` é a própria publicação, então não há pai.
+        parentId: null,
+        mediaId: POST,
+        mediaProductType: null,
+        adId: null,
+        adTitle: null,
+        autorId: PSID,
+        autorUsuario: null,
+        autorNome: "Maria Souza",
+        texto: "Quanto custa?",
+        aoVivo: false,
+        proprio: false,
+        quando: new Date(1_763_640_000_000).toISOString(),
+      },
+    ]);
+  });
+
+  it("resposta a outro comentário guarda o pai; sem `verb` vale como novo; data ISO é lida", () => {
+    const [e] = lerWebhookDireto(
+      feed({ ...NOVO, verb: undefined, parent_id: "5550001_6660001", created_time: "2025-11-20T12:00:00+0000" }),
+    );
+    expect(e).toMatchObject({ tipo: "comentario", parentId: "5550001_6660001", quando: "2025-11-20T12:00:00.000Z" });
+  });
+
+  it("⭐ comentário da PRÓPRIA página sai marcado como próprio (não entra na fila)", () => {
+    expect(lerWebhookDireto(feed({ ...NOVO, from: { id: PAGINA, name: "Loja" } }))[0]).toMatchObject({ proprio: true });
+  });
+
+  it.each([
+    ["edited", "editado", "Quanto custa a peça?"],
+    ["remove", "removido", null],
+    ["hide", "oculto", null],
+    ["unhide", "reexibido", null],
+  ])("verbo %s vira alteração %s, com a hora da entrega", (verb, alteracao, texto) => {
+    expect(lerWebhookDireto(feed({ ...NOVO, verb, message: "Quanto custa a peça?" }))).toEqual([
+      {
+        tipo: "comentario_alterado",
+        rede: "facebook",
+        conta: PAGINA,
+        commentId: COMENT,
+        alteracao,
+        texto,
+        quando: new Date(1_763_640_005_000).toISOString(),
+      },
+    ]);
+  });
+
+  it("o que não é comentário fica de fora: publicação, reação, verbo desconhecido, outro campo, id com barra", () => {
+    expect(lerWebhookDireto(feed({ item: "status", verb: "add", post_id: POST, message: "Novidade" }))).toEqual([]);
+    expect(lerWebhookDireto(feed({ item: "reaction", verb: "add", post_id: POST, reaction_type: "like" }))).toEqual([]);
+    expect(lerWebhookDireto(feed({ ...NOVO, verb: "constructor" }))).toEqual([]);
+    expect(lerWebhookDireto(feed({ ...NOVO, verb: "block" }))).toEqual([]);
+    expect(lerWebhookDireto(feed(NOVO, "mention"))).toEqual([]);
+    expect(lerWebhookDireto(feed({ ...NOVO, comment_id: "123/comments" }))).toEqual([]);
+    expect(lerWebhookDireto(feed({ ...NOVO, comment_id: undefined }))).toEqual([]);
+    expect(lerWebhookDireto(feed("lixo"))).toEqual([]);
+  });
+
+  it("o campo `feed` no objeto `instagram` não é lido", () => {
+    expect(lerWebhookDireto({ ...feed(NOVO), object: "instagram" })).toEqual([]);
   });
 });

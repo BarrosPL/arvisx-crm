@@ -114,7 +114,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_consultar_receita": { tokens: 403, motivo: BASE },
   "crm_list_privacy_requests": { tokens: 248, motivo: BASE },
   "crm_get_prospecting_site_audit": { tokens: 220, motivo: BASE },
-  "crm_list_comments": { tokens: 320, motivo: COMENTARIOS + " +9 na 9841: o filtro `estado` ganhou `sugerido` e `com_a_equipe`, os estados do agente de comentários, para a fila de sugestões ser filtrável pelo MCP" },
+  "crm_list_comments": { tokens: 330, motivo: COMENTARIOS + " +9 na 9841: o filtro `estado` ganhou `sugerido` e `com_a_equipe`, os estados do agente de comentários, para a fila de sugestões ser filtrável pelo MCP; +10 na 9842: a descrição diz que a lista traz também a página do Facebook (campo `rede`), senão o agente externo supõe que todo comentário é do Instagram" },
   "crm_get_comment": { tokens: 192, motivo: COMENTARIOS },
   "crm_reply_comment": { tokens: 281, motivo: COMENTARIOS },
   "crm_private_reply_comment": { tokens: 311, motivo: COMENTARIOS },
@@ -365,7 +365,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // Merge Deskcomm 1.145 (11/12/2026): +272 e +357 das duas leituras da hotelaria
 // (`crm_hotelaria_reservas_do_hospede` e `crm_hotelaria_disponibilidade`), que o
 // upstream somou ao seu teto. MEDIDO pelo próprio teste: 54177 = 53548 + 272 + 357.
-const TETO_TOTAL = 54186;
+// Comentários da página do Facebook (9842, 14/12/2026): +10 de `crm_list_comments`.
+// MEDIDO pelo próprio teste: 54196 = 54186 + 10.
+const TETO_TOTAL = 54196;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

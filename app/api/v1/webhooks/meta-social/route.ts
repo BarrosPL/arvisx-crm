@@ -17,7 +17,9 @@
  * vai no corpo, e a falha vai ao log — nunca fica muda.
  *
  * O mesmo endereço recebe os comentários do Instagram (campos `comments` e
- * `live_comments` do objeto `instagram`). Eles passam pela mesma assinatura e
+ * `live_comments` do objeto `instagram`) e os da página do Facebook (campo `feed`
+ * do objeto `page`, assinado por página só quando os comentários dela estão
+ * ligados — `lib/channels/meta-social/store.ts`). Eles passam pela mesma assinatura e
  * pela mesma busca de sessão; o que acontece depois depende do modo da conexão
  * (desligado por padrão) e está em `lib/channels/meta-social/comentarios.ts`.
  */

@@ -157,11 +157,79 @@ it("sem a permissão: avisa e oferece Reautorizar, que refaz o login sem descone
   // E é o login de REAUTORIZAÇÃO (revisão de 20/11, item 2.20): só ele pede as
   // permissões de comentários.
   expect(h.post).toHaveBeenCalledTimes(1);
-  expect(h.post).toHaveBeenCalledWith("/api/v1/channels/meta-social", { acao: "iniciar", para_comentarios: true });
+  expect(h.post).toHaveBeenCalledWith("/api/v1/channels/meta-social", {
+    acao: "iniciar",
+    para_comentarios: true,
+    rede: "instagram",
+  });
   expect(JSON.parse(window.sessionStorage.getItem("conexao-direta-reautorizar") ?? "null")).toEqual({
     conta: "178",
+    rede: "instagram",
     contasConectadas: ["178", "111"],
   });
+});
+
+// ─── Comentários da página do Facebook no cartão ────────────────────────────
+
+it("⭐ o cartão da página do Facebook tem o bloco Comentários da página, com o modo e o Ver comentários", async () => {
+  h.get.mockResolvedValue(conexoes({ ...FB, comentarios: comentarios("real", true) }));
+  montar();
+  expect(await screen.findByText("Comentários da página")).toBeInTheDocument();
+  expect(screen.getByTestId("estado-dos-comentarios")).toHaveTextContent("Ativo");
+  expect(screen.getByText(/publicadas de verdade na página do Facebook/)).toBeInTheDocument();
+  expect(screen.getByRole("link", { name: "Ver comentários" })).toHaveAttribute("href", "/app/inbox/comentarios?canal=s2");
+});
+
+it("⭐ página sem a permissão: o aviso fala da página, e Reautorizar pede as permissões do FACEBOOK", async () => {
+  window.sessionStorage.clear();
+  h.get.mockResolvedValue(conexoes({ ...FB, comentarios: comentarios("off", false) }));
+  h.post.mockRejectedValue(new Error("falhou de propósito"));
+  montar();
+  expect(await screen.findByTestId("falta-permissao-de-comentarios")).toHaveTextContent(/comentários da página do Facebook/);
+  fireEvent.click(screen.getByTestId("reautorizar-para-comentarios"));
+  await screen.findByText("falhou de propósito");
+  expect(h.post).toHaveBeenCalledWith("/api/v1/channels/meta-social", {
+    acao: "iniciar",
+    para_comentarios: true,
+    rede: "facebook",
+  });
+  expect(JSON.parse(window.sessionStorage.getItem("conexao-direta-reautorizar") ?? "null")).toMatchObject({
+    conta: "111",
+    rede: "facebook",
+  });
+});
+
+it("volta da reautorização da PÁGINA: a página vem marcada pelo próprio id, só com o Facebook", async () => {
+  window.sessionStorage.setItem(
+    "conexao-direta-reautorizar",
+    JSON.stringify({ conta: "111", rede: "facebook", contasConectadas: ["111"] }),
+  );
+  h.params = new URLSearchParams({ meta_estado: "estado-assinado", meta_code: "codigo-da-meta" });
+  h.get.mockResolvedValue(conexoes({ ...FB, comentarios: comentarios("off", false) }));
+  h.post
+    .mockResolvedValueOnce({
+      data: {
+        selecao: "lacre",
+        instagram_permitido: true,
+        paginas: [
+          { id: "999", nome: "Outra página", pode_mensagens: true, instagram: null },
+          { id: "111", nome: "Loja", pode_mensagens: true, instagram: { id: "178", username: "loja" } },
+        ],
+      },
+    })
+    .mockResolvedValueOnce({ data: { conectadas: [] } });
+  montar();
+  expect(await screen.findByTestId("aviso-de-reautorizacao")).toBeInTheDocument();
+  fireEvent.click(screen.getByTestId("confirmar-pagina-meta"));
+  await vi.waitFor(() =>
+    expect(h.post).toHaveBeenLastCalledWith("/api/v1/channels/meta-social", {
+      acao: "conectar",
+      selecao: "lacre",
+      page_id: "111",
+      // A página não tinha o Instagram conectado: reautorizar não o cria.
+      redes: ["facebook"],
+    }),
+  );
 });
 
 it("volta da reautorização: a página da conta já vem marcada, só com as redes que ela já tinha", async () => {

@@ -92,6 +92,7 @@ function comentario(id: string, org: string, extra: Record<string, unknown> = {}
     id,
     organization_id: org,
     channel_session_id: org === ORG ? CANAL : CANAL_DA_OUTRA,
+    rede: "instagram",
     comment_id: ID_NA_REDE,
     parent_comment_id: null,
     media_id: "17900000000000123",
@@ -101,12 +102,15 @@ function comentario(id: string, org: string, extra: Record<string, unknown> = {}
     ao_vivo: false,
     author_id: AUTOR,
     author_username: "cliente.exemplo",
+    author_name: null,
     text: "quanto custa?",
     commented_at: haDias(1),
     estado: "novo",
     public_reply: null,
     private_reply: null,
     hidden: null,
+    removido_na_rede_em: null,
+    oculto_na_rede_em: null,
     ignore_reason: null,
     contact_id: null,
     created_at: haDias(1),
@@ -197,7 +201,7 @@ describe("ler e listar", () => {
     const c = await lerComentario(db, ORG, COMENTARIO, TOKEN);
     expect(c.text).toBe(longo);
     expect(c.private_reply_deadline).toBe("2026-11-08T10:00:00.000Z");
-    expect(c.author).toEqual({ id: AUTOR, username: "cliente.exemplo" });
+    expect(c.author).toEqual({ id: AUTOR, username: "cliente.exemplo", name: null });
   });
 
   // A tela usa o modo para saber se a resposta simulada ainda trava o comentário.
@@ -889,6 +893,66 @@ describe("ocultação simulada não trava a ocultação real", () => {
     await ocultarComentario(db, ORG, COMENTARIO, TOKEN);
     const erro = await recusa(responderEmPublico(db, ORG, COMENTARIO, { text: "oi" }, TOKEN));
     expect(erro.code).toBe("comentario_oculto");
+  });
+});
+
+describe("comentário da página do Facebook", () => {
+  const ID_DA_PAGINA = "5550001_7770001";
+
+  /** A conexão vira a da página, e o comentário é da rede facebook. */
+  function montarPagina(modo: string, extra: Record<string, unknown> = {}) {
+    const db = montar(modo, { rede: "facebook", comment_id: ID_DA_PAGINA, author_username: null, author_name: "Maria Souza", ...extra });
+    const sessao = banco.tabelas.channel_sessions!.find((c) => c.id === CANAL)!;
+    sessao.metadata = { social_platform: "facebook", comentarios_modo: modo };
+    sessao.display_name = "facebook · Loja";
+    return db;
+  }
+
+  it("⭐ a leitura diz a rede e o nome de quem comentou", async () => {
+    const c = await lerComentario(montarPagina("registrar"), ORG, COMENTARIO, TOKEN);
+    expect(c.rede).toBe("facebook");
+    expect(c.author).toEqual({ id: AUTOR, username: null, name: "Maria Souza" });
+    expect(c.removido_na_rede_em).toBeNull();
+  });
+
+  it("⭐ modo real: a resposta pública vai em {comentário}/comments", async () => {
+    const r = await responderEmPublico(montarPagina("real"), ORG, COMENTARIO, { text: "Olá!" }, TOKEN);
+    expect(rede).toHaveBeenCalledTimes(1);
+    expect(chamadasARede()[0]!.url.pathname.endsWith(`/${ID_DA_PAGINA}/comments`)).toBe(true);
+    expect(r.comment.public_reply).toMatchObject({ simulada: false, situacao: "concluida" });
+  });
+
+  it("⭐ modo real: ocultar manda is_hidden", async () => {
+    await ocultarComentario(montarPagina("real"), ORG, COMENTARIO, TOKEN);
+    expect(JSON.parse(String(chamadasARede()[0]!.init.body))).toEqual({ is_hidden: true });
+  });
+
+  it("⭐ comentário apagado na rede: responder e ocultar recusam (422), sem rede e sem gravar", async () => {
+    const db = montarPagina("real", { removido_na_rede_em: haDias(0) });
+    for (const acao of [
+      () => responderEmPublico(db, ORG, COMENTARIO, { text: "Olá!" }, TOKEN),
+      () => responderEmPrivado(db, ORG, COMENTARIO, { text: "Olá!" }, TOKEN),
+      () => ocultarComentario(db, ORG, COMENTARIO, TOKEN),
+    ]) {
+      const erro = await recusa(acao());
+      expect([erro.status, erro.code]).toEqual([422, "comentario_removido"]);
+    }
+    expect(rede).not.toHaveBeenCalled();
+    expect(linha().public_reply).toBeNull();
+    expect(linha().private_reply).toBeNull();
+    expect(linha().hidden).toBeNull();
+  });
+
+  it("⭐ comentário de uma rede na conexão da OUTRA rede: 409 canal_indisponivel, sem rede", async () => {
+    // A linha diz instagram, mas a conexão agora é a da página.
+    const db = montar("real");
+    banco.tabelas.channel_sessions!.find((c) => c.id === CANAL)!.metadata = {
+      social_platform: "facebook",
+      comentarios_modo: "real",
+    };
+    const erro = await recusa(responderEmPublico(db, ORG, COMENTARIO, { text: "Olá!" }, TOKEN));
+    expect([erro.status, erro.code]).toEqual([409, "canal_indisponivel"]);
+    expect(rede).not.toHaveBeenCalled();
   });
 });
 

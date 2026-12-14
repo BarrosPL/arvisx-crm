@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * O atalho do Inbox para a tela de Comentários do Instagram.
+ * O atalho do Inbox para a tela de Comentários do Instagram e da página do Facebook.
  *
  * Só aparece para quem pode usar a tela (gerente e administrador DA EMPRESA) e
  * só quando a empresa tem a conexão direta com a Meta — a única que recebe
@@ -36,7 +36,7 @@ export function AtalhoDosComentarios() {
       <Button asChild variant="ghost" size="sm" className="w-full justify-center gap-2">
         <Link href="/app/inbox/comentarios">
           <ChatCircle size={16} weight="regular" aria-hidden />
-          {t("Comentários do Instagram")}
+          {t("Comentários do Instagram e do Facebook")}
         </Link>
       </Button>
     </div>

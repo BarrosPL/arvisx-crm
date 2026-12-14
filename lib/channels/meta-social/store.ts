@@ -36,7 +36,7 @@ import {
 } from "./comentarios";
 import { ErroDaGraph } from "./graph";
 import {
-  ESCOPOS_DE_COMENTARIOS,
+  ESCOPOS_DE_COMENTARIOS_POR_REDE,
   assinarAppNaPagina,
   desassinarAppDaPagina,
   type PaginaAutorizada,
@@ -335,8 +335,16 @@ export async function conectarPagina(db: SupabaseClient, pedido: PedidoDeConexao
     gravadas.push({ channelSessionId: (data as { id: string }).id, rede: alvo.rede, conta: alvo.conta, nome: alvo.nome, jaExistia: false });
   }
 
+  // A assinatura SUBSTITUI os campos: o `feed` (comentários da página) só
+  // continua se a conexão do Facebook desta página está com os comentários
+  // ligados — reconectar não pode desligá-los calado.
+  const doFacebook = await sessaoPelaConta(db, pagina.id);
+  const comComentariosDaPagina =
+    doFacebook?.organizationId === pedido.organizationId &&
+    doFacebook.rede === "facebook" &&
+    lerModoDeComentarios(doFacebook.metadata) !== "off";
   try {
-    await assinarAppNaPagina(pagina.id, pagina.token, pedido.appSecret);
+    await assinarAppNaPagina(pagina.id, pagina.token, pedido.appSecret, { comComentariosDaPagina });
   } catch (erro) {
     for (const g of gravadas) {
       await db
@@ -375,35 +383,49 @@ export interface EstadoDosComentarios {
    * feita antes de elas serem pedidas: ali elas nunca foram concedidas.
    */
   escopo_concedido: boolean;
-  /** Dá para receber e responder comentário por esta conexão (Instagram + permissões). */
+  /** Dá para receber e responder comentário por esta conexão (as permissões da rede dela). */
   disponivel: boolean;
 }
 
-/** O estado dos comentários de uma conexão — o que a tela e a API mostram. Pura. */
+/**
+ * O estado dos comentários de uma conexão — o que a tela e a API mostram. Pura.
+ * As permissões conferidas são as da REDE da conexão (`ESCOPOS_DE_COMENTARIOS_POR_REDE`).
+ */
 export function estadoDosComentarios(sessao: Pick<SessaoDireta, "rede" | "metadata">): EstadoDosComentarios {
   const gravados = sessao.metadata[CHAVE_DOS_ESCOPOS];
   const concedidos = new Set(Array.isArray(gravados) ? gravados.filter((e) => typeof e === "string") : []);
-  const escopo = ESCOPOS_DE_COMENTARIOS.every((e) => concedidos.has(e));
+  const escopo = ESCOPOS_DE_COMENTARIOS_POR_REDE[sessao.rede].every((e) => concedidos.has(e));
   return {
     modo: lerModoDeComentarios(sessao.metadata),
     escopo_concedido: escopo,
-    disponivel: sessao.rede === "instagram" && escopo,
+    disponivel: escopo,
   };
 }
 
 /**
- * Muda o modo de comentários de UMA conexão do Instagram.
+ * Muda o modo de comentários de UMA conexão (Instagram ou página do Facebook).
  *
  * Só esta função escreve `comentarios_modo`: conectar e reautorizar preservam
  * o que estiver gravado. Quem chama é a rota, que confere o papel e audita.
  * Não exige as permissões de comentários: ligar `registrar` antes de
  * reautorizar não quebra nada — a Meta só não entrega o que não foi permitido.
+ *
+ * Na página do Facebook, ligar e desligar também mexe na ASSINATURA da página:
+ * o campo `feed` entra quando o modo sai de `off` e sai quando volta a `off`
+ * (`assinarAppNaPagina`). A ordem segue o lado seguro:
+ *   - ligar: assina ANTES de gravar. A Meta recusando, o modo não muda e a
+ *     frase dela volta (502) — gravar "ligado" sem receber nada enganaria;
+ *   - desligar: grava `off` ANTES e desassina depois, como melhor esforço. Com
+ *     `off` o comentário que ainda chegar é descartado, então a falha na Meta
+ *     não reabre nada; ela só fica no log.
+ * O Instagram não tem assinatura por conta: o campo é escolhido no painel do app.
  */
 export async function definirModoDeComentarios(
   db: SupabaseClient,
   org: string,
   sessionId: string,
   modo: ModoDeComentarios,
+  opcoes: { appSecret?: string | null } = {},
 ): Promise<{ anterior: ModoDeComentarios; atual: ModoDeComentarios }> {
   const { data, error } = await db
     .from("channel_sessions")
@@ -416,11 +438,10 @@ export async function definirModoDeComentarios(
   if (error) throw new ErroDaConexaoDireta("Não foi possível ler a conexão.", 500, "internal_error");
   const sessao = data ? paraSessao(data as LinhaDaSessao) : null;
   if (!sessao) throw new ErroDaConexaoDireta("Conexão não encontrada.", 404, "not_found");
-  if (sessao.rede !== "instagram") {
-    throw new ErroDaConexaoDireta("Comentários só existem em conexões do Instagram.", 422, "invalid_request");
-  }
   const anterior = lerModoDeComentarios(sessao.metadata);
   if (anterior === modo) return { anterior, atual: modo };
+  const muda = sessao.rede === "facebook" && (anterior === "off") !== (modo === "off");
+  if (muda && modo !== "off") await assinarComentariosDaPagina(db, sessao, true, opcoes.appSecret ?? null);
   const { error: erroAoGravar } = await db
     .from("channel_sessions")
     .update({ metadata: { ...sessao.metadata, [CHAVE_DO_MODO_DE_COMENTARIOS]: modo } })
@@ -429,7 +450,56 @@ export async function definirModoDeComentarios(
   if (erroAoGravar) {
     throw new ErroDaConexaoDireta("Não foi possível mudar o modo dos comentários. Tente de novo.", 500, "internal_error");
   }
+  if (muda && modo === "off") {
+    try {
+      await assinarComentariosDaPagina(db, sessao, false, opcoes.appSecret ?? null);
+    } catch (erro) {
+      logger.warn("[meta-social] comentários da página desligados, mas o feed não saiu da assinatura", {
+        organization_id: org,
+        channel_session_id: sessionId,
+        erro: erro instanceof Error ? erro.message : String(erro),
+      });
+    }
+  }
   return { anterior, atual: modo };
+}
+
+/**
+ * Refaz a assinatura da página da conexão do Facebook, com ou sem o `feed`.
+ * Lança `ErroDaConexaoDireta` com a frase certa quando não dá.
+ */
+async function assinarComentariosDaPagina(
+  db: SupabaseClient,
+  sessao: SessaoDireta,
+  comComentariosDaPagina: boolean,
+  appSecret: string | null,
+): Promise<void> {
+  if (!appSecret) {
+    throw new ErroDaConexaoDireta(
+      "O app da Meta desta instalação ainda não está configurado. Quem administra a instalação precisa cadastrar o App ID e a chave secreta em Administração › API Oficial da Meta.",
+      503,
+      "meta_app_nao_configurado",
+    );
+  }
+  const cred = await tokenDaSessao(db, sessao.organizationId, sessao.conta);
+  if (!cred) {
+    throw new ErroDaConexaoDireta(
+      "Esta página está sem autorização da Meta. Reconecte em Conexões › Facebook / Instagram.",
+      409,
+      "canal_indisponivel",
+    );
+  }
+  try {
+    await assinarAppNaPagina(cred.pageId, cred.token, appSecret, { comComentariosDaPagina });
+  } catch (erro) {
+    throw new ErroDaConexaoDireta(
+      erro instanceof ErroDaGraph
+        ? erro.message
+        : "A Meta não confirmou a assinatura dos comentários desta página. Tente de novo.",
+      502,
+      "upstream_unavailable",
+    );
+  }
 }
 
 /**
@@ -464,6 +534,23 @@ export async function desconectarSessao(
   const pageId = linha.meta_social_page_id ?? linha.meta_social_account_id;
 
   const desassinada = await desfazerNaMeta(db, org, sessionId, pageId, linha.meta_social_token_encrypted, appSecret);
+  // A página continua assinada (o Instagram dela segue conectado), mas a
+  // conexão do Facebook sai: o `feed` sai da assinatura junto, senão a página
+  // continuaria mandando cada post e cada comentário para nada. Melhor esforço.
+  if (desassinada === "outra_rede_ainda_usa" && linha.meta_social_account_id === pageId && appSecret) {
+    try {
+      const token = linha.meta_social_token_encrypted
+        ? await decryptWebhookSecret(db, linha.meta_social_token_encrypted)
+        : null;
+      if (token) await assinarAppNaPagina(pageId, token, appSecret, { comComentariosDaPagina: false });
+    } catch (erro) {
+      logger.warn("[meta-social] a página segue assinada com o feed depois de desconectar o Facebook", {
+        organization_id: org,
+        channel_session_id: sessionId,
+        erro: erro instanceof Error ? erro.message : String(erro),
+      });
+    }
+  }
 
   const agora = new Date().toISOString();
   const { error: erroArquivo } = await db

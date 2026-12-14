@@ -15249,6 +15249,7 @@ export type Database = {
           ad_title: string | null;
           ao_vivo: boolean;
           author_id: string | null;
+          author_name: string | null;
           author_username: string | null;
           channel_session_id: string;
           comment_id: string;
@@ -15261,11 +15262,13 @@ export type Database = {
           ignore_reason: string | null;
           media_id: string | null;
           media_product_type: string | null;
+          oculto_na_rede_em: string | null;
           organization_id: string;
           parent_comment_id: string | null;
           private_reply: Json | null;
           public_reply: Json | null;
           rede: string;
+          removido_na_rede_em: string | null;
           text: string | null;
           updated_at: string;
         };
@@ -15275,6 +15278,7 @@ export type Database = {
           ad_title?: string | null;
           ao_vivo?: boolean;
           author_id?: string | null;
+          author_name?: string | null;
           author_username?: string | null;
           channel_session_id: string;
           comment_id: string;
@@ -15287,11 +15291,13 @@ export type Database = {
           ignore_reason?: string | null;
           media_id?: string | null;
           media_product_type?: string | null;
+          oculto_na_rede_em?: string | null;
           organization_id: string;
           parent_comment_id?: string | null;
           private_reply?: Json | null;
           public_reply?: Json | null;
           rede?: string;
+          removido_na_rede_em?: string | null;
           text?: string | null;
           updated_at?: string;
         };
@@ -15300,6 +15306,7 @@ export type Database = {
           ad_title?: string | null;
           ao_vivo?: boolean;
           author_id?: string | null;
+          author_name?: string | null;
           author_username?: string | null;
           channel_session_id?: string;
           comment_id?: string;
@@ -15312,11 +15319,13 @@ export type Database = {
           ignore_reason?: string | null;
           media_id?: string | null;
           media_product_type?: string | null;
+          oculto_na_rede_em?: string | null;
           organization_id?: string;
           parent_comment_id?: string | null;
           private_reply?: Json | null;
           public_reply?: Json | null;
           rede?: string;
+          removido_na_rede_em?: string | null;
           text?: string | null;
           updated_at?: string;
         };

@@ -15,9 +15,10 @@
  *   - volta do login (`?meta_estado&meta_code`) → conclui sozinho e mostra as
  *     páginas autorizadas para escolher;
  *   - conectadas → cada conta com pausar, renomear, IA, atendimento e desconectar;
- *   - no Instagram → o estado dos COMENTÁRIOS (desligado, registrando, ativo), a
- *     troca de modo, o aviso de permissão que falta e "Reautorizar para
- *     comentários".
+ *   - no Instagram e na página do Facebook → o estado dos COMENTÁRIOS
+ *     (desligado, registrando, ativo), a troca de modo, o aviso de permissão
+ *     que falta e "Reautorizar para comentários" (que pede as permissões de
+ *     comentários DAQUELA rede).
  *
  * Reautorizar é o MESMO login, refeito: a conexão não é apagada, e o modo dos
  * comentários não muda (quem o grava é só `definirModoDeComentarios`, no
@@ -55,7 +56,7 @@ import { RenomearConexao } from "./RenomearConexao";
 type Rede = "facebook" | "instagram";
 type ModoDeComentarios = "off" | "registrar" | "real";
 
-/** O que `GET /api/v1/channels/meta-social` diz dos comentários de uma conexão do Instagram. */
+/** O que `GET /api/v1/channels/meta-social` diz dos comentários de uma conexão (Instagram ou página). */
 interface Comentarios {
   modo: ModoDeComentarios;
   escopo_concedido: boolean;
@@ -70,7 +71,7 @@ interface Conexao {
   display_name: string | null;
   status: string;
   metadata: Record<string, unknown> | null;
-  /** Só nas conexões do Instagram; ausente em servidor anterior aos comentários. */
+  /** Ausente em servidor anterior aos comentários (e no Facebook, em servidor anterior aos da página). */
   comentarios?: Comentarios | null;
 }
 
@@ -102,10 +103,30 @@ const SELO_DO_MODO: Record<ModoDeComentarios, "neutral" | "info" | "success"> = 
   registrar: "info",
   real: "success",
 };
-const O_QUE_O_MODO_FAZ: Record<ModoDeComentarios, string> = {
-  off: "Os comentários que chegam são descartados e nada é respondido.",
-  registrar: "Os comentários são guardados. As respostas ficam só anotadas, como simuladas: nada é publicado.",
-  real: "Os comentários são guardados e as respostas são publicadas de verdade no Instagram.",
+const O_QUE_O_MODO_FAZ: Record<Rede, Record<ModoDeComentarios, string>> = {
+  instagram: {
+    off: "Os comentários que chegam são descartados e nada é respondido.",
+    registrar: "Os comentários são guardados. As respostas ficam só anotadas, como simuladas: nada é publicado.",
+    real: "Os comentários são guardados e as respostas são publicadas de verdade no Instagram.",
+  },
+  facebook: {
+    off: "Os comentários que chegam são descartados e nada é respondido.",
+    registrar: "Os comentários são guardados. As respostas ficam só anotadas, como simuladas: nada é publicado.",
+    real: "Os comentários são guardados e as respostas são publicadas de verdade na página do Facebook.",
+  },
+};
+const TITULO_DOS_COMENTARIOS: Record<Rede, string> = { instagram: "Comentários", facebook: "Comentários da página" };
+const FALTA_PERMISSAO: Record<Rede, string> = {
+  instagram:
+    "Esta conexão ainda não tem a permissão de comentários do Instagram, então a Meta não entrega os comentários nem aceita as respostas. Reautorize e mantenha todas as permissões marcadas. As mensagens continuam funcionando normalmente.",
+  facebook:
+    "Esta conexão ainda não tem a permissão de comentários da página do Facebook, então a Meta não entrega os comentários nem aceita as respostas. Reautorize e mantenha todas as permissões marcadas. As mensagens continuam funcionando normalmente.",
+};
+const AVISO_DO_MODO_REAL: Record<Rede, string> = {
+  instagram:
+    "No modo ativo, toda resposta a comentário feita pela equipe ou por um sistema externo é publicada no Instagram, à vista de todos, e a resposta privada chega como mensagem direta a quem comentou. Para testar sem publicar, use Registrando.",
+  facebook:
+    "No modo ativo, toda resposta a comentário feita pela equipe ou por um sistema externo é publicada na página do Facebook, à vista de todos, e a resposta privada chega pelo Messenger a quem comentou. Para testar sem publicar, use Registrando.",
 };
 
 /**
@@ -116,6 +137,8 @@ const O_QUE_O_MODO_FAZ: Record<ModoDeComentarios, string> = {
 const CHAVE_DA_REAUTORIZACAO = "conexao-direta-reautorizar";
 interface Reautorizacao {
   conta: string;
+  /** De qual rede é a conexão reautorizada. Ausente (guardado antes do Facebook) = Instagram. */
+  rede?: Rede;
   contasConectadas: string[];
 }
 function guardarReautorizacao(r: Reautorizacao): void {
@@ -132,7 +155,11 @@ function retomarReautorizacao(): Reautorizacao | null {
     if (!cru) return null;
     const v = JSON.parse(cru) as Partial<Reautorizacao> | null;
     if (!v || typeof v.conta !== "string" || !Array.isArray(v.contasConectadas)) return null;
-    return { conta: v.conta, contasConectadas: v.contasConectadas.filter((c): c is string => typeof c === "string") };
+    return {
+      conta: v.conta,
+      rede: v.rede === "facebook" ? "facebook" : "instagram",
+      contasConectadas: v.contasConectadas.filter((c): c is string => typeof c === "string"),
+    };
   } catch {
     return null;
   }
@@ -198,11 +225,23 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
         // vem marcada, só com as redes que ela JÁ tinha — reautorizar não pode
         // criar, de carona, uma conexão do Messenger que a empresa não pediu.
         const reautorizacao = retomarReautorizacao();
-        const daConta = reautorizacao ? r.data.paginas.find((p) => p.instagram?.id === reautorizacao.conta) : undefined;
+        // A conta do Instagram é achada pelo Instagram ligado à página; a do
+        // Facebook é a própria página.
+        const daConta = reautorizacao
+          ? r.data.paginas.find((p) =>
+              reautorizacao.rede === "facebook" ? p.id === reautorizacao.conta : p.instagram?.id === reautorizacao.conta,
+            )
+          : undefined;
         if (reautorizacao) setReautorizando({ achou: Boolean(daConta) });
         if (reautorizacao && daConta) {
           setPagina(daConta.id);
-          setRedes(reautorizacao.contasConectadas.includes(daConta.id) ? ["facebook", "instagram"] : ["instagram"]);
+          // Só as redes que a página JÁ tinha: reautorizar não cria, de carona,
+          // a conexão da outra rede.
+          const outraConta = reautorizacao.rede === "facebook" ? daConta.instagram?.id : daConta.id;
+          const daReautorizada: Rede = reautorizacao.rede ?? "instagram";
+          setRedes(
+            outraConta && reautorizacao.contasConectadas.includes(outraConta) ? ["facebook", "instagram"] : [daReautorizada],
+          );
           return;
         }
         const primeira = r.data.paginas[0];
@@ -219,13 +258,13 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
    * a Meta ainda não as liberou para o app, pedi-las derrubaria o login de quem
    * só quer mensagens.
    */
-  async function iniciar(paraComentarios = false) {
+  async function iniciar(paraComentarios = false, rede: Rede = "instagram") {
     setOcupado("iniciar");
     setErro(null);
     try {
       const r = await apiClient.post<{ data: { url: string } }>(
         "/api/v1/channels/meta-social",
-        paraComentarios ? { acao: "iniciar", para_comentarios: true } : { acao: "iniciar" },
+        paraComentarios ? { acao: "iniciar", para_comentarios: true, rede } : { acao: "iniciar" },
       );
       window.location.assign(r.data.url);
     } catch (e) {
@@ -243,9 +282,10 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
   async function reautorizar(conexao: Conexao) {
     guardarReautorizacao({
       conta: conexao.conta,
+      rede: conexao.rede,
       contasConectadas: (estado?.conexoes ?? []).map((c) => c.conta),
     });
-    await iniciar(true);
+    await iniciar(true, conexao.rede);
   }
 
   async function mudarModo(conexao: Conexao, modo: ModoDeComentarios) {
@@ -509,22 +549,22 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
                   {t("A Meta não confirmou o recebimento desta conta. Clique em Conectar de novo e escolha a mesma página.")}
                 </p>
               )}
-              {c.rede === "instagram" && c.comentarios && (
+              {c.comentarios && (
                 <div className="flex flex-col gap-2 border-t pt-3" data-testid="comentarios-da-conexao">
                   <div className="flex flex-wrap items-center gap-2">
-                    <p className="text-sm font-medium">{t("Comentários")}</p>
+                    <p className="text-sm font-medium">{t(TITULO_DOS_COMENTARIOS[c.rede])}</p>
                     <Badge variant={SELO_DO_MODO[c.comentarios.modo]} data-testid="estado-dos-comentarios">
                       {t(ROTULO_DO_MODO[c.comentarios.modo])}
                     </Badge>
                   </div>
-                  <p className="text-xs text-muted-foreground">{t(O_QUE_O_MODO_FAZ[c.comentarios.modo])}</p>
+                  <p className="text-xs text-muted-foreground">{t(O_QUE_O_MODO_FAZ[c.rede][c.comentarios.modo])}</p>
                   {!c.comentarios.escopo_concedido && (
                     <p
                       role="status"
                       data-testid="falta-permissao-de-comentarios"
                       className="rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-text-muted"
                     >
-                      {t("Esta conexão ainda não tem a permissão de comentários do Instagram, então a Meta não entrega os comentários nem aceita as respostas. Reautorize e mantenha todas as permissões marcadas. As mensagens continuam funcionando normalmente.")}
+                      {t(FALTA_PERMISSAO[c.rede])}
                     </p>
                   )}
                   <div className="flex flex-wrap items-end gap-2">
@@ -589,7 +629,7 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
           <AlertDialogHeader>
             <AlertDialogTitle>{t("Publicar as respostas de verdade?")}</AlertDialogTitle>
             <AlertDialogDescription>
-              {t("No modo ativo, toda resposta a comentário feita pela equipe ou por um sistema externo é publicada no Instagram, à vista de todos, e a resposta privada chega como mensagem direta a quem comentou. Para testar sem publicar, use Registrando.")}
+              {t(AVISO_DO_MODO_REAL[ligandoDeVerdade?.rede ?? "instagram"])}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
