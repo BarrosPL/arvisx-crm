@@ -845,6 +845,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 16 — IA (177 funções)
 
+**Estado: PR da branch `visual/etapa-16-ia`** (base `visual/integracao`), primeira passada: os títulos de página das telas de IA (Fluxos de atendimento, Avisos de caso, Credenciais, Equipe pronta, Evolução, Follow-ups e o dossiê do follow-up, O que o agente sabe e a fonte, Memória, Provedores, Roteadores, Execuções, Roteamento, Traços do turno, Skills, Uso) no tamanho do `.page__title`. O resto herda os tokens e componentes da etapa 1; as telas dos agentes de comentários não foram tocadas. Nenhuma função mudou. Pendente: conferir cartão a cartão contra os prints `ia_*` do protótipo, em especial o editor de fluxo.
+
 #### Fluxos de atendimento (5)
 
 - [ ] Tela só existe com o módulo fluxos_atendimento (senão 404) — ``/app/ai/atendimento`` (`app/app/ai/atendimento/layout.tsx`) · protótipo ``#/ia/fluxos``
