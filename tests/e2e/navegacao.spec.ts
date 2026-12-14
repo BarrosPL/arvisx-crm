@@ -14,6 +14,7 @@ import * as path from "node:path";
 import { test, expect, type Page } from "./helpers/test";
 
 import { lerCreds, loginComoAdmin, loginComoDono } from "./helpers/login-admin";
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 import { afirmarAdminDeTenantPuro, afirmarDonoDoServidor } from "./utils/precondicao";
 
 let creds = lerCreds();
@@ -168,6 +169,7 @@ test.describe("navegação agrupada", () => {
   test("chega em Conhecimento, que só existia atrás das abas de IA", async ({ page }) => {
     await loginAdmin(page);
 
+    await abrirGrupoDoMenu(page, "Agentes de IA");
     await sidebar(page).getByRole("link", { name: "Ver tudo em IA" }).click();
     await page.waitForURL(/\/app\/ai$/);
 
@@ -190,6 +192,7 @@ test.describe("navegação agrupada", () => {
   test("chega ao canal oficial pelo grupo Canais, não por Configurações", async ({ page }) => {
     await loginAdmin(page);
 
+    await abrirGrupoDoMenu(page, "Canais");
     await sidebar(page).getByRole("link", { name: "Conexões" }).click();
     await page.waitForURL(/\/app\/connections/);
     await expect(page.getByRole("tab", { name: /oficial/i })).toBeVisible();
@@ -391,6 +394,7 @@ test.describe("navegação agrupada", () => {
       fullPage: true,
     });
 
+    await abrirGrupoDoMenu(page, "Análise");
     await sidebar(page).getByRole("link", { name: "Ver tudo em Análise", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/analise$/);
     const relatorioRecebido = page.waitForResponse(
