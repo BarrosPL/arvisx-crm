@@ -63,7 +63,7 @@ export default async function RelatorioDoDiaPage({ params }: { params: Promise<{
     <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-6">
       <header className="flex flex-wrap items-end gap-3">
         <div className="mr-auto">
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
             {t("Relatório do dia")} {linha.dia}
           </h1>
           <p className="text-sm text-text-muted">

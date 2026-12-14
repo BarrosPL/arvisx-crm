@@ -38,7 +38,7 @@ export function ConteudoDoModulo({ modulo }: { modulo: ModuloDoTreinamento }) {
         <p className="text-xs font-semibold text-[var(--color-cta-forte)]">
           {t("Guia de uso")}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">{modulo.titulo}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{modulo.titulo}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">{modulo.resumo}</p>
         <nav aria-label={t("Lições deste módulo")} className="mt-2">
           <ol className="flex flex-col gap-1 text-sm sm:columns-2 sm:block">

@@ -48,7 +48,7 @@ export default async function RelatoriosPage() {
     <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-6">
       <header className="flex flex-wrap items-end gap-3">
         <div className="mr-auto">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Relatórios do dia")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Relatórios do dia")}</h1>
           <p className="text-sm text-text-muted">
             {t("Um relatório por dia, salvo automaticamente na hora marcada. Abra um dia para ver quem foi atendido, o que foi pedido e o que ficou pendente.")}
           </p>

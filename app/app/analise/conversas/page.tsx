@@ -134,7 +134,7 @@ export default async function ConversasEVendasPage({ searchParams }: {
     <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 pb-6">
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Conversas e vendas")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Conversas e vendas")}</h1>
           <p className="text-sm text-muted-foreground">{t("Acompanhe da origem da conversa até o negócio ganho.")}</p>
         </div>
         <div className="flex flex-wrap gap-2">

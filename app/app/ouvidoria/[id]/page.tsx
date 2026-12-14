@@ -89,7 +89,7 @@ export default async function ManifestacaoDaOuvidoriaPage({
   if (!resultado.ok) {
     return (
       <main className="flex h-full flex-col gap-4 md:p-6">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Ouvidoria")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Ouvidoria")}</h1>
         <p className="text-sm text-muted-foreground">
           {resultado.error === "not_found"
             ? t("Manifestação não encontrada.")

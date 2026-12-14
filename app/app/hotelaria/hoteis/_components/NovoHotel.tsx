@@ -53,7 +53,7 @@ export function NovoHotel() {
     const url = `${window.location.origin}${criado.caminho_da_entrada}`;
     return (
       <div className="mx-auto max-w-3xl space-y-6 p-6">
-        <h1 className="text-xl font-semibold">{t("Hotel cadastrado")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Hotel cadastrado")}</h1>
         <Card className="space-y-4 p-6">
           <p>
             {t("Endereço que o sistema do hotel chama:")} <code className="break-all text-sm">{url}</code>
@@ -70,7 +70,7 @@ export function NovoHotel() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <h1 className="text-xl font-semibold">{t("Cadastrar hotel")}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Cadastrar hotel")}</h1>
       <Card className="p-6">
         <form className="space-y-4" onSubmit={(e) => void cadastrar(e)}>
           <div className="space-y-1">

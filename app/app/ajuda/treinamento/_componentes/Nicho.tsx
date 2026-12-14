@@ -39,7 +39,7 @@ export function ConteudoDoNicho({
         <p className="text-xs font-semibold text-[var(--color-cta-forte)]">
           {t("Histórias por nicho")}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">{nicho.titulo}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{nicho.titulo}</h1>
         <p className="max-w-3xl text-sm text-muted-foreground">{nicho.resumo}</p>
       </header>
 
