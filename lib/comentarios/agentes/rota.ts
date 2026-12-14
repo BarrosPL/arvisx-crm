@@ -1,18 +1,18 @@
 /**
  * A porta comum das rotas da tela do agente de comentários
- * (`/api/v1/ai/agents/:id/comentarios/**`): suporte temporário não escreve,
- * papel admin (seção 8 da spec: só o administrador cria, edita, publica e pausa),
- * organização da sessão ou do token (nunca do corpo), e o agente tem de ser um
- * agente de comentários desta organização, não arquivado.
+ * (`/api/v1/ai/agents/:id/comentarios/**`). Cada rota chama, ela mesma e nesta
+ * ordem, `requireSupportWrite()` (suporte temporário não escreve) e
+ * `resolveAuthDual(req, opcoesDaPorta(requestId))` (papel admin, seção 8 da spec:
+ * só o administrador cria, edita, publica e pausa; organização da sessão ou do
+ * token, nunca do corpo). As duas chamadas ficam no arquivo da rota de propósito:
+ * as cercas `suporte-cobertura-de-efeitos` e `telas-do-plano-cercas` leem o texto
+ * da rota. Esta porta faz o resto: teto de escrita do token e a prova de que o
+ * agente é um agente de comentários desta organização, não arquivado.
  */
-import { randomUUID } from "node:crypto";
-import type { NextRequest } from "next/server";
-
-import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { type AuthDual, type AuthDualOptions, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail } from "@/lib/api/wrappers";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
-import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { agenteDeComentariosDaOrg } from "./servidor";
@@ -30,25 +30,26 @@ export interface PortaAberta {
   t: (texto: string) => string;
 }
 
-export async function abrirPortaDoAgente(
-  req: NextRequest,
-  agentId: string,
-  teto: string,
-): Promise<PortaAberta | { ok: false; response: Response }> {
-  const supportDenied = await requireSupportWrite();
-  if (supportDenied) return { ok: false, response: supportDenied };
-  const requestId = randomUUID();
-  if (!UUID_RX.test(agentId)) {
-    return { ok: false, response: fail("invalid_request", "id inválido.", 400, { requestId }) };
-  }
-  const authz = await resolveAuthDual(req, {
+/** As opções de `resolveAuthDual` iguais para todas as rotas da tela do agente. */
+export function opcoesDaPorta(requestId: string): AuthDualOptions {
+  return {
     requestId,
     resource: "ai_agents",
     role: "admin",
     scope: "config:write",
     tokenRole: "admin",
-  });
-  if (!authz.ok) return { ok: false, response: authz.response };
+  };
+}
+
+export async function abrirPortaDoAgente(
+  authz: Extract<AuthDual, { ok: true }>,
+  agentId: string,
+  teto: string,
+  requestId: string,
+): Promise<PortaAberta | { ok: false; response: Response }> {
+  if (!UUID_RX.test(agentId)) {
+    return { ok: false, response: fail("invalid_request", "id inválido.", 400, { requestId }) };
+  }
   const limite = await tetoDeEscritaDoToken(authz, teto, requestId);
   if (limite) return { ok: false, response: limite };
   const t = (texto: string) => traduzir(texto, authz.idioma ?? IDIOMA_PADRAO);

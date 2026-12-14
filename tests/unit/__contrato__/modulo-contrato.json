@@ -78,6 +78,7 @@
     ],
     "agentes_ia": [
       "DELETE /api/v1/ai/agents/[id]",
+      "DELETE /api/v1/ai/agents/[id]/comentarios/regras/[id]",
       "DELETE /api/v1/ai/followup-flows/[id]",
       "DELETE /api/v1/ai/knowledge/sources/[id]",
       "DELETE /api/v1/ai/mapas",
@@ -132,6 +133,8 @@
       "GET /api/v1/ai/usage",
       "GET /api/v1/ai/voz",
       "PATCH /api/v1/ai/agents/[id]",
+      "PATCH /api/v1/ai/agents/[id]/comentarios",
+      "PATCH /api/v1/ai/agents/[id]/comentarios/regras/[id]",
       "PATCH /api/v1/ai/agents/[id]/versions/[id]",
       "PATCH /api/v1/ai/followup-flows/[id]",
       "PATCH /api/v1/ai/inbox/[id]",
@@ -141,6 +144,8 @@
       "PATCH /api/v1/ai/routers/[id]",
       "PATCH /api/v1/ai/routing-results/[id]",
       "POST /api/v1/ai/agents",
+      "POST /api/v1/ai/agents/[id]/comentarios/regras",
+      "POST /api/v1/ai/agents/[id]/comentarios/testar",
       "POST /api/v1/ai/agents/[id]/duplicate",
       "POST /api/v1/ai/agents/[id]/pause",
       "POST /api/v1/ai/agents/[id]/proposals/[id]/apply",
@@ -609,6 +614,11 @@
           "hash": "0973df2a57fee0b8"
         },
         {
+          "nome": "agenteDeComentariosCreateSchema",
+          "origem": "local",
+          "hash": "c0374e83b5aeebd9"
+        },
+        {
           "nome": "agenteDeVozCreateSchema",
           "origem": "@/lib/ai/guardrails-schema",
           "hash": "3eaa867f7e1a3cdc"
@@ -622,6 +632,51 @@
           "nome": "agentPatchSchema",
           "origem": "@/lib/ai/guardrails-schema",
           "hash": "4dd5a06a056c9d33"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/ai/agents/[id]/comentarios": {
+      "corpo": [
+        {
+          "nome": "configuracaoDoAgenteSchema",
+          "origem": "@/lib/comentarios/agentes/schemas",
+          "hash": "710921374d8a9ba0"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/ai/agents/[id]/comentarios/regras": {
+      "corpo": [
+        {
+          "nome": "regraDeRoteamentoSchema",
+          "origem": "@/lib/comentarios/agentes/schemas",
+          "hash": "9f2c2bae418810ca"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/ai/agents/[id]/comentarios/regras/[id]": {
+      "corpo": [
+        {
+          "nome": "regraDeRoteamentoSchema",
+          "origem": "@/lib/comentarios/agentes/schemas",
+          "hash": "9f2c2bae418810ca"
+        },
+        {
+          "nome": "revisaoSchema",
+          "origem": "local",
+          "hash": "52014f5323b8418b"
+        }
+      ],
+      "resposta": []
+    },
+    "/api/v1/ai/agents/[id]/comentarios/testar": {
+      "corpo": [
+        {
+          "nome": "testeDoComentarioSchema",
+          "origem": "local",
+          "hash": "a45db9790c5db97b"
         }
       ],
       "resposta": []

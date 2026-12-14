@@ -7,13 +7,16 @@
  * por conexão (índice único) e uma regra por agente e conexão. Quem decide qual
  * regra atende é `rotearComentario` (`lib/comentarios/agentes/roteamento.ts`).
  */
+import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
+import { resolveAuthDual } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { regraDeRoteamentoSchema } from "@/lib/comentarios/agentes/schemas";
 import { criarRegra } from "@/lib/comentarios/agentes/servidor";
-import { abrirPortaDoAgente } from "@/lib/comentarios/agentes/rota";
+import { abrirPortaDoAgente, opcoesDaPorta } from "@/lib/comentarios/agentes/rota";
+import { requireSupportWrite } from "@/lib/impersonate/support";
 
 export const dynamic = "force-dynamic";
 
@@ -21,7 +24,12 @@ type Ctx = { params: Promise<{ id: string }> };
 
 export async function POST(req: NextRequest, ctx: Ctx): Promise<Response> {
   const { id } = await ctx.params;
-  const porta = await abrirPortaDoAgente(req, id, "ai_agents");
+  const negado = await requireSupportWrite();
+  if (negado) return negado;
+  const requestIdDaPorta = randomUUID();
+  const authz = await resolveAuthDual(req, opcoesDaPorta(requestIdDaPorta));
+  if (!authz.ok) return authz.response;
+  const porta = await abrirPortaDoAgente(authz, id, "ai_agents", requestIdDaPorta);
   if (!porta.ok) return porta.response;
   const { requestId, t } = porta;
 

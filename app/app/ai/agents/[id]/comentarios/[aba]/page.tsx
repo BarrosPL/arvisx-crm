@@ -86,7 +86,10 @@ export default async function AbaDoAgenteDeComentariosPage({
       .from("ai_provider_credentials_safe")
       .select("id, provider, label, is_active")
       .eq("organization_id", org)
-      .eq("is_active", true),
+      .eq("is_active", true)
+      // Só chave conferida: a publicação recusa a não validada
+      // (`credential_not_validated`), então oferecê-la só levaria ao erro.
+      .not("validated_at", "is", null),
     taxaDosUltimos7Dias(admin, org, id),
   ]);
 

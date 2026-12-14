@@ -5,14 +5,17 @@
  * Editar e tirar uma regra de roteamento (ver o POST irmão). Tirar a regra não
  * apaga comentário nem decisão: a decisão guarda `regra_id` com `on delete set null`.
  */
+import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import { z } from "zod";
 
+import { resolveAuthDual } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { regraDeRoteamentoSchema } from "@/lib/comentarios/agentes/schemas";
 import { apagarRegra, salvarRegra } from "@/lib/comentarios/agentes/servidor";
-import { abrirPortaDoAgente, UUID_RX } from "@/lib/comentarios/agentes/rota";
+import { abrirPortaDoAgente, opcoesDaPorta, UUID_RX } from "@/lib/comentarios/agentes/rota";
+import { requireSupportWrite } from "@/lib/impersonate/support";
 
 export const dynamic = "force-dynamic";
 
@@ -22,7 +25,12 @@ const revisaoSchema = z.object({ revision: z.number().int().positive() });
 
 export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   const { id, regraId } = await ctx.params;
-  const porta = await abrirPortaDoAgente(req, id, "ai_agents");
+  const negado = await requireSupportWrite();
+  if (negado) return negado;
+  const requestIdDaPorta = randomUUID();
+  const authz = await resolveAuthDual(req, opcoesDaPorta(requestIdDaPorta));
+  if (!authz.ok) return authz.response;
+  const porta = await abrirPortaDoAgente(authz, id, "ai_agents", requestIdDaPorta);
   if (!porta.ok) return porta.response;
   const { requestId, t } = porta;
   if (!UUID_RX.test(regraId)) return fail("invalid_request", "id inválido.", 400, { requestId });
@@ -63,7 +71,12 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
 
 export async function DELETE(req: NextRequest, ctx: Ctx): Promise<Response> {
   const { id, regraId } = await ctx.params;
-  const porta = await abrirPortaDoAgente(req, id, "ai_agents");
+  const negado = await requireSupportWrite();
+  if (negado) return negado;
+  const requestIdDaPorta = randomUUID();
+  const authz = await resolveAuthDual(req, opcoesDaPorta(requestIdDaPorta));
+  if (!authz.ok) return authz.response;
+  const porta = await abrirPortaDoAgente(authz, id, "ai_agents", requestIdDaPorta);
   if (!porta.ok) return porta.response;
   const { requestId, t } = porta;
   if (!UUID_RX.test(regraId)) return fail("invalid_request", "id inválido.", 400, { requestId });

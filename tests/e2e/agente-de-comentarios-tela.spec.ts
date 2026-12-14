@@ -21,6 +21,8 @@ import * as path from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
 
+import { bufToBytea, encryptKey } from "@/lib/crypto/aes_gcm";
+
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { expect, test } from "./helpers/test";
 import { lerCreds, loginComoAdmin, type CredsE2E } from "./helpers/login-admin";
@@ -56,15 +58,42 @@ test("cria pelo tipo, configura, testa sem efeito e publica o agente de comentá
   const agentId = page.url().match(/agents\/([0-9a-f-]+)\/comentarios/)![1]!;
   await expect(page.getByTestId("estado-do-agente")).toHaveText("Rascunho");
 
+  // A chave da organização, conferida, do provedor que o agente nasceu usando.
+  // O CI não tem chave de IA da instalação, e a publicação exige chave validada;
+  // sem semear a própria, o teste dependeria do que outras specs deixam na org
+  // dividida (medido: uma chave ativa e não validada, e o Publicar deu 422).
+  const { data: versao } = await db
+    .from("ai_agent_versions")
+    .select("organization_id, provider, model")
+    .eq("agent_id", agentId)
+    .single();
+  const rotuloDaChave = `Chave e2e comentários ${Date.now()}`;
+  const cifrada = encryptKey("e2e-comentarios-provedor-controlado");
+  const { data: chave, error: erroDaChave } = await db
+    .from("ai_provider_credentials")
+    .insert({
+      organization_id: versao!.organization_id,
+      provider: versao!.provider,
+      label: rotuloDaChave,
+      api_key_encrypted: bufToBytea(cifrada.ciphertext),
+      api_key_iv: bufToBytea(cifrada.iv),
+      api_key_tag: bufToBytea(cifrada.tag),
+      api_key_last4: cifrada.last4,
+      is_active: true,
+      validated_at: new Date().toISOString(),
+      models_available: [versao!.model],
+    })
+    .select("id")
+    .single();
+  expect(erroDaChave, "semear a chave validada").toBeNull();
+  await page.reload();
+
   const instrucoes = page.getByTestId("instrucoes-do-agente");
   await instrucoes.fill(
     "Tom de voz: simpático. Agradeça elogios e convide quem tiver dúvida a chamar no privado. Nunca diga preço que não esteja no catálogo.",
   );
-  // A chave: a da organização quando há uma do provedor; senão, a da instalação.
-  const opcoesDeChave = page.locator("#chave-do-agente option");
-  if ((await opcoesDeChave.count()) > 1) {
-    await page.locator("#chave-do-agente").selectOption({ index: 1 });
-  }
+  // A chave: a da organização semeada acima.
+  await page.locator("#chave-do-agente").selectOption({ label: rotuloDaChave });
   await page.getByTestId("salvar-instrucoes").click();
   await expect(page.getByText("Rascunho salvo. Publique para valer nos comentários.")).toBeVisible({ timeout: 15_000 });
   await page.screenshot({ path: path.join(EVIDENCIA, "02-editor-instrucoes.png"), fullPage: true });
@@ -124,4 +153,5 @@ test("cria pelo tipo, configura, testa sem efeito e publica o agente de comentá
 
   // Limpa: arquiva, para não deixar agente de teste no ar no banco compartilhado.
   await db.from("ai_agents").update({ archived_at: new Date().toISOString() }).eq("id", agentId);
+  await db.from("ai_provider_credentials").update({ is_active: false }).eq("id", chave!.id);
 });
