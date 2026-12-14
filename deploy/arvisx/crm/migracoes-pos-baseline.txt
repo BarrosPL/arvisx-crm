@@ -307,3 +307,4 @@
 20261212100000_9840_assistente_auth_uid_uma_vez.sql
 20261212150000_9841_agente_de_comentarios_fundacao.sql
 20261214120000_9842_comentarios_da_pagina_do_facebook.sql
+20261214180000_9843_job_comment_turn.sql

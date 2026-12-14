@@ -403,6 +403,31 @@
       "type": "screen",
       "label": "Execuções e prévia",
       "sublabel": "conteudo_bloqueado; revisão pelo operador"
+    },
+    {
+      "id": "comentarioNovo",
+      "lane": "app",
+      "col": 1,
+      "type": "database",
+      "label": "Comentário novo",
+      "sublabel": "social_comments (Instagram/Facebook); gatilho da 9843 enfileira se a conexão tem agente de comentários no ar"
+    },
+    {
+      "id": "comment_turn",
+      "lane": "worker",
+      "col": 2,
+      "type": "backend",
+      "label": "Turno de comentário",
+      "sublabel": "kind: comment_turn · sem contato · roteamento → pré-filtro → teto/orçamento → decisão Zod → guardrails · sem adapter de canal",
+      "tag": "comment_turn"
+    },
+    {
+      "id": "decisaoDeComentario",
+      "lane": "desfecho",
+      "col": 3,
+      "type": "database",
+      "label": "Sugestão do agente",
+      "sublabel": "decisoes_de_comentario 'aguardando' + comentário 'sugerido'; nada publicado (PR 3)"
     }
   ],
   "edges": [
@@ -918,6 +943,27 @@
       "from": "bloqueioProvedor",
       "to": "execucoesFalhas",
       "label": "llm_calls e mensagem sanitizada no teste"
+    },
+    {
+      "id": "comentario-turno",
+      "from": "comentarioNovo",
+      "to": "comment_turn",
+      "label": "um job por comentário (índice único); trigger sem HTTP",
+      "variant": "dashed"
+    },
+    {
+      "id": "comment-turn-decisao",
+      "from": "comment_turn",
+      "to": "decisaoDeComentario",
+      "label": "decisão + auditoria social_comment.sugerido + traço do turno",
+      "variant": "dashed"
+    },
+    {
+      "id": "comment-turn-central",
+      "from": "comment_turn",
+      "to": "inbox",
+      "label": "teto por hora ou orçamento: um aviso aberto na Central",
+      "variant": "dashed"
     }
   ],
   "cards": [

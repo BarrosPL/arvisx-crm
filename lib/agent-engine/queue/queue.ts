@@ -25,7 +25,8 @@ export type JobKind =
   | 'operator_turn'
   | 'transactional_delivery'
   | 'approved_reply'
-  | 'history_analysis';
+  | 'history_analysis'
+  | 'comment_turn';
 export type JobStatus = 'pending' | 'running' | 'done' | 'failed' | 'dead';
 
 export interface JobRow {

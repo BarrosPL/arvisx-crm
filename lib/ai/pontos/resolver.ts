@@ -344,6 +344,10 @@ export const PONTOS_QUE_HERDAM_DO_AGENTE: ReadonlySet<string> = new Set([
   // `PONTOS_DO_AGENTE_PUBLICADO`: lá a escolha pertence à versão publicada, o
   // painel vira somente leitura, e "configurável por organização" morreria.
   "case_chat",
+  // migration 9843 — o turno do agente de comentários passa `model` e
+  // `llmOverride` da versão publicada do agente (`lib/comentarios/agentes/motor/turno.ts`),
+  // como o rascunho sugerido. Sem escolha no painel, vale o modelo do agente.
+  "comment_turn",
 ]);
 
 /**
