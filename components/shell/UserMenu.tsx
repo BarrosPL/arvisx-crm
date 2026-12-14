@@ -68,8 +68,8 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
       */}
       <ThemeToggle className={lugar === "topo" ? "max-[359px]:hidden" : undefined} />
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          {lugar === "menu" ? (
+        {lugar === "menu" ? (
+          <DropdownMenuTrigger asChild>
             <button
               type="button"
               aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}
@@ -88,7 +88,9 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
                 ) : null}
               </span>
             </button>
-          ) : (
+          </DropdownMenuTrigger>
+        ) : (
+          <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
               size="icon"
@@ -100,8 +102,8 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
                 <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>
               </Avatar>
             </Button>
-          )}
-        </DropdownMenuTrigger>
+          </DropdownMenuTrigger>
+        )}
         <DropdownMenuContent
           align={lugar === "topo" ? "end" : "start"}
           side={lugar === "topo" ? undefined : lugar === "trilho" ? "right" : "top"}
