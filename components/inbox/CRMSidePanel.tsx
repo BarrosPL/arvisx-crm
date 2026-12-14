@@ -672,7 +672,7 @@ function NegocioEmDestaque({
       className="rounded-lg border border-accent/40 bg-accent/5 p-3"
     >
       <div className="flex items-baseline justify-between gap-2">
-        <h3 className="text-xs font-semibold text-text">{t("Negócio em destaque")}</h3>
+        <h3 className="text-[13px] font-semibold text-text-muted">{t("Negócio em destaque")}</h3>
         <span className="shrink-0 text-xs tabular-nums text-muted-foreground">
           {formatMoney(lead.value_cents, lead.currency ?? moeda)}
         </span>
@@ -1564,7 +1564,7 @@ export function CRMSidePanel({
   const conteudo: Record<IdModuloDaLateral, ReactNode> = {
     contato: (
       <section data-testid="inbox-contato">
-        <h3 className="text-xs font-semibold text-text">
+        <h3 className="text-[13px] font-semibold text-text-muted">
           {t("Contato")}
         </h3>
         <Card className="mt-2 space-y-2 p-3 text-sm">
@@ -1686,7 +1686,7 @@ export function CRMSidePanel({
     tags: (
       <section data-testid="inbox-tags" className="space-y-3">
         <div className="space-y-2">
-          <h3 className="text-xs font-semibold text-text">{t("Do contato")}</h3>
+          <h3 className="text-[13px] font-semibold text-text-muted">{t("Do contato")}</h3>
           {tags.length > 0 && (
             <div className="flex flex-wrap gap-1">
               {tags.map((tag) => (
@@ -1716,7 +1716,7 @@ export function CRMSidePanel({
             não editável): o bloco é o mesmo, o que muda é o que ele oferece. */}
         {!readonly || (conversation.tags ?? []).length > 0 ? (
           <div className="space-y-2">
-            <h3 className="text-xs font-semibold text-text">{t("Desta conversa")}</h3>
+            <h3 className="text-[13px] font-semibold text-text-muted">{t("Desta conversa")}</h3>
             {readonly ? (
               <div className="flex flex-wrap gap-1">
                 {(conversation.tags ?? []).map((tag) => (
@@ -1773,7 +1773,7 @@ export function CRMSidePanel({
        pergunta a responder é o que ainda está pendente, não quanto vale. */
     demandas: (
       <section data-testid="inbox-demandas">
-        <h3 className="text-xs font-semibold text-text">
+        <h3 className="text-[13px] font-semibold text-text-muted">
           {t("Demandas abertas")}
         </h3>
         {sectionsLoading ? (
@@ -1880,7 +1880,7 @@ export function CRMSidePanel({
     memoria: (
       <>
         <section data-testid="inbox-memoria">
-          <h3 className="text-xs font-semibold">{t("Memória do contato")}</h3>
+          <h3 className="text-[13px] font-semibold text-text-muted">{t("Memória do contato")}</h3>
           <p className="mt-1 text-xs text-muted-foreground">{t("Fatos duráveis registrados nas notas. Pendências pertencem à demanda vigente.")}</p>
           {!sectionsLoading && fatos.map((f) => <details key={f.id} className="mt-2 text-xs"><summary className="wrap-anywhere">{f.headline}</summary><p className="mt-1 whitespace-pre-wrap wrap-anywhere">{f.body}</p></details>)}
           {!sectionsLoading && fatos.length === 0 && <p className="mt-2 text-xs text-muted-foreground">{t("Nenhum fato durável registrado.")}</p>}
@@ -1898,7 +1898,7 @@ export function CRMSidePanel({
 
     leads: (
       <section data-testid="inbox-campos-lead">
-        <h3 className="text-xs font-semibold text-text">
+        <h3 className="text-[13px] font-semibold text-text-muted">
           {t("Negócios recentes")}
         </h3>
         {sectionsLoading ? (
@@ -1952,7 +1952,7 @@ export function CRMSidePanel({
     pedidos: (
       <>
         <section data-testid="inbox-pedidos">
-          <h3 className="text-xs font-semibold text-text">
+          <h3 className="text-[13px] font-semibold text-text-muted">
             {t("Pedidos recentes")}
           </h3>
           {sectionsLoading ? (
@@ -1987,7 +1987,7 @@ export function CRMSidePanel({
     atividade: (
       <>
         <section data-testid="inbox-atividade">
-          <h3 className="text-xs font-semibold text-text">
+          <h3 className="text-[13px] font-semibold text-text-muted">
             {t("Atividade")}
           </h3>
           {sectionsLoading ? (
@@ -2038,7 +2038,7 @@ export function CRMSidePanel({
        atendente abre a conversa para fazer. */
     acervo: (
       <section data-testid="inbox-bloco-acervo">
-        <h3 className="text-xs font-semibold">{t("Acervo")}</h3>
+        <h3 className="text-[13px] font-semibold text-text-muted">{t("Acervo")}</h3>
         <p className="mt-1 mb-2 text-xs text-muted-foreground">
           {t("Pergunte como a IA perguntaria — a resposta vem com a origem de cada trecho.")}
         </p>

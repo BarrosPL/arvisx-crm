@@ -1193,7 +1193,16 @@ function InboxNoEscopo({
           colunas.lista,
         )}
       >
-        <BotaoIniciarConversa />
+        {/* Design "Órbita": o cabeçalho da lista do protótipo (`.inbox__listhead`)
+            — o título da tela e a ação principal na mesma linha. No celular a
+            caixa some (`contents`): o título já está no cabeçalho do celular e o
+            botão vira o flutuante. */}
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2 max-md:contents">
+          <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight max-md:hidden">
+            {t("Conversas")}
+          </h1>
+          <BotaoIniciarConversa />
+        </div>
         <AtalhoDosComentarios />
         <InboxFilters
           value={filterValue}
@@ -1239,8 +1248,10 @@ function InboxNoEscopo({
                   // o rótulo não quebra — quem quebra é a faixa, entre os botões.
                   "h-8 shrink-0 whitespace-nowrap rounded-full px-3 transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                  // Ouro, como a escolha ativa do protótipo: o `text-accent`
+                  // sobre `accent-soft` ficava em 4,1:1 no escuro (axe do e2e).
                   ordemDaFila === valor
-                    ? "bg-accent-soft font-medium text-accent"
+                    ? "bg-ouro-fundo font-semibold text-ouro-texto"
                     : "text-text-muted hover:bg-surface-elevated hover:text-text",
                 )}
               >

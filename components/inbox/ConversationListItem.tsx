@@ -420,8 +420,8 @@ export function ConversationListItem({
         // `group/linha`: a caixa de seleção só aparece com o ponteiro sobre o
         // cartão, com foco de teclado dentro dele, ou marcada (#5472). Ver a
         // classe da própria caixa para as saídas de teclado e de toque.
-        "group/linha relative flex w-full items-start border-b border-border/70",
-        selecionado && "bg-accent-soft",
+        "group/linha relative flex w-full items-start border-b border-border",
+        selecionado && "bg-ouro-fundo",
       )}
       onPointerDownCapture={(e) => {
         ultimoPonteiro.current = e.pointerType;
@@ -514,7 +514,9 @@ export function ConversationListItem({
         onPointerLeave={cancelarToqueLongo}
         onPointerCancel={cancelarToqueLongo}
         className={cn(
-          "group relative flex min-w-0 flex-1 items-start gap-3 px-3 py-2 text-left transition-colors hover:bg-surface-elevated",
+          // Design "Órbita": a linha do protótipo (`.conv`) — 14px de respiro,
+          // 76px de altura mínima, e a aberta em ouro (fundo e fio de 3px).
+          "group relative flex min-h-[76px] min-w-0 flex-1 items-start gap-3 px-4 py-3.5 text-left transition-colors hover:bg-surface-elevated",
           "focus-visible:outline-hidden focus-visible:bg-surface-elevated",
           // `accent-soft`, e não um degrau fixo da rampa: os degraus têm o MESMO
           // hex nos dois temas, e o `accent-50` (quase branco) no escuro deixava o
@@ -526,12 +528,12 @@ export function ConversationListItem({
           isSelected &&
             (selecionado
               ? "hover:bg-transparent focus-visible:bg-transparent focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-              : "bg-accent-soft hover:bg-accent-soft"),
+              : "bg-ouro-fundo hover:bg-ouro-fundo"),
         )}
         aria-current={isSelected ? "true" : undefined}
       >
       {isSelected && (
-        <span className="absolute inset-y-0 left-0 w-0.5 bg-accent" aria-hidden />
+        <span className="absolute inset-y-0 left-0 w-[3px] bg-ouro" aria-hidden />
       )}
       <div className="relative shrink-0">
         <Avatar className="h-10 w-10">
@@ -566,7 +568,7 @@ export function ConversationListItem({
         {naFila && (
           <div className="mb-1 flex items-center gap-1.5">
             <span
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-soft px-1 text-[10px] font-medium tabular-nums text-accent"
+              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ouro-fundo px-1 text-[10px] font-semibold tabular-nums text-ouro-texto"
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
             >
               {queuePosition}º
@@ -581,7 +583,7 @@ export function ConversationListItem({
             <span
               className={cn(
                 "truncate text-sm",
-                unread > 0 ? "font-semibold text-text" : "font-medium text-text",
+                unread > 0 ? "font-bold text-text" : "font-semibold text-text",
                 c?.is_anonymized && "font-normal italic text-text-muted",
               )}
             >
@@ -622,7 +624,10 @@ export function ConversationListItem({
             )}
           </span>
           <span
-            className="shrink-0 text-[11px] tabular-nums text-text-muted"
+            className={cn(
+              "shrink-0 font-mono text-[11px] font-medium tabular-nums",
+              unread > 0 ? "text-text" : "text-text-muted",
+            )}
             // O mesmo lugar da tela mostra duas coisas diferentes conforme a aba:
             // na Fila é "desde quando o cliente ESPERA" (a mensagem mais antiga sem
             // resposta — #990), nas outras é "há quanto tempo a conversa mexeu". O
@@ -648,7 +653,8 @@ export function ConversationListItem({
             {truncated}
           </p>
           {unread > 0 && (
-            <span className="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-accent px-1.5 text-[10px] font-semibold tabular-nums text-accent-foreground">
+            // O `.badge` do protótipo: 20px, cor de alerta, texto `on-status`.
+            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-error px-1.5 text-[11px] font-bold tabular-nums text-on-status">
               {unread}
             </span>
           )}

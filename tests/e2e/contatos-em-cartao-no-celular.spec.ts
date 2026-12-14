@@ -159,9 +159,10 @@ test.describe("contatos em cartão no celular", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("thead")).toBeVisible();
     await expect(todos).toBeHidden();
-    // Os botões de ação voltam ao tamanho de sempre no computador (36 px do size=icon).
+    // Os botões de ação voltam ao tamanho de sempre no computador (40 px do size=icon,
+    // a altura do `.btn` do design "Órbita").
     const editarNoComputador = await medir(linhaDaAna.getByRole("button", { name: `Editar contato ${ANA}` }));
-    expect(editarNoComputador.height).toBe(36);
+    expect(editarNoComputador.height).toBe(40);
     await page.screenshot({ path: path.join(EVIDENCIA, "03-computador-tabela.png") });
 
     await page.setViewportSize({ width: 390, height: 844 });

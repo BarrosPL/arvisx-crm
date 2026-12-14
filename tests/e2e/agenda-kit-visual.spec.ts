@@ -389,13 +389,17 @@ test.describe("kit visual da Agenda", () => {
     const relatorio: string[] = [];
 
     for (const tema of ["claro", "escuro"] as const) {
-      if (tema === "escuro") {
+      // Design "Órbita": o tema padrão é o escuro, então a volta começa
+      // pedindo o tema da vez em vez de supor que a tela abriu no claro.
+      const alvo = tema === "escuro" ? "dark" : "light";
+      const atual = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+      if (atual !== alvo) {
         await page.getByTestId("alternar-tema").click();
         await expect
           .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
             timeout: ESPERA,
           })
-          .toBe("dark");
+          .toBe(alvo);
       }
 
       const m = await medirTrilhas(page);
