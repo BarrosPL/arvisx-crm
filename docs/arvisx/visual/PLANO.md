@@ -311,6 +311,14 @@ Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quad
 
 ### Etapa 4 — Contatos (38 funções)
 
+**Estado: PR da branch `visual/etapa-4-contatos`** (base `visual/integracao`). Só aparência: nenhuma das 38 funções abaixo mudou.
+
+- Título da página e nome do contato no tamanho do `.page__title` (36px na tela larga).
+- Tabela: nome em semibold; selos de estado nas cores do protótipo ("Ativo" informação, "Cliente" sucesso, "Bloqueado" erro; "Anonimizado" e "Pessoal" como antes).
+- Ficha: cartões com o respiro de 20px do protótipo, títulos dos cartões em 16px, rótulos dos dados em 12px médio; "O assistente ouviu isto na conversa" no cartão de ouro.
+
+Diferente do protótipo: o subtítulo da lista continua "Customer 360 — busque, filtre e gerencie contatos." (o protótipo mostra contagem de pessoas e de novas na semana, dado que a tela não tem); a tabela não ganhou avatar nem botão de conversa sempre visível além dos de hoje; a ficha continua em abas (Visão geral, Linha do tempo, Diagnóstico, LGPD) em vez do layout em duas colunas sem abas, e o cabeçalho da ficha não ganhou o botão "Conversar" nem o "+ Etiqueta" ao lado do nome.
+
 Telas do inventário: CRM › Contatos, CRM › Ficha do contato.
 
 - [ ] Duplicados (abre sugestões de junção) — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``

@@ -151,5 +151,5 @@ export function RoteirosDoContato({ contactId, variante = "ficha" }: Props) {
     </div>
   );
 
-  return compacto ? conteudo : <Card className="p-4">{conteudo}</Card>;
+  return compacto ? conteudo : <Card className="p-5">{conteudo}</Card>;
 }
