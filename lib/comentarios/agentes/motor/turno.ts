@@ -25,6 +25,7 @@ import type pg from "pg";
 
 import type { embedText } from "@/lib/ai/embed";
 import { formatCents } from "@/lib/money";
+import { ehOperante } from "@/lib/organizacao/operante";
 import { agenteAtende } from "@/lib/ai/agents/no-ar";
 import { podeGastarComIa, type ConsultaDeOrcamento } from "@/lib/ai/budget/pode-gastar";
 import { buscarComRelaxamento } from "@/lib/catalogo/busca";
@@ -267,7 +268,7 @@ export function createCommentTurnHandler(deps: CommentTurnDeps) {
       `select status, settings from public.organizations where id = $1`,
       [org],
     );
-    if (orgs[0]?.status !== "active") {
+    if (!ehOperante(orgs[0]?.status)) {
       log.info("comentário não processado — organização fora de operação");
       return;
     }
