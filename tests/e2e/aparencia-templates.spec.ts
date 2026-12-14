@@ -87,11 +87,13 @@ test.describe("Configurações › Aparência", () => {
     ]) {
       expect(await marcador(page, nome), nome).toBeNull();
     }
-    // O menu de fábrica do ArvisX (design "Folha suave"): o verde-névoa da lateral e a fonte
-    // Hanken Grotesk. No Deskcomm é a superfície branca e a Atkinson.
+    // O menu de fábrica do ArvisX (design "Órbita"): a lateral na cor `--color-sidebar` do
+    // tema em uso (branca no claro, #111827 no escuro) e a fonte Onest. No Deskcomm é a
+    // superfície branca e a Atkinson.
     const fundoDoMenu = await estiloDe(page, '[data-casca-lugar="lateral"]', "background-color");
-    expect(fundoDoMenu).toBe("rgb(238, 242, 241)");
-    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/hanken/i);
+    const tema = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+    expect(fundoDoMenu).toBe(tema === "dark" ? "rgb(17, 24, 39)" : "rgb(255, 255, 255)");
+    expect(await page.evaluate(() => getComputedStyle(document.body).fontFamily)).toMatch(/onest/i);
   });
 
   test("Visualizar pinta o sistema em volta e não grava nada", async ({ page }) => {
