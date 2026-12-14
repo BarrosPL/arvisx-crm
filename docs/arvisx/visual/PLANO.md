@@ -746,6 +746,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 14 — Marketing (37 funções)
 
+**Estado: PR da branch `visual/etapa-14-marketing`** (base `visual/integracao`), primeira passada: títulos de Prospecção, Campanhas (lista, nova, campanha, editar, configuração) e Meta Ads no tamanho do `.page__title` (36px na tela larga, 24px no celular). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Prospecção (16)
 
 - [ ] Só admin (outros redirecionados ao Inbox); carregando/erro — ``/app/prospecting`` (`app/app/prospecting/page.tsx`) · protótipo ``#/prospeccao``
