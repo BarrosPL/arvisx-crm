@@ -84,6 +84,14 @@ A coluna "rodada 4" do inventário (reorganização do menu, com 276 funções m
 
 ### Etapa 2 — Conversas (99 funções)
 
+**Estado: feita no PR #54** (base `visual/integracao`). Só aparência: nenhuma das 99 funções abaixo mudou de lugar ou de comportamento.
+
+- Lista: título "Conversas" e "Iniciar conversa" (agora o botão principal) na mesma linha; linha da conversa como a `.conv` do protótipo (76px, 14px de respiro), a aberta em ouro (`bg-ouro-fundo` e fio de 3px), hora em mono, não lidas no selo vermelho.
+- Cabeçalho da conversa com 64px, na superfície, nome na fonte de título. Passagem em aberto no cartão de ouro. Nota interna e o campo em modo nota em amarelo tracejado. Responder/Nota interna viraram segmento.
+- Ficha do contato: títulos das seções em 13px no tom secundário.
+
+Diferente do protótipo: os ícones de filtro do cabeçalho da lista não entraram (os filtros continuam na barra de filtros, como antes); o atalho "Comentários do Instagram e do Facebook" continua abaixo do cabeçalho; as etiquetas "Esperando a equipe"/"aguardando N min" continuam como o produto já as mostra (bolinha de comando com rótulo e posição na fila), sem selo novo; o painel lateral não ganhou avatar centralizado nem seções recolhíveis (seriam controles novos).
+
 Telas do inventário: Atendimento › Inbox.
 
 - [ ] Sem organização ativa: aviso + link "Configurar minha organização" — ``/app/inbox`` (`app/app/inbox/page.tsx`) · protótipo ``#/estados``
