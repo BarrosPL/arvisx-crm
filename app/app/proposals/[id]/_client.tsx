@@ -544,7 +544,7 @@ export function ProposalEditorClient({
     <div className="mx-auto w-full max-w-5xl space-y-4 p-6">
       <header>
         <input
-          className="text-2xl font-semibold w-full border rounded-md px-2 py-1"
+          className="w-full rounded-sm border border-border-control bg-surface px-2 py-1 font-display text-2xl font-semibold tracking-tight"
           value={proposta.titulo}
           disabled={!editavel}
           onChange={(e) => setProposta((p) => p && { ...p, titulo: e.target.value })}
@@ -803,9 +803,9 @@ export function ProposalEditorClient({
       )}
 
       {proposta.itens.length > 0 && (
-        <div className="flex items-center justify-between rounded-lg border bg-muted p-4">
+        <div className="flex items-center justify-between rounded-md border border-border bg-surface p-5">
           <div className="text-lg font-semibold">{t("Total")}</div>
-          <div className="text-2xl font-bold tabular-nums">{formatCents(total, proposta.moeda)}</div>
+          <div className="font-display text-2xl font-semibold tabular-nums">{formatCents(total, proposta.moeda)}</div>
         </div>
       )}
 

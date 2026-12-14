@@ -404,6 +404,13 @@ Telas do inventário: Atendimento › Agenda, Atendimento › Aviso de agendamen
 
 ### Etapa 6 — Propostas (23 funções)
 
+**Estado: PR da branch `visual/etapa-6-propostas`** (base `visual/integracao`), primeira passada. Só aparência: nenhuma das 23 funções abaixo mudou.
+
+- Lista: título no tamanho do `.page__title`; tabela como a `.table` do protótipo (superfície, cabeçalho de 12px semibold); número em mono; título em semibold; o status vira etiqueta com a cor do protótipo (Enviada informação, Aceita sucesso, Recusada erro, Vencida aviso, as demais neutras) com o mesmo texto; "Aguardando revisão" na etiqueta de ouro (antes um âmbar fixo que não seguia o tema escuro).
+- Proposta: o campo do título na fonte de título com o contorno de controle; o total na superfície, valor na fonte de título.
+
+Diferente do protótipo: os quatro números do topo (Em aberto, Abertas pelo cliente, Aceitas no mês, Vencem esta semana), a busca e os filtros por status não entraram (informação e controles novos); a lista não ganhou o nome do cliente sob o título nem a coluna "Atualizada" (dados que a rota da lista não traz). Configurações › Propostas, Modelos e o editor de modelo ficam para a etapa de Configurações.
+
 Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta, Configurações › Propostas, Configurações › Modelos de proposta, Configurações › Editor de modelo.
 
 - [ ] Número, Título, Status (Rascunho/Enviando/Enviada/Aceita/Recusada/Vencida/Cancelada/Substituída), Valor, "Aguardando revisão" — ``/app/proposals`` (`app/app/proposals/_client.tsx`) · protótipo ``#/propostas``
