@@ -197,7 +197,7 @@ export function TarefasClient({
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Tarefas")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tarefas")}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             {t(
               "O que ficou combinado, com prazo. Tarefa presa a um negócio aparece na linha do tempo dele.",
@@ -303,15 +303,15 @@ export function TarefasClient({
               390px nenhum dos dois cabe, e no celular fica a lista. Os três
               modos entram e saem juntos porque a régua é a MESMA `md` — um
               botão visível sem a visão correspondente prenderia a tela. */}
-          <div className="hidden items-center gap-0.5 rounded-md border bg-muted p-0.5 md:flex">
+          <div className="hidden items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] md:flex">
             <button
               type="button"
               onClick={() => setModo("lista")}
               aria-pressed={modo === "lista"}
               className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors lg:min-h-0",
+                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
                 modo === "lista"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-surface text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -323,9 +323,9 @@ export function TarefasClient({
               onClick={() => setModo("calendario")}
               aria-pressed={modo === "calendario"}
               className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors lg:min-h-0",
+                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
                 modo === "calendario"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-surface text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -338,9 +338,9 @@ export function TarefasClient({
               aria-pressed={modo === "quadro"}
               data-testid="tarefas-modo-quadro"
               className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors lg:min-h-0",
+                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
                 modo === "quadro"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-surface text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -353,9 +353,9 @@ export function TarefasClient({
               aria-pressed={modo === "cards"}
               data-testid="tarefas-modo-cards"
               className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors lg:min-h-0",
+                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
                 modo === "cards"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-surface text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >

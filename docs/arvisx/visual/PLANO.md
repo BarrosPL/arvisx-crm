@@ -605,6 +605,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 9 — Tarefas (11 funções)
 
+**Estado: PR da branch `visual/etapa-9-tarefas`** (base `visual/integracao`), primeira passada: título de Tarefas e de Planos de tarefa no tamanho do `.page__title`; Lista / Calendário / Quadro / Cartões no segmento `.seg`. O resto herda os tokens e componentes da etapa 1; nenhuma função mudou.
+
 #### Tarefas (8)
 
 - [ ] Visão Lista / Calendário — ``/app/tasks`` (`app/app/tasks/_components/TarefasClient.tsx`) · protótipo ``#/tarefas/calendario``
