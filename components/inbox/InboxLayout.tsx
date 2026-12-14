@@ -1193,7 +1193,16 @@ function InboxNoEscopo({
           colunas.lista,
         )}
       >
-        <BotaoIniciarConversa />
+        {/* Design "Órbita": o cabeçalho da lista do protótipo (`.inbox__listhead`)
+            — o título da tela e a ação principal na mesma linha. No celular a
+            caixa some (`contents`): o título já está no cabeçalho do celular e o
+            botão vira o flutuante. */}
+        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2 max-md:contents">
+          <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight max-md:hidden">
+            {t("Conversas")}
+          </h1>
+          <BotaoIniciarConversa />
+        </div>
         <AtalhoDosComentarios />
         <InboxFilters
           value={filterValue}

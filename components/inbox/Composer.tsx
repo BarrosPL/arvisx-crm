@@ -1108,8 +1108,9 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         onDragLeave={onDragLeave}
         onDrop={onDrop}
         className={cn(
-          "relative border-t border-border bg-background px-3 py-2",
-          mode === "note" && "border-warning/40 bg-warning-bg",
+          // Design "Órbita": o `.composer` do protótipo fica na superfície; em
+          // nota interna a CAIXA é que vira amarela tracejada (ver o campo).
+          "relative border-t border-border bg-surface px-3 py-2 lg:px-5 lg:pt-2.5 lg:pb-3.5",
         )}
       >
         {!suspenso && <>
@@ -1235,15 +1236,15 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             </p>
           </div>
         )}
-        <div className="mb-1.5 flex gap-1">
+        <div className="mb-2 flex w-fit gap-0.5 rounded-md bg-surface-elevated p-0.5">
           <button
             type="button"
             onClick={() => setMode("reply")}
             className={cn(
-              "min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors lg:min-h-0 lg:px-2.5",
+              "min-h-11 rounded-sm px-3 py-1 text-xs font-medium transition-colors lg:min-h-8 lg:px-3",
               mode === "reply"
-                ? "bg-accent text-accent-foreground"
-                : "text-muted-foreground hover:bg-muted",
+                ? "bg-surface font-semibold text-text shadow-sm"
+                : "text-muted-foreground hover:text-text",
             )}
           >
             {t("Responder")}
@@ -1252,10 +1253,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             type="button"
             onClick={() => setMode("note")}
             className={cn(
-              "min-h-11 rounded-full px-3 py-1 text-xs font-medium transition-colors lg:min-h-0 lg:px-2.5",
+              "min-h-11 rounded-sm px-3 py-1 text-xs font-medium transition-colors lg:min-h-8 lg:px-3",
               mode === "note"
-                ? "bg-warning text-warning-fg"
-                : "text-muted-foreground hover:bg-muted",
+                ? "bg-warning-bg font-semibold text-warning-fg shadow-sm"
+                : "text-muted-foreground hover:text-text",
             )}
           >
             {t("Nota interna")}
@@ -1437,8 +1438,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               // 16px abaixo do `md`: o Safari do iPhone AMPLIA a página ao focar
               // campo com fonte menor, e a conversa sai do quadro. 44px de alvo
               // até o `lg`, como o resto dos botões de toque.
-              "max-h-40 min-h-11 flex-1 resize-none rounded-md border border-input bg-background px-3 py-2 text-base md:text-sm lg:min-h-9",
-              "placeholder:text-muted-foreground focus:ring-1 focus:ring-ring focus:outline-hidden",
+              "max-h-40 min-h-11 flex-1 resize-none rounded-md border border-border-strong bg-surface px-3 py-2.5 text-base md:text-sm lg:min-h-10",
+              "placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/20 focus:outline-hidden",
+              // Nota interna: a caixa amarela tracejada do protótipo (`.composer--note`).
+              mode === "note" && "border-dashed border-warning/60 bg-warning-bg",
             )}
             disabled={mode === "note" ? isDisabled : respostaBarrada}
             aria-label={t("Mensagem")}
