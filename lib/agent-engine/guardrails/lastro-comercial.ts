@@ -119,6 +119,16 @@ function valores(texto: string, daEmpresa = false): Set<string> {
   return out;
 }
 
+/**
+ * Os átomos de um texto, para quem precisa da MESMA leitura fora do turno de
+ * conversa. O agente de comentários (`lib/comentarios/agentes/motor/guardrails.ts`)
+ * não tem conversa: o valor que ele escreve sem estar no material da empresa é
+ * vetado mesmo quando o cliente não o trouxe, e para isso ele lê os átomos daqui.
+ */
+export function atomosComerciais(texto: string, daEmpresa = false): ReadonlySet<string> {
+  return valores(texto, daEmpresa);
+}
+
 
 /**
  * Valores de um REGISTRO da organização devolvido por ferramenta (pedido, parcela,

@@ -7851,7 +7851,9 @@ alter table job_queue add constraint job_queue_kind_check
   -- antigos rodam antes e falham em cadeia. Vigiado por
   -- tests/unit/baseline-constraint-reconstruida.test.ts.
   -- 'transactional_delivery' (0226) segue a mesma consolidação de vocabulário.
-  check (kind in ('inbound_turn','followup_turn','watchdog','flywheel','case_reply_turn','operator_turn','transactional_delivery','approved_reply','history_analysis'));
+  -- 'comment_turn' (9843, agente de comentários) idem: job SEM contato — o
+  -- comentário não tem contato —, então fica fora de job_queue_turn_needs_contact.
+  check (kind in ('inbound_turn','followup_turn','watchdog','flywheel','case_reply_turn','operator_turn','transactional_delivery','approved_reply','history_analysis','comment_turn'));
 alter table job_queue drop constraint if exists job_queue_turn_needs_contact;
 do $$
 declare c text;
@@ -95158,6 +95160,69 @@ create trigger trg_redigir_comentarios_ao_anonimizar
   when (new.is_anonymized is true and old.is_anonymized is distinct from true)
   execute function public.fn_redigir_comentarios_ao_anonimizar();
 
+
+
+-- ---- agente de comentários: o turno na fila e o gatilho que enfileira (migration 9843) ----
+-- Espelho idempotente da 9843 (o porquê inteiro está no cabeçalho da migration).
+-- O kind `comment_turn` NÃO está aqui: entrou no bloco consolidado de
+-- `job_queue_kind_check`, lá em cima (#159). Cria FUNÇÃO, então mora ANTES da
+-- VARREDURA anon; depois dos blocos da 9841 e da 9842 (as tabelas que o gatilho lê).
+-- ── 2. um turno por comentário ─────────────────────────────────────────────
+create unique index if not exists job_queue_comment_turn_unico_idx
+  on public.job_queue (organization_id, ((payload ->> 'social_comment_id')))
+  where kind = 'comment_turn';
+
+-- ── 3. o gatilho que enfileira ─────────────────────────────────────────────
+create or replace function public.fn_enfileirar_turno_de_comentario()
+returns trigger
+language plpgsql
+security definer
+set search_path = public, pg_temp
+as $$
+begin
+  -- Só comentário que chega `novo`: a linha gravada já tratada (importação,
+  -- conserto manual) não chama o agente.
+  if new.estado is distinct from 'novo' then
+    return new;
+  end if;
+
+  if not exists (
+    select 1
+      from public.agentes_de_comentarios_canais r
+      join public.ai_agents a
+        on a.id = r.agent_id and a.organization_id = r.organization_id
+     where r.organization_id = new.organization_id
+       and r.channel_session_id = new.channel_session_id
+       and a.channel = 'comments'
+       and a.archived_at is null
+       and a.paused_at is null
+       and a.published_version_id is not null
+  ) then
+    return new;
+  end if;
+
+  insert into public.job_queue (organization_id, contact_id, kind, payload)
+  values (
+    new.organization_id,
+    null,
+    'comment_turn',
+    jsonb_build_object('social_comment_id', new.id)
+  )
+  on conflict do nothing;
+
+  return new;
+end;
+$$;
+
+comment on function public.fn_enfileirar_turno_de_comentario() is
+  'Gatilho AFTER INSERT de social_comments (migration 9843): comentário novo numa conexão com regra de agente de comentários no ar (channel=comments, publicado, não pausado, não arquivado) vira UM job comment_turn (contact_id nulo, payload {social_comment_id}), único por comentário (job_queue_comment_turn_unico_idx). Não faz HTTP. Quem escolhe o agente é o roteamento no worker.';
+
+revoke execute on function public.fn_enfileirar_turno_de_comentario() from public, anon, authenticated;
+
+drop trigger if exists trg_social_comments_enfileira_turno on public.social_comments;
+create trigger trg_social_comments_enfileira_turno
+  after insert on public.social_comments
+  for each row execute function public.fn_enfileirar_turno_de_comentario();
 
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----

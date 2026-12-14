@@ -420,6 +420,10 @@ export const AUDIT_ACTIONS = [
   "social_comment.ocultado",
   "social_comment.ignorado",
   "social_comment.contato_criado",
+  // Agente de comentários (migration 9843): o agente SUGERIU o que fazer com um
+  // comentário (decisão `aguardando`, nada saiu). `metadata.decisao_id`,
+  // `agent_id`, `classe`, `acoes` e `veto` dizem o quê.
+  "social_comment.sugerido",
   // #4916: o proxy de saída do número (e o padrão da empresa). A auditoria
   // registra QUEM trocou, o endereço e se a sessão foi reconfigurada — nunca a
   // senha do proxy.

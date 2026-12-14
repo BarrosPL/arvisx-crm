@@ -286,6 +286,44 @@ conhecido" da tela atual (abrir a publicação).
 
 ## 5. O fluxo de um comentário
 
+> **Feito no PR 3** (14/12/2026, migration 9843) — o motor, só sugerindo. Onde mora:
+> `lib/comentarios/agentes/motor/` (`pre-filtro.ts`, `decisao.ts`, `guardrails.ts`,
+> `prompt.ts`, `turno.ts`, `franquia.ts`); o job `comment_turn` (sem contato) nasce do
+> gatilho `trg_social_comments_enfileira_turno` na MESMA transação do INSERT do
+> comentário, com chave única por comentário (`job_queue_comment_turn_unico_idx`, a
+> chave `comment_turn:<social_comment_id>` desta seção). Escolhas que a spec não fixava:
+>
+> - **Decisão só `sem_acao`** (emoji, marcação, filtro de entrada sem interruptor) não tem
+>   o que aprovar: nasce `executada` e o comentário vai a `sem_acao`. As outras nascem
+>   `aguardando` e o comentário vai a `sugerido`.
+> - **Agente em "Responder sozinho" também só sugere** nesta entrega; quem executa é o PR 6.
+> - **Teto por hora** conta as decisões COM modelo do agente na conexão na última hora;
+>   o comentário acima do teto fica `novo` e a Central recebe um aviso aberto por conexão
+>   (`kind = 'other'`, `ref_kind = 'channel_session'`), não um por comentário. Com vários
+>   workers, o teto pode passar por no máximo o número de turnos simultâneos.
+> - **Orçamento**: `podeGastarComIa` antes do modelo; barrado, o comentário fica `novo` e
+>   a Central recebe um aviso aberto por agente (`ref_kind = 'ai_agent'`).
+> - **Lastro comercial é mais duro que no atendimento:** sem conversa, todo preço,
+>   percentual, parcela ou termo de concessão do texto tem de estar no material da empresa
+>   lido no turno (instruções do agente, conhecimento, catálogo), mesmo que o cliente não
+>   o tenha citado. Sem catálogo nem conhecimento, qualquer preço é vetado.
+> - **Vazamento**: além de `vazamento-interno.ts`, o texto não pode falar das próprias
+>   instruções ("system prompt", "minhas instruções"…) nem repetir 8 palavras seguidas delas.
+> - **Injeção**: `classifyJailbreak` roda sobre o comentário em paralelo à decisão
+>   (`llm_calls.purpose = 'jailbreak_detect'`); nível `high` derruba os textos.
+> - **Uma pública por autor por publicação em 24 h** tira só a pública (sem veto).
+> - **Franquia (P15)**: a unidade é **um comentário com resposta EXECUTADA (pública e/ou
+>   privada) = uma conversa**; sugestão, ocultar, passar para a equipe e resposta simulada
+>   não contam. Como esta entrega não executa nada, nada conta ainda: a régua é
+>   `contaNaFranquia` (`franquia.ts`), para o ponto de contagem dos PRs 5 e 6. Isto
+>   substitui a proposta da seção 13.
+> - **Ponto de IA** `comment_turn` em `lib/ai/pontos/registro.ts`, herdando o modelo da
+>   versão publicada do agente (`PONTOS_QUE_HERDAM_DO_AGENTE`), como o rascunho sugerido.
+>
+> Segue **A CONFIRMAR** com conta real: o limiar de spam das redes para resposta repetida
+> (o veto de repetição é por texto idêntico em 24 h) e o intervalo mínimo de 20 s entre
+> públicas, que só vale na execução (PR 6).
+
 ```
 rede ──webhook──▶ registrar (já existe) ──▶ social_comments (novo)
                                               │

@@ -6374,6 +6374,15 @@ export const DICIONARIO: Traducoes = {
   "O lead entra pelo formulário, a automação roda, e a mensagem de abordagem nunca é escrita — o contato fica no funil sem ninguém falar com ele.": {
     es: "El lead llega por el formulario y la automatización se ejecuta, pero el mensaje inicial nunca se escribe. El contacto queda en el embudo sin que nadie le hable.",
   },
+  "Decidir o que fazer com um comentário": {
+    es: "Decidir qué hacer con un comentario",
+  },
+  "Lê um comentário feito numa publicação do Instagram ou do Facebook e sugere o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe.": {
+    es: "Lee un comentario hecho en una publicación de Instagram o Facebook y sugiere qué hacer: responder en público, escribir por privado, ocultarlo o pasarlo al equipo.",
+  },
+  "Os comentários chegam na tela Comentários sem sugestão do agente, e a equipe decide cada um sozinha.": {
+    es: "Los comentarios llegan a la pantalla Comentarios sin sugerencia del agente, y el equipo decide cada uno por su cuenta.",
+  },
   "Sugerir resposta ao atendente": {
     es: "Sugerir respuesta al asesor humano",
   },

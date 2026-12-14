@@ -306,6 +306,18 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     registraEm: "llm_calls",
   },
   {
+    id: "comment_turn",
+    rotulo: "Decidir o que fazer com um comentário",
+    oQueFaz:
+      "Lê um comentário feito numa publicação do Instagram ou do Facebook e sugere o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe.",
+    papel: "atender",
+    exige: {},
+    emissor: "lib/comentarios/agentes/motor/turno.ts",
+    sintomaDeFalha:
+      "Os comentários chegam na tela Comentários sem sugestão do agente, e a equipe decide cada um sozinha.",
+    registraEm: "llm_calls",
+  },
+  {
     id: "gerencial_chat",
     rotulo: "Consultar indicadores com assistente",
     oQueFaz: "Explica oportunidades e números consultados na organização, sem alterar registros.",
