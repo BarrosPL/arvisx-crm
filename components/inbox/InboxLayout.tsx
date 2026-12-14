@@ -1248,8 +1248,10 @@ function InboxNoEscopo({
                   // o rótulo não quebra — quem quebra é a faixa, entre os botões.
                   "h-8 shrink-0 whitespace-nowrap rounded-full px-3 transition-colors",
                   "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+                  // Ouro, como a escolha ativa do protótipo: o `text-accent`
+                  // sobre `accent-soft` ficava em 4,1:1 no escuro (axe do e2e).
                   ordemDaFila === valor
-                    ? "bg-accent-soft font-medium text-accent"
+                    ? "bg-ouro-fundo font-semibold text-ouro-texto"
                     : "text-text-muted hover:bg-surface-elevated hover:text-text",
                 )}
               >
