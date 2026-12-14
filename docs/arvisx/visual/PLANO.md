@@ -693,6 +693,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 13 — CRM (25 funções)
 
+**Estado: PR da branch `visual/etapa-13-crm`** (base `visual/integracao`), primeira passada: títulos de Empresas, Empresa, Pessoas, Pessoa, Produtos, Importações e Importação no tamanho do `.page__title` (antes 20px). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou. O Hub CRM (`NavHub`) fica para a etapa de navegação.
+
 #### Hub CRM (2)
 
 - [ ] Hub de navegação CRM (cartões por capacidade/módulo/papel) com subtítulo — ``/app/crm`` (`app/app/crm/page.tsx`) · protótipo ``#/crm``
