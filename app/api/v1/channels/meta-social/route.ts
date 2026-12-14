@@ -59,6 +59,7 @@ import {
   estadoDosComentarios,
 } from "@/lib/channels/meta-social/store";
 import { traduzirLimiteDoPlano } from "@/lib/cobranca/limites";
+import { agentesPorConexao, linhaDoAgenteNoCartao } from "@/lib/comentarios/agentes/servidor";
 import { env } from "@/lib/env";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -127,10 +128,22 @@ export async function GET(): Promise<NextResponse> {
   const falta = oQueFaltaNoApp(app);
   const volta = enderecoDeVolta();
   let conexoes: Awaited<ReturnType<typeof conexoesDiretas>> = [];
+  let agentes: Awaited<ReturnType<typeof agentesPorConexao>> = new Map();
   try {
     conexoes = await conexoesDiretas(createAdminClient(), authz.org.orgId);
   } catch (erro) {
     logger.warn("[channels.meta-social] conexões não lidas", {
+      organization_id: authz.org.orgId,
+      erro: erro instanceof Error ? erro.message : String(erro),
+    });
+  }
+  // A linha "Agente de comentários" do cartão (spec do agente de comentários,
+  // seção 9.3). Falhar aqui não pode esconder a conexão: sem a leitura, o cartão
+  // fica sem a linha, como num servidor anterior a ela.
+  try {
+    agentes = await agentesPorConexao(createAdminClient(), authz.org.orgId);
+  } catch (erro) {
+    logger.warn("[channels.meta-social] agentes de comentários não lidos", {
       organization_id: authz.org.orgId,
       erro: erro instanceof Error ? erro.message : String(erro),
     });
@@ -151,6 +164,7 @@ export async function GET(): Promise<NextResponse> {
         metadata: { disabled: c.metadata.disabled ?? null },
         // Instagram e página do Facebook têm comentários (as permissões são as da rede).
         comentarios: estadoDosComentarios(c),
+        agente_de_comentarios: linhaDoAgenteNoCartao(agentes.get(c.id)),
       })),
     },
     { requestId, headers },
