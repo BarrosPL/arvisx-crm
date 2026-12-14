@@ -445,7 +445,9 @@ Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta
 - Cartão do agente com o respiro de 20px e o nome em 15px semibold na fonte de título.
 - Destaque "Equipe de IA pronta" sobre a superfície (sem o degradê do accent); selo e ícones dos quatro papéis em ouro, como as etiquetas de papel do protótipo.
 
-Pendente (segunda passada): o Hub de IA, Novo agente e o editor de agente (texto e voz). Diferente do protótipo: o cartão do agente não ganhou avatar, contagem de conversas, versão nem canais (dados que o cartão não tem hoje); os filtros continuam busca + seletor de status + "Incluir arquivados", sem virar pílulas.
+- Editor de agente (e Novo agente, que é o mesmo formulário): nome do agente no tamanho do `.page__title` com a descrição em 16px; cartões das seções com 20px de respiro e título em 16px semibold, como "Operação do agente" no protótipo.
+
+Pendente: o Hub de IA (`NavHub`, compartilhado com os outros hubs; fica para a etapa de navegação) e as abas internas do editor (Teste, Capacidades, Execuções, Histórico, Propostas), que herdam os componentes base. Diferente do protótipo: o cartão do agente não ganhou avatar, contagem de conversas, versão nem canais (dados que o cartão não tem hoje); os filtros continuam busca + seletor de status + "Incluir arquivados", sem virar pílulas.
 
 Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA › Editor de agente, IA › Editor de agente (voz).
 
