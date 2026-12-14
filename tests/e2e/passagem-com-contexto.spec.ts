@@ -260,7 +260,7 @@ test.describe("a passagem para humano chega com contexto", () => {
     expect(m.botao!.altura).toBeGreaterThanOrEqual(28);
     // A família é a do design "Órbita" (Onest, `--font-onest` em
     // app/layout.tsx): o next/font a registra com o nome da variável JS.
-    expect(m.botao!.fonte).toMatch(/^hanken\b/i);
+    expect(m.botao!.fonte).toMatch(/^onest\b/i);
     // O convite tem de estar DENTRO da janela quando a pessoa chega. O fio rola
     // sozinho para o fim, e a passagem cala a IA — então o cartão é quase sempre
     // o último evento. Se este par sair da janela, o gesto existe e ninguém o vê.

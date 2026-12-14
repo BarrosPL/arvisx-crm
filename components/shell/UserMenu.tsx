@@ -72,7 +72,16 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              aria-label={`${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`}
+              // O nome acessível CONTÉM o texto à vista (iniciais, nome e
+              // organização): o axe reprova `label-content-name-mismatch` quando
+              // o botão mostra o nome da pessoa e o rótulo diz só as iniciais.
+              aria-label={[
+                `${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`,
+                user.full_name ?? user.email,
+                org?.name,
+              ]
+                .filter(Boolean)
+                .join(" ")}
               className="order-first flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-sidebar-hover"
             >
               <Avatar className="h-8 w-8 shrink-0">
