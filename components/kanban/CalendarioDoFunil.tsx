@@ -336,7 +336,7 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
                     data-testid={`calendario-negocio-${lead.id}`}
                     title={lead.title}
                     onClick={() => setDossieId(lead.id)}
-                    className="w-full truncate rounded-[4px] bg-ouro-fundo px-1.5 py-0.5 text-left text-[11px] font-semibold text-ouro-texto transition-colors hover:bg-ouro-linha/60"
+                    className="w-full truncate rounded-[4px] bg-ouro-fundo px-1.5 py-0.5 text-left text-[11px] font-semibold text-ouro-texto transition-colors hover:ring-1 hover:ring-ouro hover:ring-inset"
                   >
                     {lead.title}
                   </button>
