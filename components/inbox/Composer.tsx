@@ -1438,7 +1438,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               // 16px abaixo do `md`: o Safari do iPhone AMPLIA a página ao focar
               // campo com fonte menor, e a conversa sai do quadro. 44px de alvo
               // até o `lg`, como o resto dos botões de toque.
-              "max-h-40 min-h-11 flex-1 resize-none rounded-md border border-border-strong bg-surface px-3 py-2.5 text-base md:text-sm lg:min-h-10",
+              "max-h-40 min-h-11 flex-1 resize-none rounded-md border border-border-control bg-surface px-3 py-2.5 text-base md:text-sm lg:min-h-10",
               "placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/20 focus:outline-hidden",
               // Nota interna: a caixa amarela tracejada do protótipo (`.composer--note`).
               mode === "note" && "border-dashed border-warning/60 bg-warning-bg",
