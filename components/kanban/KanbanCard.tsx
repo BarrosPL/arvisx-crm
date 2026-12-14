@@ -257,8 +257,10 @@ export const KanbanCard = memo(function KanbanCard({
           className={cn(
             "group relative overflow-hidden rounded-md border border-border bg-surface",
             denso ? "py-1.5 pr-2 pl-2.5" : "py-2.5 pr-3 pl-3",
-            "shadow-xs transition-colors",
-            "hover:border-border-strong",
+            // Design "Órbita": o `.deal` do protótipo — sombra leve que cresce
+            // no passar do mouse junto com a borda.
+            "shadow-sm transition-[border-color,box-shadow]",
+            "hover:border-border-strong hover:shadow-md",
             snapshot.isDragging && "rotate-1 shadow-md ring-1 ring-accent/40",
             isSelected && "ring-2 ring-accent",
           )}
@@ -281,7 +283,7 @@ export const KanbanCard = memo(function KanbanCard({
           <span
             aria-hidden
             className={cn(
-              "absolute inset-y-0 left-0 w-0.5",
+              "absolute inset-y-0 left-0 w-[3px]",
               state.border === "accent" && "bg-accent",
               state.border === "warning" && "bg-warning",
               state.border === "neutral" && "bg-transparent",
@@ -382,8 +384,8 @@ export const KanbanCard = memo(function KanbanCard({
           <p
             data-testid="card-valor"
             className={cn(
-              "flex items-baseline gap-1 font-medium tabular-nums",
-              denso ? "mt-0.5 h-4 text-[11px] leading-4" : "mt-1 h-5 text-xs leading-5",
+              "flex items-baseline gap-1 font-display font-semibold tabular-nums",
+              denso ? "mt-0.5 h-4 text-xs leading-4" : "mt-1 h-5 text-[15px] leading-5",
               value || recorrente ? "text-text" : "text-text-muted",
             )}
             title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}

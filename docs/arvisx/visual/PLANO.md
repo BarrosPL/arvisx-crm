@@ -200,6 +200,13 @@ Telas do inventário: Atendimento › Inbox.
 
 ### Etapa 3 — Funil (83 funções)
 
+**Estado: feita no PR #55** (base `visual/integracao`), primeira passada. Só aparência: nenhuma das 83 funções abaixo mudou.
+
+- Quadro: colunas como a `.col` do protótipo (fundo `surface-2` opaco, sem contorno), nome da etapa na fonte de título, contagem em mono, total sem fio. A cor da etapa (`corNaColuna`) continua pintando por cima.
+- Cartão: sombra leve que cresce no passar do mouse, valor na fonte de título, borda de estado de 3px.
+
+Pendências e diferenças: a largura da coluna continua 320px (o protótipo usa 284px; os e2e do quadro medem a dobra com a largura atual); o resumo do funil no topo (`.funnel-sum`), a lista de funis, o dossiê do negócio e as visões Lista/Calendário ainda não foram restilizados — ficam para uma segunda passada da etapa 3.
+
 Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quadro, CRM › Funil - Card, CRM › Funil - Novo negócio, CRM › Funil - Lote, CRM › Funil - Lista, CRM › Funil - Calendário, CRM › Dossiê do negócio, CRM › Negócio (link).
 
 - [ ] Lista de funis com nome, selos "Padrão"/"Clientes", descrição e /slug; clicar abre o quadro — ``/app/kanban`` (`app/app/kanban/_client.tsx`) · protótipo ``#/funil/funis``
