@@ -398,7 +398,7 @@ export function SidebarContent({
                     type="button"
                     onClick={() => toggleGrupo(group.id)}
                     aria-expanded={aberto}
-                    className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-medium text-sidebar-muted transition-colors hover:text-sidebar-active-foreground"
+                    className="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase transition-colors hover:text-sidebar-active-foreground"
                   >
                     {t(group.label)}
                     <CaretDown
@@ -439,9 +439,9 @@ export function SidebarContent({
                             // pintá-lo — ou tirá-lo da regra do grupo — sem
                             // atributo e sem `:not()` (#4463).
                             isActive && CLASSE_DO_ITEM_ATIVO,
-                            "relative flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+                            "relative flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
                             isActive
-                              ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                              ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                               : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
                             collapsed && "justify-center px-2",
                           )}
@@ -477,9 +477,9 @@ export function SidebarContent({
                           // fora do contrato que a doc promete (#4463).
                           classeDoItem(group.hub.href),
                           pathname === group.hub.href && CLASSE_DO_ITEM_ATIVO,
-                          "flex h-[34px] items-center gap-2.5 rounded-full px-3 text-xs font-medium transition-colors",
+                          "relative flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-xs font-medium transition-colors",
                           pathname === group.hub.href
-                            ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                            ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                             : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
                           collapsed && "justify-center px-2",
                         )}
@@ -505,11 +505,11 @@ export function SidebarContent({
             aria-current={pathname.startsWith(rodape.href) ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
               classeDoItem(rodape.href),
               pathname.startsWith(rodape.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(rodape.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
               collapsed && "justify-center px-2",
             )}
@@ -527,11 +527,11 @@ export function SidebarContent({
             aria-current={pathname.startsWith(guia.href) ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
               classeDoItem(guia.href),
               pathname.startsWith(guia.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(guia.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
               collapsed && "justify-center px-2",
             )}
@@ -552,11 +552,11 @@ export function SidebarContent({
             aria-current={pathname.startsWith(ajuda.href) ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
               classeDoItem(ajuda.href),
               pathname.startsWith(ajuda.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(ajuda.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
               collapsed && "justify-center px-2",
             )}
@@ -612,7 +612,7 @@ function AtalhosExternos({
       {collapsed ? (
         <div aria-hidden className="mx-2 border-t" />
       ) : (
-        <h2 id={tituloId} className="px-3 py-1 text-xs font-medium text-muted-foreground">
+        <h2 id={tituloId} className="px-3 py-1 font-mono text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase">
           {t("Atalhos")}
         </h2>
       )}
@@ -635,7 +635,7 @@ function AtalhosExternos({
                 aria-label={rotulo}
                 onClick={onNavigate}
                 className={cn(
-                  "relative flex items-center gap-3 rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex items-center gap-3 rounded-sm px-3 py-1 text-[13px] text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-active-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   collapsed && "justify-center px-2",
                 )}
               >
@@ -697,7 +697,7 @@ function BotaoDeRecolher({
       onClick={onClick}
       disabled={isPending}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
+        "flex w-full items-center gap-2 rounded-sm px-3 py-2 text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
         (collapsed || soIcone) && "justify-center px-2",
       )}
       aria-label={rotulo}
@@ -756,7 +756,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         // `duration-base` em vez do `duration-200` literal: 200ms é o mesmo
         // número, mas vindo de `--duration-base`. A Lei de movimento fecha a
         // tabela de durações, e número solto é o que a faz apodrecer.
-        "sticky top-[var(--faixas-de-cima,0px)] z-30 flex h-[calc(100dvh-var(--faixas-de-cima,0px))] shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-base",
+        "sticky top-[var(--faixas-de-cima,0px)] z-30 flex h-[calc(100dvh-var(--faixas-de-cima,0px))] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-base",
         collapsed ? "w-16" : "w-60",
       )}
     >

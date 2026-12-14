@@ -94,6 +94,8 @@ describe("Tailwind 4 — a ponte token → utilitário", () => {
       "--font-manrope",
       "--font-archivo",
       "--font-hanken",
+      "--font-onest",
+      "--font-familjen",
     ];
     const layout = fs.readFileSync(path.join(RAIZ, "app/layout.tsx"), "utf8");
     for (const v of DE_FORA_DO_CSS) {

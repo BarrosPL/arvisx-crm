@@ -32,23 +32,23 @@
 
 :root {
   /* Surfaces (light) */
-  --color-bg: #eef2f1;
+  --color-bg: #f2f4f8;
   --color-surface: #ffffff;
-  --color-surface-elevated: #f5f8f7;
-  --color-overlay: rgba(14, 32, 35, 0.45);
+  --color-surface-elevated: #ebeef4;
+  --color-overlay: rgba(10, 16, 28, 0.48);
 
   /* Text (light) */
-  --color-text: #0e2023;
-  --color-text-muted: #485a5e;
-  --color-text-subtle: #5c6d70;
+  --color-text: #111a2b;
+  --color-text-muted: #444f63;
+  --color-text-subtle: #5f6a7e;
 
   /* Borders (light) */
-  --color-border: #e3e9e7;
-  --color-border-strong: #d0d9d6;
+  --color-border: #d7dde7;
+  --color-border-strong: #b9c2d1;
   /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
      (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. ArvisX: tom
      da paleta Sage (3,2:1 contra #eef2f1, 3,6:1 contra #ffffff). */
-  --color-border-control: #7a8a87;
+  --color-border-control: #7a8599;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -65,52 +65,64 @@
   --color-canal-tiktok: #111111;
 
   /* Accent — Sage (11 stops) */
-  --color-accent-50: #f1f6f7;
-  --color-accent-100: #dbe6e9;
-  --color-accent-200: #b3c9cd;
-  --color-accent-300: #80a2a9;
-  --color-accent-400: #517e87;
-  --color-accent-500: #2d5f68;
-  --color-accent-600: #0f3d45;
-  --color-accent-700: #14353b;
-  --color-accent-800: #162e33;
-  --color-accent-900: #172a2e;
-  --color-accent-950: #131f21;
+  --color-accent-50: #f3f5f9;
+  --color-accent-100: #dde2ec;
+  --color-accent-200: #b6bed1;
+  --color-accent-300: #8490ac;
+  --color-accent-400: #57678a;
+  --color-accent-500: #344467;
+  --color-accent-600: #15213e;
+  --color-accent-700: #162037;
+  --color-accent-800: #171f31;
+  --color-accent-900: #181f2d;
+  --color-accent-950: #181c26;
   --color-accent: var(--color-accent-600);
   --color-accent-fg: #ffffff;
   --color-accent-soft: var(--color-accent-100);
-  --color-accent-hover: var(--color-accent-700);
+  --color-accent-hover: var(--color-accent-500);
 
   /* ArvisX, design "Folha" — ação principal (a tinta escura; o ouro é `--color-brand`,
      só onde há agente de IA) e o menu solto sobre a névoa. `--color-cta*` é o que o botão
      primário pinta; numa instalação com cor própria, `cssDaMarca` sobrescreve os
      três com o accent calculado, para a marca do revendedor valer no botão também. */
-  --color-brand: #d4af37;
-  --color-cta: #0f3d45;
+  --color-brand: #b8892b;
+  --color-cta: #15213a;
   --color-cta-fg: #ffffff;
-  --color-cta-hover: #1c5963;
-  --color-cta-leve: #e7ecec;
-  --color-cta-forte: #0f3d45;
-  --color-sidebar: #eef2f1;
-  --color-sidebar-fg: #3b4a4c;
-  --color-sidebar-muted: #5c6d70;
-  --color-sidebar-border: #e3e9e7;
-  --color-sidebar-hover: #e1e7e7;
-  --color-sidebar-active: #ffffff;
-  --color-sidebar-active-fg: #0e2023;
+  --color-cta-hover: #22314f;
+  --color-cta-leve: #e6e9f0;
+  --color-cta-forte: #15213a;
+  /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
+     seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
+     (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
+     "-soft" de propósito: `extrairRegua` trata "-soft" como superfície tingida
+     pela rampa do accent, e o ouro não sai da rampa.
+     `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
+     perigo): branco no claro, escuro no escuro, onde os status clareiam. */
+  --color-ouro: #b8892b;
+  --color-ouro-texto: #7d5c12;
+  --color-ouro-fundo: #f7eed9;
+  --color-ouro-linha: #e5cf9c;
+  --color-on-status: #ffffff;
+  --color-sidebar: #ffffff;
+  --color-sidebar-fg: #444f63;
+  --color-sidebar-muted: #5f6a7e;
+  --color-sidebar-border: #d7dde7;
+  --color-sidebar-hover: #ebeef4;
+  --color-sidebar-active: #f7eed9;
+  --color-sidebar-active-fg: #111a2b;
 
   /* Neutrals — greige (11 stops, light) */
-  --color-neutral-50: #f5f8f7;
-  --color-neutral-100: #e8eeec;
-  --color-neutral-200: #dce4e1;
-  --color-neutral-300: #c4cfcc;
-  --color-neutral-400: #9aa8a8;
-  --color-neutral-500: #76878a;
-  --color-neutral-600: #5c6d70;
-  --color-neutral-700: #485a5e;
-  --color-neutral-800: #2a3b3e;
-  --color-neutral-900: #0e2023;
-  --color-neutral-950: #071113;
+  --color-neutral-50: #f6f7fa;
+  --color-neutral-100: #ebeef4;
+  --color-neutral-200: #e1e6ee;
+  --color-neutral-300: #d7dde7;
+  --color-neutral-400: #b9c2d1;
+  --color-neutral-500: #8c97ab;
+  --color-neutral-600: #5f6a7e;
+  --color-neutral-700: #444f63;
+  --color-neutral-800: #2a3447;
+  --color-neutral-900: #111a2b;
+  --color-neutral-950: #0a0f19;
 
   /* States (light) */
   --color-success: #1b7650;
@@ -147,17 +159,17 @@
   /* Folha suave (16/11/2026): cantos maiores em tudo; o que se clica (botão,
      etiqueta, item do menu) vai além e usa a pílula (`rounded-full`). */
   --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 18px;
-  --radius-xl: 22px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
   --radius-full: 9999px;
 
   /* Shadows — desaturated, neutral-based */
-  --shadow-xs: 0 1px 2px 0 rgba(15, 61, 69, 0.04), 0 4px 12px -6px rgba(15, 61, 69, 0.08);
-  --shadow-sm: 0 1px 2px 0 rgba(15, 61, 69, 0.05), 0 6px 16px -8px rgba(15, 61, 69, 0.12);
-  --shadow-md: 0 4px 12px -4px rgba(15, 61, 69, 0.1), 0 1px 2px 0 rgba(15, 61, 69, 0.05);
-  --shadow-lg: 0 12px 28px -16px rgba(15, 61, 69, 0.24), 0 1px 2px 0 rgba(15, 61, 69, 0.06);
-  --shadow-xl: 0 24px 48px -16px rgba(15, 61, 69, 0.28), 0 4px 12px -4px rgba(15, 61, 69, 0.1);
+  --shadow-xs: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
+  --shadow-sm: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
+  --shadow-md: 0 4px 12px rgba(17, 26, 43, 0.08), 0 1px 3px rgba(17, 26, 43, 0.06);
+  --shadow-lg: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
+  --shadow-xl: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
 
   /* Density — Aerada */
   --density-row: 56px;
@@ -325,18 +337,18 @@
    (lib/branding/css.ts), que só ganha consumidor com a tela de marca.
    ───────────────────────────────────────────────────────────────────────── */
 [data-theme="light"] {
-  --color-bg: #eef2f1;
+  --color-bg: #f2f4f8;
   --color-surface: #ffffff;
-  --color-surface-elevated: #f5f8f7;
-  --color-overlay: rgba(14, 32, 35, 0.45);
-  --color-text: #0e2023;
-  --color-text-muted: #485a5e;
-  --color-text-subtle: #5c6d70;
-  --color-border: #e3e9e7;
-  --color-border-strong: #d0d9d6;
+  --color-surface-elevated: #ebeef4;
+  --color-overlay: rgba(10, 16, 28, 0.48);
+  --color-text: #111a2b;
+  --color-text-muted: #444f63;
+  --color-text-subtle: #5f6a7e;
+  --color-border: #d7dde7;
+  --color-border-strong: #b9c2d1;
   /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
      (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. */
-  --color-border-control: #7a8a87;
+  --color-border-control: #7a8599;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -354,36 +366,48 @@
   --color-accent: var(--color-accent-600);
   --color-accent-fg: #ffffff;
   --color-accent-soft: var(--color-accent-100);
-  --color-accent-hover: var(--color-accent-700);
+  --color-accent-hover: var(--color-accent-500);
 
   /* ArvisX, design "Folha" — ação principal (a tinta escura; o ouro é `--color-brand`,
      só onde há agente de IA) e o menu solto sobre a névoa. `--color-cta*` é o que o botão
      primário pinta; numa instalação com cor própria, `cssDaMarca` sobrescreve os
      três com o accent calculado, para a marca do revendedor valer no botão também. */
-  --color-brand: #d4af37;
-  --color-cta: #0f3d45;
+  --color-brand: #b8892b;
+  --color-cta: #15213a;
   --color-cta-fg: #ffffff;
-  --color-cta-hover: #1c5963;
-  --color-cta-leve: #e7ecec;
-  --color-cta-forte: #0f3d45;
-  --color-sidebar: #eef2f1;
-  --color-sidebar-fg: #3b4a4c;
-  --color-sidebar-muted: #5c6d70;
-  --color-sidebar-border: #e3e9e7;
-  --color-sidebar-hover: #e1e7e7;
-  --color-sidebar-active: #ffffff;
-  --color-sidebar-active-fg: #0e2023;
-  --color-neutral-50: #f5f8f7;
-  --color-neutral-100: #e8eeec;
-  --color-neutral-200: #dce4e1;
-  --color-neutral-300: #c4cfcc;
-  --color-neutral-400: #9aa8a8;
-  --color-neutral-500: #76878a;
-  --color-neutral-600: #5c6d70;
-  --color-neutral-700: #485a5e;
-  --color-neutral-800: #2a3b3e;
-  --color-neutral-900: #0e2023;
-  --color-neutral-950: #071113;
+  --color-cta-hover: #22314f;
+  --color-cta-leve: #e6e9f0;
+  --color-cta-forte: #15213a;
+  /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
+     seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
+     (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
+     "-soft" de propósito: `extrairRegua` trata "-soft" como superfície tingida
+     pela rampa do accent, e o ouro não sai da rampa.
+     `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
+     perigo): branco no claro, escuro no escuro, onde os status clareiam. */
+  --color-ouro: #b8892b;
+  --color-ouro-texto: #7d5c12;
+  --color-ouro-fundo: #f7eed9;
+  --color-ouro-linha: #e5cf9c;
+  --color-on-status: #ffffff;
+  --color-sidebar: #ffffff;
+  --color-sidebar-fg: #444f63;
+  --color-sidebar-muted: #5f6a7e;
+  --color-sidebar-border: #d7dde7;
+  --color-sidebar-hover: #ebeef4;
+  --color-sidebar-active: #f7eed9;
+  --color-sidebar-active-fg: #111a2b;
+  --color-neutral-50: #f6f7fa;
+  --color-neutral-100: #ebeef4;
+  --color-neutral-200: #e1e6ee;
+  --color-neutral-300: #d7dde7;
+  --color-neutral-400: #b9c2d1;
+  --color-neutral-500: #8c97ab;
+  --color-neutral-600: #5f6a7e;
+  --color-neutral-700: #444f63;
+  --color-neutral-800: #2a3447;
+  --color-neutral-900: #111a2b;
+  --color-neutral-950: #0a0f19;
   --color-success: #1b7650;
   --color-success-bg: rgba(27, 118, 80, 0.12);
   --color-success-fg: #14593c;
@@ -396,11 +420,11 @@
   --color-info: #2860c0;
   --color-info-bg: rgba(40, 96, 192, 0.1);
   --color-info-fg: #1d4790;
-  --shadow-xs: 0 1px 2px 0 rgba(15, 61, 69, 0.04), 0 4px 12px -6px rgba(15, 61, 69, 0.08);
-  --shadow-sm: 0 1px 2px 0 rgba(15, 61, 69, 0.05), 0 6px 16px -8px rgba(15, 61, 69, 0.12);
-  --shadow-md: 0 4px 12px -4px rgba(15, 61, 69, 0.1), 0 1px 2px 0 rgba(15, 61, 69, 0.05);
-  --shadow-lg: 0 12px 28px -16px rgba(15, 61, 69, 0.24), 0 1px 2px 0 rgba(15, 61, 69, 0.06);
-  --shadow-xl: 0 24px 48px -16px rgba(15, 61, 69, 0.28), 0 4px 12px -4px rgba(15, 61, 69, 0.1);
+  --shadow-xs: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
+  --shadow-sm: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
+  --shadow-md: 0 4px 12px rgba(17, 26, 43, 0.08), 0 1px 3px rgba(17, 26, 43, 0.06);
+  --shadow-lg: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
+  --shadow-xl: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
   --background: var(--color-bg);
   --foreground: var(--color-text);
   --card: var(--color-surface);
@@ -438,22 +462,22 @@
 
 [data-theme="dark"] {
   /* Surfaces (dark — drawn) */
-  --color-bg: #070f11;
-  --color-surface: #0a1517;
-  --color-surface-elevated: #0f1c1e;
-  --color-overlay: rgba(0, 0, 0, 0.55);
+  --color-bg: #0a0f19;
+  --color-surface: #111827;
+  --color-surface-elevated: #182132;
+  --color-overlay: rgba(0, 0, 0, 0.62);
 
   /* Text (dark) */
-  --color-text: #e9f0ef;
-  --color-text-muted: #8a9da0;
+  --color-text: #e9edf4;
+  --color-text-muted: #b3bccc;
   /* #5847: 4,5:1 sobre bg/surface/surface-elevated (era #5b6b6e, 3,48:1). */
-  --color-text-subtle: #73888b;
+  --color-text-subtle: #8c97ab;
 
   /* Borders (dark) */
-  --color-border: #17282c;
-  --color-border-strong: #2a474d;
+  --color-border: #253148;
+  --color-border-strong: #364563;
   /* ArvisX: borda de controle no tom Sage escuro (3,4:1 ou mais contra as superfícies escuras). */
-  --color-border-control: #557378;
+  --color-border-control: #6b7a99;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -470,48 +494,60 @@
   --color-canal-tiktok: #f1f1f2;
 
   /* Accent stays same hex stops; default shifts up for dark contrast */
-  --color-accent-50: #f1f6f7;
-  --color-accent-100: #dbe6e9;
-  --color-accent-200: #b3c9cd;
-  --color-accent-300: #80a2a9;
-  --color-accent-400: #517e87;
-  --color-accent-500: #2d5f68;
-  --color-accent-600: #0f3d45;
-  --color-accent-700: #14353b;
-  --color-accent-800: #162e33;
-  --color-accent-900: #172a2e;
-  --color-accent-950: #131f21;
-  --color-accent: var(--color-accent-400);
-  --color-accent-fg: #070f11;
-  --color-accent-soft: rgba(81, 126, 135, 0.16);
-  --color-accent-hover: var(--color-accent-300);
+  --color-accent-50: #f3f5f9;
+  --color-accent-100: #dde2ec;
+  --color-accent-200: #b6bed1;
+  --color-accent-300: #8490ac;
+  --color-accent-400: #57678a;
+  --color-accent-500: #344467;
+  --color-accent-600: #15213e;
+  --color-accent-700: #162037;
+  --color-accent-800: #171f31;
+  --color-accent-900: #181f2d;
+  --color-accent-950: #181c26;
+  --color-accent: var(--color-accent-300);
+  --color-accent-fg: #0a0f19;
+  --color-accent-soft: rgba(132, 144, 172, 0.16);
+  --color-accent-hover: var(--color-accent-200);
 
-  --color-brand: #d4af37;
-  --color-cta: #80a2a9;
-  --color-cta-fg: #070f11;
-  --color-cta-hover: #b3c9cd;
-  --color-cta-leve: rgba(128, 162, 169, 0.16);
-  --color-cta-forte: #b3c9cd;
-  --color-sidebar: #070f11;
-  --color-sidebar-fg: #c9d4d3;
-  --color-sidebar-muted: #8a9da0;
-  --color-sidebar-border: #1b2d31;
-  --color-sidebar-hover: #0c181a;
-  --color-sidebar-active: #0f1c1e;
-  --color-sidebar-active-fg: #e9f0ef;
+  --color-brand: #d9b35e;
+  --color-cta: #d9b35e;
+  --color-cta-fg: #111a2b;
+  --color-cta-hover: #e6c477;
+  --color-cta-leve: rgba(217, 179, 94, 0.14);
+  --color-cta-forte: #e6c477;
+  /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
+     seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
+     (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
+     "-soft" de propósito: `extrairRegua` trata "-soft" como superfície tingida
+     pela rampa do accent, e o ouro não sai da rampa.
+     `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
+     perigo): branco no claro, escuro no escuro, onde os status clareiam. */
+  --color-ouro: #d9b35e;
+  --color-ouro-texto: #e6c477;
+  --color-ouro-fundo: #2a2416;
+  --color-ouro-linha: #5e4c22;
+  --color-on-status: #0a0f19;
+  --color-sidebar: #111827;
+  --color-sidebar-fg: #b3bccc;
+  --color-sidebar-muted: #8c97ab;
+  --color-sidebar-border: #253148;
+  --color-sidebar-hover: #182132;
+  --color-sidebar-active: #2a2416;
+  --color-sidebar-active-fg: #e9edf4;
 
   /* Neutrals — greige (11 stops, dark) */
-  --color-neutral-50: #e9f0ef;
-  --color-neutral-100: #c9d4d3;
-  --color-neutral-200: #9fb0b1;
-  --color-neutral-300: #8a9da0;
-  --color-neutral-400: #5b6b6e;
-  --color-neutral-500: #2a474d;
-  --color-neutral-600: #1b2d31;
-  --color-neutral-700: #0f1c1e;
-  --color-neutral-800: #0a1517;
-  --color-neutral-900: #070f11;
-  --color-neutral-950: #050b0c;
+  --color-neutral-50: #e9edf4;
+  --color-neutral-100: #c9d0dc;
+  --color-neutral-200: #b3bccc;
+  --color-neutral-300: #9b9c9f;
+  --color-neutral-400: #5f6a7e;
+  --color-neutral-500: #364563;
+  --color-neutral-600: #253148;
+  --color-neutral-700: #182132;
+  --color-neutral-800: #111827;
+  --color-neutral-900: #0a0f19;
+  --color-neutral-950: #060a11;
 
   /* States (dark) */
   --color-success: #4fa877;
@@ -528,11 +564,11 @@
   --color-info-fg: #8ec8ff;
 
   /* Shadows — heavier in dark */
-  --shadow-xs: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
-  --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.4), 0 1px 1px 0 rgba(0, 0, 0, 0.2);
-  --shadow-md: 0 4px 12px -2px rgba(0, 0, 0, 0.45), 0 2px 4px -1px rgba(0, 0, 0, 0.3);
-  --shadow-lg: 0 12px 32px -6px rgba(0, 0, 0, 0.55), 0 4px 12px -2px rgba(0, 0, 0, 0.4);
-  --shadow-xl: 0 24px 48px -12px rgba(0, 0, 0, 0.65), 0 8px 16px -4px rgba(0, 0, 0, 0.5);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 6px 16px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 18px 48px rgba(0, 0, 0, 0.6);
+  --shadow-xl: 0 18px 48px rgba(0, 0, 0, 0.6);
 
   /* shadcn-compat aliases */
   --background: var(--color-bg);
@@ -549,10 +585,10 @@
   --muted-foreground: var(--color-text-muted);
   --accent-foreground: var(--color-accent-fg);
   --destructive: var(--color-error);
-  --destructive-foreground: #161510;
+  --destructive-foreground: #0a0f19;
   --border: var(--color-border);
   --input: var(--color-border-control);
-  --ring: var(--color-accent-400);
+  --ring: var(--color-accent-300);
   /* ---- Agenda · cor de pessoa (tema escuro) ----------------------------
    * Mais claras e menos saturadas que as do claro: sobre `#0b0f15` a versão
    * escura de cada matiz sumiria. Mesma ordem, mesmos nomes.
@@ -615,6 +651,11 @@
   --color-cta-hover: var(--color-cta-hover);
   --color-cta-leve: var(--color-cta-leve);
   --color-cta-forte: var(--color-cta-forte);
+  --color-ouro: var(--color-ouro);
+  --color-ouro-texto: var(--color-ouro-texto);
+  --color-ouro-fundo: var(--color-ouro-fundo);
+  --color-ouro-linha: var(--color-ouro-linha);
+  --color-on-status: var(--color-on-status);
   --color-sidebar: var(--color-sidebar);
   --color-sidebar-foreground: var(--color-sidebar-fg);
   --color-sidebar-muted: var(--color-sidebar-muted);
@@ -687,9 +728,10 @@
   --color-card-foreground: var(--color-text);
 
   /* Tipografia */
+  /* Design "Órbita": Onest no texto, Familjen Grotesk nos títulos e números. */
   --font-sans:
-    var(--font-hanken), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  --font-display: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
+    var(--font-onest), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-display: var(--font-familjen), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
   --font-mono: var(--font-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
 
   /* Espaçamento. Os valores são px LITERAIS (`--space-6` = 24px), não rem — e
@@ -904,7 +946,7 @@
     background-color: var(--color-bg);
     color: var(--color-text);
     font-family:
-      var(--font-hanken),
+      var(--font-onest),
       ui-sans-serif,
       system-ui,
       -apple-system,
@@ -922,12 +964,14 @@
     text-rendering: optimizeLegibility;
   }
 
-  /* ArvisX, design "Folha": o título de página fala na mesma Hanken Grotesk do
-     texto, só mais fechada. Peso e tamanho continuam nas classes de cada tela
-     (`text-2xl font-semibold`), que vencem a base. */
-  h1 {
-    font-family: var(--font-hanken), ui-sans-serif, system-ui, sans-serif;
-    letter-spacing: -0.032em;
+  /* Design "Órbita": títulos na Familjen Grotesk (a `--font-display` do
+     protótipo), com o mesmo aperto de letra de lá. Peso e tamanho continuam nas
+     classes de cada tela (`text-2xl font-semibold`), que vencem a base. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-familjen), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+    letter-spacing: -0.015em;
   }
 
   code,
@@ -956,7 +1000,7 @@
     border-radius: var(--radius-sm);
   }
   [data-theme="dark"] :focus-visible {
-    outline-color: var(--color-accent-400);
+    outline-color: var(--color-accent-300);
   }
 
   /* Modo de alto contraste do sistema (Windows High Contrast / forced-colors).
@@ -1699,78 +1743,23 @@
   .cc-ondas-ativa .cc-onda { animation: none; }
 }
 
-/* ---- Design "Folha" · a casca ---------------------------------------------
-   O menu fica solto sobre a névoa (`--color-bg`) e todo o trabalho acontece
-   numa única FOLHA branca, recuada 8px da borda da janela, com fio fino e
-   cantos de 24px. Vale para a casca do app e a do admin (classes `folha` e
-   `folha-topo`); no celular a folha ocupa a tela inteira e nada disto se aplica.
+/* ---- Design "Órbita" · a casca --------------------------------------------
+   No protótipo aprovado (frontend-novo) não há folha flutuante: o menu é uma
+   coluna sólida de `--color-surface` com fio à direita, e o conteúdo ocupa o
+   resto da janela sobre `--color-bg`, com os cartões em `--color-surface` por
+   cima. As classes `folha`/`folha-topo` e a variável `--folha-vao` continuam
+   no markup (telas que se dimensionam por `100dvh` descontam a variável), mas
+   o recuo agora é zero em qualquer largura.
 
-   `--folha-vao` é o que a folha tira da ALTURA da janela (8 + 8 de recuo, 1 + 1
-   de fio). Tela que se dimensiona por `100dvh` (Inbox, quadro do funil, Casos)
-   desconta esta variável — sem o desconto ela mede 18px a mais que a folha e a
-   página ganha uma rolagem que não leva a lugar nenhum.
-
-   Fora de `@layer` de propósito: a posição do topo precisa vencer o utilitário
-   `top-[…]` que o cabeçalho já carrega para o celular. */
+   O cabeçalho do celular (`folha-topo`) segue o `.mhead` do protótipo: fundo
+   `--color-bg` a 92% com desfoque e fio embaixo. */
 html {
   --folha-vao: 0px;
-  /* a névoa, guardada com outro nome: dentro da folha `--color-bg` passa a ser
-     o branco (regra logo abaixo), e o topo ainda precisa da cor de fora para
-     tampar o recuo */
-  --folha-nevoa: var(--color-bg);
 }
-/* Dentro da folha o "fundo da página" É a folha. As telas foram escritas quando
-   o fundo era o creme e os cartões o branco (`bg-background` por baixo,
-   `bg-surface` por cima); na Folha as duas coisas são a mesma superfície e quem
-   separa é o fio fino. Trocar o token aqui acerta de uma vez todo
-   `bg-background`, `ring-offset-background` e `from-background` de dentro da
-   folha, em qualquer largura e nos dois temas, sem tocar tela por tela. O que
-   é pintado FORA da folha (menu, login, páginas públicas e tudo que o Radix
-   leva por portal para o `<body>`) continua vendo a névoa. */
-.folha {
-  --color-bg: var(--color-surface);
-}
-@media (width >= 48rem) {
-  html {
-    --folha-vao: 18px;
-  }
-  .folha {
-    margin: 8px 8px 8px 0;
-    border: 1px solid var(--color-border);
-    border-radius: 24px;
-    box-shadow: var(--shadow-xs);
-  }
-  .folha-topo {
-    top: calc(var(--faixas-de-cima, 0px) + 8px);
-    border-radius: 23px 23px 0 0;
-    /* o fio de cima acompanha o topo quando a página rola, e a faixa de 10px
-       tampa o que passaria no recuo entre a folha e a janela */
-    box-shadow:
-      0 -1px 0 0 var(--color-border),
-      0 -10px 0 0 var(--folha-nevoa);
-  }
-  /* os dois cantos de cima continuam redondos quando a página rola por baixo */
-  .folha-topo::before,
-  .folha-topo::after {
-    content: "";
-    position: absolute;
-    top: -10px;
-    width: 24px;
-    height: 34px;
-    pointer-events: none;
-    background:
-      linear-gradient(var(--folha-nevoa), var(--folha-nevoa)) top / 100% 9px no-repeat,
-      radial-gradient(circle at var(--folha-cx) 100%, transparent 23.4px, var(--folha-nevoa) 24px)
-        bottom / 100% 24px no-repeat;
-  }
-  .folha-topo::before {
-    left: -1px;
-    --folha-cx: 100%;
-  }
-  .folha-topo::after {
-    right: -1px;
-    --folha-cx: 0%;
-  }
+.folha-topo {
+  background-color: color-mix(in srgb, var(--color-bg) 92%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 /* O título de página na folha: 30px, como no desenho. As telas escrevem

@@ -214,7 +214,7 @@ export function LoseLeadDialog({
               {(funilConfigurado || outroRecusado) && (
                 <p className="text-xs text-muted-foreground">
                   {t(
-                    "Para usar um motivo que não está aqui, cadastre em CRM › Ver tudo em CRM › Etapas do funil.",
+                    "Para usar um motivo que não está aqui, cadastre em Vendas e CRM › Ver tudo em CRM › Etapas do funil.",
                   )}
                 </p>
               )}

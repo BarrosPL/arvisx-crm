@@ -85,10 +85,36 @@ const hanken = localFont({
   variable: "--font-hanken",
 });
 
+// Design "Órbita" (protótipo frontend-novo aprovado em 12/2026): Onest no texto,
+// Familjen Grotesk nos títulos e números, IBM Plex Mono em horas e rótulos.
+// Hanken, Manrope e Archivo continuam carregadas porque landing, agendamento e a
+// fachada do login ainda as citam pela custom property.
+const onest = localFont({
+  src: [
+    { path: "./fonts/onest-100-900-latin.woff2", style: "normal" },
+    { path: "./fonts/onest-100-900-latin-ext.woff2", style: "normal" },
+  ],
+  weight: "100 900",
+  display: "swap",
+  variable: "--font-onest",
+});
+
+const familjen = localFont({
+  src: [
+    { path: "./fonts/familjen-grotesk-400-700-latin.woff2", style: "normal" },
+    { path: "./fonts/familjen-grotesk-400-700-latin-ext.woff2", style: "normal" },
+  ],
+  weight: "400 700",
+  display: "swap",
+  variable: "--font-familjen",
+});
+
 const plexMono = localFont({
-  src: "./fonts/jetbrains-mono-100-800-latin.woff2",
-  weight: "100 800",
-  style: "normal",
+  src: [
+    { path: "./fonts/ibm-plex-mono-400-latin-latin-ext.woff2", weight: "400", style: "normal" },
+    { path: "./fonts/ibm-plex-mono-500-latin-latin-ext.woff2", weight: "500", style: "normal" },
+    { path: "./fonts/ibm-plex-mono-600-latin.woff2", weight: "600", style: "normal" },
+  ],
   display: "swap",
   variable: "--font-mono",
 });
@@ -231,7 +257,8 @@ export const viewport: Viewport = {
 
 // Inline FOUC-prevention. Conteúdo é string literal estática (zero input do usuário),
 // portanto seguro. Lê localStorage + prefers-color-scheme antes do primeiro paint.
-const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('deskcomm-theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var r=(s==='dark'||s==='light')?s:((s==='system'||!s)&&d?'dark':'light');document.documentElement.setAttribute('data-theme',r);}catch(e){document.documentElement.setAttribute('data-theme','light');}})();`;
+// Sem escolha salva o tema é o ESCURO (design "Órbita"); "system" segue o aparelho.
+const THEME_INIT_SCRIPT = `(function(){try{var s=localStorage.getItem('deskcomm-theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;var r=(s==='dark'||s==='light')?s:(s==='system'?(d?'dark':'light'):'dark');document.documentElement.setAttribute('data-theme',r);}catch(e){document.documentElement.setAttribute('data-theme','dark');}})();`;
 
 /**
  * Motivos já registrados neste processo. `EstiloDaMarca` roda em TODA
@@ -405,12 +432,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html
       lang="pt-BR"
-      data-theme="light"
+      data-theme="dark"
       suppressHydrationWarning
       // As famílias da tela Aparência (upstream) só DECLARAM custom properties aqui
       // (`preload: false`): o arquivo baixa quando uma organização as usa. As da
       // marca ArvisX (Hanken, Manrope, Archivo) seguem carregadas como antes.
-      className={`${atkinson.variable} ${hanken.variable} ${manrope.variable} ${archivo.variable} ${plexMono.variable} ${VARIAVEIS_DAS_FONTES_DA_APARENCIA}`}
+      className={`${atkinson.variable} ${onest.variable} ${familjen.variable} ${hanken.variable} ${manrope.variable} ${archivo.variable} ${plexMono.variable} ${VARIAVEIS_DAS_FONTES_DA_APARENCIA}`}
     >
       <head>
         {/* Primeiro de tudo: a cor da instalação, antes do CSS e do script de tema. */}

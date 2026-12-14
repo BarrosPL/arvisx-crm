@@ -117,7 +117,7 @@ describe("ondeOModuloAparece: a tela pode dizer o que ligar vai mudar", () => {
   it("módulo com porta devolve o caminho E o grupo do menu", () => {
     const onde = ondeOModuloAparece("crm_b2b");
     expect(onde.map((p) => p.href)).toEqual(["/app/companies", "/app/people", "/app/imports"]);
-    expect(onde.every((p) => p.grupo === "CRM")).toBe(true);
+    expect(onde.every((p) => p.grupo === "Vendas e CRM")).toBe(true);
     expect(onde[0]!.label).toBe("Empresas");
   });
 
@@ -196,7 +196,7 @@ describe("o grupo é o que está NA TELA, não o rótulo do modelo de dados", ()
    */
   it("⭐ porta que mora no hub declara o passo do hub", () => {
     const onde = ondeOModuloAparece("crm_b2b");
-    expect(onde[0]!.grupo).toBe("CRM");
+    expect(onde[0]!.grupo).toBe("Vendas e CRM");
     expect(onde[0]!.hub).toBe("Ver tudo em CRM");
     expect(onde[0]!.label).toBe("Empresas");
   });
@@ -231,8 +231,8 @@ describe("o grupo é o que está NA TELA, não o rótulo do modelo de dados", ()
   });
 
   it("os outros grupos seguem pelo próprio rótulo (controle)", () => {
-    expect(ondeOModuloAparece("crm_b2b")[0]!.grupo).toBe("CRM");
-    expect(ondeOModuloAparece("fluxos_atendimento")[0]!.grupo).toBe("Agente de IA");
+    expect(ondeOModuloAparece("crm_b2b")[0]!.grupo).toBe("Vendas e CRM");
+    expect(ondeOModuloAparece("fluxos_atendimento")[0]!.grupo).toBe("Agentes de IA");
     expect(ondeOModuloAparece("honorarios")[0]!.grupo).toBe("Análise");
   });
 });
@@ -370,7 +370,7 @@ describe("nenhum caminho de menu é escrito à mão", () => {
   it("⭐ o painel do login por assinatura declara o caminho DERIVADO, com o passo do hub", () => {
     const onde = caminhoDaPorta("/app/ai/credentials");
     expect(onde).not.toBeNull();
-    expect(onde!.grupo).toBe("Agente de IA");
+    expect(onde!.grupo).toBe("Agentes de IA");
     expect(onde!.hub).toBe("Ver tudo em IA");
     expect(onde!.label).toBe("Credenciais");
   });

@@ -112,14 +112,14 @@ describe("rampaDeSemente — catraca de calibração contra o design system", ()
     // por não ter o que comparar — instrumento morto tem cara de teste verde.
     expect(esperados).toHaveLength(11);
     expect(new Set(esperados).size).toBe(11);
-    expect(esperados[K]).toBe("#0f3d45");
+    expect(esperados[K]).toBe("#15213e");
   });
 
   it("reproduz os 11 stops Petróleo a partir de #0f3d45 com Δ ≤ 2/255 por canal", () => {
-    // A rampa do globals.css FOI gerada por `rampaDeSemente("#0f3d45")`, então hoje o
+    // A rampa do globals.css FOI gerada por `rampaDeSemente("#15213e")`, então hoje o
     // Δ é 0; a tolerância de 2/255 continua para o dia em que a paleta for retocada à
     // mão (na Sage, que foi desenhada antes da função, era onde o Δ vivia).
-    const derivada = rampaDeSemente("#0f3d45");
+    const derivada = rampaDeSemente("#15213e");
     const distancias = esperados.map((esperado, i) => distanciaPorCanal(esperado, derivada[i]!));
     expect(
       Math.max(...distancias),

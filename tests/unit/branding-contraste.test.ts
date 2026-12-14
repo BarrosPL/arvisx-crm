@@ -56,15 +56,15 @@ const rampaChapada = (hex: string): Rampa =>
  */
 const FIXTURE = [
   "#0f172a", "#f5c518", "#ffffff", "#000000", "#808080", "#dc2626", "#22c55e", "#f59e0b",
-  "#2563eb", "#14b8a6", "#4b0082", "#e11d48", "#7c3aed", "#1a1f36", "#fafafa", "#0f3d45",
+  "#2563eb", "#14b8a6", "#4b0082", "#e11d48", "#7c3aed", "#1a1f36", "#fafafa", "#15213e",
 ] as const;
 
 describe("extrairRegua — os pares saem do globals.css, nunca de lista à mão", () => {
   it("acha os dois temas, a rampa do produto e os neutros", () => {
     expect(REGUA.rampaDoProduto).toHaveLength(11);
-    expect(REGUA.rampaDoProduto[6]).toBe("#0f3d45");
+    expect(REGUA.rampaDoProduto[6]).toBe("#15213e");
     expect(REGUA.claro.neutros).toHaveLength(11);
-    expect(REGUA.escuro.neutros[9]).toBe("#070f11");
+    expect(REGUA.escuro.neutros[9]).toBe("#0a0f19");
     expect(REGUA.claro.base.map((b) => b.chave)).toEqual([
       "--color-bg",
       "--color-surface",
@@ -84,7 +84,9 @@ describe("extrairRegua — os pares saem do globals.css, nunca de lista à mão"
     expect(foco?.fonte).toMatchObject({ tipo: "grau", indice: 5 });
 
     const focoEscuro = REGUA.escuro.papeis.find((p) => p.token.includes(":focus-visible"));
-    expect(focoEscuro?.fonte).toMatchObject({ tipo: "grau", indice: 4 });
+    // Órbita: no escuro o anel é `accent-300` — o 400 da rampa navy não chega a 3:1
+    // contra as superfícies escuras do protótipo.
+    expect(focoEscuro?.fonte).toMatchObject({ tipo: "grau", indice: 3 });
   });
 
   it("classifica -fg como texto e -soft como superfície", () => {
@@ -136,9 +138,10 @@ describe("extrairRegua — os pares saem do globals.css, nunca de lista à mão"
 
     // Petróleo: `#0f3d45` × `#eef2f1`, `#2d5f68` × `#eef2f1`, `#2d5f68` × `#f5f8f7`.
     // (Na navy ArvisX eram 10,631 · 6,481 · 6,095.)
-    expect(razao("--color-accent", "--color-bg")).toBeCloseTo(10.49, 2);
-    expect(razao(":focus-visible/outline", "--color-bg")).toBeCloseTo(6.311, 2);
-    expect(razao(":focus-visible/outline", "--color-surface-elevated")).toBeCloseTo(6.666, 2);
+    // Órbita (navy `#15213e`): `#15213e` × `#f2f4f8`, `#344467` × `#f2f4f8`, `#344467` × `#ebeef4`.
+    expect(razao("--color-accent", "--color-bg")).toBeCloseTo(14.459, 2);
+    expect(razao(":focus-visible/outline", "--color-bg")).toBeCloseTo(8.794, 2);
+    expect(razao(":focus-visible/outline", "--color-surface-elevated")).toBeCloseTo(8.331, 2);
   });
 
   it("a paleta do produto inteira, como está no CSS, cabe nos pisos", () => {
@@ -213,7 +216,7 @@ describe("derivarMarca — as 16 sementes adversariais", () => {
   it("a fixture tem o tamanho e o controle positivo que declara", () => {
     expect(FIXTURE).toHaveLength(16);
     expect(new Set(FIXTURE).size).toBe(16);
-    expect(FIXTURE).toContain("#0f3d45");
+    expect(FIXTURE).toContain("#15213e");
   });
 
   it("nenhum papel fica abaixo do piso, em nenhum dos dois temas", () => {
@@ -246,15 +249,18 @@ describe("derivarMarca — as 16 sementes adversariais", () => {
     // contra as quais ela é medida (`--color-bg` claro `#eef2f1`, escuro `#070f11`, e
     // os `-soft` compostos), e nenhuma das 15 sementes de fora mudou de deslocamento.
     // A semente do produto (a 16ª) não anda em nenhuma das duas paletas.
-    expect(deslocados).toHaveLength(12);
+    // Órbita: 10 — as superfícies escuras do protótipo são mais escuras e mais azuis,
+    // e duas sementes de fora deixaram de precisar andar.
+    expect(deslocados).toHaveLength(10);
 
     // O amarelo é o caso que NÃO tem escapatória física: nenhum stop claro de amarelo
     // alcança 3:1 contra `#ffffff`. Se ele parar de andar, a caminhada quebrou.
     const amarelo = resultados.find((r) => r.semente === "#f5c518")!.marca;
     expect(amarelo.claro.deslocamento).toBeGreaterThan(0);
     expect(amarelo.claro.grauDoAccent).toBe(900);
-    // …e o hex EXATO do cliente reaparece como accent do tema escuro.
-    expect(amarelo.escuro.accent).toBe("#f5c518");
+    // No escuro o accent é o stop 300 da rampa dela (Órbita: o escuro usa o 300, não o
+    // 400 onde o hex exato do cliente caía), depois da caminhada.
+    expect(amarelo.escuro.accent).toBe("#ffcc08");
   });
 
   it("nunca torce o accent: ele é sempre um stop da rampa da marca", () => {
@@ -346,7 +352,9 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
     // (`#2e8b57` × `#c93c3c`, ΔE simulado 0,0466); o `success` novo, `#1b7650`, já
     // folga do vermelho e fica onde está.
     expect(movidas).toHaveLength(2);
-    expect(movidas.map((m) => `${m.tema}/${m.alvo}`)).toEqual(["claro/error", "escuro/error"]);
+    // Órbita: no escuro quem gira é `success` — o accent escuro agora é a navy clara
+    // `#8490ac`, e o vermelho da marca fica perto do verde simulado.
+    expect(movidas.map((m) => `${m.tema}/${m.alvo}`)).toEqual(["claro/error", "escuro/success"]);
     // E `warning` do claro NÃO tem saída contra esta marca: `#9a5e0c` × `#b42f2f` mede
     // ΔE simulado 0,0312 e nenhum giro até 60° o separa — a derivação devolve o sinal
     // de ícone/rótulo em vez de distorcer. Fixado aqui para não passar em silêncio: é
@@ -369,7 +377,10 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
     // colada no accent até 60°; para o lado do verde ela só folga a partir de 55°, e aí
     // chega mais perto de `success` — que já girou 15° para folgar do MESMO accent — do
     // que a régua permite. A restrição "não piora a irmã" barra o giro, e sobra o sinal.
-    const laranja = derivarMarca("#e65f2a", REGUA);
+    // Órbita: contra as superfícies e o accent novos a laranja `#e65f2a` deixou de
+    // ficar sem saída; o controle passou a ser o verde `#31aa4b`, cujo accent escuro
+    // senta em cima de `--color-warning` do tema escuro pelo mesmo mecanismo.
+    const laranja = derivarMarca("#31aa4b", REGUA);
     const sinais = laranja.motivos.filter(
       (m) => m.codigo === "redundancia_nao_cromatica_necessaria",
     );
@@ -428,7 +439,8 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
     // contra `#f5c518` e `#22c55e`); `warning` `#9a5e0c` gira contra `#f5c518` e
     // `#dc2626` (2); `success` `#1b7650` gira contra `#e11d48` (1). Todos acham saída
     // dentro de `ROTACAO_MAXIMA`, e nenhuma semente da fixture fica sem saída.
-    expect(movimentosNoRun).toBe(15);
+    // Órbita (navy `#15213e`): 11.
+    expect(movimentosNoRun).toBe(11);
   });
 });
 
@@ -467,8 +479,8 @@ describe("marca acromática — o accent do produto permanece", () => {
     // no tema claro. Na Petróleo quem fica rente é o ESCURO: os neutros de lá ganharam
     // o matiz da tinta, e a folga sobre o piso 0,05 é de 0,0076. O piso continua 0,05
     // pela mesma razão de sempre: ele é da régua, não da paleta do dia.
-    expect(separacaoDoNeutro(REGUA.claro, marca.claro.grauDoAccent, marca.claro.accent)).toBeCloseTo(0.1906, 4);
-    expect(separacaoDoNeutro(REGUA.escuro, marca.escuro.grauDoAccent, marca.escuro.accent)).toBeCloseTo(0.0576, 4);
+    expect(separacaoDoNeutro(REGUA.claro, marca.claro.grauDoAccent, marca.claro.accent)).toBeCloseTo(0.2698, 4);
+    expect(separacaoDoNeutro(REGUA.escuro, marca.escuro.grauDoAccent, marca.escuro.accent)).toBeCloseTo(0.0558, 4);
 
     // Controle negativo: um accent cinza reprovaria as duas guardas. Sem esta linha, os
     // pisos acima poderiam ser satisfeitos por qualquer coisa.
