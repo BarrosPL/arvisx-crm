@@ -36,6 +36,7 @@ vi.mock("@/hooks/auth/AuthProvider", () => ({
     is_platform_admin: true,
   }),
   useAuth: () => ({ signOut }),
+  useActiveOrg: () => null,
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 vi.mock("@/components/theme/theme-toggle", () => ({ ThemeToggle: () => null }));
