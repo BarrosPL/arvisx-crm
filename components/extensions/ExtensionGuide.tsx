@@ -241,7 +241,7 @@ export function ExtensionGuide({
           </div>
         </div>
         <div className="p-5 sm:p-7">
-          <h1 className="text-2xl font-semibold tracking-tight">{displayTitle.text}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{displayTitle.text}</h1>
           <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted-foreground">
             {displaySummary.text}
           </p>

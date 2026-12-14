@@ -808,6 +808,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 15 — Integrações (18 funções)
 
+**Estado: PR da branch `visual/etapa-15-integracoes`** (base `visual/integracao`), primeira passada: títulos de Nuvemshop, Dados externos, Extensões e do Guia da extensão no tamanho do `.page__title`. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Nuvemshop (2)
 
 - [ ] Conectar com Nuvemshop (OAuth) / Desconectar; só admin — ``/app/integrations/nuvemshop`` (`app/app/integrations/nuvemshop/page.tsx`) · protótipo ``#/integracoes/nuvemshop``

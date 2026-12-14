@@ -70,7 +70,7 @@ export default async function NuvemshopIntegrationPage() {
           <Storefront size={28} weight="duotone" className="text-muted-foreground" />
         </div>
         <div>
-          <h1 className="text-xl font-semibold">Nuvemshop</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">Nuvemshop</h1>
           {/*
             O DESTINO REAL (#4357): produto da loja NÃO entra em CRM › Produtos.
             A carga inicial e o webhook indexam a fonte "Catálogo de produtos" do
