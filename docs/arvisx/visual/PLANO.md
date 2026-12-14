@@ -439,6 +439,14 @@ Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta
 
 ### Etapa 7 — Agentes de IA (106 funções)
 
+**Estado: PR da branch `visual/etapa-7-agentes`** (base `visual/integracao`), primeira passada: a lista de agentes. Só aparência, nenhuma função mudou.
+
+- Título no tamanho do `.page__title`.
+- Cartão do agente com o respiro de 20px e o nome em 15px semibold na fonte de título.
+- Destaque "Equipe de IA pronta" sobre a superfície (sem o degradê do accent); selo e ícones dos quatro papéis em ouro, como as etiquetas de papel do protótipo.
+
+Pendente (segunda passada): o Hub de IA, Novo agente e o editor de agente (texto e voz). Diferente do protótipo: o cartão do agente não ganhou avatar, contagem de conversas, versão nem canais (dados que o cartão não tem hoje); os filtros continuam busca + seletor de status + "Incluir arquivados", sem virar pílulas.
+
 Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA › Editor de agente, IA › Editor de agente (voz).
 
 - [ ] NavHub do grupo "ia": cartões de todas as telas de IA agrupados (montar, ensinar, acompanhar), com título "Agente de IA" e subtítulo — ``/app/ai`` (`app/app/ai/page.tsx`) · protótipo ``#/ia``
