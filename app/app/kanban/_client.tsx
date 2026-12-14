@@ -516,7 +516,8 @@ export function FunisClient({
         </p>
       )}
 
-      <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
+      {/* Design "Órbita": a lista de funis do protótipo — linhas sobre a superfície. */}
+      <ul className="flex flex-col divide-y divide-border rounded-md border border-border bg-surface">
         {funis.map((funil, i) => {
           const renomeandoAqui = renomeando?.id === funil.id ? renomeando : null;
           const arquivandoAqui = arquivando?.id === funil.id ? arquivando : null;
@@ -602,26 +603,26 @@ export function FunisClient({
                       data-testid={`abrir-${funil.id}`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="text-sm font-medium group-hover:underline">{funil.name}</span>
+                        <span className="font-display text-[15px] font-semibold group-hover:underline">{funil.name}</span>
                         {funil.is_default && (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="secondary" className="border-transparent bg-ouro-fundo text-ouro-texto">
                             {t("Padrão")}
                           </Badge>
                         )}
                         {clientesLigado && funil.is_client_pipeline && (
-                          <Badge variant="secondary" className="text-[10px]">
+                          <Badge variant="info">
                             {t("Clientes")}
                           </Badge>
                         )}
                       </span>
                       {funil.description && (
-                        <span className="text-xs text-muted-foreground">{funil.description}</span>
+                        <span className="text-[13px] text-muted-foreground">{funil.description}</span>
                       )}
                     </Link>
                   )}
                 </div>
 
-                <span className="shrink-0 text-xs text-muted-foreground">/{funil.slug}</span>
+                <span className="shrink-0 font-mono text-xs text-muted-foreground">/{funil.slug}</span>
 
                 {/*
                   SEM `shrink-0`, que era a CAUSA: com ele o grupo exigia a

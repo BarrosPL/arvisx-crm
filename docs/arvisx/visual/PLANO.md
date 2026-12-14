@@ -205,7 +205,23 @@ Telas do inventário: Atendimento › Inbox.
 - Quadro: colunas como a `.col` do protótipo (fundo `surface-2` opaco, sem contorno), nome da etapa na fonte de título, contagem em mono, total sem fio. A cor da etapa (`corNaColuna`) continua pintando por cima.
 - Cartão: sombra leve que cresce no passar do mouse, valor na fonte de título, borda de estado de 3px.
 
-Pendências e diferenças: a largura da coluna continua 320px (o protótipo usa 284px; os e2e do quadro medem a dobra com a largura atual); o resumo do funil no topo (`.funnel-sum`), a lista de funis, o dossiê do negócio e as visões Lista/Calendário ainda não foram restilizados — ficam para uma segunda passada da etapa 3.
+Pendências e diferenças: a largura da coluna continua 320px (o protótipo usa 284px; os e2e do quadro medem a dobra com a largura atual).
+
+**Segunda passada: PR da branch `visual/etapa-3b-funil`** (base `visual/integracao`). Só aparência, nenhuma função mudou:
+
+- Título da página no tamanho do `.page__title` do protótipo (36px na tela larga, 24px no celular) no funil, em Funis e na página do negócio; o seletor "Trocar de funil" veste o mesmo tamanho.
+- Quadro / Lista / Calendário e Mês / Semana no segmento `.seg` (trilho em `surface-elevated`, marcado na superfície).
+- Lista de funis sobre a superfície; nome na fonte de título; "Padrão" na etiqueta de ouro e "Clientes" na etiqueta de informação; o /slug em mono.
+- Lista do funil como a `.table` do protótipo (moldura na superfície, cabeçalho de 12px semibold, células de 12px por 16px).
+- Calendário: grade na superfície, dia da semana em mono caixa alta alinhado à esquerda, número do dia em mono, hoje no círculo de ouro e o negócio na etiqueta de ouro.
+- Dossiê: títulos das seções como a `.dossier-sec` (13px semibold, tom principal, fonte do texto); valor na fonte de título; título da gaveta na fonte de título.
+
+Diferente do protótipo, de propósito:
+
+- **O resumo do funil (`.funnel-sum`) não entrou.** "R$ em aberto · N negócios", "ganho no mês" e "com próximo passo atrasado" não existem no app hoje; pôr os três números seria informação nova, não reorganização.
+- **O dossiê continua gaveta**, com a página do negócio (`Expandir`) como hoje. Os botões "Marcar como perdido" e "Ganho" no alto do dossiê do protótipo não entraram: essas ações continuam no menu do card, sem porta nova.
+- A barra de filtros continua com os controles de hoje (Responsável, Tag, Status, Motivo, Apenas atrasados, Limpar filtros). Os atalhos "Meus", "Atrasados", "Com IA" e "Mais filtros" do protótipo seriam controles novos.
+- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje.
 
 Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quadro, CRM › Funil - Card, CRM › Funil - Novo negócio, CRM › Funil - Lote, CRM › Funil - Lista, CRM › Funil - Calendário, CRM › Dossiê do negócio, CRM › Negócio (link).
 

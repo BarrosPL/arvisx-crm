@@ -252,16 +252,16 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
             </SelectContent>
           </Select>
 
-          <div className="flex items-center gap-0.5 rounded-md border bg-muted p-0.5">
+          <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]">
             <button
               type="button"
               data-testid="calendario-mes"
               aria-pressed={visao === "mes"}
               onClick={() => setVisao("mes")}
               className={cn(
-                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
                 visao === "mes"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-surface text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -273,9 +273,9 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
               aria-pressed={visao === "semana"}
               onClick={() => setVisao("semana")}
               className={cn(
-                "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
                 visao === "semana"
-                  ? "bg-background text-foreground shadow-sm"
+                  ? "bg-surface text-foreground shadow-sm"
                   : "text-muted-foreground hover:text-foreground",
               )}
             >
@@ -285,23 +285,25 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
         </div>
       </div>
 
-      <div className="overflow-hidden rounded-xl border bg-card">
-        <div className="grid grid-cols-7 border-b bg-muted/40">
+      {/* Design "Órbita": o calendário do protótipo — grade na superfície, dia da
+          semana em mono, hoje no círculo de ouro e o negócio na etiqueta de ouro. */}
+      <div className="overflow-hidden rounded-md border border-border bg-surface">
+        <div className="grid grid-cols-7 border-b border-border">
           {cabecalho.map((rotulo, i) => (
             <div
               key={`${rotulo}-${i}`}
-              className="py-2 text-center text-[11px] font-semibold text-muted-foreground"
+              className="px-2 py-2 font-mono text-[11px] font-semibold text-muted-foreground uppercase"
             >
               {rotulo}
             </div>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 divide-x divide-y">
+        <div className="grid grid-cols-7 divide-x divide-y divide-border">
           {dias.map((dia, i) => {
             if (!dia) {
               return (
-                <div key={`vazio-${i}`} className="min-h-[104px] bg-muted/15" aria-hidden />
+                <div key={`vazio-${i}`} className="min-h-[104px] bg-surface-elevated/60" aria-hidden />
               );
             }
 
@@ -315,15 +317,13 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
                 data-testid={`calendario-dia-${chave}`}
                 className={cn(
                   "flex min-h-[104px] flex-col gap-1 p-1.5",
-                  chave === hoje && "bg-primary/5",
+                  
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-6 w-6 items-center justify-center self-start rounded-full text-xs font-semibold",
-                    chave === hoje
-                      ? "bg-primary font-bold text-primary-foreground"
-                      : "text-muted-foreground",
+                    "flex h-6 w-6 items-center justify-center self-start rounded-full font-mono text-xs font-semibold",
+                    chave === hoje ? "bg-ouro text-neutral-950" : "text-text",
                   )}
                 >
                   {dia.getDate()}
@@ -336,14 +336,14 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
                     data-testid={`calendario-negocio-${lead.id}`}
                     title={lead.title}
                     onClick={() => setDossieId(lead.id)}
-                    className="w-full truncate rounded-md bg-primary/10 px-1.5 py-0.5 text-left text-[10px] font-medium text-primary transition-colors hover:bg-primary/20"
+                    className="w-full truncate rounded-[4px] bg-ouro-fundo px-1.5 py-0.5 text-left text-[11px] font-semibold text-ouro-texto transition-colors hover:bg-ouro-linha/60"
                   >
                     {lead.title}
                   </button>
                 ))}
 
                 {excedente > 0 ? (
-                  <span className="pl-1 text-[10px] font-semibold text-muted-foreground">
+                  <span className="pl-1 text-[11px] font-medium text-muted-foreground">
                     +{excedente} {t("mais")}
                   </span>
                 ) : null}
