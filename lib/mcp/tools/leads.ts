@@ -806,7 +806,13 @@ export const crmMoveLeadStage: McpToolDefinition<typeof moveInputShape> = {
     // cliente uma ação que nunca acontece — o mesmo defeito da #922, do outro
     // lado. A tool de clone é fatia própria; até lá, a saída honesta é o humano.
     "Levar o negócio para OUTRO funil é proibido aqui e ainda não é uma ferramenta sua: " +
-    "não prometa ao cliente que você vai mudar o funil — diga que vai passar para a equipe.",
+    "não prometa ao cliente que você vai mudar o funil — diga que vai passar para a equipe. " +
+    // ArvisX: a continuação do ganho (#2769) já existe como REGRA da empresa
+    // (gatilho `lead.won` → `create_or_move_lead` noutro funil): o negócio fica
+    // ganho e o card novo nasce no pós-venda. Sem esta frase o agente via só o
+    // "proibido" acima e fazia a troca de funil por fora, encerrando a venda.
+    "Venda paga que segue para outro funil (pós-venda, atendimento): mova para a etapa de ganho; " +
+    "se a empresa tiver a automação de ganho, o card novo nasce lá e este continua ganho.",
   inputSchema: moveInputShape,
   category: "write",
   requiresRole: "agent",
