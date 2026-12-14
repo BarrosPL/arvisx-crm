@@ -98,7 +98,7 @@ export function Modulos({
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <h1 className="text-xl font-semibold">{t("Módulos desta empresa")}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Módulos desta empresa")}</h1>
       <p className="text-sm text-text-muted">
         {t(
           "O que a instalação tem, esta empresa pode desligar. Módulo que a instalação não tem não aparece aqui.",

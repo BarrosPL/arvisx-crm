@@ -1127,6 +1127,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 18 — Configurações (165 funções)
 
+**Estado: PR da branch `visual/etapa-18-configuracoes`** (base `visual/integracao`), primeira passada: título de página no tamanho do `.page__title` em todas as subtelas de Configurações (o padrão de `CabecalhoDaSubTela`, usado por elas, mais as que rendem o próprio título: Atualização, Cadências, Hotelaria, Materiais, Módulos, Organizações, Propostas e Modelos de proposta), em Equipe (e Convidar/Novo membro), em Conexões e nos hubs (`NavHub`). Financeiro deixou de pedir o título menor. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Hub de configurações (3)
 
 - [ ] Cards agrupados em "Sua conta" (Perfil, Segurança, Notificações, App no celular), "Sua empresa" (Equipe, Distribuição de atendimento, Automações, Tags, Recursos opcionais, Organização, Conversões, Meta Ads, Marca, Plano e cobrança, Meta de vendas) e "Dados e acesso" (LGPD, API Tokens, Trunk SIP, Servidor MCP externo, Extensões, Dados externos) — ``/app/settings`` (`app/app/settings/page.tsx`) · protótipo ``#/configuracoes``

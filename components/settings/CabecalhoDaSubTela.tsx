@@ -30,7 +30,7 @@ export function CabecalhoDaSubTela({
   titulo,
   idioma,
   className,
-  tituloClassName = "text-2xl font-semibold tracking-tight",
+  tituloClassName = "text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]",
   children,
 }: {
   /** Título da subtela — já traduzido por quem conhece o idioma da sessão. */
