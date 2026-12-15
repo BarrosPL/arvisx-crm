@@ -72,6 +72,8 @@ const JUSTIFICADAS: Record<string, string> = {
     "a resposta é contagem agregada por anúncio (total, com/sem anúncio e nome do anúncio); não devolve id, nome, telefone nem e-mail de contato.",
   "GET /api/v1/conversations/[id]/reply-address":
     "a rota só aceita sessão de pessoa (`requireRole`, sem entrada em `PUBLIC_PATHS`); token de módulo não autentica ali.",
+  "GET /api/v1/conversations/[id]/numero-de-envio":
+    "a rota só aceita sessão de pessoa (`requireRole`); o contato é lido só para a marca de pessoal, e a resposta traz números da organização, nunca dado do contato.",
 };
 
 const TRAZ_CONTATO = /contacts?\s*:\s*\w*\s*\(|contacts!?\w*\s*\(|from\(\s*["']contacts["']\s*\)|contact_(?:name|phone|email)\b/;

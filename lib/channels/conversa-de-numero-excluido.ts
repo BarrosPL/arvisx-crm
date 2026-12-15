@@ -162,6 +162,11 @@ export type NumeroDaConversaExcluida =
 
 type LinhaDeCanal = CanalObservado & { display_name?: string | null; entry_pipeline_id?: string | null };
 
+/** O apelido do NÚMERO (não de contato) como a tela recebe: ausente vira `null`. */
+function nomeOuNulo(apelido: string | null | undefined): string | null {
+  return typeof apelido === "string" ? apelido : null;
+}
+
 const COLUNAS_DO_CANAL = "id, display_name, phone_number, provider, status, metadata, waha_session_name";
 
 /**
@@ -272,7 +277,7 @@ export async function numeroDaConversaExcluida(
   const sessao = conversa.channel_sessions;
   if (!sessao?.archived_at) return { arquivada: false };
 
-  const numeroExcluido = { id: sessao.id, display_name: sessao.display_name ?? null };
+  const numeroExcluido = { id: sessao.id, display_name: nomeOuNulo(sessao.display_name) };
   // Grupo não tem "o mesmo contato em outro número": o grupo é do número.
   if (conversa.is_group || !conversa.contact_id) {
     return {
@@ -318,7 +323,7 @@ export async function numeroDaConversaExcluida(
 
   const opcao = (c: LinhaDeCanal): OpcaoDeNumero => ({
     id: c.id,
-    display_name: c.display_name ?? null,
+    display_name: nomeOuNulo(c.display_name),
     phone_number: c.phone_number ?? null,
     tipo: rotuloDoTipoDeCanal(c.provider),
   });
