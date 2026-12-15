@@ -25,6 +25,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail, ok } from "@/lib/api/wrappers";
+import { numerosExcluidosDaOrganizacao, trocaPelaDeNumeroVivo } from "@/lib/channels/conversa-de-numero-excluido";
 import { loadAuthUser } from "@/lib/auth/server";
 import { extractBearer } from "@/lib/mcp/auth";
 import { moduloSemContato, redigirContatoParaModulo } from "@/lib/modulo/redigir-contato";
@@ -308,14 +309,19 @@ async function withConversas(
   // Em lotes, e a ordem continua valendo para o que importa: as conversas de um
   // contato caem todas no mesmo lote, e é DENTRO do contato que "a primeira vista
   // vence" lê a ordem.
-  const { data, error } = await buscaEmLotes(contactIds, (lote) =>
-    supabase
-      .from("conversations")
-      .select("id, contact_id, last_message_preview, last_message_at, unread_count_for_assignee, tags, channel_session_id")
-      .eq("organization_id", organizationId)
-      .in("contact_id", lote)
-      .order("last_message_at", { ascending: false, nullsFirst: false }),
-  );
+  const [{ data, error }, numerosExcluidos] = await Promise.all([
+    buscaEmLotes(contactIds, (lote) =>
+      supabase
+        .from("conversations")
+        .select("id, contact_id, last_message_preview, last_message_at, unread_count_for_assignee, tags, channel_session_id")
+        .eq("organization_id", organizationId)
+        .in("contact_id", lote)
+        .order("last_message_at", { ascending: false, nullsFirst: false }),
+    ),
+    // A linha do card abre a conversa do número VIVO; a de um número excluído
+    // (histórico importado, número antigo) só quando o contato não tem outra.
+    numerosExcluidosDaOrganizacao(supabase, organizationId),
+  ]);
   if (error) return { leads, error: error.message };
 
   const porContato = new Map<string, NonNullable<Lead["conversa"]>>();
@@ -335,8 +341,9 @@ async function withConversas(
       doContato.add(tag);
       marcadoresPorContato.set(row.contact_id, doContato);
     }
-    // Primeira vista vence: a consulta já veio ordenada por atividade.
-    if (porContato.has(row.contact_id)) continue;
+    // Primeira vista vence — a consulta já veio ordenada por atividade —, menos
+    // quando a primeira é de número excluído e esta não é.
+    if (!trocaPelaDeNumeroVivo(porContato.get(row.contact_id), row, numerosExcluidos)) continue;
     porContato.set(row.contact_id, {
       id: row.id,
       preview: row.last_message_preview,

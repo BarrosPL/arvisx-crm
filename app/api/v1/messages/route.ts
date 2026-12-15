@@ -33,6 +33,12 @@ import {
   type SendMessageInput,
   type SendMessagePorTelefoneInput,
 } from "@/lib/schemas";
+import {
+  CODIGO_ESCOLHER_NUMERO,
+  numeroDaConversaExcluida,
+  type NumeroDaConversaExcluida,
+} from "@/lib/channels/conversa-de-numero-excluido";
+import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 import type { Message } from "@/lib/types/messaging";
 
@@ -109,74 +115,149 @@ async function conversaDoTelefone(p: {
     });
     return aberta.conversation_id;
   } catch (err) {
-    // As recusas são as MESMAS da rota irmã `open-with-contact`, com os mesmos
-    // números: o helper é um só, então a tradução de erro também é. Recusa
-    // nomeada aqui é o que o conector precisa para distinguir "número ruim"
-    // (422, não adianta retentar) de "canal fora do ar" (409, retentar depois).
-    const motivo = err instanceof Error ? err.message : "open_failed";
-    // #5028: com canal ESCOLHIDO, 404 e 409 viram o MESMO 422 — a diferença
-    // entre eles revelaria se a sessão existe em outra organização. O detalhe
-    // nomeia o campo, para quem integra corrigir o corpo em vez de adivinhar.
-    if (
-      p.canalEscolhido &&
-      (motivo === "session_not_found" || motivo === "session_unavailable")
-    ) {
-      throw new ApiError(
-        422,
-        "validation_error",
-        { campo: "channel_session_id" },
-        p.requestId,
-        p.t(
-          "Canal informado indisponível: ele precisa existir nesta organização e estar conectado.",
-        ),
-      );
-    }
-    if (motivo === ApiErrorCodes.numero_sem_whatsapp) {
-      throw new ApiError(
-        422,
-        ApiErrorCodes.numero_sem_whatsapp,
-        undefined,
-        p.requestId,
-        p.t(FRASES_DE_FALHA.numero_sem_whatsapp!),
-      );
-    }
-    if (motivo === "invalid_phone") {
-      throw new ApiError(
-        422,
-        "validation_error",
-        { campo: "phone_number" },
-        p.requestId,
-        p.t("Telefone inválido."),
-      );
-    }
-    if (motivo === "session_not_found") {
-      throw new ApiError(
-        404,
-        "not_found",
-        undefined,
-        p.requestId,
-        p.t("Sessão de canal não encontrada."),
-      );
-    }
-    if (motivo === "session_unavailable") {
-      throw new ApiError(
-        409,
-        "state_conflict",
-        undefined,
-        p.requestId,
-        p.t("Este canal está desligado ou fora do ar. Reative a conexão ou escolha outro canal."),
-      );
-    }
-    if (motivo === "contact_personal") {
-      throw new ApiError(403, "forbidden", undefined, p.requestId, p.t("Contato marcado como pessoal."));
-    }
-    throw new ApiError(
-      500,
-      "internal_error",
+    throw recusaDaAbertura(err, p);
+  }
+}
+
+/**
+ * As recusas de `openSharedContactConversation` traduzidas para a API.
+ *
+ * Uma tradução só para as duas portas que abrem conversa ANTES de enviar: a
+ * conversa do telefone (#4513) e a conversa do mesmo contato no número vivo,
+ * quando a conversa pedida é de um número excluído.
+ */
+function recusaDaAbertura(
+  err: unknown,
+  p: { canalEscolhido?: string; requestId: string; t: (texto: string) => string },
+): ApiError {
+  // As recusas são as MESMAS da rota irmã `open-with-contact`, com os mesmos
+  // números: o helper é um só, então a tradução de erro também é. Recusa
+  // nomeada aqui é o que o conector precisa para distinguir "número ruim"
+  // (422, não adianta retentar) de "canal fora do ar" (409, retentar depois).
+  const motivo = err instanceof Error ? err.message : "open_failed";
+  // #5028: com canal ESCOLHIDO, 404 e 409 viram o MESMO 422 — a diferença
+  // entre eles revelaria se a sessão existe em outra organização. O detalhe
+  // nomeia o campo, para quem integra corrigir o corpo em vez de adivinhar.
+  if (
+    p.canalEscolhido &&
+    (motivo === "session_not_found" || motivo === "session_unavailable")
+  ) {
+    return new ApiError(
+      422,
+      "validation_error",
+      { campo: "channel_session_id" },
+      p.requestId,
+      p.t(
+        "Canal informado indisponível: ele precisa existir nesta organização e estar conectado.",
+      ),
+    );
+  }
+  if (motivo === ApiErrorCodes.numero_sem_whatsapp) {
+    return new ApiError(
+      422,
+      ApiErrorCodes.numero_sem_whatsapp,
       undefined,
       p.requestId,
-      p.t("Não foi possível abrir a conversa deste telefone."),
+      p.t(FRASES_DE_FALHA.numero_sem_whatsapp!),
     );
+  }
+  if (motivo === "invalid_phone") {
+    return new ApiError(
+      422,
+      "validation_error",
+      { campo: "phone_number" },
+      p.requestId,
+      p.t("Telefone inválido."),
+    );
+  }
+  if (motivo === "session_not_found") {
+    return new ApiError(
+      404,
+      "not_found",
+      undefined,
+      p.requestId,
+      p.t("Sessão de canal não encontrada."),
+    );
+  }
+  if (motivo === "session_unavailable") {
+    return new ApiError(
+      409,
+      "state_conflict",
+      undefined,
+      p.requestId,
+      p.t("Este canal está desligado ou fora do ar. Reative a conexão ou escolha outro canal."),
+    );
+  }
+  if (motivo === "contact_personal") {
+    return new ApiError(403, "forbidden", undefined, p.requestId, p.t("Contato marcado como pessoal."));
+  }
+  return new ApiError(
+    500,
+    "internal_error",
+    undefined,
+    p.requestId,
+    p.t("Não foi possível abrir a conversa deste telefone."),
+  );
+}
+
+/**
+ * ─── CONVERSA DE NÚMERO EXCLUÍDO: a resposta vai pelo número vivo ──────────
+ *
+ * Quem responde numa conversa presa a um número excluído da Central de
+ * Conexões (o histórico de um número antigo, uma importação) é levado à
+ * conversa do MESMO contato num número que envia — reaberta se já existe,
+ * criada se não. A regra de qual número mora em
+ * `lib/channels/conversa-de-numero-excluido.ts`.
+ *
+ * Só para o envio de uma PESSOA (`actor.type === "user"`). Automação, agente e
+ * token seguem com a recusa `channel_archived` do handler: abrir conversa em
+ * outro número é decisão que ninguém tomou por eles.
+ *
+ * Falha de LEITURA não trava o envio: a conversa pedida segue para o handler,
+ * que é o comportamento de antes (e, num número excluído, a mesma recusa de
+ * antes). Travar todo envio humano por causa desta leitura seria pior.
+ */
+async function conversaNoNumeroVivo(p: {
+  organizationId: string;
+  conversationId: string;
+  /** O número escolhido no seletor da tela, quando havia mais de um. */
+  canalEscolhido?: string;
+  requestId: string;
+  t: (texto: string) => string;
+}): Promise<string> {
+  const admin = createAdminClient();
+  let leitura: NumeroDaConversaExcluida | null;
+  try {
+    leitura = await numeroDaConversaExcluida(admin, p.organizationId, p.conversationId, p.canalEscolhido);
+  } catch (err) {
+    logger.warn("messages.send.numero_excluido_leitura_falhou", {
+      organization_id: p.organizationId,
+      conversation_id: p.conversationId,
+      message: err instanceof Error ? err.message : String(err),
+    });
+    return p.conversationId;
+  }
+  if (!leitura?.arquivada || !leitura.contactId) return p.conversationId;
+
+  const { decisao } = leitura;
+  if (decisao.tipo === "sem_numero") return p.conversationId;
+  if (decisao.tipo === "escolher") {
+    throw new ApiError(
+      409,
+      CODIGO_ESCOLHER_NUMERO,
+      { opcoes: leitura.opcoes },
+      p.requestId,
+      p.t("Esta conversa é de um número excluído. Escolha por qual número a mensagem vai sair."),
+    );
+  }
+  try {
+    const aberta = await openSharedContactConversation(admin, p.organizationId, {
+      contact_id: leitura.contactId,
+      channel_session_id: decisao.canalId,
+    });
+    return aberta.conversation_id;
+  } catch (err) {
+    throw recusaDaAbertura(err, { canalEscolhido: decisao.canalId, requestId: p.requestId, t: p.t });
   }
 }
 
@@ -428,7 +509,11 @@ export async function POST(req: NextRequest): Promise<Response> {
     // ambiguidade", e a issue só decidiu que, sem o campo, nada muda. Diferente
     // de `conversation_id` + `phone_number`, aqui não há dois DESTINOS — há um
     // destino e uma preferência de transporte que ele não usa.
-    const conversaId =
+    //
+    // A ÚNICA exceção é a conversa de número EXCLUÍDO respondida por uma
+    // pessoa: o número da conversa não envia mais, e o campo passa a ser a
+    // escolha de por qual número vivo a resposta sai (`conversaNoNumeroVivo`).
+    const conversaPedida =
       entrada.conversation_id ??
       (await conversaDoTelefone({
         organizationId,
@@ -437,6 +522,20 @@ export async function POST(req: NextRequest): Promise<Response> {
         requestId,
         t,
       }));
+
+    // Conversa de número excluído: a resposta de uma pessoa vai pela conversa
+    // do mesmo contato no número vivo (ver `conversaNoNumeroVivo`). Aqui o
+    // `channel_session_id` do corpo é a escolha do seletor da tela.
+    const conversaId =
+      entrada.conversation_id && actor.type === "user" && !ehInstitucional
+        ? await conversaNoNumeroVivo({
+            organizationId,
+            conversationId: entrada.conversation_id,
+            canalEscolhido: entrada.channel_session_id,
+            requestId,
+            t,
+          })
+        : conversaPedida;
 
     // O handler recebe o corpo de SEMPRE — `conversation_id` obrigatório, sem
     // `phone_number`. A resolução mora na porta; o handler não sabe (e não

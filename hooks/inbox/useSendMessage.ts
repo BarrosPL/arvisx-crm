@@ -2,6 +2,7 @@
 import { useMutation, useQueryClient, type InfiniteData } from "@tanstack/react-query";
 import { useRef } from "react";
 import { apiClient } from "@/lib/api/client";
+import { avisarConversaTrocada } from "@/lib/inbox/conversa-trocada";
 import { participanteDoJid } from "@/lib/grupos/mencao-no-envio";
 import { CHAVE_DAS_MENCOES } from "@/lib/messaging/mencoes-de-grupo";
 import { randomId } from "@/lib/random-id";
@@ -34,6 +35,12 @@ interface SendArgs {
   reply_to_message_id?: string;
   /** Quem a mensagem menciona num grupo (#5879): o JID de cada participante. */
   mentions?: string[];
+  /**
+   * Por qual número a resposta sai quando a conversa é de um número EXCLUÍDO e
+   * o operador escolheu no seletor. Em conversa de número vivo, o servidor
+   * ignora: o número é o da conversa.
+   */
+  channel_session_id?: string;
   metadata?: Record<string, unknown>;
 }
 
@@ -172,6 +179,25 @@ export function useSendMessage() {
     },
     onSuccess: (result, args, context) => {
       const real = result.data;
+      // Conversa de número excluído: a mensagem ficou na conversa do mesmo
+      // contato no número vivo. A bolha provisória sai daqui, e a tela vai
+      // atrás da mensagem.
+      if (real.conversation_id && real.conversation_id !== args.conversation_id) {
+        qc.setQueryData<InfiniteData<MessagesPage>>(["messages", args.conversation_id], (old) =>
+          old
+            ? {
+                ...old,
+                pages: old.pages.map((page) => ({
+                  ...page,
+                  data: page.data.filter((m) => m.id !== context?.tempId),
+                })),
+              }
+            : old,
+        );
+        qc.invalidateQueries({ queryKey: ["messages", real.conversation_id] });
+        avisarConversaTrocada({ de: args.conversation_id, para: real.conversation_id });
+        return;
+      }
       const queryKey = ["messages", args.conversation_id];
       qc.setQueryData<InfiniteData<MessagesPage>>(queryKey, (old) => {
         if (!old || old.pages.length === 0) return old;
