@@ -28,29 +28,28 @@
  *
  * O cliente é o de serviço (as tabelas não têm policy de escrita); toda
  * consulta filtra pela organização resolvida pela rota.
+ *
+ * ─── "Responder sozinho" (PR 6) ─────────────────────────────────────────────
+ *
+ * `responderSozinho` é o mesmo caminho com o AGENTE no lugar da pessoa: o motor
+ * grava a decisão `aguardando` e, com a autonomia em "sozinho", a executa logo
+ * em seguida (`actor.type = "ai_agent"`, `via = "agente"`). Toma a decisão pelo
+ * mesmo UPDATE condicional — se alguém aprovou ou descartou no meio, o agente
+ * não age. A execução é a de `./execucao.ts`, a mesma da fila.
  */
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { lerFiltroDeEntrada, type FiltroDeEntrada } from "@/lib/agent-engine/guardrails/filtro-de-entrada";
 import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
-import {
-  criarContatoDoComentario,
-  ignorarComentario,
-  ocultarComentario,
-  passarParaAEquipe,
-  responderEmPrivado,
-  responderEmPublico,
-  type QuemAge,
-} from "@/lib/comentarios/acoes";
+import { passarParaAEquipe, type QuemAge } from "@/lib/comentarios/acoes";
 import { logger } from "@/lib/logger";
 
+import { carimbarFranquia, executarAcoes, lerRecusa } from "./execucao";
 import {
   acoesPermitidas,
   estadoDepoisDaExecucao,
-  executarEmOrdem,
   fimDoPrazoDaPrivada,
-  ordenarAcoes,
   privadaVencida,
   problemaDaEscolha,
   sugestaoAberta,
@@ -387,14 +386,6 @@ export interface ResultadoDaAprovacao {
   resultados: ResultadoDaAcao[];
 }
 
-function lerRecusa(erro: unknown): { code: string; mensagem: string } {
-  if (erro instanceof ApiError) return { code: erro.code, mensagem: erro.message };
-  logger.error("[comentarios] erro inesperado ao executar a sugestão aprovada", {
-    error: erro instanceof Error ? erro.message : String(erro),
-  });
-  return { code: "internal_error", mensagem: "Erro inesperado ao executar esta ação." };
-}
-
 const iguais = (a: readonly string[], b: readonly string[]) =>
   a.length === b.length && [...a].sort().join("|") === [...b].sort().join("|");
 
@@ -473,45 +464,21 @@ export async function aprovarSugestao(
   const revisaoTomada = entrada.revision + 1;
 
   const quemDaAcao: QuemAge = { ...quem, origem: { decisao_id: d.id, agent_id: d.agent_id } };
-  let resultados: ResultadoDaAcao[];
-  if (acoes.length === 1 && acoes[0] === "sem_acao") {
-    try {
-      await ignorarComentario(db, org, c.id, { motivo: d.motivo ?? undefined }, quemDaAcao);
-      resultados = [{ acao: "sem_acao", ok: true }];
-    } catch (erro) {
-      const { code, mensagem } = lerRecusa(erro);
-      resultados = [{ acao: "sem_acao", ok: false, code, mensagem }];
-    }
-  } else {
-    resultados = await executarEmOrdem(
-      ordenarAcoes(acoes),
-      async (acao) => {
-        switch (acao) {
-          case "ocultar":
-            return { simulada: (await ocultarComentario(db, org, c.id, quemDaAcao)).simulada };
-          case "passar_para_equipe":
-            await passarParaAEquipe(db, org, c.id, { motivo: d.motivo }, quemDaAcao);
-            return {};
-          case "criar_lead":
-            await criarContatoDoComentario(
-              db,
-              org,
-              c.id,
-              { pipeline_id: config!.pipeline_id!, ...(config!.stage_id ? { stage_id: config!.stage_id } : {}) },
-              quemDaAcao,
-            );
-            return {};
-          case "chamar_no_privado":
-            return {
-              simulada: (await responderEmPrivado(db, org, c.id, { text: privado!, criar_contato: true }, quemDaAcao)).simulada,
-            };
-          case "responder_publico":
-            return { simulada: (await responderEmPublico(db, org, c.id, { text: publico! }, quemDaAcao)).simulada };
-        }
-      },
-      lerRecusa,
-    );
-  }
+  const resultados: ResultadoDaAcao[] = await executarAcoes(
+    db,
+    org,
+    c.id,
+    {
+      acoes,
+      texto_publico: publico,
+      texto_privado: privado,
+      motivo: d.motivo,
+      pipeline_id: config?.pipeline_id ?? null,
+      stage_id: config?.stage_id ?? null,
+    },
+    quemDaAcao,
+  );
+  await carimbarFranquia(db, org, d.id, resultados);
 
   const estado = estadoDepoisDaExecucao(editada, resultados);
   const { error: erroDoFim } = await db
@@ -558,6 +525,165 @@ export async function aprovarSugestao(
   });
 
   return { id: d.id, estado, revision: revisaoTomada + 1, editada, resultados };
+}
+
+// ─── responder sozinho (PR 6) ───────────────────────────────────────────────
+
+/**
+ * Recusas que pedem uma PESSOA (seção 5.6): o envio pode ter saído
+ * (`resposta_incerta` — o agente nunca usa `confirmar_reenvio`), falta
+ * permissão na rede (`escopo_ausente`) ou a conexão não responde
+ * (`canal_indisponivel`). Com uma delas, o comentário vai para a equipe. As
+ * outras (`ja_respondido`, `janela_de_7_dias`, `contato_bloqueado`…) são regra
+ * de negócio: a decisão fica `falhou` com o código e o comentário volta a `novo`.
+ */
+export const RECUSAS_QUE_PEDEM_PESSOA: readonly string[] = ["resposta_incerta", "escopo_ausente", "canal_indisponivel"];
+
+export interface ResultadoDoAgente {
+  /** `null` = o agente não agiu (a decisão já não estava aberta, ou ficou para a fila). */
+  estado: EstadoDaDecisao | null;
+  resultados: ResultadoDaAcao[];
+  /** O comentário foi para a equipe por uma recusa que pede pessoa. */
+  paraAEquipe: boolean;
+  /** Por que o agente não agiu (`decisao_fechada`, `sugestao_invalidada`, o código da escolha recusada). */
+  motivo: string | null;
+}
+
+/**
+ * O agente em "Responder sozinho" executa a decisão que acabou de gravar. Sem
+ * pessoa, sem `revision` vinda de tela: lê a decisão, confere que segue
+ * `aguardando` e a toma pelo mesmo UPDATE condicional da fila. Escolha que a
+ * regra recusaria (ação desligada depois do turno, criar negócio sem funil,
+ * privada fora do prazo) não executa: a decisão fica `aguardando` na fila, para
+ * uma pessoa decidir — o agente nunca age além do que a configuração permite.
+ */
+export async function responderSozinho(
+  db: SupabaseClient,
+  org: string,
+  decisaoId: string,
+  agente: { id: string; nome: string | null },
+  requestId: string,
+): Promise<ResultadoDoAgente> {
+  const quemLe = { requestId };
+  const d = await carregar(db, org, decisaoId, quemLe);
+  const naoAgiu = (motivo: string): ResultadoDoAgente => ({ estado: null, resultados: [], paraAEquipe: false, motivo });
+  if (d.estado !== "aguardando" || d.agent_id !== agente.id) return naoAgiu("decisao_fechada");
+  const c = d.social_comments;
+  const revisao = Number(d.revision);
+
+  if (c.removido_na_rede_em !== null || c.oculto_na_rede_em !== null) {
+    await tomar(db, org, d, revisao, { estado: "invalidada" });
+    return { estado: "invalidada", resultados: [], paraAEquipe: false, motivo: "sugestao_invalidada" };
+  }
+
+  const config = (await configsDosAgentes(db, org, [d.agent_id])).get(d.agent_id);
+  const vencida = privadaVencida(c.commented_at, new Date());
+  const problema = problemaDaEscolha({
+    acoes: d.acoes,
+    texto_publico: d.texto_publico,
+    texto_privado: d.texto_privado,
+    permitidas: acoesPermitidas(config?.interruptores ?? SEM_INTERRUPTOR, vencida),
+    vencida,
+  });
+  if (problema) return naoAgiu(problema.code);
+  if (d.acoes.includes("criar_lead") && !config?.pipeline_id) return naoAgiu("agente_sem_funil");
+
+  if (!(await tomar(db, org, d, revisao, { estado: "aprovada" }))) return naoAgiu("decisao_fechada");
+  const revisaoTomada = revisao + 1;
+
+  const quem: QuemAge = {
+    actor: { type: "ai_agent", id: agente.id, agent_id: agente.id, role: "manager" },
+    requestId,
+    via: "agente",
+    nomeDoAgente: agente.nome,
+    origem: { decisao_id: d.id, agent_id: d.agent_id },
+  };
+  const resultados = await executarAcoes(
+    db,
+    org,
+    c.id,
+    {
+      acoes: d.acoes,
+      texto_publico: d.acoes.includes("responder_publico") ? d.texto_publico : null,
+      texto_privado: d.acoes.includes("chamar_no_privado") ? d.texto_privado : null,
+      motivo: d.motivo,
+      pipeline_id: config?.pipeline_id ?? null,
+      stage_id: config?.stage_id ?? null,
+    },
+    quem,
+  );
+  await carimbarFranquia(db, org, d.id, resultados);
+
+  const estado = estadoDepoisDaExecucao(false, resultados);
+  const { error: erroDoFim } = await db
+    .from("decisoes_de_comentario")
+    .update({ estado, revision: revisaoTomada + 1, updated_at: new Date().toISOString() })
+    .eq("organization_id", org)
+    .eq("id", d.id)
+    .eq("revision", revisaoTomada);
+  if (erroDoFim) {
+    logger.error("[comentarios] o agente executou a decisão, mas o estado final não foi gravado", {
+      decisao_id: d.id,
+      error: erroDoFim.message,
+    });
+  }
+
+  const falha = resultados.find((r) => !r.ok && !r.pulada);
+  let paraAEquipe = false;
+  if (falha && RECUSAS_QUE_PEDEM_PESSOA.includes(falha.code ?? "")) {
+    try {
+      await passarParaAEquipe(
+        db,
+        org,
+        c.id,
+        { motivo: `O agente não conseguiu concluir: ${falha.mensagem ?? falha.code}` },
+        quem,
+      );
+      paraAEquipe = true;
+    } catch (erro) {
+      // Já respondido por outra via: não há o que passar adiante.
+      logger.warn("[comentarios] comentário não passou para a equipe depois da falha do agente", {
+        decisao_id: d.id,
+        code: lerRecusa(erro).code,
+      });
+    }
+  }
+  if (!paraAEquipe) {
+    await soltarComentario(
+      db,
+      org,
+      c.id,
+      falha ? { estado: "novo" } : { estado: "sem_acao", ignore_reason: d.motivo ?? c.ignore_reason },
+    );
+  }
+
+  await audit({
+    action: "social_comment.executado_pelo_agente",
+    actorUserId: null,
+    actorApiTokenId: null,
+    organizationId: org,
+    resourceType: "social_comment",
+    resourceId: c.id,
+    requestId,
+    bypassedRls: true,
+    metadata: {
+      via: "agente",
+      actor_type: "ai_agent",
+      decisao_id: d.id,
+      agent_id: d.agent_id,
+      acoes: d.acoes,
+      estado,
+      para_a_equipe: paraAEquipe,
+      resultados: resultados.map((r) => ({
+        acao: r.acao,
+        ok: r.ok,
+        ...(r.simulada ? { simulada: true } : {}),
+        ...(r.code ? { code: r.code } : {}),
+      })),
+    },
+  });
+
+  return { estado, resultados, paraAEquipe, motivo: null };
 }
 
 // ─── descartar ──────────────────────────────────────────────────────────────

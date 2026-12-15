@@ -8,7 +8,7 @@
  * outra gravação no meio devolve 409 `revisao_desatualizada`.
  *
  * "Responder sozinho" pode ser escolhido (a tela confirma com a frase da seção
- * 9.1), mas nesta entrega o motor ainda só SUGERE: quem executa é o PR 6.
+ * 9.1); com ela, o motor executa as decisões (PR 6, `responderSozinho`).
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";

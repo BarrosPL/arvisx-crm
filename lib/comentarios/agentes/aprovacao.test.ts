@@ -13,8 +13,9 @@ import { criarBancoFalso, type BancoFalso } from "@/tests/helpers/banco-falso-de
 
 const h = vi.hoisted(() => ({
   audit: vi.fn(async () => undefined),
-  feitas: [] as Array<{ acao: string; id: string; entrada?: unknown; origem?: unknown }>,
+  feitas: [] as Array<{ acao: string; id: string; entrada?: unknown; origem?: unknown; quem?: unknown }>,
   falhar: null as null | { acao: string; erro: unknown },
+  simulada: false,
 }));
 
 vi.mock("@/lib/audit", () => ({ audit: h.audit }));
@@ -24,9 +25,9 @@ vi.mock("@/lib/comentarios/acoes", () => {
     (nome: string, devolve: Record<string, unknown> = {}) =>
     async (_db: unknown, _org: string, id: string, a: unknown, b?: unknown) => {
       const quem = (b ?? a) as { origem?: unknown };
-      h.feitas.push({ acao: nome, id, entrada: b === undefined ? undefined : a, origem: quem.origem });
+      h.feitas.push({ acao: nome, id, entrada: b === undefined ? undefined : a, origem: quem.origem, quem });
       if (h.falhar?.acao === nome) throw h.falhar.erro;
-      return devolve;
+      return { ...devolve, ...("simulada" in devolve && nome !== "ocultar" ? { simulada: h.simulada } : {}) };
     };
   return {
     ocultarComentario: acao("ocultar", { simulada: true }),
@@ -40,7 +41,14 @@ vi.mock("@/lib/comentarios/acoes", () => {
 
 import { ApiError } from "@/lib/api/types";
 
-import { aprovarSugestao, contarSugestoes, descartarSugestao, listarSugestoes, type QuemAprova } from "./aprovacao";
+import {
+  aprovarSugestao,
+  contarSugestoes,
+  descartarSugestao,
+  listarSugestoes,
+  responderSozinho,
+  type QuemAprova,
+} from "./aprovacao";
 
 const ORG = "11111111-1111-4111-8111-111111111111";
 const OUTRA = "22222222-2222-4222-8222-222222222222";
@@ -129,6 +137,7 @@ beforeEach(() => {
   h.audit.mockClear();
   h.feitas = [];
   h.falhar = null;
+  h.simulada = false;
 });
 
 describe("fila de aprovação — servidor", () => {
@@ -258,5 +267,91 @@ describe("fila de aprovação — servidor", () => {
     expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "social_comment.sugestao_descartada" }));
     const e = await recusa(descartarSugestao(db as never, ORG, DEC, { revision: 2 }, quem));
     expect(e.code).toBe("sugestao_fechada");
+  });
+});
+
+describe("responder sozinho (PR 6) — o agente executa a decisão que gravou", () => {
+  const AG = { id: AGENTE, nome: "Agente da loja" };
+
+  it("executa na ordem da seção 5.6 como o agente (via agente, origem a decisão) e fecha executada sem aprovador", async () => {
+    const db = banco();
+    const r = await responderSozinho(db as never, ORG, DEC, AG, "job-1");
+    expect(h.feitas.map((f) => f.acao)).toEqual(["chamar_no_privado", "responder_publico"]);
+    expect(h.feitas[0]!.quem).toMatchObject({
+      actor: { type: "ai_agent", id: AGENTE, agent_id: AGENTE, role: "manager" },
+      via: "agente",
+      nomeDoAgente: "Agente da loja",
+      origem: { decisao_id: DEC, agent_id: AGENTE },
+    });
+    expect(r).toMatchObject({ estado: "executada", paraAEquipe: false, motivo: null });
+    // Sem aprovador: a taxa de aprovação (P6) só mede o que uma pessoa revisou.
+    expect(decisao(db)).toMatchObject({ estado: "executada" });
+    expect(decisao(db).aprovada_por_user_id ?? null).toBeNull();
+    expect(comentario(db).estado).toBe("sem_acao");
+    expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ action: "social_comment.executado_pelo_agente", actorUserId: null }));
+  });
+
+  it("resposta que saiu de verdade carimba a franquia; simulada não (P15)", async () => {
+    const real = banco();
+    await responderSozinho(real as never, ORG, DEC, AG, "job-1");
+    expect(typeof decisao(real).conta_na_franquia_em).toBe("string");
+
+    h.simulada = true;
+    const ensaio = banco();
+    await responderSozinho(ensaio as never, ORG, DEC, AG, "job-2");
+    expect(decisao(ensaio).conta_na_franquia_em ?? null).toBeNull();
+  });
+
+  it("a aprovação da fila também carimba a franquia quando a resposta sai", async () => {
+    const db = banco();
+    await aprovarSugestao(db as never, ORG, DEC, { revision: 1 }, quem);
+    expect(typeof decisao(db).conta_na_franquia_em).toBe("string");
+  });
+
+  it("decisão que já não está aberta (alguém aprovou ou descartou no meio): o agente não age", async () => {
+    const db = banco({ decisao: { estado: "descartada" } });
+    const r = await responderSozinho(db as never, ORG, DEC, AG, "job-1");
+    expect(r).toMatchObject({ estado: null, motivo: "decisao_fechada" });
+    expect(h.feitas).toHaveLength(0);
+  });
+
+  it("ação desligada depois do turno: não executa, a decisão fica na fila para uma pessoa", async () => {
+    const db = banco({ agente: { chamar_no_privado: false } });
+    const r = await responderSozinho(db as never, ORG, DEC, AG, "job-1");
+    expect(r).toMatchObject({ estado: null, motivo: "acao_desligada" });
+    expect(h.feitas).toHaveLength(0);
+    expect(decisao(db).estado).toBe("aguardando");
+    expect(comentario(db).estado).toBe("sugerido");
+  });
+
+  it("comentário apagado na rede: invalidada, nada sai", async () => {
+    const db = banco({ comentario: { removido_na_rede_em: "2026-12-15T10:05:00.000Z" } });
+    const r = await responderSozinho(db as never, ORG, DEC, AG, "job-1");
+    expect(r.estado).toBe("invalidada");
+    expect(h.feitas).toHaveLength(0);
+  });
+
+  it("recusa que pede pessoa (resposta incerta) passa o comentário para a equipe", async () => {
+    const db = banco();
+    h.falhar = { acao: "chamar_no_privado", erro: new ApiError(502, "resposta_incerta", undefined, "req-1", "Não deu para saber se saiu.") };
+    const r = await responderSozinho(db as never, ORG, DEC, AG, "job-1");
+    expect(r).toMatchObject({ estado: "falhou", paraAEquipe: true });
+    expect(h.feitas.map((f) => f.acao)).toEqual(["chamar_no_privado", "passar_para_equipe"]);
+    expect(h.feitas[1]!.entrada).toEqual({ motivo: "O agente não conseguiu concluir: Não deu para saber se saiu." });
+    expect(decisao(db).conta_na_franquia_em ?? null).toBeNull();
+  });
+
+  it("recusa de regra de negócio (contato bloqueado): falhou e o comentário volta a novo, sem ir para a equipe", async () => {
+    const db = banco();
+    h.falhar = { acao: "chamar_no_privado", erro: new ApiError(422, "contato_bloqueado", undefined, "req-1", "Pediu para não receber.") };
+    const r = await responderSozinho(db as never, ORG, DEC, AG, "job-1");
+    expect(r).toMatchObject({ estado: "falhou", paraAEquipe: false });
+    expect(comentario(db).estado).toBe("novo");
+  });
+
+  it("decisão de outra organização não é lida", async () => {
+    const db = banco();
+    await expect(responderSozinho(db as never, OUTRA, DEC, AG, "job-1")).rejects.toMatchObject({ code: "not_found" });
+    expect(h.feitas).toHaveLength(0);
   });
 });

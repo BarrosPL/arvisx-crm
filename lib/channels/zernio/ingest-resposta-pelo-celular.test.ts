@@ -160,3 +160,34 @@ describe("WhatsApp pelo Zernio, conversa NOVA (a mesma régua)", () => {
     expect(pausa()).not.toHaveBeenCalled();
   });
 });
+
+/**
+ * Agente de comentários, seção 5.8 (PR 6): a resposta privada do AGENTE entra
+ * na conversa com autor IA e NÃO pausa — quem assume quando a pessoa responder
+ * é o agente de atendimento do canal. A mesma saída sem `saidaDoAgente` (a
+ * pessoa respondendo ao comentário) segue pausando, nos dois ramos.
+ */
+describe("resposta privada do agente de comentários (saidaDoAgente)", () => {
+  const sentVia = () =>
+    (ops.find((o) => o.tabela === "messages" && o.op === "insert")?.payload as { sent_via?: string } | undefined)?.sent_via;
+
+  it("⭐ conversa existente: autor IA e sem pausa", async () => {
+    const r = await ingestZernioInbound(admin, { ...ENTRADA, payload: saidaPeloCelular(), saidaDoAgente: true });
+    expect(r.status).toBe("ingested");
+    expect(sentVia()).toBe("ai");
+    expect(pausa()).not.toHaveBeenCalled();
+  });
+
+  it("⭐ conversa nova: autor IA e sem pausa", async () => {
+    conversaExistente = null;
+    await ingestZernioInbound(admin, { ...ENTRADA, payload: saidaPeloCelular(), saidaDoAgente: true });
+    expect(sentVia()).toBe("ai");
+    expect(pausa()).not.toHaveBeenCalled();
+  });
+
+  it("controle: sem a marca, a mesma saída é de pessoa — external_device e pausa", async () => {
+    await ingestZernioInbound(admin, { ...ENTRADA, payload: saidaPeloCelular() });
+    expect(sentVia()).toBe("external_device");
+    expect(pausa()).toHaveBeenCalledTimes(1);
+  });
+});

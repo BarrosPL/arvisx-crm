@@ -8986,6 +8986,7 @@ export type Database = {
           agent_version_id: string | null;
           aprovada_por_user_id: string | null;
           classe: string;
+          conta_na_franquia_em: string | null;
           created_at: string;
           decidida_por: string;
           estado: string;
@@ -9008,6 +9009,7 @@ export type Database = {
           agent_version_id?: string | null;
           aprovada_por_user_id?: string | null;
           classe: string;
+          conta_na_franquia_em?: string | null;
           created_at?: string;
           decidida_por?: string;
           estado?: string;
@@ -9029,6 +9031,7 @@ export type Database = {
           agent_version_id?: string | null;
           aprovada_por_user_id?: string | null;
           classe?: string;
+          conta_na_franquia_em?: string | null;
           created_at?: string;
           decidida_por?: string;
           estado?: string;

@@ -253,6 +253,13 @@ export interface RespostaPrivadaNaConversa {
   criarContato: boolean;
   /** O que vai no metadata da mensagem, para a conversa dizer de onde ela veio. */
   origem: { social_comment_id: string; comment_id: string };
+  /**
+   * A resposta é do AGENTE DE COMENTÁRIOS (spec, seção 5.8): a mensagem entra com
+   * autor IA (`sent_via = 'ai'`, `metadata.ai_actor_name`) e SEM pausar a IA da
+   * conversa — quando a pessoa responder, o agente de atendimento do canal
+   * assume. Ausente (pessoa pela tela, API ou MCP): pausa, como sempre.
+   */
+  peloAgente?: { agentId: string; nome: string | null };
 }
 
 export interface ConversaDaResposta {
@@ -291,7 +298,9 @@ async function contatoVivoPelaIdentidade(db: SupabaseClient, org: string, identi
  * A mensagem entra como saída feita por fora da caixa de entrada: é o que faz
  * o eco que a Meta devolve ser reconhecido como repetido (mesmo `external_id`)
  * e o que pausa o atendimento automático na conversa — quem respondeu ao
- * comentário é quem está cuidando dela.
+ * comentário é quem está cuidando dela. A exceção é a resposta do agente de
+ * comentários (`peloAgente`): autor IA e sem pausa, porque quem assume a
+ * conversa é o agente de atendimento do canal.
  */
 export async function gravarRespostaPrivadaNaConversa(
   db: SupabaseClient,
@@ -347,6 +356,7 @@ export async function gravarRespostaPrivadaNaConversa(
     channelSessionId: sessao.id,
     payload: { origem: "resposta_privada_de_comentario", ...resposta.origem },
     socialMessage: mensagem,
+    ...(resposta.peloAgente ? { saidaDoAgente: true } : {}),
   });
   if (!r.conversationId) {
     logger.warn("[comentarios] a resposta privada saiu, mas a conversa não foi gravada", {
@@ -371,7 +381,18 @@ export async function gravarRespostaPrivadaNaConversa(
     // De onde veio a mensagem. Melhor esforço: é rótulo, a mensagem já está lá.
     const { error } = await db
       .from("messages")
-      .update({ metadata: { origem: "resposta_privada_de_comentario", ...resposta.origem } })
+      .update({
+        metadata: {
+          origem: "resposta_privada_de_comentario",
+          ...resposta.origem,
+          ...(resposta.peloAgente
+            ? {
+                agent_id: resposta.peloAgente.agentId,
+                ...(resposta.peloAgente.nome ? { ai_actor_name: resposta.peloAgente.nome } : {}),
+              }
+            : {}),
+        },
+      })
       .eq("organization_id", org)
       .eq("id", messageId);
     if (error) {

@@ -49,6 +49,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { useAgentsList } from "@/hooks/ai/useAgents";
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -182,6 +183,22 @@ function SeloDaResposta({ resposta }: { resposta: Resposta }) {
   return <Badge variant="success">{t("Publicada")}</Badge>;
 }
 
+/**
+ * "Pelo agente <nome>" (seção 9.2): a resposta saiu pelo agente de comentários
+ * em "Responder sozinho". O nome vem da lista de agentes (a mesma consulta da
+ * tela de Agentes, com cache); sem ela, o selo diz só "Pelo agente".
+ */
+function SeloDoAgente({ agentId }: { agentId: string }) {
+  const t = useT();
+  const { data: agentes } = useAgentsList();
+  const nome = (agentes ?? []).find((a) => a.id === agentId)?.name;
+  return (
+    <Badge variant="neutral" data-testid="selo-pelo-agente">
+      {nome ? `${t("Pelo agente")} ${nome}` : t("Pelo agente")}
+    </Badge>
+  );
+}
+
 function BlocoDaResposta({
   titulo,
   resposta,
@@ -206,6 +223,7 @@ function BlocoDaResposta({
       <div className="flex flex-wrap items-center gap-2">
         <p className="text-xs font-medium text-muted-foreground">{titulo}</p>
         <SeloDaResposta resposta={resposta} />
+        {resposta.quem?.tipo === "ai_agent" && <SeloDoAgente agentId={resposta.quem.id} />}
         <span className="text-xs text-muted-foreground">{quando}</span>
       </div>
       <p className="whitespace-pre-wrap break-words text-sm">{resposta.texto}</p>

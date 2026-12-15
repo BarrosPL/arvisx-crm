@@ -222,6 +222,38 @@
       "type": "tabela",
       "label": "decisoes_de_comentario",
       "sublabel": "aguardando → aprovada/editada → executada | falhou; descartada; vencida; invalidada"
+    },
+    {
+      "id": "motor_sozinho",
+      "lane": "regra",
+      "col": 7,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/motor/turno.ts (executarSozinho)",
+      "sublabel": "em \"Responder sozinho\", entrega a decisão gravada ao executor; ritmo de 20 s entre públicas; avisos na Central"
+    },
+    {
+      "id": "execucao",
+      "lane": "regra",
+      "col": 8,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/execucao.ts",
+      "sublabel": "um executor só para a fila e para o agente; carimba a franquia quando a resposta sai"
+    },
+    {
+      "id": "franquia",
+      "lane": "dados",
+      "col": 8,
+      "type": "tabela",
+      "label": "decisoes_de_comentario.conta_na_franquia_em + fn_ia_do_plano",
+      "sublabel": "migration 9845: o comentário respondido conta uma conversa (P15)"
+    },
+    {
+      "id": "contexto_origem",
+      "lane": "regra",
+      "col": 9,
+      "type": "regra",
+      "label": "get-lead-context.ts (resolverComentariosDeOrigem)",
+      "sublabel": "o agente de atendimento lê o comentário que abriu a conversa, direto de social_comments"
     }
   ],
   "edges": [
@@ -260,7 +292,15 @@
     { "id": "fa3", "from": "aprovacao", "to": "decisoes", "label": "UPDATE condicional na revisão: dois aprovadores, um executa" },
     { "id": "fa4", "from": "aprovacao", "to": "acoes", "label": "ocultar → equipe → negócio → privada → pública, com metadata.decisao_id" },
     { "id": "fa5", "from": "aprovacao", "to": "auditoria", "label": "social_comment.sugestao_aprovada / _editada / _descartada" },
-    { "id": "fa6", "from": "decisoes", "to": "tela_agente", "label": "laço de retorno: a taxa de aprovação sem edição (P6) sai do que a pessoa fez aqui" }
+    { "id": "fa6", "from": "decisoes", "to": "tela_agente", "label": "laço de retorno: a taxa de aprovação sem edição (P6) sai do que a pessoa fez aqui" },
+    { "id": "rs1", "from": "motor_sozinho", "to": "aprovacao", "label": "responderSozinho (injetado pelo worker)" },
+    { "id": "rs2", "from": "aprovacao", "to": "execucao", "label": "executarAcoes, na ordem da seção 5.6" },
+    { "id": "rs3", "from": "execucao", "to": "acoes", "label": "as mesmas funções da tela, com via agente" },
+    { "id": "rs4", "from": "execucao", "to": "franquia", "label": "carimbo quando a resposta saiu de verdade" },
+    { "id": "rs5", "from": "motor_sozinho", "to": "inbox", "label": "aviso na Central: passado para a equipe ou ocultado (ref social_comment)" },
+    { "id": "rs6", "from": "resposta", "to": "ingestao", "label": "privada do agente: sent_via ai, sem pausar a IA" },
+    { "id": "rs7", "from": "tabela", "to": "contexto_origem", "label": "o comentário de origem, lido na hora (LGPD: nada copiado para a mensagem)" },
+    { "id": "rs8", "from": "franquia", "to": "motor_sozinho", "label": "laço de retorno: a franquia gasta aqui é a mesma que barra conversas novas da IA do plano quando acaba (orcamento.ts)" }
   ],
   "cards": [
     {

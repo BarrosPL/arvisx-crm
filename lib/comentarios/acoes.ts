@@ -96,8 +96,14 @@ export interface QuemAge {
   actor: Actor;
   apiTokenId?: string | null;
   requestId: string;
-  /** Por onde a chamada entrou. Vai para a auditoria. */
-  via: "api" | "mcp";
+  /**
+   * Por onde a chamada entrou. Vai para a auditoria. `agente` = o agente de
+   * comentários em "Responder sozinho" (`lib/comentarios/agentes/execucao.ts`),
+   * com `actor.type = "ai_agent"` e `actor.agent_id`.
+   */
+  via: "api" | "mcp" | "agente";
+  /** O nome do agente de comentários, quando `via = "agente"`: autor da privada na conversa. */
+  nomeDoAgente?: string | null;
   /**
    * A sugestão do agente de comentários que deu origem à ação, quando a pessoa
    * a aprovou na fila (`lib/comentarios/agentes/aprovacao.ts`). Vai para a
@@ -774,6 +780,10 @@ export async function responderEmPrivado(
         contatoDoComentario,
         criarContato: entrada.criar_contato === true,
         origem: { social_comment_id: linha.id, comment_id: linha.comment_id },
+        // Do agente de comentários: autor IA e sem pausar o atendimento (seção 5.8).
+        ...(quem.via === "agente" && quem.actor.type === "ai_agent" && quem.actor.agent_id
+          ? { peloAgente: { agentId: quem.actor.agent_id, nome: quem.nomeDoAgente ?? null } }
+          : {}),
       });
       if (!conversa) semConversa = "sem_contato";
     } catch (erro) {
