@@ -50,7 +50,7 @@ beforeAll(() => {
     insert into public.cobranca_planos (id, nome, preco_cents, intervalo, teto_ia_usd_cents, franquia_conversas_ia)
       values ('${PLANO}', 'Mensal 9845', 12990, 'mes', 1200, 50);
     insert into public.channel_sessions (id, organization_id, waha_session_name, webhook_secret_encrypted, display_name)
-      values ('${CANAL}', '${ORG}', 'c9845-franquia', '\x00'::bytea, 'instagram · @franquia9845');
+      values ('${CANAL}', '${ORG}', 'c9845-franquia', '\\x00'::bytea, 'instagram · @franquia9845');
     insert into public.ai_agents (id, organization_id, name, system_prompt, kind, channel)
       values ('${AGENTE}', '${ORG}', 'Comentários 9845', 'Assistente.', 'mcp_agent', 'comments');
   `);

@@ -145,7 +145,9 @@ beforeEach(async () => {
   mocks.respostaDoModelo = JSON.stringify({
     classe: "elogio",
     acoes: ["responder_publico"],
-    texto_publico: "Obrigada! 💛",
+    // Texto único por teste: o guardrail de repetição barra a pública igual às
+    // das últimas 24 h, e a decisão do teste anterior entraria nessa conta.
+    texto_publico: `Obrigada! 💛 #${randomUUID().slice(0, 6)}`,
     texto_privado: null,
     motivo: "elogio",
   });
