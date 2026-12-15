@@ -11,7 +11,7 @@ que a equipe vê e o que o banco grava; **não** provam a Meta (ver
 
 ## Tela do agente — `tests/e2e/agente-de-comentarios-tela.spec.ts`
 
-Rodada: CI do PR #78, commit `537325896` (15/12/2026). As capturas de "Responder sozinho" (passo 5b da spec) entram depois do CI do PR #80, que as gera.
+Rodada: CI do PR #78, commit `537325896` (15/12/2026); arquivos 05 e 06 (passo 5b da spec): CI do PR #80, commit `d33894ad0` (15/12/2026).
 
 | Arquivo | O que prova |
 |---|---|
@@ -19,10 +19,12 @@ Rodada: CI do PR #78, commit `537325896` (15/12/2026). As capturas de "Responder
 | `evidence/agente-de-comentarios/02-editor-instrucoes.png` | o editor abre na aba Instruções, com endereço próprio; rascunho salvo |
 | `evidence/agente-de-comentarios/03-editor-acoes.png` | "Criar contato e negócio" só salva com o funil escolhido |
 | `evidence/agente-de-comentarios/04-testar.png` | o Testar mostra a decisão sem gravar comentário nem decisão (o banco confirma 0 decisões) |
+| `evidence/agente-de-comentarios/05-confirmar-responder-sozinho.png` | "Responder sozinho" pede confirmação com a frase da spec |
+| `evidence/agente-de-comentarios/06-autonomia-sozinho.png` | depois de confirmar, o aviso "O agente está publicando sem aprovação."; o banco confirma `autonomia = sozinho` |
 
 ## Fila de aprovação — `tests/e2e/fila-de-aprovacao-comentarios.spec.ts`
 
-Rodada: CI do PR #78, commit `537325896` (15/12/2026). A captura do selo "Pelo agente" entra depois do CI do PR #80, que a gera.
+Rodada: CI do PR #78, commit `537325896` (15/12/2026); arquivo 05: CI do PR #80, commit `d33894ad0` (15/12/2026).
 
 | Arquivo | O que prova |
 |---|---|
@@ -30,6 +32,7 @@ Rodada: CI do PR #78, commit `537325896` (15/12/2026). A captura do selo "Pelo a
 | `evidence/agente-de-comentarios/fila-de-aprovacao/02-para-aprovar.png` | Para aprovar lista as sugestões com agente, motivo, ações e texto |
 | `evidence/agente-de-comentarios/fila-de-aprovacao/03-editando.png` | editar a sugestão antes de aprovar |
 | `evidence/agente-de-comentarios/fila-de-aprovacao/04-depois-de-resolver.png` | depois de aprovar, editar e descartar: o banco confirma `executada`, `editada` e `descartada`, e a resposta simulada |
+| `evidence/agente-de-comentarios/fila-de-aprovacao/05-respondido-pelo-agente.png` | o comentário que o agente respondeu sozinho aparece em Todos com o selo "Pelo agente <nome>" (resposta simulada, conexão em Registrando) |
 
 A mesma spec prova, sem captura: dois pedidos de aprovação simultâneos (só um executa, o outro
 recebe 409) e o atendente sem acesso (a tela devolve ao Inbox, a rota responde 403).
