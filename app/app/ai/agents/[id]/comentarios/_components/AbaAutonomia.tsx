@@ -33,8 +33,8 @@ const O_QUE_FAZ: Record<AutonomiaDoAgente, string> = {
 /**
  * Aba Autonomia (seção 9.1). "Responder sozinho" pede a confirmação com a frase
  * da spec e mostra a taxa de aprovação sem edição dos últimos 7 dias (P6: sem
- * trava, só o dado). Nesta versão o motor ainda só sugere; quem executa sozinho
- * é a entrega 6 — e a tela diz isso.
+ * trava, só o dado). Com "Responder sozinho", o motor executa as decisões
+ * (entrega 6, `responderSozinho`) e a tela lembra o que isso quer dizer.
  */
 export function AbaAutonomia({
   agentId,
@@ -83,7 +83,7 @@ export function AbaAutonomia({
       {operacao.autonomia === "sozinho" && (
         <p className="rounded-md border border-warning/40 bg-warning-bg p-3 text-sm" role="status">
           {t(
-            "Nesta versão do sistema o agente ainda só sugere: as respostas continuam esperando aprovação na tela Comentários. Responder sozinho passa a valer numa próxima atualização.",
+            "O agente está publicando sem aprovação. Nas conexões em Registrando, as respostas ficam só simuladas. Comentários que ele passar para a equipe ou ocultar aparecem na Central e em Comentários › Com a equipe.",
           )}
         </p>
       )}

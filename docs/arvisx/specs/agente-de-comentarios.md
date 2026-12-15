@@ -468,6 +468,33 @@ fica `executada` parcial ou `falhou` com o `code`, e o comentário vai para a
 equipe só quando a recusa pede pessoa (`resposta_incerta`, `escopo_ausente`,
 `canal_indisponivel`).
 
+> **Feito no PR 6** (15/12/2026, migration 9845). Onde mora:
+> - **Um executor só** para a fila e para o agente: `lib/comentarios/agentes/execucao.ts`
+>   (`executarAcoes`, na ordem da seção 5.6, parando na primeira falha). A aprovação da
+>   fila (`aprovarSugestao`) e o agente (`responderSozinho`, em `aprovacao.ts`) chamam o mesmo.
+> - **Quando o agente age:** logo depois de gravar a decisão, no mesmo turno
+>   (`executarSozinho` em `motor/turno.ts`). O turno não importa `acoes.ts`: a execução é
+>   injetada pelo worker (`workers/agent-worker/main.ts`, `deps.responderSozinho`). Queda
+>   entre gravar e executar deixa a decisão `aguardando`: falha para o lado da pessoa.
+> - **Quem age:** `QuemAge` com `via: "agente"`, o ator `ai_agent` (id = agente) e a decisão
+>   como origem. A decisão fecha sem aprovador (`aprovada_por_user_id` nulo): a taxa da aba
+>   Autonomia (P6) mede só o que uma pessoa revisou. Auditoria
+>   `social_comment.executado_pelo_agente`.
+> - **Antes de executar, a decisão é conferida de novo** (as mesmas regras da fila): ação
+>   desligada depois do turno, sem funil para `criar_lead` ou decisão já fechada → o agente
+>   não age e a decisão fica na fila para uma pessoa; comentário apagado ou oculto na rede →
+>   `invalidada`.
+> - **Recusa que pede pessoa** (`resposta_incerta`, `escopo_ausente`, `canal_indisponivel`)
+>   → passar para a equipe com o motivo "O agente não conseguiu concluir: …"; as outras →
+>   `falhou` e o comentário volta a `novo`.
+> - **Ritmo (seção 6.2):** antes de uma pública, o turno olha a última pública do agente na
+>   mesma conexão e espera o que falta dos 20 s + sorteio de até 10 s. Limite conhecido:
+>   com mais de um worker, dois turnos podem medir a mesma pública anterior ao mesmo tempo.
+> - **Central:** passado para a equipe e ocultado viram aviso com `ref_kind =
+>   'social_comment'` (novo em `lib/ai/inbox-destino.ts`, leva a Comentários › Com a equipe).
+> - Provado em `lib/comentarios/agentes/aprovacao.test.ts` (executor e agente) e
+>   `tests/invariants/comment-turn-sozinho.test.ts` (turno no Postgres).
+
 ### 5.7 Aprovação (no "Só sugerir")
 
 Gerente ou administrador (P5) abre a fila, e:
@@ -507,6 +534,21 @@ O texto privado é **a primeira mensagem** da conversa: o agente de atendimento
 precisa ler o comentário de origem. A conversa recebe uma nota de sistema
 "Começou por um comentário em <publicação>: <texto>" (a nota existe no
 histórico; não sai ao cliente).
+
+> **Feito no PR 6, com um desvio deliberado da nota de sistema:**
+> - A privada do agente entra pela mesma ingestão (`ingestZernioInbound` com
+>   `saidaDoAgente: true`): `sent_via = 'ai'`, `metadata.agent_id` e `ai_actor_name`, e
+>   **sem pausar** a IA da conversa. A privada de pessoa segue `external_device` e pausando.
+>   Provado em `lib/channels/zernio/ingest-resposta-pelo-celular.test.ts`.
+> - **Sem linha de nota na conversa.** Uma linha a mais apareceria na tela como balão
+>   enviado; e copiar o comentário para o `metadata` da mensagem vazaria na anonimização
+>   (a LGPD redige o `body`, não o `metadata`). Em vez disso, o contexto do turno
+>   (`get-lead-context.ts`, `resolverComentariosDeOrigem`) lê o comentário de
+>   `social_comments` na hora, pelo `social_comment_id` que a mensagem já guarda, e o põe
+>   antes da resposta privada no histórico do modelo, como nota que não é fala da empresa
+>   (até 500 caracteres; uma consulta por turno; falha de leitura não derruba o turno).
+>   Comentário anonimizado some do contexto junto. Provado em
+>   `lib/agent-engine/edge/crm/comentario-de-origem.test.ts`.
 
 ### 5.9 Auditoria e rastro
 
@@ -727,7 +769,15 @@ Abas do editor:
 > - **"Responder eu mesmo"** descarta a sugestão e leva à lista "Todos" da conexão.
 > - **Menu (P3):** item "Comentários" no grupo Atendimento, gerente para cima, com o
 >   contador `comentarios` (`ContadorDeComentarios`); o atalho do Inbox mostra o mesmo número
->   e leva direto a "Para aprovar" quando há sugestões.
+>   e leva direto a "Para aprovar" quando há sugestões. **O item só aparece na empresa com
+>   conexão direta com a Meta** (decisão do dono em 15/12/2026): ele fica FORA do
+>   `NAV_CATALOG` (não muda o menu de quem não usa comentários, nem os planos) e entra por
+>   `comItemDosComentarios` (`lib/navigation/registry.ts`) com
+>   `useMostrarItemDosComentarios` (`hooks/comentarios/`); a porta das três sub-telas está
+>   justificada na allowlist de `tests/unit/navegacao-completude.test.ts`.
+> - **Feito no PR 6:** o cartão da resposta mostra o selo "Pelo agente <nome>" quando a
+>   resposta saiu pelo agente em "Responder sozinho" (`SeloDoAgente` em
+>   `components/comentarios/ComentariosClient.tsx`).
 > - **Fora desta entrega:** aprovar em lote (como a spec já dizia), paginação além das 50
 >   mais antigas, o selo "Pelo agente <nome>" nas ações que o agente fizer sozinho (PR 6) e
 >   o aviso da Central para "passar para a equipe" (PR 6).
@@ -974,6 +1024,13 @@ TikTok" até a aprovação, em vez de segurar Instagram e Facebook.
   não tem contato. Proposta: `comment_turn` **não** entra na franquia; quando a
   privada abre conversa, o turno de atendimento seguinte já conta o contato
   normalmente (P15).
+
+  > **Feito no PR 6 (migration 9845), pela regra P15 decidida:** comentário com resposta
+  > pública e/ou privada que SAIU de verdade (não simulada) conta como UMA conversa. O
+  > executor carimba `decisoes_de_comentario.conta_na_franquia_em` (uma vez só) e
+  > `fn_ia_do_plano` soma as decisões carimbadas no ciclo cujo turno foi pago pela chave da
+  > plataforma. Sugestão, simulada, ocultar e passar para a equipe não contam. Provado em
+  > `tests/invariants/franquia-conta-comentario.test.ts`.
 - Pré-filtro (seção 5.2) não chama modelo: a maior parte dos comentários
   (emoji, marcação, próprio perfil) custa zero.
 - Uso de IA (tela) ganha a linha "Agente de comentários".
@@ -1084,6 +1141,7 @@ no dia de abrir cada PR** (o PR rascunho #44 está em voo).
 | 9842 | `conexao_direta_tiktok` | provider `tiktok_direto` no vocabulário de `channel_sessions`; colunas/metadados do token, se não couberem no que existe |
 | 9843 | `job_comment_turn` | `comment_turn` no vocabulário de `job_queue` (no bloco consolidado do baseline, nunca num bloco novo no fim — #159) e na leitura de execuções; ponto de IA |
 | 9844 | `comentarios_lgpd_tres_redes` | anonimização e cópia ao titular cobrindo `facebook:`/`tiktok:` e `decisoes_de_comentario` |
+| 9845 | `franquia_conta_comentario` | (PR 6) `decisoes_de_comentario.conta_na_franquia_em` + índice parcial; `fn_ia_do_plano` soma o comentário respondido (P15) |
 
 Cada uma idempotente, com `-- manifest:` e apêndice no `supabase/baseline.sql`;
 funções novas com `revoke execute … from public, anon`. Se o deploy da ArvisX

@@ -142,7 +142,9 @@ describe("a pausa da IA é a consequência, e está aninhada na proteção", () 
   it("e só para mensagem de SAÍDA que é resposta de uma pessoa", () => {
     const chamada = ingest.indexOf("await pausarIaPorAtendimentoManual(");
     const trecho = ingest.slice(ingest.lastIndexOf("if (", chamada), chamada);
-    expect(trecho).toMatch(/^if \(ehRespostaManual\(msg\)\)/);
+    // Agente de comentários (PR 6, seção 5.8 da spec): a privada que o AGENTE manda
+    // volta pela ingestão como saída, e NÃO é pessoa — a única exceção aceita é essa.
+    expect(trecho).toMatch(/^if \(ehRespostaManual\(msg\)(?: && input\.saidaDoAgente !== true)?\)/);
     const regua = ingest.slice(ingest.indexOf("function ehRespostaManual("));
     expect(regua.slice(0, regua.indexOf("\n}"))).toMatch(/msg\.direction === "outbound"/);
   });

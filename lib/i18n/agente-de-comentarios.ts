@@ -71,7 +71,7 @@ export const TEXTOS_AGENTE_DE_COMENTARIOS = {
   "Nenhuma regra desta conexão pega este comentário.": { es: "Ninguna regla de esta conexión toma este comentario.", en: "No rule on this connection takes this comment." },
   "Nesta conexão, o comentário iria para este agente.": { es: "En esta conexión, el comentario iría a este agente.", en: "On this connection, the comment would go to this agent." },
   "Nesta conexão, o comentário iria para outro agente de comentários.": { es: "En esta conexión, el comentario iría a otro agente de comentarios.", en: "On this connection, the comment would go to another comments agent." },
-  "Nesta versão do sistema o agente ainda só sugere: as respostas continuam esperando aprovação na tela Comentários. Responder sozinho passa a valer numa próxima atualização.": { es: "En esta versión del sistema el agente todavía solo sugiere: las respuestas siguen esperando aprobación en la pantalla Comentarios. Responder solo empezará a valer en una próxima actualización.", en: "In this version the agent still only suggests: replies keep waiting for approval on the Comments screen. Replying on its own takes effect in an upcoming update." },
+  "O agente está publicando sem aprovação. Nas conexões em Registrando, as respostas ficam só simuladas. Comentários que ele passar para a equipe ou ocultar aparecem na Central e em Comentários › Com a equipe.": { es: "El agente está publicando sin aprobación. En las conexiones en Registrando, las respuestas quedan solo simuladas. Los comentarios que pase al equipo u oculte aparecen en la Central y en Comentarios › Con el equipo.", en: "The agent is publishing without approval. On connections in Recording mode, replies are only simulated. Comments it hands to the team or hides show up in the Center and in Comments › With the team." },
   "No ar": { es: "Activo", en: "Live" },
   "Nome do agente": { es: "Nombre del agente", en: "Agent name" },
   "Nome salvo.": { es: "Nombre guardado.", en: "Name saved." },
@@ -164,6 +164,9 @@ export const TEXTOS_AGENTE_DE_COMENTARIOS = {
   "Salvo. Já vale para os próximos comentários.": { es: "Guardado. Ya vale para los próximos comentarios.", en: "Saved. It applies to the next comments." },
   "fora do ar": { es: "inactivo", en: "offline" },
   "uma por linha": { es: "una por línea", en: "one per line" },
+  // Responder sozinho (PR 6).
+  "Pelo agente": { es: "Por el agente", en: "By the agent" },
+  "Abrir comentários": { es: "Abrir comentarios", en: "Open comments" },
   // Fila de aprovação (PR 5).
   "1 sugestão do agente para aprovar": { es: "1 sugerencia del agente para aprobar", en: "1 agent suggestion to approve" },
   "sugestões do agente para aprovar": { es: "sugerencias del agente para aprobar", en: "agent suggestions to approve" },
