@@ -48,6 +48,8 @@ vi.mock("@/components/shell/ContadorDaFila", () => ({
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({
   ContadorDeTarefas: () => null,
 }));
+// O contador de sugestões do agente de comentários (PR 5) consulta a rota: fora do teste.
+vi.mock("@/components/shell/ContadorDeComentarios", () => ({ ContadorDeComentarios: () => null }));
 vi.mock("@/app/actions/shell/toggleSidebar", () => ({
   toggleSidebar: vi.fn(),
 }));

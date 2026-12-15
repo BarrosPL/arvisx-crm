@@ -32,6 +32,8 @@ vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null
 // O de tarefas lê a lista pelo React Query, e sem provider ele lança: o número
 // dele mora em contador-de-tarefas.test.tsx.
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
+// O contador de sugestões do agente de comentários (PR 5) consulta a rota: fora do teste.
+vi.mock("@/components/shell/ContadorDeComentarios", () => ({ ContadorDeComentarios: () => null }));
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
 
 const usuario = {
