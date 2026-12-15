@@ -824,7 +824,7 @@ function fitToBudget(
     // A composição do corpo é UMA só, exportada logo acima: a linha canônica do
     // job passa pela mesma função. Duas receitas para a mesma linha foi o defeito
     // da #617 — o histórico mostrava o texto do áudio e a abertura dizia vazio.
-    const body = comOrigemDoComentario(corpoComACitacao(corpoDaMensagem(m, verImagens), m.citada), m.comentarioDeOrigem);
+    const body = corpoComACitacao(corpoDaMensagem(m, verImagens), m.citada);
     // #2729/#4580 — quem falou. Recebida de grupo traz `group_sender` (o ingest
     // grava só nesse sentido) e as demais recebidas ficam sem autor, porque numa
     // 1:1 o autor é o contato da ficha. ENVIADA traz o autor que a linha garante
@@ -837,7 +837,8 @@ function fitToBudget(
     const ref = refDaMensagem(m.id);
     return {
       direction: m.direction,
-      body,
+      // Agente de comentários (seção 5.8): a privada que abriu a conversa leva o comentário de origem.
+      body: comOrigemDoComentario(body, m.comentarioDeOrigem),
       // Hora de PAREDE do tenant, não UTC cru — ver o comentário de `sent_at` na
       // interface acima e o cabeçalho de `isoLocalComOffset`.
       sent_at: isoLocalComOffset(m.sent_at, fuso),
