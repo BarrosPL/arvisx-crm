@@ -244,3 +244,32 @@ describe("ConversationListItem — etiquetas que não couberam (#3649, teto de 4
     expect(screen.queryByText(/^\+\d+$/)).toBeNull();
   });
 });
+
+/**
+ * O RESPONSÁVEL DO NEGÓCIO (9846): quem acompanha o cliente quando ninguém
+ * atende. O selo diz "pelo negócio" no nome acessível — não é atendente.
+ */
+describe("ConversationListItem — responsável do negócio", () => {
+  it("com o nome resolvido, mostra o selo e diz que é pelo negócio", () => {
+    render(
+      <ConversationListItem
+        conversation={{ ...conversaDeExemplo.conversation, assigned_to_user_id: null }}
+        {...conversaDeExemplo.props}
+        nomeDoResponsavelDoNegocio="Jackeline Cordeiro"
+      />,
+    );
+    const selo = screen.getByTestId("responsavel-do-negocio-linha");
+    expect(selo).toHaveAttribute("title", "Responsável pelo negócio: Jackeline Cordeiro");
+  });
+
+  it("sem nome (ou vazio), não há selo", () => {
+    render(
+      <ConversationListItem
+        conversation={conversaDeExemplo.conversation}
+        {...conversaDeExemplo.props}
+        nomeDoResponsavelDoNegocio=""
+      />,
+    );
+    expect(screen.queryByTestId("responsavel-do-negocio-linha")).toBeNull();
+  });
+});

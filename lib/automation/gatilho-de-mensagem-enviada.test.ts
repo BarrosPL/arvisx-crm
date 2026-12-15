@@ -9,15 +9,15 @@
  * `done` — o dreno nunca a lia. Os dois lados são cobrados aqui:
  *
  *   1. o motor assina os dois tipos, com a entidade `message`;
- *   2. a ÚLTIMA definição de `fn_event_log_e_registro` (migration 9846) e o
- *      baseline não têm mais os dois tipos, e o deploy aplica a 9846;
+ *   2. a ÚLTIMA definição de `fn_event_log_e_registro` (migration 9848) e o
+ *      baseline não têm mais os dois tipos, e o deploy aplica a 9848;
  *   3. a regra "mensagem enviada → enviar mensagem" é recusada (laço): a linha
  *      que a ação grava emitiria o próprio gatilho, e o evento do banco nasce
  *      sem a marca de anti-laço do motor. `call_webhook` (o caso do agente
  *      externo) passa.
  *
  * SABOTAGEM: tirar `"message.sent"` do mapa derruba o caso 1; devolver
- * `'message.outbound'` à lista da 9846 derruba o caso 2; tirar
+ * `'message.outbound'` à lista da 9848 derruba o caso 2; tirar
  * `send_whatsapp_message` de `ACOES_QUE_ENVIAM_MENSAGEM` derruba o caso 3.
  */
 import { readFileSync, readdirSync } from "node:fs";
@@ -56,14 +56,14 @@ describe("a mensagem enviada é gatilho de automação", () => {
     }
   });
 
-  it("a última definição da lista de registro (9846) e o baseline não fecham mais os dois tipos", () => {
+  it("a última definição da lista de registro (9848) e o baseline não fecham mais os dois tipos", () => {
     const dir = join(RAIZ, "supabase", "migrations");
     const comDefinicao = readdirSync(dir)
       .filter((f) => f.endsWith(".sql"))
       .sort()
       .filter((f) => listaDeRegistro(readFileSync(join(dir, f), "utf8")).length > 0);
     const ultima = comDefinicao[comDefinicao.length - 1] ?? "";
-    expect(ultima).toBe("20261215190000_9846_mensagem_enviada_vira_gatilho.sql");
+    expect(ultima).toBe("20261215210000_9848_mensagem_enviada_vira_gatilho.sql");
 
     const daMigration = listaDeRegistro(readFileSync(join(dir, ultima), "utf8"));
     const doBaseline = listaDeRegistro(readFileSync(join(RAIZ, "supabase", "baseline.sql"), "utf8"));

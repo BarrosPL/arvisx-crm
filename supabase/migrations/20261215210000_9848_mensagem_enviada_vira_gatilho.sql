@@ -1,6 +1,6 @@
 -- manifest: **`message.sent` e `message.outbound` viram gatilho de automação de verdade.** Os dois tipos estavam na lista de REGISTRO da `fn_event_log_e_registro` (0239, última definição na 9659): a linha nascia `done`, o dreno nunca a lia e a regra salva com o gatilho "mensagem enviada" nunca rodava (no banco de produção, ~15 mil linhas `done` com `consumed_by` vazio e uma regra ativa que nunca disparou). Com os dois em `ENTIDADE_ESPERADA_POR_GATILHO`, o handler de automação os assina; esta migration é o outro lado, o mesmo da 0417 (`message.failed`) e da 9383 (`lead.updated`): redefinição ADITIVA sem os dois tipos, baseline espelhado. `message.sending` continua registro. Sem backfill.
 --
--- ---- message.sent e message.outbound viram gatilho (migration 9846) ----
+-- ---- message.sent e message.outbound viram gatilho (migration 9848) ----
 --
 -- O DEFEITO
 --
@@ -81,7 +81,7 @@ as $$
     'tenant.suspended',
     'user.profile_updated',
     -- mensagem ('message.failed' saiu aqui na 0417; 'message.sent' e
-    -- 'message.outbound' na 9846: ganharam consumidor)
+    -- 'message.outbound' na 9848: ganharam consumidor)
     'message.sending',
     -- LGPD
     'lgpd.export_delivered',
