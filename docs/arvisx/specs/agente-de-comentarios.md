@@ -3,8 +3,13 @@
 > **Para quem é:** quem vai implementar (as etapas da seção 16), quem configura o
 > app da Meta e o app do TikTok da instalação (seção 14) e o dono do produto (as
 > perguntas da seção 19).
-> **Estado:** spec, sem código. Escrita em 12/12/2026 a partir da `main` do
-> `arvisx-sync` (Deskcomm 1.145 + ArvisX) e das decisões do Lucas do mesmo dia.
+> **Estado (15/12/2026):** entregas 1 a 6 na `main` (migrations 9841 a 9845); a entrega 7
+> (documentação e prova) traz o doc de integração
+> [`docs/integracao/comentarios-sociais.md`](../../integracao/comentarios-sociais.md), o guia
+> [`docs/arvisx/AGENTE-DE-COMENTARIOS.md`](../AGENTE-DE-COMENTARIOS.md) e a evidência em
+> `evidence/agente-de-comentarios/`. Nada testado com conta real da Meta. Escrita em 12/12/2026
+> a partir da `main` do `arvisx-sync` (Deskcomm 1.145 + ArvisX) e das decisões do Lucas do
+> mesmo dia; os blocos "Feito no PR N" dizem como cada parte ficou.
 > **Destino (DoD 18):** núcleo do ArvisX, **desligado por padrão**. Se nenhuma
 > empresa criar um agente de comentários, nada muda na operação (seção 2).
 > **Base que já existe:** [`docs/integracao/comentarios-do-instagram.md`](../../integracao/comentarios-do-instagram.md)
@@ -1096,8 +1101,13 @@ TikTok" até a aprovação, em vez de segurar Instagram e Facebook.
 | Aparece na tela | IA › Agentes (tipo Comentários); Comentários › Para aprovar; cartões em Conexões |
 | Porta | itens em `lib/navigation/catalogo.ts` (Comentários; P3) |
 | Anti-morte | cron que acha `comment_turn` preso (job morto vira `job_dead` na Central); conexão sem permissão avisa; decisão `aguardando` mais velha que 24 h gera aviso diário ao gerente |
+
+> **Na entrega 7 (15/12/2026):** o `comment_turn` é job comum da fila — preso em `running` volta a
+> `pending` pela recuperação de jobs e esgotado vira `dead` com `job_dead` na Central; a conexão
+> sem permissão aparece no cartão com "Reautorizar para comentários". **O aviso diário de
+> decisão `aguardando` há mais de 24 h NÃO foi feito**; a fila mostra só a contagem no menu.
 | Laço de retorno | taxa de sugestões aprovadas sem edição por agente (mostrada na aba Autonomia); vetos por guardrail no Traço; descartes viram exemplo negativo no teste do agente (fora desta entrega: aprendizado automático) |
-| Mapa vivo | `docs/architecture/comentarios-do-instagram.architecture.json` vira `comentarios-sociais`, com o agente e as três redes |
+| Mapa vivo | `docs/architecture/comentarios-sociais.architecture.json` (renomeado na entrega 7, antes `comentarios-do-instagram`), com o agente e as duas redes da Meta |
 
 ## 16. Plano de entrega (PRs pequenos)
 

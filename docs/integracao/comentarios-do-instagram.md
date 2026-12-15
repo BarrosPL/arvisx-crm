@@ -7,7 +7,7 @@
 > sistema externo é avisado (seções 1 a 8); pode ser lido e respondido pela API
 > e pelo MCP (seções 9 a 14); e a equipe vê o estado em Conexões, reautoriza e
 > responde pela tela de Comentários (seção 15).
-> **Mapa:** `docs/architecture/comentarios-do-instagram.architecture.json`.
+> **Mapa:** `docs/architecture/comentarios-sociais.architecture.json` (antes `comentarios-do-instagram.architecture.json`).
 > **Fonte da verdade no código:** `lib/channels/meta-social/webhook.ts` (leitura),
 > `lib/channels/meta-social/comentarios.ts` (modo, gravação e aviso),
 > `lib/channels/meta-social/store.ts` (estado da conexão e troca de modo),
