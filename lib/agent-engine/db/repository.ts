@@ -154,6 +154,11 @@ export type InboxKind =
   // `ref_kind='conversation'` e dedup por (kind, conversa): o mesmo contato
   // descartado duas vezes no mesmo dia é UM aviso, não dois.
   | 'followup_descartado'
+  // (migration 9847) O cliente escreveu numa conversa sem atendente e o
+  // contato tem negócio aberto com dono: aviso SÓ na Central, para o dono
+  // (`para_user_id`). Quem grava é `aviso-ao-dono-do-negocio.handler.ts`,
+  // não `insertInboxItem` (que não conhece destinatário).
+  | 'mensagem_sem_atendente'
   | 'other';
 
 export interface InboxItemRow {

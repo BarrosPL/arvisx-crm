@@ -10487,6 +10487,13 @@ alter table public.agent_inbox_items
     -- que nunca sairia. Nasce com `ref_kind='conversation'` (destino clicável) e
     -- dedup por (kind, conversa). Entra NESTA lista (#159, bloco único).
     'followup_descartado',
+    -- (migration 9847) O cliente escreveu numa conversa SEM ATENDENTE e o
+    -- contato tem negócio aberto com dono: o dono recebe este aviso só na
+    -- Central (sem push, sem som — `somDoAviso` não o conhece), com
+    -- `para_user_id` = o dono e `ref_kind='conversation'`. Trava anti-spam: um
+    -- aviso aberto por (conversa, dono), índice parcial abaixo, e nenhum aviso
+    -- novo antes de 1 hora do anterior. Entra NESTA lista (#159, bloco único).
+    'mensagem_sem_atendente',
     'other'
   ));
 
@@ -103850,6 +103857,15 @@ alter policy conversations_select on public.conversations
    FROM public.fn_contatos_dos_meus_negocios() m(organization_id, contact_id))) AND (NOT (EXISTS ( SELECT 1
    FROM public.contacts pc
   WHERE ((pc.id = conversations.contact_id) AND (pc.organization_id = conversations.organization_id) AND pc.is_personal)))))));
+
+-- ---- aviso ao dono do negócio: um aberto por conversa e dono (migration 9847) ----
+-- O handler `lib/notifications/aviso-ao-dono-do-negocio.handler.ts` confere
+-- antes de inserir; o índice fecha a corrida de dois `message.received` da
+-- mesma conversa processados ao mesmo tempo (quem chega segundo recebe 23505
+-- e trata como "já avisado").
+create unique index if not exists uniq_aviso_mensagem_sem_atendente_aberto
+  on public.agent_inbox_items (organization_id, ref_id, para_user_id)
+  where kind = 'mensagem_sem_atendente' and status = 'open';
 
 -- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
 --

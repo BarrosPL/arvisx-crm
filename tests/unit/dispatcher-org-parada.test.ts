@@ -62,6 +62,7 @@ import { lgpdRedactHandler } from "@/workers/lgpd-redact-worker.handler";
 import { mediaDeriveHandler } from "@/workers/media-derive-worker.handler";
 import { mediaPersistHandler } from "@/workers/media-persist-worker.handler";
 import { ragIndexerHandler } from "@/workers/rag-indexer.handler";
+import { avisoAoDonoDoNegocioHandler } from "@/lib/notifications/aviso-ao-dono-do-negocio.handler";
 import { nuvemshopOrderHandler } from "@/workers/nuvemshop-order.handler";
 
 const RODA: EventHandler[] = [
@@ -77,6 +78,8 @@ const RODA: EventHandler[] = [
   // #2591 — tarefa interna para o dono da carteira: escrita no próprio banco,
   // sem rede, roda com a organização parada (mesma régua do aviso de etapa).
   avisoAoDonoDaCarteira,
+  // 9847 — aviso na Central ao dono do negócio: escrita interna, sem rede nem push.
+  avisoAoDonoDoNegocioHandler,
   // Saiu da etapa: desagenda o toque que ela armou. Escrita interna, sem rede —
   // e o lado SEGURO de uma organização parada (toque armado voltaria em rajada
   // na reativação, fora de contexto).

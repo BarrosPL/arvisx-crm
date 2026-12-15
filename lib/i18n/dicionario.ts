@@ -15483,6 +15483,17 @@ export const DICIONARIO: Traducoes = {
   "Abra a conversa e veja o que ficou combinado. Se ainda fizer sentido, retome o contato por ali.": {
     es: "Abre la conversación y mira lo que quedó acordado. Si todavía tiene sentido, retoma el contacto por ahí.",
   },
+  // ─── lib/notifications/aviso-ao-dono-do-negocio.handler.ts (9847) ───
+  // Aviso pessoal do dono do negócio, só na Central.
+  "Cliente do seu negócio escreveu e ninguém assumiu a conversa": {
+    es: "Un cliente de tu negocio escribió y nadie asumió la conversación",
+  },
+  "Abra a conversa para acompanhar. Se precisar responder, assuma a conversa.": {
+    es: "Abre la conversación para seguirla. Si necesitas responder, asume la conversación.",
+  },
+  "Você é o responsável pelo negócio deste cliente. Novas mensagens desta conversa não geram outro aviso enquanto este estiver aberto, nem antes de 1 hora.": {
+    es: "Eres el responsable del negocio de este cliente. Los nuevos mensajes de esta conversación no generan otro aviso mientras este siga abierto, ni antes de 1 hora.",
+  },
   // ─── lib/agent-engine/agent/aviso-de-destino-recusado.ts (#2297) ───
   "Transferência para o funil da intenção recusada": {
     es: "Transferencia al embudo de la intención rechazada",
