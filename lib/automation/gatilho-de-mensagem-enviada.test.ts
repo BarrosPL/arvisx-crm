@@ -43,8 +43,8 @@ const UUID = "11111111-1111-4111-8111-111111111111";
 
 function listaDeRegistro(sql: string): string[] {
   const m = /create or replace function public\.fn_event_log_e_registro[\s\S]*?array\[([\s\S]*?)\]::text\[\]/.exec(sql);
-  if (!m) return [];
-  return [...m[1].replace(/--[^\n]*/g, "").matchAll(/'([^']+)'/g)].map((x) => x[1]);
+  if (!m?.[1]) return [];
+  return [...m[1].replace(/--[^\n]*/g, "").matchAll(/'([^']+)'/g)].map((x) => x[1] ?? "");
 }
 
 describe("a mensagem enviada é gatilho de automação", () => {
@@ -62,7 +62,7 @@ describe("a mensagem enviada é gatilho de automação", () => {
       .filter((f) => f.endsWith(".sql"))
       .sort()
       .filter((f) => listaDeRegistro(readFileSync(join(dir, f), "utf8")).length > 0);
-    const ultima = comDefinicao[comDefinicao.length - 1];
+    const ultima = comDefinicao[comDefinicao.length - 1] ?? "";
     expect(ultima).toBe("20261215190000_9846_mensagem_enviada_vira_gatilho.sql");
 
     const daMigration = listaDeRegistro(readFileSync(join(dir, ultima), "utf8"));
