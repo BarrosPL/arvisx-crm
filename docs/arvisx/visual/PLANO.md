@@ -1631,6 +1631,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 
+**Estado: PR da branch `visual/etapa-25-admin`** (base `visual/integracao`), primeira passada: títulos de página do painel da instalação (`/admin`) no tamanho do `.page__title`. Os títulos em fonte mono (identificadores de tenant e de recurso) ficaram como estão. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Shell do admin (13)
 
 - [ ] Tarja fixa "MODO PLATAFORMA — operação cross-tenant" — ``/admin/*`` (`components/admin/PlatformModeBanner.tsx`) · protótipo ``#/admin``
