@@ -1,5 +1,26 @@
 # Visual novo ("Órbita") — plano das etapas
 
+## Onde paramos 14/12
+
+**Feito e mesclado em `visual/integracao`** (nada na main, sem deploy):
+
+- Etapas 1, 1b, login (cores) e 3, primeira passada do Funil (PR #55).
+- Etapa 3, segunda passada: resumo e lista de funis, dossiê do lead, visões Lista e Calendário (PR #58).
+- Etapas 4 Contatos (#59), 5 Agenda (#60), 6 Propostas (#61), 7 Agentes de IA (#62), 8 Atendimento (#63), 9 Tarefas (#64), 10 Telefonia (#65), 11 Financeiro (#68), 12 Fora do plano (#69), 13 CRM (#70), 14 Marketing (#71), 15 Integrações (#72), 16 IA (#73), 18 Configurações, Equipe, Conexões e hubs (#74).
+- Conserto do e2e do PR rascunho #53 (PR #67): nome acessível do menu do usuário, fonte Onest, tema escuro padrão e grupos do menu que começam fechados.
+
+**Em andamento (PRs abertos, base `visual/integracao`, esperando o CI):**
+
+- PR #75, branch `visual/etapa-17-19-vix-canais`: etapa 17 Vix (sem mudança, de propósito) e títulos das etapas 19 a 23 (Webhooks, Cadências, LGPD, Ouvidoria, Auditoria, Análise, Métricas, Ajuda) e das verticais (Hotelaria, Serviços, Vendas, Operação, Lista de espera, Amigo). Falta o CI ficar verde e mesclar.
+- PR #76, branch `visual/etapa-25-admin`, empilhado sobre o #75: títulos do painel da instalação (`/admin`) e este bloco. Mesclar o #76 com CI verde fecha também o #75.
+- PR rascunho #53 (nunca mesclar): o e2e roda de novo sobre a integração com #74 e #67. Na rodada anterior, as falhas foram só as que o #67 consertou. Conferir o resultado.
+
+**Próximas etapas:**
+
+- Etapa 24 Casca, 26 Entrada e conta (o login não muda mais), 27 Onboarding (só herda tokens, não desfazer), 28 Páginas públicas e 29 Erros e bloqueios.
+- Segunda passada das etapas 4 a 25: conferir cartão a cartão contra os prints do protótipo. A primeira passada trouxe títulos, `.seg`, tabelas, badges e cartões; o que o protótipo tem e o app não tem (KPIs, filtros, avatares, barra lateral da Agenda) segue anotado como desvio em cada etapa.
+- Hub de IA pelo `NavHub` (pendente da etapa 7).
+
 Este é o plano para trazer o protótipo aprovado `frontend-novo` ("Órbita") para o app. O protótipo fica fora do git, em `docs/arvisx/prototipo/frontend-novo/` no clone de trabalho.
 
 ## Regras que valem em todas as etapas
