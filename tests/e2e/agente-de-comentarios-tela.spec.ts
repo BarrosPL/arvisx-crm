@@ -6,6 +6,8 @@
  * pergunta o tipo; "Comentários" pede o nome, cria e abre o editor. Ali a pessoa
  * escreve as instruções (vão para o rascunho), liga "Criar contato e negócio"
  * com o funil (operação, vale na hora), testa um comentário sem efeito e publica.
+ * Depois troca a autonomia para "Responder sozinho" (entrega 6), com a
+ * confirmação e o aviso que a tela mostra.
  *
  * O que o banco confirma no fim, pelo service role: o agente é `channel =
  * comments`, tem versão publicada, a operação ficou com `criar_lead` e o funil,
@@ -142,6 +144,23 @@ test("cria pelo tipo, configura, testa sem efeito e publica o agente de comentá
     .select("id", { count: "exact", head: true })
     .eq("agent_id", agentId);
   expect(decisoes).toBe(0);
+
+  // 5b. Autonomia (entrega 6): "Responder sozinho" pede confirmação com a frase
+  //     da spec; confirmado, a tela avisa o que isso quer dizer e o banco grava.
+  await page.getByTestId("aba-autonomia").click();
+  await page.waitForURL(/\/comentarios\/autonomia$/);
+  await expect(page.getByTestId("autonomia-sugerir")).toHaveAttribute("aria-checked", "true");
+  await page.getByTestId("autonomia-sozinho").click();
+  await expect(
+    page.getByText("A partir daqui o agente publica respostas sem ninguém aprovar, nas conexões em Ativo."),
+  ).toBeVisible();
+  await page.screenshot({ path: path.join(EVIDENCIA, "05-confirmar-responder-sozinho.png") });
+  await page.getByTestId("confirmar-responder-sozinho").click();
+  await expect(page.getByText("O agente está publicando sem aprovação.", { exact: false })).toBeVisible({ timeout: 15_000 });
+  await expect(page.getByTestId("autonomia-sozinho")).toHaveAttribute("aria-checked", "true");
+  await page.screenshot({ path: path.join(EVIDENCIA, "06-autonomia-sozinho.png"), fullPage: true });
+  const { data: autonomia } = await db.from("agentes_de_comentarios").select("autonomia").eq("agent_id", agentId).single();
+  expect(autonomia?.autonomia).toBe("sozinho");
 
   // 6. A lista mostra o tipo, e o agente não vira destino de conversa.
   await page.goto("/app/ai/agents");
