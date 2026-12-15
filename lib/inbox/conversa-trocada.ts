@@ -10,7 +10,7 @@
  * (texto, anexo, áudio, contato, resposta rápida) e todos passam pelo mesmo
  * hook: um ponto só avisa, um ponto só escuta.
  */
-export const EVENTO_CONVERSA_TROCADA = "deskcomm:conversa-trocada";
+export const EVENTO_CONVERSA_TROCADA = "inbox:conversa-trocada";
 
 export interface ConversaTrocada {
   /** A conversa em que a pessoa escreveu. */
