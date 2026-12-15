@@ -242,6 +242,45 @@ test.describe("fila de aprovação do agente de comentários", () => {
     expect((await comentario(comentarios.corrida)).public_reply).toMatchObject({ simulada: true, texto: TEXTOS.corrida.publico });
   });
 
+  test("resposta publicada pelo agente sozinho leva o selo com o nome do agente (entrega 6)", async ({ page }) => {
+    // O que `responderSozinho` grava ao publicar em modo de registro: a pública
+    // simulada com `quem` = o agente. O caminho até aqui é medido em
+    // `lib/comentarios/agentes/aprovacao.test.ts` e `tests/invariants/comment-turn-sozinho.test.ts`;
+    // esta spec prova o que a equipe vê.
+    const texto = `Chega amanhã? (${SUFIXO}-sozinho)`;
+    const publica = `Chega sim! (${SUFIXO}-5)`;
+    const c = await db.from("social_comments").insert({
+      organization_id: ORG,
+      channel_session_id: canal,
+      rede: "instagram",
+      comment_id: numerico(),
+      media_id: numerico(),
+      media_product_type: "REELS",
+      author_id: numerico(),
+      author_username: `cliente.fila.${SUFIXO}.5`,
+      text: texto,
+      commented_at: new Date().toISOString(),
+      estado: "respondido",
+      public_reply: {
+        id: null,
+        texto: publica,
+        quando: new Date().toISOString(),
+        quem: { tipo: "ai_agent", id: agente },
+        simulada: true,
+        situacao: "concluida",
+      },
+    });
+    expect(c.error, "semear o comentário respondido pelo agente").toBeNull();
+
+    creds = await loginComoAdmin(page, creds);
+    await page.goto("/app/inbox/comentarios");
+    const card = page.getByTestId("comentario").filter({ hasText: texto });
+    await expect(card).toBeVisible({ timeout: 20_000 });
+    await expect(card.getByTestId("selo-pelo-agente")).toHaveText(`Pelo agente Fila e2e ${SUFIXO}`, { timeout: 15_000 });
+    await expect(card.getByText(publica)).toBeVisible();
+    await card.screenshot({ path: path.join(EVIDENCE, "05-respondido-pelo-agente.png") });
+  });
+
   test("o atendente não chega à fila: a tela devolve ao Inbox e a rota responde 403", async ({ page }) => {
     const atendente = creds.users.agent;
     test.skip(!atendente, ".e2e-creds.json sem usuário atendente");

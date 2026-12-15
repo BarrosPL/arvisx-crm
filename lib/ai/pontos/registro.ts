@@ -309,7 +309,7 @@ export const PONTOS_DE_IA: readonly PontoDeIa[] = [
     id: "comment_turn",
     rotulo: "Decidir o que fazer com um comentário",
     oQueFaz:
-      "Lê um comentário feito numa publicação do Instagram ou do Facebook e sugere o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe.",
+      "Lê um comentário feito numa publicação do Instagram ou do Facebook e decide o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe. Em \"Só sugerir\" a equipe aprova; em \"Responder sozinho\" o agente faz.",
     papel: "atender",
     exige: {},
     emissor: "lib/comentarios/agentes/motor/turno.ts",
