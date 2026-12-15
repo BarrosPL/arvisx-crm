@@ -6381,8 +6381,8 @@ export const DICIONARIO: Traducoes = {
   "Decidir o que fazer com um comentário": {
     es: "Decidir qué hacer con un comentario",
   },
-  "Lê um comentário feito numa publicação do Instagram ou do Facebook e sugere o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe.": {
-    es: "Lee un comentario hecho en una publicación de Instagram o Facebook y sugiere qué hacer: responder en público, escribir por privado, ocultarlo o pasarlo al equipo.",
+  "Lê um comentário feito numa publicação do Instagram ou do Facebook e decide o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe. Em \"Só sugerir\" a equipe aprova; em \"Responder sozinho\" o agente faz.": {
+    es: "Lee un comentario hecho en una publicación de Instagram o Facebook y decide qué hacer: responder en público, escribir por privado, ocultarlo o pasarlo al equipo. En \"Solo sugerir\" el equipo aprueba; en \"Responder solo\" el agente lo hace.",
   },
   "Os comentários chegam na tela Comentários sem sugestão do agente, e a equipe decide cada um sozinha.": {
     es: "Los comentarios llegan a la pantalla Comentarios sin sugerencia del agente, y el equipo decide cada uno por su cuenta.",

@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "fluxo",
   "meta": {
-    "titulo": "Comentários do Instagram",
-    "pergunta": "Como um comentário numa publicação do Instagram chega ao CRM, avisa um sistema externo e é respondido por uma pessoa ou por um agente, sem que nada seja publicado por acidente?",
-    "resumo": "O comentário entra pelo webhook único da conexão direta, é gravado só quando a conexão está em modo de registro ou real, e avisa quem escuta por uma automação. Ler e responder têm UMA regra (lib/comentarios/acoes.ts), usada pela tela da equipe, pelas rotas e pelas ferramentas do MCP. O modo da conexão decide se a resposta é publicada ou só anotada como simulada; o que a rede não confirma fica incerto e ninguém repete sozinho."
+    "titulo": "Comentários sociais (Instagram e Facebook) e o agente de comentários",
+    "pergunta": "Como um comentário numa publicação do Instagram ou da página do Facebook chega ao CRM, avisa um sistema externo e é respondido por uma pessoa, por um sistema externo ou pelo agente de comentários (sugerindo para a equipe aprovar ou respondendo sozinho), sem que nada seja publicado por acidente?",
+    "resumo": "O comentário entra pelo webhook único da conexão direta, é gravado só quando a conexão está em modo de registro ou real, e avisa quem escuta por uma automação. Ler e responder têm UMA regra (lib/comentarios/acoes.ts), usada pela tela da equipe, pelas rotas e pelas ferramentas do MCP. O modo da conexão decide se a resposta é publicada ou só anotada como simulada; o que a rede não confirma fica incerto e ninguém repete sozinho. O agente de comentários (spec agente-de-comentarios) decide num job comment_turn e grava a decisão em decisoes_de_comentario: em \"Só sugerir\" ela espera a aprovação da equipe na fila; em \"Responder sozinho\" o mesmo executor (lib/comentarios/agentes/execucao.ts) a executa, com ritmo de 20 s entre públicas, aviso na Central e o carimbo que conta na franquia do plano."
   },
   "lanes": [
     { "id": "fora", "label": "Fora do CRM" },
@@ -20,7 +20,7 @@
       "lane": "fora",
       "col": 1,
       "type": "external",
-      "label": "Meta (Graph e webhook do Instagram)",
+      "label": "Meta (Graph e webhooks do Instagram e da página do Facebook)",
       "sublabel": "campos comments e live_comments · replies · hide · resposta privada"
     },
     {
@@ -188,7 +188,7 @@
       "lane": "dados",
       "col": 5,
       "type": "tabela",
-      "label": "agentes_de_comentarios + regras_de_roteamento_de_comentario",
+      "label": "agentes_de_comentarios + agentes_de_comentarios_canais",
       "sublabel": "operação do agente e onde ele responde"
     },
     {

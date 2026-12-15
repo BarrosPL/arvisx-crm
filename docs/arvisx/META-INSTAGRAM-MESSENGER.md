@@ -72,11 +72,13 @@ Código: `lib/channels/meta-social/` (login, webhook, envio, sessões, exclusão
 | `instagram_basic` | ler a conta profissional do Instagram ligada à página |
 | `instagram_manage_messages` | receber e responder as mensagens diretas do Instagram |
 | `business_management` | ver as páginas que a empresa administra pelo Gerenciador de Negócios |
-| `instagram_manage_comments` (opcional para conectar) | receber os comentários das publicações do Instagram; nas próximas entregas, responder |
-| `pages_read_engagement` (opcional para conectar) | exigida pela Meta, junto da anterior, para o webhook de comentários |
+| `instagram_manage_comments` (opcional para conectar) | receber, responder e ocultar os comentários das publicações do Instagram (equipe e agente de comentários) |
+| `pages_read_engagement` (opcional para conectar) | exigida pela Meta, junto da anterior e das duas seguintes, para o webhook de comentários |
+| `pages_manage_engagement` (opcional para conectar) | responder e ocultar os comentários das publicações da página do Facebook |
+| `pages_read_user_content` (opcional para conectar) | ler os comentários da página do Facebook, com quem comentou |
 | (opcional) **Human Agent** | responder até 7 dias depois da última mensagem do cliente; só depois de aprovada, ligar `META_HUMAN_AGENT_TAG=on` no `.env` |
 
-As duas de comentários **não** são pedidas no login normal: só no login de
+As de comentários (duas do Instagram, três da página) **não** são pedidas no login normal: só no login de
 reautorização para comentários, que é um login próprio (duas fases; ver
 `docs/integracao/comentarios-do-instagram.md`, seção 3). Assim o login de quem
 só usa mensagens não depende de a Meta já ter liberado as de comentários para
@@ -105,6 +107,35 @@ para [o que a tabela diz]. Nenhum dado é usado para anúncios nem vendido."
    no Instagram do testador. Mandar uma imagem também.
 7. Desconectar a conta no CRM (mostrar o aviso) e abrir
    `https://crm.arvisx.com.br/exclusao-de-dados`.
+
+### 1.5 Roteiro do vídeo dos comentários (permissões de comentário, ~3 min)
+
+Um vídeo à parte, para `instagram_manage_comments`, `pages_manage_engagement`,
+`pages_read_user_content` e `pages_read_engagement`. Texto de uso de cada uma: o
+padrão da seção 1.3, com "para que a equipe e o assistente de IA da empresa
+respondam, ocultem e encaminhem os comentários das publicações da própria página
+e do próprio Instagram profissional".
+
+1. Entrar com a conta de teste (admin) e abrir Conexões › Facebook / Instagram.
+2. No cartão do Instagram, **Reautorizar para comentários**: mostrar o diálogo
+   da Meta com as permissões de comentário e aceitar. Repetir no cartão da
+   página do Facebook. Deixar os dois cartões em **Ativo**.
+3. Em IA › Agentes, mostrar o agente de comentários no ar em "Só sugerir".
+4. Com a conta de testador, comentar numa publicação do Instagram e numa da
+   página. Mostrar os dois chegando em Comentários › Para aprovar, com a
+   sugestão do agente.
+5. **Aprovar** a do Instagram e **Editar e aprovar** a do Facebook. Mostrar as
+   respostas publicadas nas duas redes (no aparelho do testador).
+6. Comentar algo ofensivo com o testador e **ocultar** pela tela (ou pela
+   sugestão do agente). Mostrar o comentário oculto na rede.
+7. Aprovar uma sugestão com **chamar no privado** e mostrar a mensagem
+   chegando no direct do Instagram / no Messenger do testador e a conversa no
+   Inbox do CRM.
+8. Mostrar Comentários › Todos com o histórico do que foi respondido e por quem.
+
+A pessoa que conecta a página precisa da tarefa **MODERATE** (e **MESSAGING**
+para a privada). O caminho técnico e o que segue A CONFIRMAR com a Meta estão
+em [`docs/integracao/comentarios-sociais.md`](../integracao/comentarios-sociais.md).
 
 ---
 
