@@ -160,11 +160,17 @@ Nada abaixo foi testado contra a Meta:
 
 ## 10. O que ficou fora (e não está prometido na tela)
 
-- **Aviso diário de decisão esperando há mais de 24 h** (spec §15, anti-morte): não foi feito.
-  Hoje a fila mostra a contagem no menu e no atalho do Inbox; não há aviso na Central por idade.
 - Aprovar em lote; paginação da fila além das 50 mais antigas.
 - Descartes como exemplo negativo no teste do agente (aprendizado automático).
 - TikTok (decisão do dono).
+
+**Sugestão parada (spec §15, anti-morte):** o cron diário `sugestao-parada` (12:10 no relógio do
+scheduler; regra em `lib/comentarios/agentes/sugestao-parada.ts`) abre na Central UM aviso por agente
+com sugestão `aguardando` há mais de 24 h (`kind = 'other'`, `ref_kind = 'ai_agent'`, título fixo
+por idioma) e fecha o aviso do agente que não tem mais nenhuma. Quem fecha o aviso sem resolver a
+fila recebe outro no dia seguinte. Organização parada fica de fora. Auditoria
+`social_comment.sugestao_parada_avisada`, só quando abriu ou fechou aviso. Provado em
+`lib/comentarios/agentes/sugestao-parada.test.ts`.
 
 O que **cobre** a morte de um turno: o job `comment_turn` é um job comum da fila — preso em
 `running` volta a `pending` pela recuperação de jobs (`lib/agent-engine/queue/queue.ts`), e

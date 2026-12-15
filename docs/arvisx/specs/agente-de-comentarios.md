@@ -1104,8 +1104,10 @@ TikTok" até a aprovação, em vez de segurar Instagram e Facebook.
 
 > **Na entrega 7 (15/12/2026):** o `comment_turn` é job comum da fila — preso em `running` volta a
 > `pending` pela recuperação de jobs e esgotado vira `dead` com `job_dead` na Central; a conexão
-> sem permissão aparece no cartão com "Reautorizar para comentários". **O aviso diário de
-> decisão `aguardando` há mais de 24 h NÃO foi feito**; a fila mostra só a contagem no menu.
+> sem permissão aparece no cartão com "Reautorizar para comentários". O aviso diário de
+> decisão `aguardando` há mais de 24 h é o cron `sugestao-parada`
+> (`lib/comentarios/agentes/sugestao-parada.ts`): um aviso por agente, fechado sozinho quando a
+> fila esvazia; vai para quem vê a Central (gerente e administrador, P16).
 | Laço de retorno | taxa de sugestões aprovadas sem edição por agente (mostrada na aba Autonomia); vetos por guardrail no Traço; descartes viram exemplo negativo no teste do agente (fora desta entrega: aprendizado automático) |
 | Mapa vivo | `docs/architecture/comentarios-sociais.architecture.json` (renomeado na entrega 7, antes `comentarios-do-instagram`), com o agente e as duas redes da Meta |
 

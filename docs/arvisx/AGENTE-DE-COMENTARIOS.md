@@ -101,5 +101,6 @@ Se a empresa usa chave de IA própria, nada disso gasta a franquia.
 | Comentários chegam sem sugestão | Veja se o agente está **No ar** e se a conexão está na aba Redes dele. Na Central, procure aviso de limite de IA ou de teto por hora. |
 | Aviso "teto de respostas por hora" na Central | O agente parou de decidir naquela conta até a próxima hora. Aumente o teto em **Limites** ou responda pela tela. |
 | Cartão pede "Reautorizar para comentários" | A Meta não deu a permissão. Refaça o passo 1. |
+| Aviso na Central "Sugestões do agente de comentários esperando aprovação há mais de 24 horas" | Há comentário sem resposta esperando alguém aprovar. Abra **Comentários › Para aprovar**. O aviso some sozinho quando a fila esvaziar; se você fechá-lo antes, ele volta no dia seguinte. |
 | Sugestão "vencida" | A resposta no privado passou do prazo de 7 dias da Meta. Edite e aprove só a pública. |
 | O agente passou um comentário para a equipe com "O agente não conseguiu concluir" | A rede não confirmou a resposta ou a permissão caiu. Confira o comentário na rede antes de responder de novo. |

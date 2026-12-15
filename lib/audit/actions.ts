@@ -436,6 +436,9 @@ export const AUDIT_ACTIONS = [
   // PR 6: o agente em "Responder sozinho" executou a decisão (resumo; cada ação
   // deixa a sua entrada com `via = "agente"`).
   "social_comment.executado_pelo_agente",
+  // Entrega 7: o cron `sugestao-parada` abriu ou fechou o aviso da Central de
+  // sugestão do agente de comentários esperando aprovação há mais de 24 h.
+  "social_comment.sugestao_parada_avisada",
   // #4916: o proxy de saída do número (e o padrão da empresa). A auditoria
   // registra QUEM trocou, o endereço e se a sessão foi reconfigurada — nunca a
   // senha do proxy.
