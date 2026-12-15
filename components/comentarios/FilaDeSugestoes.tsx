@@ -62,9 +62,9 @@ function avisosDoErro(e: unknown): AvisoDaEdicao[] {
 function IconeDaRede({ rede }: { rede: Sugestao["comentario"]["rede"] }) {
   const t = useT();
   return rede === "facebook" ? (
-    <FacebookLogo size={18} weight="fill" className="text-canal-messenger" aria-label={t("Facebook")} />
+    <FacebookLogo size={18} weight="fill" style={{ color: "var(--color-canal-messenger)" }} aria-label={t("Facebook")} />
   ) : (
-    <InstagramLogo size={18} weight="fill" className="text-canal-instagram" aria-label={t("Instagram")} />
+    <InstagramLogo size={18} weight="fill" style={{ color: "var(--color-canal-instagram)" }} aria-label={t("Instagram")} />
   );
 }
 

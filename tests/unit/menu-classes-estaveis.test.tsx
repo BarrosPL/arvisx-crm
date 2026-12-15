@@ -49,8 +49,8 @@ vi.mock("@/components/connections/ConnectionHealthDot", () => ({
 vi.mock("@/components/shell/ContadorDeCasos", () => ({ ContadorDeCasos: () => null }));
 vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null }));
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
-// O contador de sugestões do agente de comentários (PR 5) consulta a rota: fora do teste.
-vi.mock("@/components/shell/ContadorDeComentarios", () => ({ ContadorDeComentarios: () => null }));
+// O item Comentários (PR 5) só entra com conexão direta com a Meta, que consulta a rota: fora do teste.
+vi.mock("@/hooks/comentarios/useMostrarItemDosComentarios", () => ({ useMostrarItemDosComentarios: () => false }));
 vi.mock("@/app/actions/shell/toggleSidebar", () => ({ toggleSidebar: vi.fn() }));
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
 

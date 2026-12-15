@@ -196,20 +196,6 @@ export const NAV_CATALOG = [
     contador: "fila",
   },
   {
-    // P3 da spec dos agentes de comentários (decisão do dono, 12/12/2026):
-    // "Comentários" ganha item no menu, no grupo do Inbox, com o número de
-    // sugestões do agente esperando aprovação. Gerente para cima — o mesmo papel
-    // da tela e das rotas `/api/v1/social-comments` (atendente recebe 403).
-    href: "/app/inbox/comentarios",
-    label: "Comentários",
-    description: "O que comentaram no Instagram e na página do Facebook, e as sugestões do agente para aprovar.",
-    icon: "ChatCircle",
-    group: "atendimento",
-    sidebar: true,
-    minRole: "manager",
-    contador: "comentarios",
-  },
-  {
     href: "/app/radar",
     label: "Radar",
     description: "Quem esfriou e ainda está aberto — o que corre risco de morrer sem resposta.",

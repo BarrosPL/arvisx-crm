@@ -52,6 +52,8 @@ const NAV_ALLOWLIST: Record<string, string> = {
     "porta é o rodapé de versão (VersionFooter), que aparece justamente quando há versão nova — melhor que um card fixo. Além disso é só do dono do servidor (is_platform_admin), papel que o registro não modela",
   "/app/proposals/novo":
     "sub-fluxo de criação de proposta, alcançado pelo botão 'Nova proposta' em /app/proposals",
+  "/app/inbox/comentarios":
+    "Comentários do Instagram e do Facebook: sub-tela do Atendimento. Porta no menu lateral gerada só para gerente/administrador de empresa com conexão direta com a Meta (comItemDosComentarios em lib/navigation/registry.ts, decisão do dono em 15/12/2026: fora do catálogo para não contar no teto de 15 itens nem entrar no seletor de planos de quem não usa), mais o atalho do Inbox e o botão Ver comentários do cartão do Instagram em Conexões",
   "/app/inbox/comentarios/aprovar":
     "sub-tela 'Para aprovar' de Comentários (fila do agente de comentários): alcançada pela aba no topo de /app/inbox/comentarios (item Comentários do menu) e pelo atalho do Inbox quando há sugestões esperando",
   "/app/inbox/comentarios/equipe":
