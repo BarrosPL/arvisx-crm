@@ -7653,8 +7653,13 @@ export type Database = {
           comando_da_conversa: string | null;
           automatico_da_conversa: boolean | null;
           tags_do_contato: string[] | null;
+          responsaveis_do_negocio: string[] | null;
         };
-        ComputedFields: "comando_da_conversa" | "automatico_da_conversa" | "tags_do_contato";
+        ComputedFields:
+          | "comando_da_conversa"
+          | "automatico_da_conversa"
+          | "tags_do_contato"
+          | "responsaveis_do_negocio";
         Insert: {
           active_agent_set_at?: string | null;
           active_agent_transfer_at?: string | null;
@@ -18714,6 +18719,15 @@ export type Database = {
           metadata: Json;
           similarity: number;
         }[];
+      };
+      responsaveis_do_negocio: {
+        Args: {
+          c: Omit<
+            Database["public"]["Tables"]["conversations"]["Row"],
+            Database["public"]["Tables"]["conversations"]["ComputedFields"]
+          >;
+        };
+        Returns: string[];
       };
       show_limit: { Args: Record<PropertyKey, never>; Returns: number };
       show_trgm: { Args: { "": string }; Returns: string[] };
