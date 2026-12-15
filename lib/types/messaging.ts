@@ -79,6 +79,14 @@ export interface Conversation {
    * voltariam a dizer "Automático". Ausente = "não sei" (cache anterior).
    */
   automatico_da_conversa?: boolean | null;
+  /**
+   * Os donos humanos dos negócios ABERTOS do contato (campo calculado da
+   * migration 9846), do negócio mexido por último para o primeiro. É quem
+   * ACOMPANHA o cliente, não quem atende: não cala a IA e não entra na Fila. A
+   * linha do Inbox o mostra quando a conversa não tem atendente. A RLS de
+   * `crm_leads` decide quem cada pessoa enxerga aqui. Ausente = cache antigo.
+   */
+  responsaveis_do_negocio?: string[] | null;
   last_handoff_at: string | null;
   /**
    * Por que o automático está parado. Diferencia o handoff formal de uma pausa

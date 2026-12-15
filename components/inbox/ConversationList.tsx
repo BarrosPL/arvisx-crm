@@ -20,6 +20,8 @@ import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
 import { textoDaFalhaDaLista } from "@/lib/inbox/falha-da-lista";
+import { responsavelDoNegocioAExibir } from "@/lib/inbox/responsavel-do-negocio";
+import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import type {
   ConversationsFilters,
   ConversationWithContact,
@@ -132,6 +134,16 @@ export function ConversationList({
   const items = useMemo(
     () => (q.data?.pages.flatMap((p) => p.data) ?? []) as ConversationWithContact[],
     [q.data],
+  );
+
+  // O RESPONSÁVEL DO NEGÓCIO (9846): a lista de membros só é lida quando alguma
+  // linha da página tem o que mostrar, e uma vez para a página inteira (a mesma
+  // lista de nomes da faixa da carteira).
+  const algumResponsavelDoNegocio = items.some((i) => responsavelDoNegocioAExibir(i) !== null);
+  const membros = useAssignableMembers(algumResponsavelDoNegocio);
+  const nomeDoMembro = useMemo(
+    () => new Map((membros.data ?? []).map((m) => [m.user_id, m.full_name ?? ""] as const)),
+    [membros.data],
   );
 
   // Notify parent of currently-visible IDs (for j/k nav). Must use effect
@@ -394,6 +406,10 @@ export function ConversationList({
                 queuePosition={isQueue && filters.ordem_fila !== "recentes" ? i + 1 : undefined}
                 mostrarCanal={maisDeUmCanal}
                 mostrarAtendente={mostrarAtendente}
+                nomeDoResponsavelDoNegocio={(() => {
+                  const id = responsavelDoNegocioAExibir(c);
+                  return id ? (nomeDoMembro.get(id) ?? null) : null;
+                })()}
                 mostrarAutomatico={mostrarAutomatico}
                 automaticoDaOrg={automaticoDaOrg.data}
                 selecionado={selecionados?.has(c.id)}
