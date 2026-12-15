@@ -258,6 +258,9 @@ export const POLITICAS_DE_AVISO = {
   // não manda "revisar" nada — nada está quebrado; o atendimento mudou e a
   // mensagem prometida deixou de fazer sentido no fio antigo.
   followup_descartado: { refs: ["conversation"], orientacao: "Abra a conversa e veja o que ficou combinado. Se ainda fizer sentido, retome o contato por ali." },
+  // (9847) Aviso pessoal do dono do negócio: a conversa é o destino, e é lá
+  // que ele decide se assume ou só acompanha (a IA continua respondendo).
+  mensagem_sem_atendente: { refs: ["conversation"], orientacao: "Abra a conversa para acompanhar. Se precisar responder, assuma a conversa." },
   // (migration 9027, issue #3371) O aviso nasce SEM referência: o que o conserta
   // não é uma linha do banco, é o login da conta — e o login mora na tela de
   // Credenciais. O botão diz o que fazer ("Reconectar"), não "revisar", porque

@@ -142,6 +142,8 @@ export const KIND_LABEL = {
   // que nunca sairia. O rótulo diz o que o CLIENTE deixa de receber — não
   // "job descartado", que é vocabulário de fila.
   followup_descartado: "Um retorno combinado com o cliente não vai sair",
+  // (9847) Só para o dono do negócio aberto, quando ninguém assumiu a conversa.
+  mensagem_sem_atendente: "Cliente do seu negócio escreveu e ninguém assumiu a conversa",
   other: "Aviso do assistente",
 } as const satisfies Record<InboxKind, string>;
 

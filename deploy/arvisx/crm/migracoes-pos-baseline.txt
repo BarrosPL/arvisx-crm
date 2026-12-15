@@ -311,3 +311,4 @@
 20261214200000_9844_publicar_agente_de_comentarios.sql
 20261215120000_9845_franquia_conta_comentario.sql
 20261215180000_9846_responsavel_do_negocio_na_conversa.sql
+20261215200000_9847_aviso_ao_dono_do_negocio.sql
