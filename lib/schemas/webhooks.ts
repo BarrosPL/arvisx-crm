@@ -75,6 +75,24 @@ export const ENTIDADE_ESPERADA_POR_GATILHO = {
   // sem ele, a linha virava `failed` sozinha e o sistema do lado de fora
   // registrava "mensagem enviada" para uma mensagem que nunca chegou.
   "message.failed": "message",
+  // A mensagem que SAIU (para o agente externo acompanhar o que a equipe fala).
+  // Os dois nomes nascem de emissores diferentes e não são o mesmo fato:
+  //   * `message.outbound` — o gatilho do banco `fn_emit_message_event`, no
+  //     INSERT da linha de saída com status que não é `sending`/`sent`/`failed`
+  //     (o envio pela tela grava `queued`). Payload completo: contato, conversa,
+  //     número (`channel_session_id`) e prévia do texto;
+  //   * `message.sent` — o mesmo gatilho quando a linha já nasce `sent` (a
+  //     mensagem escrita no celular e ingerida depois) E o `sendMessageHandler`
+  //     depois que o canal aceitou. O do handler leva só `status` e
+  //     `conversation_id`: a condição por número não casa nele.
+  // Antes de entrarem aqui, os dois iam para o `event_log` sem consumidor e eram
+  // fechados `done` com `consumed_by` vazio — a regra salva nunca rodava. Ligar
+  // não reprocessa o passado: o dreno só lê `pending`.
+  // Laço: a ação que ENVIA mensagem é vetada nestes gatilhos
+  // (`ACOES_QUE_ENVIAM_MENSAGEM`), porque a linha que ela grava emitiria o
+  // próprio gatilho sem a marca de anti-laço do motor.
+  "message.sent": "message",
+  "message.outbound": "message",
   "lead.tag_added": "crm_lead",
   "contact.tag_added": "contact",
   // O contato GANHOU telefone (#2812): a ficha que estava sem número passa a ter
@@ -341,8 +359,45 @@ export const GATILHOS_DO_TRIGGER_DE_CONVERSA = [
  */
 export const ACOES_QUE_TROCAM_O_DONO_DA_CONVERSA = ["assign_owner", "define_sector"] as const;
 
+/**
+ * Os gatilhos da mensagem que SAIU (`message.sent`, `message.outbound`).
+ *
+ * Nascem do gatilho do banco `fn_emit_message_event` (e o `message.sent`
+ * também do `sendMessageHandler`) com `metadata` que o anti-laço do motor não
+ * reconhece. Uma regra "mensagem enviada → enviar mensagem" grava uma linha de
+ * saída nova, que emite o próximo evento — e a regra responde a si mesma sem
+ * fim, mandando WhatsApp ao cliente a cada volta.
+ */
+export const GATILHOS_DA_MENSAGEM_ENVIADA = [
+  "message.sent",
+  "message.outbound",
+] as const satisfies readonly GatilhoDeAutomacao[];
+
+/**
+ * As ações que gravam mensagem de SAÍDA na conversa, vetadas nos gatilhos
+ * acima. `notify_team` não entra: o aviso à equipe sai pelo transporte do aviso,
+ * sem linha em `messages` (`lib/automation/actions/notify-team.ts`).
+ * `request_satisfaction` entra: a pergunta da nota é uma mensagem ao cliente.
+ */
+export const ACOES_QUE_ENVIAM_MENSAGEM = [
+  "send_whatsapp_message",
+  "send_ai_message",
+  "start_message_flow",
+  "request_satisfaction",
+] as const;
+
 export const MENSAGEM_DO_LACO_DE_LEAD =
   "Neste gatilho a automação não pode atribuir responsável nem mover o lead: a própria mudança dispararia a automação de novo, sem fim.";
+
+export const MENSAGEM_DO_LACO_DE_MENSAGEM =
+  "Neste gatilho a automação não pode enviar mensagem: a própria mensagem dispararia a automação de novo, sem fim.";
+
+/** O texto do veto de laço que vale para o gatilho da regra. */
+export function mensagemDoLaco(triggerEvent: string | undefined): string {
+  return triggerEvent && (GATILHOS_DA_MENSAGEM_ENVIADA as readonly string[]).includes(triggerEvent)
+    ? MENSAGEM_DO_LACO_DE_MENSAGEM
+    : MENSAGEM_DO_LACO_DE_LEAD;
+}
 
 /**
  * Os tipos de ação que uma regra declara, DESCOBRINDO os que estão DENTRO de
@@ -377,6 +432,9 @@ export function acoesQueFechamLaco(
   triggerEvent: string | undefined,
   actions: readonly { type: string; config?: Record<string, unknown> }[] | undefined,
 ): string[] {
+  if (triggerEvent && (GATILHOS_DA_MENSAGEM_ENVIADA as readonly string[]).includes(triggerEvent)) {
+    return tiposDeAcao(actions).filter((tipo) => (ACOES_QUE_ENVIAM_MENSAGEM as readonly string[]).includes(tipo));
+  }
   if (triggerEvent && (GATILHOS_DO_TRIGGER_DE_CONVERSA as readonly string[]).includes(triggerEvent)) {
     return tiposDeAcao(actions).filter((tipo) =>
       (ACOES_QUE_TROCAM_O_DONO_DA_CONVERSA as readonly string[]).includes(tipo),
@@ -410,7 +468,7 @@ function recusarLacoDeLead(
   ctx: z.RefinementCtx,
 ): void {
   if (!acoesQueFechamLaco(regra.trigger_event, regra.actions).length) return;
-  ctx.addIssue({ code: "custom", path: ["actions"], message: MENSAGEM_DO_LACO_DE_LEAD });
+  ctx.addIssue({ code: "custom", path: ["actions"], message: mensagemDoLaco(regra.trigger_event) });
 }
 
 /**

@@ -8929,11 +8929,16 @@ export const DICIONARIO: Traducoes = {
   "Neste gatilho esta ação não roda: atribuir responsável ou mover o lead dispararia a automação de novo, sem fim. Abra a automação e tire a ação.": {
     es: "Con este disparador esta acción no se ejecuta: asignar responsable o mover el lead volvería a disparar la automatización, sin fin. Abre la automatización y quita la acción.",
   },
+  "Neste gatilho a automação não pode enviar mensagem: a própria mensagem dispararia a automação de novo, sem fim.": {
+    es: "Con este disparador la automatización no puede enviar mensajes: el propio mensaje volvería a disparar la automatización, sin fin.",
+  },
   "Neste gatilho a automação não pode atribuir responsável nem mover o lead: a própria mudança dispararia a automação de novo, sem fim.": {
     es: "Con este disparador la automatización no puede asignar responsable ni mover el lead: el propio cambio volvería a disparar la automatización, sin fin.",
   },
   "Quando chegar mensagem no WhatsApp": { es: "Cuando llegue un mensaje por WhatsApp" },
   "Quando uma mensagem não for entregue": { es: "Cuando un mensaje no se entregue" },
+  "Quando alguém enviar mensagem pelo CRM": { es: "Cuando alguien envíe un mensaje por el CRM" },
+  "Quando o WhatsApp confirmar uma mensagem enviada": { es: "Cuando WhatsApp confirme un mensaje enviado" },
   "Código do erro": { es: "Código del error" },
   "Janela de 24 horas fechada: texto livre é recusado pela plataforma (131047). Envie um modelo aprovado ou aguarde o cliente escrever.": {
     es: "Ventana de 24 horas cerrada: la plataforma rechaza el texto libre (131047). Envía una plantilla aprobada o espera a que el cliente escriba.",
