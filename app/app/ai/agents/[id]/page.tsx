@@ -24,6 +24,7 @@ import { moduloLigado } from "@/lib/instalacao/modulos";
 import { escolherVersoesDaTela } from "@/lib/ai/agents/versoes-da-tela";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { skillsDisponiveis } from "@/lib/ai/skills/skills-do-agente";
+import { ABA_INICIAL, enderecoDaAba } from "@/lib/comentarios/agentes/tela";
 
 export const dynamic = "force-dynamic";
 
@@ -97,6 +98,14 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
   // tela passa ao editor de versões — e quem avisa não é a memória de ninguém:
   // `tests/unit/prompt-editado-e-o-que-o-motor-executa.test.ts` reprova, no caso
   // "o motor de voz lê a coluna que o editor legado grava".
+  // Agente de comentários: editor próprio, uma sub-tela por aba com endereço
+  // (`/app/ai/agents/<id>/comentarios/<aba>`). A versão (instruções, modelo,
+  // conhecimento) e a publicação são as mesmas dos outros agentes; a operação e
+  // as regras por conexão moram em tabelas dele (migration 9841).
+  if (agent.channel === "comments") {
+    redirect(enderecoDaAba(id, ABA_INICIAL));
+  }
+
   if (agent.channel === "voice") {
     return (
       <div className="flex h-full flex-col gap-6 p-6">

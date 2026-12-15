@@ -56,6 +56,7 @@ import { TEXTOS_MIDIA_DO_PASSO_DO_FOLLOWUP } from "./midia-do-passo-do-followup"
 import { TEXTOS_VETOS_DA_PREVIA } from "./vetos-da-previa";
 import { TEXTOS_ASSISTENTES_CANVAS } from "./assistentes-canvas";
 import { TEXTOS_PAREAMENTO_DE_VOZ } from "./pareamento-de-voz";
+import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -240,6 +241,8 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_VETOS_DA_PREVIA,
   ...TEXTOS_MIDIA_DO_PASSO_DO_FOLLOWUP,
   ...TEXTOS_PAREAMENTO_DE_VOZ,
+  // Agente de comentários (entrega 4): o "Novo agente" com tipo, o editor e o Testar.
+  ...TEXTOS_AGENTE_DE_COMENTARIOS,
   ...TEXTOS_ASSISTENTES_CANVAS,
   ...TEXTOS_CADENCIAS_ORIGINAIS,
   ...TEXTOS_CADENCIAS,

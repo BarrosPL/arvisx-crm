@@ -129,7 +129,7 @@ function etapa(nome: string, estado: FerramentaNoTraco["estado"], detalhe: strin
   };
 }
 
-async function regrasDaConexao(pool: pg.Pool, org: string, canal: string): Promise<RegraDeRoteamento[]> {
+export async function regrasDaConexao(pool: pg.Pool, org: string, canal: string): Promise<RegraDeRoteamento[]> {
   const { rows } = await pool.query<LinhaDaRegra>(
     `select r.id, r.agent_id, r.channel_session_id, r.padrao, r.prioridade,
             r.filtro_publicacoes, r.filtro_anuncios, r.filtro_palavras, r.created_at::text,
@@ -162,7 +162,7 @@ async function regrasDaConexao(pool: pg.Pool, org: string, canal: string): Promi
 }
 
 /** Os produtos do catálogo que o comentário cita, já com o preço formatado. */
-async function catalogoDoComentario(pool: pg.Pool, org: string, texto: string): Promise<string[]> {
+export async function catalogoDoComentario(pool: pg.Pool, org: string, texto: string): Promise<string[]> {
   // O módulo de serviços é opcional e cria a própria tabela: sem ela, nenhum
   // item está escondido da IA. Com ela, o que a equipe tirou da conversa
   // (`ia_oferece = false`, no item ou no principal) não entra.

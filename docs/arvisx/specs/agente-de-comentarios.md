@@ -632,6 +632,29 @@ sub-tela tem endereço próprio. Criar/configurar em modal quando couber.
 
 ### 9.1 Configurar o agente de comentários
 
+> **Feito no PR 4** (14/12/2026, migration 9844) — a tela do agente. Onde mora: o "Novo
+> agente" com tipo em `app/app/ai/agents/_components/NovoAgenteDialog.tsx` (atalho
+> `/app/ai/agents?novo=comentarios`); o editor em
+> `app/app/ai/agents/[id]/comentarios/[aba]/` (uma aba por endereço: instrucoes,
+> conhecimento, redes, acoes, autonomia, limites, testar); as rotas em
+> `app/api/v1/ai/agents/[id]/comentarios/` (operação, regras, testar); o Testar em
+> `lib/comentarios/agentes/motor/simulacao.ts`. Escolhas que a spec não fixava:
+>
+> - **Instruções, modelo e conhecimento** vão na versão (rascunho → Publicar); **Ações,
+>   Autonomia, Limites e Redes** valem na hora, sem publicar (operação e regras).
+> - **Publicar sem número:** a 9844 faz `fn_publish_ai_agent_version` pular a conferência do
+>   canal de conversa quando `ai_agents.channel = 'comments'`.
+> - **Tom de voz** não tem campo: vai no texto das instruções. **Catálogo** é sempre
+>   consultado (não há interruptor), como no motor do PR 3.
+> - **Testar** não grava comentário, decisão nem regra e não chama rede social; grava só a
+>   linha de custo em `llm_calls` (o consumo de IA é real). Com conexão escolhida, mostra o
+>   traço do roteamento com este agente tratado como no ar.
+> - **"Responder sozinho"** pode ser escolhido, com confirmação; a tela avisa que nesta
+>   versão o agente ainda só sugere (execução no PR 6). A taxa de aprovação sem edição dos
+>   últimos 7 dias aparece ao lado, sem trava (P6).
+> - **Duplicar** fica escondido no agente de comentários (copiaria só a versão, sem
+>   operação e regras). O agente de comentários fica fora de `assignable`.
+
 Porta: **IA › Agentes**. O botão "Novo agente" pergunta o tipo:
 "Atendimento de conversas" (o de hoje) ou "Comentários" (novo). A lista
 mostra o tipo em selo e filtra por ele. Endereço: `/app/ai/agents/<id>` (o
@@ -691,6 +714,11 @@ Os selos que já existem (Simulada, Publicada, Incerta, Oculto) continuam e
 ganham "Pelo agente <nome>" quando a ação veio do agente.
 
 ### 9.3 Conexões: um cartão por rede
+
+> **Feito no PR 4** (a linha do agente): `GET /api/v1/channels/meta-social` devolve
+> `agente_de_comentarios` por conexão (o da regra padrão, senão o de prioridade menor, e
+> quantos outros); o cartão mostra nome, autonomia, "fora do ar" e "e mais N", ou
+> "Nenhum agente — Criar".
 
 Aba **Facebook / Instagram** (`components/connections/ConexaoDiretaMeta.tsx`):
 

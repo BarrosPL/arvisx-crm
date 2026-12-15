@@ -1681,6 +1681,12 @@ jobs:
       # (orçamento 24 min) e 27m40s com esta spec; a 8 levava 15m31s. Não
       # posta no webhook do WAHA nem usa o Graph.
       #
+      # `agente-de-comentarios-tela` entrou em 2026-12-14 (entrega 4 da spec do
+      # agente de comentários): cria, configura, testa e publica pela tela, um
+      # login. Não posta no webhook do WAHA nem usa o Graph. PREVISÃO, não
+      # medida no CI: ~1 min de caso. Ao lado de `agente-novo-e-uso`, que usa as
+      # mesmas fixtures de credencial de IA.
+      #
       # `agente-novo-e-uso` e `capacidades-do-agente` vieram da 7 em 2026-12-03,
       # pelo relógio: a medição e a previsão estão no bloco desta data, no
       # cabeçalho do job. Nenhuma das duas posta no webhook do WAHA nem usa o
@@ -1706,6 +1712,7 @@ jobs:
         editar-horario-cabe-na-caixa.spec.ts
         agente-novo-e-uso.spec.ts
         capacidades-do-agente.spec.ts
+        agente-de-comentarios-tela.spec.ts
 
       # ─── FORA_DO_CI — as que ficaram fora, e o motivo de cada uma ───
       #

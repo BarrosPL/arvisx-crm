@@ -79,7 +79,11 @@ export async function GET(req: NextRequest): Promise<Response> {
     .from("ai_agents")
     .select("id, name, published_version_id, kind, is_active, paused_at, archived_at")
     .eq("organization_id", orgId)
-    .is("archived_at", null);
+    .is("archived_at", null)
+    // O agente de comentários nunca é destino de conversa nem de negócio: ele
+    // não atende conversa (spec `agente-de-comentarios.md`, 3.2 — "o roteador
+    // não vê agente de comentários"). Fica fora com ou sem filtro de canal.
+    .neq("channel", "comments");
   if (channel === "whatsapp" || channel === "voice") query = query.eq("channel", channel);
   const { data: agents, error } = await query
     .order("priority", { ascending: false })

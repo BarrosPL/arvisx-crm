@@ -41,6 +41,12 @@ import { agentCreateSchema, agenteDeVozCreateSchema } from "@/lib/ai/guardrails-
 import { corpoLegadoComoCorpoDeCriacao } from "@/lib/ai/agents/legado-para-versao";
 import { escolherModeloNoCatalogo } from "@/lib/ai/agents/escolher-modelo";
 import { agentMcpCreateSchema } from "@/lib/ai/agents/validation";
+import { criarAgenteDeComentarios } from "@/lib/comentarios/agentes/servidor";
+import { z } from "zod";
+
+const agenteDeComentariosCreateSchema = z
+  .object({ channel: z.literal("comments"), name: z.string().trim().min(1).max(120) })
+  .strict();
 import {
   logarResolucaoDeModelo,
   resolverParEfetivo,
@@ -186,6 +192,69 @@ export async function POST(req: NextRequest): Promise<Response> {
     rawBody = await req.json();
   } catch {
     return fail("invalid_request", t("Body JSON inválido."), 400, { requestId });
+  }
+
+  // Agente de COMENTÁRIOS (spec `agente-de-comentarios.md`, entrega 4): o
+  // "Novo agente" da tela pergunta o tipo e, para este, só o nome. Nasce no
+  // caminho versionado (v1 rascunho com instruções iniciais) com a operação nos
+  // padrões da 9841, e o par (provedor, modelo) sai do mesmo ponto único do
+  // corpo legado abaixo. Não entra em plano nenhum além do da tela de agentes
+  // (decisão P2 do dono: todos os planos).
+  if (typeof rawBody === "object" && rawBody !== null && "channel" in rawBody && rawBody.channel === "comments") {
+    const parsed = agenteDeComentariosCreateSchema.safeParse(rawBody);
+    if (!parsed.success) {
+      return fail("validation_failed", t("Campos inválidos."), 422, {
+        requestId,
+        details: parsed.error.flatten(),
+      });
+    }
+    const adminDoComentario = createAdminClient();
+    const par = await resolverParEfetivo({
+      modeloInformado: undefined,
+      llmDaOrganizacao: await lerLlmDaOrganizacao(adminDoComentario, organizationId),
+      lerModeloDoCatalogo: async (provider) => {
+        const escolha = await escolherModeloNoCatalogo(adminDoComentario, provider);
+        return escolha !== null && escolha.escolhido ? escolha.modelId : null;
+      },
+    });
+    logarResolucaoDeModelo(logger, {
+      organization_id: organizationId,
+      purpose: "comment_turn",
+      provider: par.provider,
+      model: par.model,
+      origem: par.ok ? par.origem : "sem_par_sustentavel",
+      ...(par.ok ? {} : { motivo: par.motivo }),
+    });
+    if (!par.ok) {
+      return fail(
+        "validation_failed",
+        `${t("Não foi possível definir o provedor e o modelo deste agente.")} ${par.motivo}. Nada foi criado.`,
+        422,
+        { requestId },
+      );
+    }
+    const criado = await criarAgenteDeComentarios(
+      adminDoComentario,
+      { org: organizationId, userId: authUserId },
+      { nome: parsed.data.name, provider: par.provider, model: par.model },
+    );
+    if (!criado.ok) {
+      if (criado.codigo === "agent_name_in_use") {
+        return fail(CODIGO_NOME_DE_AGENTE_EM_USO, t(NOME_DE_AGENTE_EM_USO), 409, { requestId });
+      }
+      return fail(criado.codigo, t(criado.mensagem), criado.status, { requestId });
+    }
+    void audit({
+      action: "ai_agent.created",
+      actorUserId: authUserId,
+      actorApiTokenId: authz.apiTokenId ?? null,
+      organizationId,
+      resourceType: "ai_agent",
+      resourceId: criado.agentId,
+      requestId,
+      metadata: { kind: "mcp_agent", channel: "comments", first_version_id: criado.versionId },
+    });
+    return ok({ id: criado.agentId, version_id: criado.versionId, channel: "comments" }, { status: 201, requestId });
   }
 
   if (typeof rawBody === "object" && rawBody !== null && "channel" in rawBody && rawBody.channel === "voice") {

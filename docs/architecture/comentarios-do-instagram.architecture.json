@@ -158,6 +158,38 @@
       "type": "tabela",
       "label": "api_audit_log",
       "sublabel": "social_comment.* e channel.comentarios_modo_alterado, com metadata.simulada"
+    },
+    {
+      "id": "tela_agente",
+      "lane": "humano",
+      "col": 5,
+      "type": "frontend",
+      "label": "/app/ai/agents/[id]/comentarios/[aba]",
+      "sublabel": "editor do agente de comentários: instruções, conhecimento, redes, ações, autonomia, limites, testar"
+    },
+    {
+      "id": "rotas_agente",
+      "lane": "borda",
+      "col": 5,
+      "type": "api",
+      "label": "/api/v1/ai/agents/[id]/comentarios",
+      "sublabel": "operação (PATCH), regras (POST/PATCH/DELETE), testar (POST, sem efeito)"
+    },
+    {
+      "id": "simulacao",
+      "lane": "regra",
+      "col": 5,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/motor/simulacao.ts",
+      "sublabel": "o turno com o efeito desligado: roteamento, pré-filtro, modelo, travas"
+    },
+    {
+      "id": "agentes_tab",
+      "lane": "dados",
+      "col": 5,
+      "type": "tabela",
+      "label": "agentes_de_comentarios + regras_de_roteamento_de_comentario",
+      "sublabel": "operação do agente e onde ele responde"
     }
   ],
   "edges": [
@@ -185,7 +217,12 @@
     { "id": "c22", "from": "sessao", "to": "canal", "label": "só definirModoDeComentarios escreve o modo; conectar regrava os escopos" },
     { "id": "c23", "from": "rota_canal", "to": "auditoria", "label": "channel.comentarios_modo_alterado (de, para)" },
     { "id": "c24", "from": "rota_canal", "to": "meta", "label": "login do Facebook com auth_type=rerequest" },
-    { "id": "c25", "from": "tabela", "to": "tela", "label": "laço de retorno: a resposta incerta volta à tela, que só reenvia com confirmação" }
+    { "id": "c25", "from": "tabela", "to": "tela", "label": "laço de retorno: a resposta incerta volta à tela, que só reenvia com confirmação" },
+    { "id": "ag1", "from": "tela_agente", "to": "rotas_agente", "label": "salva operação e regras, pede o teste" },
+    { "id": "ag2", "from": "rotas_agente", "to": "agentes_tab", "label": "grava com a revisão que a tela viu" },
+    { "id": "ag3", "from": "rotas_agente", "to": "simulacao", "label": "Testar: decide sem gravar nem publicar" },
+    { "id": "ag4", "from": "rota_canal", "to": "agentes_tab", "label": "lê o agente de cada conexão para a linha do cartão" },
+    { "id": "ag5", "from": "rotas_agente", "to": "auditoria", "label": "ai_agent.updated e ai_agent.tested" }
   ],
   "cards": [
     {
