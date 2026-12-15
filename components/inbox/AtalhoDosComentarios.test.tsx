@@ -11,12 +11,14 @@ const h = vi.hoisted(() => ({
   plataforma: false,
   suporte: false,
   sessoes: undefined as unknown[] | undefined,
+  aguardando: 0,
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => ({ user: { is_platform_admin: h.plataforma, support: h.suporte }, activeOrg: { role: h.papel } }),
 }));
 vi.mock("@/hooks/channels/useChannelSessions", () => ({ useChannelSessions: () => ({ data: h.sessoes }) }));
+vi.mock("@/hooks/comentarios/useContagemDeSugestoes", () => ({ useContagemDeSugestoes: () => h.aguardando }));
 
 import { CHANNEL_PROVIDER_SOCIAL_DIRETO, DEFAULT_CHANNEL_PROVIDER } from "@/lib/channels/capabilities";
 
@@ -28,6 +30,7 @@ const POR_QR = { id: "s2", provider: DEFAULT_CHANNEL_PROVIDER };
 beforeEach(() => {
   cleanup();
   h.papel = "manager";
+  h.aguardando = 0;
   h.plataforma = false;
   h.suporte = false;
   h.sessoes = [POR_QR, DIRETA];
@@ -74,4 +77,12 @@ it("enquanto a lista de conexões não chegou, não desenha nada", () => {
   h.sessoes = undefined;
   const { container } = render(<AtalhoDosComentarios />);
   expect(container).toBeEmptyDOMElement();
+});
+
+it("com sugestões do agente esperando, mostra o número e leva direto a Para aprovar (P3)", () => {
+  h.sessoes = [DIRETA];
+  h.aguardando = 4;
+  render(<AtalhoDosComentarios />);
+  expect(screen.getByTestId("atalho-dos-comentarios-contador").textContent).toBe("4");
+  expect(screen.getByRole("link").getAttribute("href")).toBe("/app/inbox/comentarios/aprovar");
 });

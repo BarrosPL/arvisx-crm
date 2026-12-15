@@ -65,9 +65,11 @@ export interface NavMetadata {
    * conversas que esperam uma pessoa (a aba Fila do Inbox) — `ContadorDaFila`.
    * `tarefas`: tarefas em aberto do PRÓPRIO usuário (`pending` + `in_progress`,
    * responsável = ele) — `ContadorDeTarefas`.
+   * `comentarios`: sugestões do agente de comentários esperando aprovação —
+   * `ContadorDeComentarios`.
    * Zero não desenha nada: número que nunca some ensina a ignorar o número.
    */
-  contador?: "casos" | "fila" | "tarefas";
+  contador?: "casos" | "fila" | "tarefas" | "comentarios";
   /**
    * A porta de um MÓDULO OPCIONAL da instalação (`lib/instalacao/modulos.ts`).
    * Com o módulo desligado ela some do menu, do hub e do ⌘K — para todo papel.

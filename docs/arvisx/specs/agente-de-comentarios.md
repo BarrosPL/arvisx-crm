@@ -692,6 +692,46 @@ Abas do editor:
 
 ### 9.2 Tela Comentários: fila de sugestões
 
+> **Feito no PR 5** (15/12/2026, sem migration) — a fila de aprovação. Onde mora: as
+> sub-telas em `app/app/inbox/comentarios/{aprovar,equipe}/page.tsx` e a casca comum em
+> `app/app/inbox/comentarios/layout.tsx` (papel, título e abas); o cartão em
+> `components/comentarios/FilaDeSugestoes.tsx`; as rotas em
+> `app/api/v1/social-comments/sugestoes/` (lista, `contagem`, `[id]/aprovar`,
+> `[id]/descartar`); a regra em `lib/comentarios/agentes/aprovacao.ts` (servidor) e
+> `lib/comentarios/agentes/fila.ts` (pura, a mesma régua para a tela). Escolhas que a spec
+> não fixava:
+>
+> - **Só pessoa aprova.** As rotas da fila exigem sessão de gerente ou administrador; token
+>   tratado como gerente recebe 403 (e o proxy já recusa bearer nestes caminhos). A taxa de
+>   aprovação (P6) mede o que uma PESSOA revisou.
+> - **Dois aprovadores:** a tela manda a `revision` que viu; a aprovação toma a decisão por
+>   UPDATE condicional (mesma revisão, estado aberto) ANTES de qualquer efeito. O segundo
+>   recebe 409 `sugestao_alterada` (ou `sugestao_fechada`).
+> - **Estado final, na régua de `taxaDeAprovacao`:** aprovada sem edição e executada →
+>   `executada` (com `aprovada_por_user_id`); editada e executada → fica `editada`; alguma
+>   ação falhou → `falhou`. `decidida_por` continua `agente` (quem decidiu o conteúdo).
+> - **Execução para na primeira falha** (as seguintes voltam `pulada`), na ordem da seção
+>   5.6. A falha de uma ação não é recusa da rota: volta 200 com `resultados`, e o cartão
+>   mostra o que saiu e o que não saiu.
+> - **O comentário depois:** com falha, volta a `novo` (a equipe decide); sem falha e sem
+>   ação que mude o estado (ocultar, criar negócio), vira `sem_acao` com o motivo do agente.
+>   `sem_acao` aprovado = `ignorarComentario` com o motivo. "Passar para a equipe" é
+>   `passarParaAEquipe` (nova em `lib/comentarios/acoes.ts`): estado `com_a_equipe`, motivo
+>   em `ignore_reason`.
+> - **Vencida:** aprovar como está uma decisão com privada fora dos 7 dias marca `vencida`
+>   e recusa 409 `sugestao_vencida`; a tela bloqueia o Aprovar direto e abre a edição sem a
+>   privada. **Invalidada:** comentário apagado ou ocultado na rede → `invalidada`, 409.
+> - **Avisos do texto editado (P10):** dado pessoal em público e palavrão → 422
+>   `avisos_na_edicao` com a lista; repetir com `confirmar_avisos: true` segue. Preço não
+>   avisa (a pessoa pode escrever preço).
+> - **"Responder eu mesmo"** descarta a sugestão e leva à lista "Todos" da conexão.
+> - **Menu (P3):** item "Comentários" no grupo Atendimento, gerente para cima, com o
+>   contador `comentarios` (`ContadorDeComentarios`); o atalho do Inbox mostra o mesmo número
+>   e leva direto a "Para aprovar" quando há sugestões.
+> - **Fora desta entrega:** aprovar em lote (como a spec já dizia), paginação além das 50
+>   mais antigas, o selo "Pelo agente <nome>" nas ações que o agente fizer sozinho (PR 6) e
+>   o aviso da Central para "passar para a equipe" (PR 6).
+
 Endereço atual `/app/inbox/comentarios` (hoje "Comentários do Instagram"; passa
 a "Comentários"). Sub-telas com endereço:
 

@@ -68,6 +68,8 @@ vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null
 // O de tarefas lê a lista pelo React Query, e sem provider ele lança: o número
 // dele mora em contador-de-tarefas.test.tsx.
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
+// O item Comentários (PR 5) só entra com conexão direta com a Meta, que consulta a rota: fora do teste.
+vi.mock("@/hooks/comentarios/useMostrarItemDosComentarios", () => ({ useMostrarItemDosComentarios: () => false }));
 vi.mock("@/components/shell/VersionFooter", () => ({ VersionFooter: () => null }));
 
 const usuario = {

@@ -61,7 +61,7 @@ type Estado = Comentario["estado"];
 type Resposta = RespostaPublica | RespostaPrivada;
 type Acao = "publica" | "privada";
 
-const ESTADOS: readonly Estado[] = ["novo", "respondido", "sem_acao", "ignorado"];
+const ESTADOS: readonly Estado[] = ["novo", "sugerido", "com_a_equipe", "respondido", "sem_acao", "ignorado"];
 const ROTULO_DO_ESTADO: Record<Estado, string> = {
   novo: "Novo",
   respondido: "Respondido",

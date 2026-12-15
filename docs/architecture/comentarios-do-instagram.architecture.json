@@ -190,6 +190,38 @@
       "type": "tabela",
       "label": "agentes_de_comentarios + regras_de_roteamento_de_comentario",
       "sublabel": "operação do agente e onde ele responde"
+    },
+    {
+      "id": "tela_fila",
+      "lane": "humano",
+      "col": 6,
+      "type": "frontend",
+      "label": "/app/inbox/comentarios/aprovar e /equipe",
+      "sublabel": "fila de aprovação: aprovar, editar, descartar; contador no menu e no atalho do Inbox"
+    },
+    {
+      "id": "rotas_fila",
+      "lane": "borda",
+      "col": 6,
+      "type": "api",
+      "label": "/api/v1/social-comments/sugestoes",
+      "sublabel": "lista, contagem, aprovar e descartar — só pessoa, gerente para cima"
+    },
+    {
+      "id": "aprovacao",
+      "lane": "regra",
+      "col": 6,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/aprovacao.ts",
+      "sublabel": "toma a decisão pela revisão, executa as ações em ordem pelas mesmas funções da tela"
+    },
+    {
+      "id": "decisoes",
+      "lane": "dados",
+      "col": 6,
+      "type": "tabela",
+      "label": "decisoes_de_comentario",
+      "sublabel": "aguardando → aprovada/editada → executada | falhou; descartada; vencida; invalidada"
     }
   ],
   "edges": [
@@ -222,7 +254,13 @@
     { "id": "ag2", "from": "rotas_agente", "to": "agentes_tab", "label": "grava com a revisão que a tela viu" },
     { "id": "ag3", "from": "rotas_agente", "to": "simulacao", "label": "Testar: decide sem gravar nem publicar" },
     { "id": "ag4", "from": "rota_canal", "to": "agentes_tab", "label": "lê o agente de cada conexão para a linha do cartão" },
-    { "id": "ag5", "from": "rotas_agente", "to": "auditoria", "label": "ai_agent.updated e ai_agent.tested" }
+    { "id": "ag5", "from": "rotas_agente", "to": "auditoria", "label": "ai_agent.updated e ai_agent.tested" },
+    { "id": "fa1", "from": "tela_fila", "to": "rotas_fila", "label": "aprova, edita ou descarta com a revisão que viu" },
+    { "id": "fa2", "from": "rotas_fila", "to": "aprovacao", "label": "pessoa da empresa, gerente para cima" },
+    { "id": "fa3", "from": "aprovacao", "to": "decisoes", "label": "UPDATE condicional na revisão: dois aprovadores, um executa" },
+    { "id": "fa4", "from": "aprovacao", "to": "acoes", "label": "ocultar → equipe → negócio → privada → pública, com metadata.decisao_id" },
+    { "id": "fa5", "from": "aprovacao", "to": "auditoria", "label": "social_comment.sugestao_aprovada / _editada / _descartada" },
+    { "id": "fa6", "from": "decisoes", "to": "tela_agente", "label": "laço de retorno: a taxa de aprovação sem edição (P6) sai do que a pessoa fez aqui" }
   ],
   "cards": [
     {
