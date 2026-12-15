@@ -1196,10 +1196,10 @@ const HOSTS_DECLARADOS: Record<string, EntradaDeHost> = {
     motivo:
       "placeholder do campo de base URL de gateway OpenAI-compatible na tela de provedores: amostra do formato aceito.",
   },
-  "meet.jit.si": {
+  "video.suaempresa.com.br": {
     categoria: "AMOSTRA",
     motivo:
-      "a origem citada como EXEMPLO da URL da videochamada — na mensagem de erro do Zod de lib/env.ts (JITSI_SERVER_URL fora de http(s) desliga a feature), no comoLigar do catálogo de recursos opcionais e na tradução espanhola do mesmo texto. Não é destino de chamada: o produto nunca fala com `meet.jit.si`; quem chega lá é o operador e o contato, na aba que o link abre, pelo navegador deles — e o valor real é o do `.env` de cada instalação (em runtime, não queimado no build). Fica AMOSTRA porque chega à TELA, que é a razão de a régua exigir declaração em vez de silêncio.",
+      "a origem citada como EXEMPLO da URL da videochamada — na mensagem de erro do Zod de lib/env.ts (JITSI_SERVER_URL fora de http(s) desliga a feature), no comoLigar do catálogo de recursos opcionais e na tradução espanhola do mesmo texto. Endereço fictício, no mesmo molde de `smtp.suaempresa.com`: o produto nunca fala com ele, e o valor real é o do `.env` de cada instalação (em runtime, não queimado no build). Fica AMOSTRA porque chega à TELA, que é a razão de a régua exigir declaração em vez de silêncio.",
   },
   "000000000000-xxxxxxxx.apps.googleusercontent.com": {
     categoria: "AMOSTRA",
@@ -1547,12 +1547,6 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // abre é o celular do atendente. Crescimento escrito, como a regra pede.
       "maps.google.com",
       "meet.google.com",
-      // Decisão escrita, #2441: a origem do Jitsi aparece como EXEMPLO na
-      // mensagem do Zod de `JITSI_SERVER_URL`, no `comoLigar` do catálogo de
-      // recursos opcionais e na tradução do mesmo texto. O produto não fala
-      // com esse host (o valor real vem do `.env` em runtime); quem chega lá
-      // é quem abre o link. Crescimento escrito, como a regra pede.
-      "meet.jit.si",
       "meusistema.com",
       "mi-gateway.ejemplo.com",
       // Decisão escrita: a política de privacidade (`app/legal/privacy/page.tsx`) manda a
@@ -1583,6 +1577,12 @@ describe("catraca de host de terceiro no código que embarca", () => {
       // da rede na 1ª mensagem.
       "tiktok.com",
       "tusitio.com",
+      // Decisão escrita, #2441: a origem da sala aparece como EXEMPLO na
+      // mensagem do Zod de `JITSI_SERVER_URL`, no `comoLigar` do catálogo de
+      // recursos opcionais e na tradução do mesmo texto. Endereço fictício: o
+      // produto não fala com esse host (o valor real vem do `.env` em runtime).
+      // Crescimento escrito, como a regra pede.
+      "video.suaempresa.com.br",
       // Exemplo de link do WhatsApp gerado pela tela de Conversões (#924). Está
       // aqui, e não em FORNECEDOR, porque o produto NÃO fala com esse host: quem
       // abre o link é o visitante do site. Crescimento escrito, como a regra pede.
