@@ -4,6 +4,7 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
 import { ESCOPO_MENSAGENS_INSTITUCIONAIS, tokenTemEscopo } from "@/lib/api/escopos-do-token";
@@ -35,6 +36,7 @@ import {
 } from "@/lib/schemas";
 import {
   CODIGO_ESCOLHER_NUMERO,
+  conversaEmNumeroExcluido,
   numeroDaConversaExcluida,
   type NumeroDaConversaExcluida,
 } from "@/lib/channels/conversa-de-numero-excluido";
@@ -218,6 +220,8 @@ function recusaDaAbertura(
  * antes). Travar todo envio humano por causa desta leitura seria pior.
  */
 async function conversaNoNumeroVivo(p: {
+  /** O client de quem envia (sessão da pessoa): a pergunta barata sai por ele. */
+  supabase: SupabaseClient;
   organizationId: string;
   conversationId: string;
   /** O número escolhido no seletor da tela, quando havia mais de um. */
@@ -225,9 +229,14 @@ async function conversaNoNumeroVivo(p: {
   requestId: string;
   t: (texto: string) => string;
 }): Promise<string> {
-  const admin = createAdminClient();
   let leitura: NumeroDaConversaExcluida | null;
+  let admin: SupabaseClient;
   try {
+    // O caminho comum (conversa de número vivo) paga UMA leitura, pela sessão.
+    if (!(await conversaEmNumeroExcluido(p.supabase, p.organizationId, p.conversationId))) {
+      return p.conversationId;
+    }
+    admin = createAdminClient();
     leitura = await numeroDaConversaExcluida(admin, p.organizationId, p.conversationId, p.canalEscolhido);
   } catch (err) {
     logger.warn("messages.send.numero_excluido_leitura_falhou", {
@@ -529,6 +538,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     const conversaId =
       entrada.conversation_id && actor.type === "user" && !ehInstitucional
         ? await conversaNoNumeroVivo({
+            supabase,
             organizationId,
             conversationId: entrada.conversation_id,
             canalEscolhido: entrada.channel_session_id,

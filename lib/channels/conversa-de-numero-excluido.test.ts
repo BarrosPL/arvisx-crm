@@ -11,6 +11,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  conversaEmNumeroExcluido,
   decidirNumeroDeEnvio,
   numeroDaConversaExcluida,
   trocaPelaDeNumeroVivo,
@@ -173,6 +174,22 @@ function cenario(extra: Partial<Record<string, Linha[]>> = {}) {
     ...extra,
   };
 }
+
+describe("conversaEmNumeroExcluido — a pergunta barata do envio", () => {
+  it("responde pelo arquivamento do número da conversa", async () => {
+    const db = bancoFalso(
+      cenario({
+        conversations: [
+          ...cenario().conversations,
+          { id: "conv-viva", organization_id: ORG, contact_id: CONTATO, is_group: false, channel_session_id: "num-comercial" },
+        ],
+      }),
+    );
+    expect(await conversaEmNumeroExcluido(db, ORG, "conv-historico")).toBe(true);
+    expect(await conversaEmNumeroExcluido(db, ORG, "conv-viva")).toBe(false);
+    expect(await conversaEmNumeroExcluido(db, "org-2", "conv-historico")).toBe(false);
+  });
+});
 
 describe("numeroDaConversaExcluida — o leitor", () => {
   it("conversa de número vivo: arquivada false", async () => {

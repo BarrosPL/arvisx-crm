@@ -26,11 +26,12 @@ vi.mock("@/lib/messaging/open-shared-contact-conversation", () => ({ openSharedC
 vi.mock("@/lib/channels/conversa-de-numero-excluido", async (original) => ({
   ...(await original<Record<string, unknown>>()),
   numeroDaConversaExcluida: vi.fn(),
+  conversaEmNumeroExcluido: vi.fn(async () => true),
 }));
 vi.mock("./_handler", () => ({ sendMessageHandler: vi.fn() }));
 
 import { resolveAuthDual } from "@/lib/api/auth-dual";
-import { numeroDaConversaExcluida } from "@/lib/channels/conversa-de-numero-excluido";
+import { conversaEmNumeroExcluido, numeroDaConversaExcluida } from "@/lib/channels/conversa-de-numero-excluido";
 import { openSharedContactConversation } from "@/lib/messaging/open-shared-contact-conversation";
 
 import { sendMessageHandler } from "./_handler";
@@ -141,12 +142,13 @@ describe("POST /api/v1/messages — conversa de número excluído", () => {
     expect(mockedSend.mock.calls[0]![2].conversation_id).toBe(HISTORICO);
   });
 
-  it("conversa de número vivo: nada muda", async () => {
+  it("conversa de número vivo: nada muda, e a leitura completa nem acontece", async () => {
     autenticado({ type: "user", id: "u1" });
-    mockedLeitura.mockResolvedValue({ arquivada: false });
+    vi.mocked(conversaEmNumeroExcluido).mockResolvedValueOnce(false);
 
     await POST(pedido());
 
+    expect(mockedLeitura).not.toHaveBeenCalled();
     expect(mockedAbrir).not.toHaveBeenCalled();
     expect(mockedSend.mock.calls[0]![2].conversation_id).toBe(HISTORICO);
   });

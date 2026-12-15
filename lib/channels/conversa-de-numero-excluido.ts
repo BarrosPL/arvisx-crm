@@ -244,6 +244,29 @@ async function lerNumerosDoDono(
 }
 
 /**
+ * A pergunta barata do caminho quente: a conversa está num número excluído?
+ * Uma leitura só, feita pelo client de quem chama (no envio, o da sessão da
+ * pessoa). Só quando a resposta é `true` o envio paga a leitura completa.
+ * Banco sem a coluna (0106): nada está excluído.
+ */
+export async function conversaEmNumeroExcluido(
+  db: SupabaseClient,
+  organizationId: string,
+  conversationId: string,
+): Promise<boolean> {
+  const { data, error } = await db
+    .from("conversations")
+    .select(`id, channel_sessions:channel_session_id(${ARCHIVED_AT})`)
+    .eq("organization_id", organizationId)
+    .eq("id", conversationId)
+    .maybeSingle();
+  if (isArchivedColumnMissing(error)) return false;
+  if (error) throw new Error(error.message);
+  const sessao = (data as { channel_sessions?: { archived_at?: string | null } | null } | null)?.channel_sessions;
+  return Boolean(sessao?.archived_at);
+}
+
+/**
  * Lê tudo e decide. `{ arquivada: false }` para conversa em número vivo — o
  * caso de toda conversa comum, e custa UMA leitura (a da própria conversa).
  *
