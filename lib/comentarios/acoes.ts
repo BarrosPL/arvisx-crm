@@ -98,6 +98,12 @@ export interface QuemAge {
   requestId: string;
   /** Por onde a chamada entrou. Vai para a auditoria. */
   via: "api" | "mcp";
+  /**
+   * A sugestão do agente de comentários que deu origem à ação, quando a pessoa
+   * a aprovou na fila (`lib/comentarios/agentes/aprovacao.ts`). Vai para a
+   * auditoria como `decisao_id` e `agent_id` (spec, seção 5.9).
+   */
+  origem?: { decisao_id: string; agent_id: string };
 }
 
 /** O prazo da resposta privada: 7 dias a partir do comentário (regra da rede). */
@@ -257,6 +263,7 @@ async function auditar(
       via: quem.via,
       actor_type: quem.actor.type,
       ...(quem.actor.type === "ai_agent" && quem.actor.agent_id ? { agent_id: quem.actor.agent_id } : {}),
+      ...(quem.origem ? { decisao_id: quem.origem.decisao_id, agent_id: quem.origem.agent_id } : {}),
       comment_id: linha.comment_id,
       channel_session_id: linha.channel_session_id,
       ...metadata,
@@ -875,6 +882,37 @@ export async function ignorarComentario(
   }
   await gravar(db, linha, { estado: "sem_acao", ignore_reason: motivo ?? linha.ignore_reason });
   await auditar(quem, org, "social_comment.ignorado", linha, { motivo });
+  return { comment: await devolver(db, org, id, quem) };
+}
+
+// ─── passar para a equipe ───────────────────────────────────────────────────
+
+/**
+ * Passa o comentário para a equipe: estado `com_a_equipe`, com o motivo em
+ * `ignore_reason` (a coluna de "por que este comentário está assim"). Não fala
+ * com a rede, então vale em qualquer modo do canal. Comentário já respondido
+ * não volta para a equipe; passar de novo com o mesmo motivo não muda nada.
+ *
+ * Quem chama hoje: a aprovação de uma sugestão do agente que tinha a ação
+ * `passar_para_equipe` (PR 5). A tela "Com a equipe" lista estes comentários.
+ */
+export async function passarParaAEquipe(
+  db: SupabaseClient,
+  org: string,
+  id: string,
+  entrada: { motivo?: string | null },
+  quem: QuemAge,
+): Promise<{ comment: Comentario }> {
+  const linha = await carregar(db, org, id, quem);
+  if (linha.estado === "respondido") {
+    throw recusa(quem, 409, "ja_respondido", "Este comentário já foi respondido e não precisa ir para a equipe.");
+  }
+  const motivo = entrada.motivo?.trim().slice(0, 500) || null;
+  if (linha.estado === "com_a_equipe" && (motivo === null || motivo === linha.ignore_reason)) {
+    return { comment: await apresentarUm(db, linha) };
+  }
+  await gravar(db, linha, { estado: "com_a_equipe", ignore_reason: motivo ?? linha.ignore_reason });
+  await auditar(quem, org, "social_comment.passado_para_equipe", linha, { motivo });
   return { comment: await devolver(db, org, id, quem) };
 }
 

@@ -1687,6 +1687,13 @@ jobs:
       # medida no CI: ~1 min de caso. Ao lado de `agente-novo-e-uso`, que usa as
       # mesmas fixtures de credencial de IA.
       #
+      # `fila-de-aprovacao-comentarios` entrou em 2026-12-15 (entrega 5 da spec
+      # do agente de comentários): o menu com o contador, aprovar, editar e
+      # descartar pela tela, a corrida de dois aprovadores e o atendente barrado.
+      # Conexão em modo de REGISTRO: nada chama a Graph, então não depende do
+      # passo de isolamento. Não posta no webhook do WAHA. PREVISÃO, não medida
+      # no CI: ~2 min (três logins). Ao lado da `agente-de-comentarios-tela`.
+      #
       # `agente-novo-e-uso` e `capacidades-do-agente` vieram da 7 em 2026-12-03,
       # pelo relógio: a medição e a previsão estão no bloco desta data, no
       # cabeçalho do job. Nenhuma das duas posta no webhook do WAHA nem usa o
@@ -1713,6 +1720,7 @@ jobs:
         agente-novo-e-uso.spec.ts
         capacidades-do-agente.spec.ts
         agente-de-comentarios-tela.spec.ts
+        fila-de-aprovacao-comentarios.spec.ts
 
       # ─── FORA_DO_CI — as que ficaram fora, e o motivo de cada uma ───
       #

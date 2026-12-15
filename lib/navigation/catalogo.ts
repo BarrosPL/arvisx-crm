@@ -65,9 +65,11 @@ export interface NavMetadata {
    * conversas que esperam uma pessoa (a aba Fila do Inbox) — `ContadorDaFila`.
    * `tarefas`: tarefas em aberto do PRÓPRIO usuário (`pending` + `in_progress`,
    * responsável = ele) — `ContadorDeTarefas`.
+   * `comentarios`: sugestões do agente de comentários esperando aprovação —
+   * `ContadorDeComentarios`.
    * Zero não desenha nada: número que nunca some ensina a ignorar o número.
    */
-  contador?: "casos" | "fila" | "tarefas";
+  contador?: "casos" | "fila" | "tarefas" | "comentarios";
   /**
    * A porta de um MÓDULO OPCIONAL da instalação (`lib/instalacao/modulos.ts`).
    * Com o módulo desligado ela some do menu, do hub e do ⌘K — para todo papel.
@@ -192,6 +194,20 @@ export const NAV_CATALOG = [
     sidebar: true,
     // Quantas conversas a IA passou para a equipe e esperam uma pessoa (aba Fila).
     contador: "fila",
+  },
+  {
+    // P3 da spec dos agentes de comentários (decisão do dono, 12/12/2026):
+    // "Comentários" ganha item no menu, no grupo do Inbox, com o número de
+    // sugestões do agente esperando aprovação. Gerente para cima — o mesmo papel
+    // da tela e das rotas `/api/v1/social-comments` (atendente recebe 403).
+    href: "/app/inbox/comentarios",
+    label: "Comentários",
+    description: "O que comentaram no Instagram e na página do Facebook, e as sugestões do agente para aprovar.",
+    icon: "ChatCircle",
+    group: "atendimento",
+    sidebar: true,
+    minRole: "manager",
+    contador: "comentarios",
   },
   {
     href: "/app/radar",
