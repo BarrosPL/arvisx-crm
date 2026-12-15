@@ -240,7 +240,7 @@ export function ContactsListClient() {
     <div className="space-y-4 md:p-6">
       <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Contatos")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Contatos")}</h1>
           <p className="text-sm text-muted-foreground">
             {t("Customer 360 — busque, filtre e gerencie contatos.")}
           </p>

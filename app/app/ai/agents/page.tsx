@@ -102,7 +102,7 @@ export default async function AgentsListPage() {
       <BlocoDoGuia segmento="setup-ai" />
       <header className="flex flex-wrap items-end justify-between gap-2">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
             {traduzir("Agentes de IA", idioma)}
           </h1>
           <p className="text-sm text-muted-foreground">

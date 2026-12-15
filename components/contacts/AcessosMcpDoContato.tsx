@@ -57,9 +57,9 @@ export function AcessosMcpDoContato({ contactId }: { contactId: string }) {
 
   if (!visivel) return null;
   return (
-    <Card className="space-y-3 p-4" data-testid="acessos-mcp-do-contato">
+    <Card className="space-y-3 p-5" data-testid="acessos-mcp-do-contato">
       <div>
-        <h2 className="text-lg font-semibold">{t("Acessos a sistemas externos")}</h2>
+        <h2 className="text-base font-semibold">{t("Acessos a sistemas externos")}</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Contas de outros sistemas que este cliente autorizou o agente a acessar pela conversa.")}
         </p>

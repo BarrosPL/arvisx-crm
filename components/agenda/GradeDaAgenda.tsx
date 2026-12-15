@@ -954,13 +954,14 @@ function ColunaDeDia({
           "sticky top-0 z-20 flex h-8 items-center justify-center gap-1.5 border-b border-border bg-surface px-2",
         )}
       >
-        <span className="truncate text-[11px] font-semibold text-text-muted">
+        <span className="truncate font-mono text-[11px] font-semibold text-text-muted uppercase">
           {format(dia, "EEE", { locale: localeDaData }).replace(".", "")}
         </span>
         <span
           className={cn(
             "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
-            ehHoje ? "bg-accent text-accent-foreground font-semibold" : "text-text",
+            // Design "Órbita": hoje no círculo de ouro, como no protótipo.
+            ehHoje ? "bg-ouro text-neutral-950 font-semibold" : "text-text",
           )}
         >
           {format(dia, "d")}
@@ -1118,7 +1119,7 @@ function VisaoDeMes({
                   className={cn(
                     "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
                     chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso)
-                      ? "bg-accent font-semibold text-accent-foreground"
+                      ? "bg-ouro font-semibold text-neutral-950"
                       : doMes
                         ? "text-text"
                         : "text-text-subtle",

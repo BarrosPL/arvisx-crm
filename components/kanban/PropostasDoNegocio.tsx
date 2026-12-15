@@ -33,7 +33,7 @@ export function PropostasDoNegocio({ leadId, podeCriar = false }: Props): React.
 
   return (
     <div className="border-t border-border pt-3">
-      <h3 className="mb-2 text-xs font-medium text-text-muted">{t("Propostas")}</h3>
+      <h3 className="mb-2 font-sans text-[13px] font-semibold tracking-normal text-text">{t("Propostas")}</h3>
       {isLoading && <p className="text-xs text-text-muted">{t("Carregando…")}</p>}
       {!isLoading && (propostas?.length ?? 0) === 0 && (
         <p className="text-xs text-text-muted">{t("Nenhuma proposta ainda")}</p>

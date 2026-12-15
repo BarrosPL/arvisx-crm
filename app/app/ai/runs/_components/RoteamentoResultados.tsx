@@ -106,7 +106,7 @@ export function RoteamentoResultados() {
     <div className="mx-auto w-full max-w-5xl space-y-5 p-6" data-testid="resultados-roteamento">
       <header>
         <AbasDasExecucoes atual="Roteamento" />
-        <h1 className="text-2xl font-semibold">{t("Resultados do roteamento")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Resultados do roteamento")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">{t("Compare os modos e revise decisões reais. Concordância entre IAs não é prova de acerto.")}</p>
         <p className="mt-1 text-xs text-muted-foreground">{t("A janela é a da sua IA de sempre. O Jev recebe só a mensagem atual.")}</p>
       </header>

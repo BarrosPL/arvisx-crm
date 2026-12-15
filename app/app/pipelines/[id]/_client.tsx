@@ -362,7 +362,7 @@ export function PipelinePageClient({
         */}
         <h1
           className={
-            podeTrocar ? "sr-only" : "min-w-0 truncate text-2xl font-semibold tracking-tight"
+            podeTrocar ? "sr-only" : "min-w-0 truncate text-2xl lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight"
           }
         >
           {nomeAtual}
@@ -377,7 +377,7 @@ export function PipelinePageClient({
             <SelectTrigger
               aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
               data-testid="trocar-funil"
-              className="h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 text-2xl font-semibold tracking-tight shadow-none focus:ring-1 focus:ring-ring sm:max-w-[60%] [&>span]:truncate"
+              className="h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 font-display text-2xl lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight shadow-none focus:ring-1 focus:ring-ring sm:max-w-[60%] [&>span]:truncate"
             >
               <SelectValue placeholder={nomeAtual} />
             </SelectTrigger>
@@ -449,16 +449,18 @@ export function PipelinePageClient({
               funil que não recebe mais escrita seria a mesma promessa falsa
               que o "Novo negócio" apagado. Por isso as abas nem aparecem. */}
           {!arquivado && (
-            <div className="flex items-center gap-0.5 rounded-md border bg-muted p-0.5">
+            // Design "Órbita": o segmento `.seg` do protótipo — trilho em
+            // `surface-elevated`, botão marcado na superfície com sombra leve.
+            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]">
               <button
                 type="button"
                 data-testid="visao-quadro"
                 aria-pressed={visao === "quadro"}
                 onClick={() => mudarVisao("quadro")}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
                   visao === "quadro"
-                    ? "bg-background text-foreground shadow-sm"
+                    ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -470,9 +472,9 @@ export function PipelinePageClient({
                 aria-pressed={visao === "lista"}
                 onClick={() => mudarVisao("lista")}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
                   visao === "lista"
-                    ? "bg-background text-foreground shadow-sm"
+                    ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >
@@ -484,9 +486,9 @@ export function PipelinePageClient({
                 aria-pressed={visao === "calendario"}
                 onClick={() => mudarVisao("calendario")}
                 className={cn(
-                  "rounded-md px-2.5 py-1.5 text-xs font-medium transition-colors",
+                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
                   visao === "calendario"
-                    ? "bg-background text-foreground shadow-sm"
+                    ? "bg-surface text-foreground shadow-sm"
                     : "text-muted-foreground hover:text-foreground",
                 )}
               >

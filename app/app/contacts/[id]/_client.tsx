@@ -263,7 +263,7 @@ export function ContactDetailClient({
           {/* Sem truncar: nome é dado que a tela existe pra mostrar, e cortar
               com reticências sem um jeito de ver o resto violaria o princípio
               de nunca esconder informação crítica. Deixa quebrar linha. */}
-          <h1 className="break-words text-2xl font-semibold tracking-tight">{displayName}</h1>
+          <h1 className="break-words text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{displayName}</h1>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground">
             {contact.email && <span>{contact.email}</span>}
             {contact.email && contact.phone_number && <span>•</span>}
@@ -505,20 +505,20 @@ export function ContactDetailClient({
         </TabsList>
 
         <TabsContent value="overview" className="mt-4">
-          <Card className="p-4">
+          <Card className="p-5">
             <dl className="grid grid-cols-1 gap-4 text-sm md:grid-cols-2">
               <div>
-                <dt className="text-xs text-muted-foreground">{t("Nome")}</dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t("Nome")}</dt>
                 <dd className="mt-1">{contact.name ?? "—"}</dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{t("Nome")} · WhatsApp</dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t("Nome")} · WhatsApp</dt>
                 <dd className="mt-1">{contact.display_name ?? "—"}</dd>
               </div>
               {contact.address_book_name && (
                 <div>
                   {/* Só a equipe vê: nenhuma mensagem usa este nome (PR #2439). */}
-                  <dt className="text-xs text-muted-foreground">{t("Nome na agenda do celular")}</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">{t("Nome na agenda do celular")}</dt>
                   <dd className="mt-1">{contact.address_book_name}</dd>
                   <p className="mt-0.5 text-xs text-muted-foreground">
                     {t("Só a equipe vê. Para usar em mensagens, copie para o nome.")}
@@ -526,7 +526,7 @@ export function ContactDetailClient({
                 </div>
               )}
               <div>
-                <dt className="text-xs text-muted-foreground">{t("Email")}</dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t("Email")}</dt>
                 <dd className="mt-1">{contact.email ?? "—"}</dd>
               </div>
               {/*
@@ -553,7 +553,7 @@ export function ContactDetailClient({
               />
               {linksDoContato.length > 0 && (
                 <div>
-                  <dt className="text-xs text-muted-foreground">{t("Links")}</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">{t("Links")}</dt>
                   <dd className="mt-1">
                     <ListaDeLinks links={linksDoContato} />
                   </dd>
@@ -568,7 +568,7 @@ export function ContactDetailClient({
                 aniversário de ontem para quem olha.
               */}
               <div>
-                <dt className="text-xs text-muted-foreground">
+                <dt className="text-xs font-medium text-muted-foreground">
                   {t("Data de nascimento")}
                 </dt>
                 <dd className="mt-1">
@@ -577,7 +577,7 @@ export function ContactDetailClient({
               </div>
               {(contact.zip_code || contact.street || contact.city || contact.state) && (
                 <div className="sm:col-span-2">
-                  <dt className="text-xs text-muted-foreground">{t("Endereço")}</dt>
+                  <dt className="text-xs font-medium text-muted-foreground">{t("Endereço")}</dt>
                   <dd className="mt-1">
                     {[contact.street, contact.number, contact.complement, contact.district, contact.city, contact.state, contact.zip_code]
                       .filter(Boolean)
@@ -593,7 +593,7 @@ export function ContactDetailClient({
                 anúncio — mesmo com o `utm_source` da campanha gravado ao lado.
               */}
               <div>
-                <dt className="text-xs text-muted-foreground">{t("Origem")}</dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t("Origem")}</dt>
                 <dd className="mt-1">
                   {origem.origem === ORIGEM_AGENDA_DO_CELULAR ? t("Agenda do celular") : origem.origem}
                 </dd>
@@ -607,7 +607,7 @@ export function ContactDetailClient({
               </div>
               <NiveisDaOrigem origem={origem} />
               <div>
-                <dt className="text-xs text-muted-foreground">{t("Última atividade")}</dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t("Última atividade")}</dt>
                 <dd className="mt-1">
                   {contact.last_activity_at
                     ? format(new Date(contact.last_activity_at), "dd/MM/yyyy HH:mm", {
@@ -617,7 +617,7 @@ export function ContactDetailClient({
                 </dd>
               </div>
               <div>
-                <dt className="text-xs text-muted-foreground">{t("Criado em")}</dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t("Criado em")}</dt>
                 <dd className="mt-1">
                   {format(new Date(contact.created_at), "dd/MM/yyyy", { locale: localeDaData })}
                 </dd>
@@ -630,7 +630,7 @@ export function ContactDetailClient({
               */}
               {clientesLigado && contact.first_service_at && (
                 <div>
-                  <dt className="text-xs text-muted-foreground">
+                  <dt className="text-xs font-medium text-muted-foreground">
                     {t("Cliente desde")}
                   </dt>
                   <dd className="mt-1">
@@ -641,7 +641,7 @@ export function ContactDetailClient({
                 </div>
               )}
               <div>
-                <dt className="text-xs text-muted-foreground">{t("Tags")}</dt>
+                <dt className="text-xs font-medium text-muted-foreground">{t("Tags")}</dt>
                 <dd className="mt-1 flex flex-wrap gap-1">
                   {contact.tags.length === 0
                     ? "—"
@@ -757,9 +757,9 @@ export function ContactDetailClient({
             {/* A volta da recusa "sem interesse" (decisão D3). Só a que o produto gravou:
                 a revogação vinda da captação não se desfaz por aqui. */}
             {semInteresse && (
-              <Card className="space-y-4 p-4" data-testid="recusa-de-ofertas">
+              <Card className="space-y-4 p-5" data-testid="recusa-de-ofertas">
                 <div>
-                  <h2 className="text-lg font-semibold">{t("Recusa de ofertas")}</h2>
+                  <h2 className="text-base font-semibold">{t("Recusa de ofertas")}</h2>
                   <p className="mt-1 text-sm text-muted-foreground">
                     {/* Sem data legível (`declinedAt: null`), a frase perde o "em" e a vírgula:
                         "Recusa registrada pela equipe.", nunca "Recusa registrada em, pela equipe." */}
@@ -804,9 +804,9 @@ export function ContactDetailClient({
                 )}
               </Card>
             )}
-            <Card className="space-y-4 p-4">
+            <Card className="space-y-4 p-5">
               <div>
-                <h2 className="text-lg font-semibold">{t("Direito ao esquecimento (LGPD)")}</h2>
+                <h2 className="text-base font-semibold">{t("Direito ao esquecimento (LGPD)")}</h2>
                 <p className="mt-1 text-sm text-muted-foreground">
                   {t(
                     "A anonimização é irreversível. Use somente após confirmação formal do titular ou ordem judicial.",

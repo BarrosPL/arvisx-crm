@@ -294,7 +294,7 @@ test.describe("aviso de caso no WhatsApp", () => {
     expect(m.rolagemHorizontal, "a tela do aviso não pode rolar para o lado").toBeLessThanOrEqual(0);
     // A família é a do design "Órbita" (Onest, `--font-onest` em
     // app/layout.tsx): o next/font a registra com o nome da variável JS.
-    expect(m.salvar.fonte).toMatch(/^hanken\b/i);
+    expect(m.salvar.fonte).toMatch(/^onest\b/i);
     expect(m.salvar.fundo).not.toBe("rgba(0, 0, 0, 0)");
 
     // Em largura de telefone continua sem rolagem lateral.

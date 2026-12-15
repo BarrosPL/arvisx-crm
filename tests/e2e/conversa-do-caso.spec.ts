@@ -339,7 +339,7 @@ test.describe("conversar com a IA que abriu o caso", () => {
     // despercebido em screenshot.
     // A família é a do design "Órbita" (Onest, `--font-onest` em
     // app/layout.tsx): o next/font a registra com o nome da variável JS.
-    expect(m.botao.fonte).toMatch(/^hanken\b/i);
+    expect(m.botao.fonte).toMatch(/^onest\b/i);
     expect(m.botao.fundo).toMatch(/^rgba?\(/);
     expect(m.botao.fundo).not.toBe("rgba(0, 0, 0, 0)");
 

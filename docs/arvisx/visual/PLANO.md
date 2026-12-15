@@ -205,7 +205,23 @@ Telas do inventário: Atendimento › Inbox.
 - Quadro: colunas como a `.col` do protótipo (fundo `surface-2` opaco, sem contorno), nome da etapa na fonte de título, contagem em mono, total sem fio. A cor da etapa (`corNaColuna`) continua pintando por cima.
 - Cartão: sombra leve que cresce no passar do mouse, valor na fonte de título, borda de estado de 3px.
 
-Pendências e diferenças: a largura da coluna continua 320px (o protótipo usa 284px; os e2e do quadro medem a dobra com a largura atual); o resumo do funil no topo (`.funnel-sum`), a lista de funis, o dossiê do negócio e as visões Lista/Calendário ainda não foram restilizados — ficam para uma segunda passada da etapa 3.
+Pendências e diferenças: a largura da coluna continua 320px (o protótipo usa 284px; os e2e do quadro medem a dobra com a largura atual).
+
+**Segunda passada: PR da branch `visual/etapa-3b-funil`** (base `visual/integracao`). Só aparência, nenhuma função mudou:
+
+- Título da página no tamanho do `.page__title` do protótipo (36px na tela larga, 24px no celular) no funil, em Funis e na página do negócio; o seletor "Trocar de funil" veste o mesmo tamanho.
+- Quadro / Lista / Calendário e Mês / Semana no segmento `.seg` (trilho em `surface-elevated`, marcado na superfície).
+- Lista de funis sobre a superfície; nome na fonte de título; "Padrão" na etiqueta de ouro e "Clientes" na etiqueta de informação; o /slug em mono.
+- Lista do funil como a `.table` do protótipo (moldura na superfície, cabeçalho de 12px semibold, células de 12px por 16px).
+- Calendário: grade na superfície, dia da semana em mono caixa alta alinhado à esquerda, número do dia em mono, hoje no círculo de ouro e o negócio na etiqueta de ouro.
+- Dossiê: títulos das seções como a `.dossier-sec` (13px semibold, tom principal, fonte do texto); valor na fonte de título; título da gaveta na fonte de título.
+
+Diferente do protótipo, de propósito:
+
+- **O resumo do funil (`.funnel-sum`) não entrou.** "R$ em aberto · N negócios", "ganho no mês" e "com próximo passo atrasado" não existem no app hoje; pôr os três números seria informação nova, não reorganização.
+- **O dossiê continua gaveta**, com a página do negócio (`Expandir`) como hoje. Os botões "Marcar como perdido" e "Ganho" no alto do dossiê do protótipo não entraram: essas ações continuam no menu do card, sem porta nova.
+- A barra de filtros continua com os controles de hoje (Responsável, Tag, Status, Motivo, Apenas atrasados, Limpar filtros). Os atalhos "Meus", "Atrasados", "Com IA" e "Mais filtros" do protótipo seriam controles novos.
+- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje.
 
 Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quadro, CRM › Funil - Card, CRM › Funil - Novo negócio, CRM › Funil - Lote, CRM › Funil - Lista, CRM › Funil - Calendário, CRM › Dossiê do negócio, CRM › Negócio (link).
 
@@ -295,6 +311,14 @@ Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quad
 
 ### Etapa 4 — Contatos (38 funções)
 
+**Estado: PR da branch `visual/etapa-4-contatos`** (base `visual/integracao`). Só aparência: nenhuma das 38 funções abaixo mudou.
+
+- Título da página e nome do contato no tamanho do `.page__title` (36px na tela larga).
+- Tabela: nome em semibold; selos de estado nas cores do protótipo ("Ativo" informação, "Cliente" sucesso, "Bloqueado" erro; "Anonimizado" e "Pessoal" como antes).
+- Ficha: cartões com o respiro de 20px do protótipo, títulos dos cartões em 16px, rótulos dos dados em 12px médio; "O assistente ouviu isto na conversa" no cartão de ouro.
+
+Diferente do protótipo: o subtítulo da lista continua "Customer 360 — busque, filtre e gerencie contatos." (o protótipo mostra contagem de pessoas e de novas na semana, dado que a tela não tem); a tabela não ganhou avatar nem botão de conversa sempre visível além dos de hoje; a ficha continua em abas (Visão geral, Linha do tempo, Diagnóstico, LGPD) em vez do layout em duas colunas sem abas, e o cabeçalho da ficha não ganhou o botão "Conversar" nem o "+ Etiqueta" ao lado do nome.
+
 Telas do inventário: CRM › Contatos, CRM › Ficha do contato.
 
 - [ ] Duplicados (abre sugestões de junção) — ``/app/contacts`` (`app/app/contacts/_client.tsx`) · protótipo ``#/contatos``
@@ -338,6 +362,14 @@ Telas do inventário: CRM › Contatos, CRM › Ficha do contato.
 
 ### Etapa 5 — Agenda (29 funções)
 
+**Estado: PR da branch `visual/etapa-5-agenda`** (base `visual/integracao`). Só aparência: nenhuma das 29 funções abaixo mudou.
+
+- Título da Agenda e do Aviso de agendamento no tamanho do `.page__title` (36px na tela larga).
+- Dia / Semana / Mês no segmento `.seg` (antes o marcado era o botão cheio no accent).
+- Grade: dia da semana em mono caixa alta; hoje no círculo de ouro (semana, dia e mês), como no protótipo.
+
+Diferente do protótipo: a agenda não ganhou a coluna lateral com o minicalendário, o cartão "Hoje" e o seletor de Pessoas em cartão (o filtro de pessoas, o cartão do Google e o Histórico continuam onde estão); o subtítulo continua o texto de hoje, sem "mês · N compromissos"; as trilhas de cor por pessoa continuam as oito de hoje (medidas pelo `agenda-kit-visual`).
+
 Telas do inventário: Atendimento › Agenda, Atendimento › Aviso de agendamento.
 
 - [ ] Visão Dia / Semana / Mês (celular abre em Dia) — ``/app/agenda`` (`app/app/agenda/_client.tsx`) · protótipo ``#/agenda``
@@ -372,6 +404,13 @@ Telas do inventário: Atendimento › Agenda, Atendimento › Aviso de agendamen
 
 ### Etapa 6 — Propostas (23 funções)
 
+**Estado: PR da branch `visual/etapa-6-propostas`** (base `visual/integracao`), primeira passada. Só aparência: nenhuma das 23 funções abaixo mudou.
+
+- Lista: título no tamanho do `.page__title`; tabela como a `.table` do protótipo (superfície, cabeçalho de 12px semibold); número em mono; título em semibold; o status vira etiqueta com a cor do protótipo (Enviada informação, Aceita sucesso, Recusada erro, Vencida aviso, as demais neutras) com o mesmo texto; "Aguardando revisão" na etiqueta de ouro (antes um âmbar fixo que não seguia o tema escuro).
+- Proposta: o campo do título na fonte de título com o contorno de controle; o total na superfície, valor na fonte de título.
+
+Diferente do protótipo: os quatro números do topo (Em aberto, Abertas pelo cliente, Aceitas no mês, Vencem esta semana), a busca e os filtros por status não entraram (informação e controles novos); a lista não ganhou o nome do cliente sob o título nem a coluna "Atualizada" (dados que a rota da lista não traz). Configurações › Propostas, Modelos e o editor de modelo ficam para a etapa de Configurações.
+
 Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta, Configurações › Propostas, Configurações › Modelos de proposta, Configurações › Editor de modelo.
 
 - [ ] Número, Título, Status (Rascunho/Enviando/Enviada/Aceita/Recusada/Vencida/Cancelada/Substituída), Valor, "Aguardando revisão" — ``/app/proposals`` (`app/app/proposals/_client.tsx`) · protótipo ``#/propostas``
@@ -399,6 +438,16 @@ Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta
 - [ ] Modelo da plataforma somente leitura / importado expirado — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
 
 ### Etapa 7 — Agentes de IA (106 funções)
+
+**Estado: PR da branch `visual/etapa-7-agentes`** (base `visual/integracao`), primeira passada: a lista de agentes. Só aparência, nenhuma função mudou.
+
+- Título no tamanho do `.page__title`.
+- Cartão do agente com o respiro de 20px e o nome em 15px semibold na fonte de título.
+- Destaque "Equipe de IA pronta" sobre a superfície (sem o degradê do accent); selo e ícones dos quatro papéis em ouro, como as etiquetas de papel do protótipo.
+
+- Editor de agente (e Novo agente, que é o mesmo formulário): nome do agente no tamanho do `.page__title` com a descrição em 16px; cartões das seções com 20px de respiro e título em 16px semibold, como "Operação do agente" no protótipo.
+
+Pendente: o Hub de IA (`NavHub`, compartilhado com os outros hubs; fica para a etapa de navegação) e as abas internas do editor (Teste, Capacidades, Execuções, Histórico, Propostas), que herdam os componentes base. Diferente do protótipo: o cartão do agente não ganhou avatar, contagem de conversas, versão nem canais (dados que o cartão não tem hoje); os filtros continuam busca + seletor de status + "Incluir arquivados", sem virar pílulas.
 
 Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA › Editor de agente, IA › Editor de agente (voz).
 
@@ -511,6 +560,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 8 — Atendimento (27 funções)
 
+**Estado: PR da branch `visual/etapa-8-atendimento`** (base `visual/integracao`), primeira passada: títulos de Comentários, Respostas rápidas, Radar de risco e Atividades no tamanho do `.page__title` (36px na tela larga). O resto destas telas já herda os tokens e os componentes base da etapa 1 (superfícies, botões, campos, etiquetas, abas); nenhuma função mudou. Pendente: conferir cartão a cartão contra os prints `inbox_comentarios`, `respostas`, `radar` e `atividades` do protótipo.
+
 #### Comentários (9)
 
 > Fora desta frente: as telas dos agentes de comentários são de outra entrega (branch `comentarios/*`). Só conferir que nada quebrou.
@@ -554,6 +605,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 9 — Tarefas (11 funções)
 
+**Estado: PR da branch `visual/etapa-9-tarefas`** (base `visual/integracao`), primeira passada: título de Tarefas e de Planos de tarefa no tamanho do `.page__title`; Lista / Calendário / Quadro / Cartões no segmento `.seg`. O resto herda os tokens e componentes da etapa 1; nenhuma função mudou.
+
 #### Tarefas (8)
 
 - [ ] Visão Lista / Calendário — ``/app/tasks`` (`app/app/tasks/_components/TarefasClient.tsx`) · protótipo ``#/tarefas/calendario``
@@ -572,6 +625,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Vazio; erro trava criação — ``/app/tasks/planos`` (`app/app/tasks/planos/_client.tsx`) · protótipo ``#/tarefas/planos``
 
 ### Etapa 10 — Telefonia (19 funções)
+
+**Estado: PR da branch `visual/etapa-10-telefonia`** (base `visual/integracao`), primeira passada: título de Chamadas no tamanho do `.page__title`. O Cold Call (módulo opcional, desligado por padrão) não foi mexido: o `h1` dele já sai na fonte de título pela base, e o resto herda os tokens da etapa 1. Nenhuma função mudou.
 
 #### Chamadas (4)
 
@@ -600,6 +655,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 11 — Financeiro (16 funções)
 
+**Estado: PR da branch `visual/etapa-11-financeiro`** (base `visual/integracao`), primeira passada: título de Comandas, Honorários e Faturamento no tamanho do `.page__title` (antes 20px). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Comandas (7)
 
 - [ ] Módulo financeiro desinstalado = 404 — ``/app/comandas`` (`app/app/comandas/layout.tsx`) · protótipo ``#/comandas``
@@ -627,12 +684,16 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 12 — Plano (2 funções)
 
+**Estado: PR da branch `visual/etapa-12-plano`** (base `visual/integracao`), primeira passada: o título "Isso não está no seu plano" passa a 24px na fonte de título. Diferente do protótipo: o título continua dentro do cartão (no protótipo ele fica acima, como título de página) e o cartão não ganhou a ilustração da órbita com lupa. Nenhuma função mudou.
+
 #### Fora do plano (2)
 
 - [ ] "Isso não está no seu plano" (dados guardados) — ``/app/fora-do-plano`` (`app/app/fora-do-plano/page.tsx`) · protótipo ``#/fora-do-plano``
 - [ ] Admin: Ver planos; outros: pedir ao admin; Voltar — ``/app/fora-do-plano`` (`app/app/fora-do-plano/page.tsx`) · protótipo ``#/fora-do-plano``
 
 ### Etapa 13 — CRM (25 funções)
+
+**Estado: PR da branch `visual/etapa-13-crm`** (base `visual/integracao`), primeira passada: títulos de Empresas, Empresa, Pessoas, Pessoa, Produtos, Importações e Importação no tamanho do `.page__title` (antes 20px). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou. O Hub CRM (`NavHub`) fica para a etapa de navegação.
 
 #### Hub CRM (2)
 
@@ -684,6 +745,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Resumo certas/conflitos/falhas + filtro "Só conflitos"; linhas com Status/Erro — ``/app/imports/[id]`` (`app/app/imports/[id]/_client.tsx`) · protótipo ``#/importacoes/i1``
 
 ### Etapa 14 — Marketing (37 funções)
+
+**Estado: PR da branch `visual/etapa-14-marketing`** (base `visual/integracao`), primeira passada: títulos de Prospecção, Campanhas (lista, nova, campanha, editar, configuração) e Meta Ads no tamanho do `.page__title` (36px na tela larga, 24px no celular). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
 
 #### Prospecção (16)
 
@@ -745,6 +808,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 15 — Integrações (18 funções)
 
+**Estado: PR da branch `visual/etapa-15-integracoes`** (base `visual/integracao`), primeira passada: títulos de Nuvemshop, Dados externos, Extensões e do Guia da extensão no tamanho do `.page__title`. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Nuvemshop (2)
 
 - [ ] Conectar com Nuvemshop (OAuth) / Desconectar; só admin — ``/app/integrations/nuvemshop`` (`app/app/integrations/nuvemshop/page.tsx`) · protótipo ``#/integracoes/nuvemshop``
@@ -779,6 +844,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Guia com cards (?card=), ações; indisponível/card inexistente; Voltar às extensões — ``/app/extensions/[id]`` (`components/extensions/ExtensionGuide.tsx`) · protótipo ``#/extensoes``
 
 ### Etapa 16 — IA (177 funções)
+
+**Estado: PR da branch `visual/etapa-16-ia`** (base `visual/integracao`), primeira passada: os títulos de página das telas de IA (Fluxos de atendimento, Avisos de caso, Credenciais, Equipe pronta, Evolução, Follow-ups e o dossiê do follow-up, O que o agente sabe e a fonte, Memória, Provedores, Roteadores, Execuções, Roteamento, Traços do turno, Skills, Uso) no tamanho do `.page__title`. O resto herda os tokens e componentes da etapa 1; as telas dos agentes de comentários não foram tocadas. Nenhuma função mudou. Pendente: conferir cartão a cartão contra os prints `ia_*` do protótipo, em especial o editor de fluxo.
 
 #### Fluxos de atendimento (5)
 
@@ -1059,6 +1126,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Não mostrar / voltar a mostrar o resumo de manhã; Voltar para a conversa — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
 
 ### Etapa 18 — Configurações (165 funções)
+
+**Estado: PR da branch `visual/etapa-18-configuracoes`** (base `visual/integracao`), primeira passada: título de página no tamanho do `.page__title` em todas as subtelas de Configurações (o padrão de `CabecalhoDaSubTela`, usado por elas, mais as que rendem o próprio título: Atualização, Cadências, Hotelaria, Materiais, Módulos, Organizações, Propostas e Modelos de proposta), em Equipe (e Convidar/Novo membro), em Conexões e nos hubs (`NavHub`). Financeiro deixou de pedir o título menor. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
 
 #### Hub de configurações (3)
 

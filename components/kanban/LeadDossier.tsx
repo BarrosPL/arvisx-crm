@@ -292,7 +292,7 @@ export function LeadDossier({
           dias={diasNaEtapa(lead)}
         />
       )}
-      <span className="font-medium text-text tabular-nums">
+      <span className="font-display text-sm font-semibold text-text tabular-nums">
         {formatValor(lead.value_cents, lead.currency)}
       </span>
       {etapas && onMudarEtapa ? (
@@ -601,7 +601,7 @@ export function LeadDossier({
             )}
           </div>
           <h1
-            className="min-w-0 text-2xl leading-8 font-semibold tracking-tight break-words"
+            className="min-w-0 text-2xl leading-8 lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight break-words"
             data-testid="negocio-titulo"
           >
             {lead.title}
@@ -658,7 +658,7 @@ export function LeadDossier({
         */}
         <SheetHeader className="pb-3 pr-12">
           <div className="flex items-start gap-3">
-            <SheetTitle className="min-w-0 flex-1 text-base leading-6">{lead.title}</SheetTitle>
+            <SheetTitle className="min-w-0 flex-1 font-display text-lg leading-6">{lead.title}</SheetTitle>
             {expandirHref && (
               <Link
                 href={expandirHref}

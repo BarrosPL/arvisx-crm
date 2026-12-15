@@ -97,7 +97,7 @@ export function TimelineView({ contactId, types }: Props) {
 
   if (q.isError) {
     return (
-      <Card className="p-4">
+      <Card className="p-5">
         <p className="text-sm text-error-fg">{t("Erro ao carregar timeline.")}</p>
         <Button size="sm" variant="outline" className="mt-2" onClick={() => q.refetch()}>
           {t("Tentar novamente")}

@@ -297,7 +297,7 @@ export function ContactsTable({
                 </button>
               </TableCell>
             )}
-            <TableCell className="font-medium max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
+            <TableCell className="font-semibold max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
               <Link
                 href={`/app/contacts/${c.id}`}
                 className="hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
@@ -332,7 +332,7 @@ export function ContactsTable({
             <TableCell className="max-md:min-w-0 max-md:flex-1 max-md:p-0">
               <div className="flex flex-wrap gap-1">
                 {c.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
-                {c.is_blocked && <Badge variant="warning">{t("Bloqueado")}</Badge>}
+                {c.is_blocked && <Badge variant="error">{t("Bloqueado")}</Badge>}
                 {/*
                   Selo "Pessoal" lido da COLUNA, nunca da etiqueta (critério 5):
                   mesma regra do aviso acima — etiqueta se edita, coluna não.
@@ -348,10 +348,12 @@ export function ContactsTable({
                   congelada e o selo mentiria do outro lado.
                 */}
                 {clientesLigado && c.first_service_at && (
-                  <Badge variant="secondary">{t("Cliente")}</Badge>
+                  <Badge variant="success">{t("Cliente")}</Badge>
                 )}
                 {!c.is_anonymized && !c.is_blocked && !c.is_personal && (
-                  <Badge variant="success">{t("Ativo")}</Badge>
+                  // Design "Órbita": no protótipo, "Ativo" é a etiqueta de
+                  // informação, "Cliente" a de sucesso e "Bloqueado" a de erro.
+                  <Badge variant="info">{t("Ativo")}</Badge>
                 )}
               </div>
             </TableCell>

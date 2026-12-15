@@ -1212,7 +1212,7 @@ function Layout({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
           {titulo ?? t("Atualização do sistema")}
         </h1>
       </header>

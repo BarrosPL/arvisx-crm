@@ -840,9 +840,9 @@ export function AgentForm(props: Props) {
    */
   function cartaoDoPrompt(titulo: string, rotulo?: string) {
     return (
-      <Card className="space-y-2 p-4">
+      <Card className="space-y-2 p-5">
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-medium">{titulo}</h3>
+          <h3 className="text-base font-semibold">{titulo}</h3>
           <div className="flex items-center gap-2">
             {/* O contador é o aviso que chega ANTES do erro: quem cola um
               texto grande vê na hora que ele não vai caber, em vez de
@@ -1205,13 +1205,13 @@ export function AgentForm(props: Props) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
-            <h2 className="text-xl font-semibold tracking-tight">
+            <h2 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
               {isEdit ? props.agent.name : t("Novo agente")}
             </h2>
             {statusBadge}
           </div>
           {isEdit && props.agent.description ? (
-            <p className="text-xs text-muted-foreground">{props.agent.description}</p>
+            <p className="text-sm text-muted-foreground lg:text-base">{props.agent.description}</p>
           ) : null}
         </div>
 
@@ -1426,8 +1426,8 @@ export function AgentForm(props: Props) {
                 </div>
               ) : null}
 
-              <Card className="space-y-3 p-4">
-                <h3 className="text-sm font-medium">{t("Quem é")}</h3>
+              <Card className="space-y-3 p-5">
+                <h3 className="text-base font-semibold">{t("Quem é")}</h3>
                 <div className="space-y-1">
                   <Label htmlFor="simple-agent-name">{t("Nome")}</Label>
                   <Input
@@ -1480,7 +1480,7 @@ export function AgentForm(props: Props) {
               </Card>
               {cartaoDoPrompt(t("Instruções"), t("Instruções do agente"))}
               <div className="space-y-4" data-testid="de-onde-tira-as-respostas">
-                <h3 className="text-sm font-medium">{t("De onde tira as respostas")}</h3>
+                <h3 className="text-base font-semibold">{t("De onde tira as respostas")}</h3>
                 <BasesDoAgente
                   materiais={materiais}
                   value={form.knowledge_source_ids}
@@ -1524,8 +1524,8 @@ export function AgentForm(props: Props) {
                 ) : null}
               </div>
 
-              <Card className="space-y-3 p-4">
-                <h3 className="text-sm font-medium">{t("Passar para uma pessoa")}</h3>
+              <Card className="space-y-3 p-5">
+                <h3 className="text-base font-semibold">{t("Passar para uma pessoa")}</h3>
                 <div className="flex items-center gap-2">
                   <Switch
                     id="simple-handoff-enabled"
@@ -1551,8 +1551,8 @@ export function AgentForm(props: Props) {
           {/* COLUMN 1 */}
           <div className="space-y-4">
             {/* Identification */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Quem é este agente")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Quem é este agente")}</h3>
               <div className="space-y-1">
                 <Label htmlFor="name">{t("Nome")}</Label>
                 <Input
@@ -1605,8 +1605,8 @@ export function AgentForm(props: Props) {
             </Card>
 
             {/* Provider + credential + model */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("A inteligência que ele usa")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("A inteligência que ele usa")}</h3>
               <div className="space-y-1">
                 <Label htmlFor="provider">{t("Empresa de inteligência artificial")}</Label>
                 <Select
@@ -1676,8 +1676,8 @@ export function AgentForm(props: Props) {
             </Card>
 
             {/* WhatsApp session */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Por qual número ele atende")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Por qual número ele atende")}</h3>
               {props.routerMembership && (
                 <div className="flex items-start gap-2 rounded-md bg-accent-soft p-3 text-xs text-text-muted">
                   <Info className="mt-0.5 shrink-0" aria-hidden />
@@ -1733,8 +1733,8 @@ export function AgentForm(props: Props) {
             </Card>
 
             {/* Limits */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Freios de segurança")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Freios de segurança")}</h3>
               <div className="grid grid-cols-2 gap-3">
                 <div className="space-y-1">
                   <Label htmlFor="max_steps">{t("Ações por atendimento (1 a 25)")}</Label>
@@ -1885,8 +1885,8 @@ export function AgentForm(props: Props) {
             {cartaoDoPrompt(t("As instruções dele"))}
 
             {/* Estilo de resposta (split de mensagens — Onda 4) */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Estilo de resposta")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Estilo de resposta")}</h3>
               <div className="flex items-center gap-2">
                 <Switch
                   id="split_messages"
@@ -1925,8 +1925,8 @@ export function AgentForm(props: Props) {
             </Card>
 
             {/* Voz (plano de voz, Fase 7) */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Responder falando")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Responder falando")}</h3>
               <div className="flex items-center gap-2">
                 <Switch
                   id="voz_enabled"
@@ -2007,8 +2007,8 @@ export function AgentForm(props: Props) {
             )}
 
             {/* Capacidades */}
-            <Card className="space-y-2 p-4">
-              <h3 className="text-sm font-medium">{t("O que o agente pode fazer")}</h3>
+            <Card className="space-y-2 p-5">
+              <h3 className="text-base font-semibold">{t("O que o agente pode fazer")}</h3>
               <p className="text-xs text-muted-foreground">
                 {t(
                   "Ligue por jornada de trabalho. O agente só consegue fazer o que estiver ligado aqui — e o que estiver ligado, ele fará sozinho durante o atendimento.",
@@ -2051,8 +2051,8 @@ export function AgentForm(props: Props) {
             />
 
             {/* Triggers */}
-            <Card className="space-y-2 p-4">
-              <h3 className="text-sm font-medium">{t("Quando ele entra em ação")}</h3>
+            <Card className="space-y-2 p-5">
+              <h3 className="text-base font-semibold">{t("Quando ele entra em ação")}</h3>
               <TriggerEditor
                 value={form.trigger_config}
                 onChange={(v) => patch({ trigger_config: v })}
@@ -2064,8 +2064,8 @@ export function AgentForm(props: Props) {
 
             {/* Ver as fotos que o cliente envia (9108). O custo vai escrito ao lado
               porque é ele que decide: cada foto descrita é uma chamada paga. */}
-            <Card className="space-y-2 p-4">
-              <h3 className="text-sm font-medium">{t("Fotos que o cliente envia")}</h3>
+            <Card className="space-y-2 p-5">
+              <h3 className="text-base font-semibold">{t("Fotos que o cliente envia")}</h3>
               <div className="flex items-center gap-2">
                 <Switch
                   id="image_vision_enabled"
@@ -2085,8 +2085,8 @@ export function AgentForm(props: Props) {
             </Card>
 
             {/* Handoff */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Passar para uma pessoa")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Passar para uma pessoa")}</h3>
               <div className="flex items-center gap-2">
                 <Switch
                   id="handoff_tool_enabled"
@@ -2160,8 +2160,8 @@ export function AgentForm(props: Props) {
             )}
 
             {/* Casos humanos */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Pedir ajuda sem sair da conversa")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Pedir ajuda sem sair da conversa")}</h3>
               <div className="flex items-center gap-2">
                 <Switch
                   id="cases_enabled"
@@ -2182,8 +2182,8 @@ export function AgentForm(props: Props) {
             </Card>
 
             {/* Propostas comerciais */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Propostas comerciais")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Propostas comerciais")}</h3>
               <div className="flex items-center gap-2">
                 <Switch
                   id="proposal_ai_draft_enabled"
@@ -2198,8 +2198,8 @@ export function AgentForm(props: Props) {
             </Card>
 
             {/* Follow-up */}
-            <Card className="space-y-3 p-4">
-              <h3 className="text-sm font-medium">{t("Follow-up")}</h3>
+            <Card className="space-y-3 p-5">
+              <h3 className="text-base font-semibold">{t("Follow-up")}</h3>
               <p className="text-xs text-muted-foreground">
                 {t(
                   "Retomar sozinho quem parou de responder, para o interessado não sumir sem ninguém perceber.",

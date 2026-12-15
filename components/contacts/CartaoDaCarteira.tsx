@@ -88,7 +88,7 @@ export function CartaoDaCarteira({ contactId, compacto = false }: Props) {
   if (carteira.isError) return null;
 
   return (
-    <Card className={compacto ? "p-2" : "p-4"} data-testid="carteira-do-contato">
+    <Card className={compacto ? "p-2" : "p-5"} data-testid="carteira-do-contato">
       <div className={compacto ? "flex items-center gap-2" : "flex items-start gap-3"}>
         <UsersThree
           size={compacto ? 14 : 20}
@@ -101,7 +101,7 @@ export function CartaoDaCarteira({ contactId, compacto = false }: Props) {
               diz de quem é a conversa, e repetir isso empurraria os blocos. */}
           {!compacto && (
             <>
-              <h2 className="text-sm font-semibold">{t("Carteira")}</h2>
+              <h2 className="text-base font-semibold">{t("Carteira")}</h2>
               <p className="mt-0.5 text-xs text-muted-foreground">
                 {t("O vendedor dono deste cliente. Sem dono, o atendimento segue o fluxo de sempre.")}
               </p>

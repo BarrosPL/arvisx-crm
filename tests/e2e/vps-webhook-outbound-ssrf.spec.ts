@@ -21,6 +21,7 @@ import type { AddressInfo } from "node:net";
 import * as path from "node:path";
 
 import { test, expect, type Page, type Locator } from "./helpers/test";
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 
 const APP_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
@@ -103,6 +104,7 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
     try {
       // --- fonte inbound (para gerar o lead que dispara a regra) ---
       await login(page, creds.users.manager!.email);
+      await abrirGrupoDoMenu(page, "Canais");
       await page.getByRole("link", { name: "Webhooks" }).click();
       await page.waitForURL(/\/app\/webhooks/);
       await page.getByRole("button", { name: /Nova fonte|Criar primeira fonte/ }).click();

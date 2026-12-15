@@ -167,7 +167,7 @@ export function PersonDetailClient({ id }: { id: string }) {
         <Link href="/app/people" className="text-sm text-muted-foreground hover:underline">
           ← {t("Pessoas")}
         </Link>
-        <h1 className="text-xl font-semibold">{(data.person.full_name as string)}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{(data.person.full_name as string)}</h1>
       </div>
 
       {erroDaLista ? (

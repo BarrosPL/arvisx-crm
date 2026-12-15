@@ -24,7 +24,7 @@ export function Configuracao({ enabled: inicial }: { enabled: boolean }) {
     finally { setSalvando(false); }
   }
   return <div className="mx-auto max-w-3xl space-y-6 p-6">
-    <h1 className="text-xl font-semibold">{t("Cadências de e-mail")}</h1>
+    <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Cadências de e-mail")}</h1>
     <Card className="space-y-4 p-6">
       <label className="flex items-center justify-between gap-4"><span>{t("Usar cadências nesta empresa")}</span><Switch checked={enabled} disabled={salvando} onCheckedChange={(novo) => void gravar(novo)} /></label>
       <p className="text-sm text-text-muted">{t("Desligar preserva as cadências e inscrições e impede novos envios. Os links de descadastro continuam funcionando.")}</p>

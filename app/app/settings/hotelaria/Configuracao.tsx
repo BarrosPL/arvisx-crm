@@ -34,7 +34,7 @@ export function Configuracao({ ativa: inicial }: { ativa: boolean }) {
 
   return (
     <div className="mx-auto max-w-3xl space-y-6 p-6">
-      <h1 className="text-xl font-semibold">{t("Hotelaria")}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Hotelaria")}</h1>
       <Card className="space-y-4 p-6">
         <label className="flex items-center justify-between gap-4">
           <span>{t("Usar a hotelaria nesta empresa")}</span>
