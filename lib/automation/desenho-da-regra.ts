@@ -34,7 +34,7 @@ import {
   type DirecaoDoSilencio,
 } from "@/lib/automation/gatilhos-de-tempo";
 import {
-  MENSAGEM_DO_LACO_DE_LEAD,
+  mensagemDoLaco,
   MENSAGEM_DO_RODIZIO_FORA_DO_LUGAR,
   acoesQueFechamLaco,
   createAutomationRuleSchema,
@@ -604,7 +604,7 @@ export function validarDesenho(entrada: {
   if (laco.size > 0) {
     for (const caixa of percurso.acoes) {
       if (acoesQueFechamLaco(evento, [(caixa.data as DadosDaAcao).acao]).length > 0) {
-        problemas.push({ caixa: caixa.id, mensagem: MENSAGEM_DO_LACO_DE_LEAD });
+        problemas.push({ caixa: caixa.id, mensagem: mensagemDoLaco(evento) });
       }
     }
   }

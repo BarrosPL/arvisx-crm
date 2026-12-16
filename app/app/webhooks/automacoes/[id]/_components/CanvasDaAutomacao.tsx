@@ -52,7 +52,7 @@ import {
   useUpdateAutomationRule,
   type AutomationRuleRow,
 } from "@/hooks/webhooks/useAutomationRules";
-import { acoesQueFechamLaco, MENSAGEM_DO_LACO_DE_LEAD } from "@/lib/schemas/webhooks";
+import { acoesQueFechamLaco, mensagemDoLaco } from "@/lib/schemas/webhooks";
 import {
   ID_DAS_CONDICOES,
   MAXIMO_DE_ACOES,
@@ -244,7 +244,7 @@ export function CanvasDaAutomacao({ regra, sessaoIA }: Props) {
         return;
       }
       if (tipo !== "condicoes" && acoesQueFechamLaco(evento, [{ type: tipo }]).length > 0) {
-        toast.error(t(MENSAGEM_DO_LACO_DE_LEAD));
+        toast.error(t(mensagemDoLaco(evento)));
         return;
       }
       if (tipo !== "condicoes" && !posicao && percurso.acoes.length >= MAXIMO_DE_ACOES) {

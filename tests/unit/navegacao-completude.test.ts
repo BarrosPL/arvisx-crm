@@ -53,7 +53,11 @@ const NAV_ALLOWLIST: Record<string, string> = {
   "/app/proposals/novo":
     "sub-fluxo de criação de proposta, alcançado pelo botão 'Nova proposta' em /app/proposals",
   "/app/inbox/comentarios":
-    "Comentários do Instagram: sub-tela do Atendimento, alcançada pelo atalho do Inbox (AtalhoDosComentarios, gerente e administrador, quando há conexão direta com a Meta) e pelo botão Ver comentários do cartão do Instagram em Conexões. Sem item de menu porque o menu lateral está no limite medido (e2e navegacao.spec.ts)",
+    "Comentários do Instagram e do Facebook: sub-tela do Atendimento. Porta no menu lateral gerada só para gerente/administrador de empresa com conexão direta com a Meta (comItemDosComentarios em lib/navigation/registry.ts, decisão do dono em 15/12/2026: fora do catálogo para não contar no teto de 15 itens nem entrar no seletor de planos de quem não usa), mais o atalho do Inbox e o botão Ver comentários do cartão do Instagram em Conexões",
+  "/app/inbox/comentarios/aprovar":
+    "sub-tela 'Para aprovar' de Comentários (fila do agente de comentários): alcançada pela aba no topo de /app/inbox/comentarios (item Comentários do menu) e pelo atalho do Inbox quando há sugestões esperando",
+  "/app/inbox/comentarios/equipe":
+    "sub-tela 'Com a equipe' de Comentários: alcançada pela aba no topo de /app/inbox/comentarios (item Comentários do menu)",
   "/app/fora-do-plano":
     "não é destino: o proxy.ts REESCREVE para ela a página que o plano da empresa não libera (migration 9802), mantendo a URL pedida. Porta nenhuma deve levar a ela",
 };

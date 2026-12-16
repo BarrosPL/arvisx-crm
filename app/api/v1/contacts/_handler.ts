@@ -9,6 +9,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 import { createAdminClient } from "@/lib/supabase/admin";
+import { numerosExcluidosDaOrganizacao, trocaPelaDeNumeroVivo } from "@/lib/channels/conversa-de-numero-excluido";
 import { revogarAcessosDoContato } from "@/lib/mcp/servidor-externo/do-agente/revogacao";
 import { logger } from "@/lib/logger";
 import { observeServiceOrigin } from "@/lib/atendimento/origem";
@@ -435,7 +436,8 @@ export async function listContactsHandler(
 }
 
 /**
- * Anexa a conversa mais recente de cada contato — o atalho da lista para o inbox.
+ * Anexa a conversa mais recente de cada contato — o atalho da lista para o inbox
+ * (a de número vivo vence a de número excluído).
  * Mesma regra do quadro Kanban (`pipelines/[id]/board/route.ts:withConversas`).
  */
 async function withConversas(
@@ -446,23 +448,34 @@ async function withConversas(
   const contactIds = contacts.map((c) => c.id);
   if (contactIds.length === 0) return { contacts, error: null };
 
-  const { data, error } = await supabase
-    .from("conversations")
-    .select("id, contact_id, last_message_preview, last_message_at, unread_count_for_assignee")
-    .eq("organization_id", organizationId)
-    .in("contact_id", contactIds)
-    .order("last_message_at", { ascending: false, nullsFirst: false });
+  const [{ data, error }, numerosExcluidos] = await Promise.all([
+    supabase
+      .from("conversations")
+      .select("id, contact_id, last_message_preview, last_message_at, unread_count_for_assignee, channel_session_id")
+      .eq("organization_id", organizationId)
+      .in("contact_id", contactIds)
+      .order("last_message_at", { ascending: false, nullsFirst: false }),
+    // O atalho abre a conversa do número VIVO; a de um número excluído
+    // (histórico importado, número antigo) só quando o contato não tem outra.
+    numerosExcluidosDaOrganizacao(supabase, organizationId),
+  ]);
   if (error) return { contacts, error: error.message };
 
   const porContato = new Map<string, NonNullable<Contact["conversa"]>>();
+  const numeroDaGuardada = new Map<string, string | null>();
   for (const row of (data ?? []) as Array<{
     id: string;
     contact_id: string;
     last_message_preview: string | null;
     last_message_at: string | null;
     unread_count_for_assignee: number | null;
+    channel_session_id?: string | null;
   }>) {
-    if (porContato.has(row.contact_id)) continue;
+    const guardada = porContato.has(row.contact_id)
+      ? { channel_session_id: numeroDaGuardada.get(row.contact_id) ?? null }
+      : undefined;
+    if (!trocaPelaDeNumeroVivo(guardada, row, numerosExcluidos)) continue;
+    numeroDaGuardada.set(row.contact_id, row.channel_session_id ?? null);
     porContato.set(row.contact_id, {
       id: row.id,
       preview: row.last_message_preview,

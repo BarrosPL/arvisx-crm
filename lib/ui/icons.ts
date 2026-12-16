@@ -121,6 +121,8 @@ export {
   ChatCircle,
   WhatsappLogo,
   InstagramLogo,
+  // A rede do comentário na fila de aprovação (página do Facebook).
+  FacebookLogo,
   MessengerLogo,
   TelegramLogo,
   TiktokLogo,

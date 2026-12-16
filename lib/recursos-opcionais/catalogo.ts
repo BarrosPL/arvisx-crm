@@ -402,7 +402,7 @@ const DO_SERVIDOR: RecursoOpcional[] = [
     // saber o que está ligado, e a videochamada não pode ser a uma que só
     // aparece quando alguém lembra do `.env`.
     id: "videochamada_jitsi",
-    nome: "Videochamada (Jitsi Meet)",
+    nome: "Videochamada",
     oQueFaz:
       "Abrir sala de vídeo no header da conversa: o contato entra pelo link no chat, sem instalar nada.",
     nivel: "servidor",
@@ -410,7 +410,7 @@ const DO_SERVIDOR: RecursoOpcional[] = [
     quemDecide: "dono_do_servidor",
     href: null,
     comoLigar:
-      "No arquivo de ambiente, JITSI_SERVER_URL apontando para a origem da sala (ex.: https://meet.jit.si). Vazio = o botão Vídeo não aparece.",
+      "No arquivo de ambiente, JITSI_SERVER_URL apontando para a origem da sala (ex.: https://video.suaempresa.com.br). Vazio = o botão Vídeo não aparece.",
     ler: peloServidor("videochamada_jitsi"),
   },
   {

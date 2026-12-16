@@ -18,6 +18,7 @@ import { toggleSidebar } from "@/app/actions/shell/toggleSidebar";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { ConnectionHealthDot } from "@/components/connections/ConnectionHealthDot";
 import { ContadorDeCasos } from "@/components/shell/ContadorDeCasos";
+import { ContadorDeComentarios } from "@/components/shell/ContadorDeComentarios";
 import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { ContadorDeTarefas } from "@/components/shell/ContadorDeTarefas";
 import { VersionFooter } from "@/components/shell/VersionFooter";
@@ -26,7 +27,8 @@ import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { useAtalhosDoMenu } from "@/lib/branding/atalhos-contexto";
 import { hostDoAtalho } from "@/lib/branding/atalhos-do-menu";
-import { GRUPO_NO_RODAPE, sidebarGroups } from "@/lib/navigation/registry";
+import { GRUPO_NO_RODAPE, comItemDosComentarios, sidebarGroups } from "@/lib/navigation/registry";
+import { useMostrarItemDosComentarios } from "@/hooks/comentarios/useMostrarItemDosComentarios";
 import {
   CLASSE_DO_ITEM_ATIVO,
   classeDoGrupo,
@@ -96,7 +98,12 @@ export function SidebarContent({
   );
   // Configurações sai da área que rola e vai para o rodapé fixo: medido em
   // 1280x768, ele caía fora da dobra mesmo em telas de 1080px.
-  const grupos = todos.filter((g) => g.group.id !== GRUPO_NO_RODAPE);
+  // Comentários entra só com conexão direta com a Meta (ver `comItemDosComentarios`).
+  const mostrarComentarios = useMostrarItemDosComentarios();
+  const grupos = comItemDosComentarios(
+    todos.filter((g) => g.group.id !== GRUPO_NO_RODAPE),
+    mostrarComentarios,
+  );
   const grupoDoRodape = todos.find((g) => g.group.id === GRUPO_NO_RODAPE);
   const rodape = grupoDoRodape?.group.hub;
   /**
@@ -496,6 +503,7 @@ export function SidebarContent({
                           )}
                           {item.contador === "casos" && <ContadorDeCasos compacto={collapsed} />}
                           {item.contador === "fila" && <ContadorDaFila compacto={collapsed} />}
+                          {item.contador === "comentarios" && <ContadorDeComentarios compacto={collapsed} />}
                           {item.contador === "tarefas" && (
                             <ContadorDeTarefas compacto={collapsed} />
                           )}

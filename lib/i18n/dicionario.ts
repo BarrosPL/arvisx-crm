@@ -56,6 +56,7 @@ import { TEXTOS_MIDIA_DO_PASSO_DO_FOLLOWUP } from "./midia-do-passo-do-followup"
 import { TEXTOS_VETOS_DA_PREVIA } from "./vetos-da-previa";
 import { TEXTOS_ASSISTENTES_CANVAS } from "./assistentes-canvas";
 import { TEXTOS_PAREAMENTO_DE_VOZ } from "./pareamento-de-voz";
+import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -240,6 +241,8 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_VETOS_DA_PREVIA,
   ...TEXTOS_MIDIA_DO_PASSO_DO_FOLLOWUP,
   ...TEXTOS_PAREAMENTO_DE_VOZ,
+  // Agente de comentários (entrega 4): o "Novo agente" com tipo, o editor e o Testar.
+  ...TEXTOS_AGENTE_DE_COMENTARIOS,
   ...TEXTOS_ASSISTENTES_CANVAS,
   ...TEXTOS_CADENCIAS_ORIGINAIS,
   ...TEXTOS_CADENCIAS,
@@ -3034,6 +3037,7 @@ export const DICIONARIO: Traducoes = {
   // ─── Kanban ───
   "Apenas atrasados": { es: "Solo atrasados" },
   "Sem responsável": { es: "Sin responsable" },
+  "Responsável pelo negócio: {nome}": { es: "Responsable del negocio: {nome}" },
   "Editar campos": { es: "Editar campos" },
   // Página inteira do negócio (#4151): o painel do quadro ganha o botão. O
   // caminho de volta ("Voltar") já existe no bloco de estados e avisos.
@@ -6378,8 +6382,8 @@ export const DICIONARIO: Traducoes = {
   "Decidir o que fazer com um comentário": {
     es: "Decidir qué hacer con un comentario",
   },
-  "Lê um comentário feito numa publicação do Instagram ou do Facebook e sugere o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe.": {
-    es: "Lee un comentario hecho en una publicación de Instagram o Facebook y sugiere qué hacer: responder en público, escribir por privado, ocultarlo o pasarlo al equipo.",
+  "Lê um comentário feito numa publicação do Instagram ou do Facebook e decide o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe. Em \"Só sugerir\" a equipe aprova; em \"Responder sozinho\" o agente faz.": {
+    es: "Lee un comentario hecho en una publicación de Instagram o Facebook y decide qué hacer: responder en público, escribir por privado, ocultarlo o pasarlo al equipo. En \"Solo sugerir\" el equipo aprueba; en \"Responder solo\" el agente lo hace.",
   },
   "Os comentários chegam na tela Comentários sem sugestão do agente, e a equipe decide cada um sozinha.": {
     es: "Los comentarios llegan a la pantalla Comentarios sin sugerencia del agente, y el equipo decide cada uno por su cuenta.",
@@ -8927,11 +8931,16 @@ export const DICIONARIO: Traducoes = {
   "Neste gatilho esta ação não roda: atribuir responsável ou mover o lead dispararia a automação de novo, sem fim. Abra a automação e tire a ação.": {
     es: "Con este disparador esta acción no se ejecuta: asignar responsable o mover el lead volvería a disparar la automatización, sin fin. Abre la automatización y quita la acción.",
   },
+  "Neste gatilho a automação não pode enviar mensagem: a própria mensagem dispararia a automação de novo, sem fim.": {
+    es: "Con este disparador la automatización no puede enviar mensajes: el propio mensaje volvería a disparar la automatización, sin fin.",
+  },
   "Neste gatilho a automação não pode atribuir responsável nem mover o lead: a própria mudança dispararia a automação de novo, sem fim.": {
     es: "Con este disparador la automatización no puede asignar responsable ni mover el lead: el propio cambio volvería a disparar la automatización, sin fin.",
   },
   "Quando chegar mensagem no WhatsApp": { es: "Cuando llegue un mensaje por WhatsApp" },
   "Quando uma mensagem não for entregue": { es: "Cuando un mensaje no se entregue" },
+  "Quando alguém enviar mensagem pelo CRM": { es: "Cuando alguien envíe un mensaje por el CRM" },
+  "Quando o WhatsApp confirmar uma mensagem enviada": { es: "Cuando WhatsApp confirme un mensaje enviado" },
   "Código do erro": { es: "Código del error" },
   "Janela de 24 horas fechada: texto livre é recusado pela plataforma (131047). Envie um modelo aprovado ou aguarde o cliente escrever.": {
     es: "Ventana de 24 horas cerrada: la plataforma rechaza el texto libre (131047). Envía una plantilla aprobada o espera a que el cliente escriba.",
@@ -11033,6 +11042,14 @@ export const DICIONARIO: Traducoes = {
     es: "El número de esta conversación no está conectado.",
   },
   "Responder por outro número": { es: "Responder por otro número" },
+  "Esta conversa é do histórico de {nome}, um número excluído.": { es: "Esta conversación es del historial de {nome}, un número eliminado." },
+  "Sua mensagem vai pelo número {numero}.": { es: "Tu mensaje saldrá por el número {numero}." },
+  "Abrir a conversa nesse número": { es: "Abrir la conversación en ese número" },
+  "Escolha por qual número continuar:": { es: "Elige por qué número continuar:" },
+  "Número de envio": { es: "Número de envío" },
+  "Não há outro número conectado para responder.": { es: "No hay otro número conectado para responder." },
+  "Mensagem enviada pelo número ativo. A conversa continua aqui.": { es: "Mensaje enviado por el número activo. La conversación continúa aquí." },
+  "Esta conversa é de um número excluído. Escolha por qual número a mensagem vai sair.": { es: "Esta conversación es de un número eliminado. Elige por qué número saldrá el mensaje." },
   "Carregando atendentes…": { es: "Cargando asesores…" },
   "Nenhum outro atendente disponível nesta organização.": {
     es: "No hay ningún otro asesor disponible en esta organización.",
@@ -15466,6 +15483,17 @@ export const DICIONARIO: Traducoes = {
   },
   "Abra a conversa e veja o que ficou combinado. Se ainda fizer sentido, retome o contato por ali.": {
     es: "Abre la conversación y mira lo que quedó acordado. Si todavía tiene sentido, retoma el contacto por ahí.",
+  },
+  // ─── lib/notifications/aviso-ao-dono-do-negocio.handler.ts (9847) ───
+  // Aviso pessoal do dono do negócio, só na Central.
+  "Cliente do seu negócio escreveu e ninguém assumiu a conversa": {
+    es: "Un cliente de tu negocio escribió y nadie asumió la conversación",
+  },
+  "Abra a conversa para acompanhar. Se precisar responder, assuma a conversa.": {
+    es: "Abre la conversación para seguirla. Si necesitas responder, asume la conversación.",
+  },
+  "Você é o responsável pelo negócio deste cliente. Novas mensagens desta conversa não geram outro aviso enquanto este estiver aberto, nem antes de 1 hora.": {
+    es: "Eres el responsable del negocio de este cliente. Los nuevos mensajes de esta conversación no generan otro aviso mientras este siga abierto, ni antes de 1 hora.",
   },
   // ─── lib/agent-engine/agent/aviso-de-destino-recusado.ts (#2297) ───
   "Transferência para o funil da intenção recusada": {
@@ -22192,14 +22220,11 @@ export const DICIONARIO: Traducoes = {
     es: "Envía el enlace por el chat y el contacto entra desde el celular, sin instalar nada. La sala sirve solo para esta llamada.",
   },
   "Abrir sala em nova aba": { es: "Abrir sala en pestaña nueva" },
-  "Videochamada (Jitsi Meet)": {
-    es: "Videollamada (Jitsi Meet)",
-  },
   "Abrir sala de vídeo no header da conversa: o contato entra pelo link no chat, sem instalar nada.": {
     es: "Abrir sala de video en el encabezado de la conversación: el contacto entra por el enlace en el chat, sin instalar nada.",
   },
-  "No arquivo de ambiente, JITSI_SERVER_URL apontando para a origem da sala (ex.: https://meet.jit.si). Vazio = o botão Vídeo não aparece.": {
-    es: "En el archivo de entorno (.env), JITSI_SERVER_URL apunta al origen de la sala (p. ej. https://meet.jit.si). Vacío = el botón Video no aparece.",
+  "No arquivo de ambiente, JITSI_SERVER_URL apontando para a origem da sala (ex.: https://video.suaempresa.com.br). Vazio = o botão Vídeo não aparece.": {
+    es: "En el archivo de entorno (.env), JITSI_SERVER_URL apunta al origen de la sala (p. ej. https://video.suaempresa.com.br). Vacío = el botón Video no aparece.",
   },
   "Link da videochamada copiado.": { es: "Enlace de la videollamada copiado." },
   "Link da videochamada enviado na conversa.": {

@@ -48,6 +48,8 @@ vi.mock("@/components/shell/ContadorDaFila", () => ({
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({
   ContadorDeTarefas: () => null,
 }));
+// O item Comentários (PR 5) só entra com conexão direta com a Meta, que consulta a rota: fora do teste.
+vi.mock("@/hooks/comentarios/useMostrarItemDosComentarios", () => ({ useMostrarItemDosComentarios: () => false }));
 vi.mock("@/app/actions/shell/toggleSidebar", () => ({
   toggleSidebar: vi.fn(),
 }));

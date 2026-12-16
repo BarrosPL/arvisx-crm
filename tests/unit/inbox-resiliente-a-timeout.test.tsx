@@ -267,6 +267,10 @@ describe("classificação de uma ponta a outra", () => {
 // ── Harness da lista ────────────────────────────────────────────────────────
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
+// O responsável do negócio (9846) resolve nomes pela lista de membros; aqui não há linha que o peça.
+vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
+  useAssignableMembers: () => ({ data: [] }),
+}));
 vi.mock("@/hooks/channels/useChannelSessions", () => ({
   useChannelSessions: () => ({ data: [] }),
 }));

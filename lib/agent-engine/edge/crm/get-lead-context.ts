@@ -284,6 +284,12 @@ interface HistoryRow {
   reply_to_message_id?: string | null;
   /** #2474 — o corpo da citada, já composto e truncado; preenchido por `resolverCitacoes`. */
   citada?: string | null;
+  /**
+   * O comentário que abriu esta conversa, quando a linha é a resposta privada a
+   * um comentário (`metadata.origem = 'resposta_privada_de_comentario'`);
+   * preenchido por `resolverComentariosDeOrigem`.
+   */
+  comentarioDeOrigem?: string | null;
   /** O último modelo aprovado da conversa, trazido de FORA da janela — ver `MODELO_FIXADO_DIAS`. */
   fixado?: boolean;
 }
@@ -509,6 +515,7 @@ export async function getLeadContext(
     if (conversationId) {
       await resolverCitacoes(db, input.tenantId, conversationId, history, knobs.verImagens ?? true);
     }
+    await resolverComentariosDeOrigem(db, input.tenantId, history);
     return { conversationId, history, previousOutcomes };
   };
 
@@ -624,6 +631,58 @@ export interface CorpoDaMensagemRow {
   media_derived_text: string | null;
   /** Ausente = recebida (a linha do job só lê inbound). Decide o aviso de imagem não vista. */
   direction?: string;
+}
+
+/**
+ * ─── O COMENTÁRIO QUE ABRIU A CONVERSA (agente de comentários, seção 5.8) ────
+ *
+ * A resposta privada a um comentário é a PRIMEIRA mensagem da conversa, e o
+ * agente de atendimento que assume quando a pessoa responder precisa saber a que
+ * ela respondia. O texto do comentário NÃO é copiado para a mensagem: o
+ * `metadata` da mensagem sobrevive à anonimização (o banco redige só o `body`),
+ * e uma cópia ali vazaria o que a LGPD apagou. Ele é lido de `social_comments`
+ * na hora, pelo `social_comment_id` que a mensagem já guarda — UMA consulta por
+ * turno, e nenhuma quando o histórico não tem resposta a comentário. Falha de
+ * leitura = histórico sem a origem, nunca turno derrubado.
+ */
+export const TETO_DO_COMENTARIO_DE_ORIGEM = 500;
+
+export async function resolverComentariosDeOrigem(
+  db: Queryable,
+  tenantId: string,
+  history: HistoryRow[],
+): Promise<void> {
+  const porComentario = new Map<string, HistoryRow[]>();
+  for (const m of history) {
+    if (m.direction !== 'outbound' || m.metadata?.origem !== 'resposta_privada_de_comentario') continue;
+    const id = m.metadata?.social_comment_id;
+    if (typeof id !== 'string' || !/^[0-9a-f-]{36}$/i.test(id)) continue;
+    porComentario.set(id, [...(porComentario.get(id) ?? []), m]);
+  }
+  if (porComentario.size === 0) return;
+  try {
+    const { rows } = await db.query<{ id: string; text: string | null }>(
+      `select id::text as id, text from social_comments where organization_id = $1 and id = any($2::uuid[])`,
+      [tenantId, [...porComentario.keys()]],
+    );
+    for (const r of rows) {
+      const texto = (r.text ?? '').trim();
+      if (texto === '') continue;
+      for (const m of porComentario.get(r.id) ?? []) m.comentarioDeOrigem = texto.slice(0, TETO_DO_COMENTARIO_DE_ORIGEM);
+    }
+  } catch (err) {
+    logger.warn('lead-context: comentário de origem não lido — a resposta privada segue sem ele', {
+      organizationId: tenantId,
+      erro: err instanceof Error ? err.message : String(err),
+    });
+  }
+}
+
+/** O corpo da resposta privada com o comentário a que ela responde, como nota que não é fala da empresa. */
+export function comOrigemDoComentario(body: string, comentario: string | null | undefined): string {
+  if (!comentario) return body;
+  return `[Esta conversa começou por um comentário público da pessoa: "${comentario}". A mensagem abaixo foi a resposta privada a ele.]
+${body}`;
 }
 
 /**
@@ -778,7 +837,8 @@ function fitToBudget(
     const ref = refDaMensagem(m.id);
     return {
       direction: m.direction,
-      body,
+      // Agente de comentários (seção 5.8): a privada que abriu a conversa leva o comentário de origem.
+      body: comOrigemDoComentario(body, m.comentarioDeOrigem),
       // Hora de PAREDE do tenant, não UTC cru — ver o comentário de `sent_at` na
       // interface acima e o cabeçalho de `isoLocalComOffset`.
       sent_at: isoLocalComOffset(m.sent_at, fuso),

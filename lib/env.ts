@@ -289,12 +289,12 @@ const schema = z.object({
     .optional()
     .default("")
     .refine((v) => v.trim() === "" || /^https?:\/\/\S+$/i.test(v.trim()), {
-      message: "precisa ser uma URL http(s) como https://meet.jit.si",
+      message: "precisa ser uma URL http(s) como https://video.suaempresa.com.br",
     })
     .catch(({ error }) => {
       console.warn(
         `[env] JITSI_SERVER_URL inválida (${JSON.stringify(process.env.JITSI_SERVER_URL)}) — videochamada DESLIGADA. ` +
-          `Ela vira o link da sala no botão "Vídeo", então só http(s) vale (ex.: https://meet.jit.si). ` +
+          `Ela vira o link da sala no botão "Vídeo", então só http(s) vale (ex.: https://video.suaempresa.com.br). ` +
           `(${error.issues[0]?.message ?? "valor recusado"})`,
       );
       return "";

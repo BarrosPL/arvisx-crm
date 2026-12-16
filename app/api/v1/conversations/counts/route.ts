@@ -26,6 +26,7 @@ import {
 } from "@/lib/inbox/contagens-em-uma-passada";
 import { aplicarMarcadores, modoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { createClient } from "@/lib/supabase/server";
+import { minhaPeloNegocio } from "@/lib/inbox/responsavel-do-negocio";
 import { idsDeContatosPessoais, idsDeContatosPessoaisVisiveis } from "../_handler";
 
 export const dynamic = "force-dynamic";
@@ -436,13 +437,14 @@ export async function GET(req: NextRequest): Promise<Response> {
     // convite de pé, `or=` com as conversas em que eu participo — porque um badge
     // que conta o que a aba não mostra manda a convidada procurar trabalho que a
     // tela não exibe.
+    // 9846: e a conversa SEM atendente do cliente cujo negócio aberto é meu — o
+    // mesmo termo da lista (`minhaPeloNegocio`) e do `fn_inbox_contagens`.
     (idsParticipadas.length > 0
       ? countExact(auxiliares.filter(([coluna]) => coluna !== "assigned_to_user_id")).or(
-          `assigned_to_user_id.eq.${user.id},id.in.(${idsParticipadas.join(",")})`,
+          `assigned_to_user_id.eq.${user.id},id.in.(${idsParticipadas.join(",")}),${minhaPeloNegocio(user.id)}`,
         )
-      : countExact(auxiliares.filter(([coluna]) => coluna !== "assigned_to_user_id")).eq(
-          "assigned_to_user_id",
-          user.id,
+      : countExact(auxiliares.filter(([coluna]) => coluna !== "assigned_to_user_id")).or(
+          `assigned_to_user_id.eq.${user.id},${minhaPeloNegocio(user.id)}`,
         ))
       .not("status", "in", `(${CONVERSATION_TERMINAL_STATUSES.join(",")})`),
     // #5619 — "Todas" é o fluxo vivo e não lista arquivadas, então o badge não

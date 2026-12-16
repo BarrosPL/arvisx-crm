@@ -3,6 +3,7 @@ import type { Icon as PhosphorIcon } from "@phosphor-icons/react";
 import { type Role } from "@/lib/auth/types";
 import {
   Bell,
+  ChatCircle,
   BookOpen,
   Brain,
   Buildings,
@@ -65,6 +66,7 @@ export { NAV_GROUPS, GRUPO_NO_RODAPE } from "./catalogo";
 export type { NavGroup, NavGroupId } from "./catalogo";
 const ICONS = {
   Bell,
+  ChatCircle,
   BookOpen,
   Brain,
   Buildings,
@@ -161,6 +163,40 @@ export function destinosDosModulosConectados(
     });
   }
   return destinos;
+}
+
+/**
+ * A porta de Comentários no menu lateral (P3 do agente de comentários). Fica FORA
+ * do `NAV_CATALOG` por decisão do dono (15/12/2026): só gerente/administrador de
+ * empresa com conexão direta com a Meta a vê. No catálogo ela contaria no teto
+ * de 15 itens do menu (`interface-por-empresa.test.ts`) e entraria no seletor de
+ * telas dos planos para todo mundo. Quem decide `mostrar` é o menu
+ * (`useMostrarItemDosComentarios`); aqui só se encaixa o item logo depois do
+ * Inbox. Sem o grupo Atendimento na tela (interface da empresa), nada entra.
+ */
+export const ITEM_DOS_COMENTARIOS: NavDestination = {
+  href: "/app/inbox/comentarios",
+  label: "Comentários",
+  description: "O que comentaram no Instagram e na página do Facebook, e as sugestões do agente para aprovar.",
+  icon: ICONS.ChatCircle,
+  group: "atendimento",
+  sidebar: true,
+  minRole: "manager",
+  contador: "comentarios",
+};
+
+export function comItemDosComentarios<G extends { group: NavGroup; items: NavDestination[] }>(
+  grupos: G[],
+  mostrar: boolean,
+): G[] {
+  if (!mostrar) return grupos;
+  return grupos.map((g) => {
+    if (g.group.id !== ITEM_DOS_COMENTARIOS.group || g.items.some((d) => d.href === ITEM_DOS_COMENTARIOS.href)) return g;
+    const items = [...g.items];
+    const inbox = items.findIndex((d) => d.href === "/app/inbox");
+    items.splice(inbox >= 0 ? inbox + 1 : items.length, 0, ITEM_DOS_COMENTARIOS);
+    return { ...g, items };
+  });
 }
 
 /** Projeção do sidebar: só o uso diário, agrupado, sem grupo vazio. */

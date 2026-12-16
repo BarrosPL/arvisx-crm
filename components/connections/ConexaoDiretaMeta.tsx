@@ -73,6 +73,59 @@ interface Conexao {
   metadata: Record<string, unknown> | null;
   /** Ausente em servidor anterior aos comentários (e no Facebook, em servidor anterior aos da página). */
   comentarios?: Comentarios | null;
+  /**
+   * O agente de comentários que atende esta conexão (spec do agente de
+   * comentários, seção 9.3): o da regra padrão ou o de maior prioridade, e
+   * quantos outros. `null` = nenhum; ausente = servidor anterior a ele.
+   */
+  agente_de_comentarios?: AgenteDosComentarios | null;
+}
+
+interface AgenteDosComentarios {
+  agent_id: string;
+  nome: string;
+  autonomia: "sugerir" | "sozinho";
+  no_ar: boolean;
+  outros: number;
+}
+
+const ROTULO_DA_AUTONOMIA: Record<AgenteDosComentarios["autonomia"], string> = {
+  sugerir: "Só sugerir",
+  sozinho: "Responder sozinho",
+};
+
+/** A linha "Agente de comentários" do cartão: quem atende, ou o atalho para criar. */
+export function LinhaDoAgenteDeComentarios({ agente }: { agente: AgenteDosComentarios | null }) {
+  const t = useT();
+  if (agente === null) {
+    return (
+      <p className="text-sm text-muted-foreground" data-testid="agente-de-comentarios-da-conexao">
+        {t("Agente de comentários:")} {t("Nenhum agente")} —{" "}
+        <Link href="/app/ai/agents?novo=comentarios" className="font-medium text-accent underline-offset-2 hover:underline">
+          {t("Criar")}
+        </Link>
+      </p>
+    );
+  }
+  return (
+    <p className="text-sm" data-testid="agente-de-comentarios-da-conexao">
+      <span className="text-muted-foreground">{t("Agente de comentários:")}</span>{" "}
+      <Link
+        href={`/app/ai/agents/${agente.agent_id}`}
+        className="font-medium text-accent underline-offset-2 hover:underline"
+      >
+        {agente.nome}
+      </Link>{" "}
+      · {t(ROTULO_DA_AUTONOMIA[agente.autonomia])}
+      {!agente.no_ar && <> · {t("fora do ar")}</>}
+      {agente.outros > 0 && (
+        <>
+          {" "}
+          · {agente.outros === 1 ? t("e mais 1 agente") : `${t("e mais")} ${agente.outros} ${t("agentes")}`}
+        </>
+      )}
+    </p>
+  );
 }
 
 interface Estado {
@@ -558,6 +611,9 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
                     </Badge>
                   </div>
                   <p className="text-xs text-muted-foreground">{t(O_QUE_O_MODO_FAZ[c.rede][c.comentarios.modo])}</p>
+                  {c.agente_de_comentarios !== undefined && (
+                    <LinhaDoAgenteDeComentarios agente={c.agente_de_comentarios} />
+                  )}
                   {!c.comentarios.escopo_concedido && (
                     <p
                       role="status"

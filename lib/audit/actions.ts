@@ -424,6 +424,18 @@ export const AUDIT_ACTIONS = [
   // comentário (decisão `aguardando`, nada saiu). `metadata.decisao_id`,
   // `agent_id`, `classe`, `acoes` e `veto` dizem o quê.
   "social_comment.sugerido",
+  // Fila de aprovação (PR 5 dos agentes de comentários): uma pessoa (gerente ou
+  // administrador) aprovou, editou e aprovou, ou descartou a sugestão do agente.
+  // `metadata.decisao_id`, `agent_id`, `acoes` e `resultados` dizem o quê; o
+  // texto editado fica na decisão, não aqui. `passado_para_equipe` é o
+  // comentário que foi para a sub-tela "Com a equipe", com o motivo.
+  "social_comment.sugestao_aprovada",
+  "social_comment.sugestao_editada",
+  "social_comment.sugestao_descartada",
+  "social_comment.passado_para_equipe",
+  // PR 6: o agente em "Responder sozinho" executou a decisão (resumo; cada ação
+  // deixa a sua entrada com `via = "agente"`).
+  "social_comment.executado_pelo_agente",
   // #4916: o proxy de saída do número (e o padrão da empresa). A auditoria
   // registra QUEM trocou, o endereço e se a sessão foi reconfigurada — nunca a
   // senha do proxy.

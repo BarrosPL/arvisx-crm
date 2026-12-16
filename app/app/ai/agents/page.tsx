@@ -29,7 +29,14 @@ const AGENT_COLUMNS =
   "id, organization_id, name, description, model, system_prompt, is_active, is_default, kind, channel, priority, published_version_id, paused_at, operation_mode, operation_revision, archived_at, config, guardrails, active_kb_version_id, created_at, updated_at, " +
   "versao_publicada:ai_agent_versions!ai_agents_published_version_id_fkey(provider, model)";
 
-export default async function AgentsListPage() {
+export default async function AgentsListPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ novo?: string }>;
+}) {
+  // `?novo=comentarios` (o atalho "Criar" do cartão em Conexões) abre o
+  // "Novo agente" já no tipo comentários.
+  const novo = (await searchParams)?.novo === "comentarios" ? "comentarios" : null;
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
@@ -106,7 +113,7 @@ export default async function AgentsListPage() {
             {traduzir("Agentes de IA", idioma)}
           </h1>
           <p className="text-sm text-muted-foreground">
-            {traduzir("Configure o comportamento dos agentes que respondem no WhatsApp.", idioma)}
+            {traduzir("Configure os agentes que respondem conversas no WhatsApp e comentários no Instagram e no Facebook.", idioma)}
           </p>
         </div>
         {equipePronta && equipeInstalada ? (
@@ -118,7 +125,7 @@ export default async function AgentsListPage() {
         ) : null}
       </header>
       {equipePronta && !equipeInstalada ? <EquipeProntaDestaque modo={semAgentes ? "vazio" : "compacto"} /> : null}
-      <AgentsList initialData={agents} canWrite={canWrite} />
+      <AgentsList initialData={agents} canWrite={canWrite} novo={novo} />
     </div>
   );
 }

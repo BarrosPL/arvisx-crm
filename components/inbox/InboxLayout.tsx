@@ -15,6 +15,9 @@ import { canalMencionaEmGrupo } from "@/lib/channels/mencao-em-grupo";
 import { composerBloqueadoAteAssumir } from "@/lib/inbox/bloqueio-ate-assumir";
 import { JanelaFechadaAviso } from "@/components/inbox/JanelaFechadaAviso";
 import { NumeroForaDoAr } from "@/components/inbox/NumeroForaDoAr";
+import { ConversaDeNumeroExcluido } from "@/components/inbox/ConversaDeNumeroExcluido";
+import { toast } from "sonner";
+import { EVENTO_CONVERSA_TROCADA, type ConversaTrocada } from "@/lib/inbox/conversa-trocada";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useCloseConversation } from "@/hooks/inbox/useCloseConversation";
 import { useMarkAsRead } from "@/hooks/inbox/useMarkAsRead";
@@ -864,6 +867,20 @@ function InboxNoEscopo({
       trocarSelecao(id);
     }
   }, [selectedId, searchParams, pathname, linhaPermitida, trocarSelecao, conversasDaLista, filters.search]);
+  // A resposta numa conversa de número excluído sai pela conversa do mesmo
+  // contato no número vivo (`lib/inbox/conversa-trocada.ts`): a tela vai junto,
+  // senão a mensagem enviada "some" da conversa em que a pessoa escreveu.
+  useEffect(() => {
+    const irPara = (e: Event) => {
+      const troca = (e as CustomEvent<ConversaTrocada>).detail;
+      if (troca && troca.de === selectedId) {
+        handleSelect(troca.para);
+        toast.success(t("Mensagem enviada pelo número ativo. A conversa continua aqui."));
+      }
+    };
+    window.addEventListener(EVENTO_CONVERSA_TROCADA, irPara);
+    return () => window.removeEventListener(EVENTO_CONVERSA_TROCADA, irPara);
+  }, [selectedId, handleSelect, t]);
   const handleVisibleChange = useCallback((ids: string[]) => setVisibleIds(ids), []);
   const marcarLeitura = useCallback(
     (id: string, naoLida: boolean) => {
@@ -1459,6 +1476,15 @@ function InboxNoEscopo({
                 channelSessionId={selectedConversation.channel_session_id}
                 contactId={selectedConversation.contacts.id}
                 contactPhone={selectedConversation.contacts.phone_number ?? null}
+                onAbrirConversa={handleSelect}
+              />
+            )}
+            {selectedConversation.contacts?.id && (
+              <ConversaDeNumeroExcluido
+                key={`numero-excluido:${selectedConversation.id}`}
+                conversationId={selectedConversation.id}
+                channelSessionId={selectedConversation.channel_session_id}
+                contactId={selectedConversation.contacts.id}
                 onAbrirConversa={handleSelect}
               />
             )}

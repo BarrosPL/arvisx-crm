@@ -75,6 +75,11 @@ export function AgentCard({ agent, canWrite }: Props) {
           </p>
         </div>
         <div className="flex shrink-0 items-center gap-1">
+          {agent.channel === "comments" && (
+            <Badge variant="info" className="text-xs" data-testid="tipo-comentarios">
+              {t("Comentários")}
+            </Badge>
+          )}
           {agent.is_default && (
             <Badge variant="secondary" className="text-xs">
               {t("default")}
@@ -90,7 +95,7 @@ export function AgentCard({ agent, canWrite }: Props) {
       <dl className="grid grid-cols-2 gap-2 pt-1 text-xs">
         <div>
           <dt className="text-muted-foreground">{t("Tipo")}</dt>
-          <dd className="font-mono">{agent.kind ?? "rag_bot"}</dd>
+          <dd className="font-mono">{agent.channel === "comments" ? t("comentários") : (agent.kind ?? "rag_bot")}</dd>
         </div>
         <div>
           <dt className="text-muted-foreground">{t("Prioridade")}</dt>

@@ -90,12 +90,16 @@ export function AgentRowMenu({ agent }: Props) {
               <PencilSimple size={14} aria-hidden /> {t("Editar")}
             </Link>
           </DropdownMenuItem>
-          <DropdownMenuItem
-            disabled={isArchived}
-            onSelect={() => run(t("Agente duplicado."), () => duplicateAgentAction(agent.id))}
-          >
-            <Copy size={14} aria-hidden className="mr-2" /> {t("Duplicar")}
-          </DropdownMenuItem>
+          {/* Duplicar copia só o cadastro e a versão: o agente de comentários
+              nasceria sem a operação e as regras dele (migration 9841). */}
+          {agent.channel !== "comments" && (
+            <DropdownMenuItem
+              disabled={isArchived}
+              onSelect={() => run(t("Agente duplicado."), () => duplicateAgentAction(agent.id))}
+            >
+              <Copy size={14} aria-hidden className="mr-2" /> {t("Duplicar")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             disabled={isArchived}
             onSelect={(e) => {

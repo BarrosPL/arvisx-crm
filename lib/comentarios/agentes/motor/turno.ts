@@ -10,10 +10,16 @@
  *   Zod estrito) → filtragem pelos interruptores → guardrails → grava
  *   `decisoes_de_comentario` em `aguardando` e o comentário em `sugerido`.
  *
- * NADA SAI: este módulo não importa `lib/comentarios/acoes.ts`, adapter de
- * canal nem ferramenta de escrita — a ausência é a barreira (o mesmo desenho de
- * `history-analysis.ts`). Agente em "Responder sozinho" também só sugere nesta
- * entrega; quem executa é o PR 6.
+ * Este módulo não importa `lib/comentarios/acoes.ts`, adapter de canal nem
+ * ferramenta de escrita — a ausência é a barreira (o mesmo desenho de
+ * `history-analysis.ts`). Com o agente em "Responder sozinho" (PR 6), a decisão
+ * gravada é executada logo em seguida por `deps.responderSozinho`, que o worker
+ * liga a `responderSozinho` (`lib/comentarios/agentes/aprovacao.ts`) — a mesma
+ * execução da fila de aprovação. Sem a dependência, o turno só sugere.
+ *
+ * Se o processo morrer entre gravar e executar, a reentrega encontra a decisão
+ * (o recibo) e não faz nada: ela fica `aguardando` na fila, e uma pessoa decide.
+ * Falhar para o lado da pessoa é a escolha: nunca executar duas vezes.
  *
  * Idempotência (seção 6.1): o job tem chave única por comentário (9843); a
  * decisão tem `unique (organization_id, social_comment_id)` (9841); o turno
@@ -79,8 +85,42 @@ const TETO_DE_SAIDA = 1_500;
 /** Os títulos dos avisos da Central — o aviso aberto com o mesmo título não se repete. */
 export const TITULO_DO_AVISO_DE_ORCAMENTO = "Agente de comentários parado: limite de IA atingido";
 export const TITULO_DO_AVISO_DE_TETO = "Agente de comentários no teto de respostas por hora";
+export const TITULO_DO_AVISO_DE_EQUIPE = "Agente de comentários passou um comentário para a equipe";
+export const TITULO_DO_AVISO_DE_OCULTO = "Agente de comentários ocultou um comentário";
+
+/** Intervalo mínimo entre respostas públicas do agente na mesma conexão (seção 6.2). */
+export const INTERVALO_ENTRE_PUBLICAS_MS = 20_000;
+export const JITTER_ENTRE_PUBLICAS_MS = 10_000;
+
+/**
+ * O resultado de "Responder sozinho" (`responderSozinho` em
+ * `lib/comentarios/agentes/aprovacao.ts`), na forma que o turno lê. Declarado
+ * aqui, e não importado, para este módulo continuar sem importar
+ * `lib/comentarios/acoes.ts`: quem liga a execução é o worker.
+ */
+export interface ExecucaoDoAgente {
+  estado: string | null;
+  resultados: { acao: string; ok: boolean; simulada?: boolean; code?: string; pulada?: boolean }[];
+  paraAEquipe: boolean;
+  motivo: string | null;
+}
 
 export interface CommentTurnDeps {
+  /**
+   * "Responder sozinho" (PR 6): executa a decisão que o turno acabou de gravar.
+   * O worker liga com o cliente de serviço; ausente, o turno só sugere (testes
+   * e o caminho de antes).
+   */
+  responderSozinho?: (
+    org: string,
+    decisaoId: string,
+    agente: { id: string; nome: string | null },
+    requestId: string,
+  ) => Promise<ExecucaoDoAgente>;
+  /** Injetável para teste; produção espera de verdade. */
+  esperar?: (ms: number) => Promise<void>;
+  /** Injetável para teste; produção usa `Math.random`. */
+  sortear?: () => number;
   llmCfg: LlmEdgeConfig;
   log: Logger;
   registry?: ProviderRegistry;
@@ -129,7 +169,7 @@ function etapa(nome: string, estado: FerramentaNoTraco["estado"], detalhe: strin
   };
 }
 
-async function regrasDaConexao(pool: pg.Pool, org: string, canal: string): Promise<RegraDeRoteamento[]> {
+export async function regrasDaConexao(pool: pg.Pool, org: string, canal: string): Promise<RegraDeRoteamento[]> {
   const { rows } = await pool.query<LinhaDaRegra>(
     `select r.id, r.agent_id, r.channel_session_id, r.padrao, r.prioridade,
             r.filtro_publicacoes, r.filtro_anuncios, r.filtro_palavras, r.created_at::text,
@@ -162,7 +202,7 @@ async function regrasDaConexao(pool: pg.Pool, org: string, canal: string): Promi
 }
 
 /** Os produtos do catálogo que o comentário cita, já com o preço formatado. */
-async function catalogoDoComentario(pool: pg.Pool, org: string, texto: string): Promise<string[]> {
+export async function catalogoDoComentario(pool: pg.Pool, org: string, texto: string): Promise<string[]> {
   // O módulo de serviços é opcional e cria a própria tabela: sem ela, nenhum
   // item está escondido da IA. Com ela, o que a equipe tirou da conversa
   // (`ia_oferece = false`, no item ou no principal) não entra.
@@ -209,7 +249,7 @@ async function avisar(
   org: string,
   titulo: string,
   corpo: string,
-  ref: { refKind: "ai_agent" | "channel_session"; refId: string },
+  ref: { refKind: "ai_agent" | "channel_session" | "social_comment"; refId: string },
   log: Logger,
 ): Promise<void> {
   try {
@@ -356,7 +396,7 @@ export function createCommentTurnHandler(deps: CommentTurnDeps) {
     if (!pre.segue) {
       etapas.push(etapa("pre_filtro", "recusado", pre.motivo, t));
       if (pre.grava) {
-        await gravarDecisao(pool, job, comentario, rota.regra_id, rota.agent_id, publicado.versionId, {
+        const gravada = await gravarDecisao(pool, job, comentario, rota.regra_id, rota.agent_id, publicado.versionId, {
           classe: pre.classe,
           acoes: pre.acoes,
           texto_publico: null,
@@ -365,6 +405,9 @@ export function createCommentTurnHandler(deps: CommentTurnDeps) {
           removidas: [],
           veto: null,
         }, null, log);
+        if (gravada?.estado === "aguardando" && agente.autonomia === "sozinho") {
+          await executarSozinho(pool, deps, job, comentario, gravada.id, pre.acoes, { id: rota.agent_id, nome: publicado.agentName }, etapas, log);
+        }
       }
       await gravarTraco("completed", `pre_filtro:${pre.motivo}`);
       return;
@@ -562,9 +605,14 @@ export function createCommentTurnHandler(deps: CommentTurnDeps) {
       }
     }
 
-    // 6. "Só sugerir": grava a decisão `aguardando`. Nada sai.
-    const gravou = await gravarDecisao(pool, job, comentario, rota.regra_id, rota.agent_id, publicado.versionId, decisao, chamada.callId, log);
-    etapas.push(etapa("gravacao", gravou ? "ok" : "recusado", gravou ? "aguardando" : "comentario_mudou", Date.now()));
+    // 6. Grava a decisão. "Só sugerir": fica `aguardando` e nada sai.
+    //    "Responder sozinho": executa em seguida (6b, seção 5.6).
+    const gravada = await gravarDecisao(pool, job, comentario, rota.regra_id, rota.agent_id, publicado.versionId, decisao, chamada.callId, log);
+    const gravou = gravada !== null;
+    etapas.push(etapa("gravacao", gravou ? "ok" : "recusado", gravada?.estado ?? "comentario_mudou", Date.now()));
+    if (gravada?.estado === "aguardando" && agente.autonomia === "sozinho") {
+      await executarSozinho(pool, deps, job, comentario, gravada.id, decisao.acoes, { id: rota.agent_id, nome: publicado.agentName }, etapas, log);
+    }
     await gravarTraco("completed", decisao.veto);
     log.info("comentário com sugestão do agente", {
       agent_id: rota.agent_id,
@@ -579,7 +627,7 @@ export function createCommentTurnHandler(deps: CommentTurnDeps) {
 /**
  * Grava a decisão e marca o comentário, numa transação que trava a linha do
  * comentário e confere que ele segue `novo` — a pessoa pode ter respondido ou
- * ignorado enquanto o modelo pensava. Devolve se gravou.
+ * ignorado enquanto o modelo pensava. Devolve a decisão gravada (id e estado), ou `null`.
  *
  * Decisão que é só `sem_acao` não tem o que aprovar: nasce `executada` e o
  * comentário vai a `sem_acao`, como a pessoa faria. As outras nascem
@@ -595,7 +643,7 @@ async function gravarDecisao(
   d: DecisaoFiltrada,
   llmCallId: string | null,
   log: Logger,
-): Promise<boolean> {
+): Promise<{ id: string; estado: "executada" | "aguardando" } | null> {
   const soSemAcao = d.acoes.length === 1 && d.acoes[0] === "sem_acao";
   const estadoDaDecisao = soSemAcao ? "executada" : "aguardando";
   const estadoDoComentario = soSemAcao ? "sem_acao" : "sugerido";
@@ -609,7 +657,7 @@ async function gravarDecisao(
     if (atual[0]?.estado !== "novo") {
       await client.query("rollback");
       log.info("decisão descartada — o comentário mudou durante o turno", { estado: atual[0]?.estado ?? null });
-      return false;
+      return null;
     }
     const { rows: inseridas } = await client.query<{ id: string }>(
       `insert into public.decisoes_de_comentario
@@ -637,7 +685,7 @@ async function gravarDecisao(
     const decisaoId = inseridas[0]?.id;
     if (decisaoId === undefined) {
       await client.query("rollback");
-      return false;
+      return null;
     }
     await client.query(
       `update public.social_comments set estado = $3 where organization_id = $1 and id = $2`,
@@ -666,11 +714,108 @@ async function gravarDecisao(
       ],
     );
     await client.query("commit");
-    return true;
+    return { id: decisaoId, estado: estadoDaDecisao };
   } catch (erro) {
     await client.query("rollback");
     throw erro;
   } finally {
     client.release();
+  }
+}
+
+/**
+ * 6b. "Responder sozinho" (PR 6, seção 5.6): executa a decisão recém-gravada.
+ *
+ * Antes da pública, o ritmo da seção 6.2: 20 s + até 10 s de sorteio desde a
+ * última pública do agente na mesma conexão (o turno espera; com vários workers
+ * ao mesmo tempo o intervalo pode encurtar, como o teto por hora). Depois, a
+ * Central: comentário passado para a equipe (pela ação ou por uma recusa que
+ * pede pessoa) e comentário ocultado ganham um aviso cada, apontando para a
+ * sub-tela "Com a equipe".
+ *
+ * Erro aqui não derruba o job (a reentrega não executaria de novo — a decisão é
+ * o recibo): fica no traço e no log, e a decisão que não chegou a ser tomada
+ * continua na fila para uma pessoa.
+ */
+async function executarSozinho(
+  pool: pg.Pool,
+  deps: CommentTurnDeps,
+  job: JobRow,
+  comentario: ComentarioDoTurno,
+  decisaoId: string,
+  acoes: readonly string[],
+  agente: { id: string; nome: string | null },
+  etapas: FerramentaNoTraco[],
+  log: Logger,
+): Promise<void> {
+  const inicio = Date.now();
+  if (!deps.responderSozinho) {
+    etapas.push(etapa("execucao", "recusado", "execucao_indisponivel", inicio));
+    return;
+  }
+  const org = job.organization_id;
+  try {
+    if (acoes.includes("responder_publico")) {
+      const { rows } = await pool.query<{ ultima: string | null }>(
+        `select max((public_reply->>'quando')::timestamptz)::text as ultima
+           from public.social_comments
+          where organization_id = $1 and channel_session_id = $2
+            and public_reply->'quem'->>'tipo' = 'ai_agent'
+            and public_reply->>'quando' is not null
+            and (public_reply->>'quando')::timestamptz > now() - interval '1 minute'`,
+        [org, comentario.channel_session_id],
+      );
+      const ultima = rows[0]?.ultima ? Date.parse(rows[0].ultima) : NaN;
+      if (Number.isFinite(ultima)) {
+        const alvo = INTERVALO_ENTRE_PUBLICAS_MS + Math.floor((deps.sortear?.() ?? Math.random()) * JITTER_ENTRE_PUBLICAS_MS);
+        const falta = alvo - (Date.now() - ultima);
+        if (falta > 0) {
+          await (deps.esperar ?? ((ms: number) => new Promise<void>((r) => setTimeout(r, ms))))(falta);
+          etapas.push(etapa("ritmo", "ok", `esperou ${Math.round(falta / 1000)} s`, inicio));
+        }
+      }
+    }
+
+    const r = await deps.responderSozinho(org, decisaoId, agente, job.id);
+    const resumo = r.estado === null ? `nao_agiu:${r.motivo}` : `${r.estado}${r.paraAEquipe ? "; para a equipe" : ""}`;
+    etapas.push(etapa("execucao", r.estado === "executada" ? "ok" : "recusado", resumo, inicio));
+
+    const ok = (acao: string) => r.resultados.some((x) => x.acao === acao && x.ok);
+    const autor = comentario.author_username ? `@${comentario.author_username}` : (comentario.author_name ?? "alguém");
+    const trecho = (comentario.text ?? "").slice(0, 140);
+    if (r.paraAEquipe || ok("passar_para_equipe")) {
+      await avisar(
+        pool,
+        org,
+        TITULO_DO_AVISO_DE_EQUIPE,
+        `${agente.nome ?? "O agente"} passou para a equipe o comentário de ${autor}: "${trecho}". Ele está em Comentários › Com a equipe.`,
+        { refKind: "social_comment", refId: comentario.id },
+        log,
+      );
+    }
+    if (ok("ocultar")) {
+      await avisar(
+        pool,
+        org,
+        TITULO_DO_AVISO_DE_OCULTO,
+        `${agente.nome ?? "O agente"} ocultou o comentário de ${autor}: "${trecho}". Confira em Comentários.`,
+        { refKind: "social_comment", refId: comentario.id },
+        log,
+      );
+    }
+    log.info("comentário executado pelo agente", {
+      agent_id: agente.id,
+      decisao_id: decisaoId,
+      estado: r.estado,
+      motivo: r.motivo,
+      para_a_equipe: r.paraAEquipe,
+      resultados: r.resultados.map((x) => `${x.acao}:${x.ok ? (x.simulada ? "simulada" : "ok") : (x.code ?? "falhou")}`).join(","),
+    });
+  } catch (erro) {
+    etapas.push(etapa("execucao", "falhou", erro instanceof Error ? erro.message.slice(0, 200) : "erro", inicio));
+    log.error("o agente de comentários não conseguiu executar a decisão", {
+      decisao_id: decisaoId,
+      erro: erro instanceof Error ? erro.message : String(erro),
+    });
   }
 }

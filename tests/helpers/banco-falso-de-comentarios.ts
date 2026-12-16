@@ -9,6 +9,11 @@
  * devolve lista vazia, como o PostgREST.
  *
  * `updated_at` anda a cada `update`, como o gatilho `fn_set_updated_at` do banco.
+ *
+ * Também entende o que a fila de aprovação usa: o embutido `tabela!inner(...)`
+ * (a linha da outra tabela, pela chave `<tabela no singular>_id`, e só as linhas
+ * que têm par), filtro com ponto (`social_comments.estado`) sobre o embutido, e
+ * `select(..., { count: "exact", head: true })`.
  */
 type Linha = Record<string, unknown>;
 
@@ -32,15 +37,30 @@ class Consulta {
   private teto: number | null = null;
   private valores: Linha = {};
   private devolve = false;
+  private embutido: string | null = null;
+  private contar = false;
 
   constructor(
     private banco: BancoFalso,
     private tabela: string,
   ) {}
 
-  select(_colunas?: string) {
+  select(colunas?: string, opcoes?: { count?: string; head?: boolean }) {
     if (this.operacao !== "select") this.devolve = true;
+    const m = colunas ? /(\w+)!inner\(/.exec(colunas) : null;
+    if (m) this.embutido = m[1]!;
+    if (opcoes?.count && opcoes.head) this.contar = true;
     return this;
+  }
+  /** A linha embutida (`social_comments` → `social_comment_id`), ou `undefined`. */
+  private par(l: Linha, tabela: string): Linha | undefined {
+    const chave = `${tabela.replace(/s$/, "")}_id`;
+    return (this.banco.tabelas[tabela] ?? []).find((r) => r.id === l[chave]);
+  }
+  private ler(l: Linha, coluna: string): unknown {
+    if (!coluna.includes(".")) return l[coluna];
+    const [tabela, campo] = coluna.split(".") as [string, string];
+    return this.par(l, tabela)?.[campo];
   }
   update(valores: Linha) {
     this.operacao = "update";
@@ -58,13 +78,13 @@ class Consulta {
     return this;
   }
   eq(coluna: string, valor: unknown) {
-    return this.filtro(`eq:${coluna}`, (l) => l[coluna] === valor);
+    return this.filtro(`eq:${coluna}`, (l) => this.ler(l, coluna) === valor);
   }
   is(coluna: string, valor: null) {
     return this.filtro(`is:${coluna}`, (l) => (l[coluna] ?? null) === valor);
   }
   in(coluna: string, valores: unknown[]) {
-    return this.filtro(`in:${coluna}`, (l) => valores.includes(l[coluna]));
+    return this.filtro(`in:${coluna}`, (l) => valores.includes(this.ler(l, coluna)));
   }
   gte(coluna: string, valor: string) {
     return this.filtro(`gte:${coluna}`, (l) => String(l[coluna]) >= valor);
@@ -101,13 +121,13 @@ class Consulta {
       ? { data: r.data[0], error: null }
       : { data: null, error: { code: "PGRST116", message: "0 rows" } };
   }
-  then<T>(ok: (v: { data: Linha[]; error: null }) => T, falha?: (e: unknown) => T) {
+  then<T>(ok: (v: { data: Linha[] | null; error: null; count?: number }) => T, falha?: (e: unknown) => T) {
     return Promise.resolve()
       .then(() => this.executar())
       .then(ok, falha);
   }
 
-  private executar(): { data: Linha[]; error: null } {
+  private executar(): { data: Linha[]; error: null; count?: number } {
     const linhas = (this.banco.tabelas[this.tabela] ??= []);
     this.banco.chamadas.push({ tabela: this.tabela, operacao: this.operacao, filtros: [...this.descricao] });
     if (this.operacao === "insert") {
@@ -116,7 +136,9 @@ class Consulta {
       linhas.push(nova);
       return { data: [{ ...nova }], error: null };
     }
-    let casadas = linhas.filter((l) => this.filtros.every((f) => f(l)));
+    let casadas = linhas.filter(
+      (l) => this.filtros.every((f) => f(l)) && (this.embutido === null || this.par(l, this.embutido) !== undefined),
+    );
     if (this.operacao === "update") {
       for (const l of casadas) Object.assign(l, this.valores, { updated_at: new Date((relogio += 1000)).toISOString() });
       return { data: this.devolve ? casadas.map((l) => ({ ...l })) : [], error: null };
@@ -128,8 +150,13 @@ class Consulta {
         return (x < y ? -1 : x > y ? 1 : 0) * (asc ? 1 : -1);
       });
     }
+    if (this.contar) return { data: null as unknown as Linha[], error: null, count: casadas.length };
     if (this.teto !== null) casadas = casadas.slice(0, this.teto);
-    return { data: casadas.map((l) => ({ ...l })), error: null };
+    const emb = this.embutido;
+    return {
+      data: casadas.map((l) => (emb ? { ...l, [emb]: { ...this.par(l, emb) } } : { ...l })),
+      error: null,
+    };
   }
 }
 
