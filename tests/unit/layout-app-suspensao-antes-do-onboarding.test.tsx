@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const estado = vi.hoisted(() => ({ linha: null as unknown, erro: null as unknown }));
 const adminClient = {
@@ -32,6 +32,14 @@ vi.mock("@/lib/branding/organizacao", () => ({
     origens: { nome: "instalacao", logoUrl: "instalacao", cor: "instalacao" },
   }),
 }));
+
+// A PRIMEIRA importação de `app/app/layout` puxa a casca inteira (menu, Vix,
+// avisos) e, com o executor carregado, passou dos 15 s do teste no CI de 16/12
+// (duas vezes, em PRs que não tocavam nada disto). O aquecimento sai do relógio
+// de cada caso: o módulo fica no cache e os `import()` abaixo são instantâneos.
+beforeAll(async () => {
+  await import("@/app/app/layout");
+}, 120_000);
 
 beforeEach(() => {
   estado.linha = { onboarded_at: "2026-01-01", status: "active", settings: null };
