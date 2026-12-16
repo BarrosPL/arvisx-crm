@@ -18,6 +18,12 @@ export const MODELOS_DA_CONFIGURACAO: readonly ModeloDePorta[] = [
   // `UUID_RX`/`z.uuid()`), então nenhum irmão literal de `[id]` entra de
   // carona; `assignable` é um desses irmãos e tem a entrada própria, exata.
   "/api/v1/ai/agents/assignable",
+  // As da tela do agente de comentários (entrega 4): admin e `config:write`,
+  // pela porta comum `lib/comentarios/agentes/rota.ts`.
+  "/api/v1/ai/agents/[id]/comentarios",
+  "/api/v1/ai/agents/[id]/comentarios/regras",
+  "/api/v1/ai/agents/[id]/comentarios/regras/[regraId]",
+  "/api/v1/ai/agents/[id]/comentarios/testar",
   "/api/v1/ai/agents/[id]/duplicate",
   "/api/v1/ai/agents/[id]/pause",
   "/api/v1/ai/agents/[id]/proposals",

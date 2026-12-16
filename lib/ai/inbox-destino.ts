@@ -85,6 +85,10 @@ export const REFERENCIAS_DE_AVISO = {
   // o run mostra o que rodou e o que ficou parado. `manager`: a mesma régua da
   // tela de Webhooks e da rota que dispara.
   automation_rule_run: { tabela: "automation_rule_runs", papel: "manager", rotulo: "Ver na atividade das automações", href: () => "/app/webhooks?aba=atividade" },
+  // O comentário que o agente de comentários passou para a equipe ou ocultou
+  // (PR 6 da spec do agente de comentários). Leva à sub-tela "Com a equipe", onde
+  // o comentário aparece com o motivo. `manager`: a régua da tela de Comentários.
+  social_comment: { tabela: "social_comments", papel: "manager", rotulo: "Abrir comentários", href: () => "/app/inbox/comentarios/equipe" },
 } satisfies Record<string, Alvo>;
 
 export type InboxRefKind = keyof typeof REFERENCIAS_DE_AVISO | "organization" | "ai_budget" | "plano" | "job_queue" | "cron_jobs";
@@ -254,6 +258,9 @@ export const POLITICAS_DE_AVISO = {
   // não manda "revisar" nada — nada está quebrado; o atendimento mudou e a
   // mensagem prometida deixou de fazer sentido no fio antigo.
   followup_descartado: { refs: ["conversation"], orientacao: "Abra a conversa e veja o que ficou combinado. Se ainda fizer sentido, retome o contato por ali." },
+  // (9847) Aviso pessoal do dono do negócio: a conversa é o destino, e é lá
+  // que ele decide se assume ou só acompanha (a IA continua respondendo).
+  mensagem_sem_atendente: { refs: ["conversation"], orientacao: "Abra a conversa para acompanhar. Se precisar responder, assuma a conversa." },
   // (migration 9027, issue #3371) O aviso nasce SEM referência: o que o conserta
   // não é uma linha do banco, é o login da conta — e o login mora na tela de
   // Credenciais. O botão diz o que fazer ("Reconectar"), não "revisar", porque
@@ -265,7 +272,7 @@ export const POLITICAS_DE_AVISO = {
   // `message_send_stuck` cala o aviso de automação aberto na mesma janela. A porta
   // passa pela MESMA conferência dos outros kinds: RLS de `conversations` no
   // client da request, papel `agent` da entrada `conversation`.
-  other: { refs: ["agenda_reminder_sender", "lead", "conversation", "channel_session", "number_health", "appointment", "ai_agent", "ai_provider_credential", "agent_case", "automation_rule_run"], orientacao: "Confira a situação descrita neste aviso com a pessoa responsável." },
+  other: { refs: ["agenda_reminder_sender", "lead", "conversation", "channel_session", "number_health", "appointment", "ai_agent", "ai_provider_credential", "agent_case", "automation_rule_run", "social_comment"], orientacao: "Confira a situação descrita neste aviso com a pessoa responsável." },
 } satisfies Record<InboxKind, Politica>;
 
 /**

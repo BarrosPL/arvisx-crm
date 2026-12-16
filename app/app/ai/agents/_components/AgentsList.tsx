@@ -1,6 +1,5 @@
 "use client";
 import { useMemo, useState } from "react";
-import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -11,19 +10,31 @@ import type { AgentRow } from "@/hooks/ai/useAgent";
 import { filtrarAgentes } from "@/lib/ai/agents/filtrar-agentes";
 import { AgentCard } from "./AgentCard";
 import { AgentsListFilters, type StatusFilter } from "./AgentsListFilters";
+import { NovoAgenteDialog } from "./NovoAgenteDialog";
 import { deriveAgentStatus } from "./AgentStatusBadge";
 
 interface Props {
   initialData: AgentRow[];
   canWrite: boolean;
+  /** `comentarios` abre o "Novo agente" já neste tipo (atalho de Conexões). */
+  novo?: "comentarios" | null;
 }
 
-export function AgentsList({ initialData, canWrite }: Props) {
+type TipoFilter = "todos" | "atendimento" | "comentarios";
+
+/** O tipo do agente na lista: comentários é `channel = comments`; o resto atende conversa. */
+export function tipoDoAgente(agent: AgentRow): Exclude<TipoFilter, "todos"> {
+  return agent.channel === "comments" ? "comentarios" : "atendimento";
+}
+
+export function AgentsList({ initialData, canWrite, novo = null }: Props) {
   const t = useT();
   const { data, isLoading } = useAgentsList({ initialData });
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
+  const [tipo, setTipo] = useState<TipoFilter>("todos");
+  const [criando, setCriando] = useState(canWrite && novo === "comentarios");
 
   const agents = data ?? [];
 
@@ -35,10 +46,11 @@ export function AgentsList({ initialData, canWrite }: Props) {
       const s = deriveAgentStatus(a);
       if (!showArchived && s === "archived") return false;
       if (status !== "all" && s !== status) return false;
+      if (tipo !== "todos" && tipoDoAgente(a) !== tipo) return false;
       return true;
     });
     return filtrarAgentes(porStatus, query);
-  }, [agents, status, query, showArchived]);
+  }, [agents, status, query, showArchived, tipo]);
 
   if (!isLoading && agents.length === 0) {
     return (
@@ -50,13 +62,15 @@ export function AgentsList({ initialData, canWrite }: Props) {
             "Crie um agente para responder a conversas no WhatsApp com IA. Você configura prompt, tools, gatilhos e janela de contexto.",
           )}
         </p>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          {t("Ou um agente de comentários, que sugere respostas no Instagram e na página do Facebook.")}
+        </p>
         {canWrite && (
-          <Link href="/app/ai/agents/new">
-            <Button className="mt-1">
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Criar novo")}
-            </Button>
-          </Link>
+          <Button className="mt-1" data-testid="novo-agente" onClick={() => setCriando(true)}>
+            <Plus size={14} aria-hidden className="mr-2" /> {t("Criar novo")}
+          </Button>
         )}
+        {criando && <NovoAgenteDialog open onOpenChange={setCriando} tipoInicial={novo} />}
       </Card>
     );
   }
@@ -72,12 +86,21 @@ export function AgentsList({ initialData, canWrite }: Props) {
           showArchived={showArchived}
           onShowArchivedChange={setShowArchived}
         />
+        <select
+          aria-label={t("Tipo do agente")}
+          data-testid="filtro-tipo-do-agente"
+          className="rounded-md border bg-background p-2 text-sm"
+          value={tipo}
+          onChange={(e) => setTipo(e.target.value as TipoFilter)}
+        >
+          <option value="todos">{t("Todos os tipos")}</option>
+          <option value="atendimento">{t("Atendimento de conversas")}</option>
+          <option value="comentarios">{t("Comentários")}</option>
+        </select>
         {canWrite && (
-          <Link href="/app/ai/agents/new">
-            <Button>
-              <Plus size={14} aria-hidden className="mr-2" /> {t("Criar novo")}
-            </Button>
-          </Link>
+          <Button data-testid="novo-agente" onClick={() => setCriando(true)}>
+            <Plus size={14} aria-hidden className="mr-2" /> {t("Criar novo")}
+          </Button>
         )}
       </div>
 
@@ -94,6 +117,7 @@ export function AgentsList({ initialData, canWrite }: Props) {
           ))}
         </ul>
       )}
+      {criando && <NovoAgenteDialog open onOpenChange={setCriando} tipoInicial={novo} />}
     </div>
   );
 }

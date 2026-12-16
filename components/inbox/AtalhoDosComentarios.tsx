@@ -18,6 +18,7 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
+import { useContagemDeSugestoes } from "@/hooks/comentarios/useContagemDeSugestoes";
 import { useT } from "@/hooks/i18n/useT";
 import { roleAtLeast } from "@/lib/auth/types";
 import { CHANNEL_PROVIDER_SOCIAL_DIRETO } from "@/lib/channels/capabilities";
@@ -27,6 +28,7 @@ export function AtalhoDosComentarios() {
   const t = useT();
   const { activeOrg } = useAuth();
   const { data: sessoes } = useChannelSessions();
+  const aguardando = useContagemDeSugestoes();
   const podeVer = roleAtLeast(activeOrg?.role, "manager");
   const temConexaoDireta = (sessoes ?? []).some((s) => s.provider === CHANNEL_PROVIDER_SOCIAL_DIRETO);
   if (!podeVer || !temConexaoDireta) return null;
@@ -34,9 +36,18 @@ export function AtalhoDosComentarios() {
   return (
     <div className="px-3 pt-2" data-testid="atalho-dos-comentarios">
       <Button asChild variant="ghost" size="sm" className="w-full justify-center gap-2">
-        <Link href="/app/inbox/comentarios">
+        {/* Com sugestões do agente esperando, o atalho leva direto à fila e mostra o número (P3). */}
+        <Link href={aguardando > 0 ? "/app/inbox/comentarios/aprovar" : "/app/inbox/comentarios"}>
           <ChatCircle size={16} weight="regular" aria-hidden />
           {t("Comentários do Instagram e do Facebook")}
+          {aguardando > 0 && (
+            <span
+              data-testid="atalho-dos-comentarios-contador"
+              className="ml-1 h-[18px] min-w-[18px] rounded-full bg-error-bg px-[5px] text-center text-[11px] leading-[18px] font-semibold text-error-fg tabular-nums"
+            >
+              {aguardando}
+            </span>
+          )}
         </Link>
       </Button>
     </div>

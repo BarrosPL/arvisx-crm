@@ -76,7 +76,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   },
   "crm_list_conversations": { tokens: 283, motivo: BASE },
   "crm_get_conversation": { tokens: 266, motivo: "+38 do bloco `ai` (superfície de agente, PR 3): sem a frase, o agente não sabe que a resposta diz se uma pessoa assumiu a conversa, nem que com `ai.paused` ele não deve responder ao cliente" },
-  "crm_get_conversation_history": { tokens: 293, motivo: "merge Deskcomm 1.141 (09/12/2026): ESTIMADO somando os dois lados, não medido — rode o teste e cole a tabela que ele imprime. +10 (revisão 20/11, item 2.32): a descrição diz que o id e o nome de outro token só saem para gerente, para o agente não tratar o `null` como defeito. +22 da frase que avisa que cada mensagem traz `author` (cliente, ia, agente, equipe ou sistema) e `channel` (ajustes, AJ-2): sem ela o agente não sabe que pode separar o que a equipe disse do que a IA disse. +21 de `agente` e `is_self` (ajustes, AJ-4): sem a frase o agente externo não sabe que a própria fala vem marcada, e a confunde com a de outra integração. Deskcomm +37 (#4077): a descrição diz que cada mensagem traz sent_by_user_id e sent_by_user_name" },
+  "crm_get_conversation_history": { tokens: 324, motivo: "+31 (ArvisX, 14/12/2026): a descrição anuncia status, delivered_at, read_at e error_code por mensagem, para o agente externo conferir a entrega de um template sem a chave de serviço. merge Deskcomm 1.141 (09/12/2026): ESTIMADO somando os dois lados, não medido — rode o teste e cole a tabela que ele imprime. +10 (revisão 20/11, item 2.32): a descrição diz que o id e o nome de outro token só saem para gerente, para o agente não tratar o `null` como defeito. +22 da frase que avisa que cada mensagem traz `author` (cliente, ia, agente, equipe ou sistema) e `channel` (ajustes, AJ-2): sem ela o agente não sabe que pode separar o que a equipe disse do que a IA disse. +21 de `agente` e `is_self` (ajustes, AJ-4): sem a frase o agente externo não sabe que a própria fala vem marcada, e a confunde com a de outra integração. Deskcomm +37 (#4077): a descrição diz que cada mensagem traz sent_by_user_id e sent_by_user_name" },
   "crm_get_queue_status": { tokens: 83, motivo: BASE },
   "crm_count_conversations": { tokens: 117, motivo: "#4996 (item 2): ferramenta nova, só leitura, 1 filtro (status). Conta conversas por status sem paginar crm_list_conversations (que traz prévia de mensagem). Medido, não somado à mão" },
   "crm_list_leads": { tokens: 602, motivo: "+11 (revisão 20/11, item 2.27): o campo `tag` diz que a comparação ignora caixa, para o modelo não repetir a busca em cada grafia; +91 de cinco filtros (ajustes, AJ-2): criados desde, na etapa atual desde, sem atividade desde, com tag e sem tag. Os instantes vão como texto sem `.min()`/`.max()` e são conferidos no handler, para não pagar a expressão regular do zod" },
@@ -162,7 +162,7 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
     motivo:
       "#4666: a descrição diz que `tags` SUBSTITUI a lista inteira, e entram `tags_adicionar`/`tags_remover` — sem essas palavras o agente apagava etiqueta acreditando acrescentar",
   },
-  "crm_move_lead_stage": { tokens: 380, motivo: BASE },
+  "crm_move_lead_stage": { tokens: 424, motivo: "+44 (ArvisX, 14/12/2026): a descrição ensina o caminho da venda paga que segue para outro funil — mover para a etapa de ganho, e a automação de ganho (#2769) abre o card no outro funil com o original ganho; sem a frase o agente só via o \"proibido\" e trocava de funil por fora, encerrando a venda" },
   "crm_retomar_lead": { tokens: 394, motivo: BASE },
   "crm_propose_lead_fields_from_document": { tokens: 583, motivo: BASE },
   "crm_save_lead_diagnosis": { tokens: 353, motivo: "capacidade nova (#4632, decisão D7): o agente qualificador grava o diagnóstico da empresa na ficha; a descrição diz QUANDO usar (o que ele concluiu da empresa, só do contato da conversa), que grava DIRETO com o selo e que não serve para dado pessoal nem para copiar a fala do cliente" },
@@ -367,7 +367,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // upstream somou ao seu teto. MEDIDO pelo próprio teste: 54177 = 53548 + 272 + 357.
 // Comentários da página do Facebook (9842, 14/12/2026): +10 de `crm_list_comments`.
 // MEDIDO pelo próprio teste: 54196 = 54186 + 10.
-const TETO_TOTAL = 54196;
+// ArvisX 14/12/2026: +44 de `crm_move_lead_stage` (o caminho do ganho que continua
+// noutro funil) e +31 de `crm_get_conversation_history` (campos de entrega).
+// MEDIDO pelo próprio teste: 54271 = 54196 + 44 + 31.
+const TETO_TOTAL = 54271;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

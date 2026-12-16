@@ -39,11 +39,12 @@ const passos = dados.modulos.flatMap((m) =>
 );
 
 describe("o pacote do treinamento", () => {
-  it("tem os 58 módulos, os 1.089 passos e as 26 histórias do relatório", () => {
+  it("tem os 58 módulos, os 1.101 passos e as 26 histórias do relatório", () => {
     expect(dados.modulos).toHaveLength(58);
     // 1.090 no pacote; 1.089 desde 12/11/2026, quando o passo "Provedor parceiro"
-    // (conexoes › outros-canais › p3) saiu junto com a aba.
-    expect(passos).toHaveLength(1089);
+    // (conexoes › outros-canais › p3) saiu junto com a aba. 1.101 desde 15/12/2026: as três
+    // lições do agente de comentários (agentes › agente-de-comentarios-*, 12 passos com foto).
+    expect(passos).toHaveLength(1101);
     expect(dados.nichos.flatMap((n) => n.jornadas)).toHaveLength(26);
     expect(dados.nichos.flatMap((n) => n.jornadas.flatMap((j) => j.cenas))).toHaveLength(104);
   });
@@ -57,7 +58,7 @@ describe("o pacote do treinamento", () => {
       .filter(({ foto }) => !existsSync(path.join(PUBLICO, foto.src.replace(/^\//, ""))))
       .map(({ onde, foto }) => `${onde}: ${foto.src}`);
     expect(faltando).toEqual([]);
-    expect(todasAsFotos).toHaveLength(1079 + 104);
+    expect(todasAsFotos).toHaveLength(1091 + 104);
   });
 
   it("(b) todo passo tem foto ou aviso, nunca os dois, e os sem foto são os 10 do pacote", () => {

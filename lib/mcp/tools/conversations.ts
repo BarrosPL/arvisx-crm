@@ -443,6 +443,7 @@ export const crmGetConversationHistory: McpToolDefinition<typeof historyInputSha
     " Cada mensagem traz `author` (cliente, ia, agente, equipe ou sistema, com nome) e `channel`." +
     " `agente` é envio por token de API; `is_self`: foi este token (id e nome de outro token só para gerente)." +
     " Traz também sent_by_user_id e sent_by_user_name (nome de quem da equipe enviou, quando resolvivel; vazio para cliente, IA, automacao e sistema)." +
+      " Entrega de cada mensagem: status, delivered_at, read_at e error_code (nulos até o canal confirmar; error_code só quando falhou)." +
     " Em conversa de atendimento, devolve apenas o histórico da conversa do contato desta conversa.",
   inputSchema: historyInputShape,
   category: "read",
@@ -595,6 +596,14 @@ export const crmGetConversationHistory: McpToolDefinition<typeof historyInputSha
           : null,
         sent_at: m.sent_at,
         status: m.status,
+        // A ENTREGA DE CADA MENSAGEM (ArvisX). As três colunas já vinham na linha
+        // (`MSG_COLS`) e a projeção as jogava fora: quem envia um template pelo
+        // MCP não tinha como saber, sem a chave de serviço, se ele chegou, foi
+        // lido ou falhou. Campos só ACRESCENTADOS — nenhum nome mudou —, nulos
+        // enquanto o canal não confirmou (ou quando o canal nunca confirma).
+        delivered_at: m.delivered_at ?? null,
+        read_at: m.read_at ?? null,
+        error_code: m.error_code ?? null,
       })),
       cursor: result.cursor,
       has_more: result.has_more,

@@ -2,9 +2,9 @@
   "schema_version": 1,
   "diagram_type": "fluxo",
   "meta": {
-    "titulo": "Comentários do Instagram",
-    "pergunta": "Como um comentário numa publicação do Instagram chega ao CRM, avisa um sistema externo e é respondido por uma pessoa ou por um agente, sem que nada seja publicado por acidente?",
-    "resumo": "O comentário entra pelo webhook único da conexão direta, é gravado só quando a conexão está em modo de registro ou real, e avisa quem escuta por uma automação. Ler e responder têm UMA regra (lib/comentarios/acoes.ts), usada pela tela da equipe, pelas rotas e pelas ferramentas do MCP. O modo da conexão decide se a resposta é publicada ou só anotada como simulada; o que a rede não confirma fica incerto e ninguém repete sozinho."
+    "titulo": "Comentários sociais (Instagram e Facebook) e o agente de comentários",
+    "pergunta": "Como um comentário numa publicação do Instagram ou da página do Facebook chega ao CRM, avisa um sistema externo e é respondido por uma pessoa, por um sistema externo ou pelo agente de comentários (sugerindo para a equipe aprovar ou respondendo sozinho), sem que nada seja publicado por acidente?",
+    "resumo": "O comentário entra pelo webhook único da conexão direta, é gravado só quando a conexão está em modo de registro ou real, e avisa quem escuta por uma automação. Ler e responder têm UMA regra (lib/comentarios/acoes.ts), usada pela tela da equipe, pelas rotas e pelas ferramentas do MCP. O modo da conexão decide se a resposta é publicada ou só anotada como simulada; o que a rede não confirma fica incerto e ninguém repete sozinho. O agente de comentários (spec agente-de-comentarios) decide num job comment_turn e grava a decisão em decisoes_de_comentario: em \"Só sugerir\" ela espera a aprovação da equipe na fila; em \"Responder sozinho\" o mesmo executor (lib/comentarios/agentes/execucao.ts) a executa, com ritmo de 20 s entre públicas, aviso na Central e o carimbo que conta na franquia do plano."
   },
   "lanes": [
     { "id": "fora", "label": "Fora do CRM" },
@@ -20,7 +20,7 @@
       "lane": "fora",
       "col": 1,
       "type": "external",
-      "label": "Meta (Graph e webhook do Instagram)",
+      "label": "Meta (Graph e webhooks do Instagram e da página do Facebook)",
       "sublabel": "campos comments e live_comments · replies · hide · resposta privada"
     },
     {
@@ -158,6 +158,102 @@
       "type": "tabela",
       "label": "api_audit_log",
       "sublabel": "social_comment.* e channel.comentarios_modo_alterado, com metadata.simulada"
+    },
+    {
+      "id": "tela_agente",
+      "lane": "humano",
+      "col": 5,
+      "type": "frontend",
+      "label": "/app/ai/agents/[id]/comentarios/[aba]",
+      "sublabel": "editor do agente de comentários: instruções, conhecimento, redes, ações, autonomia, limites, testar"
+    },
+    {
+      "id": "rotas_agente",
+      "lane": "borda",
+      "col": 5,
+      "type": "api",
+      "label": "/api/v1/ai/agents/[id]/comentarios",
+      "sublabel": "operação (PATCH), regras (POST/PATCH/DELETE), testar (POST, sem efeito)"
+    },
+    {
+      "id": "simulacao",
+      "lane": "regra",
+      "col": 5,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/motor/simulacao.ts",
+      "sublabel": "o turno com o efeito desligado: roteamento, pré-filtro, modelo, travas"
+    },
+    {
+      "id": "agentes_tab",
+      "lane": "dados",
+      "col": 5,
+      "type": "tabela",
+      "label": "agentes_de_comentarios + agentes_de_comentarios_canais",
+      "sublabel": "operação do agente e onde ele responde"
+    },
+    {
+      "id": "tela_fila",
+      "lane": "humano",
+      "col": 6,
+      "type": "frontend",
+      "label": "/app/inbox/comentarios/aprovar e /equipe",
+      "sublabel": "fila de aprovação: aprovar, editar, descartar; contador no menu e no atalho do Inbox"
+    },
+    {
+      "id": "rotas_fila",
+      "lane": "borda",
+      "col": 6,
+      "type": "api",
+      "label": "/api/v1/social-comments/sugestoes",
+      "sublabel": "lista, contagem, aprovar e descartar — só pessoa, gerente para cima"
+    },
+    {
+      "id": "aprovacao",
+      "lane": "regra",
+      "col": 6,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/aprovacao.ts",
+      "sublabel": "toma a decisão pela revisão, executa as ações em ordem pelas mesmas funções da tela"
+    },
+    {
+      "id": "decisoes",
+      "lane": "dados",
+      "col": 6,
+      "type": "tabela",
+      "label": "decisoes_de_comentario",
+      "sublabel": "aguardando → aprovada/editada → executada | falhou; descartada; vencida; invalidada"
+    },
+    {
+      "id": "motor_sozinho",
+      "lane": "regra",
+      "col": 7,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/motor/turno.ts (executarSozinho)",
+      "sublabel": "em \"Responder sozinho\", entrega a decisão gravada ao executor; ritmo de 20 s entre públicas; avisos na Central"
+    },
+    {
+      "id": "execucao",
+      "lane": "regra",
+      "col": 8,
+      "type": "regra",
+      "label": "lib/comentarios/agentes/execucao.ts",
+      "sublabel": "um executor só para a fila e para o agente; carimba a franquia quando a resposta sai"
+    },
+    {
+      "id": "franquia",
+      "lane": "dados",
+      "col": 8,
+      "type": "tabela",
+      "label": "decisoes_de_comentario.conta_na_franquia_em + fn_ia_do_plano",
+      "sublabel": "migration 9845: o comentário respondido conta uma conversa (P15)"
+    },
+    {
+      "id": "contexto_origem",
+      "lane": "regra",
+      "col": 9,
+      "type": "regra",
+      "label": "get-lead-context.ts (resolverComentariosDeOrigem)",
+      "sublabel": "o agente de atendimento lê o comentário que abriu a conversa, direto de social_comments"
     }
   ],
   "edges": [
@@ -185,7 +281,26 @@
     { "id": "c22", "from": "sessao", "to": "canal", "label": "só definirModoDeComentarios escreve o modo; conectar regrava os escopos" },
     { "id": "c23", "from": "rota_canal", "to": "auditoria", "label": "channel.comentarios_modo_alterado (de, para)" },
     { "id": "c24", "from": "rota_canal", "to": "meta", "label": "login do Facebook com auth_type=rerequest" },
-    { "id": "c25", "from": "tabela", "to": "tela", "label": "laço de retorno: a resposta incerta volta à tela, que só reenvia com confirmação" }
+    { "id": "c25", "from": "tabela", "to": "tela", "label": "laço de retorno: a resposta incerta volta à tela, que só reenvia com confirmação" },
+    { "id": "ag1", "from": "tela_agente", "to": "rotas_agente", "label": "salva operação e regras, pede o teste" },
+    { "id": "ag2", "from": "rotas_agente", "to": "agentes_tab", "label": "grava com a revisão que a tela viu" },
+    { "id": "ag3", "from": "rotas_agente", "to": "simulacao", "label": "Testar: decide sem gravar nem publicar" },
+    { "id": "ag4", "from": "rota_canal", "to": "agentes_tab", "label": "lê o agente de cada conexão para a linha do cartão" },
+    { "id": "ag5", "from": "rotas_agente", "to": "auditoria", "label": "ai_agent.updated e ai_agent.tested" },
+    { "id": "fa1", "from": "tela_fila", "to": "rotas_fila", "label": "aprova, edita ou descarta com a revisão que viu" },
+    { "id": "fa2", "from": "rotas_fila", "to": "aprovacao", "label": "pessoa da empresa, gerente para cima" },
+    { "id": "fa3", "from": "aprovacao", "to": "decisoes", "label": "UPDATE condicional na revisão: dois aprovadores, um executa" },
+    { "id": "fa4", "from": "aprovacao", "to": "acoes", "label": "ocultar → equipe → negócio → privada → pública, com metadata.decisao_id" },
+    { "id": "fa5", "from": "aprovacao", "to": "auditoria", "label": "social_comment.sugestao_aprovada / _editada / _descartada" },
+    { "id": "fa6", "from": "decisoes", "to": "tela_agente", "label": "laço de retorno: a taxa de aprovação sem edição (P6) sai do que a pessoa fez aqui" },
+    { "id": "rs1", "from": "motor_sozinho", "to": "aprovacao", "label": "responderSozinho (injetado pelo worker)" },
+    { "id": "rs2", "from": "aprovacao", "to": "execucao", "label": "executarAcoes, na ordem da seção 5.6" },
+    { "id": "rs3", "from": "execucao", "to": "acoes", "label": "as mesmas funções da tela, com via agente" },
+    { "id": "rs4", "from": "execucao", "to": "franquia", "label": "carimbo quando a resposta saiu de verdade" },
+    { "id": "rs5", "from": "motor_sozinho", "to": "inbox", "label": "aviso na Central: passado para a equipe ou ocultado (ref social_comment)" },
+    { "id": "rs6", "from": "resposta", "to": "ingestao", "label": "privada do agente: sent_via ai, sem pausar a IA" },
+    { "id": "rs7", "from": "tabela", "to": "contexto_origem", "label": "o comentário de origem, lido na hora (LGPD: nada copiado para a mensagem)" },
+    { "id": "rs8", "from": "franquia", "to": "motor_sozinho", "label": "laço de retorno: a franquia gasta aqui é a mesma que barra conversas novas da IA do plano quando acaba (orcamento.ts)" }
   ],
   "cards": [
     {

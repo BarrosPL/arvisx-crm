@@ -126,6 +126,14 @@ export async function ingestZernioInbound(
      * e a primeira entrega pode estar com os efeitos em curso.
      */
     retomada?: boolean;
+    /**
+     * A saída é a resposta privada do AGENTE DE COMENTÁRIOS (spec do agente de
+     * comentários, seção 5.8): a linha nasce com `sent_via = 'ai'` e a IA da
+     * conversa NÃO pausa — quando a pessoa responder, o agente de atendimento do
+     * canal assume. Sem isto (pessoa respondendo pela tela, API ou MCP), a régua
+     * de sempre: saída feita por fora pausa a IA.
+     */
+    saidaDoAgente?: boolean;
   },
 ): Promise<ZernioIngestResult> {
   const lida = input.socialMessage ?? parseZernioInbound(input.payload);
@@ -236,6 +244,7 @@ export async function ingestZernioInbound(
     }
     const ecoNaExistente = await ecoDeTransmissao(admin, input.organizationId, msg, existente.contact_id);
     const inseridaNaExistente = await insertMessage(admin, {
+      peloAgente: input.saidaDoAgente === true,
       organizationId: input.organizationId,
       conversationId: existente.id,
       contactId: existente.contact_id,
@@ -298,7 +307,7 @@ export async function ingestZernioInbound(
       // #4749: a mesma régua do ramo da conversa nova (ver `ehRespostaManual`).
       // Antes, só a rede social pausava aqui, e quem respondia pelo celular no
       // WhatsApp via Zernio tinha a IA falando por cima na conversa já existente.
-      if (ehRespostaManual(msg)) {
+      if (ehRespostaManual(msg) && input.saidaDoAgente !== true) {
         // #534: sem `avisar`, a falha da pausa viraria um `false` que ninguém lê.
         await pausarIaPorAtendimentoManual(admin, {
           organizationId: input.organizationId,
@@ -372,6 +381,7 @@ export async function ingestZernioInbound(
 
   const eco = await ecoDeTransmissao(admin, input.organizationId, msg, contactId);
   const inserted = await insertMessage(admin, {
+    peloAgente: input.saidaDoAgente === true,
     organizationId: input.organizationId,
     conversationId,
     contactId,
@@ -403,7 +413,7 @@ export async function ingestZernioInbound(
   // cada número novo da lista ficava com a IA calada pelo prazo do atendimento
   // manual — justamente quando as respostas chegam juntas.
   let pausaDaIANaoGravada: MotivoDaPausaNaoGravada | undefined;
-  if (ehRespostaManual(msg)) {
+  if (ehRespostaManual(msg) && input.saidaDoAgente !== true) {
     // #534: sem `avisar`, a falha da pausa viraria um `false` que ninguém lê.
     await pausarIaPorAtendimentoManual(admin, {
       organizationId: input.organizationId,
@@ -845,6 +855,8 @@ async function insertMessage(
     msg: ZernioInboundMessage;
     /** O eco de uma transmissão de campanha: a linha nasce como a da campanha. */
     eco?: EcoDaTransmissao | null;
+    /** A resposta privada do agente de comentários: autor IA (`sent_via = 'ai'`). */
+    peloAgente?: boolean;
   },
 ): Promise<string | "duplicate"> {
   const { msg, eco } = input;
@@ -889,7 +901,8 @@ async function insertMessage(
       // pelo celular. E `removerEcoDoProprioEnvio` filtra por este valor: sem
       // ele, o eco do nosso próprio envio escapa da rede e vira linha
       // duplicada na tela.
-      sent_via: eco ? "automation" : "external_device",
+      // A privada do agente de comentários é fala da IA, não de pessoa por fora.
+      sent_via: eco ? "automation" : input.peloAgente ? "ai" : "external_device",
       status: msg.direction === "outbound" ? (msg.status ?? "sent") : "delivered",
       type: eco ? "template" : temAnexo ? tipoDoAnexo(primeiro?.type) : msg.location ? "location" : "text",
       // O pino vira link do mapa no corpo: é o que o agente lê e o que a

@@ -31548,6 +31548,347 @@
       "idioma": "pt-BR",
       "commit_fonte": "arvisx-main-2026-11-07",
       "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-criar--p1": {
+      "foto": "capturas/agentes--agente-de-comentarios-criar--p1.webp",
+      "destaques": [
+        {
+          "x": 489,
+          "y": 460.25,
+          "w": 462,
+          "h": 62,
+          "rotulo": "O tipo Comentários",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": {
+        "x": 489,
+        "y": 460.25,
+        "w": 462,
+        "h": 62
+      },
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:24:35.301Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-criar--p2": {
+      "foto": "capturas/agentes--agente-de-comentarios-criar--p2.webp",
+      "destaques": [
+        {
+          "x": 489,
+          "y": 521.25,
+          "w": 462,
+          "h": 36,
+          "rotulo": "O nome do agente",
+          "tipo": "caixa"
+        },
+        {
+          "x": 849.734375,
+          "y": 573.25,
+          "w": 101.265625,
+          "h": 36,
+          "rotulo": "Criar e abrir o editor",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": {
+        "x": 849.734375,
+        "y": 573.25,
+        "w": 101.265625,
+        "h": 36
+      },
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:24:37.519Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-criar--p3": {
+      "foto": "capturas/agentes--agente-de-comentarios-criar--p3.webp",
+      "destaques": [
+        {
+          "x": 306,
+          "y": 389,
+          "w": 734,
+          "h": 233.25,
+          "rotulo": "Como o agente deve falar",
+          "tipo": "caixa"
+        },
+        {
+          "x": 733.625,
+          "y": 149.5,
+          "w": 74.421875,
+          "h": 24,
+          "rotulo": "Rascunho até publicar",
+          "tipo": "numero"
+        },
+        {
+          "x": 1306.96875,
+          "y": 145,
+          "w": 76.03125,
+          "h": 36,
+          "rotulo": "Publicar",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": null,
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:24:46.973Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-configurar--p1": {
+      "foto": "capturas/agentes--agente-de-comentarios-configurar--p1.webp",
+      "destaques": [
+        {
+          "x": 306,
+          "y": 389,
+          "w": 734,
+          "h": 62,
+          "rotulo": "O Instagram que ele atende",
+          "tipo": "caixa"
+        }
+      ],
+      "clicar": null,
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:25:49.857Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-configurar--p2": {
+      "foto": "capturas/agentes--agente-de-comentarios-configurar--p2.webp",
+      "destaques": [
+        {
+          "x": 306,
+          "y": 399,
+          "w": 36,
+          "h": 20,
+          "rotulo": "Chamar no privado",
+          "tipo": "caixa"
+        },
+        {
+          "x": 306,
+          "y": 461,
+          "w": 36,
+          "h": 20,
+          "rotulo": "Criar contato e negócio",
+          "tipo": "caixa"
+        },
+        {
+          "x": 289,
+          "y": 824,
+          "w": 65.40625,
+          "h": 36,
+          "rotulo": "Salvar",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": null,
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:25:53.443Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-configurar--p3": {
+      "foto": "capturas/agentes--agente-de-comentarios-configurar--p3.webp",
+      "destaques": [
+        {
+          "x": 306,
+          "y": 319,
+          "w": 734,
+          "h": 85.375,
+          "rotulo": "Um comentário de exemplo",
+          "tipo": "caixa"
+        },
+        {
+          "x": 306,
+          "y": 492.375,
+          "w": 64.8125,
+          "h": 36,
+          "rotulo": "Ver o que ele faria",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": {
+        "x": 306,
+        "y": 492.375,
+        "w": 64.8125,
+        "h": 36
+      },
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:25:57.086Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-configurar--p4": {
+      "foto": "capturas/agentes--agente-de-comentarios-configurar--p4.webp",
+      "destaques": [
+        {
+          "x": 289,
+          "y": 390,
+          "w": 768,
+          "h": 78,
+          "rotulo": "Aprovadas sem edição",
+          "tipo": "caixa"
+        },
+        {
+          "x": 679,
+          "y": 284,
+          "w": 378,
+          "h": 90,
+          "rotulo": "Responder sozinho",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": {
+        "x": 679,
+        "y": 284,
+        "w": 378,
+        "h": 90
+      },
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:26:00.418Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-configurar--p5": {
+      "foto": "capturas/agentes--agente-de-comentarios-configurar--p5.webp",
+      "destaques": [
+        {
+          "x": 811.875,
+          "y": 478,
+          "w": 139.125,
+          "h": 36,
+          "rotulo": "Confirmar",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": null,
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:26:01.690Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-aprovar--p1": {
+      "foto": "capturas/agentes--agente-de-comentarios-aprovar--p1.webp",
+      "destaques": [
+        {
+          "x": 202,
+          "y": 146,
+          "w": 18,
+          "h": 18,
+          "rotulo": "Quantas esperam",
+          "tipo": "numero"
+        },
+        {
+          "x": 289,
+          "y": 252,
+          "w": 1094,
+          "h": 370,
+          "rotulo": "Uma sugestão do agente",
+          "tipo": "caixa"
+        }
+      ],
+      "clicar": null,
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:26:22.679Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-aprovar--p2": {
+      "foto": "capturas/agentes--agente-de-comentarios-aprovar--p2.webp",
+      "destaques": [
+        {
+          "x": 306,
+          "y": 569,
+          "w": 75.828125,
+          "h": 36,
+          "rotulo": "Aprovar",
+          "tipo": "seta"
+        },
+        {
+          "x": 389.828125,
+          "y": 569,
+          "w": 65.34375,
+          "h": 36,
+          "rotulo": "Editar",
+          "tipo": "numero"
+        },
+        {
+          "x": 463.171875,
+          "y": 569,
+          "w": 88.46875,
+          "h": 36,
+          "rotulo": "Descartar",
+          "tipo": "numero"
+        }
+      ],
+      "clicar": {
+        "x": 389.828125,
+        "y": 569,
+        "w": 65.34375,
+        "h": 36
+      },
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:26:23.473Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-aprovar--p3": {
+      "foto": "capturas/agentes--agente-de-comentarios-aprovar--p3.webp",
+      "destaques": [
+        {
+          "x": 306,
+          "y": 429,
+          "w": 1060,
+          "h": 264,
+          "rotulo": "Os textos para ajustar",
+          "tipo": "caixa"
+        },
+        {
+          "x": 306,
+          "y": 705,
+          "w": 125.5,
+          "h": 36,
+          "rotulo": "Salvar e aprovar",
+          "tipo": "seta"
+        }
+      ],
+      "clicar": null,
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:26:24.818Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
+    },
+    "agentes--agente-de-comentarios-aprovar--p4": {
+      "foto": "capturas/agentes--agente-de-comentarios-aprovar--p4.webp",
+      "destaques": [
+        {
+          "x": 498.375,
+          "y": 697,
+          "w": 211.140625,
+          "h": 24,
+          "rotulo": "Respondido pelo agente",
+          "tipo": "caixa"
+        }
+      ],
+      "clicar": null,
+      "versao": "1.0.0",
+      "capturado_em": "2026-12-15T20:26:31.790Z",
+      "idioma": "pt-BR",
+      "commit_fonte": "c2d257dd730469e8dd78adbda1ec5e7c6687d1b0",
+      "fonte": "curso-captura"
     }
   },
   "falhas": [

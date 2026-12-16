@@ -1332,6 +1332,454 @@
           ]
         }
       ]
+    },
+    {
+      "id": "agente-de-comentarios-criar",
+      "titulo": "Criar um agente de comentários",
+      "objetivo": "Criar o agente que lê os comentários do Instagram e da página do Facebook e sugere o que fazer, e escrever como ele deve falar.",
+      "papel": "admin",
+      "busca": [
+        "agente de comentários",
+        "comentários",
+        "instagram",
+        "facebook",
+        "responder comentário",
+        "criar agente de comentários",
+        "tipo de agente"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolher o tipo Comentários",
+          "texto": "Em Agentes, clique em \"Criar novo\". A janela pergunta o tipo de agente: \"Atendimento de conversas\" responde mensagens no WhatsApp e nos canais de conversa; \"Comentários\" cuida dos comentários do Instagram e da página do Facebook. Escolha \"Comentários\".",
+          "dica": "O agente de comentários só recebe comentários de uma conta ligada em Conexões › Facebook / Instagram, a conexão direta com a Meta. Sem ela, o item \"Comentários\" nem aparece no menu.",
+          "rota": "/app/ai/agents",
+          "antes": [
+            {
+              "acao": "click",
+              "alvo": {
+                "testid": "novo-agente",
+                "n": 0
+              }
+            },
+            {
+              "acao": "aguardar",
+              "alvo": {
+                "role": "dialog"
+              }
+            }
+          ],
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "tipo-comentarios",
+                "dentro": {
+                  "role": "dialog"
+                }
+              },
+              "rotulo": "O tipo Comentários",
+              "tipo": "seta"
+            }
+          ],
+          "clicar": {
+            "testid": "tipo-comentarios",
+            "dentro": {
+              "role": "dialog"
+            }
+          }
+        },
+        {
+          "id": "p2",
+          "titulo": "Dar um nome",
+          "texto": "Escreva um nome que diga à equipe o que o agente faz, como \"Comentários do Instagram\", e clique em \"Continuar\". O agente nasce como rascunho, com instruções iniciais que você ajusta em seguida, e o editor dele abre.",
+          "antes": [
+            {
+              "acao": "click",
+              "alvo": {
+                "testid": "tipo-comentarios",
+                "dentro": {
+                  "role": "dialog"
+                }
+              }
+            },
+            {
+              "acao": "fill",
+              "alvo": {
+                "testid": "nome-do-novo-agente"
+              },
+              "valor": "Comentários do Instagram"
+            }
+          ],
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "nome-do-novo-agente"
+              },
+              "rotulo": "O nome do agente",
+              "tipo": "caixa"
+            },
+            {
+              "alvo": {
+                "testid": "continuar-novo-agente"
+              },
+              "rotulo": "Criar e abrir o editor",
+              "tipo": "seta"
+            }
+          ],
+          "clicar": {
+            "testid": "continuar-novo-agente"
+          }
+        },
+        {
+          "id": "p3",
+          "titulo": "Escrever as instruções",
+          "texto": "O editor abre na aba \"Instruções\". Escreva como o agente deve falar e o que ele nunca deve dizer, por exemplo: \"Tom acolhedor. Agradeça elogios. Quem perguntar valor, chame no direct.\" Escolha a chave de IA e clique em \"Salvar\". As outras abas (Conhecimento, Redes, Ações, Autonomia, Limites e Testar) completam a configuração. Enquanto o selo mostrar \"Rascunho\", o agente não lê nenhum comentário: ele só passa a valer quando você clica em \"Publicar\".",
+          "dica": "Instruções e conhecimento só valem depois de publicar de novo. Ações, Autonomia, Limites e Redes valem na hora em que você salva.",
+          "antes": [
+            {
+              "acao": "click",
+              "alvo": {
+                "testid": "continuar-novo-agente"
+              }
+            },
+            {
+              "acao": "aguardar",
+              "alvo": {
+                "testid": "instrucoes-do-agente"
+              }
+            }
+          ],
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "instrucoes-do-agente"
+              },
+              "rotulo": "Como o agente deve falar",
+              "tipo": "caixa"
+            },
+            {
+              "alvo": {
+                "testid": "estado-do-agente"
+              },
+              "rotulo": "Rascunho até publicar",
+              "tipo": "numero"
+            },
+            {
+              "alvo": {
+                "testid": "publicar-agente"
+              },
+              "rotulo": "Publicar",
+              "tipo": "seta"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agente-de-comentarios-configurar",
+      "titulo": "Configurar o agente de comentários",
+      "objetivo": "Dizer em quais contas o agente atende, o que ele pode fazer, testar um comentário sem publicar nada e decidir se ele responde sozinho.",
+      "papel": "admin",
+      "busca": [
+        "agente de comentários",
+        "redes",
+        "ações do agente",
+        "testar comentário",
+        "autonomia",
+        "responder sozinho",
+        "só sugerir",
+        "chamar no privado"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Redes: em quais contas ele atende",
+          "texto": "A aba \"Redes\" lista o Instagram e as páginas do Facebook ligadas à empresa. Clique em \"Atender esta conexão\" para o agente passar a ler os comentários daquela conta. Aqui o agente da clínica já atende o Instagram @clinicabemviver, com a regra padrão: todos os comentários que nenhuma outra regra pegar. Dá para ter mais de um agente na mesma conta, separando por publicação, por anúncio ou por palavra.",
+          "dica": "O modo dos comentários da conexão aparece ao lado. Em \"Registrando\" tudo funciona, mas nada é publicado na rede: as respostas ficam marcadas como simuladas. É o modo de treino.",
+          "rota": "/app/ai/agents/c0c10000-0000-4000-8000-000000000001/comentarios/redes",
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "regra-do-agente"
+              },
+              "rotulo": "O Instagram que ele atende",
+              "tipo": "caixa"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "titulo": "Ações: o que ele pode fazer",
+          "texto": "Na aba \"Ações\", cada interruptor libera uma coisa que o agente pode fazer: responder em público, chamar a pessoa no privado, criar contato e negócio, ocultar comentário ofensivo e passar para a equipe. \"Criar contato e negócio\" pede o funil onde o negócio entra. Clique em \"Salvar\": vale para os próximos comentários.",
+          "dica": "\"Preço em público\" vem desligado. Mesmo ligado, o agente só fala de preço que esteja no catálogo ou no conhecimento da empresa.",
+          "rota": "/app/ai/agents/c0c10000-0000-4000-8000-000000000001/comentarios/acoes",
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "interruptor-chamar_no_privado"
+              },
+              "rotulo": "Chamar no privado",
+              "tipo": "caixa"
+            },
+            {
+              "alvo": {
+                "testid": "interruptor-criar_lead"
+              },
+              "rotulo": "Criar contato e negócio",
+              "tipo": "caixa"
+            },
+            {
+              "alvo": {
+                "testid": "salvar-acoes"
+              },
+              "rotulo": "Salvar",
+              "tipo": "seta"
+            }
+          ]
+        },
+        {
+          "id": "p3",
+          "titulo": "Testar sem publicar",
+          "texto": "Na aba \"Testar\", escreva um comentário de exemplo e clique em \"Testar\". A tela mostra o que o agente faria: o tipo do comentário, as ações e os textos que ele escreveria. O teste não publica nada e não grava comentário nem sugestão; só consome IA.",
+          "rota": "/app/ai/agents/c0c10000-0000-4000-8000-000000000001/comentarios/testar",
+          "antes": [
+            {
+              "acao": "fill",
+              "alvo": {
+                "testid": "comentario-de-teste"
+              },
+              "valor": "Qual o valor da consulta com a nutricionista?"
+            }
+          ],
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "comentario-de-teste"
+              },
+              "rotulo": "Um comentário de exemplo",
+              "tipo": "caixa"
+            },
+            {
+              "alvo": {
+                "testid": "testar-comentario"
+              },
+              "rotulo": "Ver o que ele faria",
+              "tipo": "seta"
+            }
+          ],
+          "clicar": {
+            "testid": "testar-comentario"
+          }
+        },
+        {
+          "id": "p4",
+          "titulo": "Autonomia: sugerir ou responder sozinho",
+          "texto": "O agente nasce em \"Só sugerir\": cada comentário ganha uma sugestão, e nada sai sem alguém aprovar. A aba \"Autonomia\" mostra quantas sugestões dos últimos 7 dias foram aprovadas sem edição. Quando esse número deixar você seguro, escolha \"Responder sozinho\".",
+          "rota": "/app/ai/agents/c0c10000-0000-4000-8000-000000000001/comentarios/autonomia",
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "taxa-de-aprovacao"
+              },
+              "rotulo": "Aprovadas sem edição",
+              "tipo": "caixa"
+            },
+            {
+              "alvo": {
+                "testid": "autonomia-sozinho"
+              },
+              "rotulo": "Responder sozinho",
+              "tipo": "seta"
+            }
+          ],
+          "clicar": {
+            "testid": "autonomia-sozinho"
+          }
+        },
+        {
+          "id": "p5",
+          "titulo": "Confirmar o Responder sozinho",
+          "texto": "A tela pede confirmação, porque daqui em diante o agente publica sem aprovação nas conexões em \"Ativo\" (em \"Registrando\" ele continua só simulando). Ele espera pelo menos 20 segundos entre uma resposta pública e outra na mesma conta, e o que ele passar para a equipe ou ocultar vira aviso na Central. Para voltar atrás, escolha \"Só sugerir\" na mesma aba: vale na hora.",
+          "dica": "Cada comentário respondido de verdade, em público ou no privado, conta como uma conversa da franquia do plano. Sugestão descartada, resposta simulada, ocultar e passar para a equipe não contam.",
+          "antes": [
+            {
+              "acao": "click",
+              "alvo": {
+                "testid": "autonomia-sozinho"
+              }
+            },
+            {
+              "acao": "aguardar",
+              "alvo": {
+                "testid": "confirmar-responder-sozinho"
+              }
+            }
+          ],
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "confirmar-responder-sozinho"
+              },
+              "rotulo": "Confirmar",
+              "tipo": "seta"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "agente-de-comentarios-aprovar",
+      "titulo": "Aprovar as sugestões do agente",
+      "objetivo": "Achar as sugestões que esperam aprovação e aprovar, editar ou descartar cada uma.",
+      "papel": "admin",
+      "busca": [
+        "comentários",
+        "para aprovar",
+        "aprovar sugestão",
+        "editar sugestão",
+        "descartar sugestão",
+        "fila de comentários",
+        "pelo agente"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "As sugestões esperando",
+          "texto": "Com o agente no ar, cada comentário novo ganha uma sugestão. O item \"Comentários\", no grupo Atendimento do menu, mostra quantas estão esperando. Em \"Para aprovar\", cada cartão traz o comentário, o agente que sugeriu, o motivo, as ações e os textos que ele escreveu: a resposta pública e, quando for o caso, a mensagem privada.",
+          "dica": "Só gerente e administrador veem e aprovam as sugestões.",
+          "rota": "/app/inbox/comentarios/aprovar",
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "contador-de-comentarios"
+              },
+              "rotulo": "Quantas esperam",
+              "tipo": "numero"
+            },
+            {
+              "alvo": {
+                "testid": "sugestao",
+                "n": 0
+              },
+              "rotulo": "Uma sugestão do agente",
+              "tipo": "caixa"
+            }
+          ]
+        },
+        {
+          "id": "p2",
+          "titulo": "Aprovar, editar ou descartar",
+          "texto": "Em cada cartão: \"Aprovar\" envia como está; \"Editar\" deixa você mudar o texto antes de aprovar; \"Descartar\" devolve o comentário para a equipe; \"Responder eu mesmo\" leva à lista de comentários. Se duas pessoas aprovarem a mesma sugestão ao mesmo tempo, só a primeira vale e a outra recebe um aviso.",
+          "destaques": [
+            {
+              "alvo": {
+                "role": "button",
+                "nome": "Aprovar",
+                "exato": true,
+                "dentro": {
+                  "testid": "sugestao",
+                  "n": 0
+                }
+              },
+              "rotulo": "Aprovar",
+              "tipo": "seta"
+            },
+            {
+              "alvo": {
+                "role": "button",
+                "nome": "Editar",
+                "exato": true,
+                "dentro": {
+                  "testid": "sugestao",
+                  "n": 0
+                }
+              },
+              "rotulo": "Editar",
+              "tipo": "numero"
+            },
+            {
+              "alvo": {
+                "role": "button",
+                "nome": "Descartar",
+                "exato": true,
+                "dentro": {
+                  "testid": "sugestao",
+                  "n": 0
+                }
+              },
+              "rotulo": "Descartar",
+              "tipo": "numero"
+            }
+          ],
+          "clicar": {
+            "role": "button",
+            "nome": "Editar",
+            "exato": true,
+            "dentro": {
+              "testid": "sugestao",
+              "n": 0
+            }
+          }
+        },
+        {
+          "id": "p3",
+          "titulo": "Editar antes de aprovar",
+          "texto": "Na edição, ajuste a resposta pública e a mensagem privada e marque as ações que devem sair. Clique em \"Salvar e aprovar\". Se você escrever um telefone ou um e-mail na resposta pública, ou um palavrão, a tela avisa e pergunta se quer seguir mesmo assim.",
+          "antes": [
+            {
+              "acao": "click",
+              "alvo": {
+                "role": "button",
+                "nome": "Editar",
+                "exato": true,
+                "dentro": {
+                  "testid": "sugestao",
+                  "n": 0
+                }
+              }
+            },
+            {
+              "acao": "aguardar",
+              "alvo": {
+                "testid": "edicao-da-sugestao"
+              }
+            }
+          ],
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "edicao-da-sugestao"
+              },
+              "rotulo": "Os textos para ajustar",
+              "tipo": "caixa"
+            },
+            {
+              "alvo": {
+                "role": "button",
+                "nome": "Salvar e aprovar",
+                "exato": true
+              },
+              "rotulo": "Salvar e aprovar",
+              "tipo": "seta"
+            }
+          ]
+        },
+        {
+          "id": "p4",
+          "titulo": "O que o agente respondeu",
+          "texto": "A aba \"Todos\" mostra todos os comentários. O que o agente respondeu sozinho aparece com o selo \"Pelo agente\" e o nome dele. Nesta conexão em \"Registrando\" a resposta fica marcada como simulada: nada foi publicado no Instagram. O que o agente passou para a equipe fica na aba \"Com a equipe\".",
+          "rota": "/app/inbox/comentarios",
+          "destaques": [
+            {
+              "alvo": {
+                "testid": "selo-pelo-agente"
+              },
+              "rotulo": "Respondido pelo agente",
+              "tipo": "caixa"
+            }
+          ]
+        }
+      ]
     }
   ]
 }

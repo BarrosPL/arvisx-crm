@@ -96,6 +96,8 @@ import { createCaseReplyTurnHandler } from "@/lib/agent-engine/agent/case-reply-
 import { createOperatorTurnHandler } from "@/lib/agent-engine/agent/operator-turn";
 import { createHistoryAnalysisHandler } from "@/lib/agent-engine/agent/history-analysis";
 import { createCommentTurnHandler } from "@/lib/comentarios/agentes/motor/turno";
+import { responderSozinho } from "@/lib/comentarios/agentes/aprovacao";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { completeTurnForEnrollment, createPgAdminClient } from "@/lib/followup/turn-bridge";
 import { seedPlatformPlaybook } from "@/lib/agent-engine/agent/playbook-seed";
 import { runCronLoop } from "@/lib/agent-engine/cron/scheduler";
@@ -748,9 +750,18 @@ export async function main(): Promise<void> {
   // Histórico importado: só checkpoint/BANT/score. O handler não recebe
   // adapter de canal nem tools, portanto não tem por onde falar com o cliente.
   handlers.set("history_analysis", createHistoryAnalysisHandler(turnDeps));
-  // Agente de comentários (migration 9843): só SUGERE. O handler não importa
-  // `lib/comentarios/acoes.ts` nem adapter de canal — nada é publicado daqui.
-  handlers.set("comment_turn", createCommentTurnHandler(turnDeps));
+  // Agente de comentários (migration 9843). O handler não importa
+  // `lib/comentarios/acoes.ts` nem adapter de canal; com o agente em "Responder
+  // sozinho" (PR 6), a execução entra aqui, pela MESMA função da fila de
+  // aprovação (`responderSozinho`), com o cliente de serviço.
+  handlers.set(
+    "comment_turn",
+    createCommentTurnHandler({
+      ...turnDeps,
+      responderSozinho: (org, decisaoId, agente, requestId) =>
+        responderSozinho(createAdminClient(), org, decisaoId, agente, requestId),
+    }),
+  );
   await startWorker(env, handlers, log);
 }
 

@@ -68,6 +68,14 @@ interface Props {
    */
   mostrarAtendente?: boolean;
   /**
+   * O nome do RESPONSÁVEL DO NEGÓCIO aberto do contato (migration 9846), quando
+   * a conversa não tem atendente — quem acompanha o cliente sem atender: não
+   * cala a IA e não tira da Fila, por isso o selo diz "pelo negócio". A lista
+   * resolve o nome (uma leitura de membros para a página inteira) e decide
+   * quando há o que mostrar (`responsavelDoNegocioAExibir`).
+   */
+  nomeDoResponsavelDoNegocio?: string | null;
+  /**
    * Mostrar o ícone de robô na prévia da mensagem, quando quem manda é o
    * automático. Mesma regra dos dois badges acima: só quando DISCRIMINA. Na
    * aba "Automático" toda linha já é robô, e o ícone repetido em cada uma vira
@@ -232,6 +240,7 @@ export function ConversationListItem({
   queuePosition,
   mostrarCanal,
   mostrarAtendente,
+  nomeDoResponsavelDoNegocio: nomeDoResponsavelDoNegocioProp,
   mostrarAutomatico = true,
   automaticoDaOrg,
   selecionado = false,
@@ -358,6 +367,12 @@ export function ConversationListItem({
     // por linha. Ausente em cache antigo, e aí a regra cai no org-wide.
     automaticoDaConversa: conversation.automatico_da_conversa ?? undefined,
   });
+  // O RESPONSÁVEL DO NEGÓCIO (9846): o nome chega resolvido pela lista (ver a
+  // prop). Normaliza vazio para `null`, para o selo não nascer sem texto.
+  const nomeDoResponsavelDoNegocio =
+    nomeDoResponsavelDoNegocioProp && nomeDoResponsavelDoNegocioProp.trim()
+      ? nomeDoResponsavelDoNegocioProp
+      : null;
   const isAi = comando.quem === "automatico";
   const dot = COR_DO_COMANDO[comando.quem] ?? COR_DO_COMANDO.ninguem;
   // A cor sozinha não se explica: quem não decorou a tabela perguntava o que
@@ -405,6 +420,7 @@ export function ConversationListItem({
     visibleTags.length > 0 ||
     exemploMarcado ||
     (mostrarAtendente && comando.quem === "humano") ||
+    nomeDoResponsavelDoNegocio !== null ||
     (mostrarCanal && rotuloCanal != null) ||
     Boolean(c?.is_blocked) ||
     Boolean(c?.is_anonymized);
@@ -768,6 +784,16 @@ export function ConversationListItem({
             )}
             {mostrarAtendente && comando.quem === "humano" && (
               <OwnerBadge ownerKind="user" ownerName={comando.nome ?? t("Atendente")} compacto />
+            )}
+            {nomeDoResponsavelDoNegocio !== null && (
+              <span
+                data-testid="responsavel-do-negocio-linha"
+                title={t("Responsável pelo negócio: {nome}").replace("{nome}", nomeDoResponsavelDoNegocio)}
+                aria-label={t("Responsável pelo negócio: {nome}").replace("{nome}", nomeDoResponsavelDoNegocio)}
+                className="inline-flex min-w-0"
+              >
+                <OwnerBadge ownerKind="user" ownerName={nomeDoResponsavelDoNegocio} compacto />
+              </span>
             )}
             {/* #2383: `min-w-0` + `max-w` + `truncate` — o mesmo tratamento do
                 badge do cabeçalho. Uma linha de badges é `flex-wrap`, então um

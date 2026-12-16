@@ -10487,6 +10487,13 @@ alter table public.agent_inbox_items
     -- que nunca sairia. Nasce com `ref_kind='conversation'` (destino clicável) e
     -- dedup por (kind, conversa). Entra NESTA lista (#159, bloco único).
     'followup_descartado',
+    -- (migration 9847) O cliente escreveu numa conversa SEM ATENDENTE e o
+    -- contato tem negócio aberto com dono: o dono recebe este aviso só na
+    -- Central (sem push, sem som — `somDoAviso` não o conhece), com
+    -- `para_user_id` = o dono e `ref_kind='conversation'`. Trava anti-spam: um
+    -- aviso aberto por (conversa, dono), índice parcial abaixo, e nenhum aviso
+    -- novo antes de 1 hora do anterior. Entra NESTA lista (#159, bloco único).
+    'mensagem_sem_atendente',
     'other'
   ));
 
@@ -25004,10 +25011,9 @@ as $$
     'tenant.reactivated',
     'tenant.suspended',
     'user.profile_updated',
-    -- mensagem ('message.failed' saiu aqui na 0417: ele ganhou consumidor)
-    'message.outbound',
+    -- mensagem ('message.failed' saiu aqui na 0417; 'message.sent' e
+    -- 'message.outbound' na 9848: ganharam consumidor)
     'message.sending',
-    'message.sent',
     -- LGPD
     'lgpd.export_delivered',
     'lgpd.export_generated',
@@ -93931,6 +93937,88 @@ $$;
 revoke execute on function public.fn_ia_do_plano(uuid) from public, anon, authenticated;
 grant  execute on function public.fn_ia_do_plano(uuid) to service_role;
 
+-- ---- agente de comentários: franquia conta o comentário respondido (migration 9845, a função) ----
+-- Última definição de fn_ia_do_plano. Fica aqui, antes da coluna que lê
+-- (`decisoes_de_comentario.conta_na_franquia_em`, no bloco 9845 mais abaixo): o corpo é
+-- plpgsql e só resolve a tabela ao rodar, nunca ao criar.
+-- O uso de IA do plano (`fn_ia_do_plano`, migration 9825), agora com o
+-- comentário respondido pelo agente de comentários na franquia (P15): cada
+-- decisão com `conta_na_franquia_em` dentro do ciclo, cujo turno foi pago pela
+-- chave da plataforma, soma UMA conversa. Resposta simulada, sugestão, ocultar,
+-- passar para a equipe e criar negócio não marcam a coluna (régua em
+-- `lib/comentarios/agentes/motor/franquia.ts`). O resto da função é a 9825.
+create or replace function public.fn_ia_do_plano(p_org uuid)
+returns table (
+  com_assinatura boolean,
+  teto integer,
+  franquia integer,
+  ciclo_inicio timestamptz,
+  ciclo_fim timestamptz,
+  pelo_periodo_pago boolean,
+  gasto numeric,
+  conversas integer
+)
+language plpgsql
+stable
+security definer
+set search_path = ''
+as $$
+declare
+  v_teto integer;
+  v_franquia integer;
+  v_inicio timestamptz;
+  v_fim timestamptz;
+  v_pago boolean;
+  v_gasto numeric;
+  v_conversas integer;
+  v_comentarios integer;
+begin
+  if public.fn_cobranca_ligada() then
+    select p.teto_ia_usd_cents, p.franquia_conversas_ia
+      into v_teto, v_franquia
+      from public.cobranca_assinaturas a
+      join public.cobranca_planos p on p.id = a.plano_id
+     where a.organization_id = p_org;
+  end if;
+  if not found then
+    return query select false, null::integer, null::integer, null::timestamptz, null::timestamptz,
+                        null::boolean, null::numeric, null::integer;
+    return;
+  end if;
+
+  select c.inicio, c.fim, c.pelo_periodo_pago into v_inicio, v_fim, v_pago
+    from public.fn_ciclo_de_ia(p_org) c;
+
+  select coalesce(sum(l.cost_cents), 0)::numeric,
+         count(distinct l.contact_id) filter (
+           where l.status = 'ok'
+             and l.contact_id is not null
+             and l.purpose in ('agent_turn', 'followup_turn', 'bot_respond', 'automation_ai_message')
+         )::integer
+    into v_gasto, v_conversas
+    from public.llm_calls l
+   where l.organization_id = p_org
+     and l.origem_da_chave = 'plataforma'
+     and l.created_at >= v_inicio
+     and l.created_at < v_fim;
+
+  select count(*)::integer
+    into v_comentarios
+    from public.decisoes_de_comentario d
+    join public.llm_calls l on l.id = d.llm_call_id and l.organization_id = d.organization_id
+   where d.organization_id = p_org
+     and d.conta_na_franquia_em >= v_inicio
+     and d.conta_na_franquia_em < v_fim
+     and l.origem_da_chave = 'plataforma';
+
+  return query select true, v_teto, v_franquia, v_inicio, v_fim, v_pago, v_gasto,
+                      v_conversas + coalesce(v_comentarios, 0);
+end;
+$$;
+
+revoke execute on function public.fn_ia_do_plano(uuid) from public, anon, authenticated;
+grant  execute on function public.fn_ia_do_plano(uuid) to service_role;
+
 -- ── F. o contato já está na franquia deste ciclo? ────────────────────────────
 create or replace function public.fn_contato_na_franquia(p_org uuid, p_contato uuid)
 returns boolean
@@ -95224,6 +95312,399 @@ create trigger trg_social_comments_enfileira_turno
   after insert on public.social_comments
   for each row execute function public.fn_enfileirar_turno_de_comentario();
 
+
+-- ---- agente de comentários: publicar sem número (migration 9844) ----
+-- Espelho de supabase/migrations/20261214200000_9844_publicar_agente_de_comentarios.sql.
+-- O agente de comentários (channel = 'comments') não atende por número: a função
+-- de publicar pula a conferência do canal para ele. Última definição da função.
+create or replace function public.fn_publish_ai_agent_version(
+  p_org_id uuid,
+  p_agent_id uuid,
+  p_version_id uuid,
+  p_platform_credential_verified boolean,
+  p_expected_provenance text
+)
+returns table (
+  agent_id uuid,
+  version_id uuid,
+  previous_version_id uuid,
+  published_at timestamptz
+)
+language plpgsql
+security definer
+set search_path to 'public'
+as $$
+declare
+  v_agent record;
+  v_version record;
+  v_credential record;
+  v_session record;
+  v_model_count integer;
+  v_previous_version_id uuid;
+  v_published_at timestamptz := now();
+begin
+  select a.id, a.organization_id, a.published_version_id, a.archived_at, a.channel
+    into v_agent
+  from public.ai_agents a
+  where a.id = p_agent_id
+  for update;
+
+  if not found then
+    raise exception 'agent_not_found' using errcode = 'P0001';
+  end if;
+  if v_agent.organization_id <> p_org_id then
+    raise exception 'agent_not_found' using errcode = 'P0001';
+  end if;
+  if v_agent.archived_at is not null then
+    raise exception 'agent_archived' using errcode = 'P0001';
+  end if;
+
+  select v.id, v.organization_id, v.agent_id, v.status, v.provider, v.model,
+         v.credential_id, v.channel_session_id, v.provisioning_origin
+    into v_version
+  from public.ai_agent_versions v
+  where v.id = p_version_id
+  for update;
+
+  if not found then
+    raise exception 'version_not_found' using errcode = 'P0001';
+  end if;
+  if v_version.agent_id <> p_agent_id or v_version.organization_id <> p_org_id then
+    raise exception 'version_not_found' using errcode = 'P0001';
+  end if;
+  if p_expected_provenance is not null and (
+    p_expected_provenance not in('onboarding','legacy_reconciliation') or
+    v_version.provisioning_origin is distinct from p_expected_provenance or
+    (select count(*) from public.ai_agent_versions own_version where own_version.organization_id=p_org_id and own_version.agent_id=p_agent_id)<>1
+  ) then raise exception 'existing_version_requires_review' using errcode='P0001';end if;
+  if v_version.status not in ('draft', 'superseded') then
+    raise exception 'version_invalid_state' using errcode = 'P0001';
+  end if;
+
+  if v_version.credential_id is null and p_platform_credential_verified is not true then
+    raise exception 'credential_missing' using errcode = 'P0001';
+  end if;
+
+  if v_version.credential_id is not null then
+  select c.id, c.organization_id, c.provider, c.is_active, c.validated_at,
+         c.models_available
+    into v_credential
+  from public.ai_provider_credentials c
+  where c.id = v_version.credential_id;
+
+  if not found or v_credential.organization_id <> p_org_id then
+    raise exception 'credential_not_found' using errcode = 'P0001';
+  end if;
+  if not v_credential.is_active then
+    raise exception 'credential_inactive' using errcode = 'P0001';
+  end if;
+  if v_credential.validated_at is null then
+    raise exception 'credential_not_validated' using errcode = 'P0001';
+  end if;
+  if v_credential.provider <> v_version.provider then
+    raise exception 'credential_provider_mismatch' using errcode = 'P0001';
+  end if;
+
+  end if;
+
+  -- Agente de comentários (migration 9844): não atende por número. As conexões
+  -- que ele atende são operação, em `agentes_de_comentarios_canais`, e mudam
+  -- sem republicar; o gatilho da 9843 só enfileira para conexão com regra.
+  -- A versão dele nasce sem `channel_session_id`, e a conferência do canal
+  -- abaixo o recusaria sempre com `channel_session_not_found`.
+  if v_agent.channel is distinct from 'comments' then
+    -- Especialistas de roteador não têm channel_session_id na própria versão:
+    -- o roteador é dono do canal, e o runtime os carrega SOMENTE por agent_id.
+    -- Não requerer roteador ATIVO: os membros precisam ser publicados ANTES de
+    -- ativá-lo, sem competir com o agente publicado diretamente no canal.
+    if v_version.channel_session_id is null then
+      select s.id, s.organization_id, s.status
+        into v_session
+      from public.ai_router_members rm
+      join public.ai_routers r
+        on r.id = rm.router_id and r.organization_id = p_org_id
+      join public.channel_sessions s
+        on s.id = r.channel_session_id and s.organization_id = p_org_id
+      where rm.agent_id = p_agent_id and rm.organization_id = p_org_id
+      order by (s.status = 'WORKING') desc, r.created_at asc, r.id asc
+      limit 1;
+    else
+      select s.id, s.organization_id, s.status
+        into v_session
+      from public.channel_sessions s
+      where s.id = v_version.channel_session_id;
+    end if;
+
+    if not found or v_session.organization_id <> p_org_id then
+      raise exception 'channel_session_not_found' using errcode = 'P0001';
+    end if;
+    if v_session.status <> 'WORKING' then
+      raise exception 'channel_session_offline' using errcode = 'P0001';
+    end if;
+  end if;
+
+  -- `custom` e o login por assinatura consultam um catálogo autenticado ou
+  -- específico da empresa; quem confirma que o modelo existe é a lista
+  -- gravada na credencial já conferida acima. Não usar `ai_models`, que é
+  -- global entre organizações.
+  if v_version.provider in ('custom', 'openai-assinatura') then
+    if v_version.credential_id is null then
+      raise exception 'model_not_found' using errcode = 'P0001';
+    end if;
+    if not (v_version.model = any(coalesce(v_credential.models_available, '{}'::text[]))) then
+      raise exception 'model_not_found' using errcode = 'P0001';
+    end if;
+  else
+    select count(*)
+      into v_model_count
+    from public.ai_models m
+    where m.provider = v_version.provider
+      and m.model_id = v_version.model
+      and m.deprecated_at is null;
+
+    if v_model_count = 0 then
+      raise exception 'model_not_found' using errcode = 'P0001';
+    end if;
+  end if;
+
+  v_previous_version_id := v_agent.published_version_id;
+
+  if v_previous_version_id is not null and v_previous_version_id <> p_version_id then
+    update public.ai_agent_versions
+       set status = 'superseded', superseded_at = v_published_at
+     where id = v_previous_version_id;
+  end if;
+
+  update public.ai_agent_versions
+     set status = 'published',
+         published_at = v_published_at,
+         superseded_at = null
+   where id = p_version_id;
+
+  update public.ai_agents
+     set published_version_id = p_version_id,
+         updated_at = v_published_at
+   where id = p_agent_id;
+
+  return query
+    select p_agent_id, p_version_id, v_previous_version_id, v_published_at;
+end;
+$$;
+
+revoke execute on function public.fn_publish_ai_agent_version(uuid,uuid,uuid,boolean,text) from public,anon,authenticated;
+grant execute on function public.fn_publish_ai_agent_version(uuid,uuid,uuid,boolean,text) to service_role;
+
+-- ---- agente de comentários: franquia conta o comentário respondido (migration 9845) ----
+-- Espelho de supabase/migrations/20261215120000_9845_franquia_conta_comentario.sql (a coluna e o índice).
+-- A função fica no bloco "(migration 9845, a função)", logo depois da 9825: aqui ela cairia
+-- na faixa do Vix, que não pode citar o plano (tests/unit/assistente-nao-se-mistura-com-o-plano.test.ts).
+alter table public.decisoes_de_comentario
+  add column if not exists conta_na_franquia_em timestamptz;
+
+comment on column public.decisoes_de_comentario.conta_na_franquia_em is
+  'Quando a resposta pública ou privada desta decisão saiu de verdade (não simulada) — conta uma conversa na franquia do plano (P15). Nula: não conta. Quem carimba é lib/comentarios/agentes/execucao.ts.';
+
+create index if not exists decisoes_de_comentario_franquia_idx
+  on public.decisoes_de_comentario (organization_id, conta_na_franquia_em)
+  where conta_na_franquia_em is not null;
+
+-- ---- o responsável do NEGÓCIO aberto na conversa, sem atribuir (migration 9846): as funções ----
+-- Espelho de supabase/migrations/20261215180000_9846_responsavel_do_negocio_na_conversa.sql, PRIMEIRA metade:
+-- cria FUNÇÃO, então entra ANTES da VARREDURA anon. O campo calculado `responsaveis_do_negocio`, o helper
+-- `fn_contatos_dos_meus_negocios` e a nova (última) definição de `fn_inbox_contagens` (Minhas conta a conversa
+-- sem atendente do cliente cujo negócio aberto é meu). A policy fica na segunda metade, no fim do arquivo.
+
+-- ─── (A) o campo calculado ───────────────────────────────────────────────────
+create or replace function public.responsaveis_do_negocio(c public.conversations)
+returns uuid[]
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+  select coalesce(array_agg(d.owner_user_id order by d.ultimo desc, d.owner_user_id), '{}'::uuid[])
+    from (
+      select l.owner_user_id, max(l.updated_at) as ultimo
+        from public.crm_leads l
+       where l.organization_id = c.organization_id
+         and l.contact_id = c.contact_id
+         and l.status = 'open'
+         and l.owner_user_id is not null
+       group by l.owner_user_id
+    ) d;
+$$;
+
+comment on function public.responsaveis_do_negocio(public.conversations) is
+  'Campo calculado (migration 9846): donos humanos dos negócios ABERTOS do contato da conversa, do negócio mexido por último para o primeiro. SECURITY INVOKER: a RLS de crm_leads decide o que cada um enxerga. Exibido no Inbox quando a conversa não tem atendente e lido por Minhas; não atribui nada nem cala a IA.';
+
+revoke execute on function public.responsaveis_do_negocio(public.conversations) from public, anon;
+grant execute on function public.responsaveis_do_negocio(public.conversations) to authenticated, service_role;
+
+-- ─── (C) o helper da visibilidade ────────────────────────────────────────────
+create or replace function public.fn_contatos_dos_meus_negocios()
+returns table (organization_id uuid, contact_id uuid)
+language plpgsql stable security definer
+set search_path = public
+as $$
+begin
+  return query
+    select distinct l.organization_id, l.contact_id
+      from public.crm_leads l
+     where l.owner_user_id = auth.uid()
+       and l.status = 'open'
+       and l.contact_id is not null
+       and public.fn_user_role_in_org(l.organization_id) is not null;
+end;
+$$;
+
+revoke all on function public.fn_contatos_dos_meus_negocios() from public, anon;
+grant execute on function public.fn_contatos_dos_meus_negocios() to authenticated, service_role;
+
+comment on function public.fn_contatos_dos_meus_negocios() is
+  'Contatos com negócio ABERTO do chamador (owner_user_id = auth.uid()), por organização em que ele é membro (migration 9846). Lida por conversations_select para a conversa SEM atendente; não concede leitura de nada por si.';
+
+-- ─── (B) Minhas conta a conversa sem atendente do negócio que é meu ──────────
+-- Corpo idêntico ao da 9672; só o predicado `minha` ganha o terceiro termo.
+create or replace function public.fn_inbox_contagens(
+  p_org uuid,
+  p_canal uuid default null,
+  p_setor uuid default null,
+  p_atendente uuid default null,
+  p_so_nao_lidas boolean default false,
+  p_usuario uuid default null,
+  p_participadas uuid[] default '{}',
+  p_comandos text[] default '{}',
+  p_prefiltro boolean default true,
+  p_encerrados text[] default '{closed,archived,resolved}',
+  p_terminais text[] default '{closed,archived}',
+  p_desativados uuid[] default '{}',
+  p_pessoais uuid[] default '{}',
+  p_pessoais_visiveis uuid[] default '{}',
+  p_setores uuid[] default '{}',
+  p_teto integer default 100
+) returns jsonb
+language sql
+stable
+security invoker
+set search_path = public
+as $$
+with base as materialized (
+  select
+    c.status,
+    c.assigned_to_user_id,
+    c.sector_id,
+    coalesce(c.contact_id = any(p_pessoais_visiveis), false) as pessoal_proprio,
+    coalesce(c.contact_id = any(p_pessoais), false) as pessoal_excluida,
+    -- O pré-filtro do comando (#4325, item 1): condição NECESSÁRIA de
+    -- `aguardando`/`automatico`, não a decisão. Quem decide é a função.
+    (not p_prefiltro
+      or (c.assigned_to_user_id is null and not (c.status = any(p_encerrados)))) as pref_ok,
+    (p_atendente is null or c.assigned_to_user_id = p_atendente) as do_atendente,
+    -- O filtro de fila da TELA não entra no mapa por fila: cada setor é contado
+    -- com o seu próprio id, e manter o da URL pediria `sector_id = A AND = B`.
+    (p_setor is null or c.sector_id = p_setor) as do_setor,
+    case
+      when (not p_prefiltro
+            or (c.assigned_to_user_id is null and not (c.status = any(p_encerrados))))
+        then public.comando_da_conversa(c)
+    end as comando,
+    (p_usuario is not null and c.assigned_to_user_id = p_usuario)
+      or c.id = any(p_participadas)
+      -- 9846: a conversa SEM atendente, ainda viva, do cliente cujo negócio
+      -- aberto é meu. O CASE curto-circuita: o campo calculado só roda na linha
+      -- sem dono e fora dos terminais (a mesma lista que a contagem de Minhas usa).
+      or case
+           when p_usuario is not null
+                and c.assigned_to_user_id is null
+                and not (c.status = any(p_terminais))
+             then coalesce(p_usuario = any(public.responsaveis_do_negocio(c)), false)
+           else false
+         end as minha
+  from public.conversations c
+  where c.organization_id = p_org
+    and (p_canal is null or c.channel_session_id = p_canal)
+    and (not p_so_nao_lidas or c.unread_count_for_assignee > 0)
+    and (coalesce(array_length(p_desativados, 1), 0) = 0
+         or not (c.channel_session_id = any(p_desativados)))
+    -- O pessoal do PRÓPRIO usuário entra para ser contado na aba "Pessoal" e sai
+    -- de todas as outras por `pessoal_excluida`; o pessoal de outra pessoa não
+    -- entra de jeito nenhum. É a mesma exclusão da rota, com o mesmo `not in`.
+    and (coalesce(array_length(p_pessoais, 1), 0) = 0
+         or not coalesce(c.contact_id = any(p_pessoais), false)
+         or coalesce(c.contact_id = any(p_pessoais_visiveis), false))
+), agregado as (
+  select
+    grouping(b.sector_id) = 1 as total,
+    b.sector_id,
+    count(*) filter (where not b.pessoal_excluida and b.do_setor and b.do_atendente and b.pref_ok
+                       and b.comando = any(p_comandos)) as n_fila,
+    -- O mapa por fila não herda o setor da URL (o `semOFiltroDaTela` de antes).
+    count(*) filter (where not b.pessoal_excluida and b.do_atendente and b.pref_ok
+                       and b.comando = any(p_comandos)) as n_fila_mapa,
+    count(*) filter (where not b.pessoal_excluida and b.do_setor and b.do_atendente and b.pref_ok
+                       and b.comando = 'automatico') as n_automatico,
+    -- "Minhas" IGNORA o atendente escolhido pelo gerente: a lista da aba pede
+    -- `assigned_to=me`, que vence a escolha (mesma regra de antes).
+    count(*) filter (where not b.pessoal_excluida and b.do_setor and b.minha
+                       and not (b.status = any(p_terminais))) as n_mine,
+    count(*) filter (where not b.pessoal_excluida and b.do_setor and b.do_atendente
+                       and b.status <> 'archived') as n_all,
+    count(*) filter (where not b.pessoal_excluida and b.do_setor and b.do_atendente
+                       and b.status = 'closed') as n_closed,
+    count(*) filter (where not b.pessoal_excluida and b.do_setor and b.do_atendente
+                       and b.status = 'archived') as n_archived,
+    count(*) filter (where b.pessoal_proprio and b.do_setor and b.do_atendente) as n_pessoal
+  from base b
+  group by grouping sets ((), (b.sector_id))
+), totais as (
+  select
+    coalesce(max(n_fila) filter (where total), 0) as n_fila,
+    coalesce(max(n_automatico) filter (where total), 0) as n_automatico,
+    coalesce(max(n_mine) filter (where total), 0) as n_mine,
+    coalesce(max(n_all) filter (where total), 0) as n_all,
+    coalesce(max(n_closed) filter (where total), 0) as n_closed,
+    coalesce(max(n_archived) filter (where total), 0) as n_archived,
+    coalesce(max(n_pessoal) filter (where total), 0) as n_pessoal,
+    -- O grupo com `sector_id is null` é o das conversas sem fila: não é uma fila.
+    coalesce(jsonb_object_agg(sector_id, n_fila_mapa)
+               filter (where not total and sector_id is not null), '{}'::jsonb) as mapa
+  from agregado
+)
+select jsonb_build_object(
+  'fila', t.n_fila,
+  'automatico', t.n_automatico,
+  'mine', t.n_mine,
+  'all', t.n_all,
+  'closed', least(t.n_closed, greatest(p_teto - 1, 0)),
+  'closed_truncada', t.n_closed >= p_teto,
+  'archived', least(t.n_archived, greatest(p_teto - 1, 0)),
+  'archived_truncada', t.n_archived >= p_teto,
+  'pessoal', t.n_pessoal,
+  -- Toda fila da organização aparece, inclusive com zero: o seletor mostra o
+  -- número ao lado do nome, e chave ausente viraria `undefined` na tela.
+  'por_fila', coalesce(pf.por_fila, '{}'::jsonb)
+)
+from totais t
+cross join lateral (
+  select jsonb_object_agg(s, coalesce((t.mapa ->> s::text)::int, 0)) as por_fila
+  from unnest(p_setores) as s
+) pf;
+$$;
+
+comment on function public.fn_inbox_contagens(
+  uuid, uuid, uuid, uuid, boolean, uuid, uuid[], text[], boolean, text[], text[],
+  uuid[], uuid[], uuid[], uuid[], integer
+) is
+  'As contagens das abas do Inbox numa varredura só (#4325): fila, automático, minhas, todas, fechadas e arquivadas — mais o pessoal e o mapa por fila. SECURITY INVOKER de propósito: a RLS de conversations continua valendo, e um agent em modo own* recebe o próprio escopo. As réguas (pessoal, canais desativados, pré-filtro do comando e marcador) continuam no TypeScript; a função recebe o resultado delas por parâmetro. Não é usada quando há etiqueta escolhida — ali a rota segue no caminho antigo, para não duplicar a régua do marcador em SQL.';
+
+revoke execute on function public.fn_inbox_contagens(
+  uuid, uuid, uuid, uuid, boolean, uuid, uuid[], text[], boolean, text[], text[],
+  uuid[], uuid[], uuid[], uuid[], integer
+) from public, anon;
+grant execute on function public.fn_inbox_contagens(
+  uuid, uuid, uuid, uuid, boolean, uuid, uuid[], text[], boolean, text[], text[],
+  uuid[], uuid[], uuid[], uuid[], integer
+) to authenticated, service_role;
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --
@@ -103351,6 +103832,41 @@ create index if not exists idx_conversations_org_id
 alter function public.fn_conversa_calcula_trava_do_contato()
   set plan_cache_mode = force_custom_plan;
 
+-- ---- o responsável do NEGÓCIO aberto na conversa (migration 9846): a policy ----
+-- SEGUNDA metade do espelho da 9846. `alter policy` sobre o texto da 9517 (bloco acima), com a sétima
+-- cláusula: o dono do negócio aberto lê a conversa SEM atendente do contato dele. Não cria função.
+-- ─── (C) a disjunção na policy ───────────────────────────────────────────────
+-- `alter policy` (um comando só, atômico), sobre o texto vigente da 9517, com a
+-- sétima cláusula no fim. `(select auth.uid())` fica onde estava (9517).
+alter policy conversations_select on public.conversations
+  using ((( SELECT public.fn_is_platform_admin() AS fn_is_platform_admin) OR (organization_id IN ( SELECT s.organization_id
+   FROM public.fn_conversation_scope() s(organization_id, org_wide_read, sees_unassigned)
+  WHERE s.org_wide_read)) OR ((assigned_to_user_id = (select auth.uid())) AND (organization_id IN ( SELECT s.organization_id
+   FROM public.fn_conversation_scope() s(organization_id, org_wide_read, sees_unassigned)))) OR ((assigned_to_user_id IS NULL) AND (organization_id IN ( SELECT s.organization_id
+   FROM public.fn_conversation_scope() s(organization_id, org_wide_read, sees_unassigned)
+  WHERE s.sees_unassigned))) OR (EXISTS ( SELECT 1
+   FROM public.conversation_participants cp
+  WHERE ((cp.conversation_id = conversations.id) AND (cp.organization_id = conversations.organization_id) AND (cp.user_id = (select auth.uid())) AND (cp.left_at IS NULL) AND (NOT (EXISTS ( SELECT 1
+           FROM public.contacts pc
+          WHERE ((pc.id = conversations.contact_id) AND (pc.organization_id = conversations.organization_id) AND pc.is_personal))))))) OR ((sector_id IS NOT NULL) AND ((organization_id, sector_id) IN ( SELECT s.organization_id,
+    s.sector_id
+   FROM public.fn_conversation_sector_scope() s(organization_id, sector_id))) AND (NOT (EXISTS ( SELECT 1
+   FROM public.contacts pc
+  WHERE ((pc.id = conversations.contact_id) AND (pc.organization_id = conversations.organization_id) AND pc.is_personal))))) OR ((assigned_to_user_id IS NULL) AND ((organization_id, contact_id) IN ( SELECT m.organization_id,
+    m.contact_id
+   FROM public.fn_contatos_dos_meus_negocios() m(organization_id, contact_id))) AND (NOT (EXISTS ( SELECT 1
+   FROM public.contacts pc
+  WHERE ((pc.id = conversations.contact_id) AND (pc.organization_id = conversations.organization_id) AND pc.is_personal)))))));
+
+-- ---- aviso ao dono do negócio: um aberto por conversa e dono (migration 9847) ----
+-- O handler `lib/notifications/aviso-ao-dono-do-negocio.handler.ts` confere
+-- antes de inserir; o índice fecha a corrida de dois `message.received` da
+-- mesma conversa processados ao mesmo tempo (quem chega segundo recebe 23505
+-- e trata como "já avisado").
+create unique index if not exists uniq_aviso_mensagem_sem_atendente_aberto
+  on public.agent_inbox_items (organization_id, ref_id, para_user_id)
+  where kind = 'mensagem_sem_atendente' and status = 'open';
+
 -- ---- posse dos objetos de public converge de novo, no fim do arquivo (migration 9651) ----
 --
 -- A chamada de cima alinhou o que o apêndice já tinha criado até os módulos serem reaplicados.
@@ -103358,6 +103874,7 @@ alter function public.fn_conversa_calcula_trava_do_contato()
 -- instalação cuja SUPABASE_DB_ADMIN_URL foi declarada depois de o banco existir, "quem aplica"
 -- não é o dono majoritário. Sem esta segunda passada o `public` terminaria a atualização
 -- divergente de novo, e a próxima seria a que quebra.
+
 do $f$ begin perform public.fn_normalizar_posse_do_public(); end $f$;
 
 notify pgrst, 'reload schema';

@@ -241,6 +241,9 @@ export const CURATED_FIELDS: Record<TriggerEvent, CuratedField[]> = {
     { value: "event.erro.codigo", label: "Código do erro", op: "eq" },
     { value: "contact.tags", label: "Tags do contato", op: "contains", lista: true },
   ],
+  // A mensagem que saiu filtra como a que chegou: texto e tags do contato.
+  "message.sent": MESSAGE_FIELDS,
+  "message.outbound": MESSAGE_FIELDS,
   "lead.tag_added": [...LEAD_FIELDS, TAG_ADDED_FIELD],
   "contact.tag_added": [TAG_ADDED_FIELD],
   // #2812 — quem filtra "o contato ganhou telefone" filtra por QUEM é o contato
