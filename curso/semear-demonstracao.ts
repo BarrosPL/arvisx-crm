@@ -798,7 +798,13 @@ export async function semearBase(): Promise<Contexto> {
   // o formato que a tela do agente conhece; com o prefixo do gateway, o campo "Modelo" aparecia vazio
   const MODELO = "claude-sonnet-4-6";
   const agentes = exigir(
-    await db.from("ai_agents").select("id, published_version_id").eq("organization_id", org),
+    // Só agentes de atendimento: o de comentários (curso/semear/agente-de-comentarios.ts) é
+    // apagado pela semente dele depois desta base; sem o filtro, ele podia virar a "Bia".
+    await db
+      .from("ai_agents")
+      .select("id, published_version_id")
+      .eq("organization_id", org)
+      .or("channel.is.null,channel.neq.comments"),
     "ai_agents",
   ) as Array<{ id: string; published_version_id: string | null }>;
   const agenteId =

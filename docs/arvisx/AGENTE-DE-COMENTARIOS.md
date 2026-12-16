@@ -6,6 +6,9 @@
 > **Conexões › Facebook / Instagram** (conexão direta com a Meta). Sem essa conexão, o item
 > "Comentários" nem aparece no menu.
 > **Como funciona por dentro:** [`docs/integracao/comentarios-sociais.md`](../integracao/comentarios-sociais.md).
+> **No app:** o Guia de uso (menu › Guia de uso › Agentes) tem as lições "Criar um agente de
+> comentários", "Configurar o agente de comentários" e "Aprovar as sugestões do agente", com a foto
+> de cada tela.
 
 O agente lê cada comentário novo e decide o que fazer: responder em público, chamar a pessoa no
 privado, criar contato e negócio, ocultar um comentário ofensivo ou passar para a equipe. Ele
