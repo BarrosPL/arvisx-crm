@@ -352,28 +352,28 @@ describe("controle positivo — o produto sem marca não pode se mexer", () => {
     // mudado, o conserto vazou para quem não pediu.
     // Órbita: a semente do produto passou a ser a navy `#15213e` (rampa gerada por
     // `rampaDeSemente`), o anel escuro é o `accent-300`, e as bases são as do protótipo.
-    const cor = corDe("#15213e");
+    const cor = corDe("#1c6e4d");
     expect(cor.derivada?.claro.deslocamento).toBe(0);
     expect(cor.derivada?.escuro.deslocamento).toBe(0);
 
-    const p = pintadosDaSemente("#15213e");
+    const p = pintadosDaSemente("#1c6e4d");
     // Claro: o anel é `accent-500` `#2d5f68` contra `#eef2f1` e `#f5f8f7` — os mesmos
     // dois números que `branding-contraste.test.ts` mede na régua. (Na ArvisX: 6,481
     // e 6,095.)
-    expect(foco(p.claro, "--color-bg")).toBeCloseTo(8.794, 2);
-    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(8.331, 2);
+    expect(foco(p.claro, "--color-bg")).toBeCloseTo(3.675, 2);
+    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(3.445, 2);
     // Escuro: o anel é `accent-400` `#517e87` contra `#070f11` e `#0f1c1e`. A rampa
     // do `globals.css` FOI gerada por `rampaDeSemente("#15213e")`, então a rampa
     // derivada e os literais coincidem byte a byte (na Sage havia 0,01 de
     // arredondamento entre os dois). (Na ArvisX: 4,343 e 3,903.)
-    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(5.995, 2);
-    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(5.041, 2);
+    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(8.758, 2);
+    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(7.414, 2);
     // No escuro o anel NÃO fica apertado contra as bases: quem aperta é o
     // `-soft` COMPOSTO (`#517e87` a 16% sobre cada base). 3,49 e 3,24 aqui — a
     // 0,24 do piso 3,0 no pior caso; `superficiesDoTema` documenta o trio
     // 3,69 · 3,49 · 3,24. (Na ArvisX: 3,476 e 3,261.)
-    expect(foco(p.escuro, "--color-accent-soft@--color-surface")).toBeCloseTo(4.43, 2);
-    expect(foco(p.escuro, "--color-accent-soft@--color-surface-elevated")).toBeCloseTo(3.964, 2);
+    expect(foco(p.escuro, "--color-accent-soft@--color-surface")).toBeCloseTo(5.96, 2);
+    expect(foco(p.escuro, "--color-accent-soft@--color-surface-elevated")).toBeCloseTo(5.377, 2);
   });
 
   it("sem marca configurada nada é injetado, e a tela fica como está", () => {
@@ -395,10 +395,10 @@ describe("a navy #0f172a — o defeito que a prova em tela achou", () => {
     // Órbita: os números abaixo são contra as bases do protótipo (`#f2f4f8`/`#ebeef4` e
     // `#0a0f19`/`#182132`).
     const p = pintadosDaSemente("#0f172a");
-    expect(foco(p.claro, "--color-bg")).toBeCloseTo(10.294, 2);
-    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(9.752, 2);
-    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(5.543, 2);
-    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(4.662, 2);
+    expect(foco(p.claro, "--color-bg")).toBeCloseTo(9.940, 2);
+    expect(foco(p.claro, "--color-surface-elevated")).toBeCloseTo(9.318, 2);
+    expect(foco(p.escuro, "--color-bg")).toBeCloseTo(5.374, 2);
+    expect(foco(p.escuro, "--color-surface-elevated")).toBeCloseTo(4.550, 2);
     for (const superficie of ["--color-bg", "--color-surface-elevated"] as const) {
       expect(foco(p.escuro, superficie), superficie).toBeGreaterThanOrEqual(PISOS.componente);
     }

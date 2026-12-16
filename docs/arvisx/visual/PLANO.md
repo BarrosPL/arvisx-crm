@@ -39,6 +39,12 @@ Este é o plano para trazer o protótipo aprovado `frontend-novo` ("Órbita") pa
 
 Decisão do Lucas (14/12/2026). A fachada de acesso — `app/(public)/layout.tsx`, login, MFA, esqueci a senha e trocar senha — fica com o layout, a estrutura, os textos e os elementos de hoje. Nenhuma etapa redesenha essas telas, e o login do protótipo `frontend-novo` NÃO é usado. Muda só a paleta: o painel continua escuro nos dois temas, trocando o petróleo e o ouro antigos pelo navy (`#111a2b`) e o ouro do Órbita; o celular de amostra do painel (`fachada.css`) usa as superfícies escuras do Órbita; o formulário deixou de ser preso no claro e segue o tema, escuro por padrão, com os tokens da etapa 1. Feito no PR da branch `visual/login-cores`.
 
+## Decisão: paleta "Cinza claro" e o app abre no claro (16/12/2026)
+
+Decisão do Lucas. O desenho Órbita fica; mudam só as cores. Branco e cinza dominam (fundo `#eff0f2`, cartões `#ffffff`), o botão principal é cinza-chumbo (`#3d434b`, `--color-cta`) e o verde entra no lugar do ouro como sinal (`--color-ouro*` = `#2e9b6e` / texto `#1c6e4d`). A rampa do accent é `rampaDeSemente("#1c6e4d")`. Sem escolha salva, o app abre no **claro**; o escuro segue no menu do usuário. O logo da marca não muda. Comparação das opções em `docs/arvisx/prototipo/frontend-novo/comparar-cores.html` (fora do git).
+
+Etapas 24, 26, 27, 28 e 29: conferidas em 16/12 — as telas já pintam pelos tokens, então a paleta nova chega nelas sem mudança de componente. A segunda passada das etapas 8 a 25 contra os prints ficou para depois da entrada em produção (decisão do Lucas, 16/12).
+
 ## Etapa 1 — fundação (feita)
 
 - **Tokens** (`app/globals.css`):

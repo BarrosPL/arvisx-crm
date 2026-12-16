@@ -88,7 +88,7 @@ export default async function PublicLayout({ children }: { children: React.React
           `cta` virou petróleo, e o painel escrito com eles ficava claro com
           letra branca. O painel é escuro nos dois temas, como em fachada.css.
         */}
-        <section className="fachada-painel relative flex flex-col justify-between gap-6 overflow-hidden bg-[#111a2b] px-6 py-7 text-white lg:px-14 lg:py-10">
+        <section className="fachada-painel relative flex flex-col justify-between gap-6 overflow-hidden bg-[#1a1d21] px-6 py-7 text-white lg:px-14 lg:py-10">
           {/*
             Sem teto de altura AQUI: o teto do logo de quem hospeda é o do
             próprio `<img>` (80 px de altura, 192 px de largura — ver o
@@ -156,14 +156,14 @@ export default async function PublicLayout({ children }: { children: React.React
             ) : null}
           </div>
           <div className="relative z-[1] hidden lg:block">
-            <p className="mb-4 flex items-center gap-2 font-mono text-[10.5px] tracking-[0.18em] text-[#d9b35e] uppercase before:h-1.5 before:w-1.5 before:rounded-full before:bg-[#d9b35e]">
+            <p className="mb-4 flex items-center gap-2 font-mono text-[10.5px] tracking-[0.18em] text-[#5acb98] uppercase before:h-1.5 before:w-1.5 before:rounded-full before:bg-[#5acb98]">
               {t("O CRM da ArvisX")}
             </p>
             <p className="max-w-[14ch] font-display text-4xl leading-[1.05] font-semibold tracking-[-0.03em] text-white">
               {t("O WhatsApp chega.")}
               <br />
               {t("A")}{" "}
-              <span className="bg-[linear-gradient(100deg,#e6c477,#d4af37_45%,#b8892b)] bg-clip-text text-transparent">
+              <span className="bg-[linear-gradient(100deg,#7fd8b0,#46b583_45%,#2e9b6e)] bg-clip-text text-transparent">
                 {t("IA")}
               </span>{" "}
               {t("atende e vende.")}
@@ -173,19 +173,19 @@ export default async function PublicLayout({ children }: { children: React.React
                 "Agentes de IA que atendem, qualificam e vendem no WhatsApp, dentro do CRM da sua empresa.",
               )}
             </p>
-            <div className="relative mt-6 h-px w-28 bg-[#364563] after:absolute after:top-[-3px] after:left-0 after:h-[7px] after:w-[7px] after:rounded-full after:bg-[#d9b35e]" />
+            <div className="relative mt-6 h-px w-28 bg-[#40434a] after:absolute after:top-[-3px] after:left-0 after:h-[7px] after:w-[7px] after:rounded-full after:bg-[#5acb98]" />
           </div>
           <ul className="relative z-[1] hidden gap-2.5 text-sm text-[#b3bccc] lg:grid">
             <li className="flex items-center gap-2.5">
-              <Inbox size={18} className="text-[#d9b35e]" aria-hidden />
+              <Inbox size={18} className="text-[#5acb98]" aria-hidden />
               {t("Inbox com a IA e a equipe lado a lado")}
             </li>
             <li className="flex items-center gap-2.5">
-              <Kanban size={18} className="text-[#d9b35e]" aria-hidden />
+              <Kanban size={18} className="text-[#5acb98]" aria-hidden />
               {t("Funil, agenda e propostas no mesmo lugar")}
             </li>
             <li className="flex items-center gap-2.5">
-              <ShieldCheck size={18} className="text-[#d9b35e]" aria-hidden />
+              <ShieldCheck size={18} className="text-[#5acb98]" aria-hidden />
               {t("Seus dados no seu servidor, com LGPD")}
             </li>
           </ul>
@@ -252,15 +252,15 @@ export default async function PublicLayout({ children }: { children: React.React
           </div>
           <span
             aria-hidden
-            className="fa-ponto absolute top-[22%] right-[18%] hidden h-2 w-2 rounded-full bg-[#d9b35e] shadow-[0_0_18px_4px_rgba(217,179,94,0.35)] lg:block"
+            className="fa-ponto absolute top-[22%] right-[18%] hidden h-2 w-2 rounded-full bg-[#5acb98] shadow-[0_0_18px_4px_rgba(90, 203, 152,0.35)] lg:block"
           />
           <span
             aria-hidden
-            className="fa-ponto absolute right-[36%] bottom-[30%] hidden h-[5px] w-[5px] rounded-full bg-[#d9b35e] shadow-[0_0_18px_4px_rgba(217,179,94,0.35)] lg:block"
+            className="fa-ponto absolute right-[36%] bottom-[30%] hidden h-[5px] w-[5px] rounded-full bg-[#5acb98] shadow-[0_0_18px_4px_rgba(90, 203, 152,0.35)] lg:block"
           />
           <span
             aria-hidden
-            className="fa-ponto absolute top-[36%] right-[52%] hidden h-1 w-1 rounded-full bg-[#d9b35e] opacity-70 shadow-[0_0_18px_4px_rgba(217,179,94,0.35)] lg:block"
+            className="fa-ponto absolute top-[36%] right-[52%] hidden h-1 w-1 rounded-full bg-[#5acb98] opacity-70 shadow-[0_0_18px_4px_rgba(90, 203, 152,0.35)] lg:block"
           />
           <p className="hidden font-mono text-[11px] tracking-[0.08em] text-[#8c97ab] uppercase lg:block">
             {marca.nome}
