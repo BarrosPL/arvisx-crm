@@ -16,23 +16,25 @@
  * `app/globals.css`.
  *
  * Design "Órbita": o balão claro passou a `#ebeef4`, e os tons do claro
- * escureceram uns 2% (mesmo matiz) para voltar a passar de 4,5:1.
+ * escureceram uns 2% (mesmo matiz) para voltar a passar de 4,5:1. Paleta
+ * "Cinza claro" (16/12/2026): o balão claro é `#e7e9ec`, e os tons escureceram
+ * mais ~4% para ficar em 4,6:1 ou mais.
  */
 import type { RemetenteDeGrupo } from "@/lib/messaging/remetente-de-grupo";
 
 export const PALETA_DE_PARTICIPANTES = [
-  { claro: "#c42087", escuro: "#f24fae" },
-  { claro: "#0367d4", escuro: "#398eff" },
-  { claro: "#06786e", escuro: "#02a698" },
-  { claro: "#b64601", escuro: "#fc6d26" },
-  { claro: "#8b40e1", escuro: "#aa70fe" },
-  { claro: "#077955", escuro: "#35cd96" },
-  { claro: "#c82f36", escuro: "#f55958" },
-  { claro: "#01748e", escuro: "#00b2d6" },
-  { claro: "#806804", escuro: "#c4a000" },
-  { claro: "#5561c6", escuro: "#7c8cf8" },
-  { claro: "#ad4865", escuro: "#ff8fab" },
-  { claro: "#4b7503", escuro: "#8bc34a" },
+  { claro: "#bf1f84", escuro: "#f24fae" },
+  { claro: "#0364cf", escuro: "#398eff" },
+  { claro: "#06746b", escuro: "#02a698" },
+  { claro: "#b24501", escuro: "#fc6d26" },
+  { claro: "#873eda", escuro: "#aa70fe" },
+  { claro: "#077653", escuro: "#35cd96" },
+  { claro: "#c22e34", escuro: "#f55958" },
+  { claro: "#01718a", escuro: "#00b2d6" },
+  { claro: "#7d6504", escuro: "#c4a000" },
+  { claro: "#525ec0", escuro: "#7c8cf8" },
+  { claro: "#a94662", escuro: "#ff8fab" },
+  { claro: "#4a7303", escuro: "#8bc34a" },
 ] as const;
 
 export type CorDoParticipante = (typeof PALETA_DE_PARTICIPANTES)[number];
