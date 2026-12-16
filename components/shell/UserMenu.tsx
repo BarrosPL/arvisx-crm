@@ -72,18 +72,14 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              // O nome acessível CONTÉM o texto à vista (iniciais, nome e
-              // organização): o axe reprova `label-content-name-mismatch` quando
-              // o botão mostra o nome da pessoa e o rótulo diz só as iniciais.
-              aria-label={[
-                `${t("Menu do usuário")}: ${initials(user.full_name, user.email)}`,
-                user.full_name ?? user.email,
-                org?.name,
-              ]
-                .filter(Boolean)
-                .join(" ")}
+              // Sem `aria-label`: o nome acessível sai do PRÓPRIO conteúdo, com o
+              // prefixo só para leitor de tela. Um rótulo montado à mão nunca bate
+              // letra a letra com o texto à vista (as iniciais e o nome ficam
+              // colados no DOM, sem espaço), e o axe reprova
+              // `label-content-name-mismatch` — foi o que o e2e da 16/12 pegou.
               className="order-first flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-sidebar-hover"
             >
+              <span className="sr-only">{`${t("Menu do usuário")}: `}</span>
               <Avatar className="h-8 w-8 shrink-0">
                 {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
                 <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>

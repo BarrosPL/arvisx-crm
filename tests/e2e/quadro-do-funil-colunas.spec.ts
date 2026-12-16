@@ -296,10 +296,18 @@ test.describe("Quadro do funil — coluna vazia acompanha a rolagem e cabeçalho
 
       // O CONTORNO DE CIMA é do próprio cabeçalho (o defeito era a borda ser da
       // coluna e sair da tela). Lido do `getComputedStyle`, não da classe escrita.
+      // Desenho Órbita (16/12/2026): a coluna deixou de ter contorno visível (é um
+      // bloco `bg-surface-elevated` com borda transparente, como no protótipo).
+      // O que o teste protege continua: o cabeçalho preso tem a MESMA borda de cima
+      // que a coluna dele, em espessura, estilo e cor — sem emenda ao rolar. Na
+      // coluna colorida (opção de cada pessoa) as duas ficam com a cor da etapa.
       const borda = await cabecalho.evaluate((el) => {
         const s = getComputedStyle(el);
         return { largura: s.borderTopWidth, estilo: s.borderTopStyle, cor: s.borderTopColor };
       });
+      const bordaDaColuna = await page
+        .locator(`[data-etapa-do-quadro="${etapa.id}"]`)
+        .evaluate((el) => getComputedStyle(el).borderTopColor);
       expect(
         parseFloat(borda.largura),
         `cabeçalho de ${etapa.nome} sem espessura de borda em cima (${borda.largura})`,
@@ -307,8 +315,8 @@ test.describe("Quadro do funil — coluna vazia acompanha a rolagem e cabeçalho
       expect(borda.estilo, `borda de cima de ${etapa.nome} não é sólida`).toBe("solid");
       expect(
         borda.cor,
-        `borda de cima de ${etapa.nome} transparente (${borda.cor})`,
-      ).not.toMatch(/rgba?\([^)]*,\s*0\s*\)$/);
+        `borda de cima de ${etapa.nome} (${borda.cor}) diferente da borda da coluna (${bordaDaColuna})`,
+      ).toBe(bordaDaColuna);
 
       // E o topo do cabeçalho está DENTRO da faixa visível do quadro.
       expect(caixa!.y + caixa!.height).toBeLessThanOrEqual(caixaDoQuadro!.y + caixaDoQuadro!.height + 2);
