@@ -62,9 +62,9 @@ const FIXTURE = [
 describe("extrairRegua — os pares saem do globals.css, nunca de lista à mão", () => {
   it("acha os dois temas, a rampa do produto e os neutros", () => {
     expect(REGUA.rampaDoProduto).toHaveLength(11);
-    expect(REGUA.rampaDoProduto[6]).toBe("#15213e");
+    expect(REGUA.rampaDoProduto[6]).toBe("#1c6e4d");
     expect(REGUA.claro.neutros).toHaveLength(11);
-    expect(REGUA.escuro.neutros[9]).toBe("#0a0f19");
+    expect(REGUA.escuro.neutros[9]).toBe("#121315");
     expect(REGUA.claro.base.map((b) => b.chave)).toEqual([
       "--color-bg",
       "--color-surface",
@@ -139,9 +139,9 @@ describe("extrairRegua — os pares saem do globals.css, nunca de lista à mão"
     // Petróleo: `#0f3d45` × `#eef2f1`, `#2d5f68` × `#eef2f1`, `#2d5f68` × `#f5f8f7`.
     // (Na navy ArvisX eram 10,631 · 6,481 · 6,095.)
     // Órbita (navy `#15213e`): `#15213e` × `#f2f4f8`, `#344467` × `#f2f4f8`, `#344467` × `#ebeef4`.
-    expect(razao("--color-accent", "--color-bg")).toBeCloseTo(14.459, 2);
-    expect(razao(":focus-visible/outline", "--color-bg")).toBeCloseTo(8.794, 2);
-    expect(razao(":focus-visible/outline", "--color-surface-elevated")).toBeCloseTo(8.331, 2);
+    expect(razao("--color-accent", "--color-bg")).toBeCloseTo(5.438, 2);
+    expect(razao(":focus-visible/outline", "--color-bg")).toBeCloseTo(3.675, 2);
+    expect(razao(":focus-visible/outline", "--color-surface-elevated")).toBeCloseTo(3.445, 2);
   });
 
   it("a paleta do produto inteira, como está no CSS, cabe nos pisos", () => {
@@ -439,8 +439,9 @@ describe("reconciliação — quem se move são as NOSSAS semânticas", () => {
     // contra `#f5c518` e `#22c55e`); `warning` `#9a5e0c` gira contra `#f5c518` e
     // `#dc2626` (2); `success` `#1b7650` gira contra `#e11d48` (1). Todos acham saída
     // dentro de `ROTACAO_MAXIMA`, e nenhuma semente da fixture fica sem saída.
-    // Órbita (navy `#15213e`): 11.
-    expect(movimentosNoRun).toBe(11);
+    // Órbita (navy `#15213e`): 11. Cinza claro (accent verde `#1c6e4d`, 16/12/2026): 15 — a
+    // semântica `success` verde fica perto do accent verde e gira mais vezes.
+    expect(movimentosNoRun).toBe(15);
   });
 });
 
@@ -479,8 +480,8 @@ describe("marca acromática — o accent do produto permanece", () => {
     // no tema claro. Na Petróleo quem fica rente é o ESCURO: os neutros de lá ganharam
     // o matiz da tinta, e a folga sobre o piso 0,05 é de 0,0076. O piso continua 0,05
     // pela mesma razão de sempre: ele é da régua, não da paleta do dia.
-    expect(separacaoDoNeutro(REGUA.claro, marca.claro.grauDoAccent, marca.claro.accent)).toBeCloseTo(0.2698, 4);
-    expect(separacaoDoNeutro(REGUA.escuro, marca.escuro.grauDoAccent, marca.escuro.accent)).toBeCloseTo(0.0558, 4);
+    expect(separacaoDoNeutro(REGUA.claro, marca.claro.grauDoAccent, marca.claro.accent)).toBeCloseTo(0.0987, 4);
+    expect(separacaoDoNeutro(REGUA.escuro, marca.escuro.grauDoAccent, marca.escuro.accent)).toBeCloseTo(0.0936, 4);
 
     // Controle negativo: um accent cinza reprovaria as duas guardas. Sem esta linha, os
     // pisos acima poderiam ser satisfeitos por qualquer coisa.

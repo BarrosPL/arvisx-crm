@@ -32,23 +32,23 @@
 
 :root {
   /* Surfaces (light) */
-  --color-bg: #f2f4f8;
+  --color-bg: #eff0f2;
   --color-surface: #ffffff;
-  --color-surface-elevated: #ebeef4;
-  --color-overlay: rgba(10, 16, 28, 0.48);
+  --color-surface-elevated: #e7e9ec;
+  --color-overlay: rgba(15, 18, 22, 0.36);
 
   /* Text (light) */
-  --color-text: #111a2b;
-  --color-text-muted: #444f63;
-  --color-text-subtle: #5f6a7e;
+  --color-text: #1a1d21;
+  --color-text-muted: #474c54;
+  --color-text-subtle: #5e636b;
 
   /* Borders (light) */
-  --color-border: #d7dde7;
-  --color-border-strong: #b9c2d1;
+  --color-border: #dcdfe3;
+  --color-border-strong: #c4c8ce;
   /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
      (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. ArvisX: tom
      da paleta Sage (3,2:1 contra #eef2f1, 3,6:1 contra #ffffff). */
-  --color-border-control: #7a8599;
+  --color-border-control: #7c8189;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -65,17 +65,17 @@
   --color-canal-tiktok: #111111;
 
   /* Accent — Sage (11 stops) */
-  --color-accent-50: #f3f5f9;
-  --color-accent-100: #dde2ec;
-  --color-accent-200: #b6bed1;
-  --color-accent-300: #8490ac;
-  --color-accent-400: #57678a;
-  --color-accent-500: #344467;
-  --color-accent-600: #15213e;
-  --color-accent-700: #162037;
-  --color-accent-800: #171f31;
-  --color-accent-900: #181f2d;
-  --color-accent-950: #181c26;
+  --color-accent-50: #eff7f3;
+  --color-accent-100: #dbede3;
+  --color-accent-200: #b6d9c6;
+  --color-accent-300: #86bea1;
+  --color-accent-400: #56a47f;
+  --color-accent-500: #318b65;
+  --color-accent-600: #1c6e4d;
+  --color-accent-700: #1e583f;
+  --color-accent-800: #1d4835;
+  --color-accent-900: #1c3d2e;
+  --color-accent-950: #0e2118;
   --color-accent: var(--color-accent-600);
   --color-accent-fg: #ffffff;
   --color-accent-soft: var(--color-accent-100);
@@ -85,12 +85,12 @@
      só onde há agente de IA) e o menu solto sobre a névoa. `--color-cta*` é o que o botão
      primário pinta; numa instalação com cor própria, `cssDaMarca` sobrescreve os
      três com o accent calculado, para a marca do revendedor valer no botão também. */
-  --color-brand: #b8892b;
-  --color-cta: #15213a;
+  --color-brand: #2e9b6e;
+  --color-cta: #3d434b;
   --color-cta-fg: #ffffff;
-  --color-cta-hover: #22314f;
-  --color-cta-leve: #e6e9f0;
-  --color-cta-forte: #15213a;
+  --color-cta-hover: #2e333a;
+  --color-cta-leve: #e7e9ec;
+  --color-cta-forte: #3d434b;
   /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
      seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
      (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
@@ -98,31 +98,31 @@
      pela rampa do accent, e o ouro não sai da rampa.
      `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
      perigo): branco no claro, escuro no escuro, onde os status clareiam. */
-  --color-ouro: #b8892b;
-  --color-ouro-texto: #7d5c12;
-  --color-ouro-fundo: #f7eed9;
-  --color-ouro-linha: #e5cf9c;
+  --color-ouro: #2e9b6e;
+  --color-ouro-texto: #1c6e4d;
+  --color-ouro-fundo: #e7f5ee;
+  --color-ouro-linha: #bde2cf;
   --color-on-status: #ffffff;
   --color-sidebar: #ffffff;
-  --color-sidebar-fg: #444f63;
-  --color-sidebar-muted: #5f6a7e;
-  --color-sidebar-border: #d7dde7;
-  --color-sidebar-hover: #ebeef4;
-  --color-sidebar-active: #f7eed9;
-  --color-sidebar-active-fg: #111a2b;
+  --color-sidebar-fg: #474c54;
+  --color-sidebar-muted: #5e636b;
+  --color-sidebar-border: #dcdfe3;
+  --color-sidebar-hover: #e7e9ec;
+  --color-sidebar-active: #e7f5ee;
+  --color-sidebar-active-fg: #1a1d21;
 
   /* Neutrals — greige (11 stops, light) */
-  --color-neutral-50: #f6f7fa;
-  --color-neutral-100: #ebeef4;
-  --color-neutral-200: #e1e6ee;
-  --color-neutral-300: #d7dde7;
-  --color-neutral-400: #b9c2d1;
-  --color-neutral-500: #8c97ab;
-  --color-neutral-600: #5f6a7e;
-  --color-neutral-700: #444f63;
-  --color-neutral-800: #2a3447;
-  --color-neutral-900: #111a2b;
-  --color-neutral-950: #0a0f19;
+  --color-neutral-50: #f6f7f8;
+  --color-neutral-100: #eceef0;
+  --color-neutral-200: #e2e4e7;
+  --color-neutral-300: #d6d9dd;
+  --color-neutral-400: #bcc0c6;
+  --color-neutral-500: #8f949b;
+  --color-neutral-600: #5e636b;
+  --color-neutral-700: #474c54;
+  --color-neutral-800: #2c3036;
+  --color-neutral-900: #1a1d21;
+  --color-neutral-950: #0f1113;
 
   /* States (light) */
   --color-success: #1b7650;
@@ -165,11 +165,11 @@
   --radius-full: 9999px;
 
   /* Shadows — desaturated, neutral-based */
-  --shadow-xs: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
-  --shadow-sm: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
-  --shadow-md: 0 4px 12px rgba(17, 26, 43, 0.08), 0 1px 3px rgba(17, 26, 43, 0.06);
-  --shadow-lg: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
-  --shadow-xl: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
 
   /* Density — Aerada */
   --density-row: 56px;
@@ -337,18 +337,18 @@
    (lib/branding/css.ts), que só ganha consumidor com a tela de marca.
    ───────────────────────────────────────────────────────────────────────── */
 [data-theme="light"] {
-  --color-bg: #f2f4f8;
+  --color-bg: #eff0f2;
   --color-surface: #ffffff;
-  --color-surface-elevated: #ebeef4;
-  --color-overlay: rgba(10, 16, 28, 0.48);
-  --color-text: #111a2b;
-  --color-text-muted: #444f63;
-  --color-text-subtle: #5f6a7e;
-  --color-border: #d7dde7;
-  --color-border-strong: #b9c2d1;
+  --color-surface-elevated: #e7e9ec;
+  --color-overlay: rgba(15, 18, 22, 0.36);
+  --color-text: #1a1d21;
+  --color-text-muted: #474c54;
+  --color-text-subtle: #5e636b;
+  --color-border: #dcdfe3;
+  --color-border-strong: #c4c8ce;
   /* Borda de CONTROLE (campo, seletor): 3:1 contra bg/surface/surface-elevated
      (WCAG 1.4.11). `border` e `border-strong` seguem decorativas. */
-  --color-border-control: #7a8599;
+  --color-border-control: #7c8189;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -372,12 +372,12 @@
      só onde há agente de IA) e o menu solto sobre a névoa. `--color-cta*` é o que o botão
      primário pinta; numa instalação com cor própria, `cssDaMarca` sobrescreve os
      três com o accent calculado, para a marca do revendedor valer no botão também. */
-  --color-brand: #b8892b;
-  --color-cta: #15213a;
+  --color-brand: #2e9b6e;
+  --color-cta: #3d434b;
   --color-cta-fg: #ffffff;
-  --color-cta-hover: #22314f;
-  --color-cta-leve: #e6e9f0;
-  --color-cta-forte: #15213a;
+  --color-cta-hover: #2e333a;
+  --color-cta-leve: #e7e9ec;
+  --color-cta-forte: #3d434b;
   /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
      seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
      (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
@@ -385,29 +385,29 @@
      pela rampa do accent, e o ouro não sai da rampa.
      `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
      perigo): branco no claro, escuro no escuro, onde os status clareiam. */
-  --color-ouro: #b8892b;
-  --color-ouro-texto: #7d5c12;
-  --color-ouro-fundo: #f7eed9;
-  --color-ouro-linha: #e5cf9c;
+  --color-ouro: #2e9b6e;
+  --color-ouro-texto: #1c6e4d;
+  --color-ouro-fundo: #e7f5ee;
+  --color-ouro-linha: #bde2cf;
   --color-on-status: #ffffff;
   --color-sidebar: #ffffff;
-  --color-sidebar-fg: #444f63;
-  --color-sidebar-muted: #5f6a7e;
-  --color-sidebar-border: #d7dde7;
-  --color-sidebar-hover: #ebeef4;
-  --color-sidebar-active: #f7eed9;
-  --color-sidebar-active-fg: #111a2b;
-  --color-neutral-50: #f6f7fa;
-  --color-neutral-100: #ebeef4;
-  --color-neutral-200: #e1e6ee;
-  --color-neutral-300: #d7dde7;
-  --color-neutral-400: #b9c2d1;
-  --color-neutral-500: #8c97ab;
-  --color-neutral-600: #5f6a7e;
-  --color-neutral-700: #444f63;
-  --color-neutral-800: #2a3447;
-  --color-neutral-900: #111a2b;
-  --color-neutral-950: #0a0f19;
+  --color-sidebar-fg: #474c54;
+  --color-sidebar-muted: #5e636b;
+  --color-sidebar-border: #dcdfe3;
+  --color-sidebar-hover: #e7e9ec;
+  --color-sidebar-active: #e7f5ee;
+  --color-sidebar-active-fg: #1a1d21;
+  --color-neutral-50: #f6f7f8;
+  --color-neutral-100: #eceef0;
+  --color-neutral-200: #e2e4e7;
+  --color-neutral-300: #d6d9dd;
+  --color-neutral-400: #bcc0c6;
+  --color-neutral-500: #8f949b;
+  --color-neutral-600: #5e636b;
+  --color-neutral-700: #474c54;
+  --color-neutral-800: #2c3036;
+  --color-neutral-900: #1a1d21;
+  --color-neutral-950: #0f1113;
   --color-success: #1b7650;
   --color-success-bg: rgba(27, 118, 80, 0.12);
   --color-success-fg: #14593c;
@@ -420,11 +420,11 @@
   --color-info: #2860c0;
   --color-info-bg: rgba(40, 96, 192, 0.1);
   --color-info-fg: #1d4790;
-  --shadow-xs: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
-  --shadow-sm: 0 1px 2px rgba(17, 26, 43, 0.06), 0 1px 1px rgba(17, 26, 43, 0.04);
-  --shadow-md: 0 4px 12px rgba(17, 26, 43, 0.08), 0 1px 3px rgba(17, 26, 43, 0.06);
-  --shadow-lg: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
-  --shadow-xl: 0 16px 40px rgba(17, 26, 43, 0.16), 0 4px 10px rgba(17, 26, 43, 0.08);
+  --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
+  --shadow-md: 0 4px 14px rgba(0, 0, 0, 0.06), 0 1px 2px rgba(0, 0, 0, 0.04);
+  --shadow-lg: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
+  --shadow-xl: 0 18px 44px rgba(0, 0, 0, 0.12), 0 4px 10px rgba(0, 0, 0, 0.05);
   --background: var(--color-bg);
   --foreground: var(--color-text);
   --card: var(--color-surface);
@@ -462,22 +462,22 @@
 
 [data-theme="dark"] {
   /* Surfaces (dark — drawn) */
-  --color-bg: #0a0f19;
-  --color-surface: #111827;
-  --color-surface-elevated: #182132;
+  --color-bg: #121315;
+  --color-surface: #1a1b1e;
+  --color-surface-elevated: #212327;
   --color-overlay: rgba(0, 0, 0, 0.62);
 
   /* Text (dark) */
-  --color-text: #e9edf4;
-  --color-text-muted: #b3bccc;
+  --color-text: #ecedef;
+  --color-text-muted: #b6b9bf;
   /* #5847: 4,5:1 sobre bg/surface/surface-elevated (era #5b6b6e, 3,48:1). */
-  --color-text-subtle: #8c97ab;
+  --color-text-subtle: #8e939b;
 
   /* Borders (dark) */
-  --color-border: #253148;
-  --color-border-strong: #364563;
+  --color-border: #2d2f34;
+  --color-border-strong: #40434a;
   /* ArvisX: borda de controle no tom Sage escuro (3,4:1 ou mais contra as superfícies escuras). */
-  --color-border-control: #6b7a99;
+  --color-border-control: #70757d;
 
   /* ---- Identidade de canal (#4094) -------------------------------------
    * A cor da faixa/ícone que marca DE ONDE veio a mensagem (aviso da esquina
@@ -494,28 +494,28 @@
   --color-canal-tiktok: #f1f1f2;
 
   /* Accent stays same hex stops; default shifts up for dark contrast */
-  --color-accent-50: #f3f5f9;
-  --color-accent-100: #dde2ec;
-  --color-accent-200: #b6bed1;
-  --color-accent-300: #8490ac;
-  --color-accent-400: #57678a;
-  --color-accent-500: #344467;
-  --color-accent-600: #15213e;
-  --color-accent-700: #162037;
-  --color-accent-800: #171f31;
-  --color-accent-900: #181f2d;
-  --color-accent-950: #181c26;
+  --color-accent-50: #eff7f3;
+  --color-accent-100: #dbede3;
+  --color-accent-200: #b6d9c6;
+  --color-accent-300: #86bea1;
+  --color-accent-400: #56a47f;
+  --color-accent-500: #318b65;
+  --color-accent-600: #1c6e4d;
+  --color-accent-700: #1e583f;
+  --color-accent-800: #1d4835;
+  --color-accent-900: #1c3d2e;
+  --color-accent-950: #0e2118;
   --color-accent: var(--color-accent-300);
-  --color-accent-fg: #0a0f19;
-  --color-accent-soft: rgba(132, 144, 172, 0.16);
+  --color-accent-fg: #121315;
+  --color-accent-soft: rgba(134, 190, 161, 0.16);
   --color-accent-hover: var(--color-accent-200);
 
-  --color-brand: #d9b35e;
-  --color-cta: #d9b35e;
-  --color-cta-fg: #111a2b;
-  --color-cta-hover: #e6c477;
-  --color-cta-leve: rgba(217, 179, 94, 0.14);
-  --color-cta-forte: #e6c477;
+  --color-brand: #5acb98;
+  --color-cta: #c9ccd1;
+  --color-cta-fg: #121315;
+  --color-cta-hover: #e1e3e6;
+  --color-cta-leve: rgba(201, 204, 209, 0.14);
+  --color-cta-forte: #e1e3e6;
   /* Design "Órbita" (protótipo frontend-novo): o OURO do logo como SINAL — IA,
      seleção, destaque, item ativo do menu, aba ativa. Nunca é a cor de ação
      (essa é `--color-cta`, que a marca do revendedor sobrescreve). Sem o sufixo
@@ -523,31 +523,31 @@
      pela rampa do accent, e o ouro não sai da rampa.
      `--color-on-status` é o texto sobre cor de status CHEIA (badge, botão de
      perigo): branco no claro, escuro no escuro, onde os status clareiam. */
-  --color-ouro: #d9b35e;
-  --color-ouro-texto: #e6c477;
-  --color-ouro-fundo: #2a2416;
-  --color-ouro-linha: #5e4c22;
-  --color-on-status: #0a0f19;
-  --color-sidebar: #111827;
-  --color-sidebar-fg: #b3bccc;
-  --color-sidebar-muted: #8c97ab;
-  --color-sidebar-border: #253148;
-  --color-sidebar-hover: #182132;
-  --color-sidebar-active: #2a2416;
-  --color-sidebar-active-fg: #e9edf4;
+  --color-ouro: #5acb98;
+  --color-ouro-texto: #7fd8b0;
+  --color-ouro-fundo: #13271e;
+  --color-ouro-linha: #2a5440;
+  --color-on-status: #121315;
+  --color-sidebar: #1a1b1e;
+  --color-sidebar-fg: #b6b9bf;
+  --color-sidebar-muted: #8e939b;
+  --color-sidebar-border: #2d2f34;
+  --color-sidebar-hover: #212327;
+  --color-sidebar-active: #13271e;
+  --color-sidebar-active-fg: #ecedef;
 
   /* Neutrals — greige (11 stops, dark) */
-  --color-neutral-50: #e9edf4;
-  --color-neutral-100: #c9d0dc;
-  --color-neutral-200: #b3bccc;
-  --color-neutral-300: #9b9c9f;
-  --color-neutral-400: #5f6a7e;
-  --color-neutral-500: #364563;
-  --color-neutral-600: #253148;
-  --color-neutral-700: #182132;
-  --color-neutral-800: #111827;
-  --color-neutral-900: #0a0f19;
-  --color-neutral-950: #060a11;
+  --color-neutral-50: #ecedef;
+  --color-neutral-100: #d3d5d9;
+  --color-neutral-200: #b6b9bf;
+  --color-neutral-300: #9a9ea5;
+  --color-neutral-400: #5e636b;
+  --color-neutral-500: #40434a;
+  --color-neutral-600: #2d2f34;
+  --color-neutral-700: #212327;
+  --color-neutral-800: #1a1b1e;
+  --color-neutral-900: #121315;
+  --color-neutral-950: #0b0c0d;
 
   /* States (dark) */
   --color-success: #4fa877;
@@ -585,7 +585,7 @@
   --muted-foreground: var(--color-text-muted);
   --accent-foreground: var(--color-accent-fg);
   --destructive: var(--color-error);
-  --destructive-foreground: #0a0f19;
+  --destructive-foreground: #121315;
   --border: var(--color-border);
   --input: var(--color-border-control);
   --ring: var(--color-accent-300);

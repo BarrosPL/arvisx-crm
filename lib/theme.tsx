@@ -29,10 +29,10 @@ function readStoredTheme(): Theme {
   } catch {
     // localStorage indisponível (modo privado, sandbox) — segue com default.
   }
-  // Design "Órbita": o ESCURO é o padrão de quem nunca escolheu (decisão do
-  // dono em 12/2026). "system" continua sendo escolha explícita no seletor, e o
-  // claro segue disponível. Mesmo padrão do `THEME_INIT_SCRIPT` em app/layout.tsx.
-  return "dark";
+  // O CLARO é o padrão de quem nunca escolheu (decisão do dono em 16/12/2026,
+  // com a paleta "Cinza claro"). "system" continua sendo escolha explícita, e o
+  // escuro segue disponível. Mesmo padrão do `THEME_INIT_SCRIPT` em app/layout.tsx.
+  return "light";
 }
 
 function getSystemTheme(): ResolvedTheme {
