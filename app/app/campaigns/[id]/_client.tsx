@@ -136,7 +136,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight">{c.name}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{c.name}</h1>
             <EstadoDaCampanha status={c.status} />
           </div>
           {c.failure_code && (

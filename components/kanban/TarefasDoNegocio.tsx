@@ -68,7 +68,7 @@ export function TarefasDoNegocio({ leadId, contactId, podeEditar, aberto }: Prop
       <div className="mb-2 flex items-center justify-between gap-2">
         <h3
           id="dossie-tarefas"
-          className="text-xs font-medium text-text-muted"
+          className="font-sans text-[13px] font-semibold tracking-normal text-text"
         >
           {t("Tarefas")}
           {resumo.abertas > 0 ? (

@@ -115,8 +115,9 @@ export function PropostasDeDado({ contactId, podeDecidir, aoDecidir }: Props) {
   if (!erro && (itens === null || itens.length === 0)) return null;
   if (!podeDecidir && (itens === null || itens.length === 0)) return null;
 
+  // Design "Órbita": o cartão de ouro do protótipo para o que o assistente ouviu.
   return (
-    <Card className="border-warning-fg/30 bg-warning-bg/40 p-4">
+    <Card className="border-ouro-linha bg-ouro-fundo p-5">
       <div className="mb-3 flex items-center gap-2">
         <h2 className="text-sm font-semibold">{t("O assistente ouviu isto na conversa")}</h2>
         <Badge variant="warning">{itens?.length ?? 0} {t("aguardando você")}</Badge>

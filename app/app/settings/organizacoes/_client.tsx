@@ -74,7 +74,7 @@ export function ClientesDaAgencia() {
   const dados = lista.data.data;
   return (
     <div className="space-y-6 p-6">
-      <h1 className="text-2xl font-semibold">{t("Organizações clientes")}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Organizações clientes")}</h1>
       <p>
         {t("Organizações vinculadas")}: {dados.utilizadas} / {dados.limite_clientes}
       </p>

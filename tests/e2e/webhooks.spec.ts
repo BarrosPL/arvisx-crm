@@ -24,6 +24,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { esperarARevelacaoNasCargas, test, expect, type Page, type Locator } from "./helpers/test";
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 import { carregarEnvLocal, credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { resultadoParaRecibo } from "../../lib/automation/resultado-para-recibo";
 import { slugDeFunil } from "../../lib/pipelines/pipeline-editing";
@@ -131,6 +132,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
     try {
       // --- Step 1: login como manager; sidebar mostra "Webhooks" ---
       await login(page, creds.users.manager!.email);
+      await abrirGrupoDoMenu(page, "Canais");
       await expect(page.getByRole("link", { name: "Webhooks" })).toBeVisible();
       await page.getByRole("link", { name: "Webhooks" }).click();
       await page.waitForURL(/\/app\/webhooks/);

@@ -37,7 +37,7 @@ export function AjudaConteudo({
   return (
     <div className="flex h-full flex-col gap-6 p-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Ajuda")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Ajuda")}</h1>
         <p className="text-sm text-muted-foreground">
           {t(
             "O caminho para cada tarefa, e onde ir quando algo não sai como esperado.",

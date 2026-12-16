@@ -86,7 +86,7 @@ export function ChamadosDoAssistente() {
   return (
     <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Chamados do assistente")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Chamados do assistente")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Pedidos de ajuda que as empresas abriram pelo assistente, com o diagnóstico anexado.")}
         </p>

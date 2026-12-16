@@ -34,7 +34,7 @@ export default async function AvisoDeAgendamentoPage() {
   return (
     <div className="flex h-full flex-col gap-6 p-6">
       <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Aviso de agendamento", idioma)}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Aviso de agendamento", idioma)}</h1>
         <p className="text-sm text-muted-foreground">
           {traduzir(
             "Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.",

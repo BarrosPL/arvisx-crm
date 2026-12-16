@@ -30,7 +30,7 @@ export default async function CasesPage() {
   });
 
   return (
-    <div className="flex h-[calc(100dvh-var(--folha-vao,0px)-3.5rem-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-0 flex-col sm:p-6">
+    <div className="flex h-[calc(100dvh-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-0 flex-col sm:p-6">
       <CaseList aviso={aviso} heading={
         <header>
           <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Casos", idioma)}</h1>

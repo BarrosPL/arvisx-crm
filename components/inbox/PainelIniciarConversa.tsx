@@ -399,10 +399,9 @@ export function BotaoIniciarConversa() {
         `--rodape-ocupado`/safe-area descontam a barra de baixo, pelo mesmo
         motivo que a camada da conversa desconta.
       */}
-      <div className="flex px-3 pt-2 pb-1 max-md:hidden">
+      <div className="flex max-md:hidden">
         <Button
           type="button"
-          variant="outline"
           size="sm"
           className="gap-1.5"
           onClick={() => setAberto(true)}

@@ -72,8 +72,10 @@ const PREFERIDAS = [
   "/app/inbox",
   "/app/kanban",
   "/app/agenda",
-  "/app/metrics",
+  // Design "Órbita" (protótipo frontend-novo): a barra do celular é Conversas,
+  // Funil, Agenda, Contatos e Mais. Desempenho desce para reserva, antes de Casos.
   "/app/contacts",
+  "/app/metrics",
   "/app/ai/cases",
 ] as const;
 
@@ -173,7 +175,10 @@ export function BarraInferior() {
                 className={cn(
                   "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1",
                   "transition-[color,background-color] duration-fast",
-                  aqui ? "text-cta" : "text-sidebar-foreground",
+                  // Ativa: texto ouro e o fio de 2px no alto (protótipo .tabbar a.is-active).
+                  aqui
+                    ? "text-ouro-texto before:absolute before:inset-x-4 before:top-0 before:h-0.5 before:rounded-b-sm before:bg-ouro"
+                    : "text-sidebar-foreground",
                 )}
               >
                 <Icone size={22} weight={aqui ? "fill" : "regular"} aria-hidden />

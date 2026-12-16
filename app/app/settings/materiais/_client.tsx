@@ -147,7 +147,7 @@ export function MateriaisDaEmpresa({ materiais, agentes }: Props) {
   return (
     <div className="flex flex-col gap-6" data-testid="tela-materiais">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Materiais da empresa")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Materiais da empresa")}</h1>
         <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
           {t(
             "O catálogo, a tabela de preços ou o depoimento em vídeo que a IA envia quando a conversa pede. Cada material fica ligado aos agentes que podem enviá-lo.",

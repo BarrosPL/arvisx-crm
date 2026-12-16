@@ -36,7 +36,7 @@ export function ListaDeHoteis() {
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <div className="flex items-center justify-between gap-4">
-        <h1 className="text-xl font-semibold">{t("Hotéis")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Hotéis")}</h1>
         <Button asChild>
           <Link href="/app/hotelaria/hoteis/novo">{t("Cadastrar hotel")}</Link>
         </Button>

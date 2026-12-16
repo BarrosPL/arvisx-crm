@@ -389,13 +389,17 @@ test.describe("kit visual da Agenda", () => {
     const relatorio: string[] = [];
 
     for (const tema of ["claro", "escuro"] as const) {
-      if (tema === "escuro") {
+      // Design "Órbita": o tema padrão é o escuro, então a volta começa
+      // pedindo o tema da vez em vez de supor que a tela abriu no claro.
+      const alvo = tema === "escuro" ? "dark" : "light";
+      const atual = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+      if (atual !== alvo) {
         await page.getByTestId("alternar-tema").click();
         await expect
           .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
             timeout: ESPERA,
           })
-          .toBe("dark");
+          .toBe(alvo);
       }
 
       const m = await medirTrilhas(page);
@@ -477,27 +481,33 @@ test.describe("kit visual da Agenda", () => {
     expect(afirmados.length, `a seção deveria afirmar números; texto: ${texto}`).toBeGreaterThanOrEqual(2);
 
     const medido = { claro: 0, escuro: 0 };
-    let estiloDoClaro = "";
+    let estiloAnterior = "";
     for (const tema of ["claro", "escuro"] as const) {
-      if (tema === "escuro") {
+      // Design "Órbita": o tema padrão é o escuro, então a volta pede o tema da
+      // vez em vez de supor que a tela abriu no claro.
+      const alvo = tema === "escuro" ? "dark" : "light";
+      const atual = await page.evaluate(() => document.documentElement.getAttribute("data-theme"));
+      if (atual !== alvo) {
         await page.getByTestId("alternar-tema").click();
         await expect
           .poll(async () => page.evaluate(() => document.documentElement.getAttribute("data-theme")), {
             timeout: ESPERA,
           })
-          .toBe("dark");
+          .toBe(alvo);
         // ⚠️ O ATRIBUTO TROCA ANTES DO ESTILO. Medido no CI: numa rodada o
         // `data-theme` já dizia `dark` e o swatch ainda computava a cor do tema
-        // claro — a medição saiu 0.0032 fora, contra a tolerância de 0.002
+        // anterior — a medição saiu 0.0032 fora, contra a tolerância de 0.002
         // (uma vez em 258). A espera abaixo observa o dado que a asserção usa
         // (as cores medidas + o fundo), não o atributo: só mede quando o
         // estilo chegou de verdade.
-        await expect
-          .poll(async () => estiloMedido(await medirTrilhas(page)), { timeout: ESPERA })
-          .not.toBe(estiloDoClaro);
+        if (estiloAnterior) {
+          await expect
+            .poll(async () => estiloMedido(await medirTrilhas(page)), { timeout: ESPERA })
+            .not.toBe(estiloAnterior);
+        }
       }
       const medida = await medirTrilhas(page);
-      if (tema === "claro") estiloDoClaro = estiloMedido(medida);
+      estiloAnterior = estiloMedido(medida);
       medido[tema] = medida.menorDistancia;
     }
 

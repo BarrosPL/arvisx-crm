@@ -179,32 +179,34 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
           {t("Carregando…")}
         </div>
       ) : leads.length === 0 ? (
-        <div className="rounded-md border p-6 text-center text-sm text-muted-foreground">
+        <div className="rounded-md border border-border bg-surface p-6 text-center text-sm text-muted-foreground">
           {chaveDoFiltro ? t("Nenhum negócio com este filtro.") : t("Nenhum negócio nesta página.")}
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
+        // Design "Órbita": a `.table` do protótipo — moldura na superfície,
+        // cabeçalho em 12px no tom de apoio, linha de 12px de respiro.
+        <div className="overflow-x-auto rounded-md border border-border bg-surface">
           <table className="w-full text-sm">
-            <thead className="bg-muted/50 text-left text-xs text-muted-foreground">
+            <thead className="border-b border-border text-left text-xs text-text-muted">
               <tr>
-                <th scope="col" className="p-3 font-medium">
+                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
                   {t("Negócio")}
                 </th>
-                <th scope="col" className="p-3 font-medium">
+                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
                   {t("Etapa")}
                 </th>
                 {/* #5825 — entre Etapa e Valor: o assunto e o prazo de cada
                     negócio, para o gestor ler a fila sem abrir card por card. */}
-                <th scope="col" className="p-3 font-medium">
+                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
                   {t("Descrição")}
                 </th>
-                <th scope="col" className="p-3 font-medium">
+                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
                   {t("Fechamento previsto")}
                 </th>
-                <th scope="col" className="p-3 text-right font-medium">
+                <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
                   {t("Valor")}
                 </th>
-                <th scope="col" className="p-3 font-medium">
+                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
                   {t("Última atividade")}
                 </th>
               </tr>
@@ -213,26 +215,26 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
               {leads.map((l) => (
                 <tr
                   key={l.id}
-                  className="border-t transition-colors hover:bg-muted/40"
+                  className="border-t border-border transition-colors first:border-t-0 hover:bg-surface-elevated"
                   data-testid={`lista-negocio-${l.id}`}
                 >
-                  <td className="p-3">
+                  <td className="px-4 py-3">
                     {/* O clique abre a MESMA ficha do quadro. É um botão, e não
                         a linha inteira: quem navega por teclado precisa de um
                         alvo focável por negócio. */}
                     <button
                       type="button"
                       onClick={() => setDossieId(l.id)}
-                      className="text-left font-medium underline-offset-2 hover:underline"
+                      className="text-left font-semibold underline-offset-2 hover:underline"
                     >
                       {l.title}
                     </button>
                   </td>
-                  <td className="p-3 text-muted-foreground">{nomeDaEtapa(l.stage_id)}</td>
+                  <td className="px-4 py-3 text-muted-foreground">{nomeDaEtapa(l.stage_id)}</td>
                   {/* #5825 — descrição cortada em duas linhas, texto inteiro no
                       `title`. Negócio sem descrição deixa a célula vazia: nada
                       de placeholder, a linha é a de hoje. */}
-                  <td className="p-3 text-muted-foreground" data-testid="lista-descricao">
+                  <td className="px-4 py-3 text-muted-foreground" data-testid="lista-descricao">
                     {l.description?.trim() ? (
                       <span
                         className="line-clamp-2 max-w-[32rem] break-words"
@@ -246,12 +248,12 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
                       idioma de quem lê. `date` puro → `diaMesAno` (sem deslize
                       de fuso), e data ausente/ilegível não vira "Invalid Date". */}
                   <td
-                    className="p-3 whitespace-nowrap text-muted-foreground tabular-nums"
+                    className="px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums"
                     data-testid="lista-fechamento"
                   >
                     {diaMesAno(l.expected_close_date, tag) ?? null}
                   </td>
-                  <td className="p-3 text-right tabular-nums">
+                  <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
                     {valorUnico(l) ?? (recorrente(l) ? "" : "—")}
                     {recorrente(l) && (
                       <span className="block text-xs font-normal text-muted-foreground">
@@ -260,7 +262,7 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
                       </span>
                     )}
                   </td>
-                  <td className="p-3 text-muted-foreground">
+                  <td className="px-4 py-3 text-muted-foreground">
                     {l.last_activity_at
                       ? diaCurto.format(new Date(l.last_activity_at))
                       : t("Sem atividade")}

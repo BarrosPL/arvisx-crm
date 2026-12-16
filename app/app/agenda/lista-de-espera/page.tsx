@@ -26,7 +26,7 @@ export default async function Page() {
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div>
-        <h1 className="text-xl font-semibold">{t("Lista de espera")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Lista de espera")}</h1>
         <p className="text-sm text-text-muted">
           {t("Quando um horário abre, a vaga é oferecida a uma pessoa por vez, na ordem da fila.")}
         </p>

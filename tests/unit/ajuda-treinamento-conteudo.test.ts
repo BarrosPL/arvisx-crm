@@ -125,8 +125,8 @@ describe("o menu do treinamento", () => {
     expect(menu.flatMap((g) => g.modulos)).toHaveLength(dados.modulos.length);
     expect(menu.map((g) => g.grupo)).toEqual([
       "Atendimento",
-      "CRM",
-      "Agente de IA",
+      "Vendas e CRM",
+      "Agentes de IA",
       "Canais",
       "Análise",
       "Configurações",

@@ -149,7 +149,8 @@ describe("ConversationListItem — seleção em lote", () => {
     );
     // A caixa é filha direta do contêiner da linha, que é quem recebe o fundo.
     const linha = screen.getByRole("checkbox").parentElement!;
-    expect(linha.className).toContain("bg-accent-soft");
+    // Design "Órbita": a aberta é ouro (`bg-ouro-fundo`), que também muda com o tema.
+    expect(linha.className).toContain("bg-ouro-fundo");
     expect(linha.className).not.toContain("bg-accent-50");
   });
 });

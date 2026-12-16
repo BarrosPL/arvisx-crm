@@ -224,7 +224,7 @@ function Cabecalho() {
   const t = useT();
   return (
     <header className="mb-6">
-      <h1 className="text-2xl font-semibold tracking-tight">{t("Traço do turno")}</h1>
+      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Traço do turno")}</h1>
       <AbasDasExecucoes atual="Traço do turno" />
       <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
         {t(

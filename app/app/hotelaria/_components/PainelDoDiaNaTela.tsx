@@ -21,7 +21,7 @@ export function PainelDoDiaNaTela({ painel, podeConfigurar }: { painel: PainelDo
   const cabecalho = (
     <div className="flex items-center justify-between gap-4">
       <div>
-        <h1 className="text-xl font-semibold">{t("Hotelaria")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Hotelaria")}</h1>
         <p className="text-sm text-text-muted">{t("O dia de cada hotel, no fuso de cada um.")}</p>
       </div>
       {podeConfigurar && (

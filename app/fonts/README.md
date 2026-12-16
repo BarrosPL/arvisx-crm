@@ -24,6 +24,9 @@ que o `next/font/google` baixava.
 | `hanken-grotesk-100-900-{latin,latin-ext}.woff2` | Hanken Grotesk | variável 100–900 | latin + latin-ext (um arquivo por subset) | `hankengrotesk/v12` |
 | `sora-100-800-latin.woff2` | Sora | variável 100–800 | latin | `sora/v17` |
 | `inter-100-900-latin.woff2` | Inter | variável 100–900 | latin | `inter/v20` |
+| `onest-100-900-{latin,latin-ext}.woff2` | Onest | variável 100–900 | latin + latin-ext (um arquivo por subset) | `@fontsource-variable/onest` (jsDelivr) — design Órbita, texto |
+| `familjen-grotesk-400-700-{latin,latin-ext}.woff2` | Familjen Grotesk | variável 400–700 | latin + latin-ext (um arquivo por subset) | `@fontsource-variable/familjen-grotesk` (jsDelivr) — design Órbita, títulos |
+| `ibm-plex-mono-600-latin.woff2` | IBM Plex Mono | 600 | latin | `@fontsource/ibm-plex-mono` (jsDelivr) — design Órbita, rótulos de grupo |
 
 ## Como baixar de novo
 

@@ -35,13 +35,30 @@ import {
   classeDoItem,
 } from "@/lib/navigation/classes-estaveis";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
+import { useTelaLarga } from "@/lib/ui/tela-larga";
+import { PainelDoModuloProvider } from "@/components/modulo/PainelDoModulo";
+import { ContaNoRodapeDoMenu, ControlesDoAltoDoMenu } from "@/components/shell/ControlesDoMenu";
 
-const CHAVE_GRUPOS_FECHADOS = "sidebar-grupos-fechados";
+/**
+ * Design "Órbita" (etapa 1b): os grupos começam como no protótipo — abertos só
+ * Atendimento, Vendas e CRM e o grupo da tela atual. O que a pessoa abre ou
+ * fecha fica lembrado por navegador nesta chave, como `{ [grupo]: aberto }`.
+ * A chave antiga (`sidebar-grupos-fechados`, o conjunto dos fechados com tudo
+ * aberto por padrão) não é lida: o padrão mudou, e ela o desfaria.
+ */
+const CHAVE_GRUPOS = "sidebar-grupos-abertos";
+const GRUPOS_ABERTOS_POR_PADRAO = new Set(["atendimento", "crm"]);
 
 interface SidebarContentProps {
   collapsed: boolean;
   showCollapseControl?: boolean;
   onNavigate?: () => void;
+  /**
+   * Monta os controles globais (organização, busca, sino, painel do módulo e a
+   * conta) nesta coluna. Só a barra lateral do computador pede; a gaveta do
+   * celular não, porque lá eles moram no cabeçalho.
+   */
+  comControles?: boolean;
 }
 
 /**
@@ -56,6 +73,7 @@ export function SidebarContent({
   collapsed,
   showCollapseControl = true,
   onNavigate,
+  comControles = false,
 }: SidebarContentProps) {
   // A barra lateral aparece em TODA tela — traduzi-la aqui é o que faz a
   // escolha de idioma virar algo visível no primeiro clique.
@@ -105,34 +123,48 @@ export function SidebarContent({
   const guia = grupoDoRodape?.items.find((d) => d.href === "/app/ajuda/treinamento");
 
   /**
-   * Grupo fechado é preferência POR NAVEGADOR, não por conta: começa vazio (tudo
-   * aberto) em toda renderização — servidor, primeira pintura do cliente e nos
-   * testes, que nunca clicam em nada — e só muda depois do mount, se o
-   * `localStorage` tiver algo salvo. Guardar o CONJUNTO DOS FECHADOS, e não dos
-   * abertos, é o que faz "sem preferência salva" já significar "tudo aberto".
+   * Grupo aberto ou fechado é preferência POR NAVEGADOR, não por conta. Sem nada
+   * salvo, valem os abertos do protótipo (Atendimento e Vendas e CRM) mais o
+   * grupo da tela atual — calculado do pathname, então servidor e primeira
+   * pintura do cliente concordam. O `localStorage` só entra depois do mount.
    */
-  const [gruposFechados, setGruposFechados] = useState<Set<string>>(() => new Set());
+  const grupoAtual = grupos.find(({ group, items }) =>
+    [...items.map((i) => i.href), ...(group.hub ? [group.hub.href] : [])].some(
+      (href) => pathname === href || pathname.startsWith(href + "/"),
+    ),
+  )?.group.id;
+  const [escolhas, setEscolhas] = useState<Record<string, boolean>>({});
   useEffect(() => {
     try {
-      const salvo = window.localStorage.getItem(CHAVE_GRUPOS_FECHADOS);
-      if (salvo) setGruposFechados(new Set(JSON.parse(salvo) as string[]));
+      const salvo = window.localStorage.getItem(CHAVE_GRUPOS);
+      if (salvo) setEscolhas(JSON.parse(salvo) as Record<string, boolean>);
     } catch {
-      // Storage bloqueado (aba privada) — fica tudo aberto, que é o padrão.
+      // Storage bloqueado (aba privada) — fica o padrão.
     }
   }, []);
+  function estaAberto(id: string): boolean {
+    if (id in escolhas) return escolhas[id] === true;
+    return GRUPOS_ABERTOS_POR_PADRAO.has(id) || id === grupoAtual;
+  }
   function toggleGrupo(id: string) {
-    setGruposFechados((prev) => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
+    setEscolhas((prev) => {
+      const aberto = id in prev ? prev[id] === true : GRUPOS_ABERTOS_POR_PADRAO.has(id) || id === grupoAtual;
+      const next = { ...prev, [id]: !aberto };
       try {
-        window.localStorage.setItem(CHAVE_GRUPOS_FECHADOS, JSON.stringify([...next]));
+        window.localStorage.setItem(CHAVE_GRUPOS, JSON.stringify(next));
       } catch {
         // Clique continua funcionando nesta sessão; só não sobrevive a um F5.
       }
       return next;
     });
   }
+  /**
+   * Os controles globais moram aqui só na tela larga (`useTelaLarga`); `null` é
+   * "ainda não sei" (servidor e hidratação), e aí a coluna reserva o espaço.
+   */
+  const telaLarga = useTelaLarga();
+  const controles = comControles && telaLarga !== false;
+  const controlesReservados = telaLarga === null;
 
   const brand = useMarcaDaInstalacao();
   /**
@@ -325,6 +357,9 @@ export function SidebarContent({
           />
         </div>
       )}
+      {controles && (
+        <ControlesDoAltoDoMenu collapsed={collapsed} reservado={controlesReservados} />
+      )}
       {/*
         A DENSIDADE É MEDIDA, NÃO ESTÉTICA.
 
@@ -387,7 +422,7 @@ export function SidebarContent({
           const tituloId = `nav-grupo-${group.id}`;
           // Recolhido o sidebar inteiro (rail de 64px), o grupo sempre mostra
           // seus itens — não há onde desenhar cabeçalho nem seta para fechá-lo.
-          const aberto = collapsed || !gruposFechados.has(group.id);
+          const aberto = collapsed || estaAberto(group.id);
           return (
             // `nav-grupo` (comum a todo grupo) e `nav-grupo-<id>` são contrato
             // público: é por elas que o CSS personalizado de /admin/marca, que só
@@ -405,7 +440,8 @@ export function SidebarContent({
                     type="button"
                     onClick={() => toggleGrupo(group.id)}
                     aria-expanded={aberto}
-                    className="flex w-full items-center justify-between rounded-md px-2.5 py-1.5 text-xs font-medium text-sidebar-muted transition-colors hover:text-sidebar-active-foreground"
+                    aria-controls={`${tituloId}-itens`}
+                    className="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase transition-colors hover:text-sidebar-active-foreground"
                   >
                     {t(group.label)}
                     <CaretDown
@@ -420,8 +456,13 @@ export function SidebarContent({
                   </button>
                 </h2>
               )}
-              {aberto && (
+              {/* Fechado, o grupo continua na árvore com `hidden` (como no
+                  protótipo): some da tela e da árvore acessível, e volta sem
+                  remontar os contadores. */}
+              {(
                 <ul
+                  id={`${tituloId}-itens`}
+                  hidden={!aberto}
                   aria-labelledby={collapsed ? undefined : tituloId}
                   aria-label={collapsed ? t(group.label) : undefined}
                   className="space-y-1"
@@ -446,9 +487,9 @@ export function SidebarContent({
                             // pintá-lo — ou tirá-lo da regra do grupo — sem
                             // atributo e sem `:not()` (#4463).
                             isActive && CLASSE_DO_ITEM_ATIVO,
-                            "relative flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+                            "relative flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
                             isActive
-                              ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                              ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                               : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
                             collapsed && "justify-center px-2",
                           )}
@@ -485,9 +526,9 @@ export function SidebarContent({
                           // fora do contrato que a doc promete (#4463).
                           classeDoItem(group.hub.href),
                           pathname === group.hub.href && CLASSE_DO_ITEM_ATIVO,
-                          "flex h-[34px] items-center gap-2.5 rounded-full px-3 text-xs font-medium transition-colors",
+                          "relative flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-xs font-medium transition-colors",
                           pathname === group.hub.href
-                            ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                            ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                             : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
                           collapsed && "justify-center px-2",
                         )}
@@ -513,11 +554,11 @@ export function SidebarContent({
             aria-current={pathname.startsWith(rodape.href) ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
               classeDoItem(rodape.href),
               pathname.startsWith(rodape.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(rodape.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
               collapsed && "justify-center px-2",
             )}
@@ -535,11 +576,11 @@ export function SidebarContent({
             aria-current={pathname.startsWith(guia.href) ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
               classeDoItem(guia.href),
               pathname.startsWith(guia.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(guia.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
               collapsed && "justify-center px-2",
             )}
@@ -560,11 +601,11 @@ export function SidebarContent({
             aria-current={pathname.startsWith(ajuda.href) ? "page" : undefined}
             onClick={onNavigate}
             className={cn(
-              "mb-0.5 flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
+              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
               classeDoItem(ajuda.href),
               pathname.startsWith(ajuda.href) && CLASSE_DO_ITEM_ATIVO,
               pathname.startsWith(ajuda.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
+                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
                 : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
               collapsed && "justify-center px-2",
             )}
@@ -574,6 +615,9 @@ export function SidebarContent({
           </Link>
         )}
         <VersionFooter collapsed={collapsed} onNavigate={onNavigate} />
+        {controles && (
+          <ContaNoRodapeDoMenu collapsed={collapsed} reservado={controlesReservados} />
+        )}
       </div>
     </>
   );
@@ -620,7 +664,7 @@ function AtalhosExternos({
       {collapsed ? (
         <div aria-hidden className="mx-2 border-t" />
       ) : (
-        <h2 id={tituloId} className="px-3 py-1 text-xs font-medium text-muted-foreground">
+        <h2 id={tituloId} className="px-3 py-1 font-mono text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase">
           {t("Atalhos")}
         </h2>
       )}
@@ -643,7 +687,7 @@ function AtalhosExternos({
                 aria-label={rotulo}
                 onClick={onNavigate}
                 className={cn(
-                  "relative flex items-center gap-3 rounded-md px-3 py-1 text-sm text-muted-foreground transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
+                  "relative flex items-center gap-3 rounded-sm px-3 py-1 text-[13px] text-sidebar-foreground transition-colors hover:bg-sidebar-hover hover:text-sidebar-active-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring",
                   collapsed && "justify-center px-2",
                 )}
               >
@@ -705,7 +749,7 @@ function BotaoDeRecolher({
       onClick={onClick}
       disabled={isPending}
       className={cn(
-        "flex w-full items-center gap-2 rounded-md px-3 py-2 text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
+        "flex w-full items-center gap-2 rounded-sm px-3 py-2 text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
         (collapsed || soIcone) && "justify-center px-2",
       )}
       aria-label={rotulo}
@@ -723,6 +767,11 @@ function BotaoDeRecolher({
 
 export function Sidebar({ collapsed }: { collapsed: boolean }) {
   return (
+    // O painel do módulo acompanha o botão que o abre, que no computador mora
+    // nesta coluna (etapa 1b). O painel é `fixed`, e fica FORA do `<aside>`
+    // de propósito: um template de vidro (`backdrop-filter`) no menu faria do
+    // aside o bloco de contenção e prenderia o painel dentro dele.
+    <PainelDoModuloProvider>
     <aside
       // Ganchos da tela Aparência (`app/app/aparencia.css`): sem template
       // escolhido nenhuma regra os usa, e o menu é exatamente o de antes.
@@ -764,7 +813,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         // `duration-base` em vez do `duration-200` literal: 200ms é o mesmo
         // número, mas vindo de `--duration-base`. A Lei de movimento fecha a
         // tabela de durações, e número solto é o que a faz apodrecer.
-        "sticky top-[var(--faixas-de-cima,0px)] z-30 flex h-[calc(100dvh-var(--faixas-de-cima,0px))] shrink-0 flex-col bg-sidebar text-sidebar-foreground transition-[width] duration-base",
+        "sticky top-[var(--faixas-de-cima,0px)] z-30 flex h-[calc(100dvh-var(--faixas-de-cima,0px))] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-base",
         collapsed ? "w-16" : "w-60",
       )}
     >
@@ -775,8 +824,9 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         não muda. Sem template, é uma coluna flex que só repassa os filhos.
       */}
       <div data-casca="menu-painel" className="flex h-full min-h-0 flex-col">
-        <SidebarContent collapsed={collapsed} />
+        <SidebarContent collapsed={collapsed} comControles />
       </div>
     </aside>
+    </PainelDoModuloProvider>
   );
 }

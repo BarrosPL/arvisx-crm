@@ -16,7 +16,14 @@ import {
 import { Button } from "@/components/ui/button";
 import { setActiveOrg } from "@/app/actions/shell/setActiveOrg";
 
-export function TenantSwitcher() {
+/**
+ * `lugar`: onde o seletor está montado. "topo" é o cabeçalho do celular (só o
+ * ícone, ver abaixo); "menu" é a coluna do menu no computador, como no
+ * protótipo "Órbita" (iniciais, nome e seta numa linha inteira); "trilho" é o
+ * menu recolhido de 64px (só as iniciais). É sempre UMA montagem — quem decide
+ * o lugar é a casca (`useTelaLarga`).
+ */
+export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" }) {
   const t = useT();
   const user = useUser();
   const active = useActiveOrg();
@@ -68,23 +75,59 @@ export function TenantSwitcher() {
           texto, mas a 18px visíveis o nome vira "M…", e as colisões de 13px com
           a busca continuam. O espaço é que não existe.
         */}
-        <Button
-          variant="ghost"
-          size="sm"
-          disabled={isPending || !!user.support}
-          className="gap-2"
-          aria-label={`${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
-          title={user.support ? "Saia do acompanhamento para trocar de organização" : undefined}
-          data-testid="tenant-switcher"
-        >
-          <Storefront size={16} weight="duotone" aria-hidden />
-          <span className="hidden max-w-[160px] truncate md:inline">
-            {active?.name ?? "Selecionar org"}
-          </span>
-          <CaretDown size={12} aria-hidden className="hidden md:inline" />
-        </Button>
+        {lugar === "topo" ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            disabled={isPending || !!user.support}
+            className="gap-2"
+            aria-label={`${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
+            title={user.support ? "Saia do acompanhamento para trocar de organização" : undefined}
+            data-testid="tenant-switcher"
+          >
+            <Storefront size={16} weight="duotone" aria-hidden />
+            <span className="hidden max-w-[160px] truncate md:inline">
+              {active?.name ?? "Selecionar org"}
+            </span>
+            <CaretDown size={12} aria-hidden className="hidden md:inline" />
+          </Button>
+        ) : (
+          <button
+            type="button"
+            disabled={isPending || !!user.support}
+            aria-label={`${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
+            title={
+              user.support
+                ? "Saia do acompanhamento para trocar de organização"
+                : lugar === "trilho"
+                  ? (active?.name ?? undefined)
+                  : undefined
+            }
+            data-testid="tenant-switcher"
+            className={
+              lugar === "trilho"
+                ? "mx-auto flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-sidebar-hover disabled:opacity-60"
+                : "flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md border border-sidebar-border bg-surface px-2.5 py-1.5 text-left transition-colors hover:border-border-strong disabled:opacity-60"
+            }
+          >
+            <span
+              aria-hidden
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground"
+            >
+              {iniciais(active?.name ?? "")}
+            </span>
+            {lugar === "menu" ? (
+              <>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-sidebar-active-foreground">
+                  {active?.name ?? "Selecionar org"}
+                </span>
+                <CaretDown size={12} aria-hidden className="shrink-0 text-sidebar-muted" />
+              </>
+            ) : null}
+          </button>
+        )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" className="min-w-[220px]">
+      <DropdownMenuContent align="start" side={lugar === "trilho" ? "right" : undefined} className="min-w-[220px]">
         {user.organizations.map((org) => (
           <DropdownMenuItem
             key={org.organization_id}
@@ -113,4 +156,15 @@ export function TenantSwitcher() {
       </DropdownMenuContent>
     </DropdownMenu>
   );
+}
+
+/** Duas iniciais do nome, como o avatar da organização no protótipo ("CL"). */
+function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  return partes
+    .slice(0, 2)
+    .map((p) => [...p][0] ?? "")
+    .join("")
+    .toUpperCase();
 }

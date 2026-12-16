@@ -37,7 +37,8 @@ const LIGADO =
 const buttonVariants = cva(
   [
     "inline-flex items-center justify-center gap-2 whitespace-nowrap",
-    "rounded-full font-semibold",
+    // Design "Órbita": retângulo de 6px (`--radius-sm`), peso 600, controles de 40px.
+    "rounded-sm font-semibold",
     // `transform` SAIU da lista, e `translate` não entrou no lugar.
     //
     // O recuo do toque é `active:translate-y-px`, lá embaixo. No Tailwind 4 essa
@@ -81,11 +82,11 @@ const buttonVariants = cva(
       // globalmente pro app inteiro em telas grandes infla a densidade sem
       // necessidade nenhuma. `lg` já nascia com 44px e não precisou mudar.
       size: {
-        sm: "h-11 px-2.5 text-xs lg:h-[30px]",
-        default: "h-11 px-3.5 text-[13px] lg:h-9",
-        md: "h-11 px-3.5 text-[13px] lg:h-9",
-        lg: "h-11 px-[18px] text-sm",
-        icon: "h-11 w-11 lg:h-9 lg:w-9",
+        sm: "h-11 px-2.5 text-xs lg:h-8",
+        default: "h-11 px-3.5 text-[13px] lg:h-10",
+        md: "h-11 px-3.5 text-[13px] lg:h-10",
+        lg: "h-12 px-[18px] text-sm",
+        icon: "h-11 w-11 lg:h-10 lg:w-10",
       },
     },
     defaultVariants: {

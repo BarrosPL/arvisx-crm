@@ -124,7 +124,7 @@ describe("o menu desenha as classes do contrato", () => {
     if (!crm) throw new Error("esperava o grupo CRM no menu");
     // O título do grupo está DENTRO do contêiner com a classe: é ele que o CSS
     // do cliente alcança com `.nav-grupo-crm .rounded-md:hover`.
-    expect(within(crm as HTMLElement).getByRole("heading", { name: "CRM" })).toBeTruthy();
+    expect(within(crm as HTMLElement).getByRole("heading", { name: "Vendas e CRM" })).toBeTruthy();
     expect(within(crm as HTMLElement).getByRole("link", { name: "Funis" })).toBeTruthy();
   });
 
@@ -205,7 +205,8 @@ describe("o hub e o item aberto também são alvos estáveis do CSS do dono", ()
 
     const crm = screen.getByRole("link", { name: /Ver tudo em CRM/ });
     expect(crm.className).toContain("nav-item-crm");
-    const ia = screen.getByRole("link", { name: /Ver tudo em IA/ });
+    // Agentes de IA começa fechado (etapa 1b): o link segue na árvore, com o grupo `hidden`.
+    const ia = screen.getByRole("link", { name: /Ver tudo em IA/, hidden: true });
     expect(ia.className).toContain("nav-item-ai");
     // E a classe do hub não vaza para o link do destino vizinho.
     expect(screen.getByRole("link", { name: "Funis" }).className).not.toContain("nav-item-crm");

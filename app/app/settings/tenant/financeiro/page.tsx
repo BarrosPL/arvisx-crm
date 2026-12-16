@@ -39,7 +39,7 @@ export default async function Page() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <CabecalhoDaSubTela titulo={t("Financeiro")} idioma={user.idioma} tituloClassName="text-xl font-semibold">
+      <CabecalhoDaSubTela titulo={t("Financeiro")} idioma={user.idioma}>
         <p className="text-sm text-text-muted">
           {t("Onde o dinheiro fica, como o cliente paga e como cada lançamento é classificado.")}
         </p>

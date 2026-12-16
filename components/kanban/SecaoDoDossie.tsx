@@ -145,12 +145,14 @@ export function SecaoDoDossie({
       data-recolhida={recolhida ? "sim" : "nao"}
       className={cn("border-b border-border py-3", className)}
     >
-      <h3 className="mb-2 text-xs font-medium text-text-muted">
+      {/* Design "Órbita": o título da `.dossier-sec` do protótipo — 13px
+          semibold, na fonte do texto e no tom principal. */}
+      <h3 className="mb-2 font-sans text-[13px] font-semibold tracking-normal text-text">
         <button
           type="button"
           onClick={() => aoAlternar(id)}
           aria-expanded={!recolhida}
-          className="flex w-full items-center gap-2 text-left hover:text-text"
+          className="flex w-full items-center gap-2 text-left hover:text-text-muted"
         >
           <span>{titulo}</span>
           {/* Mesmo sinal da timeline: `+` fechado, `−` aberto. O `aria-expanded`

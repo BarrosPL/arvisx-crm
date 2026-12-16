@@ -14,6 +14,7 @@ import * as path from "node:path";
 import { test, expect, type Page } from "./helpers/test";
 
 import { lerCreds, loginComoAdmin, loginComoDono } from "./helpers/login-admin";
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 import { afirmarAdminDeTenantPuro, afirmarDonoDoServidor } from "./utils/precondicao";
 
 let creds = lerCreds();
@@ -92,8 +93,8 @@ test.describe("navegação agrupada", () => {
     const titulos = sidebar(page).getByRole("heading");
     await expect(titulos).toHaveText([
       "Atendimento",
-      "CRM",
-      "Agente de IA",
+      "Vendas e CRM",
+      "Agentes de IA",
       "Canais",
       "Análise",
     ]);
@@ -168,6 +169,7 @@ test.describe("navegação agrupada", () => {
   test("chega em Conhecimento, que só existia atrás das abas de IA", async ({ page }) => {
     await loginAdmin(page);
 
+    await abrirGrupoDoMenu(page, "Agentes de IA");
     await sidebar(page).getByRole("link", { name: "Ver tudo em IA" }).click();
     await page.waitForURL(/\/app\/ai$/);
 
@@ -190,6 +192,7 @@ test.describe("navegação agrupada", () => {
   test("chega ao canal oficial pelo grupo Canais, não por Configurações", async ({ page }) => {
     await loginAdmin(page);
 
+    await abrirGrupoDoMenu(page, "Canais");
     await sidebar(page).getByRole("link", { name: "Conexões" }).click();
     await page.waitForURL(/\/app\/connections/);
     await expect(page.getByRole("tab", { name: /oficial/i })).toBeVisible();
@@ -250,7 +253,10 @@ test.describe("navegação agrupada", () => {
       page.evaluate(() => {
         const nav = document.querySelector('nav[aria-label="Navegação principal"]')!;
         const r = nav.getBoundingClientRect();
-        const links = [...nav.querySelectorAll("a")];
+        // Só os links à vista: desde a etapa 1b do design "Órbita" os grupos fora
+        // da tela atual começam fechados (`hidden`, como no protótipo), e um link
+        // de grupo fechado não tem caixa para medir.
+        const links = [...nav.querySelectorAll("a")].filter((a) => a.getClientRects().length > 0);
         nav.scrollTop = nav.scrollHeight;
         const caixa = nav.getBoundingClientRect();
         const ultimo = links.at(-1)!.getBoundingClientRect();
@@ -388,6 +394,7 @@ test.describe("navegação agrupada", () => {
       fullPage: true,
     });
 
+    await abrirGrupoDoMenu(page, "Análise");
     await sidebar(page).getByRole("link", { name: "Ver tudo em Análise", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/analise$/);
     const relatorioRecebido = page.waitForResponse(

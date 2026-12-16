@@ -46,7 +46,7 @@ export function EquipeProntaDestaque({ modo }: { modo: "vazio" | "compacto" }) {
   if (modo === "compacto") {
     return (
       <section
-        className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-primary/30 bg-primary/5 p-4"
+        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-surface p-5"
         data-testid="equipe-pronta-destaque"
         data-modo="compacto"
       >
@@ -63,12 +63,12 @@ export function EquipeProntaDestaque({ modo }: { modo: "vazio" | "compacto" }) {
 
   return (
     <section
-      className="space-y-5 rounded-2xl border border-primary/30 bg-gradient-to-br from-primary/10 via-background to-background p-6 shadow-sm"
+      className="space-y-5 rounded-lg border border-border bg-surface p-6 shadow-sm"
       data-testid="equipe-pronta-destaque"
       data-modo="vazio"
     >
       <div className="space-y-2">
-        <p className="inline-flex items-center gap-1.5 rounded-full bg-primary/15 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-primary">
+        <p className="inline-flex items-center gap-1.5 rounded-[5px] bg-ouro-fundo px-2 py-0.5 text-xs font-semibold uppercase tracking-wide text-ouro-texto">
           <Sparkle size={12} aria-hidden /> {t("Recomendado para começar")}
         </p>
         <h2 className="text-2xl font-semibold tracking-tight">{t("Comece com uma equipe de quatro agentes pronta")}</h2>
@@ -78,11 +78,11 @@ export function EquipeProntaDestaque({ modo }: { modo: "vazio" | "compacto" }) {
       </div>
       <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         {agentes.map((a) => (
-          <li key={a.nome} className="space-y-1.5 rounded-xl border bg-card p-4">
-            <span className="inline-grid h-9 w-9 place-items-center rounded-lg bg-primary/15 text-primary">
+          <li key={a.nome} className="space-y-1.5 rounded-md border border-border bg-surface-elevated p-4">
+            <span className="inline-grid h-9 w-9 place-items-center rounded-sm bg-ouro-fundo text-ouro-texto">
               <a.icone size={20} aria-hidden />
             </span>
-            <p className="font-medium">{a.nome}</p>
+            <p className="font-semibold">{a.nome}</p>
             <p className="text-sm text-muted-foreground">{a.texto}</p>
           </li>
         ))}

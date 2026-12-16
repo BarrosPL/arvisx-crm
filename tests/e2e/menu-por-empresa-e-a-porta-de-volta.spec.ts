@@ -65,7 +65,10 @@ const menuLateral = (page: Page) =>
 
 async function itensDoMenu(page: Page): Promise<string[]> {
   await expect(menuLateral(page)).toBeVisible();
-  return (await menuLateral(page).getByRole("link").allTextContents())
+  // `includeHidden`: desde a etapa 1b do design "Órbita" os grupos fora da tela
+  // atual começam fechados (`hidden`), e o que se mede aqui é o que o menu
+  // OFERECE, aberto ou não.
+  return (await menuLateral(page).getByRole("link", { includeHidden: true }).allTextContents())
     .map((t) => t.trim())
     .filter(Boolean);
 }

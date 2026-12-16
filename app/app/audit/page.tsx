@@ -22,7 +22,7 @@ export default async function AuditPage() {
   return (
     <div className="flex h-full flex-col gap-6 p-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Auditoria")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Auditoria")}</h1>
         <p className="text-sm text-muted-foreground">
           {traduzir("Quem mudou o quê na organização, e quando. O histórico não se apaga. Só gerentes e administradores veem.", idioma)}
         </p>

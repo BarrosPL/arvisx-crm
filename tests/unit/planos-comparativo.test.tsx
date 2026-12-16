@@ -133,7 +133,7 @@ describe("o comparativo na tela", () => {
     expect(linhas.map((l) => l.getAttribute("data-bloco"))).toEqual(["atender", "automatizar", "vender", "prospectar", "medir", "integrar", "ia_avancada"]);
     expect(mudanca.querySelectorAll("[data-saem] li")).toHaveLength(0);
     const vender = linhas.find((l) => l.getAttribute("data-bloco") === "vender")!;
-    expect(within(vender).getByText("Propostas (CRM)")).toBeTruthy();
+    expect(within(vender).getByText("Propostas (Vendas e CRM)")).toBeTruthy();
     expect(within(vender).getByText("Propostas (Organização)")).toBeTruthy();
     expect(within(vender).getByText("Campanhas")).toBeTruthy();
     // Plano com IA: a frase da credencial do cliente aparece.

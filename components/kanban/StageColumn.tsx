@@ -204,7 +204,9 @@ export function StageColumn({
         coluna de etapa não vira painel. De `md` para cima volta o `w-80` de
         sempre, onde a graça é justamente ver várias etapas ao mesmo tempo.
       */
-      className="bg-surface-elevated/40 flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-border md:w-80"
+      // Design "Órbita": a coluna do protótipo (`.col`) — fundo `surface-2`
+      // opaco, sem contorno próprio, cantos largos.
+      className="flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80"
       // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel (a bolinha continua).
       style={corNaColuna ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
       data-etapa-do-quadro={stage.id}
@@ -221,12 +223,12 @@ export function StageColumn({
           lados), o contorno de cima cobre exatamente a borda da coluna e viaja
           junto com o cabeçalho preso. */}
       <div
-        className="sticky top-0 z-10 -mx-px -mt-px rounded-t-lg border-x border-t border-border bg-background"
+        className="sticky top-0 z-10 -mx-px -mt-px rounded-t-lg border-x border-t border-transparent bg-surface-elevated"
         style={corNaColuna ? bordaDaColuna(stage.color) : undefined}
         data-cabecalho-da-etapa
       >
         <div className="bg-surface-elevated/40 rounded-t-lg" style={corNaColuna ? fundoDaColuna(stage.color) : undefined}>
-          <div className="group/etapa flex items-center gap-2 border-b border-border px-3 py-2.5">
+          <div className="group/etapa flex items-center gap-2 px-3 pt-3 pb-1.5">
             {/* "Selecionar a etapa inteira" é o gesto que faz a ação em lote valer a
             pena: sem ele, mover trinta cards deixa de ser trinta arrastes e vira
             trinta cliques com modificador. Fica no cabeçalho porque é ali que a
@@ -278,9 +280,9 @@ export function StageColumn({
                 <NomeDaEtapaNoQuadro key={stage.name} nome={stage.name} onConfirmar={onRenomear} />
               </h2>
             ) : (
-              <h2 className="flex-1 truncate text-sm font-semibold text-text">{stage.name}</h2>
+              <h2 className="flex-1 truncate font-display text-[15px] leading-tight font-semibold text-text">{stage.name}</h2>
             )}
-            <span className="rounded-full bg-surface px-2 py-0.5 text-[11px] font-medium text-text-muted tabular-nums">
+            <span className="font-mono text-[11px] font-semibold text-text-muted tabular-nums">
               {selecionadosAqui > 0 ? `${selecionadosAqui}/${leads.length}` : leads.length}
             </span>
           </div>
@@ -288,7 +290,7 @@ export function StageColumn({
           {temTotal && (
             <div
               className={cn(
-                "border-b border-border px-3 py-1.5 text-[11px] tabular-nums",
+                "px-3 pb-2 text-xs tabular-nums",
                 // Sobre o fundo colorido, o cinza de apoio cai abaixo de 4,5:1 no tema
                 // escuro (2,77 na etapa amarela, medido na prova do #4976): o total
                 // usa a cor de texto principal, como o nome da etapa.
