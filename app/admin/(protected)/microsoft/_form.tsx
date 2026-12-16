@@ -37,7 +37,7 @@ export function FormularioDaMicrosoft({
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
       <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Agenda do Outlook desta instalação")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Agenda do Outlook desta instalação")}</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           {t("Cadastre aqui o aplicativo registrado no Microsoft Entra ID. Depois, cada pessoa conecta a própria conta na Agenda, e o horário ocupado no Outlook deixa de ser oferecido no CRM.")}
         </p>

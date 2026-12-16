@@ -48,7 +48,7 @@ export function AmigoClient({
       <AmigoMutationBoundary key={config.connection_id}>
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight">{t("Amigo")}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Amigo")}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {t("Pacientes, recursos da clínica e consultas na mesma operação.")}
             </p>

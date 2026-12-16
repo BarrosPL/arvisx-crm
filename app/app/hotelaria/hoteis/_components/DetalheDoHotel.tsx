@@ -46,7 +46,7 @@ export function DetalheDoHotel({ id }: { id: string }) {
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="text-xl font-semibold">{hotel.nome}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{hotel.nome}</h1>
             <EstadoDaConexaoDoHotel hotel={hotel} />
           </div>
           <Tabs defaultValue="dados">

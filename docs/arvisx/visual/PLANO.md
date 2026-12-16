@@ -1,5 +1,26 @@
 # Visual novo ("Órbita") — plano das etapas
 
+## Onde paramos 14/12
+
+**Feito e mesclado em `visual/integracao`** (nada na main, sem deploy):
+
+- Etapas 1, 1b, login (cores) e 3, primeira passada do Funil (PR #55).
+- Etapa 3, segunda passada: resumo e lista de funis, dossiê do lead, visões Lista e Calendário (PR #58).
+- Etapas 4 Contatos (#59), 5 Agenda (#60), 6 Propostas (#61), 7 Agentes de IA (#62), 8 Atendimento (#63), 9 Tarefas (#64), 10 Telefonia (#65), 11 Financeiro (#68), 12 Fora do plano (#69), 13 CRM (#70), 14 Marketing (#71), 15 Integrações (#72), 16 IA (#73), 18 Configurações, Equipe, Conexões e hubs (#74).
+- Conserto do e2e do PR rascunho #53 (PR #67): nome acessível do menu do usuário, fonte Onest, tema escuro padrão e grupos do menu que começam fechados.
+
+**Em andamento (PRs abertos, base `visual/integracao`, esperando o CI):**
+
+- PR #75, branch `visual/etapa-17-19-vix-canais`: etapa 17 Vix (sem mudança, de propósito) e títulos das etapas 19 a 23 (Webhooks, Cadências, LGPD, Ouvidoria, Auditoria, Análise, Métricas, Ajuda) e das verticais (Hotelaria, Serviços, Vendas, Operação, Lista de espera, Amigo). Falta o CI ficar verde e mesclar.
+- PR #76, branch `visual/etapa-25-admin`, empilhado sobre o #75: títulos do painel da instalação (`/admin`) e este bloco. Mesclar o #76 com CI verde fecha também o #75.
+- PR rascunho #53 (nunca mesclar): o e2e roda de novo sobre a integração com #74 e #67. Na rodada anterior, as falhas foram só as que o #67 consertou. Conferir o resultado.
+
+**Próximas etapas:**
+
+- Etapa 24 Casca, 26 Entrada e conta (o login não muda mais), 27 Onboarding (só herda tokens, não desfazer), 28 Páginas públicas e 29 Erros e bloqueios.
+- Segunda passada das etapas 4 a 25: conferir cartão a cartão contra os prints do protótipo. A primeira passada trouxe títulos, `.seg`, tabelas, badges e cartões; o que o protótipo tem e o app não tem (KPIs, filtros, avatares, barra lateral da Agenda) segue anotado como desvio em cada etapa.
+- Hub de IA pelo `NavHub` (pendente da etapa 7).
+
 Este é o plano para trazer o protótipo aprovado `frontend-novo` ("Órbita") para o app. O protótipo fica fora do git, em `docs/arvisx/prototipo/frontend-novo/` no clone de trabalho.
 
 ## Regras que valem em todas as etapas
@@ -1086,6 +1107,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 17 — Assistente Vix (27 funções)
 
+**Estado: sem mudança nesta passada.** O Vix (lançador, painel HUD, orbe, missão) já segue o desenho próprio mesclado no PR #35 e herda os tokens da etapa 1; nada foi refeito, para não desfazer o onboarding nem a chave do assistente no cartão do Vix. Pendente: conferir contra `#/inbox/c/v1?vix` e `#/ia/vix/missao`.
+
 #### Lançador do Vix (1)
 
 - [ ] Botão "Abrir o assistente" com progresso "Implantação X/Y"; atalho Ctrl/Cmd+J — ``(global)`` (`components/assistente/LancadorDoVix.tsx`) · protótipo ``#/estados``
@@ -1377,6 +1400,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 19 — Canais (43 funções)
 
+**Estado: PR da branch `visual/etapa-17-19-vix-canais`** (base `visual/integracao`), primeira passada: título de Webhooks no tamanho do `.page__title` (o de Conexões entrou na etapa 18). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
+
 #### Conexões (2)
 
 - [ ] Números por QR / API Oficial (Meta) / Templates da Meta (Modelos) / Facebook-Instagram / Chamada de voz / Telefone — ``/app/connections`` (`components/connections/ConexoesShell.tsx`) · protótipo ``#/conexoes/social``
@@ -1458,6 +1483,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 20 — Automação (24 funções)
 
+**Estado: mesma branch da etapa 19**, primeira passada: título de Cadências no tamanho do `.page__title`. Nenhuma função mudou.
+
 #### Webhooks (1)
 
 - [ ] Receber dados / Automações / Leads recebidos / Atividade — ``/app/webhooks`` (`app/app/webhooks/_components/WebhooksClient.tsx`) · protótipo ``#/webhooks/automacoes``
@@ -1502,6 +1529,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 21 — Privacidade (13 funções)
 
+**Estado: mesma branch da etapa 19**, primeira passada: títulos de Pedidos LGPD, Ouvidoria (lista e detalhe) e Auditoria no tamanho do `.page__title`. Nenhuma função mudou.
+
 #### Solicitações LGPD (3)
 
 - [ ] Status, Tipo, SLA + Limpar filtros — ``/app/lgpd/requests`` (`app/app/lgpd/requests/RequestsTable.tsx`) · protótipo ``#/lgpd``
@@ -1526,6 +1555,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 ### Etapa 22 — Análise (11 funções)
 
+**Estado: mesma branch da etapa 19**, primeira passada: títulos de Análise de conversas, Análise de leads e Métricas no tamanho do `.page__title`. Nenhuma função mudou.
+
 #### Hub Análise (1)
 
 - [ ] Cards "Os números do período" e "O histórico que se consulta" — ``/app/analise`` (`app/app/analise/page.tsx`) · protótipo ``#/analise``
@@ -1544,6 +1575,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Carregando, erro com Tentar de novo, sem atividade, leitura parcial — ``/app/metrics`` (`app/app/metrics/_components/MetricsClient.tsx`) · protótipo ``#/desempenho``
 
 ### Etapa 23 — Ajuda (5 funções)
+
+**Estado: mesma branch da etapa 19**, primeira passada: títulos de Ajuda e do Treinamento (nicho e módulo) no tamanho do `.page__title`. Nenhuma função mudou. Na mesma branch, fora das etapas numeradas: Lista de espera da Agenda, Hotelaria (painel, hotéis, novo, detalhe), Serviços, Vendas, Operação e relatórios, Amigo e o detalhe de Integração de dados. A tela de erro (`SegmentError`) fica com o título menor porque mora dentro de um cartão (etapa 29).
 
 #### Ajuda (1)
 
@@ -1618,6 +1651,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Troca de organização e barra de progresso — ``/app/*`` (`components/shell/OrganizationTransitionProvider.tsx`) · protótipo ``#/estados``
 
 ### Etapa 25 — Admin da plataforma (168 funções)
+
+**Estado: PR da branch `visual/etapa-25-admin`** (base `visual/integracao`), primeira passada: títulos de página do painel da instalação (`/admin`) no tamanho do `.page__title`. Os títulos em fonte mono (identificadores de tenant e de recurso) ficaram como estão. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
 
 #### Shell do admin (13)
 

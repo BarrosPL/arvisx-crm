@@ -40,7 +40,7 @@ export default async function ServicosPage() {
   return (
     <div className="mx-auto w-full max-w-5xl p-4 sm:p-6">
       <header className="mb-6">
-        <h1 className="text-2xl font-semibold">{t("Serviços")}</h1>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Serviços")}</h1>
         <p className="mt-1 text-sm text-text-muted">
           {t("O que você vende que não é produto de prateleira: hora marcada, projeto ou plano recorrente. O atendente de IA responde com estes preços, prazos e sinais.")}
         </p>

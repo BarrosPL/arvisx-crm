@@ -58,7 +58,7 @@ export function ListaDeCadencias() {
     <div className="space-y-4 p-6">
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Cadências")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Cadências")}</h1>
           <p className="text-sm text-muted-foreground">
             {t("Sequências de e-mail com inscrição manual, janela de envio e descadastro.")}
           </p>
