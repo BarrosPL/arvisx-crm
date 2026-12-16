@@ -183,6 +183,10 @@ CRONS="
 # 5 minutos seriam 288 varreduras para nada, e o aviso chegaria na mesma hora.
 50 5 * * *|60|api/v1/cron/canal-mudo-watcher
 0 12 * * *|60|api/v1/cron/lgpd-sla-watcher
+# A SUGESTÃO DO AGENTE DE COMENTÁRIOS QUE NINGUÉM APROVOU (spec agente-de-comentarios, §15).
+# Diária: a espera que importa é de 24 h, e um aviso aberto por agente fica até
+# a fila esvaziar (a rodada fecha o aviso de quem não tem mais sugestão parada).
+10 12 * * *|60|api/v1/cron/sugestao-parada
 30 3 * * *|120|api/v1/cron/kb-conversations-batch
 15 4 * * *|60|api/v1/cron/sync-model-catalog
 40 4 * * *|120|api/v1/cron/data-retention

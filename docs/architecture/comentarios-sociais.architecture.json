@@ -254,6 +254,14 @@
       "type": "regra",
       "label": "get-lead-context.ts (resolverComentariosDeOrigem)",
       "sublabel": "o agente de atendimento lê o comentário que abriu a conversa, direto de social_comments"
+    },
+    {
+      "id": "sugestao_parada",
+      "lane": "regra",
+      "col": 10,
+      "type": "worker",
+      "label": "cron sugestao-parada (lib/comentarios/agentes/sugestao-parada.ts)",
+      "sublabel": "1x/dia: um aviso na Central por agente com sugestão aguardando há mais de 24 h; fecha quando a fila esvazia"
     }
   ],
   "edges": [
@@ -300,12 +308,15 @@
     { "id": "rs5", "from": "motor_sozinho", "to": "inbox", "label": "aviso na Central: passado para a equipe ou ocultado (ref social_comment)" },
     { "id": "rs6", "from": "resposta", "to": "ingestao", "label": "privada do agente: sent_via ai, sem pausar a IA" },
     { "id": "rs7", "from": "tabela", "to": "contexto_origem", "label": "o comentário de origem, lido na hora (LGPD: nada copiado para a mensagem)" },
+    { "id": "sp1", "from": "decisoes", "to": "sugestao_parada", "label": "decisões aguardando há mais de 24 h, por agente (organização parada fica de fora)" },
+    { "id": "sp2", "from": "sugestao_parada", "to": "inbox", "label": "aviso na Central (ref ai_agent): abre um por agente, fecha quando não há mais nenhuma" },
+    { "id": "sp3", "from": "sugestao_parada", "to": "auditoria", "label": "social_comment.sugestao_parada_avisada, só quando abriu ou fechou aviso" },
     { "id": "rs8", "from": "franquia", "to": "motor_sozinho", "label": "laço de retorno: a franquia gasta aqui é a mesma que barra conversas novas da IA do plano quando acaba (orcamento.ts)" }
   ],
   "cards": [
     {
-      "titulo": "Por que a tela não tem item de menu",
-      "texto": "O menu lateral está no limite medido (tests/e2e/navegacao.spec.ts). A tela mora dentro do Atendimento, em /app/inbox/comentarios, e herda o plano do Inbox. Chega-se por dois atalhos: o do Inbox, que só aparece para gerente e administrador quando a empresa tem a conexão direta, e o botão Ver comentários do cartão do Instagram."
+      "titulo": "Onde fica a porta da tela",
+      "texto": "Até a entrega 4 a tela não tinha item de menu: o menu lateral estava no limite medido (tests/e2e/navegacao.spec.ts) e a tela, em /app/inbox/comentarios, herdava o plano do Inbox, com dois atalhos (o do Inbox e o botão Ver comentários do cartão). Desde a entrega 5 (decisão do dono, P3 e 15/12/2026) há o item Comentários no grupo Atendimento, com o número de sugestões esperando, só para gerente e administrador e só na empresa com conexão direta com a Meta: ele fica fora do NAV_CATALOG e entra por comItemDosComentarios (lib/navigation/registry.ts), para não mudar o menu de quem não usa comentários."
     },
     {
       "titulo": "Reautorizar não apaga nem muda o modo",

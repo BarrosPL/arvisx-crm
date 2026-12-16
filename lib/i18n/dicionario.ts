@@ -6384,6 +6384,18 @@ export const DICIONARIO: Traducoes = {
   "Lê um comentário feito numa publicação do Instagram ou do Facebook e decide o que fazer: responder em público, chamar no privado, ocultar ou passar para a equipe. Em \"Só sugerir\" a equipe aprova; em \"Responder sozinho\" o agente faz.": {
     es: "Lee un comentario hecho en una publicación de Instagram o Facebook y decide qué hacer: responder en público, escribir por privado, ocultarlo o pasarlo al equipo. En \"Solo sugerir\" el equipo aprueba; en \"Responder solo\" el agente lo hace.",
   },
+  "Sugestões do agente de comentários esperando aprovação há mais de 24 horas": {
+    es: "Sugerencias del agente de comentarios esperando aprobación hace más de 24 horas",
+    en: "Comment agent suggestions waiting for approval for more than 24 hours",
+  },
+  "Uma sugestão do agente «{nome}» espera aprovação há mais de 24 horas, e o comentário continua sem resposta. Abra Comentários › Para aprovar e aprove, edite ou descarte. Para o agente publicar sem aprovação, use a aba Autonomia do agente. Este aviso se fecha sozinho quando não houver sugestão parada.": {
+    es: "Una sugerencia del agente «{nome}» espera aprobación hace más de 24 horas, y el comentario sigue sin respuesta. Abra Comentarios › Para aprobar y apruebe, edite o descarte. Para que el agente publique sin aprobación, use la pestaña Autonomía del agente. Este aviso se cierra solo cuando no haya sugerencias detenidas.",
+    en: "A suggestion from the agent «{nome}» has been waiting for approval for more than 24 hours, and the comment still has no reply. Open Comments › To approve and approve, edit or discard it. To let the agent publish without approval, use the agent's Autonomy tab. This notice closes on its own when no suggestion is waiting.",
+  },
+  "Há {quantas} sugestões do agente «{nome}» esperando aprovação há mais de 24 horas, e os comentários continuam sem resposta. Abra Comentários › Para aprovar e aprove, edite ou descarte. Para o agente publicar sem aprovação, use a aba Autonomia do agente. Este aviso se fecha sozinho quando não houver sugestão parada.": {
+    es: "Hay {quantas} sugerencias del agente «{nome}» esperando aprobación hace más de 24 horas, y los comentarios siguen sin respuesta. Abra Comentarios › Para aprobar y apruebe, edite o descarte. Para que el agente publique sin aprobación, use la pestaña Autonomía del agente. Este aviso se cierra solo cuando no haya sugerencias detenidas.",
+    en: "There are {quantas} suggestions from the agent «{nome}» waiting for approval for more than 24 hours, and the comments still have no reply. Open Comments › To approve and approve, edit or discard them. To let the agent publish without approval, use the agent's Autonomy tab. This notice closes on its own when no suggestion is waiting.",
+  },
   "Os comentários chegam na tela Comentários sem sugestão do agente, e a equipe decide cada um sozinha.": {
     es: "Los comentarios llegan a la pantalla Comentarios sin sugerencia del agente, y el equipo decide cada uno por su cuenta.",
   },
