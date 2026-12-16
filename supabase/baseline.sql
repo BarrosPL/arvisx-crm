@@ -25011,10 +25011,9 @@ as $$
     'tenant.reactivated',
     'tenant.suspended',
     'user.profile_updated',
-    -- mensagem ('message.failed' saiu aqui na 0417: ele ganhou consumidor)
-    'message.outbound',
+    -- mensagem ('message.failed' saiu aqui na 0417; 'message.sent' e
+    -- 'message.outbound' na 9848: ganharam consumidor)
     'message.sending',
-    'message.sent',
     -- LGPD
     'lgpd.export_delivered',
     'lgpd.export_generated',

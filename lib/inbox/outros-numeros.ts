@@ -50,3 +50,20 @@ export function numeroForaDoArComSaida(
   if (!atual || !atual.phone_number || atual.status === CONECTADO) return false;
   return outrosNumerosDoContato(sessoes, sessaoAtualId).some((n) => n.conectado);
 }
+
+/**
+ * O número desta conversa NÃO está entre os números vivos da organização — o
+ * sinal de que ele foi excluído da Central de Conexões (a lista de canais já
+ * sai sem os arquivados).
+ *
+ * Lista que ainda não chegou (`undefined`) não é "sumiu": afirmar exclusão sem
+ * ter lido a lista pediria ao servidor, em toda conversa aberta, uma resposta
+ * que quase sempre é "não".
+ */
+export function numeroDaConversaForaDaLista(
+  sessoes: readonly Pick<SessaoDeNumero, "id">[] | undefined,
+  sessaoAtualId: string | null | undefined,
+): boolean {
+  if (!sessoes || !sessaoAtualId) return false;
+  return !sessoes.some((s) => s.id === sessaoAtualId);
+}

@@ -50,6 +50,12 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // caminhos que emitem (recusa da plataforma e pré-voo), sem prometer que a
   // causa é sempre a mesma.
   "message.failed": "Quando uma mensagem não for entregue",
+  // As duas frases dizem DE ONDE a mensagem saiu, porque é isso que separa os
+  // dois eventos para quem monta a regra: o envio pela tela nasce `queued`
+  // (`message.outbound`); o `message.sent` é o que o canal aceitou e o que foi
+  // escrito no celular do número.
+  "message.outbound": "Quando alguém enviar mensagem pelo CRM",
+  "message.sent": "Quando o WhatsApp confirmar uma mensagem enviada",
   "lead.tag_added": "Quando um lead ganhar uma tag",
   "contact.tag_added": "Quando um contato ganhar uma tag",
   // #2812 — a frase diz a TRANSIÇÃO (ficha que estava SEM número recebe um), e

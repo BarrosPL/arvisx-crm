@@ -28,7 +28,7 @@ import {
   acoesQueFechamLaco,
   condicoesQueSoExistemNoNegocioAlterado,
   MENSAGEM_DO_CAMPO_ALTERADO_FORA_DO_GATILHO,
-  MENSAGEM_DO_LACO_DE_LEAD,
+  mensagemDoLaco,
 } from "@/lib/schemas/webhooks";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -102,7 +102,9 @@ export async function PATCH(req: NextRequest, ctx: RouteCtx): Promise<Response> 
       parsed.data.actions ?? gravada.actions ?? [],
     ).length
   ) {
-    return fail("invalid_request", t(MENSAGEM_DO_LACO_DE_LEAD), 400, { requestId });
+    return fail("invalid_request", t(mensagemDoLaco(parsed.data.trigger_event ?? gravada.trigger_event)), 400, {
+      requestId,
+    });
   }
 
   // ── A ETAPA DE PERDA EXIGE MOTIVO — RECUSADA NO CADASTRO (#4297) ───────────

@@ -1,7 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
-import { acoesQueFechamLaco, MENSAGEM_DO_LACO_DE_LEAD } from "@/lib/schemas/webhooks";
+import { acoesQueFechamLaco, mensagemDoLaco } from "@/lib/schemas/webhooks";
 import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { ACTION_LABELS, acaoOferecida, type ActionType } from "@/app/app/webhooks/_components/labels";
@@ -76,7 +76,7 @@ export function PaletaDaAutomacao({ evento, temCondicoes, onAdd, variant = "desk
           tipo,
           VISUAL_DA_ACAO[tipo],
           t(ACTION_LABELS[tipo]),
-          acoesQueFechamLaco(evento, [{ type: tipo }]).length > 0 ? t(MENSAGEM_DO_LACO_DE_LEAD) : null,
+          acoesQueFechamLaco(evento, [{ type: tipo }]).length > 0 ? t(mensagemDoLaco(evento)) : null,
         ),
       )}
       <p className="px-1 pt-3 text-xs text-text-muted">
