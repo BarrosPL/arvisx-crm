@@ -111,6 +111,17 @@ describe("crm-summary — negócio pelo número adicional", () => {
     expect(await ids(await run())).toEqual(["negocio-do-cliente", "segundo-numero-fechado"]);
   });
 
+  it("próprio ABERTO vem antes de próprio PERDIDO mais recente (painel não mostra 'Perdido')", async () => {
+    // a junção de contatos mexe no updated_at do card perdido e ele volta mais novo
+    state.proprios = [
+      lead("venda-perdida-tocada-agora", "lost"),
+      lead("outra-perdida", "lost"),
+      lead("servico-aberto", "open"),
+      lead("venda-ganha", "won"),
+    ];
+    expect(await ids(await run())).toEqual(["servico-aberto", "venda-perdida-tocada-agora", "outra-perdida"]);
+  });
+
   it("a leitura de vínculos filtra pela organização do contato e pelo tipo de vínculo", async () => {
     await run();
     expect(state.filtrosVinculo).toContainEqual(["organization_id", "org-a"]);
