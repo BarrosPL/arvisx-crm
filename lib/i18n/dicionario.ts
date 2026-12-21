@@ -24449,6 +24449,7 @@ export const DICIONARIO: Traducoes = {
   "Esta ação alteraria registros demais de uma vez. Peça ao assistente para dividir em partes menores.": { es: "Esta acción cambiaría demasiados registros de una vez. Pídele al asistente que la divida en partes más pequeñas." },
   "Para confirmar esta ação, digite a palavra confirmar.": { es: "Para confirmar esta acción, escribe la palabra confirmar." },
   "Não consegui concluir esta ação. Nada foi alterado.": { es: "No pude completar esta acción. No se cambió nada." },
+  "O Vix não faz ações que chegam ao seu cliente, como mandar mensagem, marcar horário ou enviar proposta. Para isso, configure um agente de IA do seu plano: ele atende pelos canais ligados.": { es: "Vix no realiza acciones que llegan a tu cliente, como enviar mensajes, agendar citas o enviar propuestas. Para eso, configura un agente de IA de tu plan: atiende por los canales conectados." },
   "Esta mensagem já foi enviada.": { es: "Este mensaje ya fue enviado." },
   "Assistente dentro do CRM": { es: "Asistente dentro del CRM" },
   "Conversa com quem usa o CRM: tira dúvidas de uso, consulta os dados da própria empresa e ajuda a encontrar a tela certa.": { es: "Conversa con quien usa el CRM: resuelve dudas de uso, consulta los datos de la propia empresa y ayuda a encontrar la pantalla correcta." },

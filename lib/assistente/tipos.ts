@@ -92,6 +92,19 @@ export interface Capacidade<E extends z.ZodObject = z.ZodObject> {
   teste: string;
   origem: Origem;
   executar: (entrada: z.infer<E>, ctx: ContextoDoAssistente) => Promise<unknown>;
+  /**
+   * A capacidade declara que o efeito dela chega ao cliente final da empresa.
+   * Só `agente_publicar` pode, e com nível `sensivel` (ver `./cliente-final.ts`);
+   * qualquer outra que declare é recusada pelo executor.
+   */
+  alcanceNoClienteFinal?: "liga_agente";
+  /**
+   * Quantos tokens de saída um passo do modelo pode precisar para PREENCHER a
+   * entrada desta ferramenta (ex.: oito perguntas e respostas). O teto de saída
+   * do turno é o maior entre o padrão e o das ferramentas oferecidas
+   * (`tetoDeSaida`, em `./turno.ts`). Ausente = cabe no padrão.
+   */
+  saidaMaxima?: number;
   /** Só escrita: monta o cartão SEM alterar nada. */
   preparar?: (entrada: z.infer<E>, ctx: ContextoDoAssistente) => Promise<RascunhoDoCartao>;
 }
@@ -105,6 +118,7 @@ export function capacidade<E extends z.ZodObject>(c: Capacidade<E>): Capacidade 
 export type MotivoDeRecusa =
   | "capacidade_inexistente"
   | "proibida"
+  | "alcanca_cliente_final"
   | "nivel_errado"
   | "papel_insuficiente"
   | "fora_do_plano"

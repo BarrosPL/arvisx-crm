@@ -16080,5 +16080,6 @@
   "Comentários com a equipe": "Comments with the team",
   "O agente está publicando sem aprovação. Nas conexões em Registrando, as respostas ficam só simuladas. Comentários que ele passar para a equipe ou ocultar aparecem na Central e em Comentários › Com a equipe.": "The agent is publishing without approval. On connections in Recording mode, replies are only simulated. Comments it hands to the team or hides show up in the Center and in Comments › With the team.",
   "Pelo agente": "By the agent",
-  "Abrir comentários": "Open comments"
+  "Abrir comentários": "Open comments",
+  "O Vix não faz ações que chegam ao seu cliente, como mandar mensagem, marcar horário ou enviar proposta. Para isso, configure um agente de IA do seu plano: ele atende pelos canais ligados.": "Vix doesn't take actions that reach your customers, like sending messages, booking appointments or sending proposals. For that, set up an AI agent from your plan: it serves customers through your connected channels."
 }
