@@ -329,5 +329,87 @@
    "google-ads--desempenho-no-google--p4",
    "google-ads--desempenho-no-google--p5"
   ]
+ },
+ "equipe-pronta": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "equipe-pronta--conhecendo-a-equipe-pronta--p1",
+   "equipe-pronta--conhecendo-a-equipe-pronta--p2",
+   "equipe-pronta--conhecendo-a-equipe-pronta--p3",
+   "equipe-pronta--conhecendo-a-equipe-pronta--p4",
+   "equipe-pronta--responder-o-questionario--p1",
+   "equipe-pronta--responder-o-questionario--p2",
+   "equipe-pronta--responder-o-questionario--p3",
+   "equipe-pronta--responder-o-questionario--p4",
+   "equipe-pronta--responder-o-questionario--p5",
+   "equipe-pronta--instalar-testar-e-ativar--p1",
+   "equipe-pronta--instalar-testar-e-ativar--p2",
+   "equipe-pronta--instalar-testar-e-ativar--p3",
+   "equipe-pronta--instalar-testar-e-ativar--p4",
+   "equipe-pronta--instalar-testar-e-ativar--p5",
+   "equipe-pronta--duvidas-da-equipe-pronta--p1",
+   "equipe-pronta--duvidas-da-equipe-pronta--p2",
+   "equipe-pronta--duvidas-da-equipe-pronta--p3",
+   "equipe-pronta--duvidas-da-equipe-pronta--p4"
+  ]
+ },
+ "cadencias": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "cadencias--conhecendo-as-cadencias--p1",
+   "cadencias--conhecendo-as-cadencias--p2",
+   "cadencias--conhecendo-as-cadencias--p3",
+   "cadencias--criar-uma-cadencia--p1",
+   "cadencias--criar-uma-cadencia--p2",
+   "cadencias--criar-uma-cadencia--p3",
+   "cadencias--criar-uma-cadencia--p4",
+   "cadencias--criar-uma-cadencia--p5",
+   "cadencias--inscrever-e-acompanhar--p1",
+   "cadencias--inscrever-e-acompanhar--p2",
+   "cadencias--inscrever-e-acompanhar--p3",
+   "cadencias--inscrever-e-acompanhar--p4",
+   "cadencias--duvidas-das-cadencias--p1",
+   "cadencias--duvidas-das-cadencias--p2",
+   "cadencias--duvidas-das-cadencias--p3"
+  ]
+ },
+ "configurar-cadencias": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "configurar-cadencias--ligar-as-cadencias--p1",
+   "configurar-cadencias--ligar-as-cadencias--p2",
+   "configurar-cadencias--ligar-as-cadencias--p3",
+   "configurar-cadencias--desligar-as-cadencias--p1",
+   "configurar-cadencias--desligar-as-cadencias--p2",
+   "configurar-cadencias--desligar-as-cadencias--p3"
+  ]
+ },
+ "followup-por-etapa": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p1",
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p2",
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p3",
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p4",
+   "followup-por-etapa--ajustar-os-prazos--p1",
+   "followup-por-etapa--ajustar-os-prazos--p2",
+   "followup-por-etapa--ajustar-os-prazos--p3",
+   "followup-por-etapa--ajustar-os-prazos--p4"
+  ]
+ },
+ "lista-de-espera": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "lista-de-espera--conhecendo-a-lista-de-espera--p1",
+   "lista-de-espera--conhecendo-a-lista-de-espera--p2",
+   "lista-de-espera--conhecendo-a-lista-de-espera--p3",
+   "lista-de-espera--configurar-os-prazos--p1",
+   "lista-de-espera--configurar-os-prazos--p2",
+   "lista-de-espera--configurar-os-prazos--p3",
+   "lista-de-espera--usar-a-fila--p1",
+   "lista-de-espera--usar-a-fila--p2",
+   "lista-de-espera--usar-a-fila--p3",
+   "lista-de-espera--usar-a-fila--p4"
+  ]
  }
 }

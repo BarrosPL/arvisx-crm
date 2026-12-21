@@ -1,0 +1,206 @@
+{
+  "id": "equipe-pronta",
+  "titulo": "Equipe pronta",
+  "tela": "/app/ai/equipe-pronta",
+  "resumo": "Quatro agentes de IA prontos para trabalhar juntos: você responde um questionário sobre o seu negócio, revisa, instala, testa com telefones de teste e ativa para todos os contatos.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-equipe-pronta",
+      "titulo": "Conhecendo a Equipe pronta",
+      "objetivo": "Entender quais são os quatro agentes, o que cada um faz e quem pode usar a tela.",
+      "papel": "manager",
+      "busca": [
+        "equipe pronta",
+        "agentes prontos",
+        "quatro agentes",
+        "agente de atendimento pronto",
+        "como ter agentes sem montar do zero",
+        "equipe de IA",
+        "o que é a equipe pronta"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica",
+          "texto": "A Equipe pronta fica em \"Agentes de IA\", na parte de montar o agente. A tela aparece para gerentes e administradores. Ela faz parte de planos específicos: se ela não aparece no seu menu, a tela não está no plano da sua empresa.",
+          "rota": "/app/ai/equipe-pronta",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Os quatro agentes",
+          "texto": "A equipe tem quatro agentes que se ajudam. \"Atendimento\" recebe quem chega, tira dúvidas, qualifica e cadastra no funil. \"Agendamento\" consulta a agenda de verdade, marca, remarca, confirma e desmarca. \"Propostas\" monta a proposta pelo catálogo, envia e negocia dentro da regra da empresa. \"Recuperação de vendas\" retoma quem parou de responder, faltou ou não decidiu a proposta.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Questionário, revisão e painel",
+          "texto": "Na primeira vez a tela abre o questionário, em passos. Depois de responder tudo vem a revisão, com o texto que cada agente vai receber, e o botão de instalar. Quando a equipe já está instalada, a tela abre direto no painel, que mostra o modo da equipe, o que falta resolver e a situação de cada agente.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Quem faz o quê",
+          "texto": "Gerentes podem responder e salvar o questionário. Instalar, ativar e pausar a equipe são de quem administra a empresa. Para o gerente, a tela avisa: \"Quem instala é quem administra a empresa. As suas respostas já estão salvas.\"",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "responder-o-questionario",
+      "titulo": "Responder o questionário",
+      "objetivo": "Preencher os seis passos do questionário com as informações do seu negócio.",
+      "papel": "manager",
+      "busca": [
+        "questionário da equipe pronta",
+        "configurar equipe pronta",
+        "nome do atendente",
+        "perguntas frequentes do agente",
+        "telefones de teste",
+        "onde instalar a equipe",
+        "escolher o whatsapp da equipe"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Os passos do questionário",
+          "texto": "O questionário tem seis passos: \"Seu negócio\", \"O atendente\", \"Como você vende\", \"Perguntas e regras\", \"Recuperação e respostas\" e \"Onde instalar\". Os três primeiros são obrigatórios. Ao fim de cada passo, clique em \"Salvar e continuar\": as respostas ficam guardadas e você pode parar e voltar depois.",
+          "rota": "/app/ai/equipe-pronta",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Seu negócio e o atendente",
+          "texto": "Em \"Seu negócio\", preencha o \"Nome da empresa\", o \"Tipo de negócio\" e \"O que a empresa faz\", em poucas linhas e sem preço nem horário. Escolher um ramo sugere perguntas e regras próprias dele nos próximos passos, e você revisa tudo. Em \"O atendente\", escolha o \"Nome do atendente\", o \"Jeito de falar\" (por exemplo, \"Profissional\", \"Caloroso\" ou \"Direto\") e o \"Idioma do atendimento\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Como você vende",
+          "texto": "Responda \"Qual é o primeiro passo que leva à venda?\": \"Marcar um horário\" ou \"Enviar uma proposta\", por exemplo. Se a empresa agenda, escolha o tipo de atendimento que os agentes marcam (os horários continuam na Agenda). Se envia proposta, diga se os agentes podem informar preço por mensagem (o preço vem do catálogo de produtos) e as regras de desconto.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Perguntas, regras e recuperação",
+          "texto": "Em \"Perguntas e regras\", escreva as perguntas para quem chega, uma por linha, e as palavras que passam a conversa para uma pessoa da equipe. Em \"Recuperação e respostas\", escolha quantos dias sem resposta até o primeiro retorno e quantas vezes voltar a falar, e cole em \"Perguntas frequentes e políticas\" o que os clientes mais perguntam, com as respostas. Isso vira a base de conhecimento dos agentes.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Onde instalar",
+          "texto": "No último passo, escolha o \"WhatsApp em que a equipe atende\", o \"Funil em que a equipe trabalha\" e os \"Telefones de teste\", um por linha com o código do país (ex.: +5511999990000). Enquanto a equipe está em ensaio, só esses números falam com ela. Se ainda não há WhatsApp conectado, dá para instalar agora e conectar depois, em Conexões.",
+          "dica": "Clique em \"Salvar e revisar\" no último passo para ir à revisão.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "instalar-testar-e-ativar",
+      "titulo": "Instalar, testar e ativar",
+      "objetivo": "Revisar o texto dos agentes, instalar em ensaio, resolver as pendências e abrir a equipe para todos os contatos.",
+      "papel": "admin",
+      "busca": [
+        "instalar a equipe pronta",
+        "ativar a equipe pronta",
+        "modo ensaio",
+        "testar os agentes antes",
+        "pausar a equipe",
+        "equipe pronta não ativa",
+        "o que precisa estar pronto"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Revisar e instalar",
+          "texto": "Na tela \"Revisar e instalar\" você abre cada agente e lê o texto que ele vai receber. A parte do papel é igual para toda empresa; o bloco \"Esta empresa\" sai das suas respostas. Se faltar resposta obrigatória, a tela mostra em quais passos. Com tudo certo, o administrador clica em \"Instalar a equipe\".",
+          "rota": "/app/ai/equipe-pronta",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "A equipe começa em ensaio",
+          "texto": "A equipe é instalada em ensaio: só os telefones de teste falam com ela, até você ativar. Use esses números para conversar com os agentes como se fosse um cliente e conferir as respostas. No painel, o selo mostra \"Em ensaio\", \"Ativa\" ou \"Pausada\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O que precisa estar pronto",
+          "texto": "A lista \"O que precisa estar pronto\" mostra cada pendência, como a chave de IA cadastrada e validada, a base de conhecimento preparada, o WhatsApp conectado e o funil com as etapas da equipe. Em cada item pendente, o botão \"Resolver\" leva à tela que resolve. Quando tudo estiver pronto, aparece \"Tudo pronto\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Ativar para todos",
+          "texto": "Com a lista inteira pronta, o administrador clica em \"Ativar para todos os contatos\". A partir daí a equipe atende todos os contatos do canal. Enquanto houver pendência, o botão fica bloqueado e a tela diz \"Para ativar, resolva os itens pendentes abaixo.\"",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Pausar e retomar",
+          "texto": "\"Pausar a equipe\" faz só os quatro agentes pararem de responder. Os outros agentes do número continuam atendendo, o acesso da IA no número não muda e nada é desinstalado. \"Retomar a equipe\" volta ao modo em que ela estava.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-da-equipe-pronta",
+      "titulo": "Dúvidas comuns",
+      "objetivo": "Saber como mudar respostas depois de instalar e o que acontece com agentes editados à mão.",
+      "papel": "admin",
+      "busca": [
+        "mudar respostas da equipe pronta",
+        "instalar de novo",
+        "agente editado à mão",
+        "atualização disponível do agente",
+        "equipe pronta substitui meus agentes",
+        "whatsapp já atende clientes"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Mudar as respostas",
+          "texto": "No painel, clique em \"Editar respostas\" para voltar ao questionário. Depois de salvar, o cartão do agente pode mostrar \"As respostas mudaram: instale de novo para aplicar\". Clique em \"Instalar de novo com estas respostas\" para que as mudanças passem a valer.",
+          "rota": "/app/ai/equipe-pronta",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Agente alterado fora da equipe",
+          "texto": "Se alguém mudou um dos quatro agentes direto na tela de Agentes, o cartão mostra \"Editado à mão\". Instalar de novo substitui essas alterações, por isso a tela pede confirmação antes. Você escolhe \"Substituir e instalar\" ou \"Manter como está\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Número que já atende clientes",
+          "texto": "Se o WhatsApp escolhido já atende clientes, a tela avisa antes de instalar: durante o ensaio, a IA desse número só responde os telefones de teste. A recomendação é instalar em outro número ou ativar logo depois de testar. Para seguir, clique em \"Instalar mesmo assim\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Versão nova de um agente",
+          "texto": "Quando sai uma versão nova do papel de um agente, o cartão mostra \"Atualização disponível\" com o que mudou. Ela nunca é aplicada sozinha: o administrador clica em \"Aplicar atualização\" quando quiser.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}
