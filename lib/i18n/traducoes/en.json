@@ -16273,5 +16273,14 @@
   "Rascunho da IA": "AI draft",
   "Buscar resposta…": "Search reply…",
   "Nenhuma resposta encontrada.": "No reply found.",
-  "As respostas dele continuam na lista.": "Its replies stay on the list."
+  "As respostas dele continuam na lista.": "Its replies stay on the list.",
+  "Adicionar canal": "Add channel",
+  "Novo canal": "New channel",
+  "Escolha por onde seus clientes falam com você.": "Choose where your customers talk to you.",
+  "WhatsApp pelo celular": "WhatsApp on the phone",
+  "Leia um QR code com o celular da empresa. Pronto em 1 minuto.": "Scan a QR code with the company phone. Ready in 1 minute.",
+  "Mais usado": "Most used",
+  "WhatsApp oficial (API da Meta)": "Official WhatsApp (Meta API)",
+  "Para volume alto e disparos com modelo aprovado.": "For high volume and sends with an approved template.",
+  "Direct e comentários dos posts, na mesma caixa.": "Direct messages and post comments, in the same inbox."
 }

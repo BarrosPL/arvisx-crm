@@ -1,6 +1,10 @@
 import type { Metadata } from "next";
 import { CabecalhoDaTela } from "@/components/operacao/kit";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
+import { Plus } from "@/lib/ui/icons";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -46,6 +50,15 @@ export default async function ConnectionsPage() {
           "Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um.",
           idioma,
         )}
+        acoes={
+          // "Adicionar canal" (protótipo `#/conexoes`): abre a escolha do tipo
+          // de canal, que leva ao fluxo que cada aba já tem.
+          <Button asChild>
+            <Link href="/app/connections/nova">
+              <Plus aria-hidden /> {traduzir("Adicionar canal", idioma)}
+            </Link>
+          </Button>
+        }
       />
       {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
       <BlocoDoGuia segmento="connect-whatsapp" />

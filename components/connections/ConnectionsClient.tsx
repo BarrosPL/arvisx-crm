@@ -235,8 +235,18 @@ export function ConnectionsClient({
   wahaConfigured,
   qrInicial,
   aoFecharQrInicial,
+  novoInicial,
+  aoAbrirNovoInicial,
 }: {
   wahaConfigured: boolean;
+  /**
+   * "WhatsApp pelo celular" do "Novo canal" (protótipo `#/conexoes/nova`):
+   * chega como `?novo=whatsapp` e abre o mesmo "Conectar novo WhatsApp" do
+   * botão da aba, uma vez só.
+   */
+  novoInicial?: boolean;
+  /** Tira o `?novo=` da URL assim que a conexão nova começa (recarregar não cria outra). */
+  aoAbrirNovoInicial?: () => void;
   /**
    * Sessão que chega pedindo QR pela URL (`/app/connections?qr=<id>`), vinda da
    * faixa de conexão caída. Abre o diálogo de pareamento direto, sem passar
@@ -348,6 +358,15 @@ export function ConnectionsClient({
       setCreating(false);
     }
   }, [invalidate, t]);
+
+  const novoInicialFeito = useRef(false);
+  useEffect(() => {
+    if (!novoInicial || novoInicialFeito.current || !wahaConfigured) return;
+    novoInicialFeito.current = true;
+    aoAbrirNovoInicial?.();
+    void handleConnectNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez por chegada
+  }, [novoInicial, wahaConfigured]);
 
   // Reconexão suave: a maioria das quedas é passageira (rede, container
   // reiniciado) e a credencial pareada continua boa, então o número volta sem
@@ -678,7 +697,7 @@ export function ConnectionsClient({
                     aria-hidden
                     className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
                   >
-                    <WhatsappLogo size={20} />
+                    <WhatsappLogo size={22} style={{ color: "var(--color-canal-whatsapp)" }} />
                   </span>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">

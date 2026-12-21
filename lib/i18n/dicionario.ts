@@ -26514,6 +26514,15 @@ export const DICIONARIO: Traducoes = {
   "Buscar resposta…": { es: "Buscar respuesta…" },
   "Nenhuma resposta encontrada.": { es: "No se encontró ninguna respuesta." },
   "As respostas dele continuam na lista.": { es: "Sus respuestas siguen en la lista." },
+  "Adicionar canal": { es: "Agregar canal" },
+  "Novo canal": { es: "Nuevo canal" },
+  "Escolha por onde seus clientes falam com você.": { es: "Elige por dónde tus clientes hablan contigo." },
+  "WhatsApp pelo celular": { es: "WhatsApp en el celular" },
+  "Leia um QR code com o celular da empresa. Pronto em 1 minuto.": { es: "Escanea un código QR con el celular de la empresa. Listo en 1 minuto." },
+  "Mais usado": { es: "Más usado" },
+  "WhatsApp oficial (API da Meta)": { es: "WhatsApp oficial (API de Meta)" },
+  "Para volume alto e disparos com modelo aprovado.": { es: "Para alto volumen y envíos con plantilla aprobada." },
+  "Direct e comentários dos posts, na mesma caixa.": { es: "Direct y comentarios de las publicaciones, en la misma bandeja." },
 };
 
 /**

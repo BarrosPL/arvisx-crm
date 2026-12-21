@@ -154,6 +154,8 @@ export function ConexoesShell({
             QR" tem que mostrar o QR, não a lista. */}
         <ConnectionsClient wahaConfigured={wahaConfigured} qrInicial={qrDaUrl(params.get("qr"))}
           aoFecharQrInicial={() => irPara(aba, sub)}
+          novoInicial={params.get("novo") === "whatsapp"}
+          aoAbrirNovoInicial={() => irPara(aba, sub)}
         />
       </TabsContent>
 
