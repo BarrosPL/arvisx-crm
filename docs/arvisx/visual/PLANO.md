@@ -1406,6 +1406,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da 2ª passada (etapa 18)
 
+- **Distribuição de atendimento** (`#/atendimento/distribuicao`, 2ª rodada): cartões na largura toda, títulos no tamanho do protótipo e a opção marcada com a borda escura e o fundo elevado. As legendas "Modo" e "Visão" em volta das opções e o "s" ao lado do campo de espera não foram criados (o rótulo "Espera entre tentativas (segundos)" já diz a unidade). A descrição embaixo de cada opção continua.
+
 Feito: o índice `/app/settings` virou um cartão por grupo com a lista das telas (`#/configuracoes`), e toda subtela ganhou a moldura do protótipo (`#/configuracoes/<seção>`): "Configurações" com o nome da empresa, "Todas as configurações" à direita e o menu das seções à esquerda, com a atual marcada. No celular a moldura some e fica o caminho de volta, como no protótipo. Código em `app/app/settings/layout.tsx` e `components/settings/`.
 
 - **A lista é a do registro, não a do protótipo.** O protótipo (rodada 4) tirou de Configurações o que foi para o "Configurar" de cada área (Etapas, Tipos de agendamento, Propostas, Meta Ads, Trunk SIP etc.). Essa mudança de lugar é a etapa de navegação, fora desta passada; até lá essas telas continuam no grupo Empresa, depois das que o protótipo lista, na ordem dele.
@@ -1676,6 +1678,20 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 - **Os textos das faixas ficam os do app** ("WhatsApp X está desconectado — nenhuma mensagem entra nem sai."). O "Clientes não estão recebendo respostas" do `#/estados` é texto de exemplo; o do app diz também quando são várias conexões.
 - **A faixa de suporte usa o azul claro de informação** (o protótipo mostra uma tarja azul cheia com texto branco): não há token de tarja cheia, e criar um mexeria na régua de contraste da marca própria.
 - **Menu lateral, cabeçalho do celular e barra inferior** seguem como a etapa 1b os deixou (desvios anotados lá: plano embaixo da organização, itens a mais do menu da conta, botão de recolher na linha da logo).
+- **Conferência contra o protótipo (2ª rodada).** O grupo Módulos (gerado, só com módulo conectado) passou para antes de Análise, como no protótipo. "Perguntar ao Vix · Seu assistente" entrou no pé do menu (`components/shell/PerguntarAoVix.tsx`): é a mesma ação da entrada "Perguntar ao assistente" da paleta (`abrirOVix`), só aparece quando o painel do Vix está montado, e o lançador flutuante do Vix continua onde está até a integração com a frente de IA decidir. A barra inferior do celular já era Conversas, Funil, Agenda, Contatos e Mais; a busca (Buscar ⌘K) já ficava no alto do menu.
+- **O grupo "Automações" do protótipo não existe no menu**: Automações, Webhooks e Follow-ups continuam nos grupos de hoje. Criar o grupo é mudança do registro de navegação (com testes de completude e de interface por vínculo), não de visual; fica como pedido.
+- **Tokens de cor do avatar** (`--color-avatar-1` a `--color-avatar-12` e `--color-avatar-fg`, em `:root`): as doze cores do `.avatar` do protótipo, iguais nos dois temas (o branco passa AA em todas). Para a frente da Inbox trocar o hex fixo de `lib/ui/cor-do-avatar.ts` por `var(--color-avatar-N)`.
+
+#### Desvios da 2ª passada (etapas 11, 12, 21, 22, 23 e 25)
+
+- **Faturamento**: cinco números (Faturado, Entrou, Saiu, Saldo, Ticket médio) e os quatro rankings em grade de 2, na ordem do protótipo, com barra proporcional. A quantidade e a fatia continuam no fim de cada linha (o protótipo não as mostra; tirar seria perder função). O resumo de comandas e o aviso "os dois não precisam bater" ficam. "Comissão por pessoa" virou "Comissão" e "Serviços/Clientes que mais..." viraram "Serviços" e "Clientes", como no protótipo. O botão "Lançar" segue no bloco de Lançamentos, onde já estava (o protótipo o põe no cabeçalho).
+- **Comandas e Honorários**: subtítulo do protótipo e cartões em superfície. A lista em tabela com colunas Contrato/Modelo/Fixo/Êxito/Parcelas e as abas com contagem de Comandas não foram feitas: o contrato não tem nome nem contagem de parcelas pagas no dado de hoje (não inventar dado), e as abas pedem reescrever o mestre-detalhe da tela.
+- **Fora do plano**: título acima do cartão, cartão centralizado com ícone. O nome do plano no título do cartão ("Cold Call não está no plano Essencial") e o botão "Pedir ao administrador" não existem no app e não foram criados; fica o texto de hoje.
+- **Plano e cobrança**: sem mudança além da moldura das Configurações; o painel da assinatura já usa os componentes do sistema.
+- **LGPD e Ouvidoria**: cores soltas (vermelho, amarelo, verde) das faixas de prazo, da linha do tempo do SLA e da prévia passaram aos tokens de estado; subtítulo do protótipo ("Pedidos de titulares: exportar ou anonimizar dados").
+- **Análise**: o `NavHub` (Análise e CRM) passou ao desenho do protótipo: cada seção num cartão com o título dentro, destinos em até 4 colunas com ícone ao lado. Subtítulo do protótipo. Análise de leads e de conversas: cores soltas das origens e das barras passaram aos tokens (a origem "Outras", que era violeta, usa o ouro).
+- **Ajuda**: treinamento num cartão largo com ícone, blocos em cartões de até 4 colunas com a seta em quadrado; subtítulo do protótipo. O título fica "Ajuda" (nome do item de menu; o protótipo diz "Ajuda e treinamento"). O detalhe de cada atalho continua embaixo do nome.
+- **Admin**: só as cores soltas (faixas de suspensão, risco LGPD, aviso de DBA, saúde do tenant, cartões de KPI, cadastro, planos) passaram aos tokens de estado. A tarja "Modo plataforma" listrada do protótipo e o resto do desenho do admin não foram refeitos nesta rodada.
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 

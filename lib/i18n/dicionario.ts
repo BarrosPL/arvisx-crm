@@ -3480,6 +3480,12 @@ export const DICIONARIO: Traducoes = {
   "Entradas, saídas e rankings do período": { es: "Entradas, salidas y rankings del período" },
   "Contratos com valor fixo e êxito": { es: "Contratos con valor fijo y de éxito" },
   "Consumo por cliente (módulo financeiro)": { es: "Consumo por cliente (módulo financiero)" },
+  "Pedidos de titulares: exportar ou anonimizar dados": { es: "Pedidos de titulares: exportar o anonimizar datos" },
+  "Aprenda a usar no seu ritmo": { es: "Aprenda a usarlo a su ritmo" },
+  "Os números do período e o histórico que se consulta": { es: "Los números del período y el historial que se consulta" },
+  // Atalho do Vix no pé do menu.
+  "Perguntar ao Vix": { es: "Preguntar a Vix" },
+  "Seu assistente": { es: "Su asistente" },
   Segurança: { es: "Seguridad" },
   Notificações: { es: "Notificaciones" },
   Equipe: { es: "Equipo" },
