@@ -1068,7 +1068,7 @@ export function ProspectingClient() {
     if (excluiu) setConfirmandoExclusao(false);
   }
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-8">
+    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 lg:p-8">
       <CabecalhoDaTela
         titulo={t("Prospecção")}
         subtitulo={t("Encontre empresas, aborde aos poucos e acompanhe quem avança na conversa.")}
@@ -1212,7 +1212,7 @@ export function ProspectingClient() {
               }
             }}
           >
-            <div className="grid gap-4 md:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-3">
               <div>
                 <Label htmlFor="prospecting-vendedor-nome">{t("Seu nome")}</Label>
                 <Input
@@ -2490,7 +2490,7 @@ export function ProspectingClient() {
                         <fieldset disabled={!!configCompleta} className="space-y-4">
                           {manual && (
                             <div className="space-y-4">
-                              <div className="grid gap-4 md:grid-cols-2">
+                              <div className="grid gap-4 lg:grid-cols-2">
                                 <div>
                                   <Label htmlFor="prospecting-agent">{t("Agente de IA")}</Label>
                                   <select
@@ -2569,7 +2569,7 @@ export function ProspectingClient() {
                                   ))}
                                 </select>
                               </div>
-                              <div className="grid gap-4 md:grid-cols-2">
+                              <div className="grid gap-4 lg:grid-cols-2">
                                 {(
                                   [
                                     ["stage_id", "Etapa inicial"],

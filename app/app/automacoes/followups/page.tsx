@@ -50,7 +50,7 @@ export default async function FollowupsDaAreaPage({
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       <CabecalhoDaPagina
         titulo="Follow-ups"
         sub={t("Fluxos automáticos de reengajamento — silêncio, etapa, webhook ou resposta do contato, sem intervenção em cada mensagem.")}

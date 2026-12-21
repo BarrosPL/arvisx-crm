@@ -64,7 +64,7 @@ export function ListaDeCadencias() {
   const [paraExcluir, setParaExcluir] = useState<Cadencia | null>(null);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <CabecalhoDaTela
         titulo={t("Cadências")}
         subtitulo={t("Sequências de e-mail com inscrição manual, janela de envio e descadastro.")}

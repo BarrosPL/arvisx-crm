@@ -1,5 +1,6 @@
 "use client";
 
+import { Kanban } from "@/lib/ui/icons";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -75,22 +76,31 @@ export function FunilDeEntradaDoNumero({
 
   const funil = entrada?.funis.find((f) => f.id === entrada.entry_pipeline_id) ?? null;
   const etapa = funil?.etapas.find((e) => e.id === entrada?.entry_stage_id) ?? null;
-  const padrao = entrada?.funis.find((f) => f.is_default) ?? null;
 
   return (
-    <div className="flex flex-col items-start gap-1">
-      <p className="text-xs text-muted-foreground" data-testid={`funil-de-entrada-${channelId}`}>
-        {semEfeito
-          ? t("Sem efeito enquanto a opção acima estiver desligada")
-          : !entrada
-            ? t("Carregando…")
-            : funil
-              ? `${t("Contatos novos entram no funil")} ${funil.name}${etapa ? ` · ${etapa.name}` : ""}`
-              : padrao
-                ? `${t("Contatos novos entram no funil padrão")} (${padrao.name})`
-                : t("Contatos novos entram no funil padrão")}
+    // Protótipo `#/conexoes`: seção do cartão — a frase (o nome do funil em
+    // negrito), a linha "sem efeito" embaixo quando vale, e o botão.
+    <div className="flex flex-col items-start gap-2 border-t border-border pt-3">
+      <p className="text-[13px] text-text-subtle" data-testid={`funil-de-entrada-${channelId}`}>
+        {!entrada && !semEfeito ? (
+          t("Carregando…")
+        ) : funil && !semEfeito ? (
+          <>
+            {t("Contatos novos entram no funil")} <b className="font-semibold text-text">{funil.name}</b>
+            {etapa ? ` · ${etapa.name}` : ""}
+          </>
+        ) : (
+          t("Contatos novos entram no funil padrão")
+        )}
+        {semEfeito ? (
+          <>
+            <br />
+            {t("Sem efeito enquanto a opção acima estiver desligada")}
+          </>
+        ) : null}
       </p>
       <Button variant="outline" size="sm" disabled={!entrada || semEfeito} onClick={() => setOpen(true)}>
+        <Kanban aria-hidden />
         {t("Funil de entrada")}
       </Button>
       {open && entrada && (

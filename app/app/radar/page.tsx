@@ -20,7 +20,7 @@ export default async function RadarPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
+    <div className="flex h-full flex-col gap-6">
       <CabecalhoDaTela
         titulo={t("Radar de risco")}
         subtitulo={t("O que está esfriando e precisa de alguém agora")}

@@ -236,7 +236,7 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
   }
 
   return (
-    <div className="mx-auto max-w-[860px] space-y-6 p-6">
+    <div className="mx-auto max-w-[860px] space-y-6">
       <div>
         <Link
           href="/app/campaigns"

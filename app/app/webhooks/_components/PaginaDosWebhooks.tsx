@@ -25,7 +25,7 @@ export async function PaginaDosWebhooks({ aba }: { aba?: string }) {
   const abaAtual = ABAS.find((a) => a === aba);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       <CabecalhoDaTela
         titulo="Webhooks"
         subtitulo={traduzir(

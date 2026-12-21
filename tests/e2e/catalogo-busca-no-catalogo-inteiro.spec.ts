@@ -88,7 +88,7 @@ async function importar(page: Page, nome: string, bytes: Buffer): Promise<void> 
 }
 
 async function buscar(page: Page, termo: string): Promise<void> {
-  await page.getByTestId("busca-produto").fill(termo);
+  await page.getByRole("searchbox", { name: "Buscar por nome, código ou marca" }).fill(termo);
   // A busca vai à URL depois que a pessoa para de digitar.
   await page.waitForURL((u) => (u.searchParams.get("busca") ?? "") === termo.trim(), { timeout: ESPERA });
 }

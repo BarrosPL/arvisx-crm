@@ -116,7 +116,20 @@ async function medirImagem(img: Locator): Promise<{ nome: string; src: string; n
 
 const linha = (page: Page) => page.getByTestId(`produto-${CODIGO}`);
 /** A capa é o `<img>` filho direto da faixa da linha — o painel de fotos é outro `div`. */
-const capa = (page: Page) => linha(page).locator(":scope > div > img");
+const capa = (page: Page) => linha(page).locator(":scope > div > div > img");
+/**
+ * As ações da linha moram no "⋯" (protótipo `#/produtos`): Editar, Fotos (n) e
+ * Desativar. Abre o menu e confere a contagem no item "Fotos".
+ */
+async function conferirFotos(page: Page, n: number) {
+  await page.getByTestId(`acoes-${CODIGO}`).click();
+  await expect(page.getByTestId(`abrir-fotos-${CODIGO}`)).toHaveText(`Fotos (${n})`, { timeout: 15_000 });
+  await page.keyboard.press("Escape");
+}
+async function abrirNoMenu(page: Page, testId: string) {
+  await page.getByTestId(`acoes-${CODIGO}`).click();
+  await page.getByTestId(testId).click();
+}
 const painel = (page: Page) => page.getByTestId(`fotos-${CODIGO}`);
 
 /** A ordem que a tela mostra, pelo nome do arquivo de cada miniatura. */
@@ -158,11 +171,10 @@ test("gerente sobe, recusa não-imagem, reordena e remove fotos pela tela", asyn
   await expect(linha(page)).toBeVisible({ timeout: 15_000 });
   await expect(capa(page)).toHaveCount(0);
 
-  const botao = page.getByTestId(`abrir-fotos-${CODIGO}`);
-  await expect(botao).toHaveText("Fotos (0)");
+  await conferirFotos(page, 0);
   // O painel é estado do cliente: um clique antes da hidratação não abre nada.
   await expect(async () => {
-    if ((await botao.getAttribute("aria-expanded")) !== "true") await botao.click();
+    if (!(await painel(page).isVisible())) await abrirNoMenu(page, `abrir-fotos-${CODIGO}`);
     await expect(painel(page)).toBeVisible({ timeout: 2_000 });
   }).toPass({ timeout: 15_000 });
 
@@ -170,19 +182,19 @@ test("gerente sobe, recusa não-imagem, reordena e remove fotos pela tela", asyn
   expect(await subir(page, "nao-sou-foto.png", Buffer.from("isto é texto, não imagem\n", "utf8"))).toBe(415);
   await expect(page.getByText("A foto precisa ser JPG ou PNG.")).toBeVisible();
   await expect(painel(page).getByTestId("foto-do-produto")).toHaveCount(0);
-  await expect(botao).toHaveText("Fotos (0)");
+  await conferirFotos(page, 0);
   await evidencia(page, info, "01-texto-recusado");
 
   // (3) duas fotos; a primeira vira a capa da linha.
   expect(await subir(page, "vermelha.png", pngSolido([0xd8, 0x1d, 0x1d]))).toBe(200);
-  await expect(botao).toHaveText("Fotos (1)", { timeout: 15_000 });
+  await conferirFotos(page, 1);
   const capa1 = await medirImagem(capa(page));
   expect(capa1.natural, "a capa não baixou — URL assinada do bucket privado falhou").toBe(LADO);
   expect(Math.round(capa1.w)).toBe(40); // h-10 w-10
   expect(Math.round(capa1.h)).toBe(40);
 
   expect(await subir(page, "azul.png", pngSolido([0x1d, 0x4e, 0xd8]))).toBe(200);
-  await expect(botao).toHaveText("Fotos (2)", { timeout: 15_000 });
+  await conferirFotos(page, 2);
   await expect(painel(page).getByTestId("foto-do-produto")).toHaveCount(2);
   const [a, b] = await ordemNaTela(page);
   expect(a).toBe(capa1.nome);
@@ -209,7 +221,7 @@ test("gerente sobe, recusa não-imagem, reordena e remove fotos pela tela", asyn
 
   await painel(page).getByTestId("remover-foto").first().click();
   await expect(page.getByText("Foto removida")).toBeVisible({ timeout: 15_000 });
-  await expect(botao).toHaveText("Fotos (1)", { timeout: 15_000 });
+  await conferirFotos(page, 1);
   await expect.poll(() => ordemNaTela(page), { timeout: 15_000 }).toEqual([a]);
   expect((await medirImagem(capa(page))).nome).toBe(a);
   expect((await page.request.get(urlDaRemovida!)).ok(), "a foto removida continua no bucket").toBe(false);
@@ -224,7 +236,7 @@ for (const papel of ["viewer", "agent"] as const) {
 
     const c = await medirImagem(capa(page));
     expect(c.natural).toBe(LADO);
-    await expect(page.getByTestId(`abrir-fotos-${CODIGO}`)).toHaveCount(0);
+    await expect(page.getByTestId(`acoes-${CODIGO}`)).toHaveCount(0);
     await expect(painel(page)).toHaveCount(0);
     await evidencia(page, info, `05-${papel}`);
   });
@@ -235,7 +247,7 @@ test("apresentação desligada não aparece para o gerente, e a rota recusa", as
   await entrar(page, "manager");
   await page.goto("/app/products");
   await expect(linha(page)).toBeVisible({ timeout: 15_000 });
-  await page.getByTestId(`editar-${CODIGO}`).click();
+  await abrirNoMenu(page, `editar-${CODIGO}`);
   await expect(page.getByTestId("salvar-edicao")).toBeVisible();
   await expect(linha(page).getByTestId("abrir-apresentacao-ia")).toHaveCount(0);
   expect(produtoId).toBeTruthy();
@@ -261,7 +273,7 @@ test("gerente cria a primeira apresentação, persiste e não sobrescreve com re
   await entrar(page, "manager");
   await page.goto("/app/products");
   await expect(linha(page)).toBeVisible({ timeout: 15_000 });
-  await page.getByTestId(`editar-${CODIGO}`).click();
+  await abrirNoMenu(page, `editar-${CODIGO}`);
   const abrir = linha(page).getByTestId("abrir-apresentacao-ia");
   await expect(async () => {
     if ((await abrir.getAttribute("aria-expanded")) !== "true") await abrir.click();
@@ -295,7 +307,7 @@ test("gerente cria a primeira apresentação, persiste e não sobrescreve com re
   expect((await (await page.request.get(caminho)).json()).data.text_content).toBe(salva.text_content);
 
   await page.reload();
-  await page.getByTestId(`editar-${CODIGO}`).click();
+  await abrirNoMenu(page, `editar-${CODIGO}`);
   await linha(page).getByTestId("abrir-apresentacao-ia").click();
   await expect(linha(page).getByTestId("apresentacao-texto")).toHaveValue(salva.text_content);
   await expect(linha(page).getByTestId("apresentacao-ativa")).toBeChecked();

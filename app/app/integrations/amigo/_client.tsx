@@ -44,7 +44,7 @@ export function AmigoClient({
     ["catalogos", t("Catálogos")],
   ];
   return (
-    <div className="w-full min-w-0 space-y-6 p-4 sm:p-6">
+    <div className="w-full min-w-0 space-y-6">
       <AmigoMutationBoundary key={config.connection_id}>
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>

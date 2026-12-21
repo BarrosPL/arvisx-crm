@@ -1,6 +1,24 @@
 "use client";
 
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { BuscaDoKit, CabecalhoDaTela } from "@/components/operacao/kit";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import {
+  CaretLeft,
+  DotsThree,
+  DownloadSimple,
+  Eye,
+  EyeSlash,
+  ImageSquare,
+  PencilSimple,
+  Plus,
+  UploadSimple,
+} from "@/lib/ui/icons";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
@@ -272,6 +290,7 @@ export function ProdutosClient({
   const arquivoRef = React.useRef<HTMLInputElement>(null);
   const [fotosAbertas, setFotosAbertas] = React.useState<string | null>(null);
   const [editando, setEditando] = React.useState<string | null>(null);
+  const [importarAberto, setImportarAberto] = React.useState(false);
 
   // A busca vai à URL — e a URL, ao servidor, que procura no catálogo INTEIRO.
   // Antes ela filtrava no navegador só os 500 que a página tinha trazido.
@@ -351,67 +370,90 @@ export function ProdutosClient({
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="tela-produtos">
-      <CabecalhoDaTela titulo={textos.titulo} subtitulo={textos.subtitulo} className="mb-6" />
+    // Protótipo `#/produtos`: cabeçalho com Importar planilha e Novo produto,
+    // a busca do kit, a tabela (Produto · Código · Marca · Preço · Estoque · ⋯),
+    // a paginação e, por último, o cartão "Catálogo por feed".
+    <div className="w-full space-y-6" data-testid="tela-produtos">
+      <CabecalhoDaTela
+        titulo={textos.titulo}
+        subtitulo={textos.subtitulo}
+        acoes={
+          podeEditar ? (
+            <>
+              <input
+                ref={arquivoRef}
+                type="file"
+                accept=".csv,text/csv"
+                className="hidden"
+                data-testid="arquivo-planilha"
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  if (f) {
+                    setImportarAberto(false);
+                    void importar(f);
+                  }
+                }}
+              />
+              <Button
+                variant="outline"
+                disabled={importando}
+                onClick={() => setImportarAberto(true)}
+                data-testid="importar-planilha"
+              >
+                <UploadSimple aria-hidden />
+                {t(importando ? "Importando…" : "Importar planilha")}
+              </Button>
+              <Button onClick={() => setCriando((v) => !v)} data-testid="novo-produto">
+                {criando ? null : <Plus aria-hidden />}
+                {t(criando ? "Cancelar" : "Novo produto")}
+              </Button>
+            </>
+          ) : null
+        }
+      />
 
-      {fonteDoFeed}
-
-      <div className="mb-4 flex items-center gap-3">
-        <input
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          placeholder={t("Buscar por nome, código ou marca")}
-          className="h-9 w-full max-w-sm rounded-md border px-3 text-sm"
-          data-testid="busca-produto"
-        />
-        {podeEditar ? (
-          <>
-            <Button onClick={() => setCriando((v) => !v)} data-testid="novo-produto">
-              {t(criando ? "Cancelar" : "Novo produto")}
-            </Button>
-            <input
-              ref={arquivoRef}
-              type="file"
-              accept=".csv,text/csv"
-              className="hidden"
-              data-testid="arquivo-planilha"
-              onChange={(e) => {
-                const f = e.target.files?.[0];
-                if (f) void importar(f);
-              }}
-            />
-            <Button
-              variant="outline"
-              disabled={importando}
-              onClick={() => arquivoRef.current?.click()}
-              data-testid="importar-planilha"
+      {/* `produtos-importar` do protótipo: o modelo e a regra da coluna foto
+          moram na janela de importar, não soltos na tela. */}
+      <Dialog open={importarAberto} onOpenChange={setImportarAberto}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("Importar planilha de produtos")}</DialogTitle>
+          </DialogHeader>
+          <div className="grid gap-3">
+            {/* Rota de API que devolve o arquivo com `content-disposition:
+                attachment` — é download, não navegação de página. */}
+            <a
+              href="/api/v1/products/import"
+              download="modelo-catalogo.csv"
+              className="inline-flex items-center gap-2 justify-self-start rounded-sm px-2 py-1 text-[13px] font-semibold text-text hover:bg-surface-elevated"
+              data-testid="modelo-planilha"
             >
-              {t(importando ? "Importando…" : "Importar planilha")}
+              <DownloadSimple size={16} aria-hidden />
+              {t("Baixar planilha modelo")}
+            </a>
+            <p className="text-[13px] font-semibold">{t("Planilha (CSV)")}</p>
+            <p className="break-words text-[13px] text-text-subtle" data-testid="formato-da-foto">
+              {t(
+                "Na coluna foto, cole o link da imagem (JPG ou PNG, até 5 MB). Para até 5 fotos, separe os links com | — a primeira é a capa.",
+              )}
+            </p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setImportarAberto(false)}>
+              {t("Cancelar")}
             </Button>
-          </>
-        ) : null}
-      </div>
+            <Button disabled={importando} onClick={() => arquivoRef.current?.click()}>
+              {t("Importar")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
-      {podeEditar ? (
-        // Rota de API que devolve o arquivo com `content-disposition:
-        // attachment` — é download, não navegação de página, e `<Link>` do Next
-        // faria navegação de cliente para algo que não é tela.
-        <div className="mb-4">
-          <a
-            href="/api/v1/products/import"
-            download="modelo-catalogo.csv"
-            className="inline-block text-xs text-muted-foreground underline"
-            data-testid="modelo-planilha"
-          >
-            {t("Baixar planilha modelo")}
-          </a>
-          <p className="mt-1 break-words text-xs text-muted-foreground" data-testid="formato-da-foto">
-            {t(
-              "Na coluna foto, cole o link da imagem (JPG ou PNG, até 5 MB). Para até 5 fotos, separe os links com | — a primeira é a capa.",
-            )}
-          </p>
-        </div>
-      ) : null}
+      <BuscaDoKit
+        rotulo={t("Buscar por nome, código ou marca")}
+        valor={busca}
+        aoMudar={setBusca}
+      />
 
       {resumo ? (
         <div className="mb-6 rounded-lg border p-4 text-sm" data-testid="resumo-importacao">
@@ -588,84 +630,110 @@ export function ProdutosClient({
           <p className="mt-1 text-sm text-muted-foreground">{textos.vazioDica}</p>
         </div>
       ) : (
+        <div className="overflow-hidden rounded-md border border-border bg-surface">
+          {/* `K.table` do protótipo: cabeçalho 12px/600 e linhas de 13–14px. */}
+          <div
+            aria-hidden
+            className={`hidden items-center gap-4 border-b border-border px-4 py-3 text-xs font-semibold text-text-subtle lg:grid ${GRADE_DA_TABELA}`}
+          >
+            <span>{t("Produto")}</span>
+            <span>{t("Código")}</span>
+            <span>{t("Marca")}</span>
+            <span className="text-right">{t("Preço")}</span>
+            <span>{t("Estoque")}</span>
+            <span className="w-8" />
+          </div>
         <ul
-          className={`divide-y rounded-lg border ${carregando ? "opacity-60" : ""}`}
+          className={`divide-y divide-border ${carregando ? "opacity-60" : ""}`}
           aria-busy={carregando}
           data-testid="lista-produtos"
         >
           {inicial.map((p) => {
             const capa = p.fotos?.[0] ? urlsDasFotos[p.fotos[0]] : undefined;
+            const nFotos = p.fotos?.length ?? 0;
             return (
             <li key={p.id} data-testid={`produto-${p.codigo}`}>
-            {/*
-              A linha não cabia em 375 px: preço (shrink-0) + os três botões de
-              ação somam mais que a largura útil, e a coluna do nome — `flex-1`
-              com `min-w-0` — encolhia até 0 px, levando o nome junto. Abaixo de
-              `md` a linha passa a quebrar: nome e preço em cima, ações embaixo,
-              ancoradas à direita e com `flex-wrap` próprio se ainda faltar
-              espaço. Tudo em `max-md:` — de `md` para cima a lista é a de sempre.
-            */}
-            <div
-              className="flex items-center gap-4 p-3 max-md:flex-wrap max-md:gap-x-3 max-md:gap-y-1"
-            >
-              {capa ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={capa} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
-              ) : null}
-              <div className="min-w-0 flex-1">
-                <p className={`truncate font-medium ${p.ativo ? "" : "text-muted-foreground line-through"}`}>
-                  {p.nome}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {p.codigo}
-                  {p.marca ? ` · ${p.marca}` : ""}
-                  {capacidadeLigada && p.capacidade ? ` · ${p.capacidade}` : ""}
-                  {p.controla_estoque
-                    ? ` · ${p.quantidade} ${t("em estoque")}`
-                    : ` · ${t("sem controle de estoque")}`}
+            {/* No celular (abaixo de `lg`) a linha empilha: produto e ações em
+                cima, código, marca, preço e estoque embaixo. */}
+            <div className={`grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 px-4 py-3 text-sm ${GRADE_DA_LINHA_LG}`}>
+              <div className="flex min-w-0 items-center gap-3">
+                {capa ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={capa} alt="" className="size-9 shrink-0 rounded-md object-cover" />
+                ) : (
+                  <span aria-hidden className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
+                    <ImageSquare size={16} />
+                  </span>
+                )}
+                <div className="min-w-0">
+                  <p className={`truncate font-semibold ${p.ativo ? "" : "text-text-subtle line-through"}`}>
+                    {p.nome}
+                  </p>
                   {/* Sem descrição, o atendente de IA só sabe nome e preço: a lista diz onde falta. */}
-                  {p.descricao?.trim() ? "" : ` · ${t("sem descrição")}`}
-                </p>
+                  {p.descricao?.trim() ? null : (
+                    <p className="text-[13px] text-text-subtle">{t("sem descrição")}</p>
+                  )}
+                  {capacidadeLigada && p.capacidade ? (
+                    <p className="text-[13px] text-text-subtle">{p.capacidade}</p>
+                  ) : null}
+                  <p className="text-[13px] text-text-subtle">
+                    {nFotos > 0 ? `${nFotos} ${t("foto")}` : t("Sem prévia")}
+                  </p>
+                </div>
               </div>
-              <span className="shrink-0 tabular-nums font-medium">
+              <span className="col-start-1 font-mono text-[13px] max-lg:row-start-2 lg:col-start-auto">{p.codigo}</span>
+              <span className="truncate max-lg:hidden">{p.marca ?? "—"}</span>
+              <span className="tabular-nums max-lg:col-start-1 max-lg:row-start-3 lg:text-right">
                 {formatCents(p.preco_cents, p.moeda)}
               </span>
+              <span className="text-[13px] max-lg:col-start-1 max-lg:row-start-4">
+                {p.controla_estoque ? `${p.quantidade} ${t("em estoque")}` : t("sem controle de estoque")}
+              </span>
               {podeEditar ? (
-                // Grupo próprio para as ações: sozinhas elas não cabem ao lado do
-                // preço em 375 px, e como itens soltos da linha quebravam em
-                // qualquer lugar. Aqui elas descem juntas (w-full abaixo de `md`)
-                // e, se nem assim couberem, quebram entre si em vez de vazar.
-                <div
-                  className="flex items-center gap-4 max-md:w-full max-md:flex-wrap max-md:justify-end max-md:gap-x-2 max-md:gap-y-1"
-                >
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setEditando((v) => (v === p.id ? null : p.id))}
-                    aria-expanded={editando === p.id}
-                    data-testid={`editar-${p.codigo}`}
-                  >
-                    {t("Editar")}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => setFotosAbertas((v) => (v === p.id ? null : p.id))}
-                    aria-expanded={fotosAbertas === p.id}
-                    data-testid={`abrir-fotos-${p.codigo}`}
-                  >
-                    {t("Fotos")} ({p.fotos?.length ?? 0})
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => void alternarAtivo(p)}
-                    data-testid={`alternar-${p.codigo}`}
-                  >
-                    {t(p.ativo ? "Desativar" : "Reativar")}
-                  </Button>
+                // O "⋯" do protótipo (`K.more`): Editar, Fotos e Desativar — as
+                // ações que antes ficavam soltas na linha.
+                <div className="max-lg:col-start-2 max-lg:row-start-1">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        aria-label={t("Ações")}
+                        data-testid={`acoes-${p.codigo}`}
+                      >
+                        <DotsThree weight="bold" aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onSelect={() => setEditando((v) => (v === p.id ? null : p.id))}
+                        aria-expanded={editando === p.id}
+                        data-testid={`editar-${p.codigo}`}
+                      >
+                        <PencilSimple size={16} aria-hidden />
+                        {t("Editar")}
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => setFotosAbertas((v) => (v === p.id ? null : p.id))}
+                        aria-expanded={fotosAbertas === p.id}
+                        data-testid={`abrir-fotos-${p.codigo}`}
+                      >
+                        <ImageSquare size={16} aria-hidden />
+                        {t("Fotos")} ({nFotos})
+                      </DropdownMenuItem>
+                      <DropdownMenuItem
+                        onSelect={() => void alternarAtivo(p)}
+                        data-testid={`alternar-${p.codigo}`}
+                      >
+                        {p.ativo ? <EyeSlash size={16} aria-hidden /> : <Eye size={16} aria-hidden />}
+                        {t(p.ativo ? "Desativar" : "Reativar")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-              ) : null}
+              ) : (
+                <span className="max-lg:hidden" />
+              )}
             </div>
             {podeEditar && fotosAbertas === p.id ? (
               <FotosDoProduto produto={p} urls={urlsDasFotos} />
@@ -687,10 +755,12 @@ export function ProdutosClient({
             );
           })}
         </ul>
+        </div>
       )}
 
       {total > 0 ? (
-        <div className="mt-3 flex items-center justify-between text-sm text-muted-foreground" data-testid="paginacao-produtos">
+        // `.pager` do protótipo: a contagem à esquerda, os botões à direita.
+        <nav aria-label={t("Páginas")} className="flex flex-wrap items-center justify-between gap-2 text-[13px] text-text-subtle" data-testid="paginacao-produtos">
           <span className="tabular-nums" data-testid="contagem-produtos">
             {primeiro}–{ultimo} {t("de")} {total}
           </span>
@@ -703,6 +773,7 @@ export function ProdutosClient({
                 onClick={() => irPara(busca, pagina - 1)}
                 data-testid="pagina-anterior"
               >
+                <CaretLeft aria-hidden />
                 {t("Página anterior")}
               </Button>
               <Button
@@ -716,8 +787,18 @@ export function ProdutosClient({
               </Button>
             </div>
           ) : null}
-        </div>
+        </nav>
       ) : null}
+
+      {fonteDoFeed}
+      {podeEditar ? null : <p className="text-[13px] text-text-subtle">{t("Só gerentes editam.")}</p>}
     </div>
   );
 }
+
+/** As colunas da tabela do protótipo: Produto · Código · Marca · Preço · Estoque · ⋯ */
+const GRADE_DA_TABELA =
+  "grid-cols-[minmax(0,2.6fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem]";
+/** A mesma grade, só de `lg` para cima (escrita por extenso para o Tailwind achar a classe). */
+const GRADE_DA_LINHA_LG =
+  "lg:grid-cols-[minmax(0,2.6fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem]";

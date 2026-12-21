@@ -60,7 +60,7 @@ export default async function NuvemshopIntegrationPage() {
   const podePreparar = isAdmin || activeOrg?.role === "manager";
 
   return (
-    <div className="max-w-[680px] space-y-6 p-6">
+    <div className="max-w-[680px] space-y-6">
       <Suspense fallback={null}>
         <StatusToast />
       </Suspense>

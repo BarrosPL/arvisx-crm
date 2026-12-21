@@ -134,7 +134,7 @@ export function RulesTab() {
       <div className="overflow-hidden rounded-md border border-border bg-surface" role="table" aria-label={t("Automações")}>
         <div
           role="row"
-          className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_7rem_6rem_auto] gap-4 px-4 py-2.5 text-xs font-medium text-text-subtle md:grid"
+          className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_7rem_6rem_auto] gap-4 px-4 py-2.5 text-xs font-medium text-text-subtle lg:grid"
         >
           <span role="columnheader">{t("Automação")}</span>
           <span role="columnheader">{t("Quando")}</span>
@@ -146,7 +146,7 @@ export function RulesTab() {
           <div
             key={r.id}
             role="row"
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 max-md:[&:nth-child(2)]:border-t-0 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_7rem_6rem_auto]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 max-lg:[&:nth-child(2)]:border-t-0 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_7rem_6rem_auto]"
           >
             <div role="cell" className="min-w-0">
               <p className="truncate font-semibold">{r.name}</p>
@@ -154,18 +154,18 @@ export function RulesTab() {
                   do estado dela, não um detalhe de auditoria. */}
               <SeloDeAutoria kind={r.last_change_actor_kind} em={r.last_change_at} />
             </div>
-            <span role="cell" className="text-sm text-text-muted max-md:col-span-2 max-md:row-start-2">
+            <span role="cell" className="text-sm text-text-muted max-lg:col-span-2 max-lg:row-start-2">
               {triggerLabel(r.trigger_event, t)}
             </span>
-            <span role="cell" className="max-md:row-start-1 max-md:col-start-2 max-md:justify-self-end">
+            <span role="cell" className="max-lg:row-start-1 max-lg:col-start-2 max-lg:justify-self-end">
               <Badge variant={r.is_active ? "success" : "neutral"}>
                 {r.is_active ? t("Ativa") : t("Pausada")}
               </Badge>
             </span>
-            <span role="cell" className="text-sm tabular-nums text-text-muted max-md:col-span-2">
+            <span role="cell" className="text-sm tabular-nums text-text-muted max-lg:col-span-2">
               {r.actions.length} {r.actions.length === 1 ? t("ação") : t("ações")}
             </span>
-            <div role="cell" className="flex items-center justify-end gap-1 max-md:col-span-2 max-md:justify-start">
+            <div role="cell" className="flex items-center justify-end gap-1 max-lg:col-span-2 max-lg:justify-start">
               <Switch
                 checked={r.is_active}
                 disabled={update.isPending}

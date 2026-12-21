@@ -49,22 +49,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  ArrowsClockwise,
-  CheckCircle,
-  CircleNotch,
-  Info,
-  Pause,
-  Phone,
-  Play,
-  Plus,
-  QrCode,
-  ShieldCheck,
-  Trash,
-  UsersThree,
-  Warning,
-  WhatsappLogo,
-} from "@/lib/ui/icons";
+import { ArrowsClockwise, CheckCircle, CircleNotch, Info, Pause, Phone, Play, Plus, QrCode, ShieldCheck, Trash, UsersThree, Warning, WhatsappLogo, Pulse } from "@/lib/ui/icons";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
@@ -515,11 +500,12 @@ export function ConnectionsClient({
               disabled={checking || !wahaConfigured}
               onClick={() => void runHealthCheck(list)}
             >
-              <ArrowsClockwise
-                size={14}
-                className={checking ? "animate-spin" : undefined}
-                aria-hidden
-              />
+              {/* O ícone do protótipo é o pulso; girando, o de carregar. */}
+              {checking ? (
+                <CircleNotch size={14} className="animate-spin" aria-hidden />
+              ) : (
+                <Pulse size={14} aria-hidden />
+              )}
               {t("Atualizar saúde")}
             </Button>
           )}
@@ -583,7 +569,7 @@ export function ConnectionsClient({
         <p>{t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}</p>
       </div>
       <div>
-  <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
+  <Link href="/app/settings/atendimento" className="text-sm underline max-lg:flex max-lg:min-h-11 max-lg:items-center">{t("Configurar responsáveis por número")}</Link>
       </div>
 
       {list.length > 0 ? (
@@ -680,7 +666,7 @@ export function ConnectionsClient({
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => {
             // De pé com defeito (não recebe, envio restrito): o selo deixa de
             // dizer "Conectado", e a linha logo abaixo diz o quê.
@@ -778,7 +764,12 @@ export function ConnectionsClient({
                 <FunilDeEntradaDoCartao channelId={c.id} />
                 {dependeDoTransporte(c) && <ChannelAcervo channelId={c.id} />}
                 {dependeDoTransporte(c) && <ProxyDoNumero channelId={c.id} status={c.status} />}
-                {dependeDoTransporte(c) && <ChannelHistorico channelId={c.id} />}
+                {dependeDoTransporte(c) && (
+                  // Seção própria do cartão no protótipo (fio em cima).
+                  <div className="border-t border-border pt-3">
+                    <ChannelHistorico channelId={c.id} />
+                  </div>
+                )}
                 <p className="border-t border-border pt-3 text-[13px] text-text-subtle">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
                 <div className="mt-auto flex flex-wrap gap-2">
                   <RenomearConexao

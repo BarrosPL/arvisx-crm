@@ -1,5 +1,6 @@
 "use client";
 
+import { ShieldCheck } from "@/lib/ui/icons";
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -173,9 +174,16 @@ export function ProxyDoNumero({ channelId, status }: { channelId: string; status
     : t("Saída ainda não medida. Use \"Testar proxy\".");
 
   return (
-    <details className="rounded-md border p-2 text-xs">
-      <summary className="cursor-pointer font-normal">{t("Proxy de saída")}</summary>
-      <p className="mt-2 text-[11px] text-muted-foreground">{origem}</p>
+    // Protótipo `#/conexoes`: seção "Proxy de saída" (título, de onde vem o
+    // proxy e o botão com o escudo). O botão abre o formulário logo embaixo.
+    <div className="flex flex-col items-start gap-2 border-t border-border pt-3 text-[13px]">
+    <p className="font-semibold">{t("Proxy de saída")}</p>
+    <p className="-mt-2 text-[13px] text-text-subtle">{origem}</p>
+    <details className="group w-full text-xs">
+      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-2 rounded-sm border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text hover:bg-surface-elevated [&::-webkit-details-marker]:hidden">
+        <ShieldCheck size={16} aria-hidden />
+        {t("Proxy de saída")}
+      </summary>
       {estado?.efetivo && (
         <p className="mt-1 text-[11px] text-muted-foreground">
           {`${estado.efetivo.endereco}${estado.efetivo.usuario ? ` (${estado.efetivo.usuario})` : ""}${estado.efetivo.tem_senha ? ` · ${t("senha guardada")}` : ""}`}
@@ -247,5 +255,6 @@ export function ProxyDoNumero({ channelId, status }: { channelId: string; status
       </div>
       {erro && <p role="alert" className="mt-2 text-[11px] text-destructive">{erro}</p>}
     </details>
+    </div>
   );
 }

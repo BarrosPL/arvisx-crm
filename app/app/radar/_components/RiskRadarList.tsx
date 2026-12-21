@@ -137,7 +137,7 @@ export function RiskRadarList() {
         >
           <div className="overflow-hidden rounded-md border border-border">
             <div
-              className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_auto] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle md:grid"
+              className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_auto] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle lg:grid"
               aria-hidden
             >
               <span>{t("Contato")}</span>
@@ -264,7 +264,7 @@ function LinhaDeProposta({
 }
 
 const GRADE_DA_LINHA =
-  "flex flex-wrap items-center gap-x-4 transition-colors hover:bg-surface-elevated md:grid md:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_auto] md:px-4";
+  "flex flex-wrap items-center gap-x-4 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_auto] lg:px-4";
 
 function EtiquetaDoNivel({ risco }: { risco: Exclude<RiskBucket, "em_dia"> }) {
   const t = useT();
@@ -296,7 +296,7 @@ function LinhaDaDemanda({ demanda }: { demanda: DemandaSemProximoPasso }) {
   }
   return (
     <li data-testid="radar-demanda" className={GRADE_DA_LINHA}>
-      <div className="min-w-0 flex-1 px-4 pt-3 md:p-0 md:py-3">
+      <div className="min-w-0 flex-1 px-4 pt-3 lg:p-0 lg:py-3">
         <Link
           href={destinoDaDemandaSemPasso(demanda)}
           className="block truncate font-semibold hover:underline"
@@ -308,14 +308,14 @@ function LinhaDaDemanda({ demanda }: { demanda: DemandaSemProximoPasso }) {
           {t("aberta")} {haQuanto(demanda.horas_aberta, t)}
         </p>
       </div>
-      <div className="px-4 pt-2 md:p-0" />
-      <div className="w-full px-4 pt-1 text-sm md:w-auto md:p-0">{t("Sem próximo passo agendado")}</div>
-      <div className="px-4 pt-2 md:p-0">
+      <div className="px-4 pt-2 lg:p-0" />
+      <div className="w-full px-4 pt-1 text-sm lg:w-auto lg:p-0">{t("Sem próximo passo agendado")}</div>
+      <div className="px-4 pt-2 lg:p-0">
         <EtiquetaDoNivel risco="critico" />
       </div>
       <div
         className={`flex shrink-0 flex-wrap items-center justify-end gap-2 ${
-          demanda.conversation_id ? "max-md:w-full max-md:px-4 max-md:pb-3 max-md:pt-2" : "max-md:hidden"
+          demanda.conversation_id ? "max-lg:w-full max-lg:px-4 max-lg:pb-3 max-lg:pt-2" : "max-lg:hidden"
         }`}
       >
         {demanda.conversation_id ? (
@@ -395,21 +395,21 @@ function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string
   // celular. O link da linha continua sendo o contato.
   return (
     <li data-testid="radar-item" data-risk={lead.risk} className={GRADE_DA_LINHA}>
-      <Link href={href} className="min-w-0 flex-1 px-4 pt-3 md:p-0 md:py-3">
+      <Link href={href} className="min-w-0 flex-1 px-4 pt-3 lg:p-0 lg:py-3">
         <p className="truncate text-sm font-semibold">{lead.contact_name ?? lead.title}</p>
         <p className="mt-0.5 truncate text-[13px] tabular-nums text-text-subtle">
           {lead.contact_name ? `${lead.title} · ` : ""}
           {t("parado")} {haQuanto(lead.hours_since_activity, t)}
         </p>
       </Link>
-      <div className="px-4 pt-2 md:p-0">
+      <div className="px-4 pt-2 lg:p-0">
         <Badge variant={dono === t("Sem dono") ? "error" : "info"} data-testid="radar-assignee">
           {dono}
         </Badge>
         {detalheDoDono ? <p className="mt-0.5 text-[13px] text-text-subtle">{detalheDoDono}</p> : null}
       </div>
-      <div className="w-full px-4 pt-1 text-[13px] md:w-auto md:p-0">{proximoPasso}</div>
-      <div className="px-4 pt-2 md:p-0">
+      <div className="w-full px-4 pt-1 text-[13px] lg:w-auto lg:p-0">{proximoPasso}</div>
+      <div className="px-4 pt-2 lg:p-0">
         <EtiquetaDoNivel risco={lead.risk as Exclude<RiskBucket, "em_dia">} />
       </div>
       {/* No celular, sem compromisso nem "Assumir" a faixa de ações ficaria
@@ -417,8 +417,8 @@ function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string
       <div
         className={`flex shrink-0 flex-wrap items-center justify-end gap-2 ${
           lead.agenda?.appointment_id || canClaim
-            ? "max-md:w-full max-md:px-4 max-md:pb-3 max-md:pt-2"
-            : "max-md:hidden"
+            ? "max-lg:w-full max-lg:px-4 max-lg:pb-3 max-lg:pt-2"
+            : "max-lg:hidden"
         }`}
       >
         {canClaim ? (

@@ -44,7 +44,7 @@ import { CabecalhoDaTela } from "@/components/operacao/kit";
 export function ConfiguracaoDeCampanhas() {
   const t = useT();
   return (
-    <div className="mx-auto max-w-[860px] space-y-6 p-6">
+    <div className="mx-auto max-w-[860px] space-y-6">
       <div>
         <Link
           href="/app/campaigns"

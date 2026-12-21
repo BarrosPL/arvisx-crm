@@ -16303,5 +16303,14 @@
   "Regras do WhatsApp": "WhatsApp rules",
   "Trunk SIP (telefonia)": "SIP trunk (telephony)",
   "Integração de dados": "Data integration",
-  "Follow-up por etapa": "Follow-up by stage"
+  "Follow-up por etapa": "Follow-up by stage",
+  "Conversas novas criam lead no funil": "New conversations create leads in the pipeline",
+  "Desligado: a conversa chega, o contato nasce, a IA atende — só o card não nasce. Criar o lead à mão continua igual.": "Off: the conversation arrives, the contact is created, and AI responds—but no card is created. You can still create the lead manually as usual.",
+  "Importar planilha de produtos": "Import product spreadsheet",
+  "Planilha (CSV)": "Spreadsheet (CSV)",
+  "Só gerentes editam.": "Only managers can edit.",
+  "Páginas": "Pages",
+  "Produto": "Product",
+  "Estoque": "Stock",
+  "Importar arquivo": "Import file"
 }

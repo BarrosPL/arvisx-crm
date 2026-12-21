@@ -42,9 +42,9 @@ const PERIODOS = [7, 30, 90] as const;
 /**
  * Célula de número que, no celular, vira "Rótulo valor" dentro do cartão da
  * etiqueta: o cabeçalho some abaixo de `md` e o rótulo vem do `data-rotulo`.
- * Só classes `max-md:` — no computador é a tabela de sempre.
+ * Só classes `max-lg:` — no computador é a tabela de sempre.
  */
-const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
+const CELULA_DE_NUMERO = "text-right tabular-nums max-lg:p-0 max-lg:text-left max-lg:before:mr-1 max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-rotulo)]";
 
 export function TagReportClient() {
   const t = useT();
@@ -125,8 +125,8 @@ export function TagReportClient() {
       </div>
 
       <CartaoDaTela titulo={t("O que mais ocupou a operação")}>
-          <Table data-testid="tabela-por-etiqueta" className="max-md:block">
-            <TableHeader className="max-md:hidden">
+          <Table data-testid="tabela-por-etiqueta" className="max-lg:block">
+            <TableHeader className="max-lg:hidden">
               <TableRow>
                 <TableHead>{t("Etiqueta")}</TableHead>
                 <TableHead className="text-right">{t("Conversas")}</TableHead>
@@ -136,14 +136,14 @@ export function TagReportClient() {
                 <TableHead className="w-44">{t("Fatia")}</TableHead>
               </TableRow>
             </TableHeader>
-            <TableBody className="max-md:block">
+            <TableBody className="max-lg:block">
               {linhas.map((linha: LinhaDeEtiqueta) => (
                 <TableRow
                   key={linha.etiqueta}
                   data-testid="linha-de-etiqueta"
-                  className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+                  className="max-lg:grid max-lg:grid-cols-2 max-lg:gap-x-3 max-lg:py-2"
                 >
-                  <TableCell className="max-md:col-span-2 max-md:p-0">
+                  <TableCell className="max-lg:col-span-2 max-lg:p-0">
                     {/* O "e daí" da linha: lista que não leva ao trabalho é
                         decoração. Um marcador por vez (#1886 é o filtro de
                         várias), então o link carrega UMA etiqueta.
@@ -153,7 +153,7 @@ export function TagReportClient() {
                     <Link
                       href={`/app/inbox?filter=all&tag=${encodeURIComponent(linha.etiqueta)}`}
                       data-testid="link-de-etiqueta"
-                      className="text-accent underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                      className="text-accent underline underline-offset-2 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                     >
                       {linha.etiqueta}
                     </Link>
@@ -170,7 +170,7 @@ export function TagReportClient() {
                   <TableCell data-rotulo={t("Espera média")} className={CELULA_DE_NUMERO}>
                     {esperaLegivel(linha.espera_media_segundos)}
                   </TableCell>
-                  <TableCell className="max-md:col-span-2 max-md:px-0">
+                  <TableCell className="max-lg:col-span-2 max-lg:px-0">
                     <div className="flex items-center gap-2">
                       <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-elevated">
                         <div

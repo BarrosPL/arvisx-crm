@@ -338,7 +338,7 @@ function PhoneNumberCard({
   const t = useT();
 
   return (
-    <Card className="flex flex-col gap-3 p-4 md:flex-row md:items-center md:justify-between">
+    <Card className="flex flex-col gap-3 p-4 lg:flex-row lg:items-center lg:justify-between">
       <div className="flex items-center gap-3">
         <Phone size={20} className="text-muted-foreground" />
         <div>

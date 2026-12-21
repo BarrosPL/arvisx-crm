@@ -259,7 +259,7 @@ export function ActivityReportClient() {
                       {i.negocioId && (
                         <Link
                           href={`/app/leads/${i.negocioId}`}
-                          className="text-xs text-accent underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                          className="text-xs text-accent underline underline-offset-2 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                         >
                           {i.negocioTitulo ?? `${t(vocabulario.deal)} ${i.negocioId.slice(0, 8)}`}
                         </Link>
@@ -268,7 +268,7 @@ export function ActivityReportClient() {
                         <span className="text-xs text-text-subtle">· {i.contatoNome}</span>
                       )}
                       {i.motivo && (
-                        <span className="w-full text-xs text-text-subtle max-md:wrap-anywhere md:truncate">
+                        <span className="w-full text-xs text-text-subtle max-lg:wrap-anywhere lg:truncate">
                           {i.motivo}
                         </span>
                       )}

@@ -26541,6 +26541,15 @@ export const DICIONARIO: Traducoes = {
   "WhatsApp oficial (API da Meta)": { es: "WhatsApp oficial (API de Meta)" },
   "Para volume alto e disparos com modelo aprovado.": { es: "Para alto volumen y envíos con plantilla aprobada." },
   "Direct e comentários dos posts, na mesma caixa.": { es: "Direct y comentarios de las publicaciones, en la misma bandeja." },
+  "Conversas novas criam lead no funil": { es: "Las conversaciones nuevas crean leads en el embudo" },
+  "Desligado: a conversa chega, o contato nasce, a IA atende — só o card não nasce. Criar o lead à mão continua igual.": { es: "Apagado: la conversación llega, el contacto se crea y la IA atiende; solo no se crea la tarjeta. Crear el lead a mano sigue igual." },
+  "Importar planilha de produtos": { es: "Importar planilla de productos" },
+  "Planilha (CSV)": { es: "Planilla (CSV)" },
+  "Só gerentes editam.": { es: "Solo los gerentes editan." },
+  "Páginas": { es: "Páginas" },
+  "Produto": { es: "Producto" },
+  "Estoque": { es: "Inventario" },
+  "Importar arquivo": { es: "Importar archivo" },
 };
 
 /**

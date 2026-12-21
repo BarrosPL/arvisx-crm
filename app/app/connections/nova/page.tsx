@@ -50,10 +50,10 @@ export default async function NovoCanalPage() {
   ];
 
   return (
-    <div className="flex h-full max-w-[860px] flex-col gap-6 p-6">
+    <div className="flex h-full max-w-[860px] flex-col gap-6">
       <Link
         href="/app/connections"
-        className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-text-muted hover:text-text md:hidden"
+        className="inline-flex items-center gap-1.5 self-start text-sm font-medium text-text-muted hover:text-text lg:hidden"
       >
         <ArrowLeft size={14} aria-hidden /> {t("Conexões")}
       </Link>
@@ -61,7 +61,7 @@ export default async function NovoCanalPage() {
         titulo={t("Novo canal")}
         subtitulo={t("Escolha por onde seus clientes falam com você.")}
       />
-      <div className="grid gap-2.5 md:grid-cols-3">
+      <div className="grid gap-2.5 lg:grid-cols-3">
         {opcoes.map((opcao) => (
           <Link
             key={opcao.href}

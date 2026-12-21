@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -42,7 +43,7 @@ export default async function ConnectionsPage() {
   const chatLigado = await chatNoSiteLigado(createAdminClient(), activeOrg.orgId);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Ordem do protótipo `#/conexoes`: cabeçalho, o roteiro guiado e as abas. */}
       <CabecalhoDaTela
         titulo={traduzir("Conexões", idioma)}
@@ -53,11 +54,15 @@ export default async function ConnectionsPage() {
         acoes={
           // "Adicionar canal" (protótipo `#/conexoes`): abre a escolha do tipo
           // de canal, que leva ao fluxo que cada aba já tem.
-          <Button asChild>
-            <Link href="/app/connections/nova">
-              <Plus aria-hidden /> {traduzir("Adicionar canal", idioma)}
-            </Link>
-          </Button>
+          <>
+            {/* O "Configurar" da área Conexões (casca, `reorg.js`). */}
+            <BotaoConfigurarDaArea area="conexoes" />
+            <Button asChild>
+              <Link href="/app/connections/nova">
+                <Plus aria-hidden /> {traduzir("Adicionar canal", idioma)}
+              </Link>
+            </Button>
+          </>
         }
       />
       {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}

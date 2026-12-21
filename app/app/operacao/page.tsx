@@ -30,7 +30,7 @@ export default async function OperacaoPage({ searchParams }: { searchParams: Pro
 
   const podeGerar = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Operação do dia")}</h1>
         <p className="text-sm text-text-muted">

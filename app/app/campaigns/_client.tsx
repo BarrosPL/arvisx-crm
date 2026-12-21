@@ -32,7 +32,7 @@ export function ListaDeCampanhas() {
   // O protótipo `#/campanhas`: cabeçalho com Configuração e Nova campanha,
   // o filtro de situação na barra e as campanhas em grade de cartões.
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <CabecalhoDaTela
         titulo={t("Campanhas")}
         subtitulo={t("Escolha o público, escreva a mensagem e acompanhe quem recebeu.")}
