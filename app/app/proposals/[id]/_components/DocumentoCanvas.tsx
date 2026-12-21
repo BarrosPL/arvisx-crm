@@ -136,7 +136,7 @@ function CampoQueFalta({
       <label htmlFor={idDoCampo} className="font-medium sm:w-56">
         {t(campo.rotulo)}
       </label>
-      <Input id={idDoCampo} value={valor} onChange={(e) => setValor(e.target.value)} className="flex-1 bg-white" />
+      <Input id={idDoCampo} value={valor} onChange={(e) => setValor(e.target.value)} className="flex-1 bg-surface" />
       <Button size="sm" disabled={ocupado || valor.trim().length === 0} onClick={() => onPreencher(valor.trim())}>
         {t("Preencher")}
       </Button>
@@ -289,21 +289,22 @@ export function DocumentoCanvas({
   if (!doc.modeloSlug) {
     const rotuloSugerido = doc.modeloSlugSugerido ? opcoesDeModelo.find(([s]) => s === doc.modeloSlugSugerido)?.[1] : null;
     return (
-      <div className="rounded-lg border border-dashed p-4 text-sm text-gray-600 space-y-3">
+      <div className="space-y-3 rounded-lg border border-border bg-surface p-5 text-sm">
+        <h2 className="font-display text-lg font-semibold text-text">{t("Modelo do documento")}</h2>
         {doc.modeloSlugSugerido ? (
-          <p>
+          <p className="rounded-md border border-ouro-linha bg-ouro-fundo p-3 text-text">
             {t("A IA sugeriu o modelo")} <strong>{rotuloSugerido ?? doc.modeloSlugSugerido}</strong>.
           </p>
         ) : (
-          <p>{t("Nenhum modelo escolhido para esta proposta ainda.")}</p>
+          <p className="text-text-muted">{t("Nenhum modelo escolhido para esta proposta ainda.")}</p>
         )}
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {doc.modeloSlugSugerido && (
             <button
               type="button"
               disabled={ocupado}
               onClick={() => void confirmarModelo(doc.modeloSlugSugerido!)}
-              className="rounded-md bg-gray-900 px-3 py-1.5 text-sm text-white disabled:opacity-50"
+              className="rounded-md bg-cta px-3 py-1.5 text-sm font-semibold text-cta-foreground hover:bg-cta-hover disabled:opacity-50"
             >
               {t("Usar este modelo")}
             </button>
@@ -312,7 +313,7 @@ export function DocumentoCanvas({
             disabled={ocupado}
             defaultValue=""
             onChange={(e) => e.target.value && void confirmarModelo(e.target.value)}
-            className="rounded-md border px-2 py-1.5 text-sm"
+            className="rounded-md border border-border-control bg-surface px-2 py-1.5 text-sm"
           >
             <option value="" disabled>
               {t("Ou escolha outro modelo")}
@@ -339,16 +340,16 @@ export function DocumentoCanvas({
   };
 
   return (
-    <div className="rounded-lg border p-4 space-y-4">
+    <div className="space-y-4 rounded-lg border border-border bg-surface p-5">
+      <h2 className="font-display text-lg font-semibold">{t("Modelo do documento")}</h2>
       {editavel && (
         <div className="flex items-center gap-2 text-sm">
-          <span>{t("Modelo do documento")}</span>
           <select
             aria-label={t("Modelo do documento")}
             disabled={ocupado}
             value={doc.modeloSlug}
             onChange={(e) => trocarModelo(e.target.value)}
-            className="rounded-md border px-2 py-1.5 text-sm"
+            className="rounded-md border border-border-control bg-surface px-2 py-1.5 text-sm"
           >
             {opcoesDeModelo.map(([slug, rotulo]) => (
               <option key={slug} value={slug}>
@@ -360,7 +361,7 @@ export function DocumentoCanvas({
       )}
 
       {totalDePendencias > 0 && (
-        <div role="alert" className="rounded-md border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900 space-y-2">
+        <div role="alert" className="space-y-2 rounded-md border border-warning/40 bg-warning-bg p-3 text-sm text-text">
           <p className="font-medium">
             {t("Não é possível enviar")} — {totalDePendencias} {t("pendência(s)")}
           </p>
@@ -372,7 +373,7 @@ export function DocumentoCanvas({
                   <Button size="sm" variant="outline" disabled={preenchendo || ocupado} onClick={preencherComConversa}>
                     {preenchendo ? t("Lendo a conversa…") : t("Preencher com a conversa")}
                   </Button>
-                  {avisoDeSugestao && <span className="text-gray-500">{avisoDeSugestao}</span>}
+                  {avisoDeSugestao && <span className="text-text-muted">{avisoDeSugestao}</span>}
                 </div>
               )}
               <ul className="space-y-2">

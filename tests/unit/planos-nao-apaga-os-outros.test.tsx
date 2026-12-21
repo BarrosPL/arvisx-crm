@@ -91,7 +91,10 @@ describe("Tarefas › Planos não grava uma lista que a tela não leu", () => {
     await screen.findByText("Plano A");
     expect(screen.getByRole("button", { name: "Novo plano" })).toBeEnabled();
 
-    fireEvent.click(screen.getAllByRole("button", { name: "Excluir" })[0]!);
+    // Editar e Excluir moram no menu "…" do cartão (desenho "Órbita").
+    const menu = screen.getAllByRole("button", { name: "Ações do plano" })[0]!;
+    fireEvent.pointerDown(menu, { button: 0, ctrlKey: false, pointerType: "mouse" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Excluir" }));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     const [, corpo] = vi.mocked(apiClient.patch).mock.calls[0]!;
     expect((corpo as { planos: Array<{ id: string }> }).planos.map((p) => p.id)).toEqual(["b"]);

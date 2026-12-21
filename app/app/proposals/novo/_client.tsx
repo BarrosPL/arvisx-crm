@@ -20,10 +20,7 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -181,25 +178,28 @@ export function NewProposalClient({
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-      <div className="flex items-center gap-3">
+    <div className="mx-auto w-full max-w-[808px] space-y-6 p-4 md:p-6 lg:py-8">
+      {/* Cabeçalho do protótipo: volta à lista e o título grande da página. */}
+      <div className="space-y-3">
         <Button variant="ghost" size="sm" asChild>
-          <Link href="/app/proposals" className="flex items-center gap-1.5 text-muted-foreground">
+          <Link href="/app/proposals" className="flex items-center gap-1.5 font-semibold text-text">
             <ArrowLeft className="h-4 w-4" />
             <span>{t("Voltar às propostas")}</span>
           </Link>
         </Button>
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">{t("Nova Proposta Comercial")}</CardTitle>
-          <CardDescription>
+        <header>
+          <h1 className="font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+            {t("Nova Proposta Comercial")}
+          </h1>
+          <p className="mt-1.5 text-text-muted">
             {t(
               "Preencha as informações básicas para iniciar o rascunho da proposta. Os itens, produtos e valores poderão ser adicionados no editor a seguir.",
             )}
-          </CardDescription>
-        </CardHeader>
+          </p>
+        </header>
+      </div>
+
+      <Card>
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-5">
@@ -217,7 +217,7 @@ export function NewProposalClient({
             {semNegocios ? (
               <div
                 role="alert"
-                className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                className="rounded-lg border border-warning/40 bg-warning-bg p-4 text-sm text-text"
               >
                 <p className="font-medium">
                   {t("Nenhum negócio elegível encontrado")}

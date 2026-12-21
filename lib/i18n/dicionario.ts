@@ -13936,6 +13936,8 @@ export const DICIONARIO: Traducoes = {
   "Conecte sua agenda do Google para ver aqui o que já está marcado lá — e enviar para lá o que for marcado aqui.": { es: "Conecta tu Google Calendar para ver aquí las citas que ya tienes en Google y enviarle las que se programen aquí." },
   "Filtrar o histórico": { es: "Filtrar el historial" },
   "Nada marcado daqui para a frente.": { es: "No hay nada programado de aquí en adelante." },
+  "Escolher data": { es: "Elegir fecha" },
+  "Nada marcado para hoje.": { es: "Nada agendado para hoy." },
   "Ninguém esperando confirmação.": { es: "Nadie esperando confirmación." },
   "Ainda não há atendimentos concluídos.": { es: "Todavía no hay atenciones concluidas." },
   "Nenhum cancelamento.": { es: "Ninguna cancelación." },
@@ -20894,6 +20896,9 @@ export const DICIONARIO: Traducoes = {
   // Proposta comercial (lib/propostas, app/app/proposals, Configurações › Propostas)
   "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Configurações › Propostas.": { es: "Propuestas está desactivada en esta organización: el borrador automático de propuesta queda guardado y vuelve a valer cuando alguien la active en Configuración › Propuestas." },
   "Nova proposta": {"es": "Nueva propuesta"},
+  "Itens": { es: "Ítems" },
+  "nº": { es: "n.º" },
+  "Vencem esta semana": { es: "Vencen esta semana" },
   "Falha ao listar propostas.": {"es": "No se pudieron listar las propuestas."},
   "Nenhuma proposta cadastrada ainda.": {"es": "Todavía no hay propuestas registradas."},
   "Aceita": {"es": "Aceptada"},
@@ -22311,6 +22316,7 @@ export const DICIONARIO: Traducoes = {
   "Enviar link na conversa": { es: "Enviar enlace a la conversación" },
   // Tarefas › Planos (#1752) — a porta nova de cadastro de planos.
   "Planos de tarefa": { es: "Planes de tareas" },
+  "Ações do plano": { es: "Acciones del plan" },
   // A descrição da porta no hub e no ⌘K (catálogo do menu).
   "Sequências reutilizáveis de tarefas — montar uma vez e aplicar a cada negócio.": {
     es: "Secuencias reutilizables de tareas: se arman una vez y se aplican a cada negocio.",

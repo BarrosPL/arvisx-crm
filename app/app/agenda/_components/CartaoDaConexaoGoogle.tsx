@@ -6,7 +6,19 @@ import { Button } from "@/components/ui/button";
 import * as React from "react";
 import { useRouter } from "next/navigation";
 
-import { GoogleLogo } from "@/lib/ui/icons";
+import { LogoDoGoogle } from "./LogoDoGoogle";
+
+/** A linha de título do cartão no protótipo "Órbita": o "G" oficial, o nome e o estado. */
+function TituloDoGoogle({ estado }: { estado?: React.ReactNode }) {
+  const t = useT();
+  return (
+    <div className="flex items-center gap-2">
+      <LogoDoGoogle tamanho={18} />
+      <h2 className="min-w-0 flex-1 font-display text-base font-semibold">{t("Google Agenda")}</h2>
+      {estado}
+    </div>
+  );
+}
 
 /**
  * O cartão da agenda conectada — e o caso que importa é o de quem NÃO tem.
@@ -53,9 +65,10 @@ export function CartaoDaConexaoGoogle({
     return (
       <div
         data-testid="google-nao-configurado"
-        className="rounded-lg border border-border bg-surface-elevated/50 p-3"
+        className="rounded-lg border border-border bg-surface p-5"
       >
-        <p className="text-sm font-medium text-text">{t("Sincronizar com o Google ainda não está disponível")}</p>
+        <TituloDoGoogle />
+        <p className="mt-2 text-sm font-medium text-text">{t("Sincronizar com o Google ainda não está disponível")}</p>
         {/*
           DUAS FRASES, porque são duas pessoas.
           
@@ -122,14 +135,20 @@ export function CartaoDaConexaoGoogle({
     return (
       <div
         data-testid="google-conectado"
-        className="flex items-center gap-2 rounded-lg border border-border bg-surface p-3"
+        className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
       >
-        <GoogleLogo size={16} weight="bold" className="shrink-0 text-text-muted" aria-hidden />
-        <p className="min-w-0 flex-1 truncate text-sm">
-          <span className="text-text-muted">{t("Agenda conectada:")} </span>
-          <span className="font-medium">{contaConectada}</span>
+        <TituloDoGoogle
+          estado={
+            <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-success">
+              <span aria-hidden className="size-2 rounded-full bg-success" />
+              {t("Conectado")}
+            </span>
+          }
+        />
+        <p className="min-w-0 break-words text-sm text-text-muted">
+          {t("Agenda conectada:")} <span className="font-medium text-text">{contaConectada}</span>
         </p>
-        <a href="/app/settings/tenant/agenda" className="text-xs underline">{t("Configurar suas agendas")}</a>
+        <div className="flex flex-wrap items-center gap-2">
         <Button
           variant="outline"
           size="sm"
@@ -150,21 +169,28 @@ export function CartaoDaConexaoGoogle({
         >
           {desconectando ? t("Desconectando…") : t("Desconectar")}
         </Button>
+        <Button variant="ghost" size="sm" asChild>
+          <a href="/app/settings/tenant/agenda">{t("Configurar suas agendas")}</a>
+        </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center gap-3 rounded-lg border border-border bg-surface p-3">
-      <p className="min-w-0 flex-1 text-sm text-text-muted">
+    <div className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5">
+      <TituloDoGoogle />
+      <p className="min-w-0 text-sm text-text-muted">
         {t("Conecte sua agenda do Google para ver aqui o que já está marcado lá — e enviar para lá o que for marcado aqui.")}
       </p>
-      <Button variant="outline" size="sm" data-testid="conectar-google" asChild>
-        <a href="/api/v1/agenda/google/connect">
-          <GoogleLogo size={16} weight="bold" aria-hidden />
-          <span>{t("Conectar Google")}</span>
-        </a>
-      </Button>
+      <div>
+        <Button variant="outline" size="sm" data-testid="conectar-google" asChild>
+          <a href="/api/v1/agenda/google/connect">
+            <LogoDoGoogle tamanho={16} />
+            <span>{t("Conectar Google")}</span>
+          </a>
+        </Button>
+      </div>
     </div>
   );
 }

@@ -28,3 +28,26 @@ describe("lista de propostas", () => {
     expect(screen.getAllByText("Aguardando revisão")).toHaveLength(1);
   });
 });
+
+describe("números do topo", () => {
+  it("soma só o que espera o cliente e conta as enviadas que vencem em sete dias", async () => {
+    const hoje = new Date();
+    const dia = (n: number) => {
+      const d = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + n);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    };
+    get.mockResolvedValue({
+      data: [
+        { ...base, id: "a", titulo: "A", status: "enviada", total_cents: 10000, valid_until: dia(3), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
+        { ...base, id: "b", titulo: "B", status: "enviada", total_cents: 5000, valid_until: dia(30), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
+        { ...base, id: "c", titulo: "C", status: "aceita", total_cents: 99900, valid_until: dia(1), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
+        { ...base, id: "d", titulo: "D", status: "rascunho", total_cents: 77700, valid_until: null, drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
+      ],
+    });
+    render(<ProposalsClient podeCriar={false} />);
+    const numeros = await screen.findByTestId("numeros-das-propostas");
+    expect(numeros).toHaveTextContent("Em aberto");
+    expect(numeros).toHaveTextContent(/150,00/);
+    expect(numeros).toHaveTextContent(/Vencem esta semana\s*1/);
+  });
+});

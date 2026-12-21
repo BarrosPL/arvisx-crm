@@ -118,8 +118,8 @@ export function AssistantPanel({
   }
 
   return (
-    <div className="rounded-md border p-4 space-y-3">
-      <h2 className="font-semibold">{t("Assistente")}</h2>
+    <div className="space-y-3 rounded-lg border border-border bg-surface p-5">
+      <h2 className="font-display text-lg font-semibold">{t("Assistente")}</h2>
       <div className="flex gap-2">
         <Input
           className="flex-1"
@@ -132,11 +132,11 @@ export function AssistantPanel({
           {t("Gerar")}
         </Button>
       </div>
-      {semOrcamento && <p className="text-sm text-gray-500">{t(orcamento?.motivo ?? "")}</p>}
-      {erro && <p className="text-red-600">{erro}</p>}
-      {preview && !preview.disponivel && <p className="text-gray-500">{preview.motivo}</p>}
+      {semOrcamento && <p className="text-sm text-text-muted">{t(orcamento?.motivo ?? "")}</p>}
+      {erro && <p className="text-sm text-error">{erro}</p>}
+      {preview && !preview.disponivel && <p className="text-sm text-text-muted">{preview.motivo}</p>}
       {preview && preview.disponivel && preview.mudancas.length === 0 && (
-        <p className="text-gray-500">
+        <p className="text-sm text-text-muted">
           {preview.nao_entendido ?? t("Não entendi o que mudar nesta proposta.")}
         </p>
       )}
