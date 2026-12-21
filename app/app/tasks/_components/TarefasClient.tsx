@@ -200,7 +200,7 @@ export function TarefasClient({
       {/* Cabeçalho do protótipo: título e frase à esquerda; Planos de tarefa,
           Atualizar (só o ícone) e Nova tarefa à direita. */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-[240px] flex-1">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tarefas")}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
             {t(
@@ -209,7 +209,7 @@ export function TarefasClient({
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
           <Button variant="outline" asChild>
             <Link href="/app/tasks/planos">
               <Stack size={16} aria-hidden />
@@ -342,7 +342,7 @@ export function TarefasClient({
           >
             <SelectTrigger
               aria-label={t("Situação")}
-              className="h-11 w-[168px] text-xs lg:h-9"
+              className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm"
               data-testid="tarefas-filtro-situacao"
             >
               <SelectValue />
@@ -364,7 +364,7 @@ export function TarefasClient({
           >
             <SelectTrigger
               aria-label={t("Setor")}
-              className="h-11 w-[168px] text-xs lg:h-9"
+              className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm"
               data-testid="tarefas-filtro-setor"
             >
               <SelectValue placeholder={t("Todos os setores")} />
@@ -383,7 +383,7 @@ export function TarefasClient({
         {/* Com um funil só não há o que escolher: o seletor aparece quando há dois ou mais. */}
         {funis.length > 1 && (
           <Select value={funil} onValueChange={setFunil}>
-            <SelectTrigger aria-label={t("Funil")} className="h-11 w-[168px] text-xs lg:h-9" data-testid="tarefas-filtro-funil">
+            <SelectTrigger aria-label={t("Funil")} className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm" data-testid="tarefas-filtro-funil">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
