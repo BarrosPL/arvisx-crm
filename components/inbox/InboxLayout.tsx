@@ -1393,6 +1393,12 @@ function InboxNoEscopo({
                 e.preventDefault();
                 portaDaFicha.current?.focus();
               }}
+              onEscapeKeyDown={(e) => {
+                // O Esc do campo de nome só cancela a edição: o Radix ouve o
+                // Esc no documento antes do campo, então a gaveta fica aberta.
+                const alvo = e.target as HTMLElement | null;
+                if (alvo?.closest?.('[data-testid="inbox-nome-editando"]')) e.preventDefault();
+              }}
             >
               <SheetTitle className="sr-only">{t("Ficha do contato")}</SheetTitle>
               <CRMSidePanel conversation={selectedConversation} modulosIniciais={modulosDaLateral} />
