@@ -47,7 +47,7 @@ function StatCard({
 
 function StatSkeletons() {
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       {Array.from({ length: 6 }).map((_, i) => (
         <Card key={i} className="p-4">
           <Skeleton className="h-3 w-24" />
@@ -100,7 +100,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
         </>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             <StatCard
               label={t("Custo no período")}
               // DÓLAR: esta tela mostrava o MESMO número em duas moedas — o card de

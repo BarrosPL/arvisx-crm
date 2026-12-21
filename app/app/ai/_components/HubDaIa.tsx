@@ -112,16 +112,16 @@ export function HubDaIa({
 }: Props) {
   const filtro = [isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas] as const;
   const secoes = secoesDoHubDaIa(hubSections("ia", ...filtro), hubSections("analise", ...filtro));
-  const tr = (texto: string) => traduzir(texto, locale);
+  const t = (texto: string) => traduzir(texto, locale);
 
   return (
     <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-          {tr("Inteligência artificial")}
+          {t("Inteligência artificial")}
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
-          {tr("Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.")}
+          {t("Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.")}
         </p>
       </header>
 
@@ -131,7 +131,7 @@ export function HubDaIa({
             id={`hub-ia-${secao.toLowerCase()}`}
             className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-subtle uppercase"
           >
-            {tr(secao)}
+            {secao === "Montar" ? t("Montar") : secao === "Ensinar" ? t("Ensinar") : t("Acompanhar")}
           </h2>
           <div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-3">
             {cartoes.map((c) => {
@@ -140,7 +140,7 @@ export function HubDaIa({
                 <Link
                   key={c.href}
                   href={c.href}
-                  title={tr(c.descricao)}
+                  title={t(c.descricao)}
                   className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md"
                 >
                   <span
@@ -150,7 +150,7 @@ export function HubDaIa({
                     <Icon size={18} weight="regular" />
                   </span>
                   <span className="min-w-0 pt-0.5 font-display text-base leading-tight font-semibold">
-                    {tr(c.nome)}
+                    {t(c.nome)}
                   </span>
                 </Link>
               );

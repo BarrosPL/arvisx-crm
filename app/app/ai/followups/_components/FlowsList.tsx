@@ -3,11 +3,21 @@
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
 import { useT } from "@/hooks/i18n/useT";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+import { Aviso } from "../../_components/visual";
 import { FlowArrow, Plus, Sparkle, UploadSimple } from "@/lib/ui/icons";
 import { useFollowupFlows, type FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import type { FollowupFlowSurface } from "@/lib/followup/api-schemas";
@@ -28,6 +38,14 @@ interface Props {
   canWrite: boolean;
   /** Recorte por superfície. Ausente = todos (comportamento atual). */
   surface?: FollowupFlowSurface;
+  /**
+   * 2ª passada do visual: id do lugar, no cabeçalho da página, onde os botões
+   * (Importar, Começar de um modelo, Novo fluxo) moram no protótipo. Sem ele,
+   * ficam na barra da lista, como antes.
+   */
+  alvoDasAcoes?: string;
+  /** O que o protótipo põe entre a busca e a lista (ex.: o guia dos fluxos de atendimento). */
+  entreFiltrosELista?: ReactNode;
 }
 
 function formatUpdatedAt(iso: string, idioma: string): string {
@@ -52,7 +70,7 @@ const HANDOFF_EM_PALAVRA: Record<string, string> = {
   allow: "Permitir",
 };
 
-export function FlowsList({ initialData, canWrite, surface }: Props) {
+export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreFiltrosELista }: Props) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const { data } = useFollowupFlows({ initialData, ...(surface ? { surface } : {}) });
@@ -100,7 +118,7 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
   // para a clínica nunca ter follow-up nenhum. Desenhar do zero continua a um
   // clique, para quem já sabe o que quer.
   const modelosButton = (
-    <Button onClick={() => setModelosOpen(true)} className="w-full sm:w-auto">
+    <Button onClick={() => setModelosOpen(true)} variant="outline" className="w-full sm:w-auto">
       <Sparkle size={14} aria-hidden className="mr-2" /> {t("Começar de um modelo")}
     </Button>
   );
@@ -108,7 +126,7 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
   const newFlowButton = (
     <Button
       onClick={() => setDialogOpen(true)}
-      variant={deAtendimento ? "default" : "outline"}
+      variant="default"
       className="w-full sm:w-auto"
     >
       <Plus size={14} aria-hidden className="mr-2" />
@@ -129,6 +147,19 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
     </Button>
   );
 
+  const [alvo, setAlvo] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (alvoDasAcoes) setAlvo(document.getElementById(alvoDasAcoes));
+  }, [alvoDasAcoes]);
+  const botoes = canWrite ? (
+    <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
+      {importButton}
+      {!deAtendimento && modelosButton}
+      {newFlowButton}
+    </div>
+  ) : null;
+  const botoesNoCabecalho = alvo && botoes ? createPortal(botoes, alvo) : null;
+
   const dialogos = canWrite && (
     <>
       <NewFlowDialog open={dialogOpen} onOpenChange={setDialogOpen} surface={surface} />
@@ -146,28 +177,20 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
   if (flows.length === 0) {
     return (
       <>
-        <Card className="flex flex-col items-center gap-3 p-10 text-center">
-          <FlowArrow size={36} aria-hidden className="text-text-muted" />
-          <h2 className="font-medium">
-            {deAtendimento ? t("Nenhum fluxo de atendimento ainda") : t("Nenhum fluxo de follow-up ainda")}
-          </h2>
-          <p className="max-w-sm text-sm text-text-muted">
-            {deAtendimento
-              ? t(
-                  "Os fluxos de atendimento cadastram as perguntas que a IA faz durante a conversa e o que acontece ao concluir — os dados ficam guardados por cliente.",
-                )
-              : t(
-                  "Follow-ups reengajam contatos após silêncio, mudança de etapa, uma regra em Webhooks ou a resposta do contato — sem depender de alguém lembrar de mandar mensagem.",
-                )}
-          </p>
-          {canWrite && (
-            <div className="mt-1 flex flex-col items-center gap-2 sm:flex-row">
-              {!deAtendimento && modelosButton}
-              {newFlowButton}
-              {importButton}
-            </div>
-          )}
-        </Card>
+        {botoesNoCabecalho}
+        <Aviso
+          titulo={deAtendimento ? t("Nenhum fluxo de atendimento ainda") : t("Nenhum fluxo de follow-up ainda")}
+          acoes={!alvo ? botoes : null}
+        >
+          {deAtendimento
+            ? t(
+                "Os fluxos de atendimento cadastram as perguntas que a IA faz durante a conversa e o que acontece ao concluir — os dados ficam guardados por cliente.",
+              )
+            : t(
+                "Follow-ups reengajam contatos após silêncio, mudança de etapa, uma regra em Webhooks ou a resposta do contato — sem depender de alguém lembrar de mandar mensagem.",
+              )}
+        </Aviso>
+        {entreFiltrosELista}
         {dialogos}
       </>
     );
@@ -176,8 +199,12 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
   // Os diálogos ficam no MESMO lugar da árvore nos dois ramos — segundo filho do fragmento.
   // Dentro da <div> deste ramo, a primeira importação (a lista vai de 0 para 1) remontava o diálogo e o
   // resultado sumia: o que resolver antes de publicar e o link « Abrir o fluxo » nunca apareciam.
+  //
+  // 2ª passada do visual: a lista virou a TABELA do protótipo (`#/ia/followups`):
+  // Nome, Status, Versão publicada, Handoff, Atualizado e as ações da linha.
   return (
     <>
+    {botoesNoCabecalho}
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <FlowsListFilters
@@ -187,60 +214,56 @@ export function FlowsList({ initialData, canWrite, surface }: Props) {
           onQueryChange={setQuery}
           buscaPeloGatilho={!deAtendimento}
         />
-        {canWrite && (
-          <div className="flex flex-col gap-2 sm:flex-row">
-            {!deAtendimento && modelosButton}
-            {newFlowButton}
-            {importButton}
-          </div>
-        )}
+        {!alvo ? botoes : null}
       </div>
 
-      {filtered.length === 0 && (
-        <Card className="p-8 text-center text-sm text-text-muted">
-          {t("Nenhum fluxo corresponde aos filtros atuais.")}
-        </Card>
-      )}
+      {entreFiltrosELista}
 
-      <ul className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-        {filtered.map((flow) => (
-          <li key={flow.id}>
-            <Card className="flex h-full flex-col gap-3 p-4 transition-colors hover:border-accent-400">
-              <Link href={`${baseHref}/${flow.id}`} className="flex flex-1 flex-col gap-3">
-                <div className="flex items-start justify-between gap-2">
-                  <h3 className="min-w-0 flex-1 truncate font-medium" title={flow.name}>
-                    {flow.name}
-                  </h3>
-                  <FlowStatusBadge status={flow.status} />
-                </div>
-                <dl className="grid grid-cols-2 gap-2 pt-1 text-xs">
-                  <div>
-                    <dt className="text-text-muted">{t("Versão")}</dt>
-                    <dd className="font-mono">{flow.active_version_id ? t("publicada") : "—"}</dd>
-                  </div>
-                  <div>
-                    <dt className="text-text-muted">{t("Handoff")}</dt>
-                    <dd className="font-mono">
-                      {t(HANDOFF_EM_PALAVRA[flow.handoff_policy] ?? flow.handoff_policy)}
-                    </dd>
-                  </div>
-                </dl>
-                <p className="mt-auto pt-2 text-xs text-text-muted">
-                  {t("Atualizado em")} {formatUpdatedAt(flow.updated_at, tagDoIdioma)}
-                </p>
-              </Link>
-              {canWrite && (
-                <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-2">
-                  <RenameFollowupFlowButton flowId={flow.id} flowName={flow.name} />
-                  <DuplicateFollowupFlowButton flowId={flow.id} />
-                  <ExportFollowupFlowButton flowId={flow.id} />
-                  <DeleteFollowupFlowButton flowId={flow.id} flowName={flow.name} listHref={baseHref} />
-                </div>
-              )}
-            </Card>
-          </li>
-        ))}
-      </ul>
+      {filtered.length === 0 ? (
+        <Aviso>{t("Nenhum fluxo corresponde aos filtros atuais.")}</Aviso>
+      ) : (
+        <div className="overflow-x-auto rounded-lg border border-border bg-card">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Nome")}</TableHead>
+                <TableHead>{t("Status")}</TableHead>
+                <TableHead>{t("Versão publicada")}</TableHead>
+                <TableHead>{t("Handoff")}</TableHead>
+                <TableHead>{t("Atualizado")}</TableHead>
+                {canWrite ? <TableHead><span className="sr-only">{t("Ações")}</span></TableHead> : null}
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {filtered.map((flow) => (
+                <TableRow key={flow.id}>
+                  <TableCell className="font-medium">
+                    <Link href={`${baseHref}/${flow.id}`} className="hover:underline" title={flow.name}>
+                      {flow.name}
+                    </Link>
+                  </TableCell>
+                  <TableCell>
+                    <FlowStatusBadge status={flow.status} />
+                  </TableCell>
+                  <TableCell className="font-mono text-xs">{flow.active_version_id ? t("publicada") : "—"}</TableCell>
+                  <TableCell>{t(HANDOFF_EM_PALAVRA[flow.handoff_policy] ?? flow.handoff_policy)}</TableCell>
+                  <TableCell className="whitespace-nowrap">{formatUpdatedAt(flow.updated_at, tagDoIdioma)}</TableCell>
+                  {canWrite ? (
+                    <TableCell>
+                      <div className="flex flex-wrap justify-end gap-1">
+                        <RenameFollowupFlowButton flowId={flow.id} flowName={flow.name} variant="ghost" />
+                        <DuplicateFollowupFlowButton flowId={flow.id} variant="ghost" />
+                        <ExportFollowupFlowButton flowId={flow.id} variant="ghost" />
+                        <DeleteFollowupFlowButton flowId={flow.id} flowName={flow.name} listHref={baseHref} variant="ghost" />
+                      </div>
+                    </TableCell>
+                  ) : null}
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
     </div>
     {dialogos}
     </>
