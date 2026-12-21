@@ -11,6 +11,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
+import { CONFIGURAR_PROPOSTAS, CabecalhoDeConfigurar } from "@/components/area/ConfigurarDaArea";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 
 interface Config { enabled: boolean; default_valid_days: number; default_conditions: string | null; avisar_no_whatsapp?: boolean }
@@ -24,10 +25,13 @@ export function ProposalsSettingsClient() {
   // a uma tela que a rota responde 404 (issue #1889).
   const [enabledSalvo, setEnabledSalvo] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  // O que está gravado: "Descartar" volta a ele.
+  const [salvoCfg, setSalvoCfg] = useState<Config | null>(null);
 
   useEffect(() => {
     apiClient.get<ApiSuccess<Config>>("/api/v1/settings/proposals").then((res) => {
       setCfg(res.data);
+      setSalvoCfg(res.data);
       setEnabledSalvo(res.data.enabled);
     });
   }, []);
@@ -38,6 +42,7 @@ export function ProposalsSettingsClient() {
     try {
       await apiClient.patch("/api/v1/settings/proposals", cfg);
       setEnabledSalvo(cfg.enabled);
+      setSalvoCfg(cfg);
       // Sem isto o botão só voltava de "Salvando…" para "Salvar", e quem salvava
       // não tinha como saber se a mudança tinha sido gravada.
       toast.success(t("Configurações de propostas salvas."));
@@ -54,65 +59,89 @@ export function ProposalsSettingsClient() {
 
   if (!cfg) return <div className="p-6">{t("Carregando…")}</div>;
 
+  const sujo = salvoCfg !== null && JSON.stringify(salvoCfg) !== JSON.stringify(cfg);
+
+  // Protótipo #/propostas/configurar/propostas: o topo do "Configurar" da área,
+  // a seção "Propostas" num cartão com rodapé Descartar / Salvar alterações e,
+  // embaixo, o atalho largo para os Modelos de proposta.
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-4 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Propostas")}</h1>
-      {enabledSalvo ? (
-        <p className="text-sm">
-          <Link href="/app/settings/tenant/proposals/modelos" className="underline underline-offset-4">
-            {t("Modelos de proposta")}
-          </Link>
-        </p>
-      ) : null}
-      <div className="flex items-center gap-2">
-        <Switch id="proposals_enabled" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
-        <Label htmlFor="proposals_enabled">{t("Ligar propostas comerciais para esta organização")}</Label>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="proposals_valid_days">{t("Validade padrão (dias)")}</Label>
-        <Input
-          id="proposals_valid_days"
-          type="number"
-          min={1}
-          value={cfg.default_valid_days}
-          onChange={(e) => setCfg({ ...cfg, default_valid_days: Number(e.target.value) })}
-          aria-describedby="proposals_valid_days_ajuda"
-        />
-        {/* Vale para as duas portas: a tela Nova proposta já abre com esta
-            validade (`novo/page.tsx`) e o rascunho da IA também a usa. */}
-        <p id="proposals_valid_days_ajuda" className="text-xs text-muted-foreground">
-          {t("Vale para toda proposta nova, feita pela equipe ou pela IA. Dá para mudar a data em cada proposta.")}
-        </p>
-      </div>
-      <div className="space-y-1">
-        <Label htmlFor="proposals_conditions">{t("Condições padrão")}</Label>
-        <Textarea
-          id="proposals_conditions"
-          rows={4}
-          value={cfg.default_conditions ?? ""}
-          onChange={(e) => setCfg({ ...cfg, default_conditions: e.target.value || null })}
-          aria-describedby="proposals_conditions_ajuda"
-        />
-        <p id="proposals_conditions_ajuda" className="text-xs text-muted-foreground">
-          {t("Entra em toda proposta nova em que o campo de condições ficar em branco.")}
-        </p>
-      </div>
-      <div className="flex items-start gap-2">
-        <Switch
-          id="proposals_avisar_whatsapp"
-          checked={cfg.avisar_no_whatsapp !== false}
-          onCheckedChange={(v) => setCfg({ ...cfg, avisar_no_whatsapp: v })}
-        />
-        <div className="space-y-1">
-          <Label htmlFor="proposals_avisar_whatsapp">
-            {t("Avisar no WhatsApp da equipe quando a IA rascunhar uma proposta")}
-          </Label>
-          <p className="text-xs text-muted-foreground">
-            {t("Usa o número configurado em Aviso no WhatsApp. Sem ele configurado e ligado, nada é enviado.")}
-          </p>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
+      <CabecalhoDeConfigurar
+        titulo="Propostas"
+        area="Propostas"
+        voltarHref="/app/proposals"
+        itens={CONFIGURAR_PROPOSTAS}
+        atual="/app/settings/tenant/proposals"
+      />
+      <h2 className="font-display text-lg font-semibold">{t("Propostas")}</h2>
+      <section className="overflow-hidden rounded-lg border border-border bg-surface">
+        <div className="space-y-5 p-5">
+          <div className="flex items-center justify-between gap-4">
+            <Label htmlFor="proposals_enabled" className="font-semibold">
+              {t("Ligar propostas comerciais para esta organização")}
+            </Label>
+            <Switch id="proposals_enabled" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
+          </div>
+          <div className="space-y-1.5 md:max-w-[50%]">
+            <Label htmlFor="proposals_valid_days">{t("Validade padrão (dias)")}</Label>
+            <Input
+              id="proposals_valid_days"
+              type="number"
+              min={1}
+              value={cfg.default_valid_days}
+              onChange={(e) => setCfg({ ...cfg, default_valid_days: Number(e.target.value) })}
+              aria-describedby="proposals_valid_days_ajuda"
+            />
+            {/* Vale para as duas portas: a tela Nova proposta já abre com esta
+                validade (`novo/page.tsx`) e o rascunho da IA também a usa. */}
+            <p id="proposals_valid_days_ajuda" className="text-xs text-muted-foreground">
+              {t("Vale para toda proposta nova, feita pela equipe ou pela IA. Dá para mudar a data em cada proposta.")}
+            </p>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="proposals_conditions">{t("Condições padrão")}</Label>
+            <Textarea
+              id="proposals_conditions"
+              rows={4}
+              value={cfg.default_conditions ?? ""}
+              onChange={(e) => setCfg({ ...cfg, default_conditions: e.target.value || null })}
+              aria-describedby="proposals_conditions_ajuda"
+            />
+            <p id="proposals_conditions_ajuda" className="text-xs text-muted-foreground">
+              {t("Entra em toda proposta nova em que o campo de condições ficar em branco.")}
+            </p>
+          </div>
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-0.5">
+              <Label htmlFor="proposals_avisar_whatsapp" className="font-semibold">
+                {t("Avisar no WhatsApp da equipe quando a IA rascunhar uma proposta")}
+              </Label>
+              <p className="text-xs text-muted-foreground">
+                {t("Usa o número configurado em Aviso no WhatsApp. Sem ele configurado e ligado, nada é enviado.")}
+              </p>
+            </div>
+            <Switch
+              id="proposals_avisar_whatsapp"
+              checked={cfg.avisar_no_whatsapp !== false}
+              onCheckedChange={(v) => setCfg({ ...cfg, avisar_no_whatsapp: v })}
+            />
+          </div>
         </div>
-      </div>
-      <Button onClick={salvar} disabled={salvando}>{salvando ? t("Salvando…") : t("Salvar")}</Button>
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
+          <Button variant="outline" disabled={!sujo || salvando} onClick={() => salvoCfg && setCfg(salvoCfg)}>
+            {t("Descartar")}
+          </Button>
+          <Button onClick={salvar} disabled={salvando}>
+            {salvando ? t("Salvando…") : t("Salvar alterações")}
+          </Button>
+        </div>
+      </section>
+      {/* O link segue o valor SALVO (issue #1889): ver o comentário de `enabledSalvo`. */}
+      {enabledSalvo ? (
+        <Button asChild variant="outline" className="w-full">
+          <Link href="/app/settings/tenant/proposals/modelos">{t("Modelos de proposta")}</Link>
+        </Button>
+      ) : null}
     </div>
   );
 }

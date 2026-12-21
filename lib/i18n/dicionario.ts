@@ -26525,6 +26525,22 @@ export const DICIONARIO: Traducoes = {
   "hoje": { es: "hoy" },
   "ontem": { es: "ayer" },
   "de": { es: "de" },
+  "Negócio encontrado": { es: "Negocio encontrado" },
+  "Descartar": { es: "Descartar" },
+  "PDF": { es: "PDF" },
+  "Não consegui copiar o link.": { es: "No pude copiar el enlace." },
+  "Plataforma": { es: "Plataforma" },
+  "Usando": { es: "En uso" },
+  "Em uso": { es: "En uso" },
+  "Origem": { es: "Origen" },
+  "Modelo": { es: "Plantilla" },
+  "Criar a partir da proposta que já uso": { es: "Crear a partir de la propuesta que ya uso" },
+  "Propostas desligadas? Ligue em": { es: "¿Propuestas desactivadas? Actívelas en" },
+  "Configurações › Propostas": { es: "Configuración › Propuestas" },
+  "Se a IA estiver indisponível ou a leitura demorar, avisamos aqui.": { es: "Si la IA no está disponible o la lectura tarda, avisamos aquí." },
+  "Novo modelo": { es: "Nueva plantilla" },
+  "Nome": { es: "Nombre" },
+  "Ações": { es: "Acciones" },
 };
 
 /**

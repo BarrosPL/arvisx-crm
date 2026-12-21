@@ -3,7 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Search } from "lucide-react";
+import { CaretLeft } from "@phosphor-icons/react";
+import { Loader2, Search } from "lucide-react";
+
+import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import {
@@ -183,19 +186,15 @@ export function NewProposalClient({
       <div className="space-y-3">
         <Button variant="ghost" size="sm" asChild>
           <Link href="/app/proposals" className="flex items-center gap-1.5 font-semibold text-text">
-            <ArrowLeft className="h-4 w-4" />
+            <CaretLeft size={14} weight="bold" aria-hidden />
             <span>{t("Voltar às propostas")}</span>
           </Link>
         </Button>
-        <header>
-          <h1 className="font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <h1 className="min-w-[240px] flex-1 font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
             {t("Nova Proposta Comercial")}
           </h1>
-          <p className="mt-1.5 text-text-muted">
-            {t(
-              "Preencha as informações básicas para iniciar o rascunho da proposta. Os itens, produtos e valores poderão ser adicionados no editor a seguir.",
-            )}
-          </p>
+          <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
         </header>
       </div>
 
@@ -235,14 +234,13 @@ export function NewProposalClient({
 
             {/* Seleção do Negócio (Lead) */}
             <div className="space-y-2">
-              <Label htmlFor="lead-select">
-                {t("Negócio (Lead)")} <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="lead-busca">{t("Negócio (Lead)")}</Label>
 
               {!semNegocios ? (
-                <div className="relative mb-2">
+                <div className="relative">
                   <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
+                    id="lead-busca"
                     type="search"
                     placeholder={t("Filtrar negócio por título, cliente ou telefone…")}
                     value={buscaLead}
@@ -253,6 +251,10 @@ export function NewProposalClient({
                 </div>
               ) : null}
 
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="lead-select">{t("Negócio encontrado")}</Label>
               <Select
                 value={leadId}
                 onValueChange={(id) => setSelecionado(opcoes.find((l) => l.id === id) ?? null)}
@@ -291,7 +293,7 @@ export function NewProposalClient({
             {/* Título da Proposta */}
             <div className="space-y-2">
               <Label htmlFor="titulo-input">
-                {t("Título da proposta")} <span className="text-destructive">*</span>
+                {t("Título da proposta")}
               </Label>
               <Input
                 id="titulo-input"
@@ -341,9 +343,9 @@ export function NewProposalClient({
             </div>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-between border-t p-6">
+          <CardFooter className="flex items-center justify-end gap-2 border-t p-6">
             <Button variant="outline" type="button" asChild disabled={criando}>
-              <Link href="/app/proposals">{t("Cancelar")}</Link>
+              <Link href="/app/proposals">{t("Descartar")}</Link>
             </Button>
 
             <Button

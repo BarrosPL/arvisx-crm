@@ -16281,5 +16281,13 @@
   "Nenhuma proposta com este filtro.": "No proposals match this filter.",
   "Vence amanhã": "Expires tomorrow",
   "Vista pelo cliente": "Seen by the client",
-  "esta semana": "this week"
+  "esta semana": "this week",
+  "Negócio encontrado": "Deal found",
+  "Não consegui copiar o link.": "Couldn't copy the link.",
+  "Usando": "In use",
+  "Criar a partir da proposta que já uso": "Create from the proposal I already use",
+  "Propostas desligadas? Ligue em": "Proposals turned off? Turn them on in",
+  "Configurações › Propostas": "Settings › Proposals",
+  "Se a IA estiver indisponível ou a leitura demorar, avisamos aqui.": "If the AI is unavailable or reading takes too long, we'll let you know here.",
+  "Novo modelo": "New template"
 }

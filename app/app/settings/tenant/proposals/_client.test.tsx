@@ -8,7 +8,9 @@ const get = vi.hoisted(() => vi.fn());
 const patch = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({ apiClient: { get, patch } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ activeOrg: { role: "admin" } }) }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
+vi.mock("@/components/area/ConfigurarDaArea", () => ({ CONFIGURAR_PROPOSTAS: [], CabecalhoDeConfigurar: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 const toastSuccess = vi.hoisted(() => vi.fn());
 vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
@@ -45,7 +47,7 @@ describe("ProposalsSettingsClient", () => {
     get.mockResolvedValue(config(false));
     render(<ProposalsSettingsClient />);
     // A tela carrega a config e renderiza o estado salvo.
-    await waitFor(() => expect(screen.getByText("Salvar")).toBeInTheDocument());
+    await waitFor(() => expect(screen.getByText("Salvar alterações")).toBeInTheDocument());
     // O link só aparece com o valor SALVO como verdadeiro — com a empresa
     // desligada, ele não existe, porque levaria a uma tela que trava (issue #1889).
     expect(screen.queryByRole("link", { name: "Modelos de proposta" })).toBeNull();
@@ -53,7 +55,7 @@ describe("ProposalsSettingsClient", () => {
     fireEvent.click(await screen.findAllByRole("switch").then((s) => s[0]!));
     await waitFor(() => expect(screen.queryByRole("link", { name: "Modelos de proposta" })).toBeNull());
     // Salvar, sim: a partir daí o valor é o salvo e o link aparece.
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(screen.getByRole("link", { name: "Modelos de proposta" })).toBeInTheDocument());
   });
 
@@ -63,7 +65,7 @@ describe("ProposalsSettingsClient", () => {
     render(<ProposalsSettingsClient />);
     const switchs = await screen.findAllByRole("switch");
     fireEvent.click(switchs[0]!);
-    fireEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() =>
       expect(patch).toHaveBeenCalledWith(
         "/api/v1/settings/proposals",
@@ -76,7 +78,7 @@ describe("ProposalsSettingsClient", () => {
     get.mockResolvedValue(config(true));
     patch.mockResolvedValue({ data: {} });
     render(<ProposalsSettingsClient />);
-    fireEvent.click(await screen.findByRole("button", { name: "Salvar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Configurações de propostas salvas."));
   });
 
@@ -84,7 +86,7 @@ describe("ProposalsSettingsClient", () => {
     get.mockResolvedValue(config(true));
     patch.mockRejectedValue(new Error("recusado"));
     render(<ProposalsSettingsClient />);
-    fireEvent.click(await screen.findByRole("button", { name: "Salvar" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(patch).toHaveBeenCalled());
     expect(toastSuccess).not.toHaveBeenCalled();
   });

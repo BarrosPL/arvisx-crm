@@ -17,6 +17,7 @@ const mocks = vi.hoisted(() => ({
 }));
 vi.mock("@/lib/api/client", () => ({ apiClient: { get: mocks.get, patch: mocks.patch } }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
+vi.mock("@/components/area/ConfigurarDaArea", () => ({ CONFIGURAR_PROPOSTAS: [], CabecalhoDeConfigurar: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: mocks.refresh }) }));
 
 import { ProposalsSettingsClient } from "@/app/app/settings/tenant/proposals/_client";

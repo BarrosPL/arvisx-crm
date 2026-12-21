@@ -11,6 +11,7 @@ const showApiError = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
+vi.mock("@/components/area/ConfigurarDaArea", () => ({ CONFIGURAR_PROPOSTAS: [], ConfigurarDaArea: () => null }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError }));
 
 const negocio = (id: string, title: string) => ({

@@ -16,10 +16,17 @@ const consulta = vi.hoisted(() => ({ params: "" }));
 vi.mock("@/lib/api/client", () => ({ apiClient: { get, post, delete: excluir } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ activeOrg: { role: "admin" } }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(consulta.params),
 }));
+
+/** As ações de cada modelo moram no "⋯" da linha (protótipo #/propostas/configurar/modelos). */
+async function abrirMenu(nome: string) {
+  const gatilho = await screen.findByRole("button", { name: `Ações ${nome}` });
+  fireEvent.pointerDown(gatilho, { button: 0, ctrlKey: false, pointerType: "mouse" });
+}
 
 const MODELOS = [
   { slug: "site_institucional", nome: "Site institucional", origem: "plataforma", secoes: 3, version: 1 },
@@ -36,16 +43,18 @@ describe("ModelosDeProposta", () => {
     post.mockResolvedValue({ data: { slug: "ecommerce" } });
   });
 
-  it("lista mostra Da plataforma e Personalizar", async () => {
+  it("lista mostra Plataforma e Personalizar no menu", async () => {
     render(<ModelosDeProposta />);
     await waitFor(() => expect(screen.getByText("Site institucional")).toBeInTheDocument());
-    expect(screen.getByText(/Da plataforma/)).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Personalizar" })).toBeInTheDocument();
+    expect(screen.getByText("Plataforma")).toBeInTheDocument();
+    await abrirMenu("Site institucional");
+    expect(await screen.findByRole("menuitem", { name: "Personalizar" })).toBeInTheDocument();
   });
 
   it("Personalizar chama POST com acao personalizar e base_slug", async () => {
     render(<ModelosDeProposta />);
-    fireEvent.click(await screen.findByRole("button", { name: "Personalizar" }));
+    await abrirMenu("Site institucional");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Personalizar" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/api/v1/settings/proposal-templates", {
         acao: "personalizar",
@@ -58,7 +67,8 @@ describe("ModelosDeProposta", () => {
     const confirmar = vi.spyOn(window, "confirm").mockReturnValue(false);
     try {
       render(<ModelosDeProposta />);
-      fireEvent.click(await screen.findByRole("button", { name: "Voltar ao modelo da plataforma" }));
+      await abrirMenu("E-commerce nosso");
+      fireEvent.click(await screen.findByRole("menuitem", { name: "Voltar ao modelo da plataforma" }));
       await waitFor(() => expect(screen.getByText("E-commerce nosso")).toBeInTheDocument());
       expect(excluir).not.toHaveBeenCalled();
     } finally {
@@ -66,10 +76,10 @@ describe("ModelosDeProposta", () => {
     }
   });
 
-  it("modelo da plataforma tem botão Não usar, que chama POST ocultar", async () => {
+  it("modelo da plataforma tem Não usar, que chama POST ocultar", async () => {
     render(<ModelosDeProposta />);
-    const botoes = await screen.findAllByRole("button", { name: "Não usar" });
-    fireEvent.click(botoes[0]!);
+    await abrirMenu("Site institucional");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Não usar" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/api/v1/settings/proposal-templates", {
         acao: "ocultar",
@@ -86,7 +96,8 @@ describe("ModelosDeProposta", () => {
     await waitFor(() =>
       expect(screen.getByText("Desligado — não aparece para a IA nem no seletor")).toBeInTheDocument(),
     );
-    fireEvent.click(screen.getByRole("button", { name: "Usar" }));
+    await abrirMenu("E-commerce");
+    fireEvent.click(await screen.findByRole("menuitem", { name: "Usar" }));
     await waitFor(() =>
       expect(post).toHaveBeenCalledWith("/api/v1/settings/proposal-templates", {
         acao: "mostrar",
@@ -101,8 +112,10 @@ describe("ModelosDeProposta", () => {
     });
     render(<ModelosDeProposta />);
     await waitFor(() => expect(screen.getByText("Locação")).toBeInTheDocument());
-    expect(screen.queryByRole("button", { name: "Não usar" })).toBeNull();
-    expect(screen.queryByRole("button", { name: "Usar" })).toBeNull();
+    await abrirMenu("Locação");
+    await screen.findByRole("menuitem", { name: "Editar" });
+    expect(screen.queryByRole("menuitem", { name: "Não usar" })).toBeNull();
+    expect(screen.queryByRole("menuitem", { name: "Usar" })).toBeNull();
   });
 
   it("importar com resposta que não é JSON avisa que a leitura demorou demais", async () => {
@@ -116,7 +129,8 @@ describe("ModelosDeProposta", () => {
     try {
       render(<ModelosDeProposta />);
       await screen.findByText("Site institucional");
-      const campo = screen.getByLabelText("Arquivo da proposta");
+      fireEvent.click(screen.getByRole("button", { name: "Criar a partir da proposta que já uso" }));
+      const campo = await screen.findByLabelText("Arquivo da proposta");
       fireEvent.change(campo, {
         target: { files: [new File(["x"], "proposta.pdf", { type: "application/pdf" })] },
       });
@@ -126,7 +140,9 @@ describe("ModelosDeProposta", () => {
       );
       // O botão tem que voltar a ficar clicável: preso em "ocupado", a segunda
       // tentativa da pessoa não existe.
-      await waitFor(() => expect(campo).toBeEnabled());
+      await waitFor(() =>
+        expect(screen.getByRole("button", { name: "Criar a partir da proposta que já uso" })).toBeEnabled(),
+      );
     } finally {
       vi.unstubAllGlobals();
     }
