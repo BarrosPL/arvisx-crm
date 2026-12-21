@@ -101,6 +101,10 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   crm_propose_contact_field: { contact_id: "contato" },
   // A ficha do contato (Equipe pronta v2 / #4517): `contact_id` é o próprio alvo.
   crm_update_contact: { contact_id: "contato" },
+  // Criar contato (21/12/2026): não recebe id de registro nenhum — o contato
+  // NASCE. No turno de atendimento o handler recusa (o cliente da conversa já
+  // tem cadastro); fora dele, só com `contacts:write` no token.
+  crm_create_contact: {},
   // Diagnóstico da empresa na ficha (decisão D7): grava direto, então a cerca
   // é a mesma da proposta — só a ficha do contato desta conversa.
   crm_save_lead_diagnosis: { contact_id: "contato" },

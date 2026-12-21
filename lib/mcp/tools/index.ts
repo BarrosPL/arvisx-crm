@@ -127,6 +127,7 @@ import { crmDraftProposal, crmPrepararProposta } from "./propostas";
 import { crmGetProposal } from "./consulta-de-proposta";
 import { crmSendProposal } from "./envio-de-proposta";
 import { crmUpdateContact } from "./atualizar-contato";
+import { crmCreateContact } from "./criar-contato";
 import { crmCompleteTask, crmCreateTask, crmListTasks, crmUpdateTask } from "./tarefas";
 import { crmAddLeadNote, crmListLeadNotes } from "./notas-do-negocio";
 import { crmAttachToLead, crmListLeadAttachments } from "./anexos-do-negocio";
@@ -167,6 +168,8 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   crmProposeContactField,
   // write — grava direto no cadastro (Equipe pronta v2)
   crmUpdateContact,
+  // write — cria o contato por token com `contacts:write`, sem enviar mensagem (21/12/2026)
+  crmCreateContact,
   crmListConversations,
   crmCountConversations,
   // #4517 — os quatro comandos da conversa, por token e pelo agente.

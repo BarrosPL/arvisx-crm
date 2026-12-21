@@ -56,6 +56,10 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "crm_search_contacts": { tokens: 135, motivo: BASE },
   "crm_get_contact": { tokens: 188, motivo: BASE },
   "crm_propose_contact_field": { tokens: 438, motivo: BASE },
+  "crm_create_contact": {
+    tokens: 473,
+    motivo: "ferramenta nova (21/12/2026): criar contato por token com `contacts:write`, sem enviar mensagem; medida na criação",
+  },
   // #4517 — os comandos de conversa, medidos na criação (2026-11-12) e remedidos
   // no Deskcomm em 2026-11-18. A ficha (`crm_update_contact`) e o encerrar
   // (`crm_close_conversation`) registrados no ArvisX são os da casa: os tetos
@@ -370,7 +374,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // ArvisX 14/12/2026: +44 de `crm_move_lead_stage` (o caminho do ganho que continua
 // noutro funil) e +31 de `crm_get_conversation_history` (campos de entrega).
 // MEDIDO pelo próprio teste: 54271 = 54196 + 44 + 31.
-const TETO_TOTAL = 54271;
+// +473 de `crm_create_contact` (21/12/2026). MEDIDO pelo próprio teste nesta árvore
+// (o total impresso na falha foi 54744): 54744 = 54271 + 473.
+const TETO_TOTAL = 54744;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

@@ -190,6 +190,11 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   // ficha de um cliente é trabalho de quem atende, e esta ferramenta grava
   // pelo MESMO handler da rota.
   "crm_update_contact",
+  // 21/12/2026 — `POST /api/v1/contacts` exige `agent` (sessão e token): criar a
+  // ficha de um cliente é trabalho de quem atende, e esta ferramenta cria pelo
+  // MESMO `createContactHandler` da rota. O poder vem do escopo `contacts:write`
+  // do token; no turno de atendimento o handler recusa. Nunca envia mensagem.
+  "crm_create_contact",
   // ⚠️ A rota da tela (`POST /api/v1/proposals/[id]/send`) exige `manager`, e
   // esta NÃO é paridade de papel: é decisão do dono do produto. O agente não
   // tem papel humano; quem autoriza o envio é o modo da empresa

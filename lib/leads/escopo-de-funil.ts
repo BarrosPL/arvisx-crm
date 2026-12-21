@@ -227,6 +227,8 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   // #4517 — a ficha editada por token. Recebe `contact_id` e grava `contacts`,
   // nunca `crm_leads`; o funil do contato não é tocado.
   crm_update_contact: "sem_funil",
+  // Criar contato por token (21/12/2026): grava só `contacts`, sem negócio nem funil.
+  crm_create_contact: "sem_funil",
   crm_save_org_memory: "sem_funil",
   crm_propose_contact_field: "sem_funil",
   // Equipe pronta v2: `crm_update_contact` (acima, #4517) grava só o cadastro

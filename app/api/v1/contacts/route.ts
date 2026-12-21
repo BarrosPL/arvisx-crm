@@ -8,7 +8,11 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { z } from "zod";
 
+import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { ESCOPO_CONTATOS_ESCRITA } from "@/lib/api/escopos-do-token";
+import { chaveDaRequisicao, comIdempotencia } from "@/lib/api/idempotency";
 import { ApiError } from "@/lib/api/types";
 import { ok, fail } from "@/lib/api/wrappers";
 import type { Actor } from "@/lib/api/handlers/types";
@@ -16,7 +20,7 @@ import { MENSAGEM_DA_RECUSA_DO_MODULO, MODULO_NAO_ENTRA_AQUI } from "@/lib/auth/
 import { requireRole } from "@/lib/auth/require-role";
 import { extractBearer, validateBearerToken, ensureRole, ensureScope, McpAuthError } from "@/lib/mcp/auth";
 import { traduzir } from "@/lib/i18n/dicionario";
-import type { Idioma } from "@/lib/i18n/idiomas";
+import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import {
   contactCreateSchemaDoPais,
   contactListQuerySchema,
@@ -172,22 +176,57 @@ export async function GET(req: NextRequest): Promise<Response> {
   }
 }
 
+/** Tag do endpoint no recibo de idempotência. Muda de rota muda de recibo. */
+const ENDPOINT_DA_CRIACAO = "/api/v1/contacts";
+
+/**
+ * POST /api/v1/contacts — criar contato pela SESSÃO ou por TOKEN.
+ *
+ * ─── Por que o token entra aqui (21/12/2026) ───────────────────────────────
+ *
+ * A tela API Tokens oferece `contacts:write` ("Criar e editar contatos"), mas
+ * até aqui a criação só aceitava cookie: por token, contato novo só nascia
+ * MANDANDO MENSAGEM (`crm_start_conversation_and_send`). O escopo prometia uma
+ * coisa que não existia. Agora:
+ *
+ *  - sessão de navegador → o MESMO gate de antes (`requireRole("agent")`, pelo
+ *    ramo de sessão de `resolveAuthDual`), client de cookie, papel no ator;
+ *  - Bearer `dsk_…` → exige o escopo `contacts:write` (403 sem ele) e papel
+ *    `agent`; a organização vem da LINHA DO TOKEN, nunca do corpo; conta no
+ *    teto de escrita por token e por organização (`tetoDeEscritaDoToken`).
+ *
+ * A regra da criação (dedupe por telefone, CPF e e-mail = 409 `contact_exists`
+ * com o id do existente; régua de campos; conversa da ficha manual; evento e
+ * audit) é UMA só: `createContactHandler`, a mesma que a ferramenta MCP
+ * `crm_create_contact` chama. Criar contato NUNCA envia mensagem.
+ *
+ * Com `Idempotency-Key` (UUID), a retentativa recebe o recibo em vez de criar
+ * de novo; sem a chave, o caminho é o de sempre.
+ */
 export async function POST(req: NextRequest): Promise<Response> {
   const supportDenied = await requireSupportWrite();
   if (supportDenied) return supportDenied;
 
   const requestId = randomUUID();
-  const supabase = await createClient();
-  // spec 13 §4: escrita é agent+ (viewer é read-only).
-  const authz = await requireRole("agent", { requestId, resource: "contacts" });
+  // spec 13 §4: escrita é agent+ (viewer é read-only) — nos dois ramos.
+  const authz = await resolveAuthDual(req, {
+    requestId,
+    resource: "contacts",
+    role: "agent",
+    scope: ESCOPO_CONTATOS_ESCRITA,
+  });
   if (!authz.ok) return authz.response;
-  const user = authz.user;
-  const activeOrg = authz.org;
+  // Rota em PUBLIC_PATHS: o que não for contado aqui não é contado em lugar nenhum.
+  const teto = await tetoDeEscritaDoToken(authz, "contacts", requestId);
+  if (teto) return teto;
+
+  const { supabase, organizationId, idioma } = authz;
+  const t = (texto: string) => traduzir(texto, idioma ?? IDIOMA_PADRAO);
 
   // O documento do titular é validado pela régua do PAÍS da organização (issue
   // #1033): quem decide é a coluna `organizations.country`, nunca o corpo da
   // requisição — mesma doutrina da moeda em `lib/catalogo/moeda-da-org.ts`.
-  const perfil = await perfilDaOrganizacao(supabase, activeOrg.orgId);
+  const perfil = await perfilDaOrganizacao(supabase, organizationId);
 
   let input;
   try {
@@ -202,21 +241,61 @@ export async function POST(req: NextRequest): Promise<Response> {
     throw err;
   }
 
-  try {
-    const result = await createContactHandler(
+  // Idempotency-Key, quando vem, tem de ser UUID — mesma régua das outras portas.
+  const chave = chaveDaRequisicao(req);
+  if (chave !== null && !z.string().uuid().safeParse(chave).success) {
+    return fail("validation_error", "Idempotency-Key deve ser UUID", 400, { requestId });
+  }
+
+  // O PAPEL vai junto na sessão porque a criação no "Só os seus" decide por ele:
+  // só Atendente ganha a conversa do contato novo (#3479). No token, o ator é o
+  // do token (`api_token` ou `ai_agent` com `api_token_id`) — é ele que assina o
+  // audit `contact.created`.
+  const actor: Actor =
+    authz.via === "session" && authz.actor.type === "user"
+      ? { type: "user", id: authz.actor.id, role: authz.papelDaSessao }
+      : authz.actor;
+  const dados = input as ContactCreate;
+
+  const criar = async () => ({
+    resposta: await createContactHandler(
       supabase,
-      {
-        organization_id: activeOrg.orgId,
-        // O PAPEL vai junto porque a criação no "Só os seus" decide por ele:
-        // só Atendente ganha a conversa do contato novo (#3479). É a mesma
-        // forma que as rotas de conversa já usam no `actor`.
-        actor: { type: "user", id: user.id, role: activeOrg.role },
-        requestId,
-        idioma: user.idioma,
-      },
-      input as ContactCreate,
-    );
-    return ok(result, { status: 201, requestId });
+      { organization_id: organizationId, actor, requestId, idioma, via: authz.via },
+      dados,
+    ),
+    status: 201,
+  });
+
+  try {
+    const desfecho =
+      chave === null
+        ? ({ tipo: "executou", ...(await criar()) } as const)
+        : await comIdempotencia({
+            db: supabase,
+            organizationId,
+            endpoint: ENDPOINT_DA_CRIACAO,
+            chave,
+            corpo: dados,
+            executar: criar,
+          });
+
+    if (desfecho.tipo === "conflito") {
+      return fail(
+        "idempotency_conflict",
+        t("Esta chave de idempotência já foi usada com outro conteúdo."),
+        409,
+        { requestId },
+      );
+    }
+    if (desfecho.tipo === "em_curso") {
+      return fail(
+        "idempotency_in_progress",
+        t("A mesma requisição ainda está em curso. Tente de novo em instantes."),
+        409,
+        { requestId },
+      );
+    }
+    return ok(desfecho.resposta, { status: 201, requestId });
   } catch (err) {
     if (err instanceof ApiError) {
       return fail(err.code, err.message, err.status, {

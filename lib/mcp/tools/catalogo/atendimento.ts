@@ -123,6 +123,22 @@ export const TOOLS_ATENDIMENTO = declararTools([
     pacotes: ["vender"],
   },
   {
+    // 21/12/2026: o escopo `contacts:write` da tela API Tokens ("Criar e editar
+    // contatos") passou a criar de verdade. Ferramenta das INTEGRAÇÕES (agentes
+    // de fora com token): o handler exige o escopo do token e recusa dentro de um
+    // turno de atendimento (o cliente da conversa já tem cadastro). `manual`: o
+    // interruptor do pacote não a liga sozinha nem gasta vaga do teto.
+    name: "crm_create_contact",
+    category: "write",
+    rotulo: "Criar contato",
+    explicacao:
+      "Cadastra uma pessoa nova no CRM (nome, telefone, e-mail, documento, endereço e campos) sem mandar mensagem nenhuma. Se o telefone, o documento ou o e-mail já são de um contato, nada é criado e o agente recebe o contato que já existe.",
+    oQueToca: "Cadastro de clientes",
+    risco: "atencao",
+    pacotes: ["vender"],
+    manual: true,
+  },
+  {
     name: "crm_list_conversations",
     category: "read",
     rotulo: "Listar conversas",

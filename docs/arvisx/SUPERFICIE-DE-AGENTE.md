@@ -699,6 +699,37 @@ ele: quem decide o que o agente externo responde é o sistema dele.
 - É a irmã que grava de `crm_propose_contact_field`, que continua existindo e só propõe.
 - Pacote: Não perder o cliente.
 
+## Criar contato por token
+
+O escopo `contacts:write` da tela API Tokens ("Criar e editar contatos") cria contato de verdade, sem enviar mensagem,
+por duas portas que chamam a mesma regra (`createContactHandler`):
+
+- **REST:** `POST /api/v1/contacts` com `Authorization: Bearer dsk_…`. Sem `contacts:write` no token: 403
+  `forbidden_role`. Papel mínimo `agent`. A organização vem do token, nunca do corpo. Conta no teto de escrita por token e
+  por organização. `Idempotency-Key: <uuid>` opcional (recibo de 24 h).
+- **MCP:** `crm_create_contact`, com os mesmos campos (`name`, `display_name`, `phone_number`, `email`, `cpf`,
+  `birthdate`, `contact_type`, endereço, `tags`, `custom_fields`, `source`). Sem `contacts:write` no token: erro de
+  escopo. Dentro de um turno de atendimento recusa (`contato_ja_existe_na_conversa`): o cliente da conversa já tem
+  cadastro, e dado dele se grava com `crm_update_contact`.
+
+Nas duas: telefone e documento validados pela régua do país da organização; telefone, documento ou e-mail que já são
+de um contato vivo não criam nada (REST 409 `contact_exists`, MCP `motivo: "contact_exists"`, os dois com o
+`contact_id` do existente); a auditoria `contact.created` leva o token como autor; o documento nunca volta em claro.
+A ficha criada abre a conversa como o cadastro manual da tela (sem mensagem).
+
+```http
+POST /api/v1/contacts
+Authorization: Bearer dsk_...
+Content-Type: application/json
+Idempotency-Key: 6f1c0d7e-2b7a-4c1e-9a55-1d2f3e4a5b6c
+
+{ "name": "Maria Souza", "phone_number": "+5511988887777", "email": "maria@exemplo.com",
+  "cpf": "529.982.247-25", "tags": ["indicacao"], "custom_fields": { "cidade_destino": "Lisboa" },
+  "source": "sophia" }
+```
+
+Resposta 201: `{ "data": { "contact": { "id": "…", … , "cpf_available": true }, "action": "created", "conversa": { … } } }`.
+
 ## Enviar proposta
 
 `crm_send_proposal` envia ao cliente, na conversa, a proposta em rascunho (`proposal_id`). **É a única ferramenta deste

@@ -131,6 +131,7 @@ const INVENTARIO: readonly Declarada[] = [
   { funcao: "observeServiceOrigin", origem: "lib/atendimento/origem.ts", classe: "dual" },
   { funcao: "openSharedContactConversation", origem: "lib/messaging/open-shared-contact-conversation.ts", classe: "dual" },
   { funcao: "patchContactHandler", origem: "app/api/v1/contacts/_handler.ts", classe: "dual" },
+  { funcao: "createContactHandler", origem: "app/api/v1/contacts/_handler.ts", classe: "dual" },
   { funcao: "pausarIaHandler", origem: "app/api/v1/conversations/[id]/_handler.ts", classe: "dual" },
   { funcao: "perfilDaOrganizacao", origem: "lib/legal/perfil-do-pais.ts", classe: "dual" },
   // Recebe o cliente de service role de `CrmEdgeConfig`; a anotação admin é o
