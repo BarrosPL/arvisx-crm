@@ -385,7 +385,7 @@
         {
           "id": "p2",
           "titulo": "As abas do agente",
-          "texto": "Logo abaixo ficam as abas do agente. Você começa em \"Configuração\", onde monta o agente. \"Teste\" mostra como ele responderia, sem mandar nada ao cliente. \"Capacidades\" conta o que ele usou, \"Execuções\" lista cada vez que ele trabalhou, \"Histórico\" guarda as versões e \"Propostas\" traz as melhorias que ele sugere. A última lição mostra o Teste, o Histórico, as Execuções e as Propostas.",
+          "texto": "Logo abaixo ficam as abas do agente. Você começa em \"Configuração\", onde monta o agente. \"Teste\" mostra como ele responderia, sem mandar nada ao cliente. \"Capacidades\" conta o que ele usou e \"Desempenho\" reúne as execuções (cada vez que ele trabalhou), o histórico de versões e as melhorias que ele sugere. A última lição mostra o Teste, o Histórico, as Execuções e as Melhorias sugeridas.",
           "antes": [],
           "destaques": [
             {
@@ -1082,7 +1082,8 @@
         "histórico de versões",
         "reverter versão",
         "execuções",
-        "propostas de melhoria"
+        "propostas de melhoria",
+        "melhorias sugeridas"
       ],
       "passos": [
         {
@@ -1303,28 +1304,28 @@
         },
         {
           "id": "p7",
-          "titulo": "Propostas de melhoria",
-          "texto": "Na aba \"Propostas\", o agente sugere melhorias que aprendeu com as conversas reais. Nada é aplicado sozinho: cada proposta tem um botão para você aplicar, se concordar. Atenção: \"Aplicar como versão nova\" publica a mudança na hora, sem passar pelo rascunho, e a versão anterior fica no Histórico. As propostas dependem da chave de acesso da inteligência artificial; por enquanto não há nenhuma.",
+          "titulo": "Melhorias sugeridas",
+          "texto": "Em \"Melhorias sugeridas\", na aba \"Desempenho\", o agente sugere melhorias que aprendeu com as conversas reais. Nada é aplicado sozinho: cada melhoria tem um botão para você aplicar, se concordar. Atenção: \"Aplicar como versão nova\" publica a mudança na hora, sem passar pelo rascunho, e a versão anterior fica no Histórico. As melhorias dependem da chave de acesso da inteligência artificial; por enquanto não há nenhuma.",
           "antes": [
             {
               "acao": "click",
               "alvo": {
                 "role": "tab",
-                "nome": "Propostas",
+                "nome": "Desempenho",
                 "exato": true
               }
             },
             {
               "acao": "aguardar",
               "alvo": {
-                "texto": "Nenhuma proposta ainda"
+                "texto": "Nenhuma melhoria sugerida ainda"
               }
             }
           ],
           "destaques": [
             {
               "alvo": {
-                "texto": "Nenhuma proposta ainda"
+                "texto": "Nenhuma melhoria sugerida ainda"
               },
               "rotulo": "Sugestões aparecem aqui",
               "tipo": "caixa"

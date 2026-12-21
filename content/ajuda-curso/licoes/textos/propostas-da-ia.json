@@ -1,12 +1,12 @@
 {
   "id": "propostas-da-ia",
-  "titulo": "Propostas da IA",
+  "titulo": "Sugestões da IA",
   "tela": "/app/ai/proposals",
   "resumo": "Os próximos passos que a IA sugere para cada negócio aberto, numa lista só, esperando alguém da equipe aprovar ou ignorar.",
   "licoes": [
     {
       "id": "propostas-da-ia-conhecendo-a-tela",
-      "titulo": "Conhecendo as Propostas da IA",
+      "titulo": "Conhecendo as Sugestões da IA",
       "objetivo": "Saber onde ficam as sugestões de próximo passo da IA e o que cada linha da lista mostra.",
       "papel": "agent",
       "busca": [
@@ -15,15 +15,16 @@
         "sugestão da ia",
         "próxima ação",
         "o que a ia sugere fazer",
-        "aguardando decisão"
+        "aguardando decisão",
+        "sugestões da ia"
       ],
       "passos": [
         {
           "id": "p1",
           "titulo": "Onde fica a tela",
           "rota": "/app/ai",
-          "texto": "Propostas da IA não aparece direto no menu lateral. No grupo \"Agente de IA\" do menu, clique em \"Ver tudo em IA\". Na parte \"Acompanhar o agente\" está o cartão \"Propostas\". O caminho completo é: Agente de IA › Ver tudo em IA › Propostas.",
-          "dica": "Não confunda com as propostas comerciais (orçamentos enviados ao cliente), que ficam no CRM. Aqui são sugestões de próximo passo que a IA faz para a equipe.",
+          "texto": "Sugestões da IA não aparece direto no menu lateral. No grupo \"Agente de IA\" do menu, clique em \"Ver tudo em IA\". Na parte \"Acompanhar o agente\" está o cartão \"Sugestões da IA\". O caminho completo é: Agente de IA › Ver tudo em IA › Sugestões da IA.",
+          "dica": "Antes esta tela se chamava \"Propostas\". Não confunda com as propostas comerciais (orçamentos enviados ao cliente), que ficam no CRM. Aqui são sugestões de próximo passo que a IA faz para a equipe.",
           "destaques": [
             {
               "alvo": {
@@ -37,7 +38,7 @@
             {
               "alvo": {
                 "role": "link",
-                "nome": "^Propostas",
+                "nome": "^Sugestões da IA",
                 "regex": true
               },
               "rotulo": "Abrir as Propostas",
@@ -46,7 +47,7 @@
           ],
           "clicar": {
             "role": "link",
-            "nome": "^Propostas",
+            "nome": "^Sugestões da IA",
             "regex": true
           }
         },
@@ -118,7 +119,8 @@
         "ignorar sugestão",
         "recusar sugestão da ia",
         "já decididas",
-        "histórico de decisões"
+        "histórico de decisões",
+        "aprovar sugestão da ia"
       ],
       "passos": [
         {

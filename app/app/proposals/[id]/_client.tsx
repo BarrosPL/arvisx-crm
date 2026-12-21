@@ -20,6 +20,7 @@ import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 import { formatCents } from "@/lib/money";
+import { temWhatsAppConectado } from "@/lib/propostas/whatsapp-para-enviar";
 import type { ProposalStatus } from "@/lib/propostas/tipos";
 import { AssistantPanel } from "./_components/AssistantPanel";
 import { DocumentoCanvas } from "./_components/DocumentoCanvas";
@@ -161,6 +162,12 @@ export function ProposalEditorClient({
 }: {
   id: string;
   podeEditar: boolean;
+  /**
+   * Gestor ou administrador (com o suporte liberando escrita). É o papel que as
+   * rotas de enviar, descartar (DELETE) e revisar cobram: sem ele, os botões
+   * ficam desligados com o motivo escrito, em vez de responder 403 depois do
+   * clique.
+   */
   podeRevisar?: boolean;
   /** Gestor numa empresa com o agente de Propostas instalado: mostra "Aprovar e deixar o agente enviar". */
   podeAprovarParaOAgente?: boolean;
@@ -179,6 +186,8 @@ export function ProposalEditorClient({
   // Salvar prazo/itens muda o documento (prazo e investimento): o canvas recarrega.
   const [versaoDoDocumento, setVersaoDoDocumento] = useState(0);
   const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  // `null` = ainda não sabe (ou a leitura falhou): aí a tela não afirma nada.
+  const [whatsAppConectado, setWhatsAppConectado] = useState<boolean | null>(null);
   const abortController = useRef<AbortController | null>(null);
   /**
    * O que estava GRAVADO na última gravação. `null` = ainda não carregou, e aí
@@ -192,6 +201,24 @@ export function ProposalEditorClient({
    * exatamente o que acabei de gravar".
    */
   const revisaoGravada = useRef<number | null>(null);
+
+  // Só quem pode enviar precisa saber se há WhatsApp no ar; para os outros o
+  // aviso não muda nada e a leitura seria gasto à toa.
+  useEffect(() => {
+    if (!podeRevisar) return;
+    let vivo = true;
+    apiClient
+      .get<{ data: unknown }>("/api/v1/channel-sessions")
+      .then((res) => {
+        if (vivo) setWhatsAppConectado(temWhatsAppConectado(res?.data));
+      })
+      .catch(() => {
+        if (vivo) setWhatsAppConectado(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [podeRevisar]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -836,9 +863,17 @@ export function ProposalEditorClient({
           {avisoDaAprovacao}
         </div>
       )}
+      {proposta.status === "rascunho" && podeRevisar && whatsAppConectado === false && (
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg">
+          {t("Nenhum WhatsApp conectado agora. A proposta sai como PDF na conversa do cliente pelo WhatsApp: conecte um número em Conexões antes de enviar.")}
+        </p>
+      )}
+      {proposta.status === "rascunho" && !podeRevisar && (
+        <p className="text-sm text-muted-foreground">{t("Só gerente ou administrador envia ou descarta a proposta.")}</p>
+      )}
       {proposta.status === "rascunho" && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={enviar} disabled={salvando || !proposta.template_slug} className="flex-1">
+          <Button onClick={enviar} disabled={!podeRevisar || salvando || !proposta.template_slug} className="flex-1">
             {t("Enviar ao cliente")}
           </Button>
           {podeAprovarParaOAgente && (
@@ -848,7 +883,7 @@ export function ProposalEditorClient({
           )}
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button disabled={salvando} variant="outline">
+              <Button disabled={!podeRevisar || salvando} variant="outline">
                 {t("Descartar rascunho")}
               </Button>
             </AlertDialogTrigger>
@@ -874,13 +909,17 @@ export function ProposalEditorClient({
           {t("Ver como o cliente recebe")}
         </Button>
       </div>
+      {proposta.status === "enviada" && !podeRevisar && (
+        <p className="text-sm text-muted-foreground">{t("Só gerente ou administrador revisa uma proposta enviada.")}</p>
+      )}
       {proposta.status === "enviada" && (
         <div className="flex flex-wrap gap-2">
-          <Button onClick={() => decidir("aceita")}>
+          <Button onClick={() => decidir("aceita")} disabled={!podeEditar}>
             {t("Marcar como aceita")}
           </Button>
           <Button
             variant="outline"
+            disabled={!podeEditar}
             onClick={() => {
               const motivo = prompt(t("Motivo da recusa (opcional):")) ?? undefined;
               void decidir("recusada", motivo);
@@ -890,6 +929,7 @@ export function ProposalEditorClient({
           </Button>
           <Button
             variant="outline"
+            disabled={!podeRevisar}
             onClick={async () => {
               try {
                 const resp = await apiClient.post<ApiSuccess<{ id: string }>>(`/api/v1/proposals/${proposta.id}/revise`, {});

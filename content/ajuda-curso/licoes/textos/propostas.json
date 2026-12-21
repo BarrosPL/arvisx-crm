@@ -15,7 +15,10 @@
         "orçamento para cliente",
         "onde fica propostas",
         "configurar propostas",
-        "mandar orçamento"
+        "mandar orçamento",
+        "cadastrar proposta",
+        "gerar proposta",
+        "cotação"
       ],
       "passos": [
         {
@@ -124,7 +127,7 @@
         {
           "id": "p4",
           "titulo": "Propostas ligadas",
-          "texto": "Depois de salvar, aparece no alto o link \"Modelos de proposta\". Ele é o sinal de que a mudança foi gravada, porque a tela não mostra mensagem de confirmação. É a mesma tela do cartão \"Modelos de proposta\" em Configurações: lá você escolhe e personaliza os modelos que dão a cara das suas propostas.",
+          "texto": "Depois de salvar, a tela confirma com o aviso \"Configurações de propostas salvas.\" e passa a mostrar, no alto, o link \"Modelos de proposta\". É a mesma tela do cartão \"Modelos de proposta\" em Configurações: lá você escolhe e personaliza os modelos que dão a cara das suas propostas.",
           "antes": [
             {
               "acao": "click",
@@ -171,14 +174,15 @@
               "rotulo": "Suas propostas",
               "tipo": "caixa"
             }
-          ]
+          ],
+          "dica": "Cadastrar e gerar são coisas diferentes. O que se faz uma vez fica em Configurações: ligar as propostas, a validade, as condições e os modelos. A proposta em si é gerada a cada venda, a partir do negócio do paciente, em Propostas. Enviar é com gerente ou administrador."
         }
       ]
     },
     {
       "id": "validade-e-condicoes",
       "titulo": "Validade e condições padrão",
-      "objetivo": "Definir a validade que a IA usa ao rascunhar propostas e o texto de condições de pagamento que entra nas propostas sem você digitar de novo.",
+      "objetivo": "Definir a validade que toda proposta nova recebe e o texto de condições de pagamento que entra nas propostas sem você digitar de novo.",
       "papel": "admin",
       "busca": [
         "validade da proposta",
@@ -186,7 +190,9 @@
         "condições de pagamento padrão",
         "parcelamento na proposta",
         "texto padrão da proposta",
-        "quantos dias vale o orçamento"
+        "quantos dias vale o orçamento",
+        "orçamento",
+        "validade da proposta manual"
       ],
       "passos": [
         {
@@ -242,7 +248,7 @@
         {
           "id": "p2",
           "titulo": "Quantos dias a proposta vale",
-          "texto": "Em \"Validade padrão (dias)\", digite por quantos dias o paciente pode aceitar a proposta, de 1 a 365. Aqui a clínica usa 10 dias. Esse número vale para as propostas que a IA rascunha. Quando você cria uma proposta à mão, confira o campo \"Validade da proposta\": lá a data já vem com 15 dias.",
+          "texto": "Em \"Validade padrão (dias)\", digite por quantos dias o paciente pode aceitar a proposta, de 1 a 365. Aqui a clínica usa 10 dias. Esse número vale para toda proposta nova: as que a IA rascunha e as que a equipe cria em \"Nova proposta\", onde o campo \"Validade da proposta\" já vem com esse prazo. Em cada proposta dá para mudar a data.",
           "antes": [
             {
               "acao": "fill",
@@ -292,7 +298,7 @@
         {
           "id": "p4",
           "titulo": "Salvar",
-          "texto": "Clique em \"Salvar\". Enquanto grava, o botão mostra \"Salvando…\" e depois volta a \"Salvar\", sem mensagem de confirmação. Se a validade estiver fora de 1 a 365 dias, nada é gravado e aparece o aviso \"Campos inválidos.\". As propostas que já existem não mudam: os novos padrões valem para as próximas.",
+          "texto": "Clique em \"Salvar\". Enquanto grava, o botão mostra \"Salvando…\" e depois volta a \"Salvar\", com o aviso \"Configurações de propostas salvas.\". Se a validade estiver fora de 1 a 365 dias, nada é gravado e aparece o aviso \"Campos inválidos.\". As propostas que já existem não mudam: os novos padrões valem para as próximas.",
           "antes": [],
           "destaques": [
             {

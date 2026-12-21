@@ -3435,8 +3435,8 @@ export const DICIONARIO: Traducoes = {
     es: "Lo que encontró la IA y requiere tu decisión.",
   },
   Alertas: { es: "Alertas" },
-  "Melhorias que a IA sugere para si mesma, esperando sua decisão.": {
-    es: "Mejoras que la IA sugiere para sí misma y que esperan tu decisión.",
+  "Próximos passos que a IA sugere para cada negócio, esperando sua decisão.": {
+    es: "Próximos pasos que la IA sugiere para cada negocio, esperando tu decisión.",
   },
   "O que a IA fez — e, quando falhou, o que aconteceu e o que fazer.": {
     es: "Lo que hizo la IA y, cuando falló, qué ocurrió y qué hacer.",
@@ -4166,13 +4166,11 @@ export const DICIONARIO: Traducoes = {
   "Caso exemplar": { es: "Caso ejemplar" },
   "Gatilho de reengajamento": { es: "Disparador de reactivación" },
   "Memória da organização": { es: "Memoria de la organización" },
-  "Proposta aplicada como memória da organização.": {
-    es: "Propuesta aplicada como memoria de la organización.",
+  "Melhoria aplicada como memória da organização.": {
+    es: "Mejora aplicada como memoria de la organización.",
   },
-  "Proposta aplicada como versão nova do agente.": {
-    es: "Propuesta aplicada como versión nueva del agente.",
-  },
-  "Não foi possível aplicar a proposta.": { es: "No se pudo aplicar la propuesta." },
+  "Melhoria aplicada como versão nova do agente.": { es: "Mejora aplicada como nueva versión del agente." },
+  "Não foi possível aplicar a melhoria.": { es: "No se pudo aplicar la mejora." },
   "Nenhuma proposta ainda": { es: "Todavía no hay propuestas" },
   "O assistente aprende com as conversas reais e propõe melhorias aqui. Você decide o que entra — nada é aplicado sozinho.": {
     es: "El asistente aprende de las conversaciones reales y propone mejoras aquí. Tú decides qué entra; nada se aplica solo.",
@@ -6048,7 +6046,38 @@ export const DICIONARIO: Traducoes = {
   "Nenhuma habilidade foi usada. Ou o agente ainda não tem nenhuma instalada, ou as conversas do período não pediram nenhuma.": {
     es: "No se usó ninguna habilidad. Puede que el agente todavía no tenga ninguna instalada, o que las conversaciones del período no hayan requerido ninguna.",
   },
-  "Nenhuma proposta esperando você": { es: "No hay propuestas esperando tu decisión" },
+  "Nenhuma sugestão esperando você": { es: "No hay sugerencias esperando tu decisión" },
+  // ─── Clareza das propostas (Sugestões da IA, Melhorias sugeridas, editor e Nova proposta) ───
+  "Sugestões da IA": { es: "Sugerencias de la IA" },
+  sugerida: { es: "sugerida" },
+  "Melhorias sugeridas": { es: "Mejoras sugeridas" },
+  "Nenhuma melhoria sugerida ainda": { es: "Aún no hay mejoras sugeridas" },
+  "Só gerente ou administrador envia ou descarta a proposta.": {
+    es: "Solo un gerente o administrador envía o descarta la propuesta.",
+  },
+  "Só gerente ou administrador revisa uma proposta enviada.": {
+    es: "Solo un gerente o administrador revisa una propuesta enviada.",
+  },
+  "Nenhum WhatsApp conectado agora. A proposta sai como PDF na conversa do cliente pelo WhatsApp: conecte um número em Conexões antes de enviar.": {
+    es: "No hay ningún WhatsApp conectado ahora. La propuesta sale como PDF en la conversación del cliente por WhatsApp: conecta un número en Conexiones antes de enviar.",
+  },
+  "Cada proposta é de um negócio do funil, ou seja, de um cliente.": {
+    es: "Cada propuesta pertenece a un negocio del embudo, es decir, a un cliente.",
+  },
+  "Ela pode ter vários itens, e o total é somado no fim.": {
+    es: "Puede tener varios ítems, y el total se suma al final.",
+  },
+  "Sai como PDF pelo WhatsApp, na conversa com o cliente.": {
+    es: "Sale como PDF por WhatsApp, en la conversación con el cliente.",
+  },
+  "Abrir os funis": { es: "Abrir los embudos" },
+  "Configurações de propostas salvas.": { es: "Configuración de propuestas guardada." },
+  "Vale para toda proposta nova, feita pela equipe ou pela IA. Dá para mudar a data em cada proposta.": {
+    es: "Vale para toda propuesta nueva, hecha por el equipo o por la IA. Puedes cambiar la fecha en cada propuesta.",
+  },
+  "Entra em toda proposta nova em que o campo de condições ficar em branco.": {
+    es: "Se incluye en toda propuesta nueva en la que el campo de condiciones quede en blanco.",
+  },
   "Nenhuma skill instalada ainda. Instale uma pronta do catálogo abaixo ou envie a sua em \"Enviar skill (.zip)\".": {
     es: "Todavía no hay skills instaladas. Instala una del catálogo de abajo o sube la tuya con \"Subir skill (.zip)\".",
   },
@@ -11922,17 +11951,17 @@ export const DICIONARIO: Traducoes = {
     es: "Tú decides, y él vuelve a avanzar con tu respuesta",
   },
   "As ideias dele": { es: "Sus ideas" },
-  "Com o tempo ele sugere as próprias melhorias — e você decide se entram.": {
-    es: "Con el tiempo sugiere mejoras por su cuenta, y tú decides si se aplican.",
+  "Ele sugere o próximo passo de cada negócio, e você decide se a equipe segue.": {
+    es: "Sugiere el próximo paso de cada negocio, y tú decides si el equipo lo sigue.",
   },
-  "Ele acompanha os próprios atendimentos e percebe o que poderia ir melhor": {
-    es: "Da seguimiento a sus propias conversaciones y detecta qué podría mejorar",
+  "Enquanto atende, ele anota qual deveria ser o próximo passo de cada negócio": {
+    es: "Mientras atiende, anota cuál debería ser el próximo paso de cada negocio",
   },
-  "Escreve a sugestão aqui, em português, e espera": {
-    es: "Escribe la sugerencia aquí, en portugués, y espera",
+  "As sugestões de todos os negócios esperam aqui, numa lista só": {
+    es: "Las sugerencias de todos los negocios esperan aquí, en una sola lista",
   },
-  "Nada muda sozinho: só entra em vigor quando VOCÊ aprovar": {
-    es: "Nada cambia por sí solo: entra en vigor únicamente cuando TÚ apruebas",
+  "Nada acontece sozinho: você aprova ou ignora, e a decisão fica registrada": {
+    es: "Nada sucede por sí solo: apruebas o ignoras, y la decisión queda registrada",
   },
 
   // ─── Onboarding: setup-ai — JEITOS (jeito de falar) ───
@@ -20939,7 +20968,9 @@ export const DICIONARIO: Traducoes = {
   "Nova Proposta Comercial": {"es": "Nueva Propuesta Comercial"},
   "Preencha as informações básicas para iniciar o rascunho da proposta. Os itens, produtos e valores poderão ser adicionados no editor a seguir.": {"es": "Completa la información básica para iniciar el borrador de la propuesta. Los ítems, productos y valores se podrán agregar en el editor siguiente."},
   "Nenhum negócio elegível encontrado": {"es": "No se encontró ningún negocio elegible"},
-  "Para criar uma proposta, é necessário ter pelo menos um negócio ativo com um contato vinculado na organização.": {"es": "Para crear una propuesta, necesitas al menos un negocio activo con un contacto vinculado en la organización."},
+  "A proposta nasce de um negócio do funil com um cliente (contato) ligado. Crie o negócio no funil primeiro e depois volte aqui.": {
+    es: "La propuesta nace de un negocio del embudo con un cliente (contacto) vinculado. Crea primero el negocio en el embudo y luego vuelve aquí.",
+  },
   "Negócio (Lead)": {"es": "Negocio (Lead)"},
   "Filtrar negócio por título, cliente ou telefone…": {"es": "Filtrar negocios por título, cliente o teléfono…"},
   "Selecione o negócio...": {"es": "Selecciona el negocio..."},

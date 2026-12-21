@@ -203,6 +203,17 @@ export function NewProposalClient({
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-5">
+            {/* Orientação curta, só texto: a dúvida de quem chega aqui é "de quem
+                é a proposta, cabe mais de um item, como chega ao cliente?". */}
+            <div className="rounded-lg border border-border bg-surface p-4 text-sm">
+              <p className="font-medium">{t("Como funciona")}</p>
+              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
+                <li>{t("Cada proposta é de um negócio do funil, ou seja, de um cliente.")}</li>
+                <li>{t("Ela pode ter vários itens, e o total é somado no fim.")}</li>
+                <li>{t("Sai como PDF pelo WhatsApp, na conversa com o cliente.")}</li>
+              </ul>
+            </div>
+
             {semNegocios ? (
               <div
                 role="alert"
@@ -213,9 +224,12 @@ export function NewProposalClient({
                 </p>
                 <p className="mt-1">
                   {t(
-                    "Para criar uma proposta, é necessário ter pelo menos um negócio ativo com um contato vinculado na organização.",
+                    "A proposta nasce de um negócio do funil com um cliente (contato) ligado. Crie o negócio no funil primeiro e depois volte aqui.",
                   )}
                 </p>
+                <Link href="/app/kanban" className="mt-2 inline-block font-medium underline underline-offset-4">
+                  {t("Abrir os funis")}
+                </Link>
               </div>
             ) : null}
 

@@ -114,4 +114,24 @@ describe("Nova proposta", () => {
     expect(await screen.findByRole("button", { name: "Abrir rascunho existente" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Descartar e criar novo" })).not.toBeInTheDocument();
   });
+
+  it("explica no topo de quem é a proposta, que cabe vários itens e como ela chega", () => {
+    montar();
+    expect(screen.getByText("Cada proposta é de um negócio do funil, ou seja, de um cliente.")).toBeInTheDocument();
+    expect(screen.getByText("Ela pode ter vários itens, e o total é somado no fim.")).toBeInTheDocument();
+    expect(screen.getByText("Sai como PDF pelo WhatsApp, na conversa com o cliente.")).toBeInTheDocument();
+  });
+
+  it("sem negócio no funil: diz o que fazer e leva aos funis", () => {
+    montar({ initialLeads: [], preselectedLead: null });
+    const alerta = screen.getByRole("alert");
+    expect(alerta).toHaveTextContent("Nenhum negócio elegível encontrado");
+    expect(alerta).toHaveTextContent(/Crie o negócio no funil primeiro/);
+    expect(screen.getByRole("link", { name: "Abrir os funis" })).toHaveAttribute("href", "/app/kanban");
+  });
+
+  it("com negócios, o aviso de lista vazia não aparece", () => {
+    montar();
+    expect(screen.queryByRole("link", { name: "Abrir os funis" })).toBeNull();
+  });
 });
