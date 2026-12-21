@@ -399,6 +399,12 @@ Ficou diferente, de propósito:
 | "Importar etiquetas do WhatsApp" e o filtro "Origem" na barra de Contatos | No "⋯" do cabeçalho de Contatos (o protótipo não tem lugar para eles) |
 | "⋯ Importar planilha" do funil | Leva à lista de Funis, onde a importação escolhe o funil |
 | Cartão: empresa na linha de identidade | Segue na linha de baixo, depois do título do negócio |
+| Cartão: chip do canal, prévia da última mensagem, telefone/e-mail, responsável, fechamento previsto e tempo na etapa | Na gaveta e na página do lead (Conversa, Contato, Dados do negócio); o cartão mostra "N tarefas abertas · N arquivo · sem ler" e o próximo passo (tarefa aberta mais próxima, ou a sugestão da IA) com o botão Mover |
+| Cartão: "+" de registrar venda na face | Item "Registrar venda" no "⋯" do cartão |
+| Total da coluna com centavos e "· ponderado" na mesma linha | Sem centavos; o ponderado numa linha menor embaixo |
+| Filtro Status começava em "Todos" | Começa em "Abertos"; "Todos" vai na URL (`?status=all`) |
+
+Progresso (21/12, 17h40): celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos). Pendentes no desktop: gaveta e página do lead (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Perdido/Ganho), ficha do contato sem abas, coluna do nome/telefone/etiqueta em Contatos, conferência foto a foto de Lista, Calendário, Funis, Configurar etapas, arquivado, duplicados, Empresas/Pessoas.
 
 ### Etapa 4 — Contatos (38 funções)
 

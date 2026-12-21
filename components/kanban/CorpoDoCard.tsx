@@ -1,0 +1,143 @@
+"use client";
+
+import Link from "next/link";
+import { useT } from "@/hooks/i18n/useT";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ArrowRight, ChatCircle, Checks, Clock, Paperclip, Sparkle } from "@/lib/ui/icons";
+import { etapasParaMover } from "@/lib/kanban/ordem-das-etapas";
+import type { Lead } from "@/lib/types/leads";
+import type { Stage } from "@/lib/kanban/types";
+import { cn } from "@/lib/utils";
+
+/**
+ * O corpo do cartão do funil como o protótipo desenha (`.deal__meta` e
+ * `.deal__foot`): contagens de tarefas, arquivos e conversa sem ler; embaixo, o
+ * próximo passo e o botão Mover.
+ */
+export function MetaDoCard({ lead }: { lead: Lead }) {
+  const t = useT();
+  const abertas = lead.tarefas?.abertas ?? 0;
+  const arquivos = (lead.anexos ?? []).reduce((a, b) => a + b.total, 0);
+  const semLer = lead.conversa?.unread ?? 0;
+  if (abertas === 0 && arquivos === 0 && semLer === 0) return null;
+  return (
+    <div
+      data-testid="meta-do-card"
+      className="mt-2 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-[13px] text-text-muted"
+    >
+      {abertas > 0 && (
+        <span className="inline-flex items-center gap-1">
+          <Checks size={14} aria-hidden />
+          {abertas} {abertas === 1 ? t("tarefa aberta") : t("tarefas abertas")}
+        </span>
+      )}
+      {arquivos > 0 && (
+        <span className="inline-flex items-center gap-1" title={t("Abrir arquivo")}>
+          <Paperclip size={14} aria-hidden />
+          {arquivos} {arquivos === 1 ? t("arquivo") : t("arquivos")}
+        </span>
+      )}
+      {semLer > 0 && lead.conversa && (
+        <Link
+          href={`/app/inbox?conversation=${lead.conversa.id}`}
+          onClick={(e) => e.stopPropagation()}
+          title={t("Abrir esta conversa no Inbox")}
+          className="inline-flex items-center gap-1 hover:text-accent"
+        >
+          <ChatCircle size={14} aria-hidden />
+          {t("sem ler")}
+        </Link>
+      )}
+    </div>
+  );
+}
+
+/** "Próximo passo · quando": a tarefa aberta mais próxima ou a sugestão da IA. */
+export function ProximoPasso({ lead }: { lead: Lead }) {
+  const t = useT();
+  const tag = useTagDeIdioma();
+  const proxima = lead.tarefas?.proxima ?? null;
+  const ia = !proxima && lead.next_action ? lead.next_action.label : null;
+  if (!proxima && !ia) return <span className="min-w-0 flex-1" />;
+  const quando = proxima?.due_date
+    ? new Date(proxima.due_date).toLocaleString(tag, {
+        day: "2-digit",
+        month: "2-digit",
+        hour: "2-digit",
+        minute: "2-digit",
+      })
+    : null;
+  const atrasado = proxima?.atrasada === true;
+  const texto = proxima
+    ? [proxima.titulo, quando, atrasado ? t("atrasado") : null].filter(Boolean).join(" · ")
+    : (ia as string);
+  return (
+    <span
+      data-testid="proximo-passo-do-card"
+      title={texto}
+      className={cn(
+        "flex min-w-0 flex-1 items-start gap-1.5 text-xs leading-4",
+        atrasado ? "font-medium text-error-fg" : "text-text-muted",
+      )}
+    >
+      {proxima ? (
+        <Clock size={14} aria-hidden className="mt-px shrink-0" />
+      ) : (
+        <Sparkle size={14} aria-hidden className="mt-px shrink-0" />
+      )}
+      <span className="line-clamp-2 min-w-0">{texto}</span>
+    </span>
+  );
+}
+
+/** O botão Mover do cartão: abre a lista das etapas (a mesma do menu ⋯). */
+export function BotaoMover({
+  lead,
+  etapas,
+  onMoverPara,
+}: {
+  lead: Lead;
+  etapas: Stage[];
+  onMoverPara: (lead: Lead, stageId: string) => void;
+}) {
+  const t = useT();
+  const destinos = etapasParaMover(etapas, lead.stage_id);
+  if (destinos.length === 0) return null;
+  return (
+    <span className="contents" onClick={(e) => e.stopPropagation()}>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            data-testid="card-mover"
+            aria-label={`${t("Mover")} ${lead.title} ${t("para outra etapa")}`}
+            onClick={(e) => e.stopPropagation()}
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-text-muted hover:bg-surface-2 hover:text-text"
+          >
+            <ArrowRight size={16} aria-hidden />
+            <span className="lg:hidden">{t("Mover")}</span>
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end" onClick={(e) => e.stopPropagation()}>
+          <DropdownMenuLabel>{t("Mover para…")}</DropdownMenuLabel>
+          {destinos.map((e) => (
+            <DropdownMenuItem
+              key={e.id}
+              className="min-h-11 lg:min-h-0"
+              onSelect={() => onMoverPara(lead, e.id)}
+            >
+              {e.name}
+            </DropdownMenuItem>
+          ))}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </span>
+  );
+}

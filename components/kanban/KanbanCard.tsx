@@ -2,26 +2,19 @@
 import { Draggable } from "@hello-pangea/dnd";
 import { memo, type MouseEvent } from "react";
 import { useT } from "@/hooks/i18n/useT";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { cn } from "@/lib/utils";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
-import { diaMesAno } from "@/lib/i18n/datas";
-import { CalendarBlank } from "@/lib/ui/icons";
 import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
-import { resolveCardState, stageAgeLabel, type CardInput } from "@/lib/kanban/card-state";
+import { resolveCardState, type CardInput } from "@/lib/kanban/card-state";
 import { textoDaIdentidade } from "@/lib/kanban/identidade-do-card";
 import { KanbanCardActions } from "./KanbanCardActions";
 import { NextActionSlot } from "./NextActionSlot";
 import { ReactivationSlot } from "./ReactivationSlot";
-import { ConversaSlot } from "./ConversaSlot";
 import { ScoreSlot } from "./ScoreSlot";
-import { OwnerBadge } from "./OwnerBadge";
-import { ContatoNoCard } from "./ContatoNoCard";
-import { ArquivosNoCard } from "./ArquivosNoCard";
-import { TarefasNoCard } from "./TarefasNoCard";
 import { FotoDoContato } from "./FotoDoContato";
+import { BotaoMover, MetaDoCard, ProximoPasso } from "./CorpoDoCard";
 
 /** Os dois gestos de seleção que o card sabe relatar. */
 export type GestoDeSelecao = "alterna" | "intervalo";
@@ -143,14 +136,6 @@ export const KanbanCard = memo(function KanbanCard({
     { semCentavos: true, sufixo: t("/mês") },
   );
   const state = resolveCardState(card, t);
-  const age = stageAgeLabel(card.hoursInStage, t);
-
-  // #5825 — o ASSUNTO e o PRAZO na face do card. A formatação da data é a mesma
-  // régua da coluna da Lista (`diaMesAno`): `date` do banco é dia civil, e
-  // `new Date("2026-12-08")` escrito à mão voltaria um dia em UTC-3.
-  const tag = useTagDeIdioma();
-  const fechamento = diaMesAno(card.expectedCloseDate, tag);
-  const rotuloDoPrazo = fechamento ? `${t("Fechamento previsto")}: ${fechamento}` : null;
 
   // Clique ABRE o dossiê; ctrl/cmd+clique SELECIONA; shift+clique estende até a
   // âncora. "Clicar abre" é a convenção mais forte, e seleção múltipla é recurso
@@ -464,77 +449,20 @@ export const KanbanCard = memo(function KanbanCard({
             )}
           </div>
 
-          {/* A última mensagem, com atalho para o inbox. Fica ANTES do rodapé
-              de dono/tempo porque é conteúdo do negócio, não metadado do card —
-              e some por inteiro quando não há conversa.
-
-              ⚠️ NO COMPACTO ela SAI DO CARD (issue #3461, item 2), e é decisão
-              declarada, não perda silenciosa: as duas linhas variáveis do card
-              (esta e o contato abaixo) são as que fazem a altura depender do
-              dado, e densidade com altura variável não densidade — é o mesmo
-              card de antes com outro nome. As duas continuam inteiras no
-              DOSSIÊ (`ConversaNoDossie`, `ContatoDoNegocio`), que abre com o
-              mesmo clique no card. O que fica no compacto é o que se lê de
-              relance para decidir: título, valor, faixa do agente, dono,
-              tarefas e tempo na etapa. */}
-          {!denso && (
-            <>
-              <ConversaSlot
-                conversa={lead.conversa}
-                contactId={lead.contact_id}
-                phone={lead.contact_phone}
-              />
-
-              {/* Telefone, e-mail e links do contato — some por inteiro quando o
-                  negócio não tem nada disso, como a conversa acima. */}
-              <ContatoNoCard lead={lead} />
-            </>
-          )}
-
-          {/* Os campos `file` do funil (#2829): contagem + o documento clicável.
-              Fica junto do contato, entre o conteúdo do negócio e o rodapé de
-              dono/tempo. Some por inteiro quando o funil não declara campo de
-              arquivo — quem não usa o recurso não vê card diferente. */}
-          <ArquivosNoCard lead={lead} />
-
-          {/* ④ dono (+ selo de tarefas) · ⑤ tempo no estágio.
-              O nome da etapa não divide esta linha: na coluna ele já está no
-              cabeçalho, e um nome longo desenhava por cima de "em <etapa>". */}
+          {/* Fidelidade ao protótipo (`.deal__meta` + `.deal__foot`): o corpo
+              do cartão é "N tarefas abertas · N arquivo · sem ler" e o próximo
+              passo com o botão Mover. Canal, prévia, telefone/e-mail, dono e
+              datas moraram aqui antes; hoje ficam na gaveta e na página do
+              lead (registrado no PLANO.md). */}
+          <MetaDoCard lead={lead} />
           <div
-            className={cn("flex min-w-0 items-center gap-2", denso ? "mt-1 h-5" : "mt-1 h-6")}
+            className={cn("flex min-w-0 items-center gap-2", denso ? "mt-1" : "mt-2")}
             data-testid="rodape-do-card"
           >
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <OwnerBadge
-                ownerKind={card.owner.kind}
-                ownerName={card.owner.name}
-                agentVersion={card.owner.agentVersion}
-                foraDaEquipe={card.owner.foraDaEquipe}
-                abreviarNome
-              />
-              <TarefasNoCard tarefas={lead.tarefas} />
-            </div>
-            {/* #5825 — o PRAZO entre o responsável e o tempo, como o pedido
-                desenha a linha de baixo. Só quando há data legível: negócio sem
-                fechamento previsto mantém o rodapé de antes. `role="img"` porque
-                um span nu não aceita `aria-label` (aria-prohibited-attr). */}
-            {fechamento && rotuloDoPrazo && (
-              <span
-                data-testid="card-fechamento"
-                role="img"
-                aria-label={rotuloDoPrazo}
-                title={rotuloDoPrazo}
-                className="flex shrink-0 items-center gap-0.5 text-[11px] whitespace-nowrap text-text-muted tabular-nums"
-              >
-                <CalendarBlank size={12} aria-hidden />
-                {fechamento}
-              </span>
+            <ProximoPasso lead={lead} />
+            {!somenteLeitura && onMoverPara && (etapas?.length ?? 0) > 1 && (
+              <BotaoMover lead={lead} etapas={etapas ?? []} onMoverPara={onMoverPara} />
             )}
-            {naColuna && state.showStageAge && age ? (
-              <span className="shrink-0 text-[11px] whitespace-nowrap text-text-muted tabular-nums">
-                {age}
-              </span>
-            ) : null}
           </div>
           {!naColuna && (
             <p

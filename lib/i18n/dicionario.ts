@@ -16643,6 +16643,8 @@ export const DICIONARIO: Traducoes = {
   "atrasada": { es: "atrasada" },
   "atrasadas": { es: "atrasadas" },
   "tarefa aberta": { es: "tarea abierta" },
+  "atrasado": { es: "atrasado" },
+  "para outra etapa": { es: "a otra etapa" },
   "tarefas abertas": { es: "tareas abiertas" },
   "Nenhuma tarefa neste negócio. Anote o próximo passo combinado, com prazo e responsável.": { es: "Ninguna tarea en este negocio. Anota el próximo paso acordado, con plazo y responsable." },
   "Editar tarefa": { es: "Editar tarea" },

@@ -1,9 +1,11 @@
-import { resumoDasTarefas, type SituacaoDaTarefa, type Tarefa } from "@/lib/tarefas/tipos";
+import { estaAtrasada, estaEncerrada, resumoDasTarefas, type SituacaoDaTarefa, type Tarefa } from "@/lib/tarefas/tipos";
 import type { Lead } from "@/lib/types/leads";
 
 /** A linha de `crm_tasks` como o quadro a lê — só as colunas que esta regra usa. */
 export interface LinhaDaTarefaNoQuadro {
   lead_id: string | null;
+  /** Opcional: o quadro lê o título para o "próximo passo" do cartão. */
+  title?: string | null;
   due_date: string | null;
   status: SituacaoDaTarefa;
 }
@@ -31,7 +33,7 @@ export function anexarTarefasAosNegocios(
   linhas: readonly LinhaDaTarefaNoQuadro[],
   agora: Date = new Date(),
 ): Lead[] {
-  const porNegocio = new Map<string, Array<Pick<Tarefa, "due_date" | "status">>>();
+  const porNegocio = new Map<string, LinhaDaTarefaNoQuadro[]>();
   for (const linha of linhas) {
     if (!linha.lead_id) continue;
     const doNegocio = porNegocio.get(linha.lead_id);
@@ -44,6 +46,25 @@ export function anexarTarefasAosNegocios(
     const tarefas = porNegocio.get(lead.id);
     if (!tarefas) return lead;
     const resumo = resumoDasTarefas(tarefas, agora);
-    return resumo.abertas > 0 ? { ...lead, tarefas: resumo } : lead;
+    if (resumo.abertas === 0) return lead;
+    const proxima = proximaTarefa(tarefas, agora);
+    return { ...lead, tarefas: proxima ? { ...resumo, proxima } : resumo };
   });
+}
+
+/** A tarefa em aberto de prazo mais próximo (sem prazo por último), com título. */
+function proximaTarefa(
+  tarefas: readonly LinhaDaTarefaNoQuadro[],
+  agora: Date,
+): { titulo: string; due_date: string | null; atrasada: boolean } | null {
+  const abertas = tarefas.filter((x) => !estaEncerrada(x) && x.title);
+  if (abertas.length === 0) return null;
+  const ordenadas = [...abertas].sort((a, b) => {
+    if (a.due_date === b.due_date) return 0;
+    if (!a.due_date) return 1;
+    if (!b.due_date) return -1;
+    return a.due_date < b.due_date ? -1 : 1;
+  });
+  const t = ordenadas[0];
+  return { titulo: t.title as string, due_date: t.due_date, atrasada: estaAtrasada(t, agora) };
 }

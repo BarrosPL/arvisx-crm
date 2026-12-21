@@ -31,7 +31,7 @@ import { usePropostaEnviadaDoLead } from "@/hooks/kanban/usePropostaEnviadaDoLea
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useAssignableAgents } from "@/hooks/kanban/useAssignableAgents";
 import { usePermission } from "@/hooks/auth/AuthProvider";
-import { BotaoRegistrarVenda } from "@/components/vendas/BotaoRegistrarVenda";
+import { RegistrarVendaDialog } from "@/components/vendas/RegistrarVendaDialog";
 import { MOEDA_PADRAO } from "@/lib/money";
 import { LoseLeadDialog } from "./LoseLeadDialog";
 import { WinLeadDialog } from "./WinLeadDialog";
@@ -58,6 +58,7 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
   const [moveOpen, setMoveOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [vendaOpen, setVendaOpen] = useState(false);
   const winMutation = useWinLead(pipelineId);
   // #5181: o funil manda no "pede o motivo?". Com lista cadastrada, a caixa
   // oferece a lista; com `won_reason_required`, ela não deixa fechar vazia;
@@ -126,13 +127,6 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
       positivo de que clicar no CARD continua abrindo o dossiê.
     */
     <span className="contents" onClick={(e) => e.stopPropagation()}>
-      {podeRegistrarVenda && (
-        <BotaoRegistrarVenda
-          leadId={lead.id}
-          titulo={lead.title}
-          moeda={(lead.currency ?? MOEDA_PADRAO).toUpperCase()}
-        />
-      )}
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -227,6 +221,13 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
           >
             {t("Marcar como perdido")}
           </DropdownMenuItem>
+          {/* O "+" de registrar venda saiu da face do cartão (o protótipo não
+              o tem) e mora aqui, atrás do mesmo piso de papel. */}
+          {podeRegistrarVenda && (
+            <DropdownMenuItem data-testid="card-registrar-venda" onSelect={() => setVendaOpen(true)}>
+              {t("Registrar venda")}
+            </DropdownMenuItem>
+          )}
           {canAssign && onMoverPara && destinos.length > 0 && (
             <>
               <DropdownMenuSeparator />
@@ -360,6 +361,15 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
           onOpenChange={setMoveOpen}
           leadId={lead.id}
           pipelineId={pipelineId}
+        />
+      )}
+      {vendaOpen && (
+        <RegistrarVendaDialog
+          open
+          onOpenChange={setVendaOpen}
+          leadId={lead.id}
+          titulo={lead.title}
+          moeda={(lead.currency ?? MOEDA_PADRAO).toUpperCase()}
         />
       )}
       {editOpen && (

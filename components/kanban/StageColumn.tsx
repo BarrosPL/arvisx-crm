@@ -8,6 +8,10 @@ import type { Stage } from "@/lib/kanban/types";
 import { intervaloDaColuna } from "@/lib/kanban/selecao";
 import { cardsVisiveisDaColuna, limiteQueMostra, passoDaColuna } from "@/lib/kanban/limite-da-coluna";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
+
+/** O total da coluna do protótipo não tem centavos ("R$ 64.700"). */
+const semCentavos = (centavos: number, moeda: string) =>
+  formatValorDoNegocio(centavos, moeda, { semCentavos: true });
 import type { GestoDeSelecao } from "./KanbanCard";
 import { CardsDaColuna } from "./CardsDaColuna";
 import { bordaDaColuna, fundoDaColuna } from "@/lib/kanban/cor-da-coluna";
@@ -297,12 +301,13 @@ export function StageColumn({
                 corNaColuna && stage.color ? "text-text" : "text-text-muted",
               )}
             >
-              {formatSomaPorMoeda(totais, formatValorDoNegocio, { primeira })}
+              {/* `.col__sum` do protótipo: total sem centavos; o ponderado
+                  numa linha menor embaixo. */}
+              {formatSomaPorMoeda(totais, semCentavos, { primeira })}
               {ponderados !== null && (
-                <span className="ml-2">
-                  · {t("ponderado")}{" "}
-                  {formatSomaPorMoeda(ponderados, formatValorDoNegocio, { primeira })}
-                </span>
+                <small className="block text-[11px]">
+                  {t("ponderado")} {formatSomaPorMoeda(ponderados, semCentavos, { primeira })}
+                </small>
               )}
             </div>
           )}

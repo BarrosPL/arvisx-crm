@@ -162,7 +162,7 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
   }
 
   const statusLabel = t(
-    STATUS_OPTIONS.find((o) => o.value === (filters.status ?? "all"))?.label ?? "Todos",
+    STATUS_OPTIONS.find((o) => o.value === (filters.status ?? "open"))?.label ?? "Abertos",
   );
 
   // ⚠️ O RÓTULO DO GATILHO RESUME, E NÃO CORTA O FILTRO (#1274). O nome da
@@ -349,7 +349,7 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
             <Button
               variant="outline"
               size="sm"
-              ativo={!!filters.status && filters.status !== "all"}
+              ativo={!!filters.status && filters.status !== "open"}
               aria-label={`${t("Status")}: ${statusLabel}`}
             >
               {statusLabel}
@@ -374,7 +374,7 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
           size="sm"
           onClick={() => {
             setSearchInput("");
-            onChange({ status: "all" });
+            onChange({ status: "open" });
           }}
         >
           {t("Limpar filtros")}

@@ -309,6 +309,11 @@ export function calcularUrgenciaDoPrazo(
 export interface ResumoDasTarefas {
   abertas: number;
   atrasadas: number;
+  /**
+   * O "próximo passo" do cartão do funil (protótipo): a tarefa em aberto de
+   * prazo mais próximo (sem prazo vai por último). Só o quadro preenche.
+   */
+  proxima?: { titulo: string; due_date: string | null; atrasada: boolean } | null;
 }
 
 /**
