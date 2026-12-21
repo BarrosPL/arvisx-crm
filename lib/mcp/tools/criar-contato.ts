@@ -39,6 +39,7 @@ import { ApiError } from "@/lib/api/types";
 import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
 import { contactCreateSchemaDoPais, type ContactCreate } from "@/lib/schemas/contacts";
 import { exigeEscopoDoTokenDeIntegracao } from "../escopo-do-token";
+import { conferirCamposPersonalizados } from "../conferencia-de-campos";
 import { comChaveDoPedido } from "../idempotencia";
 import { recusa } from "../negocio-do-contexto";
 import type { McpToolDefinition } from "../types";
@@ -123,9 +124,20 @@ export const crmCreateContact: McpToolDefinition<typeof inputShape> = {
       "crm_create_contact",
       input,
       async () => {
+        // Campos personalizados passam pela MESMA conferência das irmãs
+        // (`crm_update_contact`): o padrão e a chave do escopo `contato`. Para
+        // token de integração ela não pergunta nada; para agente de IA, segura o
+        // que não cabe. O que foi recusado volta ao chamador, não some calado.
+        const conferencia = await conferirCamposPersonalizados(ctx, { contato: true }, input.custom_fields);
+        const camposConferidos = conferencia.custom_fields ?? input.custom_fields;
+        const recusadosDosCampos = conferencia.recusados;
+
         // A régua do PAÍS da organização (#1033), a mesma da rota.
         const perfil = await perfilDaOrganizacao(ctx.supabase, ctx.organizationId);
-        const validado = contactCreateSchemaDoPais(perfil).safeParse(input);
+        const validado = contactCreateSchemaDoPais(perfil).safeParse({
+          ...input,
+          ...(camposConferidos !== undefined ? { custom_fields: camposConferidos } : {}),
+        });
         if (!validado.success) {
           const campos = validado.error.flatten().fieldErrors as Record<string, string[] | undefined>;
           return recusa(
@@ -164,6 +176,7 @@ export const crmCreateContact: McpToolDefinition<typeof inputShape> = {
             },
             conversa_aberta: r.conversa.aberta,
             mensagem_enviada: false,
+            ...(recusadosDosCampos.length > 0 ? { campos_personalizados_recusados: recusadosDosCampos } : {}),
           };
         } catch (e) {
           if (!(e instanceof ApiError)) throw e;
