@@ -177,23 +177,23 @@ const CORES = [
 ];
 
 const NOMES_DA_EQUIPE: Record<string, string> = {
-  admin: "Juliana Neves",
-  manager: "Paula Rezende",
-  agent: "Marcos Lima",
-  viewer: "Tiago Moura",
-  dono: "Rafael Duarte",
+  admin: "Regina Macedo",
+  manager: "Silvana Paiva",
+  agent: "Edgar Teles",
+  viewer: "Lauro Aragão",
+  dono: "Armando Lustosa",
 };
 
 /** Contatos neutros. O 1º vira o contato da conversa principal (a da passagem). */
 const CONTATOS = [
-  { nome: "Renata Albuquerque", email: "renata.albuquerque@exemplo.com.br", tel: "+5511987650101" },
-  { nome: "Diego Fontes", email: "diego.fontes@exemplo.com.br", tel: "+5521987650102" },
-  { nome: "Helena Prado", email: "helena.prado@exemplo.com.br", tel: "+5531987650103" },
-  { nome: "Caio Menezes", email: "caio.menezes@exemplo.com.br", tel: "+5541987650104" },
-  { nome: "Beatriz Lacerda", email: "beatriz.lacerda@exemplo.com.br", tel: "+5551987650105" },
-  { nome: "Otávio Rangel", email: "otavio.rangel@exemplo.com.br", tel: "+5561987650106" },
-  { nome: "Lívia Tavares", email: "livia.tavares@exemplo.com.br", tel: "+5571987650107" },
-  { nome: "Sérgio Bastos", email: "sergio.bastos@exemplo.com.br", tel: "+5581987650108" },
+  { nome: "Renata Valadares", email: "renata.valadares@exemplo.com.br", tel: "+5511987650101" },
+  { nome: "Caio Brandão", email: "caio.brandao@exemplo.com.br", tel: "+5521987650102" },
+  { nome: "Iolanda Siqueira", email: "iolanda.siqueira@exemplo.com.br", tel: "+5531987650103" },
+  { nome: "Heitor Toledo", email: "heitor.toledo@exemplo.com.br", tel: "+5541987650104" },
+  { nome: "Noemi Falcão", email: "noemi.falcao@exemplo.com.br", tel: "+5551987650105" },
+  { nome: "Eliseu Arruda", email: "eliseu.arruda@exemplo.com.br", tel: "+5561987650106" },
+  { nome: "Rosana Bittencourt", email: "rosana.bittencourt@exemplo.com.br", tel: "+5571987650107" },
+  { nome: "Sérgio Coimbra", email: "sergio.coimbra@exemplo.com.br", tel: "+5581987650108" },
 ];
 
 const ETAPAS = [
@@ -401,8 +401,8 @@ async function main(): Promise<void> {
         "Entendi. Desconto acima da tabela precisa da equipe comercial. Vou passar para uma pessoa agora.",
         116,
       ],
-      ["e", "Oi, Renata! Aqui é a Paula, do comercial. Já estou com o seu pedido aberto.", 60],
-      ["c", "Ótimo, Paula. Consegue 8% no total?", 45],
+      ["e", "Oi, Renata! Aqui é a Silvana, do comercial. Já estou com o seu pedido aberto.", 60],
+      ["c", "Ótimo, Silvana. Consegue 8% no total?", 45],
       [
         "e",
         "Consigo 6% à vista ou 4% em duas vezes. Te mando a proposta atualizada em seguida.",
@@ -416,26 +416,26 @@ async function main(): Promise<void> {
     const roteiros: Array<Array<[quem: "c" | "e" | "i", texto: string, minutosAtras: number]>> = [
       [
         ["c", "Olá, queria saber o valor do contrato de manutenção.", 400],
-        ["i", "Olá, Diego! O plano anual sai por R$ 800 ao mês. Quer receber a proposta?", 398],
+        ["i", "Olá, Caio! O plano anual sai por R$ 800 ao mês. Quer receber a proposta?", 398],
         ["c", "Quero sim, pode mandar por e-mail.", 30],
       ],
       [
         ["c", "Vocês fazem instalação aos sábados?", 900],
-        ["e", "Fazemos, Helena. Qual endereço e horário prefere?", 880],
+        ["e", "Fazemos, Iolanda. Qual endereço e horário prefere?", 880],
         ["c", "Rua das Acácias, 120. De manhã, se possível.", 70],
       ],
       [
         ["c", "Preciso renovar o contrato e incluir mais duas unidades.", 1500],
-        ["e", "Perfeito, Caio. Vou ajustar a renovação e te retorno hoje.", 1450],
+        ["e", "Perfeito, Heitor. Vou ajustar a renovação e te retorno hoje.", 1450],
       ],
       [
         ["c", "Os equipamentos chegaram certinho, obrigada!", 2000],
-        ["i", "Que bom, Beatriz! Qualquer dúvida sobre o uso, é só chamar.", 1998],
+        ["i", "Que bom, Noemi! Qualquer dúvida sobre o uso, é só chamar.", 1998],
       ],
       [["c", "Boa tarde, gostaria de um orçamento para um evento de 200 pessoas.", 15]],
       [
         ["c", "Consigo mudar o dia da cobrança do plano mensal?", 3000],
-        ["e", "Consegue sim, Lívia. Para qual dia?", 2950],
+        ["e", "Consegue sim, Rosana. Para qual dia?", 2950],
         ["c", "Dia 10, por favor.", 2900],
       ],
       [
@@ -522,7 +522,7 @@ async function main(): Promise<void> {
   await passo("funil com 5 etapas", async () => {
     await q(`update crm_pipelines set is_default = false where organization_id = $1`, [org]);
     const [p] = await q(
-      `insert into crm_pipelines (organization_id, name, slug, is_default, position) values ($1, 'Vendas', 'fotos-vendas', true, 0) returning id`,
+      `insert into crm_pipelines (organization_id, name, slug, is_default, position) values ($1, 'Funil comercial', 'fotos-vendas', true, 0) returning id`,
       [org],
     );
     funil = p!.id;
@@ -717,11 +717,19 @@ async function main(): Promise<void> {
     const fx = creds.followup_agent_fixtures;
     if (!fx) throw new Error("sem followup_agent_fixtures (seed-e2e-followup-agent)");
     const defs: Array<[string, string, number]> = [
-      ["Atendimento", "Responde dúvidas, monta pedidos e passa para a equipe quando precisa.", 10],
-      ["Qualificação", "Entende a necessidade do cliente e leva o negócio para a etapa certa.", 5],
+      [
+        "Assistente de pedidos",
+        "Responde dúvidas, monta pedidos e passa para a equipe quando precisa.",
+        10,
+      ],
+      [
+        "Triagem comercial",
+        "Entende a necessidade do cliente e leva o negócio para a etapa certa.",
+        5,
+      ],
     ];
     for (const [nome, descricao, prioridade] of defs) {
-      const prompt = `Você é o agente de ${nome.toLowerCase()} da empresa. Seja claro e cordial.`;
+      const prompt = `Você é o agente "${nome}" da empresa. Seja claro e cordial.`;
       const [a] = await q(
         `insert into ai_agents (organization_id, name, description, kind, model, system_prompt, is_active, is_default, priority)
          values ($1, $2, $3, 'mcp_agent', 'claude-sonnet-4-6', $4, true, false, $5) returning id`,
@@ -861,17 +869,17 @@ async function main(): Promise<void> {
 
   await passo("empresas e pessoas", async () => {
     const empresas: Array<[string, string, string, string]> = [
-      ["Alfa Serviços Integrados Ltda", "Alfa Serviços", "São Paulo", "SP"],
-      ["Boa Vista Comércio de Equipamentos Ltda", "Boa Vista Equipamentos", "Belo Horizonte", "MG"],
+      ["Aroeira Serviços Integrados Ltda", "Aroeira Serviços", "São Paulo", "SP"],
+      ["Jatobá Comércio de Equipamentos Ltda", "Jatobá Equipamentos", "Belo Horizonte", "MG"],
       ["Cedro Engenharia Ltda", "Cedro Engenharia", "Curitiba", "PR"],
       ["Delta Distribuidora S.A.", "Delta Distribuidora", "Recife", "PE"],
     ];
     const pessoas: Array<[string, string, number]> = [
-      ["Fernanda Gusmão", "Compras", 0],
+      ["Celina Rangel", "Compras", 0],
       ["Ricardo Pimentel", "Diretor", 0],
-      ["Aline Barreto", "Financeiro", 1],
-      ["Gustavo Sampaio", "Engenharia", 2],
-      ["Marina Quintela", "Operações", 3],
+      ["Odete Barreto", "Financeiro", 1],
+      ["Joaquim Quintela", "Engenharia", 2],
+      ["Yara Lacerda", "Operações", 3],
     ];
     const ids: string[] = [];
     for (const [razao, fantasia, cidade, uf] of empresas) {
