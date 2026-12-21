@@ -243,7 +243,7 @@ describe("Agenda por profissional — a lista filtrada", () => {
   it("escolher a Ana mostra só os compromissos dela", async () => {
     montar();
 
-    await userEvent.click(screen.getByTestId("botao-pessoa-ana"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
 
     expect(screen.getByTestId("filtro-de-pessoas").getAttribute("data-isolada")).toBe("ana");
     expect(screen.getByTestId("agendamento-a1")).toBeTruthy();
@@ -253,10 +253,10 @@ describe("Agenda por profissional — a lista filtrada", () => {
   it("'Todos' devolve a lista completa", async () => {
     montar();
 
-    await userEvent.click(screen.getByTestId("botao-pessoa-ana"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
     expect(screen.queryByTestId("agendamento-b1")).toBeNull();
 
-    await userEvent.click(screen.getByTestId("botao-todos"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "todos");
 
     expect(screen.getByTestId("filtro-de-pessoas").getAttribute("data-isolada")).toBe("todos");
     expect(screen.getByTestId("agendamento-a1")).toBeTruthy();
@@ -266,10 +266,10 @@ describe("Agenda por profissional — a lista filtrada", () => {
   it("isolar quem não tem compromisso na janela esvazia a grade, e 'Todos' a repõe", async () => {
     montar({ agendamentos: [AGENDAMENTOS[1]!] });
 
-    await userEvent.click(screen.getByTestId("botao-pessoa-ana"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
     expect(screen.queryByTestId("agendamento-b1")).toBeNull();
 
-    await userEvent.click(screen.getByTestId("botao-todos"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "todos");
     expect(screen.getByTestId("agendamento-b1")).toBeTruthy();
   });
 });
@@ -310,7 +310,7 @@ describe("Agenda por profissional — o filtro manda no painel, nos horários e 
     estado.marcar = (corpo) => corpos.push(corpo);
 
     montar();
-    await userEvent.click(screen.getByTestId("botao-pessoa-ana"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
 
     // A partir daqui só interessa o que a tela pergunta DEPOIS de isolar.
     estado.consultas = [];

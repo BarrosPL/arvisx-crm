@@ -24,7 +24,6 @@ import { MiniCalendario } from "./_components/MiniCalendario";
 import { AgendaInterativa } from "@/components/agenda/AgendaInterativa";
 import { PainelDoDia } from "@/components/agenda/PainelDoDia";
 import { ReservasColetivas } from "@/components/agenda/ReservasColetivas";
-import { FiltroDePessoas } from "@/components/agenda/FiltroDePessoas";
 import { HistoricoDaAgenda } from "@/components/agenda/HistoricoDaAgenda";
 import type { Agendamento, HorarioLivre, VisaoDaAgenda } from "@/components/agenda/tipos";
 import { EmptyAgenda } from "@/components/empty";
@@ -61,6 +60,7 @@ import {
 } from "@/hooks/agenda/useRemarcarAgendamento";
 import { usePessoasDaAgenda } from "@/hooks/agenda/usePessoasDaAgenda";
 import { CalendarPlus, CaretLeft, CaretRight, ClockCounterClockwise, Users } from "@/lib/ui/icons";
+import { CONFIGURAR_AGENDA, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
 import type { FunilComDatas } from "@/lib/agenda/datas-dos-negocios";
 import { cn } from "@/lib/utils";
 
@@ -117,7 +117,14 @@ export function AgendaClient({
   funisComDatas,
   escolhaDaCamada,
   listaDeEsperaLigada = false,
+  modo = "agenda",
 }: {
+  /**
+   * "historico" é a página própria do Histórico (protótipo #/agenda/historico):
+   * a mesma tela, com os mesmos painéis de remarcar e cancelar, mas sem a
+   * grade e a coluna — só a lista do histórico e as turmas coletivas.
+   */
+  modo?: "agenda" | "historico";
   tituloDaAgenda?: string | null;
   /**
    * O fuso RESOLVIDO da organização (`fusoUtilizavel(activeOrg.timezone)`,
@@ -801,7 +808,7 @@ export function AgendaClient({
       data-fuso={fusoDeApresentacao ?? "organizacao"}
       className="flex h-full flex-col gap-4 p-4 sm:p-6 lg:px-10 lg:py-8"
     >
-      {tiposIniciais.some((tipo) => tipo.servicoColetivo) && <ReservasColetivas today={hojeNaOrganizacao} zone={fusoDaAgenda} canWrite={podeMarcar}/>}
+
       {/*
         Em Suspense porque `useSearchParams` obriga: sem a fronteira, o Next
         reprova o build da rota. Fallback nulo porque a ausência do aviso é o
@@ -812,9 +819,29 @@ export function AgendaClient({
         <EntradaDaAgenda onContext={onContext} />
       </React.Suspense>
 
+      {modo === "historico" ? (
+        <div className="flex flex-col gap-3">
+          <Link
+            href="/app/agenda"
+            className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
+          >
+            <CaretLeft size={14} weight="bold" aria-hidden />
+            {t("Agenda")}
+          </Link>
+          <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+            <div className="min-w-[240px] flex-1">
+              <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Histórico da agenda")}</h1>
+              <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
+                {t("Todos os compromissos, com confirmação e resultado")}
+              </p>
+            </div>
+            <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" />
+          </header>
+        </div>
+      ) : (
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{tituloDaAgenda ?? t("Agendamentos")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{tituloDaAgenda ?? t("Agenda")}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
             {t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
           </p>
@@ -823,19 +850,20 @@ export function AgendaClient({
             módulo instalado), Histórico (leva à lista abaixo da grade) e Novo
             agendamento. "Hoje" foi para a barra de navegação do período. */}
         <div className="flex shrink-0 flex-wrap items-center gap-2">
-          {listaDeEsperaLigada && (
-            <Button variant="ghost" asChild>
-              <Link href="/app/agenda/lista-de-espera">
-                <Users size={16} aria-hidden />
-                {t("Lista de espera")}
-              </Link>
-            </Button>
-          )}
+          <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" testId="configurar-agenda" />
+          {/* Sempre à vista, como no protótipo: sem o módulo instalado a tela
+              da lista de espera explica como ligá-lo (`lista-de-espera/page.tsx`). */}
+          <Button variant="ghost" asChild data-lista-de-espera={listaDeEsperaLigada ? "ligada" : "desligada"}>
+            <Link href="/app/agenda/lista-de-espera">
+              <Users size={16} aria-hidden />
+              {t("Lista de espera")}
+            </Link>
+          </Button>
           <Button variant="ghost" asChild>
-            <a href="#historico-da-agenda">
+            <Link href="/app/agenda/historico">
               <ClockCounterClockwise size={16} aria-hidden />
               {t("Histórico")}
-            </a>
+            </Link>
           </Button>
           {/*
             DESABILITADO COM O MOTIVO À VISTA, e não ligado a um `onClick` vazio.
@@ -889,6 +917,10 @@ export function AgendaClient({
         </div>
       </header>
 
+      )}
+
+      {modo === "agenda" && (
+      <>
       {/* A barra do protótipo: [‹] Hoje [›], o segmento Dia/Semana/Mês e o
           período por extenso. */}
       <div className="flex flex-wrap items-center gap-3">
@@ -918,39 +950,7 @@ export function AgendaClient({
               <CaretRight size={16} weight="bold" aria-hidden />
             </Button>
         </div>
-        <div
-          data-testid="alternador-de-visao"
-          // Design "Órbita": o segmento `.seg` do protótipo.
-          className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
-        >
-          {VISOES.filter((v) => v.id !== "quadro" || temQuadro).map((v) => (
-            <button
-              key={v.id}
-              type="button"
-              data-testid={`visao-${v.id}`}
-              aria-pressed={visao === v.id}
-              onClick={() => setVisao(v.id)}
-              className={cn(
-                // `min-h-11 px-3` até `lg` — o alternador de visão media
-                // **24px de altura** em 360px (`py-1` em volta de `text-xs`),
-                // pouco mais da metade do piso de 44px da Apple HIG. É o
-                // controle que decide o que a agenda mostra, e no celular ele
-                // era uma tira fina entre dois outros controles.
-                //
-                // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
-                // corte que `components/ui/button.tsx` já usa.
-                "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8",
-                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                visao === v.id
-                  ? "bg-surface text-text shadow-sm"
-                  : "text-text-muted hover:text-text",
-              )}
-            >
-              {t(v.rotulo)}
-            </button>
-          ))}
-        </div>
-<div className="min-w-0">
+        <div className="min-w-0">
           {/*
             `first-letter:uppercase` e NÃO `capitalize`: o `capitalize` do CSS
             maiúscula toda palavra, e o date-fns em pt-br devolve "23 de ago" —
@@ -977,10 +977,42 @@ export function AgendaClient({
               nunca chegava a acontecer, e manter o `truncate` protege a barra
               de uma data longa num idioma mais verboso.
             */
-            className="text-sm font-semibold text-balance first-letter:uppercase lg:truncate"
+            className="font-mono text-[13px] font-medium text-balance lg:truncate"
           >
             {periodo}
           </span>
+        </div>
+        <div
+          data-testid="alternador-de-visao"
+          // Design "Órbita": o segmento `.seg` do protótipo.
+          className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
+        >
+          {VISOES.filter((v) => v.id !== "quadro").map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              data-testid={`visao-${v.id}`}
+              aria-pressed={visao === v.id}
+              onClick={() => setVisao(v.id)}
+              className={cn(
+                // `min-h-11 px-3` até `lg` — o alternador de visão media
+                // **24px de altura** em 360px (`py-1` em volta de `text-xs`),
+                // pouco mais da metade do piso de 44px da Apple HIG. É o
+                // controle que decide o que a agenda mostra, e no celular ele
+                // era uma tira fina entre dois outros controles.
+                //
+                // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
+                // corte que `components/ui/button.tsx` já usa.
+                "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8",
+                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+                visao === v.id
+                  ? "bg-surface text-text shadow-sm"
+                  : "text-text-muted hover:text-text",
+              )}
+            >
+              {t(v.rotulo)}
+            </button>
+          ))}
         </div>
       </div>
 
@@ -989,6 +1021,9 @@ export function AgendaClient({
         sem dado: as quatro abas com contador zero respondem "não há nada" sem
         gastar um clique, e some-lo faria a tela parecer menor do que é.
       */}
+      </>
+      )}
+
       <Sheet
         open={marcando}
         onOpenChange={(aberto) => {
@@ -1629,11 +1664,20 @@ export function AgendaClient({
         </SheetContent>
       </Sheet>
 
+      {modo === "agenda" && (
+        <>
       {/* A COLUNA DA AGENDA (protótipo "Órbita"): minicalendário, Pessoas, as
           conexões do Google e do Outlook, as datas dos negócios e o cartão de
           hoje. No celular ela vem DEPOIS da grade: nada some, só desce. */}
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
         <aside className="order-last flex min-w-0 flex-col gap-4 lg:order-none" data-testid="coluna-da-agenda">
+          <CartaoDeHoje
+            agendamentos={agendamentosDaGrade}
+            pessoas={pessoas}
+            hoje={hojeNaOrganizacao}
+            fuso={fusoDaAgenda}
+            onAbrir={abrirCompromisso}
+          />
           <MiniCalendario
             ancora={ancora}
             hoje={ancoraLocalDoDia(hojeNaOrganizacao)}
@@ -1645,7 +1689,37 @@ export function AgendaClient({
               <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle">
                 {t("Pessoas")}
               </h2>
-              <FiltroDePessoas pessoas={pessoas} isolada={isolada} onIsolar={setIsolada} />
+              {/* Protótipo: um seletor "Todos" / uma pessoa. "Ver em quadro" (uma
+                  linha por pessoa) é função do app que o protótipo não mostra no
+                  alternador; mora aqui, junto de quem atende. */}
+              <select
+                data-testid="filtro-de-pessoas"
+                data-isolada={isolada ?? "todos"}
+                aria-label={t("Pessoas")}
+                value={isolada ?? "todos"}
+                onChange={(e) => setIsolada(e.target.value === "todos" ? null : e.target.value)}
+                className="h-10 w-full rounded-md border border-border bg-surface px-3 text-sm text-text hover:border-border-strong focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500"
+              >
+                <option value="todos">{t("Todos")}</option>
+                {pessoas.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.nome}
+                  </option>
+                ))}
+              </select>
+              {temQuadro && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  className="w-fit"
+                  data-testid="visao-quadro"
+                  aria-pressed={visao === "quadro"}
+                  onClick={() => setVisao(visao === "quadro" ? "semana" : "quadro")}
+                >
+                  {visao === "quadro" ? t("Voltar à semana") : t("Ver em quadro")}
+                </Button>
+              )}
             </section>
           )}
           <CartaoDaConexaoGoogle
@@ -1690,13 +1764,6 @@ export function AgendaClient({
             janela={janelaDaCamada}
             escolhaInicial={escolhaDaCamada}
             aoEscolher={gravarEscolhaDaCamada}
-          />
-          <CartaoDeHoje
-            agendamentos={agendamentosDaGrade}
-            pessoas={pessoas}
-            hoje={hojeNaOrganizacao}
-            fuso={fusoDaAgenda}
-            onAbrir={abrirCompromisso}
           />
         </aside>
 
@@ -1833,8 +1900,13 @@ export function AgendaClient({
         não informa nada que a grade — que O DESENHA no horário — já não diga
         melhor. A ocupação continua inteira onde ela serve.
       */}
-      {/* A âncora do botão "Histórico" do cabeçalho. */}
-      <div id="historico-da-agenda" className="scroll-mt-4" />
+        </>
+      )}
+
+      {modo === "historico" && tiposIniciais.some((tipo) => tipo.servicoColetivo) && (
+        <ReservasColetivas today={hojeNaOrganizacao} zone={fusoDaAgenda} canWrite={podeMarcar} />
+      )}
+      {modo === "historico" && (
       <HistoricoDaAgenda
         agendamentos={agendamentosAcionaveis}
         pessoas={pessoas}
@@ -1842,7 +1914,6 @@ export function AgendaClient({
         // Mesma régua da grade ao lado: sem isto a lista imprime o relógio do
         // navegador e a MESMA tela diz duas horas para o mesmo compromisso.
         fuso={fusoDaAgenda}
-        className="max-h-[320px]"
         // ⚠️ ESTAS DUAS PROPS FALTAVAM, e a ausência tinha cara de permissão.
         // `HistoricoDaAgenda` usa `disabled={!onRemarcar}`; sem elas os botões
         // nasciam cinzas em toda linha, de toda organização — e o `title` dizia
@@ -1897,6 +1968,7 @@ export function AgendaClient({
           })
         }
       />
+      )}
     </div>
   );
 }

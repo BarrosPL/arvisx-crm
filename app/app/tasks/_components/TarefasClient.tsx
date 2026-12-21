@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/select";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowsClockwise, CalendarBlank, Kanban, ListChecks, Plus, Stack } from "@/lib/ui/icons";
+import { ArrowsClockwise, Plus, Stack } from "@/lib/ui/icons";
+import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 import { useTasks } from "@/hooks/tasks/useTasks";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
@@ -203,7 +204,7 @@ export function TarefasClient({
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tarefas")}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
             {t(
-              "O que ficou combinado, com prazo. Tarefa presa a um negócio aparece na linha do tempo dele.",
+              "O que ficou combinado, com prazo. Tarefa presa a um lead aparece na linha do tempo dele.",
             )}
           </p>
         </div>
@@ -245,13 +246,12 @@ export function TarefasClient({
           onClick={() => setModo("lista")}
           aria-pressed={modo === "lista"}
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "lista"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <ListChecks size={14} aria-hidden />
           {t("Lista")}
         </button>
         <button
@@ -259,13 +259,12 @@ export function TarefasClient({
           onClick={() => setModo("calendario")}
           aria-pressed={modo === "calendario"}
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "calendario"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <CalendarBlank size={14} aria-hidden />
           {t("Calendário")}
         </button>
         <button
@@ -274,13 +273,12 @@ export function TarefasClient({
           aria-pressed={modo === "quadro"}
           data-testid="tarefas-modo-quadro"
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "quadro"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <Kanban size={14} aria-hidden />
           {t("Quadro")}
         </button>
         <button
@@ -289,27 +287,41 @@ export function TarefasClient({
           aria-pressed={modo === "cards"}
           data-testid="tarefas-modo-cards"
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "cards"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <Stack size={14} aria-hidden />
           {t("Por card")}
         </button>
       </div>
 
-      {/* Filtros na ordem do protótipo: Responsável, Situação, Setor, Funil. */}
+      {/* Filtros na ordem do protótipo: os chips Todos / Minhas / Sem
+          responsável, o seletor de responsável, Situação, Setor, Funil. Os
+          chips e o seletor mexem no MESMO filtro. */}
       <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={t("Responsável")} className="flex flex-wrap items-center gap-2">
+          {(
+            [
+              ["todos", "Todos"],
+              ["eu", "Minhas"],
+              ["ninguem", "Sem responsável"],
+            ] as const
+          ).map(([valor, rotulo]) => (
+            <Chip key={valor} ligado={responsavel === valor} onClick={() => mudarResponsavel(valor)}>
+              {t(rotulo)}
+            </Chip>
+          ))}
+        </div>
         <Select value={responsavel} onValueChange={(v) => mudarResponsavel(v as FiltroDeResponsavel)}>
-          <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[168px] text-xs lg:h-9" data-testid="tarefas-filtro-responsavel">
+          <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[180px] text-sm lg:h-9" data-testid="tarefas-filtro-responsavel">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {/* Com o recorte do banco, os colegas não aparecem: a lista de
                 um colega viria só com o que esta pessoa criou para ele. */}
-            <SelectItem value="todos">{t("Todos")}</SelectItem>
+            <SelectItem value="todos">{t("Responsável: todos")}</SelectItem>
             <SelectItem value="eu">{t("Minhas")}</SelectItem>
             {!escopoProprio &&
               (membros ?? [])

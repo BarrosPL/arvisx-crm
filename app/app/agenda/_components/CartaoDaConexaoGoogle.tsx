@@ -147,6 +147,8 @@ export function CartaoDaConexaoGoogle({
         />
         <p className="min-w-0 break-words text-sm text-text-muted">
           {t("Agenda conectada:")} <span className="font-medium text-text">{contaConectada}</span>
+          {" · "}
+          {t("horários ocupados aparecem como “Ocupado”.")}
         </p>
         <div className="flex flex-wrap items-center gap-2">
         <Button
@@ -168,6 +170,11 @@ export function CartaoDaConexaoGoogle({
           }}
         >
           {desconectando ? t("Desconectando…") : t("Desconectar")}
+        </Button>
+        {/* Protótipo: "Meus horários" e "Configurar suas agendas" levam aos
+            tipos de agendamento, onde mora a jornada de cada pessoa. */}
+        <Button variant="ghost" size="sm" asChild>
+          <a href="/app/settings/tenant/agenda">{t("Meus horários")}</a>
         </Button>
         <Button variant="ghost" size="sm" asChild>
           <a href="/app/settings/tenant/agenda">{t("Configurar suas agendas")}</a>

@@ -12,3 +12,4 @@
 /app/agenda/avisos
 /app/agenda/lista-de-espera
 /app/settings/tenant/agenda
+/app/agenda/historico

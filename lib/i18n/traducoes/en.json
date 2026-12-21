@@ -16289,5 +16289,20 @@
   "Propostas desligadas? Ligue em": "Proposals turned off? Turn them on in",
   "Configurações › Propostas": "Settings › Proposals",
   "Se a IA estiver indisponível ou a leitura demorar, avisamos aqui.": "If the AI is unavailable or reading takes too long, we'll let you know here.",
-  "Novo modelo": "New template"
+  "Novo modelo": "New template",
+  "Histórico da agenda": "Calendar history",
+  "Todos os compromissos, com confirmação e resultado": "All appointments, with confirmation and outcome",
+  "Ver em quadro": "View as board",
+  "Voltar à semana": "Back to the week",
+  "A lista de espera não está instalada": "The waiting list is not installed",
+  "Ela é um recurso opcional. Quem administra a instalação liga em Módulos da instalação, no painel da instalação; depois, aqui, você escolhe os prazos e liga para esta empresa.": "It is an optional feature. Whoever runs the installation turns it on in Installation modules, in the installation panel; then, here, you choose the deadlines and turn it on for this company.",
+  "Situação do compromisso": "Appointment status",
+  "O que ficou combinado, com prazo. Tarefa presa a um lead aparece na linha do tempo dele.": "What was agreed, with a deadline. A task tied to a lead shows up on its timeline.",
+  "Responsável: todos": "Assignee: all",
+  "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao lead.": "Build the sequence once; the Apply a task plan action applies the plan to the lead.",
+  "1 passo": "1 step",
+  "{n} passos": "{n} steps",
+  "de {a} a {b}": "from {a} to {b}",
+  "horários ocupados aparecem como “Ocupado”.": "busy times show as “Busy”.",
+  "Meus horários": "My hours"
 }
