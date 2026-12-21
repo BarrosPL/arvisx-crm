@@ -26259,6 +26259,10 @@ export const DICIONARIO: Traducoes = {
   "order_by e order_dir exigem page.": { es: "order_by y order_dir requieren page." },
   "Status — em andamento primeiro": { es: "Estado — en curso primero" },
   "Status — encerrados primeiro": { es: "Estado — finalizados primero" },
+  // 2ª passada do visual (funil e contatos).
+  "Valor estimado": { es: "Valor estimado" },
+  "Etapa — toque para mover": { es: "Etapa — toca para mover" },
+  "Dossiê completo": { es: "Expediente completo" },
 };
 
 /**
