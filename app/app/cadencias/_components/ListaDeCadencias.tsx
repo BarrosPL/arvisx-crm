@@ -1,5 +1,12 @@
 "use client";
 
+import { CabecalhoDaTela, GradeDeItens, ItemDaGrade } from "@/components/operacao/kit";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -33,7 +40,7 @@ import { useCadencias } from "@/hooks/cadencias/useCadencias";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import type { Cadencia, StatusDaCadencia } from "@/lib/cadencias/tipos";
-import { EnvelopeSimple, Info, Plus, Trash } from "@/lib/ui/icons";
+import { DotsThree, EnvelopeSimple, Info, Plus, Trash } from "@/lib/ui/icons";
 
 const VARIANTE: Record<StatusDaCadencia, "success" | "warning" | "neutral"> = {
   ativa: "success",
@@ -55,31 +62,37 @@ export function ListaDeCadencias() {
   const [paraExcluir, setParaExcluir] = useState<Cadencia | null>(null);
 
   return (
-    <div className="space-y-4 p-6">
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Cadências")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Sequências de e-mail com inscrição manual, janela de envio e descadastro.")}
-          </p>
-        </div>
-        <Button onClick={() => setNovaAberta(true)} data-testid="nova-cadencia">
-          <Plus size={14} aria-hidden className="mr-2" /> {t("Nova cadência")}
-        </Button>
-      </header>
+    <div className="space-y-6 p-6">
+      <CabecalhoDaTela
+        titulo={t("Cadências")}
+        subtitulo={t("Sequências de e-mail com inscrição manual, janela de envio e descadastro.")}
+        acoes={
+          <Button onClick={() => setNovaAberta(true)} data-testid="nova-cadencia">
+            <Plus size={14} aria-hidden /> {t("Nova cadência")}
+          </Button>
+        }
+      />
 
-      <div className="flex gap-2 rounded-md border border-info/30 bg-info-bg p-3 text-xs text-info-fg">
-        <Info size={14} aria-hidden className="mt-0.5 shrink-0" />
+      <div className="flex gap-2 rounded-md border border-border bg-surface p-3 text-sm text-text-muted">
+        <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
         <span>
           {t("O envio usa o e-mail da instalação. Respostas e devoluções ainda precisam ser acompanhadas pela equipe.")}
         </span>
       </div>
 
-      {erro ? <Card role="alert" className="space-y-3 p-6"><p>{t("Não foi possível carregar as cadências.")}</p><Button variant="outline" onClick={recarregar}>{t("Tentar novamente")}</Button></Card> : carregando ? (
-        <Skeleton className="h-40" />
+      {erro ? (
+        <div role="alert" className="space-y-3 rounded-md border border-border bg-error-bg p-5 text-error-fg">
+          <p>{t("Não foi possível carregar as cadências.")}</p>
+          <Button variant="outline" size="sm" onClick={recarregar}>{t("Tentar novamente")}</Button>
+        </div>
+      ) : carregando ? (
+        <GradeDeItens min={300}>
+          <Skeleton className="h-32" />
+          <Skeleton className="h-32" />
+        </GradeDeItens>
       ) : lista.length === 0 ? (
         <Card className="flex flex-col items-center gap-2 p-10 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent-soft text-accent">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-surface-elevated text-text-muted">
             <EnvelopeSimple size={24} aria-hidden />
           </span>
           <p className="font-medium">{t("Nenhuma cadência ainda")}</p>
@@ -87,53 +100,69 @@ export function ListaDeCadencias() {
             {t("Crie uma cadência para cada segmento que você prospecta — por exemplo, papel e celulose.")}
           </p>
           <Button className="mt-2" onClick={() => setNovaAberta(true)}>
-            <Plus size={14} aria-hidden className="mr-2" /> {t("Nova cadência")}
+            <Plus size={14} aria-hidden /> {t("Nova cadência")}
           </Button>
         </Card>
       ) : (
-        <Card className="divide-y divide-border">
-          {lista.map((c) => {
-            return (
-              <div
-                key={c.id}
-                className="flex flex-col gap-2 p-4 transition-colors hover:bg-surface-elevated sm:flex-row sm:items-center sm:justify-between"
-              >
-                <Link href={`/app/cadencias/${c.id}`} className="min-w-0 flex-1">
-                  <p className="truncate font-medium">{c.nome}</p>
-                  <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-muted-foreground">
-                    {c.configuracao.tagDoSegmento ? (
-                      <span className="rounded-sm bg-accent-soft px-1.5 py-0.5 font-mono text-xs text-accent">
-                        {c.configuracao.tagDoSegmento}
-                      </span>
-                    ) : (
-                      <span className="text-xs text-warning-fg">{t("Sem segmento")}</span>
-                    )}
-
-                  </p>
-                </Link>
-                <div className="flex shrink-0 items-center gap-3">
-                  <span className="text-sm text-muted-foreground">
-                    {t("Editada em")}{" "}
-                    {new Date(c.atualizadaEm).toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" })}
-                  </span>
-                  <Badge variant={VARIANTE[c.status]}>{t(ROTULO[c.status])}</Badge>
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    aria-label={t("Excluir cadência")}
-                    onClick={() => setParaExcluir(c)}
+        // `.kgrid` de `.kitem` do protótipo `#/cadencias`: estado e segmento
+        // como etiquetas, "Editada em" no rodapé e Excluir no menu "⋯".
+        <GradeDeItens min={300}>
+          {lista.map((c) => (
+            <ItemDaGrade
+              key={c.id}
+              className="relative transition-colors hover:border-border-strong"
+              icone={<EnvelopeSimple />}
+              titulo={
+                <div className="flex items-start justify-between gap-2">
+                  <Link
+                    href={`/app/cadencias/${c.id}`}
+                    className="min-w-0 after:absolute after:inset-0 after:content-[''] hover:underline"
                   >
-                    <Trash size={16} aria-hidden />
-                  </Button>
+                    {c.nome}
+                  </Link>
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button
+                        size="icon"
+                        variant="ghost"
+                        className="relative z-10 -my-2 shrink-0"
+                        aria-label={t("Ações de {nome}").replace("{nome}", c.nome)}
+                      >
+                        <DotsThree weight="bold" aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem className="text-error-fg" onSelect={() => setParaExcluir(c)}>
+                        <Trash size={16} aria-hidden />
+                        {t("Excluir cadência")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
                 </div>
-              </div>
-            );
-          })}
-        </Card>
+              }
+              etiquetas={
+                <>
+                  <Badge variant={VARIANTE[c.status]}>{t(ROTULO[c.status])}</Badge>
+                  {c.configuracao.tagDoSegmento ? (
+                    <Badge variant="info" className="font-mono">{c.configuracao.tagDoSegmento}</Badge>
+                  ) : (
+                    <Badge variant="neutral">{t("Sem segmento")}</Badge>
+                  )}
+                </>
+              }
+              meta={
+                <span>
+                  {t("Editada em")}{" "}
+                  {new Date(c.atualizadaEm).toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" })}
+                </span>
+              }
+            />
+          ))}
+        </GradeDeItens>
       )}
 
       {erroMais && <p role="alert">{t("Não foi possível carregar mais cadências.")}</p>}
-      {temMais && <Button variant="outline" disabled={carregandoMais} onClick={() => void carregarMais()}>{t("Carregar mais cadências")}</Button>}
+      {temMais && <Button variant="outline" size="sm" disabled={carregandoMais} onClick={() => void carregarMais()}>{t("Carregar mais cadências")}</Button>}
 
       <NovaCadenciaDialog
         aberto={novaAberta}

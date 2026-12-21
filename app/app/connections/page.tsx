@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -38,17 +39,16 @@ export default async function ConnectionsPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
+      {/* Ordem do protótipo `#/conexoes`: cabeçalho, o roteiro guiado e as abas. */}
+      <CabecalhoDaTela
+        titulo={traduzir("Conexões", idioma)}
+        subtitulo={traduzir(
+          "Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um.",
+          idioma,
+        )}
+      />
       {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
       <BlocoDoGuia segmento="connect-whatsapp" />
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Conexões", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um.",
-            idioma,
-          )}
-        </p>
-      </header>
       <ConexoesShell
         wahaConfigured={wahaConfigured}
         wacallsConfigured={wacallsConfigured}

@@ -163,7 +163,9 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
   const linha = (titulo: string) => page.getByRole("listitem").filter({ has: page.getByText(titulo, { exact: true }) });
   async function editar(modelo: Modelo) {
     await navegar("/app/templates");
-    await linha(modelo.title).getByRole("button", { name: "Editar resposta rápida" }).click();
+    // As ações da linha moram no menu "⋯" (protótipo `#/respostas`).
+    await linha(modelo.title).getByRole("button", { name: `Ações de ${modelo.title}` }).click();
+    await page.getByRole("menuitem", { name: "Editar resposta rápida" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
   }
   async function salvar() {

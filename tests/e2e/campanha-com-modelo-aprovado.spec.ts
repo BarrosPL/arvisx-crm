@@ -157,6 +157,15 @@ function dubleDoProvedor(): http.Server {
   });
 }
 
+/**
+ * As ações da campanha moram no menu "⋯" (2ª passada do visual, protótipo
+ * `#/campanhas/c1`); só "Enviar teste" e "Editar" ficam à vista.
+ */
+async function acaoDaCampanha(page: Page, nome: string): Promise<void> {
+  await page.getByRole("button", { name: "Ações da campanha" }).click();
+  await page.getByRole("menuitem", { name: nome, exact: true }).click();
+}
+
 async function login(page: Page, email: string, senha: string): Promise<void> {
   await page.goto("/login");
   await page.locator("#email").fill(email);
@@ -383,7 +392,7 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
   test("preparar a lista congela os valores de cada contato", async ({ page }) => {
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto(`/app/campaigns/${campanhaId}`);
-    await page.getByRole("button", { name: "Preparar lista" }).click();
+    await acaoDaCampanha(page, "Preparar lista");
     await expect(page.getByRole("button", { name: "Enviar teste" })).toBeVisible({ timeout: 60_000 });
 
     const { data: destinatarios } = await admin
@@ -456,7 +465,7 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
     const { data: salva } = await admin.from("campaigns").select("velocidade").eq("id", campanhaId).single();
     expect((salva as { velocidade: string }).velocidade).toBe("rapida");
 
-    await page.getByRole("button", { name: "Iniciar envio" }).click();
+    await acaoDaCampanha(page, "Iniciar envio");
     await expect(page.getByText(/Envio rápido: sai tudo em cerca de 1 min\./)).toBeVisible();
     await page.screenshot({ path: path.join(EVIDENCIA, "06-envio-rapido-escolhido.png"), fullPage: true });
     await page.getByRole("button", { name: "Voltar" }).click();
@@ -480,9 +489,10 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
     await page.waitForURL(/\/app\/campaigns\/[0-9a-f-]{36}$/, { timeout: 60_000 });
     campanhaRapidaId = page.url().split("/").pop()!;
 
-    await page.getByRole("button", { name: "Preparar lista" }).click();
-    await expect(page.getByRole("button", { name: "Iniciar envio" })).toBeVisible({ timeout: 60_000 });
-    await page.getByRole("button", { name: "Iniciar envio" }).click();
+    await acaoDaCampanha(page, "Preparar lista");
+    // Pronta para iniciar: o "Enviar teste" aparece à vista (o resto está no menu "⋯").
+    await expect(page.getByRole("button", { name: "Enviar teste" })).toBeVisible({ timeout: 60_000 });
+    await acaoDaCampanha(page, "Iniciar envio");
     await expect(page.getByText(/Envio rápido: sai tudo em cerca de 1 min\./)).toBeVisible();
     await page.getByRole("button", { name: "Confirmar" }).click();
     await expect
@@ -584,9 +594,10 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
     const { data: salva } = await admin.from("campaigns").select("velocidade").eq("id", campanhaBroadcastId).single();
     expect((salva as { velocidade: string }).velocidade).toBe("transmissao");
 
-    await page.getByRole("button", { name: "Preparar lista" }).click();
-    await expect(page.getByRole("button", { name: "Iniciar envio" })).toBeVisible({ timeout: 60_000 });
-    await page.getByRole("button", { name: "Iniciar envio" }).click();
+    await acaoDaCampanha(page, "Preparar lista");
+    // Pronta para iniciar: o "Enviar teste" aparece à vista (o resto está no menu "⋯").
+    await expect(page.getByRole("button", { name: "Enviar teste" })).toBeVisible({ timeout: 60_000 });
+    await acaoDaCampanha(page, "Iniciar envio");
     await expect(page.getByText(/Broadcast: a lista inteira vai para o provedor de uma vez/)).toBeVisible();
     await page.getByRole("button", { name: "Confirmar" }).click();
     await expect
@@ -673,7 +684,7 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
     };
     const retomarPelaTela = async () => {
       await page.reload();
-      await page.getByRole("button", { name: "Retomar", exact: true }).click();
+      await acaoDaCampanha(page, "Retomar");
       await expect.poll(async () => (await daCampanha()).status, { timeout: 30_000 }).toBe("running");
     };
     const tetoDoNumero = async (teto: number) => {
@@ -696,9 +707,10 @@ test.describe("Campanhas — número oficial manda modelo aprovado", () => {
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await page.waitForURL(/\/app\/campaigns\/[0-9a-f-]{36}$/, { timeout: 60_000 });
     campanhaRetomadaId = page.url().split("/").pop()!;
-    await page.getByRole("button", { name: "Preparar lista" }).click();
-    await expect(page.getByRole("button", { name: "Iniciar envio" })).toBeVisible({ timeout: 60_000 });
-    await page.getByRole("button", { name: "Iniciar envio" }).click();
+    await acaoDaCampanha(page, "Preparar lista");
+    // Pronta para iniciar: o "Enviar teste" aparece à vista (o resto está no menu "⋯").
+    await expect(page.getByRole("button", { name: "Enviar teste" })).toBeVisible({ timeout: 60_000 });
+    await acaoDaCampanha(page, "Iniciar envio");
     await page.getByRole("button", { name: "Confirmar" }).click();
     await expect.poll(async () => (await daCampanha()).status, { timeout: 30_000 }).toBe("running");
 
@@ -814,7 +826,7 @@ test("campanha de texto prepara a reserva e o dado preenchido pelo mesmo fluxo d
     await page.getByRole("button", { name: "Salvar rascunho" }).click();
     await page.waitForURL(/\/app\/campaigns\/[0-9a-f-]{36}$/);
     campanha = page.url().split("/").pop()!;
-    await page.getByRole("button", { name: "Preparar lista" }).click();
+    await acaoDaCampanha(page, "Preparar lista");
     await expect(page.getByRole("button", { name: "Enviar teste" })).toBeVisible();
     const snapshot = await db.from("campaign_recipients").select("rendered_body, status").eq("organization_id", cc.org_id).eq("campaign_id", campanha);
     expect(snapshot.error).toBeNull();

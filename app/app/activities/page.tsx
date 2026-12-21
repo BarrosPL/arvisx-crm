@@ -3,6 +3,7 @@ import { requireAuth } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 import { Relatorios } from "./_components/Relatorios";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Atividades" };
@@ -31,12 +32,10 @@ export default async function ActivitiesReportPage({
 
   return (
     <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Atividades")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("O que aconteceu na operação no período — e quanto disso foi a equipe.")}
-        </p>
-      </header>
+      <CabecalhoDaTela
+        titulo={t("Atividades")}
+        subtitulo={t("O que aconteceu na operação no período — e quanto disso foi a equipe.")}
+      />
 
       <Relatorios abaInicial={abaInicial} />
     </div>

@@ -1,5 +1,7 @@
 "use client";
 
+import { CaretLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -230,17 +232,20 @@ export function CompanyDetailClient({ id }: Props) {
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <Link href="/app/companies" className="text-sm text-muted-foreground hover:underline">
-            ← {t("Empresas")}
-          </Link>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-            {(c.trade_name as string) || (c.legal_name as string) || t("Empresa")}
-          </h1>
-          <p className="font-mono text-sm text-muted-foreground">{(c.cnpj as string) || "—"}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+      <div>
+        <Link
+          href="/app/companies"
+          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
+        >
+          <CaretLeft size={14} aria-hidden />
+          {t("Empresas")}
+        </Link>
+      </div>
+      <CabecalhoDaTela
+        titulo={(c.trade_name as string) || (c.legal_name as string) || t("Empresa")}
+        subtitulo={<span className="font-mono">{(c.cnpj as string) || "—"}</span>}
+        acoes={
+          <>
           <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
             {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
           </Button>
@@ -260,8 +265,9 @@ export function CompanyDetailClient({ id }: Props) {
               {t("Excluir empresa")}
             </Button>
           ) : null}
-        </div>
-      </div>
+          </>
+        }
+      />
 
       <div className="grid gap-4 md:grid-cols-2">
         <Card className="space-y-2 p-4">

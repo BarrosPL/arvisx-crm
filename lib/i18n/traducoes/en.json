@@ -16127,5 +16127,15 @@
   "Seu assistente": "Your assistant",
   "Valor estimado": "Estimated value",
   "Etapa — toque para mover": "Stage — tap to move",
-  "Dossiê completo": "Full record"
+  "Dossiê completo": "Full record",
+  "Ações de {nome}": "Actions for {nome}",
+  "Ações do grupo {nome}": "Group actions for {nome}",
+  "Grupos organizam as respostas por etapa da venda. Eles são opcionais. Digite / na conversa para usar.": "Groups organize the replies by sales stage. They are optional. Type / in the conversation to use them.",
+  "O que está esfriando e precisa de alguém agora": "What is cooling down and needs someone now",
+  "andando bem": "going well",
+  "Com quem está": "Who has it",
+  "Ações da campanha": "Campaign actions",
+  "Resultados dos anúncios do Facebook e Instagram": "Results from your Facebook and Instagram ads",
+  "Jornadas de nicho que se encaixam no CRM.": "Niche journeys that fit into the CRM.",
+  "Empresas, pessoas e contatos em lote (CSV/XLSX)": "Companies, people and contacts in bulk (CSV/XLSX)"
 }

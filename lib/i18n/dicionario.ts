@@ -26329,6 +26329,16 @@ export const DICIONARIO: Traducoes = {
   "Valor estimado": { es: "Valor estimado" },
   "Etapa — toque para mover": { es: "Etapa — toca para mover" },
   "Dossiê completo": { es: "Expediente completo" },
+  "Ações de {nome}": { es: "Acciones de {nome}" },
+  "Ações do grupo {nome}": { es: "Acciones del grupo {nome}" },
+  "Grupos organizam as respostas por etapa da venda. Eles são opcionais. Digite / na conversa para usar.": { es: "Los grupos organizan las respuestas por etapa de la venta. Son opcionales. Escribe / en la conversación para usarlas." },
+  "O que está esfriando e precisa de alguém agora": { es: "Lo que se está enfriando y necesita a alguien ahora" },
+  "andando bem": { es: "avanzando bien" },
+  "Com quem está": { es: "Con quién está" },
+  "Ações da campanha": { es: "Acciones de la campaña" },
+  "Resultados dos anúncios do Facebook e Instagram": { es: "Resultados de los anuncios de Facebook e Instagram" },
+  "Jornadas de nicho que se encaixam no CRM.": { es: "Recorridos de nicho que encajan en el CRM." },
+  "Empresas, pessoas e contatos em lote (CSV/XLSX)": { es: "Empresas, personas y contactos en lote (CSV/XLSX)" },
 };
 
 /**

@@ -4,6 +4,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { WebhooksClient, type AbaDosWebhooks } from "./_components/WebhooksClient";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 
 const ABAS: ReadonlyArray<AbaDosWebhooks> = ["receber", "leads", "automacoes", "atividade"];
 
@@ -25,15 +26,13 @@ export default async function WebhooksPage({
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">Webhooks</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Receba contatos de fora (landing pages, formulários) e crie automações que agem sozinhas.",
-            idioma,
-          )}
-        </p>
-      </header>
+      <CabecalhoDaTela
+        titulo="Webhooks"
+        subtitulo={traduzir(
+          "Receba contatos de fora (landing pages, formulários) e crie automações que agem sozinhas.",
+          idioma,
+        )}
+      />
       <WebhooksClient abaInicial={abaInicial} />
     </div>
   );

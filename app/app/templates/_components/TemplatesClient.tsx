@@ -47,6 +47,7 @@ import { secoesDeRespostas } from "@/lib/templates/grupos";
 import { TemplateFormDialog } from "./TemplateFormDialog";
 import { ExportarRespostasButton, ImportarRespostasDialog } from "./BlueprintDeRespostas";
 import { ListaDeRespostas, chaveDaSecao } from "./ListaDeRespostas";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 
 const TEMPLATES_KEY = CHAVE_DOS_TEMPLATES;
 
@@ -310,46 +311,67 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     );
   };
 
+  // 2ª passada do visual: o cabeçalho segue o protótipo `#/respostas` —
+  // título e subtítulo à esquerda; Exportar, Importar respostas rápidas, Novo
+  // grupo e, por último, a ação principal Nova resposta rápida.
+  const cabecalho = (
+    <CabecalhoDaTela
+      titulo={t("Respostas rápidas")}
+      subtitulo={t("Scripts salvos para responder mais rápido; pessoais ou compartilhados com a equipe.")}
+      acoes={
+        <>
+          {/* O blueprint (#1995): levar as COMPARTILHADAS para outra organização.
+              As duas rotas pedem `manager+` — o mesmo `canShare` do grupo. */}
+          {canShare && (
+            <>
+              <ExportarRespostasButton />
+              <ImportarRespostasDialog />
+            </>
+          )}
+          {/* Só `manager+` cria grupo: é estrutura da organização, e a policy
+              `message_template_groups_write` cobra o mesmo (migration 0808). */}
+          {canShare && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}
+              className="w-full sm:w-auto"
+            >
+              <Plus /> {t("Novo grupo")}
+            </Button>
+          )}
+          <Button type="button" onClick={openNew} className="w-full sm:w-auto">
+            <Plus /> {t("Nova resposta rápida")}
+          </Button>
+        </>
+      }
+    />
+  );
+
   if (isLoading) {
     return (
-      <div className="space-y-2">
-        <Skeleton className="h-16 w-full" />
-        <Skeleton className="h-16 w-full" />
+      <div className="space-y-4">
+        {cabecalho}
+        <Skeleton className="h-10 w-full max-w-sm" />
+        <div className="space-y-px overflow-hidden rounded-md border border-border">
+          <Skeleton className="h-14 w-full rounded-none" />
+          <Skeleton className="h-14 w-full rounded-none" />
+          <Skeleton className="h-14 w-full rounded-none" />
+        </div>
       </div>
     );
   }
 
   return (
     <div className="space-y-4">
-      <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        {/* A ação principal vem PRIMEIRO: o grupo é opcional, e quem chega à
-            tela procurando "criar" acha a resposta rápida antes do grupo. */}
-        <Button type="button" onClick={openNew} className="w-full sm:w-auto">
-          <Plus /> {t("Nova resposta rápida")}
-        </Button>
-        {/* Só `manager+` cria grupo: é estrutura da organização, e a policy
-            `message_template_groups_write` cobra o mesmo (migration 0808). */}
-        {canShare && (
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}
-            className="w-full sm:w-auto"
-          >
-            <Plus /> {t("Novo grupo")}
-          </Button>
-        )}
-        {/* O blueprint (#1995): levar as COMPARTILHADAS para outra organização.
-            As duas rotas pedem `manager+` — o mesmo `canShare` do grupo. */}
-        {canShare && (
-          <>
-            <ExportarRespostasButton />
-            <ImportarRespostasDialog />
-          </>
-        )}
-      </div>
+      {cabecalho}
+      <p className="text-sm text-text-subtle">
+        {t("Grupos organizam as respostas por etapa da venda. Eles são opcionais. Digite / na conversa para usar.")}
+      </p>
       {!templates?.length ? (
-        <p className="text-sm text-muted-foreground">{t("Nenhuma resposta rápida ainda.")}</p>
+        <div className="grid justify-items-center gap-3 rounded-md border border-border bg-surface px-6 py-10 text-center">
+          <p className="text-sm text-text-muted">{t("Nenhuma resposta rápida ainda.")}</p>
+        </div>
       ) : (
         <ListaDeRespostas
           templates={lista}
