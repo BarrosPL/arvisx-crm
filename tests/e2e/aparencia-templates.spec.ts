@@ -187,17 +187,18 @@ test.describe("Configurações › Aparência", () => {
     }
   });
 
-  test("no celular, o menu da gaveta usa as cores do template e nada estoura a largura", async ({ page }) => {
+  // No celular a navegação é a tela "Mais" (protótipo `#/mais`), sobre o fundo
+  // da casca; o menu lateral com as cores do template é só do computador.
+  test("no celular, a tela Mais abre e nada estoura a largura", async ({ page }) => {
     await page.getByRole("button", { name: "Aplicar Vinho", exact: true }).click();
     await expect(page.getByText("Aparência salva para toda a equipe.")).toBeVisible();
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto("/app/contacts");
     const largura = await page.evaluate(() => document.documentElement.scrollWidth);
     expect(largura).toBeLessThanOrEqual(390);
-    await page.getByRole("button", { name: "Abrir navegação", exact: true }).click();
-    const gaveta = page.locator('[data-casca="menu"][data-casca-movel]');
-    await expect(gaveta).toBeVisible();
-    expect(await gaveta.evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(58, 10, 29)");
+    await page.getByRole("navigation", { name: "Navegação rápida" }).getByRole("link", { name: /Mais/ }).click();
+    await page.waitForURL(/\/app\/mais/);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     fs.mkdirSync(EVIDENCIA, { recursive: true });
     await page.screenshot({ path: path.join(EVIDENCIA, "vinho-celular-menu.jpg"), type: "jpeg", quality: 70 });
   });

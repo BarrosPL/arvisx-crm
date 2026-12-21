@@ -17,6 +17,10 @@ import { ContadorDeAlertas } from "@/components/shell/ContadorDeAlertas";
 import { ContadorDeComentarios } from "@/components/shell/ContadorDeComentarios";
 import { ContadorDeTarefas } from "@/components/shell/ContadorDeTarefas";
 import { ConnectionHealthDot } from "@/components/connections/ConnectionHealthDot";
+import { SeletorDeIdioma } from "@/components/shell/SeletorDeIdioma";
+import { useAtalhosDoMenu } from "@/lib/branding/atalhos-contexto";
+import { hostDoAtalho } from "@/lib/branding/atalhos-do-menu";
+import { TenantSwitcher } from "@/components/shell/TenantSwitcher";
 
 function iniciais(nome: string | null, email: string): string {
   if (nome && nome.trim()) return nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
@@ -68,10 +72,11 @@ export function TelaMais() {
     activeOrg?.modulos_conectados ?? [],
     mostrarComentarios,
   );
+  const atalhos = useAtalhosDoMenu();
   const sub = [activeOrg?.name, activeOrg?.role ? t(rotuloDoPapel(activeOrg.role)) : null].filter(Boolean).join(" · ");
 
   return (
-    <div className="grid gap-4 p-4">
+    <div className="grid gap-4">
       <h1 className="sr-only">{t("Mais")}</h1>
       <div className="flex items-center gap-3 py-1">
         <span className="relative shrink-0">
@@ -133,19 +138,50 @@ export function TelaMais() {
         </section>
       ))}
 
+      {atalhos.length > 0 ? (
+        // Os atalhos externos da empresa (os mesmos do menu lateral). O protótipo
+        // não os mostra; no celular moram aqui, logo depois dos grupos do menu.
+        <section className="grid gap-2">
+          <h2 className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-subtle uppercase">
+            {t("Atalhos")}
+          </h2>
+          <div className="overflow-hidden rounded-md border border-border bg-surface">
+            <ul>
+              {atalhos.map((atalho) => (
+                <li key={atalho.nome}>
+                  <a
+                    href={atalho.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    data-atalho-externo=""
+                    title={hostDoAtalho(atalho.url)}
+                    aria-label={`${atalho.nome} ${t("(abre em nova aba)")}`}
+                    className={LINHA}
+                  >
+                    <span className={QUADRO_DO_ICONE}>
+                      <IconeDoMenu nome="link" />
+                    </span>
+                    <span className="min-w-0 flex-1 truncate font-semibold">{atalho.nome}</span>
+                    <IconeDoMenu nome="right" pequeno className="text-text-subtle" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+      ) : null}
+
       <div className="overflow-hidden rounded-md border border-border bg-surface">
         <ul>
           <li>
-            <button
-              type="button"
-              className={LINHA}
-              onClick={() => document.querySelector<HTMLButtonElement>('[data-testid="tenant-switcher"]')?.click()}
-            >
-              <span className={QUADRO_DO_ICONE}>
-                <IconeDoMenu nome="building" />
-              </span>
-              <span className="min-w-0 flex-1 font-semibold">{t("Trocar de empresa")}</span>
-            </button>
+            <TenantSwitcher lugar="linha" />
+          </li>
+          <li className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-3">
+            <span className={QUADRO_DO_ICONE}>
+              <IconeDoMenu nome="globe" />
+            </span>
+            <span className="min-w-0 flex-1 font-semibold">{t("Idioma")}</span>
+            <SeletorDeIdioma />
           </li>
           <li>
             <button

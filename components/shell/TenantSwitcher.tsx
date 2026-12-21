@@ -24,7 +24,7 @@ import { setActiveOrg } from "@/app/actions/shell/setActiveOrg";
  * menu recolhido de 64px (só as iniciais). É sempre UMA montagem — quem decide
  * o lugar é a casca (`useTelaLarga`).
  */
-export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" }) {
+export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" | "linha" }) {
   const t = useT();
   const user = useUser();
   const active = useActiveOrg();
@@ -78,7 +78,22 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
           texto, mas a 18px visíveis o nome vira "M…", e as colisões de 13px com
           a busca continuam. O espaço é que não existe.
         */}
-        {lugar === "topo" ? (
+        {lugar === "linha" ? (
+          // A linha "Trocar de empresa" da tela Mais (protótipo `mais()`: `.list__item`
+          // com o quadro do ícone).
+          <button
+            type="button"
+            disabled={isPending || !!user.support}
+            aria-label={`${t("Trocar de empresa")}: ${active?.name ?? t("Selecionar org")}`}
+            data-testid="tenant-switcher"
+            className="flex min-h-14 w-full items-center gap-3 border-b border-border px-4 py-3 text-left text-text hover:bg-surface-elevated disabled:opacity-60"
+          >
+            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
+              <IconeDoMenu nome="building" />
+            </span>
+            <span className="min-w-0 flex-1 font-semibold">{t("Trocar de empresa")}</span>
+          </button>
+        ) : lugar === "topo" ? (
           <Button
             variant="ghost"
             size="sm"
