@@ -367,14 +367,14 @@ export function DetalheDaCampanha({ id }: { id: string }) {
           {/* Chips do protótipo no lugar do seletor: o mesmo filtro, um toque. */}
           <div className="flex flex-wrap gap-2" role="group" aria-label={t("Filtrar destinatários")}>
             {([
-            ["", "Todos"],
-            ["pending", "Ainda não enviadas"],
-            ["sent", "Enviadas"],
-            ["delivered", "Entregues"],
-            ["read", "Lidas"],
-            ["replied", "Responderam"],
-            ["skipped", "Fora da lista"],
-            ["failed", "Falharam"],
+            ["", t("Todos")],
+            ["pending", t("Ainda não enviadas")],
+            ["sent", t("Enviadas")],
+            ["delivered", t("Entregues")],
+            ["read", t("Lidas")],
+            ["replied", t("Responderam")],
+            ["skipped", t("Fora da lista")],
+            ["failed", t("Falharam")],
           ] as ReadonlyArray<readonly [string, string]>).map(([valor, rotulo]) => (
               <button
                 key={valor || "todos"}
@@ -387,7 +387,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                     : "inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-text-muted hover:bg-surface-elevated hover:text-text"
                 }
               >
-                {t(rotulo)}
+                {rotulo}
               </button>
             ))}
           </div>
