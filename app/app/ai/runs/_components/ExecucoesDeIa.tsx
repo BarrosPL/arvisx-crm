@@ -16,7 +16,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
  * jargão e devolve ao operador o trabalho de adivinhação que ela veio acabar.
  */
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -68,7 +68,7 @@ interface Resumo {
   porCodigo: Array<{ codigo: string; quantas: number; oQueFazer: string | null }>;
 }
 
-export function ExecucoesDeIa() {
+export function ExecucoesDeIa({ abas }: { abas?: ReactNode } = {}) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const [execucoes, setExecucoes] = useState<Execucao[] | null>(null);
@@ -155,6 +155,7 @@ export function ExecucoesDeIa() {
           )}
         </p>
       </header>
+      {abas ? <div className="-mt-2 mb-6">{abas}</div> : null}
 
       {/* O resumo responde "está tudo bem?" antes da lista. */}
       <Card className="mb-6 p-4" data-testid="resumo">

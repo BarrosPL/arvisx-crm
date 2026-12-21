@@ -25,7 +25,7 @@
  * configuração a algo que a pessoa já viu acontecer no negócio dela.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api/client";
@@ -123,7 +123,7 @@ interface Dados {
   podeEditar: boolean;
 }
 
-export function PainelDeProvedores() {
+export function PainelDeProvedores({ abas }: { abas?: ReactNode } = {}) {
   const t = useT();
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -212,6 +212,7 @@ export function PainelDeProvedores() {
           {t("lugares diferentes. Aqui você vê qual está atendendo cada um — e troca, se quiser.")}
         </p>
       </header>
+      {abas ? <div className="-mt-2 mb-6">{abas}</div> : null}
 
       {semChave && (
         <Card className="mb-6 border-amber-500/40 bg-amber-500/5 p-4" data-testid="aviso-sem-chave">

@@ -26,5 +26,5 @@ export default async function ProvedoresPage() {
   if (!activeOrg) redirect("/app");
   if (ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) redirect("/403");
 
-  return <PainelDeProvedores />;
+  return <PainelDeProvedores abas={<AbasDosAgentes atual="/app/ai/providers" />} />;
 }

@@ -1,3 +1,4 @@
+import { AbasDosAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -41,7 +42,7 @@ export default async function CasesPage() {
             )}
           </p>
         </header>
-      } />
+      } abas={<AbasDosAgentes atual="/app/ai/cases" />} />
     </div>
   );
 }

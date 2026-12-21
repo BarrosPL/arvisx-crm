@@ -20,9 +20,12 @@ import { CaseDetail } from "./CaseDetail";
 
 export function CaseList({
   heading,
+  abas,
   aviso = null,
 }: {
   heading?: ReactNode;
+  /** Abas da área Agentes de IA, logo abaixo do título. */
+  abas?: ReactNode;
   /**
    * Por que a fila está vazia quando NENHUM agente da organização pode abrir
    * caso (`lib/ai/cases/liberacao-de-casos`). `null` = a fila pode receber caso
@@ -64,6 +67,7 @@ export function CaseList({
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4 md:gap-6">
       {heading ? <div className={cn("shrink-0", selectedId !== null && "hidden md:block")}>{heading}</div> : null}
+      {abas ? <div className={cn("shrink-0", selectedId !== null && "hidden md:block")}>{abas}</div> : null}
       <div className="flex min-h-0 flex-1 gap-4 md:gap-6">
         <div ref={listRef} data-testid="case-list" className={cn("min-h-0 w-full flex-col gap-4 md:max-w-xs md:shrink-0", selectedId === null ? "flex" : "hidden md:flex")}>
 

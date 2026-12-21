@@ -1,3 +1,4 @@
+import { AbasDosAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -102,6 +103,7 @@ export default async function OrgMemoryPage() {
           )}
         </p>
       </header>
+      <AbasDosAgentes atual="/app/ai/memory" />
       <OrgMemoryClient
         initialState={initialState}
         falhasDeLeitura={falhasDeLeitura}

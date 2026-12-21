@@ -1,3 +1,4 @@
+import { ConfigurarAgentesMenu } from "@/app/app/ai/_components/ConfigurarAgentesMenu";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -48,7 +49,13 @@ export default async function FollowupFlowsPage() {
       <CabecalhoDaPagina
         titulo="Follow-ups"
         sub={t("Fluxos automáticos de reengajamento — silêncio, etapa, webhook ou resposta do contato, sem intervenção em cada mensagem.")}
-        acoes={<div id="acoes-dos-follow-ups" className="contents" />}
+        acoes={
+          <>
+            {/* "Configurar" da área Automações (protótipo): a tela Automações das configurações. */}
+            {canWrite ? <ConfigurarAgentesMenu itens={[{ href: "/app/settings/automacoes", rotulo: "Automações" }]} /> : null}
+            <div id="acoes-dos-follow-ups" className="contents" />
+          </>
+        }
       />
       <AbasDosFollowups
         fluxos={<FlowsList initialData={flows} canWrite={canWrite} alvoDasAcoes="acoes-dos-follow-ups" />}

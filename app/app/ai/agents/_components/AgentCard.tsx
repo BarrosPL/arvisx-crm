@@ -9,10 +9,17 @@ import type { AgentRow } from "@/hooks/ai/useAgent";
 import { AgentStatusBadge, deriveAgentStatus } from "./AgentStatusBadge";
 import { AgentRowMenu } from "./AgentRowMenu";
 import { iniciais } from "../../_components/visual";
+import { formatDistanceToNowStrict } from "date-fns";
+import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { Phone } from "@/lib/ui/icons";
+import { marcaDoCanal } from "@/lib/channels/marca-do-canal";
+import type { NumerosDoAgente } from "@/lib/ai/agents/numeros-dos-agentes";
 
 interface Props {
   agent: AgentRow;
   canWrite: boolean;
+  /** Conversas, versão publicada e canais (lidos no servidor; ausente = não mostra). */
+  numeros?: NumerosDoAgente;
 }
 
 /**
@@ -53,8 +60,10 @@ export function modeloEmVigor(agent: AgentRow): string {
   return `${provedor} · ${resto.join("/")}`;
 }
 
-export function AgentCard({ agent, canWrite }: Props) {
+export function AgentCard({ agent, canWrite, numeros }: Props) {
   const t = useT();
+  const localeDaData = useLocaleDeData();
+  const quando = formatDistanceToNowStrict(new Date(agent.updated_at), { addSuffix: true, locale: localeDaData });
   const status = deriveAgentStatus(agent);
   const href = `/app/ai/agents/${agent.id}`;
 
@@ -63,15 +72,25 @@ export function AgentCard({ agent, canWrite }: Props) {
   return (
     <Card className="flex h-full flex-col gap-3 p-4">
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className={
-            "grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-base font-semibold text-accent" +
-            (status === "published" ? " ring-2 ring-ouro ring-offset-2 ring-offset-card" : "")
-          }
-        >
-          {iniciais(agent.name)}
-        </span>
+        {agent.channel === "voice" ? (
+          // Protótipo: o atendente de voz tem ícone de telefone no lugar do avatar.
+          <span
+            aria-hidden
+            className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+          >
+            <Phone size={18} />
+          </span>
+        ) : (
+          <span
+            aria-hidden
+            className={
+              "grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-base font-semibold text-accent" +
+              (status === "published" ? " ring-2 ring-ouro ring-offset-2 ring-offset-card" : "")
+            }
+          >
+            {iniciais(agent.name)}
+          </span>
+        )}
         <div className="min-w-0 flex-1">
           <h3 className="truncate font-display text-lg leading-tight font-semibold" title={agent.name}>
             <Link href={href} className="hover:underline">
@@ -97,6 +116,17 @@ export function AgentCard({ agent, canWrite }: Props) {
         >
           {modeloEmVigor(agent)}
         </Badge>
+        {(numeros?.canais ?? []).map((canal) => {
+          const marca = marcaDoCanal(canal);
+          const Icone = marca.Icone;
+          return (
+            <Badge key={canal} variant="secondary" data-testid={`canal-do-agente-${canal}`}>
+              {Icone ? <Icone size={14} weight="fill" aria-hidden className="mr-1" style={{ color: marca.cor }} /> : null}
+              {marca.rotulo}
+            </Badge>
+          );
+        })}
+        {agent.channel === "voice" && <Badge variant="secondary">{t("Voz")}</Badge>}
         {agent.channel === "comments" && (
           <Badge variant="info" data-testid="tipo-comentarios">
             {t("Comentários")}
@@ -104,18 +134,18 @@ export function AgentCard({ agent, canWrite }: Props) {
         )}
         {agent.is_default && <Badge variant="secondary">{t("default")}</Badge>}
       </div>
-      <dl className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border pt-2.5 text-sm text-text-muted">
-        <div className="flex gap-1">
-          <dt>{t("Tipo")}</dt>
-          <dd className="font-mono text-text">
-            {agent.channel === "comments" ? t("comentários") : (agent.kind ?? "rag_bot")}
-          </dd>
-        </div>
-        <div className="flex gap-1">
-          <dt>{t("Prioridade")}</dt>
-          <dd className="font-mono text-text">{agent.priority ?? "—"}</dd>
-        </div>
-      </dl>
+      {/* Linha de dados do protótipo: "214 conversas   v7 · há 2 dias". */}
+      <div
+        data-testid="numeros-do-agente"
+        className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border pt-2.5 text-sm text-text-muted"
+      >
+        {typeof numeros?.conversas === "number" ? (
+          <span>
+            <b className="font-semibold text-text tabular-nums">{numeros.conversas}</b> {t("conversas")}
+          </span>
+        ) : null}
+        <span>{numeros?.versao ? `v${numeros.versao} · ${quando}` : quando}</span>
+      </div>
       <div className="mt-auto flex">
         <Button asChild variant="outline" size="sm">
           <Link href={href}>{canWrite ? t("Editar") : t("Visualizar")}</Link>

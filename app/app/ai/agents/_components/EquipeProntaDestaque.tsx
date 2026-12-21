@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useVixPresente, abrirOVix } from "@/components/assistente/presenca";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowRight, CalendarBlank, ChatsCircle, ClockCountdown, FileText, Sparkle } from "@/lib/ui/icons";
+import { CalendarBlank, ChatsCircle, ClockCountdown, FileText, Sparkle } from "@/lib/ui/icons";
 
 /**
  * O destaque da Equipe de IA pronta em IA › Agentes.
@@ -32,7 +32,7 @@ export function EquipeProntaDestaque({ modo }: { modo: "vazio" | "compacto" }) {
     <div className="flex flex-wrap items-center gap-3" data-testid="atalho-equipe-pronta">
       <Button asChild size={modo === "vazio" ? "lg" : "default"}>
         <Link href="/app/ai/equipe-pronta">
-          {t("Montar minha equipe em minutos")} <ArrowRight size={16} aria-hidden className="ml-2" />
+          {t("Montar minha equipe em minutos")}
         </Link>
       </Button>
       {vixPresente ? (

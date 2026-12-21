@@ -22,5 +22,5 @@ export default async function ExecucoesPage() {
   if (!activeOrg) redirect("/app");
   if (ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) redirect("/403");
 
-  return <ExecucoesDeIa />;
+  return <ExecucoesDeIa abas={<AbasDosAgentes atual="/app/ai/runs" />} />;
 }

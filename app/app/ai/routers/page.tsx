@@ -1,3 +1,4 @@
+import { AbasDosAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -61,6 +62,7 @@ export default async function RoutersPage() {
           )}
         </p>
       </header>
+      <AbasDosAgentes atual="/app/ai/routers" />
       <RoutersClient
         initialState={{ routers: estado.itens }}
         channelSessions={channelSessions}

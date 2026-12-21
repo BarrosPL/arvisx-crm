@@ -10,7 +10,7 @@ import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 /**
  * Hub da área de IA no desenho aprovado (protótipo `#/ia`, 2ª passada do visual).
  *
- * Variante LOCAL do `NavHub` (que é da casca e serve os outros hubs): a
+ * Montagem das seções para o `NavHub` da casca (estilo "eyebrow"): a
  * visibilidade continua sendo a do registro (`hubSections` — papel, módulos,
  * capacidades e interface da org), e só a apresentação segue o protótipo:
  * três seções "Montar / Ensinar / Acompanhar", cartões de ícone + nome, na ordem
@@ -122,6 +122,7 @@ export function HubDaIa({
   const secoes = secoesDoHubDaIa(hubSections("ia", ...filtro), hubSections("analise", ...filtro));
   return (
     <NavHub
+      estilo="eyebrow"
       group="ia"
       isPlatformAdmin={isPlatformAdmin}
       role={role}
