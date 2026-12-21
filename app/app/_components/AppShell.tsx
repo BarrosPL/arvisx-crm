@@ -120,9 +120,9 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
           sem depender de o jsdom computar `var()` (ele não computa), e é o que
           aparece no inspetor quando alguém pergunta quanto o rodapé perdeu.
 
-          `p-4 sm:p-6`: 24px de margem em cada lado de uma tela de 360px come
-          13% da largura útil. O `AdminShell` já usava este par — aqui a casca
-          do tenant passa a usar o mesmo.
+          `respiro-da-pagina` (app/globals.css): o respiro do `.page` do
+          protótipo — 16px no celular, 32/40px de `lg` para cima. A tela que
+          ocupa tudo cancela com `tela-cheia`.
 
           `pb-area-segura` é o piso da faixa de baixo quando NÃO há peça fixa:
           `max(var(--space-6), env(safe-area-inset-bottom))`. Sem ela, no iOS em
@@ -130,7 +130,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
           peça fixa quem cobre isso é o terceiro termo do `max()` do contrato.
         */}
         <main
-          className={[CLASSE_DA_SECAO, secao, "flex-1 overflow-auto p-4 pb-area-segura sm:p-6"]
+          className={[CLASSE_DA_SECAO, secao, "respiro-da-pagina flex-1 overflow-auto"]
             .filter(Boolean)
             .join(" ")}
           style={estiloDaReserva(ocupacaoDoRodape)}
