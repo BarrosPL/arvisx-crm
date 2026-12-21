@@ -1,0 +1,22 @@
+# Frente ia-vix (rodada de fidelidade)
+/app/ai
+/app/ai/agents
+/app/ai/agents/:id
+/app/ai/agents/new
+/app/ai/knowledge/sources
+/app/ai/followups
+/app/ai/followups?aba=fila
+/app/ai/atendimento
+/app/ai/usage
+/app/ai/skills
+/app/ai/memory
+/app/ai/routers
+/app/ai/credentials
+/app/ai/providers
+/app/ai/cases
+/app/ai/runs
+/app/ai/proposals
+/app/ai/inbox
+/app/ai/equipe-pronta
+/app/ai/evolution
+vix
