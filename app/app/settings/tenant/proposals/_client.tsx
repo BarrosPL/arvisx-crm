@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
@@ -37,6 +38,9 @@ export function ProposalsSettingsClient() {
     try {
       await apiClient.patch("/api/v1/settings/proposals", cfg);
       setEnabledSalvo(cfg.enabled);
+      // Sem isto o botão só voltava de "Salvando…" para "Salvar", e quem salvava
+      // não tinha como saber se a mudança tinha sido gravada.
+      toast.success(t("Configurações de propostas salvas."));
       // O menu (sidebar, ⌘K) vem do layout de `/app`, que não re-renderiza numa
       // navegação comum: sem isto, ligar não mostra a porta e desligar deixa um
       // link que leva a 404 até o F5.
@@ -72,7 +76,13 @@ export function ProposalsSettingsClient() {
           min={1}
           value={cfg.default_valid_days}
           onChange={(e) => setCfg({ ...cfg, default_valid_days: Number(e.target.value) })}
+          aria-describedby="proposals_valid_days_ajuda"
         />
+        {/* Vale para as duas portas: a tela Nova proposta já abre com esta
+            validade (`novo/page.tsx`) e o rascunho da IA também a usa. */}
+        <p id="proposals_valid_days_ajuda" className="text-xs text-muted-foreground">
+          {t("Vale para toda proposta nova, feita pela equipe ou pela IA. Dá para mudar a data em cada proposta.")}
+        </p>
       </div>
       <div className="space-y-1">
         <Label htmlFor="proposals_conditions">{t("Condições padrão")}</Label>
@@ -81,7 +91,11 @@ export function ProposalsSettingsClient() {
           rows={4}
           value={cfg.default_conditions ?? ""}
           onChange={(e) => setCfg({ ...cfg, default_conditions: e.target.value || null })}
+          aria-describedby="proposals_conditions_ajuda"
         />
+        <p id="proposals_conditions_ajuda" className="text-xs text-muted-foreground">
+          {t("Entra em toda proposta nova em que o campo de condições ficar em branco.")}
+        </p>
       </div>
       <div className="flex items-start gap-2">
         <Switch

@@ -10,6 +10,8 @@ vi.mock("@/lib/api/client", () => ({ apiClient: { get, patch } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
+const toastSuccess = vi.hoisted(() => vi.fn());
+vi.mock("sonner", () => ({ toast: { success: toastSuccess, error: vi.fn() } }));
 
 // O Radix Switch exige polyfills que o jsdom não tem.
 window.HTMLElement.prototype.scrollIntoView = vi.fn();
@@ -30,6 +32,7 @@ describe("ProposalsSettingsClient", () => {
   beforeEach(() => {
     get.mockReset();
     patch.mockReset();
+    toastSuccess.mockReset();
   });
 
   it("mostra o link Modelos de proposta quando as propostas estão ligadas", async () => {
@@ -66,6 +69,34 @@ describe("ProposalsSettingsClient", () => {
         "/api/v1/settings/proposals",
         expect.objectContaining({ enabled: true }),
       ),
+    );
+  });
+
+  it("salvar confirma com um aviso na tela", async () => {
+    get.mockResolvedValue(config(true));
+    patch.mockResolvedValue({ data: {} });
+    render(<ProposalsSettingsClient />);
+    fireEvent.click(await screen.findByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(toastSuccess).toHaveBeenCalledWith("Configurações de propostas salvas."));
+  });
+
+  it("salvar que falha não confirma", async () => {
+    get.mockResolvedValue(config(true));
+    patch.mockRejectedValue(new Error("recusado"));
+    render(<ProposalsSettingsClient />);
+    fireEvent.click(await screen.findByRole("button", { name: "Salvar" }));
+    await waitFor(() => expect(patch).toHaveBeenCalled());
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("os campos de padrão dizem a quem valem", async () => {
+    get.mockResolvedValue(config(true));
+    render(<ProposalsSettingsClient />);
+    expect(await screen.findByLabelText("Validade padrão (dias)")).toHaveAccessibleDescription(
+      "Vale para toda proposta nova, feita pela equipe ou pela IA. Dá para mudar a data em cada proposta.",
+    );
+    expect(screen.getByLabelText("Condições padrão")).toHaveAccessibleDescription(
+      "Entra em toda proposta nova em que o campo de condições ficar em branco.",
     );
   });
 });
