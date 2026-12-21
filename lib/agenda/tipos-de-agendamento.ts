@@ -300,10 +300,87 @@ export type AtorDoTipoDeAgendamento = {
 
 export type RecusaDoTipoDeAgendamento = {
   ok: false;
-  code: "validation_failed" | "not_found" | "internal_error";
-  status: 404 | 422 | 500;
+  code: "validation_failed" | "not_found" | "internal_error" | "conflict";
+  status: 404 | 409 | 422 | 500;
   message: string;
 };
+
+/** O que a criação recebe: os campos do tipo e, só nela, o serviço em rascunho. */
+export const criarSchema = z.object(camposDoTipo);
+export const criarComRascunhoSchema = criarSchema.extend({ service_draft: z.boolean().optional() });
+
+/**
+ * O slug sai do NOME, e é estável depois de criado.
+ *
+ * A ferramenta MCP aceita `event_type_slug`, então o slug é endereço público: se
+ * ele mudasse ao renomear o tipo, todo playbook e toda automação que o citam
+ * parariam de achar — em silêncio, porque a busca por slug devolve "não existe"
+ * e não "mudou de nome". Por isso o PATCH nunca o toca.
+ */
+export function slugDoTipo(nome: string): string {
+  return (
+    nome
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, 60) || "tipo"
+  );
+}
+
+/**
+ * CRIAR um tipo de agendamento — a regra do `POST /api/v1/agenda/tipos`, aqui
+ * para a rota e o Vix (`agenda_tipo_criar`) gravarem do MESMO jeito: confere o
+ * canal e o modelo do lembrete, grava com o slug do nome e audita.
+ */
+export async function criarTipoDeAgendamento(
+  admin: SupabaseClient,
+  ator: AtorDoTipoDeAgendamento,
+  entrada: z.infer<typeof criarComRascunhoSchema>,
+): Promise<{ ok: true; data: { id: string; slug: string } } | RecusaDoTipoDeAgendamento> {
+  const t = ator.t ?? ((texto: string) => texto);
+  const { organizationId, actor, apiTokenId } = ator;
+  const recusaDoCanal = await recusaDoCanalDoLembrete(admin, organizationId, entrada, t);
+  if (recusaDoCanal) return recusaDoCanal;
+  const recusaDoModelo = await recusaDoModeloDoLembrete(admin, organizationId, entrada, t);
+  if (recusaDoModelo) return recusaDoModelo;
+
+  const { service_draft, ...fields } = entrada;
+  const { data, error } = await admin
+    .from("calendar_event_types")
+    .insert({
+      ...fields,
+      ...(service_draft ? { service_enabled: true, is_active: false, default_owner_user_id: null } : {}),
+      organization_id: organizationId,
+      slug: slugDoTipo(entrada.name),
+    })
+    .select("id, slug")
+    .single();
+
+  if (error) {
+    // 23505 é o slug repetido — recusa esperada, não erro de sistema.
+    if (error.code === "23505") {
+      return { ok: false, code: "conflict", status: 409, message: `Já existe um tipo com o nome "${entrada.name}".` };
+    }
+    return { ok: false, code: "internal_error", status: 500, message: error.message };
+  }
+
+  await audit({
+    actorUserId: actor.type === "user" ? actor.id : null,
+    actorApiTokenId: apiTokenId ?? null,
+    action: "agenda.tipo_criado",
+    organizationId,
+    resourceType: "calendar_event_types",
+    resourceId: data.id,
+    metadata: {
+      nome: entrada.name,
+      categoria: entrada.category,
+      duracao: entrada.duration_minutes,
+    },
+  });
+  return { ok: true, data: data as { id: string; slug: string } };
+}
 
 type CanalDoLembrete = { reminder_channel_session_id?: string | null };
 

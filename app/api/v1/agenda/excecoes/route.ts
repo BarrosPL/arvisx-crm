@@ -38,6 +38,7 @@ import type { NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { z } from "zod";
 
+import { criarExcecaoSchema, criarExcecaoDaAgenda } from "@/lib/agenda/excecoes";
 import { fusoDasExcecoes, instantesDaExcecao } from "@/lib/agenda/fechamentos-na-grade";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
@@ -52,21 +53,6 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 export const dynamic = "force-dynamic";
 
 const COLUNAS = "id, user_id, exception_date, is_unavailable, start_minute, end_minute, reason";
-
-const criarSchema = z
-  .object({
-    exception_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Use uma data em AAAA-MM-DD"),
-    /** Ausente = a própria pessoa. Manager+ pode informar outra (a RLS decide). */
-    user_id: z.string().uuid().optional(),
-    is_unavailable: z.boolean().default(true),
-    start_minute: z.number().int().min(0).max(1440).default(0),
-    end_minute: z.number().int().min(0).max(1440).default(1440),
-    reason: z.string().trim().max(200).optional(),
-  })
-  .refine((v) => v.end_minute > v.start_minute, {
-    message: "O fim precisa ser depois do começo.",
-    path: ["end_minute"],
-  });
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = randomUUID();
@@ -161,58 +147,22 @@ export async function POST(req: NextRequest): Promise<Response> {
   if (!authz.ok) return authz.response;
   const t = (texto: string) => traduzir(texto, authz.user.idioma);
 
-  const lido = criarSchema.safeParse(await req.json().catch(() => ({})));
+  const lido = criarExcecaoSchema.safeParse(await req.json().catch(() => ({})));
   if (!lido.success) {
     return fail("validation_failed", t(lido.error.issues[0]?.message ?? "corpo inválido"), 422, {
       requestId,
     });
   }
 
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("calendar_availability_exceptions")
-    .insert({
-      organization_id: authz.org.orgId,
-      user_id: lido.data.user_id ?? authz.user.id,
-      exception_date: lido.data.exception_date,
-      is_unavailable: lido.data.is_unavailable,
-      start_minute: lido.data.start_minute,
-      end_minute: lido.data.end_minute,
-      reason: lido.data.reason ?? null,
-    })
-    .select(COLUNAS)
-    .single();
-
-  if (error) {
-    // 23505 é a UNIQUE (mesma pessoa, mesmo dia, mesma faixa): recusa esperada,
-    // não erro de sistema. 42501 é a RLS dizendo que esta pessoa não escreve na
-    // agenda daquela outra.
-    if (error.code === "23505") {
-      return fail("conflict", t("Já existe um bloqueio para este dia e horário."), 409, {
-        requestId,
-      });
-    }
-    if (error.code === "42501") {
-      return fail("forbidden", t("Você só pode alterar a sua própria agenda."), 403, { requestId });
-    }
-    return fail("internal_error", error.message, 500, { requestId });
-  }
-
-  void audit({
-    action: lido.data.is_unavailable ? "agenda.dia_bloqueado" : "agenda.dia_aberto",
-    actorUserId: authz.user.id,
-    organizationId: authz.org.orgId,
-    resourceType: "calendar_availability_exception",
-    resourceId: data.id,
-    requestId,
-    metadata: {
-      exception_date: lido.data.exception_date,
-      dono: lido.data.user_id ?? authz.user.id,
-      dia_inteiro: lido.data.start_minute === 0 && lido.data.end_minute === 1440,
-    },
-  });
-
-  return ok(data, { requestId, status: 201 });
+  // A escrita (insert pela sessão, 23505, 42501, auditoria) mora em
+  // `lib/agenda/excecoes.ts`: o Vix (`agenda_dia_fechar`) grava pelo MESMO caminho.
+  const r = await criarExcecaoDaAgenda(
+    await createClient(),
+    { organizationId: authz.org.orgId, userId: authz.user.id, requestId, t },
+    lido.data,
+  );
+  if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
+  return ok(r.data, { requestId, status: 201 });
 }
 
 const apagarSchema = z.object({ id: z.string().uuid() });

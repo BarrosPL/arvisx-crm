@@ -53,7 +53,65 @@ export function frasesDoResultado(capacidade: string, resultado: unknown, t: Tra
         r.conferencia_de_texto === "passou" ? t("A conferência de texto passou.") : t("A conferência de texto não passou.");
       return fala === "" ? `${t("O agente respondeu.")} ${conferencia}` : `${t("O agente respondeu:")} “${fala}” ${conferencia}`;
     }
-    default:
+    case "agenda_dia_fechar":
+      if (r.registrado === true) return r.acao === "abrir" ? t("O horário foi aberto na agenda.") : t("O dia foi fechado na agenda.");
+      return `${t("A agenda não foi alterada.")}${avisoDe(r)}`;
+    default: {
+      const desfecho = DESFECHOS[capacidade];
+      if (!desfecho) return t("Feito.");
+      if (r[desfecho.campo] === true) return t(desfecho.feito);
+      if (r[desfecho.campo] === false) return `${t(desfecho.naoFeito)}${avisoDe(r)}`;
       return t("Feito.");
+    }
   }
 }
+
+const avisoDe = (r: Record<string, unknown>): string =>
+  typeof r.aviso === "string" && r.aviso.trim() !== "" ? ` ${r.aviso.trim()}` : "";
+
+/**
+ * As configurações da onda 1 (agenda, funil, respostas rápidas, etiquetas,
+ * publicação): cada uma devolve um campo booleano; `true` é a frase de feito,
+ * `false` a de não feito com o aviso do código da tela.
+ */
+const DESFECHOS: Record<string, { campo: string; feito: string; naoFeito: string }> = {
+  agenda_tipo_criar: {
+    campo: "criado",
+    feito: "O tipo de agendamento foi criado. Ele já aparece na Agenda.",
+    naoFeito: "O tipo de agendamento não foi criado.",
+  },
+  agenda_tipo_editar: {
+    campo: "alterado",
+    feito: "O tipo de agendamento foi alterado.",
+    naoFeito: "O tipo de agendamento não foi alterado.",
+  },
+  agenda_horarios_definir: {
+    campo: "definido",
+    feito: "Os horários de atendimento foram salvos.",
+    naoFeito: "Os horários de atendimento não foram salvos.",
+  },
+  agenda_prazos_alterar: {
+    campo: "alterado",
+    feito: "Os prazos da agenda foram alterados.",
+    naoFeito: "Os prazos da agenda não foram alterados.",
+  },
+  funil_criar: { campo: "criado", feito: "O funil foi criado. Ele já aparece na tela Funis.", naoFeito: "O funil não foi criado." },
+  funil_alterar: { campo: "alterado", feito: "O funil foi alterado.", naoFeito: "O funil não foi alterado." },
+  etapa_alterar: { campo: "alterada", feito: "A etapa foi alterada.", naoFeito: "A etapa não foi alterada." },
+  resposta_rapida_editar: {
+    campo: "alterada",
+    feito: "A resposta rápida foi alterada.",
+    naoFeito: "A resposta rápida não foi alterada.",
+  },
+  etiqueta_criar: { campo: "criada", feito: "A etiqueta foi criada.", naoFeito: "A etiqueta não foi criada." },
+  etiqueta_renomear: {
+    campo: "renomeada",
+    feito: "A etiqueta foi renomeada em todos os contatos e negócios.",
+    naoFeito: "A etiqueta não foi renomeada.",
+  },
+  agente_publicar: {
+    campo: "publicado",
+    feito: "O agente foi publicado e já responde clientes nos canais ligados a ele.",
+    naoFeito: "O agente não foi publicado.",
+  },
+};
