@@ -2335,3 +2335,30 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 #### Acompanhamento encerrado (1)
 
 - [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``
+
+## Progresso da fidelidade — 21/12 (analise-admin)
+
+Branch `fidelidade/analise-admin`. Fotos do app: run 50891251355 (HEAD 52791bed3c); o run do HEAD com a casca nova do admin (50895364165) ainda não foi conferido. Nenhuma tela está IGUAL com foto conferida.
+
+**celular: aguarda protótipo mobile** (nada de layout de celular mexido de propósito; a casca nova do admin tirou a busca da barra do hambúrguer no celular, ela segue dentro da gaveta).
+
+| Tela (app ↔ protótipo) | Status |
+|---|---|
+| /admin (Dashboard) ↔ #/admin | em andamento: casca (menu OPERAÇÃO/CLIENTES/CANAIS/PLATAFORMA em mono, tarja, aviso sem SMTP no conteúdo), KPIs e "Alertas ativos" refeitos pelo protótipo (2db0b8ca1a); falta conferir a foto do run 50895364165 |
+| /app/audit ↔ #/auditoria | em andamento: coluna Ator mostra o nome (2db0b8ca1a); falta conferir a foto |
+| /app/metrics ↔ #/desempenho | em andamento: estrutura igual no run 50891251355; sobra o texto técnico `visibility_mode="own"` na nota de "Clientes que repetiram depois da passagem" |
+| /app/ajuda ↔ #/ajuda | em andamento: perto de igual, falta conferir com dado |
+| /app/faturamento ↔ #/faturamento | em andamento: dado da infra chegou (ccdfd15d7b), falta conferir |
+| /app/crm ↔ #/crm | em andamento: falta conferir com dado |
+| /app/analise ↔ #/analise | em andamento: falta conferir com dado |
+| /app/analise/leads ↔ #/analise/leads | em andamento: falta conferir com dado |
+| /app/fora-do-plano ↔ #/fora-do-plano | em andamento: falta conferir com dado |
+| /app/lgpd/requests ↔ #/lgpd | em andamento: falta conferir com dado |
+| /admin/tenants, users, sistema, modulos, cobranca, incidents, audit, inbox, email, meta, google, microsoft, destinos-internos, cadastro, lgpd ↔ #/admin/* | não começado (só herdam a casca nova; falta o conteúdo do completo-admin.js e o aviso SMTP abaixo do título via `CabecalhoDoAdmin`) |
+| /app/analise/conversas ↔ #/analise/conversas | não começado |
+| /app/painel ↔ #/painel e #/inicio | não começado |
+| /app/settings/billing ↔ #/cobranca/contratar | não começado |
+| /onboarding ↔ #/onboarding/* | não começado |
+| notificações ↔ #/notificacoes | não começado |
+| /account-suspended ↔ #/conta-suspensa | não começado (linha `suspensa` já no filtro das fotos) |
+| login, MFA, esqueci e trocar senha | fora do escopo (decisão do dono em 14/12: só as cores) |
