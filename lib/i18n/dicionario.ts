@@ -26267,6 +26267,8 @@ export const DICIONARIO: Traducoes = {
   "Com quem está": { es: "Con quién está" },
   "Ações da campanha": { es: "Acciones de la campaña" },
   "Resultados dos anúncios do Facebook e Instagram": { es: "Resultados de los anuncios de Facebook e Instagram" },
+  "Jornadas de nicho que se encaixam no CRM.": { es: "Recorridos de nicho que encajan en el CRM." },
+  "Empresas, pessoas e contatos em lote (CSV/XLSX)": { es: "Empresas, personas y contactos en lote (CSV/XLSX)" },
 };
 
 /**

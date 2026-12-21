@@ -635,7 +635,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - **Respostas rápidas:** o campo "Buscar resposta…" do protótipo ficou de fora: o app não tem busca nessa tela (nada de função nova). Editar e Excluir foram para o menu "⋯" da linha ("Ações de <título>"). Excluir grupo segue sem confirmação, como antes. Exportar e Importar continuam só para gerente ou acima. O selo de vídeo perdeu a contagem (o app não conta vídeos). O botão de importar passou a dizer "Importar respostas rápidas", e o envio do diálogo continua "Importar".
 - **Radar de risco:** no protótipo, "sem próximo passo" e a tabela de risco estão num cartão só. No app são dados diferentes, então a tabela de itens vem sem título logo depois dos contadores, e "N demandas abertas sem próximo passo" ficou num cartão próprio (contato e "aberta há"). O subtítulo virou o texto do protótipo. O nível aparece em minúsculo, e "em voo" ficou verde.
 - **Atividades:** os cabeçalhos da tabela "Por etiqueta" seguem sem "#".
-- **Comentários e distribuição/rodízio:** não mexidos nesta passada.
+- **Comentários:** "Voltar ao Inbox" virou a volta acima do título, e o cabeçalho passou para o kit. O título segue "Comentários" com o subtítulo do app: o do protótipo ("Comentários do Instagram · @conta") é dado de exemplo de uma conta só. A lista não foi mexida.
+- **Distribuição/rodízio:** a tela mora em Configurações › Distribuição de atendimento (Etapa 18, frente config-casca). Não foi tocada aqui.
 
 
 ### Etapa 9 — Tarefas (11 funções)
@@ -687,6 +688,12 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Painel: Resumo, Roteiro/Abertura editável, histórico — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
 - [ ] Conversa WhatsApp do lead e tarefas — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
 - [ ] Fila vazia/concluída, sem telefone, erros — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Chamadas:** cabeçalho pelo kit, com "Nova ligação" (o discador) como ação. A tabela não mudou.
+- **Cold Call:** não mexido. A tela tem visual próprio (fila, sessão de ligação) em 1.555 linhas; trocar exigiria reescrever o arquivo.
+
 
 ### Etapa 11 — Financeiro (16 funções)
 
@@ -778,6 +785,13 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 #### Importação (1)
 
 - [ ] Resumo certas/conflitos/falhas + filtro "Só conflitos"; linhas com Status/Erro — ``/app/imports/[id]`` (`app/app/imports/[id]/_client.tsx`) · protótipo ``#/importacoes/i1``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Empresas, Pessoas, Importações, Produtos:** cabeçalho pelo kit, com os textos do protótipo. O subtítulo de Importações virou "Empresas, pessoas e contatos em lote (CSV/XLSX)". A busca e as tabelas seguem como estavam.
+- **Ficha da empresa, da pessoa e da importação:** a volta virou o link com seta do protótipo, e o título passou para o kit. As ações da empresa (Enriquecer CNPJ, Editar, Excluir) seguem à vista; o protótipo não mostra um menu para elas.
+- **Hub do CRM:** usa o `NavHub` da casca, então não foi tocado.
+
 
 ### Etapa 14 — Marketing (37 funções)
 
@@ -886,6 +900,13 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 #### Guia da extensão (1)
 
 - [ ] Guia com cards (?card=), ações; indisponível/card inexistente; Voltar às extensões — ``/app/extensions/[id]`` (`components/extensions/ExtensionGuide.tsx`) · protótipo ``#/extensoes``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Extensões:** o cabeçalho decorado (cartão com ícone) virou o cabeçalho simples do protótipo, com o subtítulo "Jornadas de nicho que se encaixam no CRM.". O texto antigo, sobre os dados e a conferência do acesso, saiu do topo. Catálogo e cartões não foram mexidos.
+- **Dados externos:** cabeçalho pelo kit na lista e na conexão. O aviso de conexão desativada usa o token de alerta no lugar do âmbar solto.
+- **Nuvemshop:** não mexida. O subtítulo tem um link dentro dele, e o cabeçalho já usa os tokens.
+
 
 ### Etapa 16 — IA (177 funções)
 
@@ -1506,7 +1527,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da 2ª passada (frente operação, 21/12/2026)
 
-- **Conexões:** a ordem virou a do protótipo (cabeçalho, roteiro guiado, abas). O botão "Adicionar canal" do cabeçalho não entrou: o app não tem esse fluxo (a criação mora em cada aba). Os cartões de número mantêm o conteúdo de hoje à vista; o protótipo leva boa parte disso a um menu "⋯" e a painéis, o que fica para a próxima passada.
+- **Conexões:** a ordem virou a do protótipo (cabeçalho, roteiro guiado, abas). O botão "Adicionar canal" do cabeçalho não entrou: o app não tem esse fluxo (a criação mora em cada aba). O protótipo leva boa parte do conteúdo dos cartões a um menu "⋯" e a painéis; isso fica para uma próxima passada (ver o item dos cartões abaixo).
+- **Cartões de número:** o topo virou o do `.kitem` (ícone do WhatsApp num quadrado, nome em fonte de título, telefone embaixo), e "Verificado …" virou etiqueta. Todo o resto do cartão segue à vista, como antes.
 
 
 ### Etapa 20 — Automação (24 funções)
@@ -1559,7 +1581,9 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 - **Webhooks › Automações:** a grade de cartões virou a tabela do protótipo (Automação · Quando · Estado · Ações), com interruptor, "Abrir no designer", "Editar automação" e "Excluir automação" na linha. O selo de quem mexeu por último fica embaixo do nome (o protótipo não tem lugar para ele). No celular, a linha empilha.
 - **Webhooks › Receber dados:** fontes em `.kitem` (ícone de link, nome, último recebimento, estado e selo de autoria no rodapé). O vazio virou cartão alinhado à esquerda.
-- **Leads recebidos, Atividade, designer e Cadências:** não mexidos nesta passada.
+- **Cadências (lista):** grade de `.kitem`, com estado e segmento como etiquetas, "Editada em" no rodapé e "Excluir cadência" no menu "⋯" ("Ações de <nome>"). O construtor (canvas) não foi mexido.
+- **Leads recebidos e Atividade:** já seguem a ordem do protótipo (filtros em cartão e tabela; linha do tempo). Nada mudou.
+- **Designer de automação:** não mexido, porque exigiria reescrever o canvas.
 
 
 ### Etapa 21 — Privacidade (13 funções)
