@@ -26259,6 +26259,12 @@ export const DICIONARIO: Traducoes = {
   "order_by e order_dir exigem page.": { es: "order_by y order_dir requieren page." },
   "Status — em andamento primeiro": { es: "Estado — en curso primero" },
   "Status — encerrados primeiro": { es: "Estado — finalizados primero" },
+  "Inteligência artificial": { es: "Inteligencia artificial" },
+  "Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.": { es: "Arme, enseñe y acompañe a sus agentes. Las tarjetas siguen su rol y los módulos activados." },
+  "Montar": { es: "Armar" },
+  "Ensinar": { es: "Enseñar" },
+  "Propostas da IA": { es: "Propuestas de la IA" },
+  "Evolução": { es: "Evolución" },
 };
 
 /**

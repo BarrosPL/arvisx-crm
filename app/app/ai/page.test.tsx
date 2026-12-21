@@ -14,8 +14,8 @@ vi.mock("@/lib/auth/server", () => ({
 vi.mock("@/lib/instalacao/modulos", () => ({ modulosLigados: vi.fn().mockResolvedValue([]) }));
 vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => ({}) }));
 
-vi.mock("@/components/shell/NavHub", () => ({
-  NavHub: ({ locale }: { locale?: string }) => <div data-testid="ai-hub" data-locale={locale} />,
+vi.mock("./_components/HubDaIa", () => ({
+  HubDaIa: ({ locale }: { locale?: string }) => <div data-testid="ai-hub" data-locale={locale} />,
 }));
 
 import AiHubPage from "./page";
