@@ -9,10 +9,17 @@ name: fotos-visual
 # orçamento das partes do e2e e não mede comportamento: a spec só reprova se
 # não conseguir entrar. Ver `tests/fotos/passada-2.spec.ts`.
 #
-# Roda no PR só quando o branch é `integracao/visual2-vix`, ou à mão
+# Roda no PR só quando o branch é `integracao/visual2-vix`, no push de qualquer
+# branch `fidelidade/**` (rodada de fidelidade ao protótipo), ou à mão
 # (workflow_dispatch). Em qualquer outro PR o job é pulado.
+#
+# FILTRO DE ROTAS: se existir `tests/fotos/rotas-<branch sem "fidelidade/">.txt`
+# (barras do resto viram "-"), só as linhas dele são fotografadas — formato no
+# cabeçalho de `tests/fotos/passada-2.spec.ts`. Sem o arquivo, todas as telas.
 on:
   workflow_dispatch:
+  push:
+    branches: ["fidelidade/**"]
   pull_request:
     branches: [main]
 
@@ -21,7 +28,10 @@ permissions:
 
 jobs:
   fotos:
-    if: github.event_name == 'workflow_dispatch' || github.head_ref == 'integracao/visual2-vix'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      github.event_name == 'push' ||
+      github.head_ref == 'integracao/visual2-vix'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     concurrency:
@@ -29,6 +39,20 @@ jobs:
       cancel-in-progress: true
     steps:
       - uses: actions/checkout@v7
+
+      - name: Filtro de rotas do branch (opcional)
+        run: |
+          ramo="${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}"
+          nome="${ramo#fidelidade/}"
+          nome="${nome//\//-}"
+          arq="tests/fotos/rotas-${nome}.txt"
+          if [ -f "$arq" ]; then
+            echo "FOTOS_ROTAS=$arq" >> "$GITHUB_ENV"
+            echo "### Filtro: \`$arq\`" >> "$GITHUB_STEP_SUMMARY"
+            sed 's/^/    /' "$arq" >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "### Sem filtro ($arq não existe): todas as telas" >> "$GITHUB_STEP_SUMMARY"
+          fi
 
       # O mesmo passo do e2e.yml: as portas do Supabase fora da faixa efêmera.
       - name: Tirar as portas do Supabase da faixa efêmera
@@ -129,6 +153,8 @@ jobs:
         env:
           NEXT_TELEMETRY_DISABLED: "1"
           SENTRY_DSN: "off"
+          # Fotos não medem tipos (o verify mede): pula o type check do build.
+          FOTOS_SEM_TIPOS: "1"
 
       - name: Instalar o browser
         timeout-minutes: 12
@@ -152,6 +178,12 @@ jobs:
           pnpm exec tsx --env-file=.env.local scripts/seed-e2e-capacidades-ausentes.ts
           pnpm exec tsx scripts/seed-e2e-followup-agent.ts
           pnpm exec tsx scripts/seed-e2e-catalogo-openrouter.ts
+
+      # O banco das fotos: dado completo e neutro (conversas, funil, agenda,
+      # propostas, agentes, campanhas...). Só aqui, nunca em produção. Bloco que
+      # falha vira linha em falhas.json; o script nunca derruba o job.
+      - name: Semear o banco das fotos (dado completo)
+        run: pnpm exec tsx --env-file=.env.local scripts/seed-fotos.ts
 
       - name: Fotografar as telas
         run: pnpm exec playwright test --config playwright.fotos.config.ts --workers=1 --reporter=list
