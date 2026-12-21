@@ -5,6 +5,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { atualizacaoPelaTelaLigada } from "@/lib/system/atualizacao-pela-tela";
 
 /**
  * Moldura comum de Configurações (desenho "Órbita"): o menu das seções à
@@ -32,6 +33,7 @@ export default async function SettingsLayout({ children }: { children: ReactNode
       capacidadesLigadas={capacidades}
       nomeDaEmpresa={activeOrg?.name ?? null}
       agencia={agencia}
+      atualizacao={Boolean(user.is_platform_admin && !user.support && atualizacaoPelaTelaLigada())}
     >
       {children}
     </MolduraDasConfiguracoes>

@@ -18,7 +18,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { useVoiceCall } from "@/components/voice/VoiceCallContext";
 import { useActiveOrg, useUser } from "@/hooks/auth/AuthProvider";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { BuscaDoKit, CabecalhoDaTela } from "@/components/operacao/kit";
+import { BuscaDoKit, CabecalhoDaTela, CartaoDoKit } from "@/components/operacao/kit";
 import { Badge } from "@/components/ui/badge";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
@@ -238,20 +238,25 @@ export function ColdCall() {
   if (consulta.isPending) {
     return (
       <div className="flex flex-col gap-4">
-        <h1>{t("Cold Call")}</h1>
-        <Skeleton className="h-96 w-full rounded-2xl" />
+        <CabecalhoDaTela titulo={t("Cold Call")} />
+        <Skeleton className="h-40 w-full rounded-md" />
       </div>
     );
   }
 
   if (consulta.isError || !dados) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <h1>{t("Cold Call")}</h1>
-        <p className="text-sm text-text-muted">{t("Não consegui carregar a fila de ligações.")}</p>
-        <Button variant="outline" onClick={() => void consulta.refetch()}>
-          {t("Tentar de novo")}
-        </Button>
+      <div className="flex flex-col gap-4">
+        <CabecalhoDaTela titulo={t("Cold Call")} />
+        {/* `K.notice('danger', ...)` do protótipo. */}
+        <div role="alert" className="grid gap-2 rounded-md border border-error-fg/30 bg-error-bg px-4 py-3 text-[13px] text-text">
+          <b className="font-semibold">{t("Não consegui carregar a fila de ligações.")}</b>
+          <div>
+            <Button variant="outline" size="sm" onClick={() => void consulta.refetch()}>
+              {t("Tentar de novo")}
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -259,25 +264,22 @@ export function ColdCall() {
   if (!dados.funil) {
     return (
       <div className="flex flex-col gap-4">
-        <h1>{t("Cold Call")}</h1>
-        <section className="flex max-w-2xl flex-col items-start gap-4 rounded-2xl border border-border/70 bg-surface p-6">
-          <span className="flex size-12 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <Phone size={24} weight="duotone" aria-hidden />
-          </span>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-text">{t("Monte sua fila de ligações")}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-text-muted">
-              {t("Criamos um funil só para o cold call, com as etapas e um roteiro para editar. Depois é importar a lista e começar a ligar, um lead por vez.")}
-            </p>
-          </div>
+        <CabecalhoDaTela titulo={t("Cold Call")} />
+        {/* `K.card('Monte sua fila de ligações', ...)` do protótipo. */}
+        <CartaoDoKit titulo={t("Monte sua fila de ligações")}>
+          <p className="text-[13px] text-text-subtle">
+            {t("Criamos um funil só para o cold call, com as etapas e um roteiro para editar. Depois é importar a lista e começar a ligar, um lead por vez.")}
+          </p>
           {podeGerenciar ? (
-            <Button onClick={() => criar.mutate()} disabled={criar.isPending} data-testid="criar-funil-cold-call">
-              {t("Criar funil de cold call")}
-            </Button>
+            <div>
+              <Button onClick={() => criar.mutate()} disabled={criar.isPending} data-testid="criar-funil-cold-call">
+                {t("Criar funil de cold call")}
+              </Button>
+            </div>
           ) : (
-            <p className="text-sm text-text-muted">{t("Peça a quem administra o CRM para criar o funil.")}</p>
+            <p className="text-[13px] text-text-subtle">{t("Peça a quem administra o CRM para criar o funil.")}</p>
           )}
-        </section>
+        </CartaoDoKit>
       </div>
     );
   }

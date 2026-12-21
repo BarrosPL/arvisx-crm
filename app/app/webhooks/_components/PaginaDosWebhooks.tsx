@@ -1,6 +1,8 @@
 import { redirect } from "next/navigation";
 
 import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { AbasDaArea } from "@/components/shell/AbasDaArea";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -20,7 +22,7 @@ export async function PaginaDosWebhooks({ aba }: { aba?: string }) {
   const canManage = !!activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
   if (!canManage) redirect("/app/inbox");
   const idioma = user.idioma;
-  const abaInicial = ABAS.find((a) => a === aba);
+  const abaAtual = ABAS.find((a) => a === aba);
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
@@ -30,8 +32,10 @@ export async function PaginaDosWebhooks({ aba }: { aba?: string }) {
           "Receba contatos de fora (landing pages, formulários) e crie automações que agem sozinhas.",
           idioma,
         )}
+        acoes={<BotaoConfigurarDaArea area="automacoes" />}
       />
-      <WebhooksClient abaInicial={abaInicial} />
+      <AbasDaArea area="automacoes" />
+      <WebhooksClient aba={abaAtual} />
     </div>
   );
 }

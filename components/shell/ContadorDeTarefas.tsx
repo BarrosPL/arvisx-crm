@@ -3,8 +3,8 @@
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
 import { resumoDasTarefas } from "@/lib/tarefas/tipos";
-import { Warning } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+import { SELO_DO_MENU, SELO_DO_MENU_COMPACTO } from "@/components/shell/selo-do-menu";
 
 /**
  * Quantas tarefas EM ABERTO são do usuário logado — o número ao lado de
@@ -66,18 +66,13 @@ export function ContadorDeTarefas({ compacto }: { compacto: boolean }) {
       aria-label={rotulo}
       title={rotulo}
       className={cn(
-        // ArvisX: o selo segue os tokens de erro da marca (`bg-error-bg`/`text-error-fg`).
-        // O atraso se distingue pelo ícone de aviso e pelo "· N atrasada(s)", que não
-        // dependem de cor.
-        "flex items-center justify-center gap-0.5 text-[11px] leading-[18px] font-semibold tabular-nums",
-        compacto ? "absolute top-1 right-1 h-2 w-2 rounded-full bg-error" : "ml-auto h-[18px] min-w-[18px] rounded-full px-[5px] text-center bg-error-bg text-error-fg",
+        // Selo do protótipo (`.badge`): só o número. O atraso fica no rótulo
+        // ("· N atrasada(s)"), lido pelo leitor de tela e no title.
+        compacto ? SELO_DO_MENU_COMPACTO : SELO_DO_MENU,
       )}
     >
       {compacto ? null : (
-        <>
-          {atrasadas > 0 && <Warning size={10} aria-hidden />}
-          {abertas}
-        </>
+abertas
       )}
     </span>
   );

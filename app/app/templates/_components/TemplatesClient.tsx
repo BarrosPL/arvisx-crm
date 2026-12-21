@@ -381,7 +381,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
   return (
     <div className="space-y-4">
       {cabecalho}
-      <p className="text-sm text-text-subtle">
+      <p className="text-[13px] text-text-subtle">
         {t("Grupos organizam as respostas por etapa da venda. Eles são opcionais. Digite / na conversa para usar.")}
       </p>
       {templates?.length ? (

@@ -164,7 +164,14 @@ export function DetalheDaCampanha({ id }: { id: string }) {
 
       <CabecalhoDaTela
         titulo={c.name}
-        subtitulo={<EstadoDaCampanha status={c.status} />}
+        subtitulo={
+          // Protótipo `#/campanhas/c3`: a etiqueta do estado e, ao lado, a data
+          // que importa para ele ("criada 10/12").
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <EstadoDaCampanha status={c.status} />
+            <span>· {dataDoEstado(c, t, tagDeIdioma)}</span>
+          </span>
+        }
         acoes={
           <>
             {disponiveis.includes("testar") && (
@@ -300,11 +307,21 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         </DialogContent>
       </Dialog>
 
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+      {/* `.stats.stats--auto` do protótipo: cartões de no mínimo 150px, e a
+          fatia de quem respondeu (sobre as enviadas) embaixo do número. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5 lg:gap-4">
         <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} />
         <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? null} />
         <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? null} />
-        <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? null} />
+        <Numero
+          titulo={t("Responderam")}
+          valor={m?.contagem.responderam ?? null}
+          nota={
+            m && m.contagem.enviados > 0
+              ? `${Math.round((m.contagem.responderam / m.contagem.enviados) * 100)}%`
+              : undefined
+          }
+        />
       </div>
 
       {metricas.isError && (
@@ -320,9 +337,9 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         // `.meter` do protótipo: rótulo e porcentagem em cima, a barra embaixo
         // e a linha pequena de quem ainda falta.
         <section className="grid gap-2" aria-label={t("Progresso")}>
-          <div className="flex items-baseline justify-between text-sm">
-            <h2 className="font-medium">{t("Progresso")}</h2>
-            <span className="font-semibold tabular-nums">{progresso}%</span>
+          <div className="flex items-baseline justify-between text-[13px]">
+            <h2>{t("Progresso do envio")}</h2>
+            <b className="font-semibold tabular-nums">{progresso}%</b>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
             <div
@@ -335,7 +352,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
               aria-label={t("Progresso do envio")}
             />
           </div>
-          <p className="text-sm text-text-subtle">
+          <p className="text-[13px] text-text-subtle">
             {m.contagem.pendentes} {t("ainda não enviadas")} · {m.contagem.falharam} {t("falharam")}{" "}
             · {m.contagem.optOut} {t("pediram para parar")}
           </p>
@@ -397,8 +414,8 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                 onClick={() => setFiltroDeStatus(valor)}
                 className={
                   filtroDeStatus === valor
-                    ? "inline-flex min-h-9 items-center gap-2 rounded-full border border-cta bg-cta px-3.5 text-sm font-semibold text-bg"
-                    : "inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-text-muted hover:bg-surface-elevated hover:text-text"
+                    ? "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-text bg-text px-3 text-[13px] font-medium text-bg"
+                    : "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 text-[13px] font-medium text-text-muted hover:border-text-subtle hover:text-text"
                 }
               >
                 {rotulo}
@@ -887,15 +904,29 @@ function numero(valor: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function Numero({ titulo, valor }: { titulo: string; valor: number | null }) {
+function Numero({ titulo, valor, nota }: { titulo: string; valor: number | null; nota?: string }) {
   return (
-    <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
+    <div className="grid content-start gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
       <p className="text-xs font-medium text-text-subtle">{titulo}</p>
-      <p className="font-display text-2xl font-semibold leading-[1.05] tracking-tight tabular-nums lg:text-3xl">
+      <p className="font-display text-2xl font-[650] leading-[1.05] tracking-tight tabular-nums lg:text-3xl">
         {valor ?? "—"}
       </p>
+      {nota ? <em className="text-xs font-semibold not-italic text-success-fg">{nota}</em> : null}
     </div>
   );
+}
+
+/** A data que importa para o estado (a mesma régua da lista de campanhas). */
+function dataDoEstado(
+  c: { status: string; scheduled_at?: string | null; started_at?: string | null; completed_at?: string | null; created_at: string },
+  t: (s: string) => string,
+  idioma: string,
+): string {
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" });
+  if (c.status === "scheduled" && c.scheduled_at) return `${t("começa")} ${fmt(c.scheduled_at)}`;
+  if (c.completed_at) return `${t("terminou")} ${fmt(c.completed_at)}`;
+  if (c.started_at) return `${t("começou")} ${fmt(c.started_at)}`;
+  return `${t("criada")} ${fmt(c.created_at)}`;
 }
 
 const ROTULO_DA_ACAO: Record<AcaoDeCampanha, string> = {

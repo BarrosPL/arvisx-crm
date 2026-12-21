@@ -5,6 +5,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { atualizacaoPelaTelaLigada } from "@/lib/system/atualizacao-pela-tela";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Configurações" };
@@ -35,7 +36,6 @@ export const metadata: Metadata = { title: "Configurações" };
 export default async function SettingsHubPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
-  const idioma = user.idioma;
   const admin = createAdminClient();
 
   const ligados = await modulosLigados(admin, activeOrg?.orgId);
@@ -54,6 +54,7 @@ export default async function SettingsHubPage() {
     // Modelos de proposta moram neste hub, e só existem com a capacidade ligada.
     activeOrg ? await capacidadesDaOrganizacao(admin, activeOrg.orgId) : [],
     agencia,
+    Boolean(user.is_platform_admin && !user.support && atualizacaoPelaTelaLigada()),
   );
-  return <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} idioma={idioma} />;
+  return <HubDasConfiguracoes secoes={secoes} nomeDaEmpresa={activeOrg?.name ?? null} />;
 }

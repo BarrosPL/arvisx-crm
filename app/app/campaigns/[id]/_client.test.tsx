@@ -252,7 +252,7 @@ describe("detalhe da campanha de e-mail (sem número)", () => {
     render(<DetalheDaCampanha id="c1" />);
 
     expect(screen.getByText("Newsletter de novembro")).toBeInTheDocument();
-    expect(screen.getByText("Progresso")).toBeInTheDocument();
+    expect(screen.getByText("Progresso do envio")).toBeInTheDocument();
     expect(screen.queryByTestId("o-que-segura")).toBeNull();
   });
 });

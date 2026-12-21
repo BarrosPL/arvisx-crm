@@ -46,6 +46,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/connections/ConnectionHealthDot", () => ({
   ConnectionHealthDot: () => null,
 }));
+vi.mock("@/components/shell/ContadorDeAlertas", () => ({ ContadorDeAlertas: () => null }));
 vi.mock("@/components/shell/ContadorDeCasos", () => ({ ContadorDeCasos: () => null }));
 vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null }));
 vi.mock("@/components/shell/ContadorDeTarefas", () => ({ ContadorDeTarefas: () => null }));
@@ -85,6 +86,8 @@ describe("o contrato de classes do menu é fechado e declarado", () => {
       analise: "nav-grupo-analise",
       organizacao: "nav-grupo-organizacao",
       modulos: "nav-grupo-modulos",
+      // Rodada de fidelidade: grupo "Automações" do menu do protótipo.
+      automacoes: "nav-grupo-automacoes",
     });
   });
 
@@ -132,7 +135,7 @@ describe("o menu desenha as classes do contrato", () => {
     comoAdmin();
     render(<Sidebar collapsed={false} />);
 
-    const inbox = screen.getByRole("link", { name: /Inbox/ });
+    const inbox = screen.getByRole("link", { name: /Conversas/ });
     expect(inbox.className).toContain("nav-item-inbox");
     // E a classe do item não vaza para o link vizinho de outro grupo.
     const funis = screen.getByRole("link", { name: "Funis" });
@@ -140,25 +143,19 @@ describe("o menu desenha as classes do contrato", () => {
     expect(funis.className).not.toContain("nav-item-inbox");
   });
 
-  it("o grupo do rodapé fixo também carrega a sua classe, e os links dele a do destino", () => {
-    // `organizacao` não é desenhado no loop dos grupos: o Sidebar o tira da
-    // lista e o põe no rodapé, FORA da nav principal. A doc promete
-    // `nav-grupo-organizacao` nos três idiomas, então o rodapé tem de tê-la.
+  it("Organização é grupo do menu (protótipo), e os links dele levam a classe do destino", () => {
+    // Rodada de fidelidade: Organização deixou o rodapé fixo e virou o último
+    // grupo do menu, como no protótipo; a classe `nav-grupo-organizacao` segue.
     comoAdmin();
-    const { container } = render(<Sidebar collapsed={false} />);
+    render(<Sidebar collapsed={false} />);
 
     const nav = screen.getByRole("navigation", { name: "Navegação principal" });
-    const rodape = container.querySelector(`.${classeDoGrupo(GRUPO_NO_RODAPE)}`);
-    if (!rodape) throw new Error("esperava a classe do grupo no rodapé fixo");
-    expect(nav.contains(rodape), "o rodapé fica fora da nav principal").toBe(false);
-
-    const configuracoes = within(rodape as HTMLElement).getByRole("link", { name: "Configurações" });
+    const grupo = nav.querySelector(`.${classeDoGrupo(GRUPO_NO_RODAPE)}`);
+    if (!grupo) throw new Error("esperava o grupo Organização no menu");
+    const configuracoes = within(grupo as HTMLElement).getByRole("link", { name: "Configurações", hidden: true });
     expect(configuracoes.className).toContain("nav-item-settings");
-    // ArvisX: a Ajuda está fora do menu do cliente (sem `sidebar: true` em
-    // lib/navigation/catalogo.ts); o link de socorro do rodapé é o "Guia de uso".
-    expect(within(rodape as HTMLElement).queryByRole("link", { name: "Ajuda" })).toBeNull();
-    const guia = within(rodape as HTMLElement).getByRole("link", { name: "Guia de uso" });
-    expect(guia.className).toContain("nav-item-ajuda-treinamento");
+    const ajuda = within(grupo as HTMLElement).getByRole("link", { name: "Ajuda e treinamento", hidden: true });
+    expect(ajuda.className).toContain("nav-item-ajuda");
   });
 
   it("a classe do grupo também existe recolhido (o CSS não pode depender do modo)", () => {
@@ -218,7 +215,7 @@ describe("o hub e o item aberto também são alvos estáveis do CSS do dono", ()
 
     const ativos = Array.from(container.querySelectorAll(".nav-item-ativo"));
     expect(ativos).toHaveLength(1);
-    expect(ativos[0]).toBe(screen.getByRole("link", { name: /Inbox/ }));
+    expect(ativos[0]).toBe(screen.getByRole("link", { name: /Conversas/ }));
     expect(screen.getByRole("link", { name: "Funis" }).className).not.toContain("nav-item-ativo");
   });
 

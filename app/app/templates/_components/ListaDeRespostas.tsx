@@ -120,10 +120,11 @@ function ItemDeResposta({
         </span>
       )}
       <div className="min-w-0 flex-1">
-        <div className="truncate font-semibold">
+        {/* `.list__title` do protótipo: 14px/600, o atalho em mono na cor ouro. */}
+        <div className="truncate text-sm font-semibold">
           {template.shortcut ? (
             <>
-              <span className="font-mono font-normal text-ouro-texto">/{template.shortcut}</span>
+              <span className="font-mono font-semibold text-ouro-texto">/{template.shortcut.replace(/^\/+/, "")}</span>
               {" · "}
             </>
           ) : null}

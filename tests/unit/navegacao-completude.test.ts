@@ -35,11 +35,13 @@ const NAV_ALLOWLIST: Record<string, string> = {
   "/app/connections/nova":
     "escolha do tipo de canal (protótipo #/conexoes/nova), alcançada pelo botão «Adicionar canal» de Conexões",
   "/app/automacoes":
-    "área Automações do protótipo: a mesma tela de Webhooks (aba Automações); o registro da área no menu é da casca, e /app/webhooks redireciona para cá",
+    "área Automações do protótipo: a mesma tela de Webhooks (aba Automações); alcançada pelas abas da área (lib/navigation/areas.ts), e /app/webhooks redireciona para cá",
   "/app/automacoes/webhooks":
-    "área Automações do protótipo: a mesma tela de Webhooks; /app/webhooks redireciona para cá",
+    "área Automações do protótipo, aba Webhooks (lib/navigation/areas.ts); /app/webhooks redireciona para cá",
   "/app/automacoes/followups":
-    "área Automações do protótipo: a mesma tela de /app/ai/followups (que segue no menu de Agentes de IA)",
+    "área Automações do protótipo: aba Follow-ups (lib/navigation/areas.ts), a mesma tela de /app/ai/followups (que segue no menu de Agentes de IA)",
+  "/app/mais":
+    "a tela Mais do celular (protótipo #/mais): é o próprio inventário do menu, alcançada pela quinta aba da barra inferior",
   "/app/ai/agents/new":
     "sub-fluxo de criar agente, alcançado pelo botão dentro da lista de Agentes",
   "/app/team/invite": "sub-fluxo de convite, alcançado de dentro de Equipe",

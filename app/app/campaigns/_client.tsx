@@ -16,7 +16,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useCampanhas } from "@/hooks/campanhas/useCampanhas";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
-import { Gear, Megaphone, Plus } from "@/lib/ui/icons";
+import { CaretDown, Megaphone, Plus, SlidersHorizontal } from "@/lib/ui/icons";
 import { CabecalhoDaTela, GradeDeItens, ItemDaGrade } from "@/components/operacao/kit";
 import { STATUS_DA_CAMPANHA } from "@/lib/campanhas/tipos";
 
@@ -40,7 +40,7 @@ export function ListaDeCampanhas() {
           <>
             <Button variant="outline" asChild>
               <Link href="/app/campaigns/settings">
-                <Gear aria-hidden />
+                <SlidersHorizontal aria-hidden />
                 {t("Configuração")}
               </Link>
             </Button>
@@ -58,9 +58,11 @@ export function ListaDeCampanhas() {
         <label className="sr-only" htmlFor="filtro-status">
           {t("Situação")}
         </label>
+        {/* `.select` do protótipo: largura do conteúdo, seta própria à direita. */}
+        <div className="relative max-sm:w-full">
         <select
           id="filtro-status"
-          className="h-10 rounded-sm border border-border bg-surface px-3 text-sm max-sm:w-full"
+          className="h-10 appearance-none rounded-sm border border-border bg-surface pl-3 pr-9 text-sm max-sm:w-full"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
@@ -71,6 +73,8 @@ export function ListaDeCampanhas() {
             </option>
           ))}
         </select>
+        <CaretDown size={16} aria-hidden className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-text-muted" />
+        </div>
       </div>
 
       {q.isLoading ? (
@@ -178,7 +182,7 @@ function quando(
   idioma: string,
 ): string {
   const fmt = (iso: string) =>
-    new Date(iso).toLocaleString(idioma, { dateStyle: "short", timeStyle: "short" });
+    new Date(iso).toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" });
   if (c.status === "scheduled" && c.scheduled_at) return `${t("começa")} ${fmt(c.scheduled_at)}`;
   if (c.completed_at) return `${t("terminou")} ${fmt(c.completed_at)}`;
   if (c.started_at) return `${t("começou")} ${fmt(c.started_at)}`;

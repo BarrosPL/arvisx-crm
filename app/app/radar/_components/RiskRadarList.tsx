@@ -1,8 +1,10 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useT } from "@/hooks/i18n/useT";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -48,6 +50,13 @@ export function destinoDaDemandaSemPasso(demanda: {
 export function RiskRadarList() {
   const t = useT();
   const { data, isLoading } = useAtRiskLeads();
+  // O nome de quem atende (a linha de baixo de "Com atendente" no protótipo),
+  // pela mesma lista de membros que o quadro usa para o dono do negócio.
+  const { data: membros } = useAssignableMembers(true);
+  const nomesDosAtendentes = React.useMemo(
+    () => new Map((membros ?? []).map((m) => [m.user_id, m.full_name])),
+    [membros],
+  );
 
   if (isLoading) {
     // O esqueleto do próprio layout (protótipo `#/radar`): contadores e cartão.
@@ -101,6 +110,8 @@ export function RiskRadarList() {
       {/* Os contadores do protótipo (`.stats`): crítico, em risco, em voo. */}
       <div data-testid="radar-counts">
         <Contadores
+          // `K.stats` do protótipo é `.stats--auto`: cartões de 150px no mínimo.
+          className="grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
           itens={[
             { rotulo: t("crítico"), valor: data.counts.critico },
             { rotulo: t("em risco"), valor: data.counts.em_risco },
@@ -137,7 +148,7 @@ export function RiskRadarList() {
             </div>
             <ul className="divide-y divide-border">
               {data.items.map((lead) => (
-                <RadarRow key={lead.id} lead={lead} />
+                <RadarRow key={lead.id} lead={lead} nomes={nomesDosAtendentes} />
               ))}
               {semPasso.slice(0, 8).map((d) => (
                 <LinhaDaDemanda key={d.id} demanda={d} />
@@ -317,7 +328,7 @@ function LinhaDaDemanda({ demanda }: { demanda: DemandaSemProximoPasso }) {
   );
 }
 
-function RadarRow({ lead }: { lead: AtRiskLead }) {
+function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string | null> }) {
   const t = useT();
   // Sem conversa não há inbox para abrir: o destino é o QUADRO do funil onde o
   // negócio está — e com o `?lead=` junto, porque sem ele o board abre no funil
@@ -344,8 +355,11 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
           ? t("Assistente na conversa")
           : t("Sem dono");
   // A linha de baixo do protótipo: o nome de quem está com a demanda.
+  const nomeDoAtendente = lead.owner_user_id ? (nomes.get(lead.owner_user_id) ?? null) : null;
   const detalheDoDono =
-    lead.owner_kind === "ai" ? `${t("Agente:")} ${lead.owner_agent_name ?? t("sem nome")}` : null;
+    lead.owner_kind === "ai"
+      ? `${t("Agente:")} ${lead.owner_agent_name ?? t("sem nome")}`
+      : nomeDoAtendente;
 
   // "Assumir" é tirar da IA e trazer para si: continua valendo enquanto não há
   // dono HUMANO — dono agente não bloqueia o handoff, é justamente o caso dele.
@@ -382,7 +396,7 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
   return (
     <li data-testid="radar-item" data-risk={lead.risk} className={GRADE_DA_LINHA}>
       <Link href={href} className="min-w-0 flex-1 px-4 pt-3 md:p-0 md:py-3">
-        <p className="truncate font-semibold">{lead.contact_name ?? lead.title}</p>
+        <p className="truncate text-sm font-semibold">{lead.contact_name ?? lead.title}</p>
         <p className="mt-0.5 truncate text-[13px] tabular-nums text-text-subtle">
           {lead.contact_name ? `${lead.title} · ` : ""}
           {t("parado")} {haQuanto(lead.hours_since_activity, t)}
