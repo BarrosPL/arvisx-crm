@@ -2,9 +2,11 @@
 import { useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import { PlatformModeBanner } from "./PlatformModeBanner";
-import { AvisoSemSmtp } from "./AvisoSemSmtp";
+import { AvisoSemSmtp, SemSmtpContext } from "./AvisoSemSmtp";
+
+/** Telas que já desenham o aviso sem SMTP abaixo do título (`CabecalhoDoAdmin`). */
+const TELAS_COM_CABECALHO_DO_ADMIN = ["/admin", "/admin/dashboard"];
 import { AdminSidebar } from "./AdminSidebar";
-import { BuscaDoAdmin } from "./BuscaDoAdmin";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { Button } from "@/components/ui/button";
@@ -83,77 +85,51 @@ export function AdminShell({
     setMobileNavOpen(false);
   }
 
+  const t2 = t;
   return (
     <TooltipProvider>
-      <div className="flex min-h-screen w-full flex-col overflow-x-clip bg-background">
-        <PlatformModeBanner />
-        {/* Logo abaixo da tarja do modo plataforma: as duas são o topo
-            persistente deste painel — ver a medição de largura em
-            `PlatformModeBanner.tsx` e a decisão de lugar em `AvisoSemSmtp.tsx`. */}
-        {semSmtp ? <AvisoSemSmtp /> : null}
-        <div className="flex flex-1">
+      <SemSmtpContext.Provider value={semSmtp}>
+        {/* RODADA DE FIDELIDADE (21/12/2026): casca do protótipo aprovado
+            (`navAdmin` + `X.band` em assets/completo-admin.js). O menu ocupa a
+            altura toda à esquerda; a tarja MODO PLATAFORMA gruda no topo da
+            coluna do conteúdo; o aviso sem SMTP mora no conteúdo
+            (`CabecalhoDoAdmin`). No celular, a gaveta do menu abre pelo botão
+            ao lado do título. */}
+        <div className="flex min-h-dvh w-full overflow-x-clip bg-bg">
           <AdminSidebar userEmail={userEmail} modulosLigados={modulosLigados} />
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 p-0 lg:hidden">
-              <SheetTitle className="sr-only">{t("Menu de navegação")}</SheetTitle>
+              <SheetTitle className="sr-only">{t2("Menu de navegação")}</SheetTitle>
               <AdminSidebar userEmail={userEmail} variant="mobile" modulosLigados={modulosLigados} />
             </SheetContent>
           </Sheet>
-          {/*
-            Design "Folha": de `md` para cima esta coluna é a FOLHA — uma
-            superfície branca só, recuada 8px, com fio fino e cantos de 14px. O
-            menu fica solto sobre a névoa (`bg-background`) ao lado. As classes
-            `folha`/`folha-topo` moram no fim de `app/globals.css`.
-
-            Duas diferenças para `app/app/_components/AppShell.tsx`, as duas de
-            propósito:
-            - não há `min-h-[calc(100dvh-…-var(--folha-vao))]` aqui: a coluna já
-              se estica pelo `flex-1` da linha, abaixo das tarjas, e o recuo da
-              folha sai dessa altura sozinho. Tela do admin que venha a se medir
-              por `100dvh` desconta `var(--folha-vao,0px)`, como a Inbox do app.
-            - entre `md` e `lg` o menu fixo não está no DOM (vira gaveta), e a
-              folha encostaria na borda esquerda: `md:max-lg:ml-2!` devolve o
-              recuo. O `!` é necessário — `.folha` fica fora de `@layer` e
-              venceria o utilitário comum.
-          */}
-          <div className="folha flex min-w-0 flex-1 flex-col bg-surface md:max-lg:ml-2!">
-            {/* Barra do topo do painel. Nasceu só para carregar o hambúrguer
-                abaixo de `lg`, onde a sidebar fixa não está mais no DOM; agora
-                carrega também a BUSCA (⌘K), que é o que o painel não tinha e o
-                app do tenant já tinha. Ela existe nos dois tamanhos: no desktop
-                a busca fica à direita e o hambúrguer some.
-
-                `folha-topo` dá os cantos de cima da folha. Aqui a barra NÃO é
-                `sticky` (rola com a página, como sempre rolou): por isso
-                `relative` — as máscaras de canto da classe são absolutas — e
-                `top-0!`, que anula o `top` que a classe define para o topo
-                grudado do app e que, em `relative`, empurraria a barra 8px. */}
-            <header className="folha-topo relative top-0! flex h-14 items-center gap-2 border-b bg-surface px-3 md:px-5">
+          <div className="flex min-w-0 flex-1 flex-col">
+            <PlatformModeBanner />
+            <div className="flex h-12 items-center gap-2 border-b border-border bg-surface px-3 lg:hidden">
               <Button
                 type="button"
                 variant="ghost"
                 size="icon"
-                className="shrink-0 lg:hidden"
+                className="shrink-0"
                 onClick={() => setMobileNavOpen(true)}
-                aria-label={t("Abrir menu de navegação")}
+                aria-label={t2("Abrir menu de navegação")}
               >
                 <List size={20} aria-hidden />
               </Button>
-              <span className="text-sm font-semibold tracking-tight lg:hidden">
-                {t("Admin Plataforma")}
-              </span>
-              <div className="ml-auto">
-                <BuscaDoAdmin modulosLigados={modulosLigados} />
-              </div>
-            </header>
-            {/* `overflow-x-hidden` como rede de segurança — mesmo motivo do
-                `AppShell` (ver comentário lá): se algo estourar a largura, a
-                PÁGINA não rola de lado; quem precisa de scroll horizontal é
-                o componente específico, contido nele mesmo. */}
-            <main className="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-6">{children}</main>
+              <span className="text-sm font-semibold tracking-tight">{t2("Admin Plataforma")}</span>
+            </div>
+            <main className="respiro-da-pagina flex-1 overflow-x-hidden">
+              {/* Telas ainda sem `CabecalhoDoAdmin`: o aviso fica no alto do conteúdo. */}
+              {TELAS_COM_CABECALHO_DO_ADMIN.includes(pathname) ? null : (
+                <div className="mb-6 empty:hidden">
+                  <AvisoSemSmtp />
+                </div>
+              )}
+              {children}
+            </main>
           </div>
         </div>
-      </div>
+      </SemSmtpContext.Provider>
     </TooltipProvider>
   );
 }

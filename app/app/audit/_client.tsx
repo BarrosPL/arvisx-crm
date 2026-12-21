@@ -19,6 +19,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import { useAuditQuery, type AuditFilters } from "@/hooks/audit/useAuditQuery";
 
 function fmtDate(iso: string, idioma: string): string {
@@ -80,6 +81,11 @@ export function AuditClient() {
   );
 
   const q = useAuditQuery(filters);
+  // O protótipo mostra o NOME de quem agiu; o id curto fica só para quem já saiu da equipe.
+  const equipe = useTeamMembers();
+  const nomeDoAtor = new Map(
+    (equipe.data?.data ?? []).map((m) => [m.user_id, m.full_name || m.email || m.user_id.slice(0, 8)] as const),
+  );
   const rows = useMemo(() => q.data?.pages.flatMap((p) => p.data) ?? [], [q.data]);
 
   function handleExport() {
@@ -177,7 +183,7 @@ export function AuditClient() {
                     {r.acting_as_platform_admin
                       ? "platform_admin"
                       : r.actor_user_id
-                        ? r.actor_user_id.slice(0, 8)
+                        ? (nomeDoAtor.get(r.actor_user_id) ?? r.actor_user_id.slice(0, 8))
                         : r.actor_api_token_id
                           ? `token:${r.actor_api_token_id.slice(0, 8)}`
                           : "system"}
