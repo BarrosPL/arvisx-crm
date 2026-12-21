@@ -637,6 +637,16 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] SystemPromptEditor: prompt de 20 a 10.000 caracteres, inserir Placeholders — ``/app/ai/agents/[id]`` (`components/ai/SystemPromptEditor.tsx`) · protótipo ``#/agentes/lia``
 - [ ] GuardrailsEditor: adicionar/remover guardrail (conteúdo sensível, exigir citação, termo proibido, janela 7h-22h, pular se pediu humano) — ``/app/ai/agents/[id]`` (`components/ai/GuardrailsEditor.tsx`) · protótipo ``#/agentes/lia``
 
+#### Desvios da 2ª passada (Etapa 7, frente agentes-ia)
+
+- Cartão do agente: o protótipo mostra conversas, versão, "atualizado" e canais; o app não tem esses números na lista. Ficaram de fora (nada inventado) e o cartão mostra Tipo e Prioridade, que já existiam.
+- Lista: o seletor "Tipo do agente" continua na barra (o protótipo não tem; sem ele o filtro sumiria). Status virou pílulas.
+- Aviso "equipe pausada pelo plano": sem o botão "Ver planos" (não existe no app).
+- Editor: os botões (Descartar, Salvar rascunho, Publicar) e as etiquetas de estado moram no cabeçalho, mas só aparecem na aba Configuração, porque são o estado do formulário.
+- Abas com endereço por `?aba=` (configuracao, teste, capacidades, execucoes, historico, propostas), não por segmento de caminho. A antiga aba "Desempenho" virou Execuções, Histórico e Propostas.
+- Papéis do agente continuam escolha única (pílulas com o mesmo comportamento das abas antigas).
+- Modo de operação virou dois cartões de rádio (Automático / Assistido); o salvamento é o mesmo PATCH.
+
 ### Etapa 8 — Atendimento (27 funções)
 
 **Estado: PR da branch `visual/etapa-8-atendimento`** (base `visual/integracao`), primeira passada: títulos de Comentários, Respostas rápidas, Radar de risco e Atividades no tamanho do `.page__title` (36px na tela larga). O resto destas telas já herda os tokens e os componentes base da etapa 1 (superfícies, botões, campos, etiquetas, abas); nenhuma função mudou. Pendente: conferir cartão a cartão contra os prints `inbox_comentarios`, `respostas`, `radar` e `atividades` do protótipo.
@@ -1209,6 +1219,14 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Indicadores: custo, chamadas, turnos, custo médio, cache, passaram para pessoa, tempo de chamada — ``/app/ai/usage`` (`app/app/ai/usage/_client.tsx`) · protótipo ``#/ia/uso``
 - [ ] Gráficos diários: custo, tokens, latência, handoff (%); "Sem dados no período" — ``/app/ai/usage`` (`components/ai/UsageChart.tsx`) · protótipo ``#/ia/uso``
 
+#### Desvios da 2ª passada (Etapa 16, frente agentes-ia)
+
+- Hub `/app/ai`: variante local do NavHub (`app/app/ai/_components/HubDaIa.tsx`) com as seções Montar, Ensinar e Acompanhar na ordem do protótipo. A descrição do cartão saiu da vista e ficou no `title`. "Evolução" vem do grupo Análise do catálogo. "Aviso no WhatsApp" (não está no protótipo) entra no fim de Acompanhar. O NavHub compartilhado não mudou.
+- Follow-ups: abas Fluxos/Fila com `?aba=fila`; a aba Fila sem contador (o app não tem o número sem abrir a fila). O seletor de status continua ao lado da busca. A coluna "Versão publicada" mostra "publicada" ou "—": a lista não carrega o número da versão. As ações da linha (Renomear, Duplicar, Exportar, Excluir) continuam como botões, não menu "⋯".
+- Fluxos de atendimento: a tabela do protótipo tem a coluna "Etapas"; a lista não carrega a contagem, então usa a mesma tabela dos follow-ups. O guia "Como usar" fica entre a busca e a lista.
+- O que o agente sabe: "Quem prepara a base" (chave de conhecimento) vem logo depois do estado da base; arquivados viram "Arquivados (N) no acervo.".
+- Uso de IA: o botão de editar o orçamento continua dentro do cartão de orçamento (o mesmo modal de antes), não no cabeçalho como "Editar limite"; a frase longa do cabeçalho saiu (o protótipo só tem o título).
+
 ### Etapa 17 — Assistente Vix (27 funções)
 
 **Estado: sem mudança nesta passada.** O Vix (lançador, painel HUD, orbe, missão) já segue o desenho próprio mesclado no PR #35 e herda os tokens da etapa 1; nada foi refeito, para não desfazer o onboarding nem a chave do assistente no cartão do Vix. Pendente: conferir contra `#/inbox/c/v1?vix` e `#/ia/vix/missao`.
@@ -1251,6 +1269,14 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] "Por onde começar": abrir conversa, conversa sem dono, negócio parado, tarefas; ou "Nada urgente agora" — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
 - [ ] Perguntas sugeridas: o que responder primeiro, retornos de hoje, desde ontem, semana vs. passada — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
 - [ ] Não mostrar / voltar a mostrar o resumo de manhã; Voltar para a conversa — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
+
+#### Desvios da 2ª passada (Etapa 17, visual do Vix "opção A", frente agentes-ia)
+
+- O painel virou tela cheia (HUD): cabeçalho com as mesmas ações, orbe de partículas em canvas no centro, conversa embaixo dele, cartões da conta (implantação) à esquerda e avisos à direita. Esc volta ao CRM e o Tab fica preso no Vix.
+- Cartões do protótipo sem dado no app ficaram de fora: "Seu teste", "Saúde do sistema", "Agentes" (com gráfico), "Últimos pedidos ao Vix" (o histórico continua no botão do cabeçalho) e as categorias de "O que posso pedir" (os atalhos continuam nas boas-vindas).
+- "Ampliar o painel" continua: em tela cheia alarga a coluna da conversa.
+- O modo guia já existia com anel de 4 px e cartão no canto; o CRM continua livre. Só o cartão ganhou a largura e a borda do protótipo.
+- Os estados "fechado com aviso" e "dica" do botão continuam os do lançador atual ("Perguntar ao Vix" não mudou).
 
 ### Etapa 18 — Configurações (165 funções)
 

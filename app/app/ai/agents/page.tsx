@@ -15,6 +15,7 @@ import type { AgentRow } from "@/hooks/ai/useAgent";
 import { CHAVE_DE_CONFIG } from "@/lib/ai/equipe-pronta/constantes";
 import { AgentsList } from "./_components/AgentsList";
 import { EquipeProntaDestaque } from "./_components/EquipeProntaDestaque";
+import { Aviso } from "../_components/visual";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";
@@ -90,42 +91,51 @@ export default async function AgentsListPage({
     agents.map((a) => a.id),
   );
 
+  const t = (texto: string) => traduzir(texto, idioma);
+
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      {pausadosPeloPlano.size > 0 ? (
-        <div
-          className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
-          role="status"
-          data-testid="equipe-pronta-pausada-pelo-plano"
-          data-agentes={pausadosPeloPlano.size}
-        >
-          {traduzir(
-            "Os agentes da Equipe de IA pronta estão pausados: o plano atual da empresa não inclui a equipe. Nada foi apagado, e eles voltam a atender quando o plano incluir.",
-            idioma,
-          )}
-        </div>
-      ) : null}
-      {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
-      <BlocoDoGuia segmento="setup-ai" />
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-            {traduzir("Agentes de IA", idioma)}
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            {traduzir("Configure os agentes que respondem conversas no WhatsApp e comentários no Instagram e no Facebook.", idioma)}
-          </p>
-        </div>
-        {equipePronta && equipeInstalada ? (
-          <div className="flex flex-wrap items-center gap-3" data-testid="atalho-equipe-pronta">
-            <Button asChild variant="outline" size="sm">
-              <Link href="/app/ai/equipe-pronta">{traduzir("Abrir a equipe pronta", idioma)}</Link>
-            </Button>
-          </div>
-        ) : null}
-      </header>
-      {equipePronta && !equipeInstalada ? <EquipeProntaDestaque modo={semAgentes ? "vazio" : "compacto"} /> : null}
-      <AgentsList initialData={agents} canWrite={canWrite} novo={novo} />
+    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+      <AgentsList
+        initialData={agents}
+        canWrite={canWrite}
+        novo={novo}
+        cabecalho={{
+          titulo: t("Agentes de IA"),
+          sub: t("Eles atendem junto com a equipe e passam a conversa quando precisam de alguém."),
+          // O atalho da equipe pronta só aparece quando ela já foi instalada e
+          // está no plano; antes disso, quem leva a ela é o destaque abaixo.
+          acoes:
+            equipePronta && equipeInstalada ? (
+              <div className="contents" data-testid="atalho-equipe-pronta">
+                <Button asChild variant="outline">
+                  <Link href="/app/ai/equipe-pronta">{t("Abrir a equipe pronta")}</Link>
+                </Button>
+              </div>
+            ) : null,
+        }}
+        acimaDaLista={
+          <>
+            {pausadosPeloPlano.size > 0 ? (
+              <Aviso
+                tipo="warning"
+                role="status"
+                data-testid="equipe-pronta-pausada-pelo-plano"
+                data-agentes={pausadosPeloPlano.size}
+                titulo={t("Os agentes da Equipe de IA pronta estão pausados")}
+              >
+                {t(
+                  "O plano atual da empresa não inclui a equipe. Nada foi apagado, e eles voltam a atender quando o plano incluir.",
+                )}
+              </Aviso>
+            ) : null}
+            {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
+            <BlocoDoGuia segmento="setup-ai" />
+            {equipePronta && !equipeInstalada ? (
+              <EquipeProntaDestaque modo={semAgentes ? "vazio" : "compacto"} />
+            ) : null}
+          </>
+        }
+      />
     </div>
   );
 }

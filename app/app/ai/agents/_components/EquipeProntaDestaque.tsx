@@ -44,18 +44,30 @@ export function EquipeProntaDestaque({ modo }: { modo: "vazio" | "compacto" }) {
   );
 
   if (modo === "compacto") {
+    // Protótipo `#/agentes`: cartão com título, frase, os quatro papéis em
+    // etiqueta de ouro com a frase de cada um, e os dois botões.
     return (
       <section
-        className="flex flex-wrap items-center justify-between gap-4 rounded-lg border border-border bg-surface p-5"
+        className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5"
         data-testid="equipe-pronta-destaque"
         data-modo="compacto"
       >
-        <div className="max-w-2xl">
-          <p className="font-semibold">{t("Equipe de IA pronta: quatro agentes para instalar em minutos")}</p>
+        <div className="space-y-1">
+          <h2 className="text-base font-semibold">{t("Equipe de IA pronta: quatro agentes para instalar em minutos")}</h2>
           <p className="text-sm text-muted-foreground">
             {t("Atendimento, agendamento, propostas e recuperação de vendas, com a revisão por perguntas e tudo em ensaio até você ativar.")}
           </p>
         </div>
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {agentes.map((a) => (
+            <li key={a.nome} className="text-sm">
+              <span className="mr-1.5 inline-flex min-h-6 items-center rounded-[5px] bg-ouro-fundo px-2 text-xs font-semibold text-ouro-texto">
+                {a.nome}
+              </span>
+              <span className="text-muted-foreground">{a.texto}</span>
+            </li>
+          ))}
+        </ul>
         {acoes}
       </section>
     );

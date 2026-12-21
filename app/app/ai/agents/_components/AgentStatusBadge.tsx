@@ -54,18 +54,28 @@ const LABEL: Record<AgentStatus, string> = {
   invalid: "Inválido",
 };
 
-const VARIANT: Record<AgentStatus, "default" | "secondary" | "outline" | "destructive"> = {
-  published: "default",
-  draft: "secondary",
-  paused: "outline",
-  archived: "outline",
-  invalid: "destructive",
+// Cores do protótipo (`.tag`): Publicado verde com ponto, Rascunho azul com ponto.
+const VARIANT: Record<AgentStatus, "success" | "info" | "neutral" | "error"> = {
+  published: "success",
+  draft: "info",
+  paused: "neutral",
+  archived: "neutral",
+  invalid: "error",
+};
+
+const COM_PONTO: Record<AgentStatus, boolean> = {
+  published: true,
+  draft: true,
+  paused: false,
+  archived: false,
+  invalid: false,
 };
 
 export function AgentStatusBadge({ status }: { status: AgentStatus }) {
   const t = useT();
   return (
     <Badge variant={VARIANT[status]} aria-label={`status: ${t(LABEL[status])}`}>
+      {COM_PONTO[status] ? <span aria-hidden className="size-1.5 rounded-full bg-current" /> : null}
       {t(LABEL[status])}
     </Badge>
   );

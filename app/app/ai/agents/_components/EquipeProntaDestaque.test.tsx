@@ -18,10 +18,11 @@ describe("EquipeProntaDestaque", () => {
     expect(screen.getByText(/Nada fala com os seus clientes antes disso/)).toBeInTheDocument();
   });
 
-  it("compacto: faixa curta, sem a grade dos quatro agentes", () => {
+  it("compacto: cartão do protótipo, com os quatro papéis em etiqueta e sem os ícones da grade", () => {
     render(<EquipeProntaDestaque modo="compacto" />);
     expect(screen.getByTestId("equipe-pronta-destaque")).toHaveAttribute("data-modo", "compacto");
-    expect(screen.queryByText("Retoma quem parou de responder.")).toBeNull();
+    expect(screen.getByText("Retoma quem parou de responder.")).toBeInTheDocument();
+    expect(screen.queryByText("Recomendado para começar")).toBeNull();
     expect(screen.getByRole("link", { name: /Montar minha equipe em minutos/ })).toBeInTheDocument();
   });
 

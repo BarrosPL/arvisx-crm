@@ -5,7 +5,8 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { CabecalhoDaPagina } from "../_components/visual";
+import { AbasDosFollowups } from "./_components/AbasDosFollowups";
 import { FlowsList } from "./_components/FlowsList";
 import { QueueTab } from "./_components/QueueTab";
 
@@ -41,27 +42,18 @@ export default async function FollowupFlowsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">Follow-ups</h1>
-          <p className="text-sm text-text-muted">
-            {t("Fluxos automáticos de reengajamento — silêncio, etapa, webhook ou resposta do contato, sem intervenção em cada mensagem.")}
-          </p>
-        </div>
-      </header>
-      <Tabs defaultValue="fluxos" className="flex flex-1 flex-col">
-        <TabsList>
-          <TabsTrigger value="fluxos">{t("Fluxos")}</TabsTrigger>
-          <TabsTrigger value="fila">{t("Fila")}</TabsTrigger>
-        </TabsList>
-        <TabsContent value="fluxos">
-          <FlowsList initialData={flows} canWrite={canWrite} />
-        </TabsContent>
-        <TabsContent value="fila">
-          <QueueTab canWrite={canWrite} />
-        </TabsContent>
-      </Tabs>
+    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+      {/* Protótipo `#/ia/followups`: os botões da lista moram à direita do título
+          (a lista os põe em `#acoes-dos-follow-ups`). */}
+      <CabecalhoDaPagina
+        titulo="Follow-ups"
+        sub={t("Fluxos automáticos de reengajamento — silêncio, etapa, webhook ou resposta do contato, sem intervenção em cada mensagem.")}
+        acoes={<div id="acoes-dos-follow-ups" className="contents" />}
+      />
+      <AbasDosFollowups
+        fluxos={<FlowsList initialData={flows} canWrite={canWrite} alvoDasAcoes="acoes-dos-follow-ups" />}
+        fila={<QueueTab canWrite={canWrite} />}
+      />
     </div>
   );
 }

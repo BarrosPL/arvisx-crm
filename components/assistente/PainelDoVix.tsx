@@ -76,6 +76,7 @@ import {
 import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
 import { LancadorDoVix, type BalaoDoVix } from "./LancadorDoVix";
 import { OrbeDoVix } from "./OrbeDoVix";
+import { OrbeDeParticulas } from "./OrbeDeParticulas";
 import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
 
 const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
@@ -552,6 +553,7 @@ export function PainelDoVix() {
   }, [itens.length]);
   const fim = useRef<HTMLDivElement | null>(null);
   const campo = useRef<HTMLTextAreaElement | null>(null);
+  const painel = useRef<HTMLElement | null>(null);
   const controleDaResposta = useRef<AbortController | null>(null);
   const pathname = usePathname();
   const destinoAtual = destinoDaTela(pathname);
@@ -1310,6 +1312,11 @@ export function PainelDoVix() {
   };
 
   const botaoDoCabecalho = "vix-hud-icone flex h-11 w-11 shrink-0 items-center justify-center md:h-9 md:w-9";
+  const fecharOPainel = () => {
+    escuta.current?.parar();
+    pararFala();
+    setAberto(false);
+  };
   const estadoDoOrbe = ouvindo ? "ouvindo" : falando ? "falando" : enviando ? "pensando" : "parado";
   const statusDoVix = ouvindo
     ? t("Ouvindo...")
@@ -1428,14 +1435,38 @@ export function PainelDoVix() {
 
       {aberto && (
         <aside
+          ref={painel}
           data-testid="vix-painel"
           data-largo={largo ? "sim" : "nao"}
+          data-tela-cheia="sim"
           role="dialog"
+          aria-modal="true"
           aria-label={t("Assistente")}
-          className={cn(
-            "vix-hud vix-hud-painel fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-hidden",
-            largo ? "max-w-[640px]" : "max-w-[420px]",
-          )}
+          onKeyDown={(e) => {
+            // Tela cheia (desenho "opção A"): Esc volta ao CRM e o Tab não sai do Vix.
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              fecharOPainel();
+              return;
+            }
+            if (e.key !== "Tab" || !painel.current) return;
+            const focaveis = Array.from(
+              painel.current.querySelectorAll<HTMLElement>(
+                'a[href], button:not([disabled]), textarea:not([disabled]), input:not([disabled]), select:not([disabled]), [tabindex]:not([tabindex="-1"])',
+              ),
+            ).filter((el) => el.offsetParent !== null || el === document.activeElement);
+            if (focaveis.length === 0) return;
+            const primeiro = focaveis[0]!;
+            const ultimo = focaveis[focaveis.length - 1]!;
+            if (e.shiftKey && document.activeElement === primeiro) {
+              e.preventDefault();
+              ultimo.focus();
+            } else if (!e.shiftKey && document.activeElement === ultimo) {
+              e.preventDefault();
+              primeiro.focus();
+            }
+          }}
+          className="vix-hud vix-hud-painel vix-tela-cheia fixed inset-0 z-50 flex w-full flex-col overflow-hidden bg-background"
         >
           <header className="vix-hud-linha flex items-center gap-1 border-b py-3 pl-4 pr-2">
             <span className="vix-marca vix-hud-cor shrink-0" data-testid="vix-marca" aria-hidden>
@@ -1512,16 +1543,19 @@ export function PainelDoVix() {
             <button
               type="button"
               aria-label={t("Fechar o assistente")}
-              onClick={() => {
-                escuta.current?.parar();
-                pararFala();
-                setAberto(false);
-              }}
-              className={botaoDoCabecalho}
+              title={t("Voltar ao CRM (Esc)")}
+              onClick={fecharOPainel}
+              className={cn(botaoDoCabecalho, "lg:ml-2 lg:w-auto lg:gap-2 lg:rounded-md lg:bg-text lg:px-3.5 lg:text-[12.5px] lg:font-semibold lg:text-background")}
             >
               <X size={17} aria-hidden />
+              <span aria-hidden className="hidden lg:inline">{t("Voltar ao CRM")}</span>
             </button>
           </header>
+
+          {/* Palco do HUD: cartões da conta à esquerda, o orbe e a conversa no centro, os avisos
+              à direita. No celular empilha: cartões em cima e a conversa embaixo, junto do campo. */}
+          <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[292px_minmax(0,1fr)_292px] lg:gap-6 lg:px-6 lg:pt-5">
+            <div className="flex max-h-[38vh] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto lg:order-1 lg:max-h-none lg:pb-4 lg:[&>*]:rounded-lg lg:[&>*]:border lg:[&>*]:border-border lg:[&>*]:bg-card lg:[&>*]:shadow-sm" data-testid="vix-coluna-conta" aria-label={t("Sua conta")} role="region">
 
           {implantacaoEmCurso && vista === "conversa" && (
             <TrilhaDaImplantacao
@@ -1532,6 +1566,8 @@ export function PainelDoVix() {
             />
           )}
 
+            </div>
+            <div className="flex max-h-[38vh] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto lg:order-3 lg:max-h-none lg:pb-4 lg:[&>*]:rounded-lg lg:[&>*]:border lg:[&>*]:border-border lg:[&>*]:bg-card lg:[&>*]:shadow-sm" data-testid="vix-coluna-avisos" aria-label={t("Avisos")} role="region">
           {estado?.avisos && (
             <AvisosDaConta
               avisos={estado.avisos}
@@ -1541,6 +1577,24 @@ export function PainelDoVix() {
               }}
             />
           )}
+            </div>
+
+            <section className="flex min-h-0 flex-1 flex-col items-center lg:order-2" aria-label="Vix">
+              <div className={cn("flex shrink-0 flex-col items-center", itens.length > 0 || vista !== "conversa" ? "pt-2" : "pt-4 lg:pt-6")}>
+                <OrbeDeParticulas
+                  estado={estadoDoOrbe}
+                  className={cn(
+                    "vix-hud-cor block aspect-square",
+                    itens.length > 0 || vista !== "conversa"
+                      ? "w-16 lg:w-24"
+                      : "w-[min(220px,56vw)] lg:w-[clamp(200px,min(36vh,30vw),380px)]",
+                  )}
+                />
+                <p aria-hidden className="vix-hud-mono mt-1 text-[11.5px] font-semibold uppercase tracking-[0.4em] text-[var(--vix-h)]">
+                  {statusDoVix}
+                </p>
+              </div>
+              <div className={cn("flex min-h-0 w-full flex-1 flex-col", largo ? "max-w-[860px]" : "max-w-[640px]")}>
 
           {vista === "resumo" && resumo ? (
             <PainelDoResumo
@@ -1623,9 +1677,6 @@ export function PainelDoVix() {
               )}
               {itens.length === 0 && procurouConversa && !(pronto && estado?.implantacao?.completa) && (
                 <div className="flex flex-col gap-2.5 text-[13.5px]" data-testid="vix-boas-vindas" data-modo={modo}>
-                  <span className="vix-hud-cor self-center" aria-hidden>
-                    <OrbeDoVix estado={estadoDoOrbe} tamanho={132} classeDaCor="vix-hud-cor" />
-                  </span>
                   {modo === "comeco" && (
                     <>
                       <p className="text-center text-[16px] font-medium leading-snug text-[var(--vix-forte)]">
@@ -1751,7 +1802,12 @@ export function PainelDoVix() {
             </div>
           )}
 
-          <footer className="vix-hud-linha border-t bg-[var(--vix-topo)] px-3 pb-3 pt-2.5">
+              </div>
+            </section>
+          </div>
+
+          <footer className="vix-hud-linha border-t bg-[var(--vix-topo)] px-3 pb-3 pt-2.5 lg:border-t-0 lg:bg-transparent lg:pb-5">
+            <div className="mx-auto w-full max-w-[680px]">
             {(ouvindo || falando || erroDeVoz) && (
               <div
                 className="vix-hud-corte-p mb-2 flex items-center justify-between gap-2 border border-[var(--vix-linha)] bg-[color-mix(in_srgb,var(--vix-h)_8%,transparent)] px-3 py-1.5 text-[12px] text-[var(--vix-h)]"
@@ -1844,6 +1900,7 @@ export function PainelDoVix() {
                   </button>
                 )}
               </div>
+            </div>
             </div>
           </footer>
         </aside>
