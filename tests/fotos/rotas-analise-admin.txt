@@ -8,8 +8,9 @@
 /app/painel
 # Cobrança
 /app/faturamento
+/app/comandas
 /app/fora-do-plano
-/account-suspended
+suspensa
 /app/settings/billing
 # LGPD e auditoria
 /app/lgpd/requests
