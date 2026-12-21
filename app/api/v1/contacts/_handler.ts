@@ -40,6 +40,7 @@ import {
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { listaLegivel } from "@/lib/leads/activity-vocabulary";
 import { registraFalhaDeAtividade } from "@/lib/leads/activity-write-failure";
+import { sincronizarTituloDosNegocios } from "@/lib/contacts/sincronizar-titulo-dos-negocios";
 import { atribuirConversaDoCadastroAoCriador } from "@/lib/contacts/conversa-do-criador";
 import type {
   ContactCreate,
@@ -925,7 +926,7 @@ export async function patchContactHandler(
     // patch dele passou a ser MERGE (ver abaixo), e merge precisa do estado
     // anterior.
     .select(
-      "id, organization_id, is_anonymized, tags, email, phone_number, name, display_name, consent, custom_fields",
+      "id, organization_id, is_anonymized, tags, email, phone_number, name, display_name, address_book_name, consent, custom_fields",
     )
     .eq("organization_id", ctx.organization_id)
     .eq("id", contactId)
@@ -1225,6 +1226,23 @@ export async function patchContactHandler(
       .then(({ error }) => {
         if (error) console.error("[contacts.patch] emit_event failed", error.message);
       });
+  }
+
+  // O NOME MUDOU PELO INBOX: os negócios abertos que levavam o nome antigo
+  // acompanham. Só a pedido (`sincronizar_negocios`), e depois do UPDATE: o
+  // contato é a fonte, o título do card é a cópia.
+  if (
+    input.sincronizar_negocios === true &&
+    typeof patch.name === "string" &&
+    patch.name !== antes.name
+  ) {
+    await sincronizarTituloDosNegocios(
+      supabase,
+      ctx,
+      contact.id,
+      antes as Parameters<typeof sincronizarTituloDosNegocios>[3],
+      patch.name,
+    );
   }
 
   await audit({

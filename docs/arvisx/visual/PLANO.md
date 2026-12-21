@@ -45,6 +45,10 @@ Decisão do Lucas. O desenho Órbita fica; mudam só as cores. Branco e cinza do
 
 Etapas 24, 26, 27, 28 e 29: conferidas em 16/12 — as telas já pintam pelos tokens, então a paleta nova chega nelas sem mudança de componente. A segunda passada das etapas 8 a 25 contra os prints ficou para depois da entrada em produção (decisão do Lucas, 16/12).
 
+## Desvio aprovado: lápis no nome do contato no painel do inbox (21/12/2026)
+
+Aprovado pelo Lucas em 21/12/2026. O protótipo `frontend-novo` (e o `ATENDIMENTO-PROTOTIPO-EXATO.md`) não tem edição de nome; o painel do contato no inbox ganha um lápis ao lado do nome, e clicar no nome ou no lápis abre o campo ali mesmo (`components/inbox/NomeDoContatoEditavel.tsx`). Salvar também renomeia o título dos negócios abertos que levavam o nome antigo. É o único desvio do protótipo nessa tela; qualquer redesign do painel mantém o componente no lugar do nome.
+
 ## Etapa 1 — fundação (feita)
 
 - **Tokens** (`app/globals.css`):
