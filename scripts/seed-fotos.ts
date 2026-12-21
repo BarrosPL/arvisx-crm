@@ -1,0 +1,1258 @@
+/**
+ * O BANCO DAS FOTOS — dado COMPLETO para a câmera do visual, só no CI.
+ *
+ * Quem chama é `.github/workflows/fotos-visual.yml`, num Supabase LOCAL recém
+ * criado, depois dos seeds do e2e (`seed-e2e-credentials`, `seed-e2e-escalacao`,
+ * `seed-e2e-followup-agent`). Não é migration, não roda em produção e não entra
+ * no e2e obrigatório: existe para que cada tela fotografada tenha itens (lista
+ * vazia não prova layout) e para que os "detalhe" de `falhas.json` sumam.
+ *
+ * O dado é NEUTRO e multi-nicho (uma empresa de serviços/comércio qualquer):
+ * nada de nome ou valor do protótipo — a regra da rodada é comparar o LAYOUT.
+ *
+ * Banco fresco a cada run: o script não tenta ser idempotente. Cada bloco roda
+ * isolado; o que falha vira uma linha em `fotos-passada-2/preparo-falhas.json`
+ * (a spec junta em `falhas.json`) e o resto segue — a câmera nunca para por
+ * causa do preparo.
+ *
+ * Uso: pnpm exec tsx --env-file=.env.local scripts/seed-fotos.ts
+ */
+import * as fs from "node:fs";
+import * as path from "node:path";
+import { deflateSync } from "node:zlib";
+
+import { createClient } from "@supabase/supabase-js";
+import pg from "pg";
+
+import { anunciarDestino, credenciaisSupabaseDeTeste } from "./lib/env-de-teste";
+
+const cred = credenciaisSupabaseDeTeste();
+anunciarDestino("seed-fotos", cred);
+const admin = createClient(cred.url, cred.serviceRole, {
+  auth: { autoRefreshToken: false, persistSession: false },
+});
+const pool = new pg.Pool({ connectionString: cred.dbUrl });
+
+const SAIDA = "fotos-passada-2";
+const CREDS = path.join(process.cwd(), ".e2e-creds.json");
+const MIN = 60_000;
+const HORA = 60 * MIN;
+const DIA = 24 * HORA;
+
+type Creds = {
+  org_id: string;
+  users: Record<string, { id: string }>;
+  passagem?: { conversation_id: string; contact_id: string };
+  escalacao?: { conversation_id: string; contact_id: string };
+  followup_agent_fixtures?: { credential_id: string; channel_session_id: string };
+  [k: string]: unknown;
+};
+
+const falhas: Array<{ rota: string; largura: number; erro: string }> = [];
+
+async function passo<T>(nome: string, fn: () => Promise<T>): Promise<T | null> {
+  try {
+    const r = await fn();
+    console.info(`[seed-fotos] ok: ${nome}`);
+    return r;
+  } catch (erro) {
+    const msg = erro instanceof Error ? erro.message : String(erro);
+    console.warn(`[seed-fotos] FALHOU: ${nome}: ${msg}`);
+    falhas.push({ rota: `preparo: ${nome}`, largura: 0, erro: msg.slice(0, 300) });
+    return null;
+  }
+}
+
+async function q<T extends pg.QueryResultRow = { id: string }>(
+  sql: string,
+  params: unknown[] = [],
+) {
+  return (await pool.query<T>(sql, params)).rows;
+}
+
+const iso = (msAtras: number) => new Date(Date.now() - msAtras).toISOString();
+const daqui = (ms: number) => new Date(Date.now() + ms).toISOString();
+
+// ── mídia de exemplo (gerada aqui; nada baixado) ─────────────────────────────
+
+function crc32(buf: Buffer): number {
+  let c = ~0;
+  for (const b of buf) {
+    c ^= b;
+    for (let k = 0; k < 8; k++) c = c & 1 ? (c >>> 1) ^ 0xedb88320 : c >>> 1;
+  }
+  return ~c >>> 0;
+}
+
+/** PNG 480×320 com um degradê neutro (cinza → verde-acinzentado). */
+function pngDeExemplo(): Buffer {
+  const w = 480;
+  const h = 320;
+  const linhas: Buffer[] = [];
+  for (let y = 0; y < h; y++) {
+    const linha = Buffer.alloc(1 + w * 3);
+    for (let x = 0; x < w; x++) {
+      const t = (x + y) / (w + h);
+      linha[1 + x * 3] = Math.round(200 - 90 * t);
+      linha[2 + x * 3] = Math.round(210 - 60 * t);
+      linha[3 + x * 3] = Math.round(205 - 80 * t);
+    }
+    linhas.push(linha);
+  }
+  const bloco = (tipo: string, dados: Buffer) => {
+    const len = Buffer.alloc(4);
+    len.writeUInt32BE(dados.length);
+    const corpo = Buffer.concat([Buffer.from(tipo, "ascii"), dados]);
+    const crc = Buffer.alloc(4);
+    crc.writeUInt32BE(crc32(corpo));
+    return Buffer.concat([len, corpo, crc]);
+  };
+  const ihdr = Buffer.alloc(13);
+  ihdr.writeUInt32BE(w, 0);
+  ihdr.writeUInt32BE(h, 4);
+  ihdr[8] = 8;
+  ihdr[9] = 2;
+  return Buffer.concat([
+    Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
+    bloco("IHDR", ihdr),
+    bloco("IDAT", deflateSync(Buffer.concat(linhas))),
+    bloco("IEND", Buffer.alloc(0)),
+  ]);
+}
+
+/** WAV mono 8 kHz de 4 s com um tom baixo (o player precisa de duração). */
+function wavDeExemplo(): Buffer {
+  const taxa = 8000;
+  const n = taxa * 4;
+  const dados = Buffer.alloc(n);
+  for (let i = 0; i < n; i++)
+    dados[i] = 128 + Math.round(20 * Math.sin((2 * Math.PI * 220 * i) / taxa));
+  const cab = Buffer.alloc(44);
+  cab.write("RIFF", 0);
+  cab.writeUInt32LE(36 + n, 4);
+  cab.write("WAVE", 8);
+  cab.write("fmt ", 12);
+  cab.writeUInt32LE(16, 16);
+  cab.writeUInt16LE(1, 20);
+  cab.writeUInt16LE(1, 22);
+  cab.writeUInt32LE(taxa, 24);
+  cab.writeUInt32LE(taxa, 28);
+  cab.writeUInt16LE(1, 32);
+  cab.writeUInt16LE(8, 34);
+  cab.write("data", 36);
+  cab.writeUInt32LE(n, 40);
+  return Buffer.concat([cab, dados]);
+}
+
+async function subir(caminho: string, dados: Buffer, mime: string): Promise<void> {
+  const { error } = await admin.storage
+    .from("whatsapp-media")
+    .upload(caminho, dados, { contentType: mime, upsert: true });
+  if (error) throw new Error(`storage ${caminho}: ${error.message}`);
+}
+
+// ── o dado ───────────────────────────────────────────────────────────────────
+
+const ETIQUETAS_CONTATO = [
+  "Cliente recorrente",
+  "Orçamento",
+  "Indicação",
+  "Pós-venda",
+  "Prioridade",
+  "Atacado",
+];
+const ETIQUETAS_CONVERSA = ["Retorno", "Urgente", "Troca", "Entrega", "Primeira compra"];
+const CORES = [
+  "#2f855a",
+  "#2b6cb0",
+  "#b7791f",
+  "#9b2c2c",
+  "#6b46c1",
+  "#2c7a7b",
+  "#c05621",
+  "#4a5568",
+  "#276749",
+  "#975a16",
+  "#553c9a",
+];
+
+const NOMES_DA_EQUIPE: Record<string, string> = {
+  admin: "Regina Macedo",
+  manager: "Silvana Paiva",
+  agent: "Edgar Teles",
+  viewer: "Lauro Aragão",
+  dono: "Armando Lustosa",
+};
+
+/** Contatos neutros. O 1º vira o contato da conversa principal (a da passagem). */
+const CONTATOS = [
+  { nome: "Renata Valadares", email: "renata.valadares@exemplo.com.br", tel: "+5511987650101" },
+  { nome: "Caio Brandão", email: "caio.brandao@exemplo.com.br", tel: "+5521987650102" },
+  { nome: "Iolanda Siqueira", email: "iolanda.siqueira@exemplo.com.br", tel: "+5531987650103" },
+  { nome: "Heitor Toledo", email: "heitor.toledo@exemplo.com.br", tel: "+5541987650104" },
+  { nome: "Noemi Falcão", email: "noemi.falcao@exemplo.com.br", tel: "+5551987650105" },
+  { nome: "Eliseu Arruda", email: "eliseu.arruda@exemplo.com.br", tel: "+5561987650106" },
+  { nome: "Rosana Bittencourt", email: "rosana.bittencourt@exemplo.com.br", tel: "+5571987650107" },
+  { nome: "Sérgio Coimbra", email: "sergio.coimbra@exemplo.com.br", tel: "+5581987650108" },
+];
+
+const ETAPAS = [
+  { slug: "novo-contato", nome: "Novo contato", horas: 24, cor: "#4a5568" },
+  { slug: "qualificacao", nome: "Qualificação", horas: 48, cor: "#2b6cb0" },
+  { slug: "proposta", nome: "Proposta", horas: 72, cor: "#b7791f" },
+  { slug: "negociacao", nome: "Negociação", horas: 96, cor: "#6b46c1" },
+  { slug: "fechamento", nome: "Fechamento", horas: 120, cor: "#2f855a" },
+];
+
+/** [contato, etapa, título, valor em reais, dias na etapa, dono] */
+const NEGOCIOS: Array<[number, number, string, number, number, string | null]> = [
+  [0, 2, "Pedido de reposição trimestral", 18_400, 3, "manager"],
+  [1, 0, "Contrato de manutenção anual", 9_600, 1, "agent"],
+  [2, 1, "Projeto de instalação", 32_500, 5, "manager"],
+  [3, 3, "Renovação com ampliação", 14_200, 8, "admin"],
+  [4, 4, "Compra de equipamentos", 27_800, 2, "agent"],
+  [5, 0, "Orçamento para evento", 4_350, 0, null],
+  [6, 1, "Plano mensal de serviços", 2_900, 4, "manager"],
+  [7, 2, "Pedido para filial", 11_750, 6, "agent"],
+  [1, 3, "Treinamento da equipe", 6_400, 12, "admin"],
+  [3, 0, "Consultoria inicial", 3_200, 1, null],
+  [6, 4, "Fornecimento semestral", 21_000, 1, "manager"],
+  [2, 2, "Revisão de contrato", 7_800, 9, "agent"],
+];
+
+async function main(): Promise<void> {
+  const creds = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
+  const org = creds.org_id;
+  const u = (chave: string) => creds.users[chave]?.id ?? null;
+  const dono = u("dono") ?? u("admin");
+
+  // A sessão de canal da conversa principal (é a que as conversas novas usam).
+  const sessao =
+    (
+      await q(
+        `select channel_session_id as id from conversations where organization_id = $1 and id = $2`,
+        [org, creds.passagem?.conversation_id ?? null],
+      )
+    )[0]?.id ??
+    (await q(`select id from channel_sessions where organization_id = $1 limit 1`, [org]))[0]?.id;
+  if (!sessao) throw new Error("sem channel_session na organização: os seeds do e2e rodaram?");
+
+  await passo("nomes da equipe", async () => {
+    for (const [chave, nome] of Object.entries(NOMES_DA_EQUIPE)) {
+      const id = u(chave);
+      if (!id) continue;
+      const { error } = await admin.auth.admin.updateUserById(id, {
+        user_metadata: { full_name: nome },
+      });
+      if (error) throw error;
+    }
+  });
+
+  // O sistema INTEIRO ligado: as fotos precisam de toda tela, não só das do
+  // plano de fábrica. Módulos de tabela pela função real de instalação (a mesma
+  // de /admin/modulos, com o dono do servidor como ator); módulos por chave na
+  // `platform_config`; e as capacidades que a empresa liga em `settings`.
+  // Fora de propósito: `cobranca` e `agencias` (da instalação; mudam o que a
+  // organização enxerga) e `campanha_por_email` (ainda não ligável).
+  await passo("módulos de tabela instalados", async () => {
+    const tabela = [
+      "honorarios",
+      "financeiro",
+      "lista_de_espera",
+      "cadencias",
+      "ouvidoria",
+      "amigo",
+      "catalogo_servicos",
+      "hotelaria",
+      "studio",
+    ];
+    const faltaram: string[] = [];
+    for (const modulo of tabela) {
+      try {
+        await q(`select public.fn_modulo_instalar($1, gen_random_uuid(), $2)`, [dono, modulo]);
+      } catch (erro) {
+        faltaram.push(`${modulo}: ${erro instanceof Error ? erro.message : String(erro)}`);
+      }
+    }
+    if (faltaram.length) throw new Error(faltaram.join(" | "));
+  });
+
+  await passo("módulos por chave ligados", async () => {
+    const chaves = [
+      "MODULO_BANCO_EXTERNO",
+      "MODULO_FLUXOS_DE_ATENDIMENTO",
+      "MODULO_PROPOSTAS",
+      "MODULO_CRM_B2B",
+      "MODULO_LOGIN_CODEX",
+      "MODULO_SETORES",
+      "MODULO_AVISOS",
+      "MODULO_CONFERIR_WHATSAPP",
+      "MODULO_MCP_POR_AGENTE",
+      "MODULO_COLD_CALL",
+      "MODULO_ASSISTENTE_ESCRITAS",
+      "MODULO_STATUS_WHATSAPP",
+      "MODULO_PAINEL_ATENDIMENTO",
+      "MODULO_RESERVAS_DE_LUGAR",
+      "MODULO_LINK_DE_PAGAMENTO",
+      "MODULO_CANAL_BOT",
+      "MODULO_CANAL_WEBCHAT",
+      "MODULO_REVISAO_POR_KM",
+      "MODULO_MENU_DE_ATENDIMENTO",
+      "MODULO_CATALOGO_POR_FEED",
+    ];
+    // As chaves vêm de CHAVE_DO_MODULO (lib/instalacao/modulos.ts); a que não
+    // existir lá só fica sem efeito.
+    for (const chave of chaves) {
+      await q(
+        `insert into platform_config (chave, valor, eh_segredo, semeado_do_env) values ($1, 'ligado', false, false)
+         on conflict (chave) do update set valor = 'ligado'`,
+        [chave],
+      );
+    }
+    await q(`delete from organization_modules where organization_id = $1`, [org]);
+  });
+
+  await passo("capacidades da empresa ligadas", async () => {
+    const ligar = {
+      proposals: { enabled: true },
+      cadencias: { enabled: true },
+      assistente_do_crm: { enabled: true },
+      catalogo: { apresentacao: true, capacidade: true },
+    };
+    for (const [chave, valor] of Object.entries(ligar)) {
+      await q(
+        `update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb), $2::text[],
+                coalesce(settings -> $3, '{}'::jsonb) || $4::jsonb) where id = $1`,
+        [org, [chave], chave, JSON.stringify(valor)],
+      );
+    }
+  });
+
+  // O nome da organização aparece no seletor do menu ("E2E Test Org").
+  await passo("nome da organização", async () => {
+    await q(`update organizations set name = 'Solar Comércio e Serviços' where id = $1`, [org]);
+  });
+
+  // O nome técnico das sessões do e2e ("e2e-escalacao-…") aparece no chip do
+  // canal em várias telas: cada número ganha um nome de gente.
+  await passo("nomes dos números de WhatsApp", async () => {
+    const sessoes = await q(
+      `select id from channel_sessions where organization_id = $1 order by created_at`,
+      [org],
+    );
+    const nomes = ["Comercial", "Atendimento", "Pós-venda", "Financeiro"];
+    for (const [i, s] of sessoes.entries()) {
+      await q(`update channel_sessions set display_name = $2 where id = $1`, [
+        s.id,
+        nomes[i % nomes.length],
+      ]);
+    }
+  });
+
+  await passo("vocabulário de etiquetas", async () => {
+    const vocab = [...ETIQUETAS_CONTATO, ...ETIQUETAS_CONVERSA].map((tag, i) => ({
+      tag,
+      cor: CORES[i % CORES.length],
+    }));
+    await q(
+      `update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{tags}', $2::jsonb) where id = $1`,
+      [org, JSON.stringify(vocab)],
+    );
+  });
+
+  // ── contatos ──
+  const contatos: string[] = [];
+  await passo("contatos", async () => {
+    for (const [i, c] of CONTATOS.entries()) {
+      const tags = ETIQUETAS_CONTATO.slice(0, i === 0 ? 6 : (i % 3) + 1);
+      if (i === 0 && creds.passagem?.contact_id) {
+        await q(
+          `update contacts set name = $3, display_name = $3, email = $4, tags = $5, last_activity_at = now() where organization_id = $1 and id = $2`,
+          [org, creds.passagem.contact_id, c.nome, c.email, tags],
+        );
+        contatos.push(creds.passagem.contact_id);
+        continue;
+      }
+      const [linha] = await q(
+        `insert into contacts (organization_id, name, display_name, email, phone_number, tags, source, created_by_user_id, created_at, last_activity_at)
+         values ($1, $2, $2, $3, $4, $5, 'manual', $6, $7, $8) returning id`,
+        [org, c.nome, c.email, c.tel, tags, dono, iso((20 + i * 3) * DIA), iso(i * 5 * HORA)],
+      );
+      contatos.push(linha!.id);
+    }
+  });
+
+  // Contatos que os seeds do e2e criaram com nome técnico ("Escalação E2E"…)
+  // também aparecem nas listas: ganham nome de gente.
+  await passo("nomes dos contatos do e2e", async () => {
+    const restos = await q(
+      `select id from contacts where organization_id = $1 and (display_name ilike '%e2e%' or name ilike '%e2e%') order by created_at`,
+      [org],
+    );
+    const nomes = [
+      "Saulo Rangel",
+      "Dalva Toledo",
+      "Moacir Arruda",
+      "Ivone Bittencourt",
+      "Nestor Siqueira",
+      "Glória Valadares",
+    ];
+    for (const [i, c] of restos.entries()) {
+      const nome = nomes[i % nomes.length]!;
+      await q(`update contacts set name = $2, display_name = $2 where id = $1`, [
+        c.id,
+        i < nomes.length ? nome : `${nome} ${i}`,
+      ]);
+    }
+  });
+
+  // ── conversas ──
+  const conversaPrincipal = creds.passagem?.conversation_id ?? null;
+  const conversas: string[] = [];
+  await passo("conversas", async () => {
+    const donos = ["manager", "agent", null, "admin", "agent", null, "manager", "admin"];
+    for (const [i, contato] of contatos.entries()) {
+      const tagsConversa =
+        i === 0 ? ETIQUETAS_CONVERSA.slice(0, 3) : ETIQUETAS_CONVERSA.slice(i % 4, (i % 4) + 1);
+      const responsavel = donos[i] ? u(donos[i]!) : null;
+      if (i === 0 && conversaPrincipal) {
+        await q(`update conversations set tags = $2 where id = $1`, [
+          conversaPrincipal,
+          tagsConversa,
+        ]);
+        conversas.push(conversaPrincipal);
+        continue;
+      }
+      const [linha] = await q(
+        `insert into conversations (organization_id, contact_id, channel_session_id, status, assigned_to_user_id, assigned_at, assignee_kind, tags, unread_count_for_assignee, created_at)
+         values ($1, $2, $3, $4, $5, case when $5::uuid is null then null else now() end, $6, $7, $8, $9) returning id`,
+        [
+          org,
+          contato,
+          sessao,
+          responsavel ? "open" : i % 2 ? "ai_handling" : "pending",
+          responsavel,
+          responsavel ? "user" : i % 2 ? "ai" : null,
+          tagsConversa,
+          i % 3 === 0 ? 0 : i,
+          iso((10 + i) * DIA),
+        ],
+      );
+      conversas.push(linha!.id);
+    }
+  });
+
+  /** Uma troca de mensagens. `quem`: c = cliente, e = equipe, i = IA. */
+  async function trocar(
+    conversa: string,
+    contato: string,
+    falas: Array<
+      [quem: "c" | "e" | "i", texto: string, minutosAtras: number, tipo?: "image" | "audio"]
+    >,
+  ): Promise<void> {
+    for (const [n, [quem, texto, minutos, tipo]] of falas.entries()) {
+      let caminho: string | null = null;
+      let mime: string | null = null;
+      let tamanho: number | null = null;
+      if (tipo) {
+        const dados = tipo === "image" ? pngDeExemplo() : wavDeExemplo();
+        mime = tipo === "image" ? "image/png" : "audio/wav";
+        caminho = `${org}/${conversa}/fotos-${n}.${tipo === "image" ? "png" : "wav"}`;
+        tamanho = dados.length;
+        await subir(caminho, dados, mime);
+      }
+      await q(
+        `insert into messages (organization_id, conversation_id, channel_session_id, contact_id, external_id, type, direction, status,
+                               body, media_mime, media_size_bytes, media_storage_path, sent_via, sent_by_user_id, sent_at, delivered_at, read_at, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $15, $16, $15)`,
+        [
+          org,
+          conversa,
+          sessao,
+          contato,
+          `fotos-${conversa.slice(0, 8)}-${n}`,
+          tipo ?? "text",
+          quem === "c" ? "inbound" : "outbound",
+          quem === "c" ? "received" : "read",
+          texto || null,
+          mime,
+          tamanho,
+          caminho,
+          quem === "c" ? "crm" : quem === "i" ? "ai" : "user",
+          quem === "e" ? u("manager") : null,
+          iso(minutos * MIN),
+          quem === "c" ? null : iso(minutos * MIN - 30_000),
+        ],
+      );
+    }
+    const ultima = falas[falas.length - 1]!;
+    const ultimaDoCliente = [...falas].reverse().find((f) => f[0] === "c");
+    await q(
+      `update conversations set last_message_at = $2, last_message_preview = $3, last_inbound_at = coalesce($4, last_inbound_at),
+              last_outbound_at = now() - interval '1 minute' where id = $1`,
+      [
+        conversa,
+        iso(ultima[2] * MIN),
+        ultima[1] || (ultima[3] === "image" ? "Imagem" : "Áudio"),
+        ultimaDoCliente ? iso(ultimaDoCliente[2] * MIN) : null,
+      ],
+    );
+  }
+
+  await passo("mensagens da conversa principal (com imagem e áudio)", async () => {
+    if (!conversas[0]) throw new Error("sem conversa principal");
+    await trocar(conversas[0], contatos[0]!, [
+      [
+        "c",
+        "Bom dia! Vocês ainda têm o pedido de reposição no mesmo valor do trimestre passado?",
+        190,
+      ],
+      [
+        "i",
+        "Bom dia, Renata! Tenho sim. Quer que eu monte o pedido com as mesmas quantidades?",
+        188,
+      ],
+      ["c", "Quero, mas preciso aumentar dois itens. Vou mandar a foto da lista.", 185],
+      ["c", "", 184, "image"],
+      [
+        "i",
+        "Recebi a lista. Os dois itens novos têm prazo de entrega de 5 dias úteis. Posso seguir?",
+        182,
+      ],
+      ["c", "", 120, "audio"],
+      ["c", "Resumindo o áudio: preciso de desconto para fechar ainda hoje.", 118],
+      [
+        "i",
+        "Entendi. Desconto acima da tabela precisa da equipe comercial. Vou passar para uma pessoa agora.",
+        116,
+      ],
+      ["e", "Oi, Renata! Aqui é a Silvana, do comercial. Já estou com o seu pedido aberto.", 60],
+      ["c", "Ótimo, Silvana. Consegue 8% no total?", 45],
+      [
+        "e",
+        "Consigo 6% à vista ou 4% em duas vezes. Te mando a proposta atualizada em seguida.",
+        40,
+      ],
+      ["c", "Pode mandar. Se fechar em 6% à vista eu aprovo hoje.", 12],
+    ]);
+  });
+
+  // A passagem acontece NO MEIO da conversa (depois da IA pedir ajuda, antes
+  // de a equipe responder), e a equipe assume a conversa.
+  await passo("passagem no meio da conversa e responsável", async () => {
+    if (!conversas[0]) throw new Error("sem conversa principal");
+    await q(
+      `update passagens_de_atendimento set criado_em = now() - interval '110 minutes' where organization_id = $1 and conversation_id = $2`,
+      [org, conversas[0]],
+    );
+    await q(
+      `update conversations set last_handoff_at = now() - interval '110 minutes', assigned_to_user_id = $2, assignee_kind = 'user',
+              assigned_at = now() - interval '62 minutes', status = 'claimed' where id = $1`,
+      [conversas[0], u("manager")],
+    );
+  });
+
+  await passo("mensagens das outras conversas", async () => {
+    const roteiros: Array<Array<[quem: "c" | "e" | "i", texto: string, minutosAtras: number]>> = [
+      [
+        ["c", "Olá, queria saber o valor do contrato de manutenção.", 400],
+        ["i", "Olá, Caio! O plano anual sai por R$ 800 ao mês. Quer receber a proposta?", 398],
+        ["c", "Quero sim, pode mandar por e-mail.", 30],
+      ],
+      [
+        ["c", "Vocês fazem instalação aos sábados?", 900],
+        ["e", "Fazemos, Iolanda. Qual endereço e horário prefere?", 880],
+        ["c", "Rua das Acácias, 120. De manhã, se possível.", 70],
+      ],
+      [
+        ["c", "Preciso renovar o contrato e incluir mais duas unidades.", 1500],
+        ["e", "Perfeito, Heitor. Vou ajustar a renovação e te retorno hoje.", 1450],
+      ],
+      [
+        ["c", "Os equipamentos chegaram certinho, obrigada!", 2000],
+        ["i", "Que bom, Noemi! Qualquer dúvida sobre o uso, é só chamar.", 1998],
+      ],
+      [["c", "Boa tarde, gostaria de um orçamento para um evento de 200 pessoas.", 15]],
+      [
+        ["c", "Consigo mudar o dia da cobrança do plano mensal?", 3000],
+        ["e", "Consegue sim, Rosana. Para qual dia?", 2950],
+        ["c", "Dia 10, por favor.", 2900],
+      ],
+      [
+        ["c", "O pedido da filial pode sair junto com o da matriz?", 5000],
+        ["i", "Pode, Sérgio. Vou juntar os dois e te confirmo o frete.", 4990],
+      ],
+    ];
+    for (const [i, falas] of roteiros.entries()) {
+      if (conversas[i + 1]) await trocar(conversas[i + 1]!, contatos[i + 1]!, falas);
+    }
+  });
+
+  await passo("notas internas", async () => {
+    if (!conversas[0]) throw new Error("sem conversa principal");
+    await q(
+      `insert into conversation_notes (organization_id, conversation_id, body, created_by_user_id, created_by_name, created_at)
+       values ($1, $2, $3, $4, $5, now() - interval '35 minutes'), ($1, $2, $6, $7, $8, now() - interval '5 minutes')`,
+      [
+        org,
+        conversas[0],
+        "Cliente compra todo trimestre. Liberado até 6% à vista pela gerência.",
+        u("manager"),
+        NOMES_DA_EQUIPE.manager,
+        "Confirmar o prazo dos dois itens novos com o estoque antes de enviar a proposta.",
+        u("admin"),
+        NOMES_DA_EQUIPE.admin,
+      ],
+    );
+  });
+
+  await passo("respostas rápidas", async () => {
+    const [grupo] = await q(
+      `insert into message_template_groups (organization_id, name, ordem) values ($1, 'Atendimento', 1) returning id`,
+      [org],
+    );
+    const [grupo2] = await q(
+      `insert into message_template_groups (organization_id, name, ordem) values ($1, 'Comercial', 2) returning id`,
+      [org],
+    );
+    const respostas: Array<[string, string, string, string]> = [
+      ["Saudação", "Olá! Obrigado pelo contato. Como posso ajudar hoje?", "/ola", grupo!.id],
+      [
+        "Horário de atendimento",
+        "Nosso atendimento funciona de segunda a sexta, das 8h às 18h, e aos sábados até 12h.",
+        "/horario",
+        grupo!.id,
+      ],
+      [
+        "Pedido de dados",
+        "Para seguir, me envie por favor o nome completo, o e-mail e o endereço de entrega.",
+        "/dados",
+        grupo!.id,
+      ],
+      [
+        "Proposta enviada",
+        "Acabei de enviar a proposta. Qualquer dúvida, estou à disposição.",
+        "/proposta",
+        grupo2!.id,
+      ],
+      [
+        "Formas de pagamento",
+        "Aceitamos Pix, boleto e cartão em até 3 vezes sem juros.",
+        "/pagamento",
+        grupo2!.id,
+      ],
+      [
+        "Encerramento",
+        "Fico feliz em ajudar! Se precisar de algo mais, é só chamar.",
+        "/tchau",
+        grupo!.id,
+      ],
+    ];
+    for (const [i, [titulo, corpo, atalho, grupoId]] of respostas.entries()) {
+      await q(
+        `insert into message_templates (organization_id, title, body, shortcut, created_by_user_id, ordem, grupo_id) values ($1, $2, $3, $4, $5, $6, $7)`,
+        [org, titulo, corpo, atalho, dono, i, grupoId],
+      );
+    }
+  });
+
+  // ── funil ──
+  let funil: string | null = null;
+  const etapas: string[] = [];
+  await passo("funil com 5 etapas", async () => {
+    await q(`update crm_pipelines set is_default = false where organization_id = $1`, [org]);
+    const [p] = await q(
+      `insert into crm_pipelines (organization_id, name, slug, is_default, position) values ($1, 'Funil comercial', 'fotos-vendas', true, 0) returning id`,
+      [org],
+    );
+    funil = p!.id;
+    for (const [i, e] of ETAPAS.entries()) {
+      const [s] = await q(
+        `insert into crm_stages (organization_id, pipeline_id, name, slug, position, color, expected_duration_hours) values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+        [org, funil, e.nome, e.slug, (i + 1) * 1000, e.cor, e.horas],
+      );
+      etapas.push(s!.id);
+    }
+  });
+
+  const negocios: string[] = [];
+  await passo("negócios", async () => {
+    if (!funil) throw new Error("sem funil");
+    // O negócio do contato principal que o seed da escalação já criou passa para o funil novo.
+    for (const [i, [c, e, titulo, reais, dias, quem]] of NEGOCIOS.entries()) {
+      const tags = i % 3 === 0 ? [ETIQUETAS_CONTATO[i % 6]!] : [];
+      const [l] = await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, value_cents, currency, owner_user_id, assigned_at,
+                                position_in_stage, tags, created_at, last_activity_at, stage_changed_at, expected_close_date, created_by_user_id)
+         values ($1, $2, $3, $4, $5, 'open', $6, 'BRL', $7, case when $7::uuid is null then null else now() end,
+                 $8, $9, $10, $11, $12, $13, $14) returning id`,
+        [
+          org,
+          funil,
+          etapas[e],
+          contatos[c] ?? null,
+          titulo,
+          reais * 100,
+          quem ? u(quem) : null,
+          1000 + i * 10,
+          tags,
+          iso((dias + 10) * DIA),
+          iso((i % 4) * HORA),
+          iso(dias * DIA + HORA),
+          daqui((10 + i * 3) * DIA).slice(0, 10),
+          dono,
+        ],
+      );
+      negocios.push(l!.id);
+    }
+  });
+
+  await passo("atividades dos negócios", async () => {
+    for (const [i, lead] of negocios.slice(0, 6).entries()) {
+      await q(
+        `insert into crm_lead_activities (organization_id, lead_id, source_module, type, payload, performed_at, created_at, performed_by_user_id, actor_kind)
+         values ($1, $2, 'crm', 'note', $3, $4, $4, $5, 'user')`,
+        [
+          org,
+          lead,
+          JSON.stringify({ body: "Cliente pediu retorno com a condição de pagamento." }),
+          iso((i + 1) * 3 * HORA),
+          u("manager"),
+        ],
+      );
+    }
+  });
+
+  await passo("tarefas", async () => {
+    const tarefas: Array<[string, number, string, string, number | null]> = [
+      ["Enviar proposta atualizada", -2 * HORA, "high", "pending", 0],
+      ["Ligar para confirmar a entrega", 3 * HORA, "medium", "pending", 4],
+      ["Conferir estoque dos itens novos", 26 * HORA, "urgent", "in_progress", 0],
+      ["Agendar visita técnica", 3 * DIA, "medium", "pending", 2],
+      ["Revisar contrato de renovação", -DIA, "high", "pending", 3],
+      ["Mandar pesquisa de satisfação", 5 * DIA, "low", "pending", 4],
+      ["Cobrar retorno do orçamento", -3 * DIA, "medium", "done", 5],
+    ];
+    const quem = ["manager", "agent", "admin", "agent", "manager", "dono", "agent"];
+    for (const [i, [titulo, prazo, prioridade, status, n]] of tarefas.entries()) {
+      await q(
+        `insert into crm_tasks (organization_id, title, due_date, priority, status, lead_id, contact_id, assigned_to, created_by)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          org,
+          titulo,
+          daqui(prazo),
+          prioridade,
+          status,
+          n === null ? null : (negocios[n] ?? null),
+          n === null ? null : (contatos[NEGOCIOS[n]![0]] ?? null),
+          u(quem[i]!),
+          dono,
+        ],
+      );
+    }
+  });
+
+  await passo("agenda", async () => {
+    // 9h de hoje no fuso da organização (America/Sao_Paulo, UTC−3), seja qual
+    // for o fuso do runner (UTC no CI).
+    const agoraEmSp = new Date(Date.now() - 3 * HORA);
+    const base = Date.UTC(
+      agoraEmSp.getUTCFullYear(),
+      agoraEmSp.getUTCMonth(),
+      agoraEmSp.getUTCDate(),
+      12,
+    );
+    const compromissos: Array<[string, number, number, number, string]> = [
+      ["Reunião de alinhamento", 0, 9, 1, "video_link"],
+      ["Visita técnica", 0, 14, 2, "in_person"],
+      ["Apresentação da proposta", 1, 10, 0, "video_link"],
+      ["Retorno por telefone", 1, 16, 3, "phone"],
+      ["Instalação", 2, 8, 2, "in_person"],
+      ["Treinamento da equipe", 3, 13, 1, "video_link"],
+      ["Revisão do contrato", 4, 11, 3, "whatsapp"],
+    ];
+    for (const [i, [titulo, dia, hora, c, local]] of compromissos.entries()) {
+      const inicio = base + dia * DIA + (hora - 9) * HORA;
+      await q(
+        `insert into calendar_appointments (organization_id, title, starts_at, ends_at, status, owner_user_id, contact_id, location_kind, created_by_user_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, $9)`,
+        [
+          org,
+          titulo,
+          new Date(inicio).toISOString(),
+          new Date(inicio + HORA).toISOString(),
+          i % 3 === 2 ? "pending" : "confirmed",
+          u(i % 2 ? "agent" : "manager"),
+          contatos[c] ?? null,
+          local,
+          dono,
+        ],
+      );
+    }
+  });
+
+  await passo("agenda: tipos de agendamento publicados", async () => {
+    await q(
+      `insert into calendar_event_types (organization_id, name, slug, category, duration_minutes, location_kind, is_active, default_owner_user_id)
+       values ($1, 'Reunião de apresentação', 'reuniao-de-apresentacao', 'reuniao', 60, 'video_link', true, $2),
+              ($1, 'Visita técnica', 'visita-tecnica', 'visita', 90, 'in_person', true, $2)`,
+      [org, dono],
+    );
+  });
+
+  await passo("agenda: responsáveis e disponibilidade", async () => {
+    // Dois ou mais responsáveis por compromisso: o dono do compromisso e mais um.
+    const compromissos = await q<{ id: string; owner_user_id: string | null }>(
+      `select id, owner_user_id from calendar_appointments where organization_id = $1`,
+      [org],
+    );
+    const outros = ["dono", "admin", "agent", "manager"].map(u).filter(Boolean) as string[];
+    for (const [i, c] of compromissos.entries()) {
+      const pessoas = new Set([
+        c.owner_user_id,
+        outros[i % outros.length],
+        i % 2 ? outros[(i + 1) % outros.length] : null,
+      ]);
+      for (const pessoa of pessoas) {
+        if (!pessoa) continue;
+        await q(
+          `insert into calendar_appointment_responsibles (organization_id, appointment_id, user_id) values ($1, $2, $3) on conflict do nothing`,
+          [org, c.id, pessoa],
+        );
+      }
+    }
+    // Disponibilidade de toda a equipe: seg a sex 8h–18h, sábado 8h–12h.
+    const janelas = [1, 2, 3, 4, 5].map((dow) => ({ dow, start: "08:00", end: "18:00" }));
+    janelas.push({ dow: 6, start: "08:00", end: "12:00" });
+    const agenda = JSON.stringify({ timezone: "America/Sao_Paulo", windows: janelas });
+    for (const chave of ["dono", "admin", "manager", "agent"]) {
+      const id = u(chave);
+      if (!id) continue;
+      await q(
+        `insert into attendant_availability (organization_id, user_id, is_available, capacity, schedule, last_heartbeat_at)
+         values ($1, $2, true, 5, $3::jsonb, now())
+         on conflict (organization_id, user_id) do update set schedule = excluded.schedule, is_available = true`,
+        [org, id, agenda],
+      );
+    }
+  });
+
+  await passo("plano de tarefas", async () => {
+    const planos = [
+      {
+        id: "pos-venda",
+        nome: "Pós-venda",
+        descricao: "Acompanhamento depois do fechamento.",
+        passos: [
+          {
+            ordem: 1,
+            titulo: "Confirmar a entrega",
+            vence_em_dias: 1,
+            prioridade: "high",
+            atribuir_a: "dono_do_lead",
+          },
+          {
+            ordem: 2,
+            titulo: "Pedir avaliação do atendimento",
+            vence_em_dias: 7,
+            prioridade: "medium",
+            atribuir_a: "dono_do_lead",
+          },
+          {
+            ordem: 3,
+            titulo: "Oferecer a reposição",
+            vence_em_dias: 30,
+            prioridade: "low",
+            atribuir_a: "dono_do_lead",
+          },
+        ],
+      },
+      {
+        id: "novo-cliente",
+        nome: "Boas-vindas ao cliente novo",
+        descricao: null,
+        passos: [
+          {
+            ordem: 1,
+            titulo: "Ligar de boas-vindas",
+            vence_em_dias: 0,
+            prioridade: "high",
+            atribuir_a: "dono_do_lead",
+          },
+          {
+            ordem: 2,
+            titulo: "Enviar o material de uso",
+            vence_em_dias: 2,
+            prioridade: "medium",
+            atribuir_a: "dono_do_lead",
+          },
+        ],
+      },
+    ];
+    await q(
+      `update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{task_plans}', $2::jsonb) where id = $1`,
+      [org, JSON.stringify(planos)],
+    );
+    const lead = negocios[4];
+    if (lead) {
+      await q(
+        `insert into crm_tasks (organization_id, title, due_date, priority, status, lead_id, assigned_to, created_by, plan_id, plan_step)
+         values ($1, 'Confirmar a entrega', now() + interval '1 day', 'high', 'pending', $2, $3, $4, 'pos-venda', 1),
+                ($1, 'Pedir avaliação do atendimento', now() + interval '7 days', 'medium', 'pending', $2, $3, $4, 'pos-venda', 2)`,
+        [org, lead, u("agent"), dono],
+      );
+    }
+  });
+
+  await passo("produtos", async () => {
+    const produtos: Array<[string, string, number]> = [
+      ["SRV-001", "Manutenção preventiva", 35_000],
+      ["SRV-002", "Instalação padrão", 52_000],
+      ["PRD-010", "Kit de reposição", 18_900],
+      ["PRD-011", "Equipamento compacto", 249_000],
+      ["PRD-012", "Acessório de fixação", 4_500],
+      ["SRV-003", "Treinamento (por turma)", 120_000],
+    ];
+    for (const [codigo, nome, preco] of produtos) {
+      await q(
+        `insert into catalog_products (organization_id, codigo, nome, preco_cents) values ($1, $2, $3, $4)`,
+        [org, codigo, nome, preco],
+      );
+    }
+  });
+
+  await passo("propostas (rascunho, enviada, aceita)", async () => {
+    const propostas: Array<[number, string, string]> = [
+      [0, "Reposição trimestral com ampliação", "enviada"],
+      [2, "Projeto de instalação", "rascunho"],
+      [4, "Compra de equipamentos", "aceita"],
+      [3, "Renovação com ampliação", "enviada"],
+    ];
+    let numero = 0;
+    for (const [k, [n, titulo, status]] of propostas.entries()) {
+      const itens: Array<[string, number, number]> = [
+        ["Kit de reposição", 2 + k * 3, 18_900],
+        ["Instalação padrão", 1 + (k % 2), 52_000],
+        ["Manutenção preventiva", 1 + k, 35_000],
+      ];
+      const total = itens.reduce((s, [, qt, p]) => s + qt * p, 0);
+      const [p] = await q(
+        `insert into crm_proposals (organization_id, lead_id, contact_id, conversation_id, status, titulo, total_cents, valid_until, condicoes,
+                                    sent_at, sent_by_user_id, decided_at, decided_by_user_id, created_at)
+         values ($1, $2, $3, $4, 'rascunho', $5, $6, $7, $8, null, null, null, null, $9) returning id`,
+        [
+          org,
+          negocios[n],
+          contatos[NEGOCIOS[n]![0]],
+          n === 0 ? (conversas[0] ?? null) : null,
+          titulo,
+          total,
+          daqui((k === 3 ? 3 : 15) * DIA).slice(0, 10),
+          "Pagamento em até 2 vezes. Entrega em 5 dias úteis.",
+          iso((n + 1) * DIA),
+        ],
+      );
+      for (const [i, [descricao, qt, preco]] of itens.entries()) {
+        await q(
+          `insert into crm_proposal_items (organization_id, proposal_id, descricao, quantidade, preco_unitario_cents, position) values ($1, $2, $3, $4, $5, $6)`,
+          [org, p!.id, descricao, qt, preco, (i + 1) * 1000],
+        );
+      }
+      if (status !== "rascunho") {
+        numero += 1;
+        await q(
+          `update crm_proposals set status = $2, sent_at = now() - interval '2 days', sent_by_user_id = $3,
+                  decided_at = case when $2 = 'aceita' then now() - interval '1 day' end,
+                  decided_by_user_id = case when $2 = 'aceita' then $3::uuid end,
+                  numero = $4, ano = extract(year from now())::int
+            where id = $1`,
+          [p!.id, status, u("manager"), numero],
+        );
+      }
+    }
+  });
+
+  // ── IA ──
+  const agentes: Array<{ id: string; versao: string }> = [];
+  await passo("agentes de IA publicados", async () => {
+    const fx = creds.followup_agent_fixtures;
+    if (!fx) throw new Error("sem followup_agent_fixtures (seed-e2e-followup-agent)");
+    const defs: Array<[string, string, number]> = [
+      [
+        "Assistente de pedidos",
+        "Responde dúvidas, monta pedidos e passa para a equipe quando precisa.",
+        10,
+      ],
+      [
+        "Triagem comercial",
+        "Entende a necessidade do cliente e leva o negócio para a etapa certa.",
+        5,
+      ],
+    ];
+    for (const [nome, descricao, prioridade] of defs) {
+      const prompt = `Você é o agente "${nome}" da empresa. Seja claro e cordial.`;
+      const [a] = await q(
+        `insert into ai_agents (organization_id, name, description, kind, model, system_prompt, is_active, is_default, priority)
+         values ($1, $2, $3, 'mcp_agent', 'claude-sonnet-4-6', $4, true, false, $5) returning id`,
+        [org, nome, descricao, prompt, prioridade],
+      );
+      const [v] = await q(
+        `insert into ai_agent_versions (organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, channel_session_id, status, published_at, knowledge_source_ids)
+         values ($1, $2, 1, $3, 'anthropic', 'claude-sonnet-4-6', $4, $5, 'published', now(), '{}') returning id`,
+        [org, a!.id, prompt, fx.credential_id, fx.channel_session_id],
+      );
+      await q(`update ai_agents set published_version_id = $2 where id = $1`, [a!.id, v!.id]);
+      agentes.push({ id: a!.id, versao: v!.id });
+    }
+  });
+
+  await passo("execuções dos agentes", async () => {
+    for (const [k, ag] of agentes.entries()) {
+      for (let i = 0; i < 10; i++) {
+        const erro = i === 3 || i === 8;
+        await q(
+          `insert into llm_calls (organization_id, contact_id, purpose, provider, model, input_tokens, output_tokens, cost_cents, latency_ms,
+                                  status, error_code, error_message, agent_id, created_at)
+           values ($1, $2, 'agent_turn', 'anthropic', 'claude-sonnet-4-6', $3, $4, $5, $6, $7, $8, $9, $10, $11)`,
+          [
+            org,
+            contatos[(i + k) % contatos.length] ?? null,
+            1800 + i * 137,
+            220 + i * 31,
+            (0.6 + i * 0.11).toFixed(4),
+            900 + i * 120,
+            erro ? "erro" : "ok",
+            erro ? "provider_timeout" : null,
+            erro ? "O provedor não respondeu a tempo." : null,
+            ag.id,
+            iso((i * 47 + k * 13) * MIN),
+          ],
+        );
+        await q(
+          `insert into ai_agent_runs (organization_id, agent_id, agent_version_id, conversation_id, contact_id, channel_session_id, status,
+                                      tokens_in, tokens_out, cost_cents, latency_ms, steps_count, started_at, completed_at, input_text, output_text)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $13, $14, $15)`,
+          [
+            org,
+            ag.id,
+            ag.versao,
+            conversas[(i + k) % conversas.length] ?? null,
+            contatos[(i + k) % contatos.length] ?? null,
+            sessao,
+            erro ? "failed" : i === 5 ? "handoff" : "completed",
+            1800 + i * 137,
+            220 + i * 31,
+            (0.6 + i * 0.11).toFixed(4),
+            900 + i * 120,
+            1 + (i % 3),
+            iso((i * 47 + k * 13) * MIN),
+            "Vocês têm o pedido no mesmo valor?",
+            erro ? null : "Tenho sim. Quer que eu monte o pedido com as mesmas quantidades?",
+          ],
+        );
+      }
+    }
+  });
+
+  await passo("sugestão da IA na conversa principal", async () => {
+    const ag = agentes[0];
+    if (!ag || !conversas[0]) throw new Error("sem agente ou conversa");
+    const [d] = await q(`select id from fn_reply_begin($1, $2, $3, $4, gen_random_uuid())`, [
+      org,
+      conversas[0],
+      ag.id,
+      ag.versao,
+    ]);
+    const corpo =
+      "Perfeito, Renata! Fechando hoje à vista, aplico os 6% no total. Te envio a proposta atualizada em instantes para você aprovar.";
+    await q(
+      `update ai_reply_drafts set status = case when fn_reply_context_current($1, id) then 'pending' else 'stale' end,
+              original_body = $3, edited_body = $3, updated_at = now() where organization_id = $1 and id = $2`,
+      [org, d!.id, corpo],
+    );
+    const [s] = await q<{ status: string }>(`select status from ai_reply_drafts where id = $1`, [
+      d!.id,
+    ]);
+    if (s?.status !== "pending")
+      throw new Error(`a sugestão nasceu ${s?.status} (contexto não é o atual)`);
+  });
+
+  await passo("propostas: rascunho da IA e envio lido pelo cliente", async () => {
+    const ag = agentes[0];
+    if (ag) {
+      await q(
+        `update crm_proposals set drafted_by_agent_id = $2 where organization_id = $1 and status = 'rascunho'`,
+        [org, ag.id],
+      );
+    }
+    const [enviada] = await q<{
+      id: string;
+      conversation_id: string | null;
+      contact_id: string;
+      titulo: string;
+    }>(
+      `select id, conversation_id, contact_id, titulo from crm_proposals
+        where organization_id = $1 and status = 'enviada' and conversation_id is not null limit 1`,
+      [org],
+    );
+    if (!enviada?.conversation_id) throw new Error("sem proposta enviada com conversa");
+    const [m] = await q(
+      `insert into messages (organization_id, conversation_id, channel_session_id, contact_id, external_id, type, direction, status,
+                             body, sent_via, sent_by_user_id, sent_at, delivered_at, read_at)
+       values ($1, $2, $3, $4, 'fotos-proposta-1', 'text', 'outbound', 'read', $5, 'user', $6,
+               now() - interval '38 minutes', now() - interval '38 minutes', now() - interval '20 minutes') returning id`,
+      [
+        org,
+        enviada.conversation_id,
+        sessao,
+        enviada.contact_id,
+        `Proposta: ${enviada.titulo}`,
+        u("manager"),
+      ],
+    );
+    await q(
+      `update crm_proposals set message_id = $2, sent_at = now() - interval '38 minutes' where id = $1`,
+      [enviada.id, m!.id],
+    );
+  });
+
+  // ── operação ──
+  await passo("campanhas", async () => {
+    const campanhas: Array<[string, string, number, number]> = [
+      ["Reativação de clientes", "completed", 240, 228],
+      ["Lançamento do plano anual", "scheduled", 180, 172],
+      ["Pesquisa de satisfação", "draft", 0, 0],
+      ["Promoção de fim de mês", "paused", 320, 301],
+    ];
+    for (const [i, [nome, status, total, elegiveis]] of campanhas.entries()) {
+      await q(
+        `insert into campaigns (organization_id, name, description, status, channel_session_id, message_body, base_legal, snapshot_total, snapshot_eligible,
+                                snapshot_excluded, scheduled_at, started_at, completed_at, paused_at, created_by, created_at)
+         values ($1, $2, $3, $4, $5, $6, 'consent', $7, $8, $9, $10, $11, $12, $13, $14, $15)`,
+        [
+          org,
+          nome,
+          "Clientes com compra nos últimos 12 meses.",
+          status,
+          sessao,
+          "Olá, {{primeiro_nome}}! Temos uma condição especial para você este mês.",
+          total,
+          elegiveis,
+          total - elegiveis,
+          status === "scheduled" ? daqui(2 * DIA) : null,
+          ["completed", "paused"].includes(status) ? iso(3 * DIA) : null,
+          status === "completed" ? iso(2 * DIA) : null,
+          status === "paused" ? iso(DIA) : null,
+          dono,
+          iso((i + 4) * DIA),
+        ],
+      );
+    }
+  });
+
+  await passo("cadências", async () => {
+    const passos = [
+      { dia: 0, assunto: "Obrigado pelo contato" },
+      { dia: 3, assunto: "Conseguiu ver a proposta?" },
+      { dia: 7, assunto: "Ainda posso ajudar?" },
+    ];
+    for (const [nome, status] of [
+      ["Boas-vindas", "rascunho"],
+      ["Retorno de proposta", "pausada"],
+    ] as const) {
+      await q(
+        `insert into email_cadences (organization_id, name, status, passos, created_by) values ($1, $2, $3, $4, $5)`,
+        [org, nome, status, JSON.stringify(status === "rascunho" ? [] : passos), dono],
+      );
+    }
+  });
+
+  await passo("empresas e pessoas", async () => {
+    const empresas: Array<[string, string, string, string]> = [
+      ["Aroeira Serviços Integrados Ltda", "Aroeira Serviços", "São Paulo", "SP"],
+      ["Jatobá Comércio de Equipamentos Ltda", "Jatobá Equipamentos", "Belo Horizonte", "MG"],
+      ["Cedro Engenharia Ltda", "Cedro Engenharia", "Curitiba", "PR"],
+      ["Delta Distribuidora S.A.", "Delta Distribuidora", "Recife", "PE"],
+    ];
+    const pessoas: Array<[string, string, number]> = [
+      ["Celina Rangel", "Compras", 0],
+      ["Ricardo Pimentel", "Diretor", 0],
+      ["Odete Barreto", "Financeiro", 1],
+      ["Joaquim Quintela", "Engenharia", 2],
+      ["Yara Lacerda", "Operações", 3],
+    ];
+    const ids: string[] = [];
+    for (const [razao, fantasia, cidade, uf] of empresas) {
+      const [c] = await q(
+        `insert into companies (organization_id, legal_name, trade_name, city, state, email, enrichment_status, created_by)
+         values ($1, $2, $3, $4, $5, $6, 'completed', $7) returning id`,
+        [
+          org,
+          razao,
+          fantasia,
+          cidade,
+          uf,
+          `contato@${fantasia.toLowerCase().split(" ")[0]}.com.br`,
+          dono,
+        ],
+      );
+      ids.push(c!.id);
+    }
+    for (const [nome, cargo, e] of pessoas) {
+      const [p] = await q(
+        `insert into people (organization_id, full_name) values ($1, $2) returning id`,
+        [org, nome],
+      );
+      await q(
+        `insert into company_people (organization_id, company_id, person_id, job_title, is_primary) values ($1, $2, $3, $4, $5)`,
+        [org, ids[e], p!.id, cargo, cargo === "Compras" || cargo === "Financeiro"],
+      );
+    }
+  });
+
+  await passo("importações", async () => {
+    const lotes: Array<[string, string, string, number, number, number]> = [
+      ["clientes-2026.csv", "contacts", "completed", 120, 116, 4],
+      ["empresas-parceiras.csv", "companies_people", "completed", 45, 43, 2],
+    ];
+    for (const [arquivo, tipo, status, total, ok, ruim] of lotes) {
+      const [b] = await q(
+        `insert into import_batches (organization_id, kind, filename, status, total_rows, processed_rows, successful_rows, failed_rows, created_by, completed_at)
+         values ($1, $2, $3, $4, $5, $5, $6, $7, $8, now() - interval '1 day') returning id`,
+        [org, tipo, arquivo, status, total, ok, ruim, dono],
+      );
+      for (let i = 1; i <= 5; i++) {
+        await q(
+          `insert into import_rows (organization_id, batch_id, row_number, status) values ($1, $2, $3, $4)`,
+          [org, b!.id, i, i === 4 ? "failed" : "success"],
+        );
+      }
+    }
+  });
+
+  // A spec acha a conversa e o funil por aqui.
+  await passo("registro no .e2e-creds.json", async () => {
+    const atual = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
+    atual.fotos = {
+      conversation_id: conversas[0] ?? null,
+      pipeline_id: funil,
+      lead_id: negocios[0] ?? null,
+    };
+    fs.writeFileSync(CREDS, JSON.stringify(atual, null, 2));
+  });
+
+  fs.mkdirSync(SAIDA, { recursive: true });
+  fs.writeFileSync(path.join(SAIDA, "preparo-falhas.json"), JSON.stringify(falhas, null, 2));
+  console.info(`[seed-fotos] fim: ${falhas.length} bloco(s) com falha`);
+  await pool.end();
+}
+
+main().catch(async (erro: unknown) => {
+  console.error("[seed-fotos] parou:", erro);
+  fs.mkdirSync(SAIDA, { recursive: true });
+  falhas.push({ rota: "preparo", largura: 0, erro: String(erro).slice(0, 300) });
+  fs.writeFileSync(path.join(SAIDA, "preparo-falhas.json"), JSON.stringify(falhas, null, 2));
+  await pool.end().catch(() => undefined);
+  // Nunca derruba a câmera: as fotos saem com o que houver.
+});
