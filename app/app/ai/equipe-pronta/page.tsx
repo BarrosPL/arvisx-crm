@@ -12,6 +12,7 @@ import { logger } from "@/lib/logger";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 import { EquipeProntaClient } from "./_components/EquipeProntaClient";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -54,14 +55,11 @@ export default async function EquipeProntaPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Equipe pronta")}</h1>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Quatro agentes prontos: você responde um questionário sobre o seu negócio, instala, testa e ativa.",
-          )}
-        </p>
-      </header>
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={t("Equipe de IA pronta")}
+        sub={t("Quatro agentes prontos: você responde um questionário sobre o seu negócio, instala, testa e ativa.")}
+      />
 
       {estado && opcoes ? (
         <EquipeProntaClient

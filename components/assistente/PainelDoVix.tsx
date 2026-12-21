@@ -77,6 +77,8 @@ import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
 import { AvisosDoVix, type BalaoDoVix } from "./AvisosDoVix";
 import { OrbeDoVix } from "./OrbeDoVix";
 import { OrbeDeParticulas } from "./OrbeDeParticulas";
+import { CartaoAgentes, CartaoOQuePossoPedir, CartaoSaude, CartaoSeuTeste, CartaoUltimosPedidos } from "./CartoesDoHud";
+import type { PainelDoHud } from "@/lib/assistente/painel-do-hud";
 import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
 
 const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
@@ -514,6 +516,23 @@ function CartaoDeAcao({
 export function PainelDoVix() {
   const t = useT();
   const [aberto, setAberto] = useState(false);
+  // Os cartões do HUD (teste, saúde, agentes, últimos pedidos): lidos a cada abertura.
+  const [painelDoHud, setPainelDoHud] = useState<PainelDoHud | null>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    let vivo = true;
+    void fetch("/api/v1/assistente/painel", { headers: cabecalhos() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((corpo: { data?: PainelDoHud } | null) => {
+        if (vivo && corpo?.data) setPainelDoHud(corpo.data);
+      })
+      .catch(() => {
+        /* sem os cartões: o HUD segue com a conversa */
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [aberto]);
   const [estado, setEstado] = useState<EstadoDoPainel | null>(null);
   const [respostaEmVoz, setRespostaEmVoz] = useState(false);
   // A instalação tem a voz natural (servidor) ligada: o painel tenta ela primeiro e cai na do navegador.
@@ -1546,6 +1565,7 @@ export function PainelDoVix() {
           <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[292px_minmax(0,1fr)_292px] lg:gap-6 lg:px-6 lg:pt-5">
             <div className="flex max-h-[38vh] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto lg:order-1 lg:max-h-none lg:pb-4 lg:[&>*]:rounded-lg lg:[&>*]:border lg:[&>*]:border-border lg:[&>*]:bg-card lg:[&>*]:shadow-sm" data-testid="vix-coluna-conta" aria-label={t("Sua conta")} role="region">
 
+          {painelDoHud?.teste && <CartaoSeuTeste teste={painelDoHud.teste} />}
           {implantacaoEmCurso && vista === "conversa" && (
             <TrilhaDaImplantacao
               implantacao={implantacaoEmCurso}
@@ -1554,9 +1574,19 @@ export function PainelDoVix() {
               aoFazerPraMim={fazerPraMim}
             />
           )}
+          <div className="hidden lg:block">
+            <CartaoOQuePossoPedir
+              aoPedir={(pedido) => {
+                setVista("conversa");
+                void enviar(pedido);
+              }}
+            />
+          </div>
 
             </div>
             <div className="flex max-h-[38vh] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto lg:order-3 lg:max-h-none lg:pb-4 lg:[&>*]:rounded-lg lg:[&>*]:border lg:[&>*]:border-border lg:[&>*]:bg-card lg:[&>*]:shadow-sm" data-testid="vix-coluna-avisos" aria-label={t("Avisos")} role="region">
+          {painelDoHud?.saude && <CartaoSaude saude={painelDoHud.saude} />}
+          {painelDoHud?.agentes && <CartaoAgentes agentes={painelDoHud.agentes} />}
           {estado?.avisos && (
             <AvisosDaConta
               avisos={estado.avisos}
@@ -1565,6 +1595,9 @@ export function PainelDoVix() {
                 void enviar(pergunta);
               }}
             />
+          )}
+          {painelDoHud?.pedidos && painelDoHud.pedidos.length > 0 && (
+            <CartaoUltimosPedidos pedidos={painelDoHud.pedidos} aoAbrir={(id) => void retomarConversa(id)} />
           )}
             </div>
 

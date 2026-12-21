@@ -18,7 +18,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Aviso } from "@/components/ui/aviso";
-import { FlowArrow, Plus, Sparkle, UploadSimple } from "@/lib/ui/icons";
+import { FlowArrow, Plus, Stack, UploadSimple } from "@/lib/ui/icons";
 import { useFollowupFlows, type FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import type { FollowupFlowSurface } from "@/lib/followup/api-schemas";
 import { filtrarFluxos } from "@/lib/followup/filtrar-fluxos";
@@ -137,7 +137,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
   // clique, para quem já sabe o que quer.
   const modelosButton = (
     <Button onClick={() => setModelosOpen(true)} variant="outline" className="w-full sm:w-auto">
-      <Sparkle size={14} aria-hidden className="mr-2" /> {t("Começar de um modelo")}
+      <Stack size={14} aria-hidden className="mr-2" /> {t("Começar de um modelo")}
     </Button>
   );
 

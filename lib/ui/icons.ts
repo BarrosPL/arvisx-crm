@@ -19,6 +19,9 @@ export {
   NavigationArrow,
   SunHorizon,
   WarningCircle,
+  // Vix: os cartões do HUD (saúde do sistema, sugestões do "O que posso pedir").
+  Heartbeat,
+  ArrowElbowDownRight,
   // Órbita (2ª passada): o "sliders" do protótipo (filtros e ajustes);
   // o SlidersHorizontal já vem mais abaixo (painel do contato no Inbox).
   Sliders,

@@ -656,9 +656,9 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da 2ª passada (Etapa 7, frente agentes-ia)
 
-- Cartão do agente: o protótipo mostra conversas, versão, "atualizado" e canais; o app não tem esses números na lista. Ficaram de fora (nada inventado) e o cartão mostra Tipo e Prioridade, que já existiam.
-- Lista: o seletor "Tipo do agente" continua na barra (o protótipo não tem; sem ele o filtro sumiria). Status virou pílulas.
-- Aviso "equipe pausada pelo plano": sem o botão "Ver planos" (não existe no app).
+~~Cartão do agente: o protótipo mostra conversas, versão, "atualizado" e canais; o app não tem esses números na lista. Ficaram de fora (nada inventado) e o cartão mostra Tipo e Prioridade, que já existiam.~~ → resolvido na fidelidade
+~~Lista: o seletor "Tipo do agente" continua na barra (o protótipo não tem; sem ele o filtro sumiria). Status virou pílulas.~~ → resolvido na fidelidade
+~~Aviso "equipe pausada pelo plano": sem o botão "Ver planos" (não existe no app).~~ → resolvido na fidelidade
 - Editor: os botões (Descartar, Salvar rascunho, Publicar) e as etiquetas de estado moram no cabeçalho, mas só aparecem na aba Configuração, porque são o estado do formulário.
 - Abas com endereço por `?aba=` (configuracao, teste, capacidades, execucoes, historico, propostas), não por segmento de caminho. A antiga aba "Desempenho" virou Execuções, Histórico e Propostas.
 - Papéis do agente continuam escolha única (pílulas com o mesmo comportamento das abas antigas).
@@ -1238,11 +1238,11 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da 2ª passada (Etapa 16, frente agentes-ia)
 
-- Hub `/app/ai`: variante local do NavHub (`app/app/ai/_components/HubDaIa.tsx`) com as seções Montar, Ensinar e Acompanhar na ordem do protótipo. A descrição do cartão saiu da vista e ficou no `title`. "Evolução" vem do grupo Análise do catálogo. "Aviso no WhatsApp" (não está no protótipo) entra no fim de Acompanhar. O NavHub compartilhado não mudou.
-- Follow-ups: abas Fluxos/Fila com `?aba=fila`; a aba Fila sem contador (o app não tem o número sem abrir a fila). O seletor de status continua ao lado da busca. A coluna "Versão publicada" mostra "publicada" ou "—": a lista não carrega o número da versão. As ações da linha (Renomear, Duplicar, Exportar, Excluir) continuam como botões, não menu "⋯".
-- Fluxos de atendimento: a tabela do protótipo tem a coluna "Etapas"; a lista não carrega a contagem, então usa a mesma tabela dos follow-ups. O guia "Como usar" fica entre a busca e a lista.
+~~Hub `/app/ai`: variante local do NavHub (`app/app/ai/_components/HubDaIa.tsx`) com as seções Montar, Ensinar e Acompanhar na ordem do protótipo. A descrição do cartão saiu da vista e ficou no `title`. "Evolução" vem do grupo Análise do catálogo. "Aviso no WhatsApp" (não está no protótipo) entra no fim de Acompanhar. O NavHub compartilhado não mudou.~~ → resolvido na fidelidade
+~~Follow-ups: abas Fluxos/Fila com `?aba=fila`; a aba Fila sem contador (o app não tem o número sem abrir a fila). O seletor de status continua ao lado da busca. A coluna "Versão publicada" mostra "publicada" ou "—": a lista não carrega o número da versão. As ações da linha (Renomear, Duplicar, Exportar, Excluir) continuam como botões, não menu "⋯".~~ → resolvido na fidelidade
+~~Fluxos de atendimento: a tabela do protótipo tem a coluna "Etapas"; a lista não carrega a contagem, então usa a mesma tabela dos follow-ups. O guia "Como usar" fica entre a busca e a lista.~~ → resolvido na fidelidade
 - O que o agente sabe: "Quem prepara a base" (chave de conhecimento) vem logo depois do estado da base; arquivados viram "Arquivados (N) no acervo.".
-- Uso de IA: o botão de editar o orçamento continua dentro do cartão de orçamento (o mesmo modal de antes), não no cabeçalho como "Editar limite"; a frase longa do cabeçalho saiu (o protótipo só tem o título).
+~~Uso de IA: o botão de editar o orçamento continua dentro do cartão de orçamento (o mesmo modal de antes), não no cabeçalho como "Editar limite"; a frase longa do cabeçalho saiu (o protótipo só tem o título).~~ → resolvido na fidelidade
 
 ### Etapa 17 — Assistente Vix (27 funções)
 
@@ -1292,10 +1292,32 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 #### Desvios da 2ª passada (Etapa 17, visual do Vix "opção A", frente agentes-ia)
 
 - O painel virou tela cheia (HUD): cabeçalho com as mesmas ações, orbe de partículas em canvas no centro, conversa embaixo dele, cartões da conta (implantação) à esquerda e avisos à direita. Esc volta ao CRM e o Tab fica preso no Vix.
-- Cartões do protótipo sem dado no app ficaram de fora: "Seu teste", "Saúde do sistema", "Agentes" (com gráfico), "Últimos pedidos ao Vix" (o histórico continua no botão do cabeçalho) e as categorias de "O que posso pedir" (os atalhos continuam nas boas-vindas).
+~~Cartões do protótipo sem dado no app ficaram de fora: "Seu teste", "Saúde do sistema", "Agentes" (com gráfico), "Últimos pedidos ao Vix" (o histórico continua no botão do cabeçalho) e as categorias de "O que posso pedir" (os atalhos continuam nas boas-vindas).~~ → resolvido na fidelidade
 - "Ampliar o painel" continua: em tela cheia alarga a coluna da conversa.
 - O modo guia já existia com anel de 4 px e cartão no canto; o CRM continua livre. Só o cartão ganhou a largura e a borda do protótipo.
 - Os estados "fechado com aviso" e "dica" do botão continuam os do lançador atual ("Perguntar ao Vix" não mudou).
+
+#### Desvios da rodada de fidelidade (frente ia-vix, 21/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Cartão do agente com Tipo e Prioridade | Conversas, versão publicada, "atualizado há" e canais, lidos do banco (`lib/ai/agents/numeros-dos-agentes.ts`). "Conversas" = conversas que o agente está atendendo agora (`conversations.active_ai_agent_id`). Tipo e Prioridade continuam no editor do agente |
+| Seletor "Tipo do agente" na barra da lista | Saiu da barra (o protótipo não tem); o filtro continua pela busca: "comentários" acha os agentes de comentários |
+| Aviso de equipe pausada sem saída | Botão "Ver planos" → `/app/settings/billing` |
+| Hub da IA com NavHub local (`HubDaIa`) | NavHub da casca com `estilo="eyebrow"`; "Sugestões da IA" virou "Propostas da IA" como no protótipo |
+| Telas da IA sem as abas da área | Abas da área Agentes (Agentes · Conhecimento · Skills · Memória · Roteadores · Follow-ups · Credenciais · Provedores · Casos · Execuções) nas 9 telas, cada aba no endereço que já existia; aba que o papel ou os módulos escondem no menu não aparece. Como cada tela tem um endereço só, as abas aparecem também quando ela é aberta pelo hub (no protótipo, `#/ia/*` não tem abas) |
+| Credenciais e Provedores só nas abas | Também no menu "Configurar" do topo de Agentes, como no protótipo |
+| Follow-ups: abas Fluxos/Fila | Abas da área Automações (Automações · Webhooks · Leads recebidos · Atividade levam às abas de `/app/webhooks`; Follow-ups e Fila ficam nesta página, `?aba=fila`). A Fila mostra o contador da fila em andamento. "Configurar" leva a Configurações › Automações |
+| Seletor de status dos follow-ups | Saiu da barra; o status entra na busca ("rascunho", "publicado", "pausado") |
+| Coluna "Versão publicada" com "publicada" ou "—" | `vN`: a posição da versão ativa entre as versões do fluxo (`lib/followup/numeros-da-lista.ts`) |
+| Status "Ativo" do fluxo | "Publicado", como no protótipo |
+| Ações da linha como botões | Menu "⋯" (Renomear, Duplicar, Exportar (.json), Excluir) |
+| Fluxos de atendimento com a tabela dos follow-ups | Tabela Fluxo · Etapas · ⋯; Etapas = perguntas e skills do grafo publicado (ou do rascunho). Abas Setores (`/app/team?aba=setores`, com o módulo ligado) · Distribuição de atendimento (`/app/settings/atendimento`, gerente em diante) · Fluxos de atendimento |
+| "Editar limite" dentro do cartão do orçamento | No cabeçalho de Uso de IA (o mesmo diálogo); o cartão mostra "US$ X gastos este mês · limite US$ Y" e o percentual à direita; o mês do gasto ficou no `title` da frase |
+| Indicadores de uso em cartões | Sem caixa, com fio em cima; filtros sem rótulo visível (o nome fica para o leitor de tela) e datas com "De"/"Até" |
+| HUD do Vix sem os cartões da conta | "Seu teste" (assinatura em teste: dias restantes e fim, "Ver planos"), "O que posso pedir" (4 assuntos com perguntas ao Vix, de qualquer nicho), "Saúde do sistema", "Agentes" (com o gráfico das conversas que um agente assumiu nos 7 dias) e "Últimos pedidos ao Vix" (abre a conversa). Lidos de `GET /api/v1/assistente/painel`; cartão sem dado não aparece. Teste, saúde e agentes de gerente em diante |
+| — | Saúde do sistema: o anel do protótipo "WhatsApp" virou "Canais" (conta todos os canais, não só WhatsApp); o anel "Agenda" não entrou (o app não tem um estado de saúde da agenda). A linha do agente mostra "Atualizado: dd/mm" em vez da hora do último teste no simulador (o app não guarda essa hora) |
+| — | Rodapé do HUD ("Mandar um print", "Diagnóstico completo", "Central de ajuda") não entrou: o app não tem essas funções no Vix |
 
 ### Etapa 18 — Configurações (165 funções)
 

@@ -1,4 +1,4 @@
-import { AbasDosAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
+import { AbasDosAgentes, ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -11,6 +11,7 @@ import type { SkillsState } from "@/hooks/ai/useSkills";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { agentesComListaPropria } from "@/lib/ai/skills/skills-do-agente";
 import { SkillsClient } from "./_client";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -95,15 +96,12 @@ export default async function SkillsPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Skills da IA", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Habilidades especializadas que seus agentes carregam só quando a conversa pede — instale prontas do catálogo ou envie a sua.",
-            idioma,
-          )}
-        </p>
-      </header>
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Skills da IA", idioma)}
+        sub={traduzir("O que seus agentes já sabem fazer além da conversa comum — cada skill só entra em ação quando o assunto pede.", idioma)}
+        acoes={<ConfigurarAgentes />}
+      />
       <AbasDosAgentes atual="/app/ai/skills" />
       <SkillsClient initialState={initialState} />
     </div>

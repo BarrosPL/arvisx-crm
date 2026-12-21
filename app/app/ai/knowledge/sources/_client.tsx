@@ -27,6 +27,7 @@ import {
 import { StatusDaBase } from "@/components/ai/StatusDaBase";
 import type { AgenteQueUsa } from "@/lib/ai/knowledge/agentes-que-usam";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 
 export type { AgenteQueUsa };
 
@@ -78,6 +79,8 @@ export function AcervoClient({ titulo, sub, initialSources, initialChave, agente
 
   const botoes = (
     <>
+      {/* Protótipo: "Configurar" (Credenciais e Provedores) abre a fila de ações. */}
+      <ConfigurarAgentes />
       {lista.length > 0 ? (
         <Button
           variant="outline"

@@ -157,7 +157,7 @@ test("[P0] Equipe de IA pronta: Premium instala pelo questionário; Standard nã
       await page.goto("/app/ai/agents");
       await page.getByTestId("atalho-equipe-pronta").getByRole("link", { name: /Montar minha equipe em minutos|Abrir a equipe pronta/ }).click();
       await page.waitForURL(`**${TELA}`);
-      await expect(page.getByRole("heading", { name: "Equipe pronta", level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Equipe de IA pronta", level: 1 })).toBeVisible();
     });
 
     await test.step("passo 1 — o negócio; sair e voltar não perde o que foi salvo", async () => {

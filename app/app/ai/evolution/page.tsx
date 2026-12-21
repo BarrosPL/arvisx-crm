@@ -4,6 +4,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { EvolutionClient } from "./_client";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -32,15 +33,11 @@ export default async function EvolutionPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Evolução da IA", idioma)}</h1>
-        <p className="text-sm text-text-muted">
-          {traduzir(
-            "O que seu agente aprendeu no período, o que ele fez com isso, o que mudou no seu resultado — e o que ainda está travando.",
-            idioma,
-          )}
-        </p>
-      </header>
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Evolução da IA", idioma)}
+        sub={traduzir("O que seu agente aprendeu e o que mudou", idioma)}
+      />
       <EvolutionClient defaultRange={ultimosTrintaDiasUtc()} />
     </div>
   );
