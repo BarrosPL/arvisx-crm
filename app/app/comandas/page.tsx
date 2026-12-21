@@ -39,8 +39,8 @@ export default async function Page() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Comandas")}</h1>
-        <p className="text-sm text-text-muted">
-          {t("O que foi feito, por quem, e quanto o cliente paga.")}
+        <p className="mt-1.5 text-sm text-text-muted lg:text-lg">
+          {t("Consumo por cliente (módulo financeiro)")}
         </p>
       </div>
       <Comandas

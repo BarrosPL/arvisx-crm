@@ -224,7 +224,7 @@ export function Comandas({
         />
       </section>
 
-      <section className="min-h-0 overflow-y-auto rounded-md border border-border p-3">
+      <section className="min-h-0 overflow-y-auto rounded-md border border-border bg-surface p-5">
         {!comanda ? (
           <p className="text-sm text-text-muted">{t("Escolha uma comanda à esquerda.")}</p>
         ) : (

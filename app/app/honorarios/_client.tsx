@@ -93,7 +93,7 @@ export function Honorarios({ podeGerenciar }: { podeGerenciar: boolean }) {
         />
       ) : null}
 
-      <section className="rounded-md border border-border p-3">
+      <section className="rounded-md border border-border bg-surface p-5">
         <h2 className="mb-2 text-sm font-semibold">{t("Contratos")}</h2>
         {(contratos.data ?? []).length === 0 ? (
           <p className="text-sm text-text-muted">{t("Nenhum contrato ainda.")}</p>
@@ -152,7 +152,7 @@ function FormularioDeContrato({
 
   return (
     <form
-      className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3"
+      className="flex flex-wrap items-end gap-2 rounded-md border border-border bg-surface p-5"
       onSubmit={(e) => {
         e.preventDefault();
         if (!pode) return;

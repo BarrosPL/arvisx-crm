@@ -3478,6 +3478,8 @@ export const DICIONARIO: Traducoes = {
   // Faturamento no desenho "Órbita".
   Faturado: { es: "Facturado" },
   "Entradas, saídas e rankings do período": { es: "Entradas, salidas y rankings del período" },
+  "Contratos com valor fixo e êxito": { es: "Contratos con valor fijo y de éxito" },
+  "Consumo por cliente (módulo financeiro)": { es: "Consumo por cliente (módulo financiero)" },
   Segurança: { es: "Seguridad" },
   Notificações: { es: "Notificaciones" },
   Equipe: { es: "Equipo" },
