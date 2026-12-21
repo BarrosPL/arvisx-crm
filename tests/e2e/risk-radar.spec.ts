@@ -63,7 +63,7 @@ test("o atendente vê no Radar a demanda aberta que esfriou sem próximo passo",
   const item = radarItem(page);
   await expect(item).toBeVisible();
   await expect(item).toHaveAttribute("data-risk", "critico");
-  await expect(item.getByText("Crítico")).toBeVisible();
+  await expect(item.getByText("crítico", { exact: true })).toBeVisible();
   await expect(item.getByText(/Sem próximo passo/)).toBeVisible();
 });
 

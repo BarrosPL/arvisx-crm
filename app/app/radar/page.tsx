@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { RiskRadarList } from "./_components/RiskRadarList";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Radar" };
@@ -20,14 +21,10 @@ export default async function RadarPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Radar de risco")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t(
-            "Demandas abertas que esfriaram e precisam de você. Se o assistente já agendou um retorno, aparece como “em voo”; sem próximo passo, é risco de perder o cliente.",
-          )}
-        </p>
-      </header>
+      <CabecalhoDaTela
+        titulo={t("Radar de risco")}
+        subtitulo={t("O que está esfriando e precisa de alguém agora")}
+      />
       <RiskRadarList />
     </div>
   );
