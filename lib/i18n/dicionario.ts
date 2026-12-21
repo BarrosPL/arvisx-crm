@@ -13885,6 +13885,8 @@ export const DICIONARIO: Traducoes = {
   "Conecte sua agenda do Google para ver aqui o que já está marcado lá — e enviar para lá o que for marcado aqui.": { es: "Conecta tu Google Calendar para ver aquí las citas que ya tienes en Google y enviarle las que se programen aquí." },
   "Filtrar o histórico": { es: "Filtrar el historial" },
   "Nada marcado daqui para a frente.": { es: "No hay nada programado de aquí en adelante." },
+  "Escolher data": { es: "Elegir fecha" },
+  "Nada marcado para hoje.": { es: "Nada agendado para hoy." },
   "Ninguém esperando confirmação.": { es: "Nadie esperando confirmación." },
   "Ainda não há atendimentos concluídos.": { es: "Todavía no hay atenciones concluidas." },
   "Nenhum cancelamento.": { es: "Ninguna cancelación." },

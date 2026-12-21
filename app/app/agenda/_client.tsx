@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
 import { EntradaDaAgenda } from "@/components/agenda/EntradaDaAgenda";
@@ -17,6 +18,8 @@ import { AvisoDaConexaoGoogle } from "./_components/AvisoDaConexaoGoogle";
 import { CamadaDatasDosNegocios } from "./_components/CamadaDatasDosNegocios";
 import { CartaoDaConexaoGoogle } from "./_components/CartaoDaConexaoGoogle";
 import { CartaoDaConexaoOutlook } from "./_components/CartaoDaConexaoOutlook";
+import { CartaoDeHoje } from "./_components/CartaoDeHoje";
+import { MiniCalendario } from "./_components/MiniCalendario";
 
 import { AgendaInterativa } from "@/components/agenda/AgendaInterativa";
 import { PainelDoDia } from "@/components/agenda/PainelDoDia";
@@ -57,7 +60,7 @@ import {
   useRemarcarAgendamento,
 } from "@/hooks/agenda/useRemarcarAgendamento";
 import { usePessoasDaAgenda } from "@/hooks/agenda/usePessoasDaAgenda";
-import { CalendarPlus, CaretLeft, CaretRight } from "@/lib/ui/icons";
+import { CalendarPlus, CaretLeft, CaretRight, ClockCounterClockwise, Users } from "@/lib/ui/icons";
 import type { FunilComDatas } from "@/lib/agenda/datas-dos-negocios";
 import { cn } from "@/lib/utils";
 
@@ -113,6 +116,7 @@ export function AgendaClient({
   podeMarcar,
   funisComDatas,
   escolhaDaCamada,
+  listaDeEsperaLigada = false,
 }: {
   tituloDaAgenda?: string | null;
   /**
@@ -193,6 +197,8 @@ export function AgendaClient({
    * Ausente é o mesmo que "nunca escolheu": a camada desligada.
    */
   escolhaDaCamada?: EscolhaDaCamada;
+  /** Módulo `lista_de_espera` instalado: o cabeçalho mostra a porta para a fila. */
+  listaDeEsperaLigada?: boolean;
 }) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -771,12 +777,29 @@ export function AgendaClient({
         ? `${format(startOfWeek(ancora, { weekStartsOn: 0 }), t("d 'de' MMM"), { locale: localeDaData })} — ${format(addDays(startOfWeek(ancora, { weekStartsOn: 0 }), 6), t("d 'de' MMM"), { locale: localeDaData })}`
         : format(ancora, t("EEEE, d 'de' MMMM"), { locale: localeDaData });
 
+  // Abrir um compromisso — pelo card da grade ou pelo cartão "Hoje" da coluna.
+  // Tocar num card abre o detalhe pelo MESMO parâmetro que `EntradaDaAgenda` lê.
+  function abrirCompromisso(id: string) {
+    const parametros = new URLSearchParams();
+    if (tipoSelecionado) parametros.set("tipo", tipoSelecionado.id);
+    parametros.set("compromisso", id);
+    router.push(`/app/agenda?${parametros.toString()}`);
+  }
+
+  // O ponto embaixo do dia no minicalendário: só os compromissos que a tela já
+  // carregou para a janela visível, no fuso da agenda.
+  const diasComCompromisso = new Set(
+    agendamentosDaGrade
+      .filter((a) => a.origem !== "google_sync")
+      .map((a) => diaLocalISO(new Date(a.comeca), fusoDaAgenda)),
+  );
+
   return (
     <div
       data-testid="tela-agenda"
       data-fonte={agendamentosIniciais.length > 0 ? "api" : "api-sem-dado"}
       data-fuso={fusoDeApresentacao ?? "organizacao"}
-      className="flex h-full flex-col gap-4 p-6"
+      className="flex h-full flex-col gap-4 p-4 sm:p-6 lg:px-10 lg:py-8"
     >
       {tiposIniciais.some((tipo) => tipo.servicoColetivo) && <ReservasColetivas today={hojeNaOrganizacao} zone={fusoDaAgenda} canWrite={podeMarcar}/>}
       {/*
@@ -789,36 +812,30 @@ export function AgendaClient({
         <EntradaDaAgenda onContext={onContext} />
       </React.Suspense>
 
-      <CartaoDaConexaoGoogle
-        configurado={googleConfigurado}
-        falta={faltaNoGoogle}
-        linkDeConfiguracao={linkDeConfiguracaoDoGoogle}
-        contaConectada={contaConectada}
-        enderecoDeRetorno={enderecoDeRetorno}
-      />
-      {outlook && (
-        <React.Suspense fallback={null}>
-          <CartaoDaConexaoOutlook {...outlook} />
-        </React.Suspense>
-      )}
-
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{tituloDaAgenda ?? t("Agendamentos")}</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
             {t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
           </p>
         </div>
-        <div className="flex shrink-0 items-center gap-2">
-          {/* "Hoje" é o hoje DA ORGANIZAÇÃO. Com `new Date()` o botão desfazia a
-              âncora do servidor e devolvia a semana do navegador — o defeito que
-              a tela acabou de fechar, a um clique de distância. */}
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}
-          >
-            {t("Hoje")}
+        {/* Ações do protótipo "Órbita", nesta ordem: Lista de espera (só com o
+            módulo instalado), Histórico (leva à lista abaixo da grade) e Novo
+            agendamento. "Hoje" foi para a barra de navegação do período. */}
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          {listaDeEsperaLigada && (
+            <Button variant="ghost" asChild>
+              <Link href="/app/agenda/lista-de-espera">
+                <Users size={16} aria-hidden />
+                {t("Lista de espera")}
+              </Link>
+            </Button>
+          )}
+          <Button variant="ghost" asChild>
+            <a href="#historico-da-agenda">
+              <ClockCounterClockwise size={16} aria-hidden />
+              {t("Histórico")}
+            </a>
           </Button>
           {/*
             DESABILITADO COM O MOTIVO À VISTA, e não ligado a um `onClick` vazio.
@@ -852,7 +869,6 @@ export function AgendaClient({
               spec e2e o acha por papel/rótulo, e não muda). */}
           {podeMarcar && (
             <Button
-              size="sm"
               disabled={!tipo}
               // `data-testid` porque o RÓTULO deixou de ser estável: até este PR
               // ele era literal, e `agenda-escopo-da-organizacao.spec.ts` o acha
@@ -873,11 +889,12 @@ export function AgendaClient({
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex min-w-0 items-center gap-2">
-          <div className="flex items-center gap-0.5">
+      {/* A barra do protótipo: [‹] Hoje [›], o segmento Dia/Semana/Mês e o
+          período por extenso. */}
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="flex items-center gap-1.5">
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
               aria-label={t("Período anterior")}
               data-testid="periodo-anterior"
@@ -885,8 +902,14 @@ export function AgendaClient({
             >
               <CaretLeft size={16} weight="bold" aria-hidden />
             </Button>
+          {/* "Hoje" é o hoje DA ORGANIZAÇÃO. Com `new Date()` o botão desfazia a
+              âncora do servidor e devolvia a semana do navegador — o defeito que
+              a tela acabou de fechar, a um clique de distância. */}
+          <Button variant="outline" onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}>
+            {t("Hoje")}
+          </Button>
             <Button
-              variant="ghost"
+              variant="outline"
               size="icon"
               aria-label={t("Próximo período")}
               data-testid="periodo-seguinte"
@@ -894,7 +917,40 @@ export function AgendaClient({
             >
               <CaretRight size={16} weight="bold" aria-hidden />
             </Button>
-          </div>
+        </div>
+        <div
+          data-testid="alternador-de-visao"
+          // Design "Órbita": o segmento `.seg` do protótipo.
+          className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
+        >
+          {VISOES.filter((v) => v.id !== "quadro" || temQuadro).map((v) => (
+            <button
+              key={v.id}
+              type="button"
+              data-testid={`visao-${v.id}`}
+              aria-pressed={visao === v.id}
+              onClick={() => setVisao(v.id)}
+              className={cn(
+                // `min-h-11 px-3` até `lg` — o alternador de visão media
+                // **24px de altura** em 360px (`py-1` em volta de `text-xs`),
+                // pouco mais da metade do piso de 44px da Apple HIG. É o
+                // controle que decide o que a agenda mostra, e no celular ele
+                // era uma tira fina entre dois outros controles.
+                //
+                // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
+                // corte que `components/ui/button.tsx` já usa.
+                "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8",
+                "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
+                visao === v.id
+                  ? "bg-surface text-text shadow-sm"
+                  : "text-text-muted hover:text-text",
+              )}
+            >
+              {t(v.rotulo)}
+            </button>
+          ))}
+        </div>
+<div className="min-w-0">
           {/*
             `first-letter:uppercase` e NÃO `capitalize`: o `capitalize` do CSS
             maiúscula toda palavra, e o date-fns em pt-br devolve "23 de ago" —
@@ -926,80 +982,7 @@ export function AgendaClient({
             {periodo}
           </span>
         </div>
-
-        {/* `flex-wrap` pelo mesmo motivo da vitrine, e aqui é conserto de CLASSE e
-            não de instância: esta linha passou no gate por sorte de largura (a
-            organização de teste tem cinco pessoas), não por estar certa. Com mais
-            gente no filtro, ela estoura igual — e o `overflow-x: hidden` corta o
-            alternador de visão em silêncio. */}
-        <div className="flex flex-wrap items-center gap-3">
-          <FiltroDePessoas pessoas={pessoas} isolada={isolada} onIsolar={setIsolada} />
-          <div
-            data-testid="alternador-de-visao"
-            // Design "Órbita": o segmento `.seg` do protótipo.
-            className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
-          >
-            {VISOES.filter((v) => v.id !== "quadro" || temQuadro).map((v) => (
-              <button
-                key={v.id}
-                type="button"
-                data-testid={`visao-${v.id}`}
-                aria-pressed={visao === v.id}
-                onClick={() => setVisao(v.id)}
-                className={cn(
-                  // `min-h-11 px-3` até `lg` — o alternador de visão media
-                  // **24px de altura** em 360px (`py-1` em volta de `text-xs`),
-                  // pouco mais da metade do piso de 44px da Apple HIG. É o
-                  // controle que decide o que a agenda mostra, e no celular ele
-                  // era uma tira fina entre dois outros controles.
-                  //
-                  // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
-                  // corte que `components/ui/button.tsx` já usa.
-                  "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8",
-                  "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                  visao === v.id
-                    ? "bg-surface text-text shadow-sm"
-                    : "text-text-muted hover:text-text",
-                )}
-              >
-                {t(v.rotulo)}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
-
-      {/*
-        A CAMADA "DATAS DOS NEGÓCIOS" (#3221) — acima da grade, e não dentro
-        dela.
-
-        ─── Por que acima, e não dentro das células ──────────────────────────
-
-        A grade é uma tabela de HORAS × PESSOAS: cada célula é um instante, e o
-        que mora nela é compromisso com começo e fim. Um embarque não tem hora —
-        ele é um DIA —, e enfiá-lo numa célula de hora obrigaria a escolher uma
-        hora que ninguém marcou (09:00? a primeira livre?) e a fazê-lo parecer
-        um compromisso, que é justamente o que a camada promete NÃO ser: ela não
-        ocupa horário livre, não entra em `crm_find_free_slots` e não manda
-        lembrete.
-
-        ─── O que ela NÃO muda no resto da tela ──────────────────────────────
-
-        Desligada (o padrão), ela é um interruptor sem corpo: `agendamentos` da
-        grade continua sendo exatamente a mesma lista, nenhuma busca sai, e
-        nenhum item é desenhado. É o que o teste de controle mede comparando a
-        região da grade com e sem a camada.
-
-        Sem funil com campo de data a prop vem vazia e o componente devolve
-        `null` — nesse caso a tela não muda um byte em relação à de antes desta
-        entrega.
-      */}
-      <CamadaDatasDosNegocios
-        funis={funisComDatas ?? []}
-        janela={janelaDaCamada}
-        escolhaInicial={escolhaDaCamada}
-        aoEscolher={gravarEscolhaDaCamada}
-      />
 
       {/*
         O HISTÓRICO na tela do produto, e não só na vitrine. Ele aparece mesmo
@@ -1646,6 +1629,181 @@ export function AgendaClient({
         </SheetContent>
       </Sheet>
 
+      {/* A COLUNA DA AGENDA (protótipo "Órbita"): minicalendário, Pessoas, as
+          conexões do Google e do Outlook, as datas dos negócios e o cartão de
+          hoje. No celular ela vem DEPOIS da grade: nada some, só desce. */}
+      <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
+        <aside className="order-last flex min-w-0 flex-col gap-4 lg:order-none" data-testid="coluna-da-agenda">
+          <MiniCalendario
+            ancora={ancora}
+            hoje={ancoraLocalDoDia(hojeNaOrganizacao)}
+            diasComCompromisso={diasComCompromisso}
+            onEscolher={(dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd")))}
+          />
+          {pessoas.length > 1 && (
+            <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle">
+                {t("Pessoas")}
+              </h2>
+              <FiltroDePessoas pessoas={pessoas} isolada={isolada} onIsolar={setIsolada} />
+            </section>
+          )}
+          <CartaoDaConexaoGoogle
+            configurado={googleConfigurado}
+            falta={faltaNoGoogle}
+            linkDeConfiguracao={linkDeConfiguracaoDoGoogle}
+            contaConectada={contaConectada}
+            enderecoDeRetorno={enderecoDeRetorno}
+          />
+          {outlook && (
+            <React.Suspense fallback={null}>
+              <CartaoDaConexaoOutlook {...outlook} />
+            </React.Suspense>
+          )}
+          {/*
+            A CAMADA "DATAS DOS NEGÓCIOS" (#3221) — acima da grade, e não dentro
+            dela.
+
+            ─── Por que acima, e não dentro das células ──────────────────────────
+
+            A grade é uma tabela de HORAS × PESSOAS: cada célula é um instante, e o
+            que mora nela é compromisso com começo e fim. Um embarque não tem hora —
+            ele é um DIA —, e enfiá-lo numa célula de hora obrigaria a escolher uma
+            hora que ninguém marcou (09:00? a primeira livre?) e a fazê-lo parecer
+            um compromisso, que é justamente o que a camada promete NÃO ser: ela não
+            ocupa horário livre, não entra em `crm_find_free_slots` e não manda
+            lembrete.
+
+            ─── O que ela NÃO muda no resto da tela ──────────────────────────────
+
+            Desligada (o padrão), ela é um interruptor sem corpo: `agendamentos` da
+            grade continua sendo exatamente a mesma lista, nenhuma busca sai, e
+            nenhum item é desenhado. É o que o teste de controle mede comparando a
+            região da grade com e sem a camada.
+
+            Sem funil com campo de data a prop vem vazia e o componente devolve
+            `null` — nesse caso a tela não muda um byte em relação à de antes desta
+            entrega.
+          */}
+          <CamadaDatasDosNegocios
+            funis={funisComDatas ?? []}
+            janela={janelaDaCamada}
+            escolhaInicial={escolhaDaCamada}
+            aoEscolher={gravarEscolhaDaCamada}
+          />
+          <CartaoDeHoje
+            agendamentos={agendamentosDaGrade}
+            pessoas={pessoas}
+            hoje={hojeNaOrganizacao}
+            fuso={fusoDaAgenda}
+            onAbrir={abrirCompromisso}
+          />
+        </aside>
+
+        <div className="flex min-h-0 min-w-0 flex-col gap-4">
+          {/* ⚠️ O VAZIO NÃO ESCONDE MAIS A GRADE, e o achado veio do CI.
+              Isto era um ternário: com zero agendamentos, `EmptyAgenda` entrava NO
+              LUGAR de `GradeDaAgenda`. Numa instalação nova — que é o estado de
+              primeira impressão — a pessoa abria a Agenda e não via calendário
+              NENHUM: sem semana, sem horários, e com o alternador de visão ligado a
+              nada, que é controle decorativo.
+
+              A mensagem continua, porque ela é boa: diz de ONDE vem o próximo
+              agendamento em vez de constatar a ausência. Ela virou aviso ACIMA da
+              grade, e a grade fica.
+
+              Achado porque a cerca nova das três visões passou aqui (banco com
+              dados de execuções anteriores) e reprovou no CI, onde o banco nasce
+              limpo. O mesmo formato do defeito que `agenda-tela-do-produto` já
+              tinha pago: verde por banco sujo. */}
+          {agendamentos.length === 0 ? (
+            <div className="rounded-lg border border-border bg-surface p-4">
+              <EmptyAgenda />
+            </div>
+          ) : null}
+          {/* O PAINEL DO DIA (#4029, saída 3) — leitura, só na visão de dia.
+              Ele responde "quantas reservas, quantas pessoas esperadas e quantas
+              confirmadas" por turma, num lugar só; confirmar/remarcar continuam no
+              card da reserva. Só existe na visão de DIA porque o número é do dia:
+              numa semana, "total do dia" seria uma linha por dia e o resumo deixaria
+              de responder a pergunta que o painel existe para responder. */}
+          {visao === "dia" && tiposIniciais.some((tipo) => tipo.servicoColetivo) ? (
+            <PainelDoDia dia={diaLocalISO(ancora, fusoDaAgenda)} fuso={fusoDaAgenda} />
+          ) : null}
+          {/* A GRADE INTERATIVA — clicar num bloco livre marca ali, arrastar um card
+              remarca. Toda a fiação (a consulta de horários da janela desenhada, a
+              proposta de remarcação, o otimismo com volta atrás) mora em
+              `AgendaInterativa`; aqui fica só o que esta tela já sabia. */}
+          <AgendaInterativa
+            fuso={fusoDaAgenda}
+            visao={visao}
+            ancora={ancora}
+            agora={new Date()}
+            pessoas={pessoas}
+            pessoasDoQuadro={pessoasDoQuadro}
+            agendamentos={agendamentosDaGrade}
+            ocupacao={ocupacaoDaGrade}
+            fechamentos={fechamentosDaGrade}
+            recorte={recorteDaGrade}
+            tipos={tiposIniciais.map((t) => ({ id: t.id, nome: t.nome, duracaoMin: t.duracaoMin }))}
+            tipo={tipoSelecionado ? { id: tipoSelecionado.id, duracaoMin: tipoSelecionado.duracaoMin } : null}
+            // O filtro governa também a disponibilidade que a grade pinta (#4186):
+            // com a Ana isolada, os blocos "livres" são os da jornada dela.
+            donoId={isolada}
+            onEscolherTipo={escolherTipo}
+            // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
+            // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
+            // ela é para quem só lê — uma leitura, sem bloco clicável.
+            onMarcarEm={
+              podeMarcar
+                ? (instante) => {
+                    setHorarioEscolhido({
+                      instante,
+                      // HH:mm no MESMO fuso em que a grade desenhou o clique: sem
+                      // isto o resumo guardava a hora do NAVEGADOR e não batia com
+                      // a célula que a pessoa acabou de escolher.
+                      rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm"),
+                    });
+                    setRemarcandoId(null);
+                    setProfissionalDoClique(null);
+                    // `abrirMarcacao` e não `setMarcando(true)`: clicar num bloco
+                    // livre abre uma marcação NOVA, e ela nasce com o vínculo da rota.
+                    abrirMarcacao();
+                  }
+                : undefined
+            }
+            // A PORTA DO QUADRO (#4186): o mesmo clique num bloco livre, mas a linha
+            // diz QUEM atende. O painel abre com essa pessoa, oferece a jornada dela
+            // e grava na agenda dela — `donoDaMarcacao` leva isso à consulta, ao
+            // rótulo do painel e ao POST.
+            onMarcarComProfissional={
+              podeMarcar
+                ? (instante, pessoaId) => {
+                    setHorarioEscolhido({
+                      instante,
+                      rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm"),
+                    });
+                    setRemarcandoId(null);
+                    abrirMarcacao();
+                    setProfissionalDoClique(pessoaId);
+                  }
+                : undefined
+            }
+            /* Tocar num card abre o detalhe. A prop já atravessava `AgendaInterativa`
+               e `GradeDaAgenda` e chegava `undefined` aqui: o toque não fazia nada, e
+               o detalhe só abria por `?compromisso=`, que apenas o Histórico e o Radar
+               linkavam. Reusa o MESMO parâmetro que `EntradaDaAgenda` já lê — e `push`,
+               não `replace`, porque é o que o Histórico faz com `<Link>` e é o que faz
+               o botão voltar do celular fechar o detalhe. E o `?tipo=` vai JUNTO:
+               sem ele, abrir um card trocava a URL por só `?compromisso=`, o fecho
+               não achava tipo nenhum para manter e o F5 seguinte voltava ao
+               primeiro (#1657). */
+            onAbrirAgendamento={abrirCompromisso}
+            className="min-h-0 flex-1"
+          />
+        </div>
+      </div>
+
       {/*
         ⚠️ A LISTA DAQUI NÃO É A MESMA DA GRADE, e a diferença é uma linha.
 
@@ -1675,6 +1833,8 @@ export function AgendaClient({
         não informa nada que a grade — que O DESENHA no horário — já não diga
         melhor. A ocupação continua inteira onde ela serve.
       */}
+      {/* A âncora do botão "Histórico" do cabeçalho. */}
+      <div id="historico-da-agenda" className="scroll-mt-4" />
       <HistoricoDaAgenda
         agendamentos={agendamentosAcionaveis}
         pessoas={pessoas}
@@ -1736,112 +1896,6 @@ export function AgendaClient({
             status: "no_show",
           })
         }
-      />
-
-      {/* ⚠️ O VAZIO NÃO ESCONDE MAIS A GRADE, e o achado veio do CI.
-          Isto era um ternário: com zero agendamentos, `EmptyAgenda` entrava NO
-          LUGAR de `GradeDaAgenda`. Numa instalação nova — que é o estado de
-          primeira impressão — a pessoa abria a Agenda e não via calendário
-          NENHUM: sem semana, sem horários, e com o alternador de visão ligado a
-          nada, que é controle decorativo.
-
-          A mensagem continua, porque ela é boa: diz de ONDE vem o próximo
-          agendamento em vez de constatar a ausência. Ela virou aviso ACIMA da
-          grade, e a grade fica.
-
-          Achado porque a cerca nova das três visões passou aqui (banco com
-          dados de execuções anteriores) e reprovou no CI, onde o banco nasce
-          limpo. O mesmo formato do defeito que `agenda-tela-do-produto` já
-          tinha pago: verde por banco sujo. */}
-      {agendamentos.length === 0 ? (
-        <div className="rounded-lg border border-border bg-surface p-4">
-          <EmptyAgenda />
-        </div>
-      ) : null}
-      {/* O PAINEL DO DIA (#4029, saída 3) — leitura, só na visão de dia.
-          Ele responde "quantas reservas, quantas pessoas esperadas e quantas
-          confirmadas" por turma, num lugar só; confirmar/remarcar continuam no
-          card da reserva. Só existe na visão de DIA porque o número é do dia:
-          numa semana, "total do dia" seria uma linha por dia e o resumo deixaria
-          de responder a pergunta que o painel existe para responder. */}
-      {visao === "dia" && tiposIniciais.some((tipo) => tipo.servicoColetivo) ? (
-        <PainelDoDia dia={diaLocalISO(ancora, fusoDaAgenda)} fuso={fusoDaAgenda} />
-      ) : null}
-      {/* A GRADE INTERATIVA — clicar num bloco livre marca ali, arrastar um card
-          remarca. Toda a fiação (a consulta de horários da janela desenhada, a
-          proposta de remarcação, o otimismo com volta atrás) mora em
-          `AgendaInterativa`; aqui fica só o que esta tela já sabia. */}
-      <AgendaInterativa
-        fuso={fusoDaAgenda}
-        visao={visao}
-        ancora={ancora}
-        agora={new Date()}
-        pessoas={pessoas}
-        pessoasDoQuadro={pessoasDoQuadro}
-        agendamentos={agendamentosDaGrade}
-        ocupacao={ocupacaoDaGrade}
-        fechamentos={fechamentosDaGrade}
-        recorte={recorteDaGrade}
-        tipos={tiposIniciais.map((t) => ({ id: t.id, nome: t.nome, duracaoMin: t.duracaoMin }))}
-        tipo={tipoSelecionado ? { id: tipoSelecionado.id, duracaoMin: tipoSelecionado.duracaoMin } : null}
-        // O filtro governa também a disponibilidade que a grade pinta (#4186):
-        // com a Ana isolada, os blocos "livres" são os da jornada dela.
-        donoId={isolada}
-        onEscolherTipo={escolherTipo}
-        // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
-        // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
-        // ela é para quem só lê — uma leitura, sem bloco clicável.
-        onMarcarEm={
-          podeMarcar
-            ? (instante) => {
-                setHorarioEscolhido({
-                  instante,
-                  // HH:mm no MESMO fuso em que a grade desenhou o clique: sem
-                  // isto o resumo guardava a hora do NAVEGADOR e não batia com
-                  // a célula que a pessoa acabou de escolher.
-                  rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm"),
-                });
-                setRemarcandoId(null);
-                setProfissionalDoClique(null);
-                // `abrirMarcacao` e não `setMarcando(true)`: clicar num bloco
-                // livre abre uma marcação NOVA, e ela nasce com o vínculo da rota.
-                abrirMarcacao();
-              }
-            : undefined
-        }
-        // A PORTA DO QUADRO (#4186): o mesmo clique num bloco livre, mas a linha
-        // diz QUEM atende. O painel abre com essa pessoa, oferece a jornada dela
-        // e grava na agenda dela — `donoDaMarcacao` leva isso à consulta, ao
-        // rótulo do painel e ao POST.
-        onMarcarComProfissional={
-          podeMarcar
-            ? (instante, pessoaId) => {
-                setHorarioEscolhido({
-                  instante,
-                  rotulo: format(dataDeParede(new Date(instante), fusoDaAgenda), "HH:mm"),
-                });
-                setRemarcandoId(null);
-                abrirMarcacao();
-                setProfissionalDoClique(pessoaId);
-              }
-            : undefined
-        }
-        /* Tocar num card abre o detalhe. A prop já atravessava `AgendaInterativa`
-           e `GradeDaAgenda` e chegava `undefined` aqui: o toque não fazia nada, e
-           o detalhe só abria por `?compromisso=`, que apenas o Histórico e o Radar
-           linkavam. Reusa o MESMO parâmetro que `EntradaDaAgenda` já lê — e `push`,
-           não `replace`, porque é o que o Histórico faz com `<Link>` e é o que faz
-           o botão voltar do celular fechar o detalhe. E o `?tipo=` vai JUNTO:
-           sem ele, abrir um card trocava a URL por só `?compromisso=`, o fecho
-           não achava tipo nenhum para manter e o F5 seguinte voltava ao
-           primeiro (#1657). */
-        onAbrirAgendamento={(id) => {
-          const parametros = new URLSearchParams();
-          if (tipoSelecionado) parametros.set("tipo", tipoSelecionado.id);
-          parametros.set("compromisso", id);
-          router.push(`/app/agenda?${parametros.toString()}`);
-        }}
-        className="min-h-0 flex-1"
       />
     </div>
   );
