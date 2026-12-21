@@ -2340,3 +2340,24 @@ Só o que o protótipo não mostra no mesmo lugar; nenhuma função saiu.
 | Planos de tarefa | Passos por extenso no cartão; editor no meio da página | Cartão com o resumo do protótipo ("N passos · de D+a a D+b"); editor na gaveta "Plano de tarefa"; descrição e passos no Editar |
 
 Progresso da frente agenda-propostas (21/12/2026, 17:45): celular: aguarda protótipo mobile. Os itens de celular da Agenda (fileira de dias + lista do dia) e o Novo agendamento em modal seguem PENDENTES.
+
+## Progresso da fidelidade — 21/12 (agenda-propostas)
+
+Branch `fidelidade/agenda-propostas`. Fotos do app conferidas no run 50891638767 (banco completo), só desktop 1440 claro. O run 50895265375 (HEAD aa41e86854) não foi conferido.
+
+**celular: aguarda protótipo mobile.** Nada de celular foi ajustado depois do aviso de 21/12.
+
+| Tela (app ↔ protótipo) | Estado |
+|---|---|
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL no desktop (run 50891638767) |
+| `/app/proposals` ↔ `#/propostas` | Em andamento. Números, busca, chips, cliente e "Atualizada" prontos. Falta a altura do cartão dos números (componente `Contadores`, da casca) e conferir a largura de 172px no run novo |
+| `/app/agenda` ↔ `#/agenda` | Em andamento. Cabeçalho, barra e coluna prontos. Falta o cabeçalho da grade (`AgendaInterativa`) e o Novo agendamento em modal (ainda gaveta) |
+| `/app/tasks` ↔ `#/tarefas` | Em andamento. Chips, seletor, abas e frase prontos. Falta a linha da tarefa (etiquetas à direita, menu ⋯) |
+| `/app/proposals/:id` ↔ p2 / p6 | Em andamento. PDF, Copiar link, cliente e número feitos; foto não conferida |
+| `/app/proposals/novo` ↔ `#/propostas/nova` | Em andamento. Feito; foto não conferida |
+| Configurar › Propostas e Modelos de proposta | Em andamento. Feito; foto não conferida |
+| `/app/agenda/lista-de-espera` | Em andamento. Feito (aviso sem o módulo); foto não conferida |
+| `/app/tasks/planos` ↔ `#/tarefas/planos` | Em andamento. Resumo e gaveta feitos; foto não conferida |
+| `/app/agenda/avisos`, detalhe `#/agenda/e/e3`, `#/agendar`, tipos (`#/configuracoes/tipos-agendamento`) | Não começado nesta rodada |
+| Escuro e 390 de todas as telas | Não conferido; celular aguarda protótipo mobile |
+
