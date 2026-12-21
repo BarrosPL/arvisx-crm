@@ -1248,9 +1248,11 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 **Estado: sem mudança nesta passada.** O Vix (lançador, painel HUD, orbe, missão) já segue o desenho próprio mesclado no PR #35 e herda os tokens da etapa 1; nada foi refeito, para não desfazer o onboarding nem a chave do assistente no cartão do Vix. Pendente: conferir contra `#/inbox/c/v1?vix` e `#/ia/vix/missao`.
 
+**Decisão do dono (21/12/2026, integração):** o lançador flutuante do Vix saiu. Fica só a entrada "Perguntar ao Vix" do pé do menu (`components/shell/PerguntarAoVix.tsx`); no celular ela está na gaveta do "Mais"/hambúrguer, que monta o mesmo menu e agora fecha antes de abrir o Vix. Continuam a paleta (⌘K) e o atalho Ctrl/⌘+J. Os balões (convite, aviso da conta, resumo do dia) e a faixa de passo feito ficaram, em `components/assistente/AvisosDoVix.tsx` (era `LancadorDoVix.tsx`), no canto de baixo sem o botão. Saíram com o botão: o anel "Implantação X/Y", o ponto âmbar de aviso e o rótulo "Pensando…"/"Resposta pronta"; o andamento continua no painel aberto. Não havia reserva de espaço para o lançador no rodapé do inbox no código integrado (procurado em `components/inbox`, `InboxLayout` e `lib/ui/rodape-ocupado.tsx`), então nada a desfazer ali.
+
 #### Lançador do Vix (1)
 
-- [ ] Botão "Abrir o assistente" com progresso "Implantação X/Y"; atalho Ctrl/Cmd+J — ``(global)`` (`components/assistente/LancadorDoVix.tsx`) · protótipo ``#/estados``
+- [x] ~~Botão "Abrir o assistente" com progresso "Implantação X/Y"~~ saiu (decisão acima); atalho Ctrl/Cmd+J continua — ``(global)`` (`components/shell/PerguntarAoVix.tsx`, `components/assistente/AvisosDoVix.tsx`) · protótipo ``#/estados``
 
 #### Painel do Vix (17)
 

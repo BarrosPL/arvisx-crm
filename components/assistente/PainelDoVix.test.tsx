@@ -33,6 +33,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { PainelDoVix } from "./PainelDoVix";
+import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 type Chamada = { url: string; corpo: Record<string, unknown> };
 let chamadas: Chamada[];
@@ -63,8 +64,8 @@ beforeEach(() => {
 
 async function abrirEPerguntar(pergunta: string) {
   const user = userEvent.setup();
-  render(<PainelDoVix />);
-  await user.click(screen.getByTestId("vix-botao"));
+  render(<><PainelDoVix /><PerguntarAoVix /></>);
+  await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
   await user.type(screen.getByLabelText("Mensagem para o assistente"), pergunta);
   await user.click(screen.getByRole("button", { name: "Enviar" }));
   return user;
@@ -73,9 +74,9 @@ async function abrirEPerguntar(pergunta: string) {
 describe("abrir e conversar", () => {
   it("o painel nasce fechado, abre no botão e não mostra contagem nem limite de mensagens", async () => {
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     expect(screen.queryByTestId("vix-painel")).toBeNull();
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.getByTestId("vix-painel")).toBeTruthy();
     expect(screen.queryByTestId("vix-uso")).toBeNull();
     expect(screen.getByTestId("vix-painel").textContent).not.toMatch(/\d+\s*\/\s*\d+/);
@@ -259,8 +260,8 @@ describe("respostas que não são stream", () => {
 describe("uma conversa só, sem escolher modo", () => {
   it("não há botões de Suporte, Consultor nem Primeiros passos: abre e é só falar", async () => {
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     const painel = screen.getByTestId("vix-painel");
     expect(within(painel).queryByText("Suporte")).toBeNull();
     expect(within(painel).queryByText("Consultor")).toBeNull();
@@ -270,8 +271,8 @@ describe("uma conversa só, sem escolher modo", () => {
 
   it("mostra a marca animada do Vix no cabeçalho, parada, sem palco escuro", async () => {
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     const marca = within(screen.getByTestId("vix-marca")).getByTestId("vix-orbe");
     expect(marca).toHaveAttribute("data-estado", "parado");
     expect(marca).toHaveAttribute("data-variante", "marca");
@@ -280,8 +281,8 @@ describe("uma conversa só, sem escolher modo", () => {
 
   it("empurra a página em vez de cobri-la: marca o <html> enquanto aberto e limpa ao fechar", async () => {
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(document.documentElement.getAttribute("data-vix-aberto")).toBe("sim");
     expect(document.documentElement.style.getPropertyValue("--vix-largura")).toBe("420px");
     await user.click(screen.getByRole("button", { name: "Fechar o assistente" }));
@@ -303,7 +304,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
 
   it("primeira vez com a conta por montar: abre sozinho e começa pelo negócio da pessoa", async () => {
     comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 0, total: 6 } }));
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
     expect(screen.getByTestId("vix-boas-vindas").textContent).toMatch(/o que a sua empresa vende\?/);
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comeco");
@@ -311,7 +312,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
 
   it("conta que acabou de passar pelo formulário de boas-vindas (1 de 6) ainda é recebida do começo", async () => {
     comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 1, total: 6 } }));
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comeco");
     expect(screen.getByTestId("vix-boas-vindas").textContent).not.toMatch(/Oi de novo/);
@@ -319,10 +320,10 @@ describe("conta nova: o Vix recebe a pessoa", () => {
 
   it("abre sozinho uma vez por dia: no mesmo dia, ao voltar, fica fechado", async () => {
     comEstado(estadoNovo({ primeira_vez: true, implantacao: { completa: false, feitos: 0, total: 6 } }));
-    const { unmount } = render(<PainelDoVix />);
+    const { unmount } = render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
     unmount();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByTestId("vix-painel")).toBeNull();
   });
@@ -344,11 +345,10 @@ describe("conta nova: o Vix recebe a pessoa", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-convite")).toBeTruthy());
     expect(screen.queryByTestId("vix-painel")).toBeNull();
     expect(screen.getByTestId("vix-convite").textContent).toMatch(/criar o primeiro agente/);
-    expect(screen.getByTestId("vix-botao").getAttribute("data-progresso")).toBe("1/6");
     // "Depois" some com o convite e segura até amanhã
     await user.click(screen.getByRole("button", { name: "Depois" }));
     expect(screen.queryByTestId("vix-convite")).toBeNull();
@@ -365,7 +365,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await user.click(await screen.findByRole("button", { name: "Me leva até lá" }));
     expect(screen.queryByTestId("vix-painel")).toBeNull();
     expect(navegacao.empurrados).toEqual(["/app/ai/agents"]);
@@ -383,7 +383,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
       }),
     );
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await user.click(await screen.findByRole("button", { name: "Me leva até lá" }));
     await user.click(screen.getByRole("button", { name: /Travei aqui/ }));
     expect(screen.getByTestId("vix-painel")).toBeTruthy();
@@ -395,7 +395,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
   it("já abriu antes: não abre mais sozinho", async () => {
     window.localStorage.setItem(`vix:boas-vindas:-`, JSON.stringify({ dias: ["2000-01-01", "2000-01-02", "2000-01-03"] }));
     comEstado(estadoNovo({ primeira_vez: false, implantacao: { completa: false, feitos: 1, total: 6 } }));
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByTestId("vix-painel")).toBeNull();
   });
@@ -408,7 +408,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
         empresa: { nome: "Clínica Sorriso", o_que_faz: "Clínica odontológica em Campo Grande" },
       }),
     );
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
     const texto = screen.getByTestId("vix-boas-vindas").textContent ?? "";
     expect(texto).toContain("Clínica odontológica em Campo Grande");
@@ -443,7 +443,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
         return json({});
       }),
     );
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByText("Montei o resumo, é só confirmar.")).toBeTruthy());
     expect(screen.getByText("Quero montar a minha equipe")).toBeTruthy();
     expect(screen.getByRole("button", { name: "Confirmar" })).toBeTruthy();
@@ -461,7 +461,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
         return json({});
       }),
     );
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-boas-vindas")).toBeTruthy());
   });
 
@@ -471,7 +471,7 @@ describe("conta nova: o Vix recebe a pessoa", () => {
     ["não é administrador (sem implantação)", { primeira_vez: false, implantacao: null }],
   ])("%s: não abre sozinho", async (_nome, extra) => {
     comEstado(estadoNovo(extra));
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByTestId("vix-painel")).toBeNull();
   });
@@ -511,15 +511,15 @@ describe("voz", () => {
   it("sem suporte do navegador, não há botão de microfone (só texto)", async () => {
     Object.defineProperty(window, "webkitSpeechRecognition", { value: undefined, configurable: true });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.queryByTestId("vix-microfone")).toBeNull();
   });
 
   it("falou: a frase vai como voz transcrita, e o texto entra na conversa", async () => {
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-microfone"));
     expect(screen.getByTestId("vix-voz-estado").textContent).toMatch(/Ouvindo/);
     simularFala("quero conectar o meu whatsapp");
@@ -544,8 +544,8 @@ describe("voz", () => {
     Object.defineProperty(window, "speechSynthesis", { value: globalThis.speechSynthesis, configurable: true });
     window.localStorage.setItem("vix:resposta-em-voz", "0"); // quem desligou, liga clicando
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-resposta-em-voz"));
     expect(window.localStorage.getItem("vix:resposta-em-voz")).toBe("1");
     await user.type(screen.getByLabelText("Mensagem para o assistente"), "oi");
@@ -589,9 +589,9 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
   it("conta que já avançou: retoma de onde parou, em vez de começar do zero", async () => {
     comRotas({ estado: estadoDeAdmin(3) });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     const boasVindas = screen.getByTestId("vix-boas-vindas");
     expect(boasVindas.getAttribute("data-modo")).toBe("retomada");
     expect(boasVindas.textContent).toMatch(/3 de 6 passos prontos/);
@@ -606,9 +606,9 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
       return sse([{ tipo: "inicio", conversa_id: "c1" }, { tipo: "texto", texto: "Vamos." }, { tipo: "fim" }]);
     });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByRole("button", { name: "Continuar a configuração" }));
     await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Vamos/));
     expect(String(corpo.texto)).toMatch(/continuar a configuração/);
@@ -626,22 +626,21 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
       }),
     );
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await waitFor(() => expect(screen.getByTestId("vix-botao").getAttribute("data-progresso")).toBe("3/6"));
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await waitFor(() => expect(leituras).toBe(1));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     const faixa = await screen.findByTestId("vix-faixa-feito");
     expect(faixa.textContent).toMatch(/Publicar o agente · Implantação 4 de 6/);
     expect(screen.getByTestId("vix-progresso").textContent).toMatch(/4\/6/);
   });
 
-  it("quem trabalha sozinho, com o resto montado: sem cartão de implantação e sem anel no botão", async () => {
+  it("quem trabalha sozinho, com o resto montado: sem cartão de implantação", async () => {
     const soOpcionais = PASSOS.map((p) => (p.passo === "conhecimento" || p.passo === "equipe" ? p : { ...p, situacao: "feito" }));
     comRotas({ estado: estadoDeAdmin(4, soOpcionais, true) });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
-    expect(screen.getByTestId("vix-botao").getAttribute("data-progresso")).toBeNull();
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.queryByTestId("vix-progresso")).toBeNull();
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comum");
   });
@@ -649,9 +648,9 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
   it("conta pronta: mostra a dica do atalho e atalhos comuns", async () => {
     comRotas({ estado: estadoDeAdmin(6, PASSOS.map((p) => ({ ...p, situacao: "feito" })), true) });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.getByTestId("vix-boas-vindas").getAttribute("data-modo")).toBe("comum");
     expect(screen.getByTestId("vix-dica-atalho").textContent).toMatch(/(Ctrl|⌘)\+J/);
     expect(screen.getByRole("button", { name: "Olhar os dados da minha conta" })).toBeTruthy();
@@ -661,9 +660,9 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
   it("trilha: nasce aberta, mostra X de 6, o atual tem os dois caminhos e os opcionais ficam à parte", async () => {
     comRotas({ estado: estadoDeAdmin(3) });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     const barra = screen.getByTestId("vix-progresso");
     expect(barra.textContent).toMatch(/Implantação 3 de 6/);
     expect(within(barra).getByRole("progressbar").getAttribute("aria-valuenow")).toBe("50");
@@ -681,14 +680,14 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
   it("ampliar o painel lembra a escolha no aparelho", async () => {
     comRotas({ estado: estadoDeAdmin(6, PASSOS, true) });
     const user = userEvent.setup();
-    const { unmount } = render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    const { unmount } = render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.getByTestId("vix-painel").getAttribute("data-largo")).toBe("nao");
     await user.click(screen.getByTestId("vix-largura"));
     expect(screen.getByTestId("vix-painel").getAttribute("data-largo")).toBe("sim");
     unmount();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await waitFor(() => expect(screen.getByTestId("vix-painel").getAttribute("data-largo")).toBe("sim"));
   });
 
@@ -707,8 +706,8 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
       },
     });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-historico"));
     await user.click(await screen.findByText("Montar o funil"));
     await waitFor(() => expect(screen.getByText("Montei um rascunho.")).toBeTruthy());
@@ -719,8 +718,8 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
   it("sem conversas anteriores: diz isso em uma frase", async () => {
     comRotas({ estado: estadoDeAdmin(6, PASSOS, true), "/conversas": { data: { conversas: [] } } });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-historico"));
     expect(await screen.findByText("Você ainda não tem conversas anteriores.")).toBeTruthy();
   });
@@ -739,8 +738,8 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
       return new Response(corpo, { status: 200, headers: { "content-type": "text/event-stream" } });
     });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.type(screen.getByLabelText("Mensagem para o assistente"), "explica tudo");
     await user.click(screen.getByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Começando a explicar/));
@@ -753,8 +752,8 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
   it("o campo diz que dá para pedir tarefas, não só perguntar", async () => {
     comRotas({ estado: estadoDeAdmin(6, PASSOS, true) });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.getByPlaceholderText("Pergunte ou peça algo...")).toBeTruthy();
   });
 });
@@ -848,8 +847,8 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("⭐ quem nunca escolheu recebe o Vix em texto (não fala sozinho); ligar fica lembrado", async () => {
     window.localStorage.removeItem("vix:resposta-em-voz");
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.getByTestId("vix-resposta-em-voz").getAttribute("aria-pressed")).toBe("false");
     await user.click(screen.getByTestId("vix-resposta-em-voz"));
     expect(window.localStorage.getItem("vix:resposta-em-voz")).toBe("1");
@@ -858,7 +857,7 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("⭐ conta nova sem escolha de voz: as boas-vindas ficam em texto, sem fala nem microfone", async () => {
     window.localStorage.removeItem("vix:resposta-em-voz");
     comConta(estadoNovo);
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
     await new Promise((r) => setTimeout(r, 30));
     expect(falado).toEqual([]);
@@ -870,15 +869,15 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
     vi.unstubAllGlobals();
     Reflect.deleteProperty(window, "speechSynthesis");
     const user = userEvent.setup();
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.queryByTestId("vix-resposta-em-voz")).toBeNull();
     expect(window.localStorage.getItem("vix:resposta-em-voz")).toBeNull();
   });
 
   it("⭐ boas-vindas da conta nova são faladas, uma vez, e o microfone abre quando termina", async () => {
     comConta(estadoNovo);
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(falado.length).toBeGreaterThan(0));
     expect(reconhecimentos.length).toBe(0); // ainda falando: o microfone não pode ouvir o próprio Vix
     terminarTudo();
@@ -891,7 +890,7 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("⭐ sem clique ou toque prévio na página o navegador não deixa falar: não tenta, nem abre o microfone", async () => {
     prepararNavegador({ ativacao: false });
     comConta(estadoNovo);
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
     await new Promise((r) => setTimeout(r, 30));
     expect(falado).toEqual([]);
@@ -901,7 +900,7 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("voz desligada: as boas-vindas ficam em texto e o microfone não abre sozinho", async () => {
     window.localStorage.setItem("vix:resposta-em-voz", "0");
     comConta(estadoNovo);
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(screen.getByTestId("vix-painel")).toBeTruthy());
     await new Promise((r) => setTimeout(r, 30));
     expect(falado).toEqual([]);
@@ -911,8 +910,8 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("conta que já conversou (retomada): o painel não fala sozinho as boas-vindas", async () => {
     const user = userEvent.setup();
     comConta({ data: { ...estadoNovo.data, primeira_vez: false, implantacao: { completa: false, feitos: 2, total: 6 } } });
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await new Promise((r) => setTimeout(r, 30));
     expect(falado).toEqual([]);
   });
@@ -920,8 +919,8 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("⭐ falou com o Vix: ele responde falando e o microfone abre de novo para a pessoa continuar", async () => {
     const user = userEvent.setup();
     comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-microfone"));
     reconhecimentos[0]!.onresult!({ results: [Object.assign([{ transcript: "quero conectar o whatsapp" }], { isFinal: true })] });
     reconhecimentos[0]!.onend!();
@@ -934,8 +933,8 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("⭐ digitou: o Vix responde falando, mas o microfone NÃO abre", async () => {
     const user = userEvent.setup();
     comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.type(screen.getByLabelText("Mensagem para o assistente"), "oi");
     await user.click(screen.getByRole("button", { name: "Enviar" }));
     await waitFor(() => expect(falado).toEqual(["Olá."]));
@@ -947,8 +946,8 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("⭐ fechou o painel enquanto o Vix falava: a fala para e o microfone não abre", async () => {
     const user = userEvent.setup();
     comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-microfone"));
     reconhecimentos[0]!.onresult!({ results: [Object.assign([{ transcript: "oi" }], { isFinal: true })] });
     reconhecimentos[0]!.onend!();
@@ -961,7 +960,7 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
 
   it("⭐ microfone que abriu sozinho e ouviu silêncio: sem aviso de erro e sem reabrir em laço", async () => {
     comConta(estadoNovo);
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(falado.length).toBeGreaterThan(0));
     terminarTudo();
     await waitFor(() => expect(reconhecimentos.length).toBe(1));
@@ -974,7 +973,7 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
 
   it("microfone bloqueado: explica como liberar, e não tenta de novo sozinho", async () => {
     comConta(estadoNovo);
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(falado.length).toBeGreaterThan(0));
     terminarTudo();
     await waitFor(() => expect(reconhecimentos.length).toBe(1));
@@ -987,8 +986,8 @@ describe("conversa por voz: o Vix fala, depois o microfone abre", () => {
   it("o botão do microfone, clicado pela pessoa, continua mostrando o aviso de silêncio", async () => {
     const user = userEvent.setup();
     comConta({ data: { ligado: true, mensagens_no_mes: 1, acoes_ligadas: false, implantacao: null } });
-    render(<PainelDoVix />);
-    await user.click(screen.getByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-microfone"));
     reconhecimentos[0]!.onerror!({ error: "no-speech" });
     reconhecimentos[0]!.onend!();

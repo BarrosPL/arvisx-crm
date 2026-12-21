@@ -22,6 +22,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { PainelDoVix } from "./PainelDoVix";
+import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 const json = (dados: unknown) =>
   new Response(JSON.stringify(dados), { status: 200, headers: { "content-type": "application/json" } });
@@ -58,19 +59,19 @@ beforeEach(() => {
 
 async function abrir() {
   const user = userEvent.setup();
-  render(<PainelDoVix />);
-  await user.click(await screen.findByTestId("vix-botao"));
+  render(<><PainelDoVix /><PerguntarAoVix /></>);
+  await user.click(await screen.findByTestId("menu-perguntar-ao-vix"));
   return user;
 }
 
 describe("avisos discretos do painel", () => {
   it("canal fora do ar: uma linha no alto, sem abrir o painel sozinho", async () => {
     comAvisos({ canais_fora: 1, regras_com_falha: 0 });
-    render(<PainelDoVix />);
-    await waitFor(() => expect(screen.getByTestId("vix-botao")).toBeTruthy());
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await waitFor(() => expect(screen.getByTestId("menu-perguntar-ao-vix")).toBeTruthy());
     expect(screen.queryByTestId("vix-avisos")).toBeNull();
     const user = userEvent.setup();
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     expect(screen.getByTestId("vix-avisos").textContent).toContain("Um canal de atendimento está desconectado.");
   });
 
@@ -122,25 +123,26 @@ describe("avisos discretos do painel", () => {
   });
 });
 
-describe("o botão do Vix com o painel fechado", () => {
-  it("aviso da conta: ponto âmbar no botão e um balão uma vez por aba, sem abrir o painel", async () => {
+describe("o Vix com o painel fechado", () => {
+  // Sem lançador flutuante desde 21/12/2026: o ponto âmbar e o "Resposta pronta"
+  // moravam nele. O balão continua; a resposta pronta aparece ao abrir pelo menu.
+  it("aviso da conta: um balão uma vez por aba, sem abrir o painel", async () => {
     comAvisos({ canais_fora: 1, regras_com_falha: 0 });
-    const { unmount } = render(<PainelDoVix />);
+    const { unmount } = render(<><PainelDoVix /><PerguntarAoVix /></>);
     const balao = await screen.findByTestId("vix-balao-aviso");
     expect(balao.textContent).toMatch(/Um canal de atendimento está desconectado/);
-    expect(screen.getByTestId("vix-botao").getAttribute("data-aviso")).toBe("sim");
     expect(screen.queryByTestId("vix-painel")).toBeNull();
     unmount();
-    // mesma aba, outra tela: o ponto continua, o balão não volta
-    render(<PainelDoVix />);
-    await waitFor(() => expect(screen.getByTestId("vix-botao").getAttribute("data-aviso")).toBe("sim"));
+    // mesma aba, outra tela: o balão não volta
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await waitFor(() => expect(screen.getByTestId("menu-perguntar-ao-vix")).toBeTruthy());
     expect(screen.queryByTestId("vix-balao-aviso")).toBeNull();
   });
 
   it("“Ver com o Vix” no balão abre o painel e pergunta sobre o problema", async () => {
     comAvisos({ canais_fora: 1, regras_com_falha: 0 });
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await screen.findByTestId("vix-balao-aviso");
     await user.click(screen.getByRole("button", { name: "Ver com o Vix" }));
     expect(screen.getByTestId("vix-painel")).toBeTruthy();
@@ -148,7 +150,7 @@ describe("o botão do Vix com o painel fechado", () => {
     expect(enviados[0]?.texto).toBe("Meu canal de atendimento está desconectado. Me ajuda a resolver?");
   });
 
-  it("a resposta que termina com o painel fechado deixa “Resposta pronta” no botão até abrir", async () => {
+  it("a resposta que termina com o painel fechado está lá quando a pessoa reabre pelo menu", async () => {
     let soltar: () => void = () => undefined;
     const segura = new Promise<void>((ok) => (soltar = ok));
     vi.stubGlobal(
@@ -164,11 +166,9 @@ describe("o botão do Vix com o painel fechado", () => {
     await user.type(screen.getByLabelText("Mensagem para o assistente"), "oi");
     await user.click(screen.getByRole("button", { name: "Enviar" }));
     await user.click(screen.getByRole("button", { name: "Fechar o assistente" }));
-    expect(screen.getByTestId("vix-botao").textContent).toMatch(/Pensando/);
+    expect(screen.queryByTestId("vix-painel")).toBeNull();
     soltar();
-    await waitFor(() => expect(screen.getByTestId("vix-botao").textContent).toMatch(/Resposta pronta/));
-    await user.click(screen.getByTestId("vix-botao"));
-    await user.click(screen.getByRole("button", { name: "Fechar o assistente" }));
-    expect(screen.getByTestId("vix-botao").textContent).not.toMatch(/Resposta pronta/);
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
+    await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toContain("Pronto."));
   });
 });

@@ -74,7 +74,7 @@ import {
   type ImplantacaoDoPainel,
 } from "./contexto";
 import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
-import { LancadorDoVix, type BalaoDoVix } from "./LancadorDoVix";
+import { AvisosDoVix, type BalaoDoVix } from "./AvisosDoVix";
 import { OrbeDoVix } from "./OrbeDoVix";
 import { OrbeDeParticulas } from "./OrbeDeParticulas";
 import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
@@ -569,8 +569,6 @@ export function PainelDoVix() {
   const [erroDoHistorico, setErroDoHistorico] = useState(false);
   const [abrindoConversa, setAbrindoConversa] = useState(false);
 
-  // A resposta terminou com o painel fechado: o botão diz "Resposta pronta" até a pessoa abrir.
-  const [respostaPronta, setRespostaPronta] = useState(false);
   const [convite, setConvite] = useState(false);
   const [balaoDeAviso, setBalaoDeAviso] = useState(false);
   const [faixa, setFaixa] = useState<string | null>(null);
@@ -588,7 +586,6 @@ export function PainelDoVix() {
   const router = useRouter();
   const abrirPainel = useCallback(() => {
     setAberto(true);
-    setRespostaPronta(false);
     setConvite(false);
     setBalaoDeAviso(false);
   }, []);
@@ -1111,7 +1108,6 @@ export function PainelDoVix() {
     } finally {
       if (acaoId && respostaCompleta.trim() === "") sumir();
       enviandoAgora.current = false;
-      if (!acaoId && !painelAberto.current && !controle.signal.aborted) setRespostaPronta(true);
       setEnviando(false);
       setAndamento(null);
       if (controleDaResposta.current === controle) controleDaResposta.current = null;
@@ -1397,17 +1393,10 @@ export function PainelDoVix() {
 
   return (
     <>
-      <LancadorDoVix
-        escondido={aberto}
-        estadoDoOrbe={enviando ? "pensando" : "parado"}
-        tecla={tecla}
-        progresso={implantacaoEmCurso ? { feitos: implantacaoEmCurso.feitos, total: implantacaoEmCurso.total } : null}
-        temAviso={temAviso}
-        rotuloFixo={enviando ? t("Pensando...") : respostaPronta ? t("Resposta pronta") : null}
-        balao={balao}
-        faixa={faixa}
-        aoAbrir={abrirPainel}
-      />
+      {/* Sem lançador flutuante (decisão do dono, 21/12/2026): o Vix abre pelo
+          "Perguntar ao Vix" do menu (no celular, dentro do "Mais"), pela paleta
+          e pelo atalho. Os balões e a faixa de passo feito continuam. */}
+      <AvisosDoVix escondido={aberto} balao={balao} faixa={faixa} />
 
       <DestaqueNaTela
         alvo={alvoDoAnel}

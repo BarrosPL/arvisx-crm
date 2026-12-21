@@ -106,7 +106,7 @@ test("assistente: desligado some, ligado abre, chave colada é recusada, e a emp
     // ── 1. DESLIGADO (o padrão da instalação) ───────────────────────────────
     await page.goto("/app/settings/tenant");
     await expect(page.getByRole("heading", { name: "Organização" })).toBeVisible();
-    await expect(page.getByTestId("vix-botao")).toHaveCount(0);
+    await expect(page.getByTestId("menu-perguntar-ao-vix")).toHaveCount(0);
     // Com o assistente desligado na instalação, a empresa nem vê a chave dela.
     await expect(page.getByTestId("assistente-da-empresa")).toHaveCount(0);
     const recusaDesligado = await page.request.post("/api/v1/assistente/mensagens", {
@@ -125,7 +125,7 @@ test("assistente: desligado some, ligado abre, chave colada é recusada, e a emp
     // Ligado na instalação, mas a empresa ainda sem plano nem liberação: sem botão.
     await page.reload();
     await expect(page.getByRole("heading", { name: "Organização" })).toBeVisible();
-    await expect(page.getByTestId("vix-botao")).toHaveCount(0);
+    await expect(page.getByTestId("menu-perguntar-ao-vix")).toHaveCount(0);
     await expect(page.getByTestId("assistente-sem-direito")).toBeVisible();
 
     const marca = await db
@@ -139,12 +139,12 @@ test("assistente: desligado some, ligado abre, chave colada é recusada, e a emp
 
     await expect(async () => {
       await page.reload();
-      await expect(page.getByTestId("vix-botao")).toBeVisible({ timeout: 5_000 });
+      await expect(page.getByTestId("menu-perguntar-ao-vix")).toBeVisible({ timeout: 5_000 });
     }).toPass({ timeout: 60_000 });
 
-    // Pelo botão.
+    // Pelo "Perguntar ao Vix" do menu (o lançador flutuante saiu em 21/12/2026).
     await expect(page.getByTestId("vix-painel")).toHaveCount(0);
-    await page.getByTestId("vix-botao").click();
+    await page.getByTestId("menu-perguntar-ao-vix").click();
     await expect(page.getByTestId("vix-painel")).toBeVisible();
     await page.screenshot({ path: `${EVIDENCIA}/2-painel-aberto-pelo-botao.png`, fullPage: true });
     await page.getByTestId("vix-painel").getByRole("button", { name: "Fechar o assistente" }).click();
@@ -179,7 +179,7 @@ test("assistente: desligado some, ligado abre, chave colada é recusada, e a emp
     await expect(cartao.getByTestId("assistente-estado")).toHaveText("Ligado para a empresa");
     await cartao.getByTestId("assistente-trocar").click();
     await expect(cartao.getByTestId("assistente-estado")).toHaveText("Desligado para a empresa");
-    await expect(page.getByTestId("vix-botao")).toHaveCount(0);
+    await expect(page.getByTestId("menu-perguntar-ao-vix")).toHaveCount(0);
     const gravado = await db.from("assistente_estado_da_empresa").select("ligado, isenta").eq("organization_id", orgId).single();
     if (gravado.error) throw gravado.error;
     // A empresa desligou; a liberação da plataforma não foi tocada pela tela.
@@ -189,7 +189,7 @@ test("assistente: desligado some, ligado abre, chave colada é recusada, e a emp
     });
     expect(recusaDaEmpresa.status()).toBe(403);
     await page.reload();
-    await expect(page.getByTestId("vix-botao")).toHaveCount(0);
+    await expect(page.getByTestId("menu-perguntar-ao-vix")).toHaveCount(0);
     await page.screenshot({ path: `${EVIDENCIA}/5-empresa-desligou.png`, fullPage: true });
 
     // E a mudança ficou na auditoria da empresa.

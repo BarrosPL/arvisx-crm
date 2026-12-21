@@ -548,7 +548,7 @@ export function SidebarContent({
       </nav>
       <div className={cn("p-2 nav-grupo", classeDoGrupo(GRUPO_NO_RODAPE))}>
         {/* Protótipo "Órbita": o atalho do Vix abre o pé do menu. */}
-        <PerguntarAoVix collapsed={collapsed} />
+        <PerguntarAoVix collapsed={collapsed} aoAbrir={onNavigate} />
         {rodape && (
           <Link
             href={rodape.href}

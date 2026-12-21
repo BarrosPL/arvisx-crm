@@ -236,7 +236,6 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     // O fechamento da Etapa 3: o funil e a primeira resposta da IA, com o que foi medido.
     await expect(pronto.locator('[data-item="funil"]')).toContainText("Funil montado");
     await expect(pronto.locator('[data-item="primeira_resposta"]')).toContainText("Primeira conversa respondida pela IA");
-    await expect(page.getByTestId("vix-botao-anel")).toHaveCount(0);
     await page.screenshot({ path: `${EVIDENCIA}/4-pronto.png`, fullPage: true });
 
     // O Vix registrou a conclusão (a virada já tinha sido do assistente de configuração:

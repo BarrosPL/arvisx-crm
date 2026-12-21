@@ -19,6 +19,7 @@ let caminho = "/app/ai/credentials";
 vi.mock("next/navigation", () => ({ usePathname: () => caminho, useRouter: () => ({ push() {}, replace() {}, refresh() {}, prefetch() {} }) }));
 
 import { PainelDoVix } from "./PainelDoVix";
+import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 const sse = (eventos: Record<string, unknown>[]) =>
   new Response(eventos.map((e) => `data: ${JSON.stringify(e)}\n\n`).join(""), {
@@ -48,14 +49,14 @@ const tela = () => (
     <main>
       <button onClick={clicado}>Adicionar credencial</button>
     </main>
-    <PainelDoVix />
+    <><PainelDoVix /><PerguntarAoVix /></>
   </>
 );
 
 async function perguntar() {
   const user = userEvent.setup();
   const { rerender } = render(tela());
-  await user.click(screen.getByTestId("vix-botao"));
+  await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
   await user.type(screen.getByLabelText("Mensagem para o assistente"), "como adiciono?");
   await user.click(screen.getByRole("button", { name: "Enviar" }));
   return Object.assign(user, { rerender });

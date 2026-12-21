@@ -21,6 +21,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { PainelDoVix } from "./PainelDoVix";
+import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 const json = (dados: unknown) =>
   new Response(JSON.stringify(dados), { status: 200, headers: { "content-type": "application/json" } });
@@ -82,8 +83,8 @@ describe("missão", () => {
     ];
     vi.useFakeTimers({ shouldAdvanceTime: true });
     const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
-    render(<PainelDoVix />);
-    await user.click(await screen.findByTestId("vix-botao"));
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await user.click(await screen.findByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByRole("button", { name: /Me leva até lá/ }));
     expect(screen.getByTestId("vix-cartao-guia").getAttribute("data-passo")).toBe("canal");
 
@@ -107,7 +108,7 @@ describe("fechamento", () => {
       { passo: "agente_publicado", situacao: "feito" },
       { passo: "equipe", situacao: "pendente" },
     ];
-    const { unmount } = render(<PainelDoVix />);
+    const { unmount } = render(<><PainelDoVix /><PerguntarAoVix /></>);
     const pronto = await screen.findByTestId("vix-pronto");
     expect(pronto.textContent).toMatch(/A Clínica Vitalis está atendendo com IA/);
     expect(pronto.textContent).toMatch(/Sofia, Leo/);
@@ -115,7 +116,7 @@ describe("fechamento", () => {
     expect(within(pronto).getByRole("button", { name: /Convidar a equipe/ })).toBeTruthy();
     unmount();
 
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByTestId("vix-pronto")).toBeNull();
     expect(screen.queryByTestId("vix-painel")).toBeNull();
@@ -129,7 +130,7 @@ describe("fechamento", () => {
       { passo: "canal", situacao: "feito" },
       { passo: "agente_publicado", situacao: "feito" },
     ];
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     expect(await screen.findByTestId("vix-pronto")).toBeTruthy();
     await new Promise((r) => setTimeout(r, 50));
     expect(screen.queryByTestId("vix-pergunta")).toBeNull();
@@ -142,7 +143,7 @@ describe("fechamento", () => {
       { passo: "canal", situacao: "feito" },
       { passo: "agente_publicado", situacao: "feito" },
     ];
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 30));
     expect(screen.queryByTestId("vix-pronto")).toBeNull();
   });

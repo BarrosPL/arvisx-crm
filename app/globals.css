@@ -2143,33 +2143,6 @@ html {
   animation: vix-hud-entra 300ms ease-out both;
 }
 
-/* O botão do Vix com o painel fechado: o orbe numa pílula na cor do botão
-   principal do CRM, que se abre ao passar o mouse. */
-.vix-lancador {
-  background: var(--vix-h);
-  border: 1px solid var(--vix-h);
-  color: var(--vix-sobre-h);
-  box-shadow: 0 10px 24px -10px rgb(14 32 35 / 0.55);
-}
-.vix-lancador-rotulo {
-  max-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  transition:
-    max-width 250ms ease,
-    padding 250ms ease;
-}
-.vix-lancador:hover .vix-lancador-rotulo,
-.vix-lancador:focus-visible .vix-lancador-rotulo,
-.vix-lancador[data-rotulo-fixo="sim"] .vix-lancador-rotulo {
-  max-width: 180px;
-  padding: 0 14px 0 6px;
-}
-.vix-lancador-aviso {
-  background: var(--vix-ambar);
-  border: 2px solid var(--vix-h);
-  animation: vix-hud-pisca 1.6s ease-in-out infinite;
-}
 .vix-balao[data-tom="aviso"] {
   border-color: color-mix(in srgb, var(--vix-ambar) 60%, transparent);
 }
@@ -2529,11 +2502,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .vix-hud-ponto,
-  .vix-lancador-aviso,
   .vix-hud-entra {
     animation: none;
-  }
-  .vix-lancador-rotulo {
-    transition: none;
   }
 }
