@@ -157,7 +157,7 @@ export function RiskRadarList() {
               <div className="min-w-0 flex-1">
                 <Link
                   href={destinoDaDemandaSemPasso(d)}
-                  className="block truncate font-semibold hover:underline"
+                  className="block truncate font-semibold hover:underline max-md:py-3"
                   data-testid="radar-sem-passo-link"
                 >
                   {d.contact_name ?? t("Contato sem nome")}

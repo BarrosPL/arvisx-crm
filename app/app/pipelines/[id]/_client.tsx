@@ -523,7 +523,7 @@ export function PipelinePageClient({
                   aria-hidden
                   className={cn(
                     "relative h-6 w-10 shrink-0 rounded-full border transition-colors",
-                    cardsCompactos ? "border-success bg-success" : "border-border-strong bg-surface-elevated",
+                    cardsCompactos ? "border-success bg-success" : "border-border-control bg-surface-elevated",
                   )}
                 >
                   <span

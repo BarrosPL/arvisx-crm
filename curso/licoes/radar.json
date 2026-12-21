@@ -52,7 +52,7 @@
           "destaques": [
             {
               "alvo": {
-                "texto": "Crítico",
+                "texto": "crítico",
                 "exato": true,
                 "dentro": {
                   "css": "[data-testid=radar-item]:has-text(\"Sandra Vieira\")"
@@ -90,7 +90,7 @@
           "destaques": [
             {
               "alvo": {
-                "texto": "Em risco",
+                "texto": "em risco",
                 "exato": true,
                 "dentro": {
                   "css": "[data-testid=radar-item]:has-text(\"Renata Duarte\")"
@@ -118,7 +118,7 @@
           "destaques": [
             {
               "alvo": {
-                "texto": "Em voo",
+                "texto": "em voo",
                 "exato": true,
                 "dentro": {
                   "css": "[data-testid=radar-item]:has-text(\"Gustavo Ramos\")"

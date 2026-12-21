@@ -129,9 +129,9 @@ export function DialogoDosModulos({ modulos, onSalvos, capacidades = NENHUMA_CAP
 
   return (
     <Dialog open={aberto} onOpenChange={aoMudarAbertura}>
+      {/* O botão do protótipo: ícone de ajustes + o texto "Personalizar
+          lateral", fantasma e pequeno, no topo do painel do contato. */}
       <DialogTrigger asChild>
-        {/* O botão do protótipo: ícone de ajustes + o texto "Personalizar
-            lateral", fantasma e pequeno, no topo do painel do contato. */}
         <Button type="button" variant="ghost" size="sm" className="gap-1.5 px-2.5 text-[13px] font-semibold text-text">
           <SlidersHorizontal size={16} aria-hidden />
           {t("Personalizar lateral")}

@@ -63,13 +63,14 @@ function hrefs(): string[] {
 
 describe("todo hub filtra as portas pelas capacidades da empresa", () => {
   // Configurações desenha o índice pelo `HubDasConfiguracoes` (desenho "Órbita"),
-  // que lê as mesmas seções do registro: ele conta como hub aqui.
+  // que lê as mesmas seções do registro: ele conta como hub aqui. O mesmo vale
+  // para a IA, que desde a 2ª passada do visual desenha pelo `HubDaIa`.
   it("a lista de hubs testados é a de páginas que renderizam o NavHub", () => {
     const paginas = readdirSync("app/app", { recursive: true })
       .map(String)
       .filter((f) => f.endsWith("page.tsx"))
       .map((f) => join("app/app", f))
-      .filter((f) => /<(NavHub|HubDasConfiguracoes)\b/.test(readFileSync(f, "utf8")));
+      .filter((f) => /<(NavHub|HubDasConfiguracoes|HubDaIa)\b/.test(readFileSync(f, "utf8")));
     expect(paginas.sort()).toEqual(Object.keys(HUBS).sort());
   });
 

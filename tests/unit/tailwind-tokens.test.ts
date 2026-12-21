@@ -141,19 +141,26 @@ describe("Tailwind 4 — a ponte token → utilitário", () => {
     // Se um dia TODO token do `:root` ganhar ponte, esta guarda fica sem alvo e
     // passa por vacuidade. Isso é sucesso, não buraco — mas registre-se que o
     // conjunto medido no nascimento era exatamente um: `accent-fg`.
-    const culpados = semPonte.flatMap((nome) =>
-      ocorrencias(
-        listarFontes(["app", "components", "lib", "hooks"]),
-        // Os prefixos são os que consomem `--color-*`. A variante (`hover:`,
-        // `dark:`, `data-[…]:`) entra pelo lookbehind, igual às guardas de
-        // `rounded`/`shadow` — sem ela, `hover:text-accent-fg` passaria verde
-        // enquanto pinta errado sob o cursor, que é o modo mais difícil de ver.
-        new RegExp(
-          `(?<=[\\s"'\`:])(?:text|bg|border|ring|outline|fill|stroke|from|via|to|divide|accent|caret|shadow)-${nome}(?=[\\s"'\`/!]|$)`,
-          "g",
-        ),
-      ).map((onde) => `${onde}  (${nome})`),
-    );
+    //
+    // Uma varredura só, com os nomes em alternância: a lista de tokens sem ponte
+    // cresceu (as doze cores do avatar, `--color-avatar-*`, são lidas por
+    // `var()` em `style`, nunca por utilitário) e uma volta no repo por nome
+    // estourava o tempo do caso. O nome achado sai do grupo de captura.
+    const escapar = (n: string) => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    const nomes = [...semPonte].sort((a, b) => b.length - a.length).map(escapar);
+    const culpados =
+      nomes.length === 0
+        ? []
+        : ocorrenciasComNome(
+            listarFontes(["app", "components", "lib", "hooks"]),
+            // Os prefixos são os que consomem `--color-*`. A variante (`hover:`,
+            // `dark:`, `data-[…]:`) entra pelo lookbehind, igual às guardas de
+            // `rounded`/`shadow` — sem ela, `hover:text-accent-fg` passaria verde
+            // enquanto pinta errado sob o cursor, que é o modo mais difícil de ver.
+            new RegExp(
+              `(?<=[\\s"'\`:])(?:text|bg|border|ring|outline|fill|stroke|from|via|to|divide|accent|caret|shadow)-(${nomes.join("|")})(?=[\\s"'\`/!]|$)`,
+            ),
+          ).map(({ onde, nome }) => `${onde}  (${nome})`);
 
     expect(
       culpados,
@@ -475,6 +482,22 @@ function ocorrencias(arquivos: string[], rx: RegExp): string[] {
       if (cru.startsWith("*") || cru.startsWith("//") || cru.startsWith("/*")) return;
       if (new RegExp(rx.source, rx.flags.replace("g", "")).test(linha)) {
         achados.push(`${path.relative(RAIZ, f)}:${i + 1}`);
+      }
+    });
+  }
+  return achados;
+}
+
+/** Como `ocorrencias`, mas devolve também o grupo 1 (o nome que casou). */
+function ocorrenciasComNome(arquivos: string[], rx: RegExp): { onde: string; nome: string }[] {
+  const achados: { onde: string; nome: string }[] = [];
+  for (const f of arquivos) {
+    const linhas = fs.readFileSync(f, "utf8").split("\n");
+    linhas.forEach((linha, i) => {
+      const cru = linha.trimStart();
+      if (cru.startsWith("*") || cru.startsWith("//") || cru.startsWith("/*")) return;
+      for (const m of linha.matchAll(new RegExp(rx.source, rx.flags.includes("g") ? rx.flags : rx.flags + "g"))) {
+        achados.push({ onde: `${path.relative(RAIZ, f)}:${i + 1}`, nome: m[1]! });
       }
     });
   }

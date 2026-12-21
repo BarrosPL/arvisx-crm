@@ -160,8 +160,8 @@ export function ConversationTagsEditor({ conversationId, orgId, tags, noPainel =
             variant="ghost"
             className="px-2"
             data-testid="abrir-nova-tag-da-conversa"
-            disabled={tags.length >= 20}
             onClick={() => setCampoAberto(true)}
+            disabled={tags.length >= 20}
           >
             <Plus size={14} weight="regular" aria-hidden />
             {t("Adicionar tag")}

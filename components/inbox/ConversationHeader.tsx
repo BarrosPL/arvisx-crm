@@ -444,6 +444,8 @@ export function ConversationHeader({
     : null;
   /** A guia de "Assumir": desde a 0173 assumir também para o automático. */
   const guiaAssumir = t("Você passa a responder esta conversa e o atendimento automático para aqui.");
+  /** O item "Buscar nesta conversa" acabou de abrir o campo: o menu não rouba o foco dele. */
+  const abrindoBuscaRef = useRef(false);
   const assumir = () =>
     claim.mutate({
       conversation_id: conversation.id,
@@ -740,7 +742,20 @@ export function ConversationHeader({
                 <DotsThree size={20} weight="bold" aria-hidden />
               </Button>
             </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="max-h-[min(80vh,640px)] w-64 overflow-y-auto" data-testid="menu-de-acoes-conteudo">
+            <DropdownMenuContent
+              align="end"
+              className="max-h-[min(80vh,640px)] w-64 overflow-y-auto"
+              data-testid="menu-de-acoes-conteudo"
+              // Ao fechar, o Radix devolve o foco ao gatilho (o ⋯). Quando o item
+              // escolhido abriu a busca, o foco é do campo que acabou de nascer
+              // (`autoFocus`): devolvê-lo ao ⋯ deixaria a pessoa digitando no nada.
+              onCloseAutoFocus={(e) => {
+                if (abrindoBuscaRef.current) {
+                  abrindoBuscaRef.current = false;
+                  e.preventDefault();
+                }
+              }}
+            >
               {/* No celular o ícone de agenda sai da barra e vira o 1º item. */}
               {hrefMarcarHorario && (
                 <DropdownMenuItem asChild className="md:hidden">
@@ -758,7 +773,10 @@ export function ConversationHeader({
                   data-testid="buscar-na-conversa"
                   aria-expanded={buscaAberta}
                   title={t("Procura um texto nas mensagens já carregadas desta conversa.")}
-                  onSelect={() => onBuscar()}
+                  onSelect={() => {
+                    abrindoBuscaRef.current = true;
+                    onBuscar();
+                  }}
                 >
                   <MagnifyingGlass size={16} aria-hidden className="mr-2" />
                   {t("Buscar nesta conversa")}

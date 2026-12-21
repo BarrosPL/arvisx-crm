@@ -3,7 +3,7 @@
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
 import { useT } from "@/hooks/i18n/useT";
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useMemo, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
 
@@ -160,8 +160,11 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
   ) : null;
   const botoesNoCabecalho = alvo && botoes ? createPortal(botoes, alvo) : null;
 
+  // `key` fixa: os dois ramos abaixo têm filhos em posições diferentes (o vazio
+  // tem o aviso e a faixa soltos; a lista, uma <div>). Pela chave o React acha o
+  // MESMO diálogo nos dois, e a primeira importação não o remonta.
   const dialogos = canWrite && (
-    <>
+    <Fragment key="dialogos">
       <NewFlowDialog open={dialogOpen} onOpenChange={setDialogOpen} surface={surface} />
       <ImportFlowDialog open={importOpen} onOpenChange={setImportOpen} baseHref={baseHref} />
       {!deAtendimento && (
@@ -171,7 +174,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
           nomesExistentes={flows.map((f) => f.name)}
         />
       )}
-    </>
+    </Fragment>
   );
 
   if (flows.length === 0) {

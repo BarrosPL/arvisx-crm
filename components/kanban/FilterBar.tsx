@@ -451,7 +451,7 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
             "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
             filters.overdueOnly
               ? "border-text bg-text text-surface"
-              : "border-border-strong bg-surface text-text-muted hover:border-text-muted hover:text-text",
+              : "border-border-control bg-surface text-text-muted hover:border-text-muted hover:text-text",
           )}
         >
           {t("Apenas atrasados")}

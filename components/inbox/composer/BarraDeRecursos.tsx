@@ -33,7 +33,7 @@ type RecursoDaBarra = Recurso & { shortcut?: string | null };
  * fonte mono de 12px. 44px no toque.
  */
 const CHIP =
-  "inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-text-muted no-underline transition-colors hover:border-text-subtle hover:text-text disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11";
+  "inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border border-border-control bg-surface px-3 font-mono text-xs font-medium text-text-muted no-underline transition-colors hover:border-text-subtle hover:text-text disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11";
 
 /**
  * A barra de recursos do Inbox (#2833): um botão por TÍTULO cadastrado. É o

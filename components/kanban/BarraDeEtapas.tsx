@@ -59,7 +59,7 @@ const FUNDO: Record<EstadoDaEtapaNaBarra, string> = {
 const BOTAO: Record<EstadoDaEtapaNaBarra, string> = {
   anterior: "border-transparent bg-surface-elevated text-text",
   atual: "border-cta bg-cta text-cta-foreground",
-  seguinte: "border-border-strong bg-surface text-text-muted",
+  seguinte: "border-border-control bg-surface text-text-muted",
 };
 
 const TEXTO: Record<EstadoDaEtapaNaBarra, string> = {

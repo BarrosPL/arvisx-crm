@@ -138,20 +138,21 @@ describe("TarefasDaDemanda — a seção do inbox", () => {
   });
 
   it("⭐ o divisor é da seção: viaja com ela e não sobra traço quando ela não existe", () => {
-    // O painel desenha demanda | tarefas | memória e separa os blocos com um
-    // traço. O traço DESTA seção mora aqui dentro, então nasce com ela e some
-    // com ela: sem demanda e sem contato não há seção, e não pode sobrar o
-    // traço órfão colado no do bloco seguinte.
+    // O painel desenha demanda | tarefas | memória e separa os blocos. Desde a
+    // 2ª passada do visual do inbox cada bloco é uma `SecaoDoPainel` com a
+    // própria moldura (antes, um <Separator> solto antes da seção). A regra é a
+    // mesma: a moldura nasce e some com a seção — sem demanda e sem contato não
+    // há seção, e não sobra traço órfão.
     const comDemanda = render(<TarefasDaDemanda demandaId={DEMANDA} contactId="c-1" podeEditar />);
-    expect(comDemanda.container.firstElementChild?.getAttribute("data-orientation")).toBe("horizontal");
+    expect(comDemanda.container.firstElementChild?.getAttribute("data-testid")).toBe("inbox-tarefas-da-demanda");
     comDemanda.unmount();
 
     const soContato = render(<TarefasDaDemanda demandaId={null} contactId="c-1" podeEditar />);
-    expect(soContato.container.firstElementChild?.getAttribute("data-orientation")).toBe("horizontal");
+    expect(soContato.container.firstElementChild?.getAttribute("data-testid")).toBe("inbox-tarefas-da-demanda");
     soContato.unmount();
 
     const semNada = render(<TarefasDaDemanda demandaId={null} contactId={null} podeEditar />);
-    expect(semNada.container.querySelectorAll('[data-orientation="horizontal"]')).toHaveLength(0);
+    expect(semNada.container.childElementCount).toBe(0);
   });
 
   it("a tarefa da demanda aparece na lista, com o prazo que a régua da tela mostra", () => {

@@ -363,7 +363,10 @@ const AUDIT_QUE_NAO_E_DA_ESCRITA: Record<string, string> = {
 /** Módulos com `audit(...)` alcançados pelas rotas cobertas, MEDIDO e declarado aqui. */
 // ArvisX (atualização 1.145): 14 do upstream mais 2 módulos da casa alcançados pelas mesmas rotas
 // (medido no CI do PR #44); os testes abaixo cobram o requestId de todos eles.
-const MODULOS_DECLARADOS = 16;
+// Onda 1 do Vix: +2 — a rota de exceções da agenda passou a criar por
+// `lib/agenda/excecoes.ts` (o mesmo caminho do Vix), e a varredura alcança mais
+// um módulo por ele (medido no CI do PR #95).
+const MODULOS_DECLARADOS = 18;
 
 const MODULOS_QUE_AUDITAM: string[] = (() => {
   const cobertas = new Set(ROTAS_COBERTAS.map((rota) => rota.arquivo));

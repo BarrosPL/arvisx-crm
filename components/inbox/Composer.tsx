@@ -1354,7 +1354,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         <div
           data-testid="caixa-do-composer"
           className={cn(
-            "flex items-end gap-1.5 rounded-[10px] border border-border-strong bg-surface py-1 pr-1 pl-1.5",
+            "flex items-end gap-1.5 rounded-[10px] border border-border-control bg-surface py-1 pr-1 pl-1.5",
             "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20",
             mode === "note" && "border-dashed bg-warning-bg",
           )}
