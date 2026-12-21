@@ -31,14 +31,15 @@ const DIA = 86_400_000;
 async function lerTeste(db: SupabaseClient, orgId: string, agora: Date): Promise<PainelDoHud["teste"]> {
   const { data, error } = await db
     .from("cobranca_assinaturas")
-    .select("estado, trial_ate, plano_id")
+    // O plano vem junto, pela chave da assinatura: uma consulta só, presa à organização.
+    .select("estado, trial_ate, plano:cobranca_planos!cobranca_assinaturas_plano_id_fkey(trial_dias)")
     .eq("organization_id", orgId)
     .maybeSingle();
   if (error) throw error;
   if (!data || data.estado !== "trial" || !data.trial_ate) return null;
   const fim = new Date(data.trial_ate);
   const restantes = Math.max(0, Math.ceil((fim.getTime() - agora.getTime()) / DIA));
-  const { data: plano } = await db.from("cobranca_planos").select("trial_dias").eq("id", data.plano_id).maybeSingle();
+  const plano = (Array.isArray(data.plano) ? data.plano[0] : data.plano) as { trial_dias?: number } | null | undefined;
   const totais = typeof plano?.trial_dias === "number" && plano.trial_dias > 0 ? plano.trial_dias : null;
   return { dias_restantes: restantes, dias_totais: totais, termina_em: data.trial_ate };
 }
