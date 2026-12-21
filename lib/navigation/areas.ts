@@ -45,6 +45,7 @@ export const CONFIGURAR_DA_AREA: Readonly<Record<AreaDoPrototipo, ConfigurarDaAr
     inicio: "/app/inbox",
     itens: [
       { slug: "respostas", label: "Respostas rápidas", href: "/app/templates" },
+      { slug: "respostas-prontas", label: "Respostas prontas", href: "/app/templates" },
       { slug: "tags", label: "Tags", href: "/app/settings/tags" },
     ],
   },
@@ -52,9 +53,16 @@ export const CONFIGURAR_DA_AREA: Readonly<Record<AreaDoPrototipo, ConfigurarDaAr
     titulo: "Funis",
     inicio: "/app/kanban",
     itens: [
+      { slug: "funis", label: "Funis", href: "/app/kanban?lista=1", decidePor: "/app/kanban" },
       { slug: "etapas", label: "Etapas do funil", href: "/app/settings/tenant/pipelines" },
       { slug: "metas", label: "Meta de vendas", href: "/app/settings/metas" },
       { slug: "conversoes", label: "Conversões", href: "/app/settings/conversoes" },
+      {
+        slug: "followup-por-etapa",
+        label: "Follow-up por etapa",
+        href: "/app/settings/followup-por-etapa",
+        decidePor: "/app/kanban",
+      },
     ],
   },
   propostas: {
