@@ -44,6 +44,12 @@ interface Props {
    * inbox e a do dossiê não pedem setores a ninguém.
    */
   setores?: ReadonlyMap<string, Sector>;
+  /**
+   * Design "Órbita" da tela de Tarefas: cada faixa vira um cartão com o título e
+   * a contagem dentro ("Atrasadas (1)"), como o `K.card` do protótipo. O painel
+   * do inbox e o dossiê continuam com a lista compacta de sempre.
+   */
+  emCartoes?: boolean;
 }
 
 function Linha({
@@ -241,6 +247,7 @@ export function ListaDeTarefas({
   aoApagar,
   mostrarNegocio = true,
   setores = SEM_SETOR,
+  emCartoes = false,
 }: Props) {
   const t = useT();
   const usuario = useUser();
@@ -268,8 +275,15 @@ export function ListaDeTarefas({
 
   if (grupos.length === 0) {
     return (
-      <div className="rounded-xl border border-dashed p-10 text-center">
-        <p className="text-sm font-medium">{t("Nenhuma tarefa por aqui")}</p>
+      <div
+        className={cn(
+          "p-10 text-center",
+          emCartoes ? "rounded-lg border border-border bg-surface" : "rounded-xl border border-dashed",
+        )}
+      >
+        <p className={cn(emCartoes ? "font-display text-lg font-semibold" : "text-sm font-medium")}>
+          {t("Nenhuma tarefa por aqui")}
+        </p>
         <p className="mt-1 text-xs text-muted-foreground">
           {t("Enquanto isto estiver vazio, o que foi combinado vive só na memória de alguém.")}
         </p>
@@ -278,18 +292,33 @@ export function ListaDeTarefas({
   }
 
   return (
-    <div className="space-y-6">
+    <div className={emCartoes ? "space-y-4" : "space-y-6"}>
       {grupos.map((grupo) => (
-        <section key={grupo.faixa}>
+        <section
+          key={grupo.faixa}
+          className={cn(emCartoes && "rounded-lg border border-border bg-surface")}
+        >
           <h2
             className={cn(
-              "mb-1 px-3 text-xs font-semibold",
-              grupo.faixa === "atrasada" ? "text-destructive" : "text-muted-foreground",
+              emCartoes ? "px-4 pt-3 font-display text-base font-semibold" : "mb-1 px-3 text-xs font-semibold",
+              grupo.faixa === "atrasada"
+                ? emCartoes
+                  ? "text-error"
+                  : "text-destructive"
+                : emCartoes
+                  ? "text-text"
+                  : "text-muted-foreground",
             )}
           >
             {rotuloDaFaixa[grupo.faixa]}
+            {emCartoes ? (
+              <>
+                {" "}
+                <span className="font-sans text-xs font-medium text-text-subtle">({grupo.tarefas.length})</span>
+              </>
+            ) : null}
           </h2>
-          <div className="rounded-xl border bg-card py-1">
+          <div className={emCartoes ? "py-1" : "rounded-xl border bg-card py-1"}>
             {grupo.tarefas.map((tarefa) => (
               <Linha
                 key={tarefa.id}
