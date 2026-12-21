@@ -26,6 +26,13 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
+import { Badge } from "@/components/ui/badge";
+
+/** "BAIXADA" (como a Receita devolve) vira "Baixada". */
+function situacaoLegivel(bruto: string): string {
+  const s = bruto.trim().toLowerCase();
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 import { useT } from "@/hooks/i18n/useT";
 
 interface CompanyRow {
@@ -223,7 +230,6 @@ export function CompaniesListClient() {
             <TableRow>
               <TableHead>{t("Nome fantasia")}</TableHead>
               <TableHead>{t("Razão social")}</TableHead>
-              <TableHead>CNPJ</TableHead>
               <TableHead>{t("Cidade/UF")}</TableHead>
               <TableHead>{t("Situação")}</TableHead>
               <TableHead>{t("Atualizado")}</TableHead>
@@ -232,13 +238,13 @@ export function CompaniesListClient() {
           <TableBody>
             {loading ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-muted-foreground">
+                <TableCell colSpan={5} className="text-muted-foreground">
                   {t("Carregando…")}
                 </TableCell>
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="py-10 text-center text-muted-foreground">
+                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
                   <Buildings className="mx-auto mb-2 size-8 opacity-40" />
                   {t("Nenhuma empresa ainda.")}
                 </TableCell>
@@ -247,18 +253,32 @@ export function CompaniesListClient() {
               rows.map((c) => (
                 <TableRow key={c.id}>
                   <TableCell>
-                    <Link className="font-medium underline-offset-2 hover:underline" href={`/app/companies/${c.id}`}>
+                    <Link className="font-semibold underline-offset-2 hover:underline" href={`/app/companies/${c.id}`}>
                       {c.trade_name || c.legal_name || "—"}
                     </Link>
                   </TableCell>
                   <TableCell>{c.legal_name || "—"}</TableCell>
-                  <TableCell className="font-mono text-xs">{c.cnpj || "—"}</TableCell>
                   <TableCell>
                     {[c.city, c.state].filter(Boolean).join("/") || "—"}
                   </TableCell>
-                  <TableCell>{c.registration_status || c.enrichment_status}</TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(c.updated_at).toLocaleString()}
+                  {/* Fidelidade: a situação na etiqueta do protótipo (Ativa em
+                      verde, as demais da Receita em vermelho) e a data curta. */}
+                  <TableCell>
+                    {c.registration_status ? (
+                      <Badge
+                        variant={c.registration_status.toUpperCase() === "ATIVA" ? "success" : "error"}
+                      >
+                        {situacaoLegivel(c.registration_status)}
+                      </Badge>
+                    ) : (
+                      <span className="text-text-muted">{c.enrichment_status}</span>
+                    )}
+                  </TableCell>
+                  <TableCell title={new Date(c.updated_at).toLocaleString()}>
+                    {new Date(c.updated_at).toLocaleDateString(undefined, {
+                      day: "2-digit",
+                      month: "2-digit",
+                    })}
                   </TableCell>
                 </TableRow>
               ))

@@ -29,6 +29,9 @@ vi.mock("@/components/contacts/EditContactDialog", () => ({ EditContactDialog: (
 vi.mock("@/components/contacts/NewContactDialog", () => ({ NewContactDialog: () => null }));
 vi.mock("@/components/contacts/ImportContactsDialog", () => ({ ImportContactsDialog: () => null }));
 vi.mock("@/components/contacts/MergeDialog", () => ({ MergeDialog: () => null }));
+vi.mock("@/hooks/contacts/useContactDuplicates", () => ({
+  useContactDuplicates: () => ({ data: undefined }),
+}));
 
 const CONTATO = {
   id: "c-1",
@@ -126,20 +129,24 @@ describe("caixas de seleção da lista de contatos", () => {
 it("can combine mutually exclusive contact tags and switch from AND to OR", async () => {
   const user = userEvent.setup();
   renderLista();
-  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
+  await user.click(screen.getByRole("button", { name: "Etiquetas: todas" }));
   expect(screen.getByRole("menuitemcheckbox", { name: "green" })).toBeInTheDocument();
   await user.click(screen.getByRole("menuitemcheckbox", { name: "blue" }));
   expect(screen.queryByText("Rui Lima")).toBeNull();
   await user.click(screen.getByRole("menuitemcheckbox", { name: "green" }));
   expect(screen.queryByText("Joana Prado")).toBeNull();
+  // Fidelidade: o "Combinar" (E/OU) fica à vista, fora do menu das etiquetas.
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("button", { name: "Combinar etiquetas" }));
   await user.click(screen.getByRole("menuitemradio", { name: "Qualquer uma (OU)" }));
   expect(screen.getByText("Joana Prado")).toBeInTheDocument();
   expect(screen.getByText("Rui Lima")).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
-  await user.click(screen.getByRole("button", { name: "Todas as origens" }));
-  await user.click(screen.getByRole("menuitem", { name: "Manual" }));
-  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
+  // A Origem mora no "⋯" do cabeçalho (fidelidade ao protótipo).
+  await user.click(screen.getByRole("button", { name: "Mais ações de contatos" }));
+  await user.click(screen.getByRole("menuitemradio", { name: "Manual" }));
+  await user.click(screen.getByRole("button", { name: "Etiquetas: todas" }));
   expect(screen.queryByRole("menuitemcheckbox", { name: "green" })).toBeNull();
 });
 
@@ -147,7 +154,7 @@ it("keeps the automatic customer suggestion tied to its setting while editing ta
   const user = userEvent.setup();
   clientePelaAgenda = true;
   renderLista();
-  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
+  await user.click(screen.getByRole("button", { name: "Etiquetas: todas" }));
   expect(screen.getByRole("menuitemcheckbox", { name: "cliente" })).toBeInTheDocument();
   await user.click(screen.getByRole("menuitemcheckbox", { name: "blue" }));
   clientePelaAgenda = false;

@@ -151,7 +151,7 @@ beforeEach(() => {
 });
 
 describe("troca rápida de funil", () => {
-  it("com um funil só, mostra o h1 e nenhum seletor", () => {
+  it("com um funil só, o h1 é \"Funil de vendas\", o funil vem embaixo e não há seletor", () => {
     render(
       <PipelinePageClient
         pipelineId="p-1"
@@ -163,11 +163,12 @@ describe("troca rápida de funil", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Vendas" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Funil de vendas" })).toBeTruthy();
+    expect(screen.getByTestId("nome-do-funil").textContent).toBe("Vendas");
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
-  it("com vários funis, o título vira seletor com os funis vivos", async () => {
+  it("com vários funis, o subtítulo vira seletor com os funis vivos", async () => {
     render(
       <PipelinePageClient
         pipelineId="p-1"
@@ -179,8 +180,8 @@ describe("troca rápida de funil", () => {
       />,
     );
 
-    // O h1 continua existindo para leitor de tela, escondido do olho.
-    expect(screen.getByRole("heading", { name: "Vendas" })).toBeTruthy();
+    // Fidelidade ao protótipo: o h1 é fixo, o funil é o subtítulo.
+    expect(screen.getByRole("heading", { name: "Funil de vendas" })).toBeTruthy();
 
     const seletor = screen.getByRole("combobox", { name: "Trocar de funil: Vendas" });
     await userEvent.click(seletor);
@@ -381,7 +382,7 @@ describe("porta de volta para a lista (#5769)", () => {
     expect(screen.queryByTestId("ir-para-todos-os-funis")).toBeNull();
   });
 
-  it("com vários funis, o seletor já é a saída e o link não aparece", () => {
+  it("com vários funis, o \"Funis\" da barra continua (como no protótipo)", () => {
     render(
       <PipelinePageClient
         pipelineId="p-1"
@@ -393,6 +394,8 @@ describe("porta de volta para a lista (#5769)", () => {
       />,
     );
 
-    expect(screen.queryByTestId("ir-para-todos-os-funis")).toBeNull();
+    expect(screen.getByTestId("ir-para-todos-os-funis").getAttribute("href")).toBe(
+      "/app/kanban?lista=1",
+    );
   });
 });

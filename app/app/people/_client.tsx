@@ -238,15 +238,18 @@ export function PeopleListClient() {
               rows.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <Link className="font-medium hover:underline" href={`/app/people/${p.id}`}>
+                    <Link className="font-semibold hover:underline" href={`/app/people/${p.id}`}>
                       {p.full_name}
                     </Link>
                   </TableCell>
                   <TableCell>
                     {(p.emails ?? (p.email ? [p.email] : [])).join(" · ") || "—"}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(p.updated_at).toLocaleString()}
+                  <TableCell title={new Date(p.updated_at).toLocaleString()}>
+                    {new Date(p.updated_at).toLocaleDateString(undefined, {
+                      day: "2-digit",
+                      month: "2-digit",
+                    })}
                   </TableCell>
                 </TableRow>
               ))
