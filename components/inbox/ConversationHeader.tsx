@@ -686,7 +686,7 @@ export function ConversationHeader({
             o `badge-atendimento-humano` é contrato de `escalacao-ciclo.spec.ts`. */}
         <span className="mt-1 flex h-5 min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-subtle">
           <span
-            className="flex min-w-0 max-w-[12rem] shrink-0 items-center gap-[5px]"
+            className="flex min-w-0 max-w-[12rem] shrink items-center gap-[5px]"
             data-testid="comando-da-conversa"
             title={comando.quem === "automatico" ? `${t("Responsável")}: ${t("Automático")}` : undefined}
           >
