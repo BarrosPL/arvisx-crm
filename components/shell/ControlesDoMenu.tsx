@@ -1,4 +1,5 @@
 "use client";
+import type React from "react";
 import { AlertsBell } from "./AlertsBell";
 import { SearchTrigger } from "./SearchTrigger";
 import { TenantSwitcher } from "./TenantSwitcher";
@@ -22,12 +23,15 @@ import { cn } from "@/lib/utils";
 export function ControlesDoAltoDoMenu({
   collapsed,
   reservado = false,
+  botaoDeRecolher,
 }: {
   collapsed: boolean;
   reservado?: boolean;
+  /** O botão de recolher do menu: no protótipo ele fecha a linha da busca. */
+  botaoDeRecolher?: React.ReactNode;
 }) {
   if (reservado) {
-    return <div aria-hidden className={cn("shrink-0", collapsed ? "h-[136px]" : "h-[92px]")} />;
+    return <div aria-hidden className={cn("shrink-0", collapsed ? "h-[136px]" : "h-[132px]")} />;
   }
   if (collapsed) {
     return (
@@ -40,12 +44,13 @@ export function ControlesDoAltoDoMenu({
     );
   }
   return (
-    <div data-casca="menu-controles" className="flex shrink-0 flex-col gap-2 px-3 pb-2">
+    <div data-casca="menu-controles" className="flex shrink-0 flex-col">
       <TenantSwitcher lugar="menu" />
-      <div className="flex items-center gap-1.5">
+      <div className="mb-1 flex items-center gap-1.5">
         <SearchTrigger lugar="menu" />
-        <AlertsBell />
+        <AlertsBell lugar="menu" />
         <BotaoDoPainelDoModulo />
+        {botaoDeRecolher}
       </div>
     </div>
   );

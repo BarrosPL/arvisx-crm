@@ -30,7 +30,9 @@ export type NavGroupId =
   | "canais"
   | "analise"
   | "organizacao"
-  | "modulos";
+  | "modulos"
+  /** Grupo do MENU LATERAL do protótipo (`menu-lateral.ts`); nenhuma entrada do catálogo o usa. */
+  | "automacoes";
 
 export interface NavGroup {
   id: NavGroupId;

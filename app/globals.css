@@ -975,10 +975,11 @@
       "Helvetica Neue",
       Arial,
       sans-serif;
-    font-feature-settings:
-      "rlig" 1,
-      "calt" 1,
-      "ss01" 1;
+    /* Protótipo (`ds.css`, body): 400 14px/1.5 na Onest, sem conjunto
+       estilístico alternativo (o `ss01` trocava o desenho de letras da Onest). */
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-feature-settings: "tnum" 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -991,7 +992,9 @@
   h2,
   h3 {
     font-family: var(--font-familjen), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 650;
     letter-spacing: -0.015em;
+    line-height: 1.15;
   }
 
   code,
@@ -1005,8 +1008,8 @@
   }
 
   ::selection {
-    background-color: var(--color-accent-200);
-    color: var(--color-accent-950);
+    /* Protótipo: `::selection { background: var(--c-gold-soft) }`. */
+    background-color: var(--color-ouro-fundo);
   }
   [data-theme="dark"] ::selection {
     background-color: var(--color-accent-700);
@@ -2506,3 +2509,14 @@ html {
     animation: none;
   }
 }
+
+/* =====================================================================
+   Rodada de fidelidade (casca): o orbe do "Perguntar ao Vix" no pé do menu,
+   igual ao `.orbe` do protótipo (`assets/app.css` + paleta b-cinza-verde).
+   ===================================================================== */
+.orbe { position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
+.orbe__core { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, var(--color-ouro) 55%, var(--color-ouro-texto)); box-shadow: 0 0 12px color-mix(in srgb, var(--color-ouro) 60%, transparent); }
+.orbe::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 1.5px solid var(--color-ouro); border-left-color: transparent; transform: rotateX(62deg) rotate(0); animation: orbe-anel 5s linear infinite; }
+.orbe::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-ouro) 55%, transparent); border-top-color: transparent; transform: rotate(40deg); animation: orbe-anel 8s linear infinite reverse; }
+@keyframes orbe-anel { to { transform: rotate(340deg); } }
+@media (prefers-reduced-motion: reduce) { .orbe::before, .orbe::after { animation: none; } }

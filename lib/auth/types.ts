@@ -325,6 +325,12 @@ export interface ActiveOrg {
    */
   modulos_conectados?: readonly { slug: string; titulo: string }[];
   /**
+   * Nome do plano de cobrança da organização (`cobranca_planos.nome`), para o
+   * bloco da empresa no alto do menu. Só o layout de `/app` preenche, e só com a
+   * cobrança ligada; ausente, o menu mostra só o nome da empresa.
+   */
+  plano_nome?: string;
+  /**
    * O que ESTA organização definiu para si — CAMPO A CAMPO, e só o que ela
    * mesma definiu.
    *

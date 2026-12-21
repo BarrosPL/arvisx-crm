@@ -1,4 +1,5 @@
 "use client";
+import type React from "react";
 import { useTransition } from "react";
 import { useUser, useAuth, useActiveOrg } from "@/hooks/auth/AuthProvider";
 import { cn } from "@/lib/utils";
@@ -8,8 +9,19 @@ import {
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
+  DropdownMenuSub,
+  DropdownMenuSubContent,
+  DropdownMenuSubTrigger,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { toast } from "sonner";
+import { useHotkeys } from "react-hotkeys-hook";
+import { trocarIdioma } from "@/app/actions/settings/trocarIdioma";
+import { useTheme } from "@/lib/theme";
+import { useAplicarIdioma, useIdioma } from "@/lib/i18n/IdiomaProvider";
+import { type Idioma } from "@/lib/i18n/idiomas";
+import { IDIOMAS_VISIVEIS, idiomaVisivelPorCodigo } from "@/lib/i18n/registro";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
@@ -17,7 +29,7 @@ import { SeletorDeIdioma } from "@/components/shell/SeletorDeIdioma";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { SignOut, ShieldCheck } from "@/lib/ui/icons";
+import { Check, SignOut, ShieldCheck } from "@/lib/ui/icons";
 
 function initials(name: string | null, email: string): string {
   if (name && name.trim()) {
@@ -40,6 +52,8 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
   const { signOut } = useAuth();
   const router = useRouter();
   const [isPending, startTransition] = useTransition();
+
+  if (lugar === "menu") return <ContaNoMenu />;
 
   return (
     <div
@@ -201,6 +215,163 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
           )}
           <DropdownMenuItem disabled={isPending} onClick={() => startTransition(async () => { await signOut(); })}>
             <SignOut size={16} className="mr-2" aria-hidden />
+            {t("Sair")}
+          </DropdownMenuItem>
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+}
+
+/**
+ * O cartão da conta no pé do menu, como no protótipo (`.nav__me`): avatar com o
+ * ponto de "online", nome e empresa, e o botão "…" que abre o menu da conta com
+ * Meu perfil, Notificações, Trocar de empresa, Alternar tema, Idioma, Modo
+ * administrador, Ajuda, Admin da plataforma e Sair. Idioma e tema, que antes
+ * eram botões ao lado do avatar, moram dentro deste menu (rodada de fidelidade).
+ */
+function ContaNoMenu() {
+  const t = useT();
+  const user = useUser();
+  const org = useActiveOrg();
+  const { signOut } = useAuth();
+  const router = useRouter();
+  const [isPending, startTransition] = useTransition();
+  const { theme, setTheme } = useTheme();
+  const idioma = useIdioma();
+  const emVigor = idiomaVisivelPorCodigo(idioma);
+  const aplicar = useAplicarIdioma();
+  const alternarTema = () => setTheme(theme === "dark" ? "light" : "dark");
+  // O mesmo atalho do botão de tema (Cmd/Ctrl+Shift+L), agora que o botão mora no menu.
+  useHotkeys("mod+shift+l", alternarTema, { preventDefault: true }, [theme]);
+
+  const escolherIdioma = (novo: Idioma) => {
+    if (novo === idioma) return;
+    const anterior = idioma;
+    aplicar(novo);
+    startTransition(async () => {
+      const r = await trocarIdioma(novo);
+      if (!r.ok) {
+        aplicar(anterior);
+        toast.error(t("Não foi possível trocar o idioma. Tente de novo."));
+        return;
+      }
+      window.location.reload();
+    });
+  };
+  const irPara = (href: string) => (event: React.MouseEvent) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+    event.preventDefault();
+    router.push(href);
+  };
+  const item = "flex min-h-[38px] items-center gap-2.5 px-2.5 text-sm text-text [&>svg]:text-text-subtle";
+
+  return (
+    <div className="flex w-full min-w-0 items-center gap-2.5 px-2 py-2.5">
+      <span className="relative shrink-0">
+        <Avatar className="h-7 w-7">
+          {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
+          <AvatarFallback className="font-display text-[10.5px]">{initials(user.full_name, user.email)}</AvatarFallback>
+        </Avatar>
+        <span aria-hidden className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-sidebar" />
+      </span>
+      <div className="min-w-0 flex-1">
+        <div className="text-[13px] leading-[1.2] font-semibold text-sidebar-active-foreground">
+          {user.full_name ?? user.email}
+        </div>
+        {org?.name ? <div className="text-xs text-sidebar-muted">{org.name}</div> : null}
+      </div>
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <button
+            type="button"
+            aria-label={t("Menu do usuário")}
+            title={t("Menu do usuário")}
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-text hover:bg-surface-elevated"
+          >
+            <IconeDoMenu nome="more" pequeno />
+          </button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent side="top" align="start" className="min-w-[220px]">
+          <DropdownMenuItem asChild className={item}>
+            <Link href="/app/settings/profile" onClick={irPara("/app/settings/profile")}>
+              <IconeDoMenu nome="user" />
+              {t("Meu perfil")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem asChild className={item}>
+            <Link href="/app/settings/notifications" onClick={irPara("/app/settings/notifications")}>
+              <IconeDoMenu nome="bell" />
+              {t("Notificações")}
+            </Link>
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            className={item}
+            onSelect={() => {
+              // Abre o MESMO seletor do bloco da empresa no alto do menu.
+              window.setTimeout(() => {
+                document.querySelector<HTMLButtonElement>('[data-testid="tenant-switcher"]')?.click();
+              }, 0);
+            }}
+          >
+            <IconeDoMenu nome="building" />
+            {t("Trocar de empresa")}
+          </DropdownMenuItem>
+          <DropdownMenuItem className={item} onSelect={alternarTema} suppressHydrationWarning>
+            <IconeDoMenu nome="moon" />
+            {t("Alternar tema")}
+          </DropdownMenuItem>
+          <DropdownMenuSub>
+            <DropdownMenuSubTrigger className={item} data-testid="seletor-de-idioma" disabled={isPending}>
+              <IconeDoMenu nome="globe" />
+              {`${t("Idioma")}: ${emVigor.nomeNativo}`}
+            </DropdownMenuSubTrigger>
+            <DropdownMenuSubContent className="min-w-[180px]">
+              {IDIOMAS_VISIVEIS.map(({ codigo, nomeNativo }) => (
+                <DropdownMenuItem
+                  key={codigo}
+                  onClick={() => escolherIdioma(codigo)}
+                  data-testid={`idioma-${codigo}`}
+                  aria-current={codigo === idioma}
+                >
+                  <Check size={16} className={`mr-2 ${codigo === idioma ? "" : "invisible"}`} aria-hidden />
+                  {nomeNativo}
+                </DropdownMenuItem>
+              ))}
+            </DropdownMenuSubContent>
+          </DropdownMenuSub>
+          {user.is_platform_admin && (
+            <DropdownMenuItem asChild className={item}>
+              <Link href="/admin" data-testid="porta-modo-administrador" onClick={irPara("/admin")}>
+                <IconeDoMenu nome="shield" />
+                <span className="flex flex-col items-start">
+                  <span>{t("Modo administrador")}</span>
+                  <span className="text-xs text-text-subtle">{t("Configurar este servidor")}</span>
+                </span>
+              </Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuItem asChild className={item}>
+            <Link href="/app/ajuda" onClick={irPara("/app/ajuda")}>
+              <IconeDoMenu nome="help" />
+              {t("Ajuda")}
+            </Link>
+          </DropdownMenuItem>
+          {user.is_platform_admin && (
+            <DropdownMenuItem asChild className={item}>
+              <Link href="/admin/dashboard" onClick={irPara("/admin/dashboard")}>
+                <IconeDoMenu nome="server" />
+                {t("Admin da plataforma")}
+              </Link>
+            </DropdownMenuItem>
+          )}
+          <DropdownMenuSeparator />
+          <DropdownMenuItem
+            className={item}
+            disabled={isPending}
+            onClick={() => startTransition(async () => { await signOut(); })}
+          >
+            <IconeDoMenu nome="logout" />
             {t("Sair")}
           </DropdownMenuItem>
         </DropdownMenuContent>

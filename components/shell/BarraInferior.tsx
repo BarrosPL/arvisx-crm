@@ -4,11 +4,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
-import { ContadorDeCasos } from "@/components/shell/ContadorDeCasos";
-import { GavetaDeNavegacao } from "@/components/shell/MobileSidebar";
+import { IconeDoMenu, type NomeDoIcone } from "@/components/shell/IconeDoMenu";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { sidebarGroups, type NavDestination } from "@/lib/navigation/registry";
+import { destinosDaInterface } from "@/lib/navigation/interface";
 import { usePecaDoRodape, type PecaDoRodape } from "@/lib/ui/rodape-ocupado";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { cn } from "@/lib/utils";
@@ -53,161 +52,93 @@ export const BARRA_INFERIOR: PecaDoRodape = {
 };
 
 /**
- * A ordem de preferência das abas — e por que ela é uma lista, não um filtro.
- *
- * Barra de abas de celular cabe quatro destinos mais o "Mais". Quais quatro não
- * é derivável do catálogo: `sidebar: true` marca 21 destinos como "uso diário",
- * o que é verdade no laptop e não resolve a escolha aqui. Então a preferência é
- * declarada, e o primeiro que a organização PUDER ver ganha a vaga.
- *
- * A escolha segue quem usa o produto no celular: alguém atendendo fora da mesa.
- * Inbox é a conversa; Funis é onde o negócio anda; Agenda é o compromisso de
- * hoje; Desempenho é o número que se confere no caminho. A lista tem sobra
- * depois dessas quatro porque toda uma dessas portas pode estar fechada — o
- * plano da empresa pode não incluir Análise, a organização pode não ter ligado
- * a Agenda —, e uma barra com um buraco no meio é pior que uma barra com outra
- * aba. Contatos e Casos entram nessa ordem como reserva.
+ * As abas do protótipo (`tabbarHtml` em `assets/app.js`): Conversas, Funil,
+ * Agenda, Contatos e Mais — nesta ordem, com estes nomes e ícones. Cada uma só
+ * aparece se a pessoa alcança o destino (mesma régua do menu lateral); a quinta,
+ * "Mais", é sempre a última.
  */
-const PREFERIDAS = [
-  "/app/inbox",
-  "/app/kanban",
-  "/app/agenda",
-  // Design "Órbita" (protótipo frontend-novo): a barra do celular é Conversas,
-  // Funil, Agenda, Contatos e Mais. Desempenho desce para reserva, antes de Casos.
-  "/app/contacts",
-  "/app/metrics",
-  "/app/ai/cases",
-] as const;
+const ABAS: ReadonlyArray<{ href: string; label: string; icone: NomeDoIcone; contador?: "fila" }> = [
+  { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila" },
+  { href: "/app/kanban", label: "Funil", icone: "funil" },
+  { href: "/app/agenda", label: "Agenda", icone: "agenda" },
+  { href: "/app/contacts", label: "Contatos", icone: "contatos" },
+];
 
-const VAGAS = 4;
+const ABA =
+  "relative grid min-h-[60px] min-w-0 flex-1 content-center justify-items-center gap-[3px] text-[11px] font-semibold text-text-subtle no-underline";
+const ABA_ATIVA =
+  "text-text [&>[data-icone]]:text-ouro-texto before:absolute before:top-0 before:h-[3px] before:w-7 before:rounded-b-[3px] before:bg-ouro";
 
 /**
- * Barra de abas do rodapé no celular.
+ * Barra de abas do rodapé no celular, igual ao protótipo (`.tabbar`).
  *
- * ─── Por que ela existe ─────────────────────────────────────────────────────
- *
- * Até aqui a única navegação do celular era o hambúrguer: dois toques e uma
- * gaveta por cima da tela para trocar de seção. É o padrão de site. Barra de
- * abas fixa é o padrão de app — um toque, destino sempre visível, e a pessoa
- * sabe onde está sem abrir nada. É a mudança que mais aproxima o produto de
- * parecer nativo no celular.
- *
- * ─── O que ela NÃO decide ───────────────────────────────────────────────────
- *
- * Nada sobre permissão. As abas saem de `sidebarGroups()`, a MESMA função que
- * desenha o sidebar e a gaveta, com os mesmos argumentos — papel, módulos
- * ligados, capacidades da organização e áreas do plano. Uma porta que o sidebar
- * não mostraria não aparece aqui, e não há uma segunda régua para divergir.
- *
- * `areas_disponiveis` vai CRU, sem `?? []`, pelo mesmo motivo documentado no
- * `SidebarContent`: ausente quer dizer "não filtra por área", e um `?? []`
- * esconderia Análise e Agente de IA de uma vez.
+ * Nada sobre permissão: cada aba só entra se o destino está na interface de
+ * quem vê (`destinosDaInterface`, a régua do menu). A aba "Mais" leva à tela
+ * `/app/mais` (protótipo `#/mais`) e fica marcada em toda tela que não é uma
+ * das quatro primeiras.
  */
 export function BarraInferior() {
-  // Mesma régua da barra lateral (#3170): as cinco abas não prefetcham sozinhas,
-  // só quando o dedo/ponteiro chega nelas.
   const intencao = usePrefetchPorIntencao();
   const t = useT();
   const pathname = usePathname();
   const { user, activeOrg } = useAuth();
   const ancora = usePecaDoRodape(BARRA_INFERIOR);
 
-  const visiveis = new Map<string, NavDestination>();
-  for (const { items } of sidebarGroups(
-    user.is_platform_admin && !user.support,
-    activeOrg?.role ?? null,
-    activeOrg?.interface_settings,
-    activeOrg?.modulos_ligados ?? [],
-    activeOrg?.capacidades_ligadas ?? [],
-    activeOrg?.modulos_conectados ?? [],
-  )) {
-    for (const item of items) visiveis.set(item.href, item);
-  }
-
-  const abas = PREFERIDAS.map((href) => visiveis.get(href))
-    .filter((d): d is NavDestination => d !== undefined)
-    .slice(0, VAGAS);
-
-  // Sem nenhuma aba não há barra: um rodapé com só o "Mais" ocuparia altura da
-  // tela para repetir o hambúrguer que já está na barra de cima. Acontece com
-  // papel `viewer` numa instalação com quase tudo desligado.
-  if (abas.length === 0) return null;
+  const visiveis = new Set(
+    destinosDaInterface(
+      activeOrg?.interface_settings,
+      user.is_platform_admin && !user.support,
+      activeOrg?.role ?? null,
+      activeOrg?.modulos_ligados ?? [],
+      activeOrg?.capacidades_ligadas ?? [],
+    ).map((d) => d.href),
+  );
+  const abas = ABAS.filter((a) => visiveis.has(a.href));
+  const naAba = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const emAlgumaAba = abas.some((a) => naAba(a.href));
 
   return (
     <nav
       ref={ancora}
       aria-label={t("Navegação rápida")}
-      // Âncora de medição para `tests/e2e/celular-cabe-na-tela.spec.ts`, no
-      // padrão `data-*` que o quadro do funil já usa (`data-quadro-do-funil`,
-      // `data-etapa-do-quadro`). Procurar a barra pelo `aria-label` quebraria a
-      // spec no espanhol, que é idioma de produção aqui.
+      // Âncora de medição para `tests/e2e/celular-cabe-na-tela.spec.ts`.
       data-barra-inferior
-      // A distância até o fundo vem do contrato, não de um `bottom-0` escrito
-      // aqui: é o mesmo número que a casca desconta (issue #1305).
       style={{ bottom: BARRA_INFERIOR.distancia }}
-      /*
-        `pb-[env(safe-area-inset-bottom)]`: a barra encosta na borda de baixo, e
-        no iOS em tela cheia os últimos ~34px dali são do indicador de home. Sem
-        esta linha os rótulos ficariam por baixo dele — e é esta barra, de todas
-        as peças do produto, a que mais obviamente precisa disso, porque ela
-        mora exatamente onde o indicador mora.
-
-        `md:hidden` é o mesmo corte que a casca usa para trocar o sidebar pela
-        gaveta (`hidden md:block` no `AppShell`): acima de 768px a barra lateral
-        já está na tela e uma segunda navegação seria redundante.
-      */
-      className="ds-surge fixed inset-x-0 z-40 border-t border-sidebar-border bg-sidebar/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur md:hidden"
+      className="fixed inset-x-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md md:hidden"
     >
-      <ul className="flex items-stretch justify-around py-1">
+      <ul className="grid grid-cols-5">
         {abas.map((aba) => {
-          const Icone = aba.icon;
-          // `startsWith` e não igualdade: em `/app/inbox/[id]` a aba Inbox
-          // continua sendo onde a pessoa está. A igualdade deixaria a barra
-          // inteira apagada justamente na tela de conversa, que é onde se passa
-          // mais tempo no celular.
-          const aqui = pathname === aba.href || pathname.startsWith(`${aba.href}/`);
+          const aqui = naAba(aba.href);
           return (
-            <li key={aba.href} className="flex min-w-0 flex-1">
+            <li key={aba.href} className="flex min-w-0">
               <Link
                 href={aba.href}
                 {...intencao(aba.href)}
                 aria-current={aqui ? "page" : undefined}
-                className={cn(
-                  "relative flex min-h-11 min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-md px-1 py-1",
-                  "transition-[color,background-color] duration-fast",
-                  // Ativa: texto ouro e o fio de 2px no alto (protótipo .tabbar a.is-active).
-                  aqui
-                    ? "text-ouro-texto before:absolute before:inset-x-4 before:top-0 before:h-0.5 before:rounded-b-sm before:bg-ouro"
-                    : "text-sidebar-foreground",
-                )}
+                className={cn(ABA, aqui && ABA_ATIVA)}
               >
-                <Icone size={22} weight={aqui ? "fill" : "regular"} aria-hidden />
-                <span className="w-full truncate text-center text-[10px] leading-tight">
-                  {t(aba.label)}
-                </span>
-                {/*
-                  `compacto` desenha o contador como um PONTO de 8px absoluto, em
-                  vez do número ao lado do rótulo. Numa aba de ~70px o número não
-                  caberia junto do texto, e o ponto é o que um app nativo mostra:
-                  "tem coisa aqui", sem pedir leitura. O rótulo acessível com a
-                  contagem exata continua no `aria-label` do próprio contador.
-                */}
-                {aba.contador === "fila" && <ContadorDaFila compacto />}
-                {aba.contador === "casos" && <ContadorDeCasos compacto />}
+                <IconeDoMenu nome={aba.icone} />
+                {t(aba.label)}
+                {aba.contador === "fila" ? (
+                  <span className="absolute top-1.5 left-[calc(50%+6px)] [&>span]:ml-0">
+                    <ContadorDaFila compacto={false} />
+                  </span>
+                ) : null}
               </Link>
             </li>
           );
         })}
-        {/*
-          A quinta vaga é a gaveta com o inventário completo. O botão dela mora
-          dentro da própria `GavetaDeNavegacao`, e não aqui: o gate
-          `tests/unit/controle-decorativo.test.ts` só aceita botão sem `onClick`
-          quando ele está IMEDIATAMENTE dentro de um gatilho `asChild` — e ele
-          mede isso pelas duas linhas anteriores. Passar o botão por prop daqui
-          o faria acusar um botão correto. O porquê está em `MobileSidebar.tsx`.
-        */}
-        <li className="flex min-w-0 flex-1">
-          <GavetaDeNavegacao comoAba />
+        <li className="col-start-5 flex min-w-0">
+          <Link
+            href="/app/mais"
+            {...intencao("/app/mais")}
+            title={t("Abrir navegação")}
+            aria-current={!emAlgumaAba && pathname.startsWith("/app") ? "page" : undefined}
+            className={cn(ABA, !emAlgumaAba && ABA_ATIVA)}
+          >
+            <IconeDoMenu nome="menu" />
+            {t("Mais")}
+          </Link>
         </li>
       </ul>
     </nav>
