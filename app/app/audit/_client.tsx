@@ -6,7 +6,9 @@ import { useT } from "@/hooks/i18n/useT";
 import { useMemo, useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { DownloadSimple } from "@/lib/ui/icons";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -47,6 +49,17 @@ function truncJson(v: unknown, max = 80): string {
   return s.length > max ? s.slice(0, max) + "…" : s;
 }
 
+/** O "Tipo de recurso" do protótipo: Todos, Lead, Contato, Agente e Conexão. */
+const TIPOS_DE_RECURSO: Array<[string, string]> = [
+  ["", "Todos"],
+  ["crm_lead", "Lead"],
+  ["contact", "Contato"],
+  ["ai_agent", "Agente"],
+  ["channel_session", "Conexão"],
+];
+
+type Registro = NonNullable<ReturnType<typeof useAuditQuery>["data"]>["pages"][number]["data"][number];
+
 export function AuditClient() {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
@@ -54,13 +67,14 @@ export function AuditClient() {
   const [resourceType, setResourceType] = useState("");
   const [from, setFrom] = useState("");
   const [to, setTo] = useState("");
+  const [detalhe, setDetalhe] = useState<Registro | null>(null);
 
   const filters = useMemo<AuditFilters>(
     () => ({
       action: actionInput || undefined,
       resource_type: resourceType || undefined,
-      from: from ? new Date(from).toISOString() : undefined,
-      to: to ? new Date(to).toISOString() : undefined,
+      from: from ? new Date(`${from}T00:00:00`).toISOString() : undefined,
+      to: to ? new Date(`${to}T23:59:59`).toISOString() : undefined,
     }),
     [actionInput, resourceType, from, to],
   );
@@ -77,43 +91,54 @@ export function AuditClient() {
     window.location.href = `/api/v1/audit/export?${qs.toString()}`;
   }
 
+  // Desenho do protótipo (`#/auditoria`): "Exportar CSV" no cabeçalho, a barra
+  // De, Até, Ação contém e Tipo de recurso, a tabela com "Detalhes" por linha
+  // (o JSON do registro numa janela) e o "Carregar mais" embaixo.
   return (
     <div className="flex flex-col gap-4">
-      <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
-          <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("Ação contém")}</label>
-            <Input
-              value={actionInput}
-              onChange={(e) => setActionInput(e.target.value)}
-              placeholder="ex: lead.created"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("Tipo de recurso")}</label>
-            <Input
-              value={resourceType}
-              onChange={(e) => setResourceType(e.target.value)}
-              placeholder="ex: contact"
-            />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("De")}</label>
-            <Input type="datetime-local" value={from} onChange={(e) => setFrom(e.target.value)} />
-          </div>
-          <div className="space-y-1">
-            <label className="block text-xs text-muted-foreground">{t("Até")}</label>
-            <Input type="datetime-local" value={to} onChange={(e) => setTo(e.target.value)} />
-          </div>
-          <div className="flex items-end">
-            <Button variant="outline" className="w-full" onClick={handleExport}>
-              {t("Exportar CSV")}
-            </Button>
-          </div>
-        </div>
-      </Card>
+      <CabecalhoDaPagina
+        titulo={t("Auditoria")}
+        sub={t("Tudo que mudou, por quem e quando")}
+        acoes={
+          <Button variant="secondary" onClick={handleExport}>
+            <DownloadSimple aria-hidden />
+            {t("Exportar CSV")}
+          </Button>
+        }
+      />
+      <div className="flex flex-wrap items-end gap-2">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
+          {t("De")}
+          <input type="date" className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text" value={from} onChange={(e) => setFrom(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
+          {t("Até")}
+          <input type="date" className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text" value={to} onChange={(e) => setTo(e.target.value)} />
+        </label>
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
+          {t("Ação contém")}
+          <input
+            className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text w-[204px]"
+            value={actionInput}
+            onChange={(e) => setActionInput(e.target.value)}
+            placeholder="lead.moved"
+          />
+        </label>
+        <select
+          aria-label={t("Tipo de recurso")}
+          className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
+          value={resourceType}
+          onChange={(e) => setResourceType(e.target.value)}
+        >
+          {TIPOS_DE_RECURSO.map(([valor, rotulo]) => (
+            <option key={valor} value={valor}>
+              {t(rotulo)}
+            </option>
+          ))}
+        </select>
+      </div>
 
-      <Card>
+      <Card className="overflow-hidden">
         <Table>
           <TableHeader>
             <TableRow>
@@ -122,7 +147,7 @@ export function AuditClient() {
               <TableHead>{t("Ação")}</TableHead>
               <TableHead>{t("Recurso")}</TableHead>
               <TableHead>{t("ID da requisição")}</TableHead>
-              <TableHead>{t("Detalhes")}</TableHead>
+              <TableHead><span className="sr-only">{t("Detalhes")}</span></TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -145,10 +170,10 @@ export function AuditClient() {
             ) : (
               rows.map((r) => (
                 <TableRow key={r.id}>
-                  <TableCell className="whitespace-nowrap text-xs">
+                  <TableCell className="whitespace-nowrap">
                     {fmtDate(r.created_at, tagDoIdioma)}
                   </TableCell>
-                  <TableCell className="text-xs font-mono">
+                  <TableCell>
                     {r.acting_as_platform_admin
                       ? "platform_admin"
                       : r.actor_user_id
@@ -157,16 +182,18 @@ export function AuditClient() {
                           ? `token:${r.actor_api_token_id.slice(0, 8)}`
                           : "system"}
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{r.action}</TableCell>
-                  <TableCell className="font-mono text-xs">
+                  <TableCell>{r.action}</TableCell>
+                  <TableCell>
                     {r.resource_type ?? "—"}
-                    {r.resource_id ? `:${r.resource_id.slice(0, 8)}` : ""}
+                    {r.resource_id ? ` ${r.resource_id.slice(0, 8)}` : ""}
                   </TableCell>
-                  <TableCell className="font-mono text-[10px] text-muted-foreground">
-                    {r.request_id ? r.request_id.slice(0, 8) : "—"}
+                  <TableCell className="font-mono text-xs">
+                    {r.request_id ? `${r.request_id.slice(0, 8)}…` : "—"}
                   </TableCell>
-                  <TableCell className="font-mono text-[10px] text-muted-foreground">
-                    {truncJson(r.metadata)}
+                  <TableCell className="text-right">
+                    <Button size="sm" variant="secondary" onClick={() => setDetalhe(r)} title={truncJson(r.metadata)}>
+                      {t("Detalhes")}
+                    </Button>
                   </TableCell>
                 </TableRow>
               ))
@@ -175,10 +202,26 @@ export function AuditClient() {
         </Table>
       </Card>
 
+      <Dialog open={detalhe !== null} onOpenChange={(aberto) => !aberto && setDetalhe(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Registro de auditoria")}</DialogTitle>
+          </DialogHeader>
+          <pre className="max-h-[60vh] overflow-auto rounded-md bg-surface-elevated p-3 font-mono text-xs">
+            {detalhe ? JSON.stringify({ action: detalhe.action, ...(detalhe.metadata as object | null ?? {}) }, null, 2) : ""}
+          </pre>
+          <DialogFooter>
+            <Button variant="secondary" onClick={() => setDetalhe(null)}>{t("Fechar")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       {q.hasNextPage && (
         <div className="flex justify-center">
           <Button
-            variant="outline"
+            variant="ghost"
+            size="sm"
+            className="text-text"
             onClick={() => q.fetchNextPage()}
             disabled={q.isFetchingNextPage}
           >

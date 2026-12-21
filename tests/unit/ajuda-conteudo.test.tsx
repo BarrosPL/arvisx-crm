@@ -69,12 +69,12 @@ describe("conteúdo da Ajuda acompanha o contexto do menu", () => {
   it("sem atalhos visíveis mantém a página e omite as seções vazias", () => {
     authRef.activeOrg!.interface_settings = { preset: "completa", destinos: ["/app/ajuda"] };
     render(<AjudaConteudo />);
-    expect(screen.getByRole("heading", { level: 1, name: "Ajuda" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Ajuda e treinamento" })).toBeInTheDocument();
     // O título do bloco do papel não é seção do índice: a asserção é sobre
     // seções vazias do ÍNDICE, e o papel (aqui `manager`) sempre tem a sua.
     const secoesDoIndice = screen
       .queryAllByRole("heading", { level: 2 })
-      .filter((h) => h.id !== "ajuda-do-papel-titulo");
+      .filter((h) => !h.closest('[data-testid="ajuda-do-papel"]'));
     expect(secoesDoIndice).toEqual([]);
     // Só o Guia de uso, que é porta essencial (migration 9802) e não seção.
     expect(urls()).toEqual(["/app/ajuda/treinamento"]);
@@ -114,7 +114,7 @@ describe("conteúdo da Ajuda acompanha o contexto do menu", () => {
     render(<IdiomaProvider locale="pt-BR"><SeletorSintetico /><AjudaConteudo /></IdiomaProvider>);
     fireEvent.click(screen.getByRole("button", { name: "Trocar idioma no teste" }));
     expect(authRef.user.idioma).toBe("pt-BR");
-    expect(screen.getByRole("heading", { level: 1, name: "Ayuda" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Ayuda y capacitación" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: /Enseñarle lo que debe saber/ })).toHaveAttribute("href", "/app/ai/knowledge/sources");
     expect(screen.queryByText("Ensinar o que ele deve saber")).not.toBeInTheDocument();
   });

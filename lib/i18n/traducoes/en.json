@@ -16297,5 +16297,9 @@
   "Prazo (SLA)": "Deadline (SLA)",
   "Arquivos": "Files",
   "Disponíveis por 72 horas. O PDF nomeia o controlador e o DPO.": "Available for 72 hours. The PDF names the controller and the DPO.",
-  "Aprovar exportação": "Approve export"
+  "Aprovar exportação": "Approve export",
+  "Tudo que mudou, por quem e quando": "Everything that changed, by whom and when",
+  "Registro de auditoria": "Audit record",
+  "Ajuda e treinamento": "Help and training",
+  "Os blocos aparecem conforme o que está no seu menu.": "The blocks follow what is in your menu."
 }
