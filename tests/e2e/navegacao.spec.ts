@@ -290,24 +290,23 @@ test.describe("navegação agrupada", () => {
   test.describe("mobile", () => {
     test.use({ viewport: { width: 390, height: 844 } });
 
-    test("em 390px, o sidebar vira gaveta e não cria overflow horizontal", async ({ page }) => {
+    test("em 390px, o sidebar dá lugar à barra de abas e à tela Mais, sem overflow horizontal", async ({ page }) => {
       await loginAdmin(page);
 
       await expect(sidebar(page), "o sidebar desktop fica fora da árvore acessível no mobile").toHaveCount(0);
       await expectSemOverflowHorizontal(page, "shell mobile após login");
 
-      await page.getByRole("button", { name: "Abrir navegação" }).click();
-      await expect(sidebar(page)).toBeVisible();
-      await expectSemOverflowHorizontal(page, "shell mobile com drawer aberto");
+      await page.getByRole("navigation", { name: "Navegação rápida" }).getByRole("link", { name: /Mais/ }).click();
+      await page.waitForURL(/\/app\/mais/);
+      await expectSemOverflowHorizontal(page, "shell mobile na tela Mais");
       await page.screenshot({
         path: path.join(EVIDENCE, "nav-mobile-390-drawer-aberta.png"),
         fullPage: true,
       });
 
-      await sidebar(page).getByRole("link", { name: "Funis", exact: true }).click();
+      await page.locator("main").getByRole("link", { name: "Funis", exact: true }).click();
       await page.waitForURL(/\/app\/kanban/);
-      await expect(page.getByRole("dialog")).toHaveCount(0);
-      await expectSemOverflowHorizontal(page, "shell mobile após navegar pelo drawer");
+      await expectSemOverflowHorizontal(page, "shell mobile após navegar pela tela Mais");
 
       await page.screenshot({
         path: path.join(EVIDENCE, "nav-mobile-390-sem-overflow.png"),
