@@ -16,7 +16,7 @@ const consulta = vi.hoisted(() => ({ params: "" }));
 vi.mock("@/lib/api/client", () => ({ apiClient: { get, post, delete: excluir } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
-vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ activeOrg: { role: "admin" } }) }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ user: { is_platform_admin: false }, activeOrg: { role: "admin" } }) }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn() }),
   useSearchParams: () => new URLSearchParams(consulta.params),

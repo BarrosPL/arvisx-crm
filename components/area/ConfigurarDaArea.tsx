@@ -13,17 +13,12 @@
  */
 import Link from "next/link";
 
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { roleAtLeast, type Role } from "@/lib/auth/types";
-import { CaretLeft, SlidersHorizontal } from "@/lib/ui/icons";
+import { CaretLeft } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 export type ItemDeConfigurar = { href: string; rotulo: string; minRole?: Role };
@@ -44,40 +39,22 @@ function useItensVisiveis(itens: ItemDeConfigurar[]) {
   return itens.filter((i) => !i.minRole || roleAtLeast(activeOrg?.role, i.minRole));
 }
 
-/** O botão "Configurar" do topo da área, com o menu das telas de configuração. */
+/**
+ * O botão "Configurar" do topo da área. Desde a casca (fidelidade/casca) ele é
+ * o `BotaoConfigurarDaArea` compartilhado, com o registro em
+ * `lib/navigation/areas.ts`; aqui só fica o nome da área desta frente.
+ */
 export function ConfigurarDaArea({
-  itens,
   area,
-  testId,
+  compacto,
 }: {
-  itens: ItemDeConfigurar[];
-  /** Nome da área, para o nome acessível do menu ("Configurar Propostas"). */
-  area: string;
+  /** Mantido para os chamadores; o registro da casca decide os itens. */
+  itens?: ItemDeConfigurar[];
+  area: "Agenda" | "Propostas";
   testId?: string;
+  compacto?: boolean;
 }) {
-  const t = useT();
-  const visiveis = useItensVisiveis(itens);
-  if (visiveis.length === 0) return null;
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button type="button" variant="outline" size="sm" data-testid={testId} aria-label={`${t("Configurar")} ${t(area)}`}>
-          <SlidersHorizontal size={16} aria-hidden />
-          <span>{t("Configurar")}</span>
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-60">
-        {visiveis.map((item) => (
-          <DropdownMenuItem key={item.href} asChild>
-            <Link href={item.href}>
-              <SlidersHorizontal size={16} aria-hidden />
-              {t(item.rotulo)}
-            </Link>
-          </DropdownMenuItem>
-        ))}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
+  return <BotaoConfigurarDaArea area={area === "Agenda" ? "agenda" : "propostas"} compacto={compacto} />;
 }
 
 /** Topo das telas de configuração de uma área: título, "<Área> › Configurar", voltar e abas. */

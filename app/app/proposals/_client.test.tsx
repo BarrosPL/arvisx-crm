@@ -6,7 +6,7 @@ const get = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({ apiClient: { get } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
-vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ activeOrg: { role: "admin" } }) }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ user: { is_platform_admin: false }, activeOrg: { role: "admin" } }) }));
 
 import { ProposalsClient } from "./_client";
 
