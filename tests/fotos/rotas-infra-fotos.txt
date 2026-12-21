@@ -22,3 +22,8 @@ vix
 /app/people/:id
 /app/imports/:id
 /app/products
+/app/proposals/novo
+/app/tasks/planos
+/app/agenda/lista-de-espera
+/admin/dashboard
+/admin/modulos

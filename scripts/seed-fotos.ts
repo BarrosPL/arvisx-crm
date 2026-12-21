@@ -248,6 +248,86 @@ async function main(): Promise<void> {
     }
   });
 
+  // O sistema INTEIRO ligado: as fotos precisam de toda tela, não só das do
+  // plano de fábrica. Módulos de tabela pela função real de instalação (a mesma
+  // de /admin/modulos, com o dono do servidor como ator); módulos por chave na
+  // `platform_config`; e as capacidades que a empresa liga em `settings`.
+  // Fora de propósito: `cobranca` e `agencias` (da instalação; mudam o que a
+  // organização enxerga) e `campanha_por_email` (ainda não ligável).
+  await passo("módulos de tabela instalados", async () => {
+    const tabela = [
+      "honorarios",
+      "financeiro",
+      "lista_de_espera",
+      "cadencias",
+      "ouvidoria",
+      "amigo",
+      "catalogo_servicos",
+      "hotelaria",
+      "studio",
+    ];
+    const faltaram: string[] = [];
+    for (const modulo of tabela) {
+      try {
+        await q(`select public.fn_modulo_instalar($1, gen_random_uuid(), $2)`, [dono, modulo]);
+      } catch (erro) {
+        faltaram.push(`${modulo}: ${erro instanceof Error ? erro.message : String(erro)}`);
+      }
+    }
+    if (faltaram.length) throw new Error(faltaram.join(" | "));
+  });
+
+  await passo("módulos por chave ligados", async () => {
+    const chaves = [
+      "MODULO_BANCO_EXTERNO",
+      "MODULO_FLUXOS_DE_ATENDIMENTO",
+      "MODULO_PROPOSTAS",
+      "MODULO_CRM_B2B",
+      "MODULO_LOGIN_CODEX",
+      "MODULO_SETORES",
+      "MODULO_AVISOS",
+      "MODULO_CONFERIR_WHATSAPP",
+      "MODULO_MCP_POR_AGENTE",
+      "MODULO_COLD_CALL",
+      "MODULO_ASSISTENTE_ESCRITAS",
+      "MODULO_STATUS_WHATSAPP",
+      "MODULO_PAINEL_ATENDIMENTO",
+      "MODULO_RESERVAS_DE_LUGAR",
+      "MODULO_LINK_DE_PAGAMENTO",
+      "MODULO_CANAL_BOT",
+      "MODULO_CANAL_WEBCHAT",
+      "MODULO_REVISAO_POR_KM",
+      "MODULO_MENU_DE_ATENDIMENTO",
+      "MODULO_CATALOGO_POR_FEED",
+    ];
+    // As chaves vêm de CHAVE_DO_MODULO (lib/instalacao/modulos.ts); a que não
+    // existir lá só fica sem efeito.
+    for (const chave of chaves) {
+      await q(
+        `insert into platform_config (chave, valor, eh_segredo, semeado_do_env) values ($1, 'ligado', false, false)
+         on conflict (chave) do update set valor = 'ligado'`,
+        [chave],
+      );
+    }
+    await q(`delete from organization_modules where organization_id = $1`, [org]);
+  });
+
+  await passo("capacidades da empresa ligadas", async () => {
+    const ligar = {
+      proposals: { enabled: true },
+      cadencias: { enabled: true },
+      assistente_do_crm: { enabled: true },
+      catalogo: { apresentacao: true, capacidade: true },
+    };
+    for (const [chave, valor] of Object.entries(ligar)) {
+      await q(
+        `update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb), $2::text[],
+                coalesce(settings -> $3, '{}'::jsonb) || $4::jsonb) where id = $1`,
+        [org, [chave], chave, JSON.stringify(valor)],
+      );
+    }
+  });
+
   await passo("vocabulário de etiquetas", async () => {
     const vocab = [...ETIQUETAS_CONTATO, ...ETIQUETAS_CONVERSA].map((tag, i) => ({
       tag,
@@ -410,6 +490,21 @@ async function main(): Promise<void> {
       ],
       ["c", "Pode mandar. Se fechar em 6% à vista eu aprovo hoje.", 12],
     ]);
+  });
+
+  // A passagem acontece NO MEIO da conversa (depois da IA pedir ajuda, antes
+  // de a equipe responder), e a equipe assume a conversa.
+  await passo("passagem no meio da conversa e responsável", async () => {
+    if (!conversas[0]) throw new Error("sem conversa principal");
+    await q(
+      `update passagens_de_atendimento set criado_em = now() - interval '110 minutes' where organization_id = $1 and conversation_id = $2`,
+      [org, conversas[0]],
+    );
+    await q(
+      `update conversations set last_handoff_at = now() - interval '110 minutes', assigned_to_user_id = $2, assignee_kind = 'user',
+              assigned_at = now() - interval '62 minutes', status = 'claimed' where id = $1`,
+      [conversas[0], u("manager")],
+    );
   });
 
   await passo("mensagens das outras conversas", async () => {
@@ -646,6 +741,116 @@ async function main(): Promise<void> {
     }
   });
 
+  await passo("agenda: tipo de agendamento, responsáveis e disponibilidade", async () => {
+    await q(
+      `insert into calendar_event_types (organization_id, name, slug, category, duration_minutes, color, location_kind, is_active, default_owner_user_id)
+       values ($1, 'Reunião de apresentação', 'reuniao-de-apresentacao', 'reuniao', 60, '#2b6cb0', 'video_link', true, $2),
+              ($1, 'Visita técnica', 'visita-tecnica', 'visita', 90, '#2f855a', 'in_person', true, $2)`,
+      [org, dono],
+    );
+    // Dois ou mais responsáveis por compromisso: o dono do compromisso e mais um.
+    const compromissos = await q<{ id: string; owner_user_id: string | null }>(
+      `select id, owner_user_id from calendar_appointments where organization_id = $1`,
+      [org],
+    );
+    const outros = ["dono", "admin", "agent", "manager"].map(u).filter(Boolean) as string[];
+    for (const [i, c] of compromissos.entries()) {
+      const pessoas = new Set([
+        c.owner_user_id,
+        outros[i % outros.length],
+        i % 2 ? outros[(i + 1) % outros.length] : null,
+      ]);
+      for (const pessoa of pessoas) {
+        if (!pessoa) continue;
+        await q(
+          `insert into calendar_appointment_responsibles (organization_id, appointment_id, user_id) values ($1, $2, $3) on conflict do nothing`,
+          [org, c.id, pessoa],
+        );
+      }
+    }
+    // Disponibilidade de toda a equipe: seg a sex 8h–18h, sábado 8h–12h.
+    const janelas = [1, 2, 3, 4, 5].map((dow) => ({ dow, start: "08:00", end: "18:00" }));
+    janelas.push({ dow: 6, start: "08:00", end: "12:00" });
+    const agenda = JSON.stringify({ timezone: "America/Sao_Paulo", windows: janelas });
+    for (const chave of ["dono", "admin", "manager", "agent"]) {
+      const id = u(chave);
+      if (!id) continue;
+      await q(
+        `insert into attendant_availability (organization_id, user_id, is_available, capacity, schedule, last_heartbeat_at)
+         values ($1, $2, true, 5, $3::jsonb, now())
+         on conflict (organization_id, user_id) do update set schedule = excluded.schedule, is_available = true`,
+        [org, id, agenda],
+      );
+    }
+  });
+
+  await passo("plano de tarefas", async () => {
+    const planos = [
+      {
+        id: "pos-venda",
+        nome: "Pós-venda",
+        descricao: "Acompanhamento depois do fechamento.",
+        passos: [
+          {
+            ordem: 1,
+            titulo: "Confirmar a entrega",
+            vence_em_dias: 1,
+            prioridade: "high",
+            atribuir_a: "dono_do_lead",
+          },
+          {
+            ordem: 2,
+            titulo: "Pedir avaliação do atendimento",
+            vence_em_dias: 7,
+            prioridade: "medium",
+            atribuir_a: "dono_do_lead",
+          },
+          {
+            ordem: 3,
+            titulo: "Oferecer a reposição",
+            vence_em_dias: 30,
+            prioridade: "low",
+            atribuir_a: "dono_do_lead",
+          },
+        ],
+      },
+      {
+        id: "novo-cliente",
+        nome: "Boas-vindas ao cliente novo",
+        descricao: null,
+        passos: [
+          {
+            ordem: 1,
+            titulo: "Ligar de boas-vindas",
+            vence_em_dias: 0,
+            prioridade: "high",
+            atribuir_a: "dono_do_lead",
+          },
+          {
+            ordem: 2,
+            titulo: "Enviar o material de uso",
+            vence_em_dias: 2,
+            prioridade: "medium",
+            atribuir_a: "dono_do_lead",
+          },
+        ],
+      },
+    ];
+    await q(
+      `update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{task_plans}', $2::jsonb) where id = $1`,
+      [org, JSON.stringify(planos)],
+    );
+    const lead = negocios[4];
+    if (lead) {
+      await q(
+        `insert into crm_tasks (organization_id, title, due_date, priority, status, lead_id, assigned_to, created_by, plan_id, plan_step)
+         values ($1, 'Confirmar a entrega', now() + interval '1 day', 'high', 'pending', $2, $3, $4, 'pos-venda', 1),
+                ($1, 'Pedir avaliação do atendimento', now() + interval '7 days', 'medium', 'pending', $2, $3, $4, 'pos-venda', 2)`,
+        [org, lead, u("agent"), dono],
+      );
+    }
+  });
+
   await passo("produtos", async () => {
     const produtos: Array<[string, string, number]> = [
       ["SRV-001", "Manutenção preventiva", 35_000],
@@ -814,6 +1019,45 @@ async function main(): Promise<void> {
     ]);
     if (s?.status !== "pending")
       throw new Error(`a sugestão nasceu ${s?.status} (contexto não é o atual)`);
+  });
+
+  await passo("propostas: rascunho da IA e envio lido pelo cliente", async () => {
+    const ag = agentes[0];
+    if (ag) {
+      await q(
+        `update crm_proposals set drafted_by_agent_id = $2 where organization_id = $1 and status = 'rascunho'`,
+        [org, ag.id],
+      );
+    }
+    const [enviada] = await q<{
+      id: string;
+      conversation_id: string | null;
+      contact_id: string;
+      titulo: string;
+    }>(
+      `select id, conversation_id, contact_id, titulo from crm_proposals
+        where organization_id = $1 and status = 'enviada' and conversation_id is not null limit 1`,
+      [org],
+    );
+    if (!enviada?.conversation_id) throw new Error("sem proposta enviada com conversa");
+    const [m] = await q(
+      `insert into messages (organization_id, conversation_id, channel_session_id, contact_id, external_id, type, direction, status,
+                             body, sent_via, sent_by_user_id, sent_at, delivered_at, read_at)
+       values ($1, $2, $3, $4, 'fotos-proposta-1', 'text', 'outbound', 'read', $5, 'user', $6,
+               now() - interval '38 minutes', now() - interval '38 minutes', now() - interval '20 minutes') returning id`,
+      [
+        org,
+        enviada.conversation_id,
+        sessao,
+        enviada.contact_id,
+        `Proposta: ${enviada.titulo}`,
+        u("manager"),
+      ],
+    );
+    await q(
+      `update crm_proposals set message_id = $2, sent_at = now() - interval '38 minutes' where id = $1`,
+      [enviada.id, m!.id],
+    );
   });
 
   // ── operação ──
