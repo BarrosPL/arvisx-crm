@@ -26511,6 +26511,9 @@ export const DICIONARIO: Traducoes = {
   "dia": { es: "día" },
   "dias": { es: "días" },
   "Rascunho da IA": { es: "Borrador de la IA" },
+  "Buscar resposta…": { es: "Buscar respuesta…" },
+  "Nenhuma resposta encontrada.": { es: "No se encontró ninguna respuesta." },
+  "As respostas dele continuam na lista.": { es: "Sus respuestas siguen en la lista." },
 };
 
 /**

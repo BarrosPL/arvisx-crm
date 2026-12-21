@@ -129,7 +129,7 @@ function ItemDeResposta({
           ) : null}
           <span>{template.title}</span>
         </div>
-        <p className="truncate text-sm text-text-subtle">{descricao}</p>
+        <p className="truncate text-[13px] text-text-subtle">{descricao}</p>
       </div>
       <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
         <Badge variant={template.owner_user_id ? "neutral" : "info"}>
@@ -284,12 +284,14 @@ export function ListaAgrupada({
 }: PropsAgrupada) {
   const t = useT();
   const secoes = secoesDeRespostas(templates, grupos);
+  // "Excluir grupo" pede confirmação, como o modal do protótipo `#/respostas`.
+  const [grupoParaExcluir, setGrupoParaExcluir] = React.useState<GrupoDeRespostas | null>(null);
   // Defesa: quem chama já conferiu que há grupo. Sem grupo, a lista de hoje.
   if (!secoes) return <ListaPlana {...{ templates, podeMover, onEditar, onExcluir, aoSoltar }} />;
 
   return (
     <DragDropContext onDragEnd={aoSoltar}>
-      <div className="space-y-6">
+      <div className="space-y-4">
         {secoes.map((secao, posicaoDaSecao) => {
           const chave = chaveDaSecao(secao.grupo);
           const primeiro = posicaoDaSecao === 0;
@@ -302,9 +304,9 @@ export function ListaAgrupada({
               className="overflow-hidden rounded-md border border-border bg-surface"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
-                <h2 className="font-display text-lg font-semibold leading-tight">
+                <h2 className="font-display text-base font-[650] leading-[1.2]">
                   {secao.grupo ? secao.grupo.name : t("Sem grupo")}{" "}
-                  <span className="font-sans text-sm font-normal text-text-subtle">
+                  <span className="font-sans text-[13px] font-normal text-text-subtle">
                     ({secao.respostas.length})
                   </span>
                 </h2>
@@ -350,7 +352,7 @@ export function ListaAgrupada({
                         <DropdownMenuSeparator />
                         <DropdownMenuItem
                           className="text-error-fg"
-                          onSelect={() => onExcluirGrupo(secao.grupo!)}
+                          onSelect={() => setGrupoParaExcluir(secao.grupo)}
                         >
                           <Trash /> {t("Excluir grupo")}
                         </DropdownMenuItem>
@@ -399,6 +401,32 @@ export function ListaAgrupada({
           );
         })}
       </div>
+      <AlertDialog
+        open={grupoParaExcluir !== null}
+        onOpenChange={(aberto) => {
+          if (!aberto) setGrupoParaExcluir(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Excluir grupo")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("As respostas dele continuam na lista.")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (grupoParaExcluir) onExcluirGrupo(grupoParaExcluir);
+                setGrupoParaExcluir(null);
+              }}
+            >
+              {t("Excluir")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DragDropContext>
   );
 }

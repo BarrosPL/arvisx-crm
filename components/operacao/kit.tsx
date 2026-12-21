@@ -15,6 +15,7 @@
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 
 /** `.page__head`: título e subtítulo à esquerda, ações à direita, alinhadas embaixo. */
 export function CabecalhoDaTela({
@@ -102,4 +103,39 @@ export function CartaoDoKit({
 /** `T(texto, tom, 1)` do protótipo: a bolinha antes do texto da etiqueta. */
 export function BolinhaDaEtiqueta() {
   return <span className="size-[7px] shrink-0 rounded-full bg-current" aria-hidden />;
+}
+
+/**
+ * `K.search` do protótipo (`.search.tb-search`): lupa à esquerda, campo com o
+ * fundo `surface-2` e sem borda, até 360px de largura.
+ */
+export function BuscaDoKit({
+  rotulo,
+  valor,
+  aoMudar,
+  className,
+}: {
+  rotulo: string;
+  valor: string;
+  aoMudar: (valor: string) => void;
+  className?: string;
+}) {
+  return (
+    <div className={cn("relative w-full max-w-[360px]", className)}>
+      <MagnifyingGlass
+        size={16}
+        aria-hidden
+        className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle"
+      />
+      <input
+        type="search"
+        aria-label={rotulo}
+        placeholder={rotulo}
+        autoComplete="off"
+        value={valor}
+        onChange={(evento) => aoMudar(evento.target.value)}
+        className="h-10 w-full rounded-sm border border-transparent bg-surface-elevated pl-[38px] pr-3 text-sm text-text placeholder:text-text-subtle hover:border-border-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500"
+      />
+    </div>
+  );
 }

@@ -47,7 +47,8 @@ import { secoesDeRespostas } from "@/lib/templates/grupos";
 import { TemplateFormDialog } from "./TemplateFormDialog";
 import { ExportarRespostasButton, ImportarRespostasDialog } from "./BlueprintDeRespostas";
 import { ListaDeRespostas, chaveDaSecao } from "./ListaDeRespostas";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { BuscaDoKit, CabecalhoDaTela } from "@/components/operacao/kit";
+import { lerRespostaRapidaGravada } from "@/lib/inbox/resposta-rapida";
 
 const TEMPLATES_KEY = CHAVE_DOS_TEMPLATES;
 
@@ -99,6 +100,11 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
     onSuccess: () => qc.invalidateQueries({ queryKey: TEMPLATES_KEY }),
   });
   const [formOpen, setFormOpen] = React.useState(false);
+  // "Buscar resposta…" do protótipo `#/respostas`: filtra a lista na tela por
+  // título, atalho ou texto. Enquanto há busca, o arrasto não reordena (a
+  // posição do soltar seria contada na lista filtrada, não na de verdade).
+  const [busca, setBusca] = React.useState("");
+  const termo = busca.trim().toLocaleLowerCase("pt-BR");
   const [editing, setEditing] = React.useState<MessageTemplate | null>(null);
   // A ordem que o dedo do operador acabou de desenhar, enquanto o servidor não
   // respondeu. `null` = a tela segue a lista do servidor (o caso normal). A
@@ -158,6 +164,16 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
       return [...ordenada, ...fora];
     });
   }, [templates, grupos, ordemOtimista]);
+
+  const listaFiltrada = React.useMemo(() => {
+    if (!termo) return lista;
+    return lista.filter((template) => {
+      const leitura = lerRespostaRapidaGravada(template);
+      const texto = leitura.ok ? leitura.texto : template.body;
+      return [template.title, template.shortcut ?? "", texto]
+        .some((campo) => campo.toLocaleLowerCase("pt-BR").includes(termo));
+    });
+  }, [lista, termo]);
 
   React.useEffect(() => {
     if (abertoPelaUrl || !idDoModelo) return;
@@ -222,7 +238,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
    */
   const aoSoltar = (resultado: DropResult) => {
     const { source, destination, draggableId } = resultado;
-    if (!destination) return;
+    if (!destination || termo) return;
     const mesmaSecao = destination.droppableId === source.droppableId;
     if (mesmaSecao && destination.index === source.index) return;
 
@@ -368,13 +384,21 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
       <p className="text-sm text-text-subtle">
         {t("Grupos organizam as respostas por etapa da venda. Eles são opcionais. Digite / na conversa para usar.")}
       </p>
+      {templates?.length ? (
+        <BuscaDoKit rotulo={t("Buscar resposta…")} valor={busca} aoMudar={setBusca} />
+      ) : null}
       {!templates?.length ? (
         <div className="grid justify-items-center gap-3 rounded-md border border-border bg-surface px-6 py-10 text-center">
           <p className="text-sm text-text-muted">{t("Nenhuma resposta rápida ainda.")}</p>
+          <Button type="button" onClick={openNew}>
+            {t("Nova resposta rápida")}
+          </Button>
         </div>
+      ) : termo && listaFiltrada.length === 0 ? (
+        <p className="text-sm text-text-subtle">{t("Nenhuma resposta encontrada.")}</p>
       ) : (
         <ListaDeRespostas
-          templates={lista}
+          templates={listaFiltrada}
           grupos={grupos}
           podeMover={canModify}
           onEditar={openEdit}
