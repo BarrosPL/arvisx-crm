@@ -1404,6 +1404,19 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Emails (até 20, um por linha) e Papel — ``/app/team/invite`` (`app/app/team/invite/_components/InviteForm.tsx`) · protótipo ``#/equipe``
 - [ ] Enviar convites + resultado Enviados/Falhas (link copiável sem Resend) — ``/app/team/invite`` (`app/app/team/invite/_components/InviteForm.tsx`) · protótipo ``#/equipe``
 
+#### Desvios da 2ª passada (etapa 18)
+
+Feito: o índice `/app/settings` virou um cartão por grupo com a lista das telas (`#/configuracoes`), e toda subtela ganhou a moldura do protótipo (`#/configuracoes/<seção>`): "Configurações" com o nome da empresa, "Todas as configurações" à direita e o menu das seções à esquerda, com a atual marcada. No celular a moldura some e fica o caminho de volta, como no protótipo. Código em `app/app/settings/layout.tsx` e `components/settings/`.
+
+- **A lista é a do registro, não a do protótipo.** O protótipo (rodada 4) tirou de Configurações o que foi para o "Configurar" de cada área (Etapas, Tipos de agendamento, Propostas, Meta Ads, Trunk SIP etc.). Essa mudança de lugar é a etapa de navegação, fora desta passada; até lá essas telas continuam no grupo Empresa, depois das que o protótipo lista, na ordem dele.
+- **Nomes dos grupos:** "Sua conta" aparece como "Você" e "Sua empresa" como "Empresa" (mapeados na tela; o registro e os testes do menu seguem com os nomes antigos). "Dados e acesso" e "Ajuda" ficam com o nome de hoje: o protótipo só tem "Acesso por sistemas" (API Tokens e Servidor MCP), e LGPD, Ouvidoria, Trunk SIP e Dados externos não cabem nesse nome.
+- **"Perfil" aparece como "Meu perfil"**, o texto do protótipo, só em Configurações.
+- **Busca "Buscar uma configuração…" não entrou:** o app não tem esse filtro (seria função nova); o Ctrl K acha qualquer tela de Configurações pelo nome.
+- **"Atualização do sistema" não está no menu:** no app ela não tem porta em Configurações: é do administrador da instalação, fica desligada por padrão (`ATUALIZACAO_PELA_TELA`) e se chega a ela pelo rodapé de versão do menu e pela Ajuda. Pôr a porta é decisão de navegação, não de visual.
+- **Organizações clientes** saiu do cartão solto acima do índice e entrou no fim do grupo Empresa, como no protótipo. Continua só para a agência com o módulo ligado.
+- **As descrições das telas** (frase embaixo de cada cartão do hub antigo) viraram dica ao passar o mouse; o protótipo mostra só o nome.
+- **Telas de outro grupo que moram em `/app/settings`** (ex.: Etapas do funil, do grupo CRM) também ganham a moldura, mas nenhum item do menu fica marcado nelas.
+
 ### Etapa 19 — Canais (43 funções)
 
 **Estado: PR da branch `visual/etapa-17-19-vix-canais`** (base `visual/integracao`), primeira passada: título de Webhooks no tamanho do `.page__title` (o de Conexões entrou na etapa 18). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.

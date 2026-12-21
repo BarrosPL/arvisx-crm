@@ -1,0 +1,86 @@
+/**
+ * Configurações no desenho "Órbita" (2ª passada): o índice e o menu lateral das
+ * subtelas mostram os grupos do protótipo ("Você", "Empresa"), na ordem dele,
+ * sem perder nenhuma porta do registro.
+ */
+import { cleanup, render, screen, within } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+
+const { caminho } = vi.hoisted(() => ({ caminho: { atual: "/app/settings/tenant/financeiro" } }));
+vi.mock("next/navigation", () => ({ usePathname: () => caminho.atual }));
+
+import { MolduraDasConfiguracoes } from "@/components/settings/MolduraDasConfiguracoes";
+import { itemAtivo, rotuloDoItem, secoesDasConfiguracoes } from "@/components/settings/secoes-das-configuracoes";
+import { MODULOS_OPCIONAIS } from "@/lib/instalacao/modulos";
+import { hubSections } from "@/lib/navigation/registry";
+
+afterEach(cleanup);
+
+const args = [false, "admin", undefined, [...MODULOS_OPCIONAIS], []] as const;
+
+describe("secoesDasConfiguracoes", () => {
+  it("abre com Você e Empresa, e Organização é a primeira da Empresa", () => {
+    const secoes = secoesDasConfiguracoes(...args);
+    expect(secoes.slice(0, 2).map((s) => s.titulo)).toEqual(["Você", "Empresa"]);
+    expect(secoes[1]!.itens[0]!.href).toBe("/app/settings/tenant");
+    expect(rotuloDoItem(secoes[0]!.itens[0]!)).toBe("Meu perfil");
+  });
+
+  it("não perde nem acrescenta porta em relação ao registro", () => {
+    const doRegistro = hubSections("organizacao", ...args).flatMap((s) => s.items.map((i) => i.href));
+    const mostradas = secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href));
+    expect([...mostradas].sort()).toEqual([...doRegistro].sort());
+  });
+
+  it("Organizações clientes só para a agência, no fim da Empresa", () => {
+    expect(secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href))).not.toContain(
+      "/app/settings/organizacoes",
+    );
+    const empresa = secoesDasConfiguracoes(...args, true).find((s) => s.titulo === "Empresa")!;
+    expect(empresa.itens.at(-1)!.href).toBe("/app/settings/organizacoes");
+  });
+
+  it("o item ativo é o de prefixo mais longo", () => {
+    const secoes = secoesDasConfiguracoes(...args);
+    expect(itemAtivo(secoes, "/app/settings/tenant/financeiro")).toBe("/app/settings/tenant/financeiro");
+    expect(itemAtivo(secoes, "/app/settings/tenant")).toBe("/app/settings/tenant");
+    // Etapas do funil mora debaixo de /app/settings/tenant, mas é do grupo CRM.
+    expect(itemAtivo(secoes, "/app/settings/tenant/pipelines")).toBeNull();
+    expect(itemAtivo(secoes, "/app/settings/tenantx")).toBeNull();
+  });
+});
+
+describe("MolduraDasConfiguracoes", () => {
+  const props = {
+    isPlatformAdmin: false,
+    role: "admin" as const,
+    modulosLigados: [...MODULOS_OPCIONAIS],
+    capacidadesLigadas: [],
+    nomeDaEmpresa: "Empresa Exemplo",
+  };
+
+  it("na subtela, mostra o menu das seções com a atual marcada", () => {
+    caminho.atual = "/app/settings/tenant/financeiro";
+    render(
+      <MolduraDasConfiguracoes {...props}>
+        <p>conteúdo</p>
+      </MolduraDasConfiguracoes>,
+    );
+    const menu = screen.getByTestId("menu-das-configuracoes");
+    const atual = within(menu).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+    expect(atual.map((a) => a.getAttribute("href"))).toEqual(["/app/settings/tenant/financeiro"]);
+    expect(screen.getByRole("link", { name: /Todas as configurações/ }).getAttribute("href")).toBe("/app/settings");
+    expect(screen.getByText("conteúdo")).toBeTruthy();
+  });
+
+  it("no índice, não desenha moldura", () => {
+    caminho.atual = "/app/settings";
+    render(
+      <MolduraDasConfiguracoes {...props}>
+        <p>índice</p>
+      </MolduraDasConfiguracoes>,
+    );
+    expect(screen.queryByTestId("moldura-das-configuracoes")).toBeNull();
+    expect(screen.getByText("índice")).toBeTruthy();
+  });
+});

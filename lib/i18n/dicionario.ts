@@ -3470,6 +3470,11 @@ export const DICIONARIO: Traducoes = {
   "Sua conta": { es: "Tu cuenta" },
   "Sua empresa": { es: "Tu empresa" },
   "Dados e acesso": { es: "Datos y acceso" },
+  // Configurações no desenho "Órbita": nomes dos grupos, menu das subtelas e o índice.
+  "Meu perfil": { es: "Mi perfil" },
+  "Todas as configurações": { es: "Todas las configuraciones" },
+  "Seções de configuração": { es: "Secciones de configuración" },
+  "tudo que dá para ajustar, em um lugar": { es: "todo lo que se puede ajustar, en un solo lugar" },
   Segurança: { es: "Seguridad" },
   Notificações: { es: "Notificaciones" },
   Equipe: { es: "Equipo" },
