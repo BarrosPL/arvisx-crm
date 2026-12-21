@@ -9,72 +9,22 @@
  * estado do `InboxLayout`.
  *
  * Nada aqui é função nova:
- *   - `ConfigurarConversas` só leva às telas que já existem e que configuram o
- *     atendimento (Respostas rápidas, Tags). "Respostas prontas", que o
- *     protótipo também lista, não é uma tela própria no produto e fica de fora.
+ *   - O menu de configurar a área saiu daqui na rodada de fidelidade: é o
+ *     `BotaoConfigurarDaArea` da casca (`area="inbox"`, os mesmos itens:
+ *     Respostas rápidas e Tags, filtrados pelo catálogo).
  *   - `NovaConversaNoCabecalho` abre o MESMO diálogo de "Iniciar conversa"
  *     (`IniciarConversaDialog`), com a mesma permissão (`inbox.claim`). No
  *     celular quem abre o diálogo continua sendo o botão flutuante de
  *     `BotaoIniciarConversa` (#5465).
  */
-import Link from "next/link";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { useAuth, usePermission } from "@/hooks/auth/AuthProvider";
+import { usePermission } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { roleAtLeast } from "@/lib/auth/types";
-import { FileText, Plus, SlidersHorizontal, Tag } from "@/lib/ui/icons";
+import { Plus } from "@/lib/ui/icons";
 
 import { IniciarConversaDialog } from "./PainelIniciarConversa";
-
-export function ConfigurarConversas() {
-  const t = useT();
-  const { activeOrg } = useAuth();
-  // Tags é tela de gerente (`minRole: "manager"` no catálogo): para quem não
-  // pode abri-la, o item não aparece.
-  const podeVerTags = roleAtLeast(activeOrg?.role, "manager");
-  return (
-    <DropdownMenu>
-      <DropdownMenuTrigger asChild>
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon"
-          aria-label={t("Configurar")}
-          title={t("Configurar")}
-          data-testid="configurar-conversas"
-          className="lg:h-8 lg:w-8"
-        >
-          {/* O ícone de ajustes do protótipo (`.inbox__listhead`). */}
-          <SlidersHorizontal size={18} aria-hidden />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent align="end" className="w-52">
-        <DropdownMenuItem asChild>
-          <Link href="/app/templates">
-            <FileText size={16} aria-hidden />
-            {t("Respostas rápidas")}
-          </Link>
-        </DropdownMenuItem>
-        {podeVerTags && (
-          <DropdownMenuItem asChild>
-            <Link href="/app/settings/tags">
-              <Tag size={16} aria-hidden />
-              {t("Tags")}
-            </Link>
-          </DropdownMenuItem>
-        )}
-      </DropdownMenuContent>
-    </DropdownMenu>
-  );
-}
 
 export function NovaConversaNoCabecalho() {
   const t = useT();

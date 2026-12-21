@@ -284,6 +284,9 @@ Nenhuma função saiu; mudaram de lugar para o ponto mais próximo que o protót
 | Dica do ícone de ligar | — | "Ligar para o contato" (a chave "Ligar" do dicionário já quer dizer "ativar") |
 | Aprovar e enviar / Rejeitar da sugestão | à direita do texto (espremia a sugestão numa coluna estreita) | debaixo do texto; à direita fica só o "Usar", como no `.composer__suggest` |
 | Comentários: título e "Atualizar" | "Comentários" + frase longa; "Atualizar" no cartão de filtros | "Comentários do Instagram e do Facebook" (o protótipo só tem Instagram; a tela lista os dois) + "Responda em público ou leve para o privado"; "Atualizar" no canto do título |
+| Chip do canal no cabeçalho com a coluna estreita | sempre à vista (empurrava o nome para 2 letras) | sai abaixo de 34rem de cabeçalho (painel do contato aberto); o canal segue em "A resposta sai por" e no cartão da lista |
+| Lixeira da nota interna | só no hover onde há mouse | sempre à vista, como na `.msg--note` |
+| Configurar da lista de conversas | menu local (`ConfigurarConversas`) | o `BotaoConfigurarDaArea` da casca (`area="inbox"`), mesmos itens |
 | Comentários: filtros | cartão com rótulos "Conexão"/"Estado" | barra sem cartão: os dois seletores, "Só desta publicação" (ligado quando a lista está presa a uma publicação) e "Mostrar todas as publicações" à direita; as abas Para aprovar/Todos/Com a equipe continuam (o protótipo não as tem) |
 
 Construídos (o protótipo mostra, o app não tinha): ícones ligar (voz pelo navegador quando pareada, senão `tel:`), vídeo (desligado com aviso quando a instalação não tem servidor de vídeo) e Abrir lead no cabeçalho; "Carregar mais conversas" sempre no fim da lista; linha de e-mail e cidade sob o nome no painel (lidos de `contacts` pelo `crm-summary`); seção "Agenda" (próximo horário do contato pela rota da Agenda + "Marcar"); seção "Ofertas"; "Ver todas" na linha das respostas rápidas mesmo sem resposta cadastrada.

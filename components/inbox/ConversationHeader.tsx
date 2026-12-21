@@ -750,7 +750,7 @@ export function ConversationHeader({
           trunca com reticências e à direita só há ícones de largura fixa. A
           altura é a mesma em todos os estados — a ação principal de cada estado
           mora na faixa de estado logo abaixo, não aqui. */}
-      <div data-testid="cabecalho-da-conversa" className="flex h-16 items-center gap-2.5 overflow-hidden border-b border-border bg-surface pr-2 pl-1 md:pl-3 lg:pr-4 lg:pl-5">
+      <div data-testid="cabecalho-da-conversa" className="@container flex h-16 items-center gap-2.5 overflow-hidden border-b border-border bg-surface pr-2 pl-1 md:pl-3 lg:pr-4 lg:pl-5">
         {/* QUEM É: avatar, nome (a porta "Ver dados de …"), etiquetas e a
             sublinha com quem atende e o telefone. Ver `identidade`. */}
         {identidade}
@@ -775,7 +775,10 @@ export function ConversationHeader({
               nome={rotuloCanal}
               title={`${t("Entrou por")} ${rotuloCanal}`}
               testid="canal-da-conversa"
-              className="mr-1 h-5 min-w-0 max-w-[180px] shrink rounded-[5px] px-[7px] text-[11.5px] font-semibold max-md:hidden"
+              // Coluna estreita (painel do contato aberto): o chip sai para o
+              // nome caber; o canal segue na faixa "A resposta sai por" e no
+              // cartão da lista.
+              className="mr-1 h-5 min-w-0 max-w-[180px] shrink rounded-[5px] px-[7px] text-[11.5px] font-semibold max-md:hidden @max-[34rem]:hidden"
             />
           )}
           {/* QUEM MAIS ESTÁ AQUI (#2542): só a presença, e só quando há alguém. */}

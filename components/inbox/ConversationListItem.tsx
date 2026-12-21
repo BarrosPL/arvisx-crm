@@ -700,9 +700,7 @@ export function ConversationListItem({
             data-quem={STATUS_ENCERRADOS.has(conversation.status) ? "encerrada" : comando.quem}
             title={rotuloDoComando}
             className={cn(
-              // Encolhe (o texto trunca) antes de empurrar o contador de não
-              // lidas para fora do cartão na coluna estreita.
-              "inline-flex h-6 max-w-full min-w-0 shrink items-center gap-1.5 rounded-full pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap",
+              "inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap",
               CLASSE_DA_PILULA[pilula.tom],
             )}
           >
@@ -723,7 +721,9 @@ export function ConversationListItem({
             // O `.conv__wait` do protótipo: na linha da pílula, quebrando em
             // duas linhas curtas quando falta largura ("aguardando / 18 min").
             <span
-              className="shrink-0 text-xs leading-tight font-semibold whitespace-nowrap text-error"
+              // Como no protótipo: quebra em duas linhas curtas quando falta
+              // largura ("aguardando / 18 min"), em vez de empurrar o contador.
+              className="min-w-0 text-xs leading-tight font-semibold text-error"
               title={waitingLabel(conversation, t, localeDaData)}
             >
               {rotuloCurtoDaEspera(esperaDaConversa(conversation), new Date(), t)}
@@ -731,7 +731,7 @@ export function ConversationListItem({
           )}
           {naFila && (
             <span
-              className="shrink-0 text-xs leading-tight whitespace-nowrap text-text-muted"
+              className="min-w-0 text-xs leading-tight text-text-muted"
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
             >
               {queuePosition}º {t("na fila")}
