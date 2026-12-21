@@ -9034,6 +9034,7 @@
   "Versão da skill não encontrada.": "Skill version not found.",
   "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Configurações › Propostas.": "Proposals is off in this organization: the automatic proposal draft stays saved and takes effect again once someone turns it on in Settings › Proposals.",
   "Nova proposta": "New proposal",
+  "Vencem esta semana": "Due this week",
   "Falha ao listar propostas.": "Could not list proposals.",
   "Nenhuma proposta cadastrada ainda.": "No proposals registered yet.",
   "Aceita": "Accepted",

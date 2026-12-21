@@ -20836,6 +20836,7 @@ export const DICIONARIO: Traducoes = {
   // Proposta comercial (lib/propostas, app/app/proposals, Configurações › Propostas)
   "Propostas está desligada nesta organização: o rascunho automático de proposta fica guardado e volta a valer quando alguém ligar em Configurações › Propostas.": { es: "Propuestas está desactivada en esta organización: el borrador automático de propuesta queda guardado y vuelve a valer cuando alguien la active en Configuración › Propuestas." },
   "Nova proposta": {"es": "Nueva propuesta"},
+  "Vencem esta semana": { es: "Vencen esta semana" },
   "Falha ao listar propostas.": {"es": "No se pudieron listar las propuestas."},
   "Nenhuma proposta cadastrada ainda.": {"es": "Todavía no hay propuestas registradas."},
   "Aceita": {"es": "Aceptada"},
