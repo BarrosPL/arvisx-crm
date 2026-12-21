@@ -1,4 +1,5 @@
 "use client";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useRef, useState } from "react";
 import Link from "next/link";
 import { randomId } from "@/lib/random-id";
@@ -1068,22 +1069,21 @@ export function ProspectingClient() {
   }
   return (
     <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 md:p-8">
-      <header className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground">CRM</p>
-          <h1 className="mt-1 text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Prospecção")}</h1>
-          <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
-            {t("Encontre empresas, aborde aos poucos e acompanhe quem avança na conversa.")}
-          </p>
-        </div>
-        <Button variant="outline" onClick={() => setSettings((s) => !s)}>
-          {t("Configurar busca")}
-        </Button>
-      </header>
+      <CabecalhoDaTela
+        titulo={t("Prospecção")}
+        subtitulo={t("Encontre empresas, aborde aos poucos e acompanhe quem avança na conversa.")}
+        acoes={
+          // O protótipo mostra "Configurar busca" como cartão sempre aberto; aqui
+          // ele continua atrás deste botão (desvio registrado no PLANO.md).
+          <Button variant="outline" onClick={() => setSettings((s) => !s)}>
+            {t("Configurar busca")}
+          </Button>
+        }
+      />
       {(error || query.error) && (
         <div
           role="alert"
-          className="rounded-lg border border-destructive p-4 text-sm text-destructive"
+          className="rounded-md border border-border bg-error-bg p-4 text-sm text-error-fg"
         >
           {error ??
             (query.error instanceof Error

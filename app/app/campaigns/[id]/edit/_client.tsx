@@ -17,6 +17,9 @@
  * voltar ao rascunho — e isso só vale enquanto nada saiu. O RITMO é a exceção, e
  * ele se edita na própria tela de detalhe, com a campanha em pé.
  */
+import Link from "next/link";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { CaretLeft } from "@/lib/ui/icons";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -221,7 +224,7 @@ export function EditarCampanha({ id }: { id: string }) {
 
   if (c.status !== "draft") {
     return (
-      <div className="mx-auto max-w-3xl space-y-4 p-6">
+      <div className="mx-auto max-w-[860px] space-y-6 p-6">
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Editar campanha")}</h1>
         <Card className="space-y-3 p-4">
           <p className="text-sm">
@@ -310,16 +313,23 @@ export function EditarCampanha({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Editar campanha")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Enquanto é rascunho, tudo muda. Depois de preparada, só o ritmo.")}
-        </p>
-      </header>
+    <div className="mx-auto max-w-[860px] space-y-6 p-6">
+      <div>
+        <Link
+          href={`/app/campaigns/${id}`}
+          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
+        >
+          <CaretLeft size={14} aria-hidden />
+          {t("Voltar para a campanha")}
+        </Link>
+      </div>
+      <CabecalhoDaTela
+        titulo={t("Editar campanha")}
+        subtitulo={t("Enquanto é rascunho, tudo muda. Depois de preparada, só o ritmo.")}
+      />
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Informações")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Informações")}</h2>
         <div className="space-y-2">
           <Label htmlFor="e-nome">{t("Nome da campanha")}</Label>
           <Input id="e-nome" value={nome} onChange={(e) => setNome(e.target.value)} />
@@ -374,8 +384,8 @@ export function EditarCampanha({ id }: { id: string }) {
         </fieldset>
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Público")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Público")}</h2>
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-2">
             <Label htmlFor="e-com-tags">{t("Com alguma destas etiquetas")}</Label>
@@ -464,8 +474,8 @@ export function EditarCampanha({ id }: { id: string }) {
       </Card>
 
       {!ehEmail && (
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Quem responder")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Quem responder")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
             "Em branco, tudo segue como hoje: o card nasce no funil do número e quem atende é o agente publicado nele.",
@@ -530,8 +540,8 @@ export function EditarCampanha({ id }: { id: string }) {
       </Card>
       )}
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Mensagem")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Mensagem")}</h2>
         {ehEmail ? (
           <ConteudoDoEmail
             assunto={assunto}

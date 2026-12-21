@@ -26265,6 +26265,8 @@ export const DICIONARIO: Traducoes = {
   "O que está esfriando e precisa de alguém agora": { es: "Lo que se está enfriando y necesita a alguien ahora" },
   "andando bem": { es: "avanzando bien" },
   "Com quem está": { es: "Con quién está" },
+  "Ações da campanha": { es: "Acciones de la campaña" },
+  "Resultados dos anúncios do Facebook e Instagram": { es: "Resultados de los anuncios de Facebook e Instagram" },
 };
 
 /**

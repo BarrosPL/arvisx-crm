@@ -15,6 +15,9 @@
  * A prévia do público fica ao lado do filtro, e não depois: o número que o
  * operador precisa ver antes de apertar é "quantas pessoas isto pega".
  */
+import Link from "next/link";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { CaretLeft } from "@/lib/ui/icons";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -233,16 +236,23 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Nova campanha")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
-        </p>
-      </header>
+    <div className="mx-auto max-w-[860px] space-y-6 p-6">
+      <div>
+        <Link
+          href="/app/campaigns"
+          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
+        >
+          <CaretLeft size={14} aria-hidden />
+          {t("Campanhas")}
+        </Link>
+      </div>
+      <CabecalhoDaTela
+        titulo={t("Nova campanha")}
+        subtitulo={t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
+      />
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Informações")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Informações")}</h2>
         <div className="space-y-2">
           <Label htmlFor="nome">{t("Nome da campanha")}</Label>
           <Input
@@ -395,8 +405,8 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
         </fieldset>
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Público")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Público")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
             "Escolha pelo menos um critério — uma lista sem recorte ninguém confere antes de apertar.",
@@ -569,8 +579,8 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
         )}
       </Card>
 
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Mensagem")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Mensagem")}</h2>
         {canalDeEmail ? (
           <ConteudoDoEmail
             assunto={assunto}
@@ -617,8 +627,8 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
 
       {/* E-mail não abre conversa: nada nasce no funil por causa dela. */}
       {!canalDeEmail && (
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Quem responder")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Quem responder")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
             "Em branco, tudo segue como hoje: o card nasce no funil do número e quem atende é o agente publicado nele.",
@@ -692,8 +702,8 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
           número, e o envio é a fatia seguinte — não se promete aqui um controle
           que o despacho do e-mail ainda não obedece. */}
       {!canalDeEmail && (
-      <Card className="space-y-4 p-4">
-        <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>
+      <Card className="space-y-4 rounded-md p-5">
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Ritmo desta campanha")}</h2>
         {canal && (
           <VelocidadeDaCampanha
             valor={velocidadeEfetiva}
