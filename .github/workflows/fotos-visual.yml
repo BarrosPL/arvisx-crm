@@ -179,6 +179,12 @@ jobs:
           pnpm exec tsx scripts/seed-e2e-followup-agent.ts
           pnpm exec tsx scripts/seed-e2e-catalogo-openrouter.ts
 
+      # O banco das fotos: dado completo e neutro (conversas, funil, agenda,
+      # propostas, agentes, campanhas...). Só aqui, nunca em produção. Bloco que
+      # falha vira linha em falhas.json; o script nunca derruba o job.
+      - name: Semear o banco das fotos (dado completo)
+        run: pnpm exec tsx --env-file=.env.local scripts/seed-fotos.ts
+
       - name: Fotografar as telas
         run: pnpm exec playwright test --config playwright.fotos.config.ts --workers=1 --reporter=list
         env:
