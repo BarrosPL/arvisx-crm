@@ -328,7 +328,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
       ) : (
         <>
           <div data-testid="numeros-das-propostas">
-            <Contadores itens={contadores} rotulo={t("Números das propostas")} />
+            <Contadores itens={contadores} rotulo={t("Números das propostas")} className="lg:grid-cols-[repeat(4,minmax(0,172px))]" />
           </div>
 
           {/* `.toolbar` do protótipo: busca à esquerda e os chips de situação. */}

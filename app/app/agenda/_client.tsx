@@ -930,6 +930,7 @@ export function AgendaClient({
               size="icon"
               aria-label={t("Período anterior")}
               data-testid="periodo-anterior"
+              className="lg:size-8"
               onClick={() => setAncora((d) => addDays(d, -passo))}
             >
               <CaretLeft size={16} weight="bold" aria-hidden />
@@ -937,7 +938,7 @@ export function AgendaClient({
           {/* "Hoje" é o hoje DA ORGANIZAÇÃO. Com `new Date()` o botão desfazia a
               âncora do servidor e devolvia a semana do navegador — o defeito que
               a tela acabou de fechar, a um clique de distância. */}
-          <Button variant="outline" onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}>
+          <Button variant="outline" className="lg:h-8 lg:px-3" onClick={() => setAncora(ancoraLocalDoDia(hojeNaOrganizacao))}>
             {t("Hoje")}
           </Button>
             <Button
@@ -945,6 +946,7 @@ export function AgendaClient({
               size="icon"
               aria-label={t("Próximo período")}
               data-testid="periodo-seguinte"
+              className="lg:size-8"
               onClick={() => setAncora((d) => addDays(d, passo))}
             >
               <CaretRight size={16} weight="bold" aria-hidden />
