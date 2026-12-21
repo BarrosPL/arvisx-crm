@@ -33,8 +33,8 @@ export default async function CasesPage() {
 
   return (
     <div className="flex h-[calc(100dvh-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-0 flex-col sm:p-6">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
       <CaseList aviso={aviso} heading={
-        {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
         <CabecalhoDaPagina
           titulo={traduzir("Casos", idioma)}
           sub={traduzir("Quando a IA trava e precisa de alguém", idioma)}
