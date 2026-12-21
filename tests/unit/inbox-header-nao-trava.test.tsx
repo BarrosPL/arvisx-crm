@@ -205,8 +205,9 @@ describe("header do inbox — não trava a largura da tela", () => {
 
   it("a sublinha (responsável · telefone) é UMA linha que não quebra", () => {
     renderHeader();
-    const telefone = screen.getByText(/5511999|\+55/);
-    const linha = telefone.parentElement as HTMLElement;
+    // O telefone aparece também na faixa "A resposta sai por"; a sublinha é a
+    // linha do `comando-da-conversa`.
+    const linha = screen.getByTestId("comando-da-conversa").parentElement as HTMLElement;
     expect(linha.className.split(/\s+/), "a sublinha voltou a quebrar").toContain("whitespace-nowrap");
     expect(linha.className).toContain("min-w-0");
   });

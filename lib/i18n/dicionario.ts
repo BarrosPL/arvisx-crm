@@ -24545,6 +24545,8 @@ export const DICIONARIO: Traducoes = {
   "Esta ação alteraria registros demais de uma vez. Peça ao assistente para dividir em partes menores.": { es: "Esta acción cambiaría demasiados registros de una vez. Pídele al asistente que la divida en partes más pequeñas." },
   "Para confirmar esta ação, digite a palavra confirmar.": { es: "Para confirmar esta acción, escribe la palabra confirmar." },
   "Não consegui concluir esta ação. Nada foi alterado.": { es: "No pude completar esta acción. No se cambió nada." },
+  "Liga para o telefone deste contato pelo aparelho.": { es: "Llama al teléfono de este contacto desde el dispositivo." },
+  "Abre o negócio aberto deste contato no funil.": { es: "Abre el negocio abierto de este contacto en el embudo." },
   "Responda em público ou leve para o privado": { es: "Responde en público o llévalo a privado" },
   "Escolha a publicação pelo \"Só desta publicação\" de um comentário.": { es: "Elige la publicación con el \"Solo de esta publicación\" de un comentario." },
   "aguardando": { es: "esperando" },

@@ -292,6 +292,8 @@ Nenhuma função saiu; mudaram de lugar para o ponto mais próximo que o protót
 | Configurar da lista de conversas | menu local (`ConfigurarConversas`) | o `BotaoConfigurarDaArea` da casca (`area="inbox"`), mesmos itens |
 | Comentários: filtros | cartão com rótulos "Conexão"/"Estado" | barra sem cartão: os dois seletores, "Só desta publicação" (ligado quando a lista está presa a uma publicação) e "Mostrar todas as publicações" à direita; as abas Para aprovar/Todos/Com a equipe continuam (o protótipo não as tem) |
 
+Progresso (21/12, fim do dia): desktop 1440 conferido contra o protótipo com o banco completo das fotos (lista, conversa, painel, comentários). **Celular: aguarda protótipo mobile** — o que já mudou no celular nesta rodada fica; a troca do corte md→lg (InboxLayout, ConversationHeader, ConversationList, Composer, InboxFilters `matchMedia(768)`, porta "Ficha" de 768–1279) espera o protótipo exclusivo de celular.
+
 Construídos (o protótipo mostra, o app não tinha): ícones ligar (voz pelo navegador quando pareada, senão `tel:`), vídeo (desligado com aviso quando a instalação não tem servidor de vídeo) e Abrir lead no cabeçalho; "Carregar mais conversas" sempre no fim da lista; linha de e-mail e cidade sob o nome no painel (lidos de `contacts` pelo `crm-summary`); seção "Agenda" (próximo horário do contato pela rota da Agenda + "Marcar"); seção "Ofertas"; "Ver todas" na linha das respostas rápidas mesmo sem resposta cadastrada.
 - Medida em 1280 com o painel aberto: o nome tem piso de 48px e as etiquetas cedem antes de ele ficar abaixo de ~130px (`EtiquetasNoCabecalho`); a prova é de browser (o jsdom não mede).
 

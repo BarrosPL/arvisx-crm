@@ -16316,5 +16316,7 @@
   "Trunk SIP (telefonia)": "SIP trunk (telephony)",
   "Integração de dados": "Data integration",
   "Follow-up por etapa": "Follow-up by stage",
-  "Abrir o Vix, seu assistente": "Open Vix, your assistant"
+  "Abrir o Vix, seu assistente": "Open Vix, your assistant",
+  "Liga para o telefone deste contato pelo aparelho.": "Calls this contact's phone from your device.",
+  "Abre o negócio aberto deste contato no funil.": "Opens this contact's open deal in the pipeline."
 }

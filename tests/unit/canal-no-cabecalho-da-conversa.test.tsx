@@ -119,7 +119,8 @@ describe("no CABEÇALHO da conversa aberta", () => {
     // O badge ACRESCENTA: o logo do provider continua na linha do nome, e é
     // justamente a insuficiência dele (igual para Peças e Vendas) que o badge
     // existe para cobrir.
-    expect(screen.getByRole("img", { name: "WhatsApp" })).toBeInTheDocument();
+    // O selo do avatar (e o da faixa "A resposta sai por", que agora aparece sempre).
+    expect(screen.getAllByRole("img", { name: "WhatsApp" }).length).toBeGreaterThan(0);
   });
 
   it("sem canal, o cabeçalho fica EXATAMENTE como estava", () => {

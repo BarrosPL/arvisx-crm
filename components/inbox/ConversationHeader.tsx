@@ -204,12 +204,24 @@ function IconeLigar({ contactId, telefone }: { contactId: string; telefone: stri
         <BotaoLigarPeloNavegador contactId={contactId} />
       ) : telefone ? (
         <Button asChild size="icon" variant="ghost" data-testid="acao-ligar">
-          <a href={`tel:+${telefone.replace(/\D/g, "")}`} aria-label={t("Ligar para o contato")}>
+          <a
+            href={`tel:+${telefone.replace(/\D/g, "")}`}
+            aria-label={t("Ligar para o contato")}
+            title={t("Liga para o telefone deste contato pelo aparelho.")}
+          >
             <Phone size={20} aria-hidden />
           </a>
         </Button>
       ) : (
-        <Button size="icon" variant="ghost" aria-label={t("Ligar para o contato")} data-testid="acao-ligar" aria-disabled className="opacity-50">
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={t("Ligar para o contato")}
+          title={t("Este contato não tem telefone salvo.")}
+          data-testid="acao-ligar"
+          aria-disabled
+          className="opacity-50"
+        >
           <Phone size={20} aria-hidden />
         </Button>
       )}
@@ -248,7 +260,11 @@ function IconeAbrirLead({ contactId }: { contactId: string }) {
   return (
     <IconeComDica dica={t("Abrir lead")} className="max-md:hidden">
       <Button asChild size="icon" variant="ghost" data-testid="acao-abrir-lead">
-        <Link href={`/app/contacts/${contactId}/lead-aberto`} aria-label={t("Abrir lead")}>
+        <Link
+          href={`/app/contacts/${contactId}/lead-aberto`}
+          aria-label={t("Abrir lead")}
+          title={t("Abre o negócio aberto deste contato no funil.")}
+        >
           <Kanban size={20} aria-hidden />
         </Link>
       </Button>
