@@ -24558,7 +24558,6 @@ export const DICIONARIO: Traducoes = {
   "lead(s) em outra moeda ficaram fora: o painel soma na moeda da empresa e não converte.": { es: "lead(s) en otra moneda quedaron fuera: el panel suma en la moneda de la empresa y no convierte." },
   "lead(s) ganho(s) sem data de fechamento não entram em nenhum recorte de período.": { es: "lead(s) ganado(s) sin fecha de cierre no entran en ningún recorte de período." },
   "lead(s) ganho(s) sem contato não entram no ranking de clientes.": { es: "lead(s) ganado(s) sin contacto no entran en el ranking de clientes." },
-  "Ajuda e treinamento": { es: "Ayuda y capacitación" },
   "Os blocos aparecem conforme o que está no seu menu.": { es: "Los bloques aparecen según lo que está en tu menú." },
   "Tudo que mudou, por quem e quando": { es: "Todo lo que cambió, quién y cuándo" },
   "Registro de auditoria": { es: "Registro de auditoría" },
