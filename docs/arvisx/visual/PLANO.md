@@ -363,13 +363,22 @@ O que mudou para ficar igual ao protótipo: o segmento do cabeçalho tem só Qua
 
 Ficou diferente, de propósito:
 
-- **Título "Funil de vendas" com o funil embaixo.** O título continua sendo o nome do funil (o seletor "Trocar de funil"): um título fixo "Funil de vendas" seria falso num funil de pós-venda, suporte ou recompra. O resumo `.funnel-sum` segue fora (sem dado).
-- **"Selecionar", "Meus", "Atrasados" (com contagem), "Com IA" e "Mais filtros".** Não existem no app: a seleção é pela caixa de cada cartão (e Ctrl/Shift+clique), e os outros seriam atalhos novos. "Apenas atrasados" ocupa o lugar do chip "Atrasados", sem contagem. O "⋯ Importar planilha" do protótipo continua na lista de Funis.
-- **Cor na coluna** fica logo depois de Compacta, como no protótipo; "Limpar filtros" só aparece com filtro ligado.
-- **Link "Funis" só com um funil.** Com vários, o seletor do título já é a saída (regra do #5769, com teste).
-- **Cartão sem avatar de iniciais.** O cartão mostra a foto do contato quando ela existe; sem foto, nada (o disco de iniciais do rodapé é o do responsável). O título do cartão é o do negócio (que segue o nome do contato, PR #90), não o nome do contato em cima do título.
+- **Título "Funil de vendas" com o funil embaixo.** O título continua sendo o nome do funil (o seletor "Trocar de funil"): um título fixo "Funil de vendas" seria falso num funil de pós-venda, suporte ou recompra. O resumo `.funnel-sum` segue fora (sem dado). → resolvido na fidelidade (título é "Funil de vendas", o funil (seletor/link) é o subtítulo; resumo `.funnel-sum` calculado dos negócios).
+- **"Selecionar", "Meus", "Atrasados" (com contagem), "Com IA" e "Mais filtros".** Não existem no app: a seleção é pela caixa de cada cartão (e Ctrl/Shift+clique), e os outros seriam atalhos novos. "Apenas atrasados" ocupa o lugar do chip "Atrasados", sem contagem. O "⋯ Importar planilha" do protótipo continua na lista de Funis. → resolvido na fidelidade (os quatro chips e o "Selecionar" (modo de seleção) existem; motivo/categoria da perda foram para "Mais filtros"; "⋯ Importar planilha" na barra).
+- **Cor na coluna** fica logo depois de Compacta, como no protótipo; "Limpar filtros" só aparece com filtro ligado. → resolvido na fidelidade ("Limpar filtros" sempre à vista).
+- **Link "Funis" só com um funil.** Com vários, o seletor do título já é a saída (regra do #5769, com teste). → resolvido na fidelidade ("Funis" sempre na barra (agent+)).
+- **Cartão sem avatar de iniciais.** O cartão mostra a foto do contato quando ela existe; sem foto, nada (o disco de iniciais do rodapé é o do responsável). O título do cartão é o do negócio (que segue o nome do contato, PR #90), não o nome do contato em cima do título. → resolvido na fidelidade (avatar (foto ou iniciais na cor do contato, anel se IA), nome do contato em destaque e o título do negócio embaixo).
 - **Gaveta: título é o do negócio**, e não "Negócio"; não há o bloco "Próximo passo / Feito", nem os botões grandes Conversar / Marcar / Proposta, nem Editar / Responsável / Outro funil no topo: essas ações continuam no menu do cartão, na conversa e nas propostas do dossiê. O histórico é a seção "Linha do tempo" recolhível.
 - **Calendário** segue sem o título próprio "Funil — calendário" (é uma visão da mesma página).
+
+#### Desvios da rodada de fidelidade (frente funil-contatos, 21/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Motivo e Categoria da perda na barra (só com Perdidos) | Dentro do chip "Mais filtros"; escolher um leva o status para Perdidos |
+| "Importar etiquetas do WhatsApp" e o filtro "Origem" na barra de Contatos | No "⋯" do cabeçalho de Contatos (o protótipo não tem lugar para eles) |
+| "⋯ Importar planilha" do funil | Leva à lista de Funis, onde a importação escolhe o funil |
+| Cartão: empresa na linha de identidade | Segue na linha de baixo, depois do título do negócio |
 
 ### Etapa 4 — Contatos (38 funções)
 
@@ -428,10 +437,10 @@ O que mudou: a barra de filtros perdeu a moldura, a busca ficou com 360px, lupa 
 
 Ficou diferente, de propósito:
 
-- **"Tags" e "Tag: todas" em vez de "Etiquetas".** A lição de Contatos do curso (`content/ajuda-curso/licoes/textos/contatos.json`) cita os dois textos e clica no botão "Tag: todas"; trocar pede atualizar o curso junto (pedido registrado).
-- **Linha: lápis e lixeira continuam à vista** em vez do "⋯" (Editar / Excluir). O curso e o e2e `contatos-em-cartao-no-celular` clicam nesses botões direto.
-- **"Pessoais" continua botão-interruptor**, não caixa de seleção (o curso descreve "ligado, ele fica colorido"). "Origem" e "Importar etiquetas do WhatsApp" seguem na tela (o protótipo não tem lugar para eles; continuam ao lado dos vizinhos de hoje).
-- **Duplicados sem contagem** e subtítulo sem "N pessoas · N novas" (sem dado).
+- **"Tags" e "Tag: todas" em vez de "Etiquetas".** A lição de Contatos do curso (`content/ajuda-curso/licoes/textos/contatos.json`) cita os dois textos e clica no botão "Tag: todas"; trocar pede atualizar o curso junto (pedido registrado). → resolvido na fidelidade ("Etiquetas: todas", "Combinar" (E/OU) à vista e coluna "Etiquetas").
+- **Linha: lápis e lixeira continuam à vista** em vez do "⋯" (Editar / Excluir). O curso e o e2e `contatos-em-cartao-no-celular` clicam nesses botões direto. → resolvido na fidelidade (Editar/Excluir no "⋯" da linha).
+- **"Pessoais" continua botão-interruptor**, não caixa de seleção (o curso descreve "ligado, ele fica colorido"). "Origem" e "Importar etiquetas do WhatsApp" seguem na tela (o protótipo não tem lugar para eles; continuam ao lado dos vizinhos de hoje). → resolvido na fidelidade ("Pessoais" é caixa de seleção; Origem e Importar etiquetas do WhatsApp foram para o "⋯" do cabeçalho).
+- **Duplicados sem contagem** e subtítulo sem "N pessoas · N novas" (sem dado). → resolvido na fidelidade ("Duplicados (N)" e "N pessoas · N novas esta semana" contados do banco).
 - **Ficha: abas continuam** (Visão geral, Linha do tempo, Diagnóstico, LGPD): Diagnóstico e LGPD não têm lugar no protótipo. O cabeçalho continua com a foto e os botões de foto acima do nome, e as ações (Desbloquear, Pessoal, Sempre humano, Juntar, Editar, Salvar na agenda) seguem à vista em vez do "⋯": os e2e as acham pelos `data-testid` na barra. Sem o link "‹ Contatos" (a ficha tem o contrato de zero links). Origem continua dentro do cartão de Visão geral.
 
 ### Etapa 5 — Agenda (29 funções)

@@ -188,6 +188,15 @@ export const KanbanCard = memo(function KanbanCard({
 
   const identidade = card.identidade ?? null;
   const textoId = textoDaIdentidade(identidade);
+  // Fidelidade ao protótipo: o nome em destaque é o do CONTATO; o título do
+  // negócio desce para a linha de baixo (quando difere do nome).
+  const nomeDoCard = identidade?.contato ?? card.title;
+  const subDoCard = [
+    identidade?.contato && identidade.contato !== card.title ? card.title : null,
+    identidade?.empresa ?? null,
+  ]
+    .filter((p): p is string => !!p)
+    .join(" · ");
 
   // O TÍTULO é o elemento ativável, não o card inteiro. `role="group"` no card foi decisão da wave 2 (o dnd
   // marca o handle como button, e com o menu de ações dentro isso vira nested-interactive no axe). O título
@@ -209,7 +218,7 @@ export const KanbanCard = memo(function KanbanCard({
       className={cn(
         // `.deal__name` do protótipo: 600, não 500.
         "text-sm leading-5 font-semibold text-text",
-        denso || identidade ? "line-clamp-1 h-5" : "line-clamp-2 h-10",
+        denso || subDoCard ? "line-clamp-1 h-5" : "line-clamp-2 h-10",
       )}
     >
       <button
@@ -224,13 +233,13 @@ export const KanbanCard = memo(function KanbanCard({
         }}
         className="text-left hover:underline"
       >
-        {card.title}
+        {nomeDoCard}
       </button>
       {/* Compacto: a identidade vai na MESMA linha do título, em cinza (sem linha nova). */}
-      {identidade && denso && (
+      {subDoCard && denso && (
         <span data-testid="identidade-do-card" className="font-normal text-text-muted">
           {" · "}
-          {textoId}
+          {subDoCard}
         </span>
       )}
     </h3>
@@ -322,6 +331,8 @@ export const KanbanCard = memo(function KanbanCard({
                     "mt-1 h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
                     "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
                     isSelected || isSelecting ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                    // "Selecionar" da barra liga o modo: a caixa fica à vista.
+                    "in-data-[modo-selecao=true]:opacity-100",
                   )}
                 />
               )}
@@ -336,30 +347,22 @@ export const KanbanCard = memo(function KanbanCard({
               )}
               {/* A foto do contato — só quando HÁ foto: sem ela, nada (o disco
                   de iniciais do rodapé é o do responsável; ver FotoDoContato). */}
-              {lead.contact_id && lead.contact_has_avatar === true ? (
-                <FotoDoContato contactId={lead.contact_id} denso={denso} />
-              ) : null}
-              {identidade && !denso ? (
+              <FotoDoContato
+                contactId={lead.contact_id ?? null}
+                temFoto={lead.contact_has_avatar === true}
+                nome={nomeDoCard}
+                denso={denso}
+                ia={card.owner.kind === "ai"}
+              />
+              {subDoCard && !denso ? (
                 <div className="min-w-0 flex-1">
                   {tituloDoCard}
                   <p
                     data-testid="identidade-do-card"
-                    title={textoId}
-                    className="flex h-5 min-w-0 items-center gap-1 text-xs leading-5 text-text-muted"
+                    title={subDoCard}
+                    className="flex h-5 min-w-0 items-center gap-1 text-[13px] leading-5 text-text-muted"
                   >
-                    {identidade.empresa && (
-                      <span className="min-w-0 truncate font-medium text-text">
-                        <span className="sr-only">{t("Empresa")}: </span>
-                        {identidade.empresa}
-                      </span>
-                    )}
-                    {identidade.empresa && identidade.contato && <span aria-hidden>·</span>}
-                    {identidade.contato && (
-                      <span className="min-w-0 truncate">
-                        <span className="sr-only">{t("Contato")}: </span>
-                        {identidade.contato}
-                      </span>
-                    )}
+                    <span className="min-w-0 truncate">{subDoCard}</span>
                   </p>
                 </div>
               ) : (

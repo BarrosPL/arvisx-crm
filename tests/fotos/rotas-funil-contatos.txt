@@ -1,0 +1,10 @@
+# Frente funil-contatos (rodada de fidelidade)
+/app/pipelines/:id
+/app/pipelines/:id?lead
+/app/kanban?lista=1
+/app/contacts
+/app/contacts/:id
+/app/companies
+/app/companies/:id
+/app/people
+/app/people/:id

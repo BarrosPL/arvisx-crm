@@ -12,7 +12,13 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format, formatRelative, isToday, isYesterday } from "date-fns";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
-import { CaretDown, CaretUp, ChatCircle, Check, PencilSimple, Trash } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, ChatCircle, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -272,7 +278,7 @@ export function ContactsTable({
             orderDir={orderDir}
             onSort={onSort}
           />
-          <TableHead>{t("Tags")}</TableHead>
+          <TableHead>{t("Etiquetas")}</TableHead>
           <SortableHead
             label={t("Última atividade")}
             column="last_activity_at"
@@ -414,28 +420,41 @@ export function ContactsTable({
                 ) : null}
                 {/* Issue #2715 — atalho de edição na linha: o MESMO diálogo da ficha (EditContactDialog), sem formulário novo. A lista já é invalidada pelo useUpdateContact (["contacts"]).
                     Anonimizado não ganha lápis, como na ficha: o servidor recusa com lgpd_anonymization_irreversible. */}
-                {!c.is_anonymized && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="md:h-8 md:w-8"
-                    title={t("Editar contato")}
-                    aria-label={`${t("Editar contato")} ${displayName(c, t)}`}
-                    onClick={() => setContatoEmEdicao(c)}
-                  >
-                    <PencilSimple size={16} weight="regular" aria-hidden />
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground hover:text-error-fg md:h-8 md:w-8"
-                  title={t("Excluir contato")}
-                  aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
-                  onClick={() => setAlvo(c)}
-                >
-                  <Trash size={16} weight="regular" aria-hidden />
-                </Button>
+                {/* Fidelidade: Editar e Excluir moram no "⋯" da linha, como no
+                    protótipo. Anonimizado não ganha "Editar" (o servidor recusa). */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="md:h-8 md:w-8"
+                      title={t("Ações")}
+                      aria-label={`${t("Ações de")} ${displayName(c, t)}`}
+                      data-testid={`acoes-do-contato-${c.id}`}
+                    >
+                      <DotsThree size={18} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {!c.is_anonymized && (
+                      <DropdownMenuItem
+                        aria-label={`${t("Editar contato")} ${displayName(c, t)}`}
+                        onClick={() => setContatoEmEdicao(c)}
+                      >
+                        <PencilSimple size={16} aria-hidden />
+                        {t("Editar contato")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
+                      className="text-error-fg focus:text-error-fg"
+                      onClick={() => setAlvo(c)}
+                    >
+                      <Trash size={16} aria-hidden />
+                      {t("Excluir contato")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </TableCell>
           </TableRow>

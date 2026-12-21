@@ -26506,6 +26506,26 @@ export const DICIONARIO: Traducoes = {
   "Buscar ou criar etiqueta": { es: "Buscar o crear etiqueta" },
   "Etiquetas disponíveis": { es: "Etiquetas disponibles" },
   "Nenhuma etiqueta.": { es: "Ninguna etiqueta." },
+  // Fidelidade ao protótipo (funil e contatos, 21/12/2026).
+  "Mais ações do funil": { es: "Más acciones del embudo" },
+  "Cancelar seleção": { es: "Cancelar selección" },
+  "Responsável: todos": { es: "Responsable: todos" },
+  "Meus": { es: "Míos" },
+  "Atrasados": { es: "Atrasados" },
+  "Com IA": { es: "Con IA" },
+  "Mais filtros": { es: "Más filtros" },
+  "Motivo de perda": { es: "Motivo de pérdida" },
+  "Categoria do motivo de perda": { es: "Categoría del motivo de pérdida" },
+  "ganho em": { es: "ganado en" },
+  "com próximo passo atrasado": { es: "con próximo paso atrasado" },
+  "pessoa": { es: "persona" },
+  "nova esta semana": { es: "nueva esta semana" },
+  "novas esta semana": { es: "nuevas esta semana" },
+  "Mais ações de contatos": { es: "Más acciones de contactos" },
+  "Etiquetas: todas": { es: "Etiquetas: todas" },
+  "Combinar etiquetas": { es: "Combinar etiquetas" },
+  "Ações de": { es: "Acciones de" },
+  "Buscar por nome, e-mail ou telefone…": { es: "Buscar por nombre, e-mail o teléfono…" },
 };
 
 /**

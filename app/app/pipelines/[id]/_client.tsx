@@ -38,7 +38,24 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { CalendarBlank, Funnel, Kanban, List, Plus } from "@/lib/ui/icons";
+import {
+  CalendarBlank,
+  CaretDown,
+  Check,
+  DotsThree,
+  Funnel,
+  Kanban,
+  List,
+  Plus,
+  SlidersHorizontal,
+} from "@/lib/ui/icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ResumoDoFunil } from "@/components/kanban/ResumoDoFunil";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
@@ -232,6 +249,7 @@ export function PipelinePageClient({
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [newOpen, setNewOpen] = useState(false);
+  const [modoSelecao, setModoSelecao] = useState(false);
   /**
    * A densidade dos cards do quadro (issue #3461, item 2). Preferência de quem
    * olha, gravada no navegador — ver `useDensidadeDoQuadro` para por que não é
@@ -306,6 +324,8 @@ export function PipelinePageClient({
    * importação. Para viewer, que não importa nem gerencia, é ruído.
    */
   const verTodosOsFunis = !podeTrocar && !arquivado && ROLE_RANK[role] >= ROLE_RANK.agent;
+  // Fidelidade: o "Funis" da barra aparece sempre (para agent+), com um ou vários funis.
+  const podeVerFunis = !arquivado && ROLE_RANK[role] >= ROLE_RANK.agent;
 
   return (
     // #5469: a cor de cada número nasce UMA vez por tela e desce por contexto
@@ -353,69 +373,93 @@ export function PipelinePageClient({
       // reprovar.
       data-refetch-divergencias={seguranca.divergencias}
       data-refetch-em={seguranca.ultimaVerificacao ?? ""}
+      data-modo-selecao={modoSelecao ? "true" : undefined}
     >
       {/* `flex-col` no mobile: nome de funil comprido (é texto livre, sem
           limite curto) + botão na mesma linha sem quebra empurrava o botão pra
           fora da viewport em telas estreitas. De `sm:` pra cima volta a ser
           uma linha só, como sempre foi. */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/*
-          O TÍTULO É O SELETOR. Com um funil só, `h1` puro (nada para trocar);
-          com vários, o gatilho do `Select` veste o título e o `h1` real vai
-          para `sr-only` — botão dentro de `h1` é HTML inválido, e sem o `h1`
-          o leitor de tela perde o título da página. Trocar zera a query
-          string: filtro de um funil aplicado no outro é resultado fantasma.
-        */}
-        <h1
-          className={
-            podeTrocar ? "sr-only" : "min-w-0 truncate text-2xl lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight"
-          }
-        >
-          {nomeAtual}
-        </h1>
-        {podeTrocar && (
-          <Select
-            value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
-            onValueChange={(id) => {
-              if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
-            }}
-          >
-            <SelectTrigger
-              aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
-              data-testid="trocar-funil"
-              className="h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 font-display text-2xl lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight shadow-none focus:ring-1 focus:ring-ring sm:max-w-[60%] [&>span]:truncate"
+      {/* Fidelidade ao protótipo: o título é "Funil de vendas" e o funil aberto
+          vem embaixo, como subtítulo — é ele que troca de funil (o seletor com
+          vários; o link para a lista de Funis com um só). */}
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+            {t("Funil de vendas")}
+          </h1>
+          {podeTrocar ? (
+            <Select
+              value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
+              onValueChange={(id) => {
+                if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
+              }}
             >
-              <SelectValue placeholder={nomeAtual} />
-            </SelectTrigger>
-            <SelectContent>
-              {funis.map((f) => (
-                <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
-                  {f.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {/*
-          AS ABAS DO FUNIL (#2770, #3172), ao lado do quadro. O seletor fica no
-          cabeçalho e não dentro do conteúdo: quem troca de visão está mudando
-          COMO olha o funil, e a pergunta é anterior a qualquer filtro ou card —
-          é a mesma lógica do interruptor Lista/Calendário da tela de Tarefas.
-          As três olham o MESMO funil e não discordam sobre quem está nele.
-
-          A troca passa por `mudarVisao` e não por `setVisao`: a visão é da URL
-          (#3172, item 4 do CR), e é o endereço que faz a aba ser alcançável sem
-          passar pelo quadro.
-        */}
+              <SelectTrigger
+                aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
+                data-testid="trocar-funil"
+                className="mt-1 h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 text-base text-text-muted underline underline-offset-4 shadow-none hover:text-text focus:ring-1 focus:ring-ring [&>span]:truncate"
+              >
+                <SelectValue placeholder={nomeAtual} />
+              </SelectTrigger>
+              <SelectContent>
+                {funis.map((f) => (
+                  <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
+                    {f.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : verTodosOsFunis ? (
+            <Link
+              href="/app/kanban?lista=1"
+              aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
+              data-testid="nome-do-funil"
+              className="mt-1 inline-flex max-w-full items-center gap-1.5 text-base text-text-muted underline underline-offset-4 hover:text-text"
+            >
+              <span className="truncate">{nomeAtual}</span>
+              <CaretDown size={14} aria-hidden />
+            </Link>
+          ) : (
+            <p className="mt-1 truncate text-base text-text-muted" data-testid="nome-do-funil">
+              {nomeAtual}
+            </p>
+          )}
+        </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
+          {/* "Configurar" do protótipo: as telas que configuram o funil. */}
+          {ROLE_RANK[role] >= ROLE_RANK.agent && (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button variant="outline" data-testid="configurar-funil">
+                  <SlidersHorizontal size={16} aria-hidden />
+                  {t("Configurar")}
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem asChild>
+                  <Link href="/app/kanban?lista=1">{t("Funis")}</Link>
+                </DropdownMenuItem>
+                {ROLE_RANK[role] >= ROLE_RANK.manager && (
+                  <>
+                    <DropdownMenuItem asChild>
+                      <Link href="/app/settings/tenant/pipelines">{t("Etapas do funil")}</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/app/settings/metas">{t("Meta de vendas")}</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/app/settings/conversoes">{t("Conversões")}</Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem asChild>
+                      <Link href="/app/settings/followup-por-etapa">{t("Follow-up por etapa")}</Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
+          )}
           {/* Funil arquivado abre só no quadro, e o quadro é leitura (#1298):
-              a Lista e o Calendário têm ações de negócio, e oferecê-las num
-              funil que não recebe mais escrita seria a mesma promessa falsa
-              que o "Novo negócio" apagado. Por isso as abas nem aparecem.
-
-              2ª passada do visual: o segmento `.seg` do protótipo tem Quadro e
-              Lista, com ícone; o Calendário mora na barra de baixo, como o
-              botão "Calendário" do protótipo — a mesma visão, outro lugar. */}
+              as abas e o "Novo lead" nem aparecem. */}
           {!arquivado && (
             <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]">
               <button
@@ -440,21 +484,19 @@ export function PipelinePageClient({
               </button>
             </div>
           )}
-          {/* O portão do diálogo é a EXISTÊNCIA DE ETAPA, não a de quadro: numa
-              tela aberta direto na Lista (#3172, item 4 do CR) não há quadro, e
-              um botão apagado ao lado de uma lista que abriu seria dizer que a
-              aba não funciona. As etapas vêm da leitura leve. */}
+          {/* O portão do diálogo é a EXISTÊNCIA DE ETAPA (#3172, item 4 do CR). */}
           {!arquivado && (
             <Button
               onClick={() => setNewOpen(true)}
               disabled={etapasIniciais.length === 0}
               className="shrink-0"
             >
-              <Plus size={16} className="mr-2" /> {t("Novo negócio")}
+              <Plus size={16} className="mr-2" /> {t("Novo lead")}
             </Button>
           )}
         </div>
       </header>
+      {data && <ResumoDoFunil leads={data.leads} />}
       {arquivado && (
         <p
           className="rounded-md border border-border bg-surface-elevated/40 p-3 text-sm leading-relaxed text-text-muted"
@@ -552,18 +594,51 @@ export function PipelinePageClient({
             )}
           </>
         }
-        depois={
-          verTodosOsFunis ? (
-            // O "Funis" do protótipo (botão fantasma com o ícone de lista) no
-            // fim da barra. O critério de quando aparece é o de sempre (#5769).
-            <Link
-              href="/app/kanban?lista=1"
-              data-testid="ir-para-todos-os-funis"
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-text hover:bg-surface-elevated"
+        meio={
+          // "Selecionar" do protótipo: liga o modo de seleção (a caixa de cada
+          // cartão fica à vista). Desligar limpa a seleção.
+          !arquivado && visao === "quadro" ? (
+            <Button
+              variant="outline"
+              size="sm"
+              aria-pressed={modoSelecao}
+              data-testid="modo-selecao"
+              onClick={() => {
+                if (modoSelecao) setSelectedIds([]);
+                setModoSelecao(!modoSelecao);
+              }}
             >
-              <List size={16} aria-hidden />
-              {t("Funis")}
-            </Link>
+              <Check size={16} aria-hidden />
+              {modoSelecao ? t("Cancelar seleção") : t("Selecionar")}
+            </Button>
+          ) : null
+        }
+        depois={
+          podeVerFunis ? (
+            <>
+              {/* O "Funis" do protótipo (botão fantasma com o ícone de lista). */}
+              <Link
+                href="/app/kanban?lista=1"
+                data-testid="ir-para-todos-os-funis"
+                className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-text hover:bg-surface-elevated"
+              >
+                <List size={16} aria-hidden />
+                {t("Funis")}
+              </Link>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={t("Mais ações do funil")}>
+                    <DotsThree size={18} weight="bold" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {/* Importar planilha mora na lista de Funis (com a escolha do funil). */}
+                  <DropdownMenuItem asChild>
+                    <Link href="/app/kanban?lista=1">{t("Importar planilha")}</Link>
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </>
           ) : null
         }
       />
