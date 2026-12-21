@@ -334,7 +334,7 @@
         {
           "id": "p6",
           "titulo": "Quadro ou calendário",
-          "texto": "No alto, \"Quadro\" e \"Calendário\" trocam o jeito de ver o mesmo funil. O calendário espalha os cartões pelos dias de um campo de data que você cria no funil, como a data da avaliação (a data de fechamento previsto não entra). Este funil ainda não tem campo de data, então o calendário avisa isso. Os campos se criam em CRM › \"Ver tudo em CRM\" › \"Etapas do funil\".",
+          "texto": "O botão \"Calendário\", na barra logo acima das colunas, troca o quadro pelo calendário do mesmo funil (\"Quadro\", no alto, volta para as colunas). O calendário espalha os cartões pelos dias de um campo de data que você cria no funil, como a data da avaliação (a data de fechamento previsto não entra). Este funil ainda não tem campo de data, então o calendário avisa isso. Os campos se criam em CRM › \"Ver tudo em CRM\" › \"Etapas do funil\".",
           "antes": [
             {
               "acao": "click",
@@ -346,7 +346,7 @@
           "destaques": [
             {
               "alvo": {
-                "css": "div:has(> [data-testid='visao-quadro'])"
+                "testid": "visao-calendario"
               },
               "rotulo": "Quadro ou calendário",
               "tipo": "caixa"
@@ -379,7 +379,7 @@
         {
           "id": "p1",
           "titulo": "A barra de filtros",
-          "texto": "Acima das colunas fica a barra de filtros. A caixa de busca procura no título e na descrição dos negócios. Os botões ao lado filtram por responsável, por situação (\"Status\") e por etiqueta (\"Tag\"). \"Apenas atrasados\" mostra só os negócios abertos com data de fechamento prevista que já passou.",
+          "texto": "Acima das colunas ficam os filtros. Os botões filtram por etiqueta (\"Tag\"), por responsável e por situação (\"Status\"). Na linha de baixo, a caixa de busca procura no título e na descrição dos negócios, e \"Apenas atrasados\", ao lado dela, mostra só os negócios abertos com data de fechamento prevista que já passou.",
           "rota": "/app/kanban",
           "antes": [
             {
@@ -432,7 +432,9 @@
             },
             {
               "alvo": {
-                "css": "label:has-text('Apenas atrasados')"
+                "role": "button",
+                "nome": "Apenas atrasados",
+                "exato": true
               },
               "rotulo": "Só os atrasados",
               "tipo": "numero"
@@ -665,7 +667,7 @@
         {
           "id": "p6",
           "titulo": "Negócios atrasados",
-          "texto": "Marque \"Apenas atrasados\" para ver os negócios abertos cuja data de fechamento prevista já passou. Aqui aparece a avaliação do Sérgio, que ficou de confirmar a data e sumiu: é o cliente para procurar hoje.",
+          "texto": "Ligue \"Apenas atrasados\" para ver os negócios abertos cuja data de fechamento prevista já passou. Aqui aparece a avaliação do Sérgio, que ficou de confirmar a data e sumiu: é o cliente para procurar hoje.",
           "dica": "Os filtros ficam guardados no endereço da página. Se você copiar o endereço e mandar para alguém da equipe, a pessoa abre o quadro já filtrado.",
           "antes": [
             {
@@ -687,7 +689,7 @@
             {
               "acao": "click",
               "alvo": {
-                "role": "checkbox",
+                "role": "button",
                 "nome": "Apenas atrasados"
               }
             },
@@ -707,7 +709,9 @@
           "destaques": [
             {
               "alvo": {
-                "css": "label:has-text('Apenas atrasados')"
+                "role": "button",
+                "nome": "Apenas atrasados",
+                "exato": true
               },
               "rotulo": "Filtro de atrasados",
               "tipo": "seta"

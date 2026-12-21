@@ -278,66 +278,85 @@ export function LeadDossier({
    * revisita é a que diverge.
    */
   const cabecalhoVivo = (
-    /* ① cabeçalho vivo */
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border pb-3 text-xs">
-      {/* A barra de etapas: o caminho do negócio no funil, no topo do
-          cabeçalho e em largura inteira. O clique usa o MESMO fio do seletor
-          abaixo (`onMudarEtapa`), e a mesma régua de permissão. */}
+    /* ① cabeçalho vivo — 2ª passada do visual: o topo do `.deal-detail` do
+       protótipo. Primeiro o VALOR ESTIMADO grande, depois as etapas como
+       botões ("toque para mover") e, por fim, a linha de quem cuida, chance e
+       o atalho de editar. Os mesmos dados e as mesmas ações de antes. */
+    <div className="flex flex-col gap-4 border-b border-border pb-4">
+      <div className="flex flex-col gap-1">
+        <p className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-muted uppercase">
+          {t("Valor estimado")}
+        </p>
+        <p
+          data-testid="dossie-valor"
+          className="font-display text-4xl leading-none font-semibold tracking-tight text-text tabular-nums"
+        >
+          {formatValor(lead.value_cents, lead.currency)}
+        </p>
+      </div>
+      {/* A barra de etapas: o caminho do negócio no funil, em largura inteira.
+          O clique usa o MESMO fio do seletor abaixo (`onMudarEtapa`), e a
+          mesma régua de permissão. */}
       {etapas && (
-        <BarraDeEtapas
-          etapaAtual={lead.stage_id}
-          etapas={etapas}
-          podeMover={podeMoverCard}
-          onMudar={onMudarEtapa}
-          dias={diasNaEtapa(lead)}
-        />
+        <div className="flex flex-col gap-2">
+          <p className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-muted uppercase">
+            {podeMoverCard && onMudarEtapa ? t("Etapa — toque para mover") : t("Etapa")}
+          </p>
+          <BarraDeEtapas
+            forma="botoes"
+            etapaAtual={lead.stage_id}
+            etapas={etapas}
+            podeMover={podeMoverCard}
+            onMudar={onMudarEtapa}
+            dias={diasNaEtapa(lead)}
+          />
+        </div>
       )}
-      <span className="font-display text-sm font-semibold text-text tabular-nums">
-        {formatValor(lead.value_cents, lead.currency)}
-      </span>
-      {etapas && onMudarEtapa ? (
-        <EtapaNoDossie
-          etapaAtual={lead.stage_id}
-          etapas={etapas}
-          podeMover={podeMoverCard}
-          onMudar={onMudarEtapa}
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs">
+        {etapas && onMudarEtapa ? (
+          <EtapaNoDossie
+            etapaAtual={lead.stage_id}
+            etapas={etapas}
+            podeMover={podeMoverCard}
+            onMudar={onMudarEtapa}
+          />
+        ) : (
+          <span className="text-text-muted">{stageName}</span>
+        )}
+        <OwnerBadge
+          ownerKind={owner.kind}
+          ownerName={owner.name}
+          agentVersion={owner.agentVersion}
+          foraDaEquipe={owner.foraDaEquipe}
         />
-      ) : (
-        <span className="text-text-muted">{stageName}</span>
-      )}
-      <OwnerBadge
-        ownerKind={owner.kind}
-        ownerName={owner.name}
-        agentVersion={owner.agentVersion}
-        foraDaEquipe={owner.foraDaEquipe}
-      />
-      {score && (
-        // O MESMO componente do card, não uma cópia do medidor.
-        // "Superfície nova herda as decisões da antiga" só vale como
-        // mecanismo: herdar por cópia é como as duas listas do evidence —
-        // funciona hoje e diverge no mês em que alguém mudar um dos dois.
-        // De brinde, o rótulo honesto da âncora ("registro que sustenta",
-        // nunca "momento da conversa") vem junto, sem eu reescrever nada.
-        <ScoreSlot
-          probability={score.probability}
-          band={score.band}
-          reason={score.reason}
-          factors={score.factors.slice(0, 3)}
-        />
-      )}
+        {score && (
+          // O MESMO componente do card, não uma cópia do medidor.
+          // "Superfície nova herda as decisões da antiga" só vale como
+          // mecanismo: herdar por cópia é como as duas listas do evidence —
+          // funciona hoje e diverge no mês em que alguém mudar um dos dois.
+          // De brinde, o rótulo honesto da âncora ("registro que sustenta",
+          // nunca "momento da conversa") vem junto, sem eu reescrever nada.
+          <ScoreSlot
+            probability={score.probability}
+            band={score.band}
+            reason={score.reason}
+            factors={score.factors.slice(0, 3)}
+          />
+        )}
 
-      <button
-        type="button"
-        onClick={() => {
-          // Se os campos estiverem recolhidos, o clique também os abre:
-          // rolar até um título fechado entregaria um destino vazio.
-          abrir("dados-do-negocio");
-          setPedidoDeRolagem((n) => n + 1);
-        }}
-        className="ml-auto text-text-muted underline-offset-2 hover:text-text hover:underline"
-      >
-        {t("Editar campos")}
-      </button>
+        <button
+          type="button"
+          onClick={() => {
+            // Se os campos estiverem recolhidos, o clique também os abre:
+            // rolar até um título fechado entregaria um destino vazio.
+            abrir("dados-do-negocio");
+            setPedidoDeRolagem((n) => n + 1);
+          }}
+          className="ml-auto text-text-muted underline-offset-2 hover:text-text hover:underline"
+        >
+          {t("Editar campos")}
+        </button>
+      </div>
     </div>
   );
 
@@ -665,8 +684,10 @@ export function LeadDossier({
                 data-testid="dossie-expandir"
                 className="inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-text-muted underline-offset-2 hover:text-text hover:underline"
               >
+                {/* "Dossiê completo", o nome que o protótipo dá à página inteira
+                    do negócio (2ª passada do visual). */}
                 <ArrowsOutSimple size={12} aria-hidden />
-                {t("Expandir")}
+                {t("Dossiê completo")}
               </Link>
             )}
           </div>

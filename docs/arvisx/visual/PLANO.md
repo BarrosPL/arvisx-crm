@@ -340,6 +340,20 @@ Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quad
 - [ ] Propostas do negócio: lista, Rascunho, Nova proposta (some se capacidade desligada) — ``/app/pipelines/[id]?lead=`` (`components/kanban/PropostasDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
 - [ ] Redireciona para o funil com o dossiê aberto; 404 se não existir — ``/app/leads/[id]`` (`app/app/leads/[id]/page.tsx`) · protótipo ``#/funil/dossie/d1``
 
+#### Desvios da 2ª passada (branch `visual2/funil-contatos`)
+
+O que mudou para ficar igual ao protótipo: o segmento do cabeçalho tem só Quadro e Lista (com ícone), e o Calendário virou o botão "Calendário" da barra de baixo (a mesma visão, com `?visao=calendario`); a barra `.fbar` ficou na ordem do protótipo (Calendário, Compacta como interruptor de trilho, Cor na coluna, Tag, Responsável, Status, Motivo e Categoria quando o status é Perdidos, Limpar filtros, Funis), sem moldura; a busca desceu para a segunda linha com a lupa e o fundo da superfície 2, e "Apenas atrasados" virou o chip ao lado dela; o link da lista de funis se chama "Funis" (ícone de lista) e mora no fim da barra. Cartão: nome em 600, valor em 16px, respiro de 12px. Gaveta do negócio: "Valor estimado" grande, as etapas como os botões do `.stage-pick` ("Etapa — toque para mover"; a atual na tinta da ação principal) e o atalho da página inteira com o nome "Dossiê completo". Lista: a etapa na etiqueta `.tag`.
+
+Ficou diferente, de propósito:
+
+- **Título "Funil de vendas" com o funil embaixo.** O título continua sendo o nome do funil (o seletor "Trocar de funil"): um título fixo "Funil de vendas" seria falso num funil de pós-venda, suporte ou recompra. O resumo `.funnel-sum` segue fora (sem dado).
+- **"Selecionar", "Meus", "Atrasados" (com contagem), "Com IA" e "Mais filtros".** Não existem no app: a seleção é pela caixa de cada cartão (e Ctrl/Shift+clique), e os outros seriam atalhos novos. "Apenas atrasados" ocupa o lugar do chip "Atrasados", sem contagem. O "⋯ Importar planilha" do protótipo continua na lista de Funis.
+- **Cor na coluna** fica logo depois de Compacta, como no protótipo; "Limpar filtros" só aparece com filtro ligado.
+- **Link "Funis" só com um funil.** Com vários, o seletor do título já é a saída (regra do #5769, com teste).
+- **Cartão sem avatar de iniciais.** O cartão mostra a foto do contato quando ela existe; sem foto, nada (o disco de iniciais do rodapé é o do responsável). O título do cartão é o do negócio (que segue o nome do contato, PR #90), não o nome do contato em cima do título.
+- **Gaveta: título é o do negócio**, e não "Negócio"; não há o bloco "Próximo passo / Feito", nem os botões grandes Conversar / Marcar / Proposta, nem Editar / Responsável / Outro funil no topo: essas ações continuam no menu do cartão, na conversa e nas propostas do dossiê. O histórico é a seção "Linha do tempo" recolhível.
+- **Calendário** segue sem o título próprio "Funil — calendário" (é uma visão da mesma página).
+
 ### Etapa 4 — Contatos (38 funções)
 
 **Estado: PR da branch `visual/etapa-4-contatos`** (base `visual/integracao`). Só aparência: nenhuma das 38 funções abaixo mudou.
@@ -390,6 +404,18 @@ Telas do inventário: CRM › Contatos, CRM › Ficha do contato.
 - [ ] Painéis de módulo da entidade contato (dados externos) — ``/app/contacts/[id]`` (`app/app/contacts/[id]/page.tsx`) · protótipo ``#/contatos/c1``
 - [ ] Anonimizar contato (LGPD): Justificativa (≥10 caracteres), digitar confirmação, Anonimizar permanentemente — ``/app/contacts/[id]`` (`components/contacts/AnonymizeDialog.tsx`) · protótipo ``#/contatos/c1``
 - [ ] Contato anonimizado — edição bloqueada; erro ao carregar; 404 — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
+
+#### Desvios da 2ª passada (branch `visual2/funil-contatos`)
+
+O que mudou: a barra de filtros perdeu a moldura, a busca ficou com 360px, lupa e fundo da superfície 2, e "Limpar filtros" foi para o fim da linha; o menu de exportar virou o "⋯" do protótipo (nome acessível e dica continuam "Exportar"); a tabela ganhou o avatar (foto ou iniciais) ao lado do nome, o cabeçalho "E-mail" e o botão de conversa com contorno; a Visão geral da ficha passou para as duas colunas do protótipo (à esquerda dados, campos, pessoa/empresa e roteiros; à direita Carteira, Últimas compras e painéis dos módulos).
+
+Ficou diferente, de propósito:
+
+- **"Tags" e "Tag: todas" em vez de "Etiquetas".** A lição de Contatos do curso (`content/ajuda-curso/licoes/textos/contatos.json`) cita os dois textos e clica no botão "Tag: todas"; trocar pede atualizar o curso junto (pedido registrado).
+- **Linha: lápis e lixeira continuam à vista** em vez do "⋯" (Editar / Excluir). O curso e o e2e `contatos-em-cartao-no-celular` clicam nesses botões direto.
+- **"Pessoais" continua botão-interruptor**, não caixa de seleção (o curso descreve "ligado, ele fica colorido"). "Origem" e "Importar etiquetas do WhatsApp" seguem na tela (o protótipo não tem lugar para eles; continuam ao lado dos vizinhos de hoje).
+- **Duplicados sem contagem** e subtítulo sem "N pessoas · N novas" (sem dado).
+- **Ficha: abas continuam** (Visão geral, Linha do tempo, Diagnóstico, LGPD): Diagnóstico e LGPD não têm lugar no protótipo. O cabeçalho continua com a foto e os botões de foto acima do nome, e as ações (Desbloquear, Pessoal, Sempre humano, Juntar, Editar, Salvar na agenda) seguem à vista em vez do "⋯": os e2e as acham pelos `data-testid` na barra. Sem o link "‹ Contatos" (a ficha tem o contrato de zero links). Origem continua dentro do cartão de Visão geral.
 
 ### Etapa 5 — Agenda (29 funções)
 

@@ -1,5 +1,5 @@
 "use client";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -30,6 +30,7 @@ import {
 import { SEM_CATEGORIA, categoriaDoMotivo, categoriasDoFunil } from "@/lib/leads/motivos-de-perda-do-funil";
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import { cn } from "@/lib/utils";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 interface FilterBarProps {
@@ -42,6 +43,14 @@ interface FilterBarProps {
    * de categoria não teria o que oferecer.
    */
   settings?: Record<string, unknown>;
+  /**
+   * Os controles da TELA que moram na mesma barra (2ª passada do visual,
+   * protótipo `.fbar`): Calendário, Compacta e Cor na coluna ANTES dos filtros,
+   * e o atalho para Funis DEPOIS. São do quadro, não do filtro — por isso vêm de
+   * fora e o FilterBar só os põe no lugar.
+   */
+  antes?: ReactNode;
+  depois?: ReactNode;
 }
 
 const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: string }> = [
@@ -51,7 +60,7 @@ const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: 
   { value: "lost", label: "Perdidos" },
 ];
 
-export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps) {
+export function FilterBar({ filters, onChange, leads, settings, antes, depois }: FilterBarProps) {
   const t = useT();
   const user = useUser();
   const { data: members } = useAssignableMembers(true);
@@ -209,226 +218,245 @@ export function FilterBar({ filters, onChange, leads, settings }: FilterBarProps
       : (filters.lostCategory ?? t("Todas"));
 
   return (
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
-      <Input
-        type="search"
-        placeholder={t("Buscar por título…")}
-        value={searchInput}
-        onChange={(e) => setSearchInput(e.target.value)}
-        className="h-9 w-full sm:w-64"
-      />
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            ativo={!!filters.owner && filters.owner !== "any"}
-          >
-            {t("Responsável")}: {ownerLabel}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuLabel>{t("Responsável")}</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "any" })}>
-            {t("Todos")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "unassigned" })}>
-            {t("Sem responsável")}
-          </DropdownMenuItem>
-          <DropdownMenuItem onClick={() => onChange({ ...filters, owner: user.id })}>
-            {t("Eu")}
-          </DropdownMenuItem>
-          {/*
-            Humanos e agentes numa lista SÓ, ordenados juntos por nome. Não existe
-            separador entre eles: separador agrupa, e agrupar comunica "as pessoas,
-            e depois também os bots" — segregação por posição, que é a mesma ideia
-            do badge "AI" colorido que o contrato de UI proíbe. Quem distingue é o
-            avatar (disco preenchido = humano, círculo vazado com anel = agente),
-            reusando o OwnerBadge do card para os dois não divergirem.
-            O separador ACIMA (linha do "Eu") fica: ele divide as opções meta
-            (Todos / Sem responsável / Eu) das pessoas, e ali agrupar está certo.
-          */}
-          {assignees.length > 0 && (
-            <>
-              <DropdownMenuSeparator />
-              {assignees.map((a) => (
-                <DropdownMenuItem key={a.key} onClick={() => onChange({ ...filters, owner: a.owner })}>
-                  <OwnerBadge
-                    ownerKind={a.kind}
-                    ownerName={a.name}
-                    agentVersion={a.version}
-                  />
-                </DropdownMenuItem>
-              ))}
-            </>
-          )}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            ativo={!!filters.status && filters.status !== "all"}
-          >
-            {t("Status")}: {statusLabel}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          {STATUS_OPTIONS.map((o) => (
-            <DropdownMenuItem
-              key={o.value}
-              onClick={() => onChange({ ...filters, status: o.value })}
+    // Design "Órbita", 2ª passada: as duas linhas do protótipo. Em cima a barra
+    // `.fbar` (controles da tela, etiqueta, responsável, status, limpar e
+    // Funis); embaixo a busca com o chip de atrasados. Sem moldura: no
+    // protótipo a barra mora direto na página.
+    <div className="flex flex-col gap-3" data-testid="barra-do-funil">
+      <div className="flex flex-wrap items-center gap-2">
+        {antes}
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              ativo={marcadoresEscolhidos.length > 0}
+              disabled={tagOptions.length === 0}
             >
-              {t(o.label)}
+              {marcadoresEscolhidos[0] ? (
+                <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} className="mr-2" />
+              ) : null}
+              {tagLabel}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuItem
+              onClick={() => onChange({ ...filters, tag: undefined, tagMode: undefined })}
+            >
+              {t("Todas")}
             </DropdownMenuItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      {mostraPerda ? (
-        <>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button variant="outline" size="sm" ativo={!!filters.lostReason}>
-                {t("Motivo")}: {motivoLabel}
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="start">
-              <DropdownMenuItem onClick={() => onChange({ ...filters, lostReason: undefined })}>
-                {t("Todos")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              {motivosPerdidos.map((motivo) => (
-                <DropdownMenuItem
-                  key={motivo}
-                  onClick={() => onChange({ ...filters, lostReason: motivo })}
+            {/* O E/OU só aparece com DUAS etiquetas. Com uma só o parâmetro não
+                muda o resultado — e um controle que não muda nada é pior do que
+                nenhum. */}
+            {marcadoresEscolhidos.length > 1 && (
+              <>
+                <DropdownMenuSeparator />
+                <DropdownMenuRadioGroup
+                  value={filters.tagMode === "ou" ? "ou" : "e"}
+                  onValueChange={(modo) =>
+                    onChange({ ...filters, tagMode: modo === "ou" ? "ou" : undefined })
+                  }
                 >
-                  {rotuloDoMotivo(motivo)}
-                </DropdownMenuItem>
-              ))}
-            </DropdownMenuContent>
-          </DropdownMenu>
+                  <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
+                  <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
+                </DropdownMenuRadioGroup>
+              </>
+            )}
+            <DropdownMenuSeparator />
+            {/* Checkbox, e não item comum: `DropdownMenuCheckboxItem` marca e NÃO
+                fecha o menu, que é o que permite escolher a segunda etiqueta sem
+                reabrir o menu. O `onSelect` com `preventDefault` trava esse
+                comportamento, porque o item de checkbox fecha por padrão. */}
+            {tagOptions.map((tag) => (
+              <DropdownMenuCheckboxItem
+                key={tag}
+                checked={marcadoresEscolhidos.includes(tag)}
+                onCheckedChange={() => alternaEtiqueta(tag)}
+                onSelect={(e) => e.preventDefault()}
+              >
+                <PontoDaEtiqueta tag={tag} className="mr-2" />
+                {tag}
+              </DropdownMenuCheckboxItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
 
-          {categoriasPerdidas.length > 0 ? (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              ativo={!!filters.owner && filters.owner !== "any"}
+            >
+              {t("Responsável")}: {ownerLabel}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            <DropdownMenuLabel>{t("Responsável")}</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "any" })}>
+              {t("Todos")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onChange({ ...filters, owner: "unassigned" })}>
+              {t("Sem responsável")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onClick={() => onChange({ ...filters, owner: user.id })}>
+              {t("Eu")}
+            </DropdownMenuItem>
+            {/*
+              Humanos e agentes numa lista SÓ, ordenados juntos por nome. Não existe
+              separador entre eles: separador agrupa, e agrupar comunica "as pessoas,
+              e depois também os bots" — segregação por posição, que é a mesma ideia
+              do badge "AI" colorido que o contrato de UI proíbe. Quem distingue é o
+              avatar (disco preenchido = humano, círculo vazado com anel = agente),
+              reusando o OwnerBadge do card para os dois não divergirem.
+              O separador ACIMA (linha do "Eu") fica: ele divide as opções meta
+              (Todos / Sem responsável / Eu) das pessoas, e ali agrupar está certo.
+            */}
+            {assignees.length > 0 && (
+              <>
+                <DropdownMenuSeparator />
+                {assignees.map((a) => (
+                  <DropdownMenuItem key={a.key} onClick={() => onChange({ ...filters, owner: a.owner })}>
+                    <OwnerBadge
+                      ownerKind={a.kind}
+                      ownerName={a.name}
+                      agentVersion={a.version}
+                    />
+                  </DropdownMenuItem>
+                ))}
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button
+              variant="outline"
+              size="sm"
+              ativo={!!filters.status && filters.status !== "all"}
+            >
+              {t("Status")}: {statusLabel}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">
+            {STATUS_OPTIONS.map((o) => (
+              <DropdownMenuItem
+                key={o.value}
+                onClick={() => onChange({ ...filters, status: o.value })}
+              >
+                {t(o.label)}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuContent>
+        </DropdownMenu>
+
+        {mostraPerda ? (
+          <>
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" ativo={!!filters.lostCategory}>
-                  {t("Categoria")}: {categoriaLabel}
+                <Button variant="outline" size="sm" ativo={!!filters.lostReason}>
+                  {t("Motivo")}: {motivoLabel}
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="start">
-                <DropdownMenuItem
-                  onClick={() => onChange({ ...filters, lostCategory: undefined })}
-                >
-                  {t("Todas")}
+                <DropdownMenuItem onClick={() => onChange({ ...filters, lostReason: undefined })}>
+                  {t("Todos")}
                 </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {categoriasPerdidas.map((categoria) => (
+                {motivosPerdidos.map((motivo) => (
                   <DropdownMenuItem
-                    key={categoria}
-                    onClick={() => onChange({ ...filters, lostCategory: categoria })}
+                    key={motivo}
+                    onClick={() => onChange({ ...filters, lostReason: motivo })}
                   >
-                    {categoria === SEM_CATEGORIA ? t("Sem categoria") : categoria}
+                    {rotuloDoMotivo(motivo)}
                   </DropdownMenuItem>
                 ))}
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : null}
-        </>
-      ) : null}
 
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            size="sm"
-            ativo={marcadoresEscolhidos.length > 0}
-            disabled={tagOptions.length === 0}
-          >
-            {marcadoresEscolhidos[0] ? (
-              <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} className="mr-2" />
+            {categoriasPerdidas.length > 0 ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="outline" size="sm" ativo={!!filters.lostCategory}>
+                    {t("Categoria")}: {categoriaLabel}
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start">
+                  <DropdownMenuItem
+                    onClick={() => onChange({ ...filters, lostCategory: undefined })}
+                  >
+                    {t("Todas")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {categoriasPerdidas.map((categoria) => (
+                    <DropdownMenuItem
+                      key={categoria}
+                      onClick={() => onChange({ ...filters, lostCategory: categoria })}
+                    >
+                      {categoria === SEM_CATEGORIA ? t("Sem categoria") : categoria}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
             ) : null}
-            {tagLabel}
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
-          <DropdownMenuItem
-            onClick={() => onChange({ ...filters, tag: undefined, tagMode: undefined })}
+          </>
+        ) : null}
+
+        {(filters.search ||
+          filters.owner ||
+          marcadoresEscolhidos.length > 0 ||
+          filters.overdueOnly ||
+          filters.lostReason ||
+          filters.lostCategory ||
+          (filters.status && filters.status !== "all")) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearchInput("");
+              onChange({ status: "all" });
+            }}
           >
-            {t("Todas")}
-          </DropdownMenuItem>
-          {/* O E/OU só aparece com DUAS etiquetas. Com uma só o parâmetro não
-              muda o resultado — e um controle que não muda nada é pior do que
-              nenhum. */}
-          {marcadoresEscolhidos.length > 1 && (
-            <>
-              <DropdownMenuSeparator />
-              <DropdownMenuRadioGroup
-                value={filters.tagMode === "ou" ? "ou" : "e"}
-                onValueChange={(modo) =>
-                  onChange({ ...filters, tagMode: modo === "ou" ? "ou" : undefined })
-                }
-              >
-                <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
-                <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
-              </DropdownMenuRadioGroup>
-            </>
-          )}
-          <DropdownMenuSeparator />
-          {/* Checkbox, e não item comum: `DropdownMenuCheckboxItem` marca e NÃO
-              fecha o menu, que é o que permite escolher a segunda etiqueta sem
-              reabrir o menu. O `onSelect` com `preventDefault` trava esse
-              comportamento, porque o item de checkbox fecha por padrão. */}
-          {tagOptions.map((tag) => (
-            <DropdownMenuCheckboxItem
-              key={tag}
-              checked={marcadoresEscolhidos.includes(tag)}
-              onCheckedChange={() => alternaEtiqueta(tag)}
-              onSelect={(e) => e.preventDefault()}
-            >
-              <PontoDaEtiqueta tag={tag} className="mr-2" />
-              {tag}
-            </DropdownMenuCheckboxItem>
-          ))}
-        </DropdownMenuContent>
-      </DropdownMenu>
-
-      <label
-        className={cn(
-          "flex cursor-pointer select-none items-center gap-2 rounded-md border border-border px-3 py-1.5 text-sm",
-          filters.overdueOnly && "border-accent bg-accent/10",
+            {t("Limpar filtros")}
+          </Button>
         )}
-      >
-        <input
-          type="checkbox"
-          checked={!!filters.overdueOnly}
-          onChange={(e) => onChange({ ...filters, overdueOnly: e.target.checked })}
-        />
-        {t("Apenas atrasados")}
-      </label>
-
-      {(filters.search ||
-        filters.owner ||
-        marcadoresEscolhidos.length > 0 ||
-        filters.overdueOnly ||
-        filters.lostReason ||
-        filters.lostCategory ||
-        (filters.status && filters.status !== "all")) && (
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setSearchInput("");
-            onChange({ status: "all" });
-          }}
+        {depois}
+      </div>
+      <div className="flex flex-wrap items-center gap-2">
+        {/* A busca do protótipo (`.search`): lupa à esquerda, fundo da
+            superfície 2, sem contorno até o passar do mouse. */}
+        <div className="relative min-w-[200px] flex-1">
+          <MagnifyingGlass
+            size={16}
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
+          />
+          <Input
+            type="search"
+            placeholder={t("Buscar por título…")}
+            value={searchInput}
+            onChange={(e) => setSearchInput(e.target.value)}
+            className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
+          />
+        </div>
+        {/* "Apenas atrasados" como o chip do protótipo (`.chip`, `aria-pressed`),
+            na linha da busca — o mesmo filtro de antes, só mudou de forma. */}
+        <button
+          type="button"
+          aria-pressed={!!filters.overdueOnly}
+          onClick={() => onChange({ ...filters, overdueOnly: !filters.overdueOnly })}
+          className={cn(
+            "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
+            filters.overdueOnly
+              ? "border-text bg-text text-surface"
+              : "border-border-strong bg-surface text-text-muted hover:border-text-muted hover:text-text",
+          )}
         >
-          {t("Limpar filtros")}
-        </Button>
-      )}
+          {t("Apenas atrasados")}
+        </button>
+      </div>
     </div>
   );
 }

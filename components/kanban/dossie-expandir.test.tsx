@@ -109,7 +109,7 @@ describe("o botão Expandir (#4151)", () => {
 
     const link = screen.getByTestId("dossie-expandir");
     expect(link).toHaveAttribute("href", href);
-    expect(link).toHaveTextContent("Expandir");
+    expect(link).toHaveTextContent("Dossiê completo");
   });
 
   it("NÃO aparece sem endereço — a lista e o calendário seguem só com o painel", () => {

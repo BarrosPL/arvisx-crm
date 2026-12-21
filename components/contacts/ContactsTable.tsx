@@ -22,6 +22,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -68,6 +69,15 @@ function displayName(c: Contact, t: (texto: string) => string = (texto) => texto
 // `locale` ANTES de `now`, e não depois: `now` tem default, e um parâmetro
 // obrigatório atrás de um opcional obriga todo chamador a passar os dois. O
 // codemod acrescentou no fim, que é o certo em 22 dos 23 casos e o errado aqui.
+/** As iniciais do avatar da linha: primeira e última palavra do nome. */
+function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  const primeira = partes[0]?.[0] ?? "";
+  const ultima = partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? "") : "";
+  return (primeira + ultima).toUpperCase();
+}
+
 function formatUltimaAtividade(iso: string, locale: Locale, now = new Date()): string {
   const d = new Date(iso);
   if (isToday(d) || isYesterday(d)) {
@@ -249,7 +259,7 @@ export function ContactsTable({
             onSort={onSort}
           />
           <SortableHead
-            label={t("Email")}
+            label={t("E-mail")}
             column="email"
             orderBy={orderBy}
             orderDir={orderDir}
@@ -298,12 +308,27 @@ export function ContactsTable({
               </TableCell>
             )}
             <TableCell className="font-semibold max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
-              <Link
-                href={`/app/contacts/${c.id}`}
-                className="hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
-              >
-                {displayName(c)}
-              </Link>
+              {/* 2ª passada do visual: o avatar do protótipo ao lado do nome —
+                  a foto do contato quando existe, as iniciais quando não. */}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Avatar className="h-7 w-7 shrink-0 max-md:hidden" aria-hidden>
+                  {c.avatar_updated_at ? (
+                    <AvatarImage
+                      src={`/api/v1/contacts/${c.id}/avatar?v=${encodeURIComponent(c.avatar_updated_at)}`}
+                      alt=""
+                    />
+                  ) : null}
+                  <AvatarFallback className="bg-surface-elevated text-[11px] font-semibold text-text">
+                    {iniciais(displayName(c))}
+                  </AvatarFallback>
+                </Avatar>
+                <Link
+                  href={`/app/contacts/${c.id}`}
+                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
+                >
+                  {displayName(c)}
+                </Link>
+              </div>
             </TableCell>
             <TableCell className="text-muted-foreground max-md:hidden">
               {c.email ?? "—"}
@@ -360,7 +385,9 @@ export function ContactsTable({
             <TableCell className="max-md:p-0">
               <div className="flex items-center justify-end gap-0.5">
                 {c.conversa ? (
-                  <Button variant="ghost" size="icon" className="md:h-8 md:w-8" asChild>
+                  // A conversa é o botão com contorno do protótipo; editar e
+                  // excluir seguem fantasmas ao lado.
+                  <Button variant="outline" size="icon" className="md:h-8 md:w-8" asChild>
                     <Link
                       href={`/app/inbox?id=${c.conversa.id}`}
                       title={t("Abrir conversa no Inbox")}
@@ -374,7 +401,7 @@ export function ContactsTable({
                   </Button>
                 ) : c.phone_number ? (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="icon"
                     className="md:h-8 md:w-8"
                     title={t("Iniciar conversa no Inbox")}

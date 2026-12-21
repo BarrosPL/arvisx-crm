@@ -75,7 +75,16 @@ vi.mock("@/hooks/kanban/useAssignableAgents", () => ({
   useAssignableAgents: () => ({ data: [] }),
 }));
 vi.mock("sonner", () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
-vi.mock("@/components/kanban/FilterBar", () => ({ FilterBar: () => null }));
+// O FilterBar é dublado, mas os controles da TELA que moram na barra dele
+// (Calendário, Compacta, Cor na coluna, Funis) continuam desenhados.
+vi.mock("@/components/kanban/FilterBar", () => ({
+  FilterBar: ({ antes, depois }: { antes?: import("react").ReactNode; depois?: import("react").ReactNode }) => (
+    <>
+      {antes}
+      {depois}
+    </>
+  ),
+}));
 vi.mock("@/components/kanban/NewLeadDialog", () => ({ NewLeadDialog: () => null }));
 vi.mock("@/components/kanban/KanbanBoard", () => ({ KanbanBoard: () => null }));
 // A ficha do negócio é a MESMA do quadro (dossiê, tarefas, propostas): abrir o
@@ -336,7 +345,7 @@ describe("porta de volta para a lista (#5769)", () => {
     );
 
     const link = screen.getByTestId("ir-para-todos-os-funis");
-    expect(link.textContent).toBe("Todos os funis");
+    expect(link.textContent).toBe("Funis");
     expect(link.getAttribute("href")).toBe("/app/kanban?lista=1");
   });
 
