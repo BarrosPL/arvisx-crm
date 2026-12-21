@@ -224,9 +224,17 @@ export function sidebarGroups(
       g.items.length > 0 ||
       (g.group.hub && NAV_DESTINATIONS.some((d) => d.group === g.group.id && visible.has(d.href))),
   );
-  // Grupo gerado, no fim: sem módulo conectado nada é acrescentado e a saída é a de sempre.
+  // Grupo gerado: sem módulo conectado nada é acrescentado e a saída é a de sempre.
+  // Com módulo, ele entra antes de Análise (ordem do protótipo "Órbita": Canais,
+  // Módulos, Análise, Organização); sem Análise visível, antes de Organização;
+  // sem nenhum dos dois, no fim.
   const itensDosModulos = destinosDosModulosConectados(modulosConectados);
-  if (itensDosModulos.length > 0) grupos.push({ group: GRUPO_DOS_MODULOS, items: itensDosModulos });
+  if (itensDosModulos.length > 0) {
+    const depois = ["analise", "organizacao"]
+      .map((id) => grupos.findIndex((g) => g.group.id === id))
+      .find((i) => i >= 0);
+    grupos.splice(depois ?? grupos.length, 0, { group: GRUPO_DOS_MODULOS, items: itensDosModulos });
+  }
   return grupos;
 }
 
