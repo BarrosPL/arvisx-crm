@@ -1,0 +1,163 @@
+{
+  "id": "integracao-amigo",
+  "titulo": "Amigo (sistema de clínicas)",
+  "tela": "/app/integrations/amigo",
+  "resumo": "Para clínicas que usam o sistema Amigo: liga o CRM aos pacientes, convênios e à agenda da clínica, para consultar e marcar sem sair do atendimento.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-integracao-amigo",
+      "titulo": "Conhecendo a tela do Amigo",
+      "objetivo": "Saber quem vê a tela, o que cada aba faz e como ler o estado da conexão.",
+      "papel": "agent",
+      "busca": [
+        "amigo",
+        "sistema amigo clínica",
+        "integração com o amigo",
+        "pacientes do amigo no crm",
+        "agenda do amigo",
+        "amigo não aparece no menu"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Quando a tela aparece",
+          "texto": "A integração com o Amigo é um módulo opcional. Ela só aparece quando o módulo está instalado no seu CRM, e fica no hub de Vendas e CRM. Atendentes, gerentes e administradores abrem a tela; só administradores mudam a configuração.",
+          "rota": "/app/integrations/amigo",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O estado da conexão",
+          "texto": "No topo, um selo diz se a conexão está \"Aguardando configuração\", \"Conexão configurada\" ou se o Amigo é a \"Agenda principal: Amigo\". Ao lado aparece a \"Última sincronização:\". O botão \"Abrir agenda\" leva à Agenda do CRM.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "As quatro abas",
+          "texto": "\"Configuração\" liga a clínica. \"Agenda\" consulta vagas e marca consultas. \"Pacientes\" busca, cadastra e vincula pacientes aos contatos do CRM. \"Catálogos\" mostra unidades, médicos, especialidades, tipos de atendimento e convênios da clínica.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Sem conexão, as abas esperam",
+          "texto": "Enquanto o token não for salvo e testado, as abas Agenda, Pacientes e Catálogos mostram \"Conexão necessária\". Clique em \"Abrir configuração\" para ir à aba certa.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "conectar-a-clinica-no-amigo",
+      "titulo": "Conectar a clínica",
+      "objetivo": "Salvar o token do Amigo, escolher a unidade e decidir se o Amigo vira a agenda principal.",
+      "papel": "admin",
+      "busca": [
+        "token do amigo",
+        "conectar amigo",
+        "testar conexão amigo",
+        "amigo como agenda principal",
+        "desconectar amigo",
+        "lembretes de consulta do amigo"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Cole o token",
+          "texto": "Peça o token de acesso à sua clínica no Amigo. Na aba \"Configuração\", cole em \"Token Amigo\" e clique em \"Testar conexão\". Quando der certo, aparece \"Conexão validada. Confira a unidade antes de salvar.\".",
+          "rota": "/app/integrations/amigo",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Unidade, fuso e oferta de vagas",
+          "texto": "Escolha a \"Unidade padrão\" e o \"Fuso da clínica\". Em \"Ofertar vagas de hoje\" e \"Oferta de datas futuras\" (\"Até 3 meses\" ou \"Até 6 meses\"), você pode seguir a regra da própria clínica no Amigo ou definir outra.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O que os agentes podem fazer",
+          "texto": "No quadro de operações, marque o que os agentes de IA da clínica podem fazer no Amigo. As opções marcadas \"somente equipe\" não podem ser dadas a agentes. As permissões da equipe continuam valendo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Agenda principal e lembretes",
+          "texto": "Marque \"Usar Amigo como agenda principal\" depois de salvar o token e conferir unidade e fuso. \"Enviar lembretes para consultas Amigo\" vem desligado: antes de ligar, confira os avisos que o Amigo já envia, para o paciente não receber mensagem em dobro. Clique em \"Salvar configuração\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Desconectar",
+          "texto": "Para parar, clique em \"Desconectar Amigo\" e depois em \"Confirmar desconexão\". Isso impede novas operações e preserva o histórico.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "pacientes-e-consultas-no-amigo",
+      "titulo": "Pacientes e consultas",
+      "objetivo": "Vincular o paciente do Amigo ao contato do CRM e marcar uma consulta numa vaga real da clínica.",
+      "papel": "agent",
+      "busca": [
+        "marcar consulta no amigo",
+        "vincular paciente ao contato",
+        "cadastrar paciente no amigo",
+        "vagas disponíveis amigo",
+        "aniversariantes do amigo"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolha o contato destinatário",
+          "texto": "Na aba \"Pacientes\", use \"Escolher contato destinatário\" e busque pelo nome ou telefone. É esse contato do CRM que vai receber as mensagens sobre o atendimento. Se ele não aparecer, cadastre-o antes em Contatos.",
+          "rota": "/app/integrations/amigo",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Vincule o paciente",
+          "texto": "Ache o paciente na lista do Amigo e use \"Vincular paciente ao contato\". Confirme que é o paciente correto e que o contato escolhido é o destinatário responsável. Se ainda não existir, use \"Cadastrar paciente\" para criar no Amigo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Consulte as vagas",
+          "texto": "Na aba \"Agenda\", em \"Nova consulta\", escolha unidade, médico, especialidade, tipo de atendimento e convênio (ou \"Sem convênio / particular\"). Clique em \"Consultar disponibilidade\" e escolha um \"Dia disponível\" e uma das \"Vagas disponíveis\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Marque a consulta",
+          "texto": "Clique em \"Agendar no Amigo\". Quando a clínica atende por ordem de chegada, a tela avisa que não há hora exata, só o turno. Ao final aparece \"Consulta confirmada no Amigo.\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Acompanhar as consultas",
+          "texto": "Na aba \"Agenda\", a lista de consultas mostra paciente, atendimento, médico, unidade e data. Em cada consulta há \"Confirmar\", \"Registrar chegada\", \"Remarcar\" e \"Cancelar consulta\". Gerentes e administradores veem as consultas da clínica; atendentes veem as do paciente vinculado ao contato escolhido.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p6",
+          "titulo": "Operações a conferir",
+          "texto": "Gerentes e administradores veem \"Operações pendentes\": marcações, cancelamentos ou cadastros cujo resultado o Amigo ainda não confirmou. Cada uma traz um protocolo. Use \"Atualizar pendências\" para conferir de novo.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

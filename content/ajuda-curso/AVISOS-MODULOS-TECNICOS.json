@@ -223,5 +223,111 @@
    "servicos--variacoes-e-ajustes--p3",
    "servicos--variacoes-e-ajustes--p4"
   ]
+ },
+ "honorarios": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "honorarios--conhecendo-honorarios--p1",
+   "honorarios--conhecendo-honorarios--p2",
+   "honorarios--conhecendo-honorarios--p3",
+   "honorarios--conhecendo-honorarios--p4",
+   "honorarios--criar-contrato--p1",
+   "honorarios--criar-contrato--p2",
+   "honorarios--criar-contrato--p3",
+   "honorarios--criar-contrato--p4",
+   "honorarios--parcelas-e-pagamento--p1",
+   "honorarios--parcelas-e-pagamento--p2",
+   "honorarios--parcelas-e-pagamento--p3",
+   "honorarios--parcelas-e-pagamento--p4"
+  ]
+ },
+ "hotelaria": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "hotelaria--conhecendo-o-painel-do-dia--p1",
+   "hotelaria--conhecendo-o-painel-do-dia--p2",
+   "hotelaria--conhecendo-o-painel-do-dia--p3",
+   "hotelaria--conhecendo-o-painel-do-dia--p4",
+   "hotelaria--conhecendo-o-painel-do-dia--p5",
+   "hotelaria--cadastrar-um-hotel--p1",
+   "hotelaria--cadastrar-um-hotel--p2",
+   "hotelaria--cadastrar-um-hotel--p3",
+   "hotelaria--cadastrar-um-hotel--p4",
+   "hotelaria--cadastrar-um-hotel--p5",
+   "hotelaria--funil-e-jornada-do-hotel--p1",
+   "hotelaria--funil-e-jornada-do-hotel--p2",
+   "hotelaria--funil-e-jornada-do-hotel--p3",
+   "hotelaria--funil-e-jornada-do-hotel--p4"
+  ]
+ },
+ "ouvidoria": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "ouvidoria--conhecendo-a-ouvidoria--p1",
+   "ouvidoria--conhecendo-a-ouvidoria--p2",
+   "ouvidoria--conhecendo-a-ouvidoria--p3",
+   "ouvidoria--conhecendo-a-ouvidoria--p4",
+   "ouvidoria--como-chega-pelo-whatsapp--p1",
+   "ouvidoria--como-chega-pelo-whatsapp--p2",
+   "ouvidoria--como-chega-pelo-whatsapp--p3",
+   "ouvidoria--como-chega-pelo-whatsapp--p4",
+   "ouvidoria--tratar-uma-manifestacao--p1",
+   "ouvidoria--tratar-uma-manifestacao--p2",
+   "ouvidoria--tratar-uma-manifestacao--p3",
+   "ouvidoria--tratar-uma-manifestacao--p4"
+  ]
+ },
+ "cold-call": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "cold-call--montar-o-cold-call--p1",
+   "cold-call--montar-o-cold-call--p2",
+   "cold-call--montar-o-cold-call--p3",
+   "cold-call--montar-o-cold-call--p4",
+   "cold-call--montar-o-cold-call--p5",
+   "cold-call--ligar-um-lead-por-vez--p1",
+   "cold-call--ligar-um-lead-por-vez--p2",
+   "cold-call--ligar-um-lead-por-vez--p3",
+   "cold-call--ligar-um-lead-por-vez--p4",
+   "cold-call--ligar-um-lead-por-vez--p5",
+   "cold-call--duvidas-do-cold-call--p1",
+   "cold-call--duvidas-do-cold-call--p2",
+   "cold-call--duvidas-do-cold-call--p3",
+   "cold-call--duvidas-do-cold-call--p4"
+  ]
+ },
+ "integracao-amigo": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "integracao-amigo--conhecendo-a-integracao-amigo--p1",
+   "integracao-amigo--conhecendo-a-integracao-amigo--p2",
+   "integracao-amigo--conhecendo-a-integracao-amigo--p3",
+   "integracao-amigo--conhecendo-a-integracao-amigo--p4",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p1",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p2",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p3",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p4",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p5",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p1",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p2",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p3",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p4",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p5",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p6"
+  ]
+ },
+ "google-ads": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "google-ads--resultados-no-crm--p1",
+   "google-ads--resultados-no-crm--p2",
+   "google-ads--resultados-no-crm--p3",
+   "google-ads--resultados-no-crm--p4",
+   "google-ads--desempenho-no-google--p1",
+   "google-ads--desempenho-no-google--p2",
+   "google-ads--desempenho-no-google--p3",
+   "google-ads--desempenho-no-google--p4",
+   "google-ads--desempenho-no-google--p5"
+  ]
  }
 }
