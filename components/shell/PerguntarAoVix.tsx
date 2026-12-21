@@ -2,7 +2,6 @@
 
 import { abrirOVix, useVixPresente } from "@/components/assistente/presenca";
 import { useT } from "@/hooks/i18n/useT";
-import { Sparkle } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 /**
@@ -33,15 +32,18 @@ export function PerguntarAoVix({ collapsed = false, aoAbrir }: { collapsed?: boo
       aria-label={collapsed ? t("Perguntar ao Vix") : undefined}
       data-testid="menu-perguntar-ao-vix"
       className={cn(
-        "mb-1.5 flex w-full items-center gap-2.5 rounded-md border border-ouro-linha bg-ouro-fundo px-3 py-2 text-left text-sidebar-active-foreground transition-colors hover:border-ouro",
-        collapsed && "justify-center px-2",
+        // Protótipo `.nav__vix`: 44px, borda e fundo do destaque, orbe à esquerda.
+        "mb-1.5 flex min-h-11 w-full cursor-pointer items-center gap-2.5 rounded-md border border-ouro-linha bg-ouro-fundo py-0 pr-2.5 pl-1 text-left font-semibold text-text hover:border-ouro",
+        collapsed && "justify-center px-0",
       )}
     >
-      <Sparkle size={18} weight="fill" aria-hidden className="shrink-0 text-ouro-texto" />
+      <span className="orbe" aria-hidden data-vix-orbe-do-menu="">
+        <span className="orbe__core" />
+      </span>
       {!collapsed && (
-        <span className="flex min-w-0 flex-col">
-          <span className="truncate text-[13px] font-semibold">{t("Perguntar ao Vix")}</span>
-          <span className="truncate text-[11px] text-text-muted">{t("Seu assistente")}</span>
+        <span className="min-w-0">
+          {t("Perguntar ao Vix")}
+          <small className="block text-xs font-normal text-text-subtle">{t("Seu assistente")}</small>
         </span>
       )}
     </button>

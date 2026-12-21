@@ -1,0 +1,10 @@
+# Filtro do branch fidelidade/casca: menu lateral, barra do celular, Mais e Configurações
+/app/kanban
+/app/mais
+/app/crm
+/app/settings
+/app/settings/profile
+/app/settings/tenant
+/app/settings/billing
+/app/settings/notifications
+/app/settings/atendimento
