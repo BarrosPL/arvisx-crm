@@ -76,7 +76,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
     */
     <div data-casca="raiz" className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full overflow-x-clip bg-background">
       <BarraDeProgressoNavegacao />
-      <div className="hidden md:block">
+      <div className="hidden lg:block">
         <Sidebar collapsed={sidebarCollapsed} />
       </div>
       {/*

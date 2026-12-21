@@ -68,7 +68,7 @@ export function GavetaDeNavegacao({ comoAba = false }: { comoAba?: boolean }) {
                 // `shrink-0` proíbe a compressão e `min-w-11` deixa o piso
                 // escrito na classe, para o dia em que outro vizinho aparecer.
                 // A altura não muda: 44px de altura já cabiam.
-                "h-11 w-11 min-w-11 shrink-0 md:hidden",
+                "h-11 w-11 min-w-11 shrink-0 lg:hidden",
           )}
           // Como aba, o nome acessível é o rótulo visível "Mais". Herdar
           // "Abrir navegação" deixava DOIS controles com o mesmo nome na tela de
