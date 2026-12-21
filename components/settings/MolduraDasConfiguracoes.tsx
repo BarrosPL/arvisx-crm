@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { useT } from "@/hooks/i18n/useT";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import type { Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
@@ -51,6 +53,7 @@ export function MolduraDasConfiguracoes({
 }) {
   const pathname = usePathname() ?? "";
   const t = useT();
+  const idioma = useIdioma();
   if (pathname === "/app/settings" || pathname === "/app/settings/") return <>{children}</>;
 
   const secoes = secoesDasConfiguracoes(
@@ -87,12 +90,13 @@ export function MolduraDasConfiguracoes({
           className="hidden lg:sticky lg:top-4 lg:grid lg:max-h-[calc(100dvh-2rem)] lg:gap-0.5 lg:overflow-y-auto lg:pt-6 lg:pl-6"
           data-testid="menu-das-configuracoes"
         >
-          {secoes.map(({ titulo, itens }) => (
-            <div key={titulo} className="grid gap-0.5">
+          {secoes.map((secao) => (
+            <div key={secao.titulo} className="grid gap-0.5">
               <p className="px-3 pt-3.5 pb-1.5 font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-subtle uppercase">
-                {t(titulo)}
+                {/* Nome do grupo vem do registro (texto do produto, não dado do operador). */}
+                {traduzir(secao.titulo, idioma)}
               </p>
-              {itens.map((item) => {
+              {secao.itens.map((item) => {
                 const Icon = item.icon;
                 const atual = item.href === ativo;
                 return (

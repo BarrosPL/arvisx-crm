@@ -38,20 +38,21 @@ export function HubDasConfiguracoes({
       </header>
 
       <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))]">
-        {secoes.map(({ titulo, itens }) => {
-          const id = `hub-organizacao-${titulo
+        {secoes.map((secao) => {
+          const id = `hub-organizacao-${secao.titulo
             .normalize("NFD")
             .replace(/[̀-ͯ]/g, "")
             .toLowerCase()
             .replace(/[^a-z0-9]+/g, "-")
             .replace(/^-|-$/g, "")}`;
           return (
-            <Card key={titulo} className="flex flex-col gap-2.5 p-5" aria-labelledby={id} role="region">
+            <Card key={secao.titulo} className="flex flex-col gap-2.5 p-5" aria-labelledby={id} role="region">
               <h2 id={id} className="text-base font-semibold">
-                {t(titulo)}
+                {/* Nome do grupo vem do registro (texto do produto, não dado do operador). */}
+                {traduzir(secao.titulo, idioma)}
               </h2>
               <ul className="m-0 grid list-none gap-0.5 p-0">
-                {itens.map((item) => {
+                {secao.itens.map((item) => {
                   const Icon = item.icon;
                   return (
                     <li key={item.href}>
