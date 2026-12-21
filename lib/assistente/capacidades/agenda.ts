@@ -108,7 +108,7 @@ const duracaoTexto = (min: number) =>
   min % 60 === 0 ? `${min / 60} h` : min > 60 ? `${Math.floor(min / 60)} h ${min % 60} min` : `${min} min`;
 
 /** Aviso do cartão quando o tipo online depende de uma conexão de agenda que a empresa não tem. */
-async function avisoDoLink(onde: Onde | undefined, ctx: ContextoDoAssistente): Promise<string | null> {
+async function avisoDoLink(onde: Onde | undefined, ctx: ContextoDoAssistente, t: (s: string) => string): Promise<string | null> {
   const conexao = onde ? CONEXAO_QUE_GERA_O_LINK[onde] : undefined;
   if (!conexao) return null;
   const { count, error } = await ctx.db
@@ -117,7 +117,9 @@ async function avisoDoLink(onde: Onde | undefined, ctx: ContextoDoAssistente): P
     .eq("organization_id", ctx.orgId)
     .eq("provider", conexao.provedor);
   if (error || (count ?? 0) > 0) return null;
-  return `Atenção: nenhuma agenda do ${conexao.nome} está conectada. Sem ela, o compromisso fica sem link de reunião. Conecte pela tela Agenda antes de usar este tipo.`;
+  return conexao.nome === "Google"
+    ? t("Atenção: nenhuma agenda do Google está conectada. Sem ela, o compromisso fica sem link de reunião. Conecte pela tela Agenda antes de usar este tipo.")
+    : t("Atenção: nenhuma agenda do Microsoft está conectada. Sem ela, o compromisso fica sem link de reunião. Conecte pela tela Agenda antes de usar este tipo.");
 }
 
 const entradaDoTipoNovo = z.object({
@@ -157,8 +159,8 @@ const agendaTipoCriar = capacidade({
       `- ${t("Onde")}: ${t(ROTULO_DO_ONDE[onde])}${detalhe ? ` (${detalhe})` : ""}`,
       t("Nenhum compromisso é marcado: o tipo só passa a aparecer para quem marca pela agenda."),
     ];
-    const aviso = await avisoDoLink(onde, ctx);
-    if (aviso) linhas.push(t(aviso));
+    const aviso = await avisoDoLink(onde, ctx, t);
+    if (aviso) linhas.push(aviso);
     return { resumo: linhas.join("\n"), itens: [{ id: "tipo", rotulo: nome }] };
   },
   executar: async ({ nome, duracao_minutos, onde, detalhe, descricao, categoria }, ctx) => {
@@ -222,21 +224,21 @@ const agendaTipoEditar = capacidade({
     const atual = await tipoAtual(e.tipo_id, ctx);
     const mudancas: string[] = [];
     const de = (rotulo: string, antes: string, depois: string) => {
-      if (antes !== depois) mudancas.push(`- ${t(rotulo)}: ${antes || "—"} → ${depois || "—"}`);
+      if (antes !== depois) mudancas.push(`- ${rotulo}: ${antes || "—"} → ${depois || "—"}`);
     };
-    if (e.nome !== undefined) de("Nome", atual.name, e.nome);
-    if (e.duracao_minutos !== undefined) de("Duração", duracaoTexto(atual.duration_minutes), duracaoTexto(e.duracao_minutos));
+    if (e.nome !== undefined) de(t("Nome"), atual.name, e.nome);
+    if (e.duracao_minutos !== undefined) de(t("Duração"), duracaoTexto(atual.duration_minutes), duracaoTexto(e.duracao_minutos));
     if (e.onde !== undefined) {
       const antes = ONDE_POR_LOCAL[atual.location_kind];
-      de("Onde", antes ? t(ROTULO_DO_ONDE[antes]) : atual.location_kind, t(ROTULO_DO_ONDE[e.onde]));
+      de(t("Onde"), antes ? t(ROTULO_DO_ONDE[antes]) : atual.location_kind, t(ROTULO_DO_ONDE[e.onde]));
     }
-    if (e.detalhe !== undefined) de("Detalhe", atual.location_details ?? "", e.detalhe ?? "");
-    if (e.descricao !== undefined) de("Descrição", atual.description ?? "", e.descricao ?? "");
+    if (e.detalhe !== undefined) de(t("Detalhe"), atual.location_details ?? "", e.detalhe ?? "");
+    if (e.descricao !== undefined) de(t("Descrição"), atual.description ?? "", e.descricao ?? "");
     if (mudancas.length === 0) throw new Error("nada_a_alterar");
     const linhas = [`${t("Alterar o tipo de agendamento")} “${atual.name}”:`, ...mudancas];
     linhas.push(t("Compromissos já marcados não mudam."));
-    const aviso = await avisoDoLink(e.onde, ctx);
-    if (aviso) linhas.push(t(aviso));
+    const aviso = await avisoDoLink(e.onde, ctx, t);
+    if (aviso) linhas.push(aviso);
     return { resumo: linhas.join("\n"), itens: [{ id: e.tipo_id, rotulo: atual.name }] };
   },
   executar: async (e, ctx) => {
@@ -256,7 +258,16 @@ const agendaTipoEditar = capacidade({
 
 // ───────────────────────── horários de atendimento ─────────────────────────
 
-const DIAS = ["domingo", "segunda", "terça", "quarta", "quinta", "sexta", "sábado"] as const;
+/** Os dias, dia 0 = domingo; literais para o dicionário achar cada um. */
+const diasDaSemana = (t: (s: string) => string) => [
+  t("domingo"),
+  t("segunda"),
+  t("terça"),
+  t("quarta"),
+  t("quinta"),
+  t("sexta"),
+  t("sábado"),
+];
 const HHMM = /^([01]\d|2[0-3]):[0-5]\d$/;
 
 const entradaDosHorarios = z.object({
@@ -279,9 +290,9 @@ type Faixa = { dow: number; start: string; end: string };
 
 function semana(faixas: Faixa[], t: (s: string) => string): string[] {
   if (faixas.length === 0) return [t("sem horário definido (a agenda não restringe)")];
-  return DIAS.map((dia, i) => {
+  return diasDaSemana(t).map((dia, i) => {
     const doDia = faixas.filter((f) => f.dow === i).sort((a, b) => a.start.localeCompare(b.start));
-    return `${t(dia)}: ${doDia.length === 0 ? t("fechado") : doDia.map((f) => `${f.start}–${f.end}`).join(", ")}`;
+    return `${dia}: ${doDia.length === 0 ? t("fechado") : doDia.map((f) => `${f.start}–${f.end}`).join(", ")}`;
   });
 }
 
@@ -472,11 +483,11 @@ const agendaPrazosAlterar = capacidade({
     const novo = prazosNovos(e, atual);
     const linhas: string[] = [];
     const de = (rotulo: string, antes: number, depois: number) => {
-      if (antes !== depois) linhas.push(`- ${t(rotulo)}: ${duracaoTexto(antes)} → ${duracaoTexto(depois)}`);
+      if (antes !== depois) linhas.push(`- ${rotulo}: ${duracaoTexto(antes)} → ${duracaoTexto(depois)}`);
     };
-    de("Prazo de confirmação", atual.confirmation_delay_minutes, novo.confirmation_delay_minutes);
-    de("Prazo de proteção", atual.unknown_protection_minutes, novo.unknown_protection_minutes);
-    de("Validade do pedido pendente", atual.pending_expires_after_minutes, novo.pending_expires_after_minutes);
+    de(t("Prazo de confirmação"), atual.confirmation_delay_minutes, novo.confirmation_delay_minutes);
+    de(t("Prazo de proteção"), atual.unknown_protection_minutes, novo.unknown_protection_minutes);
+    de(t("Validade do pedido pendente"), atual.pending_expires_after_minutes, novo.pending_expires_after_minutes);
     if (linhas.length === 0) throw new Error("nada_a_alterar");
     return { resumo: [`${t("Alterar os prazos da agenda")}:`, ...linhas].join("\n"), itens: [{ id: "prazos", rotulo: t("Prazos da agenda") }] };
   },

@@ -24449,6 +24449,8 @@ export const DICIONARIO: Traducoes = {
   "Esta ação alteraria registros demais de uma vez. Peça ao assistente para dividir em partes menores.": { es: "Esta acción cambiaría demasiados registros de una vez. Pídele al asistente que la divida en partes más pequeñas." },
   "Para confirmar esta ação, digite a palavra confirmar.": { es: "Para confirmar esta acción, escribe la palabra confirmar." },
   "Não consegui concluir esta ação. Nada foi alterado.": { es: "No pude completar esta acción. No se cambió nada." },
+  "Já existe um bloqueio para este dia e horário.": { es: "Ya existe un bloqueo para este día y horario." },
+  "Você só pode alterar a sua própria agenda.": { es: "Solo puedes modificar tu propia agenda." },
   "desconectado agora; ele responde quando o canal voltar": { es: "desconectado ahora; responderá cuando el canal vuelva" },
   "Nenhum canal ligado a esta versão. Sem canal, a publicação pode ser recusada.": { es: "Ningún canal está vinculado a esta versión. Sin canal, la publicación puede ser rechazada." },
   "no lugar da versão que está no ar": { es: "en lugar de la versión que está activa" },
