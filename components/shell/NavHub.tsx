@@ -50,6 +50,13 @@ interface NavHubProps {
    * esta prop reordena e renomeia, nunca concede porta.
    */
   secoes?: Array<{ section: string; items: NavDestination[] }>;
+  /**
+   * Como as seções se desenham. "cartao" (padrão, protótipo `#/analise`): cada
+   * seção num cartão com o título dentro. "eyebrow" (protótipo `#/ia`): o título
+   * da seção é um rótulo mono em caixa alta, sem caixa nem borda, e embaixo a
+   * grade `repeat(auto-fill, minmax(220px, 1fr))` com 12px de vão.
+   */
+  estilo?: "cartao" | "eyebrow";
 }
 
 const EXTENSION_ICONS: Record<ExtensionManifest["display"]["icon"], typeof ListChecks> = {
@@ -97,6 +104,7 @@ export function NavHub({
   extensionGuides = [],
   extensionsUnavailable = false,
   secoes: secoesProntas,
+  estilo = "cartao",
 }: NavHubProps) {
   const secoes =
     secoesProntas ??
@@ -116,43 +124,56 @@ export function NavHub({
         cartão com o título dentro, e os destinos em grade de até 4 colunas,
         ícone ao lado do nome e a descrição embaixo.
       */}
-      {secoes.map(({ section, items }) => (
-        <section
-          key={section}
-          aria-labelledby={`hub-${group}-${slug(section)}`}
-          className="space-y-4 rounded-lg border border-border bg-surface p-5"
-        >
-          <h2
-            id={`hub-${group}-${slug(section)}`}
-            className="text-base font-semibold text-text"
+      {secoes.map(({ section, items }) => {
+        const tituloId = `hub-${group}-${slug(section)}`;
+        const cartoes = items.map((item) => {
+          const Icon = item.icon;
+          const descricao = item.description?.trim() ? traduzir(item.description, locale) : "";
+          return (
+            <Link key={item.href} href={item.href} className="block">
+              <Card className="flex h-full items-start gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg">
+                <span
+                  aria-hidden
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-text-muted"
+                >
+                  <Icon size={18} weight="regular" />
+                </span>
+                <div className="min-w-0">
+                  <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
+                  {descricao ? (
+                    <p className="mt-0.5 text-xs text-muted-foreground">{descricao}</p>
+                  ) : null}
+                </div>
+              </Card>
+            </Link>
+          );
+        });
+        if (estilo === "eyebrow") {
+          return (
+            <section key={section} aria-labelledby={tituloId} className="space-y-3">
+              <h2
+                id={tituloId}
+                className="eyebrow font-mono text-[11px] font-semibold tracking-[0.08em] text-text-subtle uppercase"
+              >
+                {traduzir(section, locale)}
+              </h2>
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">{cartoes}</div>
+            </section>
+          );
+        }
+        return (
+          <section
+            key={section}
+            aria-labelledby={tituloId}
+            className="space-y-4 rounded-lg border border-border bg-surface p-5"
           >
-            {traduzir(section, locale)}
-          </h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
-            {items.map((item) => {
-              const Icon = item.icon;
-              return (
-                <Link key={item.href} href={item.href} className="block">
-                  <Card className="flex h-full items-start gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg">
-                    <span
-                      aria-hidden
-                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-text-muted"
-                    >
-                      <Icon size={18} weight="regular" />
-                    </span>
-                    <div className="min-w-0">
-                      <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {traduzir(item.description, locale)}
-                      </p>
-                    </div>
-                  </Card>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ))}
+            <h2 id={tituloId} className="text-base font-semibold text-text">
+              {traduzir(section, locale)}
+            </h2>
+            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">{cartoes}</div>
+          </section>
+        );
+      })}
 
       {group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (
         <section aria-labelledby="hub-crm-orientacoes-instaladas" className="space-y-3">
