@@ -1,0 +1,139 @@
+{
+  "id": "faturamento",
+  "titulo": "Faturamento",
+  "tela": "/app/faturamento",
+  "resumo": "Quanto entrou, quanto saiu, de que forma os clientes pagaram e quanto cada pessoa tem de comissão, com os lançamentos do período.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo o Faturamento",
+      "objetivo": "Entender os cartões, o resumo das comandas e as listas do período.",
+      "papel": "agent",
+      "busca": [
+        "faturamento",
+        "quanto entrou no mês",
+        "saldo do mês",
+        "fluxo de caixa",
+        "quanto faturei",
+        "entradas e saídas",
+        "relatório financeiro"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e o período",
+          "texto": "A tela fica em Análise › Faturamento e todas as pessoas da equipe podem abrir para conferir. Ela começa no mês atual. Para ver outro período, mude as datas em \"De\" e \"Até\": os números se atualizam sozinhos.",
+          "rota": "/app/faturamento",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Os quatro cartões",
+          "texto": "\"Entrou\" soma os lançamentos de entrada já pagos. \"Saiu\" soma as saídas pagas, como aluguel ou material. \"Saldo\" é a diferença entre os dois. \"Ticket médio\" é o valor médio por comanda finalizada.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O resumo das comandas",
+          "texto": "Abaixo dos cartões aparece quantas comandas foram finalizadas, quantas foram estornadas e quanto foi \"faturado\" com elas no período.",
+          "dica": "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater: um lançamento manual não vem de comanda, e uma comanda pode ter lançamento com outra data.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "As listas do período",
+          "texto": "\"Por forma de pagamento\" mostra quanto entrou em cada forma (Pix, cartão, dinheiro e as que a sua empresa cadastrou) e a porcentagem de cada uma. \"Serviços que mais faturaram\" e \"Clientes que mais gastaram\" mostram os campeões. \"Comissão por pessoa\" mostra quanto cada pessoa da equipe tem a receber pelos itens que atendeu.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "lancamentos",
+      "titulo": "Registrar uma entrada ou saída",
+      "objetivo": "Lançar o dinheiro que não veio de comanda, como aluguel, salário ou uma venda avulsa, e marcar como pago.",
+      "papel": "agent",
+      "busca": [
+        "lançar despesa",
+        "registrar aluguel",
+        "lançamento manual",
+        "marcar como pago",
+        "apagar lançamento",
+        "contas a pagar",
+        "registrar saída de dinheiro"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "O quadro de lançamentos",
+          "texto": "No fim da tela fica \"Lançamentos do período\". Cada linha mostra a data, a descrição, o valor (com + para entrada e - para saída) e se está \"pago\" ou \"pendente\". Os que vieram de uma comanda trazem a marca \"de comanda\". Atendente, gerente e administrador podem lançar; quem só visualiza vê a lista sem o formulário.",
+          "rota": "/app/faturamento",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Preencher o lançamento",
+          "texto": "Em \"Tipo\", escolha \"Saída\" ou \"Entrada\". Em \"Conta\", escolha para qual conta o dinheiro vai ou de qual ele sai. Preencha \"Descrição\", \"Valor\" e \"Data\".",
+          "dica": "As contas que aparecem são as cadastradas em Configurações › Financeiro. Sem conta cadastrada, não dá para lançar.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Já pago ou pendente",
+          "texto": "A caixa \"Já pago\" vem marcada. Deixe marcada se o dinheiro já entrou ou já saiu. Desmarque para deixar como pendente, por exemplo uma conta que vence no fim do mês. Depois clique em \"Lançar\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Pagar ou remover depois",
+          "texto": "Num lançamento pendente aparece o botão \"Pagar\": clique quando o dinheiro de fato entrar ou sair, e ele passa a contar nos cartões. O \"×\" ao lado remove o lançamento, mas só aparece nos pendentes feitos à mão. Lançamento pago, ou que veio de comanda, não pode ser apagado.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-comuns",
+      "titulo": "Dúvidas comuns",
+      "objetivo": "Entender diferenças de valores e o que fazer quando algo não aparece.",
+      "papel": "agent",
+      "busca": [
+        "faturado diferente do que entrou",
+        "comissão não aparece",
+        "várias moedas",
+        "por que o saldo não bate",
+        "lançamento pendente não conta"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "O saldo não mudou depois de lançar",
+          "texto": "Os cartões \"Entrou\", \"Saiu\" e \"Saldo\" contam só lançamentos pagos. Um lançamento pendente aparece na lista, mas só entra nos cartões depois que você clica em \"Pagar\".",
+          "rota": "/app/faturamento",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Comissão por pessoa vazia",
+          "texto": "A comissão sai das comandas finalizadas, pela pessoa que atendeu cada item. Se ninguém foi escolhido como responsável no item da comanda, ele aparece como \"Sem responsável\". Sem comanda finalizada no período, a lista fica vazia.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Valores em moedas diferentes",
+          "texto": "Moedas diferentes não se somam. Se o período tiver movimento em mais de uma moeda, cada moeda ganha o seu próprio bloco, com cartões e listas separados. A moeda da empresa aparece primeiro.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

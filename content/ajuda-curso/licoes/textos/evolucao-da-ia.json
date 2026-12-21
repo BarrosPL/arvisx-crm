@@ -1,0 +1,99 @@
+{
+  "id": "evolucao-da-ia",
+  "titulo": "Evolução da IA",
+  "tela": "/app/ai/evolution",
+  "resumo": "Se o agente está melhorando: o que ele aprendeu no período, o que fez com isso, o que mudou no resultado e o que ainda está travando.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo a Evolução da IA",
+      "objetivo": "Entender os quatro blocos da tela e escolher o período.",
+      "papel": "manager",
+      "busca": [
+        "evolução da ia",
+        "o agente está melhorando",
+        "desempenho do agente de ia",
+        "o que a ia aprendeu",
+        "relatório do agente",
+        "quanto a ia custou",
+        "resultado do robô"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e quem vê",
+          "texto": "A tela fica no hub de Análise, em Evolução da IA. Só gerente e administrador abrem. Ela mostra o trabalho dos agentes de IA da empresa e começa nos últimos 30 dias.",
+          "rota": "/app/ai/evolution",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Escolher o período",
+          "texto": "No quadro \"Período analisado\", mude as datas em \"De\" e \"Até\". Todos os números da página passam a valer só para esse intervalo. Use isso para comparar um mês com o outro.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O que seu agente aprendeu",
+          "texto": "O bloco \"O que seu agente aprendeu\" conta as \"Regras que você ensinou\" (publicadas na Memória da IA), as \"Melhorias que você aprovou\" (sugestões tiradas dos próprios atendimentos) e as \"Habilidades instaladas\". A \"Linha do tempo do aprendizado\" mostra cada novidade na ordem em que aconteceu.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "O que ele fez",
+          "texto": "O bloco \"O que ele fez\" mostra, dia a dia, as \"Habilidades usadas\", as \"Conversas encaminhadas\" pelo roteador e as \"Consultas aos seus materiais\". Também mostra as \"Habilidades mais usadas\" e os \"Assuntos mais procurados\" pelos clientes. As \"Consultas da equipe ao acervo\" aparecem à parte e não entram nos números do agente.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "resultado-e-travas",
+      "titulo": "Ler o resultado e o que está travando",
+      "objetivo": "Saber o que o agente trouxe de resultado e o que fazer para ele melhorar.",
+      "papel": "manager",
+      "busca": [
+        "negócios fechados pelo agente",
+        "quantos casos foram para humano",
+        "custo da ia no período",
+        "o que está travando o agente",
+        "perguntas sem resposta da ia",
+        "como melhorar o agente"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "O que mudou no resultado",
+          "texto": "O bloco \"O que mudou no resultado\" mostra \"Negócios fechados pelo agente\", \"Negócios perdidos pelo agente\", \"Mudanças de passo no atendimento\", \"Casos que precisaram de uma pessoa\" e o \"Custo da IA no período\". Negócio que a equipe fechou ou moveu à mão no funil não entra nesses números.",
+          "rota": "/app/ai/evolution",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Casos que precisaram de uma pessoa",
+          "texto": "Esse número mostra quantas conversas o agente passou para alguém da equipe a cada 100 mensagens recebidas. Leia como estimativa. O custo aparece em dólar, porque é o que os provedores de IA cobram.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O que está travando",
+          "texto": "O bloco \"O que está travando\" lista o que limita o agente e o que fazer. Por exemplo: perguntas que não acharam resposta nos seus materiais, conversas que o roteador não soube encaminhar e passos do atendimento sem etapa do funil ligada. Cada linha tem um botão que leva à tela do conserto, como \"Abrir a base de conhecimento\" ou \"Abrir os roteadores\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Quando os números parecem zerados",
+          "texto": "Se uma parte dos dados não pôde ser lida, a tela avisa no topo e os números podem aparecer incompletos. Recarregue a página em alguns instantes. Se o período tiver registros demais, a tela também avisa; nesse caso, encurte o período.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

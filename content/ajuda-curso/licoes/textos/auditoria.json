@@ -1,0 +1,98 @@
+{
+  "id": "auditoria",
+  "titulo": "Auditoria",
+  "tela": "/app/audit",
+  "resumo": "O histórico de quem mudou o quê na empresa, e quando. Ele não se apaga e pode ser filtrado e exportado.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo a Auditoria",
+      "objetivo": "Entender o que cada coluna do histórico mostra.",
+      "papel": "manager",
+      "busca": [
+        "auditoria",
+        "quem apagou",
+        "quem mudou",
+        "histórico de alterações",
+        "log de atividades",
+        "registro de ações",
+        "audit log"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e quem vê",
+          "texto": "A Auditoria fica no hub de Análise. Só gerente e administrador abrem. Cada criação, alteração ou exclusão feita pela equipe, por um token de API ou pelo próprio sistema vira uma linha. Ninguém pode apagar ou editar essas linhas.",
+          "rota": "/app/audit",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "As colunas",
+          "texto": "\"Quando\" é a data e a hora. \"Ator\" é quem fez: o começo do código da pessoa, \"token:\" seguido do código quando foi uma integração por token, ou \"system\" quando foi o próprio sistema. \"Ação\" é o que foi feito, por exemplo lead.created. \"Recurso\" é o tipo e o começo do código do item alterado.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "ID da requisição e Detalhes",
+          "texto": "\"ID da requisição\" identifica o pedido que fez a mudança e ajuda o suporte a achar o caso. \"Detalhes\" mostra um resumo do que mudou, em \"campo: valor\". O conteúdo completo de cada linha vai para a planilha exportada.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Ver mais linhas",
+          "texto": "As linhas mais recentes aparecem primeiro. No fim da lista, clique em \"Carregar mais\" para trazer as anteriores.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "filtrar-e-exportar",
+      "titulo": "Filtrar e exportar o histórico",
+      "objetivo": "Achar uma mudança específica e levar o histórico para uma planilha.",
+      "papel": "manager",
+      "busca": [
+        "filtrar auditoria",
+        "exportar auditoria",
+        "baixar log csv",
+        "procurar quem excluiu contato",
+        "auditoria por período"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Filtrar pela ação",
+          "texto": "Em \"Ação contém\", digite um pedaço do nome da ação, como lead ou deleted. A lista mostra só as linhas cuja ação contém esse texto.",
+          "rota": "/app/audit",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Filtrar pelo tipo de recurso",
+          "texto": "Em \"Tipo de recurso\", digite o tipo do item, como contact para contatos. Dá para combinar com o filtro de ação.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Escolher o período",
+          "texto": "Em \"De\" e \"Até\", escolha a data e a hora de início e de fim. Se nada aparecer, a lista mostra \"Nenhum log no período.\"",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Exportar para planilha",
+          "texto": "Clique em \"Exportar CSV\" para baixar as linhas que passam nos filtros atuais. O arquivo traz os detalhes completos de cada linha e abre no Excel ou no Google Planilhas.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

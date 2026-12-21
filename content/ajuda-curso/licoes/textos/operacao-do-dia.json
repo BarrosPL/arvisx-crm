@@ -1,0 +1,143 @@
+{
+  "id": "operacao-do-dia",
+  "titulo": "Operação do dia",
+  "tela": "/app/operacao",
+  "resumo": "O resumo de um dia de atendimento: quem chegou, quem espera uma pessoa, o que foi pedido, o que fechou e o que falhou, com os relatórios diários salvos.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo a Operação do dia",
+      "objetivo": "Entender os contadores e as seções da tela.",
+      "papel": "agent",
+      "busca": [
+        "operação do dia",
+        "resumo do dia",
+        "como foi o atendimento hoje",
+        "quem chegou hoje",
+        "relatório diário de atendimento",
+        "o que aconteceu hoje",
+        "falhas do dia"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e quem vê",
+          "texto": "A tela fica no hub de Análise, em Operação do dia. Todas as pessoas da equipe podem abrir, mas cada uma vê só as conversas que já pode ver na Inbox. Os horários seguem o fuso da empresa, e a tela se atualiza sozinha a cada 30 segundos. Ao lado do campo \"Dia\" aparece a hora da última atualização.",
+          "rota": "/app/operacao",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Os dois contadores",
+          "texto": "\"Conversas novas no dia\" conta as conversas em que a primeira mensagem do cliente chegou naquele dia. \"Conversas com mensagem do cliente no dia\" conta todas em que o cliente escreveu pelo menos uma vez, novas ou antigas. Os dois mostram quantas vieram de cada canal.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "As seções de conversas",
+          "texto": "\"Aguardando uma pessoa\" lista quem espera alguém da equipe agora. \"Projetos grandes\", \"Reclamações e urgentes\" e \"Pedidos de produto\" separam as conversas pelas etiquetas da conversa (por exemplo, #projeto, #reclamação, #urgente e #produto). Cada linha mostra contato, canal, resumo, situação, próxima ação, responsável e quanto tempo está esperando, com o link \"Abrir conversa\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Negócios do dia",
+          "texto": "\"Negócios ganhos\" e \"Negócios perdidos\" mostram o que fechou no dia, com etapa, valor e responsável; nos perdidos aparece também o \"Motivo da perda\". \"Negócios em proposta\" mostra os que estão numa etapa de proposta ou orçamento.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Falhas de operação",
+          "texto": "A seção \"Falhas de operação\" junta as mensagens que falharam ou ficaram presas no envio, os \"Erros da IA\" e os \"Canais fora do ar\". Use essa seção para descobrir rápido o que precisa de conserto.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "ver-outro-dia",
+      "titulo": "Ver outro dia e gerar o relatório",
+      "objetivo": "Consultar um dia que já passou e salvar o relatório do dia na hora que quiser.",
+      "papel": "manager",
+      "busca": [
+        "ver o dia de ontem",
+        "gerar relatório agora",
+        "relatórios salvos",
+        "relatório do dia anterior",
+        "salvar relatório do dia"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolher o dia",
+          "texto": "No campo \"Dia\", escolha a data. Não dá para escolher um dia futuro. Para voltar ao dia de hoje, clique em \"Hoje\".",
+          "dica": "As seções \"Aguardando uma pessoa\" e \"Negócios em proposta\" mostram o estado do momento, por isso só têm conteúdo no dia de hoje.",
+          "rota": "/app/operacao",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Gerar o relatório agora",
+          "texto": "Gerente e administrador veem o botão \"Gerar relatório agora\". Ele salva uma cópia do dia escolhido. Quando termina, aparece \"Relatório do dia salvo.\" com o link \"Abrir relatório\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Relatórios salvos",
+          "texto": "O botão \"Relatórios salvos\" abre a lista de relatórios, um por dia, com \"Dia\", \"Gerado às\", \"Origem\" (\"Automático\" ou \"Gerado por uma pessoa\"), \"Conversas novas\" e \"Com mensagem do cliente\". Clique num dia para ver o relatório completo. Só gerente e administrador abrem essa lista, porque ela junta as conversas da equipe inteira.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "configurar",
+      "titulo": "Configurar as seções e o relatório automático",
+      "objetivo": "Escolher as etiquetas de cada seção, as etapas que contam como proposta e a hora do relatório diário.",
+      "papel": "admin",
+      "busca": [
+        "configurar operação do dia",
+        "mudar etiqueta de reclamação",
+        "hora do relatório automático",
+        "desligar relatório diário",
+        "etapa de proposta"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica a configuração",
+          "texto": "Abra \"Relatórios salvos\". Quem é administrador vê, no fim da tela, o quadro \"Configuração da Operação do dia\".",
+          "rota": "/app/operacao/relatorios",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "As etiquetas das seções",
+          "texto": "Preencha \"Etiqueta de projeto grande\", \"Etiqueta de reclamação\", \"Etiqueta de urgente\" e \"Etiqueta de pedido de produto\" com as etiquetas de conversa que a sua equipe usa. Elas vêm como projeto, reclamação, urgente e produto.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "As etapas de proposta",
+          "texto": "Em \"Etapas do funil que contam como proposta\", escreva pedaços do nome das etapas, separados por vírgula. Por exemplo, \"proposta\" já pega uma etapa chamada \"Proposta enviada\". A comparação ignora acento e maiúscula.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "O relatório automático",
+          "texto": "A caixa \"Salvar o relatório automaticamente todo dia\" vem ligada, com a \"Hora\" às 21h. Mude a hora ou desmarque a caixa se não quiser o relatório automático. Clique em \"Salvar\"; aparece \"Configuração salva.\"",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}
