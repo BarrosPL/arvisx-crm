@@ -57,6 +57,10 @@ export const PAGINAS_COM_DESTINO: Readonly<Record<string, NavDestinationId>> = {
   "/app/pipelines": "/app/kanban",
   // A tela de um módulo conectado (`/app/m/<slug>`) é parte de Extensões.
   "/app/m": "/app/extensions",
+  // A área Automações do protótipo (`#/automacoes`, `#/automacoes/webhooks`,
+  // `#/automacoes/followups`) mostra as MESMAS telas de Webhooks e Follow-ups.
+  "/app/automacoes": "/app/webhooks",
+  "/app/automacoes/followups": "/app/ai/followups",
 };
 
 export type ClasseDaPagina =

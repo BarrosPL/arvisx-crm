@@ -32,6 +32,14 @@ const BASE = path.join(RAIZ, "app", "app");
  */
 const NAV_ALLOWLIST: Record<string, string> = {
   "/app": "redirect para /app/inbox — não é tela, é o ponto de entrada",
+  "/app/connections/nova":
+    "escolha do tipo de canal (protótipo #/conexoes/nova), alcançada pelo botão «Adicionar canal» de Conexões",
+  "/app/automacoes":
+    "área Automações do protótipo: a mesma tela de Webhooks (aba Automações); o registro da área no menu é da casca, e /app/webhooks redireciona para cá",
+  "/app/automacoes/webhooks":
+    "área Automações do protótipo: a mesma tela de Webhooks; /app/webhooks redireciona para cá",
+  "/app/automacoes/followups":
+    "área Automações do protótipo: a mesma tela de /app/ai/followups (que segue no menu de Agentes de IA)",
   "/app/ai/agents/new":
     "sub-fluxo de criar agente, alcançado pelo botão dentro da lista de Agentes",
   "/app/team/invite": "sub-fluxo de convite, alcançado de dentro de Equipe",

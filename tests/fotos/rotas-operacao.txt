@@ -6,8 +6,8 @@
 /app/campaigns
 /app/campaigns/:id
 /app/cadencias
-/app/webhooks
-/app/webhooks?aba=automacoes
+/app/automacoes/webhooks
+/app/automacoes
 /app/cold-call
 /app/integrations/nuvemshop
 /app/activities
@@ -16,3 +16,4 @@
 /app/imports
 /app/products
 /app/extensions
+/app/automacoes/followups
