@@ -1,0 +1,4 @@
+# Filtro do branch fidelidade/infra-fotos (prova da câmera)
+/app/inbox
+/app/inbox/:id
+vix
