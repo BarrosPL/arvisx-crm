@@ -19,8 +19,9 @@ import { ESCRITAS_DE_EXEMPLO } from "./escritas";
 import { ESCRITAS_DO_FUNIL } from "./funil";
 import { LEITURAS_MCP } from "./mcp";
 import { CAPACIDADES_PROPRIAS } from "./proprias";
+import { ESCRITAS_DA_PUBLICACAO } from "./publicacao";
 
-export const CATALOGO: readonly Capacidade[] = [...CAPACIDADES_PROPRIAS, ...LEITURAS_MCP, ...ESCRITAS_DE_EXEMPLO, ...ESCRITAS_DO_CONSTRUTOR, ...ESCRITAS_DA_EQUIPE_PRONTA, ...ESCRITAS_DO_FUNIL, ...ESCRITAS_DA_AGENDA, ...ESCRITAS_DE_CONFIGURACAO];
+export const CATALOGO: readonly Capacidade[] = [...CAPACIDADES_PROPRIAS, ...LEITURAS_MCP, ...ESCRITAS_DE_EXEMPLO, ...ESCRITAS_DO_CONSTRUTOR, ...ESCRITAS_DA_EQUIPE_PRONTA, ...ESCRITAS_DO_FUNIL, ...ESCRITAS_DA_AGENDA, ...ESCRITAS_DE_CONFIGURACAO, ...ESCRITAS_DA_PUBLICACAO];
 
 export function capacidadePorNome(nome: string): Capacidade | undefined {
   return CATALOGO.find((c) => c.nome === nome);

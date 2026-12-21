@@ -16161,5 +16161,16 @@
   "Renomear a etiqueta": "Rename the tag",
   "O nome muda em todos os contatos, negócios e conversas que a usam e nas regras automáticas que a citam.": "The name changes on every contact, deal and conversation that uses it, and in the automatic rules that mention it.",
   "Esta sessão não pode mudar as etiquetas da organização.": "This session can't change the organization's tags.",
-  "A etiqueta de destino não existe nesta organização.": "The target tag doesn't exist in this organization."
+  "A etiqueta de destino não existe nesta organização.": "The target tag doesn't exist in this organization.",
+  "desconectado agora; ele responde quando o canal voltar": "disconnected right now; it will answer when the channel is back",
+  "Nenhum canal ligado a esta versão. Sem canal, a publicação pode ser recusada.": "No channel is linked to this version. Without a channel, publishing may be refused.",
+  "Publicar o agente": "Publish the agent",
+  "no lugar da versão que está no ar": "replacing the version that is live",
+  "ATENÇÃO: depois da confirmação, este agente passa a responder clientes reais, sozinho, nos canais ligados a ele:": "WARNING: after you confirm, this agent starts answering real customers on its own, on the channels linked to it:",
+  "Se ainda não testou, teste antes: o teste é simulado e não fala com ninguém.": "If you haven't tested it yet, test first: the test is simulated and talks to no one.",
+  "Para confirmar, digite a palavra confirmar.": "To confirm, type the word confirmar.",
+  "Falta uma chave de IA válida para este agente. Confira na tela de Credenciais de IA.": "This agent is missing a valid AI key. Check the AI Credentials screen.",
+  "O canal ligado ao agente não foi encontrado ou está desconectado. Confira na tela Conexões.": "The channel linked to the agent wasn't found or is disconnected. Check the Connections screen.",
+  "A versão no ar precisa ser revisada na tela do agente antes de publicar outra.": "The live version needs to be reviewed on the agent screen before publishing another.",
+  "A publicação não passou na conferência. Abra o agente e confira a configuração.": "Publishing didn't pass the check. Open the agent and review its setup."
 }
