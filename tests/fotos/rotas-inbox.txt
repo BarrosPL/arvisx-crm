@@ -1,0 +1,5 @@
+# Filtro do branch fidelidade/inbox: lista, conversa (com o painel) e comentários.
+/app/inbox
+/app/inbox/:id
+/app/inbox/comentarios
+inbox-etiquetas
