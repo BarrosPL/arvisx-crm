@@ -835,13 +835,13 @@
    lados e embaixo (`.page { padding: 32px 40px 40px }`). O `<main>` da casca
    usa `respiro-da-pagina`; a tela que ocupa tudo (Inbox, editor de canvas,
    Meta Ads) usa `tela-cheia`, que cancela exatamente esse respiro. */
-:root {
+html {
   --respiro-da-pagina-topo: 16px;
   --respiro-da-pagina-lado: 16px;
   --respiro-da-pagina-fim: max(var(--space-6), env(safe-area-inset-bottom, 0px));
 }
 @media (width >= 64rem) {
-  :root {
+  html {
     --respiro-da-pagina-topo: 32px;
     --respiro-da-pagina-lado: 40px;
     --respiro-da-pagina-fim: max(40px, env(safe-area-inset-bottom, 0px));

@@ -67,9 +67,9 @@ const buttonVariants = cva(
         primary: "border border-cta bg-cta text-cta-foreground hover:border-cta-hover hover:bg-cta-hover shadow-xs",
         default: "border border-cta bg-cta text-cta-foreground hover:border-cta-hover hover:bg-cta-hover shadow-xs",
         secondary:
-          "bg-surface text-text border border-border-strong hover:bg-surface-elevated",
+          "bg-surface text-text border border-border-control hover:bg-surface-elevated",
         outline:
-          "bg-surface text-text border border-border-strong hover:bg-surface-elevated " +
+          "bg-surface text-text border border-border-control hover:bg-surface-elevated " +
           LIGADO,
         ghost: "bg-transparent text-text hover:bg-surface-elevated",
         destructive: "border border-error bg-error text-on-status hover:brightness-108",

@@ -20,7 +20,7 @@ const ATRIBUTO = "data-titulo-no-topo";
  * (app/globals.css), como o `.page__head` do protótipo: no celular o título
  * mora no cabeçalho. Continua na árvore de acessibilidade.
  */
-function useTituloDaTela(ativo: boolean): string | null {
+function useTituloDaTela(ativo: boolean): { doH1: string | null; daSecao: { label: string } | null } {
   const pathname = usePathname() ?? "";
   const [doH1, setDoH1] = useState<string | null>(null);
   useEffect(() => {
@@ -48,7 +48,7 @@ function useTituloDaTela(ativo: boolean): string | null {
       if (quadro) cancelAnimationFrame(quadro);
     };
   }, [ativo, pathname]);
-  return doH1 ?? tituloDaTela(pathname);
+  return { doH1, daSecao: doH1 ? null : tituloDaTela(pathname) };
 }
 
 /**
@@ -78,7 +78,7 @@ export function TopBar() {
         data-testid="titulo-do-topo"
         aria-hidden
       >
-        {titulo ? t(titulo) : null}
+        {titulo.doH1 ?? (titulo.daSecao ? t(titulo.daSecao.label) : null)}
       </div>
       <div className="flex shrink-0 items-center gap-1" data-testid="topo-busca">
         {comControles ? <SearchTrigger /> : null}

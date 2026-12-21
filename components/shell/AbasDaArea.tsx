@@ -28,8 +28,8 @@ export function AbasDaArea({ area, className }: { area: keyof typeof ABAS_DA_ARE
   const pathname = usePathname() ?? "";
   const busca = useSearchParams();
   const { visiveis, doCatalogo } = useDestinosVisiveis();
-  const { rotulo, abas } = ABAS_DA_AREA[area];
-  const mostradas = itensVisiveis(abas, visiveis, doCatalogo);
+  const daArea = ABAS_DA_AREA[area];
+  const mostradas = itensVisiveis(daArea.abas, visiveis, doCatalogo);
   if (mostradas.length < 2) return null;
   // A aba mais específica vence (ex.: `/app/team?aba=setores` sobre `/app/team`).
   const atual = mostradas
@@ -37,7 +37,7 @@ export function AbasDaArea({ area, className }: { area: keyof typeof ABAS_DA_ARE
     .sort((a, b) => b.href.length - a.href.length)[0]?.href;
   return (
     <nav
-      aria-label={t(rotulo)}
+      aria-label={t(daArea.rotulo)}
       data-testid={`abas-da-area-${area}`}
       className={cn(
         "mb-2 flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]",
