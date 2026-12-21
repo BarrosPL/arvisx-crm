@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/empty";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CartaoDaTela } from "@/components/operacao/kit";
 import {
   Select,
   SelectContent,
@@ -71,7 +72,7 @@ export function TagReportClient() {
     return (
       <div className="flex flex-col gap-6">
         {seletor}
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <Skeleton className="h-[260px] w-full" aria-busy="true" aria-label={t("Carregando…")} />
       </div>
     );
   }
@@ -80,7 +81,9 @@ export function TagReportClient() {
     return (
       <div className="flex flex-col gap-6">
         {seletor}
-        <p className="text-sm text-destructive">{t("Erro ao carregar o relatório.")}</p>
+        <p className="rounded-md border border-error-fg/30 bg-error-bg px-4 py-3 text-sm text-error-fg" role="alert">
+          {t("Erro ao carregar o relatório.")}
+        </p>
       </div>
     );
   }
@@ -113,7 +116,7 @@ export function TagReportClient() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {seletor}
         <p className="text-sm text-muted-foreground" data-testid="total-de-etiquetagens">
           {total_etiquetagens}{" "}
@@ -121,11 +124,7 @@ export function TagReportClient() {
         </p>
       </div>
 
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("O que mais ocupou a operação")}</CardTitle>
-        </CardHeader>
-        <CardContent>
+      <CartaoDaTela titulo={t("O que mais ocupou a operação")}>
           <Table data-testid="tabela-por-etiqueta" className="max-md:block">
             <TableHeader className="max-md:hidden">
               <TableRow>
@@ -173,9 +172,9 @@ export function TagReportClient() {
                   </TableCell>
                   <TableCell className="max-md:col-span-2 max-md:px-0">
                     <div className="flex items-center gap-2">
-                      <div className="h-1.5 flex-1 overflow-hidden rounded-full bg-muted">
+                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-elevated">
                         <div
-                          className="h-full rounded-full bg-accent"
+                          className="h-full rounded-full bg-cta"
                           style={{ width: `${linha.fatia}%` }}
                         />
                       </div>
@@ -196,8 +195,7 @@ export function TagReportClient() {
               {t("O período passou do limite de leitura: os números contam só as conversas mais recentes.")}
             </p>
           )}
-        </CardContent>
-      </Card>
+      </CartaoDaTela>
     </div>
   );
 }

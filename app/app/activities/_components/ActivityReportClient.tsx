@@ -4,7 +4,8 @@ import Link from "next/link";
 import { useState } from "react";
 
 import { EmptyState } from "@/components/empty";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { CartaoDaTela } from "@/components/operacao/kit";
 import {
   Select,
   SelectContent,
@@ -46,8 +47,8 @@ function MarcadorDeAtor({ forma }: { forma: LinhaDeAtor["forma"] }) {
 
 function BarraDeLinha({ fatia }: { fatia: number }) {
   return (
-    <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-      <div className="h-full rounded-full bg-accent" style={{ width: `${fatia}%` }} />
+    <div className="h-2.5 w-full overflow-hidden rounded-full bg-surface-elevated">
+      <div className="h-full rounded-full bg-cta" style={{ width: `${fatia}%` }} />
     </div>
   );
 }
@@ -65,26 +66,45 @@ function quandoLegivel(iso: string, idioma: string): string {
 
 function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
   const teto = Math.max(1, ...dias.map((d) => d.quantidade));
+  // 2ª passada do visual: o `.chart` do protótipo `#/atividades` — barras na cor
+  // da ação, o dia de pico no sinal verde e só a primeira e a última data
+  // escritas embaixo. O rótulo de cada dia continua no `title` e para leitor
+  // de tela.
+  const pico = dias.findIndex((d) => d.quantidade === teto && d.quantidade > 0);
   return (
-    <div className="flex items-end gap-1 overflow-x-auto pb-1" data-testid="serie-diaria">
-      {dias.map((d) => (
-        <div key={d.data} className="flex min-w-[18px] flex-1 flex-col items-center gap-1">
-          <div
-            className="w-full rounded-sm bg-accent/70"
-            style={{ height: `${Math.max(2, (d.quantidade / teto) * 72)}px` }}
-            title={`${d.rotulo}: ${d.quantidade}`}
-            data-dia={d.data}
-            data-quantidade={d.quantidade}
-          />
-          <span className="text-[10px] tabular-nums text-muted-foreground">{d.rotulo}</span>
-          {/* O número do dia, escrito. Com mouse ele mora no `title` da barra
-              (passar o cursor mostra); no dedo não há hover, e a altura da
-              barra sozinha não diz quanto foi. */}
-          <span className="text-[10px] tabular-nums [@media(hover:hover)]:sr-only">
-            {d.quantidade}
-          </span>
+    <div>
+      <div
+        className="flex h-[140px] items-end gap-1.5 overflow-x-auto border-b border-border pt-2"
+        data-testid="serie-diaria"
+      >
+        {dias.map((d, indice) => (
+          <div key={d.data} className="flex h-full min-w-[4px] flex-1 flex-col items-center justify-end gap-1">
+            {/* O número do dia, escrito. Com mouse ele mora no `title` da barra
+                (passar o cursor mostra); no dedo não há hover, e a altura da
+                barra sozinha não diz quanto foi. */}
+            <span className="text-[10px] tabular-nums text-text-subtle [@media(hover:hover)]:sr-only">
+              {d.quantidade}
+            </span>
+            <div
+              className={cn(
+                "w-full rounded-t-[4px]",
+                indice === pico ? "bg-ouro" : "bg-cta/75",
+              )}
+              style={{ height: `${Math.max(2, (d.quantidade / teto) * 120)}px` }}
+              title={`${d.rotulo}: ${d.quantidade}`}
+              data-dia={d.data}
+              data-quantidade={d.quantidade}
+            />
+            <span className="sr-only">{d.rotulo}</span>
+          </div>
+        ))}
+      </div>
+      {dias.length > 0 ? (
+        <div className="mt-1.5 flex justify-between font-mono text-[11px] font-medium text-text-subtle" aria-hidden>
+          <span>{dias[0]!.rotulo}</span>
+          <span>{dias[dias.length - 1]!.rotulo}</span>
         </div>
-      ))}
+      ) : null}
     </div>
   );
 }
@@ -115,7 +135,12 @@ export function ActivityReportClient() {
     return (
       <div className="flex flex-col gap-6">
         {seletor}
-        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+        <div className="grid gap-3 sm:grid-cols-3" aria-busy="true" aria-label={t("Carregando…")}>
+          <Skeleton className="h-[104px] w-full" />
+          <Skeleton className="h-[104px] w-full" />
+          <Skeleton className="h-[104px] w-full" />
+        </div>
+        <Skeleton className="h-[220px] w-full" />
       </div>
     );
   }
@@ -124,7 +149,9 @@ export function ActivityReportClient() {
     return (
       <div className="flex flex-col gap-6">
         {seletor}
-        <p className="text-sm text-destructive">{t("Erro ao carregar o relatório.")}</p>
+        <p className="rounded-md border border-error-fg/30 bg-error-bg px-4 py-3 text-sm text-error-fg" role="alert">
+          {t("Erro ao carregar o relatório.")}
+        </p>
       </div>
     );
   }
@@ -133,9 +160,9 @@ export function ActivityReportClient() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {seletor}
-        <p className="text-sm text-muted-foreground" data-testid="total-de-atividades">
+        <p className="text-sm text-text-subtle" data-testid="total-de-atividades">
           {total} {total === 1 ? t("acontecimento") : t("acontecimentos")}
         </p>
       </div>
@@ -177,21 +204,13 @@ export function ActivityReportClient() {
             />
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t("Quando")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <SerieDiaria dias={relatorio.dias} />
-            </CardContent>
-          </Card>
+          <CartaoDaTela titulo={t("Quando")}>
+            <SerieDiaria dias={relatorio.dias} />
+          </CartaoDaTela>
 
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("Quem fez")}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3" data-testid="ranking-de-atores">
+            <CartaoDaTela titulo={t("Quem fez")}>
+              <div className="grid gap-2" data-testid="ranking-de-atores">
                 {atores.map((a) => (
                   <LinhaComBarra
                     key={a.chave}
@@ -201,14 +220,11 @@ export function ActivityReportClient() {
                     fatia={a.fatia}
                   />
                 ))}
-              </CardContent>
-            </Card>
+              </div>
+            </CartaoDaTela>
 
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("O que foi feito")}</CardTitle>
-              </CardHeader>
-              <CardContent className="flex flex-col gap-3" data-testid="ranking-de-tipos">
+            <CartaoDaTela titulo={t("O que foi feito")}>
+              <div className="grid gap-2" data-testid="ranking-de-tipos">
                 {tipos.map((tp: LinhaDeTipo) => (
                   <LinhaComBarra
                     key={tp.type}
@@ -217,59 +233,64 @@ export function ActivityReportClient() {
                     fatia={tp.fatia}
                   />
                 ))}
-              </CardContent>
-            </Card>
+              </div>
+            </CartaoDaTela>
           </div>
 
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t("Linha do tempo da operação")}</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ul className="flex flex-col gap-2" data-testid="lista-de-atividades">
+          <CartaoDaTela titulo={t("Linha do tempo da operação")}>
+              <ol className="grid" data-testid="lista-de-atividades">
                 {atividades.map((i: LinhaDeAtividade) => (
+                  // `.timeline` do protótipo: a bolinha de quem fez, o que foi
+                  // feito com o nome de quem fez, o negócio e o contato, e a
+                  // hora em mono embaixo.
                   <li
                     key={i.id}
-                    className="flex flex-wrap items-baseline gap-x-2 gap-y-1 rounded-md border border-border p-2 text-sm"
+                    className="relative grid grid-cols-[28px_minmax(0,1fr)] gap-2.5 pb-4 text-sm before:absolute before:top-7 before:bottom-0 before:left-[13px] before:w-[1.5px] before:bg-border last:pb-0 last:before:hidden"
                   >
-                    <span className="shrink-0 tabular-nums text-xs text-muted-foreground">
-                      {quandoLegivel(i.quando, "pt-BR")}
+                    <span className="grid size-7 place-items-center rounded-full bg-surface-elevated">
+                      <MarcadorDeAtor forma={i.atorForma} />
                     </span>
-                    <MarcadorDeAtor forma={i.atorForma} />
-                    <span className="font-medium">{i.rotulo}</span>
-                    <span className="text-xs text-muted-foreground">{i.atorNome}</span>
-                    {/* O "e daí" da linha: daqui se chega ao negócio. Um
-                        relatório que só lista é decorativo. */}
-                    {i.negocioId && (
-                      <Link
-                        href={`/app/leads/${i.negocioId}`}
-                        className="text-xs text-accent underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                    <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-1">
+                      <span className="font-semibold">{i.rotulo}</span>
+                      <span className="text-xs text-text-subtle">{i.atorNome}</span>
+                      {/* O "e daí" da linha: daqui se chega ao negócio. Um
+                          relatório que só lista é decorativo. */}
+                      {i.negocioId && (
+                        <Link
+                          href={`/app/leads/${i.negocioId}`}
+                          className="text-xs text-accent underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                        >
+                          {i.negocioTitulo ?? `${t(vocabulario.deal)} ${i.negocioId.slice(0, 8)}`}
+                        </Link>
+                      )}
+                      {i.contatoNome && (
+                        <span className="text-xs text-text-subtle">· {i.contatoNome}</span>
+                      )}
+                      {i.motivo && (
+                        <span className="w-full text-xs text-text-subtle max-md:wrap-anywhere md:truncate">
+                          {i.motivo}
+                        </span>
+                      )}
+                      <time
+                        dateTime={i.quando}
+                        className="w-full font-mono text-xs font-medium tabular-nums text-text-subtle"
                       >
-                        {i.negocioTitulo ?? `${t(vocabulario.deal)} ${i.negocioId.slice(0, 8)}`}
-                      </Link>
-                    )}
-                    {i.contatoNome && (
-                      <span className="text-xs text-muted-foreground">· {i.contatoNome}</span>
-                    )}
-                    {i.motivo && (
-                      <span className="w-full text-xs text-muted-foreground max-md:wrap-anywhere md:truncate">
-                        {i.motivo}
-                      </span>
-                    )}
+                        {quandoLegivel(i.quando, "pt-BR")}
+                      </time>
+                    </div>
                   </li>
                 ))}
-              </ul>
+              </ol>
               {truncado && (
                 // O corte é DITO. Sem esta frase, um período movimentado
                 // pareceria calmo — a lista terminaria e ninguém saberia que
                 // ela terminou antes do período.
-                <p className="mt-3 text-xs text-muted-foreground" data-testid="aviso-de-corte">
+                <p className="mt-3 text-xs text-text-subtle" data-testid="aviso-de-corte">
                   {t("A lista mostra só os mais recentes.")} {t("No período houve")} {total}{" "}
                   {t("acontecimentos.")}
                 </p>
               )}
-            </CardContent>
-          </Card>
+          </CartaoDaTela>
         </>
       )}
     </div>
@@ -289,19 +310,21 @@ function CartaoDeOrigem({
 }) {
   const fatia = total > 0 ? Math.round((valor / total) * 100) : 0;
   return (
-    <Card data-testid={`origem-${forma}`}>
-      <CardContent className="flex flex-col gap-1 p-4">
-        <div className="flex items-center gap-2 text-sm text-muted-foreground">
-          <MarcadorDeAtor forma={forma} />
-          {rotulo}
-        </div>
-        <div className="text-2xl font-semibold tabular-nums">{valor}</div>
-        <div className="text-xs text-muted-foreground tabular-nums">{fatia}%</div>
-      </CardContent>
-    </Card>
+    <section
+      data-testid={`origem-${forma}`}
+      className="flex flex-col gap-0.5 rounded-md border border-border bg-surface p-5"
+    >
+      <div className="flex items-center gap-2 text-sm text-text-subtle">
+        <MarcadorDeAtor forma={forma} />
+        {rotulo}
+      </div>
+      <div className="font-display text-2xl font-semibold leading-[1.15] tabular-nums">{valor}</div>
+      <div className="text-sm text-text-subtle tabular-nums">{fatia}%</div>
+    </section>
   );
 }
 
+/** `.bars__row` do protótipo: nome, trilho e número na mesma linha. */
 function LinhaComBarra({
   forma,
   nome,
@@ -314,15 +337,13 @@ function LinhaComBarra({
   fatia: number;
 }) {
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center justify-between gap-2 text-sm">
-        <span className="flex min-w-0 items-center gap-2">
-          {forma && <MarcadorDeAtor forma={forma} />}
-          <span className="truncate">{nome}</span>
-        </span>
-        <span className="shrink-0 tabular-nums text-muted-foreground">{quantidade}</span>
-      </div>
+    <div className="grid grid-cols-[minmax(90px,30%)_minmax(0,1fr)_auto] items-center gap-2.5 text-sm">
+      <span className="flex min-w-0 items-center gap-2 text-text-muted">
+        {forma && <MarcadorDeAtor forma={forma} />}
+        <span className="truncate">{nome}</span>
+      </span>
       <BarraDeLinha fatia={fatia} />
+      <b className="tabular-nums">{quantidade}</b>
     </div>
   );
 }
