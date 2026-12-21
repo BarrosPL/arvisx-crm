@@ -404,11 +404,25 @@ async function fotografarEtiquetas(page: Page, conversa: string, largura: number
       await page.goto(conversa, { timeout: 45_000 });
       await assentar(page);
       const botao = page.getByTestId(p.testId).filter({ visible: true }).first();
-      if (!(await botao.isVisible({ timeout: 8_000 }).catch(() => false))) {
+      if (await botao.isVisible({ timeout: 8_000 }).catch(() => false)) {
+        await botao.click();
+      } else if (p.testId === "etiquetas-adicionar") {
+        // Cabeçalho estreito: o "+" some e o "Adicionar etiqueta" mora na lista do "+N".
+        const mais = page.getByTestId("etiquetas-mais").filter({ visible: true }).first();
+        if (!(await mais.isVisible({ timeout: 3_000 }).catch(() => false))) {
+          falhas.push({ rota: p.rotulo, largura, erro: "sem '+' nem '+N' visíveis" });
+          continue;
+        }
+        await mais.click();
+        await page
+          .getByTestId("etiquetas-popover")
+          .getByRole("button", { name: "Adicionar etiqueta" })
+          .first()
+          .click({ timeout: 5_000 });
+      } else {
         falhas.push({ rota: p.rotulo, largura, erro: `sem [data-testid=${p.testId}] visível` });
         continue;
       }
-      await botao.click();
       await page
         .getByTestId("etiquetas-popover")
         .waitFor({ timeout: 5_000 })

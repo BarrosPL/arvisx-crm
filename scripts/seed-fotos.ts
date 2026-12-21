@@ -749,9 +749,15 @@ async function main(): Promise<void> {
   });
 
   await passo("agenda", async () => {
-    const hoje = new Date();
-    hoje.setHours(9, 0, 0, 0);
-    const base = hoje.getTime();
+    // 9h de hoje no fuso da organização (America/Sao_Paulo, UTC−3), seja qual
+    // for o fuso do runner (UTC no CI).
+    const agoraEmSp = new Date(Date.now() - 3 * HORA);
+    const base = Date.UTC(
+      agoraEmSp.getUTCFullYear(),
+      agoraEmSp.getUTCMonth(),
+      agoraEmSp.getUTCDate(),
+      12,
+    );
     const compromissos: Array<[string, number, number, number, string]> = [
       ["Reunião de alinhamento", 0, 9, 1, "video_link"],
       ["Visita técnica", 0, 14, 2, "in_person"],
