@@ -7,6 +7,8 @@ import { useHierarquiaDoAnuncio } from "@/hooks/contacts/useHierarquiaDoAnuncio"
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 
+import { SecaoDoPainel } from "./SecaoDoPainel";
+
 export type AnuncioDeOrigem = AnuncioParaMostrar & { ad_id: string | null; capturado_em: string | null };
 export type AnuncioMaisRecente = AnuncioParaMostrar & { ad_id: string | null; recebido_em: string };
 
@@ -44,19 +46,21 @@ export function AnuncioDoContato({
   ].filter((par): par is [string, string] => typeof par[1] === "string" && par[1].trim() !== "");
 
   return (
-    <section data-testid="inbox-anuncio">
-      <h3 className="text-xs font-semibold text-text">
-        {origem ? t("Anúncio de origem") : t("Anúncio")}
-      </h3>
+    <SecaoDoPainel
+      id="anuncio"
+      testId="inbox-anuncio"
+      titulo={origem ? t("Anúncio de origem") : t("Anúncio")}
+    >
       {origem && (
-        <div className="mt-2 space-y-1.5">
+        <div className="space-y-2">
           <AnuncioCard anuncio={origem} />
           {nomes.length > 0 && (
-            <dl className="space-y-0.5 text-[11px]">
+            // O `dl dl--tight` do protótipo: rótulo pequeno em cima, valor embaixo.
+            <dl className="grid gap-1.5 text-[13px]">
               {nomes.map(([rotulo, valor]) => (
-                <div key={rotulo} className="flex gap-1">
-                  <dt className="shrink-0 text-muted-foreground">{rotulo}:</dt>
-                  <dd className="min-w-0 truncate">{valor}</dd>
+                <div key={rotulo} className="min-w-0">
+                  <dt className="text-xs font-semibold text-text-muted">{rotulo}</dt>
+                  <dd className="mt-0.5 wrap-anywhere">{valor}</dd>
                 </div>
               ))}
             </dl>
@@ -69,9 +73,11 @@ export function AnuncioDoContato({
         </div>
       )}
       {recente && (
-        <div className="mt-3 space-y-1.5">
+        <div className="space-y-2">
           {origem && (
-            <div className="text-[11px] font-medium text-muted-foreground">{t("Voltou por outro anúncio")}</div>
+            <span className="inline-flex h-5 items-center rounded-full bg-info-bg px-2 text-xs font-medium text-info-fg">
+              {t("Voltou por outro anúncio")}
+            </span>
           )}
           <AnuncioCard anuncio={recente} />
           {quando(recente.recebido_em) && (
@@ -81,6 +87,6 @@ export function AnuncioDoContato({
           )}
         </div>
       )}
-    </section>
+    </SecaoDoPainel>
   );
 }

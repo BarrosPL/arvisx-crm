@@ -24,7 +24,7 @@
  * seletor mostra, e uma busca que filtrasse só uma delas esconderia marcador
  * legítimo.
  */
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -32,6 +32,15 @@ import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFi
 import type * as CanaisModule from "@/hooks/channels/useChannelSessions";
 import type { ChannelSession } from "@/hooks/channels/useChannelSessions";
 import type { ActiveOrg } from "@/lib/auth/types";
+
+
+/**
+ * Os seletores da lista moram na gaveta "Filtros" (o funil ao lado da busca,
+ * desenho aprovado do protótipo): abre-se a gaveta antes de procurá-los.
+ */
+function abrirGavetaDeFiltros(): void {
+  fireEvent.click(screen.getByTestId("abrir-filtros"));
+}
 
 const h = vi.hoisted(() => ({
   /**
@@ -74,6 +83,7 @@ function abrirMenu(value: InboxFiltersValue = VALUE) {
   const onChange = vi.fn();
   const user = userEvent.setup({ delay: null });
   render(<InboxFilters value={value} onChange={onChange} />);
+  abrirGavetaDeFiltros();
   return { user, onChange };
 }
 

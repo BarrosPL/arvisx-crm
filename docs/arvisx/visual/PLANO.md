@@ -229,6 +229,23 @@ Telas do inventário: Atendimento › Inbox.
 - [ ] Módulo Atividade (linha do tempo) — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
 - [ ] Módulo Acervo: Perguntar ao acervo (busca RAG com origem dos trechos) — ``/app/inbox`` (`components/inbox/AcervoSearch.tsx`) · protótipo ``#/inbox``
 
+#### Desvios da 2ª passada (Conversas, 21/12/2026)
+
+Mudanças de lugar (nenhuma função saiu):
+
+| Função | Antes | Agora |
+|---|---|---|
+| Etiquetas do contato e da conversa | chips no cartão da lista | cabeçalho da conversa, ao lado do nome (decisão de 21/12, "Opção 2"); continuam no painel e no filtro da lista |
+| Pôr/tirar etiqueta | só no painel do contato | também no cabeçalho: "+" (busca, "Contato" ou "Só esta conversa"), "x" no chip, "+N" com a lista inteira |
+| Selo do ciclo de vida ("Aberta"/"Fechada") | linha do nome | à direita, antes dos ícones (protótipo `.chat__head`); some no celular como no protótipo |
+| Porta "Ver dados de …" | avatar + nome + sublinha, um botão só | o nome (o avatar continua atalho de mouse); os chips têm botões próprios |
+| Editar o nome do contato (PR #90) | — | lápis no nome, topo do painel do contato (`NomeDoContatoEditavel`, `h2`) |
+
+O que o protótipo mostra e ainda não está igual:
+
+- Ícone "Abrir lead" (funil) no cabeçalho: o cabeçalho não tem o negócio aberto em mãos (ele vem do `crm-summary`, lido só pelo painel, que já mede mais de 1 s). Fica no painel ("Abrir no funil") até existir uma leitura leve do negócio aberto.
+- Medida em 1280 com o painel aberto: o nome tem piso de 48px e as etiquetas cedem antes de ele ficar abaixo de ~130px (`EtiquetasNoCabecalho`); a prova é de browser (o jsdom não mede).
+
 ### Etapa 3 — Funil (83 funções)
 
 **Estado: feita no PR #55** (base `visual/integracao`), primeira passada. Só aparência: nenhuma das 83 funções abaixo mudou.

@@ -366,7 +366,10 @@ test.describe("navegação agrupada", () => {
     );
     await page.goto("/app/inbox");
     await page.getByRole("tab", { name: /^Todas/ }).click();
+    // O seletor de atendente mora na gaveta "Filtros" (desenho aprovado).
+    await page.getByTestId("abrir-filtros").click();
     await expect(page.getByLabel("Filtrar por atendente")).toBeVisible();
+    await page.keyboard.press("Escape");
     const resposta = await equipeRecebida;
     expect(resposta.ok()).toBe(true);
     const { data: equipe } = (await resposta.json()) as {

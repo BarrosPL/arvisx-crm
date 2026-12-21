@@ -48,7 +48,7 @@ import {
   modulosPadrao,
   type ModuloDaLateral,
 } from "@/lib/inbox/modulos-da-lateral";
-import { ArrowsClockwise, DragHandle, Gear } from "@/lib/ui/icons";
+import { ArrowsClockwise, DragHandle, SlidersHorizontal } from "@/lib/ui/icons";
 
 import { salvarModulosDaLateral, type ErroDosModulosDaLateral } from "@/app/actions/inbox/modulosDaLateral";
 
@@ -130,14 +130,12 @@ export function DialogoDosModulos({ modulos, onSalvos, capacidades = NENHUMA_CAP
   return (
     <Dialog open={aberto} onOpenChange={aoMudarAbertura}>
       <DialogTrigger asChild>
-        <button
-          type="button"
-          aria-label={t("Personalizar lateral")}
-          title={t("Personalizar lateral")}
-          className="inline-flex h-7 w-7 items-center justify-center rounded-md text-muted-foreground hover:bg-surface hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <Gear size={14} aria-hidden />
-        </button>
+        {/* O botão do protótipo: ícone de ajustes + o texto "Personalizar
+            lateral", fantasma e pequeno, no topo do painel do contato. */}
+        <Button type="button" variant="ghost" size="sm" className="gap-1.5 px-2.5 text-[13px] font-semibold text-text">
+          <SlidersHorizontal size={16} aria-hidden />
+          {t("Personalizar lateral")}
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-md">
         <DialogHeader>

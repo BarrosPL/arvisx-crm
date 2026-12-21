@@ -103,7 +103,9 @@ describe("Composer — o microfone só onde a nota de voz chega", () => {
   it("sem a marca (o padrão, e o WhatsApp): o microfone continua", () => {
     renderComposer();
     expect(screen.getByRole("button", { name: /gravar áudio/i })).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: /^enviar$/i })).not.toBeInTheDocument();
+    // Design "Órbita": microfone e Enviar ficam lado a lado na caixa, como no
+    // protótipo; com o campo vazio o Enviar existe, mas não envia nada.
+    expect(screen.getByRole("button", { name: /^enviar$/i })).toBeDisabled();
   });
 });
 

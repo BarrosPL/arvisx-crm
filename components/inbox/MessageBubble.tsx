@@ -285,6 +285,13 @@ export function MessageBubble({
   const localeDaData = useLocaleDeData();
   const t = useT();
   const isOutbound = message.direction === "outbound";
+  /**
+   * Design "Órbita": a fala da IA é a bolha de OURO do protótipo (`.msg--ia`),
+   * não a da cor da marca — de relance, o que a IA disse e o que a equipe
+   * disse são coisas diferentes. Só a bolha da equipe leva a tinta escura.
+   */
+  const daIa = isOutbound && message.sent_via === "ai";
+  const naTintaDaMarca = isOutbound && !daIa;
   const time = format(new Date(message.sent_at), "HH:mm", { locale: localeDaData });
   const isFailed = message.status === "failed";
   const hasMedia = Boolean(message.media_url || message.media_storage_path);
@@ -532,7 +539,9 @@ export function MessageBubble({
       data-message-id={message.id}
       data-destacada={destacada || undefined}
       className={cn(
-        "group flex w-full min-w-0 items-center gap-1 px-4 py-1",
+        // `.msg` do protótipo: 10px entre falas (5 + 5) e as laterais do fio
+        // (16px, 32px a partir do `lg`).
+        "group flex w-full min-w-0 items-center gap-1 px-4 py-[5px] lg:px-8",
         isOutbound ? "justify-end" : "justify-start",
       )}
     >
@@ -544,18 +553,21 @@ export function MessageBubble({
         data-testid="message-bubble"
         data-dispatch-mode={mensagemInstitucional ? "institutional" : undefined}
         className={cn(
-          "relative max-w-[75%] min-w-0 text-sm",
+          "relative max-w-[min(72%,560px)] min-w-0 text-sm leading-[1.45]",
           isBareSticker
             ? "px-0 py-0"
             : cn(
-                "rounded-2xl px-3 py-2 shadow-sm",
+                // `.msg__bubble`: 9×12 de respiro, raio 14, borda de 1px.
+                "rounded-[14px] border px-3 py-[9px]",
                 temMenu && "pr-8",
                 // A área de toque da seta ocupa 48px. O documento precisa
                 // terminar antes dela, inclusive quando o cartão encolhe.
                 temMenu && cartaoDeDocumentoVisivel && "pointer-coarse:pr-12 pointer-coarse:max-w-[85%]",
-                isOutbound
-                  ? "rounded-br-sm bg-primary text-primary-foreground"
-                  : "rounded-bl-sm bg-muted text-foreground",
+                !isOutbound
+                  ? "rounded-bl-[4px] border-border bg-surface text-foreground"
+                  : daIa
+                    ? "rounded-br-[4px] border-ouro-linha bg-ouro-fundo text-foreground"
+                    : "rounded-br-[4px] border-primary bg-primary text-primary-foreground",
               ),
           // O pulo da agenda não é falha: o selo diz isso, e a moldura de erro
           // diria o contrário (#3850).
@@ -588,7 +600,7 @@ export function MessageBubble({
                   // a setinha é o único caminho para "Responder a esta mensagem".
                   "pointer-coarse:before:absolute pointer-coarse:before:-inset-3.5 pointer-coarse:before:content-['']",
                   "opacity-100 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100",
-                  isOutbound ? "text-primary-foreground hover:bg-primary-foreground/15" : "text-muted-foreground hover:bg-background/70",
+                  naTintaDaMarca ? "text-primary-foreground hover:bg-primary-foreground/15" : "text-muted-foreground hover:bg-background/70",
                 )}>
                 <CaretDown size={16} weight="bold" aria-hidden />
               </button>
@@ -677,7 +689,7 @@ export function MessageBubble({
             rotulo={t("Ir para a mensagem citada")}
             className={cn(
               "mb-1 block w-full rounded-md border-l-2 px-2 py-1 text-left text-xs",
-              isOutbound
+              naTintaDaMarca
                 ? "border-primary-foreground/50 bg-primary-foreground/10"
                 : "border-primary bg-background/60",
               // O trecho inteiro é a área de toque — no celular o fio é estreito
@@ -743,7 +755,7 @@ export function MessageBubble({
           </p>
         )}
         {senderLabel && (
-          <div className="mb-0.5 flex min-w-0 max-w-full items-center gap-1 text-[11px] font-semibold opacity-80">
+          <div className={cn("mb-0.5 flex min-w-0 max-w-full items-center gap-1 text-[11px] font-semibold", daIa ? "text-ouro-texto" : "opacity-80")}>
             {message.sent_via === "ai" ? (
               <Robot size={10} weight="duotone" aria-hidden />
             ) : null}
@@ -874,7 +886,7 @@ export function MessageBubble({
             // O carimbo acompanha o FUNDO: numa bolha apagada (cinza) o
             // `primary-foreground` do envio sumiria — hora e check invisíveis
             // numa bolha que existe justamente para deixar registro.
-            apagada || !isOutbound ? "text-muted-foreground" : "text-primary-foreground",
+            apagada || !naTintaDaMarca ? "text-muted-foreground" : "text-primary-foreground",
           )}
         >
           {editada && (

@@ -21,7 +21,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const ORG = "00000000-0000-4000-8000-0000000000aa";
@@ -155,6 +155,8 @@ describe("#3876 — o seletor mostra a fila com a cor dela", () => {
         />
       </QueryClientProvider>,
     );
+    // O seletor mora na gaveta "Filtros" (desenho aprovado do protótipo).
+    fireEvent.click(await screen.findByTestId("abrir-filtros"));
     const gatilho = await screen.findByTestId("filtro-de-fila");
     expect(gatilho.getAttribute("aria-label")).toBe("Filtrar por fila");
     expect(gatilho.textContent).toContain("Todas as filas");
@@ -172,6 +174,9 @@ describe("#3876 — o seletor mostra a fila com a cor dela", () => {
     );
     // A prova de que o componente montou: o campo de busca, que existe sempre.
     await screen.findByLabelText("Buscar conversas");
+    // Procura-se DENTRO da gaveta aberta — fechada, o "não está" seria de graça.
+    fireEvent.click(screen.getByTestId("abrir-filtros"));
+    await screen.findByTestId("gaveta-de-filtros");
     expect(screen.queryByTestId("filtro-de-fila")).toBeNull();
   });
 

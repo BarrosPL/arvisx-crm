@@ -17,7 +17,23 @@ import {
   recursosVisiveis,
   type StorageLeve,
 } from "@/lib/inbox/barra-de-respostas";
+import Link from "next/link";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { cn } from "@/lib/utils";
+
+/**
+ * O recurso como a barra o recebe: a resposta rápida inteira, que pode trazer o
+ * ATALHO (`message_templates.shortcut`). Opcional porque fixture e linha antiga
+ * não o têm — aí o botão mostra o título, como sempre.
+ */
+type RecursoDaBarra = Recurso & { shortcut?: string | null };
+
+/**
+ * O CHIP do protótipo (`.composer__res .chip`): pílula de 30px, fio forte,
+ * fonte mono de 12px. 44px no toque.
+ */
+const CHIP =
+  "inline-flex min-h-[30px] shrink-0 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 font-mono text-xs font-medium text-text-muted no-underline transition-colors hover:border-text-subtle hover:text-text disabled:cursor-not-allowed disabled:opacity-45 pointer-coarse:min-h-11";
 
 /**
  * A barra de recursos do Inbox (#2833): um botão por TÍTULO cadastrado. É o
@@ -93,7 +109,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
  * base sai byte a byte como antes.
  */
 interface Props {
-  recursos: Recurso[];
+  recursos: RecursoDaBarra[];
   onEscolher: (recurso: Recurso) => void;
   disabled?: boolean;
   /**
@@ -141,7 +157,7 @@ const ICONE_DO_CONTEUDO: Record<Exclude<ConteudoDeRespostaRapida, "texto">, stri
  * por resposta.
  */
 const CLASSE_DA_BARRA =
-  "flex w-full flex-nowrap items-center gap-1 overflow-x-auto overflow-y-hidden mb-1.5";
+  "flex w-full flex-nowrap items-center gap-1.5 overflow-x-auto overflow-y-hidden pb-1.5 mb-0.5 [scrollbar-width:none]";
 
 /**
  * O rótulo do botão: os ícones das mídias que o clique prepara, na ordem
@@ -176,7 +192,8 @@ export function BarraDeRecursos({
     setAberta(lerBarraAberta(guarda, chave));
   }, [guarda, chave]);
 
-  const daBarra = recursosDaBarra(recursos);
+  // `recursosDaBarra` só FILTRA (devolve os mesmos objetos): o atalho continua neles.
+  const daBarra = recursosDaBarra(recursos) as RecursoDaBarra[];
   if (daBarra.length === 0) return null;
 
   const { visiveis, restantes } = recursosVisiveis(daBarra, aberta);
@@ -201,7 +218,7 @@ export function BarraDeRecursos({
           type="button"
           aria-expanded={false}
           onClick={alternar}
-          className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
+          className={cn(CHIP, "border-dashed")}
         >
           {t("mais")} ({restantes})
         </button>
@@ -211,11 +228,16 @@ export function BarraDeRecursos({
           type="button"
           aria-expanded
           onClick={alternar}
-          className="shrink-0 rounded-full border border-dashed border-border px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
+          className={cn(CHIP, "border-dashed")}
         >
           {t("menos")}
         </button>
       )}
+      {/* "Ver todas" do protótipo: a tela de Respostas rápidas, onde elas são
+          cadastradas e organizadas. */}
+      <Link href="/app/templates" className={CHIP}>
+        {t("Ver todas")}
+      </Link>
     </>
   );
 
@@ -301,7 +323,7 @@ function GrupoEmPopup({
   onEscolher,
 }: {
   grupo: GrupoDeRespostas;
-  respostas: Recurso[];
+  respostas: RecursoDaBarra[];
   disabled: boolean;
   dica?: string;
   onEscolher: (recurso: Recurso) => void;
@@ -320,14 +342,14 @@ function GrupoEmPopup({
           // no gatilho também: um grupo que não abre sem explicação é pior que
           // um botão desligado.
           title={dica}
-          className="inline-flex shrink-0 items-center gap-1 rounded-full border border-border bg-card px-2.5 py-1 text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50 pointer-coarse:min-h-11"
+          className={CHIP}
         >
           {grupo.name}
           {/* A contagem é informação VISUAL: o nome acessível do gatilho é o
               nome do grupo ("Abordagem"), não "Abordagem 2". */}
           <span
             aria-hidden
-            className="rounded-full bg-muted px-1.5 text-[10px] tabular-nums text-muted-foreground"
+            className="rounded-full bg-surface-elevated px-1.5 text-[10px] tabular-nums text-text-muted"
           >
             {respostas.length}
           </span>
@@ -378,7 +400,7 @@ function BotaoDeRecurso({
   bloco = false,
   onEscolher,
 }: {
-  recurso: Recurso;
+  recurso: RecursoDaBarra;
   disabled: boolean;
   dica?: string;
   bloco?: boolean;
@@ -393,6 +415,12 @@ function BotaoDeRecurso({
   const motivos = [dica, leitura.ok ? undefined : t(leitura.motivo)].filter(
     (motivo): motivo is string => motivo !== undefined,
   );
+  // Na barra o chip mostra o ATALHO, como no protótipo (`/oi`); o título vai
+  // para a dica. Sem atalho cadastrado, o título continua sendo o rótulo. No
+  // painel do grupo (`bloco`) a lista segue pelo título, que é como se escolhe.
+  const atalho = recurso.shortcut?.trim().replace(/^\/+/, "");
+  const rotulo = !bloco && atalho ? `/${atalho}` : recurso.title;
+  const dicaPadrao = t("Prepara no compositor — você revisa e envia");
   return (
     <button
       type="button"
@@ -400,14 +428,19 @@ function BotaoDeRecurso({
       data-recurso-id={recurso.id}
       data-recurso-tipo={leitura.ok ? leitura.tipo : "invalida"}
       onClick={() => onEscolher(recurso)}
-      title={motivos.length ? motivos.join(" — ") : t("Prepara no compositor — você revisa e envia")}
+      title={[
+        rotulo !== recurso.title ? recurso.title : undefined,
+        motivos.length ? motivos.join(" — ") : dicaPadrao,
+      ]
+        .filter(Boolean)
+        .join(" — ")}
       className={
         bloco
-          ? "flex min-h-11 w-full items-center rounded-md px-2 py-1.5 text-left text-xs font-medium text-foreground transition-colors hover:bg-muted disabled:opacity-50 lg:min-h-0"
-          : "shrink-0 rounded-full border border-border bg-muted/60 px-2.5 py-1 text-xs font-medium transition-colors hover:bg-muted disabled:opacity-50"
+          ? "flex min-h-11 w-full items-center rounded-sm px-2 py-1.5 text-left text-xs font-medium text-text transition-colors hover:bg-surface-elevated disabled:opacity-50 lg:min-h-0"
+          : CHIP
       }
     >
-      {rotuloDoBotao(leitura, recurso.title)}
+      {rotuloDoBotao(leitura, rotulo)}
     </button>
   );
 }

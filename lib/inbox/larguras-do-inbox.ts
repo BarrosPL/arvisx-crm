@@ -20,7 +20,7 @@
  *      empurrar a conversa para fora da tela).
  *
  *   2. MEMÓRIA POR FAIXA, não por breakpoint de CSS. `md`, `xl` e `2xl` têm
- *      padrões DIFERENTES (300/272/300 na lista), então uma largura só de
+ *      padrões DIFERENTES (300/320/380 na lista), então uma largura só de
  *      "desktop" brigaria entre notebook e monitor: quem estica a lista no
  *      notebook a estica a 500px e, no 27", a mesma chave derrubaria a
  *      conversa. Cada faixa guarda a sua.
@@ -34,7 +34,10 @@
  * sem jsdom e sem mock de navegador.
  */
 
-/** Faixa de viewport do Tailwind que define o FORMATO da grade. */
+/**
+ * Faixa de viewport que define o FORMATO da grade. `md` e `xl` são os do
+ * Tailwind; `2xl` começa em 1360px (o corte do protótipo), ver `FAIXAS`.
+ */
 export type FaixaId = "md" | "xl" | "2xl";
 
 export interface LargurasDoInbox {
@@ -44,7 +47,7 @@ export interface LargurasDoInbox {
 
 export interface Faixa {
   id: FaixaId;
-  /** Início da faixa em px de viewport — igual ao breakpoint do Tailwind. */
+  /** Início da faixa em px de viewport — igual ao corte do `grid-cols` do layout. */
   min: number;
   /** Padrão da lista, igual ao `grid-cols` de hoje nesta faixa. */
   lista: number;
@@ -60,10 +63,25 @@ export const CONVERSA_MINIMA = 420;
 /** Passo da seta do teclado, igual ao do explorador de dados. */
 export const PASSO_TECLADO = 16;
 
-/** Da faixa maior para a menor: `find` devolve a primeira que cabe. */
+/**
+ * Da faixa maior para a menor: `find` devolve a primeira que cabe.
+ *
+ * AS MEDIDAS DO PROTÓTIPO APROVADO (`.inbox--panel` em `app.css` do
+ * frontend-novo): `380px 1fr 340px` a partir de 1360px de janela. A faixa
+ * larga nasce ali, e não no `2xl` do Tailwind (1536): entre 1360 e 1535 a
+ * grade antiga ficava em 272/296 e a lista cortava o nome que o protótipo
+ * mostra inteiro. O id continua `2xl` de propósito — é a chave do
+ * `localStorage` (`inbox:divisorias:2xl`), e trocá-la jogaria fora a largura
+ * que cada pessoa já ajustou. O CSS da faixa é `min-[85rem]:` no layout.
+ *
+ * Entre 1280 e 1359 o protótipo pede `360px 1fr 320px`, e aí sobram 360px de
+ * conversa (1280 menos os 240 do menu): abaixo do piso de 420 e dos 370 do
+ * compositor. A faixa `xl` fica em 320/300, o mais perto do desenho que ainda
+ * deixa a conversa com 420px.
+ */
 export const FAIXAS: readonly Faixa[] = [
-  { id: "2xl", min: 1536, lista: 300, ficha: 320, temFicha: true },
-  { id: "xl", min: 1280, lista: 272, ficha: 296, temFicha: true },
+  { id: "2xl", min: 1360, lista: 380, ficha: 340, temFicha: true },
+  { id: "xl", min: 1280, lista: 320, ficha: 300, temFicha: true },
   { id: "md", min: 768, lista: 300, ficha: 300, temFicha: false },
 ];
 

@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
@@ -14,13 +14,13 @@ import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
  * funil, as metas por vendedor e o Faturamento (que leem o `value_cents`
  * oficial) mentiam.
  *
- * Esta fatia acrescenta o campo logo abaixo de "Etapa do funil", gravando pelo
+ * Esta fatia acrescenta o campo no negócio em destaque (hoje, acima do "Mover para"), gravando pelo
  * MESMO caminho do quadro (`PATCH /api/v1/leads/[id]` via `useEditLead`), com a
  * MESMA régua de moeda (`parseReaisToCents`, `lib/money.ts`) e a MESMA
  * permissão de editar o card (`agent`+, o piso que a rota de escrita exige).
  *
  * Os casos, um a um:
- *  1) o campo aparece ABAIXO de "Etapa do funil", aceita «1.234,56» e grava
+ *  1) o campo aparece ACIMA do "Mover para" (protótipo), aceita «1.234,56» e grava
  *     `value_cents: 123456` — inteiro de centavos, não float;
  *  2) quem está abaixo do piso (viewer) VÊ o valor e NÃO recebe input;
  *  3) campo vazio não apaga o valor existente em silêncio: nada é enviado;
@@ -153,15 +153,16 @@ describe("painel do inbox — quem pode apagar venda (#5087)", () => {
 });
 
 describe("painel do inbox — valor do negócio editável", () => {
-  it("1. o campo aparece abaixo de 'Etapa do funil' e grava «1.234,56» como 123456 centavos", async () => {
+  it("1. o campo aparece acima do 'Mover para' (protótipo) e grava «1.234,56» como 123456 centavos", async () => {
     renderPainel();
     const user = userEvent.setup();
 
     const etapa = await screen.findByTestId("inbox-etapa-do-negocio");
     const bloco = await screen.findByTestId("inbox-valor-do-negocio");
-    // "logo abaixo de Etapa do funil": o bloco do valor vem DEPOIS do Select.
+    // A ordem do protótipo aprovado: "Valor previsto" e "Dias na etapa" na
+    // mesma linha, ANTES da faixa da etapa e do seletor "Mover para".
     expect(
-      etapa.compareDocumentPosition(bloco) & Node.DOCUMENT_POSITION_FOLLOWING,
+      bloco.compareDocumentPosition(etapa) & Node.DOCUMENT_POSITION_FOLLOWING,
     ).toBeTruthy();
 
     const campo = screen.getByTestId("inbox-valor-input") as HTMLInputElement;
@@ -223,9 +224,11 @@ describe("painel do inbox — Valor previsto só enquanto não há venda (#5124,
   it("5. sem venda: 'Valor previsto' com Salvar, e o bloco de vendas logo abaixo", async () => {
     renderPainel();
     const bloco = await screen.findByTestId("inbox-valor-do-negocio");
-    expect(bloco.textContent).toContain("Valor previsto (R$)");
+    // O rótulo do protótipo, com o símbolo da moeda colado no campo.
+    expect(screen.getByLabelText("Valor previsto")).toBe(screen.getByTestId("inbox-valor-input"));
+    expect(bloco.textContent).toContain("R$");
     const campo = screen.getByTestId("inbox-valor-input");
-    const vendas = within(bloco).getByTestId("vendas-do-negocio");
+    const vendas = await screen.findByTestId("vendas-do-negocio");
     expect(campo.compareDocumentPosition(vendas) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     // O "+" ao lado do campo saiu: a porta de registrar é o botão do bloco.
     expect(screen.queryByTestId("inbox-valor-registrar-venda")).toBeNull();
@@ -234,11 +237,12 @@ describe("painel do inbox — Valor previsto só enquanto não há venda (#5124,
   it("6. com venda registrada: o campo some e fica só o bloco de vendas", async () => {
     get.mockResolvedValue(resumo([{ ...NEGOCIO, valor_pelas_vendas: true }]));
     renderPainel();
-    const bloco = await screen.findByTestId("inbox-valor-do-negocio");
-    expect(within(bloco).getByTestId("vendas-do-negocio")).toBeTruthy();
+    // O bloco de vendas do negócio fica; o "Valor previsto", não.
+    const vendas = await screen.findByTestId("vendas-do-negocio");
+    expect(vendas).toBeTruthy();
     expect(screen.queryByTestId("inbox-valor-input")).toBeNull();
     expect(screen.queryByTestId("inbox-valor-salvar")).toBeNull();
     expect(screen.queryByTestId("inbox-valor-somente-leitura")).toBeNull();
-    expect(bloco.textContent).not.toContain("Valor previsto");
+    expect(screen.getByTestId("inbox-negocio-em-destaque").textContent).not.toContain("Valor previsto");
   });
 });

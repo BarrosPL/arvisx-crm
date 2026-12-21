@@ -1,3 +1,4 @@
+import { fileURLToPath as __fup } from "node:url";
 /** Configuração da fotografia: idioma real da conta, controles nativos e saída separados. */
 import { existsSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -6,7 +7,7 @@ import type { Alvo } from "./licao";
 
 import { idiomaDaCaptura } from "./configuracao";
 export { idiomaDaCaptura, pastaDaSaida, commitDaFoto, type IdiomaDaCaptura } from "./configuracao";
-const raiz = path.dirname(new URL(import.meta.url).pathname);
+const raiz = path.dirname(__fup(import.meta.url));
 
 function catalogo(nome: string): Record<string, string> {
   const arquivo = path.join(raiz, nome);

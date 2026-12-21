@@ -1,12 +1,14 @@
 /**
- * #3268 — a dica dos TRÊS ícones da linha de ações do compositor.
+ * #3268 — a dica dos ÍCONES da caixa do compositor.
  *
- * O #3296 entregou as dicas do "+" (anexos) e do emoji; este arquivo fecha o
- * terceiro ("Sugerir resposta") e prova o contrato nos TRÊS de uma vez, pela
- * TELA e não pela leitura do fonte: passar o mouse mostra o balão com o rótulo
- * DAQUELE ícone, o foco por TECLADO também o mostra, e sair (ou perder o foco)
- * o esconde. Assim, tirar o `Tooltip` de qualquer um dos três gatilhos deixa o
- * caso daquele ícone vermelho.
+ * O #3296 entregou as dicas do clipe (anexos) e do emoji; o #3268 fechou o
+ * terceiro ("Sugerir resposta"). No design "Órbita" o "Sugerir resposta" virou
+ * botão de TEXTO na linha dos modos (o rótulo está à vista, a dica não teria o
+ * que acrescentar), e os ícones sem texto são o clipe e o emoji. O contrato é
+ * provado pela TELA e não pela leitura do fonte: passar o mouse mostra o balão
+ * com o rótulo DAQUELE ícone, o foco por TECLADO também o mostra, e sair (ou
+ * perder o foco) o esconde. Tirar o `Tooltip` de um dos gatilhos deixa o caso
+ * daquele ícone vermelho.
  */
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -25,9 +27,7 @@ vi.mock("@/lib/api/client", () => ({
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
 
 import { AttachMenu } from "@/components/inbox/composer/AttachMenu";
-import { DraftReplyButton } from "@/components/inbox/composer/DraftReplyButton";
 import { EmojiButton } from "@/components/inbox/composer/EmojiButton";
-import { Button } from "@/components/ui/button";
 import { Composer } from "@/components/inbox/Composer";
 
 // O Composer usa os hooks de envio/anexo; a linha de ações não depende deles.
@@ -71,14 +71,14 @@ beforeEach(() => {
   postMock.mockReset();
 });
 
-/** Os três ícones: como montar e qual é o rótulo/dica DAQUELE ícone. */
+/** Os ícones sem texto: como montar e qual é o rótulo/dica DAQUELE ícone. */
 const ICONES = [
   {
     nome: "anexos",
     rotulo: /anexar/i,
     dica: "Anexar",
     // A dica de outro ícone não pode vazar para este.
-    alheia: "Sugerir resposta",
+    alheia: "Emoji",
     montar: () => <AttachMenu onPick={vi.fn()} />,
   },
   {
@@ -87,13 +87,6 @@ const ICONES = [
     dica: "Emoji",
     alheia: "Anexar",
     montar: () => <EmojiButton onPick={vi.fn()} />,
-  },
-  {
-    nome: "Sugerir resposta",
-    rotulo: /sugerir resposta/i,
-    dica: "Sugerir resposta",
-    alheia: "Anexar",
-    montar: () => <DraftReplyButton conversationId="conv-1" onDraft={vi.fn()} />,
   },
 ] as const;
 
@@ -138,8 +131,8 @@ describe.each(ICONES)("dica do ícone de $nome (#3268)", ({ rotulo, dica, alheia
   });
 });
 
-describe("a dica não muda a linha de ações do compositor", () => {
-  it("os três gatilhos seguem filhos DIRETOS da linha, com a classe de antes", () => {
+describe("a dica não muda a caixa do compositor", () => {
+  it("clipe e emoji seguem filhos DIRETOS da caixa; o 'Sugerir resposta' é texto na linha dos modos", () => {
     const qc = new QueryClient();
     render(
       <QueryClientProvider client={qc}>
@@ -148,32 +141,19 @@ describe("a dica não muda a linha de ações do compositor", () => {
     );
 
     const anexos = screen.getByRole("button", { name: /anexar/i });
-    const linha = anexos.parentElement;
-    // A fileira é a mesma (`flex items-end gap-2`) e nada foi inserido entre ela
-    // e os botões: Provider/Tooltip/Trigger do Radix não criam nó no DOM.
-    expect(linha?.className).toContain("items-end");
-    expect(screen.getByRole("button", { name: /emoji/i }).parentElement).toBe(linha);
-    expect(screen.getByRole("button", { name: /sugerir resposta/i }).parentElement).toBe(linha);
+    const caixa = screen.getByTestId("caixa-do-composer");
+    // Nada foi inserido entre a caixa e os botões: Provider/Tooltip/Trigger do
+    // Radix não criam nó no DOM.
+    expect(anexos.parentElement).toBe(caixa);
+    expect(caixa.className).toContain("items-end");
+    expect(screen.getByRole("button", { name: /emoji/i }).parentElement).toBe(caixa);
+    // O "Sugerir resposta" mostra o rótulo: o nome acessível é o texto visível
+    // (axe label-content-name-mismatch), e ele não mora na caixa do campo.
+    const sugerir = screen.getByRole("button", { name: /sugerir resposta/i });
+    expect(sugerir).toHaveTextContent("Sugerir resposta");
+    expect(caixa.contains(sugerir)).toBe(false);
 
     // O balão fechado não ocupa lugar nenhum na fileira.
     expect(screen.queryByRole("tooltip")).not.toBeInTheDocument();
-  });
-
-  it("o botão do 'Sugerir resposta' mantém exatamente a classe de um Button size=\"icon\" sem dica", () => {
-    render(wrap(<DraftReplyButton conversationId="conv-1" onDraft={vi.fn()} />));
-    const comDica = screen.getByRole("button", { name: /sugerir resposta/i });
-
-    const { unmount } = render(
-      <Button
-        type="button"
-        size="icon"
-        variant="ghost"
-        className="h-9 w-9 shrink-0"
-        aria-label="referência"
-      />,
-    );
-    const semDica = screen.getByRole("button", { name: "referência" });
-    expect(comDica.className).toBe(semDica.className);
-    unmount();
   });
 });

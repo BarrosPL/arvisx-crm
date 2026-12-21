@@ -108,32 +108,31 @@ export function NoteCard({ note, onDelete }: Props) {
   const time = format(new Date(note.created_at), "HH:mm", { locale: localeDaData });
 
   return (
-    <div className="group flex w-full min-w-0 justify-center px-4 py-1">
-      <div className="max-w-[85%] min-w-0 rounded-lg border border-dashed border-warning/60 bg-warning-bg px-3 py-2 text-sm text-warning-fg">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-1.5 text-[11px] font-semibold opacity-80">
-            <NoteIcon size={12} weight="fill" aria-hidden />
-            <span>{note.created_by_name ?? t("Alguém")}</span>
-            <span aria-hidden>·</span>
-            <span>{t("Nota interna · só o time vê")}</span>
-          </div>
-          {onDelete && (
-            // Visível por padrão (toque e leitor de tela), escondido SÓ onde
-            // existe hover, revelado pelo hover do grupo e pelo foco do
-            // teclado — o mesmo contrato do botão de opções da mensagem em
-            // `MessageBubble.tsx` (#4562). Antes o `opacity-0` era
-            // incondicional: quem tabulava até aqui pousava num botão
-            // invisível, e no celular ele nunca aparecia.
-            <button
-              type="button"
-              onClick={onDelete}
-              className="opacity-100 transition-opacity hover:text-destructive [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1 rounded-md"
-              aria-label={t("Excluir nota")}
-            >
-              <Trash size={12} weight="bold" />
-            </button>
-          )}
-        </div>
+    // Design "Órbita": a `.msg--note` do protótipo — a linha "Fulana · Nota
+    // interna · só o time vê" FORA do balão, em âmbar, e o balão listrado de
+    // borda tracejada ocupando a largura do fio.
+    <div className="group flex w-full min-w-0 flex-col gap-[3px] px-4 py-[5px] lg:px-8">
+      <div className="flex items-center gap-1 px-1 text-[11px] font-semibold text-warning-fg">
+        <NoteIcon size={14} weight="fill" aria-hidden />
+        <span>{note.created_by_name ?? t("Alguém")}</span>
+        <span aria-hidden>·</span>
+        <span>{t("Nota interna · só o time vê")}</span>
+        {onDelete && (
+          // Visível por padrão (toque e leitor de tela), escondido SÓ onde
+          // existe hover, revelado pelo hover do grupo e pelo foco do
+          // teclado — o mesmo contrato do botão de opções da mensagem em
+          // `MessageBubble.tsx` (#4562). 24px de alvo, no mínimo.
+          <button
+            type="button"
+            onClick={onDelete}
+            className="inline-grid h-6 w-6 place-items-center rounded-md text-text-subtle opacity-100 transition-opacity hover:text-destructive [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1"
+            aria-label={t("Excluir nota")}
+          >
+            <Trash size={14} weight="bold" />
+          </button>
+        )}
+      </div>
+      <div className="min-w-0 rounded-[10px] border border-dashed border-warning/45 bg-[repeating-linear-gradient(-45deg,var(--color-warning-bg),var(--color-warning-bg)_8px,color-mix(in_srgb,var(--color-warning-bg)_70%,var(--color-surface))_8px,color-mix(in_srgb,var(--color-warning-bg)_70%,var(--color-surface))_16px)] px-3 py-[9px] text-sm leading-[1.45] text-foreground">
         <NoteMedia note={note} />
         {/* Nota só de anexo (imagem colada sem legenda) chega com `body` vazio:
             renderizar o `<p>` assim mesmo deixaria um parágrafo fantasma de
@@ -144,7 +143,7 @@ export function NoteCard({ note, onDelete }: Props) {
             como `@[Ana Lima](mencao:2f9c…)` — o token é coisa de banco. O nome
             vem do próprio corpo, sem ir buscar cadastro em lugar nenhum. */}
         {note.body && (
-          <p className="mt-1 whitespace-pre-wrap wrap-anywhere leading-snug">
+          <p className="whitespace-pre-wrap wrap-anywhere">
             {partesDoCorpo(note.body).map((parte, i) =>
               parte.mencao ? (
                 <span key={i} className="rounded-sm bg-warning/25 px-0.5 font-semibold">
@@ -156,7 +155,7 @@ export function NoteCard({ note, onDelete }: Props) {
             )}
           </p>
         )}
-        <div className="mt-1 text-right text-[10px] opacity-70">{time}</div>
+        <div className="mt-1 text-right text-[11px] text-text-subtle">{time}</div>
       </div>
     </div>
   );

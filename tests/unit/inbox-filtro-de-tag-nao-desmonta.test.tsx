@@ -20,13 +20,22 @@
  * sua válvula.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
 import type * as CanaisModule from "@/hooks/channels/useChannelSessions";
 import type { ChannelSession } from "@/hooks/channels/useChannelSessions";
 import type { ActiveOrg } from "@/lib/auth/types";
+
+
+/**
+ * Os seletores da lista moram na gaveta "Filtros" (o funil ao lado da busca,
+ * desenho aprovado do protótipo): abre-se a gaveta antes de procurá-los.
+ */
+function abrirGavetaDeFiltros(): void {
+  fireEvent.click(screen.getByTestId("abrir-filtros"));
+}
 
 const activeOrgRef: { current: ActiveOrg | null } = { current: null };
 vi.mock("@/hooks/auth/AuthProvider", () => ({
@@ -90,6 +99,7 @@ async function abreOMenu() {
   // vermelho que não ensina nada.
   const user = userEvent.setup({ delay: null });
   const tela = render(<InboxFilters value={VALUE} onChange={() => {}} />);
+  abrirGavetaDeFiltros();
   await user.click(screen.getByRole("button", { name: GATILHO }));
   expect(screen.getByRole("menuitemcheckbox", { name: /vip/ })).toBeInTheDocument();
   expect(screen.getByRole("menuitemcheckbox", { name: /retorno/ })).toBeInTheDocument();
@@ -137,6 +147,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     tagsRef.current = [];
     tagsDoContatoRef.current = [];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(gatilho()).not.toBeInTheDocument();
   });
 
@@ -149,6 +160,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     tagsRef.current = undefined;
     tagsDoContatoRef.current = undefined;
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(gatilho()).toBeInTheDocument();
   });
 
@@ -156,6 +168,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     tagsRef.current = ["retorno"];
     tagsDoContatoRef.current = [];
     render(<InboxFilters value={{ ...VALUE, tag: "apagada" }} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(gatilho()).toBeInTheDocument();
   });
 
@@ -169,6 +182,7 @@ describe("não-regressão: o que a condicional protegia", () => {
     render(
       <InboxFilters value={{ ...VALUE, tag: ["retorno", "apagada"] }} onChange={() => {}} />,
     );
+    abrirGavetaDeFiltros();
     expect(gatilho()).toBeInTheDocument();
   });
 });
@@ -182,6 +196,7 @@ describe("o modo E/OU marca só o modo ativo (#1274)", () => {
     render(
       <InboxFilters value={{ ...VALUE, tag: ["vip", "retorno"], tagMode }} onChange={() => {}} />,
     );
+    abrirGavetaDeFiltros();
     await user.click(screen.getByRole("button", { name: GATILHO }));
     return {
       e: screen.getByRole("menuitemradio", { name: "Todas (E)" }),

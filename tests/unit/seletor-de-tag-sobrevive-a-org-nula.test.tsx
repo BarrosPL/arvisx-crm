@@ -22,12 +22,21 @@
  * do menu durante a oscilação, e não há como desmarcá-la.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 import { InboxFilters, type InboxFiltersValue } from "@/components/inbox/InboxFilters";
 import type * as CanaisModule from "@/hooks/channels/useChannelSessions";
 import type { ActiveOrg } from "@/lib/auth/types";
+
+
+/**
+ * Os seletores da lista moram na gaveta "Filtros" (o funil ao lado da busca,
+ * desenho aprovado do protótipo): abre-se a gaveta antes de procurá-los.
+ */
+function abrirGavetaDeFiltros(): void {
+  fireEvent.click(screen.getByTestId("abrir-filtros"));
+}
 
 const activeOrgRef: { current: ActiveOrg | null } = { current: null };
 const tagsRef: { current: string[] } = { current: [] };
@@ -78,11 +87,13 @@ afterEach(cleanup);
 describe("seletor de etiqueta x vocabulário voltando a undefined (dublês que respeitam orgId)", () => {
   it("com org resolvida, o seletor está na tela", () => {
     render(<InboxFilters value={base} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(gatilho()).not.toBeNull();
   });
 
   it("vocabulário indefinido (org nula no dublê): o seletor permanece", () => {
     const { rerender } = render(<InboxFilters value={base} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(gatilho()).not.toBeNull();
 
     activeOrgRef.current = null;
@@ -98,6 +109,7 @@ describe("seletor de etiqueta x vocabulário voltando a undefined (dublês que r
     // `undefined`, quem o mantém conhecido é o `ultimoVocabulario`.
     const comFiltro: InboxFiltersValue = { ...base, tag: "apagada" };
     const { rerender } = render(<InboxFilters value={comFiltro} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
 
     activeOrgRef.current = null;
     rerender(<InboxFilters value={{ ...comFiltro }} onChange={() => {}} />);

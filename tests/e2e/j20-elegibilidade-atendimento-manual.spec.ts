@@ -266,6 +266,8 @@ test.describe("J20.18 — resposta manual pelo celular pausa a IA (sem apagar a 
         page.getByTestId("badge-atendimento-humano"),
         "conversa com a IA pausada não pode ter a mesma cara de uma normal",
       ).toBeVisible({ timeout: 30_000 });
+      // Desde o cabeçalho "Órbita" (uma faixa de 64px) o devolver mora no ⋯.
+      await page.getByTestId("menu-de-acoes").click();
       const devolver = page.getByTestId("devolver-ao-automatico");
       await expect(devolver).toBeVisible();
       await captura(page, "18-ia-pausada-por-resposta-manual");

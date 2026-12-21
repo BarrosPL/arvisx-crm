@@ -90,7 +90,8 @@ import {
   type StorageLeve,
 } from "@/lib/inbox/larguras-do-inbox";
 
-const CHAVE_XL = "inbox:divisorias:xl";
+/** A faixa larga (1360px ou mais) guarda na chave `2xl` — ver `FAIXAS`. */
+const CHAVE_LARGA = "inbox:divisorias:2xl";
 
 /** Storage em memória: mesma semântica, sem depender do jsdom. */
 function storageFalso(inicial: Record<string, string> = {}): StorageLeve & {
@@ -126,7 +127,7 @@ describe("a regra pura — limites, piso da conversa e memória por faixa", () =
   });
 
   it("o piso da conversa aperta o teto das colunas e nunca o piso delas", () => {
-    // Grade de 1040 (1280 menos a navegação e o padding, medido no layout):
+    // Grade de 1040 (1280 menos os 240 da navegação — a grade ocupa a folha inteira):
     // lista 520 + ficha 296 deixaria 224px de conversa — o teto cede até 324.
     const apertado = resolverLarguras({
       lista: 520,
@@ -247,9 +248,13 @@ describe("a regra pura — limites, piso da conversa e memória por faixa", () =
     expect(moverPorSeta("lista", 300, "ArrowUp")).toBeNull();
   });
 
-  it("a faixa segue o breakpoint do Tailwind e some abaixo do md", () => {
+  it("a faixa segue o corte do layout e some abaixo do md", () => {
     expect(faixaDaLargura(1600)?.id).toBe("2xl");
-    expect(faixaDaLargura(1440)?.id).toBe("xl");
+    // A faixa larga começa em 1360, o corte do protótipo aprovado — não no
+    // 1536 do `2xl` do Tailwind.
+    expect(faixaDaLargura(1440)?.id).toBe("2xl");
+    expect(faixaDaLargura(1360)?.id).toBe("2xl");
+    expect(faixaDaLargura(1359)?.id).toBe("xl");
     expect(faixaDaLargura(1024)?.id).toBe("md");
     expect(faixaDaLargura(767)).toBeNull();
     expect(faixaDaLargura(0)).toBeNull();
@@ -260,7 +265,7 @@ describe("a regra pura — limites, piso da conversa e memória por faixa", () =
 /* ─── A alça na tela ──────────────────────────────────────────────────── */
 
 /** Largura da grade devolvida pelo `getBoundingClientRect` de todo elemento. */
-let larguraGrade = 1040;
+let larguraGrade = 1200;
 
 function janelaEm(largura: number): void {
   Object.defineProperty(window, "innerWidth", { value: largura, configurable: true, writable: true });
@@ -315,8 +320,8 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
 
   beforeEach(() => {
     window.localStorage.clear();
-    larguraGrade = 1040;
-    janelaEm(1440); // faixa xl: padrão 272 (lista) / 296 (ficha)
+    larguraGrade = 1200;
+    janelaEm(1440); // faixa larga (1360+): padrão 380 (lista) / 340 (ficha), grade de 1200
     window.HTMLElement.prototype.setPointerCapture = vi.fn();
     window.HTMLElement.prototype.releasePointerCapture = vi.fn();
     window.HTMLElement.prototype.hasPointerCapture = vi.fn(() => false);
@@ -336,11 +341,11 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     const lista = await alca(0);
     const ficha = await alca(1);
     expect(lista).toHaveAttribute("aria-orientation", "vertical");
-    expect(lista).toHaveAttribute("aria-valuenow", "272");
+    expect(lista).toHaveAttribute("aria-valuenow", "380");
     expect(lista).toHaveAttribute("aria-valuemin", "240");
     expect(lista).toHaveAttribute("aria-valuemax", "520");
     expect(lista).toHaveAttribute("tabindex", "0");
-    expect(ficha).toHaveAttribute("aria-valuenow", "296");
+    expect(ficha).toHaveAttribute("aria-valuenow", "340");
     expect(ficha).toHaveAttribute("aria-valuemin", "260");
     expect(ficha).toHaveAttribute("aria-valuemax", "560");
     // Sem ajuste nenhum a grade é a do CSS: o estilo inline não existe.
@@ -351,18 +356,18 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     montar();
     const lista = await alca(0);
     fireEvent.keyDown(lista, { key: "ArrowRight" });
-    expect(lista).toHaveAttribute("aria-valuenow", String(272 + PASSO_TECLADO));
+    expect(lista).toHaveAttribute("aria-valuenow", String(380 + PASSO_TECLADO));
     fireEvent.keyDown(lista, { key: "ArrowRight" });
-    expect(lista).toHaveAttribute("aria-valuenow", String(272 + 2 * PASSO_TECLADO));
+    expect(lista).toHaveAttribute("aria-valuenow", String(380 + 2 * PASSO_TECLADO));
     // A tecla que não ajusta largura não muda nada.
     fireEvent.keyDown(lista, { key: "Enter" });
-    expect(lista).toHaveAttribute("aria-valuenow", String(272 + 2 * PASSO_TECLADO));
+    expect(lista).toHaveAttribute("aria-valuenow", String(380 + 2 * PASSO_TECLADO));
 
-    expect(JSON.parse(window.localStorage.getItem(CHAVE_XL) ?? "null")).toEqual({
-      lista: 272 + 2 * PASSO_TECLADO,
-      ficha: 296,
+    expect(JSON.parse(window.localStorage.getItem(CHAVE_LARGA) ?? "null")).toEqual({
+      lista: 380 + 2 * PASSO_TECLADO,
+      ficha: 340,
     });
-    expect(grade().style.gridTemplateColumns).toBe("304px minmax(0px, 1fr) 296px");
+    expect(grade().style.gridTemplateColumns).toBe("412px minmax(0px, 1fr) 340px");
   });
 
   it("arrastar prende no limite e no piso da conversa, e persiste no pointerup", async () => {
@@ -372,7 +377,7 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     fireEvent.pointerDown(lista, { button: 0, pointerId: 1 });
     // 600px passaria do teto E roubaria a conversa: o piso de 420 manda.
     fireEvent.pointerMove(window, { clientX: 600 });
-    expect(lista).toHaveAttribute("aria-valuenow", String(1040 - 296 - CONVERSA_MINIMA));
+    expect(lista).toHaveAttribute("aria-valuenow", String(1200 - 340 - CONVERSA_MINIMA));
 
     // Muito à esquerda: trava no piso da própria lista.
     fireEvent.pointerMove(window, { clientX: 40 });
@@ -383,9 +388,9 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     expect(lista).toHaveAttribute("aria-valuenow", "300");
     fireEvent.pointerUp(window);
 
-    expect(JSON.parse(window.localStorage.getItem(CHAVE_XL) ?? "null")).toEqual({
+    expect(JSON.parse(window.localStorage.getItem(CHAVE_LARGA) ?? "null")).toEqual({
       lista: 300,
-      ficha: 296,
+      ficha: 340,
     });
   });
 
@@ -400,11 +405,11 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     expect(agora).toBeLessThanOrEqual(LIMITES_FICHA.max);
     expect(agora).toBeGreaterThanOrEqual(LIMITES_FICHA.min);
     expect(
-      1040 - Number(alcaAgora(0).getAttribute("aria-valuenow")) - agora,
+      1200 - Number(alcaAgora(0).getAttribute("aria-valuenow")) - agora,
     ).toBe(CONVERSA_MINIMA);
     fireEvent.pointerUp(window);
 
-    expect(JSON.parse(window.localStorage.getItem(CHAVE_XL) ?? "null")).toEqual({
+    expect(JSON.parse(window.localStorage.getItem(CHAVE_LARGA) ?? "null")).toEqual({
       lista: Number(alcaAgora(0).getAttribute("aria-valuenow")),
       ficha: agora,
     });
@@ -417,24 +422,24 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     fireEvent.pointerDown(lista, { button: 0, pointerId: 1 });
     fireEvent.pointerMove(window, { clientX: 500 });
     fireEvent.pointerUp(window);
-    expect(lista).toHaveAttribute("aria-valuenow", "324");
-    expect(window.localStorage.getItem(CHAVE_XL)).not.toBeNull();
+    expect(lista).toHaveAttribute("aria-valuenow", String(1200 - 340 - CONVERSA_MINIMA));
+    expect(window.localStorage.getItem(CHAVE_LARGA)).not.toBeNull();
 
     fireEvent.doubleClick(lista);
-    expect(lista).toHaveAttribute("aria-valuenow", "272");
-    expect(window.localStorage.getItem(CHAVE_XL)).toBeNull();
+    expect(lista).toHaveAttribute("aria-valuenow", "380");
+    expect(window.localStorage.getItem(CHAVE_LARGA)).toBeNull();
     expect(grade().style.gridTemplateColumns).toBe("");
   });
 
   it("a largura salva da faixa volta ao montar, já com o clamp aplicado", async () => {
-    window.localStorage.setItem(CHAVE_XL, JSON.stringify({ lista: 600, ficha: 296 }));
+    window.localStorage.setItem(CHAVE_LARGA, JSON.stringify({ lista: 600, ficha: 340 }));
     montar();
     const lista = await alca(0);
     const ficha = await alca(1);
     // 600 não cabe (teto 520) e ainda roubaria a conversa: fica o que sobra.
-    expect(lista).toHaveAttribute("aria-valuenow", String(1040 - 296 - CONVERSA_MINIMA));
-    expect(ficha).toHaveAttribute("aria-valuenow", "296");
-    expect(grade().style.gridTemplateColumns).toBe("324px minmax(0px, 1fr) 296px");
+    expect(lista).toHaveAttribute("aria-valuenow", String(1200 - 340 - CONVERSA_MINIMA));
+    expect(ficha).toHaveAttribute("aria-valuenow", "340");
+    expect(grade().style.gridTemplateColumns).toBe("440px minmax(0px, 1fr) 340px");
   });
 
   it("recolhido o divisor da lista aproveita o espaço da ficha; aberto, o teto é o de hoje (#3046)", async () => {
@@ -463,17 +468,17 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
     expect(maxRecolhido).toBeGreaterThan(maxAberto);
     expect(maxRecolhido).toBe(LIMITES_LISTA.max);
     // (ii) aberto, o valor é IDÊNTICO ao de hoje: o piso da conversa manda.
-    expect(maxAberto).toBe(1040 - 296 - CONVERSA_MINIMA);
+    expect(maxAberto).toBe(1200 - 340 - CONVERSA_MINIMA);
   });
 
   it("a largura salva grande é limitada pelo teto do estado ATUAL do painel (#3046)", async () => {
     // Mesma largura salva (520, esticada com o painel recolhido) nos dois estados.
-    window.localStorage.setItem(CHAVE_XL, JSON.stringify({ lista: 520, ficha: 296 }));
+    window.localStorage.setItem(CHAVE_LARGA, JSON.stringify({ lista: 520, ficha: 340 }));
 
     const aberta = montar();
     // Aberto, o teto de hoje volta a valer: quem limita é o resolverLarguras,
     // nunca a chave de storage.
-    expect(await alca(0)).toHaveAttribute("aria-valuenow", String(1040 - 296 - CONVERSA_MINIMA));
+    expect(await alca(0)).toHaveAttribute("aria-valuenow", String(1200 - 340 - CONVERSA_MINIMA));
     aberta.unmount();
 
     montar({ painelRecolhidoInicial: true });
@@ -482,7 +487,7 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
   });
 
   it("a faixa errada não rouba a largura da outra: xl salvo não mexe no md", async () => {
-    window.localStorage.setItem(CHAVE_XL, JSON.stringify({ lista: 500, ficha: 400 }));
+    window.localStorage.setItem(CHAVE_LARGA, JSON.stringify({ lista: 500, ficha: 400 }));
     janelaEm(1024); // faixa md: padrão da lista é 300, e sem ficha nenhuma
     montar();
     const lista = await alca(0);
@@ -494,12 +499,12 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
   it("seta direita na alça da ficha leva a alça para a direita (a ficha encolhe)", async () => {
     montar();
     const ficha = await alca(1);
-    expect(ficha.style.right).toBe("296px");
+    expect(ficha.style.right).toBe("340px");
     fireEvent.keyDown(ficha, { key: "ArrowRight" });
-    expect(ficha).toHaveAttribute("aria-valuenow", String(296 - PASSO_TECLADO));
-    expect(ficha.style.right).toBe(`${296 - PASSO_TECLADO}px`);
+    expect(ficha).toHaveAttribute("aria-valuenow", String(340 - PASSO_TECLADO));
+    expect(ficha.style.right).toBe(`${340 - PASSO_TECLADO}px`);
     fireEvent.keyDown(ficha, { key: "ArrowLeft" });
-    expect(ficha.style.right).toBe("296px");
+    expect(ficha.style.right).toBe("340px");
   });
 
   it("armazenamento bloqueado no navegador não derruba o Inbox", async () => {
@@ -515,9 +520,9 @@ describe("no layout — duas divisorias arrastáveis (#2579)", () => {
       expect(await screen.findByText("Selecione uma conversa")).toBeInTheDocument();
       const lista = await alca(0);
       fireEvent.keyDown(lista, { key: "ArrowRight" });
-      expect(lista).toHaveAttribute("aria-valuenow", String(272 + PASSO_TECLADO));
+      expect(lista).toHaveAttribute("aria-valuenow", String(380 + PASSO_TECLADO));
       fireEvent.doubleClick(lista);
-      expect(lista).toHaveAttribute("aria-valuenow", "272");
+      expect(lista).toHaveAttribute("aria-valuenow", "380");
     } finally {
       if (original) Object.defineProperty(window, "localStorage", original);
     }

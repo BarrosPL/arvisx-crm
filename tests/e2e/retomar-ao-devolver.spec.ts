@@ -195,6 +195,10 @@ async function conversaComPassagem(mensagens: Array<{ direction: "inbound" | "ou
 
 async function devolverPelaTela(conversationId: string, foto: string): Promise<void> {
   await pagina.goto(`/app/inbox/${conversationId}`);
+  // Desde o cabeçalho "Órbita" (uma faixa de 64px) o devolver mora no ⋯.
+  const menu = pagina.getByTestId("menu-de-acoes");
+  await expect(menu).toBeVisible({ timeout: ESPERA });
+  await menu.click();
   const botao = pagina.getByTestId("devolver-ao-automatico");
   await expect(botao).toBeVisible({ timeout: ESPERA });
   const resposta = pagina.waitForResponse(
@@ -204,7 +208,12 @@ async function devolverPelaTela(conversationId: string, foto: string): Promise<v
   expect((await resposta).status()).toBe(200);
   // A foto só depois de a TELA dizer que o automático voltou: o 200 chega antes
   // do re-render, e a captura mostrava o botão de devolver ainda no cabeçalho.
-  await expect(botao, "o cabeçalho ainda oferece devolver depois da devolução").toBeHidden({ timeout: ESPERA });
+  // O clique fecha o ⋯; reabre para ver que o devolver SAIU dele.
+  await expect(pagina.getByTestId("badge-atendimento-humano")).toHaveCount(0, { timeout: ESPERA });
+  await menu.click();
+  await expect(pagina.getByTestId("menu-de-acoes-conteudo")).toBeVisible();
+  await expect(botao, "o ⋯ ainda oferece devolver depois da devolução").toHaveCount(0, { timeout: ESPERA });
+  await pagina.keyboard.press("Escape");
   await pagina.screenshot({ path: path.join(EVIDENCIA, foto), fullPage: true });
 }
 

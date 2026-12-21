@@ -10,8 +10,8 @@
  *    `secundaria`. Uma única `dominante`; as laterais não podem repetir o peso
  *    da conversa (o defeito da issue era exatamente "as três com o mesmo peso").
  * 3. MEDIDA — a trilha da conversa, vinda de `gradeDoDesktop`, é a maior das
- *    três e pelo menos 1,4× a maior lateral, em `xl` (992px de grade) e `2xl`
- *    (1248px). Abaixo do `xl` a ficha não é coluna (é Sheet), por isso a regra
+ *    três e pelo menos 1,25× a maior lateral (a proporção do protótipo), em
+ *    `xl` (1040px de grade) e na faixa larga (1200px, a janela de 1440). Abaixo do `xl` a ficha não é coluna (é Sheet), por isso a regra
  *    de três trilhas só é exigida onde as três coexistem.
  * 4. CELULAR — o componente não impõe largura: nenhuma classe `w-[...]`; a
  *    ficha é a única declarada `somenteDesktop` e quem a esconde abaixo do `xl`
@@ -101,12 +101,13 @@ describe("hierarquia das colunas da Inbox (#5472)", () => {
     expect(colunaDeclarada("conversa").papel).toBe("dominante");
   });
 
-  it("a conversa fica com a maior trilha e >= 1,4x a maior lateral em xl e 2xl", () => {
+  it("a conversa fica com a maior trilha e >= 1,25x a maior lateral em xl e na faixa larga", () => {
     const medidas: Array<["xl" | "2xl", number]> = [
-      // Viewport menos a navegação (240px) e o `sm:p-6` do <main> (24px de cada
-      // lado). Medido na tela em 04/12: a 1280px a grade tem 992px, não 1040.
-      ["xl", 992],
-      ["2xl", 1248]
+      // Viewport menos a navegação (240px): a grade ocupa a folha inteira,
+      // sem o respiro do <main> (protótipo aprovado). 1280 → 1040 de grade;
+      // a faixa larga medida em 1440, a largura do print de referência → 1200.
+      ["xl", 1040],
+      ["2xl", 1200]
     ];
 
     for (const [id, larguraDaGrade] of medidas) {
@@ -114,16 +115,19 @@ describe("hierarquia das colunas da Inbox (#5472)", () => {
       const t = trilhas(gradeDoDesktop(f), larguraDaGrade);
       expect(t.conversa).toBeGreaterThan(t.lista);
       expect(t.conversa).toBeGreaterThan(t.ficha);
-      expect(t.conversa / Math.max(t.lista, t.ficha)).toBeGreaterThanOrEqual(1.4);
+      // 1,25×: a proporção do protótipo aprovado (480 de conversa contra 380
+      // de lista em 1440). O piso de 1,4× do #5472 era da grade antiga, de
+      // colunas laterais estreitas; o desenho aprovado dá mais lista.
+      expect(t.conversa / Math.max(t.lista, t.ficha)).toBeGreaterThanOrEqual(1.25);
 
       const fracao = fracaoDaConversa(f, larguraDaGrade);
       expect(fracao).not.toBeNull();
-      expect(fracao!).toBeGreaterThan(0.4);
+      expect(fracao!).toBeGreaterThanOrEqual(0.4);
     }
   });
 
   it("painel recolhido vira trilho de 44px e a conversa continua dominante", () => {
-    const t = trilhas(gradeDoDesktop(faixa("xl"), { painelRecolhido: true }), 992);
+    const t = trilhas(gradeDoDesktop(faixa("xl"), { painelRecolhido: true }), 1040);
     expect(t.ficha).toBe(44); // 2.75rem x 16px
     expect(LARGURA_DO_TRILHO_DO_PAINEL).toBe("2.75rem");
     expect(t.conversa).toBeGreaterThan(t.lista);
