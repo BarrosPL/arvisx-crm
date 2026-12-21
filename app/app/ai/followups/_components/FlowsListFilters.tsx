@@ -28,7 +28,9 @@ export function FlowsListFilters({ query, onQueryChange, buscaPeloGatilho = fals
         placeholder={buscaPeloGatilho ? t("Buscar por nome ou gatilho…") : t("Buscar por nome…")}
         value={query}
         onChange={(e) => onQueryChange(e.target.value)}
-        className="pl-9"
+        // O `K.search` do protótipo (mesmo visual da `BuscaDoKit` de components/ui), com o
+        // nome acessível "Buscar fluxos" que os testes e o leitor de tela usam.
+        className="h-10 rounded-sm border-transparent bg-surface-elevated pl-[38px] shadow-none placeholder:text-text-subtle hover:border-border-strong"
         aria-label={t("Buscar fluxos")}
       />
     </div>

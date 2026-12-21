@@ -1,5 +1,5 @@
 import { numerosDaListaDeFluxos } from "@/lib/followup/numeros-da-lista";
-import { ConfigurarAgentesMenu } from "@/app/app/ai/_components/ConfigurarAgentesMenu";
+import { ConfigurarAutomacoes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -55,7 +55,7 @@ export default async function FollowupFlowsPage() {
         acoes={
           <>
             {/* "Configurar" da área Automações (protótipo): a tela Automações das configurações. */}
-            {canWrite ? <ConfigurarAgentesMenu itens={[{ href: "/app/settings/automacoes", rotulo: "Automações" }]} /> : null}
+            {canWrite ? <ConfigurarAutomacoes /> : null}
             <div id="acoes-dos-follow-ups" className="contents" />
           </>
         }

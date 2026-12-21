@@ -9,8 +9,6 @@ import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import { FlowsList } from "../followups/_components/FlowsList";
 import { ComoUsar } from "./_components/ComoUsar";
 import { AbasDoAtendimento } from "./_components/AbasDoAtendimento";
-import { moduloLigado } from "@/lib/instalacao/modulos";
-import { createAdminClient } from "@/lib/supabase/admin";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
@@ -40,10 +38,6 @@ export default async function AtendimentoFlowsPage() {
   const numeros = await numerosDaListaDeFluxos(supabase, activeOrg.orgId, linhas, { etapas: true });
   const flows = linhas.map((l) => ({ ...l, ...numeros[l.id] }));
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
-  // As abas vizinhas só aparecem para quem alcança a tela delas: Setores com o
-  // módulo ligado; a Distribuição (Configurações) é de gerente em diante, como no menu.
-  const setores = await moduloLigado(createAdminClient(), "setores").catch(() => false);
-  const distribuicao = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
     <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
@@ -56,7 +50,7 @@ export default async function AtendimentoFlowsPage() {
         )}
         acoes={<div id="acoes-dos-fluxos-de-atendimento" className="contents" />}
       />
-      <AbasDoAtendimento t={t} setores={setores} distribuicao={distribuicao} />
+      <AbasDoAtendimento />
       <FlowsList
         initialData={flows}
         canWrite={canWrite}
