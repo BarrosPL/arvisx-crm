@@ -330,7 +330,7 @@ async function main(): Promise<void> {
 
   // O nome da organização aparece no seletor do menu ("E2E Test Org").
   await passo("nome da organização", async () => {
-    await q(`update organizations set name = 'Solar Comércio e Serviços' where id = $1`, [org]);
+    await q(`update organizations set display_name = 'Solar Comércio e Serviços' where id = $1`, [org]);
   });
 
   // O nome técnico das sessões do e2e ("e2e-escalacao-…") aparece no chip do
