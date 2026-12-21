@@ -139,5 +139,89 @@
    "evolucao-da-ia--resultado-e-travas--p3",
    "evolucao-da-ia--resultado-e-travas--p4"
   ]
+ },
+ "aparencia": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "aparencia--conhecendo-a-tela--p1",
+   "aparencia--conhecendo-a-tela--p2",
+   "aparencia--conhecendo-a-tela--p3",
+   "aparencia--conhecendo-a-tela--p4",
+   "aparencia--experimentar-e-aplicar--p1",
+   "aparencia--experimentar-e-aplicar--p2",
+   "aparencia--experimentar-e-aplicar--p3",
+   "aparencia--experimentar-e-aplicar--p4",
+   "aparencia--personalizar--p1",
+   "aparencia--personalizar--p2",
+   "aparencia--personalizar--p3",
+   "aparencia--personalizar--p4",
+   "aparencia--personalizar--p5",
+   "aparencia--duvidas-comuns--p1",
+   "aparencia--duvidas-comuns--p2",
+   "aparencia--duvidas-comuns--p3"
+  ]
+ },
+ "tipos-de-link-do-contato": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "tipos-de-link-do-contato--conhecendo-a-tela--p1",
+   "tipos-de-link-do-contato--conhecendo-a-tela--p2",
+   "tipos-de-link-do-contato--conhecendo-a-tela--p3",
+   "tipos-de-link-do-contato--escolher-os-tipos--p1",
+   "tipos-de-link-do-contato--escolher-os-tipos--p2",
+   "tipos-de-link-do-contato--escolher-os-tipos--p3",
+   "tipos-de-link-do-contato--duvidas-comuns--p1",
+   "tipos-de-link-do-contato--duvidas-comuns--p2",
+   "tipos-de-link-do-contato--duvidas-comuns--p3"
+  ]
+ },
+ "materiais-da-empresa": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "materiais-da-empresa--conhecendo-a-tela--p1",
+   "materiais-da-empresa--conhecendo-a-tela--p2",
+   "materiais-da-empresa--conhecendo-a-tela--p3",
+   "materiais-da-empresa--conhecendo-a-tela--p4",
+   "materiais-da-empresa--cadastrar-um-material--p1",
+   "materiais-da-empresa--cadastrar-um-material--p2",
+   "materiais-da-empresa--cadastrar-um-material--p3",
+   "materiais-da-empresa--cadastrar-um-material--p4",
+   "materiais-da-empresa--cadastrar-um-material--p5",
+   "materiais-da-empresa--duvidas-comuns--p1",
+   "materiais-da-empresa--duvidas-comuns--p2",
+   "materiais-da-empresa--duvidas-comuns--p3"
+  ]
+ },
+ "modulos-da-empresa": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "modulos-da-empresa--conhecendo-a-tela--p1",
+   "modulos-da-empresa--conhecendo-a-tela--p2",
+   "modulos-da-empresa--conhecendo-a-tela--p3",
+   "modulos-da-empresa--ligar-e-desligar--p1",
+   "modulos-da-empresa--ligar-e-desligar--p2",
+   "modulos-da-empresa--ligar-e-desligar--p3",
+   "modulos-da-empresa--ligar-e-desligar--p4"
+  ]
+ },
+ "servicos": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "servicos--conhecendo-a-tela--p1",
+   "servicos--conhecendo-a-tela--p2",
+   "servicos--conhecendo-a-tela--p3",
+   "servicos--conhecendo-a-tela--p4",
+   "servicos--conhecendo-a-tela--p5",
+   "servicos--cadastrar-um-servico--p1",
+   "servicos--cadastrar-um-servico--p2",
+   "servicos--cadastrar-um-servico--p3",
+   "servicos--cadastrar-um-servico--p4",
+   "servicos--cadastrar-um-servico--p5",
+   "servicos--cadastrar-um-servico--p6",
+   "servicos--variacoes-e-ajustes--p1",
+   "servicos--variacoes-e-ajustes--p2",
+   "servicos--variacoes-e-ajustes--p3",
+   "servicos--variacoes-e-ajustes--p4"
+  ]
  }
 }
