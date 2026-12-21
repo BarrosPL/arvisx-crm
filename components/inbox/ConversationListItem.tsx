@@ -700,7 +700,9 @@ export function ConversationListItem({
             data-quem={STATUS_ENCERRADOS.has(conversation.status) ? "encerrada" : comando.quem}
             title={rotuloDoComando}
             className={cn(
-              "inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap",
+              // Encolhe (o texto trunca) antes de empurrar o contador de não
+              // lidas para fora do cartão na coluna estreita.
+              "inline-flex h-6 max-w-full min-w-0 shrink items-center gap-1.5 rounded-full pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap",
               CLASSE_DA_PILULA[pilula.tom],
             )}
           >
