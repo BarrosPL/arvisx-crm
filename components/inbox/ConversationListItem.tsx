@@ -12,8 +12,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RotuloDoCanal } from "@/components/channels/RotuloDoCanal";
 import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
-import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
-import { useCoresDasEtiquetas } from "@/components/tags/CoresDasEtiquetas";
 import { BolinhaDoResponsavel, DiscoDoResponsavel } from "@/components/inbox/BolinhaDoResponsavel";
 import {
   comandoDaConversa,
@@ -34,7 +32,6 @@ import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { partesDoTrecho } from "@/lib/inbox/busca-em-mensagens";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { rotuloDoCanalDaConversa } from "@/lib/channels/estado";
-import { ordenarEtiquetasDaLista } from "@/lib/inbox/etiquetas-da-lista";
 /**
  * A régua do "quando" mora em `lib/i18n/hora-curta.ts` desde que o card do funil
  * precisou da MESMA resposta para a última mensagem do negócio. Aqui ela era
@@ -188,30 +185,10 @@ const CLASSE_DA_PILULA: Record<TomDaPilula, string> = {
 };
 
 /**
- * QUANTAS ETIQUETAS CABEM NA LINHA (#5212).
- *
- * Era 2, e só as do contato. A conversa também tem etiquetas — `conversations.tags`
- * já vem no `SELECT_COLS` do handler desde sempre — e na lista elas eram invisíveis:
- * a marca só aparecia depois de abrir a conversa. O teto sobe para 4 porque a fonte
- * dobrou, não por gosto: a faixa é `flex-wrap` e divide a linha com o selo de exemplo,
- * o atendente, o canal e o bloqueio. O que passa do teto vira `+N` com o `title`
- * listando as que ficaram de fora — o contrato do #3649, que continua de pé.
- * Uma constante só aqui porque a régua é dela, não de um `slice`: quem mudar o teto
- * muda um número, não caça dois literais `2` soltos na função.
+ * AS ETIQUETAS SAÍRAM DO CARTÃO (passada 2 do visual, 16/12/2026): o protótipo
+ * aprovado não as tem na lista. Elas continuam no cabeçalho da conversa (ao lado
+ * do nome, decisão de 21/12), no painel do contato e no filtro da lista.
  */
-const LIMITE_DE_TAGS_NA_LISTA = 4;
-/**
- * QUANTAS ETIQUETAS CABEM NO CARTÃO DO CELULAR (#5589).
- *
- * Abaixo do `md` o cartão divide 414 px com avatar, nome, hora e prévia — as
- * quatro etiquetas do computador quebravam a faixa em duas linhas em boa parte
- * dos cartões, e a linha inteira crescia. Duas devolvem a altura sem perder o
- * funil: o resto continua no `+N`, com o nome das escondidas no `title`.
- *
- * O teto do computador NÃO muda (`LIMITE_DE_TAGS_NA_LISTA`, #5212): a regra é
- * `max-md:` na classe, não um `slice` menor para todo mundo.
- */
-const LIMITE_DE_TAGS_NO_CELULAR = 2;
 
 function initials(name: string | null | undefined, fallback: string): string {
   const v = (name ?? "").trim();
@@ -269,26 +246,6 @@ export function ConversationListItem({
   const c = conversation.contacts ?? null;
   const displayName = rotuloParaAEquipe(c, t);
   const phoneFallback = c?.phone_number ? phoneForDisplay(c.phone_number) : "??";
-  /**
-   * A ORDEM É A DA ISSUE (#5212, item 2): as etiquetas COM cor vêm antes das
-   * sem cor. O teto de 4 (#5214) transforma ordem em ESCOLHA do que aparece —
-   * sem ela, uma etiqueta que a empresa marcou como importante caía no `+N`
-   * atrás de três sem cor. A cor vem do MESMO mapa do chip (`useCoresDasEtiquetas`,
-   * uma leitura por tela no `layout`), e a régua mora em
-   * `lib/inbox/etiquetas-da-lista.ts` porque ela é do produto, não da linha.
-   */
-  const coresDasEtiquetas = useCoresDasEtiquetas();
-  const tags = ordenarEtiquetasDaLista(
-    [...new Set([...(c?.tags ?? []), ...(conversation.tags ?? [])])],
-    coresDasEtiquetas,
-  );
-  const visibleTags = tags.slice(0, LIMITE_DE_TAGS_NA_LISTA);
-  const hiddenTags = tags.slice(LIMITE_DE_TAGS_NA_LISTA);
-  const overflow = tags.length - visibleTags.length;
-  // O celular tem teto próprio (#5589): as duas primeiras ficam, o resto vira
-  // "+N" — e o `+N` do computador continua contando a partir de 4.
-  const overflowNoCelular = Math.max(0, tags.length - LIMITE_DE_TAGS_NO_CELULAR);
-  const tagsEscondidasNoCelular = tags.slice(LIMITE_DE_TAGS_NO_CELULAR);
   const preview = ocultarPrevia ? "" : conversation.last_message_preview?.trim() || t("Sem mensagens");
   const truncated = preview.length > 60 ? `${preview.slice(0, 60)}…` : preview;
   const naFila = queuePosition !== undefined;
@@ -450,7 +407,6 @@ export function ConversationListItem({
     ? t("Deixar de usar como exemplo")
     : t("Usar como exemplo para a IA");
 
-  const temEtiquetas = visibleTags.length > 0 || Boolean(c?.is_anonymized);
   /**
    * O RESPONSÁVEL do rodapé (F1): o atendente atual da conversa. A régua é a
    * mesma do cabeçalho (`comandoDaConversa`) — com dono, o nome dele (a
@@ -799,59 +755,11 @@ export function ConversationListItem({
           )}
         </div>
 
-        {temEtiquetas && (
-          <div className="mt-[3px] flex flex-wrap items-center gap-1">
-            {/* #5364: a etiqueta tem teto de largura — `min-w-0` + `max-w` +
-                `truncate`. Sem ele, um nome comprido quebrava dentro do chip de
-                altura fixa (`h-4`) e vazava por cima do vizinho. `inline-block`
-                no lugar do `inline-flex` do Badge: num container flex,
-                `text-overflow: ellipsis` não desenha as reticências. O `title`
-                devolve o nome inteiro para quem passa o mouse. */}
-            {(visibleTags.length > 0 || overflow > 0) && (
-              <div
-                data-testid="faixa-de-etiquetas"
-                // A faixa de ETIQUETAS tem o próprio contêiner: o `nowrap` do
-                // celular (#5589) não pode esconder o selo de anonimizado.
-                className="flex min-w-0 flex-wrap items-center gap-1 max-md:flex-nowrap max-md:overflow-hidden"
-              >
-                {visibleTags.map((tag, indice) => (
-                  <ChipDeEtiqueta
-                    key={tag}
-                    tag={tag}
-                    title={tag}
-                    className={cn(
-                      "h-4 min-w-0 max-w-[9rem] inline-block truncate px-1.5 text-[10px] leading-none",
-                      // Do terceiro em diante some no celular: o `+N` abaixo é
-                      // quem devolve os nomes.
-                      indice >= LIMITE_DE_TAGS_NO_CELULAR && "max-md:hidden",
-                    )}
-                  />
-                ))}
-                {overflow > 0 && (
-                  <span
-                    data-testid="tags-a-mais"
-                    className="max-md:hidden text-[10px] text-text-muted"
-                    title={hiddenTags.join(", ")}
-                  >
-                    +{overflow}
-                  </span>
-                )}
-                {overflowNoCelular > 0 && (
-                  <span
-                    data-testid="tags-a-mais-no-celular"
-                    className="md:hidden text-[10px] text-text-muted"
-                    title={tagsEscondidasNoCelular.join(", ")}
-                  >
-                    +{overflowNoCelular}
-                  </span>
-                )}
-              </div>
-            )}
-            {c?.is_anonymized && (
-              <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
-                {t("Anonimizado")}
-              </Badge>
-            )}
+        {c?.is_anonymized && (
+          <div className="mt-[3px] flex items-center gap-1">
+            <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
+              {t("Anonimizado")}
+            </Badge>
           </div>
         )}
 
