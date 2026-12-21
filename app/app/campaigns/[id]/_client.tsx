@@ -38,7 +38,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CabecalhoDaTela, CartaoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaTela, CartaoDoKit as CartaoDaTela } from "@/components/operacao/kit";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,6 +59,7 @@ import { useAgentesPublicados, useFunis } from "@/hooks/campanhas/useDestinoDaCa
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { CaretLeft, DotsThree, PaperPlaneTilt, PencilSimple } from "@/lib/ui/icons";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
@@ -74,6 +76,7 @@ import {
 } from "../_components/VelocidadeDaCampanha";
 
 export function DetalheDaCampanha({ id }: { id: string }) {
+  const tagDeIdioma = useTagDeIdioma();
   const t = useT();
   const campanha = useCampanha(id);
   const metricas = useMetricasDaCampanha(id, campanha.data?.status);
@@ -340,26 +343,33 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         </section>
       )}
 
+      {/* `K.kv` do protótipo: Mensagem · Assunto · Base legal · Modelo aprovado. */}
       <CartaoDaTela titulo={t("Mensagem")}>
-        <div className="space-y-2">
-          {c.message_mode === "template" ? (
-            <ModeloDaCampanhaNoDetalhe campanha={c} />
-          ) : (
-            <>
-              {c.email_subject && (
-                <p className="text-sm">
-                  <strong>{t("Assunto")}</strong>: {c.email_subject}
-                </p>
-              )}
-              <p className="text-sm whitespace-pre-wrap">{c.message_body}</p>
-            </>
-          )}
-          <p className="text-xs text-text-subtle">
-            {t("Base legal")}:{" "}
-            {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
-            {c.lia_ref ? ` (${c.lia_ref})` : ""}
-          </p>
-        </div>
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Mensagem")}</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words">
+              {c.message_mode === "template" ? "—" : c.message_body || "—"}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Assunto")}</dt>
+            <dd className="mt-1 break-words">{c.email_subject || "—"}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Base legal")}</dt>
+            <dd className="mt-1 break-words">
+              {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
+              {c.lia_ref ? ` · ${c.lia_ref}` : ""}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Modelo aprovado")}</dt>
+            <dd className="mt-1 break-words">
+              {c.message_mode === "template" ? <ModeloDaCampanhaNoDetalhe campanha={c} /> : "—"}
+            </dd>
+          </div>
+        </dl>
       </CartaoDaTela>
 
       <CartaoDaTela titulo={t("Quem está na lista")}>
@@ -375,7 +385,11 @@ export function DetalheDaCampanha({ id }: { id: string }) {
             ["replied", t("Responderam")],
             ["skipped", t("Fora da lista")],
             ["failed", t("Falharam")],
-          ] as ReadonlyArray<readonly [string, string]>).map(([valor, rotulo]) => (
+          ] as ReadonlyArray<readonly [string, string]>).map(([valor, rotulo]) => {
+              // A contagem do chip (protótipo `K.chips(..., true)`) sai das
+              // métricas da campanha, que já contam cada situação.
+              const contagem = m ? contagemDoChip(valor, m.contagem) : null;
+              return (
               <button
                 key={valor || "todos"}
                 type="button"
@@ -383,13 +397,23 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                 onClick={() => setFiltroDeStatus(valor)}
                 className={
                   filtroDeStatus === valor
-                    ? "inline-flex min-h-9 items-center rounded-full border border-cta bg-cta px-3.5 text-sm font-semibold text-bg"
-                    : "inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-text-muted hover:bg-surface-elevated hover:text-text"
+                    ? "inline-flex min-h-9 items-center gap-2 rounded-full border border-cta bg-cta px-3.5 text-sm font-semibold text-bg"
+                    : "inline-flex min-h-9 items-center gap-2 rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-text-muted hover:bg-surface-elevated hover:text-text"
                 }
               >
                 {rotulo}
+                {contagem !== null ? (
+                  <span
+                    className={`rounded-full px-1.5 font-mono text-[11px] tabular-nums ${
+                      filtroDeStatus === valor ? "bg-bg/20" : "bg-surface-elevated"
+                    }`}
+                  >
+                    {contagem}
+                  </span>
+                ) : null}
               </button>
-            ))}
+              );
+            })}
           </div>
 
           {c.snapshot_total === 0 ? (
@@ -398,9 +422,10 @@ export function DetalheDaCampanha({ id }: { id: string }) {
             </p>
           ) : (
             <div className="overflow-hidden rounded-md border border-border">
-              <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-border bg-surface-elevated px-4 py-2.5 text-xs font-medium text-text-subtle sm:grid">
+              <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)] gap-3 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle sm:grid">
                 <span>{t("Contato")}</span>
                 <span>{t("Situação")}</span>
+                <span>{t("Quando")}</span>
               </div>
               <div className="divide-y divide-border">
                 {linhas.map((d) => (
@@ -409,13 +434,15 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                   // instrução e o link de Conexões (prova do #5440).
                   <div
                     key={d.id}
-                    className="flex flex-col gap-1 px-4 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-3"
+                    className="flex flex-col gap-1 px-4 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)] sm:items-center sm:gap-3"
                   >
                     <span className="min-w-0 truncate">{rotuloDoContato(d.contacts, t)}</span>
                     <span className="min-w-0 text-text-muted">
-                      {d.eligibility_status === "excluded"
-                        ? t(d.legenda_da_exclusao ?? rotuloDoMotivo(d.exclusion_reason))
-                        : t(ROTULO_DO_DESTINATARIO[d.status] ?? d.status)}
+                      <Badge variant={tomDoDestinatario(d.eligibility_status === "excluded" ? "skipped" : d.status)}>
+                        {d.eligibility_status === "excluded"
+                          ? t(d.legenda_da_exclusao ?? rotuloDoMotivo(d.exclusion_reason))
+                          : t(ROTULO_DO_DESTINATARIO[d.status] ?? d.status)}
+                      </Badge>
                       {d.codigo_da_falha === "pre_go_live" || d.codigo_da_falha === "pre_go_live_indisponivel" ? (
                         // A falha do MODO DE TESTE DO CANAL não se explica sozinha: o
                         // texto cru dizia "bloqueado pelo modo de teste" e deixava a
@@ -446,6 +473,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                         )
                       )}
                     </span>
+                    <span className="min-w-0 tabular-nums text-text-muted">{quandoDoDestinatario(d, tagDeIdioma, t)}</span>
                   </div>
                 ))}
               </div>
@@ -556,7 +584,7 @@ function DestinoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   const agente = (agentes.data ?? []).find((a) => a.id === campanha.agent_id);
 
   return (
-    <CartaoDaTela titulo={t("Quem responder")} className="[&>div:last-child]:space-y-2">
+    <CartaoDaTela titulo={t("Quem responder")}>
       {campanha.pipeline_id && (
         <p className="text-sm">
           {t("Vira card no funil")}: <strong>{funil?.name ?? t("funil removido")}</strong>
@@ -599,7 +627,7 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
           <Link href="/app/connections">{t("Abrir Conexões")}</Link>
         </Button>
       }
-      className="[&>div:last-child]:space-y-2"
+     
     >
       <p className="text-sm text-muted-foreground">
         {t(
@@ -718,7 +746,7 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   if (encerrada) return null;
 
   return (
-    <CartaoDaTela titulo={t("Ritmo desta campanha")} className="[&>div:last-child]:space-y-4">
+    <CartaoDaTela titulo={t("Ritmo desta campanha")}>
       <div>
         <p className="text-sm text-muted-foreground">
           {t(
@@ -898,4 +926,55 @@ const ROTULO_DO_DESTINATARIO: Record<string, string> = {
 function rotuloDoMotivo(motivo: string | null): string {
   if (!motivo) return "Fora da lista";
   return (TEXTO_DA_EXCLUSAO as Record<string, string>)[motivo] ?? motivo;
+}
+
+/** O tom da etiqueta da situação, como no protótipo (respondeu verde, lida azul, falhou vermelho). */
+function tomDoDestinatario(status: string): "success" | "info" | "error" | "warning" | "neutral" {
+  if (status === "replied") return "success";
+  if (status === "read" || status === "delivered" || status === "sent") return "info";
+  if (status === "failed") return "error";
+  if (status === "opted_out") return "warning";
+  return "neutral";
+}
+
+/** Quantos o chip do filtro conta, pelas métricas da campanha. */
+function contagemDoChip(
+  valor: string,
+  c: { total: number; excluidos: number; pendentes: number; naFila: number; enviados: number; entregues: number; lidos: number; responderam: number; falharam: number },
+): number {
+  switch (valor) {
+    case "":
+      return c.total;
+    case "pending":
+      return c.pendentes + c.naFila;
+    case "sent":
+      return c.enviados;
+    case "delivered":
+      return c.entregues;
+    case "read":
+      return c.lidos;
+    case "replied":
+      return c.responderam;
+    case "skipped":
+      return c.excluidos;
+    case "failed":
+      return c.falharam;
+    default:
+      return 0;
+  }
+}
+
+/** "Quando" do protótipo: o último marco do destinatário ("hoje 10:12" ou "03/12 10:12"). */
+function quandoDoDestinatario(
+  d: { sent_at?: string | null; delivered_at?: string | null; read_at?: string | null; replied_at?: string | null },
+  idioma: string,
+  t: (texto: string) => string,
+): string {
+  const iso = d.replied_at ?? d.read_at ?? d.delivered_at ?? d.sent_at;
+  if (!iso) return "—";
+  const quando = new Date(iso);
+  const hora = quando.toLocaleTimeString(idioma, { hour: "2-digit", minute: "2-digit" });
+  const hoje = new Date();
+  if (quando.toDateString() === hoje.toDateString()) return `${t("hoje")} ${hora}`;
+  return `${quando.toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" })} ${hora}`;
 }

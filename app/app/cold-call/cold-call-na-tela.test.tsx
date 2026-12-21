@@ -175,7 +175,7 @@ describe('Cold call: "sao joao" acha o lead "São João"', () => {
     render(comQuery(<ColdCall />));
     await screen.findByText("Padaria São João");
 
-    const campo = screen.getByRole("textbox", { name: "Buscar por nome ou telefone" });
+    const campo = screen.getByRole("searchbox", { name: "Buscar por nome ou telefone" });
     fireEvent.change(campo, { target: { value: "sao joao" } });
 
     expect(screen.getByText("Padaria São João")).toBeTruthy();
@@ -187,7 +187,7 @@ describe('Cold call: "sao joao" acha o lead "São João"', () => {
     render(comQuery(<ColdCall />));
     await screen.findByText("Padaria São João");
 
-    const campo = screen.getByRole("textbox", { name: "Buscar por nome ou telefone" });
+    const campo = screen.getByRole("searchbox", { name: "Buscar por nome ou telefone" });
     fireEvent.change(campo, { target: { value: "8765" } });
 
     expect(screen.getByText("Padaria São João")).toBeTruthy();

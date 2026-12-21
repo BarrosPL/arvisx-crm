@@ -26508,8 +26508,6 @@ export const DICIONARIO: Traducoes = {
   "Nenhuma etiqueta.": { es: "Ninguna etiqueta." },
   "parado": { es: "parado" },
   "há": { es: "hace" },
-  "dia": { es: "día" },
-  "dias": { es: "días" },
   "Rascunho da IA": { es: "Borrador de la IA" },
   "Buscar resposta…": { es: "Buscar respuesta…" },
   "Nenhuma resposta encontrada.": { es: "No se encontró ninguna respuesta." },
