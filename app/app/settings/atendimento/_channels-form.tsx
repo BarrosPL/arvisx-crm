@@ -49,7 +49,7 @@ export function ChannelRoutingForm({ initial, setores }: { initial: ChannelRouti
   const trocarDestino = (id: string, valor: string) => setChannels((current) => current.map((c) => c.id === id
     ? { ...c, default_assignee_user_id: valor === "" ? null : valor } : c));
   return <section className="space-y-4" aria-labelledby="channel-routing-title">
-    <h2 id="channel-routing-title" className="text-lg font-semibold">{t("Responsáveis por número")}</h2>
+    <h2 id="channel-routing-title" className="text-base font-semibold">{t("Responsáveis por número")}</h2>
     <p className="text-sm text-muted-foreground">{t("A capacidade e o horário de cada pessoa valem para todos os números. A distribuição automática respeita os responsáveis de cada canal.")}</p>
     {!channels.length && <Link className="underline" href="/app/connections">{t("Conecte um número para escolher os responsáveis.")}</Link>}
     {channels.map((channel) => <fieldset key={channel.id} className="rounded-lg border p-4 space-y-3" disabled={busy !== null}>
