@@ -1,3 +1,4 @@
+import { traduzir } from "@/lib/i18n/dicionario";
 import { NavHub } from "@/components/shell/NavHub";
 
 import type { Role } from "@/lib/auth/types";
@@ -130,8 +131,8 @@ export function HubDaIa({
       modulosLigados={modulosLigados}
       capacidadesLigadas={capacidadesLigadas}
       locale={locale}
-      title="Inteligência artificial"
-      subtitle="Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados."
+      title={traduzir("Inteligência artificial", locale)}
+      subtitle={traduzir("Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.", locale)}
       secoes={secoes.map(({ secao, cartoes }) => ({
         section: secao,
         items: cartoes.map((c) => ({ ...c.destino, label: c.nome, description: c.descricao })),

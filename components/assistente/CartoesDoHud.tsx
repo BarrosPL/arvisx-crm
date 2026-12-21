@@ -73,16 +73,19 @@ export function CartaoSeuTeste({ teste }: { teste: NonNullable<PainelDoHud["test
 }
 
 /** Categorias e sugestões fixas do "O que posso pedir": perguntas ao Vix, de qualquer nicho. */
-const SUGESTOES: ReadonlyArray<{ categoria: string; pedidos: readonly string[] }> = [
-  { categoria: "Agenda", pedidos: ["Mudar os horários de atendimento da agenda", "Criar um tipo de agendamento"] },
-  { categoria: "Agentes", pedidos: ["Criar um agente de atendimento", "Ensinar o agente sobre a minha empresa"] },
-  { categoria: "Funil", pedidos: ["Montar meu funil de vendas", "Adicionar uma etapa ao funil"] },
-  { categoria: "Conexões", pedidos: ["Por que meu WhatsApp não recebe?", "Conectar outro canal de atendimento"] },
-];
+function sugestoes(t: (s: string) => string): ReadonlyArray<{ categoria: string; rotulo: string; pedidos: readonly string[] }> {
+  return [
+    { categoria: "agenda", rotulo: t("Agenda"), pedidos: [t("Mudar os horários de atendimento da agenda"), t("Criar um tipo de agendamento")] },
+    { categoria: "agentes", rotulo: t("Agentes"), pedidos: [t("Criar um agente de atendimento"), t("Ensinar o agente sobre a minha empresa")] },
+    { categoria: "funil", rotulo: t("Funil"), pedidos: [t("Montar meu funil de vendas"), t("Adicionar uma etapa ao funil")] },
+    { categoria: "conexoes", rotulo: t("Conexões"), pedidos: [t("Por que meu WhatsApp não recebe?"), t("Conectar outro canal de atendimento")] },
+  ];
+}
 
 export function CartaoOQuePossoPedir({ aoPedir }: { aoPedir: (pedido: string) => void }) {
   const t = useT();
   const [categoria, setCategoria] = useState<string | null>(null);
+  const SUGESTOES = sugestoes(t);
   const pedidos = categoria
     ? (SUGESTOES.find((s) => s.categoria === categoria)?.pedidos ?? [])
     : SUGESTOES.map((s) => s.pedidos[0]!);
@@ -97,13 +100,13 @@ export function CartaoOQuePossoPedir({ aoPedir }: { aoPedir: (pedido: string) =>
             aria-pressed={categoria === s.categoria}
             onClick={() => setCategoria(categoria === s.categoria ? null : s.categoria)}
             className={cn(
-              "min-h-8 rounded-full border px-2.5 text-[12px] md:min-h-0 md:py-0.5",
+              "min-h-8 rounded-full border px-2.5 text-[12px] lg:min-h-0 lg:py-0.5",
               categoria === s.categoria
                 ? "border-[var(--vix-h)] bg-[color-mix(in_srgb,var(--vix-h)_10%,transparent)] text-[var(--vix-h)]"
                 : "border-[var(--vix-linha)] text-[var(--vix-apagado)] hover:text-[var(--vix-texto)]",
             )}
           >
-            {t(s.categoria)}
+            {s.rotulo}
           </button>
         ))}
       </div>
@@ -113,11 +116,11 @@ export function CartaoOQuePossoPedir({ aoPedir }: { aoPedir: (pedido: string) =>
             <button
               type="button"
               data-testid="vix-sugestao"
-              onClick={() => aoPedir(t(p))}
-              className="flex min-h-11 w-full items-center gap-2.5 text-left text-[13px] hover:text-[var(--vix-h)] md:min-h-10"
+              onClick={() => aoPedir(p)}
+              className="flex min-h-11 w-full items-center gap-2.5 text-left text-[13px] hover:text-[var(--vix-h)] lg:min-h-10"
             >
               <ArrowElbowDownRight size={13} aria-hidden className="vix-hud-apagado shrink-0" />
-              {t(p)}
+              {p}
             </button>
           </li>
         ))}

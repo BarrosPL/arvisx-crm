@@ -116,7 +116,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
         // status entra na busca (buscar "rascunho" traz os rascunhos).
         textosExtras: (flow: FollowupFlowPointerRow) => {
           const rotulo = ROTULO_DO_STATUS[flow.status];
-          const doStatus = rotulo ? [rotulo, t(rotulo)] : [];
+          const doStatus = rotulo ? [rotulo] : [];
           if (deAtendimento) return doStatus;
           const tipo = tipoDoGatilhoNaLista(flow.trigger_kind);
           // Índice na tabela fechada (e não `t(variavel)`): o guarda de
