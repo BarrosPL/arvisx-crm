@@ -16267,5 +16267,8 @@
   "A versão no ar precisa ser revisada na tela do agente antes de publicar outra.": "The live version needs to be reviewed on the agent screen before publishing another.",
   "A publicação não passou na conferência. Abra o agente e confira a configuração.": "Publishing didn't pass the check. Open the agent and review its setup.",
   "Já existe um bloqueio para este dia e horário.": "There's already a block for this day and time.",
-  "Você só pode alterar a sua própria agenda.": "You can only change your own calendar."
+  "Você só pode alterar a sua própria agenda.": "You can only change your own calendar.",
+  "parado": "idle",
+  "há": "for",
+  "Rascunho da IA": "AI draft"
 }

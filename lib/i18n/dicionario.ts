@@ -26506,6 +26506,11 @@ export const DICIONARIO: Traducoes = {
   "Buscar ou criar etiqueta": { es: "Buscar o crear etiqueta" },
   "Etiquetas disponíveis": { es: "Etiquetas disponibles" },
   "Nenhuma etiqueta.": { es: "Ninguna etiqueta." },
+  "parado": { es: "parado" },
+  "há": { es: "hace" },
+  "dia": { es: "día" },
+  "dias": { es: "días" },
+  "Rascunho da IA": { es: "Borrador de la IA" },
 };
 
 /**

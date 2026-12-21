@@ -7,6 +7,12 @@ import { RiskRadarList, destinoDaDemandaSemPasso } from "./RiskRadarList";
 import { useAtRiskLeads } from "@/hooks/leads/useAtRiskLeads";
 
 vi.mock("@/hooks/leads/useAtRiskLeads", () => ({ useAtRiskLeads: vi.fn() }));
+// As linhas da tabela (lead e demanda) invalidam a lista ao assumir: o
+// `useQueryClient` delas pede um cliente mesmo sem o provider.
+vi.mock("@tanstack/react-query", async (orig) => ({
+  ...(await orig<typeof import("@tanstack/react-query")>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
