@@ -8,12 +8,19 @@ import type { ButtonHTMLAttributes } from "react";
 
 import { cn } from "@/lib/utils";
 
-/** O `.chip` do protótipo (filtro em pílula); ligado = tinta cheia. */
+/**
+ * O `.chip` do protótipo (filtro em pílula); ligado = tinta cheia.
+ *
+ * `contagem` (opcional) põe o número do filtro ao lado do rótulo, como o
+ * `.chip__n` do protótipo ("Precisa de você 4"). Ausente, o chip é o de sempre.
+ */
 export function Chip({
   ligado,
+  contagem,
   className,
+  children,
   ...resto
-}: { ligado: boolean } & ButtonHTMLAttributes<HTMLButtonElement>) {
+}: { ligado: boolean; contagem?: number | null } & ButtonHTMLAttributes<HTMLButtonElement>) {
   return (
     <button
       type="button"
@@ -26,6 +33,18 @@ export function Chip({
         className,
       )}
       {...resto}
-    />
+    >
+      {children}
+      {contagem != null ? (
+        <span
+          className={cn(
+            "min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums",
+            ligado ? "bg-background/20 text-background" : "bg-surface-elevated text-text-muted",
+          )}
+        >
+          {contagem}
+        </span>
+      ) : null}
+    </button>
   );
 }
