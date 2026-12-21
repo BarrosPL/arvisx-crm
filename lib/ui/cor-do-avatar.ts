@@ -29,7 +29,7 @@ export function corDoAvatar(id: string | null | undefined): string | null {
   if (!id) return null;
   let h = 0;
   for (let i = 0; i < id.length; i++) h = (h * 31 + id.charCodeAt(i)) >>> 0;
-  return PALETA_DO_AVATAR[h % PALETA_DO_AVATAR.length];
+  return PALETA_DO_AVATAR[h % PALETA_DO_AVATAR.length] ?? null;
 }
 
 /** Estilo pronto para o `AvatarFallback`: fundo na cor do contato, letra branca. */
