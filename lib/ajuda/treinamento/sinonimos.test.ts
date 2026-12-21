@@ -60,7 +60,7 @@ describe("os sinônimos da busca da ajuda", () => {
 
   it("palavra sem sinônimo busca como sempre buscou (o resultado só cresce onde há grupo)", () => {
     expect(sinonimosDe("credenciais")).toEqual([]);
-    expect(licoes("credenciais").every((l) => l.startsWith("credenciais/") || l.startsWith("agentes/") || l.length > 0)).toBe(true);
+    expect(licoes("credenciais")[0]).toMatch(/^credenciais\//);
     expect(buscar(indice, "Conhecendo a Inbox")[0]).toMatchObject({ titulo: "Conhecendo a Inbox" });
   });
 });
