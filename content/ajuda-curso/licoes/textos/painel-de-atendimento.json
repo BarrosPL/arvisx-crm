@@ -1,0 +1,99 @@
+{
+  "id": "painel-de-atendimento",
+  "titulo": "Painel de atendimento",
+  "tela": "/app/painel",
+  "resumo": "Três colunas para acompanhar o atendimento de agora: quem espera resposta, quem está em atendimento e quem foi atendido hoje, por número.",
+  "licoes": [
+    {
+      "id": "conhecendo-o-painel",
+      "titulo": "Conhecendo o Painel de atendimento",
+      "objetivo": "Entender as três colunas e para que serve cada uma.",
+      "papel": "agent",
+      "busca": [
+        "painel de atendimento",
+        "quem está esperando resposta",
+        "fila de espera",
+        "atendidos hoje",
+        "conversas em atendimento",
+        "tela da recepção",
+        "quantos clientes esperando"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e quando aparece",
+          "texto": "O painel fica no hub de Análise, em Painel de atendimento. Ele é um recurso opcional: só aparece depois que o administrador da instalação o liga. Ele serve para quem cuida de um número, como a recepção ou o comercial, ver a fila de um jeito simples, sem as abas da Inbox.",
+          "rota": "/app/painel",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Aguardando atendimento",
+          "texto": "A coluna \"Aguardando atendimento\" mostra quem mandou a última mensagem e ainda não teve resposta, e as conversas entregues à equipe que ninguém assumiu. Quem espera há mais tempo fica em cima, com \"esperando há\" e o tempo. O número no topo fica vermelho quando há alguém esperando.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Em atendimento",
+          "texto": "A coluna \"Em atendimento\" mostra as conversas abertas em que a última mensagem foi da sua empresa, ou seja, o cliente já foi respondido. A mais recente fica em cima. Uma resposta do agente de IA também conta como atendimento; o ícone de robô marca as conversas que o automático está atendendo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Atendidos hoje",
+          "texto": "A coluna \"Atendidos hoje\" mostra as conversas encerradas no dia de hoje, pelo fuso da empresa. A última encerrada fica em cima.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "usar-no-dia-a-dia",
+      "titulo": "Usar o painel no dia a dia",
+      "objetivo": "Filtrar por número, abrir uma conversa e acompanhar os casos da IA.",
+      "papel": "agent",
+      "busca": [
+        "filtrar por número",
+        "ver só um whatsapp",
+        "abrir conversa do painel",
+        "casos da ia",
+        "o painel atualiza sozinho"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolher o número",
+          "texto": "No topo, troque \"Todos os números\" pelo número que você atende. As três colunas passam a mostrar só as conversas dele.",
+          "rota": "/app/painel",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Abrir uma conversa",
+          "texto": "Clique em qualquer cartão para abrir a conversa na Inbox e responder. O cartão mostra o nome do contato, o tempo e o começo da última mensagem.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Casos da IA",
+          "texto": "O botão \"Casos da IA\", no topo, mostra quantos casos o agente deixou abertos esperando uma pessoa. Ele fica vermelho quando há algum. Clique nele para ir aos casos. Quem não tem acesso aos casos não vê esse botão.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Atualização automática",
+          "texto": "O painel se atualiza sozinho: as duas primeiras colunas a cada 15 segundos e a dos atendidos hoje a cada minuto. Você pode deixá-lo aberto numa tela, sem precisar recarregar.",
+          "dica": "Cada coluna mostra no máximo 100 conversas. Quando há mais, a tela avisa logo acima das colunas.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

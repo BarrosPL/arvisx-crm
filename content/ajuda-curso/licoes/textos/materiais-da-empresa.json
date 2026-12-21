@@ -1,0 +1,145 @@
+{
+  "id": "materiais-da-empresa",
+  "titulo": "Materiais da empresa",
+  "tela": "/app/settings/materiais",
+  "resumo": "Os arquivos que o agente de IA envia na conversa quando o cliente pede: catálogo em PDF, tabela de preços, foto ou depoimento em vídeo, cada um ligado aos agentes que podem enviá-lo.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo os Materiais da empresa",
+      "objetivo": "Achar a tela e entender a diferença entre um material enviado e o conhecimento da IA.",
+      "papel": "manager",
+      "busca": [
+        "materiais da empresa",
+        "ia enviar pdf",
+        "mandar catálogo pelo whatsapp",
+        "tabela de preços para o cliente",
+        "agente enviar arquivo",
+        "onde cadastro o catálogo",
+        "enviar vídeo de depoimento"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica a tela",
+          "texto": "Abra \"Configurações\", no rodapé do menu lateral. Na parte \"Sua empresa\" está o cartão \"Materiais da empresa\". Clique nele.",
+          "dica": "Gerente e administrador veem este cartão. Atendente não.",
+          "rota": "/app/settings/materiais",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Para que serve",
+          "texto": "Aqui ficam os arquivos que o agente de IA manda ao cliente quando a conversa pede: o catálogo, a tabela de preços, um depoimento em vídeo. Cada material fica ligado aos agentes que podem enviá-lo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Enviado, não lido",
+          "texto": "O material não entra no conhecimento da IA: ele é enviado, não lido. O agente não usa o conteúdo do PDF para responder perguntas; ele só sabe que o arquivo existe e quando mandá-lo. Para a IA aprender um assunto, use a tela de Conhecimento.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "A lista de materiais cadastrados",
+          "texto": "Em \"Materiais cadastrados\" cada linha mostra o nome, o tipo (\"Documento\", \"Imagem\" ou \"Vídeo\"), o tamanho, a frase de quando enviar e quais agentes podem enviá-lo. O link \"Abrir arquivo\" abre o arquivo para você conferir.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "cadastrar-um-material",
+      "titulo": "Cadastrar um material",
+      "objetivo": "Enviar o arquivo, dizer quando ele serve e escolher os agentes que podem mandá-lo.",
+      "papel": "manager",
+      "busca": [
+        "cadastrar material",
+        "subir pdf para a ia",
+        "quando enviar material",
+        "ligar material ao agente",
+        "tamanho máximo do vídeo"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolher o arquivo",
+          "texto": "No campo \"Arquivo\", escolha o arquivo no seu computador. Vale PDF, imagem ou vídeo MP4. O vídeo tem o limite de 16 MB do WhatsApp; os outros, 50 MB.",
+          "rota": "/app/settings/materiais",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Dar um nome",
+          "texto": "Em \"Nome do material\", escreva um nome que a equipe reconheça, como \"Catálogo de planos 2026\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Dizer quando enviar",
+          "texto": "Em \"Quando enviar\", escreva numa frase curta em que situação o material serve, por exemplo \"Quando o cliente pedir a lista de planos e valores\". É a frase que a IA lê para decidir em que conversa este material serve.",
+          "dica": "Seja específico. Uma frase clara evita que o agente mande o arquivo na hora errada.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Escolher os agentes",
+          "texto": "Em \"Quais agentes podem enviar\", marque os agentes que podem mandar este material. Só esses agentes enxergam o arquivo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Cadastrar",
+          "texto": "Clique em \"Cadastrar material\". Aparece a mensagem \"Material cadastrado\" e ele entra na lista de baixo.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-comuns",
+      "titulo": "Dúvidas comuns sobre os materiais",
+      "objetivo": "Entender por que um material não foi enviado e os limites de reenvio.",
+      "papel": "manager",
+      "busca": [
+        "ia não mandou o catálogo",
+        "material não ligado a nenhum agente",
+        "ia mandou o mesmo pdf várias vezes",
+        "vídeo não sobe",
+        "não consegui cadastrar o material"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Não ligado a nenhum agente",
+          "texto": "Se a linha do material diz \"Não ligado a nenhum agente\", a IA ainda não envia este material. Nesta tela, os agentes são escolhidos na hora de cadastrar; se esqueceu de marcar, cadastre o material de novo marcando os agentes certos.",
+          "dica": "Se ainda não existe nenhum agente, a tela avisa e o material fica guardado mesmo assim.",
+          "rota": "/app/settings/materiais",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O agente não repete o envio à toa",
+          "texto": "Para não encher a conversa, o agente não manda o mesmo material de novo na mesma conversa por iniciativa própria durante 7 dias. Se o cliente pedir de novo, ele reenvia, até 3 vezes em 24 horas na mesma conversa.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O arquivo foi recusado",
+          "texto": "Se aparecer \"Não consegui cadastrar o material.\" ou outra mensagem abaixo do formulário, confira o tipo e o tamanho do arquivo: PDF, imagem ou vídeo MP4, com até 16 MB no vídeo e 50 MB nos outros.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

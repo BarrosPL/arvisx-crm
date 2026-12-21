@@ -1,0 +1,107 @@
+{
+  "id": "google-ads",
+  "titulo": "Google Ads",
+  "tela": "/app/ads/google",
+  "resumo": "Os negócios que chegaram por anúncios do Google e o resultado deles no CRM, lado a lado com o investimento e os cliques informados pela conta do Google Ads.",
+  "licoes": [
+    {
+      "id": "resultados-no-crm",
+      "titulo": "Resultados no CRM",
+      "objetivo": "Ver quantos negócios vieram do Google Ads, quantos foram ganhos e de qual campanha, grupo, anúncio ou palavra-chave eles vieram.",
+      "papel": "manager",
+      "busca": [
+        "google ads",
+        "quantos negócios vieram do google",
+        "resultado das campanhas do google",
+        "qual campanha do google vende mais",
+        "palavra-chave que gerou venda",
+        "taxa de ganho do google ads"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Quem vê a tela",
+          "texto": "Google Ads fica em Análise e abre para gerentes e administradores. A tela tem duas visões: \"Resultados no CRM\" e \"Desempenho no Google\". Ela começa em \"Resultados no CRM\".",
+          "rota": "/app/ads/google",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "De onde vêm os números",
+          "texto": "Aqui entram os negócios cuja origem registrada é o Google Ads, com os dados que vieram no link do anúncio (conta, campanha, grupo, anúncio e palavra-chave). Os números são do próprio CRM: \"Negócios atribuídos\", \"Negócios ganhos\", \"Taxa de ganho\" (ganhos divididos por atribuídos) e \"Valor ganho\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Período e conta",
+          "texto": "Escolha o período de criação dos negócios, como os últimos 7, 30 ou 90 dias, e a conta de anúncios, ou \"Todas as contas\". \"Situação dos negócios\" mostra quantos estão em aberto, ganhos e perdidos hoje.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Campanhas com mais negócios",
+          "texto": "O quadro \"Campanhas com mais negócios\" mostra até quatro campanhas, pelo volume de negócios atribuídos. Na tabela abaixo, use \"Agrupar resultados por\" para ver por \"Campanhas\", \"Grupos de anúncios\", \"Anúncios\" ou \"Palavras-chave\", e \"Buscar na tabela\" para achar uma linha.",
+          "dica": "Abra uma linha para conferir de onde vieram os resultados.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "desempenho-no-google",
+      "titulo": "Desempenho no Google",
+      "objetivo": "Ligar uma conta de leitura do Google Ads e comparar investimento e cliques com os ganhos no CRM.",
+      "papel": "manager",
+      "busca": [
+        "conectar conta do google ads",
+        "investimento no google ads",
+        "custo por ganho google",
+        "cliques e impressões google ads",
+        "conta de leitura google ads",
+        "customer id google ads"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Abrir a visão do Google",
+          "texto": "Clique em \"Desempenho no Google\". Ela mostra o investimento e os resultados informados pelo Google para a conta selecionada. Sem conta ligada, aparece \"Conecte uma conta de leitura para consultar as campanhas.\".",
+          "rota": "/app/ads/google",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Conectar a conta de leitura",
+          "texto": "Só administradores conectam. Clique em \"Conectar conta de leitura\", preencha \"Nome para identificar a conta\", \"ID da conta de anúncios\" e, se houver, \"ID da conta gerente (MCC, opcional)\". Clique em \"Continuar no Google\" e entre com um login Google que tenha acesso a essa conta.",
+          "dica": "Essa conexão serve só para consultar relatórios. Ela não mexe nas campanhas.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Os números da campanha",
+          "texto": "Com a conta ligada, escolha o \"Período\" e veja por campanha: \"Investimento\", \"Impressões\", \"Cliques\", \"Custo por clique\", \"Conversões do Google\", \"Ganhos no CRM\" e \"Custo por ganho\". Use \"Atualizar\" para consultar de novo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Quando o Google recusa",
+          "texto": "Se o Google recusar o acesso, a tela explica o motivo, por exemplo conferir o ID da conta, a conta gerente (MCC) ou se o login escolhido tem acesso. Use \"Reconectar para leitura\" para tentar de novo. Se aparecer que faltam as credenciais do Google Ads, quem administra a instalação precisa configurá-las.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Remover o acesso",
+          "texto": "Para desligar, use \"Remover acesso de leitura\" e depois \"Confirmar remoção\". O envio de conversões, se estiver configurado, continua funcionando.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

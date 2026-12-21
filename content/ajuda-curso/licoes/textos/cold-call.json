@@ -1,0 +1,158 @@
+{
+  "id": "cold-call",
+  "titulo": "Cold Call",
+  "tela": "/app/cold-call",
+  "resumo": "Uma fila de ligações sobre um funil próprio: você liga para um lead por vez, com o roteiro na tela, e marca o resultado de cada ligação.",
+  "licoes": [
+    {
+      "id": "montar-o-cold-call",
+      "titulo": "Montar o Cold Call",
+      "objetivo": "Criar o funil de cold call, preparar a ligação pelo CRM e colocar a lista de leads na fila.",
+      "papel": "manager",
+      "busca": [
+        "cold call",
+        "fila de ligações",
+        "ligar para uma lista de leads",
+        "criar funil de cold call",
+        "importar lista para ligar",
+        "cold call não aparece no menu"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Quando a tela aparece",
+          "texto": "Cold Call é um módulo opcional, desligado de fábrica. Ele só aparece quando está instalado no seu CRM, e fica no hub de Vendas e CRM. Atendentes, gerentes e administradores usam a fila.",
+          "rota": "/app/cold-call",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Crie o funil",
+          "texto": "Na primeira vez, a tela mostra \"Monte sua fila de ligações\". Um gerente ou administrador clica em \"Criar funil de cold call\": o sistema cria um funil só para as ligações, com as etapas e um roteiro para editar. Quem não pode criar vê o recado para pedir a quem administra o CRM.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Ligue pelo CRM",
+          "texto": "Clique em \"Como configurar\" para ver o guia. Em Conexões, na aba de voz, leia o QR Code com o WhatsApp do número que vai ligar. Na primeira ligação, o navegador pede para usar o microfone: clique em Permitir. Sem o canal de voz, o botão \"Ligar\" abre o discador do seu aparelho.",
+          "dica": "Todos ligam pelo mesmo número, então conte com uma ligação por vez.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Importe a lista",
+          "texto": "Clique em \"Importar planilha\" e escolha o arquivo CSV. Os leads entram na etapa Na fila, prontos para a primeira ligação. Se precisar, use \"Baixar planilha modelo\" para ver as colunas esperadas.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Edite o roteiro",
+          "texto": "Gerentes e administradores veem \"Roteiro\" no topo da tela. Ali você escreve o que dizer na ligação. Use [nome da empresa] e [seu nome]: na ligação, eles viram o nome do lead e o seu. Clique em \"Salvar\".",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "ligar-um-lead-por-vez",
+      "titulo": "Ligar um lead por vez",
+      "objetivo": "Fazer a sessão de ligações do dia: ligar, marcar o resultado e seguir para o próximo.",
+      "papel": "agent",
+      "busca": [
+        "começar a ligar",
+        "marcar resultado da ligação",
+        "lead não atendeu",
+        "caixa postal",
+        "lead pediu reunião",
+        "próximo lead da fila"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "A fila do dia",
+          "texto": "Em \"Ações manuais\" fica a lista de quem ligar. Primeiro vêm os leads com menos tentativas e, entre eles, os mais antigos. Você pode filtrar por \"Etapa\", buscar por nome ou telefone e marcar só alguns leads.",
+          "rota": "/app/cold-call",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Comece a sessão",
+          "texto": "Clique em \"Vamos começar\". Se você marcou leads, a sessão usa só os marcados; se não marcou nenhum, usa a fila inteira. A tela mostra um lead por vez, com o roteiro ao lado.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Ligue e marque o resultado",
+          "texto": "Clique em \"Ligar\". Ao terminar, escolha o resultado: \"Não atendeu\", \"Caixa postal\", \"Follow-up\", \"Pediu reunião\", \"Não tem interesse\" ou \"Número errado\". Se quiser, escreva em \"Anotação da ligação (opcional)\" e clique em \"Salvar\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "O que cada resultado faz",
+          "texto": "\"Não atendeu\" e \"Caixa postal\" deixam o lead na fila para outra tentativa. \"Follow-up\" e \"Pediu reunião\" levam o lead para a etapa de mesmo nome no funil. \"Não tem interesse\" e \"Número errado\" marcam o lead como perdido.",
+          "dica": "Com \"Pediu reunião\", aparece o atalho \"Abrir a agenda para marcar a reunião\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Siga até o fim",
+          "texto": "Use \"Seguinte\" para ir ao próximo lead. Quando a fila acaba, aparece \"Fila concluída\" com o resumo da sessão. \"Voltar para a fila\" leva de volta à lista.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-do-cold-call",
+      "titulo": "Dúvidas comuns do Cold Call",
+      "objetivo": "Resolver as situações que mais aparecem: tirar alguém da fila, lead que não pode receber ligação e o botão que abre o discador.",
+      "papel": "agent",
+      "busca": [
+        "tirar lead da fila",
+        "não ligar para este contato",
+        "botão ligar abre o discador do celular",
+        "lead sem telefone",
+        "apagar lead do cold call"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Tirar da fila",
+          "texto": "Clique na lixeira \"Tirar da fila\" e confirme. O lead sai da fila e é marcado como perdido no funil. Nada é apagado, e o histórico continua lá.",
+          "rota": "/app/cold-call",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "\"Não ligar\"",
+          "texto": "Alguns leads aparecem com \"Não ligar\" e o motivo: \"Pediu para não ser incomodado\", \"Contato pessoal\" ou \"Contato anonimizado\". Eles ficam de fora da sessão de ligações.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O botão abre o discador",
+          "texto": "Se aparece \"A ligação pelo CRM ainda não está ligada\", o canal de voz não está conectado. Enquanto isso, \"Ligar\" abre o discador do seu aparelho. Para ligar pelo CRM, conecte o número na aba de voz de Conexões.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Ver o funil",
+          "texto": "O link \"Funil\" no topo abre o funil do cold call, com todos os leads em suas etapas, inclusive os que já saíram da fila.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "followup-por-etapa",
+  "titulo": "Follow-up por etapa",
+  "tela": "/app/settings/followup-por-etapa",
+  "resumo": "Mostra, etapa por etapa do funil, quais automações de \"negócio parado na mesma etapa\" alcançam cada uma e em quantos dias, e deixa ajustar esses prazos num lugar só.",
+  "licoes": [
+    {
+      "id": "conhecendo-o-followup-por-etapa",
+      "titulo": "Conhecendo a tela",
+      "objetivo": "Entender o que cada etapa e cada linha da tela mostram.",
+      "papel": "manager",
+      "busca": [
+        "follow-up por etapa",
+        "prazo de cada etapa do funil",
+        "negócio parado na etapa",
+        "lembrete de lead parado",
+        "quantos dias até cobrar o cliente",
+        "onde ver os prazos do funil"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e quem vê",
+          "texto": "Abra Configurações e procure \"Follow-up por etapa\", no grupo \"Sua empresa\". Gerentes e administradores veem e editam esta tela.",
+          "rota": "/app/settings/followup-por-etapa",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Funis e etapas",
+          "texto": "A tela lista cada funil aberto e, dentro dele, as etapas abertas na ordem do quadro. Etapas de ganho e de perda não aparecem, porque um negócio fechado não fica parado esperando retorno.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Os fluxos de cada etapa",
+          "texto": "Dentro de cada etapa aparecem as automações com o gatilho \"Quando um lead ficar N dias na mesma etapa\" que alcançam aquela etapa. Cada linha mostra o nome do fluxo e o alcance: \"Só nesta etapa\", \"Qualquer etapa do funil\" ou \"Qualquer etapa de qualquer funil\". Também avisa \"Fluxo desligado\" e \"Mensagem definida no fluxo\" quando for o caso.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Etapa sem fluxo",
+          "texto": "Quando aparece \"Nenhum fluxo de etapa parada alcança esta etapa.\", nada acontece sozinho com o negócio que para ali. Para dar prazo a essa etapa, crie uma automação com esse gatilho, como mostra a próxima lição.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "ajustar-os-prazos",
+      "titulo": "Ajustar os prazos",
+      "objetivo": "Mudar em quantos dias cada fluxo age e saber onde fica o texto da mensagem.",
+      "papel": "manager",
+      "busca": [
+        "mudar prazo do follow-up",
+        "alterar dias da etapa parada",
+        "salvar prazos",
+        "mudar mensagem do follow-up",
+        "criar follow-up para uma etapa"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Mudar o prazo",
+          "texto": "Em cada linha, digite o novo número em \"Prazo (dias)\", de 1 a 3650. Você pode mudar vários de uma vez e depois clicar em \"Salvar prazos\". A tela confirma com \"Prazo dos fluxos salvo.\"",
+          "rota": "/app/settings/followup-por-etapa",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O prazo é o do próprio fluxo",
+          "texto": "Mudar aqui grava no próprio fluxo. É o mesmo número que aparece quando você abre a automação, e não existe um segundo lugar guardando prazo. Se o mesmo fluxo alcança várias etapas, o prazo novo vale para todas elas.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O texto da mensagem",
+          "texto": "Esta tela só ajusta o prazo. Quem envia a mensagem é o fluxo. Para mudar o texto, clique em \"Abrir no construtor do fluxo\" na linha do fluxo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Criar um fluxo para uma etapa",
+          "texto": "Se nenhuma automação desse tipo existe, a tela avisa: \"Nenhum fluxo de etapa parada existe nesta empresa.\" Crie uma em Webhooks, na aba \"Automações\", com o gatilho \"Quando um lead ficar N dias na mesma etapa\". Depois ela aparece aqui, na etapa que alcança.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

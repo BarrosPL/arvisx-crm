@@ -1,0 +1,132 @@
+{
+  "id": "vendas",
+  "titulo": "Vendas",
+  "tela": "/app/vendas",
+  "resumo": "Quanto você vendeu no período, quantas vendas foram, o ticket médio e a conversão, com o gráfico, os rankings e a lista das vendas.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo o painel de Vendas",
+      "objetivo": "Entender os quatro cartões, o gráfico e de onde sai cada venda.",
+      "papel": "agent",
+      "busca": [
+        "painel de vendas",
+        "quanto vendi",
+        "ticket médio",
+        "taxa de conversão",
+        "valor vendido no mês",
+        "relatório de vendas",
+        "quantas vendas fiz"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica",
+          "texto": "O painel fica em Análise › Vendas e abre no mês atual. Quem é gerente ou administrador vê as vendas da empresa inteira. Quem é atendente vê só os negócios que pode ver no funil, normalmente os próprios.",
+          "rota": "/app/vendas",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Os quatro cartões",
+          "texto": "\"Vendas\" é a quantidade de vendas. \"Valor vendido\" é a soma na moeda da empresa. \"Ticket médio\" é o valor vendido dividido pelas vendas que têm valor. \"Conversão\" é a parte dos negócios fechados no período que foi ganha; embaixo aparece quantos foram ganhos e quantos perdidos.",
+          "dica": "Se nenhum negócio foi fechado no período, a conversão aparece como um traço, e não como 0%.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O que conta como venda",
+          "texto": "Conta como venda cada venda registrada num negócio, pela data dela, em qualquer etapa do funil. Um negócio ganho sem venda registrada conta como uma venda, pelo valor do negócio e pela data em que foi ganho. O mesmo dinheiro nunca entra duas vezes.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "O gráfico do período",
+          "texto": "O gráfico mostra \"Vendas por dia\". Em períodos de mais de 62 dias, ele passa a mostrar \"Vendas por mês\". Use os botões \"Valor\" e \"Quantidade\" no canto do gráfico para ver o dinheiro ou o número de vendas.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "filtrar-as-vendas",
+      "titulo": "Filtrar por período, funil e tag",
+      "objetivo": "Ver só o pedaço das vendas que interessa: outro período, um funil ou uma tag.",
+      "papel": "agent",
+      "busca": [
+        "vendas do mês passado",
+        "vendas por funil",
+        "vendas por tag",
+        "filtrar vendas",
+        "mudar o período das vendas",
+        "restaurar filtros"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolher o período",
+          "texto": "Clique no campo \"Período\" para abrir o calendário. Use um atalho (\"Hoje\", \"7 dias\", \"30 dias\", \"Este mês\" ou \"Mês passado\") ou clique no dia inicial e depois no dia final.",
+          "rota": "/app/vendas",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Recortar por funil ou tag",
+          "texto": "Em \"Funil\", troque \"Todos os funis\" por um funil. Em \"Tag\", troque \"Todas as tags\" por uma tag. Os cartões, o gráfico, os rankings e a lista passam a contar só essas vendas.",
+          "dica": "As opções de funil e de tag mostram só o que teve venda no período escolhido.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Voltar ao começo",
+          "texto": "Depois de mudar algum filtro aparece o botão \"Restaurar filtros\". Ele volta para o mês atual, todos os funis e todas as tags.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "rankings-e-lista",
+      "titulo": "Rankings e lista de vendas",
+      "objetivo": "Descobrir o que mais vende e conferir cada venda do período.",
+      "papel": "agent",
+      "busca": [
+        "clientes que mais compram",
+        "tags que mais vendem",
+        "funis que mais vendem",
+        "lista de vendas",
+        "quem vendeu",
+        "melhores clientes"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Os três rankings",
+          "texto": "Abaixo do gráfico ficam \"Tags que mais vendem\", \"Clientes que mais compram\" e \"Funis que mais vendem\". Clique numa tag do ranking para filtrar a tela por ela. Os rankings só aparecem quando há venda no período.",
+          "rota": "/app/vendas",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "A lista de vendas",
+          "texto": "A lista \"Vendas\" mostra cada venda com \"Data\", \"Cliente\", \"Negócio\", \"Funil\", \"Vendedor\", \"Tags\" e \"Valor\". Ao lado da data aparece se foi uma \"venda registrada\" ou um \"card ganho\". A lista traz as 100 vendas mais recentes do filtro.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Avisos embaixo do gráfico",
+          "texto": "Venda sem valor conta em \"Vendas\", mas não no valor nem no ticket médio. Venda em outra moeda conta em \"Vendas\", mas não no valor. Quando há muitos negócios no período, a tela avisa que os números podem estar incompletos; nesse caso, escolha um período menor.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

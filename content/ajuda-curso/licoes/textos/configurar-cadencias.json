@@ -1,0 +1,82 @@
+{
+  "id": "configurar-cadencias",
+  "titulo": "Configurar cadências",
+  "tela": "/app/settings/cadencias",
+  "resumo": "A chave que liga ou desliga as cadências de e-mail nesta empresa. Só o administrador vê esta tela.",
+  "licoes": [
+    {
+      "id": "ligar-as-cadencias",
+      "titulo": "Ligar as cadências na empresa",
+      "objetivo": "Ligar as cadências de e-mail para que gerentes e administradores possam criar sequências.",
+      "papel": "admin",
+      "busca": [
+        "ativar cadências de e-mail",
+        "ligar cadências",
+        "usar cadências nesta empresa",
+        "cadências não aparecem no menu",
+        "onde liga as cadências"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica",
+          "texto": "Abra Configurações e procure \"Configurar cadências\", no grupo \"Sua empresa\". A tela só aparece para administradores, e só quando o recurso de cadências está disponível na sua instalação.",
+          "rota": "/app/settings/cadencias",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Ligar",
+          "texto": "Ligue a chave \"Usar cadências nesta empresa\". A tela confirma com \"Configuração salva.\" e aparece o botão \"Abrir cadências\". A partir daí, \"Cadências de e-mail\" aparece no hub de CRM para gerentes e administradores.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Como os e-mails saem",
+          "texto": "Os e-mails usam o transporte de e-mail configurado por quem administra o servidor. A inscrição dos negócios é manual, e a abertura só é contada com autorização do destinatário.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "desligar-as-cadencias",
+      "titulo": "Desligar as cadências",
+      "objetivo": "Saber o que acontece com as cadências e as inscrições quando o recurso é desligado.",
+      "papel": "admin",
+      "busca": [
+        "desligar cadências",
+        "parar todos os e-mails da cadência",
+        "perco as cadências se desligar",
+        "descadastro depois de desligar",
+        "suspender cadências"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Desligar a chave",
+          "texto": "Desligue a chave \"Usar cadências nesta empresa\". Nenhum e-mail novo sai a partir daí, e a tela de cadências some do menu.",
+          "rota": "/app/settings/cadencias",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Nada é apagado",
+          "texto": "Desligar preserva as cadências e as inscrições. Os links de descadastro dos e-mails já enviados continuam funcionando. Se ligar de novo, as cadências voltam como estavam.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Pausar só uma cadência",
+          "texto": "Se a ideia é parar só uma sequência, não precisa desligar o recurso: abra a cadência em \"Cadências de e-mail\" e clique em \"Pausar\".",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}
