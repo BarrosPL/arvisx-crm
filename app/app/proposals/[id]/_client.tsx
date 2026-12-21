@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { CaretLeft } from "@phosphor-icons/react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import {
@@ -14,6 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -55,7 +58,23 @@ interface Proposta {
   aprovada_em?: string | null;
   /** A revisão aprovada: a aprovação só vale enquanto for a revisão atual. */
   aprovada_na_revisao?: number | null;
+  /** Número oficial: nasce no envio (spec 33). Nulo no rascunho. */
+  numero?: number | null;
+  ano?: number | null;
+  versao?: number;
 }
+
+/** A mesma cor de etiqueta da lista de propostas (desenho "Órbita"). */
+const VARIANTE_DO_STATUS: Record<ProposalStatus, NonNullable<BadgeProps["variant"]>> = {
+  rascunho: "neutral",
+  enviando: "neutral",
+  enviada: "info",
+  aceita: "success",
+  recusada: "error",
+  vencida: "warning",
+  cancelada: "neutral",
+  substituida: "neutral",
+};
 
 /** O que `POST /approve` devolve: a proposta e o que aconteceu com o envio. */
 interface RespostaDaAprovacao {
@@ -539,18 +558,45 @@ export function ProposalEditorClient({
   }
 
   const editavel = podeEditar && proposta.status === "rascunho";
+  // Os mesmos rótulos da lista de propostas.
+  const rotuloDoStatus: Record<ProposalStatus, string> = {
+    rascunho: t("Rascunho"),
+    enviando: t("Enviando"),
+    enviada: t("Enviada"),
+    aceita: t("Aceita"),
+    recusada: t("Recusada"),
+    vencida: t("Vencida"),
+    cancelada: t("Cancelada"),
+    substituida: t("Substituída"),
+  };
+
+  const numeroOficial =
+    proposta.numero != null && proposta.ano != null
+      ? `${String(proposta.numero).padStart(4, "0")}/${proposta.ano}${proposta.versao ? ` v${proposta.versao}` : ""}`
+      : null;
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 p-6">
-      <header>
-        <input
-          className="w-full rounded-sm border border-border-control bg-surface px-2 py-1 font-display text-2xl font-semibold tracking-tight"
-          value={proposta.titulo}
-          disabled={!editavel}
-          onChange={(e) => setProposta((p) => p && { ...p, titulo: e.target.value })}
-          placeholder={t("Título da proposta")}
-        />
-      </header>
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
+      {/* Cabeçalho do protótipo: volta para a lista, título grande e o número. */}
+      <div className="space-y-3">
+        <Link
+          href="/app/proposals"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
+        >
+          <CaretLeft size={14} weight="bold" aria-hidden />
+          {t("Propostas")}
+        </Link>
+        <header>
+          <h1 className="font-display text-2xl font-semibold tracking-tight break-words lg:text-4xl lg:leading-[1.05]">
+            {proposta.titulo.trim() || t("Título da proposta")}
+          </h1>
+          {numeroOficial ? (
+            <p className="mt-1.5 text-text-muted lg:text-lg">
+              {t("nº")} <span className="font-mono">{numeroOficial}</span>
+            </p>
+          ) : null}
+        </header>
+      </div>
 
       {erro && (
         <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
@@ -558,39 +604,33 @@ export function ProposalEditorClient({
         </div>
       )}
 
-      <DocumentoCanvas
-        propostaId={id}
-        podeRevisar={podeRevisar}
-        emRascunho={proposta.status === "rascunho"}
-        versao={versaoDoDocumento}
-        onModeloConfirmado={(slug) => setProposta((p) => p && { ...p, template_slug: slug })}
-        onDocumentoGravado={() => void relerRevisao()}
-      />
-
-      <div className="space-y-2">
-        <label className="block text-sm font-medium">{t("Condições")}</label>
-        <textarea
-          className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
-          value={proposta.condicoes ?? ""}
-          disabled={!editavel}
-          onChange={(e) => setProposta((p) => p && { ...p, condicoes: e.target.value || null })}
-          placeholder={t("Ex: Prazo de 30 dias, 50% adiantado")}
-          rows={3}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <label className="block text-sm font-medium">{t("Válido até")}</label>
-        <input
-          type="date"
-          className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
-          value={proposta.valid_until ?? ""}
-          disabled={!editavel}
-          onChange={(e) => setProposta((p) => p && { ...p, valid_until: e.target.value || null })}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)] lg:items-start">
+      <div className="min-w-0 space-y-6">
+      <section className="rounded-lg border border-border bg-surface">
+      <div className="space-y-4 p-5">
+        <h2 className="font-display text-lg font-semibold">{t("Dados")}</h2>
+        <div className="space-y-2">
+          <label htmlFor="titulo-da-proposta" className="block text-sm font-medium">{t("Título da proposta")}</label>
+          <input
+            id="titulo-da-proposta"
+            className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
+            value={proposta.titulo}
+            disabled={!editavel}
+            onChange={(e) => setProposta((p) => p && { ...p, titulo: e.target.value })}
+            placeholder={t("Título da proposta")}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <label className="block text-sm font-medium">{t("Válido até")}</label>
+          <input
+            type="date"
+            className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
+            value={proposta.valid_until ?? ""}
+            disabled={!editavel}
+            onChange={(e) => setProposta((p) => p && { ...p, valid_until: e.target.value || null })}
+          />
+        </div>
         <div className="space-y-2">
           <label htmlFor="prazo-dias-uteis" className="block text-sm font-medium">{t("Prazo (dias úteis)")}</label>
           <input
@@ -620,8 +660,22 @@ export function ProposalEditorClient({
             placeholder={t("Ex: 50% no aceite e 50% na entrega")}
           />
         </div>
+        </div>
+        <div className="space-y-2">
+          <label className="block text-sm font-medium">{t("Condições")}</label>
+          <textarea
+            className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
+            value={proposta.condicoes ?? ""}
+            disabled={!editavel}
+            onChange={(e) => setProposta((p) => p && { ...p, condicoes: e.target.value || null })}
+            placeholder={t("Ex: Prazo de 30 dias, 50% adiantado")}
+            rows={3}
+          />
+        </div>
       </div>
 
+      <div className="space-y-4 border-t border-border p-5">
+        <h2 className="font-display text-lg font-semibold">{t("Itens")}</h2>
       {editavel && itensComDrift.length > 0 && !driftIgnorado && (
         <div className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg">
           <p>
@@ -749,23 +803,6 @@ export function ProposalEditorClient({
       </div>
 
       {editavel && (
-        <AssistantPanel
-          propostaId={id}
-          revision={proposta.revision}
-          onAplicado={(r) => {
-            setProposta((p) => p && { ...p, revision: r.revision, total_cents: r.total_cents });
-            // recarrega a proposta inteira para refletir os itens que o assistente mudou
-            apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`).then((res) => {
-              // O assistente grava no servidor: o que voltou É o que está
-              // gravado, e `sujo` precisa saber disso.
-              ultimaGravacao.current = assinaturaDoRascunho(res.data);
-              setProposta(res.data);
-            });
-          }}
-        />
-      )}
-
-      {editavel && (
         <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={adicionarItemManual}>
             {t("+ Item à mão")}
@@ -808,6 +845,50 @@ export function ProposalEditorClient({
           <div className="font-display text-2xl font-semibold tabular-nums">{formatCents(total, proposta.moeda)}</div>
         </div>
       )}
+      {editavel && (
+        <div className="flex justify-end">
+          <Button onClick={salvar} disabled={salvando} className="w-full sm:w-auto">
+            {salvando ? t("Salvando…") : t("Salvar")}
+          </Button>
+        </div>
+      )}
+      </div>
+      </section>
+
+      <DocumentoCanvas
+        propostaId={id}
+        podeRevisar={podeRevisar}
+        emRascunho={proposta.status === "rascunho"}
+        versao={versaoDoDocumento}
+        onModeloConfirmado={(slug) => setProposta((p) => p && { ...p, template_slug: slug })}
+        onDocumentoGravado={() => void relerRevisao()}
+      />
+
+      {editavel && (
+        <AssistantPanel
+          propostaId={id}
+          revision={proposta.revision}
+          onAplicado={(r) => {
+            setProposta((p) => p && { ...p, revision: r.revision, total_cents: r.total_cents });
+            // recarrega a proposta inteira para refletir os itens que o assistente mudou
+            apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`).then((res) => {
+              // O assistente grava no servidor: o que voltou É o que está
+              // gravado, e `sujo` precisa saber disso.
+              ultimaGravacao.current = assinaturaDoRascunho(res.data);
+              setProposta(res.data);
+            });
+          }}
+        />
+      )}
+      </div>
+
+      {/* "Situação": a etiqueta, o valor e tudo que decide o destino da proposta. */}
+      <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-6" aria-label={t("Situação")}>
+        <h2 className="font-display text-lg font-semibold">{t("Situação")}</h2>
+        <div className="flex items-center justify-between gap-3">
+          <Badge variant={VARIANTE_DO_STATUS[proposta.status]}>{rotuloDoStatus[proposta.status]}</Badge>
+          <b className="font-semibold tabular-nums">{formatCents(total, proposta.moeda)}</b>
+        </div>
 
       {proposta.status === "rascunho" && proposta.ultima_falha_envio && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
@@ -836,8 +917,9 @@ export function ProposalEditorClient({
           {avisoDaAprovacao}
         </div>
       )}
+      <div className="flex flex-col gap-2">
       {proposta.status === "rascunho" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="contents">
           <Button onClick={enviar} disabled={salvando || !proposta.template_slug} className="flex-1">
             {t("Enviar ao cliente")}
           </Button>
@@ -846,6 +928,7 @@ export function ProposalEditorClient({
               {t("Aprovar e deixar o agente enviar")}
             </Button>
           )}
+          <div className="order-last flex flex-col">
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button disabled={salvando} variant="outline">
@@ -865,17 +948,18 @@ export function ProposalEditorClient({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          </div>
         </div>
       )}
       {/* C2 — a prévia é leitura: serve em qualquer status, e o arquivo sai da
           MESMA função que monta o do envio. */}
-      <div className="flex justify-end">
+      <div className="contents">
         <Button onClick={verPrevia} disabled={gerandoPrevia} variant="outline">
           {t("Ver como o cliente recebe")}
         </Button>
       </div>
       {proposta.status === "enviada" && (
-        <div className="flex flex-wrap gap-2">
+        <div className="contents">
           <Button onClick={() => decidir("aceita")}>
             {t("Marcar como aceita")}
           </Button>
@@ -903,11 +987,9 @@ export function ProposalEditorClient({
           </Button>
         </div>
       )}
-      {editavel && (
-        <Button onClick={salvar} disabled={salvando} className="w-full">
-          {salvando ? t("Salvando…") : t("Salvar")}
-        </Button>
-      )}
+      </div>
+      </aside>
+      </div>
     </div>
   );
 }
