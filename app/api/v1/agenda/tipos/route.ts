@@ -67,8 +67,10 @@ import {
   camposDoTipo,
   desativarSchema,
   desativarTipoDeAgendamento,
+  escolherSlugDoTipo,
   recusaDoCanalDoLembrete,
   recusaDoModeloDoLembrete,
+  type TipoQueOcupaSlug,
 } from "@/lib/agenda/tipos-de-agendamento";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -80,24 +82,11 @@ const criarSchema = z.object(camposDoTipo);
 const criarComRascunhoSchema = criarSchema.extend({ service_draft: z.boolean().optional() });
 
 /**
- * O slug sai do NOME, e é estável depois de criado.
- *
- * A ferramenta MCP aceita `event_type_slug`, então o slug é endereço público: se
- * ele mudasse ao renomear o tipo, todo playbook e toda automação que o citam
- * parariam de achar — em silêncio, porque a busca por slug devolve "não existe"
- * e não "mudou de nome". Por isso o PATCH nunca o toca.
+ * Quantas vezes o POST reescolhe o slug quando outro pedido ganha a corrida
+ * (23505 entre a leitura e o INSERT). Cada volta relê a organização, então a
+ * segunda já enxerga o tipo que acabou de nascer.
  */
-function slugDe(nome: string): string {
-  return (
-    nome
-      .normalize("NFD")
-      .replace(/[\u0300-\u036f]/g, "")
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-+|-+$/g, "")
-      .slice(0, 60) || "tipo"
-  );
-}
+const TENTATIVAS_DE_SLUG = 5;
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
@@ -202,20 +191,49 @@ export async function POST(req: NextRequest): Promise<Response> {
     return fail(recusaDoModelo.code, recusaDoModelo.message, recusaDoModelo.status, { requestId });
   }
   const { service_draft, ...fields } = lido.data;
-  const { data, error } = await admin
-    .from("calendar_event_types")
-    .insert({ ...fields, ...(service_draft ? { service_enabled: true, is_active: false, default_owner_user_id: null } : {}), organization_id: authz.organizationId, slug: slugDe(lido.data.name) })
-    .select("id, slug")
-    .single();
+  const recusaDeNomeAtivo = (nomeAtivo: string) =>
+    fail(
+      "conflict",
+      t('Já existe um tipo ativo chamado "{nome}". Escolha outro nome, ou desative o que já existe e crie de novo.').replace(
+        "{nome}",
+        nomeAtivo,
+      ),
+      409,
+      { requestId },
+    );
 
-  if (error) {
-    // 23505 é o slug repetido — recusa esperada, não erro de sistema.
-    if (error.code === "23505") {
-      return fail("conflict", `Já existe um tipo com o nome "${lido.data.name}".`, 409, {
-        requestId,
-      });
+  // O slug é escolhido contra o que a organização JÁ tem, desativados
+  // inclusive (o índice único não olha `is_active`). Ver `escolherSlugDoTipo`.
+  let data: { id: string; slug: string } | null = null;
+  for (let tentativa = 0; tentativa < TENTATIVAS_DE_SLUG && !data; tentativa++) {
+    const existentes = await admin
+      .from("calendar_event_types")
+      .select("slug, name, is_active")
+      .eq("organization_id", authz.organizationId);
+    if (existentes.error) return fail("internal_error", existentes.error.message, 500, { requestId });
+    const escolha = escolherSlugDoTipo(lido.data.name, (existentes.data ?? []) as TipoQueOcupaSlug[]);
+    if (!escolha.ok) return recusaDeNomeAtivo(escolha.nomeAtivo);
+
+    const criado = await admin
+      .from("calendar_event_types")
+      .insert({ ...fields, ...(service_draft ? { service_enabled: true, is_active: false, default_owner_user_id: null } : {}), organization_id: authz.organizationId, slug: escolha.slug })
+      .select("id, slug")
+      .single();
+    if (criado.error) {
+      // 23505 aqui é a corrida: outro pedido gravou o mesmo slug entre a
+      // leitura e o INSERT. Relê e escolhe de novo, em vez de recusar.
+      if (criado.error.code === "23505") continue;
+      return fail("internal_error", criado.error.message, 500, { requestId });
     }
-    return fail("internal_error", error.message, 500, { requestId });
+    data = criado.data as { id: string; slug: string };
+  }
+  if (!data) {
+    return fail(
+      "conflict",
+      t("Não foi possível criar o tipo agora. Tente de novo em instantes."),
+      409,
+      { requestId },
+    );
   }
 
   await audit({

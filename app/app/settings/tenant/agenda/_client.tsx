@@ -21,6 +21,7 @@ import { toast } from "sonner";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { LOCAIS_DE_ATENDIMENTO } from "@/lib/agenda/locais";
+import { CAMPO_EXIGIDO_PELO_LOCAL, type LocalDeAgendamento } from "@/lib/agenda/tipos";
 import {
   TETO_DE_LEMBRETES_EXTRAS,
   deMinutos,
@@ -101,6 +102,7 @@ interface Rascunho {
   category: string;
   duration_minutes: number;
   location_kind: string;
+  location_details: string;
   default_owner_user_id: string;
 }
 
@@ -109,8 +111,93 @@ const VAZIO: Rascunho = {
   category: "consulta",
   duration_minutes: 30,
   location_kind: "in_person",
+  location_details: "",
   default_owner_user_id: "",
 };
+
+/** O que o detalhe do local guarda nesta modalidade: endereço, link da sala ou nada exigido. */
+const campoDoLocal = (kind: string) => CAMPO_EXIGIDO_PELO_LOCAL[kind as LocalDeAgendamento] ?? null;
+
+/**
+ * ONDE ACONTECE — o mesmo bloco na criação e na edição.
+ *
+ * A edição não tinha este campo: quem quis passar as consultas de presencial
+ * para online não achou como, e a única saída parecia desativar e criar outro
+ * tipo (que esbarrava no nome repetido). Um componente só para os dois
+ * formulários, para a edição não ficar de novo para trás.
+ *
+ * O detalhe muda de sentido com a modalidade (endereço no presencial, link da
+ * sala no "Link de vídeo"). Por isso, ao trocar para uma modalidade que guarda
+ * OUTRA coisa, o campo é limpo: o endereço da sala não pode virar o "link" da
+ * reunião online, nem aparecer no lembrete como `{{endereco}}`.
+ */
+function OndeAcontece({
+  kind,
+  detalhes,
+  onChange,
+  testid,
+}: {
+  kind: string;
+  detalhes: string;
+  onChange: (v: { kind: string; detalhes: string }) => void;
+  /** Prefixo dos `data-testid`: `novo-tipo` na criação, `editar-<id>` na edição. */
+  testid: string;
+}) {
+  const t = useT();
+  const campo = campoDoLocal(kind);
+  const classe =
+    "rounded-md border border-border bg-surface-elevated p-2 text-sm text-text outline-hidden focus:border-border-strong";
+  return (
+    <>
+      <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+        {t("Onde acontece")}
+        <select
+          name="location_kind"
+          data-testid={`${testid}-local`}
+          value={kind}
+          onChange={(e) => {
+            const novo = e.target.value;
+            onChange({ kind: novo, detalhes: campoDoLocal(novo) === campo ? detalhes : "" });
+          }}
+          className={classe}
+        >
+          {LOCAIS.map((l) => (
+            <option key={l.valor} value={l.valor}>
+              {t(l.rotulo)}
+            </option>
+          ))}
+        </select>
+        {kind === "google_meet" ? (
+          <span className="text-[11px] font-normal">
+            {t("O link do Meet só é criado com a agenda do Google conectada.")}
+          </span>
+        ) : null}
+      </label>
+      <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
+        {campo === "endereco"
+          ? t("Endereço")
+          : campo === "url"
+            ? t("Link da sala")
+            : t("Detalhes do local (opcional)")}
+        <input
+          name="location_details"
+          data-testid={`${testid}-local-detalhes`}
+          maxLength={300}
+          value={detalhes}
+          onChange={(e) => onChange({ kind, detalhes: e.target.value })}
+          placeholder={
+            campo === "endereco"
+              ? t("Rua, número, sala")
+              : campo === "url"
+                ? "https://"
+                : t("Opcional")
+          }
+          className={classe}
+        />
+      </label>
+    </>
+  );
+}
 
 /**
  * O LEMBRETE DO COMPROMISSO — a lista que faltava.
@@ -155,12 +242,15 @@ export interface ModeloParaLembrete {
 
 function LembreteDoCompromisso({
   tipo,
+  localKind = tipo.location_kind,
   canais,
   erroCanais,
   modelos,
   erroModelos,
 }: {
   tipo: TipoRow;
+  /** A modalidade escolhida no formulário, ainda sem salvar. Ausente = a gravada. */
+  localKind?: string;
   canais: CanalParaLembrete[];
   erroCanais: string | null;
   modelos: ModeloParaLembrete[];
@@ -222,9 +312,9 @@ function LembreteDoCompromisso({
    * a linha, e um interruptor ali não mudaria nada — por isso não aparece.
    */
   const temLinkDaReuniao =
-    tipo.location_kind === "google_meet" ||
-    tipo.location_kind === "microsoft_teams" ||
-    tipo.location_kind === "video_link";
+    localKind === "google_meet" ||
+    localKind === "microsoft_teams" ||
+    localKind === "video_link";
   const passos = cartoes.map((c) => ({
     minutes: minutosDe(c),
     body: c.body,
@@ -562,7 +652,21 @@ export function TiposDeAgendamentoClient({
     default_owner_user_id: usuarioAtualId,
   }));
   const [salvando, setSalvando] = React.useState(false);
-  const [editandoId, setEditandoId] = React.useState<string | null>(null);
+  const [editandoId, setEditandoIdCru] = React.useState<string | null>(null);
+  /**
+   * "Onde acontece" de quem está sendo editado. Mora aqui, e não no formulário,
+   * porque o lembrete (logo abaixo) precisa saber da troca ANTES de salvar: é a
+   * modalidade que decide se o aviso pode levar o link da reunião.
+   */
+  const [localEmEdicao, setLocalEmEdicao] = React.useState<{
+    id: string;
+    kind: string;
+    detalhes: string;
+  } | null>(null);
+  const setEditandoId = (id: string | null) => {
+    setLocalEmEdicao(null);
+    setEditandoIdCru(id);
+  };
   const [servicoId, setServicoId] = React.useState<string | null>(null);
 
   async function comErro(acao: () => Promise<unknown>, mensagem: string) {
@@ -599,6 +703,9 @@ export function TiposDeAgendamentoClient({
                       category: rascunho.category,
                       duration_minutes: Number(rascunho.duration_minutes),
                       location_kind: rascunho.location_kind,
+                      ...(rascunho.location_details.trim()
+                        ? { location_details: rascunho.location_details.trim() }
+                        : {}),
                       ...(serviceDraft ? { service_draft: true } : {}),
                       ...(rascunho.default_owner_user_id
                         ? { default_owner_user_id: rascunho.default_owner_user_id }
@@ -653,21 +760,14 @@ export function TiposDeAgendamentoClient({
                   className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text outline-hidden focus:border-border-strong"
                 />
               </label>
-              <label className="flex flex-col gap-1 text-xs font-medium text-text-muted">
-                {t("Onde acontece")}
-                <select
-                  data-testid="novo-tipo-local"
-                  value={rascunho.location_kind}
-                  onChange={(e) => setRascunho((r) => ({ ...r, location_kind: e.target.value }))}
-                  className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text outline-hidden focus:border-border-strong"
-                >
-                  {LOCAIS.map((l) => (
-                    <option key={l.valor} value={l.valor}>
-                      {t(l.rotulo)}
-                    </option>
-                  ))}
-                </select>
-              </label>
+              <OndeAcontece
+                testid="novo-tipo"
+                kind={rascunho.location_kind}
+                detalhes={rascunho.location_details}
+                onChange={({ kind, detalhes }) =>
+                  setRascunho((r) => ({ ...r, location_kind: kind, location_details: detalhes }))
+                }
+              />
               <label className="flex flex-col gap-1 text-xs font-medium text-text-muted sm:col-span-2">
                 {/* ⚠️ SEM RESPONSÁVEL NÃO HÁ AGENDA. `lib/agenda/consulta.ts` exige
                     dono para saber de QUEM é a jornada; sem ele a rota devolve
@@ -863,7 +963,12 @@ export function TiposDeAgendamentoClient({
               ) : null}
             </div>
 
-            {editandoId === tipo.id ? (
+            {editandoId === tipo.id ? (() => {
+              const local =
+                localEmEdicao?.id === tipo.id
+                  ? localEmEdicao
+                  : { id: tipo.id, kind: tipo.location_kind, detalhes: tipo.location_details ?? "" };
+              return (
               <form
                 data-testid={`form-editar-${tipo.id}`}
                 className="mt-3 flex flex-col gap-3 border-t border-border pt-3"
@@ -875,6 +980,11 @@ export function TiposDeAgendamentoClient({
                       apiClient.patch("/api/v1/agenda/tipos", {
                         id: tipo.id,
                         name: String(dados.get("name") ?? "").trim(),
+                        // Os dois juntos: trocar a modalidade com o detalhe velho
+                        // deixaria "Google Meet · Rua A, sala 2" na agenda.
+                        location_kind: String(dados.get("location_kind") ?? tipo.location_kind),
+                        location_details:
+                          String(dados.get("location_details") ?? "").trim() || null,
                         category: String(dados.get("category") ?? tipo.category),
                         duration_minutes: Number(
                           dados.get("duration_minutes") ?? tipo.duration_minutes,
@@ -1013,6 +1123,20 @@ export function TiposDeAgendamentoClient({
                     </span>
                   </label>
                 </div>
+                <div
+                  data-testid={`editar-onde-${tipo.id}`}
+                  className="grid min-w-0 gap-3 sm:grid-cols-2"
+                >
+                  <OndeAcontece
+                    testid={`editar-${tipo.id}`}
+                    kind={local.kind}
+                    detalhes={local.detalhes}
+                    onChange={({ kind, detalhes }) => setLocalEmEdicao({ id: tipo.id, kind, detalhes })}
+                  />
+                  <span className="text-[11px] text-text-muted sm:col-span-2">
+                    {t("Vale para os próximos compromissos. Os que já estão marcados continuam como foram marcados.")}
+                  </span>
+                </div>
                 {/* Doc 272 = B: desligado de fábrica. No Google todo convidado lê
                     a descrição — inclusive o cliente com e-mail na ficha. */}
                 <label className="flex items-start gap-2 border-t border-border pt-3 text-xs text-text-muted">
@@ -1070,6 +1194,7 @@ export function TiposDeAgendamentoClient({
                 </div>
                 <LembreteDoCompromisso
                   tipo={tipo}
+                  localKind={local.kind}
                   canais={canais}
                   erroCanais={erroCanais}
                   modelos={modelos}
@@ -1086,7 +1211,8 @@ export function TiposDeAgendamentoClient({
                   </Button>
                 </div>
               </form>
-            ) : null}
+              );
+            })() : null}
           </li>
         ))}
       </ul>

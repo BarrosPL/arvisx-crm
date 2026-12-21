@@ -16084,5 +16084,11 @@
   "Comentários com a equipe": "Comments with the team",
   "O agente está publicando sem aprovação. Nas conexões em Registrando, as respostas ficam só simuladas. Comentários que ele passar para a equipe ou ocultar aparecem na Central e em Comentários › Com a equipe.": "The agent is publishing without approval. On connections in Recording mode, replies are only simulated. Comments it hands to the team or hides show up in the Center and in Comments › With the team.",
   "Pelo agente": "By the agent",
-  "Abrir comentários": "Open comments"
+  "Abrir comentários": "Open comments",
+  "Já existe um tipo ativo chamado \"{nome}\". Escolha outro nome, ou desative o que já existe e crie de novo.": "There is already an active type called \"{nome}\". Choose another name, or deactivate the existing one and create it again.",
+  "Não foi possível criar o tipo agora. Tente de novo em instantes.": "Could not create the type right now. Try again in a moment.",
+  "O link do Meet só é criado com a agenda do Google conectada.": "The Meet link is only created with Google Calendar connected.",
+  "Link da sala": "Room link",
+  "Detalhes do local (opcional)": "Location details (optional)",
+  "Vale para os próximos compromissos. Os que já estão marcados continuam como foram marcados.": "Applies to upcoming appointments. The ones already booked stay as they were booked."
 }

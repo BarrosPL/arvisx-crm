@@ -15307,6 +15307,13 @@ export const DICIONARIO: Traducoes = {
   "Telefone inválido.": { es: "Teléfono inválido." },
   "Template não encontrado.": { es: "Plantilla no encontrada." },
   "Tipo de agendamento não encontrado.": { es: "Tipo de cita no encontrado." },
+  // ─── tipos de agendamento: nome de tipo desativado e "Onde acontece" na edição ───
+  "Já existe um tipo ativo chamado \"{nome}\". Escolha outro nome, ou desative o que já existe e crie de novo.": { es: "Ya existe un tipo activo llamado \"{nome}\". Elija otro nombre, o desactive el que ya existe y créelo de nuevo." },
+  "Não foi possível criar o tipo agora. Tente de novo em instantes.": { es: "No fue posible crear el tipo ahora. Inténtelo de nuevo en unos instantes." },
+  "O link do Meet só é criado com a agenda do Google conectada.": { es: "El enlace de Meet solo se crea con Google Calendar conectado." },
+  "Link da sala": { es: "Enlace de la sala" },
+  "Detalhes do local (opcional)": { es: "Detalles del lugar (opcional)" },
+  "Vale para os próximos compromissos. Os que já estão marcados continuam como foram marcados.": { es: "Vale para las próximas citas. Las que ya están agendadas siguen como se agendaron." },
   // ─── app/api/v1/agenda/agendamentos/_handler.ts + lib/agenda/consulta.ts ───
   "O tipo deste agendamento não existe mais.": { es: "El tipo de esta cita ya no existe." },
   "Agendamento não encontrado.": { es: "Cita no encontrada." },
