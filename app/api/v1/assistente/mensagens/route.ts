@@ -45,7 +45,9 @@ import type { ModelMessage } from "ai";
 import { z } from "zod";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { sobreATela } from "@/lib/ajuda/treinamento/conteudo";
 import { fail, ok } from "@/lib/api/wrappers";
+import { pistaDaAjuda } from "@/lib/assistente/ajuda-da-pergunta";
 import { TAMANHO_MAXIMO_ABSOLUTO, concluirUso, registrarMensagem } from "@/lib/assistente/custo";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { detectarSegredo } from "@/lib/assistente/filtro-de-segredo";
@@ -132,6 +134,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     idioma: user.idioma,
     requestId,
     db: await createClient(),
+    telaAtual: corpo.tela_atual ?? null,
   };
 
   const estado = await estadoDoVix(admin, org.orgId);
@@ -282,6 +285,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     respostaEmVoz: corpo.resposta_em_voz === true,
     nomeDoUsuario: user.full_name,
     telaAtual: corpo.tela_atual ?? null,
+    sobreATelaAtual: sobreATela(corpo.tela_atual ?? null),
+    // O aviso de cartão não é pergunta da pessoa: não leva pista.
+    pistaDaAjuda: falaDoAviso ? null : pistaDaAjuda(textoDaPessoa, corpo.tela_atual ?? null),
     podePropor: escritasLigadas && RANK_DO_PAPEL[papel] >= RANK_DO_PAPEL.agent,
     cartoes,
   });
