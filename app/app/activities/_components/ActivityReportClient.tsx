@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { EmptyState } from "@/components/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CartaoDaTela } from "@/components/operacao/kit";
+import { CartaoDoKit as CartaoDaTela } from "@/components/operacao/kit";
 import {
   Select,
   SelectContent,
@@ -183,7 +183,8 @@ export function ActivityReportClient() {
         <>
           {/* A PERGUNTA, respondida em três números: quanto foi gente, quanto
               foi agente, quanto não foi nem um nem outro. */}
-          <div className="grid gap-3 sm:grid-cols-3">
+          {/* `.stats` do protótipo: 4 colunas na tela larga, três usadas. */}
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
             <CartaoDeOrigem
               rotulo={t("A equipe")}
               valor={resumo.pessoas}
@@ -312,14 +313,12 @@ function CartaoDeOrigem({
   return (
     <section
       data-testid={`origem-${forma}`}
-      className="flex flex-col gap-0.5 rounded-md border border-border bg-surface p-5"
+      className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5"
     >
-      <div className="flex items-center gap-2 text-sm text-text-subtle">
-        <MarcadorDeAtor forma={forma} />
-        {rotulo}
-      </div>
-      <div className="font-display text-2xl font-semibold leading-[1.15] tabular-nums">{valor}</div>
-      <div className="text-sm text-text-subtle tabular-nums">{fatia}%</div>
+      {/* `.stat` do protótipo: rótulo, número e fatia, sem marcador. */}
+      <span className="text-xs font-medium text-text-subtle">{rotulo}</span>
+      <b className="font-display text-2xl font-[650] leading-[1.05] tracking-tight tabular-nums lg:text-3xl">{valor}</b>
+      <em className="text-xs font-semibold not-italic text-text-subtle tabular-nums">{fatia}%</em>
     </section>
   );
 }
@@ -338,8 +337,7 @@ function LinhaComBarra({
 }) {
   return (
     <div className="grid grid-cols-[minmax(90px,30%)_minmax(0,1fr)_auto] items-center gap-2.5 text-sm">
-      <span className="flex min-w-0 items-center gap-2 text-text-muted">
-        {forma && <MarcadorDeAtor forma={forma} />}
+      <span className="flex min-w-0 items-center gap-2 text-text-muted" data-forma={forma}>
         <span className="truncate">{nome}</span>
       </span>
       <BarraDeLinha fatia={fatia} />

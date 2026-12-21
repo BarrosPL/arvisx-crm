@@ -59,9 +59,11 @@ export function ParaIntegrar({
   };
 
   const corpo = (
+    <Card className="flex flex-col gap-3 p-4" data-testid="para-integrar">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold">{t("Para integrar")}</h3>
+          {/* Recolhido, o título já está no resumo do cartão. */}
+          {recolhivel ? null : <h3 className="text-sm font-semibold">{t("Para integrar")}</h3>}
           <p className="mt-1 text-xs text-muted-foreground">
             {t(
               "Estes dados conectam outro sistema ao mesmo número. O token não aparece aqui — o ícone ao lado diz onde obtê-lo no painel do provedor.",
