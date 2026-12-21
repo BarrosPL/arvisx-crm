@@ -131,8 +131,10 @@ export function AgentTabs(props: Props) {
           <h3 className="text-sm font-semibold">{t("Histórico de versões")}</h3>
           <VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} />
         </section>
-        <section className="space-y-2" aria-label={t("Propostas")}>
-          <h3 className="text-sm font-semibold">{t("Propostas")}</h3>
+        {/* "Melhorias sugeridas", e não "Propostas": o nome colidia com as
+            propostas comerciais do CRM. */}
+        <section className="space-y-2" aria-label={t("Melhorias sugeridas")}>
+          <h3 className="text-sm font-semibold">{t("Melhorias sugeridas")}</h3>
           <ProposalsPanel agentId={props.agent.id} active={tab === "desempenho"} readOnly={props.readOnly} />
         </section>
       </TabsContent>

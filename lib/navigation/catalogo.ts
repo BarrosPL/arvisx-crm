@@ -816,11 +816,15 @@ export const NAV_CATALOG = [
     // poucas vezes; o caminho é o hub "Ver tudo em IA".
   },
   {
-    // Órfã: nenhum lugar do app linkava para cá. O flywheel gerava propostas de
-    // melhoria do agente e a fila só era vista por quem soubesse a URL.
+    // Órfã: nenhum lugar do app linkava para cá, e a fila só era vista por quem
+    // soubesse a URL. A tela lista os PRÓXIMOS PASSOS que a IA sugere para cada
+    // negócio (`/api/v1/leads/proposals`), não melhorias do próprio agente — essas
+    // ficam em "Melhorias sugeridas", na aba Desempenho do agente. O nome era
+    // "Propostas" e colidia com as propostas comerciais do CRM: quem procurava o
+    // orçamento caía aqui. Só o rótulo mudou; a rota segue a mesma.
     href: "/app/ai/proposals",
-    label: "Propostas",
-    description: "Melhorias que a IA sugere para si mesma, esperando sua decisão.",
+    label: "Sugestões da IA",
+    description: "Próximos passos que a IA sugere para cada negócio, esperando sua decisão.",
     icon: "Lightbulb",
     group: "ia",
     section: "Acompanhar o agente",
