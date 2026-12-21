@@ -52,14 +52,13 @@ export default async function MetaAdsPage() {
 
   return (
     /*
-      Superfície clara — mesmo escopo de Desempenho, a vizinha no menu. `-m-6`
-      cancela o respiro do `<main>` do AppShell para o Paper alcançar a borda, e
-      o `p-6` o repõe. Abaixo de `sm` o respiro do `<main>` é `p-4`, e um `-m-6`
-      ali alargava a página 16px além da tela: o par acompanha o do AppShell.
+      Superfície clara — mesmo escopo de Desempenho, a vizinha no menu.
+      `tela-cheia` cancela o respiro do `<main>` do AppShell para o Paper
+      alcançar a borda, e `respiro-da-pagina` o repõe (app/globals.css).
     */
     <div
       data-superficie="clara"
-      className="-m-4 flex min-h-[calc(100%+2rem)] flex-col gap-6 bg-bg p-4 text-text sm:-m-6 sm:min-h-[calc(100%+3rem)] sm:p-6"
+      className="tela-cheia respiro-da-pagina flex min-h-[calc(100%+var(--respiro-da-pagina-topo)+var(--respiro-da-pagina-fim))] flex-col gap-6 bg-bg text-text"
     >
       <CabecalhoDaTela titulo={t("Meta Ads")} subtitulo={t("Resultados dos anúncios do Facebook e Instagram")} />
 
