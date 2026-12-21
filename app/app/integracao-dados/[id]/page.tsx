@@ -14,6 +14,7 @@
  * `list` e nada foi marcado — conexão nova enxerga NADA, e a primeira impressão
  * não pode ser um assistente mudo sem explicação.
  */
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { notFound, redirect } from "next/navigation";
 
 import { ExploradorDeDados } from "./_components/ExploradorDeDados";
@@ -73,16 +74,18 @@ export default async function ConexaoExternaPage({
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{conexao.label}</h1>
-        <p className="text-sm text-muted-foreground">
-          {conexao.host}:{conexao.port}/{conexao.database_name} · {conexao.username} ·{" "}
-          {traduzir("somente leitura", idioma)}
-        </p>
-      </header>
+      <CabecalhoDaTela
+        titulo={conexao.label}
+        subtitulo={
+          <>
+            {conexao.host}:{conexao.port}/{conexao.database_name} · {conexao.username} ·{" "}
+            {traduzir("somente leitura", idioma)}
+          </>
+        }
+      />
 
       {!conexao.enabled && (
-        <div className="rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm">
+        <div className="rounded-md border border-border bg-warning-bg p-3 text-sm text-warning-fg">
           {traduzir("Esta conexão está desativada. Ative-a na lista para consultar os dados.", idioma)}
         </div>
       )}
