@@ -20,6 +20,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createFollowupFlowSchema } from "@/lib/followup/api-schemas";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { numerosDaListaDeFluxos } from "@/lib/followup/numeros-da-lista";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,14 @@ export async function GET(req?: NextRequest): Promise<Response> {
     : base.neq("surface", "atendimento")
   ).order("updated_at", { ascending: false });
   if (error) return fail("internal_error", error.message, 500, { requestId });
-  return ok(data ?? [], { requestId });
+  // Versão publicada (v1, v2…) e, nos roteiros, o número de etapas — as colunas
+  // da lista no protótipo, calculadas das versões já gravadas.
+  const linhas = (data ?? []) as unknown as Array<{ id: string; active_version_id: string | null }>;
+  const numeros = await numerosDaListaDeFluxos(supabase, organizationId, linhas, { etapas: querRoteiros });
+  return ok(
+    linhas.map((l) => ({ ...l, ...numeros[l.id] })),
+    { requestId },
+  );
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

@@ -1,3 +1,4 @@
+import { AbasDosAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";

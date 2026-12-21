@@ -4,7 +4,7 @@ import type { FollowupFlowStatus } from "@/hooks/followup/useFollowupFlows";
 
 const LABEL: Record<FollowupFlowStatus, string> = {
   draft: "Rascunho",
-  active: "Ativo",
+  active: "Publicado",
   disabled: "Desativado",
 };
 

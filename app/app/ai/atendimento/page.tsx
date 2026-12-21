@@ -1,3 +1,4 @@
+import { numerosDaListaDeFluxos } from "@/lib/followup/numeros-da-lista";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -32,7 +33,9 @@ export default async function AtendimentoFlowsPage() {
     .eq("surface", "atendimento")
     .order("updated_at", { ascending: false });
 
-  const flows = (data ?? []) as unknown as FollowupFlowPointerRow[];
+  const linhas = (data ?? []) as unknown as FollowupFlowPointerRow[];
+  const numeros = await numerosDaListaDeFluxos(supabase, activeOrg.orgId, linhas, { etapas: true });
+  const flows = linhas.map((l) => ({ ...l, ...numeros[l.id] }));
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (

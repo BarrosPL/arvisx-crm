@@ -37,11 +37,12 @@ function StatCard({
   hint?: string;
 }) {
   return (
-    <Card className="p-4">
-      <p className="text-xs text-muted-foreground">{label}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{value}</p>
-      {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-    </Card>
+    // Protótipo `#/ia/uso`: indicador sem caixa, com fio em cima.
+    <div className="border-t border-border py-4">
+      <p className="text-sm text-muted-foreground">{label}</p>
+      <p className="mt-3 font-display text-xl font-semibold tracking-tight">{value}</p>
+      {hint && <p className="mt-3 text-sm text-muted-foreground">{hint}</p>}
+    </div>
   );
 }
 
@@ -100,7 +101,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
         </>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-x-4 sm:grid-cols-2">
             <StatCard
               label={t("Custo no período")}
               // DÓLAR: esta tela mostrava o MESMO número em duas moedas — o card de
@@ -155,7 +156,7 @@ export function UsageDashboardClient({ agents, initial }: Props) {
             />
             <StatCard
               label={t("Passaram para uma pessoa")}
-              value={`${(q.data.totals.handoff_rate * 100).toFixed(2)}%`}
+              value={`${(q.data.totals.handoff_rate * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`}
               hint={t("quanto mais alto, mais a IA precisou de ajuda")}
             />
             {/*
@@ -173,7 +174,9 @@ export function UsageDashboardClient({ agents, initial }: Props) {
               })} s`}
               hint={`${t("a maioria responde em")} ${(
                 q.data.totals.p50_latency_ms / 1000
-              ).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s; ${t("este é o pior caso comum")}`}
+              ).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s · ${(
+                q.data.totals.p95_latency_ms / 1000
+              ).toLocaleString("pt-BR", { maximumFractionDigits: 1 })} s: ${t("este é o pior caso comum")}`}
             />
           </div>
 

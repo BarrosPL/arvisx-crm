@@ -210,7 +210,7 @@ test.describe("gatilho de caso aberto", () => {
         ((await salvo.json()) as { data: { trigger_config: { kind: string } } }).data.trigger_config.kind,
       ).toBe("case_opened");
 
-      // ---- 2. publica pela tela (o selo vira "Ativo"; não existe "Publicado") ----
+      // ---- 2. publica pela tela (o selo vira "Publicado", rodada de fidelidade) ----
       await page.getByRole("button", { name: /^Publicar$/ }).click();
       await expect(page.getByText("Fluxo publicado.").first()).toBeVisible({ timeout: ESPERA });
       await page.screenshot({ path: path.join(ARTIFACTS_DIR, "caso-02-publicado.png"), fullPage: true });

@@ -26506,6 +26506,13 @@ export const DICIONARIO: Traducoes = {
   "Buscar ou criar etiqueta": { es: "Buscar o crear etiqueta" },
   "Etiquetas disponíveis": { es: "Etiquetas disponibles" },
   "Nenhuma etiqueta.": { es: "Ninguna etiqueta." },
+  // Rodada de fidelidade (frente ia-vix).
+  "Ver planos": { es: "Ver planes" },
+  "Exportar (.json)": { es: "Exportar (.json)" },
+  "Etapas": { es: "Etapas" },
+  "Pausa se uma pessoa assumir": { es: "Se pausa si una persona asume" },
+  "Cancela se uma pessoa assumir": { es: "Se cancela si una persona asume" },
+  "limite": { es: "límite" },
 };
 
 /**

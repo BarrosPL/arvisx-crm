@@ -62,6 +62,8 @@ export function AbasDosFollowups({ fluxos, fila }: { fluxos: ReactNode; fila: Re
         ))}
         <button
           type="button"
+          role="tab"
+          aria-selected={aba === "fluxos"}
           data-state={aba === "fluxos" ? "active" : "inactive"}
           aria-current={aba === "fluxos" ? "page" : undefined}
           className={CLASSE_DA_ABA}
@@ -71,6 +73,8 @@ export function AbasDosFollowups({ fluxos, fila }: { fluxos: ReactNode; fila: Re
         </button>
         <button
           type="button"
+          role="tab"
+          aria-selected={aba === "fila"}
           data-state={aba === "fila" ? "active" : "inactive"}
           aria-current={aba === "fila" ? "page" : undefined}
           className={CLASSE_DA_ABA}

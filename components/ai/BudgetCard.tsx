@@ -54,6 +54,11 @@ import { useT } from "@/hooks/i18n/useT";
 interface Props {
   initialData?: BudgetStatus;
   isAdmin: boolean;
+  /**
+   * Protótipo `#/ia/uso`: o "Editar limite" mora no cabeçalho da página
+   * (`EditarLimiteDoOrcamento`). Ligado, o cartão não repete o botão.
+   */
+  botaoNoCabecalho?: boolean;
 }
 
 type Modo = BudgetStatus["enforcement_mode"];
@@ -158,7 +163,14 @@ const AVISO_DE_MEDICAO =
   "parada no limite pode não acontecer. Enquanto isso, acompanhe o gasto direto no " +
   "painel do seu provedor de IA.";
 
-export function BudgetCard({ initialData, isAdmin }: Props) {
+/** O "Editar limite" do cabeçalho de Uso de IA: o mesmo diálogo do cartão. */
+export function EditarLimiteDoOrcamento({ initialData }: { initialData?: BudgetStatus }) {
+  const q = useAiBudget({ initialData });
+  if (!q.data) return null;
+  return <EditBudgetDialog status={q.data} tamanho="default" />;
+}
+
+export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: Props) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const q = useAiBudget({ initialData });
@@ -183,8 +195,8 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <h2 className="text-base font-semibold tracking-tight">{t("Orçamento mensal de IA")}</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t("Gasto de")} {mesCorrente(tagDoIdioma)} ·{" "}
+          {/* O mês fica no título da barra ("gastos este mês"), como no protótipo. */}
+          <p className="mt-3 text-sm text-muted-foreground" title={mesCorrente(tagDoIdioma)}>
             {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
           </p>
         </div>
@@ -195,7 +207,7 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
           {!status.blocked_now && overLimit && limit > 0 && (
             <Badge variant="secondary">{t("Passou do limite")}</Badge>
           )}
-          {isAdmin && <EditBudgetDialog status={status} />}
+          {isAdmin && !botaoNoCabecalho && <EditBudgetDialog status={status} />}
         </div>
       </div>
 
@@ -214,7 +226,21 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
         </p>
       )}
 
-      <div className="mt-4 space-y-2">
+      {/* Protótipo `#/ia/uso`: a frase com gasto e limite e o percentual à
+          direita, a barra embaixo, e a frase do estado no pé. */}
+      <div className="mt-3 space-y-2">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+          <span data-testid="gasto-do-mes">
+            {fmtCents(consumed)} {t("gastos este mês")}
+            {limit > 0 ? (
+              <>
+                {" · "}
+                {t("limite")} {fmtCents(limit)}
+              </>
+            ) : null}
+          </span>
+          {limit > 0 ? <span className="font-semibold tabular-nums">{status.pct.toFixed(0)}%</span> : null}
+        </div>
         <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
           <div
             className={`h-full transition-all ${
@@ -231,28 +257,11 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
             role="progressbar"
           />
         </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-          <span>
-            <strong>{fmtCents(consumed)}</strong>
-            {limit > 0 ? (
-              <>
-                {" "}
-                {t("gastos de")} {fmtCents(limit)}
-              </>
-            ) : (
-              <> {t("gastos este mês")}</>
-            )}
-          </span>
-          <span className="text-muted-foreground">
-            {limit > 0 ? (
-              <>
-                {status.pct.toFixed(0)}% {t("do limite")} · {frameDoEstado(status, t, tagDoIdioma)}
-              </>
-            ) : (
-              t("Sem limite definido — a IA não vai parar sozinha por gasto.")
-            )}
-          </span>
-        </div>
+        <p className="pt-2 text-sm text-muted-foreground">
+          {limit > 0
+            ? frameDoEstado(status, t, tagDoIdioma)
+            : t("Sem limite definido — a IA não vai parar sozinha por gasto.")}
+        </p>
       </div>
     </Card>
   );
@@ -311,7 +320,7 @@ function OpcaoDeModo({
   );
 }
 
-function EditBudgetDialog({ status }: { status: BudgetStatus }) {
+function EditBudgetDialog({ status, tamanho = "sm" }: { status: BudgetStatus; tamanho?: "sm" | "default" }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const update = useUpdateBudget();
@@ -379,7 +388,7 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size={tamanho} variant="outline" data-testid="editar-limite">
           {t("Editar limite")}
         </Button>
       </DialogTrigger>
