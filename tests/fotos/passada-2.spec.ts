@@ -1,0 +1,334 @@
+/**
+ * FOTOS DA 2ª PASSADA DO VISUAL (integração `integracao/visual2-vix`).
+ *
+ * Não é teste de comportamento: é a câmera. Loga como o dono da seed do e2e
+ * (`e2e-dono`, admin da organização e dono do servidor, para alcançar também
+ * `/admin`) e fotografa cada tela listada nas notas da integração, em 1440 e
+ * 390 px, no claro e no escuro. Tela sem dado é fotografada no estado que
+ * houver; tela que falha ao abrir vira uma linha em `falhas.json`, e a volta
+ * segue. Só reprova se não conseguir entrar.
+ *
+ * Saída: `fotos-passada-2/<rota>-<largura>-<tema>.png`, publicada pelo
+ * workflow `.github/workflows/fotos-visual.yml` como o artefato `fotos-passada-2`.
+ *
+ * Fora de `tests/e2e/` e com configuração própria (`playwright.fotos.config.ts`)
+ * de propósito: não entra em nenhuma parte do e2e obrigatório.
+ */
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { createClient } from "@supabase/supabase-js";
+
+import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
+import { lerCreds, loginComoDono } from "../e2e/helpers/login-admin";
+import { test, type Page } from "../e2e/helpers/test";
+
+const SAIDA = "fotos-passada-2";
+const LARGURAS = [1440, 390] as const;
+const TEMAS = [
+  { nome: "claro", valor: "light" },
+  { nome: "escuro", valor: "dark" },
+] as const;
+
+/** As telas das seções "Prints"/"Capturas" das notas da integração. */
+const ROTAS_FIXAS = [
+  // IA
+  "/app/ai",
+  "/app/ai/agents",
+  "/app/ai/followups",
+  "/app/ai/followups?aba=fila",
+  "/app/ai/atendimento",
+  "/app/ai/knowledge/sources",
+  "/app/ai/usage",
+  // Funil e contatos
+  "/app/pipelines",
+  "/app/kanban?lista=1",
+  "/app/contacts",
+  // Inbox
+  "/app/inbox",
+  "/app/inbox/comentarios",
+  // Agenda, propostas e tarefas
+  "/app/proposals",
+  "/app/proposals/novo",
+  "/app/tasks",
+  "/app/tasks/planos",
+  "/app/agenda",
+  "/app/agenda/avisos",
+  // Operação
+  "/app/templates",
+  "/app/radar",
+  "/app/activities",
+  "/app/webhooks",
+  "/app/webhooks?aba=automacoes",
+  "/app/campaigns",
+  "/app/campaigns/new",
+  "/app/campaigns/settings",
+  "/app/prospecting",
+  "/app/ads/meta",
+  "/app/connections",
+  "/app/calls",
+  "/app/companies",
+  "/app/people",
+  "/app/imports",
+  "/app/products",
+  "/app/extensions",
+  "/app/integracao-dados",
+  "/app/cadencias",
+  // Configurações e casca
+  "/app/settings",
+  "/app/settings/tenant",
+  "/app/settings/api-tokens",
+  "/app/settings/profile",
+  "/app/settings/billing",
+  "/app/settings/marca",
+  "/app/settings/notifications",
+  "/app/settings/tenant/financeiro",
+  "/app/settings/tenant/pipelines",
+  "/app/settings/atendimento",
+  "/app/analise",
+  "/app/crm",
+  "/app/faturamento",
+  "/app/comandas",
+  "/app/honorarios",
+  "/app/fora-do-plano",
+  "/app/lgpd/requests",
+  "/app/ajuda",
+  "/admin/dashboard",
+];
+
+/**
+ * Telas de detalhe: o primeiro link da lista que casa com o padrão. Sem item na
+ * lista, a tela de detalhe fica de fora (registrada em `falhas.json`).
+ */
+const DETALHES: Array<{ lista: string; padrao: RegExp; extras?: string[] }> = [
+  {
+    lista: "/app/pipelines",
+    padrao: /^\/app\/pipelines\/[0-9a-f-]{36}$/,
+    extras: ["?visao=lista", "?visao=calendario"],
+  },
+  { lista: "/app/contacts", padrao: /^\/app\/contacts\/[0-9a-f-]{36}$/ },
+  { lista: "/app/proposals", padrao: /^\/app\/proposals\/[0-9a-f-]{36}$/ },
+  {
+    lista: "/app/ai/agents",
+    padrao: /^\/app\/ai\/agents\/[0-9a-f-]{36}$/,
+    extras: [
+      "?aba=teste",
+      "?aba=capacidades",
+      "?aba=execucoes",
+      "?aba=historico",
+      "?aba=propostas",
+    ],
+  },
+  { lista: "/app/campaigns", padrao: /^\/app\/campaigns\/[0-9a-f-]{36}$/ },
+  { lista: "/app/companies", padrao: /^\/app\/companies\/[0-9a-f-]{36}$/ },
+  { lista: "/app/people", padrao: /^\/app\/people\/[0-9a-f-]{36}$/ },
+  { lista: "/app/imports", padrao: /^\/app\/imports\/[0-9a-f-]{36}$/ },
+  { lista: "/app/integracao-dados", padrao: /^\/app\/integracao-dados\/[^/?#]+$/ },
+  { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/ },
+];
+
+const falhas: Array<{ rota: string; largura: number; erro: string }> = [];
+
+function nomeDoArquivo(rota: string, largura: number, tema: string): string {
+  const limpa = rota
+    .replace(/^\//, "")
+    .replace(/[/?&=]+/g, "_")
+    .replace(/[^a-zA-Z0-9_.-]/g, "-");
+  return `${limpa || "raiz"}-${largura}-${tema}.png`;
+}
+
+async function assentar(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => undefined);
+  await page.waitForTimeout(600);
+}
+
+async function aplicarTema(page: Page, valor: string): Promise<void> {
+  await page.evaluate((v) => {
+    try {
+      window.localStorage.setItem("deskcomm-theme", v);
+    } catch {
+      /* sem storage: o atributo basta */
+    }
+    document.documentElement.setAttribute("data-theme", v);
+  }, valor);
+  await page.waitForTimeout(250);
+}
+
+async function fotografarAqui(page: Page, rotulo: string, largura: number): Promise<void> {
+  for (const tema of TEMAS) {
+    await aplicarTema(page, tema.valor);
+    await page.screenshot({
+      path: join(SAIDA, nomeDoArquivo(rotulo, largura, tema.nome)),
+      fullPage: true,
+    });
+  }
+}
+
+async function fotografar(page: Page, rota: string, largura: number): Promise<void> {
+  try {
+    await page.goto(rota, { timeout: 45_000 });
+    await assentar(page);
+    await fotografarAqui(page, rota, largura);
+  } catch (erro) {
+    falhas.push({ rota, largura, erro: String(erro).slice(0, 300) });
+  }
+}
+
+async function primeiroDetalhe(page: Page, lista: string, padrao: RegExp): Promise<string | null> {
+  try {
+    await page.goto(lista, { timeout: 45_000 });
+    await assentar(page);
+    const hrefs = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href") ?? ""));
+    return hrefs.map((h) => h.split("#")[0]!).find((h) => padrao.test(h.split("?")[0]!)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+/** Liga o Vix para a organização da seed e põe etiquetas na conversa da escalação. */
+async function prepararDados(): Promise<{ orgId: string | null }> {
+  const cred = credenciaisSupabaseDeTeste();
+  const db = createClient(cred.url, cred.serviceRole, { auth: { persistSession: false } });
+  const org = await db.from("organizations").select("id").eq("name", "E2E Test Org").maybeSingle();
+  const orgId = (org.data as { id: string } | null)?.id ?? null;
+  if (!orgId) return { orgId };
+  // O mesmo que `tests/e2e/assistente-painel-pela-tela.spec.ts` faz para ligar o Vix.
+  await db
+    .from("platform_config")
+    .upsert(
+      { chave: "VIX_PAGADOR", valor: "chave_plataforma", eh_segredo: false, semeado_do_env: false },
+      { onConflict: "chave" },
+    );
+  await db
+    .from("assistente_estado_da_empresa")
+    .upsert(
+      { organization_id: orgId, ligado: true, isenta: true },
+      { onConflict: "organization_id" },
+    );
+  // Cabeçalho do inbox com etiquetas: nome longo e 6 etiquetas no contato da escalação.
+  await db
+    .from("contacts")
+    .update({
+      tags: ["VIP", "Retorno", "Orçamento enviado", "Pós-venda", "Indicação", "Prioridade alta"],
+    })
+    .eq("organization_id", orgId)
+    .eq("phone_number", "+5531977776666");
+  return { orgId };
+}
+
+async function abrirOVixPeloMenu(page: Page): Promise<boolean> {
+  const entrada = page.getByTestId("menu-perguntar-ao-vix");
+  if (
+    !(await entrada
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
+    // Celular: a entrada mora na gaveta do "Mais"/hambúrguer.
+    const mais = page
+      .getByRole("button", { name: "Mais" })
+      .or(page.getByRole("button", { name: "Abrir navegação" }));
+    await mais
+      .first()
+      .click({ timeout: 5_000 })
+      .catch(() => undefined);
+  }
+  const visivel = entrada.filter({ visible: true }).first();
+  if (!(await visivel.isVisible({ timeout: 5_000 }).catch(() => false))) return false;
+  await visivel.click();
+  return page
+    .getByTestId("vix-painel")
+    .isVisible({ timeout: 10_000 })
+    .catch(() => false);
+}
+
+test.describe.serial("fotos da 2ª passada", () => {
+  let orgId: string | null = null;
+
+  test.beforeAll(async () => {
+    mkdirSync(SAIDA, { recursive: true });
+    ({ orgId } = await prepararDados());
+  });
+
+  test.afterAll(() => {
+    writeFileSync(join(SAIDA, "falhas.json"), JSON.stringify(falhas, null, 2));
+  });
+
+  for (const largura of LARGURAS) {
+    test(`todas as telas em ${largura}px`, async ({ browser }) => {
+      test.setTimeout(55 * 60_000);
+      const contexto = await browser.newContext({
+        viewport: { width: largura, height: largura === 390 ? 844 : 900 },
+        locale: "pt-BR",
+        reducedMotion: "reduce",
+      });
+      if (orgId) {
+        // O Vix não abre sozinho com as boas-vindas no meio das fotos.
+        await contexto.addInitScript(
+          (chave) => window.localStorage.setItem(chave, "1"),
+          `vix:boas-vindas:${orgId}`,
+        );
+      }
+      const page = await contexto.newPage();
+      await loginComoDono(page, lerCreds());
+
+      for (const rota of ROTAS_FIXAS) await fotografar(page, rota, largura);
+
+      for (const d of DETALHES) {
+        const href = await primeiroDetalhe(page, d.lista, d.padrao);
+        if (!href) {
+          falhas.push({ rota: `${d.lista} (detalhe)`, largura, erro: "lista sem item para abrir" });
+          continue;
+        }
+        const base = href.split("?")[0]!;
+        await fotografar(page, base, largura);
+        for (const extra of d.extras ?? []) await fotografar(page, `${base}${extra}`, largura);
+        // Lead aberto por cima do funil (?lead=) e a página do lead.
+        if (d.lista === "/app/pipelines") {
+          const lead = await page
+            .$$eval("a[href*='lead=']", (as) => as.map((a) => a.getAttribute("href") ?? ""))
+            .catch(() => [] as string[]);
+          const comLead = lead.find((h) => h.startsWith("/app/pipelines/"));
+          if (comLead) {
+            await fotografar(page, comLead, largura);
+            const leadId = new URL(comLead, "http://x").searchParams.get("lead");
+            if (leadId) await fotografar(page, `/app/leads/${leadId}/pagina`, largura);
+          }
+        }
+      }
+
+      // O Vix aberto (HUD em tela cheia), pelo "Perguntar ao Vix" do menu.
+      try {
+        await page.goto("/app/inbox", { timeout: 45_000 });
+        await assentar(page);
+        if (await abrirOVixPeloMenu(page)) {
+          await assentar(page);
+          await fotografarAqui(page, "vix-aberto", largura);
+          // Modo guia, quando a implantação oferece "Me leva até lá".
+          const guia = page.getByRole("button", { name: "Me leva até lá" }).first();
+          if (await guia.isVisible({ timeout: 3_000 }).catch(() => false)) {
+            await guia.click();
+            await assentar(page);
+            await fotografarAqui(page, "vix-modo-guia", largura);
+          } else {
+            falhas.push({
+              rota: "vix-modo-guia",
+              largura,
+              erro: "sem 'Me leva até lá' nesta conta",
+            });
+          }
+        } else {
+          falhas.push({
+            rota: "vix-aberto",
+            largura,
+            erro: "'Perguntar ao Vix' não abriu o painel",
+          });
+        }
+      } catch (erro) {
+        falhas.push({ rota: "vix-aberto", largura, erro: String(erro).slice(0, 300) });
+      }
+
+      await contexto.close();
+    });
+  }
+});

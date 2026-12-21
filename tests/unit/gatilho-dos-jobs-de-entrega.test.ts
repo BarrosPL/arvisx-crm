@@ -248,6 +248,13 @@ const GATILHO_ESPERADO: Record<string, { condicao: string | null; efeito: string
     condicao: null,
     efeito: "Este é o check obrigatório `build-and-size` (`pnpm build` em Node 22).",
   },
+  "fotos-visual.yml::fotos": {
+    condicao: "github.event_name == 'workflow_dispatch' || github.head_ref == 'integracao/visual2-vix'",
+    efeito:
+      "Este job só fotografa as telas da integração da 2ª passada do visual (artefato " +
+      "`fotos-passada-2`). Não é check obrigatório nem mede comportamento: pulado, ninguém " +
+      "recebe as fotos daquela rodada, e nada mais muda.",
+  },
   "mysql-integracao.yml::integracao-mysql": {
     condicao: null,
     efeito:
