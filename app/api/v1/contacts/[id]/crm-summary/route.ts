@@ -101,6 +101,10 @@ const ACTIVITY_COLS = `id, type, source_module, performed_at, payload, reason, a
 const DEMANDA_COLS =
   "id, revision, aberta_em, origem, estado, proximo_passo, proximo_passo_em, prazo_em";
 
+/** Lê mais que os 3 mostrados para achar o negócio aberto mesmo quando há
+ * vários fechados mais recentes (ex.: duas vendas perdidas e o serviço aberto). */
+const LIMITE_PROPRIOS_LIDOS = 20;
+
 export async function GET(
   req: NextRequest,
   ctx: { params: Promise<{ id: string }> },
@@ -220,11 +224,21 @@ async function responderCrmSummary(
     .eq("contact_id", contactId).eq("organization_id", organizationId)
     .eq("crm_pipelines.is_archived", false)
     .order("updated_at", { ascending: false })
-    .limit(3);
+    .limit(LIMITE_PROPRIOS_LIDOS);
+
+  // Próprio ABERTO primeiro, depois os fechados, cada grupo do mais recente para
+  // o mais antigo. O painel usa `leads[0]` como negócio ativo: ordenar só por
+  // `updated_at` deixava um negócio PERDIDO tocado por último na frente do
+  // negócio vivo do cliente (a junção de contatos reponta `contact_id` e mexe
+  // no `updated_at`), e a conversa aparecia como "Perdido".
+  const lidos = leadsProprios ?? [];
+  const proprios = [
+    ...lidos.filter((l) => l.status === "open"),
+    ...lidos.filter((l) => l.status !== "open"),
+  ].slice(0, 3);
 
   // Próprio só FECHADO não vence: o cartão "(2º número)" duplicado que alguém
   // fechou depois de juntar esconderia o negócio vivo do cliente.
-  const proprios = leadsProprios ?? [];
   let leadsResolvidos = proprios;
   let leadsRelErr: { message: string } | null = null;
   if (idsRelacionados.length > 0 && !proprios.some((l) => l.status === "open")) {
