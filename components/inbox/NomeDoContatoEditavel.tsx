@@ -204,7 +204,7 @@ export function NomeDoContatoEditavel({
         <button
           type="button"
           data-testid="inbox-nome-editar"
-          className="group inline-flex max-w-full items-center gap-1 rounded-sm text-left hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
+          className="group inline-flex max-w-full items-center gap-1 rounded-sm text-left hover:text-primary focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
           title={t("Editar nome")}
           aria-describedby={descricaoId}
           onClick={abrir}
