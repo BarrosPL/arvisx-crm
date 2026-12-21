@@ -328,6 +328,13 @@ async function main(): Promise<void> {
     }
   });
 
+  // O nome da organização aparece no seletor do menu ("E2E Test Org").
+  await passo("nome da organização", async () => {
+    await q(`update organizations set display_name = 'Solar Comércio e Serviços' where id = $1`, [
+      org,
+    ]);
+  });
+
   // O nome técnico das sessões do e2e ("e2e-escalacao-…") aparece no chip do
   // canal em várias telas: cada número ganha um nome de gente.
   await passo("nomes dos números de WhatsApp", async () => {
@@ -749,9 +756,15 @@ async function main(): Promise<void> {
   });
 
   await passo("agenda", async () => {
-    const hoje = new Date();
-    hoje.setHours(9, 0, 0, 0);
-    const base = hoje.getTime();
+    // 9h de hoje no fuso da organização (America/Sao_Paulo, UTC−3), seja qual
+    // for o fuso do runner (UTC no CI).
+    const agoraEmSp = new Date(Date.now() - 3 * HORA);
+    const base = Date.UTC(
+      agoraEmSp.getUTCFullYear(),
+      agoraEmSp.getUTCMonth(),
+      agoraEmSp.getUTCDate(),
+      12,
+    );
     const compromissos: Array<[string, number, number, number, string]> = [
       ["Reunião de alinhamento", 0, 9, 1, "video_link"],
       ["Visita técnica", 0, 14, 2, "in_person"],
@@ -1218,6 +1231,204 @@ async function main(): Promise<void> {
         );
       }
     }
+  });
+
+  // ── faturamento ── (tabelas do módulo `financeiro`, instalado lá em cima)
+  await passo("faturamento: contas, categorias, lançamentos e comandas", async () => {
+    const [caixa] = await q(
+      `insert into financial_accounts (organization_id, name, kind, opening_balance_cents) values ($1, 'Caixa da loja', 'cash', 150000) returning id`,
+      [org],
+    );
+    const [banco] = await q(
+      `insert into financial_accounts (organization_id, name, kind, opening_balance_cents) values ($1, 'Conta corrente', 'bank', 2500000) returning id`,
+      [org],
+    );
+    const categorias: Array<[string, "in" | "out"]> = [
+      ["Vendas de produtos", "in"],
+      ["Serviços prestados", "in"],
+      ["Fornecedores", "out"],
+      ["Aluguel", "out"],
+      ["Marketing", "out"],
+    ];
+    const plano: Record<string, string> = {};
+    for (const [nome, direcao] of categorias) {
+      const [c] = await q(
+        `insert into account_plans (organization_id, name, direction) values ($1, $2, $3) returning id`,
+        [org, nome, direcao],
+      );
+      plano[nome] = c!.id;
+    }
+    const [pix] = await q(
+      `insert into payment_methods (organization_id, name, account_id) values ($1, 'Pix', $2) returning id`,
+      [org, banco!.id],
+    );
+    await q(
+      `insert into payment_methods (organization_id, name, account_id) values ($1, 'Dinheiro', $2)`,
+      [org, caixa!.id],
+    );
+
+    // Datas dentro do mês corrente (no fuso da organização), do dia 1 até hoje.
+    const hojeSp = new Date(Date.now() - 3 * HORA);
+    const diaDoMes = hojeSp.getUTCDate();
+    const noMes = (dia: number) =>
+      new Date(
+        Date.UTC(
+          hojeSp.getUTCFullYear(),
+          hojeSp.getUTCMonth(),
+          Math.max(1, Math.min(dia, diaDoMes)),
+          15,
+        ),
+      )
+        .toISOString()
+        .slice(0, 10);
+    const lancamentos: Array<
+      [string, "in" | "out", number, string, number, "paid" | "pending", string]
+    > = [
+      [
+        "Serviços prestados",
+        "in",
+        520_000,
+        "Contrato de manutenção — parcela",
+        2,
+        "paid",
+        banco!.id,
+      ],
+      ["Vendas de produtos", "in", 189_000, "Venda de kits de reposição", 5, "paid", caixa!.id],
+      ["Serviços prestados", "in", 320_000, "Instalação na filial", 9, "pending", banco!.id],
+      ["Fornecedores", "out", 210_000, "Compra de peças", 3, "paid", banco!.id],
+      ["Aluguel", "out", 450_000, "Aluguel do galpão", 5, "paid", banco!.id],
+      ["Marketing", "out", 80_000, "Anúncios do mês", 12, "pending", banco!.id],
+    ];
+    for (const [categoria, direcao, valor, descricao, dia, status, conta] of lancamentos) {
+      await q(
+        `insert into financial_entries (organization_id, account_id, account_plan_id, direction, amount_cents, description, entry_date, status, paid_at, created_by_user_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8, case when $8 = 'paid' then $7::date + time '15:00' end, $9)`,
+        [org, conta, plano[categoria], direcao, valor, descricao, noMes(dia), status, dono],
+      );
+    }
+
+    // Comandas: três finalizadas (com o lançamento de entrada de cada uma) e uma aberta.
+    const comandas: Array<[number, Array<[string, number, number]>, "finalized" | "open"]> = [
+      [
+        1,
+        [
+          ["Manutenção preventiva", 1, 35_000],
+          ["Kit de reposição", 2, 18_900],
+        ],
+        "finalized",
+      ],
+      [2, [["Instalação padrão", 1, 52_000]], "finalized"],
+      [
+        3,
+        [
+          ["Acessório de fixação", 4, 4_500],
+          ["Manutenção preventiva", 1, 35_000],
+        ],
+        "finalized",
+      ],
+      [4, [["Kit de reposição", 1, 18_900]], "open"],
+    ];
+    for (const [k, [numero, itens, status]] of comandas.entries()) {
+      const total = itens.reduce((t, [, qt, preco]) => t + qt * preco, 0);
+      const quando = noMes(diaDoMes - k * 2);
+      const [venda] = await q(
+        `insert into sales (organization_id, number, contact_id, attendant_user_id, status, total_cents, payment_method_id, finalized_at, created_by_user_id, created_at)
+         values ($1, $2, $3, $4, $5, $6, $7, case when $5 = 'finalized' then $8::date + time '16:00' end, $9, $8::date + time '14:00') returning id`,
+        [
+          org,
+          numero,
+          contatos[k] ?? null,
+          u(k % 2 ? "agent" : "manager"),
+          status,
+          total,
+          status === "finalized" ? pix!.id : null,
+          quando,
+          dono,
+        ],
+      );
+      for (const [descricao, qt, preco] of itens) {
+        await q(
+          `insert into sale_items (organization_id, sale_id, description, attendant_user_id, quantity, unit_price_cents, total_cents)
+           values ($1, $2, $3, $4, $5, $6, $7)`,
+          [org, venda!.id, descricao, u("manager"), qt, preco, qt * preco],
+        );
+      }
+      if (status === "finalized") {
+        await q(
+          `insert into financial_entries (organization_id, account_id, account_plan_id, sale_id, direction, amount_cents, description, entry_date, status, paid_at, origin, created_by_user_id)
+           values ($1, $2, $3, $4, 'in', $5, $6, $7, 'paid', $7::date + time '16:00', 'sale', $8)`,
+          [
+            org,
+            banco!.id,
+            plano["Vendas de produtos"],
+            venda!.id,
+            total,
+            `Comanda ${numero}`,
+            quando,
+            dono,
+          ],
+        );
+      }
+    }
+  });
+
+  await passo("negócios ganhos no mês", async () => {
+    if (!funil || !etapas[4]) throw new Error("sem funil");
+    const ganhos: Array<[number, string, number, number]> = [
+      [5, "Fornecimento trimestral", 16_800, 2],
+      [7, "Pacote de manutenção", 9_400, 6],
+      [1, "Ampliação do contrato", 12_300, 11],
+    ];
+    for (const [c, titulo, reais, horas] of ganhos) {
+      await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, value_cents, currency, owner_user_id,
+                                closed_at, stage_changed_at, created_at, created_by_user_id)
+         values ($1, $2, $3, $4, $5, 'won', $6, 'BRL', $7, now() - make_interval(hours => $8), now() - make_interval(hours => $8),
+                 now() - interval '20 days', $9)`,
+        [
+          org,
+          funil,
+          etapas[4],
+          contatos[c] ?? null,
+          titulo,
+          reais * 100,
+          u("manager"),
+          horas,
+          dono,
+        ],
+      );
+    }
+  });
+
+  // ── a conta suspensa ── uma SEGUNDA organização, com usuário próprio. A
+  // principal nunca é suspensa (todas as outras fotos dependem dela).
+  await passo("organização suspensa com usuário próprio", async () => {
+    const senha = (JSON.parse(fs.readFileSync(CREDS, "utf8")) as { password?: string }).password;
+    if (!senha) throw new Error("sem password no .e2e-creds.json");
+    const email = "fotos-suspensa@deskcomm.test";
+    const { data: criado, error } = await admin.auth.admin.createUser({
+      email,
+      password: senha,
+      email_confirm: true,
+      user_metadata: { full_name: "Cícero Brandão" },
+    });
+    if (error || !criado?.user) throw new Error(`usuário da suspensa: ${error?.message}`);
+    const [o] = await q(
+      `insert into organizations (slug, legal_name, display_name, timezone, locale, onboarded_at)
+       values ('fotos-suspensa', 'Teodoro Comércio Ltda', 'Teodoro Comércio', 'America/Sao_Paulo', 'pt-BR', now()) returning id`,
+      [],
+    );
+    await q(
+      `insert into user_organizations (user_id, organization_id, role, accepted_at) values ($1, $2, 'admin', now())`,
+      [criado.user.id, o!.id],
+    );
+    await q(
+      `select public.fn_suspender_organizacao($1, 'administrativa', 'Conta suspensa para as fotos', $2)`,
+      [o!.id, dono],
+    );
+    const atual = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
+    atual.fotos_suspensa = { email, org_id: o!.id };
+    fs.writeFileSync(CREDS, JSON.stringify(atual, null, 2));
   });
 
   // A spec acha a conversa e o funil por aqui.
