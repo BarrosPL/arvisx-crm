@@ -59,7 +59,6 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
     <div
       className={cn(
         "flex items-center gap-2",
-        lugar === "menu" && "w-full min-w-0 gap-0.5",
         lugar === "trilho" && "flex-col gap-1",
       )}
     >
@@ -82,33 +81,7 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
       */}
       <ThemeToggle className={lugar === "topo" ? "max-[359px]:hidden" : undefined} />
       <DropdownMenu>
-        {lugar === "menu" ? (
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              // Sem `aria-label`: o nome acessível sai do PRÓPRIO conteúdo, com o
-              // prefixo só para leitor de tela. Um rótulo montado à mão nunca bate
-              // letra a letra com o texto à vista (as iniciais e o nome ficam
-              // colados no DOM, sem espaço), e o axe reprova
-              // `label-content-name-mismatch` — foi o que o e2e da 16/12 pegou.
-              className="order-first flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-md px-1.5 py-1 text-left transition-colors hover:bg-sidebar-hover"
-            >
-              <span className="sr-only">{`${t("Menu do usuário")}: `}</span>
-              <Avatar className="h-8 w-8 shrink-0">
-                {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-                <AvatarFallback>{initials(user.full_name, user.email)}</AvatarFallback>
-              </Avatar>
-              <span className="flex min-w-0 flex-col">
-                <span className="truncate text-[13px] font-semibold text-sidebar-active-foreground">
-                  {user.full_name ?? user.email}
-                </span>
-                {org?.name ? (
-                  <span className="truncate text-[11px] text-sidebar-muted">{org.name}</span>
-                ) : null}
-              </span>
-            </button>
-          </DropdownMenuTrigger>
-        ) : (
+        {
           <DropdownMenuTrigger asChild>
             <Button
               variant="ghost"
@@ -122,10 +95,10 @@ export function UserMenu({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho
               </Avatar>
             </Button>
           </DropdownMenuTrigger>
-        )}
+        }
         <DropdownMenuContent
           align={lugar === "topo" ? "end" : "start"}
-          side={lugar === "topo" ? undefined : lugar === "trilho" ? "right" : "top"}
+          side={lugar === "topo" ? undefined : "right"}
           className="min-w-[220px]"
         >
           <DropdownMenuLabel>

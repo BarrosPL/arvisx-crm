@@ -33,6 +33,7 @@ vi.mock("@/components/connections/ConnectionHealthDot", () => ({
 }));
 // O contador de casos lê a fila pelo React Query; aqui não há provider, e o
 // número não é o objeto destes casos (o dele mora em contador-de-casos.test.tsx).
+vi.mock("@/components/shell/ContadorDeAlertas", () => ({ ContadorDeAlertas: () => null }));
 vi.mock("@/components/shell/ContadorDeCasos", () => ({ ContadorDeCasos: () => null }));
 vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null }));
 // O de tarefas lê a lista pelo React Query, e sem provider ele lança: o número

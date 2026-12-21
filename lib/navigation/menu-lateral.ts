@@ -17,7 +17,7 @@ import type { Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 
-import { NAV_CATALOG, type NavGroup, type NavGroupId } from "./catalogo";
+import { NAV_CATALOG, NAV_GROUPS, type NavGroup, type NavGroupId } from "./catalogo";
 import { destinosDaInterface, type InterfaceSettings } from "./interface";
 import {
   GRUPO_DOS_MODULOS,
@@ -217,7 +217,13 @@ export function menuLateral(
   );
   const grupos: GrupoDoMenu[] = [];
   for (const g of MENU_LATERAL) {
-    const items = g.items.filter((i) => visivel.has(i.decidePor ?? i.href));
+    const items = g.items.filter((i) => {
+      if (visivel.has(i.decidePor ?? i.href)) return true;
+      // O hub de um grupo (ex.: Configurações = hub de Organização) não é
+      // destino do catálogo: aparece se algum destino daquele grupo aparece.
+      const doHub = NAV_GROUPS.find((n) => n.hub?.href === i.href);
+      return !!doHub && NAV_CATALOG.some((d) => d.group === doHub.id && visivel.has(d.href));
+    });
     if (g.group.id === "atendimento" && mostrarComentarios) {
       const conversas = items.findIndex((i) => i.href === "/app/inbox");
       if (conversas >= 0) items.splice(conversas + 1, 0, ITEM_COMENTARIOS_DO_MENU);

@@ -64,6 +64,9 @@ const ABAS: ReadonlyArray<{ href: string; label: string; icone: NomeDoIcone; con
   { href: "/app/contacts", label: "Contatos", icone: "contatos" },
 ];
 
+/** A tela "Mais" do celular (protótipo `#/mais`). */
+const HREF_DO_MAIS = "/app/mais";
+
 const ABA =
   "relative grid min-h-[60px] min-w-0 flex-1 content-center justify-items-center gap-[3px] text-[11px] font-semibold text-text-subtle no-underline";
 const ABA_ATIVA =
@@ -117,7 +120,7 @@ export function BarraInferior() {
                 aria-current={aqui ? "page" : undefined}
                 className={cn(ABA, aqui && ABA_ATIVA)}
               >
-                <IconeDoMenu nome={aba.icone} />
+                <IconeDoMenu nome={aba.icone} className="size-6" />
                 {t(aba.label)}
                 {aba.contador === "fila" ? (
                   <span className="absolute top-1.5 left-[calc(50%+6px)] [&>span]:ml-0">
@@ -130,13 +133,13 @@ export function BarraInferior() {
         })}
         <li className="col-start-5 flex min-w-0">
           <Link
-            href="/app/mais"
-            {...intencao("/app/mais")}
+            href={HREF_DO_MAIS}
+            {...intencao(HREF_DO_MAIS)}
             title={t("Abrir navegação")}
             aria-current={!emAlgumaAba && pathname.startsWith("/app") ? "page" : undefined}
             className={cn(ABA, !emAlgumaAba && ABA_ATIVA)}
           >
-            <IconeDoMenu nome="menu" />
+            <IconeDoMenu nome="menu" className="size-6" />
             {t("Mais")}
           </Link>
         </li>

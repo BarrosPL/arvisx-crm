@@ -59,7 +59,7 @@ function VisibleAlertsBell({ lugar }: { lugar: "topo" | "menu" }) {
       className={
         lugar === "menu"
           ? // Protótipo: `.btn--ghost.btn--icon.btn--sm` (32px) com o `.badge` no canto.
-            "relative inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-text transition-colors hover:bg-surface-elevated"
+            "relative inline-flex h-8 w-[22px] shrink-0 items-center justify-center rounded-sm text-text transition-colors hover:bg-surface-elevated"
           : "relative inline-flex h-11 w-11 items-center justify-center rounded-md text-text transition-colors hover:bg-muted hover:text-foreground lg:h-9 lg:w-9"
       }
     >

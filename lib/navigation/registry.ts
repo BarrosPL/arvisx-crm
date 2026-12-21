@@ -47,6 +47,12 @@ import {
   Users,
   UsersThree,
   WebhooksLogo,
+  Money,
+  Trophy,
+  Wallet,
+  Star,
+  Pulse,
+  List,
 } from "@/lib/ui/icons";
 
 import {
@@ -65,6 +71,12 @@ import { destinosDaInterface, type InterfaceSettings } from "./interface";
 export { NAV_GROUPS, GRUPO_NO_RODAPE } from "./catalogo";
 export type { NavGroup, NavGroupId } from "./catalogo";
 const ICONS = {
+  Money,
+  Trophy,
+  Wallet,
+  Star,
+  Pulse,
+  List,
   Bell,
   ChatCircle,
   BookOpen,

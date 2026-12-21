@@ -1795,15 +1795,18 @@ html {
   backdrop-filter: blur(10px);
 }
 
-/* O título de página na folha: 30px, como no desenho. As telas escrevem
-   `text-2xl` (24px) no `<h1>`; de `lg` para cima a folha sobe um degrau da
-   régua (24 → 30) aqui, num lugar só, em vez de tela por tela. O `:where()`
+/* O título de página: 36px, como o `.page__title` do protótipo. As telas
+   escrevem `text-2xl` (24px) no `<h1>`; de `lg` para cima ele vira o título do
+   protótipo aqui, num lugar só, em vez de tela por tela. O `:where()`
    mantém a regra restrita a quem já usa o tamanho de título de página — `<h1>`
    de painel lateral (`text-xl`, `text-sm`) fica como está. */
 @media (width >= 64rem) {
   .folha main h1:where(.text-2xl) {
-    font-size: 30px;
-    line-height: 1.1;
+    /* Protótipo `.page__title`: 650 36px/1.05 Familjen, -0.03em. */
+    font-size: 36px;
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
   }
 }
 

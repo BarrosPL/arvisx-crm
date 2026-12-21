@@ -12,7 +12,7 @@ import type { ExtensionGuideView } from "@/lib/extensions/view";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import { hubSections, type NavDestination, type NavGroupId } from "@/lib/navigation/registry";
-import { BookOpen, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
+import { BookOpen, CaretRight, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
 
 interface NavHubProps {
   interfaceSettings?: InterfaceSettings;
@@ -56,7 +56,11 @@ interface NavHubProps {
    * da seção é um rótulo mono em caixa alta, sem caixa nem borda, e embaixo a
    * grade `repeat(auto-fill, minmax(220px, 1fr))` com 12px de vão.
    */
-  estilo?: "cartao" | "eyebrow";
+  /**
+   * `grade` (protótipo `#/crm`): todos os destinos numa grade única de 4
+   * colunas, sem moldura de seção, e as guias das extensões num cartão de lista.
+   */
+  estilo?: "cartao" | "eyebrow" | "grade";
 }
 
 const EXTENSION_ICONS: Record<ExtensionManifest["display"]["icon"], typeof ListChecks> = {
@@ -111,7 +115,7 @@ export function NavHub({
     hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir(title, locale)}</h1>
         {subtitle && (
@@ -124,7 +128,16 @@ export function NavHub({
         cartão com o título dentro, e os destinos em grade de até 4 colunas,
         ícone ao lado do nome e a descrição embaixo.
       */}
-      {secoes.map(({ section, items }) => {
+      {estilo === "grade" ? (
+        <GradeDoHub
+          itens={secoes.flatMap((s) => s.items)}
+          locale={locale}
+          extensionGuides={extensionGuides}
+          extensionsUnavailable={extensionsUnavailable}
+          mostrarGuias={group === "crm"}
+        />
+      ) : null}
+      {estilo !== "grade" && secoes.map(({ section, items }) => {
         const tituloId = `hub-${group}-${slug(section)}`;
         const cartoes = items.map((item) => {
           const Icon = item.icon;
@@ -175,7 +188,7 @@ export function NavHub({
         );
       })}
 
-      {group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (
+      {estilo !== "grade" && group === "crm" && (extensionGuides.length > 0 || extensionsUnavailable) ? (
         <section aria-labelledby="hub-crm-orientacoes-instaladas" className="space-y-3">
           <div className="flex flex-wrap items-end justify-between gap-2">
             <div>
@@ -280,5 +293,103 @@ export function NavHub({
         </section>
       ) : null}
     </div>
+  );
+}
+
+/**
+ * A grade do protótipo `#/crm` (`.kgrid` de `.kitem`): cartão de 16px de
+ * respiro, ícone num quadrado de 40px, título 16/650 na Familjen e a linha curta
+ * (a descrição do catálogo) em 13px. Embaixo, "Guias das extensões ativas" como
+ * lista (ícone, nome, resumo, seta); se as extensões não responderem, a nota
+ * "Extensões indisponíveis no momento".
+ */
+function GradeDoHub({
+  itens,
+  locale,
+  extensionGuides,
+  extensionsUnavailable,
+  mostrarGuias,
+}: {
+  itens: NavDestination[];
+  locale: Idioma;
+  extensionGuides: ExtensionGuideView[];
+  extensionsUnavailable: boolean;
+  mostrarGuias: boolean;
+}) {
+  const t = (texto: string) => traduzir(texto, locale);
+  return (
+    <>
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4" data-testid="grade-do-hub">
+        {itens.map((item) => {
+          const Icon = item.icon;
+          const linha = item.description?.trim() ? t(item.description) : "";
+          return (
+            <Link
+              key={item.href}
+              href={item.href}
+              className="grid content-start rounded-md border border-border bg-surface p-4 text-text no-underline transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            >
+              <span className="flex items-start gap-3">
+                <span
+                  aria-hidden
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+                >
+                  <Icon size={20} weight="regular" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-display text-base leading-[1.25] font-[650]">{t(item.label)}</span>
+                  {linha ? <span className="mt-px block text-[13px] text-text-subtle">{linha}</span> : null}
+                </span>
+              </span>
+            </Link>
+          );
+        })}
+      </div>
+      {mostrarGuias && (extensionGuides.length > 0 || extensionsUnavailable) ? (
+        <section
+          aria-labelledby="hub-crm-guias-das-extensoes"
+          className="grid gap-4 rounded-md border border-border bg-surface p-5"
+        >
+          <h2 id="hub-crm-guias-das-extensoes" className="font-display text-base leading-[1.2] font-[650]">
+            {t("Guias das extensões ativas")}
+          </h2>
+          {extensionGuides.length > 0 ? (
+            <ul className="m-0 list-none p-0">
+              {extensionGuides.map((guide) => {
+                const Icon = EXTENSION_ICONS[guide.manifest.display.icon];
+                return (
+                  <li key={guide.installation_id} className="border-b border-border">
+                    <Link
+                      href={`/app/extensions/${encodeURIComponent(guide.installation_id)}`}
+                      data-testid={`guia-da-extensao-${guide.installation_id}`}
+                      className="flex items-center gap-3 px-4 py-3 text-text no-underline hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                    >
+                      <span
+                        aria-hidden
+                        className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+                      >
+                        <Icon size={20} weight="regular" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-sm font-semibold">
+                          {localize(guide.manifest.display.title, locale).text}
+                        </span>
+                        <span className="block truncate text-[13px] text-text-subtle">
+                          {localize(guide.manifest.display.summary, locale).text}
+                        </span>
+                      </span>
+                      <CaretRight size={20} aria-hidden className="shrink-0 text-text-subtle" />
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : null}
+          {extensionsUnavailable ? (
+            <p className="text-[13px] text-text-subtle">{t("Extensões indisponíveis no momento")}</p>
+          ) : null}
+        </section>
+      ) : null}
+    </>
   );
 }

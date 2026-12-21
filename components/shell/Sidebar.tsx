@@ -20,7 +20,6 @@ import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { useAtalhosDoMenu } from "@/lib/branding/atalhos-contexto";
 import { hostDoAtalho } from "@/lib/branding/atalhos-do-menu";
-import { GRUPO_NO_RODAPE } from "@/lib/navigation/registry";
 import { menuLateral } from "@/lib/navigation/menu-lateral";
 import { useMostrarItemDosComentarios } from "@/hooks/comentarios/useMostrarItemDosComentarios";
 import {
@@ -60,6 +59,7 @@ function ItemDoMenuLateral({
   children,
 }: {
   href: string;
+  /** Já traduzido por quem chama (`t(item.label)`). */
   label: string;
   icone: NomeDoIcone;
   ativo: boolean;
@@ -68,12 +68,11 @@ function ItemDoMenuLateral({
   intencao: ReturnType<typeof UsePrefetch>;
   children?: React.ReactNode;
 }) {
-  const t = useT();
   return (
     <Link
       href={href}
       {...intencao(href)}
-      title={collapsed ? t(label) : undefined}
+      title={collapsed ? label : undefined}
       aria-current={ativo ? "page" : undefined}
       onClick={onNavigate}
       className={cn(
@@ -87,8 +86,8 @@ function ItemDoMenuLateral({
         collapsed && "justify-center px-0",
       )}
     >
-      <IconeDoMenu nome={icone} />
-      {collapsed ? <span className="sr-only">{t(label)}</span> : <span className="min-w-0 truncate">{t(label)}</span>}
+      <IconeDoMenu nome={icone} className="size-6" />
+      {collapsed ? <span className="sr-only">{label}</span> : <span className="min-w-0 truncate">{label}</span>}
       {children}
     </Link>
   );
@@ -249,6 +248,7 @@ export function SidebarContent({
   return (
     <>
       <div
+        data-casca="linha-da-logo"
         className={cn(
           // Protótipo `.nav__brand`: 4px 8px 14px, logo de 22px de altura.
           "flex shrink-0 items-center px-2 pt-1 pb-3.5",
@@ -327,7 +327,7 @@ export function SidebarContent({
           collapsed ? (
             <SimboloDoProduto nome={nome} className="h-8 w-8" />
           ) : (
-            <LogotipoDoProduto nome={nome} className="h-[22px] w-auto max-w-[161px]" />
+            <LogotipoDoProduto nome={nome} className="h-[22px] w-auto max-w-[185px]" />
           )
         ) : (
           <span
@@ -452,7 +452,7 @@ export function SidebarContent({
                   <li key={item.href}>
                     <ItemDoMenuLateral
                       href={item.href}
-                      label={item.label}
+                      label={t(item.label)}
                       icone={item.icone}
                       ativo={hrefAtivo === item.href}
                       collapsed={collapsed}
@@ -473,7 +473,7 @@ export function SidebarContent({
                   <li>
                     <ItemDoMenuLateral
                       href={group.hub.href}
-                      label={group.hub.label}
+                      label={t(group.hub.label)}
                       icone="right"
                       ativo={pathname === group.hub.href}
                       collapsed={collapsed}
@@ -488,7 +488,8 @@ export function SidebarContent({
         })}
         <AtalhosExternos collapsed={collapsed} onNavigate={onNavigate} />
       </nav>
-      <div className={cn("shrink-0 pt-2 nav-grupo", classeDoGrupo(GRUPO_NO_RODAPE))}>
+      {/* Organização virou grupo do menu (protótipo); o pé fixo não é grupo. */}
+      <div className="shrink-0 pt-2">
         {/* Protótipo "Órbita": o atalho do Vix abre o pé do menu. */}
         <PerguntarAoVix collapsed={collapsed} aoAbrir={onNavigate} />
         <VersionFooter collapsed={collapsed} onNavigate={onNavigate} />
@@ -630,7 +631,7 @@ function BotaoDeRecolher({
       disabled={isPending}
       className={cn(
         naLinhaDaBusca
-          ? "inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-text hover:bg-surface-elevated"
+          ? "inline-flex h-8 w-[22px] shrink-0 items-center justify-center rounded-sm text-text hover:bg-surface-elevated"
           : "flex w-full items-center gap-2 rounded-sm px-3 py-2 text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
         !naLinhaDaBusca && (collapsed || soIcone) && "justify-center px-2",
       )}

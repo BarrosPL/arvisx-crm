@@ -212,4 +212,11 @@ export {
   // linha "Carteira" da seção Contato.
   SlidersHorizontal,
   User,
+  // grupo Análise como no protótipo (#/analise): cédula, troféu, carteira,
+  // estrela e pulso.
+  Money,
+  Trophy,
+  Wallet,
+  Star,
+  Pulse,
 } from "@phosphor-icons/react/dist/ssr";
