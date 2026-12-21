@@ -271,8 +271,13 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     // O Assumir mora no ⋯ desde o cabeçalho "Órbita" (uma faixa de 64px).
     await page.getByTestId("menu-de-acoes").click();
     await page.getByTestId("acao-assumir").click();
-    await page.getByTestId("menu-de-acoes").click();
-    await expect(page.getByTestId("acao-liberar")).toBeVisible();
+    // A volta do "Assumir" recarrega o cabeçalho; um menu aberto no meio dessa
+    // recarga fecha sozinho. Reabre até o "Liberar" (só de quem é o dono) aparecer.
+    await expect(async () => {
+      await page.keyboard.press("Escape");
+      await page.getByTestId("menu-de-acoes").click();
+      await expect(page.getByTestId("acao-liberar")).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 20_000 });
     await page.keyboard.press("Escape");
     await expect(page.getByText("Sem responsável", { exact: true })).toHaveCount(0);
     await page

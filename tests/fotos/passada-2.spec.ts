@@ -100,14 +100,21 @@ const ROTAS_FIXAS = [
  * Telas de detalhe: o primeiro link da lista que casa com o padrão. Sem item na
  * lista, a tela de detalhe fica de fora (registrada em `falhas.json`).
  */
-const DETALHES: Array<{ lista: string; padrao: RegExp; extras?: string[] }> = [
+const DETALHES: Array<{
+  lista: string;
+  padrao: RegExp;
+  extras?: string[];
+  /** Tabela onde achar o 1º id pelo banco (a lista nem sempre é feita de links). */
+  tabela?: string;
+}> = [
   {
     lista: "/app/pipelines",
     padrao: /^\/app\/pipelines\/[0-9a-f-]{36}$/,
+    tabela: "crm_pipelines",
     extras: ["?visao=lista", "?visao=calendario"],
   },
   { lista: "/app/contacts", padrao: /^\/app\/contacts\/[0-9a-f-]{36}$/ },
-  { lista: "/app/proposals", padrao: /^\/app\/proposals\/[0-9a-f-]{36}$/ },
+  { lista: "/app/proposals", padrao: /^\/app\/proposals\/[0-9a-f-]{36}$/, tabela: "crm_proposals" },
   {
     lista: "/app/ai/agents",
     padrao: /^\/app\/ai\/agents\/[0-9a-f-]{36}$/,
@@ -119,12 +126,13 @@ const DETALHES: Array<{ lista: string; padrao: RegExp; extras?: string[] }> = [
       "?aba=propostas",
     ],
   },
-  { lista: "/app/campaigns", padrao: /^\/app\/campaigns\/[0-9a-f-]{36}$/ },
-  { lista: "/app/companies", padrao: /^\/app\/companies\/[0-9a-f-]{36}$/ },
-  { lista: "/app/people", padrao: /^\/app\/people\/[0-9a-f-]{36}$/ },
-  { lista: "/app/imports", padrao: /^\/app\/imports\/[0-9a-f-]{36}$/ },
+  { lista: "/app/campaigns", padrao: /^\/app\/campaigns\/[0-9a-f-]{36}$/, tabela: "campaigns" },
+  { lista: "/app/companies", padrao: /^\/app\/companies\/[0-9a-f-]{36}$/, tabela: "companies" },
+  { lista: "/app/people", padrao: /^\/app\/people\/[0-9a-f-]{36}$/, tabela: "people" },
+  { lista: "/app/imports", padrao: /^\/app\/imports\/[0-9a-f-]{36}$/, tabela: "import_batches" },
   { lista: "/app/integracao-dados", padrao: /^\/app\/integracao-dados\/[^/?#]+$/ },
-  { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/ },
+  // A conversa da escalação, cujo contato ganha 6 etiquetas: o cabeçalho com tags.
+  { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/, tabela: "conversations" },
 ];
 
 const falhas: Array<{ rota: string; largura: number; erro: string }> = [];
@@ -185,39 +193,96 @@ async function primeiroDetalhe(page: Page, lista: string, padrao: RegExp): Promi
   }
 }
 
+function banco() {
+  const cred = credenciaisSupabaseDeTeste();
+  return createClient(cred.url, cred.serviceRole, { auth: { persistSession: false } });
+}
+
+/** O 1º id da organização numa tabela (a conversa: a do contato com etiquetas). */
+async function primeiroIdNoBanco(tabela: string, orgId: string): Promise<string | null> {
+  const db = banco();
+  if (tabela === "conversations") {
+    const contato = await db
+      .from("contacts")
+      .select("id")
+      .eq("organization_id", orgId)
+      .eq("phone_number", "+5531977776666")
+      .maybeSingle();
+    const contactId = (contato.data as { id: string } | null)?.id;
+    if (contactId) {
+      const conversa = await db
+        .from("conversations")
+        .select("id")
+        .eq("organization_id", orgId)
+        .eq("contact_id", contactId)
+        .limit(1)
+        .maybeSingle();
+      const id = (conversa.data as { id: string } | null)?.id;
+      if (id) return id;
+    }
+  }
+  const linha = await db.from(tabela).select("id").eq("organization_id", orgId).limit(1).maybeSingle();
+  return (linha.data as { id: string } | null)?.id ?? null;
+}
+
 /** Liga o Vix para a organização da seed e põe etiquetas na conversa da escalação. */
 async function prepararDados(): Promise<{ orgId: string | null }> {
-  const cred = credenciaisSupabaseDeTeste();
-  const db = createClient(cred.url, cred.serviceRole, { auth: { persistSession: false } });
+  const db = banco();
   const org = await db.from("organizations").select("id").eq("name", "E2E Test Org").maybeSingle();
   const orgId = (org.data as { id: string } | null)?.id ?? null;
-  if (!orgId) return { orgId };
+  if (!orgId) {
+    falhas.push({ rota: "preparo", largura: 0, erro: "organização 'E2E Test Org' não encontrada" });
+    return { orgId };
+  }
+  const anota = (passo: string, erro: { message: string } | null) => {
+    if (erro) falhas.push({ rota: `preparo: ${passo}`, largura: 0, erro: erro.message });
+  };
   // O mesmo que `tests/e2e/assistente-painel-pela-tela.spec.ts` faz para ligar o Vix.
-  await db
-    .from("platform_config")
-    .upsert(
-      { chave: "VIX_PAGADOR", valor: "chave_plataforma", eh_segredo: false, semeado_do_env: false },
-      { onConflict: "chave" },
-    );
-  await db
-    .from("assistente_estado_da_empresa")
-    .upsert(
-      { organization_id: orgId, ligado: true, isenta: true },
-      { onConflict: "organization_id" },
-    );
-  // Cabeçalho do inbox com etiquetas: nome longo e 6 etiquetas no contato da escalação.
-  await db
-    .from("contacts")
-    .update({
-      tags: ["VIP", "Retorno", "Orçamento enviado", "Pós-venda", "Indicação", "Prioridade alta"],
-    })
-    .eq("organization_id", orgId)
-    .eq("phone_number", "+5531977776666");
+  anota(
+    "VIX_PAGADOR",
+    (
+      await db
+        .from("platform_config")
+        .upsert(
+          { chave: "VIX_PAGADOR", valor: "chave_plataforma", eh_segredo: false, semeado_do_env: false },
+          { onConflict: "chave" },
+        )
+    ).error,
+  );
+  anota(
+    "assistente_estado_da_empresa",
+    (
+      await db
+        .from("assistente_estado_da_empresa")
+        .upsert({ organization_id: orgId, ligado: true, isenta: true }, { onConflict: "organization_id" })
+    ).error,
+  );
+  // Cabeçalho do inbox com etiquetas: 6 etiquetas no contato da escalação.
+  anota(
+    "etiquetas",
+    (
+      await db
+        .from("contacts")
+        .update({
+          tags: ["VIP", "Retorno", "Orçamento enviado", "Pós-venda", "Indicação", "Prioridade alta"],
+        })
+        .eq("organization_id", orgId)
+        .eq("phone_number", "+5531977776666")
+    ).error,
+  );
   return { orgId };
 }
 
-async function abrirOVixPeloMenu(page: Page): Promise<boolean> {
+async function abrirOVixPeloMenu(page: Page, celular: boolean): Promise<boolean> {
   const entrada = page.getByTestId("menu-perguntar-ao-vix");
+  // A entrada só aparece quando o painel do Vix monta, e o estado da empresa
+  // chega depois da 1ª pintura: recarrega até ela existir (no máx. ~60 s).
+  for (let tentativa = 0; tentativa < 6; tentativa++) {
+    if (celular) break;
+    if (await entrada.first().isVisible({ timeout: 10_000 }).catch(() => false)) break;
+    await page.reload();
+    await assentar(page);
+  }
   if (
     !(await entrada
       .first()
@@ -275,7 +340,10 @@ test.describe.serial("fotos da 2ª passada", () => {
       for (const rota of ROTAS_FIXAS) await fotografar(page, rota, largura);
 
       for (const d of DETALHES) {
-        const href = await primeiroDetalhe(page, d.lista, d.padrao);
+        const doBanco = d.tabela && orgId ? await primeiroIdNoBanco(d.tabela, orgId).catch(() => null) : null;
+        const href = doBanco
+          ? `${d.lista}/${doBanco}`
+          : await primeiroDetalhe(page, d.lista, d.padrao);
         if (!href) {
           falhas.push({ rota: `${d.lista} (detalhe)`, largura, erro: "lista sem item para abrir" });
           continue;
@@ -301,7 +369,7 @@ test.describe.serial("fotos da 2ª passada", () => {
       try {
         await page.goto("/app/inbox", { timeout: 45_000 });
         await assentar(page);
-        if (await abrirOVixPeloMenu(page)) {
+        if (await abrirOVixPeloMenu(page, largura === 390)) {
           await assentar(page);
           await fotografarAqui(page, "vix-aberto", largura);
           // Modo guia, quando a implantação oferece "Me leva até lá".

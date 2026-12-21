@@ -316,6 +316,9 @@ test("testa sem enviar, pausa preserva publicação e duas aprovações entregam
     expect(await count()).toEqual(before);
     expect(channel.bodies).toHaveLength(0);
     await capture(page, page.getByRole("tabpanel"), info, "sandbox-desktop");
+    // Desde a 2ª passada do visual o bloco de operação (pausar/retomar) mora no
+    // topo da aba Configuração, não acima das abas.
+    await page.getByRole("tab", { name: "Configuração", exact: true }).click();
     await page.getByRole("button", { name: "Pausar automático", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Retomar automático", exact: true }),

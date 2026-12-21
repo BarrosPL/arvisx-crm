@@ -86,7 +86,7 @@ test.describe("follow-ups · modelos prontos de clínica", () => {
     }
 
     // Nasce RASCUNHO: instalar não manda mensagem para ninguém.
-    const cartaoNaLista = page.locator("li", { hasText: "Falta · remarcar quem não veio" });
+    const cartaoNaLista = page.locator("tr", { hasText: "Falta · remarcar quem não veio" });
     await expect(cartaoNaLista).toBeVisible();
     await expect(cartaoNaLista.getByText("Rascunho", { exact: true })).toBeVisible();
 

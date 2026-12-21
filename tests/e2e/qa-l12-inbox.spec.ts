@@ -255,7 +255,9 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     await abreConversa(page, conversaId);
     await expect(page.getByText(`Cliente L12 ${SUFIXO}`).first()).toBeVisible({ timeout: 60_000 });
 
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
+    // 2ª passada do inbox: "Tags do contato" virou rótulo no topo do painel, e
+    // quem abre o editor é o "+" ao lado ("Adicionar tag ao contato").
+    await page.getByRole("button", { name: "Adicionar tag ao contato", exact: true }).click();
     const rt = await respostaTags;
     const corpoTags = await rt.text();
     registra(`L12.G2.1 · GET /api/v1/contact-tags = ${rt.status()} · corpo = ${corpoTags.slice(0, 400)}`);

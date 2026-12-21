@@ -644,8 +644,13 @@ test.describe("Jev — os pedidos do cliente, pela tela", () => {
       // O Assumir mora no ⋯ desde o cabeçalho "Órbita" (uma faixa de 64px).
       await page.getByTestId("menu-de-acoes").click();
       await page.getByTestId("acao-assumir").click();
-      await page.getByTestId("menu-de-acoes").click();
-      await expect(page.getByTestId("acao-liberar")).toBeVisible({ timeout: 30_000 });
+      // A volta do "Assumir" recarrega o cabeçalho; um menu aberto no meio dessa
+      // recarga fecha sozinho. Reabre até o "Liberar" (só de quem é o dono) aparecer.
+      await expect(async () => {
+        await page.keyboard.press("Escape");
+        await page.getByTestId("menu-de-acoes").click();
+        await expect(page.getByTestId("acao-liberar")).toBeVisible({ timeout: 2_000 });
+      }).toPass({ timeout: 30_000 });
       await page.keyboard.press("Escape");
       // Controle: assumiu de verdade — é o passo 1 do aviso.
       const { data: conv } = await admin.from("conversations").select("assigned_to_user_id").eq("id", quemSai).single();
