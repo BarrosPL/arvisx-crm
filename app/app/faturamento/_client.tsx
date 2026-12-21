@@ -305,12 +305,19 @@ function BlocoDaMoeda({
   nomeDoContato: (id: string) => string;
 }) {
   const t = useT();
+  const maior = (valores: number[]) => Math.max(0, ...valores);
+  const formaMax = maior(totais.por_forma.map((f) => f.total_cents));
+  const comissaoMax = maior(totais.por_profissional.map((p) => p.comissao_cents));
+  const servicoMax = maior(totais.por_servico.map((sv) => sv.total_cents));
+  const clienteMax = maior(totais.por_cliente.map((c) => c.total_cents));
   return (
     <>
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-        <Cartao titulo={t("Entrou")} valor={formatCents(totais.entradas_cents, moeda)} destaque />
+      {/* `.stats` do protótipo: Faturado, Entrou, Saiu, Saldo e Ticket médio. */}
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
+        <Cartao titulo={t("Faturado")} valor={formatCents(totais.faturado_cents, moeda)} />
+        <Cartao titulo={t("Entrou")} valor={formatCents(totais.entradas_cents, moeda)} />
         <Cartao titulo={t("Saiu")} valor={formatCents(totais.saidas_cents, moeda)} />
-        <Cartao titulo={t("Saldo")} valor={formatCents(totais.saldo_cents, moeda)} destaque />
+        <Cartao titulo={t("Saldo")} valor={formatCents(totais.saldo_cents, moeda)} />
         <Cartao titulo={t("Ticket médio")} valor={formatCents(totais.ticket_medio_cents, moeda)} />
       </div>
 
@@ -339,73 +346,113 @@ function BlocoDaMoeda({
         </p>
       ) : null}
 
-      <Tabela titulo={t("Por forma de pagamento")} vazio={t("Nenhuma comanda no período.")}>
-        {totais.por_forma.map((f) => (
-          <tr key={f.nome} className="border-b border-border/60">
-            <td className="py-1">{f.nome}</td>
-            <td className="py-1 text-right text-text-muted">{f.quantidade}</td>
-            <td className="py-1 text-right tabular-nums">{formatCents(f.total_cents, moeda)}</td>
-            <td className="py-1 text-right text-text-muted">
-              {totais.faturado_cents > 0
-                ? `${Math.round((f.total_cents / totais.faturado_cents) * 100)}%`
-                : "—"}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
+      {/*
+        Os quatro rankings em grade de 2, na ordem do protótipo (forma de
+        pagamento, comissão, serviços, clientes), cada linha com a barra
+        proporcional ao maior valor da lista. A barra só redesenha o número que
+        já estava na linha; a quantidade e a fatia continuam no fim dela.
+      */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Tabela titulo={t("Por forma de pagamento")} vazio={t("Nenhuma comanda no período.")}>
+          {totais.por_forma.map((f) => (
+            <Linha
+              key={f.nome}
+              nome={f.nome}
+              detalhe={`${f.quantidade} · ${
+                totais.faturado_cents > 0
+                  ? `${Math.round((f.total_cents / totais.faturado_cents) * 100)}%`
+                  : "—"
+              }`}
+              valor={f.total_cents}
+              maior={formaMax}
+              moeda={moeda}
+            />
+          ))}
+        </Tabela>
 
-      <Tabela titulo={t("Serviços que mais faturaram")} vazio={t("Nenhum item no período.")}>
-        {totais.por_servico.map((sv) => (
-          <tr key={sv.nome} className="border-b border-border/60">
-            <td className="py-1">{sv.nome}</td>
-            <td className="py-1 text-right text-text-muted">{sv.quantidade}</td>
-            <td className="py-1 text-right tabular-nums" colSpan={2}>
-              {formatCents(sv.total_cents, moeda)}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
+        <Tabela titulo={t("Comissão")} vazio={t("Nenhuma comissão no período.")}>
+          {totais.por_profissional.map((p) => (
+            <Linha
+              key={p.attendant_user_id ?? "sem"}
+              nome={nomeDe(p.attendant_user_id)}
+              detalhe={String(p.itens)}
+              valor={p.comissao_cents}
+              maior={comissaoMax}
+              moeda={moeda}
+            />
+          ))}
+        </Tabela>
 
-      <Tabela titulo={t("Clientes que mais gastaram")} vazio={t("Nenhum cliente no período.")}>
-        {totais.por_cliente.map((c) => (
-          <tr key={c.contact_id} className="border-b border-border/60">
-            <td className="py-1">{nomeDoContato(c.contact_id)}</td>
-            <td className="py-1 text-right text-text-muted">{c.comandas}</td>
-            <td className="py-1 text-right tabular-nums" colSpan={2}>
-              {formatCents(c.total_cents, moeda)}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
+        <Tabela titulo={t("Serviços")} vazio={t("Nenhum item no período.")}>
+          {totais.por_servico.map((sv) => (
+            <Linha
+              key={sv.nome}
+              nome={sv.nome}
+              detalhe={String(sv.quantidade)}
+              valor={sv.total_cents}
+              maior={servicoMax}
+              moeda={moeda}
+            />
+          ))}
+        </Tabela>
 
-      <Tabela titulo={t("Comissão por pessoa")} vazio={t("Nenhuma comissão no período.")}>
-        {totais.por_profissional.map((p) => (
-          <tr key={p.attendant_user_id ?? "sem"} className="border-b border-border/60">
-            <td className="py-1">{nomeDe(p.attendant_user_id)}</td>
-            <td className="py-1 text-right text-text-muted">{p.itens}</td>
-            <td className="py-1 text-right tabular-nums" colSpan={2}>
-              {formatCents(p.comissao_cents, moeda)}
-            </td>
-          </tr>
-        ))}
-      </Tabela>
+        <Tabela titulo={t("Clientes")} vazio={t("Nenhum cliente no período.")}>
+          {totais.por_cliente.map((c) => (
+            <Linha
+              key={c.contact_id}
+              nome={nomeDoContato(c.contact_id)}
+              detalhe={String(c.comandas)}
+              valor={c.total_cents}
+              maior={clienteMax}
+              moeda={moeda}
+            />
+          ))}
+        </Tabela>
+      </div>
     </>
   );
 }
 
-function Cartao({
-  titulo,
+/** Uma linha de ranking: nome, barra, valor e, por último, a quantidade (e a fatia). */
+function Linha({
+  nome,
+  detalhe,
   valor,
-  destaque,
+  maior,
+  moeda,
 }: {
-  titulo: string;
-  valor: string;
-  destaque?: boolean;
+  nome: string;
+  detalhe: string;
+  valor: number;
+  maior: number;
+  moeda: string;
 }) {
+  const largura = maior > 0 ? Math.max(2, Math.round((Math.max(0, valor) / maior) * 100)) : 0;
   return (
-    <div className="rounded-md border border-border p-3">
-      <p className="text-xs text-text-muted">{titulo}</p>
-      <p className={`tabular-nums ${destaque ? "text-xl font-semibold" : "text-lg"}`}>{valor}</p>
+    <tr>
+      <td className="py-1.5 pr-3 align-middle">{nome}</td>
+      <td className="w-1/2 py-1.5 pr-3 align-middle" aria-hidden>
+        <span className="block h-2 overflow-hidden rounded-full bg-surface-elevated">
+          <span className="block h-full rounded-full bg-cta" style={{ width: `${largura}%` }} />
+        </span>
+      </td>
+      <td className="py-1.5 text-right align-middle font-semibold tabular-nums">
+        {formatCents(valor, moeda)}
+      </td>
+      <td className="py-1.5 pl-3 text-right align-middle text-xs whitespace-nowrap text-text-subtle tabular-nums">
+        {detalhe}
+      </td>
+    </tr>
+  );
+}
+
+function Cartao({ titulo, valor }: { titulo: string; valor: string }) {
+  return (
+    <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
+      <p className="text-xs font-medium text-text-subtle">{titulo}</p>
+      <p className="font-display text-2xl leading-[1.05] font-semibold tracking-tight tabular-nums lg:text-3xl">
+        {valor}
+      </p>
     </div>
   );
 }
@@ -421,8 +468,8 @@ function Tabela({
 }) {
   const temLinha = Array.isArray(children) ? children.length > 0 : Boolean(children);
   return (
-    <section className="rounded-md border border-border p-3">
-      <h2 className="mb-2 text-sm font-semibold">{titulo}</h2>
+    <section className="rounded-md border border-border bg-surface p-5">
+      <h2 className="mb-3 text-base font-semibold">{titulo}</h2>
       {temLinha ? (
         <table className="w-full text-sm">
           <tbody>{children}</tbody>

@@ -3475,6 +3475,9 @@ export const DICIONARIO: Traducoes = {
   "Todas as configurações": { es: "Todas las configuraciones" },
   "Seções de configuração": { es: "Secciones de configuración" },
   "tudo que dá para ajustar, em um lugar": { es: "todo lo que se puede ajustar, en un solo lugar" },
+  // Faturamento no desenho "Órbita".
+  Faturado: { es: "Facturado" },
+  "Entradas, saídas e rankings do período": { es: "Entradas, salidas y rankings del período" },
   Segurança: { es: "Seguridad" },
   Notificações: { es: "Notificaciones" },
   Equipe: { es: "Equipo" },
