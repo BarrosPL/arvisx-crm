@@ -16080,5 +16080,11 @@
   "Comentários com a equipe": "Comments with the team",
   "O agente está publicando sem aprovação. Nas conexões em Registrando, as respostas ficam só simuladas. Comentários que ele passar para a equipe ou ocultar aparecem na Central e em Comentários › Com a equipe.": "The agent is publishing without approval. On connections in Recording mode, replies are only simulated. Comments it hands to the team or hides show up in the Center and in Comments › With the team.",
   "Pelo agente": "By the agent",
-  "Abrir comentários": "Open comments"
+  "Abrir comentários": "Open comments",
+  "Ações de {nome}": "Actions for {nome}",
+  "Ações do grupo {nome}": "Group actions for {nome}",
+  "Grupos organizam as respostas por etapa da venda. Eles são opcionais. Digite / na conversa para usar.": "Groups organize the replies by sales stage. They are optional. Type / in the conversation to use them.",
+  "O que está esfriando e precisa de alguém agora": "What is cooling down and needs someone now",
+  "andando bem": "going well",
+  "Com quem está": "Who has it"
 }
