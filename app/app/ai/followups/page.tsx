@@ -46,7 +46,7 @@ export default async function FollowupFlowsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/ia/followups`: os botões da lista moram à direita do título
           (a lista os põe em `#acoes-dos-follow-ups`). */}
       <CabecalhoDaPagina

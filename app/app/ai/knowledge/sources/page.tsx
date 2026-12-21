@@ -60,7 +60,7 @@ export default async function AcervoPage() {
   const initialSources = (sourcesRaw ?? []) as unknown as SourceRow[];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       <AcervoClient
         titulo={t("O que o agente sabe")}
         sub={t(

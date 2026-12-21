@@ -53,7 +53,7 @@ export default async function RoutersPage() {
   const estado = lerEstadoDosRoteadores(routers, channelSessions);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
       <CabecalhoDaPagina
         titulo={traduzir("Roteadores", idioma)}

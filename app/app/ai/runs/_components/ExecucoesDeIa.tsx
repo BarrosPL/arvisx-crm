@@ -24,6 +24,8 @@ import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import { PROVEDOR_DO_JEV } from "@/lib/ai/decisao/credencial";
 import { AbasDasExecucoes } from "./AbasDasExecucoes";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { RoteamentoResultados } from "./RoteamentoResultados";
 import { TracosDoTurno } from "./TracosDoTurno";
 
@@ -128,7 +130,7 @@ export function ExecucoesDeIa({ abas }: { abas?: ReactNode } = {}) {
 
   if (erro) {
     return (
-      <div className="p-6">
+      <div>
         <Card className="border-destructive/40 p-6">
           <h2 className="font-medium">{t("Não consegui carregar as execuções")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{erro}</p>
@@ -141,20 +143,21 @@ export function ExecucoesDeIa({ abas }: { abas?: ReactNode } = {}) {
   }
 
   if (!execucoes || !resumo) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("Carregando…")}</div>;
+    return <div className="text-sm text-muted-foreground">{t("Carregando…")}</div>;
   }
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="execucoes-de-ia">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Execuções de IA")}</h1>
-        <AbasDasExecucoes atual="Execuções" />
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          {t(
+    <div className="w-full" data-testid="execucoes-de-ia">
+      <div className="mb-6">
+        <CabecalhoDaPagina
+          titulo={t("Execuções de IA")}
+          sub={t(
             "Tudo que a inteligência artificial fez por aqui — e, quando algo falhou, o que aconteceu e o que fazer.",
           )}
-        </p>
-      </header>
+          acoes={<ConfigurarAgentes />}
+        />
+        <AbasDasExecucoes atual="Execuções" />
+      </div>
       {abas ? <div className="-mt-2 mb-6">{abas}</div> : null}
 
       {/* O resumo responde "está tudo bem?" antes da lista. */}

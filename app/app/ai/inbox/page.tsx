@@ -39,7 +39,7 @@ export default async function AgentInboxPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
       <CabecalhoDaPagina
         titulo={traduzir("Central de avisos", idioma)}

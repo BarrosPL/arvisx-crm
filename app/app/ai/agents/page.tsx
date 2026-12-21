@@ -97,7 +97,7 @@ export default async function AgentsListPage({
   const numeros = await numerosDosAgentes(supabase, activeOrg.orgId, agents);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       <AgentsList
         initialData={agents}
         numeros={numeros}

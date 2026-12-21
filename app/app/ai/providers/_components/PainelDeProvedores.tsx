@@ -187,7 +187,7 @@ export function PainelDeProvedores({ abas }: { abas?: ReactNode } = {}) {
 
   if (erro) {
     return (
-      <div className="p-6">
+      <div>
         <Card className="border-destructive/40 p-6">
           <h2 className="font-medium">{t("Não consegui carregar a configuração de IA")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{erro}</p>
@@ -200,13 +200,13 @@ export function PainelDeProvedores({ abas }: { abas?: ReactNode } = {}) {
   }
 
   if (!dados) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("Carregando…")}</div>;
+    return <div className="text-sm text-muted-foreground">{t("Carregando…")}</div>;
   }
 
   const semChave = dados.credenciais.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="painel-de-provedores">
+    <div className="w-full" data-testid="painel-de-provedores">
       <div className="mb-6">
         <CabecalhoDaPagina
           titulo={t("Provedores de IA")}

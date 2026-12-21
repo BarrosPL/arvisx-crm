@@ -135,7 +135,7 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
   ).filter(({ aviso }) => aviso.avisa);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/ia/uso`: o título e, à direita, "Editar limite" (o mesmo
           diálogo do orçamento); o período aparece nos filtros. */}
       <CabecalhoDaPagina

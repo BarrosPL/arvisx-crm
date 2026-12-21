@@ -235,7 +235,7 @@ export default async function CredentialsPage() {
     ambiente.gateway || Object.values(ambiente.chavesDeProvedor).some(Boolean);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
       <CabecalhoDaPagina
         titulo={traduzir("Credenciais de IA", idioma)}

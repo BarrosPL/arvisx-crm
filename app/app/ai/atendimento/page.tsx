@@ -40,7 +40,7 @@ export default async function AtendimentoFlowsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/ia/fluxos`: botões à direita do título, busca, o guia
           rápido e a lista. */}
       <CabecalhoDaPagina
