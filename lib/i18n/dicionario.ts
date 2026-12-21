@@ -13405,6 +13405,12 @@ export const DICIONARIO: Traducoes = {
   // frases de "Informe …" desta tela; "actualizado" é o particípio usado em es.
   "Informe o valor.": { es: "Indica el valor." },
   "Valor atualizado.": { es: "Valor actualizado." },
+  // O NOME DO CONTATO editável no painel do inbox (21/12/2026): mesmo par de
+  // recusa e sucesso do valor, logo acima.
+  "Informe o nome.": { es: "Indica el nombre." },
+  "Nome atualizado.": { es: "Nombre actualizado." },
+  "Editar nome": { es: "Editar nombre" },
+  "Enter salva, Esc cancela.": { es: "Enter guarda, Esc cancela." },
   "Valor inválido": { es: "Valor inválido" },
   // O VALOR RECORRENTE do negócio (#3602): setup + mensalidade no mesmo card.
   // "sem prazo" é o estado de omitir a duração — não é 12 meses, é contrato

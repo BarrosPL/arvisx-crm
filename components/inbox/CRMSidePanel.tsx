@@ -64,6 +64,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { PROXIMO_PASSO_DA_MENSAGEM_NOVA } from "@/lib/atendimento/proximo-passo-padrao";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
+import { NomeDoContatoEditavel } from "./NomeDoContatoEditavel";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { AtalhosDoNegocio } from "@/components/kanban/AtalhosDoCard";
 import type { AtalhoDoCard } from "@/lib/leads/atalhos-do-card";
@@ -1506,6 +1507,10 @@ export function CRMSidePanel({
 
   const tags = contact?.tags ?? [];
   const displayName = rotuloParaAEquipe(contact, t);
+  // EDITAR O NOME no próprio painel (21/12/2026): o piso do `PATCH
+  // /api/v1/contacts/[id]` (`agent`+), fora do suporte somente leitura, e nunca
+  // em contato anonimizado (o servidor devolveria 403 `lgpd_anonymization_irreversible`).
+  const podeEditarNome = podeEditarValor && !readonly && !contact?.is_anonymized;
 
   // `erro` PRIMEIRO, e não é detalhe: as três listas voltam a `null` quando a
   // leitura falha, e este derivado lê `null` como "ainda não chegou". Sem esta
@@ -2131,12 +2136,29 @@ export function CRMSidePanel({
               </AvatarFallback>
             </Avatar>
             <div className="grid min-w-0 justify-items-center gap-1">
-              <h2
-                className="max-w-full font-display text-lg leading-tight font-[650] wrap-anywhere text-text"
-                title={displayName}
-              >
-                {displayName}
-              </h2>
+              {/*
+                O NOME, EDITÁVEL ali mesmo (PR #90, 21/12/2026): o lápis abre o
+                campo; sem permissão (`podeEditarNome`) fica o título de sempre.
+              */}
+              {contactId ? (
+                <NomeDoContatoEditavel
+                  key={contactId}
+                  contactId={contactId}
+                  nome={contact?.name}
+                  rotulo={displayName}
+                  podeEditar={podeEditarNome}
+                  onSalvo={recarregar}
+                  elemento="h2"
+                  className="max-w-full font-display text-lg leading-tight font-[650] text-text"
+                />
+              ) : (
+                <h2
+                  className="max-w-full font-display text-lg leading-tight font-[650] wrap-anywhere text-text"
+                  title={displayName}
+                >
+                  {displayName}
+                </h2>
+              )}
               {/*
                 O subtítulo do protótipo é a cidade, que o CRM não guarda no
                 resumo da conversa — não é inventada. Ficam aqui os selos do

@@ -61,7 +61,10 @@ const customFieldsSchema = z
 export { isValidCpf };
 
 export const contactCreateSchema = z.object({
-  name: z.string().min(1).max(200).optional(),
+  // `trim()` antes do `min(1)`: só espaços não é nome, e o nome gravado não
+  // carrega espaço sobrando nas pontas (a edição no inbox manda o que foi
+  // digitado; quem apara é o servidor).
+  name: z.string().trim().min(1).max(200).optional(),
   display_name: z.string().min(1).max(200).optional(),
   email: z.string().email().optional(),
   phone_number: z
@@ -113,6 +116,10 @@ export const contactPatchSchema = contactCreateSchema.partial().extend({
   // Tipo e WhatsApp do telefone PRINCIPAL. Ausente = a coluna fica como está.
   phone_type: telefoneTipoSchema.optional(),
   phone_whatsapp: telefoneWhatsappSchema.optional(),
+  // Pedido da edição do nome no inbox: os negócios ABERTOS cujo título é o nome
+  // antigo passam a ter o nome novo (`lib/contacts/sincronizar-titulo-dos-negocios.ts`).
+  // Não é coluna: o handler o lê e o deixa fora do UPDATE.
+  sincronizar_negocios: z.boolean().optional(),
 });
 export type ContactPatch = z.infer<typeof contactPatchSchema>;
 
