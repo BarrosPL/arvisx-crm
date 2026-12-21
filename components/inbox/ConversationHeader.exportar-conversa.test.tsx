@@ -37,6 +37,9 @@ const estado = vi.hoisted(() => ({
   },
 }));
 
+// As etiquetas ao lado do nome têm teste próprio (`EtiquetasNoCabecalho.test.tsx`)
+// e gravam por `useMutation`: aqui, sem QueryClientProvider, elas saem.
+vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => estado.auth,
   usePermission: () => true,

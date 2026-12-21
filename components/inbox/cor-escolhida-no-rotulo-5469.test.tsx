@@ -27,6 +27,9 @@ import { describe, expect, it, vi } from "vitest";
 
 const canais = vi.hoisted(() => ({ lista: [] as Array<Record<string, unknown>> }));
 
+// As etiquetas ao lado do nome têm teste próprio (`EtiquetasNoCabecalho.test.tsx`)
+// e gravam por `useMutation`: aqui, sem QueryClientProvider, elas saem.
+vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/hooks/channels/useChannelSessions", () => ({
   useChannelSessions: () => ({ data: canais.lista, isLoading: false, isError: false }),
   channelLabel: (c: { display_name?: string | null; phone_number?: string | null }) =>

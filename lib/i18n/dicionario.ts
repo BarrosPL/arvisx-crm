@@ -26304,6 +26304,25 @@ export const DICIONARIO: Traducoes = {
   "só modelos aprovados": { es: "solo plantillas aprobadas" },
   "Janela de 24 h aberta": { es: "Ventana de 24 h abierta" },
   "para responder livremente": { es: "para responder libremente" },
+  // ── Etiquetas ao lado do nome no cabeçalho da conversa (21/12/2026) ──
+  "Ver as etiquetas": { es: "Ver las etiquetas" },
+  "Ver todas as etiquetas": { es: "Ver todas las etiquetas" },
+  "Todas as etiquetas": { es: "Todas las etiquetas" },
+  "Etiqueta desta conversa": { es: "Etiqueta de esta conversación" },
+  "Etiqueta do contato (vale em todas as conversas)": { es: "Etiqueta del contacto (vale en todas las conversaciones)" },
+  "da conversa": { es: "de la conversación" },
+  "do contato": { es: "del contacto" },
+  "Tirar etiqueta": { es: "Quitar etiqueta" },
+  "Do contato · vale em todas as conversas": { es: "Del contacto · vale en todas las conversaciones" },
+  "Onde colocar a etiqueta": { es: "Dónde poner la etiqueta" },
+  "Só esta conversa": { es: "Solo esta conversación" },
+  "Vale em todas as conversas de": { es: "Vale en todas las conversaciones de" },
+  "Fica com fundo cheio.": { es: "Queda con fondo lleno." },
+  "Vale só neste atendimento.": { es: "Vale solo en esta atención." },
+  "Fica com contorno tracejado.": { es: "Queda con borde punteado." },
+  "Buscar ou criar etiqueta": { es: "Buscar o crear etiqueta" },
+  "Etiquetas disponíveis": { es: "Etiquetas disponibles" },
+  "Nenhuma etiqueta.": { es: "Ninguna etiqueta." },
 };
 
 /**

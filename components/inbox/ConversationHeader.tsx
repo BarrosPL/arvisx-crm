@@ -1,5 +1,5 @@
 "use client";
-import { useState, type ReactNode, type RefObject } from "react";
+import { useRef, useState, type ReactNode, type RefObject } from "react";
 import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
@@ -69,6 +69,7 @@ import { usePauseAiAttendance } from "@/hooks/inbox/usePauseAiAttendance";
 import { useIaComDono } from "@/hooks/inbox/useIaComDono";
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { BolinhaDoResponsavel } from "@/components/inbox/BolinhaDoResponsavel";
+import { EtiquetasNoCabecalho } from "@/components/inbox/EtiquetasNoCabecalho";
 import { FaixaDaCarteira } from "@/components/inbox/FaixaDaCarteira";
 import { comandoDaConversa, esperaDaConversa, ROTULO_DO_MOTIVO } from "@/lib/inbox/comando-da-conversa";
 import { ReassignDialog } from "@/components/inbox/ReassignDialog";
@@ -136,9 +137,15 @@ const STATUS_LABEL: Record<string, string> = {
   archived: "Arquivada",
 };
 
-/** A porta "Ver dados de …" (`.chat__who`): ocupa o espaço que sobra e encolhe. */
+/**
+ * A porta "Ver dados de …" (`.chat__who`). Desde as etiquetas ao lado do nome
+ * (21/12/2026) ela é SÓ o nome (e o avatar, como atalho de mouse): os chips têm
+ * botões próprios, e botão dentro de botão não existe. O nome trunca com
+ * reticências e nunca some.
+ */
 const PORTA_DA_IDENTIDADE =
-  "flex min-w-0 flex-1 items-center gap-2.5 rounded-sm px-1 py-0.5 text-left text-inherit no-underline focus-visible:outline-2 focus-visible:outline-offset-1";
+  "flex min-w-12 shrink rounded-sm text-left text-inherit no-underline hover:underline hover:decoration-border-strong hover:underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-1";
+const PORTA_DO_AVATAR = "relative shrink-0 rounded-full";
 
 /** Iniciais do avatar — a mesma regra da linha da lista. */
 function iniciais(nome: string): string {
@@ -231,6 +238,11 @@ export function ConversationHeader({
    */
   const contatoTravadoComEquipe = c?.force_human === true;
   const displayName = rotuloParaAEquipe(c, t);
+  // A linha do nome e o próprio nome: as etiquetas medem os dois para ceder
+  // chips antes de o nome ficar ilegível (o nome nunca some, nem em 1280
+  // com o painel do contato aberto).
+  const linhaDoNomeRef = useRef<HTMLSpanElement | null>(null);
+  const nomeRef = useRef<HTMLElement | null>(null);
   /**
    * POR ONDE ESTA CONVERSA ENTROU — o mesmo rótulo da lista e da tela de
    * canais (#2383). `null` quando não há canal, e aí o badge não existe.
@@ -443,16 +455,72 @@ export function ConversationHeader({
 
   /**
    * QUEM É (`.chat__who`): avatar com o selo do canal, o nome na fonte de
-   * título e, embaixo, quem atende e a sublinha com o telefone. O rótulo do
-   * canal ("Entrou por") e o selo de quem manda ficam onde sempre estiveram —
-   * ao lado do nome e logo abaixo dele — até o dono escolher o desenho novo.
-   * O "Ver dados de" vai só para leitor de tela: o nome acessível começa pelo
-   * gesto e contém todo o texto visível (axe `label-content-name-mismatch`).
+   * título com as ETIQUETAS ao lado (21/12/2026) e, embaixo, quem atende e o
+   * telefone. A porta "Ver dados de …" é o NOME (e o avatar, como atalho de
+   * mouse, fora da ordem de tabulação): os chips têm botões próprios, e eles
+   * não podem morar dentro de outro botão. O "Ver dados de" vai só para leitor
+   * de tela: o nome acessível começa pelo gesto e contém o texto visível (axe
+   * `label-content-name-mismatch`).
+   *
+   * Abaixo de 1280px a porta abre a MESMA gaveta da ficha (#4822, o estado é
+   * do `InboxLayout`); a partir daí a ficha já está na coluna da direita e a
+   * porta leva o foco até ela.
    */
-  const identidade = (
+  const abrirFicha = (alvo: HTMLElement) => {
+    if (!onAbrirFicha) return;
+    const coluna = document.querySelector<HTMLElement>('[data-testid="ficha-em-coluna"]');
+    if (coluna && coluna.getClientRects().length > 0) {
+      coluna.scrollIntoView({ block: "nearest" });
+      coluna.querySelector<HTMLElement>("a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])")?.focus();
+      return;
+    }
+    onAbrirFicha(alvo);
+  };
+  const tituloDaPorta = `${t("Ver dados de")} ${displayName}`;
+  // O nome é o TÍTULO da conversa (`h2`, o nome acessível do heading é só o
+  // nome) e é ele que trunca: as etiquetas medem este elemento.
+  const tituloDoNome = (
+    <h2
+      ref={(el) => {
+        nomeRef.current = el;
+      }}
+      className="min-w-0 truncate font-display text-[17px] leading-tight font-semibold"
+      title={displayName}
+    >
+      {displayName}
+    </h2>
+  );
+  const textoDaPorta = (
     <>
       <span className="sr-only">{t("Ver dados de")} </span>
-      <span className="relative shrink-0">
+      {tituloDoNome}
+    </>
+  );
+  const porta = onAbrirFicha ? (
+    <button
+      type="button"
+      className={PORTA_DA_IDENTIDADE}
+      data-testid="acao-abrir-ficha"
+      title={tituloDaPorta}
+      aria-haspopup="dialog"
+      aria-expanded={fichaAberta ?? false}
+      onClick={(e) => abrirFicha(e.currentTarget)}
+    >
+      {textoDaPorta}
+    </button>
+  ) : c?.id ? (
+    <Link
+      href={`/app/contacts/${c.id}`}
+      className={PORTA_DA_IDENTIDADE}
+      title={tituloDaPorta}
+    >
+      {textoDaPorta}
+    </Link>
+  ) : (
+    <span className={PORTA_DA_IDENTIDADE}>{tituloDoNome}</span>
+  );
+  const avatar = (
+    <>
         <Avatar className="h-9 w-9">
           {c?.avatar_storage_path && !c?.is_anonymized ? (
             <AvatarImage src={`/api/v1/contacts/${c.id}/avatar`} alt="" className="object-cover" />
@@ -469,21 +537,53 @@ export function ConversationHeader({
           size={13}
           className="absolute -right-[3px] -bottom-[3px] grid h-[18px] w-[18px] place-items-center rounded-full bg-surface ring-[1.5px] ring-surface"
         />
-      </span>
+    </>
+  );
+  // O avatar é atalho de MOUSE para a mesma porta (fora do teclado: a porta
+  // focável é o nome). Não é `aria-hidden`: o selo do canal dentro dele é
+  // imagem com nome ("WhatsApp") que o leitor de tela continua lendo.
+  const portaDoAvatar = (
+    <span
+      className={cn(PORTA_DO_AVATAR, onAbrirFicha && "cursor-pointer")}
+      data-testid="avatar-da-conversa"
+      onClick={
+        onAbrirFicha
+          ? () => {
+              const porta = nomeRef.current?.closest("button") as HTMLElement | null;
+              if (porta) abrirFicha(porta);
+            }
+          : undefined
+      }
+    >
+      {avatar}
+    </span>
+  );
+  const identidade = (
+    <div data-testid="identidade-da-conversa" className="flex min-w-0 flex-1 items-center gap-2.5 px-1 py-0.5">
+      {portaDoAvatar}
       <span className="flex min-w-0 flex-1 flex-col">
-        {/* Linha 1 (desenho "F1" escolhido pelo dono): nome, ciclo de vida e o
-            CANAL por onde a conversa entrou (#2383, a cor do canal #5469). Tudo
-            numa linha: o nome e o canal truncam, o selo de status não. */}
-        <span className="flex min-w-0 items-center gap-2">
-          <h2 className="min-w-0 truncate font-display text-[17px] leading-tight font-semibold" title={displayName}>
-            {displayName}
-          </h2>
-          <Badge
-            variant={encerrada ? "neutral" : "success"}
-            className="h-[22px] shrink-0 rounded-[6px] px-2 text-xs font-semibold"
-          >
-            {t(STATUS_LABEL[status] ?? status)}
-          </Badge>
+        {/* Linha 1 (desenho "F1" escolhido pelo dono + etiquetas de 21/12):
+            nome, etiquetas e o CANAL por onde a conversa entrou (#2383, a cor
+            do canal #5469). Tudo numa linha: o nome e o canal truncam, as
+            etiquetas recolhem em "+N". */}
+        <span ref={linhaDoNomeRef} className="flex min-w-0 items-center gap-2 overflow-hidden">
+          {/* O NOME é a porta. Tem piso de 48px e é o primeiro a encolher
+              (reticências); as etiquetas cedem antes de ele ficar ilegível
+              (`EtiquetasNoCabecalho` mede a linha). */}
+          {porta}
+          {/* AS ETIQUETAS AO LADO DO NOME (decisão de 21/12/2026, estilo
+              Kommo): as do contato (cheias) e as só desta conversa
+              (tracejadas), as mesmas do painel do contato. */}
+          <EtiquetasNoCabecalho
+            conversationId={conversation.id}
+            orgId={conversation.organization_id}
+            contactId={c?.id && !conversation.is_group ? c.id : null}
+            tagsDoContato={c?.tags ?? []}
+            tagsDaConversa={conversation.tags ?? []}
+            primeiroNome={displayName.split(/\s+/)[0] ?? displayName}
+            linhaRef={linhaDoNomeRef}
+            nomeRef={nomeRef}
+          />
           {rotuloCanal && (
             <RotuloDoCanal
               canalId={conversation.channel_session_id}
@@ -539,7 +639,7 @@ export function ConversationHeader({
           )}
         </span>
       </span>
-    </>
+    </div>
   );
 
   if (user.support?.access_mode === "support_readonly") return (
@@ -572,43 +672,21 @@ export function ConversationHeader({
           altura é a mesma em todos os estados — a ação principal de cada estado
           mora na faixa de estado logo abaixo, não aqui. */}
       <div data-testid="cabecalho-da-conversa" className="flex h-16 items-center gap-2.5 overflow-hidden border-b border-border bg-surface pr-2 pl-1 md:pl-3 lg:pr-4 lg:pl-5">
-        {/* QUEM É: avatar com o selo do canal, nome, e a sublinha com o canal e o
-            telefone — tudo uma porta só, "Ver dados de …", como no protótipo.
-            Abaixo de 1280px ela abre a MESMA gaveta da ficha (#4822, o estado é
-            do `InboxLayout`); a partir daí a ficha já está na coluna da direita
-            e a porta leva à ficha completa do contato. */}
-        {onAbrirFicha ? (
-          <button
-            type="button"
-            className={PORTA_DA_IDENTIDADE}
-            data-testid="acao-abrir-ficha"
-            title={`${t("Ver dados de")} ${displayName}`}
-            aria-haspopup="dialog"
-            aria-expanded={fichaAberta ?? false}
-            onClick={(e) => {
-              // A partir de 1280px a ficha JÁ está na coluna da direita: a
-              // porta leva o foco até ela em vez de montar uma segunda ficha
-              // na gaveta. Abaixo disso, a mesma gaveta de sempre (#4822).
-              const coluna = document.querySelector<HTMLElement>('[data-testid="ficha-em-coluna"]');
-              if (coluna && coluna.getClientRects().length > 0) {
-                coluna.scrollIntoView({ block: "nearest" });
-                coluna.querySelector<HTMLElement>("a[href], button:not([disabled]), [tabindex]:not([tabindex='-1'])")?.focus();
-                return;
-              }
-              onAbrirFicha(e.currentTarget);
-            }}
-          >
-            {identidade}
-          </button>
-        ) : c?.id ? (
-          <Link href={`/app/contacts/${c.id}`} className={PORTA_DA_IDENTIDADE} title={`${t("Ver dados de")} ${displayName}`}>
-            {identidade}
-          </Link>
-        ) : (
-          <div className={PORTA_DA_IDENTIDADE}>{identidade}</div>
-        )}
+        {/* QUEM É: avatar, nome (a porta "Ver dados de …"), etiquetas e a
+            sublinha com quem atende e o telefone. Ver `identidade`. */}
+        {identidade}
 
         <div className="flex shrink-0 items-center gap-1">
+          {/* O CICLO DE VIDA ("Aberta", "Fechada"…) mora aqui, antes dos ícones,
+              como no protótipo (`.chat__head`, `tag--success hide-mobile`): na
+              linha do nome ele tirava o espaço do nome e das etiquetas. */}
+          <Badge
+            variant={encerrada ? "neutral" : "success"}
+            className="mr-1 h-[22px] shrink-0 rounded-[6px] px-2 text-xs font-semibold max-md:hidden"
+            data-testid="status-da-conversa"
+          >
+            {t(STATUS_LABEL[status] ?? status)}
+          </Badge>
           {/* QUEM MAIS ESTÁ AQUI (#2542): só a presença, e só quando há alguém. */}
           <ParticipantesDaConversa
             conversationId={conversation.id}

@@ -124,11 +124,14 @@ describe("header do inbox — não trava a largura da tela", () => {
 
     const nome = screen.getByRole("heading", { name: "Fulana" });
     expect(nome.className.split(/\s+/), "o nome deixou de truncar").toContain("truncate");
-    // A porta da identidade (link do contato aqui) é quem cede espaço.
+    // A porta (link do contato aqui) é o NOME, e é ele quem cede espaço: desde
+    // as etiquetas ao lado do nome (21/12/2026) ela encolhe até um piso de
+    // 48px, e a identidade inteira ocupa o que sobra da faixa.
     const porta = nome.closest("a") as HTMLElement;
     expect(porta, "a identidade deixou de ser uma porta").toBeTruthy();
-    expect(porta.className).toContain("min-w-0");
-    expect(porta.className).toContain("flex-1");
+    expect(porta.className.split(/\s+/)).toContain("shrink");
+    expect(porta.className.split(/\s+/)).toContain("min-w-12");
+    expect(screen.getByTestId("identidade-da-conversa").className.split(/\s+/)).toContain("flex-1");
 
     // Nenhum botão de TEXTO na ponta direita: botão de texto é o que fazia o
     // `min-content` crescer (e crescer mais em espanhol).
@@ -161,7 +164,7 @@ describe("header do inbox — não trava a largura da tela", () => {
     const selo = screen.getByTestId("badge-atendimento-humano");
     expect(selo.textContent).toBe("Automático volta em instantes");
     expect(barraDeAcoes().contains(selo), "o selo foi para a ponta das ações").toBe(false);
-    const linhaDoNome = screen.getByRole("heading", { name: "Fulana" }).parentElement as HTMLElement;
+    const linhaDoNome = screen.getByRole("heading", { name: "Fulana" }).closest("a")?.parentElement as HTMLElement;
     expect(linhaDoNome.contains(selo), "o selo voltou para a linha do nome").toBe(false);
 
     // NENHUMA AÇÃO SOME (doc de decisão 251): as seis do estado "minha, com o
