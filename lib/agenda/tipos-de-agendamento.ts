@@ -290,6 +290,70 @@ export const alterarSchema = z.object(camposDoTipo).partial().extend({
 
 export const desativarSchema = z.object({ id: z.string().uuid() });
 
+/** O teto do slug, o mesmo de sempre desta rota (a coluna não tem CHECK de tamanho). */
+const SLUG_MAX = 60;
+
+/**
+ * O slug sai do NOME, e é estável depois de criado.
+ *
+ * A ferramenta MCP aceita `event_type_slug`, então o slug é endereço público: se
+ * ele mudasse ao renomear o tipo, todo playbook e toda automação que o citam
+ * parariam de achar — em silêncio, porque a busca por slug devolve "não existe"
+ * e não "mudou de nome". Por isso o PATCH nunca o toca.
+ */
+export function slugDoNomeDoTipo(nome: string): string {
+  return (
+    nome
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, SLUG_MAX) || "tipo"
+  );
+}
+
+export type TipoQueOcupaSlug = { slug: string; name: string; is_active: boolean };
+
+/**
+ * O SLUG DE UM TIPO NOVO — o nome pode voltar, o endereço antigo não.
+ *
+ * O índice único `(organization_id, slug)` não olha `is_active`, então o tipo
+ * desativado continua ocupando o slug que nasceu do nome dele. Antes, criar
+ * "Consulta" depois de desativar a "Consulta" antiga dava 409 "Já existe um tipo
+ * com o nome..." — falso para quem lê a lista, e sem saída: quem quer trocar a
+ * presencial por uma online desativa a velha e cria a nova com o mesmo nome.
+ *
+ * A regra:
+ *  - existe tipo ATIVO cujo nome visível dá o mesmo slug → recusa: aí sim há
+ *    dois iguais na tela de marcar;
+ *  - o slug está ocupado só por desativado(s), ou por um ativo que foi
+ *    RENOMEADO (o slug ficou, o nome saiu) → o novo ganha `-2`, `-3`...
+ *
+ * O slug ocupado NUNCA muda: ele é endereço de playbook e de MCP, e reapontá-lo
+ * para o tipo novo mudaria em silêncio o que uma automação antiga marca. Quem
+ * resolve por slug faz comparação exata (`idDoTipoPorSlug`), então o sufixo não
+ * pede nada a ninguém.
+ */
+export function escolherSlugDoTipo(
+  nome: string,
+  existentes: ReadonlyArray<TipoQueOcupaSlug>,
+): { ok: true; slug: string } | { ok: false; nomeAtivo: string } {
+  const base = slugDoNomeDoTipo(nome);
+  const ativoComOMesmoNome = existentes.find(
+    (e) => e.is_active && slugDoNomeDoTipo(e.name) === base,
+  );
+  if (ativoComOMesmoNome) return { ok: false, nomeAtivo: ativoComOMesmoNome.name };
+
+  const ocupados = new Set(existentes.map((e) => e.slug));
+  if (!ocupados.has(base)) return { ok: true, slug: base };
+  for (let n = 2; ; n++) {
+    const sufixo = `-${n}`;
+    const candidato = base.slice(0, SLUG_MAX - sufixo.length) + sufixo;
+    if (!ocupados.has(candidato)) return { ok: true, slug: candidato };
+  }
+}
+
 export type AtorDoTipoDeAgendamento = {
   organizationId: string;
   actor: Actor;
