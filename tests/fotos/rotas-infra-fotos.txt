@@ -29,3 +29,6 @@ vix
 /admin/modulos
 inbox-rolagem
 /app/pipelines/:id ::rolar=main
+/app/faturamento
+/app/comandas
+suspensa
