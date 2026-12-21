@@ -48,7 +48,7 @@ export function ResumoDoFunil({ leads }: { leads: Lead[] }) {
       <div className="flex items-baseline gap-2">
         <b className="font-display text-2xl leading-none font-semibold tracking-tight tabular-nums">{valor(resumo.emAberto)}</b>
         <span className="text-xs text-text-muted">
-          {t("em aberto")} · {resumo.nAbertos} {t("leads")}
+          {t("em aberto")} · {resumo.nAbertos} {resumo.nAbertos === 1 ? t("lead") : t("leads")}
         </span>
       </div>
       <div className="flex items-baseline gap-2">

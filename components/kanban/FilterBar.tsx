@@ -234,7 +234,8 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
     // Funis); embaixo a busca com o chip de atrasados. Sem moldura: no
     // protótipo a barra mora direto na página.
     <div className="flex flex-col gap-3" data-testid="barra-do-funil">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* No celular a barra é UMA linha que rola de lado, como no protótipo. */}
+      <div className="flex items-center gap-2 max-md:-mx-4 max-md:overflow-x-auto max-md:px-4 max-md:[&>*]:shrink-0 md:flex-wrap">
         {antes}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -399,7 +400,11 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
         </div>
         {/* Os chips do protótipo (`.chips-row`): Meus, Atrasados (com o número),
             Com IA e Mais filtros (motivo e categoria da perda). */}
-        <div className="flex flex-wrap items-center gap-2" role="group" aria-label={t("Filtros")}>
+        <div
+          className="flex items-center gap-2 max-md:-mx-4 max-md:w-[calc(100%+2rem)] max-md:overflow-x-auto max-md:px-4 md:flex-wrap"
+          role="group"
+          aria-label={t("Filtros")}
+        >
           <button
             type="button"
             aria-pressed={meus}

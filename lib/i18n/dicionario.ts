@@ -26507,6 +26507,8 @@ export const DICIONARIO: Traducoes = {
   "Etiquetas disponíveis": { es: "Etiquetas disponibles" },
   "Nenhuma etiqueta.": { es: "Ninguna etiqueta." },
   // Fidelidade ao protótipo (funil e contatos, 21/12/2026).
+  "Arraste um lead para cá": { es: "Arrastra un lead aquí" },
+  "lead": { es: "lead" },
   "Mais ações do funil": { es: "Más acciones del embudo" },
   "Cancelar seleção": { es: "Cancelar selección" },
   "Responsável: todos": { es: "Responsable: todos" },

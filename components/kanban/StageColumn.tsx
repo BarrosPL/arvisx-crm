@@ -351,8 +351,9 @@ export function StageColumn({
               </button>
             )}
             {leads.length === 0 && !snapshot.isDraggingOver && (
-              <div className="flex h-20 items-center justify-center text-[11px] text-text-muted">
-                {t("vazio")}
+              // O `.deal--ghost` do protótipo: um cartão tracejado com o convite.
+              <div className="grid h-20 place-items-center rounded-md border border-dashed border-border text-[13px] text-text-muted">
+                {t("Arraste um lead para cá")}
               </div>
             )}
           </div>

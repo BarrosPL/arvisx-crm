@@ -28,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -324,7 +325,11 @@ export function ContactsTable({
                       alt=""
                     />
                   ) : null}
-                  <AvatarFallback className="bg-surface-elevated text-[11px] font-semibold text-text">
+                  <AvatarFallback
+                    className="bg-surface-elevated text-[11px] font-semibold text-text"
+                    // A cor do contato (a mesma régua da Inbox), como o `.avatar` do protótipo.
+                    style={estiloDoAvatar(c.id)}
+                  >
                     {iniciais(displayName(c))}
                   </AvatarFallback>
                 </Avatar>

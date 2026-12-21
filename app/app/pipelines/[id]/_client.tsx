@@ -430,7 +430,7 @@ export function PipelinePageClient({
           {ROLE_RANK[role] >= ROLE_RANK.agent && (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button variant="outline" data-testid="configurar-funil">
+                <Button variant="outline" data-testid="configurar-funil" className="max-md:hidden">
                   <SlidersHorizontal size={16} aria-hidden />
                   {t("Configurar")}
                 </Button>
@@ -461,7 +461,8 @@ export function PipelinePageClient({
           {/* Funil arquivado abre só no quadro, e o quadro é leitura (#1298):
               as abas e o "Novo lead" nem aparecem. */}
           {!arquivado && (
-            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]">
+            // No celular o protótipo não tem a Lista (só o quadro): o segmento some.
+            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-md:hidden">
               <button
                 type="button"
                 data-testid="visao-quadro"
