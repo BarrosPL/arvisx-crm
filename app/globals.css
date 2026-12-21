@@ -830,6 +830,31 @@
   padding-bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px));
 }
 
+/* ---- O respiro da página (protótipo `.page`) --------------------------------
+   16px em volta abaixo de 1024px; de `lg` para cima 32px em cima e 40px dos
+   lados e embaixo (`.page { padding: 32px 40px 40px }`). O `<main>` da casca
+   usa `respiro-da-pagina`; a tela que ocupa tudo (Inbox, editor de canvas,
+   Meta Ads) usa `tela-cheia`, que cancela exatamente esse respiro. */
+:root {
+  --respiro-da-pagina-topo: 16px;
+  --respiro-da-pagina-lado: 16px;
+  --respiro-da-pagina-fim: max(var(--space-6), env(safe-area-inset-bottom, 0px));
+}
+@media (width >= 64rem) {
+  :root {
+    --respiro-da-pagina-topo: 32px;
+    --respiro-da-pagina-lado: 40px;
+    --respiro-da-pagina-fim: max(40px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@utility respiro-da-pagina {
+  padding: var(--respiro-da-pagina-topo) var(--respiro-da-pagina-lado) var(--respiro-da-pagina-fim);
+}
+@utility tela-cheia {
+  margin: calc(var(--respiro-da-pagina-topo) * -1) calc(var(--respiro-da-pagina-lado) * -1)
+    calc(var(--respiro-da-pagina-fim) * -1);
+}
+
 /* ---- Alvo de 44px SEM mexer no desenho -------------------------------------
    Para o controle cujo tamanho visível é parte do desenho e não pode crescer.
 
