@@ -1,7 +1,6 @@
-import Link from "next/link";
+import { NavHub } from "@/components/shell/NavHub";
 
 import type { Role } from "@/lib/auth/types";
-import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
@@ -35,7 +34,7 @@ const DESENHO: Record<string, { secao: Secao; nome: string; ordem: number }> = {
   "/app/ai/providers": { secao: "Ensinar", nome: "Provedores", ordem: 4 },
   "/app/ai/cases": { secao: "Acompanhar", nome: "Casos", ordem: 0 },
   "/app/ai/inbox": { secao: "Acompanhar", nome: "Central de avisos", ordem: 1 },
-  "/app/ai/proposals": { secao: "Acompanhar", nome: "Sugestões da IA", ordem: 2 },
+  "/app/ai/proposals": { secao: "Acompanhar", nome: "Propostas da IA", ordem: 2 },
   "/app/ai/runs": { secao: "Acompanhar", nome: "Execuções", ordem: 3 },
   "/app/ai/usage": { secao: "Acompanhar", nome: "Uso de IA", ordem: 4 },
   "/app/ai/evolution": { secao: "Acompanhar", nome: "Evolução", ordem: 5 },
@@ -53,6 +52,7 @@ export interface CartaoDoHub {
   nome: string;
   descricao: string;
   icon: NavDestination["icon"];
+  destino: NavDestination;
 }
 
 /**
@@ -78,8 +78,10 @@ export function secoesDoHubDaIa(
       porSecao.get(secao)!.push({
         href: d.href,
         nome: desenho?.nome ?? d.label,
-        descricao: d.description,
+        // No protótipo só o cartão do Vix tem subtítulo.
+        descricao: "",
         icon: d.icon,
+        destino: d,
         ordem: desenho?.ordem ?? 100,
       });
     }
@@ -102,6 +104,12 @@ interface Props {
   locale: Idioma;
 }
 
+/**
+ * Fidelidade (21/12): o hub da IA é o `NavHub` da casca, com as seções já
+ * montadas no desenho do protótipo (`secoes`). No protótipo só o cartão do Vix
+ * tem subtítulo; os outros cartões mostram só ícone e nome, então a descrição
+ * vai vazia (o NavHub não desenha descrição vazia).
+ */
 export function HubDaIa({
   isPlatformAdmin,
   role,
@@ -112,52 +120,21 @@ export function HubDaIa({
 }: Props) {
   const filtro = [isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas] as const;
   const secoes = secoesDoHubDaIa(hubSections("ia", ...filtro), hubSections("analise", ...filtro));
-  const t = (texto: string) => traduzir(texto, locale);
-
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-          {t("Inteligência artificial")}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
-          {t("Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.")}
-        </p>
-      </header>
-
-      {secoes.map(({ secao, cartoes }) => (
-        <section key={secao} aria-labelledby={`hub-ia-${secao.toLowerCase()}`} className="space-y-3">
-          <h2
-            id={`hub-ia-${secao.toLowerCase()}`}
-            className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-subtle uppercase"
-          >
-            {secao === "Montar" ? t("Montar") : secao === "Ensinar" ? t("Ensinar") : t("Acompanhar")}
-          </h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-3">
-            {cartoes.map((c) => {
-              const Icon = c.icon;
-              return (
-                <Link
-                  key={c.href}
-                  href={c.href}
-                  title={t(c.descricao)}
-                  className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md"
-                >
-                  <span
-                    aria-hidden
-                    className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-elevated text-text-muted"
-                  >
-                    <Icon size={18} weight="regular" />
-                  </span>
-                  <span className="min-w-0 pt-0.5 font-display text-base leading-tight font-semibold">
-                    {t(c.nome)}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
+    <NavHub
+      group="ia"
+      isPlatformAdmin={isPlatformAdmin}
+      role={role}
+      interfaceSettings={interfaceSettings}
+      modulosLigados={modulosLigados}
+      capacidadesLigadas={capacidadesLigadas}
+      locale={locale}
+      title="Inteligência artificial"
+      subtitle="Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados."
+      secoes={secoes.map(({ secao, cartoes }) => ({
+        section: secao,
+        items: cartoes.map((c) => ({ ...c.destino, label: c.nome, description: c.descricao })),
+      }))}
+    />
   );
 }

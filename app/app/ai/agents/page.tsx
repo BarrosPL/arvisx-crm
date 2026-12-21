@@ -17,6 +17,8 @@ import { AgentsList } from "./_components/AgentsList";
 import { EquipeProntaDestaque } from "./_components/EquipeProntaDestaque";
 import { Aviso } from "@/components/ui/aviso";
 import { logger } from "@/lib/logger";
+import { AbasDosAgentes, ConfigurarAgentes } from "../_components/AbasDosAgentes";
+import { numerosDosAgentes } from "@/lib/ai/agents/numeros-dos-agentes";
 
 export const dynamic = "force-dynamic";
 
@@ -92,11 +94,13 @@ export default async function AgentsListPage({
   );
 
   const t = (texto: string) => traduzir(texto, idioma);
+  const numeros = await numerosDosAgentes(supabase, activeOrg.orgId, agents);
 
   return (
     <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
       <AgentsList
         initialData={agents}
+        numeros={numeros}
         canWrite={canWrite}
         novo={novo}
         cabecalho={{
@@ -104,15 +108,23 @@ export default async function AgentsListPage({
           sub: t("Eles atendem junto com a equipe e passam a conversa quando precisam de alguém."),
           // O atalho da equipe pronta só aparece quando ela já foi instalada e
           // está no plano; antes disso, quem leva a ela é o destaque abaixo.
-          acoes:
-            equipePronta && equipeInstalada ? (
-              <div className="contents" data-testid="atalho-equipe-pronta">
-                <Button asChild variant="outline">
-                  <Link href="/app/ai/equipe-pronta">{t("Abrir a equipe pronta")}</Link>
-                </Button>
-              </div>
-            ) : null,
+          // Protótipo `#/agentes`: "Configurar" (Credenciais e Provedores), "Abrir a
+          // equipe pronta" e "Criar novo". O atalho da equipe pronta segue a regra
+          // do plano: sem a tela no plano, ele não leva a lugar nenhum.
+          acoes: (
+            <>
+              {canWrite ? <ConfigurarAgentes /> : null}
+              {equipePronta ? (
+                <div className="contents" data-testid="atalho-equipe-pronta">
+                  <Button asChild variant="outline">
+                    <Link href="/app/ai/equipe-pronta">{t("Abrir a equipe pronta")}</Link>
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ),
         }}
+        abas={<AbasDosAgentes atual="/app/ai/agents" />}
         acimaDaLista={
           <>
             {pausadosPeloPlano.size > 0 ? (
@@ -123,9 +135,16 @@ export default async function AgentsListPage({
                 data-agentes={pausadosPeloPlano.size}
                 titulo={t("Os agentes da Equipe de IA pronta estão pausados")}
               >
-                {t(
-                  "O plano atual da empresa não inclui a equipe. Nada foi apagado, e eles voltam a atender quando o plano incluir.",
-                )}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <span>
+                    {t(
+                      "O plano atual da empresa não inclui a equipe. Nada foi apagado, e eles voltam a atender quando o plano incluir.",
+                    )}
+                  </span>
+                  <Button asChild size="sm" variant="outline">
+                    <Link href="/app/settings/billing">{t("Ver planos")}</Link>
+                  </Button>
+                </div>
               </Aviso>
             ) : null}
             {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
