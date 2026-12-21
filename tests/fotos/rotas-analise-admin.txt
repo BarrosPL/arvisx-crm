@@ -1,0 +1,37 @@
+# Filtro do branch fidelidade/analise-admin
+# Análise e números
+/app/analise
+/app/analise/leads
+/app/analise/conversas
+/app/metrics
+/app/crm
+/app/painel
+# Cobrança
+/app/faturamento
+/app/fora-do-plano
+/account-suspended
+/app/settings/billing
+# LGPD e auditoria
+/app/lgpd/requests
+/app/audit
+# Ajuda e onboarding
+/app/ajuda
+/app/ajuda/treinamento
+/onboarding
+# Admin
+/admin
+/admin/tenants
+/admin/users
+/admin/sistema
+/admin/modulos
+/admin/cobranca
+/admin/incidents
+/admin/audit
+/admin/inbox
+/admin/email
+/admin/meta
+/admin/google
+/admin/microsoft
+/admin/destinos-internos
+/admin/cadastro
+/admin/lgpd
