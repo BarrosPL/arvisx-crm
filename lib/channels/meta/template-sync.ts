@@ -166,6 +166,25 @@ export function templatesToRows(
 }
 
 /**
+ * Um par (name, language) vira UMA linha, mesmo quando a Meta devolve dois.
+ *
+ * A Graph API pode listar dois modelos distintos (ids diferentes) com o mesmo nome e
+ * idioma na mesma WABA. O upsert em lote com `onConflict: name,language` recusa o
+ * lote inteiro ("ON CONFLICT DO UPDATE command cannot affect row a second time") e o
+ * sincronizar respondia 502 para sempre: nenhum modelo novo entrava no espelho.
+ *
+ * Fica o APROVADO (é o que dá para enviar); entre iguais, o primeiro que a Meta listou.
+ */
+export function deduplicarPorChave(rows: MetaTemplateRow[]): MetaTemplateRow[] {
+  const porChave = new Map<string, MetaTemplateRow>();
+  for (const r of rows) {
+    const antes = porChave.get(key(r));
+    if (!antes || (antes.status !== "APPROVED" && r.status === "APPROVED")) porChave.set(key(r), r);
+  }
+  return [...porChave.values()];
+}
+
+/**
  * O que mudou entre a Meta e o espelho.
  *
  * ⚠️ **Template que sumiu da Meta é MARCADO `DISABLED`, nunca apagado.** Apagar
@@ -257,7 +276,7 @@ async function fetchAllTemplates(input: SyncInput): Promise<unknown[]> {
  * query — o valor vem do chamador (sessão/token de webhook), nunca de body.
  */
 export async function syncTemplates(input: SyncInput): Promise<SyncCounts> {
-  const rows = (await fetchAllTemplates(input)) as MetaTemplateRow[];
+  const rows = deduplicarPorChave((await fetchAllTemplates(input)) as MetaTemplateRow[]);
   const db = createAdminClient();
 
   const { data: existing, error: readError } = await db
