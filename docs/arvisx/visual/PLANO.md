@@ -630,6 +630,14 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Por etiqueta: Conversas, Abertas, Resolvidas, Espera média, Fatia, Ver conversas — ``/app/activities`` (`app/app/activities/_components/TagReportClient.tsx`) · protótipo ``#/atividades``
 - [ ] Por etiqueta: nenhuma em uso; limite de leitura atingido — ``/app/activities`` (`app/app/activities/_components/TagReportClient.tsx`) · protótipo ``#/atividades``
 
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Respostas rápidas:** o campo "Buscar resposta…" do protótipo ficou de fora: o app não tem busca nessa tela (nada de função nova). Editar e Excluir foram para o menu "⋯" da linha ("Ações de <título>"). Excluir grupo segue sem confirmação, como antes. Exportar e Importar continuam só para gerente ou acima. O selo de vídeo perdeu a contagem (o app não conta vídeos). O botão de importar passou a dizer "Importar respostas rápidas", e o envio do diálogo continua "Importar".
+- **Radar de risco:** no protótipo, "sem próximo passo" e a tabela de risco estão num cartão só. No app são dados diferentes, então a tabela de itens vem sem título logo depois dos contadores, e "N demandas abertas sem próximo passo" ficou num cartão próprio (contato e "aberta há"). O subtítulo virou o texto do protótipo. O nível aparece em minúsculo, e "em voo" ficou verde.
+- **Atividades:** os cabeçalhos da tabela "Por etiqueta" seguem sem "#".
+- **Comentários e distribuição/rodízio:** não mexidos nesta passada.
+
+
 ### Etapa 9 — Tarefas (11 funções)
 
 **Estado: PR da branch `visual/etapa-9-tarefas`** (base `visual/integracao`), primeira passada: título de Tarefas e de Planos de tarefa no tamanho do `.page__title`; Lista / Calendário / Quadro / Cartões no segmento `.seg`. O resto herda os tokens e componentes da etapa 1; nenhuma função mudou.
@@ -832,6 +840,15 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Sem permissão (<manager → /403); sem conta "Conectar conta de anúncios" (admin) — ``/app/ads/meta`` (`app/app/ads/meta/page.tsx`) · protótipo ``#/meta-ads``
 - [ ] Conta de anúncios; Período 7/14/30/90 dias/Personalizado (De/Até); Atualizar — ``/app/ads/meta`` (`app/app/ads/meta/_components/MetaAdsClient.tsx`) · protótipo ``#/meta-ads``
 - [ ] Campanha, Status, Veiculação, Resultado, Custo/Resultado, Gasto, Impressões, Alcance, CPM, CTR, Connect rate, Frequência, CPC, Hook Rate, ThruPlays; Ordenar por — ``/app/ads/meta`` (`app/app/ads/meta/_components/TabelaDeCampanhas.tsx`) · protótipo ``#/meta-ads``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Campanhas (lista):** cartões `.kitem` em grade, com os textos finais do protótipo (`completo-crm.js`). A data mostrada é a que o app já calcula pelo estado ("começou/terminou/criada …"), e não um intervalo "de a até": o app não guarda o fim previsto.
+- **Campanha:** "Enviar teste" e "Editar" ficam à vista. Preparar lista, Iniciar envio, Agendar, Pausar, Retomar, Duplicar e Cancelar foram para o menu "⋯" ("Ações da campanha"), mostrando só as que cabem no estado. Iniciar, Cancelar e Enviar teste viraram modais pequenos (antes eram cartões dentro da página). O filtro "Quem está na lista" virou chips, sem a contagem por chip (o app não tem contagem por situação de destinatário) e sem a coluna "Quando" (o destinatário não traz a hora na lista). "Quem responder" e "Números desta campanha" só aparecem quando a campanha declarou algo, como antes.
+- **Nova / Editar / Configuração:** cabeçalho, volta e cartões nos tokens. Os formulários mantêm os campos e a ordem do app.
+- **Prospecção:** só o cabeçalho (o rótulo "CRM" acima do título saiu). "Configurar busca" continua atrás do botão no cabeçalho, e não como cartão sempre aberto. O resto da tela (3.500 linhas) ficou só nos tokens nesta passada.
+- **Meta Ads:** o subtítulo virou o do protótipo. O botão "Atualizar" continua na barra de filtros do cliente, e não no cabeçalho, porque o estado da busca mora ali.
+
 
 ### Etapa 15 — Integrações (18 funções)
 
@@ -1487,6 +1504,11 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Novo número: E.164, Rótulo, Agente de voz, Modo de atendimento, Ativo — ``/app/connections`` (`components/connections/TelefoniaClient.tsx`) · protótipo ``#/conexoes/telefone``
 - [ ] "Nenhum número cadastrado ainda." / sem agente de voz publicado — ``/app/connections`` (`components/connections/TelefoniaClient.tsx`) · protótipo ``#/conexoes/telefone``
 
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Conexões:** a ordem virou a do protótipo (cabeçalho, roteiro guiado, abas). O botão "Adicionar canal" do cabeçalho não entrou: o app não tem esse fluxo (a criação mora em cada aba). Os cartões de número mantêm o conteúdo de hoje à vista; o protótipo leva boa parte disso a um menu "⋯" e a painéis, o que fica para a próxima passada.
+
+
 ### Etapa 20 — Automação (24 funções)
 
 **Estado: mesma branch da etapa 19**, primeira passada: título de Cadências no tamanho do `.page__title`. Nenhuma função mudou.
@@ -1532,6 +1554,13 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Painel da caixa: gatilho, condições (até 10), instrução para IA, Editar pelo formulário — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/PainelDaCaixa.tsx`) · protótipo ``#/webhooks/designer``
 - [ ] Salvar alterações, Ligar/Pausar, Excluir caixa/ligação, Voltar para as automações — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/CanvasDaAutomacao.tsx`) · protótipo ``#/webhooks/designer``
 - [ ] Alterações não salvas, erros por caixa, automação inexistente — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/DesignerDeAutomacao.tsx`) · protótipo ``#/webhooks/designer``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Webhooks › Automações:** a grade de cartões virou a tabela do protótipo (Automação · Quando · Estado · Ações), com interruptor, "Abrir no designer", "Editar automação" e "Excluir automação" na linha. O selo de quem mexeu por último fica embaixo do nome (o protótipo não tem lugar para ele). No celular, a linha empilha.
+- **Webhooks › Receber dados:** fontes em `.kitem` (ícone de link, nome, último recebimento, estado e selo de autoria no rodapé). O vazio virou cartão alinhado à esquerda.
+- **Leads recebidos, Atividade, designer e Cadências:** não mexidos nesta passada.
+
 
 ### Etapa 21 — Privacidade (13 funções)
 
