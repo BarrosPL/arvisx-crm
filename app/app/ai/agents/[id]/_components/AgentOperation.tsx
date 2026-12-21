@@ -10,18 +10,25 @@ export function AgentOperation({ agent, readOnly }: { agent: AgentRow; readOnly?
   const t = useT(),
     router = useRouter(),
     [busy, setBusy] = useState(false);
-  async function change(body: Record<string, unknown>) {
+  async function change(body: Record<string, unknown>): Promise<boolean> {
     setBusy(true);
     try {
       await apiClient.patch(`/api/v1/ai/agents/${agent.id}`, body);
       router.refresh();
+      return true;
     } catch (e) {
       showApiError(e);
+      return false;
     } finally {
       setBusy(false);
     }
   }
-  const modo = agent.operation_mode ?? "automatic";
+  // O rádio marca na hora (otimista) e volta ao que o servidor diz se a gravação
+  // falhar: preso ao `agent` vindo do servidor, ele só marcava depois do
+  // `router.refresh()` — e o clique parecia não fazer nada.
+  const doServidor = agent.operation_mode ?? "automatic";
+  const [escolhido, setEscolhido] = useState<{ base: string; valor: string } | null>(null);
+  const modo = escolhido && escolhido.base === doServidor ? escolhido.valor : doServidor;
   const travado = readOnly || busy;
   // Protótipo `#/agentes/<id>`: cartão "Operação do agente" com os dois modos
   // em cartões de escolha (rádio). A troca grava na hora, como o seletor fazia.
@@ -53,7 +60,12 @@ export function AgentOperation({ agent, readOnly }: { agent: AgentRow; readOnly?
               name={`operacao-${agent.id}`}
               value={o.valor}
               checked={modo === o.valor}
-              onChange={() => change({ operation_mode: o.valor })}
+              onChange={() => {
+                setEscolhido({ base: doServidor, valor: o.valor });
+                void change({ operation_mode: o.valor }).then((gravou) => {
+                  if (!gravou) setEscolhido(null);
+                });
+              }}
               className="mt-1 size-4 accent-[var(--color-text)]"
             />
             <span>

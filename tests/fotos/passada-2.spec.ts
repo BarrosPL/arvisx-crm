@@ -228,8 +228,13 @@ async function primeiroIdNoBanco(tabela: string, orgId: string): Promise<string 
 /** Liga o Vix para a organização da seed e põe etiquetas na conversa da escalação. */
 async function prepararDados(): Promise<{ orgId: string | null }> {
   const db = banco();
-  const org = await db.from("organizations").select("id").eq("name", "E2E Test Org").maybeSingle();
-  const orgId = (org.data as { id: string } | null)?.id ?? null;
+  // A organização do dono vem do `.e2e-creds.json` (o seed grava `org_id`); o
+  // nome não serve de chave — outras specs criam organizações com o mesmo nome.
+  const doSeed = (lerCreds() as unknown as { org_id?: string }).org_id ?? null;
+  const porNome = doSeed
+    ? null
+    : await db.from("organizations").select("id").eq("name", "E2E Test Org").order("created_at").limit(1).maybeSingle();
+  const orgId = doSeed ?? (porNome?.data as { id: string } | null)?.id ?? null;
   if (!orgId) {
     falhas.push({ rota: "preparo", largura: 0, erro: "organização 'E2E Test Org' não encontrada" });
     return { orgId };

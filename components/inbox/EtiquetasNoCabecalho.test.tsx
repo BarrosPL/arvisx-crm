@@ -29,7 +29,7 @@ afterEach(() => {
 
 function Montar(props: { contato?: string[]; conversa?: string[]; contactId?: string | null }) {
   const linha = useRef<HTMLSpanElement | null>(null);
-  const nome = useRef<HTMLElement | null>(null);
+  const nome = useRef<HTMLHeadingElement | null>(null);
   return (
     <span ref={linha}>
       <h2 ref={nome}>Mariana</h2>

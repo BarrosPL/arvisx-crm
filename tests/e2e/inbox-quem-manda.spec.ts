@@ -299,7 +299,9 @@ test.describe("Inbox — quem manda nesta conversa", () => {
       if (error) throw new Error(`conferir comando: ${error.message}`);
       return data;
     }
-    await page.getByRole("button", { name: /^Assumir$/i }).click();
+    // 2ª passada do inbox: com o automático respondendo, o Assumir é o botão da
+    // faixa de estado ("Assumir conversa"); o ⋯ tem o mesmo gesto.
+    await page.getByTestId("faixa-assumir").click();
 
     // -----------------------------------------------------------------
     // (3) A tela passa a dizer QUEM manda, e o selo explica o porquê.

@@ -279,7 +279,11 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
       await expect(page.getByTestId("acao-liberar")).toBeVisible({ timeout: 2_000 });
     }).toPass({ timeout: 20_000 });
     await page.keyboard.press("Escape");
-    await expect(page.getByText("Sem responsável", { exact: true })).toHaveCount(0);
+    // Na 2ª passada a lista também desenha "Sem responsável" (a bolinha do
+    // responsável em toda linha); quem afirma o dono desta conversa é o cabeçalho.
+    await expect(
+      page.getByTestId("cabecalho-da-conversa").getByText("Sem responsável", { exact: true }),
+    ).toHaveCount(0);
     await page
       .getByRole("textbox", { name: "Mensagem", exact: true })
       .fill("Olá, vamos cuidar deste novo atendimento.");

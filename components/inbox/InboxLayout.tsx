@@ -480,6 +480,20 @@ function InboxNoEscopo({
     botaoBuscaRef.current?.focus();
   }, []);
   /**
+   * O campo nasce com o foco. Desde o cabeçalho "Órbita" a busca abre por um
+   * item do menu ⋯, e o menu, ao fechar, devolve o foco ao gatilho DEPOIS do
+   * `autoFocus` do campo: o foco vai ao campo no quadro seguinte, quando o menu
+   * já terminou de fechar.
+   */
+  const campoBuscaRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (!buscaAberta) return;
+    const quadro = requestAnimationFrame(() => {
+      requestAnimationFrame(() => campoBuscaRef.current?.focus());
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [buscaAberta]);
+  /**
    * A mensagem escolhida para responder "em cima".
    *
    * Mora aqui, e não no composer, porque quem ESCOLHE é a lista de mensagens e
@@ -1487,6 +1501,7 @@ function InboxNoEscopo({
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">
                 <MagnifyingGlass size={16} className="shrink-0 text-muted-foreground" aria-hidden />
                 <input
+                  ref={campoBuscaRef}
                   type="search"
                   autoFocus
                   className="min-w-0 flex-1 bg-transparent py-1 text-base outline-hidden placeholder:text-muted-foreground md:text-sm"

@@ -181,7 +181,8 @@ test.describe("navegação agrupada", () => {
 
     await page.screenshot({ path: path.join(EVIDENCE, "nav-hub-ia.png"), fullPage: true });
 
-    await page.getByRole("link", { name: /Conhecimento/ }).click();
+    // No hub da 2ª passada o cartão do Conhecimento se chama como no protótipo.
+    await page.getByRole("link", { name: "O que o agente sabe", exact: true }).click();
     await page.waitForURL(/knowledge\/sources/);
   });
 
