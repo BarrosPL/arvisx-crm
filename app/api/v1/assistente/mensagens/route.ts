@@ -57,7 +57,7 @@ import { FRASES } from "@/lib/assistente/frases";
 import { descreverCadastro, lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
 import { paraMensagensDoModelo } from "@/lib/assistente/historico";
 import { descreverImplantacao, lerImplantacao } from "@/lib/assistente/implantacao";
-import { montarPrompt } from "@/lib/assistente/prompt";
+import { montarPromptEmPartes } from "@/lib/assistente/prompt";
 import { provedorDoVix } from "@/lib/assistente/provedor";
 import { abrirConversa, auditarVix, dependenciasReais, gravarMensagem, historicoCurto } from "@/lib/assistente/servidor";
 import { MODOS, RANK_DO_PAPEL, type ContextoDoAssistente, type PapelHumano } from "@/lib/assistente/tipos";
@@ -277,7 +277,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     ...historico,
     { autor: "usuario", corpo: falaDoAviso ?? textoDaPessoa },
   ]);
-  const system = montarPrompt({
+  const system = montarPromptEmPartes({
     papel,
     idioma: user.idioma,
     implantacao: emImplantacao && implantacao ? descreverImplantacao(implantacao) : null,
@@ -305,7 +305,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       enviar({ tipo: "inicio", conversa_id: conversa.id, modo: conversa.modo });
       let texto = "";
       let falha: string | null = null;
-      let uso = { entrada: 0, saida: 0 };
+      let uso: { entrada: number; saida: number; cacheLeitura?: number; cacheEscrita?: number } = { entrada: 0, saida: 0 };
       try {
         const r = await rodarTurno({
           ctx,

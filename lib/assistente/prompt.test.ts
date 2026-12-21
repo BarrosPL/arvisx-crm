@@ -6,7 +6,7 @@ import { PASSOS_DO_QUESTIONARIO } from "@/lib/ai/equipe-pronta/questionario";
 import { NAV_CATALOG } from "@/lib/navigation/catalogo";
 
 import { descreverCadastro, lerCadastroDaEmpresa } from "./cadastro-da-empresa";
-import { montarPrompt } from "./prompt";
+import { montarPrompt, montarPromptEmPartes } from "./prompt";
 
 const base = { papel: "admin" as const, idioma: "pt-BR" as never, nomeDoUsuario: "Ana", telaAtual: "/app/inbox", podePropor: false };
 
@@ -105,6 +105,30 @@ describe("o prompt do Vix", () => {
   it("só pede texto de fala quando a resposta será lida em voz alta", () => {
     expect(montarPrompt(base)).not.toMatch(/LIDA EM VOZ ALTA/);
     expect(montarPrompt({ ...base, respostaEmVoz: true })).toMatch(/LIDA EM VOZ ALTA/);
+  });
+});
+
+describe("o prompt em duas partes (cache)", () => {
+  it("⭐ a parte fixa não leva nada que muda por pessoa ou por mensagem", () => {
+    const cadastro = descreverCadastro({ nome: "Clínica Sorriso", oQueFaz: "Odontologia" });
+    const { fixo, variavel } = montarPromptEmPartes({
+      ...base,
+      nomeDoUsuario: "Zuleica",
+      implantacao: "- Criar o primeiro agente de IA: FALTA",
+      cadastro,
+      cartoes: "- cartão X: executada",
+    });
+    for (const dinamico of ["Zuleica", "Ela está agora na tela", "Criar o primeiro agente de IA: FALTA", "Clínica Sorriso", "cartão X"]) {
+      expect(fixo).not.toContain(dinamico);
+      expect(variavel).toContain(dinamico);
+    }
+  });
+
+  it("duas pessoas do mesmo papel, em telas diferentes, têm a MESMA parte fixa", () => {
+    const a = montarPromptEmPartes({ ...base, nomeDoUsuario: "Ana", telaAtual: "/app/inbox" });
+    const b = montarPromptEmPartes({ ...base, nomeDoUsuario: "Beto", telaAtual: "/app/agenda" });
+    expect(a.fixo).toBe(b.fixo);
+    expect(a.variavel).not.toBe(b.variavel);
   });
 });
 

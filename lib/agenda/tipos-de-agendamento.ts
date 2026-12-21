@@ -364,10 +364,107 @@ export type AtorDoTipoDeAgendamento = {
 
 export type RecusaDoTipoDeAgendamento = {
   ok: false;
-  code: "validation_failed" | "not_found" | "internal_error";
-  status: 404 | 422 | 500;
+  code: "validation_failed" | "not_found" | "internal_error" | "conflict";
+  status: 404 | 409 | 422 | 500;
   message: string;
 };
+
+/** O que a criação recebe: os campos do tipo e, só nela, o serviço em rascunho. */
+export const criarSchema = z.object(camposDoTipo);
+export const criarComRascunhoSchema = criarSchema.extend({ service_draft: z.boolean().optional() });
+
+/**
+ * Quantas vezes a criação reescolhe o slug quando outro pedido ganha a corrida
+ * (23505 entre a leitura e o INSERT). Cada volta relê a organização, então a
+ * segunda já enxerga o tipo que acabou de nascer.
+ */
+const TENTATIVAS_DE_SLUG = 5;
+
+/**
+ * CRIAR um tipo de agendamento — a regra do `POST /api/v1/agenda/tipos`, aqui
+ * para a rota e o Vix (`agenda_tipo_criar`) gravarem do MESMO jeito: confere o
+ * canal e o modelo do lembrete, escolhe o slug (`escolherSlugDoTipo`, com
+ * sufixo -2/-3 e nova leitura no 23505), grava e audita.
+ */
+export async function criarTipoDeAgendamento(
+  admin: SupabaseClient,
+  ator: AtorDoTipoDeAgendamento,
+  entrada: z.infer<typeof criarComRascunhoSchema>,
+): Promise<{ ok: true; data: { id: string; slug: string } } | RecusaDoTipoDeAgendamento> {
+  const t = ator.t ?? ((texto: string) => texto);
+  const { organizationId, actor, apiTokenId } = ator;
+  const recusaDoCanal = await recusaDoCanalDoLembrete(admin, organizationId, entrada, t);
+  if (recusaDoCanal) return recusaDoCanal;
+  const recusaDoModelo = await recusaDoModeloDoLembrete(admin, organizationId, entrada, t);
+  if (recusaDoModelo) return recusaDoModelo;
+
+  const { service_draft, ...fields } = entrada;
+
+  // O slug é escolhido contra o que a organização JÁ tem, desativados
+  // inclusive (o índice único não olha `is_active`). Ver `escolherSlugDoTipo`.
+  let data: { id: string; slug: string } | null = null;
+  for (let tentativa = 0; tentativa < TENTATIVAS_DE_SLUG && !data; tentativa++) {
+    const existentes = await admin
+      .from("calendar_event_types")
+      .select("slug, name, is_active")
+      .eq("organization_id", organizationId);
+    if (existentes.error) {
+      return { ok: false, code: "internal_error", status: 500, message: existentes.error.message };
+    }
+    const escolha = escolherSlugDoTipo(entrada.name, (existentes.data ?? []) as TipoQueOcupaSlug[]);
+    if (!escolha.ok) {
+      return {
+        ok: false,
+        code: "conflict",
+        status: 409,
+        message: t(
+          'Já existe um tipo ativo chamado "{nome}". Escolha outro nome, ou desative o que já existe e crie de novo.',
+        ).replace("{nome}", escolha.nomeAtivo),
+      };
+    }
+
+    const criado = await admin
+      .from("calendar_event_types")
+      .insert({
+        ...fields,
+        ...(service_draft ? { service_enabled: true, is_active: false, default_owner_user_id: null } : {}),
+        organization_id: organizationId,
+        slug: escolha.slug,
+      })
+      .select("id, slug")
+      .single();
+    if (criado.error) {
+      // 23505 aqui é a corrida: outro pedido gravou o mesmo slug entre a
+      // leitura e o INSERT. Relê e escolhe de novo, em vez de recusar.
+      if (criado.error.code === "23505") continue;
+      return { ok: false, code: "internal_error", status: 500, message: criado.error.message };
+    }
+    data = criado.data as { id: string; slug: string };
+  }
+  if (!data) {
+    return {
+      ok: false,
+      code: "conflict",
+      status: 409,
+      message: t("Não foi possível criar o tipo agora. Tente de novo em instantes."),
+    };
+  }
+
+  await audit({
+    actorUserId: actor.type === "user" ? actor.id : null,
+    actorApiTokenId: apiTokenId ?? null,
+    action: "agenda.tipo_criado",
+    organizationId,
+    resourceType: "calendar_event_types",
+    resourceId: data.id,
+    metadata: {
+      nome: entrada.name,
+      categoria: entrada.category,
+      duracao: entrada.duration_minutes,
+    },
+  });
+  return { ok: true, data };
+}
 
 type CanalDoLembrete = { reminder_channel_session_id?: string | null };
 

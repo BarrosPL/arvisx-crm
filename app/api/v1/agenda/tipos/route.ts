@@ -22,9 +22,9 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * tinha dois caminhos ruins, chamar esta API por HTTP ou copiar a regra. Ver a
  * issue #4688.
  *
- * O `POST` continua com a regra aqui: ele repete a conferência do canal e do
- * modelo, e agora usa os MESMOS ajudantes exportados do módulo — mas o fluxo de
- * criação fica fora deste pedido para o PR continuar pequeno.
+ * O `POST` também é borda: a criação (lembrete, slug, 23505, auditoria) está em
+ * `criarTipoDeAgendamento`, no mesmo módulo, porque o Vix (`agenda_tipo_criar`)
+ * cria pelo MESMO caminho.
  *
  * ─── Desativar, nunca apagar ─────────────────────────────────────────────
  *
@@ -54,39 +54,22 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  */
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
-import { z } from "zod";
 
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail, ok } from "@/lib/api/wrappers";
-import { audit } from "@/lib/audit";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { listaTiposDeAtendimento } from "@/lib/agenda/consulta";
 import {
   alterarSchema,
   alterarTipoDeAgendamento,
-  camposDoTipo,
+  criarComRascunhoSchema,
+  criarTipoDeAgendamento,
   desativarSchema,
   desativarTipoDeAgendamento,
-  escolherSlugDoTipo,
-  recusaDoCanalDoLembrete,
-  recusaDoModeloDoLembrete,
-  type TipoQueOcupaSlug,
 } from "@/lib/agenda/tipos-de-agendamento";
 import { traduzir } from "@/lib/i18n/dicionario";
 
 export const dynamic = "force-dynamic";
-
-const criarSchema = z.object(camposDoTipo);
-// Somente a criação pode nascer como serviço em rascunho. O PATCH legado não
-// ganha uma porta de ativação: a programação é validada pelo núcleo de serviços.
-const criarComRascunhoSchema = criarSchema.extend({ service_draft: z.boolean().optional() });
-
-/**
- * Quantas vezes o POST reescolhe o slug quando outro pedido ganha a corrida
- * (23505 entre a leitura e o INSERT). Cada volta relê a organização, então a
- * segunda já enxerga o tipo que acabou de nascer.
- */
-const TENTATIVAS_DE_SLUG = 5;
 
 export async function GET(req: NextRequest): Promise<Response> {
   const requestId = req.headers.get("x-request-id") ?? randomUUID();
@@ -181,75 +164,15 @@ export async function POST(req: NextRequest): Promise<Response> {
     });
   }
 
-  const admin = createAdminClient();
-  const recusaDoCanal = await recusaDoCanalDoLembrete(admin, authz.organizationId, lido.data, t);
-  if (recusaDoCanal) {
-    return fail(recusaDoCanal.code, recusaDoCanal.message, recusaDoCanal.status, { requestId });
-  }
-  const recusaDoModelo = await recusaDoModeloDoLembrete(admin, authz.organizationId, lido.data, t);
-  if (recusaDoModelo) {
-    return fail(recusaDoModelo.code, recusaDoModelo.message, recusaDoModelo.status, { requestId });
-  }
-  const { service_draft, ...fields } = lido.data;
-  const recusaDeNomeAtivo = (nomeAtivo: string) =>
-    fail(
-      "conflict",
-      t('Já existe um tipo ativo chamado "{nome}". Escolha outro nome, ou desative o que já existe e crie de novo.').replace(
-        "{nome}",
-        nomeAtivo,
-      ),
-      409,
-      { requestId },
-    );
-
-  // O slug é escolhido contra o que a organização JÁ tem, desativados
-  // inclusive (o índice único não olha `is_active`). Ver `escolherSlugDoTipo`.
-  let data: { id: string; slug: string } | null = null;
-  for (let tentativa = 0; tentativa < TENTATIVAS_DE_SLUG && !data; tentativa++) {
-    const existentes = await admin
-      .from("calendar_event_types")
-      .select("slug, name, is_active")
-      .eq("organization_id", authz.organizationId);
-    if (existentes.error) return fail("internal_error", existentes.error.message, 500, { requestId });
-    const escolha = escolherSlugDoTipo(lido.data.name, (existentes.data ?? []) as TipoQueOcupaSlug[]);
-    if (!escolha.ok) return recusaDeNomeAtivo(escolha.nomeAtivo);
-
-    const criado = await admin
-      .from("calendar_event_types")
-      .insert({ ...fields, ...(service_draft ? { service_enabled: true, is_active: false, default_owner_user_id: null } : {}), organization_id: authz.organizationId, slug: escolha.slug })
-      .select("id, slug")
-      .single();
-    if (criado.error) {
-      // 23505 aqui é a corrida: outro pedido gravou o mesmo slug entre a
-      // leitura e o INSERT. Relê e escolhe de novo, em vez de recusar.
-      if (criado.error.code === "23505") continue;
-      return fail("internal_error", criado.error.message, 500, { requestId });
-    }
-    data = criado.data as { id: string; slug: string };
-  }
-  if (!data) {
-    return fail(
-      "conflict",
-      t("Não foi possível criar o tipo agora. Tente de novo em instantes."),
-      409,
-      { requestId },
-    );
-  }
-
-  await audit({
-    actorUserId: authz.actor.type === "user" ? authz.actor.id : null,
-    actorApiTokenId: authz.apiTokenId ?? null,
-    action: "agenda.tipo_criado",
-    organizationId: authz.organizationId,
-    resourceType: "calendar_event_types",
-    resourceId: data.id,
-    metadata: {
-      nome: lido.data.name,
-      categoria: lido.data.category,
-      duracao: lido.data.duration_minutes,
-    },
-  });
-  return ok(data, { requestId, status: 201 });
+  // A regra (lembrete, slug, 23505, auditoria) mora em `criarTipoDeAgendamento`:
+  // o Vix (`agenda_tipo_criar`) grava pelo MESMO caminho.
+  const r = await criarTipoDeAgendamento(
+    createAdminClient(),
+    { organizationId: authz.organizationId, actor: authz.actor, apiTokenId: authz.apiTokenId ?? null, t },
+    lido.data,
+  );
+  if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
+  return ok(r.data, { requestId, status: 201 });
 }
 
 export async function PATCH(req: NextRequest): Promise<Response> {
