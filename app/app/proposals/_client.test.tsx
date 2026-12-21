@@ -6,6 +6,7 @@ const get = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({ apiClient: { get } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
+vi.mock("@/hooks/auth/AuthProvider", () => ({ useAuth: () => ({ activeOrg: { role: "admin" } }) }));
 
 import { ProposalsClient } from "./_client";
 
@@ -38,9 +39,9 @@ describe("números do topo", () => {
     };
     get.mockResolvedValue({
       data: [
-        { ...base, id: "a", titulo: "A", status: "enviada", total_cents: 10000, valid_until: dia(3), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
+        { ...base, id: "a", titulo: "A", status: "enviada", total_cents: 10000, valid_until: dia(3), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z", mensagem: { status: "read" } },
         { ...base, id: "b", titulo: "B", status: "enviada", total_cents: 5000, valid_until: dia(30), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
-        { ...base, id: "c", titulo: "C", status: "aceita", total_cents: 99900, valid_until: dia(1), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
+        { ...base, id: "c", titulo: "C", status: "aceita", total_cents: 99900, valid_until: dia(1), drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z", decided_at: new Date().toISOString() },
         { ...base, id: "d", titulo: "D", status: "rascunho", total_cents: 77700, valid_until: null, drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z" },
       ],
     });
@@ -49,5 +50,26 @@ describe("números do topo", () => {
     expect(numeros).toHaveTextContent("Em aberto");
     expect(numeros).toHaveTextContent(/150,00/);
     expect(numeros).toHaveTextContent(/Vencem esta semana\s*1/);
+    expect(numeros).toHaveTextContent(/Abertas pelo cliente\s*1 de 2/);
+    expect(numeros).toHaveTextContent(/999,00/);
+  });
+
+  it("busca e chips filtram a lista", async () => {
+    get.mockResolvedValue({
+      data: [
+        { ...base, id: "a", titulo: "Cozinha", status: "enviada", drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z", cliente: { name: "Ana" } },
+        { ...base, id: "b", titulo: "Closet", status: "rascunho", drafted_by_agent_id: null, created_at: "2026-09-27T00:00:00Z", cliente: { name: "Bruno" } },
+      ],
+    });
+    const { fireEvent } = await import("@testing-library/react");
+    render(<ProposalsClient podeCriar={false} />);
+    await screen.findByText("Cozinha");
+    expect(screen.getByText("Bruno")).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Rascunhos/ }));
+    expect(screen.queryByText("Cozinha")).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Todas/ }));
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "ana" } });
+    expect(screen.getByText("Cozinha")).toBeInTheDocument();
+    expect(screen.queryByText("Closet")).not.toBeInTheDocument();
   });
 });

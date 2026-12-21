@@ -2,7 +2,10 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
-import { CaretLeft } from "@phosphor-icons/react";
+import { ArrowClockwise, CaretLeft, Check, Copy, DownloadSimple, Eye, PaperPlaneTilt, Sparkle, X } from "@phosphor-icons/react";
+import { toast } from "sonner";
+
+import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import {
@@ -63,6 +66,10 @@ interface Proposta {
   numero?: number | null;
   ano?: number | null;
   versao?: number;
+  /** Nome do contato da proposta (sub do cabeçalho). */
+  cliente?: { name: string | null } | null;
+  /** Situação da mensagem da proposta: `read` = o cliente abriu. */
+  mensagem?: { status: string | null } | null;
 }
 
 /** A mesma cor de etiqueta da lista de propostas (desenho "Órbita"). */
@@ -597,10 +604,48 @@ export function ProposalEditorClient({
     substituida: t("Substituída"),
   };
 
+  // "2026-148" do protótipo; a versão só aparece a partir da segunda.
   const numeroOficial =
     proposta.numero != null && proposta.ano != null
-      ? `${String(proposta.numero).padStart(4, "0")}/${proposta.ano}${proposta.versao ? ` v${proposta.versao}` : ""}`
+      ? `${proposta.ano}-${String(proposta.numero).padStart(3, "0")}${proposta.versao && proposta.versao > 1 ? ` v${proposta.versao}` : ""}`
       : null;
+
+  /**
+   * "PDF" do cabeçalho: baixa o mesmo arquivo da prévia (a rota de leitura que
+   * monta o PDF do envio), em vez de abrir numa aba.
+   */
+  async function baixarPdf() {
+    setGerandoPrevia(true);
+    setErro(null);
+    try {
+      const res = await fetch(`/api/v1/proposals/${id}/previa`, { credentials: "same-origin" });
+      if (!res.ok) {
+        const corpo = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        setErro(corpo?.error?.message ?? t("Não foi possível gerar a prévia agora."));
+        return;
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(proposta?.titulo.trim() || t("Proposta")).replace(/[\/:*?"<>|]+/g, "-")}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setErro(t("Não foi possível gerar a prévia agora."));
+    } finally {
+      setGerandoPrevia(false);
+    }
+  }
+
+  /** "Copiar link": o endereço desta proposta no CRM, para mandar a um colega. */
+  async function copiarLink() {
+    try {
+      await navigator.clipboard.writeText(window.location.href);
+      toast.success(t("Link copiado"));
+    } catch {
+      toast.error(t("Não consegui copiar o link."));
+    }
+  }
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
@@ -613,15 +658,30 @@ export function ProposalEditorClient({
           <CaretLeft size={14} weight="bold" aria-hidden />
           {t("Propostas")}
         </Link>
-        <header>
-          <h1 className="font-display text-2xl font-semibold tracking-tight break-words lg:text-4xl lg:leading-[1.05]">
-            {proposta.titulo.trim() || t("Título da proposta")}
-          </h1>
-          {numeroOficial ? (
-            <p className="mt-1.5 text-text-muted lg:text-lg">
-              {t("nº")} <span className="font-mono">{numeroOficial}</span>
-            </p>
-          ) : null}
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-[240px] flex-1">
+            <h1 className="font-display text-2xl font-semibold tracking-tight break-words lg:text-4xl lg:leading-[1.05]">
+              {proposta.titulo.trim() || t("Título da proposta")}
+            </h1>
+            {proposta.cliente?.name || numeroOficial ? (
+              <p className="mt-1.5 text-text-muted lg:text-lg">
+                {proposta.cliente?.name ?? null}
+                {proposta.cliente?.name && numeroOficial ? " · " : null}
+                {numeroOficial ? `${t("nº")} ${numeroOficial}` : null}
+              </p>
+            ) : null}
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
+            <Button variant="outline" onClick={() => void baixarPdf()} disabled={gerandoPrevia}>
+              <DownloadSimple size={16} aria-hidden />
+              {t("PDF")}
+            </Button>
+            <Button variant="outline" onClick={() => void copiarLink()}>
+              <Copy size={16} aria-hidden />
+              {t("Copiar link")}
+            </Button>
+          </div>
         </header>
       </div>
 
@@ -913,7 +973,13 @@ export function ProposalEditorClient({
       <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-6" aria-label={t("Situação")}>
         <h2 className="font-display text-lg font-semibold">{t("Situação")}</h2>
         <div className="flex items-center justify-between gap-3">
-          <Badge variant={VARIANTE_DO_STATUS[proposta.status]}>{rotuloDoStatus[proposta.status]}</Badge>
+          {proposta.status === "enviada" && proposta.mensagem?.status === "read" ? (
+            <Badge variant="neutral" className="border-transparent bg-ouro-fundo text-ouro-texto">
+              {t("Vista pelo cliente")}
+            </Badge>
+          ) : (
+            <Badge variant={VARIANTE_DO_STATUS[proposta.status]}>{rotuloDoStatus[proposta.status]}</Badge>
+          )}
           <b className="font-semibold tabular-nums">{formatCents(total, proposta.moeda)}</b>
         </div>
 
@@ -959,17 +1025,19 @@ export function ProposalEditorClient({
       {proposta.status === "rascunho" && (
         <div className="contents">
           <Button onClick={enviar} disabled={!podeRevisar || salvando || !proposta.template_slug} className="flex-1">
+            <PaperPlaneTilt size={16} aria-hidden />
             {t("Enviar ao cliente")}
           </Button>
           {podeAprovarParaOAgente && (
             <Button onClick={aprovar} disabled={salvando || !proposta.template_slug} variant="outline" className="flex-1">
+              <Sparkle size={16} aria-hidden />
               {t("Aprovar e deixar o agente enviar")}
             </Button>
           )}
           <div className="order-last flex flex-col">
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button disabled={!podeRevisar || salvando} variant="outline">
+              <Button disabled={!podeRevisar || salvando} variant="ghost">
                 {t("Descartar rascunho")}
               </Button>
             </AlertDialogTrigger>
@@ -993,12 +1061,14 @@ export function ProposalEditorClient({
           MESMA função que monta o do envio. */}
       <div className="contents">
         <Button onClick={verPrevia} disabled={gerandoPrevia} variant="outline">
+          <Eye size={16} aria-hidden />
           {t("Ver como o cliente recebe")}
         </Button>
       </div>
       {proposta.status === "enviada" && (
         <div className="contents">
-          <Button onClick={() => decidir("aceita")} disabled={!podeEditar}>
+          <Button variant="outline" onClick={() => decidir("aceita")} disabled={!podeEditar}>
+            <Check size={16} aria-hidden />
             {t("Marcar como aceita")}
           </Button>
           <Button
@@ -1009,6 +1079,7 @@ export function ProposalEditorClient({
               void decidir("recusada", motivo);
             }}
           >
+            <X size={16} aria-hidden />
             {t("Marcar como recusada")}
           </Button>
           <Button
@@ -1023,6 +1094,7 @@ export function ProposalEditorClient({
               }
             }}
           >
+            <ArrowClockwise size={16} aria-hidden />
             {t("Revisar esta proposta")}
           </Button>
         </div>

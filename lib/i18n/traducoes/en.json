@@ -16267,5 +16267,19 @@
   "A versão no ar precisa ser revisada na tela do agente antes de publicar outra.": "The live version needs to be reviewed on the agent screen before publishing another.",
   "A publicação não passou na conferência. Abra o agente e confira a configuração.": "Publishing didn't pass the check. Open the agent and review its setup.",
   "Já existe um bloqueio para este dia e horário.": "There's already a block for this day and time.",
-  "Você só pode alterar a sua própria agenda.": "You can only change your own calendar."
+  "Você só pode alterar a sua própria agenda.": "You can only change your own calendar.",
+  "Configurações de": "Settings for",
+  "Acompanhe quem abriu, quem aceitou e o que está vencendo.": "See who opened, who accepted and what is about to expire.",
+  "Abertas pelo cliente": "Opened by the client",
+  "Aceitas em": "Accepted in",
+  "Números das propostas": "Proposal figures",
+  "Buscar proposta…": "Search proposal…",
+  "Rascunhos": "Drafts",
+  "Aceitas": "Accepted",
+  "Vencidas": "Expired",
+  "Atualizada": "Updated",
+  "Nenhuma proposta com este filtro.": "No proposals match this filter.",
+  "Vence amanhã": "Expires tomorrow",
+  "Vista pelo cliente": "Seen by the client",
+  "esta semana": "this week"
 }
