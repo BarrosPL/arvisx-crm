@@ -15,13 +15,15 @@
         "modelo de proposta comercial",
         "texto padrão da proposta",
         "modelo de orçamento da clínica",
-        "lista de modelos"
+        "lista de modelos",
+        "cadastrar modelo",
+        "gerar proposta"
       ],
       "passos": [
         {
           "id": "p1",
           "titulo": "Os modelos moram em Configurações",
-          "texto": "Abra \"Configurações\", no rodapé do menu lateral. Na parte \"Sua empresa\" está o cartão \"Modelos de proposta\". Um modelo é o texto pronto que vira a proposta: as partes, a ordem e os campos que mudam de um paciente para outro.",
+          "texto": "Abra \"Configurações\", no rodapé do menu lateral. Na parte \"Sua empresa\" está o cartão \"Modelos de proposta\". Um modelo é o texto pronto que vira a proposta: as partes, a ordem e os campos que mudam de um paciente para outro. O modelo você cadastra uma vez e usa em muitas propostas; a proposta é gerada a cada venda, no negócio do paciente.",
           "dica": "O cartão só aparece para gerente ou administrador. Se as propostas ainda não foram ligadas no cartão \"Propostas\", ao lado, a tela de modelos abre só com um aviso e o botão \"Ir para Configurações › Propostas\".",
           "rota": "/app/settings",
           "antes": [],
