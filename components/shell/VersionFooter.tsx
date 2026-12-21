@@ -1,7 +1,6 @@
 "use client";
 import Link from "next/link";
 
-import { ArrowCircleUp } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { useSystemVersion } from "@/hooks/system/useSystemVersion";
 import { cn } from "@/lib/utils";
@@ -47,30 +46,20 @@ export function VersionFooter({
   if (!alerta) return instalada;
 
   const novo = data.latest_version?.replace(/^v/i, "") ?? "";
+  // Protótipo: um link só, "v2.14.0 · Nova versão disponível", com o ponto ao lado.
+  const texto = `${novo ? `v${novo} · ` : ""}${t("Nova versão disponível")}`;
   return (
-    <div>
-      {instalada}
-      <Link
-        href="/app/settings/atualizacao"
-        onClick={onNavigate}
-        title={`${t("Nova versão")} ${novo} ${t("disponível")}`}
-        className={cn(
-          "flex items-center gap-2 rounded-md px-3 py-2 text-xs text-foreground hover:bg-sidebar-hover",
-          collapsed && "justify-center px-2",
-        )}
-      >
-        <span className="relative flex h-2 w-2 shrink-0">
-          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-cta/60" />
-          <span className="relative inline-flex h-2 w-2 rounded-full bg-cta" />
-        </span>
-        {!collapsed && (
-          <span className="truncate">
-            {t("Nova versão")}
-            {novo ? ` · ${novo}` : ""}
-          </span>
-        )}
-        {collapsed && <ArrowCircleUp size={16} aria-hidden />}
-      </Link>
-    </div>
+    <Link
+      href="/app/settings/atualizacao"
+      onClick={onNavigate}
+      title={titulo}
+      className={cn(
+        "flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-ouro-texto underline",
+        collapsed && "justify-center px-0 no-underline",
+      )}
+    >
+      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-sidebar bg-error" />
+      {collapsed ? <span className="sr-only">{texto}</span> : <span className="min-w-0">{texto}</span>}
+    </Link>
   );
 }

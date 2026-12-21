@@ -39,6 +39,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("@/components/connections/ConnectionHealthDot", () => ({
   ConnectionHealthDot: () => null,
 }));
+vi.mock("@/components/shell/ContadorDeAlertas", () => ({ ContadorDeAlertas: () => null }));
 vi.mock("@/components/shell/ContadorDeCasos", () => ({
   ContadorDeCasos: () => null,
 }));
@@ -67,7 +68,7 @@ function comoPapel(role: ActiveOrg["role"]) {
 // vive —, só mudou o gancho: a linha da logo é `.h-16` e o rodapé é o bloco
 // logo depois do menu.
 function linhaDaLogo(): Element | null {
-  return document.querySelector(".h-16");
+  return document.querySelector('[data-casca="linha-da-logo"]');
 }
 
 function rodape(): Element | null {

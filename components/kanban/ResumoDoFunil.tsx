@@ -38,11 +38,13 @@ export function ResumoDoFunil({ leads }: { leads: Lead[] }) {
   }, [leads]);
   const mes = new Intl.DateTimeFormat(tag, { month: "long" }).format(new Date());
   const valor = (m: Map<string, number>) =>
-    m.size === 0 ? formatValorDoNegocio(0, MOEDA_PADRAO) : formatSomaPorMoeda(m, formatValorDoNegocio);
+    m.size === 0
+      ? formatValorDoNegocio(0, MOEDA_PADRAO, { semCentavos: true })
+      : formatSomaPorMoeda(m, (c, moeda) => formatValorDoNegocio(c, moeda, { semCentavos: true }));
 
   return (
     <div
-      className="hidden flex-wrap items-baseline gap-x-6 gap-y-2 md:flex"
+      className="hidden flex-wrap items-baseline gap-x-6 gap-y-2 lg:flex"
       data-testid="resumo-do-funil"
     >
       <div className="flex items-baseline gap-2">

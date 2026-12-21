@@ -47,7 +47,6 @@ import {
   Kanban,
   List,
   Plus,
-  SlidersHorizontal,
 } from "@/lib/ui/icons";
 import {
   DropdownMenu,
@@ -56,6 +55,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ResumoDoFunil } from "@/components/kanban/ResumoDoFunil";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
@@ -426,43 +426,13 @@ export function PipelinePageClient({
           )}
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          {/* "Configurar" do protótipo: as telas que configuram o funil. */}
-          {ROLE_RANK[role] >= ROLE_RANK.agent && (
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" data-testid="configurar-funil" className="max-md:hidden">
-                  <SlidersHorizontal size={16} aria-hidden />
-                  {t("Configurar")}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem asChild>
-                  <Link href="/app/kanban?lista=1">{t("Funis")}</Link>
-                </DropdownMenuItem>
-                {ROLE_RANK[role] >= ROLE_RANK.manager && (
-                  <>
-                    <DropdownMenuItem asChild>
-                      <Link href="/app/settings/tenant/pipelines">{t("Etapas do funil")}</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/app/settings/metas">{t("Meta de vendas")}</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/app/settings/conversoes">{t("Conversões")}</Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem asChild>
-                      <Link href="/app/settings/followup-por-etapa">{t("Follow-up por etapa")}</Link>
-                    </DropdownMenuItem>
-                  </>
-                )}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          {/* "Configurar" do protótipo: o botão da área, da casca. */}
+          <BotaoConfigurarDaArea area="funil" className="h-10 max-lg:hidden" />
           {/* Funil arquivado abre só no quadro, e o quadro é leitura (#1298):
               as abas e o "Novo lead" nem aparecem. */}
           {!arquivado && (
             // No celular o protótipo não tem a Lista (só o quadro): o segmento some.
-            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-md:hidden">
+            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-lg:hidden">
               <button
                 type="button"
                 data-testid="visao-quadro"

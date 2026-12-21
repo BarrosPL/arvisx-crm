@@ -3,6 +3,7 @@
 import { useContagemDeSugestoes } from "@/hooks/comentarios/useContagemDeSugestoes";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
+import { SELO_DO_MENU, SELO_DO_MENU_COMPACTO } from "@/components/shell/selo-do-menu";
 
 /**
  * Quantas sugestões do agente de comentários esperam aprovação — o número ao
@@ -25,10 +26,9 @@ export function ContadorDeComentarios({ compacto }: { compacto: boolean }) {
       aria-label={rotulo}
       title={rotulo}
       className={cn(
-        "flex items-center justify-center text-[11px] leading-[18px] font-semibold tabular-nums",
         compacto
-          ? "absolute top-1 right-1 h-2 w-2 rounded-full bg-error"
-          : "ml-auto h-[18px] min-w-[18px] rounded-full px-[5px] text-center bg-error-bg text-error-fg",
+          ? SELO_DO_MENU_COMPACTO
+          : SELO_DO_MENU,
       )}
     >
       {compacto ? null : aguardando}

@@ -325,6 +325,21 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         orgFuso = orgRow?.timezone ?? null;
         faixa = faixaDaCobranca(data, new Date(), roleAtLeast(activeOrg.role, "admin"));
       }
+      // O nome do plano embaixo da empresa, no alto do menu (protótipo "Órbita":
+      // "Plano Profissional"). Só informação: sem leitura, o menu mostra só o nome.
+      try {
+        const { data: comPlano } = await admin
+          .from("cobranca_assinaturas")
+          .select("plano:cobranca_planos!plano_id(nome)")
+          .eq("organization_id", activeOrg.orgId)
+          .maybeSingle();
+        const plano = (comPlano as { plano?: { nome?: unknown } | null } | null)?.plano;
+        if (plano && typeof plano.nome === "string" && plano.nome.trim()) {
+          activeOrg = { ...activeOrg, plano_nome: plano.nome.trim() };
+        }
+      } catch {
+        // Sem o nome do plano, o bloco da empresa fica só com o nome.
+      }
     }
 
     // `marcaDaInstalacao()` é memoizada por TTL no PROCESSO (`lib/branding/

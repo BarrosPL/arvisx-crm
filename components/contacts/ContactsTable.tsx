@@ -9,7 +9,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, formatRelative, isToday, isYesterday } from "date-fns";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
 import { CaretDown, CaretUp, ChatCircle, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
@@ -85,12 +85,9 @@ function iniciais(nome: string): string {
   return (primeira + ultima).toUpperCase();
 }
 
-function formatUltimaAtividade(iso: string, locale: Locale, now = new Date()): string {
-  const d = new Date(iso);
-  if (isToday(d) || isYesterday(d)) {
-    return formatRelative(d, now, { locale: locale });
-  }
-  return format(d, "dd/MM/yyyy", { locale: locale });
+/** Fidelidade: a data curta do protótipo ("04/12/2026"); a hora fica no `title`. */
+function formatUltimaAtividade(iso: string, locale: Locale): string {
+  return format(new Date(iso), "dd/MM/yyyy", { locale: locale });
 }
 
 function SortableHead({
@@ -359,7 +356,7 @@ export function ContactsTable({
               </div>
             </TableCell>
             <TableCell
-              className={`text-muted-foreground text-sm max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              className={`text-muted-foreground text-sm whitespace-nowrap max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
             >
               {c.last_activity_at
                 ? formatUltimaAtividade(c.last_activity_at, localeDaData)
