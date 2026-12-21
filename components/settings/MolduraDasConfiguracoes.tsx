@@ -11,7 +11,7 @@ import type { Role } from "@/lib/auth/types";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
-import { List } from "@/lib/ui/icons";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { cn } from "@/lib/utils";
 
 import { itemAtivo, rotuloDoItem, secoesDasConfiguracoes } from "./secoes-das-configuracoes";
@@ -39,6 +39,7 @@ export function MolduraDasConfiguracoes({
   capacidadesLigadas,
   nomeDaEmpresa,
   agencia = false,
+  atualizacao = false,
   children,
 }: {
   isPlatformAdmin: boolean;
@@ -49,6 +50,8 @@ export function MolduraDasConfiguracoes({
   nomeDaEmpresa: string | null;
   /** A empresa ativa é uma agência com o módulo ligado (mostra "Organizações clientes"). */
   agencia?: boolean;
+  /** Mostra "Atualização do sistema" (só o dono do servidor entra nela). */
+  atualizacao?: boolean;
   children: ReactNode;
 }) {
   const pathname = usePathname() ?? "";
@@ -63,31 +66,32 @@ export function MolduraDasConfiguracoes({
     modulosLigados,
     capacidadesLigadas,
     agencia,
+    atualizacao,
   );
   const ativo = itemAtivo(secoes, pathname);
 
   return (
     <div className="flex flex-col" data-testid="moldura-das-configuracoes">
-      <div className="hidden items-start justify-between gap-4 px-6 pt-6 lg:flex">
-        <div className="min-w-0">
-          <p className="font-display text-4xl leading-[1.05] font-semibold tracking-tight text-text">
+      <div className="mb-6 hidden flex-wrap items-end gap-4 lg:flex">
+        <div className="min-w-[240px] flex-1">
+          <p className="font-display text-4xl leading-[1.05] font-[650] tracking-[-0.03em] text-text">
             {t("Configurações")}
           </p>
-          {nomeDaEmpresa ? <p className="mt-1.5 text-lg text-text-muted">{nomeDaEmpresa}</p> : null}
+          {nomeDaEmpresa ? <p className="mt-1.5 text-base text-text-muted">{nomeDaEmpresa}</p> : null}
         </div>
         <Link
           href="/app/settings"
-          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-sm px-3 text-sm font-semibold text-text transition-colors hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+          className="inline-flex h-10 shrink-0 items-center gap-2 rounded-sm px-4 text-sm font-semibold text-text transition-colors hover:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
         >
-          <List size={16} aria-hidden />
+          <IconeDoMenu nome="menu" className="text-text-muted" />
           {t("Todas as configurações")}
         </Link>
       </div>
 
-      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-2">
+      <div className="lg:grid lg:grid-cols-[240px_minmax(0,1fr)] lg:items-start lg:gap-8">
         <nav
           aria-label={t("Seções de configuração")}
-          className="hidden lg:sticky lg:top-4 lg:grid lg:max-h-[calc(100dvh-2rem)] lg:gap-0.5 lg:overflow-y-auto lg:pt-6 lg:pl-6"
+          className="hidden lg:sticky lg:top-4 lg:grid lg:max-h-[calc(100dvh-2rem)] lg:gap-0.5 lg:overflow-y-auto"
           data-testid="menu-das-configuracoes"
         >
           {secoes.map((secao) => (
@@ -97,7 +101,6 @@ export function MolduraDasConfiguracoes({
                 {traduzir(secao.titulo, idioma)}
               </p>
               {secao.itens.map((item) => {
-                const Icon = item.icon;
                 const atual = item.href === ativo;
                 return (
                   <Link
@@ -111,7 +114,7 @@ export function MolduraDasConfiguracoes({
                         : "font-medium text-text-muted hover:bg-surface-elevated hover:text-text",
                     )}
                   >
-                    <Icon size={18} aria-hidden className="shrink-0" />
+                    <IconeDoMenu nome={item.icone} className="size-6" />
                     <span className="min-w-0">{t(rotuloDoItem(item))}</span>
                   </Link>
                 );

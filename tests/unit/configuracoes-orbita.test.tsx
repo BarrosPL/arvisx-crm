@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => caminho.atual }));
 import { MolduraDasConfiguracoes } from "@/components/settings/MolduraDasConfiguracoes";
 import { itemAtivo, rotuloDoItem, secoesDasConfiguracoes } from "@/components/settings/secoes-das-configuracoes";
 import { MODULOS_OPCIONAIS } from "@/lib/instalacao/modulos";
+import { hrefsDoMenuLateral } from "@/lib/navigation/menu-lateral";
 import { hubSections } from "@/lib/navigation/registry";
 
 afterEach(cleanup);
@@ -19,17 +20,28 @@ afterEach(cleanup);
 const args = [false, "admin", undefined, [...MODULOS_OPCIONAIS], []] as const;
 
 describe("secoesDasConfiguracoes", () => {
-  it("abre com Você e Empresa, e Organização é a primeira da Empresa", () => {
+  it("segue o protótipo: Você, Empresa e Acesso por sistemas, nesta ordem", () => {
     const secoes = secoesDasConfiguracoes(...args);
-    expect(secoes.slice(0, 2).map((s) => s.titulo)).toEqual(["Você", "Empresa"]);
+    expect(secoes.slice(0, 3).map((s) => s.titulo)).toEqual(["Você", "Empresa", "Acesso por sistemas"]);
+    expect(secoes[0]!.itens.map((i) => i.label)).toEqual(["Meu perfil", "Segurança", "Notificações", "App no celular"]);
     expect(secoes[1]!.itens[0]!.href).toBe("/app/settings/tenant");
     expect(rotuloDoItem(secoes[0]!.itens[0]!)).toBe("Meu perfil");
+    expect(secoes[2]!.itens.map((i) => i.label)).toEqual(["API Tokens", "Servidor MCP externo"]);
   });
 
-  it("não perde nem acrescenta porta em relação ao registro", () => {
+  it("nenhuma porta do registro some: ou está nas Configurações ou no menu lateral", () => {
     const doRegistro = hubSections("organizacao", ...args).flatMap((s) => s.items.map((i) => i.href));
-    const mostradas = secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href));
-    expect([...mostradas].sort()).toEqual([...doRegistro].sort());
+    const mostradas = new Set(secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href)));
+    const noMenu = new Set(hrefsDoMenuLateral());
+    expect(doRegistro.filter((h) => !mostradas.has(h) && !noMenu.has(h))).toEqual([]);
+    for (const h of mostradas) expect(doRegistro).toContain(h);
+  });
+
+  it("Atualização do sistema só quando a tela deixa entrar", () => {
+    const hrefs = (a: boolean) =>
+      secoesDasConfiguracoes(...args, false, a).flatMap((s) => s.itens.map((i) => i.href));
+    expect(hrefs(false)).not.toContain("/app/settings/atualizacao");
+    expect(hrefs(true)).toContain("/app/settings/atualizacao");
   });
 
   it("Organizações clientes só para a agência, no fim da Empresa", () => {

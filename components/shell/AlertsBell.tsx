@@ -8,12 +8,13 @@ import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { useSonsDaCentral } from "@/hooks/notifications/useSonsDaCentral";
 import { useT } from "@/hooks/i18n/useT";
 import { Bell } from "@/lib/ui/icons";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 
 /**
  * Sino da central de avisos (Operação Visível F1): contador de avisos abertos
  * do runtime do agente no header; clique leva a /app/ai/inbox.
  */
-export function AlertsBell() {
+export function AlertsBell({ lugar = "topo" }: { lugar?: "topo" | "menu" }) {
   const { user, activeOrg } = useAuth();
   if (
     !destinosDaInterface(
@@ -23,9 +24,9 @@ export function AlertsBell() {
     ).some((d) => d.href === "/app/ai/inbox")
   )
     return null;
-  return <VisibleAlertsBell />;
+  return <VisibleAlertsBell lugar={lugar} />;
 }
-function VisibleAlertsBell() {
+function VisibleAlertsBell({ lugar }: { lugar: "topo" | "menu" }) {
   const t = useT();
   const { data } = useAgentInbox("open");
   // O som da organização para a etapa que avisa e o pedido de pessoa.
@@ -55,13 +56,22 @@ function VisibleAlertsBell() {
           : t("Central de avisos")
       }
       data-testid="alerts-bell"
-      className="relative inline-flex h-11 w-11 items-center justify-center rounded-md text-text transition-colors hover:bg-muted hover:text-foreground lg:h-9 lg:w-9"
+      className={
+        lugar === "menu"
+          ? // Protótipo: `.btn--ghost.btn--icon.btn--sm` (32px) com o `.badge` no canto.
+            "relative inline-flex h-8 w-[22px] shrink-0 items-center justify-center rounded-sm text-text transition-colors hover:bg-surface-elevated"
+          : "relative inline-flex h-11 w-11 items-center justify-center rounded-md text-text transition-colors hover:bg-muted hover:text-foreground lg:h-9 lg:w-9"
+      }
     >
-      <Bell size={18} aria-hidden />
+      {lugar === "menu" ? <IconeDoMenu nome="bell" pequeno /> : <Bell size={18} aria-hidden />}
       {count > 0 ? (
         <span
           data-testid="alerts-bell-count"
-          className="absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info px-1 text-[11px] leading-none font-semibold text-white ring-2 ring-surface"
+          className={
+            lugar === "menu"
+              ? "absolute -top-1 -right-1 inline-grid h-5 min-w-5 place-items-center rounded-full bg-error px-1.5 text-[11px] leading-none font-bold text-on-status tabular-nums"
+              : "absolute -top-0.5 -right-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-info px-1 text-[11px] leading-none font-semibold text-white ring-2 ring-surface"
+          }
         >
           {count > 99 ? "99+" : count}
         </span>

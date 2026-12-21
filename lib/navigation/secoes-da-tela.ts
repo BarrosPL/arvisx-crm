@@ -48,9 +48,10 @@ export const PREFIXO_DA_SECAO = `${CLASSE_DA_SECAO}-`;
 /**
  * As seções do CONTEÚDO são os grupos do catálogo. O grupo gerado "Módulos" (Spec 33, F4) fica de
  * fora: a tela de um módulo (`/app/m/<slug>`) não está no registro de navegação, então, pela regra
- * de cima, fica só com `tela-secao` — como qualquer rota fora do registro.
+ * de cima, fica só com `tela-secao` — como qualquer rota fora do registro. "Automações" também fica
+ * de fora: é grupo só do menu lateral (protótipo), nenhum destino do catálogo mora nele.
  */
-type SecaoDoConteudo = Exclude<NavGroupId, "modulos">;
+type SecaoDoConteudo = Exclude<NavGroupId, "modulos" | "automacoes">;
 
 /** Uma classe por seção — o alvo de `.tela-secao-crm .rounded-lg { … }`. */
 export const CLASSES_DE_SECAO: Readonly<Record<SecaoDoConteudo, string>> = Object.freeze({
@@ -72,7 +73,7 @@ export const CLASSES_DE_SECAO_CONHECIDAS: readonly string[] = Object.freeze([
 ]);
 
 export function classeDaSecaoDoGrupo(id: NavGroupId): string | null {
-  return id === "modulos" ? null : CLASSES_DE_SECAO[id];
+  return id === "modulos" || id === "automacoes" ? null : CLASSES_DE_SECAO[id];
 }
 
 /** `tela-secao-crm` → true; `tela-secao-inbox` → true (e o validador recusa); `.card` → false. */

@@ -49,6 +49,23 @@ Etapas 24, 26, 27, 28 e 29: conferidas em 16/12 — as telas já pintam pelos to
 
 Aprovado pelo Lucas em 21/12/2026. O protótipo `frontend-novo` (e o `ATENDIMENTO-PROTOTIPO-EXATO.md`) não tem edição de nome; o painel do contato no inbox ganha um lápis ao lado do nome, e clicar no nome ou no lápis abre o campo ali mesmo (`components/inbox/NomeDoContatoEditavel.tsx`). Salvar também renomeia o título dos negócios abertos que levavam o nome antigo. É o único desvio do protótipo nessa tela; qualquer redesign do painel mantém o componente no lugar do nome.
 
+## Desvios da rodada de fidelidade — casca (21/12/2026)
+
+Menu lateral, barra do celular, "Mais", Configurações e `components/ui` seguem o protótipo aprovado (`reorg.js`, `app.js`, `ds.css`/`app.css`/`areas.css`). O que mudou de lugar:
+
+| Antes | Agora |
+| --- | --- |
+| Configurações, Guia de uso e Ajuda no rodapé fixo do menu | Configurações e "Ajuda e treinamento" no grupo Organização (protótipo); o Guia de uso segue dentro de Ajuda |
+| Respostas rápidas, Casos e Roteadores no menu | Fora do menu, como no protótipo: Respostas rápidas pelo "Configurar" de Conversas; Casos e Roteadores nas abas de Agentes de IA e no hub de IA; todos no Ctrl K |
+| "Setores e distribuição" não existia | Item do grupo Atendimento, leva a `/app/settings/atendimento` (funciona com o módulo Setores desligado) |
+| "Painel" era "Painel de atendimento" no hub | Item "Painel" de Análise → `/app/painel` |
+| Idioma e tema ao lado do avatar | Dentro do menu "…" da conta (Idioma em submenu; Alternar tema com o atalho de sempre) |
+| Admin da plataforma só pelo Modo administrador | Item "Admin da plataforma" no menu "…" (só dono do servidor) → `/admin/dashboard` |
+| Configurações listava as telas de toda área | Você, Empresa e Acesso por sistemas (protótipo). Equipe, LGPD, Ouvidoria, Extensões, Automações e Setores moram no menu; as telas que o protótipo põe no "Configurar" da área ficam também em "Outras configurações", no fim do índice, até cada frente encaixar o `BotaoConfigurarDaArea` |
+| Busca do índice de Configurações | Filtra os itens pelo nome, na própria tela |
+| Bolinha de pendência em grupo fechado | Não entrou: pediria uma consulta a mais por grupo |
+| Respiro do conteúdo 24px (`p-6` do `<main>`) | Segue 24px; o protótipo usa 32/40px (`.page`). Mudar no `<main>` quebra as telas que cancelam o respiro com `-m-6` (Inbox, editor de canvas, Meta Ads); fica para decidir com essas frentes |
+
 ## Etapa 1 — fundação (feita)
 
 - **Tokens** (`app/globals.css`):
@@ -98,10 +115,10 @@ PR #52 (base `visual/integracao`).
 
 O que ficou diferente do protótipo:
 
-- O botão de recolher o menu continua na linha da logo (no protótipo ele fica na linha da busca). Os testes `sidebar-botao-recolher` prendem esse lugar.
-- O menu da conta tem os mesmos itens de antes (nome e e-mail, Modo administrador, Sair). Idioma e tema ficam como botões ao lado do avatar, e não dentro do menu: "trocar de idioma em dois cliques de qualquer tela" é contrato do `SeletorDeIdioma`, e os e2e de idioma clicam nele direto. Os itens a mais do menu do protótipo (Meu perfil, Notificações, Trocar de empresa, Ajuda) não entraram, para não criar porta nova.
-- A organização não mostra o nome do plano embaixo (o protótipo mostra "Plano Profissional"): a casca não tem esse dado.
-- O botão do Vix e o aviso de nova versão ficaram onde já estavam.
+- ~~O botão de recolher o menu continua na linha da logo (no protótipo ele fica na linha da busca). Os testes `sidebar-botao-recolher` prendem esse lugar.~~ → resolvido na fidelidade
+- ~~O menu da conta tem os mesmos itens de antes (nome e e-mail, Modo administrador, Sair). Idioma e tema ficam como botões ao lado do avatar, e não dentro do menu: "trocar de idioma em dois cliques de qualquer tela" é contrato do `SeletorDeIdioma`, e os e2e de idioma clicam nele direto. Os itens a mais do menu do protótipo (Meu perfil, Notificações, Trocar de empresa, Ajuda) não entraram, para não criar porta nova.~~ → resolvido na fidelidade
+- ~~A organização não mostra o nome do plano embaixo (o protótipo mostra "Plano Profissional"): a casca não tem esse dado.~~ → resolvido na fidelidade
+- ~~O botão do Vix e o aviso de nova versão ficaram onde já estavam.~~ → resolvido na fidelidade
 
 ## Etapas seguintes
 
@@ -1579,13 +1596,13 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 Feito: o índice `/app/settings` virou um cartão por grupo com a lista das telas (`#/configuracoes`), e toda subtela ganhou a moldura do protótipo (`#/configuracoes/<seção>`): "Configurações" com o nome da empresa, "Todas as configurações" à direita e o menu das seções à esquerda, com a atual marcada. No celular a moldura some e fica o caminho de volta, como no protótipo. Código em `app/app/settings/layout.tsx` e `components/settings/`.
 
-- **A lista é a do registro, não a do protótipo.** O protótipo (rodada 4) tirou de Configurações o que foi para o "Configurar" de cada área (Etapas, Tipos de agendamento, Propostas, Meta Ads, Trunk SIP etc.). Essa mudança de lugar é a etapa de navegação, fora desta passada; até lá essas telas continuam no grupo Empresa, depois das que o protótipo lista, na ordem dele.
-- **Nomes dos grupos:** "Sua conta" aparece como "Você" e "Sua empresa" como "Empresa" (mapeados na tela; o registro e os testes do menu seguem com os nomes antigos). "Dados e acesso" e "Ajuda" ficam com o nome de hoje: o protótipo só tem "Acesso por sistemas" (API Tokens e Servidor MCP), e LGPD, Ouvidoria, Trunk SIP e Dados externos não cabem nesse nome.
+- ~~**A lista é a do registro, não a do protótipo.** O protótipo (rodada 4) tirou de Configurações o que foi para o "Configurar" de cada área (Etapas, Tipos de agendamento, Propostas, Meta Ads, Trunk SIP etc.). Essa mudança de lugar é a etapa de navegação, fora desta passada; até lá essas telas continuam no grupo Empresa, depois das que o protótipo lista, na ordem dele.~~ → resolvido na fidelidade
+- ~~**Nomes dos grupos:** "Sua conta" aparece como "Você" e "Sua empresa" como "Empresa" (mapeados na tela; o registro e os testes do menu seguem com os nomes antigos). "Dados e acesso" e "Ajuda" ficam com o nome de hoje: o protótipo só tem "Acesso por sistemas" (API Tokens e Servidor MCP), e LGPD, Ouvidoria, Trunk SIP e Dados externos não cabem nesse nome.~~ → resolvido na fidelidade
 - **"Perfil" aparece como "Meu perfil"**, o texto do protótipo, só em Configurações.
-- **Busca "Buscar uma configuração…" não entrou:** o app não tem esse filtro (seria função nova); o Ctrl K acha qualquer tela de Configurações pelo nome.
-- **"Atualização do sistema" não está no menu:** no app ela não tem porta em Configurações: é do administrador da instalação, fica desligada por padrão (`ATUALIZACAO_PELA_TELA`) e se chega a ela pelo rodapé de versão do menu e pela Ajuda. Pôr a porta é decisão de navegação, não de visual.
+- ~~**Busca "Buscar uma configuração…" não entrou:** o app não tem esse filtro (seria função nova); o Ctrl K acha qualquer tela de Configurações pelo nome.~~ → resolvido na fidelidade
+- ~~**"Atualização do sistema" não está no menu:** no app ela não tem porta em Configurações: é do administrador da instalação, fica desligada por padrão (`ATUALIZACAO_PELA_TELA`) e se chega a ela pelo rodapé de versão do menu e pela Ajuda. Pôr a porta é decisão de navegação, não de visual.~~ → resolvido na fidelidade
 - **Organizações clientes** saiu do cartão solto acima do índice e entrou no fim do grupo Empresa, como no protótipo. Continua só para a agência com o módulo ligado.
-- **As descrições das telas** (frase embaixo de cada cartão do hub antigo) viraram dica ao passar o mouse; o protótipo mostra só o nome.
+- ~~**As descrições das telas** (frase embaixo de cada cartão do hub antigo) viraram dica ao passar o mouse; o protótipo mostra só o nome.~~ → resolvido na fidelidade
 - **Telas de outro grupo que moram em `/app/settings`** (ex.: Etapas do funil, do grupo CRM) também ganham a moldura, mas nenhum item do menu fica marcado nelas.
 
 ### Etapa 19 — Canais (43 funções)
@@ -1861,9 +1878,9 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 
 - **Os textos das faixas ficam os do app** ("WhatsApp X está desconectado — nenhuma mensagem entra nem sai."). O "Clientes não estão recebendo respostas" do `#/estados` é texto de exemplo; o do app diz também quando são várias conexões.
 - **A faixa de suporte usa o azul claro de informação** (o protótipo mostra uma tarja azul cheia com texto branco): não há token de tarja cheia, e criar um mexeria na régua de contraste da marca própria.
-- **Menu lateral, cabeçalho do celular e barra inferior** seguem como a etapa 1b os deixou (desvios anotados lá: plano embaixo da organização, itens a mais do menu da conta, botão de recolher na linha da logo).
+- ~~**Menu lateral, cabeçalho do celular e barra inferior** seguem como a etapa 1b os deixou (desvios anotados lá: plano embaixo da organização, itens a mais do menu da conta, botão de recolher na linha da logo).~~ → resolvido na fidelidade
 - **Conferência contra o protótipo (2ª rodada).** O grupo Módulos (gerado, só com módulo conectado) passou para antes de Análise, como no protótipo. "Perguntar ao Vix · Seu assistente" entrou no pé do menu (`components/shell/PerguntarAoVix.tsx`): é a mesma ação da entrada "Perguntar ao assistente" da paleta (`abrirOVix`), só aparece quando o painel do Vix está montado, e o lançador flutuante do Vix continua onde está até a integração com a frente de IA decidir. A barra inferior do celular já era Conversas, Funil, Agenda, Contatos e Mais; a busca (Buscar ⌘K) já ficava no alto do menu.
-- **O grupo "Automações" do protótipo não existe no menu**: Automações, Webhooks e Follow-ups continuam nos grupos de hoje. Criar o grupo é mudança do registro de navegação (com testes de completude e de interface por vínculo), não de visual; fica como pedido.
+- ~~**O grupo "Automações" do protótipo não existe no menu**: Automações, Webhooks e Follow-ups continuam nos grupos de hoje. Criar o grupo é mudança do registro de navegação (com testes de completude e de interface por vínculo), não de visual; fica como pedido.~~ → resolvido na fidelidade
 - **Tokens de cor do avatar** (`--color-avatar-1` a `--color-avatar-12` e `--color-avatar-fg`, em `:root`): as doze cores do `.avatar` do protótipo, iguais nos dois temas (o branco passa AA em todas). Para a frente da Inbox trocar o hex fixo de `lib/ui/cor-do-avatar.ts` por `var(--color-avatar-N)`.
 
 #### Desvios da 2ª passada (etapas 11, 12, 21, 22, 23 e 25)
