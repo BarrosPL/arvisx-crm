@@ -1669,6 +1669,14 @@ Feito: o índice `/app/settings` virou um cartão por grupo com a lista das tela
 
 - [ ] Troca de organização e barra de progresso — ``/app/*`` (`components/shell/OrganizationTransitionProvider.tsx`) · protótipo ``#/estados``
 
+#### Desvios da 2ª passada (etapa 24)
+
+Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo da IA) deixaram as cores soltas (`red-*`, `amber-*`) e passaram aos tokens de estado: erro, informação e aviso, claro e escuro. O plugue da faixa de conexão virou o ícone de alerta do protótipo, e o botão dela é o secundário. Novas peças compartilhadas em `components/ui`: `aviso.tsx` (`.notice`), `chip.tsx` (`.chip`) e `cabecalho-da-pagina.tsx` (`.page__title`); o `NavHub` aceita `secoes` prontas para o hub cujo protótipo tem seções próprias.
+
+- **Os textos das faixas ficam os do app** ("WhatsApp X está desconectado — nenhuma mensagem entra nem sai."). O "Clientes não estão recebendo respostas" do `#/estados` é texto de exemplo; o do app diz também quando são várias conexões.
+- **A faixa de suporte usa o azul claro de informação** (o protótipo mostra uma tarja azul cheia com texto branco): não há token de tarja cheia, e criar um mexeria na régua de contraste da marca própria.
+- **Menu lateral, cabeçalho do celular e barra inferior** seguem como a etapa 1b os deixou (desvios anotados lá: plano embaixo da organização, itens a mais do menu da conta, botão de recolher na linha da logo).
+
 ### Etapa 25 — Admin da plataforma (168 funções)
 
 **Estado: PR da branch `visual/etapa-25-admin`** (base `visual/integracao`), primeira passada: títulos de página do painel da instalação (`/admin`) no tamanho do `.page__title`. Os títulos em fonte mono (identificadores de tenant e de recurso) ficaram como estão. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
