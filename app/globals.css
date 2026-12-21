@@ -1805,13 +1805,29 @@ html {
   --folha-vao: 0px;
   /* A altura do cabeçalho do celular (`TopBar`, `h-14`). No computador não há
      barra no topo (etapa 1b: os controles moram na coluna do menu), então ela
-     vale zero de `md` para cima. Telas que se dimensionam por `100dvh` descontam
+     vale zero de `lg` (1024px, o corte do protótipo) para cima. Telas que se dimensionam por `100dvh` descontam
      esta variável, e não um `3.5rem` literal. */
   --altura-do-topo: 3.5rem;
 }
-@media (width >= 48rem) {
+@media (width >= 64rem) {
   html {
     --altura-do-topo: 0px;
+  }
+}
+/* No celular o título da tela mora no cabeçalho (`TopBar`, o `.mhead` do
+   protótipo): o `<h1>` que ele emprestou sai da vista, como o `.page__head`
+   do protótipo abaixo de 1024px, e continua para o leitor de tela. */
+@media (width < 64rem) {
+  [data-casca="conteudo"] main h1[data-titulo-no-topo] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 }
 .folha-topo {

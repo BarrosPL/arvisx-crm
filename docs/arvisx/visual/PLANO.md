@@ -64,7 +64,10 @@ Menu lateral, barra do celular, "Mais", Configurações e `components/ui` seguem
 | Configurações listava as telas de toda área | Você, Empresa e Acesso por sistemas (protótipo). Equipe, LGPD, Ouvidoria, Extensões, Automações e Setores moram no menu; as telas que o protótipo põe no "Configurar" da área ficam também em "Outras configurações", no fim do índice, até cada frente encaixar o `BotaoConfigurarDaArea` |
 | Busca do índice de Configurações | Filtra os itens pelo nome, na própria tela |
 | Bolinha de pendência em grupo fechado | Não entrou: pediria uma consulta a mais por grupo |
-| Respiro do conteúdo 24px (`p-6` do `<main>`) | Segue 24px; o protótipo usa 32/40px (`.page`). Mudar no `<main>` quebra as telas que cancelam o respiro com `-m-6` (Inbox, editor de canvas, Meta Ads); fica para decidir com essas frentes |
+| Respiro do conteúdo 24px (`p-6` do `<main>`) | Igual ao `.page`: 16px no celular, 32/40px de 1024px para cima (`respiro-da-pagina`); Inbox, editor de canvas e Meta Ads saem com `tela-cheia` |
+| Celular abaixo de 768px (`md`) | Celular abaixo de 1024px (`lg`), o corte do protótipo: menu lateral só de 1024px para cima; abaixo, cabeçalho e barra de abas |
+| Cabeçalho do celular com hambúrguer, organização, busca, sino, idioma, tema e conta | `.mhead` do protótipo: título da tela, busca e orbe do Vix. A organização ("Trocar de empresa"), os avisos, o idioma, o tema, o Admin da plataforma e o Sair estão na tela "Mais"; o título vem do `<h1>` da tela, que sai da vista no celular como o `.page__head` |
+| Gaveta de navegação no celular (hambúrguer) | Tela "Mais" (`/app/mais`), aberta pela quinta aba; os atalhos externos da empresa aparecem nela, depois dos grupos do menu |
 
 ## Etapa 1 — fundação (feita)
 

@@ -62,6 +62,7 @@ import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "Abrir o Vix, seu assistente": { es: "Abrir a Vix, tu asistente" },
   "WhatsApp oficial (API)": { es: "WhatsApp oficial (API)" },
   "Modelos do WhatsApp oficial": { es: "Plantillas de WhatsApp oficial" },
   "Regras do WhatsApp": { es: "Reglas de WhatsApp" },
