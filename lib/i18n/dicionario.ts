@@ -22254,6 +22254,7 @@ export const DICIONARIO: Traducoes = {
   "Enviar link na conversa": { es: "Enviar enlace a la conversación" },
   // Tarefas › Planos (#1752) — a porta nova de cadastro de planos.
   "Planos de tarefa": { es: "Planes de tareas" },
+  "Ações do plano": { es: "Acciones del plan" },
   // A descrição da porta no hub e no ⌘K (catálogo do menu).
   "Sequências reutilizáveis de tarefas — montar uma vez e aplicar a cada negócio.": {
     es: "Secuencias reutilizables de tareas: se arman una vez y se aplican a cada negocio.",
