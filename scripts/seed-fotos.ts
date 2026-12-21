@@ -328,6 +328,22 @@ async function main(): Promise<void> {
     }
   });
 
+  // O nome técnico das sessões do e2e ("e2e-escalacao-…") aparece no chip do
+  // canal em várias telas: cada número ganha um nome de gente.
+  await passo("nomes dos números de WhatsApp", async () => {
+    const sessoes = await q(
+      `select id from channel_sessions where organization_id = $1 order by created_at`,
+      [org],
+    );
+    const nomes = ["Comercial", "Atendimento", "Pós-venda", "Financeiro"];
+    for (const [i, s] of sessoes.entries()) {
+      await q(`update channel_sessions set display_name = $2 where id = $1`, [
+        s.id,
+        nomes[i % nomes.length],
+      ]);
+    }
+  });
+
   await passo("vocabulário de etiquetas", async () => {
     const vocab = [...ETIQUETAS_CONTATO, ...ETIQUETAS_CONVERSA].map((tag, i) => ({
       tag,
@@ -358,6 +374,30 @@ async function main(): Promise<void> {
         [org, c.nome, c.email, c.tel, tags, dono, iso((20 + i * 3) * DIA), iso(i * 5 * HORA)],
       );
       contatos.push(linha!.id);
+    }
+  });
+
+  // Contatos que os seeds do e2e criaram com nome técnico ("Escalação E2E"…)
+  // também aparecem nas listas: ganham nome de gente.
+  await passo("nomes dos contatos do e2e", async () => {
+    const restos = await q(
+      `select id from contacts where organization_id = $1 and (display_name ilike '%e2e%' or name ilike '%e2e%') order by created_at`,
+      [org],
+    );
+    const nomes = [
+      "Saulo Rangel",
+      "Dalva Toledo",
+      "Moacir Arruda",
+      "Ivone Bittencourt",
+      "Nestor Siqueira",
+      "Glória Valadares",
+    ];
+    for (const [i, c] of restos.entries()) {
+      const nome = nomes[i % nomes.length]!;
+      await q(`update contacts set name = $2, display_name = $2 where id = $1`, [
+        c.id,
+        i < nomes.length ? nome : `${nome} ${i}`,
+      ]);
     }
   });
 
@@ -741,13 +781,16 @@ async function main(): Promise<void> {
     }
   });
 
-  await passo("agenda: tipo de agendamento, responsáveis e disponibilidade", async () => {
+  await passo("agenda: tipos de agendamento publicados", async () => {
     await q(
-      `insert into calendar_event_types (organization_id, name, slug, category, duration_minutes, color, location_kind, is_active, default_owner_user_id)
-       values ($1, 'Reunião de apresentação', 'reuniao-de-apresentacao', 'reuniao', 60, '#2b6cb0', 'video_link', true, $2),
-              ($1, 'Visita técnica', 'visita-tecnica', 'visita', 90, '#2f855a', 'in_person', true, $2)`,
+      `insert into calendar_event_types (organization_id, name, slug, category, duration_minutes, location_kind, is_active, default_owner_user_id)
+       values ($1, 'Reunião de apresentação', 'reuniao-de-apresentacao', 'reuniao', 60, 'video_link', true, $2),
+              ($1, 'Visita técnica', 'visita-tecnica', 'visita', 90, 'in_person', true, $2)`,
       [org, dono],
     );
+  });
+
+  await passo("agenda: responsáveis e disponibilidade", async () => {
     // Dois ou mais responsáveis por compromisso: o dono do compromisso e mais um.
     const compromissos = await q<{ id: string; owner_user_id: string | null }>(
       `select id, owner_user_id from calendar_appointments where organization_id = $1`,
@@ -875,11 +918,12 @@ async function main(): Promise<void> {
       [4, "Compra de equipamentos", "aceita"],
       [3, "Renovação com ampliação", "enviada"],
     ];
-    for (const [n, titulo, status] of propostas) {
+    let numero = 0;
+    for (const [k, [n, titulo, status]] of propostas.entries()) {
       const itens: Array<[string, number, number]> = [
-        ["Kit de reposição", 6, 18_900],
-        ["Instalação padrão", 1, 52_000],
-        ["Manutenção preventiva", 2, 35_000],
+        ["Kit de reposição", 2 + k * 3, 18_900],
+        ["Instalação padrão", 1 + (k % 2), 52_000],
+        ["Manutenção preventiva", 1 + k, 35_000],
       ];
       const total = itens.reduce((s, [, qt, p]) => s + qt * p, 0);
       const [p] = await q(
@@ -893,7 +937,7 @@ async function main(): Promise<void> {
           n === 0 ? (conversas[0] ?? null) : null,
           titulo,
           total,
-          daqui(15 * DIA).slice(0, 10),
+          daqui((k === 3 ? 3 : 15) * DIA).slice(0, 10),
           "Pagamento em até 2 vezes. Entrega em 5 dias úteis.",
           iso((n + 1) * DIA),
         ],
@@ -905,12 +949,14 @@ async function main(): Promise<void> {
         );
       }
       if (status !== "rascunho") {
+        numero += 1;
         await q(
           `update crm_proposals set status = $2, sent_at = now() - interval '2 days', sent_by_user_id = $3,
                   decided_at = case when $2 = 'aceita' then now() - interval '1 day' end,
-                  decided_by_user_id = case when $2 = 'aceita' then $3::uuid end
+                  decided_by_user_id = case when $2 = 'aceita' then $3::uuid end,
+                  numero = $4, ano = extract(year from now())::int
             where id = $1`,
-          [p!.id, status, u("manager")],
+          [p!.id, status, u("manager"), numero],
         );
       }
     }
