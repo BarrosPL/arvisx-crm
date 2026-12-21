@@ -1,12 +1,7 @@
 "use client";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+import { MagnifyingGlass } from "@/lib/ui/icons";
+import { Chip } from "../../_components/visual";
 import { useT } from "@/hooks/i18n/useT";
 import type { AgentStatus } from "./AgentStatusBadge";
 
@@ -21,6 +16,8 @@ interface Props {
   onShowArchivedChange: (v: boolean) => void;
 }
 
+const STATUS: StatusFilter[] = ["all", "published", "paused", "archived"];
+
 export function AgentsListFilters({
   status,
   onStatusChange,
@@ -31,28 +28,38 @@ export function AgentsListFilters({
 }: Props) {
   const t = useT();
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
       {/* #4593: o filtro já casa com a DESCRIÇÃO (`lib/ai/agents/filtrar-agentes`).
           O rótulo dizia só «nome» e escondia o recurso de quem o tinha na mão. */}
-      <Input
-        placeholder={t("Buscar por nome ou descrição…")}
-        value={query}
-        onChange={(e) => onQueryChange(e.target.value)}
-        className="w-full sm:w-64"
-        aria-label={t("Buscar agentes")}
-      />
-      <Select value={status} onValueChange={(v) => onStatusChange(v as StatusFilter)}>
-        <SelectTrigger className="w-44" aria-label={t("Filtrar por status")}>
-          <SelectValue placeholder={t("Status")} />
-        </SelectTrigger>
-        <SelectContent>
-          <SelectItem value="all">{t("Todos")}</SelectItem>
-          <SelectItem value="published">{t("Publicado")}</SelectItem>
-          <SelectItem value="paused">{t("Pausado")}</SelectItem>
-          <SelectItem value="archived">{t("Arquivado")}</SelectItem>
-        </SelectContent>
-      </Select>
-      <label className="flex items-center gap-2 text-xs text-muted-foreground">
+      <div className="relative min-w-[min(100%,300px)] flex-[1_1_220px] sm:max-w-[360px]">
+        <MagnifyingGlass
+          size={16}
+          aria-hidden
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
+        />
+        <Input
+          placeholder={t("Buscar por nome ou descrição…")}
+          value={query}
+          onChange={(e) => onQueryChange(e.target.value)}
+          className="pl-9"
+          aria-label={t("Buscar agentes")}
+        />
+      </div>
+      {/* O protótipo troca o seletor de status por pílulas (uma só ligada). */}
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label={t("Filtrar por status")}>
+        {STATUS.map((valor) => (
+          <Chip key={valor} ligado={status === valor} onClick={() => onStatusChange(valor)}>
+            {valor === "all"
+              ? t("Todos")
+              : valor === "published"
+                ? t("Publicado")
+                : valor === "paused"
+                  ? t("Pausado")
+                  : t("Arquivado")}
+          </Chip>
+        ))}
+      </div>
+      <label className="flex min-h-9 items-center gap-2 text-sm">
         <input
           type="checkbox"
           checked={showArchived}

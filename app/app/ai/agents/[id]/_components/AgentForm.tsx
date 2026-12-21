@@ -14,6 +14,7 @@
  */
 import * as React from "react";
 import { useRouter } from "next/navigation";
+import { createPortal } from "react-dom";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -180,6 +181,13 @@ interface EditProps extends BaseProps {
   base?: AgentVersionRow | null;
   /** Rascunho anterior à publicada — mostrado como aviso, nunca aberto. */
   draftObsoleto?: AgentVersionRow | null;
+  /**
+   * 2ª passada do visual: o título mora no cabeçalho da PÁGINA, e as etiquetas
+   * de estado e os botões (Descartar, Salvar rascunho, Publicar) vão para os
+   * lugares que a página reserva (`#agente-estado` e `#agente-acoes`), como no
+   * protótipo — por portal, sem tirar o estado deste formulário.
+   */
+  cabecalhoNaPagina?: boolean;
 }
 
 interface CreateProps extends BaseProps {
@@ -1199,49 +1207,81 @@ export function AgentForm(props: Props) {
     return <Badge variant="outline">{t("Sem versão")}</Badge>;
   })();
 
+  const botoes = (
+    <div className="flex flex-wrap items-center gap-2">
+      {isEdit ? (
+        <Button variant="ghost" onClick={handleReset} disabled={!dirty || disabled}>
+          {t("Descartar alterações")}
+        </Button>
+      ) : null}
+      <Button
+        variant={isEdit ? "outline" : "default"}
+        onClick={handleSave}
+        disabled={(!dirty && isEdit) || disabled || !isValid}
+      >
+        {saving ? t("Salvando…") : isEdit ? t("Salvar rascunho") : t("Criar agente")}
+      </Button>
+      {isEdit ? (
+        <span title={publishBlockReason ?? undefined}>
+          <Button
+            variant="default"
+            onClick={() => setConfirmOpen(true)}
+            disabled={disabled || publishBlockReason !== null}
+            aria-describedby={publishBlockReason ? ID_DO_MOTIVO_DO_PUBLICAR : undefined}
+          >
+            {publishing
+              ? t("Publicando…")
+              : rascunhoParaPublicar
+                ? `${t("Publicar v")}${rascunhoParaPublicar.version_number}`
+                : t("Publicar")}
+          </Button>
+        </span>
+      ) : null}
+    </div>
+  );
+
+  const naPagina = props.mode === "edit" && props.cabecalhoNaPagina === true;
+  // Os lugares do cabeçalho da página só existem depois de montar (portal).
+  const [alvos, setAlvos] = React.useState<{ estado: HTMLElement; acoes: HTMLElement } | null>(null);
+  React.useEffect(() => {
+    if (!naPagina) return;
+    const estado = document.getElementById("agente-estado");
+    const acoes = document.getElementById("agente-acoes");
+    if (estado && acoes) setAlvos({ estado, acoes });
+  }, [naPagina]);
+
   return (
     <div className="flex flex-col gap-4">
       {/* Header */}
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <div className="flex items-center gap-2">
-            <h2 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-              {isEdit ? props.agent.name : t("Novo agente")}
-            </h2>
+      {naPagina ? (
+        alvos ? (
+          <>
+            {createPortal(statusBadge, alvos.estado)}
+            {createPortal(botoes, alvos.acoes)}
+          </>
+        ) : (
+          // Sem os lugares da página (montado fora dela), o cabeçalho fica aqui.
+          <div className="flex flex-wrap items-center justify-between gap-3">
             {statusBadge}
+            {botoes}
           </div>
-          {isEdit && props.agent.description ? (
-            <p className="text-sm text-muted-foreground lg:text-base">{props.agent.description}</p>
-          ) : null}
+        )
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <div className="flex items-center gap-2">
+              <h2 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+                {isEdit ? props.agent.name : t("Novo agente")}
+              </h2>
+              {statusBadge}
+            </div>
+            {isEdit && props.agent.description ? (
+              <p className="text-sm text-muted-foreground lg:text-base">{props.agent.description}</p>
+            ) : null}
+          </div>
+          {botoes}
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {isEdit ? (
-            <Button variant="outline" onClick={handleReset} disabled={!dirty || disabled}>
-              {t("Descartar alterações")}
-            </Button>
-          ) : null}
-          <Button onClick={handleSave} disabled={(!dirty && isEdit) || disabled || !isValid}>
-            {saving ? t("Salvando…") : isEdit ? t("Salvar rascunho") : t("Criar agente")}
-          </Button>
-          {isEdit ? (
-            <span title={publishBlockReason ?? undefined}>
-              <Button
-                variant="default"
-                onClick={() => setConfirmOpen(true)}
-                disabled={disabled || publishBlockReason !== null}
-                aria-describedby={publishBlockReason ? ID_DO_MOTIVO_DO_PUBLICAR : undefined}
-              >
-                {publishing
-                  ? t("Publicando…")
-                  : rascunhoParaPublicar
-                    ? `${t("Publicar v")}${rascunhoParaPublicar.version_number}`
-                    : t("Publicar")}
-              </Button>
-            </span>
-          ) : null}
-        </div>
-      </div>
+      )}
 
       {/*
         O MOTIVO NA TELA, não só no `title` (issue #951).
@@ -1274,8 +1314,10 @@ export function AgentForm(props: Props) {
         vocabulário interno; quem configura pensa em "quem fala com meu cliente" e
         "quem organiza minha casa".
       */}
+      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
+      <h2 className="text-base font-semibold">{t("Papéis do agente")}</h2>
       <div
-        className="flex flex-wrap gap-1 border-b"
+        className="flex flex-wrap gap-2"
         role="tablist"
         aria-label={t("Papéis do agente")}
       >
@@ -1298,14 +1340,15 @@ export function AgentForm(props: Props) {
             onClick={() => setPapel(id)}
             className={
               papel === id
-                ? "border-b-2 border-foreground px-3 py-2 text-sm font-medium"
-                : "border-b-2 border-transparent px-3 py-2 text-sm text-muted-foreground hover:text-foreground"
+                ? "inline-flex min-h-8 items-center rounded-full border border-text bg-text px-3.5 text-sm font-medium text-background"
+                : "inline-flex min-h-8 items-center rounded-full border border-border-control bg-card px-3.5 text-sm text-text-muted hover:border-text-subtle hover:text-text"
             }
           >
             {t(rotulo)}
           </button>
         ))}
       </div>
+      </section>
 
       {papel === "seguranca" ? <PainelDeSeguranca /> : null}
 
@@ -1349,7 +1392,7 @@ export function AgentForm(props: Props) {
             <p
               data-testid="aviso-vender-sem-funil"
               role="status"
-              className="rounded-md border border-dashed border-amber-500/40 p-3 text-xs text-amber-700 dark:text-amber-400"
+              className="rounded-md border border-dashed border-warning/30 p-3 text-xs text-warning-fg"
             >
               {t(
                 'O pacote "Vender e mover o funil" está ligado, mas nenhum funil está marcado logo abaixo: o agente não vai poder mover negócio de funil nenhum, e uma campanha de Prospecção não inicia com ele assim. Não é bloqueio — dá para salvar e publicar agora e marcar o funil depois.',
@@ -1389,7 +1432,7 @@ export function AgentForm(props: Props) {
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {temAjusteAvancado ? (
                 <div
-                  className="col-span-full rounded-md border border-amber-500/40 p-3 text-sm"
+                  className="col-span-full rounded-md border border-warning/30 p-3 text-sm"
                   role="status"
                 >
                   {t("Este agente tem ajustes avançados.")}{" "}
@@ -1668,7 +1711,7 @@ export function AgentForm(props: Props) {
                 <p className="text-xs text-destructive">{validation.credential_id}</p>
               ) : null}
               {cred && credSt && credSt !== "validated" ? (
-                <p className="text-xs text-amber-600 dark:text-amber-400">
+                <p className="text-xs text-warning-fg">
                   {t("Credencial selecionada está com status")} {t(STATUS_LABEL[credSt])}
                   {t(". Publish bloqueado até validar.")}
                 </p>
@@ -1943,7 +1986,7 @@ export function AgentForm(props: Props) {
               </p>
               {form.voz_enabled && channelSession?.enviaNotaDeVoz === false ? (
                 <p
-                  className="text-xs text-amber-700 dark:text-amber-400"
+                  className="text-xs text-warning-fg"
                   data-testid="voz-canal-sem-nota"
                 >
                   {t(

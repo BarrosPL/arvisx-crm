@@ -428,8 +428,9 @@ test("testa sem enviar, pausa preserva publicação e duas aprovações entregam
     await capture(page, page.getByRole("textbox", { name: "Mensagem", exact: true }).locator("xpath=.."), info, "obsoleta-mobile");
     await page.setViewportSize({ width: 1440, height: 1000 });
     await page.goto(`/app/ai/agents/${f.agent}`);
-    await page.getByLabel("Modo de operação").selectOption("automatic");
-    await expect(page.getByLabel("Modo de operação")).toHaveValue("automatic");
+    // 2ª passada do visual: o modo virou cartões de escolha (rádio), como no protótipo.
+    await page.getByRole("radio", { name: /^Automático/ }).check();
+    await expect(page.getByRole("radio", { name: /^Automático/ })).toBeChecked();
     await page.getByRole("button", { name: "Retomar automático", exact: true }).click();
     await expect(
       page.getByRole("button", { name: "Pausar automático", exact: true }),

@@ -26265,6 +26265,17 @@ export const DICIONARIO: Traducoes = {
   "Ensinar": { es: "Enseñar" },
   "Propostas da IA": { es: "Propuestas de la IA" },
   "Evolução": { es: "Evolución" },
+  "Os agentes da Equipe de IA pronta estão pausados": { es: "Los agentes del Equipo de IA listo están en pausa" },
+  "O plano atual da empresa não inclui a equipe. Nada foi apagado, e eles voltam a atender quando o plano incluir.": { es: "El plan actual de la empresa no incluye el equipo. No se borró nada, y vuelven a atender cuando el plan lo incluya." },
+  "Eles atendem junto com a equipe e passam a conversa quando precisam de alguém.": { es: "Atienden junto con el equipo y pasan la conversación cuando necesitan a alguien." },
+  "Seções do agente": { es: "Secciones del agente" },
+  "Como ele envia as respostas.": { es: "Cómo envía las respuestas." },
+  "Responde sozinho": { es: "Responde solo" },
+  "Assistido": { es: "Asistido" },
+  "A equipe revisa antes de enviar": { es: "El equipo revisa antes de enviar" },
+  "Arquivados": { es: "Archivados" },
+  "Voltar ao CRM": { es: "Volver al CRM" },
+  "Voltar ao CRM (Esc)": { es: "Volver al CRM (Esc)" },
 };
 
 /**

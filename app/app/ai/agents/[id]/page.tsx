@@ -1,4 +1,9 @@
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+
+import { CabecalhoDaPagina } from "../../_components/visual";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { CaretLeft } from "@/lib/ui/icons";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -247,18 +252,40 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
   const materiais = [...materiaisVivos, ...materiaisArquivadosMarcados];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <AgentOperation agent={agent} readOnly={readOnly} />
-      {(agent.kind ?? "rag_bot") !== "mcp_agent" && !agent.published_version_id && (
-        <LegacyRecovery
-          agent={agent}
-          channels={channelSessions}
-          credentials={credentials}
-          hasVersion={versions.length > 0 && !(versions.length===1 && (versions[0] as AgentVersionRow & {provisioning_origin?:string}).provisioning_origin==="legacy_reconciliation")}
-          readOnly={readOnly}
-        />
-      )}
+    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+      {/* Cabeçalho do protótipo (`#/agentes/<id>`): voltar, nome, descrição, as
+          etiquetas de estado e os botões à direita. As etiquetas e os botões
+          vêm do formulário (o estado é dele) pelos lugares `#agente-estado` e
+          `#agente-acoes`. */}
+      <CabecalhoDaPagina
+        antes={
+          <Link
+            href="/app/ai/agents"
+            className="inline-flex min-h-9 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium hover:bg-surface-elevated"
+          >
+            <CaretLeft size={14} aria-hidden /> {traduzir("Agentes", user.idioma)}
+          </Link>
+        }
+        titulo={agent.name}
+        sub={agent.description || undefined}
+        acoes={<div id="agente-acoes" className="contents" />}
+        depois={<div id="agente-estado" className="flex flex-wrap items-center gap-2" />}
+      />
       <AgentTabs
+        antesDaConfiguracao={
+          <>
+            <AgentOperation agent={agent} readOnly={readOnly} />
+            {(agent.kind ?? "rag_bot") !== "mcp_agent" && !agent.published_version_id && (
+              <LegacyRecovery
+                agent={agent}
+                channels={channelSessions}
+                credentials={credentials}
+                hasVersion={versions.length > 0 && !(versions.length===1 && (versions[0] as AgentVersionRow & {provisioning_origin?:string}).provisioning_origin==="legacy_reconciliation")}
+                readOnly={readOnly}
+              />
+            )}
+          </>
+        }
         agent={agent}
         draft={draft}
         published={published}
