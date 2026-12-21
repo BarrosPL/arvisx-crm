@@ -1,4 +1,29 @@
-# Filtro do branch fidelidade/infra-fotos (prova da câmera)
+# Filtro do branch fidelidade/infra-fotos: as telas que o banco das fotos enche.
 /app/inbox
 /app/inbox/:id
+inbox-etiquetas
 vix
+/app/pipelines/:id
+/app/pipelines/:id?lead
+/app/contacts
+/app/contacts/:id
+/app/tasks
+/app/agenda
+/app/proposals
+/app/proposals/:id
+/app/templates
+/app/ai/agents
+/app/ai/agents/:id?aba=execucoes
+/app/campaigns
+/app/campaigns/:id
+/app/cadencias
+/app/companies/:id
+/app/people
+/app/people/:id
+/app/imports/:id
+/app/products
+/app/proposals/novo
+/app/tasks/planos
+/app/agenda/lista-de-espera
+/admin/dashboard
+/admin/modulos
