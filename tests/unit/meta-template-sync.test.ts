@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { hashContract } from "@/lib/channels/meta/contract-hash";
 import {
   TEMPLATE_STATUS_DISABLED,
+  deduplicarPorChave,
   planSync,
   templatesToRows,
   type LocalTemplate,
@@ -222,5 +223,23 @@ describe("planSync — o que sumiu da Meta vira DISABLED, nunca DELETE", () => {
       ),
     );
     expect(soStatus.counts).toEqual({ inserted: 0, updated: 1, unchanged: 1, disabled: 0 });
+  });
+});
+
+describe("deduplicarPorChave — a Meta pode listar o mesmo par duas vezes", () => {
+  const base = rows()[0]!;
+  it("dois modelos com o mesmo nome e idioma viram UMA linha (senão o upsert em lote falha)", () => {
+    const a = { ...base, status: "REJECTED", contract_hash: "a" };
+    const b = { ...base, status: "APPROVED", contract_hash: "b" };
+    const outro = { ...base, language: `${base.language}_outro` };
+    const r = deduplicarPorChave([a, b, outro]);
+    expect(r).toHaveLength(2);
+    expect(r.find((x) => x.language === base.language)?.contract_hash).toBe("b");
+  });
+
+  it("entre dois iguais fica o primeiro listado", () => {
+    const a = { ...base, contract_hash: "a" };
+    const b = { ...base, contract_hash: "b" };
+    expect(deduplicarPorChave([a, b]).map((x) => x.contract_hash)).toEqual(["a"]);
   });
 });
