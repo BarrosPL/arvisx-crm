@@ -60,35 +60,35 @@ export default async function NuvemshopIntegrationPage() {
   const podePreparar = isAdmin || activeOrg?.role === "manager";
 
   return (
-    <div className="mx-auto max-w-3xl space-y-6 p-6">
+    <div className="max-w-[680px] space-y-6 p-6">
       <Suspense fallback={null}>
         <StatusToast />
       </Suspense>
 
-      <header className="flex items-start gap-4">
-        <div className="rounded-md border border-border bg-surface p-3">
-          <Storefront size={28} weight="duotone" className="text-muted-foreground" />
-        </div>
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">Nuvemshop</h1>
-          {/*
-            O DESTINO REAL (#4357): produto da loja NÃO entra em CRM › Produtos.
-            A carga inicial e o webhook indexam a fonte "Catálogo de produtos" do
-            acervo do agente (`workers/rag-indexer.ts:672`); CRM › Produtos só lê
-            `catalog_products`, que recebe cadastro manual ou planilha. O texto
-            antigo mandava a pessoa procurar onde o produto nunca chega.
-          */}
-          <p className="mt-1 text-sm text-muted-foreground">
-            {traduzir(
-              'Sincroniza pedidos e clientes via OAuth + webhooks. O catálogo de produtos vai para Agente de IA › Conhecimento, na fonte "Catálogo de produtos" — não para CRM › Produtos.',
-              idioma,
-            )}{" "}
-            <Link className="underline" href="/app/ai/knowledge/sources">
-              {traduzir("Abrir a fonte no Conhecimento", idioma)}
-            </Link>
-          </p>
-        </div>
-      </header>
+      {/* Protótipo `#/integracoes/nuvemshop`: o título sozinho e, embaixo, o
+          ícone num quadrado ao lado do texto sobre o destino dos produtos. */}
+      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">Nuvemshop</h1>
+      <div className="flex items-start gap-3.5">
+        <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted" aria-hidden>
+          <Storefront size={20} />
+        </span>
+        {/*
+          O DESTINO REAL (#4357): produto da loja NÃO entra em CRM › Produtos.
+          A carga inicial e o webhook indexam a fonte "Catálogo de produtos" do
+          acervo do agente (`workers/rag-indexer.ts:672`); CRM › Produtos só lê
+          `catalog_products`, que recebe cadastro manual ou planilha. O texto
+          antigo mandava a pessoa procurar onde o produto nunca chega.
+        */}
+        <p className="text-[13px] leading-relaxed text-text-subtle">
+          {traduzir(
+            'Sincroniza pedidos e clientes via OAuth + webhooks. O catálogo de produtos vai para Agente de IA › Conhecimento, na fonte "Catálogo de produtos" — não para CRM › Produtos.',
+            idioma,
+          )}{" "}
+          <Link className="underline" href="/app/ai/knowledge/sources">
+            {traduzir("Abrir a fonte no Conhecimento", idioma)}
+          </Link>
+        </p>
+      </div>
 
       {!configured ? (
         <Card>

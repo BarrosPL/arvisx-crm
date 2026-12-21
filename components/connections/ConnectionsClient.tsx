@@ -37,8 +37,9 @@ import { ChannelAiAccess } from "./ChannelAiAccess";
 import { ChannelAparelhoIgnorado } from "./ChannelAparelhoIgnorado";
 import { NegocioDaConversa } from "./NegocioDaConversa";
 import { FunilDeEntradaDoCartao } from "./FunilDeEntradaDoNumero";
-import { ParaIntegrar } from "./ParaIntegrar";
+import { CLASSE_DO_RECOLHIVEL, CLASSE_DO_RESUMO, ParaIntegrar } from "./ParaIntegrar";
 import { Badge } from "@/components/ui/badge";
+import { BolinhaDaEtiqueta } from "@/components/operacao/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -52,6 +53,7 @@ import {
   ArrowsClockwise,
   CheckCircle,
   CircleNotch,
+  Info,
   Pause,
   Phone,
   Play,
@@ -498,7 +500,7 @@ export function ConnectionsClient({
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm font-semibold text-text">
           {isError
             ? t("Não foi possível carregar seus números.")
             : list.length === 0
@@ -575,12 +577,18 @@ export function ConnectionsClient({
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        {t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}
-      </p>
+      {/* `.notice` (info) do protótipo `#/conexoes`. */}
+      <div className="flex items-start gap-3 rounded-md border border-info-fg/30 bg-info-bg px-4 py-3 text-[13px] text-text" role="note">
+        <Info size={18} className="mt-px shrink-0 text-info-fg" aria-hidden />
+        <p>{t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}</p>
+      </div>
+      <div>
+  <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
+      </div>
 
       {list.length > 0 ? (
         <ParaIntegrar
+          recolhivel
           campos={[]}
           ajuda={
             <div className="space-y-1.5">
@@ -604,11 +612,10 @@ export function ConnectionsClient({
           }
         />
       ) : null}
-      {connectionDetail && <details className="rounded-md border p-3 text-sm"><summary>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
+      {connectionDetail && <details className={CLASSE_DO_RECOLHIVEL}><summary className={CLASSE_DO_RESUMO}>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
         if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
         else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
       }}>{t("Copiar detalhes")}</Button></details>}
-      <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
       {!wahaConfigured && (
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("O serviço do WhatsApp não está configurado.")}</p>
@@ -712,12 +719,7 @@ export function ConnectionsClient({
                           style={{ backgroundColor: c.label_color }}
                         />
                       )}
-                      <span className="truncate font-display text-lg font-semibold leading-tight">{channelLabel(c, t)}</span>
-                      {ehCanalOficial(c) && (
-                        <Badge variant="default" className="shrink-0">
-                          {t("API oficial")}
-                        </Badge>
-                      )}
+                      <span className="truncate font-display text-base font-[650] leading-tight">{channelLabel(c, t)}</span>
                     </div>
                     {c.phone_number && c.display_name && (
                       <p className="mt-0.5 font-mono text-sm text-text-subtle">
@@ -740,19 +742,24 @@ export function ConnectionsClient({
                       <QrCode size={14} aria-hidden />
                       {t("Mostrar o QR")}
                     </Button>
-                  ) : (
-                    <Badge variant={info.variant}>{info.label}</Badge>
-                  )}
+                  ) : null}
+                </div>
+                {/* As etiquetas do protótipo, numa linha própria embaixo do nome:
+                    estado (com a bolinha), Pausado e API oficial. */}
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant={info.variant}>
+                    <BolinhaDaEtiqueta />
+                    {info.label}
+                  </Badge>
                   {pausado && <Badge variant="neutral">{t("Pausado")}</Badge>}
+                  {ehCanalOficial(c) && <Badge variant="info">{t("API oficial")}</Badge>}
                 </div>
                 <DefeitoDoNumero status={c.status} motivo={c.status_reason} />
-                <div className="flex flex-wrap gap-1.5">
-                  <Badge variant={c.last_health_check_at ? "info" : "neutral"}>
-                    {c.last_health_check_at
-                      ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
-                      : t("Ainda não verificado")}
-                  </Badge>
-                </div>
+                <p className="border-t border-border pt-3 text-[13px] text-text-subtle">
+                  {c.last_health_check_at
+                    ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
+                    : t("Ainda não verificado")}
+                </p>
                 <ChannelAiAccess channelId={c.id} />
                 {/* O celular conectado pode estar ligado a OUTRO sistema que manda um aviso
                     automático — que não deve calar a IA. A lista é POR NÚMERO e só vale para o
@@ -772,7 +779,7 @@ export function ConnectionsClient({
                 {dependeDoTransporte(c) && <ChannelAcervo channelId={c.id} />}
                 {dependeDoTransporte(c) && <ProxyDoNumero channelId={c.id} status={c.status} />}
                 {dependeDoTransporte(c) && <ChannelHistorico channelId={c.id} />}
-                <p className="text-xs text-muted-foreground">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
+                <p className="border-t border-border pt-3 text-[13px] text-text-subtle">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
                 <div className="mt-auto flex flex-wrap gap-2">
                   <RenomearConexao
                     channelId={c.id}
@@ -858,7 +865,7 @@ export function ConnectionsClient({
                     </Button>
                   )}
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
                     disabled={!podeExcluir}
                     aria-label={
@@ -869,6 +876,7 @@ export function ConnectionsClient({
                     onClick={() => setToDelete(c)}
                   >
                     <Trash size={14} aria-hidden />
+                    {t("Excluir")}
                   </Button>
                 </div>
               </Card>
