@@ -6,6 +6,11 @@ import { ConversationHeader } from "./ConversationHeader";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 import type { EnderecoDaResposta } from "@/hooks/inbox/useEnderecoDaResposta";
 
+// O "Usar como exemplo para a IA" mora no "…" do cabeçalho (rodada de fidelidade).
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
+  useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
+}));
+
 /**
  * "Fechar" e "Arquivar" usavam `window.confirm()` — mesmo defeito documentado
  * em `app/app/tasks/_components/ListaDeTarefas.tsx`: bloqueado em iframe,

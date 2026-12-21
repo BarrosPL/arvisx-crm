@@ -4,6 +4,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { ConversationHeader } from "@/components/inbox/ConversationHeader";
 
+// O "Usar como exemplo para a IA" mora no "…" do cabeçalho (rodada de fidelidade).
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
+  useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
+}));
+// O ícone de ligar do cabeçalho lê a voz da organização; sem voz, ele é um `tel:`.
+vi.mock("@/hooks/voice/useVoiceSessionStatus", () => ({
+  useVoiceSessionStatus: () => ({ data: undefined }),
+}));
+
 /**
  * CATRACA: o header do inbox não pode voltar a travar a largura da tela.
  *
