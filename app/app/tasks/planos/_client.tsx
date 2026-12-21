@@ -279,7 +279,7 @@ export function PlanosDeTarefa() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:px-10 lg:py-8">
+    <div className="w-full space-y-4 lg:space-y-6">
       {/* Cabeçalho do protótipo: volta para Tarefas, título, frase e Novo plano. */}
       <div>
         <Link

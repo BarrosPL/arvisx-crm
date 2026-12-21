@@ -261,7 +261,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
+    <div className="w-full space-y-4 lg:space-y-6">
       <CabecalhoDaPagina
         titulo={t("Propostas")}
         sub={t("Acompanhe quem abriu, quem aceitou e o que está vencendo.")}
@@ -363,8 +363,8 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
           </div>
 
           <div className="overflow-x-auto rounded-md border border-border bg-surface">
-            <table className="w-full text-sm max-md:block">
-              <thead className="max-md:hidden">
+            <table className="w-full text-sm max-lg:block">
+              <thead className="max-lg:hidden">
                 <tr className="border-b border-border text-left text-xs text-text-muted">
                   <th scope="col" className="px-4 py-2.5 font-semibold">{t("Número")}</th>
                   <th scope="col" className="px-4 py-2.5 font-semibold">{t("Título")}</th>
@@ -373,10 +373,10 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
                   <th scope="col" className="px-4 py-2.5 font-semibold">{t("Atualizada")}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-border max-md:block">
+              <tbody className="divide-y divide-border max-lg:block">
                 {visiveis.length === 0 ? (
-                  <tr className="max-md:block">
-                    <td colSpan={5} className="px-4 py-6 text-center text-text-muted max-md:block">
+                  <tr className="max-lg:block">
+                    <td colSpan={5} className="px-4 py-6 text-center text-text-muted max-lg:block">
                       {t("Nenhuma proposta com este filtro.")}
                     </td>
                   </tr>
@@ -386,15 +386,15 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
                     return (
                       <tr
                         key={p.id}
-                        className="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:px-3 max-md:py-2"
+                        className="max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:px-3 max-lg:py-2"
                       >
-                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px] max-md:p-0 max-md:text-xs">
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px] max-lg:p-0 max-lg:text-xs">
                           {numero ?? <span className="text-text-subtle">—</span>}
                         </td>
-                        <td className="px-4 py-3 max-md:order-first max-md:basis-full max-md:p-0">
+                        <td className="px-4 py-3 max-lg:order-first max-lg:basis-full max-lg:p-0">
                           <Link
                             href={`/app/proposals/${p.id}`}
-                            className="font-semibold underline-offset-4 hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
+                            className="font-semibold underline-offset-4 hover:underline max-lg:flex max-lg:min-h-11 max-lg:items-center"
                           >
                             {p.titulo}
                           </Link>
@@ -402,11 +402,11 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
                             <div className="text-[13px] text-text-muted">{p.cliente.name}</div>
                           ) : null}
                         </td>
-                        <td className="px-4 py-3 max-md:p-0 max-md:text-xs">{etiqueta(p)}</td>
-                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums max-md:p-0 max-md:text-xs">
+                        <td className="px-4 py-3 max-lg:p-0 max-lg:text-xs">{etiqueta(p)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums max-lg:p-0 max-lg:text-xs">
                           {formatCents(p.total_cents, p.moeda)}
                         </td>
-                        <td className="whitespace-nowrap px-4 py-3 text-[13px] text-text-muted max-md:p-0 max-md:text-xs">
+                        <td className="whitespace-nowrap px-4 py-3 text-[13px] text-text-muted max-lg:p-0 max-lg:text-xs">
                           {atualizada(p)}
                         </td>
                       </tr>

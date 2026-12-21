@@ -181,7 +181,7 @@ export function NewProposalClient({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[808px] space-y-6 p-4 md:p-6 lg:py-8">
+    <div className="mx-auto w-full max-w-[808px] space-y-6">
       {/* Cabeçalho do protótipo: volta à lista e o título grande da página. */}
       <div className="space-y-3">
         <Button variant="ghost" size="sm" asChild>

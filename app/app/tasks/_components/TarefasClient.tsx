@@ -196,7 +196,7 @@ export function TarefasClient({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6 lg:px-10 lg:py-8">
+    <div className="flex w-full flex-col gap-4 lg:gap-6">
       {/* Cabeçalho do protótipo: título e frase à esquerda; Planos de tarefa,
           Atualizar (só o ícone) e Nova tarefa à direita. */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
@@ -240,7 +240,7 @@ export function TarefasClient({
           390px nenhum dos dois cabe, e no celular fica a lista. Os três
           modos entram e saem juntos porque a régua é a MESMA `md` — um
           botão visível sem a visão correspondente prenderia a tela. */}
-      <div className="hidden items-end gap-1 border-b border-border md:flex">
+      <div className="hidden items-end gap-1 border-b border-border lg:flex">
         <button
           type="button"
           onClick={() => setModo("lista")}
@@ -429,7 +429,7 @@ export function TarefasClient({
           {/* O QUADRO: no celular continua a lista — as colunas têm 320px e a
               régua é a mesma `md` do seletor. */}
           {modo === "quadro" && (
-            <div data-testid="tarefas-quadro-wrap" className="hidden md:block">
+            <div data-testid="tarefas-quadro-wrap" className="hidden lg:block">
               <QuadroDeTarefas
                 podeEditar={podeEditar}
                 // A situação NÃO vai: no quadro as colunas são as situações.
@@ -445,7 +445,7 @@ export function TarefasClient({
             </div>
           )}
           {modo === "calendario" && (
-            <div data-testid="tarefas-calendario" className="hidden md:block">
+            <div data-testid="tarefas-calendario" className="hidden lg:block">
               <CalendarioDeTarefas
                 tarefas={tarefas}
                 podeEditar={podeEditar}
@@ -459,11 +459,11 @@ export function TarefasClient({
               própria leitura (`/api/v1/tasks/checklists`), porque a lista de
               tarefas não sabe a ordem do plano. */}
           {modo === "cards" && (
-            <div data-testid="tarefas-checklists" className="hidden md:block">
+            <div data-testid="tarefas-checklists" className="hidden lg:block">
               <ChecklistsPorCard podeEditar={podeEditar} aoMudarItem={() => void recarregar()} />
             </div>
           )}
-          <div data-testid="tarefas-lista" className={cn(modo !== "lista" && "md:hidden")}>
+          <div data-testid="tarefas-lista" className={cn(modo !== "lista" && "lg:hidden")}>
             <ListaDeTarefas
               tarefas={tarefas}
               podeEditar={podeEditar}

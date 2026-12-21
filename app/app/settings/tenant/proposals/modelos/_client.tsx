@@ -139,7 +139,7 @@ export function ModelosDeProposta() {
 
   if (propostasDesligadas) {
     return (
-      <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
+      <div className="w-full space-y-4 lg:space-y-6">
       <CabecalhoDeConfigurar
         titulo="Modelos de proposta"
         area="Propostas"
@@ -183,7 +183,7 @@ export function ModelosDeProposta() {
   // proposta que já uso (cada um num modal pequeno), a tabela Modelo / Origem /
   // Em uso com as ações no "⋯", e o aviso informativo embaixo.
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
+    <div className="w-full space-y-4 lg:space-y-6">
       <CabecalhoDeConfigurar
         titulo="Modelos de proposta"
         area="Propostas"

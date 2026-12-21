@@ -806,7 +806,7 @@ export function AgendaClient({
       data-testid="tela-agenda"
       data-fonte={agendamentosIniciais.length > 0 ? "api" : "api-sem-dado"}
       data-fuso={fusoDeApresentacao ?? "organizacao"}
-      className="flex h-full flex-col gap-4 p-4 sm:p-6 lg:px-10 lg:py-8"
+      className="flex h-full flex-col gap-4 lg:gap-6"
     >
 
       {/*

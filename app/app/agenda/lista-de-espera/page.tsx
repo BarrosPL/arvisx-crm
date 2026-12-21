@@ -32,7 +32,7 @@ export default async function Page() {
   // "Configurar" à direita. O botão "Lista de espera" da Agenda fica sempre à
   // vista; sem o módulo instalado esta tela diz como ligá-lo, em vez de 404.
   return (
-    <div className="mx-auto flex w-full max-w-[928px] min-h-0 flex-1 flex-col gap-4">
+    <div className="flex w-full min-h-0 flex-1 flex-col gap-4 lg:gap-6">
       <Link
         href="/app/agenda"
         className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"

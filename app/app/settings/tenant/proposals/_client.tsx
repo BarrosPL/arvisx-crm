@@ -65,7 +65,7 @@ export function ProposalsSettingsClient() {
   // a seção "Propostas" num cartão com rodapé Descartar / Salvar alterações e,
   // embaixo, o atalho largo para os Modelos de proposta.
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
+    <div className="w-full space-y-4 lg:space-y-6">
       <CabecalhoDeConfigurar
         titulo="Propostas"
         area="Propostas"
@@ -82,7 +82,7 @@ export function ProposalsSettingsClient() {
             </Label>
             <Switch id="proposals_enabled" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
           </div>
-          <div className="space-y-1.5 md:max-w-[50%]">
+          <div className="space-y-1.5 lg:max-w-[50%]">
             <Label htmlFor="proposals_valid_days">{t("Validade padrão (dias)")}</Label>
             <Input
               id="proposals_valid_days"

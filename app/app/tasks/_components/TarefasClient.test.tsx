@@ -170,10 +170,10 @@ describe("TarefasClient — o calendário não prende o celular", () => {
     // O jsdom não aplica media query: o que se prova aqui é a REGRA de CSS, a
     // mesma `md` que esconde o seletor. A largura real é do e2e.
     const lista = await screen.findByTestId("tarefas-lista");
-    expect(lista.className).toContain("md:hidden");
+    expect(lista.className).toContain("lg:hidden");
     const calendario = screen.getByTestId("tarefas-calendario");
     expect(calendario.className).toMatch(/(^|\s)hidden(\s|$)/);
-    expect(calendario.className).toContain("md:block");
+    expect(calendario.className).toContain("lg:block");
   });
 });
 
@@ -192,10 +192,10 @@ describe("TarefasClient — o quadro também não prende o celular", () => {
     await userEvent.click(screen.getByRole("button", { name: "Quadro" }));
 
     const lista = await screen.findByTestId("tarefas-lista");
-    expect(lista.className).toContain("md:hidden");
+    expect(lista.className).toContain("lg:hidden");
     const quadro = screen.getByTestId("tarefas-quadro-wrap");
     expect(quadro.className).toMatch(/(^|\s)hidden(\s|$)/);
-    expect(quadro.className).toContain("md:block");
+    expect(quadro.className).toContain("lg:block");
   });
 
   it("o quadro faz a SUA consulta, com teto próprio — não a lista de 500 linhas", async () => {

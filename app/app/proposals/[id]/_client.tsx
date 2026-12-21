@@ -648,7 +648,7 @@ export function ProposalEditorClient({
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
+    <div className="w-full space-y-4 lg:space-y-6">
       {/* Cabeçalho do protótipo: volta para a lista, título grande e o número. */}
       <div className="space-y-3">
         <Link

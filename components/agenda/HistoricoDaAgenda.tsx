@@ -220,7 +220,7 @@ export function HistoricoDaAgenda({
           </p>
         ) : (
           <table className="w-full text-sm">
-            <thead className="max-md:hidden">
+            <thead className="max-lg:hidden">
               <tr className="border-b border-border text-left text-xs text-text-muted">
                 <th scope="col" className="px-4 py-2.5 font-semibold">{t("Quando")}</th>
                 <th scope="col" className="px-4 py-2.5 font-semibold">{t("Compromisso")}</th>
@@ -229,7 +229,7 @@ export function HistoricoDaAgenda({
                 <th scope="col" className="px-4 py-2.5"><span className="sr-only">{t("Ações")}</span></th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-border max-md:block">
+            <tbody className="divide-y divide-border max-lg:block">
               {daAba.map((a) => {
                 const pessoa = pessoas.find((p) => p.id === a.responsavelId);
                 const variante = VARIANTE_DA_SITUACAO[a.situacao];
@@ -238,27 +238,27 @@ export function HistoricoDaAgenda({
                   <tr
                     key={a.id}
                     data-testid={`linha-${a.id}`}
-                    className="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-3 max-md:py-2.5"
+                    className="max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:gap-y-1 max-lg:px-3 max-lg:py-2.5"
                   >
-                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[13px] max-md:p-0 max-md:text-xs">
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[13px] max-lg:p-0 max-lg:text-xs">
                       {format(comeca, "EEE d", { locale: localeDaData }).toLowerCase()} · {format(comeca, "HH:mm")}
                     </td>
-                    <td className="px-4 py-3.5 max-md:order-first max-md:basis-full max-md:p-0">
+                    <td className="px-4 py-3.5 max-lg:order-first max-lg:basis-full max-lg:p-0">
                       {/* `titulo` é DADO DO OPERADOR; só o fallback é rótulo nosso. */}
                       <Link className="font-semibold underline-offset-4 hover:underline" href={`/app/agenda?compromisso=${a.id}`}>
                         {a.titulo || a.tipo || t("Agendamento")}
                       </Link>
                     </td>
-                    <td className="px-4 py-3.5 max-md:p-0 max-md:text-xs">
+                    <td className="px-4 py-3.5 max-lg:p-0 max-lg:text-xs">
                       {a.quemSeraAtendido ?? (pessoa ? pessoa.nome : "—")}
                     </td>
-                    <td className="px-4 py-3.5 max-md:p-0">
+                    <td className="px-4 py-3.5 max-lg:p-0">
                       <Badge variant={variante} className="shrink-0">
                         {t(ROTULO_DA_SITUACAO[a.situacao])}
                       </Badge>
                     </td>
-                    <td className="px-4 py-2.5 max-md:basis-full max-md:p-0">
-                      <div className="flex items-center justify-end gap-2 max-md:justify-start">
+                    <td className="px-4 py-2.5 max-lg:basis-full max-lg:p-0">
+                      <div className="flex items-center justify-end gap-2 max-lg:justify-start">
                         {aba === "aguardando" && (
                           // PRIMEIRO na ordem: confirmar é o que se faz com a
                           // maioria dos pedidos desta aba.
