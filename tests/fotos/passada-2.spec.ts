@@ -13,8 +13,17 @@
  *
  * Fora de `tests/e2e/` e com configuração própria (`playwright.fotos.config.ts`)
  * de propósito: não entra em nenhuma parte do e2e obrigatório.
+ *
+ * FILTRO (`FOTOS_ROTAS=<arquivo>`, o workflow liga sozinho quando existe
+ * `tests/fotos/rotas-<frente>.txt`): uma linha por foto; vazias e `#` ignoradas.
+ *   /app/inbox                  → rota fixa (qualquer rota do app vale)
+ *   /app/inbox/:id              → o detalhe da lista (o 1º item) + todos os extras
+ *   /app/ai/agents/:id?aba=teste → o detalhe só com aquele extra
+ *   /app/pipelines/:id?lead     → o lead aberto por cima do funil e a página do lead
+ *   vix                         → o Vix aberto (HUD) e o modo guia
+ * Sempre 1440 e 390, claro e escuro.
  */
-import { mkdirSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 import { createClient } from "@supabase/supabase-js";
@@ -135,6 +144,40 @@ const DETALHES: Array<{
   { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/, tabela: "conversations" },
 ];
 
+/** As linhas do filtro, ou `null` (sem filtro: tudo). */
+const FILTRO: string[] | null = (() => {
+  const arq = process.env.FOTOS_ROTAS;
+  if (!arq || !existsSync(arq)) return null;
+  return readFileSync(arq, "utf8")
+    .split(/\r?\n/)
+    .map((l) => l.replace(/#.*$/, "").trim())
+    .filter(Boolean);
+})();
+
+const quer = (linha: string): boolean => FILTRO === null || FILTRO.includes(linha);
+
+/** Rotas fixas a fotografar: as do filtro que não são detalhe nem atalho. */
+function rotasFixas(): string[] {
+  if (FILTRO === null) return ROTAS_FIXAS;
+  return FILTRO.filter((l) => l.startsWith("/") && !l.includes(":id"));
+}
+
+/** O que fotografar de um detalhe: base, extras e (funil) o lead. */
+function pedidoDoDetalhe(d: { lista: string; extras?: string[] }): {
+  base: boolean;
+  extras: string[];
+  lead: boolean;
+} | null {
+  const todos = { base: true, extras: d.extras ?? [], lead: d.lista === "/app/pipelines" };
+  if (FILTRO === null) return todos;
+  const prefixo = `${d.lista}/:id`;
+  const linhas = FILTRO.filter((l) => l === prefixo || l.startsWith(`${prefixo}?`));
+  if (linhas.length === 0) return null;
+  if (linhas.includes(prefixo)) return todos;
+  const extras = linhas.map((l) => l.slice(prefixo.length)).filter((e) => e !== "?lead");
+  return { base: false, extras, lead: linhas.includes(`${prefixo}?lead`) };
+}
+
 const falhas: Array<{ rota: string; largura: number; erro: string }> = [];
 
 function nomeDoArquivo(rota: string, largura: number, tema: string): string {
@@ -221,7 +264,12 @@ async function primeiroIdNoBanco(tabela: string, orgId: string): Promise<string 
       if (id) return id;
     }
   }
-  const linha = await db.from(tabela).select("id").eq("organization_id", orgId).limit(1).maybeSingle();
+  const linha = await db
+    .from(tabela)
+    .select("id")
+    .eq("organization_id", orgId)
+    .limit(1)
+    .maybeSingle();
   return (linha.data as { id: string } | null)?.id ?? null;
 }
 
@@ -233,7 +281,13 @@ async function prepararDados(): Promise<{ orgId: string | null }> {
   const doSeed = (lerCreds() as unknown as { org_id?: string }).org_id ?? null;
   const porNome = doSeed
     ? null
-    : await db.from("organizations").select("id").eq("name", "E2E Test Org").order("created_at").limit(1).maybeSingle();
+    : await db
+        .from("organizations")
+        .select("id")
+        .eq("name", "E2E Test Org")
+        .order("created_at")
+        .limit(1)
+        .maybeSingle();
   const orgId = doSeed ?? (porNome?.data as { id: string } | null)?.id ?? null;
   if (!orgId) {
     falhas.push({ rota: "preparo", largura: 0, erro: "organização 'E2E Test Org' não encontrada" });
@@ -249,7 +303,12 @@ async function prepararDados(): Promise<{ orgId: string | null }> {
       await db
         .from("platform_config")
         .upsert(
-          { chave: "VIX_PAGADOR", valor: "chave_plataforma", eh_segredo: false, semeado_do_env: false },
+          {
+            chave: "VIX_PAGADOR",
+            valor: "chave_plataforma",
+            eh_segredo: false,
+            semeado_do_env: false,
+          },
           { onConflict: "chave" },
         )
     ).error,
@@ -259,7 +318,10 @@ async function prepararDados(): Promise<{ orgId: string | null }> {
     (
       await db
         .from("assistente_estado_da_empresa")
-        .upsert({ organization_id: orgId, ligado: true, isenta: true }, { onConflict: "organization_id" })
+        .upsert(
+          { organization_id: orgId, ligado: true, isenta: true },
+          { onConflict: "organization_id" },
+        )
     ).error,
   );
   // Cabeçalho do inbox com etiquetas: 6 etiquetas no contato da escalação.
@@ -269,7 +331,14 @@ async function prepararDados(): Promise<{ orgId: string | null }> {
       await db
         .from("contacts")
         .update({
-          tags: ["VIP", "Retorno", "Orçamento enviado", "Pós-venda", "Indicação", "Prioridade alta"],
+          tags: [
+            "VIP",
+            "Retorno",
+            "Orçamento enviado",
+            "Pós-venda",
+            "Indicação",
+            "Prioridade alta",
+          ],
         })
         .eq("organization_id", orgId)
         .eq("phone_number", "+5531977776666")
@@ -284,7 +353,13 @@ async function abrirOVixPeloMenu(page: Page, celular: boolean): Promise<boolean>
   // chega depois da 1ª pintura: recarrega até ela existir (no máx. ~60 s).
   for (let tentativa = 0; tentativa < 6; tentativa++) {
     if (celular) break;
-    if (await entrada.first().isVisible({ timeout: 10_000 }).catch(() => false)) break;
+    if (
+      await entrada
+        .first()
+        .isVisible({ timeout: 10_000 })
+        .catch(() => false)
+    )
+      break;
     await page.reload();
     await assentar(page);
   }
@@ -342,10 +417,13 @@ test.describe.serial("fotos da 2ª passada", () => {
       const page = await contexto.newPage();
       await loginComoDono(page, lerCreds());
 
-      for (const rota of ROTAS_FIXAS) await fotografar(page, rota, largura);
+      for (const rota of rotasFixas()) await fotografar(page, rota, largura);
 
       for (const d of DETALHES) {
-        const doBanco = d.tabela && orgId ? await primeiroIdNoBanco(d.tabela, orgId).catch(() => null) : null;
+        const pedido = pedidoDoDetalhe(d);
+        if (!pedido) continue;
+        const doBanco =
+          d.tabela && orgId ? await primeiroIdNoBanco(d.tabela, orgId).catch(() => null) : null;
         const href = doBanco
           ? `${d.lista}/${doBanco}`
           : await primeiroDetalhe(page, d.lista, d.padrao);
@@ -354,10 +432,11 @@ test.describe.serial("fotos da 2ª passada", () => {
           continue;
         }
         const base = href.split("?")[0]!;
-        await fotografar(page, base, largura);
-        for (const extra of d.extras ?? []) await fotografar(page, `${base}${extra}`, largura);
+        if (pedido.base) await fotografar(page, base, largura);
+        for (const extra of pedido.extras) await fotografar(page, `${base}${extra}`, largura);
         // Lead aberto por cima do funil (?lead=) e a página do lead.
-        if (d.lista === "/app/pipelines") {
+        if (pedido.lead) {
+          if (!pedido.base) await fotografar(page, base, largura);
           const lead = await page
             .$$eval("a[href*='lead=']", (as) => as.map((a) => a.getAttribute("href") ?? ""))
             .catch(() => [] as string[]);
@@ -371,34 +450,36 @@ test.describe.serial("fotos da 2ª passada", () => {
       }
 
       // O Vix aberto (HUD em tela cheia), pelo "Perguntar ao Vix" do menu.
-      try {
-        await page.goto("/app/inbox", { timeout: 45_000 });
-        await assentar(page);
-        if (await abrirOVixPeloMenu(page, largura === 390)) {
+      if (quer("vix")) {
+        try {
+          await page.goto("/app/inbox", { timeout: 45_000 });
           await assentar(page);
-          await fotografarAqui(page, "vix-aberto", largura);
-          // Modo guia, quando a implantação oferece "Me leva até lá".
-          const guia = page.getByRole("button", { name: "Me leva até lá" }).first();
-          if (await guia.isVisible({ timeout: 3_000 }).catch(() => false)) {
-            await guia.click();
+          if (await abrirOVixPeloMenu(page, largura === 390)) {
             await assentar(page);
-            await fotografarAqui(page, "vix-modo-guia", largura);
+            await fotografarAqui(page, "vix-aberto", largura);
+            // Modo guia, quando a implantação oferece "Me leva até lá".
+            const guia = page.getByRole("button", { name: "Me leva até lá" }).first();
+            if (await guia.isVisible({ timeout: 3_000 }).catch(() => false)) {
+              await guia.click();
+              await assentar(page);
+              await fotografarAqui(page, "vix-modo-guia", largura);
+            } else {
+              falhas.push({
+                rota: "vix-modo-guia",
+                largura,
+                erro: "sem 'Me leva até lá' nesta conta",
+              });
+            }
           } else {
             falhas.push({
-              rota: "vix-modo-guia",
+              rota: "vix-aberto",
               largura,
-              erro: "sem 'Me leva até lá' nesta conta",
+              erro: "'Perguntar ao Vix' não abriu o painel",
             });
           }
-        } else {
-          falhas.push({
-            rota: "vix-aberto",
-            largura,
-            erro: "'Perguntar ao Vix' não abriu o painel",
-          });
+        } catch (erro) {
+          falhas.push({ rota: "vix-aberto", largura, erro: String(erro).slice(0, 300) });
         }
-      } catch (erro) {
-        falhas.push({ rota: "vix-aberto", largura, erro: String(erro).slice(0, 300) });
       }
 
       await contexto.close();
