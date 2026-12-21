@@ -1,0 +1,14 @@
+# Filtro do branch fidelidade/agenda-propostas
+/app/proposals
+/app/proposals/:id
+/app/proposals/novo
+/app/settings/tenant/proposals
+/app/settings/tenant/proposals/modelos
+/app/tasks
+/app/tasks/planos
+/app/agenda
+/app/agenda?view=day
+/app/agenda?view=month
+/app/agenda/avisos
+/app/agenda/lista-de-espera
+/app/settings/tenant/agenda
