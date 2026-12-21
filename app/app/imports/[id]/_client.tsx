@@ -1,5 +1,7 @@
 "use client";
 
+import { CaretLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Card } from "@/components/ui/card";
@@ -38,15 +40,23 @@ export function ImportDetailClient({ id }: { id: string }) {
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
       <div>
-        <Link href="/app/imports" className="text-sm text-muted-foreground hover:underline">
-          ← {t("Importações")}
+        <Link
+          href="/app/imports"
+          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
+        >
+          <CaretLeft size={14} aria-hidden />
+          {t("Importações")}
         </Link>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{batch.filename as string}</h1>
-        <p className="text-sm text-muted-foreground">
-          {batch.status as string} · {batch.successful_rows as number} {t("certas")} ·{" "}
-          {batch.conflict_rows as number} {t("conflitos")} · {batch.failed_rows as number} {t("falhas")}
-        </p>
       </div>
+      <CabecalhoDaTela
+        titulo={batch.filename as string}
+        subtitulo={
+          <>
+            {batch.status as string} · {batch.successful_rows as number} {t("certas")} ·{" "}
+            {batch.conflict_rows as number} {t("conflitos")} · {batch.failed_rows as number} {t("falhas")}
+          </>
+        }
+      />
 
       <label className="flex items-center gap-2 text-sm">
         <input
