@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import { FlowsList } from "../followups/_components/FlowsList";
 import { ComoUsar } from "./_components/ComoUsar";
-import { CabecalhoDaPagina } from "../_components/visual";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 

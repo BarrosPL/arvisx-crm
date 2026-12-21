@@ -35,7 +35,7 @@ const DESENHO: Record<string, { secao: Secao; nome: string; ordem: number }> = {
   "/app/ai/providers": { secao: "Ensinar", nome: "Provedores", ordem: 4 },
   "/app/ai/cases": { secao: "Acompanhar", nome: "Casos", ordem: 0 },
   "/app/ai/inbox": { secao: "Acompanhar", nome: "Central de avisos", ordem: 1 },
-  "/app/ai/proposals": { secao: "Acompanhar", nome: "Propostas da IA", ordem: 2 },
+  "/app/ai/proposals": { secao: "Acompanhar", nome: "Sugestões da IA", ordem: 2 },
   "/app/ai/runs": { secao: "Acompanhar", nome: "Execuções", ordem: 3 },
   "/app/ai/usage": { secao: "Acompanhar", nome: "Uso de IA", ordem: 4 },
   "/app/ai/evolution": { secao: "Acompanhar", nome: "Evolução", ordem: 5 },

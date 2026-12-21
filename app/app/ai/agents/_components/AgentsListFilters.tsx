@@ -1,7 +1,7 @@
 "use client";
 import { Input } from "@/components/ui/input";
 import { MagnifyingGlass } from "@/lib/ui/icons";
-import { Chip } from "../../_components/visual";
+import { Chip } from "@/components/ui/chip";
 import { useT } from "@/hooks/i18n/useT";
 import type { AgentStatus } from "./AgentStatusBadge";
 

@@ -26,7 +26,7 @@ import {
 } from "@/components/ai/ChaveDeConhecimento";
 import { StatusDaBase } from "@/components/ai/StatusDaBase";
 import type { AgenteQueUsa } from "@/lib/ai/knowledge/agentes-que-usam";
-import { CabecalhoDaPagina } from "../../_components/visual";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export type { AgenteQueUsa };
 

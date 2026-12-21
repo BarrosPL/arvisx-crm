@@ -3,7 +3,8 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Plus } from "@/lib/ui/icons";
-import { Aviso, CabecalhoDaPagina } from "../../_components/visual";
+import { Aviso } from "@/components/ui/aviso";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { useT } from "@/hooks/i18n/useT";
 import { useAgentsList } from "@/hooks/ai/useAgents";
 import type { AgentRow } from "@/hooks/ai/useAgent";

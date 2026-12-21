@@ -5,7 +5,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
-import { CabecalhoDaPagina } from "../_components/visual";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { AbasDosFollowups } from "./_components/AbasDosFollowups";
 import { FlowsList } from "./_components/FlowsList";
 import { QueueTab } from "./_components/QueueTab";

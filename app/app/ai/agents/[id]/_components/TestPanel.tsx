@@ -20,7 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Aviso } from "../../../_components/visual";
+import { Aviso } from "@/components/ui/aviso";
 
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";

@@ -15,7 +15,7 @@ import type { AgentRow } from "@/hooks/ai/useAgent";
 import { CHAVE_DE_CONFIG } from "@/lib/ai/equipe-pronta/constantes";
 import { AgentsList } from "./_components/AgentsList";
 import { EquipeProntaDestaque } from "./_components/EquipeProntaDestaque";
-import { Aviso } from "../_components/visual";
+import { Aviso } from "@/components/ui/aviso";
 import { logger } from "@/lib/logger";
 
 export const dynamic = "force-dynamic";

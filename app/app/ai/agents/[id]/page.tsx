@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 
-import { CabecalhoDaPagina } from "../../_components/visual";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { CaretLeft } from "@/lib/ui/icons";
 

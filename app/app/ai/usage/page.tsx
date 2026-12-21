@@ -5,7 +5,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
 import { BudgetCard } from "@/components/ai/BudgetCard";
 import { IaDoPlano } from "@/components/cobranca/IaDoPlano";
-import { CabecalhoDaPagina } from "../_components/visual";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { Card } from "@/components/ui/card";
 import { lerIaDoPlanoParaATela } from "@/lib/cobranca/ia-do-plano";
 import { createAdminClient } from "@/lib/supabase/admin";
