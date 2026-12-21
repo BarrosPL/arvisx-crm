@@ -2349,3 +2349,22 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 #### Acompanhamento encerrado (1)
 
 - [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``
+
+## Progresso da fidelidade — 21/12 (ia-vix)
+
+Branch `fidelidade/ia-vix`. Só o desktop (1440) foi conferido. **celular: aguarda protótipo mobile.**
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| `/app/ai` ↔ `#/ia` | em andamento: NavHub eyebrow da casca, seções Montar/Ensinar/Acompanhar; falta conferir a foto depois do respiro novo e o cartão do Vix (`#/ia/vix`, sem tela no app) |
+| `/app/ai/agents` ↔ `#/agentes` | em andamento: estrutura igual na foto do run 50891654855 (Configurar, abas, cartão com conversas, versão, "há X"); falta o retoque fino de espaçamento |
+| Editor do agente ↔ `#/agentes/lia`, `#/agentes/a2` | em andamento: seletor de operação, papéis em abas e aba "Propostas" feitos; falta a foto depois da correção |
+| Novo agente ↔ `#/agentes/novo` | não começado |
+| Agente de voz ↔ `#/agentes/voz` | não começado |
+| Conhecimento ↔ `#/agentes/conhecimento`, `#/ia/conhecimento` | em andamento: abas e Configurar feitos; falta conferir com material (estado com dados) |
+| Follow-ups e Fila ↔ `#/ia/followups` | em andamento: estrutura igual na foto do run 50882052354 (abas de Automações, Fila com contador, menu ⋯, vN); falta a foto com o banco completo |
+| Fluxos de atendimento ↔ `#/atendimento/fluxos` | em andamento: coluna Etapas, menu ⋯ e abas Setores/Distribuição/Fluxos feitos; falta a foto |
+| Uso de IA ↔ `#/ia/uso` | em andamento: quase igual no run 50882052354 (Editar limite no cabeçalho, indicadores sem caixa); falta a largura dos seletores |
+| Skills, Memória, Roteadores, Credenciais, Provedores, Casos, Execuções ↔ `#/agentes/*` | em andamento: título e frase do protótipo, Configurar e abas da área feitos; falta a foto |
+| Propostas da IA, Central de avisos, Evolução, Equipe pronta ↔ `#/ia/*` | em andamento: título e frase do protótipo feitos; falta a foto |
+| Vix aberto e modo guia ↔ `vix-hud` | em andamento: cartões Saúde do sistema e Agentes com dado real no run 50891654855 (claro e escuro); "O que posso pedir" fica abaixo da implantação, fora da área visível; falta "Seu teste" com assinatura em teste e o cabeçalho/rodapé do desenho |
