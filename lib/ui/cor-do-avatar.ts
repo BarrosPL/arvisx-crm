@@ -7,22 +7,24 @@
  * anonimizado ou ainda carregando) fica o cinza neutro do tema — a função
  * devolve `null` e quem chama mantém a classe de sempre.
  *
- * A paleta é a do protótipo (cores dos contatos de exemplo, todas escuras o
- * bastante para letra branca passar do contraste AA em 13px semibold).
+ * As doze cores são tokens de `app/globals.css` (`--color-avatar-1..12`, letra
+ * em `--color-avatar-fg`): a paleta é a do protótipo, todas escuras o bastante
+ * para letra branca passar do contraste AA em 13px semibold. Aqui só se escolhe
+ * QUAL delas; o valor mora no CSS.
  */
 export const PALETA_DO_AVATAR = [
-  "#B14E3A",
-  "#3F6E9C",
-  "#8E4F8B",
-  "#2F6B5E",
-  "#7A5A2E",
-  "#6A5A9E",
-  "#2E7E86",
-  "#9B6B1E",
-  "#4F6286",
-  "#A8475B",
-  "#3D7F5A",
-  "#3B5BA9",
+  "var(--color-avatar-1)",
+  "var(--color-avatar-2)",
+  "var(--color-avatar-3)",
+  "var(--color-avatar-4)",
+  "var(--color-avatar-5)",
+  "var(--color-avatar-6)",
+  "var(--color-avatar-7)",
+  "var(--color-avatar-8)",
+  "var(--color-avatar-9)",
+  "var(--color-avatar-10)",
+  "var(--color-avatar-11)",
+  "var(--color-avatar-12)",
 ] as const;
 
 export function corDoAvatar(id: string | null | undefined): string | null {
@@ -32,8 +34,8 @@ export function corDoAvatar(id: string | null | undefined): string | null {
   return PALETA_DO_AVATAR[h % PALETA_DO_AVATAR.length] ?? null;
 }
 
-/** Estilo pronto para o `AvatarFallback`: fundo na cor do contato, letra branca. */
+/** Estilo pronto para o `AvatarFallback`: fundo na cor do contato, letra do token. */
 export function estiloDoAvatar(id: string | null | undefined): { backgroundColor: string; color: string } | undefined {
   const cor = corDoAvatar(id);
-  return cor ? { backgroundColor: cor, color: "#ffffff" } : undefined;
+  return cor ? { backgroundColor: cor, color: "var(--color-avatar-fg)" } : undefined;
 }
