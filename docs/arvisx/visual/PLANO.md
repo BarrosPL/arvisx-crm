@@ -2346,3 +2346,26 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 #### Acompanhamento encerrado (1)
 
 - [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``
+
+## Progresso da fidelidade — 21/12 (operacao)
+
+Branch `fidelidade/operacao`. Fotos do app com o banco completo: run 50885360053 (antes dos últimos ajustes). Nenhuma tela foi dada como IGUAL: os ajustes depois desse run ainda não têm foto conferida.
+
+| Tela (app ↔ protótipo) | Estado |
+| --- | --- |
+| `/app/radar` ↔ `#/radar` | em andamento: contadores 150px, nome de quem atende e linha 14px feitos; falta conferir a foto nova |
+| `/app/templates` ↔ `#/respostas` | em andamento: busca, confirmação de Excluir grupo e atalho sem "//" feitos; falta o ícone do vazio e a foto nova |
+| `/app/connections` (+`/nova`) ↔ `#/conexoes`, `#/conexoes/nova` | em andamento: Adicionar canal, Novo canal, Configurar da área e seções do cartão (títulos, ícones, interruptor à direita) feitos; falta conferir a foto; oficial, social, voz e modelos não começados |
+| `/app/campaigns` (+`:id`) ↔ `#/campanhas`, `#/campanhas/c3` | em andamento: etiquetas com bolinha, datas dd/mm, select, contadores 150px, "Progresso do envio", chips do kit feitos; nova e configuração não começados |
+| `/app/cadencias` ↔ `#/cadencias` | em andamento: etiquetas, aviso e "Desativada" conferidos no run 50885360053; título do `.kitem` 18px (é do `ItemDaGrade` da casca, o protótipo usa 16px); construtor `c1` não começado |
+| `/app/automacoes`, `/automacoes/webhooks`, `/automacoes/followups` ↔ `#/automacoes…` | em andamento: rotas, redirects, abas e Configurar da área feitos; falta a foto; designer não começado |
+| `/app/cold-call` ↔ `#/cold-call` | em andamento: fila e estados sem funil/erro no kit; o banco das fotos não tem funil de cold call, então a fila não tem foto; ligar e concluída não começados |
+| `/app/integrations/nuvemshop` ↔ `#/integracoes/nuvemshop` | em andamento: cabeçalho e ícone feitos; falta a foto |
+| `/app/activities` ↔ `#/atividades` | em andamento: contadores `.stat` e cartões do kit feitos; falta a foto |
+| `/app/calls` ↔ `#/chamadas` | em andamento: ícone em Nova ligação e etiquetas coloridas feitos; o banco das fotos não tem chamadas; `k1` não começado |
+| `/app/imports` ↔ `#/importacoes` | em andamento: Importar arquivo em gaveta, etiquetas e números à direita feitos; detalhe `i1` não começado |
+| `/app/products` ↔ `#/produtos` | em andamento: tabela com ⋯, busca, janela de importar e cartão do feed feitos; falta a foto |
+| `/app/prospecting` ↔ `#/prospeccao` | não começado (só a foto) |
+| `/app/ads/meta`, `/app/integracao-dados`, `/app/extensions`, `/app/comandas`, `/app/honorarios`, `/app/operacao` | não começados |
+
+Celular: aguarda protótipo mobile.
