@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { Aviso } from "@/components/ui/aviso";
+import { Button } from "@/components/ui/button";
 import { FaixaDoTesteGratis } from "@/components/cobranca/FaixaDoTesteGratis";
 import { useT } from "@/hooks/i18n/useT";
 import type { FaixaDaCobranca as Faixa } from "@/lib/cobranca/faixa";
@@ -22,7 +24,6 @@ export function FaixaDaCobranca({ faixa, fuso = null }: { faixa: Exclude<Faixa, 
   if (faixa.tipo === "teste") return <FaixaDoTesteGratis dias={faixa.dias} />;
 
   const urgente = faixa.tipo === "atraso" || faixa.tipo === "teste_acabou" || faixa.tipo === "avise_o_admin";
-  const estilo = urgente || faixa.tipo === "cancelada" ? "border-error-fg/30 bg-error-bg text-error-fg" : "border-info-fg/30 bg-info-bg text-info-fg";
   const texto =
     faixa.tipo === "atraso"
       ? faixa.desde
@@ -36,21 +37,28 @@ export function FaixaDaCobranca({ faixa, fuso = null }: { faixa: Exclude<Faixa, 
             ? t("Sua assinatura termina em {data}.").replace("{data}", dia(faixa.ate))
             : t("Sua assinatura foi cancelada.");
   const linkSeguro = faixa.tipo === "atraso" ? linkDePagamentoSeguro(faixa.link) : null;
+  const rotulo = t(faixa.tipo === "atraso" ? "Pagar agora" : faixa.tipo === "teste_acabou" ? "Assinar" : "Assinar de novo");
   const acao =
-    faixa.tipo === "avise_o_admin" ? null : linkSeguro ? (
-      <a href={linkSeguro} target="_blank" rel="noopener noreferrer" className="font-semibold underline">
-        {t("Pagar agora")}
-      </a>
+    faixa.tipo === "avise_o_admin" ? undefined : linkSeguro ? (
+      <Button asChild size="sm">
+        <a href={linkSeguro} target="_blank" rel="noopener noreferrer">{t("Pagar agora")}</a>
+      </Button>
     ) : (
-      <Link href={PAINEL} className="font-semibold underline">
-        {t(faixa.tipo === "atraso" ? "Pagar agora" : faixa.tipo === "teste_acabou" ? "Assinar" : "Assinar de novo")}
-      </Link>
+      <Button asChild size="sm">
+        <Link href={PAINEL}>{rotulo}</Link>
+      </Button>
     );
 
+  // Desenho do protótipo (`#/estados`): o `.notice` com a frase em título e o
+  // botão principal embaixo. Atraso e conta parada são perigo; o resto, aviso.
   return (
-    <div role={urgente ? "alert" : "status"} className={`flex flex-wrap items-center justify-center gap-3 border-b px-4 py-2 text-sm ${estilo}`}>
-      <span>{texto}</span>
-      {acao}
+    <div className="bg-bg px-4 pt-3 last:pb-3">
+      <Aviso
+        tipo={urgente || faixa.tipo === "cancelada" ? "danger" : "warning"}
+        role={urgente ? "alert" : "status"}
+        titulo={texto}
+        acoes={acao}
+      />
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
-import { Eye, ChartBar, Warning } from "@/lib/ui/icons";
+import { ChartBar, Warning } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -43,13 +43,7 @@ export function PreviewPanel({ requestId }: PreviewPanelProps) {
 
   return (
     <>
-      <Button
-        variant="outline"
-        size="sm"
-        onClick={() => setOpen(true)}
-        className="gap-2"
-      >
-        <Eye size={16} aria-hidden />
+      <Button variant="secondary" size="sm" onClick={() => setOpen(true)}>
         {t("Pré-visualizar dados")}
       </Button>
 

@@ -61,7 +61,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
 
 import { Comandas } from "@/app/app/comandas/_client";
-import { ListaDeLancamentos } from "@/app/app/faturamento/_lancamentos";
+import { NovoLancamento } from "@/app/app/faturamento/_lancamentos";
 import { Parcelas } from "@/app/app/honorarios/_parcelas";
 import { Recorrencias } from "@/app/app/settings/tenant/financeiro/_recorrencias";
 import {
@@ -157,14 +157,12 @@ describe("faturamento — o lançamento avulso é lido na moeda da organização
   const montar = (moeda: string) => {
     const onCriar = vi.fn();
     renderRTL(
-      <ListaDeLancamentos
-        lancamentos={[]}
+      <NovoLancamento
+        aberto
+        onAbertoChange={vi.fn()}
         contas={[{ id: "conta-1", name: "Caixa" }]}
         moeda={moeda}
-        podeLancar
         onCriar={onCriar}
-        onPagar={vi.fn()}
-        onRemover={vi.fn()}
       />,
     );
     return onCriar;

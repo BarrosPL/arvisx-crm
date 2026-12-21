@@ -3,9 +3,14 @@ import { useState } from "react";
 import Link from "next/link";
 
 import { useT } from "@/hooks/i18n/useT";
-import { distanciaDoPrazo } from "@/lib/lgpd/contagem-do-prazo";
+import { useQuery } from "@tanstack/react-query";
+
+import { apiClient } from "@/lib/api/client";
+import { rotuloDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
+import { diasDeAtraso, horasAteOFimDoPrazo } from "@/lib/lgpd/sla";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Aviso } from "@/components/ui/aviso";
 import { Card } from "@/components/ui/card";
 import {
   Select,
@@ -23,7 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Warning } from "@/lib/ui/icons";
+import { CaretLeft, CaretRight, Warning } from "@/lib/ui/icons";
 import {
   useLgpdRequests,
   type LgpdRequestStatus,
@@ -34,47 +39,65 @@ import { SlaBanner } from "./SlaBanner";
 
 // ── Label helpers ─────────────────────────────────────────────────────────────
 
+// Rótulos do protótipo (`#/lgpd`): Exportação e Anonimização.
 const TYPE_LABELS: Record<LgpdRequestType, string> = {
-  redact: "Anonimização cliente",
-  data_request: "Solicitação dados",
-  store_redact: "Anonimização tenant",
+  redact: "Anonimização",
+  data_request: "Exportação",
+  store_redact: "Anonimização da empresa",
 };
 
 const STATUS_LABELS: Record<LgpdRequestStatus, string> = {
   received: "Recebido",
-  processing: "Processando",
-  completed: "Concluído",
+  processing: "Em análise",
+  completed: "Entregue",
   failed: "Falhou",
   pending_review: "Revisão pendente",
 };
 
-const STATUS_VARIANT: Record<
-  LgpdRequestStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  received: "secondary",
-  processing: "secondary",
-  completed: "default",
-  failed: "destructive",
-  pending_review: "outline",
+const STATUS_VARIANT: Record<LgpdRequestStatus, "neutral" | "info" | "success" | "error" | "warning"> = {
+  received: "neutral",
+  processing: "info",
+  completed: "success",
+  failed: "error",
+  pending_review: "warning",
 };
 
-const SLA_VARIANT: Record<
-  SlaBucket,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  overdue: "destructive",
-  critical: "destructive",
-  warning: "outline",
-  ok: "default",
+const SLA_VARIANT: Record<SlaBucket, "error" | "warning" | "success"> = {
+  overdue: "error",
+  critical: "error",
+  warning: "warning",
+  ok: "success",
 };
 
 const SLA_LABELS: Record<SlaBucket, string> = {
   overdue: "Vencido",
   critical: "Crítico",
   warning: "Alerta",
-  ok: "OK",
+  ok: "No prazo",
 };
+
+/**
+ * O selo da coluna SLA do protótipo: "5 d restantes", "2 d em atraso" ou
+ * "vence hoje". A virada do atraso é a mesma de `distanciaDoPrazo`.
+ */
+function seloDoPrazo(dueAt: string | null, t: (texto: string) => string): string {
+  if (!dueAt) return "—";
+  const horas = horasAteOFimDoPrazo(dueAt, new Date());
+  if (horas === null) return "—";
+  const atraso = diasDeAtraso(dueAt, new Date());
+  if (atraso > 0) return t("{n} d em atraso").replace("{n}", String(atraso));
+  if (horas < 24) return t("vence hoje");
+  return t("{n} d restantes").replace("{n}", String(Math.floor(horas / 24)));
+}
+
+/** A coluna Vence do protótipo: "16/12", ou "hoje". */
+function diaDoPrazo(dueAt: string | null, t: (texto: string) => string): string {
+  if (!dueAt) return "—";
+  const horas = horasAteOFimDoPrazo(dueAt, new Date());
+  if (horas !== null && horas >= 0 && horas < 24) return t("hoje");
+  const [, mes, dia] = dueAt.slice(0, 10).split("-");
+  return dia && mes ? `${dia}/${mes}` : dueAt;
+}
 
 // ── Date helpers ──────────────────────────────────────────────────────────────
 
@@ -130,14 +153,32 @@ export function RequestsTable({
   const q = useLgpdRequests({ status, type, sla_bucket: slaBucket, page, limit: 25 });
   const rows = q.data?.data ?? [];
   const meta = q.data?.meta;
+  const paginas = meta ? Math.max(1, Math.ceil(meta.total / (meta.limit || 25))) : 1;
+
+  // O Sujeito do protótipo é o NOME do titular: o contato da linha, buscado em
+  // lote. Sem contato (pedido de loja externa), fica o identificador de antes.
+  const idsDosContatos = [...new Set(rows.map((r) => r.contact_id).filter((id): id is string => !!id))].sort();
+  const contatos = useQuery({
+    queryKey: ["contacts", "para-lgpd", idsDosContatos],
+    enabled: idsDosContatos.length > 0,
+    queryFn: async ({ signal }) => {
+      const params = new URLSearchParams({ limit: String(idsDosContatos.length) });
+      for (const id of idsDosContatos) params.append("id", id);
+      const { data } = await apiClient.get<{ data: Array<ContatoNomeavel & { id: string }> }>(
+        `/api/v1/contacts?${params}`,
+        { signal },
+      );
+      return Object.fromEntries(data.map((c) => [c.id, c])) as Record<string, ContatoNomeavel>;
+    },
+  });
 
   return (
     <div className="flex flex-col gap-4">
       {/* SLA Banner — shown based on full current page data */}
       {!q.isLoading && rows.length > 0 && <SlaBanner requests={rows} />}
 
-      {/* Toolbar */}
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
+      {/* Toolbar: os três filtros e o "Limpar filtros" à direita (protótipo). */}
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={status ?? ALL}
           onValueChange={(v) => {
@@ -145,7 +186,7 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[170px]">
+          <SelectTrigger className="h-10 w-auto min-w-[140px]">
             <SelectValue placeholder={t("Status: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -165,7 +206,7 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[200px]">
+          <SelectTrigger className="h-10 w-auto min-w-[140px]">
             <SelectValue placeholder={t("Tipo: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -183,7 +224,7 @@ export function RequestsTable({
             setPage(1);
           }}
         >
-          <SelectTrigger className="h-9 w-[160px]">
+          <SelectTrigger className="h-10 w-auto min-w-[120px]">
             <SelectValue placeholder={t("SLA: todos")} />
           </SelectTrigger>
           <SelectContent>
@@ -191,14 +232,15 @@ export function RequestsTable({
             <SelectItem value="overdue">{t(SLA_LABELS.overdue)}</SelectItem>
             <SelectItem value="critical">{t(SLA_LABELS.critical)}</SelectItem>
             <SelectItem value="warning">{t(SLA_LABELS.warning)}</SelectItem>
-            <SelectItem value="ok">{SLA_LABELS.ok}</SelectItem>
+            <SelectItem value="ok">{t(SLA_LABELS.ok)}</SelectItem>
           </SelectContent>
         </Select>
 
-        {(status || type || slaBucket) && (
-          <Button
+        <Button
             variant="ghost"
             size="sm"
+            className="ml-auto text-text"
+            disabled={!(status || type || slaBucket)}
             onClick={() => {
               setStatus(undefined);
               setType(undefined);
@@ -208,13 +250,6 @@ export function RequestsTable({
           >
             {t("Limpar filtros")}
           </Button>
-        )}
-
-        {meta && (
-          <span className="ml-auto text-xs text-muted-foreground">
-            {meta.total} {t(meta.total === 1 ? "solicitação" : "solicitações")}
-          </span>
-        )}
       </div>
 
       {/* Table */}
@@ -222,13 +257,12 @@ export function RequestsTable({
         <Table className="max-md:block">
           <TableHeader className="max-md:hidden">
             <TableRow>
-              <TableHead className="w-[90px]">ID</TableHead>
-              <TableHead>{t("Tipo")}</TableHead>
               <TableHead>{t("Sujeito")}</TableHead>
+              <TableHead>{t("Tipo")}</TableHead>
+              <TableHead>{t("Status")}</TableHead>
               <TableHead>{t("Recebido")}</TableHead>
               <TableHead>{t("Vence")}</TableHead>
               <TableHead>SLA</TableHead>
-              <TableHead>{t("Status")}</TableHead>
               <TableHead className="w-[60px]" />
             </TableRow>
           </TableHeader>
@@ -236,7 +270,7 @@ export function RequestsTable({
             {q.isLoading ? (
               Array.from({ length: 8 }).map((_, i) => (
                 <TableRow key={i}>
-                  {Array.from({ length: 8 }).map((__, j) => (
+                  {Array.from({ length: 7 }).map((__, j) => (
                     <TableCell key={j}>
                       <Skeleton className="h-4 w-full" />
                     </TableCell>
@@ -245,7 +279,7 @@ export function RequestsTable({
               ))
             ) : q.isError ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center">
+                <TableCell colSpan={7} className="text-center">
                   <div className="flex flex-col items-center gap-2 py-8 text-sm text-muted-foreground">
                     <Warning size={24} weight="fill" className="text-error-fg" aria-hidden />
                     <p>{t("Erro ao carregar solicitações.")}</p>
@@ -257,7 +291,7 @@ export function RequestsTable({
               </TableRow>
             ) : rows.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={8} className="text-center">
+                <TableCell colSpan={7} className="text-center">
                   <div className="flex flex-col items-center gap-2 py-12 text-sm text-muted-foreground">
                     <Warning size={32} weight="thin" aria-hidden />
                     <p className="font-medium">{t("Nenhuma solicitação LGPD")}</p>
@@ -269,53 +303,47 @@ export function RequestsTable({
               </TableRow>
             ) : (
               rows.map((r) => {
-                const due = distanciaDoPrazo(r.due_at, t);
-                const subject = r.external_customer_id
-                  ? r.external_customer_id.slice(0, 16)
-                  : r.contact_id
-                    ? `ctt:${r.contact_id.slice(0, 8)}`
-                    : "—";
+                const subject = r.contact_id
+                  ? contatos.data?.[r.contact_id]
+                    ? rotuloDoContato(contatos.data[r.contact_id], t)
+                    : `ctt:${r.contact_id.slice(0, 8)}`
+                  : r.external_customer_id
+                    ? r.external_customer_id.slice(0, 16)
+                    : t("Sem nome no cadastro");
 
                 return (
                   <TableRow
                     key={r.id}
+                    title={r.id}
                     className="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-4 max-md:py-2"
                   >
-                    <TableCell className="font-mono text-xs text-muted-foreground max-md:hidden">
-                      {r.id.slice(0, 8)}
-                    </TableCell>
-                    <TableCell className="max-md:p-0">
-                      <Badge variant="secondary" className="whitespace-nowrap text-xs">
-                        {t(TYPE_LABELS[r.request_type] ?? r.request_type)}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="max-w-[140px] truncate font-mono text-xs max-md:order-first max-md:max-w-none max-md:basis-full max-md:p-0">
+                    <TableCell className="max-w-[220px] truncate max-md:order-first max-md:max-w-none max-md:basis-full max-md:p-0">
                       {subject}
                     </TableCell>
-                    <TableCell className="whitespace-nowrap text-xs text-muted-foreground max-md:hidden">
+                    <TableCell className="whitespace-nowrap max-md:p-0">
+                      {t(TYPE_LABELS[r.request_type] ?? r.request_type)}
+                    </TableCell>
+                    <TableCell className="max-md:p-0">
+                      <Badge variant={STATUS_VARIANT[r.status]} className="whitespace-nowrap">
+                        {t(STATUS_LABELS[r.status] ?? r.status)}
+                      </Badge>
+                    </TableCell>
+                    <TableCell className="whitespace-nowrap max-md:hidden">
                       {fmtRelative(r.received_at, t)}
                     </TableCell>
                     <TableCell
                       data-rotulo={t("Vence")}
-                      className={`whitespace-nowrap text-xs font-medium max-md:p-0 max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)] ${due.urgent ? "text-error-fg" : "text-muted-foreground"}`}
+                      className="whitespace-nowrap max-md:p-0 max-md:before:mr-1.5 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]"
                     >
-                      {due.label}
-                    </TableCell>
-                    <TableCell className="max-md:hidden">
-                      <Badge variant={SLA_VARIANT[r.sla_bucket]} className="text-xs">
-                        {t(SLA_LABELS[r.sla_bucket])}
-                      </Badge>
+                      {diaDoPrazo(r.due_at, t)}
                     </TableCell>
                     <TableCell className="max-md:p-0">
-                      <Badge
-                        variant={STATUS_VARIANT[r.status]}
-                        className="whitespace-nowrap text-xs"
-                      >
-                        {t(STATUS_LABELS[r.status] ?? r.status)}
+                      <Badge variant={SLA_VARIANT[r.sla_bucket]} className="whitespace-nowrap" title={t(SLA_LABELS[r.sla_bucket])}>
+                        {seloDoPrazo(r.due_at, t)}
                       </Badge>
                     </TableCell>
-                    <TableCell className="max-md:ml-auto max-md:p-0">
-                      <Button asChild size="sm" variant="ghost" className="px-2 text-xs max-md:min-w-11 md:h-7">
+                    <TableCell className="text-right max-md:ml-auto max-md:p-0">
+                      <Button asChild size="sm" variant="secondary" className="max-md:min-w-11 md:h-7">
                         <Link href={`${baseDoPedido}${r.id}`}>{t("Ver")}</Link>
                       </Button>
                     </TableCell>
@@ -327,28 +355,32 @@ export function RequestsTable({
         </Table>
       </Card>
 
-      {/* Pagination */}
-      {meta && (meta.page > 1 || meta.has_more) && (
-        <div className="flex items-center justify-between text-sm">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1 || q.isFetching}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t("Anterior")}
-          </Button>
+      {/* Paginação do protótipo: "Página 1 de 1" à esquerda, Anterior e Próxima à direita. */}
+      {meta && (
+        <div className="flex items-center justify-between gap-3 text-sm">
           <span className="text-xs text-muted-foreground">
-            {t("Página")} {meta.page}
+            {t("Página {p} de {n}").replace("{p}", String(meta.page)).replace("{n}", String(paginas))}
           </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!meta.has_more || q.isFetching}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t("Próxima")}
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={page <= 1 || q.isFetching}
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+            >
+              <CaretLeft aria-hidden />
+              {t("Anterior")}
+            </Button>
+            <Button
+              variant="secondary"
+              size="sm"
+              disabled={!meta.has_more || q.isFetching}
+              onClick={() => setPage((p) => p + 1)}
+            >
+              {t("Próxima")}
+              <CaretRight aria-hidden />
+            </Button>
+          </div>
         </div>
       )}
     </div>

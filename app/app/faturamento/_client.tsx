@@ -21,6 +21,9 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Fragment, useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Button } from "@/components/ui/button";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { Plus } from "@/lib/ui/icons";
 import { RankingsDeNegociosGanhos } from "@/components/relatorios/rankings-de-negocios-ganhos";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
@@ -28,7 +31,7 @@ import { apiClient } from "@/lib/api/client";
 import { rotuloDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
 import { formatCents } from "@/lib/money";
 
-import { ListaDeLancamentos, type Conta, type Lancamento } from "./_lancamentos";
+import { ListaDeLancamentos, NovoLancamento, type Conta, type Lancamento } from "./_lancamentos";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 const CONTATOS_POR_PAGINA = 100;
@@ -104,6 +107,7 @@ export function Faturamento({
 }) {
   const t = useT();
   const qc = useQueryClient();
+  const [lancando, setLancando] = useState(false);
   const [de, setDe] = useState(primeiroDoMes);
   const [ate, setAte] = useState(hoje);
 
@@ -200,27 +204,40 @@ export function Faturamento({
 
   const variasMoedas = blocos.length > 1;
 
+  // Desenho do protótipo (`#/faturamento`): título com o "Lançar" no
+  // cabeçalho, De/Até, os cinco números, os quatro rankings em grade de 2, os
+  // lançamentos do período e, por último, os leads ganhos.
   return (
     <div className="flex flex-col gap-4">
+      <CabecalhoDaPagina
+        titulo={t("Faturamento")}
+        sub={t("Quanto entrou, de que forma, e quanto cada pessoa tem a receber.")}
+        acoes={podeLancar ? (
+          <Button onClick={() => setLancando(true)} data-testid="abrir-lancamento">
+            <Plus aria-hidden />
+            {t("Lançar")}
+          </Button>
+        ) : undefined}
+      />
       <form className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
           {t("De")}
           <input
             type="date"
             value={de}
             data-testid="periodo-de"
             onChange={(e) => setDe(e.target.value)}
-            className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
+            className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
           />
         </label>
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
+        <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
           {t("Até")}
           <input
             type="date"
             value={ate}
             data-testid="periodo-ate"
             onChange={(e) => setAte(e.target.value)}
-            className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
+            className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
           />
         </label>
       </form>
@@ -265,20 +282,27 @@ export function Faturamento({
         dos blocos por moeda porque soma negócios ganhos na moeda da
         organização, e não comandas; ele mesmo declara o que deixou de fora.
       */}
-      <RankingsDeNegociosGanhos de={de} ate={ate} />
-
       <ListaDeLancamentos
         lancamentos={lancamentos.data ?? []}
-        contas={contas.data ?? []}
-        // A moeda da organização é a régua do valor digitado (#3367) — mesma
-        // moeda que ordena os blocos acima. A `currency` gravada na linha ainda
-        // nasce no padrão do banco, BRL (ver #3379).
-        moeda={moedaDaOrg}
         podeLancar={podeLancar}
-        onCriar={(corpo) => criar.mutate(corpo)}
         onPagar={(id) => pagar.mutate(id)}
         onRemover={(id) => remover.mutate(id)}
       />
+
+      <RankingsDeNegociosGanhos de={de} ate={ate} />
+
+      {podeLancar ? (
+        <NovoLancamento
+          aberto={lancando}
+          onAbertoChange={setLancando}
+          contas={contas.data ?? []}
+          // A moeda da organização é a régua do valor digitado (#3367) — mesma
+          // moeda que ordena os blocos acima. A `currency` gravada na linha ainda
+          // nasce no padrão do banco, BRL (ver #3379).
+          moeda={moedaDaOrg}
+          onCriar={(corpo) => criar.mutate(corpo)}
+        />
+      ) : null}
     </div>
   );
 }
@@ -312,23 +336,28 @@ function BlocoDaMoeda({
   const clienteMax = maior(totais.por_cliente.map((c) => c.total_cents));
   return (
     <>
-      {/* `.stats` do protótipo: Faturado, Entrou, Saiu, Saldo e Ticket médio. */}
-      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-5 lg:gap-4">
-        <Cartao titulo={t("Faturado")} valor={formatCents(totais.faturado_cents, moeda)} />
+      {/*
+        `.stats--auto` do protótipo: Faturado (com o resumo das comandas
+        embaixo), Entrou, Saiu, Saldo e Ticket médio, em colunas de 150px.
+      */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5">
+        <Cartao
+          titulo={t("Faturado")}
+          valor={formatCents(totais.faturado_cents, moeda)}
+          detalhe={
+            <span data-testid="resumo-de-comandas">
+              {totais.comandas_finalizadas} {t("comanda(s) finalizada(s)")}
+              {totais.comandas_estornadas > 0
+                ? ` · ${totais.comandas_estornadas} ${t("estornada(s)")}`
+                : ""}
+            </span>
+          }
+        />
         <Cartao titulo={t("Entrou")} valor={formatCents(totais.entradas_cents, moeda)} />
         <Cartao titulo={t("Saiu")} valor={formatCents(totais.saidas_cents, moeda)} />
         <Cartao titulo={t("Saldo")} valor={formatCents(totais.saldo_cents, moeda)} />
         <Cartao titulo={t("Ticket médio")} valor={formatCents(totais.ticket_medio_cents, moeda)} />
       </div>
-
-      <p className="text-sm text-text-muted" data-testid="resumo-de-comandas">
-        {totais.comandas_finalizadas} {t("comanda(s) finalizada(s)")}
-        {totais.comandas_estornadas > 0
-          ? `, ${totais.comandas_estornadas} ${t("estornada(s)")}`
-          : ""}
-        {" · "}
-        {formatCents(totais.faturado_cents, moeda)} {t("faturado")}
-      </p>
 
       {/*
         ⚠️ O FATURADO E O QUE ENTROU PODEM DIFERIR, e isso não é defeito: uma
@@ -370,7 +399,7 @@ function BlocoDaMoeda({
           ))}
         </Tabela>
 
-        <Tabela titulo={t("Comissão")} vazio={t("Nenhuma comissão no período.")}>
+        <Tabela titulo={t("Comissão por pessoa")} vazio={t("Nenhuma comissão no período.")}>
           {totais.por_profissional.map((p) => (
             <Linha
               key={p.attendant_user_id ?? "sem"}
@@ -383,7 +412,7 @@ function BlocoDaMoeda({
           ))}
         </Tabela>
 
-        <Tabela titulo={t("Serviços")} vazio={t("Nenhum item no período.")}>
+        <Tabela titulo={t("Serviços que mais faturaram")} vazio={t("Nenhum item no período.")}>
           {totais.por_servico.map((sv) => (
             <Linha
               key={sv.nome}
@@ -396,7 +425,7 @@ function BlocoDaMoeda({
           ))}
         </Tabela>
 
-        <Tabela titulo={t("Clientes")} vazio={t("Nenhum cliente no período.")}>
+        <Tabela titulo={t("Clientes que mais gastaram")} vazio={t("Nenhum cliente no período.")}>
           {totais.por_cliente.map((c) => (
             <Linha
               key={c.contact_id}
@@ -413,7 +442,10 @@ function BlocoDaMoeda({
   );
 }
 
-/** Uma linha de ranking: nome, barra, valor e, por último, a quantidade (e a fatia). */
+/**
+ * Uma linha de ranking no `.bars` do protótipo: nome, barra e valor. A
+ * quantidade (e a fatia) que o protótipo não mostra fica na dica da linha.
+ */
 function Linha({
   nome,
   detalhe,
@@ -429,30 +461,27 @@ function Linha({
 }) {
   const largura = maior > 0 ? Math.max(2, Math.round((Math.max(0, valor) / maior) * 100)) : 0;
   return (
-    <tr>
-      <td className="py-1.5 pr-3 align-middle">{nome}</td>
-      <td className="w-1/2 py-1.5 pr-3 align-middle" aria-hidden>
-        <span className="block h-2 overflow-hidden rounded-full bg-surface-elevated">
-          <span className="block h-full rounded-full bg-cta" style={{ width: `${largura}%` }} />
-        </span>
-      </td>
-      <td className="py-1.5 text-right align-middle font-semibold tabular-nums">
-        {formatCents(valor, moeda)}
-      </td>
-      <td className="py-1.5 pl-3 text-right align-middle text-xs whitespace-nowrap text-text-subtle tabular-nums">
-        {detalhe}
-      </td>
-    </tr>
+    <li
+      title={detalhe}
+      className="grid grid-cols-[minmax(90px,30%)_1fr_auto] items-center gap-2.5 text-sm"
+    >
+      <span className="truncate text-text-muted">{nome}</span>
+      <span aria-hidden className="block h-2.5 overflow-hidden rounded-full bg-surface-elevated">
+        <span className="block h-full rounded-full bg-cta" style={{ width: `${largura}%` }} />
+      </span>
+      <b className="font-semibold tabular-nums">{formatCents(valor, moeda)}</b>
+    </li>
   );
 }
 
-function Cartao({ titulo, valor }: { titulo: string; valor: string }) {
+function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: React.ReactNode }) {
   return (
-    <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
-      <p className="text-xs font-medium text-text-subtle">{titulo}</p>
-      <p className="font-display text-2xl leading-[1.05] font-semibold tracking-tight tabular-nums lg:text-3xl">
+    <div className="grid content-start gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
+      <span className="text-xs font-medium text-text-subtle">{titulo}</span>
+      <b className="font-display text-2xl leading-[1.05] font-semibold tracking-tight tabular-nums lg:text-3xl">
         {valor}
-      </p>
+      </b>
+      {detalhe ? <em className="text-xs font-semibold not-italic text-text-subtle">{detalhe}</em> : null}
     </div>
   );
 }
@@ -469,11 +498,9 @@ function Tabela({
   const temLinha = Array.isArray(children) ? children.length > 0 : Boolean(children);
   return (
     <section className="rounded-md border border-border bg-surface p-5">
-      <h2 className="mb-3 text-base font-semibold">{titulo}</h2>
+      <h2 className="mb-4 text-base font-semibold">{titulo}</h2>
       {temLinha ? (
-        <table className="w-full text-sm">
-          <tbody>{children}</tbody>
-        </table>
+        <ul className="grid gap-2">{children}</ul>
       ) : (
         <p className="text-sm text-text-muted">{vazio}</p>
       )}

@@ -26,7 +26,7 @@ export default async function LgpdRequestsPage() {
       <header>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Solicitações LGPD")}</h1>
         <p className="mt-1.5 text-sm text-text-muted lg:text-lg">
-          {t("Pedidos de titulares: exportar ou anonimizar dados")}
+          {t("Anonimizações e solicitações de dados de titulares. Apenas admins.")}
         </p>
       </header>
       <RequestsTable />

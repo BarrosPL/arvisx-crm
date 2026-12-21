@@ -57,12 +57,8 @@ describe("lançamentos do período", () => {
           lancamento("l-brl", "BRL", "Aluguel da sala"),
           lancamento("l-eur", "EUR", "Material importado"),
         ]}
-        contas={[]}
-        // A régua de DIGITAÇÃO (#3367) não é o assunto aqui — estas linhas já
-        // gravadas seguem a moeda da própria (#1531); o teste só precisa de uma.
-        moeda="BRL"
+        // Estas linhas já gravadas seguem a moeda da própria (#1531).
         podeLancar={false}
-        onCriar={vi.fn()}
         onPagar={vi.fn()}
         onRemover={vi.fn()}
       />,
@@ -70,13 +66,13 @@ describe("lançamentos do período", () => {
 
   it("o lançamento em real sai em real", () => {
     montar();
-    expect(linhaDe("Aluguel da sala")).toContain("+R$ 50,00");
+    expect(linhaDe("Aluguel da sala")).toContain("R$ 50,00");
   });
 
   it("o lançamento em euro sai em euro, e não em real", () => {
     montar();
     const linha = linhaDe("Material importado");
-    expect(linha).toContain("+50,00 €");
+    expect(linha).toContain("50,00 €");
     expect(linha).not.toContain("R$");
   });
 });

@@ -1062,7 +1062,7 @@ export const NAV_CATALOG = [
   {
     href: "/app/analise/conversas",
     label: "Conversas e vendas",
-    description: "Origem das conversas, funil de compra e negócios ganhos.",
+    description: "Origem das conversas, funil de compra e leads ganhos.",
     icon: "ChartBar",
     group: "analise",
     section: "Os números do período",
@@ -1131,7 +1131,7 @@ export const NAV_CATALOG = [
   {
     href: "/app/ads/google",
     label: "Google Ads",
-    description: "Resultados dos negócios atribuídos ao Google Ads e desempenho da conta de anúncios.",
+    description: "Resultados dos leads atribuídos ao Google Ads e desempenho da conta de anúncios.",
     icon: "Megaphone",
     group: "analise",
     section: "Os números do período",

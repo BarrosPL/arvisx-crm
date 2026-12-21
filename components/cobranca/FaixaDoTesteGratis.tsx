@@ -2,6 +2,8 @@
 
 import Link from "next/link";
 
+import { Aviso } from "@/components/ui/aviso";
+import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { fraseDaFaixa } from "@/lib/cobranca/faixa";
 
@@ -12,15 +14,20 @@ import { fraseDaFaixa } from "@/lib/cobranca/faixa";
  */
 export function FaixaDoTesteGratis({ dias }: { dias: number }) {
   const t = useT();
+  // Desenho do protótipo (`#/estados`): `.notice` de aviso com o título e o
+  // botão principal "Pagar agora", que leva ao painel do plano.
   return (
-    <div
-      role="status"
-      className="flex flex-wrap items-center justify-center gap-2 border-b border-info-fg/30 bg-info-bg px-4 py-2 text-sm text-info-fg"
-    >
-      <span>{t(fraseDaFaixa(dias)).replace("{n}", String(dias))}</span>
-      <Link href="/app/settings/billing" className="font-medium underline">
-        {t("Ver o plano")}
-      </Link>
+    <div className="bg-bg px-4 pt-3 last:pb-3">
+      <Aviso
+        tipo="warning"
+        role="status"
+        titulo={t(fraseDaFaixa(dias)).replace("{n}", String(dias)).replace(/\.$/, "")}
+        acoes={
+          <Button asChild size="sm">
+            <Link href="/app/settings/billing">{t("Pagar agora")}</Link>
+          </Button>
+        }
+      />
     </div>
   );
 }
