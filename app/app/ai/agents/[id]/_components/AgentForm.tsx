@@ -1314,10 +1314,10 @@ export function AgentForm(props: Props) {
         vocabulário interno; quem configura pensa em "quem fala com meu cliente" e
         "quem organiza minha casa".
       */}
-      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
-      <h2 className="text-base font-semibold">{t("Papéis do agente")}</h2>
+      {/* Protótipo `#/agentes/<id>`: os papéis são uma faixa de abas (fio embaixo
+          da atual), sem cartão nem título. */}
       <div
-        className="flex flex-wrap gap-2"
+        className="flex max-w-full gap-1 overflow-x-auto border-b border-border"
         role="tablist"
         aria-label={t("Papéis do agente")}
       >
@@ -1340,15 +1340,14 @@ export function AgentForm(props: Props) {
             onClick={() => setPapel(id)}
             className={
               papel === id
-                ? "inline-flex min-h-8 items-center rounded-full border border-text bg-text px-3.5 text-sm font-medium text-background"
-                : "inline-flex min-h-8 items-center rounded-full border border-border-control bg-card px-3.5 text-sm text-text-muted hover:border-text-subtle hover:text-text"
+                ? "relative inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap text-text after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-[2px] after:bg-ouro"
+                : "relative inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap text-text-subtle hover:text-text"
             }
           >
             {t(rotulo)}
           </button>
         ))}
       </div>
-      </section>
 
       {papel === "seguranca" ? <PainelDeSeguranca /> : null}
 

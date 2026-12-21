@@ -678,8 +678,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 ~~Aviso "equipe pausada pelo plano": sem o botão "Ver planos" (não existe no app).~~ → resolvido na fidelidade
 - Editor: os botões (Descartar, Salvar rascunho, Publicar) e as etiquetas de estado moram no cabeçalho, mas só aparecem na aba Configuração, porque são o estado do formulário.
 - Abas com endereço por `?aba=` (configuracao, teste, capacidades, execucoes, historico, propostas), não por segmento de caminho. A antiga aba "Desempenho" virou Execuções, Histórico e Propostas.
-- Papéis do agente continuam escolha única (pílulas com o mesmo comportamento das abas antigas).
-- Modo de operação virou dois cartões de rádio (Automático / Assistido); o salvamento é o mesmo PATCH.
+- ~~Papéis do agente continuam escolha única (pílulas com o mesmo comportamento das abas antigas).~~ → resolvido na fidelidade
+- ~~Modo de operação virou dois cartões de rádio (Automático / Assistido); o salvamento é o mesmo PATCH.~~ → resolvido na fidelidade
 
 ### Etapa 8 — Atendimento (27 funções)
 
@@ -1334,6 +1334,11 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 | Indicadores de uso em cartões | Sem caixa, com fio em cima; filtros sem rótulo visível (o nome fica para o leitor de tela) e datas com "De"/"Até" |
 | HUD do Vix sem os cartões da conta | "Seu teste" (assinatura em teste: dias restantes e fim, "Ver planos"), "O que posso pedir" (4 assuntos com perguntas ao Vix, de qualquer nicho), "Saúde do sistema", "Agentes" (com o gráfico das conversas que um agente assumiu nos 7 dias) e "Últimos pedidos ao Vix" (abre a conversa). Lidos de `GET /api/v1/assistente/painel`; cartão sem dado não aparece. Teste, saúde e agentes de gerente em diante |
 | — | Saúde do sistema: o anel do protótipo "WhatsApp" virou "Canais" (conta todos os canais, não só WhatsApp); o anel "Agenda" não entrou (o app não tem um estado de saúde da agenda). A linha do agente mostra "Atualizado: dd/mm" em vez da hora do último teste no simulador (o app não guarda essa hora) |
+| Modo de operação em dois cartões de rádio | Seletor "Automático: responder com as regras do agente" / "Assistido: revisar antes de enviar" com "Pausar automático" à direita, como no protótipo; grava na hora (mesmo PATCH) |
+| Papéis do agente em pílulas dentro de um cartão com título | Faixa de abas com fio embaixo da atual, sem cartão, como no protótipo |
+| Aba "Melhorias sugeridas" no agente | "Propostas", como no protótipo; a seção dentro dela continua "Melhorias sugeridas", e no menu "Propostas" segue só o orçamento |
+| Cabeçalhos de Skills, Memória, Roteadores, Credenciais, Casos, Propostas da IA, Central de avisos, Evolução e Equipe pronta com o texto antigo | Título e frase do protótipo (`CabecalhoDaPagina`); nas telas da área Agentes, "Configurar" no topo. A frase longa de Credenciais (provedores aceitos, chave nunca reaparece) saiu do cabeçalho: o protótipo só tem "Chaves das empresas de IA e de voz" |
+| Abas e "Configurar" próprios da frente | Componentes da casca: `AbasDaArea` (áreas agentes e atendimento) e `BotaoConfigurarDaArea` (agentes e automações) |
 | — | Rodapé do HUD ("Mandar um print", "Diagnóstico completo", "Central de ajuda") não entrou: o app não tem essas funções no Vix |
 
 ### Etapa 18 — Configurações (165 funções)

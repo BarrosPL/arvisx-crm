@@ -27,9 +27,12 @@ describe("o nome Propostas não colide com as telas de IA", () => {
     expect(comNome).toEqual(["/app/proposals", "/app/settings/tenant/proposals"]);
   });
 
-  it("a seção do agente se chama Melhorias sugeridas", () => {
+  it("a aba do agente se chama Propostas (protótipo aprovado) e a seção dentro dela, Melhorias sugeridas", () => {
+    // Rodada de fidelidade (21/12/2026): o dono mandou a tela igual ao protótipo
+    // `#/agentes/<id>`, que chama a aba de "Propostas". O menu continua sem colisão
+    // (o teste acima), e o conteúdo da aba segue nomeado "Melhorias sugeridas".
     const abas = readFileSync(join(process.cwd(), "app/app/ai/agents/[id]/_components/AgentTabs.tsx"), "utf8");
-    expect(abas).toContain('t("Melhorias sugeridas")');
-    expect(abas).not.toContain('t("Propostas")');
+    expect(abas).toContain('<TabsTrigger value="propostas">{t("Propostas")}</TabsTrigger>');
+    expect(abas).toContain('aria-label={t("Melhorias sugeridas")}');
   });
 });

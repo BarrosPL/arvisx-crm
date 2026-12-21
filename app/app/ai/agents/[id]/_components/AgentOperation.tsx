@@ -2,6 +2,8 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Pause, Play } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
@@ -30,52 +32,43 @@ export function AgentOperation({ agent, readOnly }: { agent: AgentRow; readOnly?
   const [escolhido, setEscolhido] = useState<{ base: string; valor: string } | null>(null);
   const modo = escolhido && escolhido.base === doServidor ? escolhido.valor : doServidor;
   const travado = readOnly || busy;
-  // Protótipo `#/agentes/<id>`: cartão "Operação do agente" com os dois modos
-  // em cartões de escolha (rádio). A troca grava na hora, como o seletor fazia.
+  // Protótipo `#/agentes/<id>`: cartão "Operação do agente" com o seletor do
+  // modo à esquerda e "Pausar automático" à direita; a frase embaixo. A troca
+  // grava na hora.
   const opcoes = [
-    { valor: "automatic", titulo: t("Automático"), texto: t("Responde sozinho") },
-    { valor: "assisted", titulo: t("Assistido"), texto: t("A equipe revisa antes de enviar") },
+    { valor: "automatic", rotulo: t("Automático: responder com as regras do agente") },
+    { valor: "assisted", rotulo: t("Assistido: revisar antes de enviar") },
   ] as const;
   return (
     <section
-      className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5"
+      className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5"
       aria-label={t("Operação do agente")}
     >
-      <div>
-        <h2 className="text-base font-semibold">{t("Operação do agente")}</h2>
-        <p className="text-sm text-muted-foreground">{t("Como ele envia as respostas.")}</p>
-      </div>
-      <fieldset className="m-0 flex min-w-0 flex-col gap-2 border-0 p-0" disabled={travado}>
-        <legend className="mb-2 text-sm font-medium">{t("Modo de operação")}</legend>
-        {opcoes.map((o) => (
-          <label
-            key={o.valor}
-            className={
-              "flex min-h-11 cursor-pointer items-start gap-3 rounded-md border px-4 py-3 has-[:disabled]:cursor-not-allowed " +
-              (modo === o.valor ? "border-text bg-surface-elevated" : "border-border hover:border-border-strong")
-            }
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <label className="flex min-w-0 flex-col gap-2 text-sm font-semibold max-md:w-full">
+          {t("Operação do agente")}
+          <Select
+            value={modo}
+            disabled={travado}
+            onValueChange={(valor) => {
+              setEscolhido({ base: doServidor, valor });
+              void change({ operation_mode: valor }).then((gravou) => {
+                if (!gravou) setEscolhido(null);
+              });
+            }}
           >
-            <input
-              type="radio"
-              name={`operacao-${agent.id}`}
-              value={o.valor}
-              checked={modo === o.valor}
-              onChange={() => {
-                setEscolhido({ base: doServidor, valor: o.valor });
-                void change({ operation_mode: o.valor }).then((gravou) => {
-                  if (!gravou) setEscolhido(null);
-                });
-              }}
-              className="mt-1 size-4 accent-[var(--color-text)]"
-            />
-            <span>
-              <span className="block text-sm font-semibold">{o.titulo}</span>
-              <span className="block text-sm text-muted-foreground">{o.texto}</span>
-            </span>
-          </label>
-        ))}
-      </fieldset>
-      <div className="flex flex-wrap items-center gap-3">
+            <SelectTrigger aria-label={t("Modo de operação")} className="w-full font-normal md:w-auto md:min-w-[366px]">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {opcoes.map((o) => (
+                <SelectItem key={o.valor} value={o.valor}>
+                  {o.rotulo}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </label>
         <Button
           type="button"
           variant="outline"
@@ -83,16 +76,17 @@ export function AgentOperation({ agent, readOnly }: { agent: AgentRow; readOnly?
           disabled={readOnly || busy || !agent.published_version_id}
           onClick={() => change({ paused_at: agent.paused_at ? null : new Date().toISOString() })}
         >
+          {agent.paused_at ? <Play size={16} aria-hidden className="mr-2" /> : <Pause size={16} aria-hidden className="mr-2" />}
           {t(agent.paused_at ? "Retomar automático" : "Pausar automático")}
         </Button>
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {t(
-            agent.paused_at
-              ? "Automático pausado. A versão publicada foi preservada e a assistência continua disponível."
-              : "O modo assistido prepara sugestões na conversa. Só a aprovação humana autoriza o envio.",
-          )}
-        </p>
       </div>
+      <p className="text-[13px] text-muted-foreground">
+        {t(
+          agent.paused_at
+            ? "Automático pausado. A versão publicada foi preservada e a assistência continua disponível."
+            : "O modo assistido prepara sugestões na conversa. Só a aprovação humana autoriza o envio.",
+        )}
+      </p>
     </section>
   );
 }
