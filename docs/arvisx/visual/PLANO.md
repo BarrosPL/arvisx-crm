@@ -1319,6 +1319,8 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da rodada de fidelidade (frente ia-vix, 21/12/2026)
 
+Progresso: telas conferidas em 1440. **celular: aguarda protótipo mobile** (nada de layout de celular mudou nesta rodada).
+
 | Antes | Agora |
 |---|---|
 | Cartão do agente com Tipo e Prioridade | Conversas, versão publicada, "atualizado há" e canais, lidos do banco (`lib/ai/agents/numeros-dos-agentes.ts`). "Conversas" = conversas que o agente está atendendo agora (`conversations.active_ai_agent_id`). Tipo e Prioridade continuam no editor do agente |

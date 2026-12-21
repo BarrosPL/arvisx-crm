@@ -100,7 +100,7 @@ export function CartaoOQuePossoPedir({ aoPedir }: { aoPedir: (pedido: string) =>
             aria-pressed={categoria === s.categoria}
             onClick={() => setCategoria(categoria === s.categoria ? null : s.categoria)}
             className={cn(
-              "min-h-8 rounded-full border px-2.5 text-[12px] lg:min-h-0 lg:py-0.5",
+              "min-h-8 rounded-full border px-2.5 text-[12px] md:min-h-0 md:py-0.5",
               categoria === s.categoria
                 ? "border-[var(--vix-h)] bg-[color-mix(in_srgb,var(--vix-h)_10%,transparent)] text-[var(--vix-h)]"
                 : "border-[var(--vix-linha)] text-[var(--vix-apagado)] hover:text-[var(--vix-texto)]",
@@ -117,7 +117,7 @@ export function CartaoOQuePossoPedir({ aoPedir }: { aoPedir: (pedido: string) =>
               type="button"
               data-testid="vix-sugestao"
               onClick={() => aoPedir(p)}
-              className="flex min-h-11 w-full items-center gap-2.5 text-left text-[13px] hover:text-[var(--vix-h)] lg:min-h-10"
+              className="flex min-h-11 w-full items-center gap-2.5 text-left text-[13px] hover:text-[var(--vix-h)] md:min-h-10"
             >
               <ArrowElbowDownRight size={13} aria-hidden className="vix-hud-apagado shrink-0" />
               {p}
