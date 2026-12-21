@@ -126,7 +126,7 @@ describe("contador de tarefas no menu", () => {
 // ─── Vencida: o destaque que o número sozinho não dava (#3938) ───────────────
 
 describe("contador de tarefas: a vencida no menu", () => {
-  it("com atraso, o selo ganha ícone de aviso e '· N atrasada' no rótulo, sem trocar o vermelho", () => {
+  it("com atraso, o selo é o do protótipo (só o número) e o rótulo ganha '· N atrasada'", () => {
     tarefas = [
       { id: "t0", status: "pending", due_date: VENCIDA },
       { id: "t1", status: "in_progress", due_date: FUTURA },
@@ -140,10 +140,10 @@ describe("contador de tarefas: a vencida no menu", () => {
     expect(contador.getAttribute("data-atrasadas")).toBe("1");
     // A mesma frase do selo do card (`TarefasNoCard`), com a mesma régua.
     expect(contador.getAttribute("aria-label")).toBe("3 tarefas em aberto · 1 atrasada");
-    // ArvisX: o vermelho do selo é o token da marca (`bg-error-bg`), não `bg-red-600`.
-    expect(contador.className).toContain("bg-error-bg");
-    // O aviso é desenhado, não só falado: quem olha a barra vê o ícone.
-    expect(contador.querySelector("svg")).not.toBeNull();
+    // Protótipo (`.badge`): o selo vermelho sólido com o número, sem ícone; o
+    // atraso continua dito no rótulo acessível e em `data-atrasadas`.
+    expect(contador.className).toContain("bg-error");
+    expect(contador.querySelector("svg")).toBeNull();
   });
 
   it("sem atraso, nada muda: selo normal, sem ícone e com data-atrasadas 0", () => {
@@ -157,8 +157,8 @@ describe("contador de tarefas: a vencida no menu", () => {
     expect(contador.textContent).toBe("2");
     expect(contador.getAttribute("data-atrasadas")).toBe("0");
     expect(contador.getAttribute("aria-label")).toBe("2 tarefas em aberto");
-    // ArvisX: o vermelho do selo é o token da marca (`bg-error-bg`), não `bg-red-600`.
-    expect(contador.className).toContain("bg-error-bg");
+    // Protótipo (`.badge`): o vermelho sólido do selo.
+    expect(contador.className).toContain("bg-error");
     expect(contador.querySelector("svg")).toBeNull();
   });
 

@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useConversationCounts } from "@/hooks/inbox/useConversationCounts";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
+import { SELO_DO_MENU, SELO_DO_MENU_COMPACTO } from "@/components/shell/selo-do-menu";
 
 /**
  * Quantas conversas esperam uma PESSOA — o número ao lado de "Inbox" no menu.
@@ -36,8 +37,7 @@ export function ContadorDaFila({ compacto }: { compacto: boolean }) {
       aria-label={rotulo}
       title={rotulo}
       className={cn(
-        "text-[11px] leading-[18px] font-semibold tabular-nums",
-        compacto ? "absolute top-1 right-1 h-2 w-2 rounded-full bg-info" : "ml-auto h-[18px] min-w-[18px] rounded-full px-[5px] text-center bg-info-bg text-info-fg",
+        compacto ? SELO_DO_MENU_COMPACTO : SELO_DO_MENU,
       )}
     >
       {compacto ? null : esperando}
