@@ -859,6 +859,9 @@ export async function createContactHandler(
   await audit({
     action: "contact.created",
     actorUserId: a.actorUserId,
+    // A criação por TOKEN (rota com Bearer ou `crm_create_contact`) assina com a
+    // linha do token: sem pessoa, é o `actor_api_token_id` que diz quem criou.
+    actorApiTokenId: a.actorApiTokenId,
     organizationId: contact.organization_id,
     resourceType: "contact",
     resourceId: contact.id,
