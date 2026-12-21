@@ -3,3 +3,4 @@
 /app/inbox/:id
 /app/inbox/comentarios
 inbox-etiquetas
+inbox-rolagem
