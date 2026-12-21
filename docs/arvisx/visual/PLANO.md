@@ -2351,3 +2351,18 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 #### Acompanhamento encerrado (1)
 
 - [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``
+
+## Progresso da fidelidade — 21/12 (inbox)
+
+Branch `fidelidade/inbox`. As fotos são do workflow `fotos-visual`, tiradas com o banco completo da infra-fotos.
+
+| Tela (app ↔ protótipo) | Estado | Run conferido / o que falta |
+|---|---|---|
+| `/app/inbox` ↔ `#/inbox` (lista, 1440) | IGUAL | run 50889658288. Fica de diferente só o rodapé F1 do cartão (responsável + chip do canal), que foi aprovado, no lugar de "Entrou por…". |
+| `/app/inbox/<id>` ↔ `#/inbox/c/v1` (cabeçalho, faixas, composer, 1440) | IGUAL | run 50889658288. As faixas, a sugestão com "Usar", os chips de respostas rápidas (com grupos) e a nota com a lixeira foram conferidos. |
+| Conversa: cartão de passagem, imagem e áudio no meio do fio | em andamento | As fotos com o fio rolado (`inbox-rolagem`, run disparado em 63f67eb9cc) ainda não foram conferidas. |
+| Painel do contato (topo até o Lead em destaque, 1440) | IGUAL | run 50889658288. |
+| Painel do contato (Demandas para baixo: Agenda, Ofertas, Atividade…) | em andamento | Falta conferir as fotos do painel rolado (`inbox-rolagem`). |
+| `/app/inbox/comentarios` ↔ `#/comentarios` (1440) | em andamento | Cabeçalho, "Atualizar" e filtros estão iguais (run 50882742463). Falta conferir o cartão de comentário: o banco das fotos não tem comentários. |
+| Estados: sem conversa, vazia, carregando | não começado | — |
+| Celular (390) | aguarda protótipo mobile | O que já mudou no celular nesta rodada fica. A troca md→lg foi desfeita e espera o protótipo. |
