@@ -6,6 +6,8 @@
  */
 import type { ReactNode } from "react";
 
+import { cn } from "@/lib/utils";
+
 /** Cabeçalho de página do protótipo (`.page__title` + `.page__sub` + ações à direita). */
 export function CabecalhoDaPagina({
   titulo,
@@ -13,6 +15,7 @@ export function CabecalhoDaPagina({
   acoes,
   antes,
   depois,
+  className,
 }: {
   titulo: ReactNode;
   sub?: ReactNode;
@@ -21,9 +24,10 @@ export function CabecalhoDaPagina({
   antes?: ReactNode;
   /** A linha logo abaixo (etiquetas de estado). */
   depois?: ReactNode;
+  className?: string;
 }) {
   return (
-    <header className="flex flex-col gap-3">
+    <header className={cn("flex flex-col gap-3", className)}>
       {antes}
       <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-[240px] flex-1">
