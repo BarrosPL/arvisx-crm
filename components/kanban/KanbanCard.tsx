@@ -7,7 +7,7 @@ import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
 import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
-import { resolveCardState, type CardInput } from "@/lib/kanban/card-state";
+import { resolveCardState, stageAgeLabel, type CardInput } from "@/lib/kanban/card-state";
 import { textoDaIdentidade } from "@/lib/kanban/identidade-do-card";
 import { KanbanCardActions } from "./KanbanCardActions";
 import { NextActionSlot } from "./NextActionSlot";
@@ -136,6 +136,7 @@ export const KanbanCard = memo(function KanbanCard({
     { semCentavos: true, sufixo: t("/mês") },
   );
   const state = resolveCardState(card, t);
+  const age = stageAgeLabel(card.hoursInStage, t);
 
   // Clique ABRE o dossiê; ctrl/cmd+clique SELECIONA; shift+clique estende até a
   // âncora. "Clicar abre" é a convenção mais forte, e seleção múltipla é recurso

@@ -66,5 +66,6 @@ function proximaTarefa(
     return a.due_date < b.due_date ? -1 : 1;
   });
   const t = ordenadas[0];
+  if (!t) return null;
   return { titulo: t.title as string, due_date: t.due_date, atrasada: estaAtrasada(t, agora) };
 }
