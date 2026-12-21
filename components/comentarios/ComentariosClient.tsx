@@ -385,48 +385,68 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
     }
   }
 
-  const seletor = "w-full rounded-md border bg-background p-2 text-sm";
+  const seletor = "h-11 rounded-md border border-border-control bg-card px-3 text-sm lg:h-9";
 
   return (
     <div className="flex flex-col gap-4" data-testid="tela-de-comentarios">
-      <Card className="flex flex-wrap items-end gap-3 p-4">
-        <div className="min-w-48 flex-1 space-y-2">
-          <Label htmlFor="comentarios-canal">{t("Conexão")}</Label>
-          <select id="comentarios-canal" className={seletor} value={canal} onChange={(e) => setCanal(e.target.value)}>
-            <option value="">{t("Todas as conexões")}</option>
-            {canal && !canais.some((c) => c.id === canal) && <option value={canal}>{t("Conexão removida")}</option>}
-            {canais.map((c) => (
-              <option key={c.id} value={c.id}>
-                {channelLabel(c, t)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="min-w-48 flex-1 space-y-2">
-          <Label htmlFor="comentarios-estado">{t("Estado")}</Label>
-          <select
-            id="comentarios-estado"
-            className={seletor}
-            value={estado}
-            onChange={(e) => setEstado(e.target.value as Estado | "")}
-          >
-            <option value="">{t("Todos os estados")}</option>
-            {ESTADOS.map((e) => (
-              <option key={e} value={e}>
-                {t(ROTULO_DO_ESTADO[e])}
-              </option>
-            ))}
-          </select>
-        </div>
-        {midia && (
-          <Button variant="outline" onClick={() => setMidia("")} data-testid="limpar-filtro-de-publicacao">
-            {t("Mostrar todas as publicações")}
-          </Button>
-        )}
-        <Button variant="outline" disabled={lista.isFetching} onClick={() => void lista.refetch()}>
-          {t("Atualizar")}
+      {/* A barra de filtros do protótipo, sem cartão: os dois seletores, "Só
+          desta publicação" e, à direita, "Mostrar todas as publicações". O
+          "Atualizar" subiu para o canto do título (`AtualizarComentarios`). */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="filtros-dos-comentarios">
+        <Label htmlFor="comentarios-canal" className="sr-only">{t("Conexão")}</Label>
+        <select id="comentarios-canal" className={seletor} value={canal} onChange={(e) => setCanal(e.target.value)}>
+          <option value="">{t("Todas as conexões")}</option>
+          {canal && !canais.some((c) => c.id === canal) && <option value={canal}>{t("Conexão removida")}</option>}
+          {canais.map((c) => (
+            <option key={c.id} value={c.id}>
+              {channelLabel(c, t)}
+            </option>
+          ))}
+        </select>
+        <Label htmlFor="comentarios-estado" className="sr-only">{t("Estado")}</Label>
+        <select
+          id="comentarios-estado"
+          className={seletor}
+          value={estado}
+          onChange={(e) => setEstado(e.target.value as Estado | "")}
+        >
+          <option value="">{t("Todos os estados")}</option>
+          {ESTADOS.map((e) => (
+            <option key={e} value={e}>
+              {t(ROTULO_DO_ESTADO[e])}
+            </option>
+          ))}
+        </select>
+        {/* Ligado quando a lista está presa a uma publicação (escolhida pelo
+            "Só desta publicação" de um comentário); desligar volta a todas. */}
+        <label
+          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm lg:min-h-0"
+          title={midia ? undefined : t("Escolha a publicação pelo \"Só desta publicação\" de um comentário.")}
+        >
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={Boolean(midia)}
+            disabled={!midia}
+            onChange={(e) => {
+              if (!e.target.checked) setMidia("");
+            }}
+            data-testid="so-desta-publicacao"
+          />
+          {t("Só desta publicação")}
+        </label>
+        <Button
+          variant="ghost"
+          className="ml-auto font-semibold"
+          aria-disabled={!midia}
+          onClick={() => {
+            if (midia) setMidia("");
+          }}
+          data-testid="limpar-filtro-de-publicacao"
+        >
+          {t("Mostrar todas as publicações")}
         </Button>
-      </Card>
+      </div>
 
       {lista.isError &&
         (semPermissao(lista.error) ? (

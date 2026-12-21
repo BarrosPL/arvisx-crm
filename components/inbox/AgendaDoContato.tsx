@@ -66,7 +66,7 @@ export function AgendaDoContato({ contactId, conversationId }: { contactId: stri
         <Skeleton className="h-12 w-full" />
       ) : proximo ? (
         <Link
-          href={`/app/agenda?agendamento=${proximo.id}`}
+          href={`/app/agenda?compromisso=${proximo.id}`}
           className="flex min-w-0 items-center gap-3 rounded-md text-inherit no-underline hover:bg-surface-elevated"
           data-testid="agenda-proximo-horario"
         >

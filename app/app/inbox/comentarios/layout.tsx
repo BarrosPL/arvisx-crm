@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AbasDosComentarios } from "@/components/comentarios/AbasDosComentarios";
+import { AtualizarComentarios } from "@/components/comentarios/AtualizarComentarios";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -50,12 +51,13 @@ export default async function ComentariosLayout({ children }: { children: ReactN
           {traduzir("Voltar ao Inbox", idioma)}
         </Link>
       </div>
+      {/* O cabeçalho do protótipo: o título, "responda em público ou leve
+          para o privado" e o "Atualizar" no canto. O título diz Instagram e
+          Facebook porque a tela lista os dois (o protótipo só tem Instagram). */}
       <CabecalhoDaTela
-        titulo={traduzir("Comentários", idioma)}
-        subtitulo={traduzir(
-          "O que as pessoas comentaram nas publicações do Instagram e da página do Facebook, e o que já foi respondido em público e em privado.",
-          idioma,
-        )}
+        titulo={traduzir("Comentários do Instagram e do Facebook", idioma)}
+        subtitulo={traduzir("Responda em público ou leve para o privado", idioma)}
+        acoes={<AtualizarComentarios />}
       />
       <AbasDosComentarios />
       {children}

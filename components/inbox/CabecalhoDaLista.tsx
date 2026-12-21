@@ -30,7 +30,7 @@ import {
 import { useAuth, usePermission } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { roleAtLeast } from "@/lib/auth/types";
-import { FileText, Gear, Plus, Tag } from "@/lib/ui/icons";
+import { FileText, Plus, SlidersHorizontal, Tag } from "@/lib/ui/icons";
 
 import { IniciarConversaDialog } from "./PainelIniciarConversa";
 
@@ -52,7 +52,8 @@ export function ConfigurarConversas() {
           data-testid="configurar-conversas"
           className="lg:h-8 lg:w-8"
         >
-          <Gear size={18} aria-hidden />
+          {/* O ícone de ajustes do protótipo (`.inbox__listhead`). */}
+          <SlidersHorizontal size={18} aria-hidden />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-52">

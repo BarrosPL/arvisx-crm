@@ -42,6 +42,7 @@ import { lerCampoDeMoeda, semAMoeda, valorDoCampoDeMoeda } from "@/lib/leads/cam
 import { MOEDA_PADRAO, formatValorDoNegocio, simboloDaMoeda } from "@/lib/money";
 import { ConversationTagsEditor } from "./ConversationTagsEditor";
 import { ContactTagsEditor } from "./ContactTagsEditor";
+import { useUpdateContact } from "@/hooks/contacts/useUpdateContact";
 import { ChecklistDoCard } from "./ChecklistDoCard";
 import { TarefasDaDemanda } from "./TarefasDaDemanda";
 import { FollowupDoContato } from "./FollowupDoContato";
@@ -2236,7 +2237,12 @@ export function CRMSidePanel({
               <span className="text-[13px] text-text-muted">{t("Tags do contato")}</span>
               <div className="flex flex-wrap items-center justify-center gap-1">
                 {!tagEditorOpen &&
-                  tags.map((tag) => <ChipDeEtiqueta key={tag} tag={tag} className="h-5 px-1.5 text-[11px]" />)}
+                  (readonly || !contactId ? (
+                    tags.map((tag) => <ChipDeEtiqueta key={tag} tag={tag} className="h-5 px-1.5 text-[11px]" />)
+                  ) : (
+                    // O chip com o "x" do protótipo: tirar a etiqueta sem abrir o editor.
+                    <TagsDoContatoComX contactId={contactId} tags={tags} />
+                  ))}
                 <Button
                   type="button"
                   size="sm"
@@ -2320,5 +2326,32 @@ export function CRMSidePanel({
         />
       )}
     </aside>
+  );
+}
+
+/**
+ * AS TAGS DO CONTATO NO TOPO DO PAINEL, com o "x" de cada chip (protótipo
+ * `#/inbox/c/v1`). Tirar grava pela MESMA porta do editor (`useUpdateContact`,
+ * `contacts.tags`); pôr continua no "+".
+ */
+function TagsDoContatoComX({ contactId, tags }: { contactId: string; tags: string[] }) {
+  const t = useT();
+  const atualizar = useUpdateContact(contactId);
+  return (
+    <>
+      {tags.map((tag) => (
+        <ChipDeEtiqueta key={tag} tag={tag} className="h-5 gap-1 px-1.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => atualizar.mutate({ tags: tags.filter((v) => v !== tag) })}
+            disabled={atualizar.isPending}
+            aria-label={`${t("Remover tag")} ${tag}`}
+            className="rounded-sm hover:text-destructive"
+          >
+            <X size={10} weight="bold" aria-hidden />
+          </button>
+        </ChipDeEtiqueta>
+      ))}
+    </>
   );
 }

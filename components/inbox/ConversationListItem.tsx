@@ -16,6 +16,7 @@ import { BolinhaDoResponsavel, DiscoDoResponsavel } from "@/components/inbox/Bol
 import {
   comandoDaConversa,
   esperaDaConversa,
+  rotuloCurtoDaEspera,
   rotuloDaEspera,
   ROTULO_DO_COMANDO,
   STATUS_ENCERRADOS,
@@ -719,13 +720,16 @@ export function ConversationListItem({
           {mostrarEspera && (
             // O `.conv__wait` do protótipo: na linha da pílula, quebrando em
             // duas linhas curtas quando falta largura ("aguardando / 18 min").
-            <span className="min-w-0 text-xs leading-tight font-semibold text-error">
-              {waitingLabel(conversation, t, localeDaData)}
+            <span
+              className="shrink-0 text-xs leading-tight font-semibold whitespace-nowrap text-error"
+              title={waitingLabel(conversation, t, localeDaData)}
+            >
+              {rotuloCurtoDaEspera(esperaDaConversa(conversation), new Date(), t)}
             </span>
           )}
           {naFila && (
             <span
-              className="min-w-0 text-xs leading-tight text-text-muted"
+              className="shrink-0 text-xs leading-tight whitespace-nowrap text-text-muted"
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
             >
               {queuePosition}º {t("na fila")}

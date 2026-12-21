@@ -243,7 +243,33 @@ Mudanças de lugar (nenhuma função saiu):
 
 O que o protótipo mostra e ainda não está igual:
 
-- Ícone "Abrir lead" (funil) no cabeçalho: o cabeçalho não tem o negócio aberto em mãos (ele vem do `crm-summary`, lido só pelo painel, que já mede mais de 1 s). Fica no painel ("Abrir no funil") até existir uma leitura leve do negócio aberto.
+- ~~Ícone "Abrir lead" (funil) no cabeçalho: o cabeçalho não tem o negócio aberto em mãos (ele vem do `crm-summary`, lido só pelo painel, que já mede mais de 1 s). Fica no painel ("Abrir no funil") até existir uma leitura leve do negócio aberto.~~ → resolvido na fidelidade (o ícone leva a `/app/contacts/<id>/lead-aberto`, que acha o negócio aberto só no clique).
+
+#### Decisão aprovada: cabeçalho F1 da conversa (16/12/2026)
+
+Aprovado pelo Lucas em 16/12/2026: "no cabeçalho, chip do canal ao lado de 'Aberta' e na sublinha responsável · telefone. Ações (Assumir/Reabrir/Transferir/Fechar) saem do cabeçalho para o '…' e a faixa de estado; cabeçalho de altura fixa em todos os estados." O resto do cabeçalho segue o `#/inbox/c/v1`: etiquetas ao lado do nome, ícones ligar, vídeo, agenda, funil (Abrir lead) e "…"; a faixa "A resposta sai por" logo abaixo.
+
+#### Desvios da rodada de fidelidade (Conversas, 21/12/2026)
+
+Nenhuma função saiu; mudaram de lugar para o ponto mais próximo que o protótipo sugere:
+
+| Função | Antes | Agora |
+|---|---|---|
+| Chip do canal ("Entrou por") | linha do nome; na lista, só com mais de um canal | cabeçalho: ao lado do selo "Aberta" (F1); lista: sempre à vista no cartão |
+| Selo do motivo do atendimento humano / "IA com o dono" | sublinha do cabeçalho | faixa de estado logo abaixo do cabeçalho (mesmos `data-testid`) |
+| Usar como exemplo para a IA | botão na linha da lista | menu "…" da conversa (como no `convMenu` do protótipo); a lista mostra só a estrela |
+| Marcar como não lida | menu de contexto/lote da lista | também no "…" da conversa |
+| Atalhos de teclado | tecla `?` | também no "…" da conversa |
+| Faixa "A resposta sai por" | só com mais de um número | sempre que há número de resposta |
+| "Marcar sem interesse" e o selo "Sem interesse em ofertas" | botão e selo na seção Contato | seção nova "Ofertas": interruptor "Sem interesse em ofertas" com a dica "Fica fora de campanhas e ofertas." (a mesma confirmação; com recusa registrada fica ligado e travado) |
+| Dono da carteira no painel | "Dono da carteira: <nome>" / "Sem vendedor dono. O atendimento segue o fluxo de sempre." | "Carteira: <nome>" + "Trocar" / "Carteira: sem dono" (a ficha do contato continua com o texto longo) |
+| Sugestão da IA (rascunho assistido) | campo editável dentro do bloco + campo de feedback | o texto com "Sugestão da IA:", botão "Usar" (leva ao campo de mensagem, onde se edita) e o feedback no modal "Rejeitar sugestão" (chips do que estava errado + comentário) |
+| Dica do ícone de ligar | — | "Ligar para o contato" (a chave "Ligar" do dicionário já quer dizer "ativar") |
+| Aprovar e enviar / Rejeitar da sugestão | à direita do texto (espremia a sugestão numa coluna estreita) | debaixo do texto; à direita fica só o "Usar", como no `.composer__suggest` |
+| Comentários: título e "Atualizar" | "Comentários" + frase longa; "Atualizar" no cartão de filtros | "Comentários do Instagram e do Facebook" (o protótipo só tem Instagram; a tela lista os dois) + "Responda em público ou leve para o privado"; "Atualizar" no canto do título |
+| Comentários: filtros | cartão com rótulos "Conexão"/"Estado" | barra sem cartão: os dois seletores, "Só desta publicação" (ligado quando a lista está presa a uma publicação) e "Mostrar todas as publicações" à direita; as abas Para aprovar/Todos/Com a equipe continuam (o protótipo não as tem) |
+
+Construídos (o protótipo mostra, o app não tinha): ícones ligar (voz pelo navegador quando pareada, senão `tel:`), vídeo (desligado com aviso quando a instalação não tem servidor de vídeo) e Abrir lead no cabeçalho; "Carregar mais conversas" sempre no fim da lista; linha de e-mail e cidade sob o nome no painel (lidos de `contacts` pelo `crm-summary`); seção "Agenda" (próximo horário do contato pela rota da Agenda + "Marcar"); seção "Ofertas"; "Ver todas" na linha das respostas rápidas mesmo sem resposta cadastrada.
 - Medida em 1280 com o painel aberto: o nome tem piso de 48px e as etiquetas cedem antes de ele ficar abaixo de ~130px (`EtiquetasNoCabecalho`); a prova é de browser (o jsdom não mede).
 
 ### Etapa 3 — Funil (83 funções)

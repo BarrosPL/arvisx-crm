@@ -443,10 +443,14 @@ export function ConversationList({
             <Button
               size="sm"
               variant="ghost"
-              className="text-text"
+              // Sem mais páginas o botão fica com a cara do protótipo e só
+              // não faz nada (`aria-disabled`): o `disabled` apagava o texto.
+              className="font-semibold text-text aria-disabled:cursor-default"
               data-testid="carregar-mais-conversas"
-              onClick={() => q.fetchNextPage()}
-              disabled={q.isFetchingNextPage || !q.hasNextPage}
+              onClick={() => {
+                if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+              }}
+              aria-disabled={q.isFetchingNextPage || !q.hasNextPage}
               title={q.hasNextPage ? undefined : t("Todas as conversas desta aba já estão na lista.")}
             >
               {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais conversas")}

@@ -141,6 +141,36 @@ export function ReplyReviewPanel({
                 )}
               </p>
             )}
+            {pendente && (
+              // As decisões do `#review` do protótipo, debaixo do texto: ao
+              // lado dele espremiam a sugestão numa coluna estreita.
+              <div className="flex flex-wrap gap-2 pt-0.5">
+                {/* O `btn--gold` do protótipo: ouro sobre ouro, com a linha marcando o botão. */}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="outline"
+                  className="border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
+                  disabled={disabled || busy || !body.trim()}
+                  onClick={() => decide("approve")}
+                >
+                  {t("Aprovar e enviar")}
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  disabled={disabled || busy}
+                  onClick={() => {
+                    setMotivos([]);
+                    setComentario("");
+                    setRejeitando(true);
+                  }}
+                >
+                  {t("Rejeitar")}
+                </Button>
+              </div>
+            )}
             {barrada?.causa && (
               <p className="text-xs text-text-muted">
                 {t(
@@ -182,47 +212,20 @@ export function ReplyReviewPanel({
           </p>
         )}
       </div>
-      {pendente && (
-        <div className="flex shrink-0 flex-wrap gap-2 max-sm:w-full max-sm:justify-end">
-          {onUsar && body.trim() ? (
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              className="border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
-              disabled={disabled || busy}
-              title={t("Leva o texto para o campo de mensagem, para você editar e enviar.")}
-              onClick={() => onUsar(body)}
-            >
-              {t("Usar")}
-            </Button>
-          ) : null}
-          {/* O `btn--gold` do protótipo: ouro sobre ouro, com a linha marcando o botão. */}
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
-            disabled={disabled || busy || !body.trim()}
-            onClick={() => decide("approve")}
-          >
-            {t("Aprovar e enviar")}
-          </Button>
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={disabled || busy}
-            onClick={() => {
-              setMotivos([]);
-              setComentario("");
-              setRejeitando(true);
-            }}
-          >
-            {t("Rejeitar")}
-          </Button>
-        </div>
-      )}
+      {/* O "Usar" do `.composer__suggest`, à direita do texto. */}
+      {pendente && onUsar && body.trim() ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          className="shrink-0 border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
+          disabled={disabled || busy}
+          title={t("Leva o texto para o campo de mensagem, para você editar e enviar.")}
+          onClick={() => onUsar(body)}
+        >
+          {t("Usar")}
+        </Button>
+      ) : null}
       <Dialog open={rejeitando} onOpenChange={setRejeitando}>
         <DialogContent>
           <DialogHeader>

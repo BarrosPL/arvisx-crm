@@ -55,8 +55,6 @@ import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { formatDistanceStrict } from "date-fns";
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { NovaTarefaDaConversa } from "@/components/inbox/NovaTarefaDaConversa";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
@@ -78,7 +76,12 @@ import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { BolinhaDoResponsavel } from "@/components/inbox/BolinhaDoResponsavel";
 import { EtiquetasNoCabecalho } from "@/components/inbox/EtiquetasNoCabecalho";
 import { FaixaDaCarteira } from "@/components/inbox/FaixaDaCarteira";
-import { comandoDaConversa, esperaDaConversa, ROTULO_DO_MOTIVO } from "@/lib/inbox/comando-da-conversa";
+import {
+  comandoDaConversa,
+  duracaoCurtaDaEspera,
+  esperaDaConversa,
+  ROTULO_DO_MOTIVO,
+} from "@/lib/inbox/comando-da-conversa";
 import { ReassignDialog } from "@/components/inbox/ReassignDialog";
 import { SnoozeButton } from "@/components/inbox/SnoozeButton";
 import { DialogoDeConvite, ParticipantesDaConversa } from "@/components/inbox/ParticipantesDaConversa";
@@ -525,12 +528,12 @@ export function ConversationHeader({
    *                         conversa também espera uma pessoa).
    *   humano/encerrada    → sem faixa: quem atende está no selo da identidade.
    */
-  const localeDaData = useLocaleDeData();
   const iaConduz = !encerrada && comando.quem === "automatico";
   const esperandoEquipe = !encerrada && (comando.quem === "aguardando" || comando.quem === "ninguem");
   const desdeEspera = esperaDaConversa(conversation);
   const haQuantoEspera = desdeEspera
-    ? formatDistanceStrict(new Date(desdeEspera), new Date(), { locale: localeDaData })
+    ? // O formato curto do protótipo ("há 18 min"), o mesmo da lista.
+      duracaoCurtaDaEspera(desdeEspera, new Date(), t)
     : null;
   /** A guia de "Assumir": desde a 0173 assumir também para o automático. */
   const guiaAssumir = t("Você passa a responder esta conversa e o atendimento automático para aqui.");
@@ -681,7 +684,7 @@ export function ConversationHeader({
             "F1"; o automático no mesmo tamanho, com o robô; ninguém = a pessoa
             com "+". O motivo do silêncio e o modo "IA com o dono" vêm no fim:
             o `badge-atendimento-humano` é contrato de `escalacao-ciclo.spec.ts`. */}
-        <span className="mt-1 flex h-5 min-w-0 items-center gap-2 text-xs whitespace-nowrap text-text-subtle">
+        <span className="mt-1 flex h-5 min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-subtle">
           <span
             className="flex min-w-0 max-w-[12rem] shrink-0 items-center gap-[5px]"
             data-testid="comando-da-conversa"
@@ -706,7 +709,11 @@ export function ConversationHeader({
           {phone && (
             <>
               <span aria-hidden className="text-border-strong">·</span>
-              <span className="shrink-0 tabular-nums">{phone}</span>
+              {/* O telefone com o ícone do canal, como no `.chat__head` do protótipo. */}
+              <span aria-hidden className="inline-flex shrink-0">
+                <ChannelLogo channel={conversation.channel_sessions} size={13} />
+              </span>
+              <span className="min-w-0 truncate tabular-nums">{phone}</span>
             </>
           )}
         </span>

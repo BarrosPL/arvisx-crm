@@ -16291,5 +16291,8 @@
   "Cedo demais": "Too early",
   "Faltou contexto": "Missing context",
   "Confira se a conversa mudou antes de aprovar novamente.": "Check whether the conversation changed before approving again.",
-  "Ver todas": "See all"
+  "Ver todas": "See all",
+  "aguardando": "waiting",
+  "Responda em público ou leve para o privado": "Reply in public or take it to private",
+  "Escolha a publicação pelo \"Só desta publicação\" de um comentário.": "Pick the post with a comment's \"Only this post\"."
 }
