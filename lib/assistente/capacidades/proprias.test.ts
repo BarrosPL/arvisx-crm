@@ -62,7 +62,7 @@ describe("ajuda_buscar", () => {
   it("devolve o passo a passo da lição, com o nome do menu e não o endereço", async () => {
     const r = await buscarAjuda("credenciais");
     expect(r.licoes.length).toBeGreaterThan(0);
-    expect(r.licoes.length).toBeLessThanOrEqual(3);
+    expect(r.licoes.length).toBeLessThanOrEqual(4);
     for (const l of r.licoes) {
       expect(l.passos.length).toBeGreaterThan(0);
       expect(l.tela_no_menu.startsWith("/")).toBe(false);
@@ -72,6 +72,20 @@ describe("ajuda_buscar", () => {
   it("nada do que volta para o modelo é endereço de tela ou link", async () => {
     const r = await buscarAjuda("agente");
     expect(JSON.stringify(r)).not.toMatch(/\/app\//);
+  });
+
+  it("pergunta com a palavra do cliente acha a lição do produto", async () => {
+    const r = await buscarAjuda("como mudo minha consulta de presencial para online");
+    expect(r.licoes.map((l) => l.licao)).toContain("Criar um tipo de agendamento");
+  });
+
+  it("a tela atual do painel chega à busca e põe a lição da tela na frente", async () => {
+    const naTela = (await cap("ajuda_buscar").executar(
+      { consulta: "lembrete" } as never,
+      { ...ctx(), telaAtual: "/app/settings/tenant/agenda" },
+    )) as Retorno;
+    expect(naTela.licoes[0]!.tela_no_menu).toBe("Tipos de agendamento");
+    expect(naTela.licoes.length).toBeLessThanOrEqual(4);
   });
 
   it("busca sem resultado devolve lista vazia, não inventa", async () => {

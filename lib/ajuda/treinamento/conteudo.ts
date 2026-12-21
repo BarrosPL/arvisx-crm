@@ -29,6 +29,8 @@ import { Modulo, chaveDoPasso } from "@/curso/licao";
 import { Nicho, validarJornadas } from "@/curso/jornada";
 import { NAV_CATALOG } from "@/lib/navigation/catalogo";
 
+import { telaDaRota } from "./busca";
+
 /** Base 1440×900 em que as medidas dos destaques foram tiradas. */
 export interface DestaqueDaFoto {
   x: number;
@@ -252,4 +254,22 @@ let emMemoria: Treinamento | null = null;
 export function treinamento(): Treinamento {
   emMemoria ??= carregarTreinamento();
   return emMemoria;
+}
+
+/**
+ * O módulo do curso da tela em que a pessoa está (título e resumo), para o Vix
+ * saber "onde ela está". Casa pela tela de endereço mais longo (`telaDaRota`).
+ * Nunca lança: sem módulo, ou com o pacote quebrado, devolve null e o Vix
+ * segue sem essa linha.
+ */
+export function sobreATela(rota: string | null): { titulo: string; resumo: string } | null {
+  if (!rota) return null;
+  try {
+    const { modulos } = treinamento();
+    const tela = telaDaRota(rota, modulos.map((m) => m.tela));
+    const modulo = tela ? modulos.find((m) => m.tela === tela) : undefined;
+    return modulo ? { titulo: modulo.titulo, resumo: modulo.resumo } : null;
+  } catch {
+    return null;
+  }
 }

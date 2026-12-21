@@ -52,6 +52,11 @@ export interface ContextoDoAssistente {
   idioma: Idioma;
   requestId: string;
   db: SupabaseClient;
+  /**
+   * A tela em que a pessoa está, como o painel informou (`tela_atual`). NÃO é
+   * dado de confiança: só ordena a busca da ajuda; nenhuma permissão olha isto.
+   */
+  telaAtual?: string | null;
 }
 
 export interface RotaDaTela {
