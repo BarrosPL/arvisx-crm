@@ -42,6 +42,9 @@ const CSP_EM_OBSERVACAO = [
  *  - Initial bundle /app/inbox < 250KB gzipped
  */
 const nextConfig: NextConfig = {
+  // Só a câmera do CI (`.github/workflows/fotos-visual.yml`) liga isto: as fotos
+  // não medem tipos (o `verify` mede) e o type check é ~1/3 do build.
+  ...(process.env.FOTOS_SEM_TIPOS === "1" ? { typescript: { ignoreBuildErrors: true } } : {}),
   // Self-host: gera .next/standalone pro container Docker (node server.js) — é
   // o que o estágio `runner` do Dockerfile copia, então é o modo de build deste
   // repositório. O ramo de `process.env.VERCEL` é resíduo defensivo, não um modo
@@ -175,8 +178,7 @@ const nextConfig: NextConfig = {
           // política disso quebra a tela. Elas viajam na CSP de observação abaixo.
           {
             key: "Content-Security-Policy",
-            value:
-              "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
+            value: "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'",
           },
           // Report-Only: registra o que a política alvo barraria, sem barrar nada.
           { key: "Content-Security-Policy-Report-Only", value: CSP_EM_OBSERVACAO },
