@@ -1178,16 +1178,15 @@ function InboxNoEscopo({
       ref={gradeRef}
       className={cn(
         // TELA INTEIRA, SEM RESPIRO (protótipo aprovado: `.inbox` com
-        // `height: 100dvh` e as colunas encostadas na borda). O `-m-4 sm:-m-6`
+        // `height: 100dvh` e as colunas encostadas na borda). O `tela-cheia`
         // cancela o padding do <main> da casca nos quatro lados — o mesmo
         // recurso de `app/app/ads/meta/page.tsx`; sem `w-full`, a largura
         // automática do bloco cresce junto com as margens — e a altura devolve o que a
         // margem negativa de baixo cancelou: em cima não se desconta mais nada,
         // embaixo continua valendo a reserva do rodapé (`max(...)`) menos o
         // padding que a margem já anulou.
-        "relative -m-4 grid grid-cols-1 sm:-m-6 md:grid-cols-[300px_1fr]",
-        "h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-max(var(--space-6),var(--rodape-ocupado,0px))+var(--space-4))]",
-        "sm:h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-max(var(--space-6),var(--rodape-ocupado,0px))+var(--space-6))]",
+        "tela-cheia relative grid grid-cols-1 md:grid-cols-[300px_1fr]",
+        "h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-max(var(--respiro-da-pagina-fim),var(--rodape-ocupado,0px))+var(--respiro-da-pagina-fim))]",
         // Recolhido (issue #3004), a terceira trilha vira o trilho estreito do
         // botão de expandir e a conversa fica com o que era da ficha. Duas
         // listas em vez de uma classe com valor em variável: o Tailwind precisa
