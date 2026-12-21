@@ -2,9 +2,10 @@
 
 import { useCallback, useEffect, useState } from "react";
 
-import { Separator } from "@/components/ui/separator";
 import { useT } from "@/hooks/i18n/useT";
 import type { ChecklistDoNegocio, ItemDoChecklist } from "@/lib/tarefas/checklist";
+
+import { SecaoDoPainel } from "./SecaoDoPainel";
 
 interface Props {
   /** O negócio ATIVO do card. Sem ele não há checklist — e a seção não desenha. */
@@ -34,12 +35,7 @@ interface Props {
  */
 export function ChecklistDoCard({ leadId, podeEditar }: Props) {
   if (!leadId) return null;
-  return (
-    <>
-      <Separator />
-      <SecaoDoChecklist leadId={leadId} podeEditar={podeEditar} />
-    </>
-  );
+  return <SecaoDoChecklist leadId={leadId} podeEditar={podeEditar} />;
 }
 
 function SecaoDoChecklist({ leadId, podeEditar }: { leadId: string; podeEditar: boolean }) {
@@ -106,15 +102,19 @@ function SecaoDoChecklist({ leadId, podeEditar }: { leadId: string; podeEditar: 
   const porcento = total > 0 ? Math.round((concluidos / total) * 100) : 0;
 
   return (
-    <section data-testid="inbox-checklist" aria-busy={carregando}>
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-text">{t("Checklist do card")}</h3>
-        {checklist ? (
+    <SecaoDoPainel
+      id="checklist"
+      testId="inbox-checklist"
+      titulo={t("Checklist do card")}
+      acao={
+        checklist ? (
           <span className="text-xs text-muted-foreground" data-testid="inbox-checklist-progresso">
             {concluidos} {t("de")} {total} {total === 1 ? t("concluída") : t("concluídas")}
           </span>
-        ) : null}
-      </div>
+        ) : null
+      }
+    >
+      <div aria-busy={carregando} className="min-w-0">
 
       {checklist ? (
         <div
@@ -170,7 +170,8 @@ function SecaoDoChecklist({ leadId, podeEditar }: { leadId: string; podeEditar: 
           ))}
         </ul>
       )}
-    </section>
+      </div>
+    </SecaoDoPainel>
   );
 }
 

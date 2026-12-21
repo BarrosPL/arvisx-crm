@@ -17,7 +17,7 @@ import { ApiError } from "@/lib/api/types";
  * `POST /api/v1/leads/[id]/clone` — nada de transferência é reimplementado.
  *
  * Estes casos cobrem, um a um, os seis critérios de aceite da issue:
- *  1) a ação aparece no lead ativo, ao lado de "Etapa do funil";
+ *  1) a ação aparece no lead ativo, ao lado de "Mover para";
  *  2) o diálogo lista só os funis de destino válidos — o funil atual fica de fora;
  *  3) ao confirmar, o painel recarrega, o negócio NOVO vira o ATIVO e a origem
  *     aparece encerrada;
@@ -165,15 +165,15 @@ beforeEach(() => {
 });
 
 describe("painel do inbox — Levar para outro funil", () => {
-  it("1. a ação aparece no lead ativo, ao lado de 'Etapa do funil'", async () => {
+  it("1. a ação aparece no lead ativo, ao lado de 'Mover para'", async () => {
     get.mockResolvedValue(resumo(INICIAL));
     renderPainel();
 
     await screen.findByTestId("inbox-lead-l-1");
     const acao = screen.getByTestId("inbox-levar-para-outro-funil");
     expect(acao.textContent).toContain("Levar para outro funil");
-    // "ao lado de Etapa do funil": as duas convivem no bloco do negócio ativo.
-    expect(screen.getByRole("combobox", { name: "Etapa do funil" })).toBeTruthy();
+    // "ao lado de Mover para": as duas convivem no bloco do negócio ativo.
+    expect(screen.getByRole("combobox", { name: "Mover para" })).toBeTruthy();
   });
 
   it("2. o diálogo lista só os funis de destino válidos — o atual fica de fora", async () => {

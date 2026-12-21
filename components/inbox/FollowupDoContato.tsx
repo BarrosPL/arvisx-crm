@@ -12,6 +12,8 @@ import { ApiError } from "@/lib/api/types";
 import { rotuloDoStatus, tomDoStatus } from "@/lib/followup/eventos-legiveis";
 import { statusCancelavel } from "@/lib/followup/vocabulario";
 
+import { SecaoDoPainel } from "./SecaoDoPainel";
+
 /**
  * O enrollment vivo, como `ENROLLMENT_LIST_COLUMNS` o devolve.
  */
@@ -221,7 +223,12 @@ export function FollowupDoContato({
 
   if (!contactId) return null;
   const carregando = !erro && (doContato === null || fluxos === null);
-  if (carregando) return <Skeleton className="h-14 w-full" data-testid="inbox-followup-carregando" />;
+  if (carregando)
+    return (
+      <SecaoDoPainel id="followup" titulo={t("Follow-up")}>
+        <Skeleton className="h-14 w-full" data-testid="inbox-followup-carregando" />
+      </SecaoDoPainel>
+    );
   if (erro) return null;
   // Iniciar: a capacidade é do servidor (#3746) e a sessão de suporte não
   // escreve. Parar: régua própria, dita pelo painel (o cancel continua manager+).
@@ -230,8 +237,7 @@ export function FollowupDoContato({
   if (!exibido && !podeIniciar) return null;
 
   return (
-    <section data-testid="inbox-followup">
-      <h3 className="text-xs font-semibold text-text">{t("Follow-up")}</h3>
+    <SecaoDoPainel id="followup" testId="inbox-followup" titulo={t("Follow-up")}>
       {exibido && (
         <div data-testid="cartao-followup" className="mt-2 rounded-md border border-border p-2 text-xs">
           <div className="flex items-center justify-between gap-2">
@@ -284,6 +290,6 @@ export function FollowupDoContato({
           </Button>
         </div>
       )}
-    </section>
+    </SecaoDoPainel>
   );
 }

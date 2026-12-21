@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { esperarARevelacaoNasCargas, test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { trocarIdiomaPelaTela } from "./helpers/idioma";
-import { abrirAbaDoBloco } from "./helpers/abas-do-contato";
+import { abrirSecaoDoBloco } from "./helpers/secoes-do-contato";
 import { MedidorDeHops } from "./helpers/medir-hops";
 
 const credentials = credenciaisSupabaseDeTeste();
@@ -194,10 +194,10 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await page.waitForURL(/\/app(?:\/|$)/);
     await abrirConversa(page, conversation);
-    // O painel do contato abre na aba Resumo (#5472): demandas e memória moram na
-    // aba Negócio, e "Novo negócio" (bloco Contato) fica no Resumo. A aba vem do
-    // mapa do produto (`lib/inbox/abas-do-contato.ts`), não de uma cópia aqui.
-    await abrirAbaDoBloco(page, "demandas");
+    // O painel do contato é uma pilha de seções recolhíveis (protótipo): a
+    // seção é aberta pelo gesto da pessoa antes de ler o bloco, e o bloco é
+    // achado pelo `data-modulo` do produto, não por uma cópia aqui.
+    await abrirSecaoDoBloco(page, "demandas");
     const panel = page.getByTestId("inbox-demandas");
     await expect(panel.getByText("Demanda vigente neste canal")).toBeVisible(PRAZO_DA_RECARGA);
     await expect(page.getByTestId("inbox-memoria")).toContainText("Preferência de horário");
@@ -206,14 +206,16 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     // longo — se ele quebrar a fileira ou sumir, é aqui que aparece. Cabe nesta
     // spec, e não numa nova, porque o painel já está montado neste ponto: spec
     // nova custaria mais um login e mais um seed ao relógio do CI.
-    await abrirAbaDoBloco(page, "contato");
+    // O botão mora na seção "Lead em destaque" (protótipo).
+    await abrirSecaoDoBloco(page, "leads");
     await expect(page.getByRole("button", { name: "Novo negócio", exact: true })).toBeVisible();
-    await abrirAbaDoBloco(page, "demandas");
+    await abrirSecaoDoBloco(page, "demandas");
     // Fechar não é mais `window.confirm()` (bloqueado em iframe, ignora o
     // tema) — é o `AlertDialog` da casa. O botão que abre e o que confirma
     // têm o MESMO rótulo "Fechar"; o segundo clique escopado ao
     // `alertdialog` é o que desambigua.
-    await page.getByRole("button", { name: "Fechar", exact: true }).click();
+    await page.getByTestId("menu-de-acoes").click();
+    await page.getByTestId("acao-fechar").click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Fechar", exact: true })
@@ -255,7 +257,7 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     medidor.marcar("depois_da_asseracao_240");
     await page.goto("/app/inbox?filter=unassigned");
     await page.getByText("Voltei para novo atendimento", { exact: true }).first().click();
-    await abrirAbaDoBloco(page, "demandas");
+    await abrirSecaoDoBloco(page, "demandas");
     await expect(
       page.getByTestId("inbox-demandas").getByText("Demanda vigente neste canal"),
     ).toBeVisible(PRAZO_DA_RECARGA);
@@ -266,8 +268,12 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
       .single();
     expect(current.data?.current_demanda_id).not.toBe(demand);
     expect(current.data?.status).toBe("open");
-    await page.getByRole("button", { name: "Assumir", exact: true }).click();
-    await expect(page.getByRole("button", { name: "Liberar", exact: true })).toBeVisible();
+    // O Assumir mora no ⋯ desde o cabeçalho "Órbita" (uma faixa de 64px).
+    await page.getByTestId("menu-de-acoes").click();
+    await page.getByTestId("acao-assumir").click();
+    await page.getByTestId("menu-de-acoes").click();
+    await expect(page.getByTestId("acao-liberar")).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(page.getByText("Sem responsável", { exact: true })).toHaveCount(0);
     await page
       .getByRole("textbox", { name: "Mensagem", exact: true })
@@ -281,11 +287,12 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     // do #5792: o bloco de demandas ficou numa aba inativa e `boundingBox` de
     // bloco escondido é `null`, o que derrubou a prova de largura sem que nada
     // tivesse encolhido. Reabrir a aba é o gesto que a pessoa faz para reler.
-    await abrirAbaDoBloco(page, "demandas");
+    await abrirSecaoDoBloco(page, "demandas");
     const box = await page.getByTestId("inbox-demandas").boundingBox();
     expect(box?.width).toBeGreaterThan(150);
     await page.screenshot({ path: `${evidence}/task4-reaberto-respondido.png`, fullPage: true });
-    await page.getByRole("button", { name: "Fechar", exact: true }).click();
+    await page.getByTestId("menu-de-acoes").click();
+    await page.getByTestId("acao-fechar").click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Fechar", exact: true })
@@ -318,9 +325,10 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     await expect(page.getByTestId("inbox-memoria")).toContainText("Historial cerrado — sin tareas pendientes", PRAZO_DA_RECARGA);
     await expect(page.getByTestId("inbox-memoria")).toContainText("Resuelto");
     await page.screenshot({ path: `${evidence}/task4-historico-es.png`, fullPage: true });
-    await page.getByRole("button", { name: "Reabrir", exact: true }).click();
+    await page.getByTestId("faixa-reabrir").click();
     await expect.poll(async () => (await db.from("conversations").select("status").eq("organization_id",org).eq("id",conversation).single()).data?.status).toBe("open");
-    await page.getByRole("button", { name: "Cerrar", exact: true }).click();
+    await page.getByTestId("menu-de-acoes").click();
+    await page.getByTestId("acao-fechar").click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Cerrar", exact: true })

@@ -641,8 +641,12 @@ test.describe("Jev — os pedidos do cliente, pela tela", () => {
       const item = page.getByTestId("inbox-item").filter({ hasText: TITULO_DO_AVISO_DE_PARAR });
       await item.getByRole("link", { name: "Abrir a conversa" }).click();
       await expect(page).toHaveURL(new RegExp(`/app/inbox(/|\\?id=)${quemSai}`), { timeout: 30_000 });
-      await page.getByRole("button", { name: "Assumir", exact: true }).click();
-      await expect(page.getByRole("button", { name: "Liberar", exact: true })).toBeVisible({ timeout: 30_000 });
+      // O Assumir mora no ⋯ desde o cabeçalho "Órbita" (uma faixa de 64px).
+      await page.getByTestId("menu-de-acoes").click();
+      await page.getByTestId("acao-assumir").click();
+      await page.getByTestId("menu-de-acoes").click();
+      await expect(page.getByTestId("acao-liberar")).toBeVisible({ timeout: 30_000 });
+      await page.keyboard.press("Escape");
       // Controle: assumiu de verdade — é o passo 1 do aviso.
       const { data: conv } = await admin.from("conversations").select("assigned_to_user_id").eq("id", quemSai).single();
       expect((conv as { assigned_to_user_id: string | null }).assigned_to_user_id).not.toBeNull();

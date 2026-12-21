@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { test } from "./helpers/test";
-import { abrirAbaDoBloco } from "./helpers/abas-do-contato";
+import { abrirSecaoDoBloco } from "./helpers/secoes-do-contato";
 import { randomInt } from "node:crypto";
 
 import {
@@ -196,6 +196,8 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     registra(`#944 · GET /crm-summary = ${rr.status()}`);
 
     // ── #909: o rótulo do botão é o TÍTULO do diálogo que ele abre ─────────
+    // O botão mora na seção "Lead em destaque" do painel (protótipo).
+    await abrirSecaoDoBloco(page, "leads");
     const botao = page.getByRole("button", { name: "Novo negócio" });
     await expect(botao).toBeVisible({ timeout: 30_000 });
     registra(`#909 · rótulo do botão = "${await botao.innerText()}"`);
@@ -211,12 +213,13 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     await expect(dialogo).toHaveCount(0);
 
     // ── #944: Funil · Etapa e o desfecho pelas PALAVRAS FIXAS ─────────────
-    // "Negócios recentes" mora na aba Negócio do painel do contato (#5472).
-    await abrirAbaDoBloco(page, "leads");
+    // A lista dos negócios do contato é a "Leads recentes", na seção "Lead em
+    // destaque" do painel do contato (protótipo).
+    await abrirSecaoDoBloco(page, "leads");
     const secao = page.locator('[data-testid="inbox-campos-lead"]');
-    await expect(secao.getByText("Negócios recentes")).toBeVisible();
+    await expect(secao.getByText("Leads recentes")).toBeVisible();
     const texto = await secao.innerText();
-    registra(`#944 · seção "Negócios recentes" = ${JSON.stringify(texto)}`);
+    registra(`#944 · seção "Lead em destaque" = ${JSON.stringify(texto)}`);
 
     expect(texto, "o lead do funil ARQUIVADO não pode aparecer").not.toContain(`Fantasma ${SUFIXO}`);
     expect(texto).toContain(`Funil de Vendas Consultivas B2B Enterprise ${SUFIXO} · Proposta enviada ao comitê`);

@@ -10,12 +10,12 @@
  *
  * Os três papéis, e o que cada um promete:
  *
- *   • `densa` (lista) — varredura rápida. Fundo rebaixado, cartões compactos;
+ *   • `densa` (lista) — varredura rápida. Superfície com fio à direita, cartões compactos;
  *     ela é o índice, não o conteúdo.
- *   • `dominante` (conversa) — o palco. Fundo da superfície, a maior trilha da
+ *   • `dominante` (conversa) — o palco. O fundo da tela, a maior trilha da
  *     grade (`gradeDoDesktop`); é onde o atendente passa o dia.
- *   • `secundaria` (painel do contato) — consulta, não leitura contínua. Fundo
- *     rebaixado como a lista e o mesmo tom, um degrau mais leve.
+ *   • `secundaria` (painel do contato) — consulta, não leitura contínua. A
+ *     mesma superfície da lista, com fio à esquerda, sem cartão em volta.
  *
  * `minmax(0,1fr)` na conversa não é detalhe: sem o `0` a trilha tem piso
  * `auto` e um cabeçalho teimoso empurra a ficha para fora da tela (medido no
@@ -55,19 +55,19 @@ export const COLUNAS_DA_INBOX: readonly ColunaDeclarada[] = [
  * declaração; e porque o painel do contato também é montado na gaveta do
  * celular, que precisa do mesmo tom.
  *
- * A lista usa dois degraus de `surface-elevated` e a ficha um, sobre o
- * `background` da conversa. São três planos distintos nos dois temas, mas o
- * sentido muda: no claro (`#f5f3ee` sobre `#faf9f6`) a conversa é o plano mais
- * CLARO; no escuro (`#272620` sobre `#161510`) as laterais sobem e a conversa é
- * o plano mais FUNDO. Medido pela tela em 04/12 (#5497): claro 247/250/248,
- * escuro 31/31/25 · 27/25/21 · 22/21/16 (lista · ficha · conversa, em sRGB).
- * Inverter o escuro exigiria trocar também o `bg-background` do cabeçalho, do
- * compositor e do painel, que cobrem a coluna.
+ * Os tons são os do protótipo aprovado (`.inbox__list`, `.chat`, `.side` em
+ * `app.css` do frontend-novo): lista e ficha na SUPERFÍCIE (`bg-surface`, o
+ * branco da paleta clara), a conversa no FUNDO (`bg-background`, o cinza) —
+ * dois planos, separados pelo fio de 1px de cada lateral. O que distingue a
+ * lista da ficha não é mais o tom, é o lugar e a densidade (o papel continua
+ * declarado no DOM). Antes eram dois degraus translúcidos de
+ * `surface-elevated` (#5497), que deixavam as três colunas cinzentas e longe
+ * do desenho.
  */
 const CLASSE_DO_PAPEL: Record<PapelDaColuna, string> = {
-  densa: "bg-surface-elevated/60",
+  densa: "bg-surface",
   dominante: "bg-background",
-  secundaria: "bg-surface-elevated/30",
+  secundaria: "bg-surface",
 };
 
 export function classeDoPapel(papel: PapelDaColuna): string {
@@ -108,9 +108,10 @@ export function gradeDoDesktop(
  * Quanto da grade a conversa ocupa, em fração — a medida que o teste usa para
  * prender "conversa dominante" sem foto de pixel.
  *
- * O piso é 1,4× a MAIOR coluna lateral: em `xl` (992px de grade, já sem a
- * navegação e o `sm:p-6` do <main>) dá 424px de conversa contra 296px de ficha
- * (1,43×), e em `2xl` (1248px) 628 contra 320 (1,96×).
+ * A grade da Inbox ocupa a folha inteira, sem o respiro do <main>: em `xl`
+ * (1280 de janela, 1040px de grade) dá 420px de conversa contra 320 de lista
+ * (1,31×), e na faixa larga em 1440 (1200px) 480 contra 380 (1,26×) — a
+ * proporção do protótipo aprovado.
  * Abaixo do `xl` a ficha nem é coluna (é Sheet), então a regra não se aplica:
  * duas colunas com a conversa em `1fr` já são hierarquia.
  */

@@ -214,8 +214,8 @@ describe("painel da conversa — o selo do tipo (issue 3005, fatia 1)", () => {
 
     // O cartão do contato renderizou (o nome está lá) e NÃO há selo de tipo:
     // um selo em toda conversa não informaria nada (a régua do "Pessoal").
-    // Escopado ao bloco Contato: o nome também aparece no topo fixo (#5472).
-    expect(await within(await screen.findByTestId("inbox-contato")).findByText("Operadora Sul")).toBeTruthy();
+    // O nome mora no topo do painel (protótipo), no título do contato.
+    expect(await within(await screen.findByTestId("inbox-identidade-do-contato")).findByRole("heading", { name: "Operadora Sul" })).toBeTruthy();
     expect(screen.queryByText("Fornecedor")).toBeNull();
   });
 });

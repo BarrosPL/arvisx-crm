@@ -552,7 +552,8 @@ describe("MessageBubble — contenção de layout e quebra de palavras (#1451)",
     // juntas, vence o break-word e a quebra forçada fica sem efeito.
     expect(p.className).not.toContain("break-words");
 
-    const bolha = p.closest(".max-w-\\[75\\%\\]");
+    // Protótipo "Órbita" (`.msg`): largura máxima min(72%, 560px).
+    const bolha = p.closest('[class*="max-w-[min(72%"]');
     expect(bolha).not.toBeNull();
     expect(bolha?.className).toContain("min-w-0");
 

@@ -11,7 +11,9 @@ import { apiClient } from "@/lib/api/client";
 import { useSendMessage } from "@/hooks/inbox/useSendMessage";
 import { PreviaDoModelo } from "@/components/channels/PreviaDoModelo";
 import { renderTemplatePreview } from "@/lib/channels/meta/render-template";
-import { fonteDeTemplates, rotaDeTemplates } from "@/lib/channels/templates-fonte";
+import { fonteDeTemplates, rotaDeTemplates, telaDeModelos } from "@/lib/channels/templates-fonte";
+import Link from "next/link";
+import { Clock } from "@/lib/ui/icons";
 import { lerConteudo } from "@/lib/channels/template-conteudo";
 import { cn } from "@/lib/utils";
 
@@ -262,106 +264,122 @@ export function JanelaFechadaAviso({
 
   if (!fonte) return <p role="status" className="border-t px-4 py-3 text-sm text-muted-foreground">{motivo}</p>;
 
+  // Design "Órbita": o `.composer--window` do protótipo — faixa da superfície
+  // com o aviso amarelo (`.notice--warning`): relógio, título, o motivo e, logo
+  // abaixo, o caminho de volta (o modelo aprovado e "Ver modelos").
   return (
-    <div className="border-t border-amber-300 bg-amber-50/60 px-4 py-3 dark:border-amber-800/60 dark:bg-amber-950/30">
-      <p className="mb-2 text-xs text-amber-900 dark:text-amber-200">{motivo}</p>
+    <div
+      role="region"
+      aria-label={t("Janela de 24 horas fechada")}
+      className="border-t border-border bg-surface px-4 py-3"
+    >
+      <div className="flex items-start gap-3 rounded-[10px] border border-warning/30 bg-warning-bg px-3.5 py-3 text-[13px] text-text">
+        <Clock size={18} className="mt-px shrink-0 text-warning" aria-hidden />
+        <div className="min-w-0 flex-1">
+          <p className="font-semibold">{t("A janela de 24 horas está fechada")}</p>
+          <p className="mb-2.5 text-text-muted">{motivo}</p>
 
-      {aprovados.length === 0 ? (
-        // Sem modelo aprovado não há saída por aqui, e dizer isso é melhor que
-        // um seletor vazio que se lê como "ainda não carregou".
-        <p className="text-xs text-amber-900/80 dark:text-amber-200/80">
-          {t("Nenhum modelo aprovado ainda. Crie um em")} <strong>{t("Conexões → Templates")}</strong>{" "}
-          {t("e envie quando a plataforma aprovar.")}
-        </p>
-      ) : (
-        <div className="flex flex-wrap items-center gap-2">
-          <select
-            value={escolhido}
-            onChange={(e) => escolher(e.target.value)}
-            disabled={send.isPending}
-            aria-label={t("Modelo aprovado")}
-            className={cn(
-              // 16px e 44px no toque: o Safari do iPhone amplia a página ao
-              // focar campo com fonte menor (F2).
-              "h-11 min-w-[16rem] flex-1 rounded-md border border-input bg-background px-2 text-base md:text-sm lg:h-9",
-              "focus:outline-hidden focus:ring-1 focus:ring-ring",
-            )}
-          >
-            <option value="">{t("Escolha um modelo aprovado…")}</option>
-            {aprovados.map((tpl) => (
-              <option key={`${tpl.name}|${tpl.language}`} value={`${tpl.name}|${tpl.language}`}>
-                {tpl.name} ({tpl.language})
-                {(tpl.slots?.length ?? 0) > 0 ? ` · ${tpl.slots!.length} ${t("parâmetro(s)")}` : ""}
-              </option>
-            ))}
-          </select>
-          {/* Desabilitado enquanto faltar valor: é a mesma conta que o servidor
-              refaz em `missingSlots`, adiantada para antes do clique. */}
-          <Button
-            type="button"
-            size="sm"
-            onClick={enviar}
-            disabled={!atual || faltando.length > 0 || send.isPending}
-          >
-            {send.isPending ? t("Enviando…") : t("Enviar modelo")}
-          </Button>
-        </div>
-      )}
-
-      {/* A prévia vem ANTES dos campos: escolher o modelo mostra na hora como a
-          mensagem vai ficar para o cliente, e os `{{n}}` destacados dizem o que
-          ainda falta preencher — a pergunta que antes só se respondia depois do
-          envio, na bolha da conversa (#2446). */}
-      {previa && <PreviaDoModelo previa={previa} />}
-
-      {slots.length > 0 && (
-        <div className="mt-2 flex flex-col gap-2">
-          {slots.map((slot) => (
-            <label key={slot.valueKey} className="flex flex-col gap-1">
-              <span className="text-[11px] text-amber-900/80 dark:text-amber-200/80">
-                {rotuloDoSlot(slot, t)}
-              </span>
-              <input
-                type={ehMidia(slot) ? "url" : "text"}
-                value={valores[slot.valueKey] ?? ""}
-                onChange={(e) =>
-                  setValores((v) => ({ ...v, [slot.valueKey]: e.target.value }))
-                }
+          {aprovados.length === 0 ? (
+            // Sem modelo aprovado não há saída por aqui, e dizer isso é melhor que
+            // um seletor vazio que se lê como "ainda não carregou".
+            <p className="text-text-muted">
+              {t("Nenhum modelo aprovado ainda. Crie um em")} <strong>{t("Conexões → Templates")}</strong>{" "}
+              {t("e envie quando a plataforma aprovar.")}
+            </p>
+          ) : (
+            <div className="flex flex-wrap items-center gap-2">
+              <select
+                value={escolhido}
+                onChange={(e) => escolher(e.target.value)}
                 disabled={send.isPending}
-                placeholder={ehMidia(slot) ? "https://…" : ""}
+                aria-label={t("Modelo aprovado")}
                 className={cn(
-                  "h-11 rounded-md border border-input bg-background px-2 text-base md:text-sm lg:h-9",
+                  // 16px e 44px no toque: o Safari do iPhone amplia a página ao
+                  // focar campo com fonte menor (F2).
+                  "h-11 min-w-0 flex-1 basis-64 rounded-sm border border-border-control bg-surface px-2 text-base md:text-sm lg:h-8",
                   "focus:outline-hidden focus:ring-1 focus:ring-ring",
                 )}
-              />
-              {ehMidia(slot) && atual?.savedValues !== undefined && (
-                <span className="flex items-center gap-1.5 text-[11px] text-amber-900/80 dark:text-amber-200/80">
+              >
+                <option value="">{t("Escolha um modelo aprovado…")}</option>
+                {aprovados.map((tpl) => (
+                  <option key={`${tpl.name}|${tpl.language}`} value={`${tpl.name}|${tpl.language}`}>
+                    {tpl.name} ({tpl.language})
+                    {(tpl.slots?.length ?? 0) > 0 ? ` · ${tpl.slots!.length} ${t("parâmetro(s)")}` : ""}
+                  </option>
+                ))}
+              </select>
+              {/* Desabilitado enquanto faltar valor: é a mesma conta que o servidor
+                  refaz em `missingSlots`, adiantada para antes do clique. */}
+              <Button
+                type="button"
+                size="sm"
+                onClick={enviar}
+                disabled={!atual || faltando.length > 0 || send.isPending}
+              >
+                {send.isPending ? t("Enviando…") : t("Enviar modelo")}
+              </Button>
+              <Button asChild variant="ghost" size="sm">
+                <Link href={telaDeModelos(fonte)}>{t("Ver modelos")}</Link>
+              </Button>
+            </div>
+          )}
+
+          {/* A prévia vem ANTES dos campos: escolher o modelo mostra na hora como a
+              mensagem vai ficar para o cliente, e os `{{n}}` destacados dizem o que
+              ainda falta preencher — a pergunta que antes só se respondia depois do
+              envio, na bolha da conversa (#2446). */}
+          {previa && <PreviaDoModelo previa={previa} />}
+
+          {slots.length > 0 && (
+            <div className="mt-2 flex flex-col gap-2">
+              {slots.map((slot) => (
+                <label key={slot.valueKey} className="flex flex-col gap-1">
+                  <span className="text-[11px] text-text-muted">
+                    {rotuloDoSlot(slot, t)}
+                  </span>
                   <input
-                    type="checkbox"
-                    checked={salvar[slot.valueKey] ?? false}
+                    type={ehMidia(slot) ? "url" : "text"}
+                    value={valores[slot.valueKey] ?? ""}
                     onChange={(e) =>
-                      setSalvar((v) => ({ ...v, [slot.valueKey]: e.target.checked }))
+                      setValores((v) => ({ ...v, [slot.valueKey]: e.target.value }))
                     }
                     disabled={send.isPending}
-                    aria-label={t("Salvar este link no modelo")}
+                    placeholder={ehMidia(slot) ? "https://…" : ""}
+                    className={cn(
+                      "h-11 rounded-sm border border-border-control bg-surface px-2 text-base md:text-sm lg:h-9",
+                      "focus:outline-hidden focus:ring-1 focus:ring-ring",
+                    )}
                   />
-                  {t("Salvar este link no modelo")}
-                  {atual.savedValues[slot.valueKey] ? ` · ${t("já há um link salvo")}` : ""}
-                </span>
+                  {ehMidia(slot) && atual?.savedValues !== undefined && (
+                    <span className="flex items-center gap-1.5 text-[11px] text-text-muted">
+                      <input
+                        type="checkbox"
+                        checked={salvar[slot.valueKey] ?? false}
+                        onChange={(e) =>
+                          setSalvar((v) => ({ ...v, [slot.valueKey]: e.target.checked }))
+                        }
+                        disabled={send.isPending}
+                        aria-label={t("Salvar este link no modelo")}
+                      />
+                      {t("Salvar este link no modelo")}
+                      {atual.savedValues[slot.valueKey] ? ` · ${t("já há um link salvo")}` : ""}
+                    </span>
+                  )}
+                </label>
+              ))}
+              {/* Por que pedir o link se a imagem já está no modelo: o que a Meta
+                  guarda na aprovação é só a AMOSTRA. No disparo ela exige o
+                  parâmetro de novo, sempre — sem ele vem `132012 Format mismatch,
+                  expected IMAGE, received UNKNOWN`. */}
+              {slots.some(ehMidia) && (
+                <p className="text-[11px] text-text-muted">
+                  {t("A mídia do modelo entra por link público — a plataforma baixa o arquivo na hora do envio.")}
+                </p>
               )}
-            </label>
-          ))}
-          {/* Por que pedir o link se a imagem já está no modelo: o que a Meta
-              guarda na aprovação é só a AMOSTRA. No disparo ela exige o
-              parâmetro de novo, sempre — sem ele vem `132012 Format mismatch,
-              expected IMAGE, received UNKNOWN`. */}
-          {slots.some(ehMidia) && (
-            <p className="text-[11px] text-amber-900/70 dark:text-amber-200/70">
-              {t("A mídia do modelo entra por link público — a plataforma baixa o arquivo na hora do envio.")}
-            </p>
+            </div>
           )}
         </div>
-      )}
+      </div>
     </div>
   );
 }

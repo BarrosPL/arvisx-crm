@@ -2961,6 +2961,15 @@ export const DICIONARIO: Traducoes = {
   // módulos já estão no dicionário: são os próprios títulos das seções, e a
   // escolha tem de ter o nome do que aparece na tela.
   "Personalizar lateral": { es: "Personalizar lateral" },
+  // O painel do contato em seções recolhíveis, como o protótipo aprovado.
+  "Lead em destaque": { es: "Lead destacado" },
+  "Mover para": { es: "Mover a" },
+  "Campos do lead": { es: "Campos del lead" },
+  "Leads recentes": { es: "Leads recientes" },
+  "etapa {n} de {total}": { es: "etapa {n} de {total}" },
+  "Respostas do roteiro": { es: "Respuestas del guion" },
+  "Últimas compras e pedidos": { es: "Últimas compras y pedidos" },
+  "Fechar tags do contato": { es: "Cerrar etiquetas del contacto" },
   "Escolha o que aparece nesta lateral e em que ordem. Vale para você — os colegas continuam com a deles.": {
     es: "Elige qué aparece en esta lateral y en qué orden. Vale para ti: tus colegas mantienen la suya.",
   },
@@ -26259,6 +26268,36 @@ export const DICIONARIO: Traducoes = {
   "order_by e order_dir exigem page.": { es: "order_by y order_dir requieren page." },
   "Status — em andamento primeiro": { es: "Estado — en curso primero" },
   "Status — encerrados primeiro": { es: "Estado — finalizados primero" },
+  // ── Tela de atendimento fiel ao protótipo (passada 2, dez/2026) ──────────
+  "Ver todas": { es: "Ver todas" },
+  "Responder ou nota interna": { es: "Responder o nota interna" },
+  "Ver dados de": { es: "Ver datos de" },
+  "Marcar horário": { es: "Agendar cita" },
+  "Abre a agenda já com este contato para marcar um compromisso.": { es: "Abre la agenda con este contacto para agendar una cita." },
+  "Procura um texto nas mensagens já carregadas desta conversa.": { es: "Busca un texto en los mensajes ya cargados de esta conversación." },
+  "Liberar conversa": { es: "Liberar conversación" },
+  "Transferir…": { es: "Transferir…" },
+  "Reabrir conversa": { es: "Reabrir conversación" },
+  "O atendimento automático está respondendo": { es: "La atención automática está respondiendo" },
+  "Ele passa para a equipe se precisar. Assuma para escrever você.": { es: "Pasa al equipo si hace falta. Asúmela para escribir tú." },
+  "Conversa arquivada": { es: "Conversación archivada" },
+  "Conversa encerrada": { es: "Conversación cerrada" },
+  "O atendimento acabou. Se precisar continuar, reabra a conversa.": { es: "La atención terminó. Si necesitas continuar, reabre la conversación." },
+  "Esperando alguém da equipe há": { es: "Esperando a alguien del equipo hace" },
+  "Esperando alguém da equipe": { es: "Esperando a alguien del equipo" },
+  "Ninguém da equipe assumiu esta conversa ainda.": { es: "Nadie del equipo ha asumido esta conversación todavía." },
+  "Carregar mais conversas": { es: "Cargar más conversaciones" },
+  "Esperando a equipe": { es: "Esperando al equipo" },
+  "Com você": { es: "Contigo" },
+  "Com {nome}": { es: "Con {nome}" },
+  "Selecionar várias": { es: "Seleccionar varias" },
+  "Janela de 24 horas fechada": { es: "Ventana de 24 horas cerrada" },
+  "A janela de 24 horas está fechada": { es: "La ventana de 24 horas está cerrada" },
+  "Ver modelos": { es: "Ver plantillas" },
+  "Janela de 24 h fechada há": { es: "Ventana de 24 h cerrada hace" },
+  "só modelos aprovados": { es: "solo plantillas aprobadas" },
+  "Janela de 24 h aberta": { es: "Ventana de 24 h abierta" },
+  "para responder livremente": { es: "para responder libremente" },
 };
 
 /**

@@ -115,7 +115,8 @@ test.describe("número sem WhatsApp não some em um tique", () => {
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await page.waitForURL(/\/app(?:\/|$)/);
     await page.goto("/app/inbox");
-    await page.getByRole("button", { name: "Iniciar conversa", exact: true }).click();
+    // O "+ Nova" do cabeçalho da lista abre o mesmo diálogo de "Iniciar conversa".
+    await page.getByRole("button", { name: "Nova conversa", exact: true }).click();
     const dialog = page.getByRole("dialog");
     await dialog.getByLabel("Para quem", { exact: true }).fill("+12025550123");
     await dialog.getByRole("button", { name: "Criar conversa", exact: true }).click();

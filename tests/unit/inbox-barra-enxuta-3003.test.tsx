@@ -121,7 +121,7 @@ vi.mock("@/hooks/inbox/useAssignableMembers", () => ({
   useAssignableMembers: () => ({ data: [] }),
 }));
 // Peças que só ocupam lugar: não são ação deste cabeçalho.
-vi.mock("@/components/kanban/OwnerBadge", () => ({ OwnerBadge: () => null }));
+vi.mock("@/components/kanban/OwnerBadge", async (original) => ({ ...(await original<Record<string, unknown>>()), OwnerBadge: () => null }));
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));
@@ -149,7 +149,7 @@ const ACOES = [
   { id: "acao-ver-contato", rotulo: "Ver contato" },
   { id: "acao-chamar", rotulo: "Chamar" },
   { id: "acao-reservar-servico", rotulo: "Reservar serviço" },
-  { id: "btn-videochamada", rotulo: "Vídeo" },
+  { id: "btn-videochamada", rotulo: "Videochamada" },
   { id: "convidar-participante", rotulo: "Convidar" },
   { id: "pausar-o-automatico", rotulo: "Pausar o automático" },
   { id: "ia-com-o-dono", rotulo: "IA com o dono" },
@@ -186,16 +186,22 @@ interface Cenario {
 
 const FILA: Cenario = {
   nome: "fila — conversa aberta e sem dono",
-  visiveis: ["buscar-na-conversa", "acao-assumir", "acao-transferir", "acao-fechar"],
-  noMenu: [
-    "acao-ver-contato",
-    "acao-chamar",
-    "acao-reservar-servico",
+  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
+  visiveis: [
     "btn-videochamada",
+  ],
+  noMenu: [
+    "buscar-na-conversa",
+    "acao-ver-contato",
+    "acao-reservar-servico",
+    "acao-assumir",
+    "acao-transferir",
     "convidar-participante",
     "acao-lembrar",
-    "acao-arquivar",
+    "acao-chamar",
     "marcar-pessoal",
+    "acao-fechar",
+    "acao-arquivar",
   ],
 };
 
@@ -206,72 +212,90 @@ const MINHA_TRAVADA: Cenario = {
     assignee_kind: "user",
     bot_silenced_until: new Date(Date.now() + 10 * 60_000).toISOString(),
   },
+  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
   visiveis: [
-    "buscar-na-conversa",
-    "acao-liberar",
-    "devolver-ao-automatico",
-    "acao-transferir",
-    "acao-fechar",
+    "btn-videochamada",
   ],
   noMenu: [
+    "buscar-na-conversa",
     "acao-ver-contato",
-    "acao-chamar",
     "acao-reservar-servico",
-    "btn-videochamada",
-    "convidar-participante",
+    "acao-liberar",
+    "devolver-ao-automatico",
     "ia-com-o-dono",
+    "acao-transferir",
+    "convidar-participante",
     "acao-lembrar",
-    "acao-arquivar",
+    "acao-chamar",
     "marcar-pessoal",
+    "acao-fechar",
+    "acao-arquivar",
   ],
 };
 
 const ENCERRADA: Cenario = {
   nome: "encerrada — o par Fechar/Reabrir vira Reabrir, e adiar sai de cena",
   conversa: { status: "closed" },
-  visiveis: ["buscar-na-conversa", "acao-assumir", "acao-reabrir"],
-  noMenu: [
-    "acao-ver-contato",
-    "acao-chamar",
-    "acao-reservar-servico",
+  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
+  visiveis: [
     "btn-videochamada",
+  ],
+  noMenu: [
+    "buscar-na-conversa",
+    "acao-ver-contato",
+    "acao-reservar-servico",
+    "acao-assumir",
     "convidar-participante",
-    "acao-arquivar",
+    "acao-chamar",
     "marcar-pessoal",
+    "acao-reabrir",
+    "acao-arquivar",
   ],
 };
 
 const COM_DONO_AUTO_DE_PE: Cenario = {
   nome: "com dono e o automático de pé — pausar é gesto PRÓPRIO aqui",
   conversa: { assigned_to_user_id: "u2", assignee_kind: "user" },
-  visiveis: ["buscar-na-conversa", "acao-assumir", "acao-transferir", "acao-fechar"],
-  noMenu: [
-    "acao-ver-contato",
-    "acao-chamar",
-    "acao-reservar-servico",
+  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
+  visiveis: [
     "btn-videochamada",
-    "convidar-participante",
+  ],
+  noMenu: [
+    "buscar-na-conversa",
+    "acao-ver-contato",
+    "acao-reservar-servico",
+    "acao-assumir",
     "pausar-o-automatico",
     "ia-com-o-dono",
+    "acao-transferir",
+    "convidar-participante",
     "acao-lembrar",
-    "acao-arquivar",
+    "acao-chamar",
     "marcar-pessoal",
+    "acao-fechar",
+    "acao-arquivar",
   ],
 };
 
 const PESSOAL: Cenario = {
   nome: "contato marcado como pessoal — o par do menu inverte",
   contato: { is_personal: true },
-  visiveis: ["buscar-na-conversa", "acao-assumir", "acao-transferir", "acao-fechar"],
-  noMenu: [
-    "acao-ver-contato",
-    "acao-chamar",
-    "acao-reservar-servico",
+  // Protótipo "Órbita": à vista só ícones (o vídeo); toda ação de texto mora no ⋯.
+  visiveis: [
     "btn-videochamada",
+  ],
+  noMenu: [
+    "buscar-na-conversa",
+    "acao-ver-contato",
+    "acao-reservar-servico",
+    "acao-assumir",
+    "acao-transferir",
     "convidar-participante",
     "acao-lembrar",
-    "acao-arquivar",
+    "acao-chamar",
     "desmarcar-pessoal",
+    "acao-fechar",
+    "acao-arquivar",
   ],
 };
 
@@ -457,7 +481,7 @@ describe("#3003 — o menu respeita as MESMAS condições da barra", () => {
     montar({ ...FILA, servidorDeVideo: null });
     const menu = await conteudoDoMenu();
     expect(
-      within(menu).queryByTestId("btn-videochamada"),
+      within(menu).queryByTestId("btn-videochamada-menu") ?? screen.queryByTestId("btn-videochamada"),
       "o menu prometeu uma videochamada que a instalação não tem",
     ).toBeNull();
   });
@@ -472,14 +496,16 @@ describe("#3003 — o menu respeita as MESMAS condições da barra", () => {
     montar({
       ...FILA,
       conversa: { status: "archived" },
-      visiveis: ["buscar-na-conversa", "acao-assumir", "acao-reabrir"],
+      visiveis: ["btn-videochamada"],
       noMenu: [
+        "buscar-na-conversa",
         "acao-ver-contato",
         "acao-chamar",
         "acao-reservar-servico",
-        "btn-videochamada",
+        "acao-assumir",
         "convidar-participante",
         "marcar-pessoal",
+        "acao-reabrir",
       ],
     });
     const menu = await conteudoDoMenu();

@@ -10,7 +10,7 @@ import {
   type DragEvent,
   type KeyboardEvent,
 } from "react";
-import { PaperPlaneTilt } from "@/lib/ui/icons";
+import { Lock, Note, PaperPlaneTilt, Sparkle } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { AttachMenu } from "@/components/inbox/composer/AttachMenu";
 import { AttachmentPreviewDialog, type AttachmentPreviewHandle } from "@/components/inbox/composer/AttachmentPreviewDialog";
@@ -67,7 +67,7 @@ import { BarraDeRecursos } from "@/components/inbox/composer/BarraDeRecursos";
 import { type Recurso } from "@/lib/inbox/recursos";
 import { lerRespostaRapidaGravada } from "@/lib/inbox/resposta-rapida";
 import type { Message } from "@/lib/types/messaging";
-import { MensagensAgendadasBotao } from "./MensagensAgendadas";
+import { ContagemDeAgendadas, MensagensAgendadasBotao } from "./MensagensAgendadas";
 
 export interface RascunhoDoComposer {
   texto: string;
@@ -128,7 +128,7 @@ interface Props {
    * sempre foi.
    */
   mencaoNoGrupo?: boolean;
-  /** Liga as mensagens agendadas: botão ao lado do Enviar, ou item do "+" abaixo de `sm` (a conversa tem contato e número). */
+  /** Liga as mensagens agendadas: item "Mensagens agendadas" do clipe (a conversa tem contato e número). */
   agendamentoLigado?: boolean;
   initialDraft?: string;
   rascunhoGuardado?: RascunhoDoComposer | null;
@@ -349,6 +349,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     onDraftChange?.(text, mode);
   }, [text, mode, onDraftChange]);
   const taRef = useRef<HTMLTextAreaElement | null>(null);
+  const enviarRef = useRef<HTMLButtonElement | null>(null);
   const send = useSendMessage();
   const upload = useUploadMedia();
   const createNote = useCreateNote();
@@ -387,6 +388,8 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     conversationId,
     mode === "reply" && !blockedReason,
   );
+  // Enquanto o microfone grava, o Enviar do texto sai de cena (ver `AudioRecorder`).
+  const [gravando, setGravando] = useState(false);
 
   /**
    * O contato da conversa, do jeito que a interpolação e o gate do curinga
@@ -559,7 +562,10 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
    *
    * As duas guardas são de cortesia com quem já levou o foco para outro lugar
    * durante o envio (outra conversa, um diálogo): só devolve quando ele ficou
-   * órfão (`body`) ou quando ninguém o tomou.
+   * órfão (`body`), quando ninguém o tomou, ou quando ele ficou no próprio
+   * Enviar. No design "Órbita" o Enviar não sai da caixa com o campo vazio (fica
+   * desabilitado ao lado do microfone): o foco do clique fica NELE, preso num
+   * botão que não faz mais nada, e a segunda mensagem pararia do mesmo jeito.
    */
   function devolverFocoAoCampo() {
     requestAnimationFrame(() => {
@@ -567,7 +573,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
       // Campo travado (janela fechada, bloqueio até assumir) não recebe foco.
       if (!ta || ta.disabled) return;
       const ativo = document.activeElement;
-      if (ativo && ativo !== document.body && ativo !== ta) return;
+      if (ativo && ativo !== document.body && ativo !== ta && ativo !== enviarRef.current) return;
       ta.focus();
       autoresize();
     });
@@ -1088,7 +1094,6 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
     }
   }
 
-  const mostrarEnviar = Boolean(text.trim()) || mode === "note" || recusaNotaDeVoz;
   if (blockedReason && !suspenso) {
     return (
       <div className="border-t border-border bg-muted/40 px-4 py-3 text-center text-xs text-muted-foreground">
@@ -1191,13 +1196,16 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         {rascunho && !rascunhoUsado && mode === "reply" && (
           <div
             data-testid="aviso-rascunho"
-            className="mb-1.5 flex items-start gap-2 rounded-md border-l-2 border-primary bg-muted/60 px-2 py-1.5 text-xs"
+            // A caixa ouro do `.composer__suggest` do protótipo: o texto
+            // sugerido já está no campo, a faixa só diz de onde ele veio.
+            className="mb-2 flex items-start gap-2.5 rounded-[10px] border border-ouro-linha bg-ouro-fundo px-3 py-2.5 text-[13px]"
           >
-            <p className="min-w-0 flex-1 text-muted-foreground">
+            <Sparkle size={16} className="mt-0.5 shrink-0 text-ouro-texto" aria-hidden />
+            <p className="min-w-0 flex-1 text-text">
               {rascunho.leitura.estado === "sugerido" ? (
                 <>
                   {t("Texto sugerido por")}{" "}
-                  <span className="font-medium text-foreground">{rascunho.leitura.origem}</span>.{" "}
+                  <span className="font-semibold text-ouro-texto">{rascunho.leitura.origem}</span>.{" "}
                   {t("Revise antes de enviar.")}
                 </>
               ) : (
@@ -1229,38 +1237,61 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
         {aguardandoAssumir && (
           <div
             data-testid="aviso-assumir"
-            className="mb-1.5 flex items-start gap-2 rounded-md border-l-2 border-primary bg-muted/60 px-2 py-1.5 text-xs"
+            // O `.composer__locked` do protótipo: cadeado e a frase, em tinta
+            // secundária. O botão de assumir é o do cabeçalho da conversa.
+            className="mb-2 flex items-center gap-2 px-1 py-1.5 text-[13px] text-text-muted"
           >
-            <p className="min-w-0 flex-1 text-muted-foreground">
+            <Lock size={14} className="shrink-0" aria-hidden />
+            <p className="min-w-0 flex-1">
               {t("Assuma esta conversa para responder.")}
             </p>
           </div>
         )}
-        <div className="mb-2 flex w-fit gap-0.5 rounded-md bg-surface-elevated p-0.5">
-          <button
-            type="button"
-            onClick={() => setMode("reply")}
-            className={cn(
-              "min-h-11 rounded-sm px-3 py-1 text-xs font-medium transition-colors lg:min-h-8 lg:px-3",
-              mode === "reply"
-                ? "bg-surface font-semibold text-text shadow-sm"
-                : "text-muted-foreground hover:text-text",
-            )}
+        {/* A LINHA DOS MODOS (design "Órbita", `.composer__mode`): o segmento
+            Responder | Nota interna à esquerda e, na ponta direita, o "✧ Sugerir
+            resposta". O botão de sugerir existe em TODO o modo resposta — com ou
+            sem o bloco da sugestão acima —, e é o único: o bloco não tem botão
+            próprio de gerar (issue #3027: nunca dois "Sugerir resposta"). */}
+        <div className="mb-2 flex items-center gap-1">
+          <div
+            role="group"
+            aria-label={t("Responder ou nota interna")}
+            className="inline-flex gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
           >
-            {t("Responder")}
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("note")}
-            className={cn(
-              "min-h-11 rounded-sm px-3 py-1 text-xs font-medium transition-colors lg:min-h-8 lg:px-3",
-              mode === "note"
-                ? "bg-warning-bg font-semibold text-warning-fg shadow-sm"
-                : "text-muted-foreground hover:text-text",
-            )}
-          >
-            {t("Nota interna")}
-          </button>
+            {(["reply", "note"] as const).map((modo) => (
+              <button
+                key={modo}
+                type="button"
+                aria-pressed={mode === modo}
+                onClick={() => setMode(modo)}
+                className={cn(
+                  "inline-flex min-h-11 items-center gap-1.5 whitespace-nowrap rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
+                  mode === modo
+                    ? "bg-surface text-text shadow-sm"
+                    : "text-text-muted hover:text-text",
+                )}
+              >
+                {modo === "note" && <Note size={14} aria-hidden />}
+                {modo === "reply" ? t("Responder") : t("Nota interna")}
+              </button>
+            ))}
+          </div>
+          {/*
+            O "Sugerir resposta" gera pelo `POST /conversations/:id/draft-reply`;
+            o rascunho criado entra pelo `invalidateQueries` da chave
+            compartilhada, e é isso que monta o bloco com o texto e as ações. O
+            texto NÃO é despejado no campo: quem revisa e decide é o bloco.
+          */}
+          {mode === "reply" && (
+            <DraftReplyButton
+              conversationId={conversationId}
+              disabled={isDisabled}
+              className="ml-auto"
+              onDraft={() => {
+                void invalidar();
+              }}
+            />
+          )}
         </div>
         {/*
           A FAIXA DA CITAÇÃO — o que o atendente escolheu responder.
@@ -1273,12 +1304,13 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           relê-la — ela está logo acima, no fio.
         */}
         {respondendo && mode === "reply" && (
-          <div className="mb-1 flex items-start gap-2 rounded-md border-l-2 border-primary bg-muted/60 px-2 py-1.5">
+          // O `.composer__quote` do protótipo: fio ouro de 3px à esquerda.
+          <div className="mb-1.5 flex items-start gap-2 rounded-r-sm border-l-[3px] border-ouro bg-surface-elevated px-2.5 py-1.5">
             <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-medium text-primary">
+              <div className="text-[11px] font-medium text-ouro-texto">
                 {respondendo.direction === "outbound" ? t("Você") : t("Cliente")}
               </div>
-              <div className="line-clamp-2 text-xs text-muted-foreground">
+              <div className="line-clamp-2 text-xs text-text-muted">
                 {respondendo.type === "contact"
                   ? resolveSharedContact(respondendo)?.name || t("Contato")
                   : respondendo.body?.trim() || t("(sem texto)")}
@@ -1315,13 +1347,20 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
           />
         )}
         </>}
-        {/* `@container`: o botão de mensagens agendadas decide pela largura
-            DESTA linha, não da janela. A 1280px com o painel do contato aberto
-            a coluna é tão estreita quanto no celular, e um breakpoint de tela
-            não enxerga isso. */}
-        <div className="@container flex items-end gap-2">
+        {/* A CAIXA (design "Órbita", `.composer__box`): clipe, emoji, campo,
+            microfone e Enviar dentro de UMA borda, que acende no foco. Em nota
+            interna a caixa vira amarela tracejada (`.composer--note`). As
+            mensagens agendadas, que tinham um ícone solto aqui, moram no clipe. */}
+        <div
+          data-testid="caixa-do-composer"
+          className={cn(
+            "flex items-end gap-1.5 rounded-[10px] border border-border-strong bg-surface py-1 pr-1 pl-1.5",
+            "focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/20",
+            mode === "note" && "border-dashed bg-warning-bg",
+          )}
+        >
           {!suspenso && <>
-          {/* O "+" existe nos DOIS modos desde a F3 da #1863: em "Nota interna"
+          {/* O clipe ("Anexar") existe nos DOIS modos desde a F3 da #1863: em "Nota interna"
               ele abre o mesmo menu, com as DUAS primeiras opções — foto/vídeo e
               documento — porque a nota passou a aceitar anexo. A terceira
               (Contato) some: cartão de contato é `type: "contact"`, uma MENSAGEM
@@ -1336,6 +1375,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             onPickContact={mode === "reply" ? () => setContactPickerOpen(true) : undefined}
             onPickProduct={mode === "reply" ? () => setProductPickerOpen(true) : undefined}
             onAgendar={agendamentoLigado && mode === "reply" ? () => setAgendaAberta(true) : undefined}
+            contagemDasAgendadas={<ContagemDeAgendadas conversationId={conversationId} />}
           />
           <EmojiButton
             disabled={isDisabled}
@@ -1359,30 +1399,6 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               });
             }}
           />
-          {/*
-            O BOTÃO DE ÍCONE DA ASSISTÊNCIA (issue #3027) — "Sugerir resposta",
-            o mesmo gesto do bloco, no lugar onde ele NÃO custa faixa nenhuma:
-            junto do "+" e do emoji, na linha do campo.
-
-            Os dois nunca aparecem juntos: com sugestão montada, o bloco traz o
-            próprio botão de texto; sem sugestão, fica só este ícone. Ninguém
-            escolhe entre dois botões iguais.
-
-            O clique gera pelo MESMO `POST /conversations/:id/draft-reply` do
-            bloco; o rascunho criado entra pelo `invalidateQueries` da chave
-            compartilhada, e é isso que monta o bloco com o texto e as ações. O
-            texto NÃO é despejado no campo: quem revisa e decide é o bloco, e ter
-            o mesmo texto nos dois lugares diria duas vezes a mesma coisa.
-          */}
-          {mode === "reply" && !sugestao && (
-            <DraftReplyButton
-              conversationId={conversationId}
-              disabled={isDisabled}
-              onDraft={() => {
-                void invalidar();
-              }}
-            />
-          )}
           <textarea
             ref={taRef}
             value={text}
@@ -1435,13 +1451,16 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
                 : t("Enter envia · Shift+Enter quebra linha")
             }
             className={cn(
-              // 16px abaixo do `md`: o Safari do iPhone AMPLIA a página ao focar
-              // campo com fonte menor, e a conversa sai do quadro. 44px de alvo
-              // até o `lg`, como o resto dos botões de toque.
-              "max-h-40 min-h-11 flex-1 resize-none rounded-md border border-border-control bg-surface px-3 py-2.5 text-base md:text-sm lg:min-h-10",
-              "placeholder:text-muted-foreground focus:border-ring focus:ring-[3px] focus:ring-ring/20 focus:outline-hidden",
-              // Nota interna: a caixa amarela tracejada do protótipo (`.composer--note`).
-              mode === "note" && "border-dashed border-warning/60 bg-warning-bg",
+              // O `.composer__text` do protótipo: sem borda nem fundo — quem tem
+              // borda é a CAIXA. 16px abaixo do `md`: o Safari do iPhone AMPLIA
+              // a página ao focar campo com fonte menor, e a conversa sai do
+              // quadro. 44px de alvo até o `lg`, como o resto dos botões de toque.
+              "max-h-40 min-h-11 min-w-0 flex-1 resize-none border-0 bg-transparent px-1 py-[9px] text-base leading-[1.4] md:text-sm lg:min-h-10",
+              "placeholder:text-text-subtle focus:outline-hidden disabled:cursor-not-allowed",
+              // Abaixo do `lg` o placeholder fica numa linha, com reticências
+              // (o `.composer__text::placeholder` do protótipo): quebrado em
+              // duas, ele parecia texto já escrito.
+              "max-lg:placeholder:truncate",
             )}
             disabled={mode === "note" ? isDisabled : respostaBarrada}
             aria-label={t("Mensagem")}
@@ -1454,8 +1473,21 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               onAbertoChange={setAgendaAberta}
             />
           ) : null}
-          {mostrarEnviar && (
+          </>}
+          {/* O microfone fica ao lado do Enviar, como no protótipo — e só em
+              RESPOSTA: o áudio gravado sai para o cliente, e nota interna não
+              é mensagem. No canal que recusa nota de voz ele não aparece. */}
+          {active && mode === "reply" && !recusaNotaDeVoz && (
+            <AudioRecorder
+              conversationId={conversationId}
+              disabled={respostaBarrada}
+              suspenso={suspenso}
+              onGravandoChange={setGravando}
+            />
+          )}
+          {!suspenso && !gravando && (
             <Button
+              ref={enviarRef}
               type="button"
               size="icon"
               className="shrink-0"
@@ -1466,11 +1498,17 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
               <PaperPlaneTilt size={16} weight="fill" aria-hidden />
             </Button>
           )}
-          </>}
-          {active && !mostrarEnviar && (
-            <AudioRecorder conversationId={conversationId} disabled={respostaBarrada} suspenso={suspenso} />
-          )}
         </div>
+        {/* A dica do teclado, embaixo da caixa (`.composer__hint`). Some no
+            toque: lá a tecla de retorno QUEBRA linha e quem envia é o botão
+            (ver `onKeyDown`), então a frase seria mentira. */}
+        {!suspenso && (
+          <p className="mt-1.5 text-xs text-text-muted pointer-coarse:hidden">
+            {mode === "note"
+              ? t("Enter salva a nota · Shift+Enter quebra linha")
+              : t("Enter envia · Shift+Enter quebra linha")}
+          </p>
+        )}
       </div>
       <AttachmentPreviewDialog
         ref={previewRef}

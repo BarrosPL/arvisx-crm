@@ -109,8 +109,8 @@ describe("painel do contato — Abrir no funil (#3004)", () => {
   it("sem negócio no contato não inventa atalho", async () => {
     renderPainel([]);
     // Controle de vacuidade: o painel desenhou (o cabeçalho do contato está lá).
-    // Escopado ao bloco Contato: o nome também aparece no topo fixo (#5472).
-    expect(await within(await screen.findByTestId("inbox-contato")).findByText("Fulana")).toBeInTheDocument();
+    // O nome mora no topo do painel (protótipo), no título do contato.
+    expect(await within(await screen.findByTestId("inbox-identidade-do-contato")).findByRole("heading", { name: "Fulana" })).toBeInTheDocument();
     expect(screen.queryByTestId("inbox-abrir-no-funil")).toBeNull();
   });
 });

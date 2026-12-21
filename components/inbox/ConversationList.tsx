@@ -66,6 +66,14 @@ interface Props {
   podeAgirNaLinha?: (id: string) => boolean;
   /** Botão direito na linha. Ver `ConversationListItem`. */
   onMarcarLeitura?: (id: string, naoLida: boolean) => void;
+  /**
+   * O modo "Selecionar várias" do cabeçalho (protótipo `data-inbox-select`):
+   * ligado, as caixas de todos os cartões ficam à vista mesmo sem nenhuma
+   * marcada — o mesmo efeito de uma seleção em curso.
+   */
+  modoSelecao?: boolean;
+  /** Quem olha a lista: a pílula da linha diz "Com você" nas conversas dele. */
+  idDeQuemOlha?: string | null;
 }
 
 export function ConversationList({
@@ -82,6 +90,8 @@ export function ConversationList({
   podeMarcarExemplo = false,
   podeAgirNaLinha,
   onMarcarLeitura,
+  modoSelecao = false,
+  idDeQuemOlha = null,
 }: Props) {
   const t = useT();
   const localeDaData = useLocaleDeData();
@@ -312,7 +322,9 @@ export function ConversationList({
       <div
         // `data-selecionando`: com alguma conversa marcada, as caixas de todos
         // os cartões ficam à vista (#5472, "ou no modo seleção").
-        data-selecionando={selecionados && selecionados.size > 0 ? "" : undefined}
+        data-selecionando={
+          modoSelecao || (selecionados && selecionados.size > 0) ? "" : undefined
+        }
         className="group/lista flex-1 overflow-y-auto max-md:pb-[calc(4rem_+_env(safe-area-inset-bottom,0px))]"
       >
         {/* Vazio por FILTRO: fica DENTRO do return, nunca como `return` precoce —
@@ -338,13 +350,15 @@ export function ConversationList({
         {onAlternarSelecao && items.length > 0 && (
           <div
             // A linha fixa em cima de toda a lista era o segundo peso de
-            // formulário da coluna (#5472). Ela continua no DOM e ocupa o
-            // mesmo espaço; só aparece com o ponteiro sobre a lista, com o
-            // foco dentro dela ou com uma seleção em curso. O toque em si
-            // deixou de revelá-la no CELULAR no #5589: lá quem entra no modo é
-            // o toque longo no cartão, e é `data-selecionando` que a traz. O
-            // tablet (`md:` para cima, sem hover) segue vendo-a (#5472).
-            className="flex items-center gap-2 border-b border-border/70 px-3 py-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/lista:opacity-100 md:pointer-coarse:opacity-100 group-data-[selecionando]/lista:opacity-100"
+            // formulário da coluna (#5472). No desenho aprovado ela só EXISTE
+            // no modo seleção (`data-selecionando`): quem o liga é "Selecionar
+            // várias" no cabeçalho, o toque longo no celular (#5589) ou a
+            // primeira caixa marcada — a caixa de cada cartão continua
+            // alcançável por ponteiro e por Tab. Fora do modo ela não ocupa a
+            // faixa vazia de 29px entre o cabeçalho e a primeira conversa. O
+            // tablet (`md:` com toque, sem hover) segue vendo-a sempre, como o
+            // #5472 pediu; a opacidade é a régua de antes para quando ela existe.
+            className="hidden items-center gap-2 border-b border-border/70 px-3 py-1.5 opacity-0 transition-opacity group-data-[selecionando]/lista:flex md:pointer-coarse:flex focus-within:opacity-100 group-hover/lista:opacity-100 md:pointer-coarse:opacity-100 group-data-[selecionando]/lista:opacity-100"
           >
             <button
               type="button"
@@ -417,20 +431,26 @@ export function ConversationList({
                 onAlternarExemplo={podeAgir && podeMarcarExemplo ? alternarExemplo : undefined}
                 onMarcarLeitura={podeAgir ? onMarcarLeitura : undefined}
                 onToqueLongo={podeAgir ? onToqueLongoSelecao : undefined}
-                emModoSelecao={!!selecionados && selecionados.size > 0}
+                // "Selecionar várias" liga o modo sem marcar nada: o toque já
+                // marca em vez de abrir, como depois do toque longo.
+                emModoSelecao={modoSelecao || (!!selecionados && selecionados.size > 0)}
+                idDeQuemOlha={idDeQuemOlha}
               />
             </Fragment>
           );
         })}
         {q.hasNextPage && (
+          // O fim da lista do protótipo: um botão discreto, centrado, com 12px
+          // de respiro — "Carregar mais conversas".
           <div className="flex justify-center p-3">
             <Button
               size="sm"
-              variant="outline"
+              variant="ghost"
+              className="text-text"
               onClick={() => q.fetchNextPage()}
               disabled={q.isFetchingNextPage}
             >
-              {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
+              {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais conversas")}
             </Button>
           </div>
         )}

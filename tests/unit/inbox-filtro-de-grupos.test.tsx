@@ -60,8 +60,13 @@ function montar() {
 }
 
 async function clicarEmGrupos() {
+  // "Grupos" mora na gaveta "Filtros" (o funil ao lado da busca, desenho
+  // aprovado do protótipo): abre-se a gaveta, liga-se o filtro e fecha-se.
+  fireEvent.click(await screen.findByTestId("abrir-filtros"));
   const botao = await screen.findByRole("button", { name: "Grupos" });
   fireEvent.click(botao);
+  fireEvent.keyDown(botao, { key: "Escape" });
+  await waitFor(() => expect(screen.queryByTestId("gaveta-de-filtros")).toBeNull());
 }
 
 function urlsPedidas(): string[] {

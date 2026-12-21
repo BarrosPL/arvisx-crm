@@ -23,7 +23,7 @@ import * as fs from "node:fs";
 import * as path from "node:path";
 
 import { expect, test, type Page } from "./helpers/test";
-import { abrirAbaDoBloco, painelDoBloco } from "./helpers/abas-do-contato";
+import { abrirSecaoDoBloco, blocoDoContato } from "./helpers/secoes-do-contato";
 import { createClient } from "@supabase/supabase-js";
 
 import { funilDeEntrada } from "../../lib/leads/nascimento-do-lead";
@@ -347,8 +347,8 @@ test.describe("Inbox — quem manda nesta conversa", () => {
     // A linha do tempo mora na aba Atividade (#5472). Trocamos de aba e lemos
     // DENTRO do painel dela: procurado na tela inteira, o rótulo "Atividade" da
     // própria barra satisfaria a primeira asserção com o bloco ainda escondido.
-    await abrirAbaDoBloco(page, "atividade");
-    const linhaDoTempo = painelDoBloco(page, "atividade");
+    await abrirSecaoDoBloco(page, "atividade");
+    const linhaDoTempo = blocoDoContato(page, "atividade");
     await expect(linhaDoTempo.getByText("Atividade", { exact: true }).first()).toBeVisible({
       timeout: 30_000,
     });
@@ -362,6 +362,8 @@ test.describe("Inbox — quem manda nesta conversa", () => {
     // -----------------------------------------------------------------
     // (6) A VOLTA existe e funciona — o interruptor tem os dois lados.
     // -----------------------------------------------------------------
+    // Desde o cabeçalho "Órbita" (uma faixa de 64px) o devolver mora no ⋯.
+    await page.getByTestId("menu-de-acoes").click();
     const voltar = page.getByTestId("devolver-ao-automatico");
     await expect(voltar).toBeVisible();
     await voltar.click();

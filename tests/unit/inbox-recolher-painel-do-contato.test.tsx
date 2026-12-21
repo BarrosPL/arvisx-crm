@@ -209,8 +209,10 @@ function grade(): HTMLElement {
   return el;
 }
 
-const trilhaDaFicha = "xl:grid-cols-[272px_1fr_296px]";
-const trilhaDoTrilho = "xl:grid-cols-[272px_1fr_2.75rem]";
+// As trilhas da faixa larga (1360px ou mais), a do print de referência: a
+// janela do teste é 1440.
+const trilhaDaFicha = "min-[85rem]:grid-cols-[380px_1fr_340px]";
+const trilhaDoTrilho = "min-[85rem]:grid-cols-[380px_1fr_2.75rem]";
 
 const botaoRecolher = () => screen.getByRole("button", { name: "Recolher painel do contato" });
 const botaoExpandir = () => screen.getByRole("button", { name: "Expandir painel do contato" });
@@ -290,10 +292,11 @@ describe("Inbox — recolher o painel do contato (#3004)", () => {
     // Recolhido resta só a da lista: a ficha não está na grade.
     expect(screen.getAllByRole("separator")).toHaveLength(1);
   });
-  it("recolhido com a divisória ajustada (xl): o estilo inline troca a ficha pelo trilho", async () => {
+  it("recolhido com a divisória ajustada (faixa larga): o estilo inline troca a ficha pelo trilho", async () => {
     // Com largura salva, quem manda é o `style` da grade, não a classe: é o
-    // ramo que os casos acima (sem ajuste) não alcançam.
-    window.localStorage.setItem("inbox:divisorias:xl", JSON.stringify({ lista: 300, ficha: 320 }));
+    // ramo que os casos acima (sem ajuste) não alcançam. Em 1440 a faixa é a
+    // larga (chave `2xl`, ver `FAIXAS`).
+    window.localStorage.setItem("inbox:divisorias:2xl", JSON.stringify({ lista: 300, ficha: 320 }));
     montar(true);
     await screen.findByTestId("inbox-painel-recolhido");
     await waitFor(() =>

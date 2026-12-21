@@ -5,16 +5,16 @@ import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPoi
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
 import type { Locale } from "date-fns";
-import { formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
 import { Check, Robot, Sparkle } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RotuloDoCanal } from "@/components/channels/RotuloDoCanal";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
 import { useCoresDasEtiquetas } from "@/components/tags/CoresDasEtiquetas";
-import { OwnerBadge } from "@/components/kanban/OwnerBadge";
+import { BolinhaDoResponsavel, DiscoDoResponsavel } from "@/components/inbox/BolinhaDoResponsavel";
 import {
   comandoDaConversa,
   esperaDaConversa,
@@ -65,6 +65,11 @@ interface Props {
    * seria a mesma palavra em toda linha — ruído que ensina o olho a ignorar a
    * área onde vivem os avisos que importam. Quem decide é a lista, que é quem
    * sabe quantos donos distintos ela tem.
+   *
+   * ⚠️ O rodapé "F1 · Duas pontas", escolhido pelo dono, mostra o responsável
+   * em TODA linha (ou "Sem responsável") — a régua acima deixou de esconder a
+   * bolinha. A prop continua aceita para não quebrar quem a passa; a linha não
+   * a lê.
    */
   mostrarAtendente?: boolean;
   /**
@@ -151,28 +156,35 @@ interface Props {
    * MOUSE e o Enter do teclado continuam abrindo: lá quem marca é a caixa.
    */
   emModoSelecao?: boolean;
+  /**
+   * O id de quem olha a lista: é o que deixa a pílula dizer "Com você" em vez
+   * do próprio nome. Ausente (linha montada sozinha em teste), a pílula diz o
+   * nome de quem atende, como para qualquer colega.
+   */
+  idDeQuemOlha?: string | null;
 }
 
 /**
- * A COR SAI DE QUEM MANDA, NÃO DO STATUS.
+ * A PÍLULA DE QUEM ESTÁ NO COMANDO (o `.who` do protótipo aprovado).
  *
- * O mapa anterior era por `conversations.status`, e o `bg-purple-500` de
- * `ai_handling` era a mesma mentira das abas em forma de cor: `ai_handling` é
- * escrito por UM caminho só em produção, então a bolinha do automático quase
- * nunca aparecia — enquanto o robô atendia a maior parte da lista — e, quando
- * aparecia, sobrevivia ao silêncio, porque o status não muda quando o atendente
- * cala o automático.
+ * Antes era uma bolinha colorida no canto do avatar, com a palavra só no
+ * `title`. O protótipo escreve a palavra na linha: "Esperando a equipe",
+ * "Com você", "Com Bia". O tom sai de QUEM MANDA, não do status — a mesma
+ * régua de `comandoDaConversa` que o cabeçalho usa (o `ai_handling` era um
+ * proxy ruim, ver o comentário de `comando` abaixo).
  *
- * As chaves são as de `Comando["quem"]`, ao lado de `ROTULO_DO_COMANDO`, pela
- * mesma razão que ele mora ali: a cor e a palavra dizem a mesma coisa e não
- * podem ser mantidas em arquivos diferentes.
+ *   automatico → o tom de destaque da paleta (`.who--ia`, com a órbita);
+ *   aguardando → alerta (`.who--espera`), também com a órbita;
+ *   comigo     → informação (`.who--voce`);
+ *   neutro     → o colega, sem atendente e a encerrada (`.who--equipe`).
  */
-const COR_DO_COMANDO: Record<string, string> = {
-  humano: "bg-blue-500",
-  automatico: "bg-purple-500",
-  aguardando: "bg-amber-500",
-  ninguem: "bg-muted-foreground/60",
-  encerrada: "bg-muted-foreground/30",
+type TomDaPilula = "automatico" | "aguardando" | "comigo" | "neutro";
+
+const CLASSE_DA_PILULA: Record<TomDaPilula, string> = {
+  automatico: "bg-ouro-fundo text-ouro-texto",
+  aguardando: "bg-error-bg text-error-fg",
+  comigo: "bg-info-bg text-info-fg",
+  neutro: "bg-surface-elevated text-text-muted",
 };
 
 /**
@@ -239,7 +251,6 @@ export function ConversationListItem({
   ocultarPrevia = false,
   queuePosition,
   mostrarCanal,
-  mostrarAtendente,
   nomeDoResponsavelDoNegocio: nomeDoResponsavelDoNegocioProp,
   mostrarAutomatico = true,
   automaticoDaOrg,
@@ -251,6 +262,7 @@ export function ConversationListItem({
   termoDaBusca = "",
   onToqueLongo,
   emModoSelecao = false,
+  idDeQuemOlha = null,
 }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -374,7 +386,6 @@ export function ConversationListItem({
       ? nomeDoResponsavelDoNegocioProp
       : null;
   const isAi = comando.quem === "automatico";
-  const dot = COR_DO_COMANDO[comando.quem] ?? COR_DO_COMANDO.ninguem;
   // A cor sozinha não se explica: quem não decorou a tabela perguntava o que
   // cada bolinha queria dizer. A palavra é a de ROTULO_DO_COMANDO, o rótulo que
   // o produto já define para cada estado, no passar do mouse e no leitor de
@@ -390,6 +401,29 @@ export function ConversationListItem({
       ? ROTULO_DO_COMANDO.encerrada
       : (ROTULO_DO_COMANDO[comando.quem] ?? ROTULO_DO_COMANDO.ninguem),
   );
+
+  // A PALAVRA DA PÍLULA (protótipo `whoPill`). A encerrada vence o resto, como
+  // no `rotuloDoComando`; com dono, "Com você" para quem olha e "Com <primeiro
+  // nome>" para o colega; sem nome conhecido, a palavra do produto.
+  const encerrada = STATUS_ENCERRADOS.has(conversation.status);
+  const primeiroNome =
+    comando.quem === "humano" ? (comando.nome ?? "").trim().split(/\s+/)[0] ?? "" : "";
+  const pilula: { texto: string; tom: TomDaPilula; orbita: boolean } = encerrada
+    ? { texto: rotuloDoComando, tom: "neutro", orbita: false }
+    : comando.quem === "automatico"
+      ? { texto: rotuloDoComando, tom: "automatico", orbita: true }
+      : comando.quem === "aguardando"
+        ? { texto: t("Esperando a equipe"), tom: "aguardando", orbita: true }
+        : comando.quem === "humano"
+          ? idDeQuemOlha != null && comando.userId === idDeQuemOlha
+            ? { texto: t("Com você"), tom: "comigo", orbita: false }
+            : primeiroNome
+              ? { texto: t("Com {nome}").replace("{nome}", primeiroNome), tom: "neutro", orbita: false }
+              : { texto: rotuloDoComando, tom: "neutro", orbita: false }
+          : { texto: rotuloDoComando, tom: "neutro", orbita: false };
+  // "aguardando 18 min" (o `.conv__wait` do protótipo): na Fila e em toda
+  // conversa que espera alguém da equipe, nas outras abas também.
+  const mostrarEspera = naFila || (!encerrada && comando.quem === "aguardando");
 
   // QUEM MANDA ESTA CONVERSA — o número DA EMPRESA por onde ela chegou, não o
   // do cliente. Com dois canais é o que decide o tom da resposta e qual número
@@ -416,14 +450,19 @@ export function ConversationListItem({
     ? t("Deixar de usar como exemplo")
     : t("Usar como exemplo para a IA");
 
-  const temSelos =
-    visibleTags.length > 0 ||
-    exemploMarcado ||
-    (mostrarAtendente && comando.quem === "humano") ||
-    nomeDoResponsavelDoNegocio !== null ||
-    (mostrarCanal && rotuloCanal != null) ||
-    Boolean(c?.is_blocked) ||
-    Boolean(c?.is_anonymized);
+  const temEtiquetas = visibleTags.length > 0 || Boolean(c?.is_anonymized);
+  /**
+   * O RESPONSÁVEL do rodapé (F1): o atendente atual da conversa. A régua é a
+   * mesma do cabeçalho (`comandoDaConversa`) — com dono, o nome dele (a
+   * conversa fechada continua nomeando quem atendeu); sem dono, `null`, que a
+   * bolinha desenha como "Sem responsável".
+   */
+  const nomeDoAtendente =
+    comando.quem === "humano" ? (comando.nome?.trim() || t("Atendente")) : null;
+  // O responsável pelo negócio só ganha a segunda bolinha quando é OUTRA
+  // pessoa: igual ao atendente, a bolinha repetiria o mesmo rosto.
+  const mostrarResponsavelDoNegocio =
+    nomeDoResponsavelDoNegocio !== null && nomeDoResponsavelDoNegocio.trim() !== (nomeDoAtendente ?? "");
 
   const [menuEm, setMenuEm] = useState<{ x: number; y: number } | null>(null);
   // No dedo, segurar a linha já é a seleção (#5589), e o Android dispara
@@ -437,7 +476,11 @@ export function ConversationListItem({
         // cartão, com foco de teclado dentro dele, ou marcada (#5472). Ver a
         // classe da própria caixa para as saídas de teclado e de toque.
         "group/linha relative flex w-full items-start border-b border-border",
-        selecionado && "bg-ouro-fundo",
+        // Aberta, o fundo ouro cobre a LINHA inteira (o `.conv.is-open` do
+        // protótipo vai de borda a borda), inclusive a faixa do botão de
+        // exemplo à direita. `ouro-fundo` é opaco nos dois temas: pintar o
+        // botão por cima não soma tom.
+        (selecionado || isSelected) && "bg-ouro-fundo",
       )}
       onPointerDownCapture={(e) => {
         ultimoPonteiro.current = e.pointerType;
@@ -485,7 +528,12 @@ export function ConversationListItem({
           data-testid={`selecao-em-lote-${conversation.id}`}
           onClick={() => onAlternarSelecao(conversation.id)}
           className={cn(
-            "mt-3 ml-2 flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-[opacity,background-color]",
+            "flex h-4 w-4 shrink-0 items-center justify-center rounded-sm border transition-[opacity,background-color]",
+            // FORA do modo seleção a caixa não ocupa lugar: flutua sobre o canto
+            // do avatar e só aparece ao passar o ponteiro — o cartão do
+            // protótipo começa no avatar, sem coluna vazia à esquerda. Com
+            // "Selecionar várias" ligado (ou algo marcado) ela entra na linha.
+            emModoSelecao || selecionado ? "mt-3 ml-2" : "absolute top-2 left-2 z-10",
             // SÓ AO PASSAR O PONTEIRO OU NO MODO SELEÇÃO (#5472, revisto no
             // #5589): a caixa em todo cartão de celular dava à lista o peso de
             // formulário que a fatia 2 tirou. As saídas continuam sendo foco de
@@ -551,8 +599,11 @@ export function ConversationListItem({
       {isSelected && (
         <span className="absolute inset-y-0 left-0 w-[3px] bg-ouro" aria-hidden />
       )}
+      {/* O AVATAR DO PROTÓTIPO (`.avatar` 36px com o selo do canal no canto).
+          Quem está no comando saiu da bolinha do avatar e virou a pílula da
+          linha de baixo — a palavra que o protótipo escreve. */}
       <div className="relative shrink-0">
-        <Avatar className="h-10 w-10">
+        <Avatar className="h-9 w-9">
           {/* Só monta a <img> quando existe arquivo: sem isso o browser pediria
               a rota para TODO contato da lista e levaria 404 em cada um sem
               foto — que é a maioria. O AvatarFallback do Radix já cobre o caso
@@ -564,38 +615,26 @@ export function ConversationListItem({
               className="object-cover"
             />
           ) : null}
-          <AvatarFallback className="bg-surface-elevated text-xs font-medium text-text-muted">
+          <AvatarFallback
+            className="bg-surface-elevated font-display text-[13px] font-semibold text-text-muted"
+            style={estiloDoAvatar(c?.is_anonymized ? null : c?.id)}
+          >
             {initials(displayName, phoneFallback)}
           </AvatarFallback>
         </Avatar>
-        <span
-          className={cn(
-            "absolute -bottom-0.5 -left-0.5 h-3 w-3 rounded-full border-2 border-background",
-            dot,
-          )}
-          role="img"
-          aria-label={rotuloDoComando}
-          title={rotuloDoComando}
+        <ChannelLogo
+          channel={canal}
+          size={13}
+          className="absolute -right-1 -bottom-1 h-[18px] w-[18px] rounded-full bg-surface ring-2 ring-surface"
         />
-        <ChannelLogo channel={canal} size={16} className="absolute -bottom-1 -right-1 h-5 w-5 rounded-full bg-background ring-2 ring-background" />
       </div>
 
-      <div className="min-w-0 flex-1">
-        {naFila && (
-          <div className="mb-1 flex items-center gap-1.5">
-            <span
-              className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-ouro-fundo px-1 text-[10px] font-semibold tabular-nums text-ouro-texto"
-              aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
-            >
-              {queuePosition}º
-            </span>
-            <span className="text-[11px] text-text-muted">
-              {waitingLabel(conversation, t, localeDaData)}
-            </span>
-          </div>
-        )}
-        <div className="flex items-baseline justify-between gap-2">
-          <span className="flex min-w-0 items-center gap-1.5">
+      {/* `.conv__main`: uma grade de 3px entre as linhas. */}
+      <div className="grid min-w-0 flex-1 gap-[3px]">
+        {/* `.conv__top`: nome (com os selos que são do contato) e a hora em
+            mono, na mesma linha. */}
+        <div className="flex items-baseline gap-2">
+          <span className="flex min-w-0 flex-1 items-center gap-1.5">
             <span
               className={cn(
                 "truncate text-sm",
@@ -606,34 +645,33 @@ export function ConversationListItem({
               {displayName}
             </span>
             {/*
-              A ETIQUETA "GRUPO", ao lado do nome.
-              `conversations.is_group` já chega no SELECT do handler (schema
-              original) — sem este selo, a lista não distingue um grupo de uma
-              conversa individual até abrir a conversa e ver vários remetentes
-              na mesma linha do tempo (ver `MessageBubble`, que mostra QUEM
-              mandou cada mensagem dentro do grupo).
+              A ETIQUETA "GRUPO", ao lado do nome (o `.tag` de 18px do
+              protótipo). `conversations.is_group` já chega no SELECT do
+              handler — sem este selo, a lista não distingue um grupo de uma
+              conversa individual até abrir a conversa.
             */}
             {conversation.is_group && (
-              <Badge variant="secondary" className="h-4 shrink-0 px-1.5 text-[10px]">
+              <Badge variant="secondary" className="h-[18px] shrink-0 px-1.5 text-[11px]">
                 {t("Grupo")}
               </Badge>
             )}
+            {c?.is_blocked && (
+              <Badge variant="destructive" className="h-[18px] shrink-0 px-1.5 text-[11px]">
+                {t("Bloqueado")}
+              </Badge>
+            )}
             {/*
-              O SELO "MENCIONADO" (#2372), ao lado do nome.
-
-              O sino e o push dizem que houve menção; a lista precisa dizer ONDE,
-              e a hora do canto não ajuda. Fica antes das etiquetas porque não é
-              classificação do contato — é um recado pendente para QUEM ESTÁ
-              OLHANDO, e some no clique que abre a conversa (`ConversationList`).
-              `default` já usa fundo `accent-soft` + texto `accent`: o par que o
-              selo de exemplo usa no escuro e no claro.
+              O SELO "MENCIONADO" (#2372), ao lado do nome. O sino e o push
+              dizem que houve menção; a lista precisa dizer ONDE. É um recado
+              pendente para QUEM ESTÁ OLHANDO, e some no clique que abre a
+              conversa (`ConversationList`).
             */}
             {mencionado && (
               <Badge
                 variant="default"
                 data-testid="selo-mencionado"
                 title={t("Você foi mencionado")}
-                className="h-4 shrink-0 gap-1 px-1.5 text-[10px] font-normal"
+                className="h-[18px] shrink-0 gap-1 px-1.5 text-[11px] font-normal"
               >
                 {t("Mencionado")}
               </Badge>
@@ -641,8 +679,8 @@ export function ConversationListItem({
           </span>
           <span
             className={cn(
-              "shrink-0 font-mono text-[11px] font-medium tabular-nums",
-              unread > 0 ? "text-text" : "text-text-muted",
+              "shrink-0 font-mono text-xs leading-none font-medium tabular-nums",
+              unread > 0 ? "text-text" : "text-text-subtle",
             )}
             // O mesmo lugar da tela mostra duas coisas diferentes conforme a aba:
             // na Fila é "desde quando o cliente ESPERA" (a mensagem mais antiga sem
@@ -654,45 +692,30 @@ export function ConversationListItem({
           </span>
         </div>
 
-        <div className="mt-0.5 flex items-center justify-between gap-2">
-          <p
-            className={cn(
-              "min-w-0 truncate text-[13px]",
-              // Na aberta, `text-text`: `text-muted` sobre o `accent-soft` do
-              // escuro dá 4,2:1, abaixo do AA (medido em selecionada-legivel-no-escuro.test).
-              unread > 0 || isSelected ? "text-text" : "text-text-muted",
-            )}
-          >
-            {isAi && mostrarAutomatico ? (
-              <Robot size={12} weight="duotone" className="mr-1 inline align-[-2px]" aria-hidden />
-            ) : null}
-            {truncated}
-          </p>
-          {unread > 0 && (
-            // O `.badge` do protótipo: 20px, cor de alerta, texto `on-status`.
-            <span className="inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-error px-1.5 text-[11px] font-bold tabular-nums text-on-status">
-              {unread}
-            </span>
+        {/* `.conv__last`: a última mensagem, numa linha. */}
+        <p
+          className={cn(
+            "min-w-0 truncate text-[13px]",
+            // Na aberta, `text-text`: `text-muted` sobre o fundo da aberta no
+            // escuro ficava abaixo do AA (selecionada-legivel-no-escuro.test).
+            unread > 0 ? "font-medium text-text" : isSelected ? "text-text" : "text-text-muted",
           )}
-        </div>
+        >
+          {isAi && mostrarAutomatico ? (
+            <Robot size={12} weight="duotone" className="mr-1 inline align-[-2px]" aria-hidden />
+          ) : null}
+          {truncated}
+        </p>
 
         {/* ─── POR QUE ESTA LINHA APARECEU (#1355) ──────────────────────────
-            A busca do Inbox passou a casar o TEXTO das mensagens, e um resultado
-            que só mostra o nome do cliente obriga a abrir o tique para descobrir
-            o motivo — o mesmo rolar de antes, só que depois do clique. Aqui vai o
-            trecho da mensagem que casou, com a palavra em destaque.
-
-            Vem DEPOIS da prévia de propósito: a prévia continua sendo "o que
-            chegou por último", e o trecho é "onde o termo está" — são respostas
-            diferentes, e esconder a primeira para mostrar a segunda faria a linha
-            mentir sobre o estado da conversa.
-
-            O rótulo mora na PRÓPRIA linha, fora do `line-clamp-2`: na coluna de
-            272 px (xl) ele sozinho ocupa quase uma linha, e dentro do clamp
-            empurrava o termo para a 3ª linha, cortada. */}
+            A busca do Inbox casa o TEXTO das mensagens: aqui vai o trecho da
+            mensagem que casou, com a palavra em destaque. Vem DEPOIS da prévia
+            de propósito: a prévia continua sendo "o que chegou por último", e
+            o trecho é "onde o termo está". O rótulo mora na PRÓPRIA linha,
+            fora do `line-clamp-2`, para não empurrar o termo para fora. */}
         {conversation.busca_em_mensagem?.trecho ? (
           <>
-            <span className="mt-0.5 block truncate text-[11px] font-medium text-accent">
+            <span className="block truncate text-[11px] font-medium text-accent">
               {t("Encontrado numa mensagem anterior")}:
             </span>
             <p
@@ -713,40 +736,82 @@ export function ConversationListItem({
           </>
         ) : null}
 
-        {temSelos && (
-          <div className="mt-1.5 flex flex-wrap items-center gap-1">
-            {/* O SELO DO EXEMPLO vem ANTES das etiquetas de propósito: a faixa
-                mostra no máximo `LIMITE_DE_TAGS_NA_LISTA` etiquetas (juntando
-                contato e conversa, #5212) e as que sobram viram "+N". Um
-                estado que decide se a conversa entra na base de conhecimento
-                do agente não pode ser o primeiro a ser cortado. */}
-            {exemploMarcado && (
-              <Badge
-                variant="outline"
-                data-testid="selo-exemplo-ia"
-                className="h-4 gap-1 px-1.5 text-[10px] font-normal text-accent"
-              >
-                <Sparkle size={10} weight="fill" aria-hidden />
-                {t("Exemplo para a IA")}
-              </Badge>
+        {/* `.conv__meta`: a pílula de quem está no comando, há quanto tempo o
+            cliente espera, a posição na fila, o selo de exemplo e, encostado à
+            direita, o número de não lidas. */}
+        <div className="mt-[3px] flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+          <span
+            data-testid="quem-atende"
+            data-quem={STATUS_ENCERRADOS.has(conversation.status) ? "encerrada" : comando.quem}
+            title={rotuloDoComando}
+            className={cn(
+              "inline-flex h-6 max-w-full shrink-0 items-center gap-1.5 rounded-full pr-2.5 pl-2 text-xs font-semibold whitespace-nowrap",
+              CLASSE_DA_PILULA[pilula.tom],
             )}
-            {/* #5364: a etiqueta leva o teto de largura do badge de canal logo
-                abaixo (#2383) — `min-w-0` + `max-w` + `truncate`. Sem ele, um
-                nome comprido quebrava dentro do chip de altura fixa (`h-4`) e o
-                texto vazava por cima do chip vizinho; com as quatro etiquetas
-                que a faixa aceita desde a #5212 o defeito aparece mais.
-                `inline-block` no lugar do `inline-flex` do Badge: num container
-                flex, `text-overflow: ellipsis` não desenha as reticências (o
-                badge de canal só as mostra porque tem um `<span truncate>`
-                dentro). `leading-none` centra os 10px de texto no `h-4`. O
-                `title` devolve o nome inteiro para quem passa o mouse. */}
+          >
+            {/* O sinal do `.who`: o anel para o automático, o ponto cheio
+                para quem espera a equipe (como no protótipo). */}
+            {pilula.orbita && (
+              <span
+                aria-hidden
+                className={cn(
+                  "shrink-0 rounded-full",
+                  pilula.tom === "aguardando" ? "size-2 bg-current" : "size-2.5 border-[1.5px] border-current",
+                )}
+              />
+            )}
+            <span className="truncate">{pilula.texto}</span>
+          </span>
+          {mostrarEspera && (
+            <span className="text-xs font-semibold text-error">
+              {waitingLabel(conversation, t, localeDaData)}
+            </span>
+          )}
+          {naFila && (
+            <span
+              className="text-xs text-text-muted"
+              aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
+            >
+              {queuePosition}º {t("na fila")}
+            </span>
+          )}
+          {/* O SELO DO EXEMPLO (`.tag--gold` com a estrela, no protótipo). Fica
+              na linha de meta e não entre as etiquetas: um estado que decide se
+              a conversa entra na base do agente não pode ser cortado no "+N". */}
+          {exemploMarcado && (
+            <Badge
+              variant="outline"
+              data-testid="selo-exemplo-ia"
+              title={t("Exemplo para a IA")}
+              className="h-[18px] gap-1 border-ouro-linha bg-ouro-fundo px-1.5 text-[10px] font-normal text-ouro-texto"
+            >
+              <Sparkle size={10} weight="fill" aria-hidden />
+              {t("Exemplo para a IA")}
+            </Badge>
+          )}
+          {unread > 0 && (
+            // O `.badge` do protótipo: cor de alerta, texto `on-status`, à direita.
+            <span
+              className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-error px-1.5 text-[11px] font-bold tabular-nums text-on-status"
+            >
+              {unread}
+            </span>
+          )}
+        </div>
+
+        {temEtiquetas && (
+          <div className="mt-[3px] flex flex-wrap items-center gap-1">
+            {/* #5364: a etiqueta tem teto de largura — `min-w-0` + `max-w` +
+                `truncate`. Sem ele, um nome comprido quebrava dentro do chip de
+                altura fixa (`h-4`) e vazava por cima do vizinho. `inline-block`
+                no lugar do `inline-flex` do Badge: num container flex,
+                `text-overflow: ellipsis` não desenha as reticências. O `title`
+                devolve o nome inteiro para quem passa o mouse. */}
             {(visibleTags.length > 0 || overflow > 0) && (
               <div
                 data-testid="faixa-de-etiquetas"
                 // A faixa de ETIQUETAS tem o próprio contêiner: o `nowrap` do
-                // celular (#5589) não pode esconder os selos que não são
-                // etiqueta — canal, atendente e bloqueio continuam na linha de
-                // baixo do cartão, fora deste recorte.
+                // celular (#5589) não pode esconder o selo de anonimizado.
                 className="flex min-w-0 flex-wrap items-center gap-1 max-md:flex-nowrap max-md:overflow-hidden"
               >
                 {visibleTags.map((tag, indice) => (
@@ -782,40 +847,6 @@ export function ConversationListItem({
                 )}
               </div>
             )}
-            {mostrarAtendente && comando.quem === "humano" && (
-              <OwnerBadge ownerKind="user" ownerName={comando.nome ?? t("Atendente")} compacto />
-            )}
-            {nomeDoResponsavelDoNegocio !== null && (
-              <span
-                data-testid="responsavel-do-negocio-linha"
-                title={t("Responsável pelo negócio: {nome}").replace("{nome}", nomeDoResponsavelDoNegocio)}
-                aria-label={t("Responsável pelo negócio: {nome}").replace("{nome}", nomeDoResponsavelDoNegocio)}
-                className="inline-flex min-w-0"
-              >
-                <OwnerBadge ownerKind="user" ownerName={nomeDoResponsavelDoNegocio} compacto />
-              </span>
-            )}
-            {/* #2383: `min-w-0` + `max-w` + `truncate` — o mesmo tratamento do
-                badge do cabeçalho. Uma linha de badges é `flex-wrap`, então um
-                nome de canal comprido ESTOURARIA a faixa para fora da coluna da
-                lista (critério de aceite: layout utilizável com nomes maiores).
-                O `title` devolve o texto inteiro para quem passa o mouse. */}
-            {mostrarCanal && rotuloCanal && (
-              // #5469: a cor vem do ID do canal (`RotuloDoCanal`), estável entre
-              // telas e recarregamentos. O nome continua no rótulo — quem não
-              // distingue os tons lê o mesmo texto de antes.
-              <RotuloDoCanal
-                canalId={conversation.channel_session_id}
-                nome={rotuloCanal}
-                title={`${t("Entrou por")} ${rotuloCanal}`}
-                testid="canal-da-conversa-linha"
-              />
-            )}
-            {c?.is_blocked && (
-              <Badge variant="destructive" className="h-4 px-1.5 text-[10px]">
-                {t("Bloqueado")}
-              </Badge>
-            )}
             {c?.is_anonymized && (
               <Badge variant="outline" className="h-4 px-1.5 text-[10px]">
                 {t("Anonimizado")}
@@ -823,6 +854,43 @@ export function ConversationListItem({
             )}
           </div>
         )}
+
+        {/* O RODAPÉ DO CARTÃO — o desenho "F1 · Duas pontas" que o dono
+            escolheu: à ESQUERDA quem é o responsável (a bolinha com as
+            iniciais e o nome; sem atendente, a pessoa com "+" e "Sem
+            responsável"), à DIREITA o chip do número por onde a conversa
+            entrou. O responsável pelo NEGÓCIO (migration 9846), quando é outra
+            pessoa, entra como uma segunda bolinha só com as iniciais. */}
+        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2" data-testid="rodape-da-conversa">
+          <span className="flex min-w-0 items-center gap-1">
+            <BolinhaDoResponsavel nome={nomeDoAtendente} testid="responsavel-da-conversa-linha" />
+            {mostrarResponsavelDoNegocio && (
+              <span
+                data-testid="responsavel-do-negocio-linha"
+                role="img"
+                title={t("Responsável pelo negócio: {nome}").replace("{nome}", nomeDoResponsavelDoNegocio!)}
+                aria-label={t("Responsável pelo negócio: {nome}").replace("{nome}", nomeDoResponsavelDoNegocio!)}
+                className="inline-flex shrink-0"
+              >
+                <DiscoDoResponsavel nome={nomeDoResponsavelDoNegocio} />
+              </span>
+            )}
+          </span>
+          {/* #2383/#5469: a cor vem do ID do canal (`RotuloDoCanal`, a mesma
+              por canal em toda tela); o chip trunca com reticências até ~60% da
+              linha e o `title` devolve "Entrou por …" inteiro. Só com mais de
+              um número conectado (`mostrarCanal`): com um só, seria a mesma
+              palavra em toda linha. */}
+          {mostrarCanal && rotuloCanal && (
+            <RotuloDoCanal
+              canalId={conversation.channel_session_id}
+              nome={rotuloCanal}
+              title={`${t("Entrou por")} ${rotuloCanal}`}
+              testid="canal-da-conversa-linha"
+              className="h-5 max-w-[60%] shrink-0 rounded-[5px] px-[7px] text-[11.5px] font-semibold"
+            />
+          )}
+        </div>
       </div>
       </button>
       {/*

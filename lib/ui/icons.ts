@@ -205,4 +205,8 @@ export {
   ArrowUp,
   Lightning,
   RocketLaunch,
+  // painel do contato no Inbox (protótipo): "Personalizar lateral" e a
+  // linha "Carteira" da seção Contato.
+  SlidersHorizontal,
+  User,
 } from "@phosphor-icons/react/dist/ssr";

@@ -39,26 +39,27 @@ import {
  * constante é igual a si mesma.
  */
 const LATERAL_DE_HOJE = [
+  // A ordem do protótipo aprovado (`contactPanel`): o contato, com a carteira
+  // dentro da seção; as tags da conversa; o lead em destaque no alto.
   "contato",
-  // O bloco de notas da equipe: logo abaixo do contato, à mão.
-  "anotacoes",
-  // As duas fontes de etiqueta viraram UM bloco (#5212, item 3), na posição
-  // em que as do contato já estavam: agrupar não reordena a lateral.
-  "tags",
   "carteira",
-  "anuncio",
-  "perfil-enriquecido",
+  "tags",
+  "leads",
   "demandas",
   "tarefas",
   "followup",
+  "anuncio",
   "memoria",
   "roteiros",
-  "leads",
+  "perfil-enriquecido",
+  // "Últimas compras e pedidos": os pedidos moram dentro das compras.
   "compras",
-  // A estadia do contato (hotelaria, T7): só desenha com a capacidade ligada.
-  "hospedagem",
   "pedidos",
   "atividade",
+  // O que o protótipo não tem vem depois da atividade: as anotações da
+  // equipe e a estadia do contato (hotelaria, T7: só com a capacidade).
+  "anotacoes",
+  "hospedagem",
   "acervo",
 ];
 
@@ -198,7 +199,7 @@ describe("#3008 — mover módulo é conta de índice, e ela não pode errar", (
     const desceu = moverModulo(base, 0, 3);
     const subiu = moverModulo(desceu, 3, 0);
 
-    expect(ids(desceu).slice(0, 4)).toEqual(["anotacoes", "tags", "carteira", "contato"]);
+    expect(ids(desceu).slice(0, 4)).toEqual(["carteira", "tags", "leads", "contato"]);
     expect(new Set(ids(desceu)).size).toBe(base.length);
     expect(ids(subiu)).toEqual(ids(base));
   });
@@ -229,12 +230,15 @@ describe("#3008 — cada módulo tem nome traduzível", () => {
   });
 
   it("o rótulo é o título que o bloco desenha — a escolha tem o nome da tela", () => {
-    expect(ROTULO_DO_MODULO.acervo).toBe("Acervo");
+    // Os títulos das seções do protótipo aprovado.
+    expect(ROTULO_DO_MODULO.acervo).toBe("Perguntar ao acervo");
     expect(ROTULO_DO_MODULO.demandas).toBe("Demandas abertas");
-    // As duas fontes num bloco só (#5212, item 3): o nome do bloco é o que as
-    // duas têm em comum, e os rótulos "Do contato"/"Desta conversa" moram
-    // DENTRO dele.
-    expect(ROTULO_DO_MODULO.tags).toBe("Tags");
+    expect(ROTULO_DO_MODULO.leads).toBe("Lead em destaque");
+    expect(ROTULO_DO_MODULO.compras).toBe("Últimas compras e pedidos");
+    expect(ROTULO_DO_MODULO.roteiros).toBe("Respostas do roteiro");
+    // O módulo `tags` é a seção das etiquetas da CONVERSA; as do contato
+    // moram no topo do painel, fora dos módulos.
+    expect(ROTULO_DO_MODULO.tags).toBe("Tags da conversa");
   });
 });
 
@@ -302,9 +306,10 @@ describe("#5212 item 3 — os dois ids antigos de etiqueta viram um módulo", ()
 });
 
 describe("Hotelaria T7 — bloco de módulo opcional na lateral", () => {
-  it("`hospedagem` vem logo depois de `compras`", () => {
-    const i = MODULOS_DA_LATERAL.indexOf("compras");
+  it("`hospedagem` vem logo depois das anotações, antes do acervo", () => {
+    const i = MODULOS_DA_LATERAL.indexOf("anotacoes");
     expect(MODULOS_DA_LATERAL[i + 1]).toBe("hospedagem");
+    expect(MODULOS_DA_LATERAL[i + 2]).toBe("acervo");
   });
 
   it("sem a capacidade `hotelaria`, o diálogo não oferece o bloco; com ela, oferece no lugar de sempre", () => {
@@ -317,12 +322,16 @@ describe("Hotelaria T7 — bloco de módulo opcional na lateral", () => {
   it("mover entre os oferecidos não tira do lugar o bloco que não é oferecido", () => {
     const padrao = modulosPadrao();
     const oferecidos = ids(modulosDisponiveis(padrao, []));
-    // "pedidos" sobe uma posição NA TELA: passa a ficar antes de "compras".
-    const movido = moverModuloOferecido(padrao, [], oferecidos.indexOf("pedidos"), oferecidos.indexOf("compras"));
+    // "anotacoes" sobe uma posição NA TELA: passa a ficar antes de "atividade".
+    // A "hospedagem", logo abaixo e não oferecida, fica onde estava.
+    const deOnde = oferecidos.indexOf("anotacoes");
+    const paraOnde = oferecidos.indexOf("atividade");
+    const movido = moverModuloOferecido(padrao, [], deOnde, paraOnde);
     const lista = ids(movido);
     expect(lista).toHaveLength(MODULOS_DA_LATERAL.length);
-    expect(lista.indexOf("pedidos")).toBe(lista.indexOf("compras") - 1);
-    expect(ids(modulosDisponiveis(movido, []))).toEqual(ids(moverModulo(modulosDisponiveis(padrao, []), 13, 12)));
+    expect(lista.indexOf("anotacoes")).toBe(lista.indexOf("atividade") - 1);
+    expect(lista.indexOf("hospedagem")).toBe(ids(padrao).indexOf("hospedagem"));
+    expect(ids(modulosDisponiveis(movido, []))).toEqual(ids(moverModulo(modulosDisponiveis(padrao, []), deOnde, paraOnde)));
     // Fora de faixa: a mesma lista.
     expect(moverModuloOferecido(padrao, [], 0, 99)).toBe(padrao);
   });

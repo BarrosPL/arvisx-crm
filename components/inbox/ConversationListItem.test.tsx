@@ -36,11 +36,13 @@ describe("ConversationListItem — etiqueta de grupo", () => {
 });
 
 /**
- * A bolinha no canto do avatar. A cor sai de quem está no comando, mas cor
- * sozinha não se explica — a palavra vem junto, no `title` e no nome acessível.
+ * A pílula de quem atende (o `.who` do protótipo aprovado; antes era uma
+ * bolinha no canto do avatar). A cor sai de quem está no comando, mas cor
+ * sozinha não se explica — a palavra está escrita na pílula, e o rótulo do
+ * produto (`ROTULO_DO_COMANDO`) vem no `title`.
  */
-describe("ConversationListItem — bolinha de quem atende", () => {
-  it("a bolinha do avatar diz em palavras quem está no comando", () => {
+describe("ConversationListItem — pílula de quem atende", () => {
+  it("a pílula diz em palavras quem está no comando", () => {
     render(
       <ConversationListItem
         conversation={{
@@ -52,24 +54,28 @@ describe("ConversationListItem — bolinha de quem atende", () => {
         {...conversaDeExemplo.props}
       />,
     );
-    const bolinha = screen.getByRole("img", { name: "Em atendimento" });
-    expect(bolinha).toHaveAttribute("title", "Em atendimento");
+    const pilula = screen.getByTestId("quem-atende");
+    expect(pilula).toHaveAttribute("title", "Em atendimento");
+    expect(pilula).toHaveAttribute("data-quem", "humano");
+    expect(pilula).toHaveTextContent("Com Ana");
   });
 
-  it("conversa encerrada: a bolinha diz Encerrada", () => {
+  it("conversa encerrada: a pílula diz Encerrada", () => {
     render(
       <ConversationListItem
         conversation={{ ...conversaDeExemplo.conversation, status: "closed" }}
         {...conversaDeExemplo.props}
       />,
     );
-    expect(screen.getByRole("img", { name: "Encerrada" })).toHaveAttribute("title", "Encerrada");
+    const pilula = screen.getByTestId("quem-atende");
+    expect(pilula).toHaveAttribute("title", "Encerrada");
+    expect(pilula).toHaveTextContent("Encerrada");
   });
 
   // O caminho comum da aba de fechadas: alguém assumiu e fechou. Fechar não solta
   // o dono (`fn_service_status`), e `comandoDaConversa` segue dizendo `humano` de
   // propósito — mas a PALAVRA "Em atendimento" afirmaria um atendimento que acabou.
-  it("conversa encerrada COM dono: a bolinha diz Encerrada, nunca Em atendimento", () => {
+  it("conversa encerrada COM dono: a pílula diz Encerrada, nunca Em atendimento", () => {
     render(
       <ConversationListItem
         conversation={{
@@ -82,8 +88,11 @@ describe("ConversationListItem — bolinha de quem atende", () => {
         {...conversaDeExemplo.props}
       />,
     );
-    expect(screen.getByRole("img", { name: "Encerrada" })).toHaveAttribute("title", "Encerrada");
-    expect(screen.queryByRole("img", { name: "Em atendimento" })).toBeNull();
+    const pilula = screen.getByTestId("quem-atende");
+    expect(pilula).toHaveAttribute("title", "Encerrada");
+    expect(pilula).toHaveTextContent("Encerrada");
+    expect(screen.queryByTitle("Em atendimento")).toBeNull();
+    expect(pilula).not.toHaveTextContent(/Com Ana|Em atendimento/);
   });
 });
 
@@ -272,5 +281,69 @@ describe("ConversationListItem — responsável do negócio", () => {
       />,
     );
     expect(screen.queryByTestId("responsavel-do-negocio-linha")).toBeNull();
+  });
+});
+
+/**
+ * O RODAPÉ "F1 · Duas pontas" (escolha do dono): à esquerda o responsável —
+ * a bolinha com as iniciais e o nome, ou "Sem responsável" —, à direita o
+ * chip do número por onde a conversa entrou.
+ */
+describe("ConversationListItem — rodapé com responsável e canal", () => {
+  it("com atendente: a bolinha com as iniciais e o nome, e o nome acessível diz o papel", () => {
+    render(
+      <ConversationListItem
+        conversation={{
+          ...conversaDeExemplo.conversation,
+          assigned_to_user_id: "user-1",
+          assigned_to_user_name: "Ana Souza",
+          assignee_kind: "user",
+        }}
+        {...conversaDeExemplo.props}
+      />,
+    );
+    const responsavel = screen.getByRole("img", { name: "Responsável: Ana Souza" });
+    expect(responsavel).toHaveAttribute("title", "Responsável: Ana Souza");
+    expect(responsavel).toHaveTextContent("AS");
+    expect(responsavel).toHaveTextContent("Ana Souza");
+  });
+
+  it("sem atendente: 'Sem responsável', escrito e no nome acessível", () => {
+    render(
+      <ConversationListItem
+        conversation={{ ...conversaDeExemplo.conversation, assigned_to_user_id: null }}
+        {...conversaDeExemplo.props}
+      />,
+    );
+    const responsavel = screen.getByRole("img", { name: "Sem responsável" });
+    expect(responsavel).toHaveTextContent("Sem responsável");
+  });
+
+  it("o responsável pelo negócio entra como segunda bolinha só com as iniciais", () => {
+    render(
+      <ConversationListItem
+        conversation={{ ...conversaDeExemplo.conversation, assigned_to_user_id: null }}
+        {...conversaDeExemplo.props}
+        nomeDoResponsavelDoNegocio="Jackeline Cordeiro"
+      />,
+    );
+    const selo = screen.getByTestId("responsavel-do-negocio-linha");
+    expect(selo).toHaveAccessibleName("Responsável pelo negócio: Jackeline Cordeiro");
+    expect(selo).toHaveTextContent("JC");
+    // Só as iniciais: o nome inteiro mora no `title`, não na linha.
+    expect(selo).not.toHaveTextContent("Jackeline");
+  });
+
+  it("o chip do canal fica no rodapé, com 'Entrou por …' no title", () => {
+    render(
+      <ConversationListItem
+        conversation={conversaDeExemplo.conversation}
+        {...conversaDeExemplo.props}
+        mostrarCanal
+      />,
+    );
+    const chip = screen.getByTestId("canal-da-conversa-linha");
+    expect(screen.getByTestId("rodape-da-conversa")).toContainElement(chip);
+    expect(chip.getAttribute("title")).toMatch(/^Entrou por /);
   });
 });

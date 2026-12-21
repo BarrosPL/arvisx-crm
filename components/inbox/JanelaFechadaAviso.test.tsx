@@ -56,6 +56,7 @@ vi.mock("sonner", () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
 vi.mock("@/lib/channels/templates-fonte", () => ({
   fonteDeTemplates: () => "oficial",
   rotaDeTemplates: () => "/api/v1/channels/templates",
+  telaDeModelos: () => "/app/connections?aba=oficial&sub=templates",
 }));
 
 import { JanelaFechadaAviso } from "./JanelaFechadaAviso";

@@ -209,13 +209,13 @@ beforeEach(() => {
   post.mockResolvedValue({ data: { updated_count: 1 } });
 });
 
-describe("painel da conversa — Etapa do funil", () => {
+describe("painel da conversa — Mover para (etapa do funil)", () => {
   it("move pelo mesmo caminho do quadro e relê o resumo", async () => {
     get.mockResolvedValue(resumo({ stage_id: "s-dados", etapas_do_funil: ETAPAS }));
     renderPainel();
     const user = userEvent.setup();
 
-    const seletor = await screen.findByRole("combobox", { name: "Etapa do funil" });
+    const seletor = await screen.findByRole("combobox", { name: "Mover para" });
     expect(seletor.textContent).toContain("Dados incompletos");
 
     await user.click(seletor);
@@ -248,7 +248,7 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
 
     // Não moveu: o funil exige o motivo, então a janela abre antes.
@@ -287,7 +287,7 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
     await user.click(await screen.findByRole("radio", { name: "Renovação" }));
     await user.click(screen.getByRole("button", { name: "Confirmar ganho" }));
@@ -320,7 +320,7 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
 
     await waitFor(() =>
@@ -342,7 +342,7 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
 
     await waitFor(() =>
@@ -386,7 +386,7 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Entregue" }));
     await screen.findByText("Escolha o motivo do ganho deste funil.");
     await user.click(screen.getByRole("radio", { name: "Renovação" }));
@@ -419,7 +419,7 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Cancelado" }));
 
     // Não moveu: perder pede motivo. A janela traz os motivos DO FUNIL, não o padrão do produto.
@@ -442,7 +442,7 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Dados incompletos" }));
     expect(post).not.toHaveBeenCalled();
   });
@@ -460,13 +460,13 @@ describe("painel da conversa — Etapa do funil", () => {
     renderPainel();
     const user = userEvent.setup();
 
-    await user.click(await screen.findByRole("combobox", { name: "Etapa do funil" }));
+    await user.click(await screen.findByRole("combobox", { name: "Mover para" }));
     await user.click(await screen.findByRole("option", { name: "Pedido confirmado" }));
 
     await waitFor(() => expect(post).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(screen.getByRole("combobox", { name: "Etapa do funil" })).not.toBeDisabled());
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Mover para" })).not.toBeDisabled());
     expect(toast.success).not.toHaveBeenCalled();
-    expect(screen.getByRole("combobox", { name: "Etapa do funil" }).textContent).toContain("Dados incompletos");
+    expect(screen.getByRole("combobox", { name: "Mover para" }).textContent).toContain("Dados incompletos");
   });
 
   it("resposta sem as etapas do funil não desenha seletor vazio", async () => {

@@ -35,8 +35,10 @@ export function EmojiButton({ disabled, onPick }: Props) {
                 size="icon"
                 variant="ghost"
                 // Some no toque: o teclado do sistema já tem emoji, e o seletor de
-                // 352px disputa largura num celular de 390.
-                className="shrink-0 pointer-coarse:hidden"
+                // 352px disputa largura num celular de 390. Some também na
+                // largura de celular (o `hide-mobile` do protótipo), onde a
+                // caixa precisa do espaço para o campo.
+                className="shrink-0 pointer-coarse:hidden max-md:hidden"
                 aria-label={t("Emoji")}
                 disabled={disabled}
               >

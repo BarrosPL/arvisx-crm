@@ -43,9 +43,11 @@ function renderPainel() {
  *  3. **Erro NÃO vira "nenhuma demanda aberta"** — é o defeito que esta rota
  *     inteira veio curar, e a seção nova poderia reintroduzi-lo por um caminho
  *     que a sonda antiga não cobria.
- *  4. **A demanda vem ANTES do negócio** — ordem é a afirmação de qual é a
- *     unidade (cap. 5). Se o lead vier primeiro, a tela diz que a unidade é o
- *     negócio, contradizendo a doutrina que o resto da branch implementa.
+ *  4. **A ordem é a do protótipo aprovado** (`contactPanel`): "Lead em
+ *     destaque" logo depois das tags da conversa, e "Demandas abertas" em
+ *     seguida. Até o protótipo, a demanda vinha ANTES do negócio (cap. 5: a
+ *     ordem dizia qual é a unidade); o dono do produto aprovou a tela com o
+ *     cartão do lead no alto, e é ela que este caso prende agora.
  */
 
 const CONTACT = "c0000000-0000-4000-8000-000000000001";
@@ -225,15 +227,15 @@ describe("painel do inbox — demandas abertas", () => {
     expect(campo.value).toBe("Ligar amanhã");
   });
 
-  it("a demanda vem ANTES do negócio — a unidade é ela (cap. 5)", async () => {
+  it("a ordem do protótipo: o lead em destaque, depois as demandas abertas", async () => {
     get.mockResolvedValue({ data: RESPOSTA });
     renderPainel();
 
     const secao = await screen.findByTestId("inbox-demandas");
-    const leads = screen.getByText("Negócios recentes");
+    const leads = screen.getByRole("button", { name: "Lead em destaque" });
     // `compareDocumentPosition` mede a ordem no documento, não a aparência —
     // medida por ferramenta, nunca a olho.
-    const posicao = secao.compareDocumentPosition(leads);
+    const posicao = leads.compareDocumentPosition(secao);
     expect(posicao & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

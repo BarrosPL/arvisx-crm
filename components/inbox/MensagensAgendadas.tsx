@@ -14,7 +14,7 @@
  * conversa. Repetição segue fora deste recorte.
  */
 import { useState } from "react";
-import { CalendarClock, History, Plus, Users, X } from "lucide-react";
+import { History, Plus, Users, X } from "lucide-react";
 import { toast } from "sonner";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -165,6 +165,28 @@ function useOcorrencias(conversationId: string, ativo: boolean) {
  *
  * O diálogo continua montado aqui, então as duas portas abrem o mesmo.
  */
+/**
+ * Quantas mensagens desta conversa esperam o horário. É o número que o ícone de
+ * calendário mostrava ao lado do Enviar; no design "Órbita" ele vai para o item
+ * "Mensagens agendadas" do clipe (`AttachMenu`), que só monta isto quando o menu
+ * abre. Sem pendentes, não desenha nada.
+ */
+export function ContagemDeAgendadas({ conversationId }: { conversationId: string }) {
+  const consulta = useAgendamentos(conversationId);
+  const pendentes = (consulta.data?.data ?? []).filter((a) => a.status === "agendada").length;
+  if (!pendentes) return null;
+  return (
+    <span className="ml-auto min-w-5 rounded-full bg-surface-elevated px-1.5 text-center text-xs tabular-nums text-text-muted">
+      {pendentes}
+    </span>
+  );
+}
+
+/**
+ * O diálogo das mensagens agendadas, controlado de fora. A porta é o item
+ * "Mensagens agendadas" do clipe do compositor; este componente só desenha o
+ * diálogo enquanto `aberto`.
+ */
 export function MensagensAgendadasBotao({
   conversationId,
   textoInicial,
@@ -176,33 +198,9 @@ export function MensagensAgendadasBotao({
   aberto: boolean;
   onAbertoChange: (v: boolean) => void;
 }) {
-  const t = useT();
-  const consulta = useAgendamentos(conversationId);
-  const pendentes = (consulta.data?.data ?? []).filter((a) => a.status === "agendada").length;
-
+  if (!aberto) return null;
   return (
-    <>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon"
-        className="relative hidden shrink-0 @min-[28rem]:inline-flex"
-        onClick={() => onAbertoChange(true)}
-        aria-label={t("Mensagens agendadas")}
-        title={t("Mensagens agendadas")}
-        data-testid="botao-mensagens-agendadas"
-      >
-        <CalendarClock className="size-5" aria-hidden />
-        {pendentes ? (
-          <span className="absolute -right-0.5 -top-0.5 min-w-4 rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">
-            {pendentes}
-          </span>
-        ) : null}
-      </Button>
-      {aberto && (
-        <MensagensAgendadasDialog conversationId={conversationId} textoInicial={textoInicial ?? ""} onOpenChange={onAbertoChange} />
-      )}
-    </>
+    <MensagensAgendadasDialog conversationId={conversationId} textoInicial={textoInicial ?? ""} onOpenChange={onAbertoChange} />
   );
 }
 

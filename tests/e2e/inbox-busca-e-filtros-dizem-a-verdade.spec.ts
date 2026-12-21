@@ -206,6 +206,7 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
     return data!.id as string;
   };
   const trocar = async (id: string) => {
+    await fecharFiltros();
     const seletor = page.getByTestId("tenant-switcher");
     await seletor.click();
     await page.getByTestId(`tenant-switcher-item-${id}`).click();
@@ -214,6 +215,21 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
   };
   const numero = page.getByRole("combobox", { name: "Filtrar por número de WhatsApp" });
   const naoLidos = page.getByRole("button", { name: "Não lidos", exact: true });
+  // O seletor de número mora na gaveta "Filtros" (desenho aprovado). A gaveta
+  // é modal: com ela aberta o resto da tela fica fora do alcance, então ela
+  // fecha antes de trocar de organização e de usar a lista. "Não lidos" existe
+  // nos dois lados (linha da busca e gaveta) e diz o mesmo estado.
+  const gaveta = page.getByTestId("gaveta-de-filtros");
+  const abrirFiltros = async () => {
+    if (await gaveta.isVisible()) return;
+    await page.getByTestId("abrir-filtros").click();
+    await expect(gaveta).toBeVisible();
+  };
+  const fecharFiltros = async () => {
+    if (!(await gaveta.isVisible())) return;
+    await page.keyboard.press("Escape");
+    await expect(gaveta).toHaveCount(0);
+  };
   try {
     const canais: { org: string; id: string; nome: string }[] = [];
     for (const letra of ["A", "B"]) {
@@ -251,36 +267,46 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
       await expect(page.getByTestId(`tenant-switcher-item-${canais[1]!.org}`)).toHaveCount(0);
     });
     await trocar(canais[0]!.org);
+    await abrirFiltros();
     await numero.click();
     await page.getByRole("option", { name: canais[0]!.nome, exact: true }).click();
     await naoLidos.click();
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
     await page.reload();
+    await abrirFiltros();
     await expect(numero).toHaveText(canais[0]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
 
     await trocar(canais[1]!.org);
+    await abrirFiltros();
     await expect(numero).toHaveText("Todos os números");
     await expect(naoLidos).toHaveAttribute("aria-pressed", "false");
+    await abrirFiltros();
     await numero.click();
     await page.getByRole("option", { name: canais[1]!.nome, exact: true }).click();
     await trocar(canais[0]!.org);
+    await abrirFiltros();
     await expect(numero).toHaveText(canais[0]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
     await trocar(canais[1]!.org);
+    await abrirFiltros();
     await expect(numero).toHaveText(canais[1]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "false");
 
     const removido = await db.from("channel_sessions").delete().eq("organization_id", canais[1]!.org).eq("id", canais[1]!.id);
     expect(removido.error).toBeNull();
     await page.reload();
+    await abrirFiltros();
     await expect(numero).toHaveText("Número removido");
     mkdirSync("evidence/antigos-core-3402", { recursive: true });
     await page.screenshot({ path: "evidence/antigos-core-3402/numero-removido.png" });
+    await fecharFiltros();
     await page.getByRole("button", { name: "Limpar filtros", exact: true }).click();
     await page.reload();
+    await abrirFiltros();
     await expect(numero).toHaveText("Todos os números");
     await trocar(canais[0]!.org);
+    await abrirFiltros();
     await expect(numero).toHaveText(canais[0]!.nome);
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
     await page.screenshot({ path: "evidence/antigos-core-3402/filtros-restaurados.png" });
@@ -294,8 +320,10 @@ test("número e Não lidos sobrevivem à recarga e permanecem na sua organizaç�
     await expect(naoLidos).toHaveAttribute("aria-pressed", "false");
     await naoLidos.click();
     await expect(naoLidos).toHaveAttribute("aria-pressed", "true");
+    await abrirFiltros();
     await numero.click();
     await page.getByRole("option", { name: canais[0]!.nome, exact: true }).click();
+    await abrirFiltros();
     await expect(numero).toHaveText(canais[0]!.nome);
   } finally {
     const limpezas = await Promise.allSettled(orgs.map((id) => db.from("organizations").delete().eq("id", id)));
