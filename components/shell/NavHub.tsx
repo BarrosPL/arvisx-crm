@@ -103,39 +103,46 @@ export function NavHub({
     hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
 
   return (
-    <div className="flex h-full flex-col gap-8 p-6">
+    <div className="flex h-full flex-col gap-6 p-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir(title, locale)}</h1>
-        {subtitle && <p className="text-sm text-muted-foreground">{traduzir(subtitle, locale)}</p>}
+        {subtitle && (
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">{traduzir(subtitle, locale)}</p>
+        )}
       </header>
 
+      {/*
+        Desenho "Órbita" (protótipo `#/analise`, `#/crm`): cada seção é um
+        cartão com o título dentro, e os destinos em grade de até 4 colunas,
+        ícone ao lado do nome e a descrição embaixo.
+      */}
       {secoes.map(({ section, items }) => (
         <section
           key={section}
           aria-labelledby={`hub-${group}-${slug(section)}`}
-          className="space-y-3"
+          className="space-y-4 rounded-lg border border-border bg-surface p-5"
         >
           <h2
             id={`hub-${group}-${slug(section)}`}
-            className="text-xs font-medium text-muted-foreground"
+            className="text-base font-semibold text-text"
           >
             {traduzir(section, locale)}
           </h2>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
             {items.map((item) => {
               const Icon = item.icon;
               return (
                 <Link key={item.href} href={item.href} className="block">
-                  <Card className="flex h-full flex-col gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg">
+                  <Card className="flex h-full items-start gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg">
                     <span
                       aria-hidden
-                      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-border bg-surface-elevated text-text"
+                      className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-text-muted"
                     >
-                      <Icon size={19} weight="regular" />
+                      <Icon size={18} weight="regular" />
                     </span>
-                    <div>
+                    <div className="min-w-0">
                       <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
-                      <p className="mt-1 text-xs text-muted-foreground">
+                      <p className="mt-0.5 text-xs text-muted-foreground">
                         {traduzir(item.description, locale)}
                       </p>
                     </div>
