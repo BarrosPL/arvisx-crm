@@ -46,7 +46,7 @@ export function MetaDoCard({ lead }: { lead: Lead }) {
       )}
       {semLer > 0 && lead.conversa && (
         <Link
-          href={`/app/inbox?conversation=${lead.conversa.id}`}
+          href={`/app/inbox?id=${lead.conversa.id}`}
           onClick={(e) => e.stopPropagation()}
           title={t("Abrir esta conversa no Inbox")}
           className="inline-flex items-center gap-1 hover:text-accent"

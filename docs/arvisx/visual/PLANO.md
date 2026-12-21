@@ -2335,3 +2335,25 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 #### Acompanhamento encerrado (1)
 
 - [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``
+
+## Progresso da fidelidade — 21/12 (funil-contatos)
+
+Branch `fidelidade/funil-contatos`. Último run de fotos conferido: 50889719466 (antes do cartão novo). Nenhuma tela está IGUAL com foto conferida ainda.
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| Funil, cabeçalho/barra/chips/resumo (`/app/pipelines/:id` ↔ `#/funil`) | Em andamento: feito; falta conferir no escuro pela foto |
+| Funil, cartão | Em andamento: corpo novo (tarefas · arquivo · sem ler, próximo passo, Mover; "+" de venda no ⋯) sem foto do app conferida; testes de cartão antigos ainda a atualizar (ConversaSlot, ContatoNoCard, fechamento no cartão) |
+| Funil, total da coluna sem centavos / ponderado embaixo | Em andamento: código feito; testes de total (`total-da-coluna-respeita-a-moeda`, `previsao-respeita-a-moeda`) a atualizar |
+| Funil, Status começa em "Abertos" | Em andamento: código feito; testes de filtro a conferir |
+| Gaveta do lead (`?lead=` ↔ `#/funil/n`) | Não começado (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil) |
+| Página do lead (`/app/leads/:id` ↔ `#/funil/dossie`) | Não começado (Perdido/Ganho no cabeçalho, cartão com avatar/valor, seções) |
+| Lista (`?visao=lista`) | Não começado (conferência foto a foto) |
+| Calendário (`?visao=calendario`) | Não começado |
+| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Não começado |
+| Configurar etapas (`#/configuracoes/etapas`, `#/funil/configurar`) | Não começado |
+| Arquivado, Duplicados | Não começado |
+| Contatos (`/app/contacts` ↔ `#/contatos`) | Em andamento: quase igual; falta nome sem quebrar, telefone formatado, etiqueta com BolinhaDaEtiqueta |
+| Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Não começado (sem abas, "‹ Contatos", avatar grande, selos, Conversar/Chamar/Editar/⋯) |
+| Empresas, Pessoas e detalhes | Em andamento: sem conferir com dado |
+| Celular (390) | celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos) |
