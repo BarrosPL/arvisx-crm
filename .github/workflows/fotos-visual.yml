@@ -178,6 +178,10 @@ jobs:
           pnpm exec tsx --env-file=.env.local scripts/seed-e2e-capacidades-ausentes.ts
           pnpm exec tsx scripts/seed-e2e-followup-agent.ts
           pnpm exec tsx scripts/seed-e2e-catalogo-openrouter.ts
+          # O `e2e-dono` vira dono do servidor (platform_admins): é quem entra
+          # em /admin/* (com o TOTP do seed, aal2 de verdade) e quem instala os
+          # módulos no seed das fotos.
+          pnpm exec tsx scripts/seed-e2e-system-update.ts
 
       # O banco das fotos: dado completo e neutro (conversas, funil, agenda,
       # propostas, agentes, campanhas...). Só aqui, nunca em produção. Bloco que

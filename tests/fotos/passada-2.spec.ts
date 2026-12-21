@@ -456,6 +456,16 @@ test.describe.serial("fotos da 2ª passada", () => {
           (chave) => window.localStorage.setItem(chave, "1"),
           `vix:boas-vindas:${orgId}`,
         );
+        // Nem o balão "Próximo passo" por cima das telas: "Depois" foi hoje
+        // (AAAA-MM-DD do aparelho, o formato de `diaDeHoje`).
+        await contexto.addInitScript((chave) => {
+          const d = new Date();
+          const dois = (n: number) => String(n).padStart(2, "0");
+          window.localStorage.setItem(
+            chave,
+            `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`,
+          );
+        }, `vix:convite-dispensado:${orgId}`);
       }
       const page = await contexto.newPage();
       await loginComoDono(page, lerCreds());
