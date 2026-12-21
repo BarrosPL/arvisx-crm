@@ -16314,5 +16314,6 @@
   "lead(s) ganho(s) sem contato não entram no ranking de clientes.": "won lead(s) without a contact are not in the customer ranking.",
   "leads com recorrência": "leads with recurrence",
   "Tudo de vendas e relacionamento, conforme seu plano e papel.": "Everything about sales and relationships, according to your plan and role.",
-  "Passo a passo de cada parte do sistema": "Step by step for every part of the system"
+  "Passo a passo de cada parte do sistema": "Step by step for every part of the system",
+  "Uma linha por contato novo, mesmo sem lead aberto. Campanha, conjunto e anúncio aparecem quando foram capturados. Para investigar entradas sem rastreio,": "One row per new contact, even with no open lead. Campaign, ad set and ad show when they were captured. To investigate untracked entries,"
 }

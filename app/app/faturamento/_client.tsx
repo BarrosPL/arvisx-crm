@@ -340,7 +340,7 @@ function BlocoDaMoeda({
         `.stats--auto` do protótipo: Faturado (com o resumo das comandas
         embaixo), Entrou, Saiu, Saldo e Ticket médio, em colunas de 150px.
       */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(172px,100%),172px))] gap-4">
         <Cartao
           titulo={t("Faturado")}
           valor={formatCents(totais.faturado_cents, moeda)}
@@ -368,7 +368,7 @@ function BlocoDaMoeda({
         primeiro bloco: repetido em cada um, viraria ruído que ninguém lê.
       */}
       {comAviso ? (
-        <p className="text-xs text-text-muted">
+        <p className="text-sm text-text-muted">
           {t(
             "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.",
           )}

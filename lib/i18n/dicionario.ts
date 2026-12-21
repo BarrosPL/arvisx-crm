@@ -24524,6 +24524,7 @@ export const DICIONARIO: Traducoes = {
   "Esta ação alteraria registros demais de uma vez. Peça ao assistente para dividir em partes menores.": { es: "Esta acción cambiaría demasiados registros de una vez. Pídele al asistente que la divida en partes más pequeñas." },
   "Para confirmar esta ação, digite a palavra confirmar.": { es: "Para confirmar esta acción, escribe la palabra confirmar." },
   "Não consegui concluir esta ação. Nada foi alterado.": { es: "No pude completar esta acción. No se cambió nada." },
+  "Uma linha por contato novo, mesmo sem lead aberto. Campanha, conjunto e anúncio aparecem quando foram capturados. Para investigar entradas sem rastreio,": { es: "Una fila por contacto nuevo, incluso sin un lead abierto. La campaña, el conjunto y el anuncio se muestran cuando se han registrado. Para investigar entradas sin seguimiento," },
   "Passo a passo de cada parte do sistema": { es: "Paso a paso de cada parte del sistema" },
   "Tudo de vendas e relacionamento, conforme seu plano e papel.": { es: "Todo lo de ventas y relaciones, según tu plan y tu rol." },
   "leads com recorrência": { es: "leads con recurrencia" },
