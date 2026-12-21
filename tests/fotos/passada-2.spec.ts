@@ -21,6 +21,7 @@
  *   /app/ai/agents/:id?aba=teste → o detalhe só com aquele extra
  *   /app/pipelines/:id?lead     → o lead aberto por cima do funil e a página do lead
  *   vix                         → o Vix aberto (HUD) e o modo guia
+ *   inbox-etiquetas             → popovers "+N" e "+" do cabeçalho da conversa
  * Sempre 1440 e 390, claro e escuro.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -241,9 +242,17 @@ function banco() {
   return createClient(cred.url, cred.serviceRole, { auth: { persistSession: false } });
 }
 
+/** O que `scripts/seed-fotos.ts` registrou: a conversa completa, o funil e o lead. */
+function doSeedDasFotos(): { conversation_id?: string; pipeline_id?: string; lead_id?: string } {
+  return (lerCreds() as unknown as { fotos?: Record<string, string> }).fotos ?? {};
+}
+
 /** O 1º id da organização numa tabela (a conversa: a do contato com etiquetas). */
 async function primeiroIdNoBanco(tabela: string, orgId: string): Promise<string | null> {
   const db = banco();
+  const fotos = doSeedDasFotos();
+  if (tabela === "conversations" && fotos.conversation_id) return fotos.conversation_id;
+  if (tabela === "crm_pipelines" && fotos.pipeline_id) return fotos.pipeline_id;
   if (tabela === "conversations") {
     const contato = await db
       .from("contacts")
@@ -300,17 +309,15 @@ async function prepararDados(): Promise<{ orgId: string | null }> {
   anota(
     "VIX_PAGADOR",
     (
-      await db
-        .from("platform_config")
-        .upsert(
-          {
-            chave: "VIX_PAGADOR",
-            valor: "chave_plataforma",
-            eh_segredo: false,
-            semeado_do_env: false,
-          },
-          { onConflict: "chave" },
-        )
+      await db.from("platform_config").upsert(
+        {
+          chave: "VIX_PAGADOR",
+          valor: "chave_plataforma",
+          eh_segredo: false,
+          semeado_do_env: false,
+        },
+        { onConflict: "chave" },
+      )
     ).error,
   );
   anota(
@@ -387,11 +394,47 @@ async function abrirOVixPeloMenu(page: Page, celular: boolean): Promise<boolean>
     .catch(() => false);
 }
 
+async function fotografarEtiquetas(page: Page, conversa: string, largura: number): Promise<void> {
+  const popovers = [
+    { testId: "etiquetas-mais", rotulo: "inbox-etiquetas-mais" },
+    { testId: "etiquetas-adicionar", rotulo: "inbox-etiquetas-adicionar" },
+  ];
+  for (const p of popovers) {
+    try {
+      await page.goto(conversa, { timeout: 45_000 });
+      await assentar(page);
+      const botao = page.getByTestId(p.testId).filter({ visible: true }).first();
+      if (!(await botao.isVisible({ timeout: 8_000 }).catch(() => false))) {
+        falhas.push({ rota: p.rotulo, largura, erro: `sem [data-testid=${p.testId}] visível` });
+        continue;
+      }
+      await botao.click();
+      await page
+        .getByTestId("etiquetas-popover")
+        .waitFor({ timeout: 5_000 })
+        .catch(() => undefined);
+      await page.waitForTimeout(300);
+      await fotografarAqui(page, p.rotulo, largura);
+    } catch (erro) {
+      falhas.push({ rota: p.rotulo, largura, erro: String(erro).slice(0, 300) });
+    }
+  }
+}
+
 test.describe.serial("fotos da 2ª passada", () => {
   let orgId: string | null = null;
 
   test.beforeAll(async () => {
     mkdirSync(SAIDA, { recursive: true });
+    // O que o seed das fotos não conseguiu montar entra no mesmo relatório.
+    const doPreparo = join(SAIDA, "preparo-falhas.json");
+    if (existsSync(doPreparo)) {
+      try {
+        falhas.push(...(JSON.parse(readFileSync(doPreparo, "utf8")) as typeof falhas));
+      } catch {
+        /* arquivo torto: segue sem ele */
+      }
+    }
     ({ orgId } = await prepararDados());
   });
 
@@ -413,6 +456,16 @@ test.describe.serial("fotos da 2ª passada", () => {
           (chave) => window.localStorage.setItem(chave, "1"),
           `vix:boas-vindas:${orgId}`,
         );
+        // Nem o balão "Próximo passo" por cima das telas: "Depois" foi hoje
+        // (AAAA-MM-DD do aparelho, o formato de `diaDeHoje`).
+        await contexto.addInitScript((chave) => {
+          const d = new Date();
+          const dois = (n: number) => String(n).padStart(2, "0");
+          window.localStorage.setItem(
+            chave,
+            `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`,
+          );
+        }, `vix:convite-dispensado:${orgId}`);
       }
       const page = await contexto.newPage();
       await loginComoDono(page, lerCreds());
@@ -437,15 +490,22 @@ test.describe.serial("fotos da 2ª passada", () => {
         // Lead aberto por cima do funil (?lead=) e a página do lead.
         if (pedido.lead) {
           if (!pedido.base) await fotografar(page, base, largura);
-          const lead = await page
-            .$$eval("a[href*='lead=']", (as) => as.map((a) => a.getAttribute("href") ?? ""))
-            .catch(() => [] as string[]);
+          const leadDoSeed = doSeedDasFotos().lead_id;
+          const lead = leadDoSeed
+            ? [`${base}?lead=${leadDoSeed}`]
+            : await page
+                .$$eval("a[href*='lead=']", (as) => as.map((a) => a.getAttribute("href") ?? ""))
+                .catch(() => [] as string[]);
           const comLead = lead.find((h) => h.startsWith("/app/pipelines/"));
           if (comLead) {
             await fotografar(page, comLead, largura);
             const leadId = new URL(comLead, "http://x").searchParams.get("lead");
             if (leadId) await fotografar(page, `/app/leads/${leadId}/pagina`, largura);
           }
+        }
+        // Cabeçalho da conversa: a lista "+N" e o "+" (Contato | Só esta conversa).
+        if (d.lista === "/app/inbox" && quer("inbox-etiquetas")) {
+          await fotografarEtiquetas(page, base, largura);
         }
       }
 
