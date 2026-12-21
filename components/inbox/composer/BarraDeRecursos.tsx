@@ -194,7 +194,22 @@ export function BarraDeRecursos({
 
   // `recursosDaBarra` só FILTRA (devolve os mesmos objetos): o atalho continua neles.
   const daBarra = recursosDaBarra(recursos) as RecursoDaBarra[];
-  if (daBarra.length === 0) return null;
+  // Sem nenhuma resposta rápida, a linha do protótipo (`.composer__res`) fica
+  // com o "Ver todas", que leva à tela onde elas se cadastram.
+  if (daBarra.length === 0) {
+    return (
+      <div
+        data-testid="barra-de-recursos"
+        role="toolbar"
+        aria-label={t("Respostas rápidas")}
+        className={CLASSE_DA_BARRA}
+      >
+        <Link href="/app/templates" className={CHIP}>
+          {t("Ver todas")}
+        </Link>
+      </div>
+    );
+  }
 
   const { visiveis, restantes } = recursosVisiveis(daBarra, aberta);
   const podeRecolher = daBarra.length > RECURSOS_VISIVEIS_RECOLHIDA;

@@ -1496,6 +1496,8 @@ function InboxNoEscopo({
               botaoBuscaRef={botaoBuscaRef}
               onAbrirFicha={abrirFicha}
               fichaAberta={fichaAberta}
+              onMarcarNaoLida={podeAgirEmLote ? (id) => marcarLeitura(id, true) : undefined}
+              onAtalhos={() => setHelpOpen(true)}
             />
             {buscaAberta && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">

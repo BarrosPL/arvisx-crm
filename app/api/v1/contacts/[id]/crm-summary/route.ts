@@ -162,7 +162,7 @@ async function responderCrmSummary(
   requestId: string,
 ): Promise<Response> {
   const { data: contactScope, error: scopeError } = await supabase.from("contacts")
-    .select("organization_id, is_anonymized, source_metadata, consent").eq("id", contactId).eq("organization_id", organizationId).maybeSingle();
+    .select("organization_id, is_anonymized, source_metadata, consent, email, city, district").eq("id", contactId).eq("organization_id", organizationId).maybeSingle();
   if (scopeError) return fail("internal_error", scopeError.message, 500, { requestId });
   if (!contactScope) return fail("not_found", "Contato não encontrado.", 404, { requestId });
   // Candidates are worker-only. Authorize the contact through RLS first, then
@@ -353,6 +353,15 @@ async function responderCrmSummary(
       fatos: fatos.data ?? [], historico: historico.data ?? [],
       ...anuncios,
       recusa_de_ofertas: situacaoDaRecusaDeOfertas(contactScope.consent),
+      // O e-mail e a cidade/bairro do contato (o subtítulo e a linha de e-mail
+      // do painel do protótipo). Contato anonimizado não devolve nenhum dos três.
+      contato: contactScope.is_anonymized
+        ? { email: null, cidade: null, bairro: null }
+        : {
+            email: contactScope.email ?? null,
+            cidade: contactScope.city ?? null,
+            bairro: contactScope.district ?? null,
+          },
     },
     { requestId },
   );

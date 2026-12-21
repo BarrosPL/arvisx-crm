@@ -13,7 +13,6 @@ import { desmarcarConversaMencionada } from "@/lib/notifications/mencao-na-lista
 import { mesmoDiaDaLista, rotuloDoDiaDaLista } from "@/lib/inbox/dias-da-lista";
 
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
-import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
 
 import { ConversationListItem } from "./ConversationListItem";
 import { EmptyInbox } from "@/components/empty";
@@ -58,9 +57,9 @@ interface Props {
    */
   onToqueLongoSelecao?: (id: string) => void;
   /**
-   * Quem a rota `usable-for-rag` aceita (atendente para cima, ou admin de
-   * plataforma fora do suporte). Sem isto a linha mostra o selo e não o
-   * controle: o leitor veria um botão que só devolve 403.
+   * OBSOLETO na rodada de fidelidade (21/12/2026): marcar como exemplo para a
+   * IA saiu da linha e virou item do "…" do cabeçalho da conversa, como no
+   * protótipo. A linha só mostra o selo. Fica para não quebrar quem passa.
    */
   podeMarcarExemplo?: boolean;
   podeAgirNaLinha?: (id: string) => boolean;
@@ -87,7 +86,6 @@ export function ConversationList({
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
   onToqueLongoSelecao,
-  podeMarcarExemplo = false,
   podeAgirNaLinha,
   onMarcarLeitura,
   modoSelecao = false,
@@ -136,7 +134,6 @@ export function ConversationList({
    * derrubaria todos com "No QueryClient set". Mesma razão do `automaticoDaOrg`
    * logo acima.
    */
-  const { alternar: alternarExemplo } = useMarcarComoExemplo();
 
   // Sem filtro de cliente: TODO filtro é parâmetro do schema e roda no banco.
   // `clientFilter` era o mecanismo que permitia um filtro existir fora do contrato
@@ -428,7 +425,6 @@ export function ConversationList({
                 automaticoDaOrg={automaticoDaOrg.data}
                 selecionado={selecionados?.has(c.id)}
                 onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
-                onAlternarExemplo={podeAgir && podeMarcarExemplo ? alternarExemplo : undefined}
                 onMarcarLeitura={podeAgir ? onMarcarLeitura : undefined}
                 onToqueLongo={podeAgir ? onToqueLongoSelecao : undefined}
                 // "Selecionar várias" liga o modo sem marcar nada: o toque já
@@ -439,16 +435,19 @@ export function ConversationList({
             </Fragment>
           );
         })}
-        {q.hasNextPage && (
+        {(q.hasNextPage || items.length > 0) && (
           // O fim da lista do protótipo: um botão discreto, centrado, com 12px
-          // de respiro — "Carregar mais conversas".
+          // de respiro — "Carregar mais conversas". Sempre no fim da lista,
+          // como no protótipo; sem mais páginas ele fica desligado.
           <div className="flex justify-center p-3">
             <Button
               size="sm"
               variant="ghost"
               className="text-text"
+              data-testid="carregar-mais-conversas"
               onClick={() => q.fetchNextPage()}
-              disabled={q.isFetchingNextPage}
+              disabled={q.isFetchingNextPage || !q.hasNextPage}
+              title={q.hasNextPage ? undefined : t("Todas as conversas desta aba já estão na lista.")}
             >
               {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais conversas")}
             </Button>

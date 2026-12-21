@@ -68,13 +68,15 @@ export const MODULOS_DA_LATERAL = [
   // dentro), tags da conversa, o lead em destaque, demandas, tarefas,
   // follow-up, anúncio, memória, roteiro, empresa, compras e pedidos,
   // atividade — e, no fim, os blocos que o protótipo acrescenta depois da
-  // atividade (anotações, hospedagem) e o acervo.
+  // atividade (anotações, hospedagem, ofertas) e o acervo. A "Agenda" (o
+  // próximo horário do contato) vem logo depois das tarefas, como no protótipo.
   "contato",
   "carteira",
   "tags",
   "leads",
   "demandas",
   "tarefas",
+  "agenda",
   "followup",
   "anuncio",
   "memoria",
@@ -85,6 +87,7 @@ export const MODULOS_DA_LATERAL = [
   "atividade",
   "anotacoes",
   "hospedagem",
+  "ofertas",
   "acervo",
 ] as const;
 
@@ -114,6 +117,8 @@ export const ROTULO_DO_MODULO: Record<IdModuloDaLateral, string> = {
   leads: "Lead em destaque",
   compras: "Últimas compras e pedidos",
   hospedagem: "Hospedagem",
+  agenda: "Agenda",
+  ofertas: "Ofertas",
   pedidos: "Pedidos recentes",
   atividade: "Atividade",
   acervo: "Perguntar ao acervo",

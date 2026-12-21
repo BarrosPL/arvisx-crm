@@ -3,6 +3,8 @@
 import { BotaoMarcarSemInteresse } from "@/components/contacts/BotaoMarcarSemInteresse";
 import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { CartaoDaCarteira } from "@/components/contacts/CartaoDaCarteira";
+import { AgendaDoContato } from "@/components/inbox/AgendaDoContato";
+import { Switch } from "@/components/ui/switch";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { AcervoSearch } from "./AcervoSearch";
 import { LeadEnrichment } from "./LeadEnrichment";
@@ -27,7 +29,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Receipt, CaretLeft, CaretRight, Phone, Plus, User, X } from "@/lib/ui/icons";
+import { Receipt, CaretLeft, CaretRight, EnvelopeSimple, Phone, Plus, User, X } from "@/lib/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { toast } from "sonner";
@@ -1300,6 +1302,14 @@ export function CRMSidePanel({
   // lida (ou a leitura falhou): nesse estado o botão NÃO aparece, para não oferecer
   // gravar uma recusa por cima de outra que a tela não conseguiu ver.
   const [recusaDeOfertas, setRecusaDeOfertas] = useState<SituacaoDaRecusaDeOfertas | undefined>(undefined);
+  // E-mail e cidade/bairro do contato (`crm-summary`): o subtítulo sob o nome e
+  // a linha de e-mail da seção Contato, como no protótipo. Sem dado, o lugar
+  // fica vazio — nada é inventado.
+  const [dadosDoContato, setDadosDoContato] = useState<{
+    email: string | null;
+    cidade: string | null;
+    bairro: string | null;
+  } | null>(null);
   const [summaryContactId, setSummaryContactId] = useState<string | null>(null);
   /**
    * O TERCEIRO ESTADO. Antes existiam dois — carregando e "tem N itens" — e a
@@ -1408,6 +1418,7 @@ export function CRMSidePanel({
             anuncio_de_origem?: AnuncioDeOrigem | null;
             anuncio_mais_recente?: AnuncioMaisRecente | null;
             recusa_de_ofertas?: SituacaoDaRecusaDeOfertas;
+            contato?: { email: string | null; cidade: string | null; bairro: string | null };
           };
         }>(`/api/v1/contacts/${contactId}/crm-summary`, { signal: controller.signal });
         if (controller.signal.aborted) return;
@@ -1439,6 +1450,7 @@ export function CRMSidePanel({
         setFatos(r.data.fatos ?? []); setHistorico(r.data.historico ?? []);
         setAnuncios({ origem: r.data.anuncio_de_origem ?? null, recente: r.data.anuncio_mais_recente ?? null });
         setRecusaDeOfertas(r.data.recusa_de_ofertas);
+        setDadosDoContato(r.data.contato ?? null);
       } catch {
         if (controller.signal.aborted) return;
         // ─── RELEITURA DO MESMO CONTATO QUE FALHOU: MANTÉM E AVISA (#4508) ──
@@ -1467,6 +1479,7 @@ export function CRMSidePanel({
         setFatos([]); setHistorico([]);
         setAnuncios({ origem: null, recente: null });
         setRecusaDeOfertas(undefined);
+        setDadosDoContato(null);
       }
     }
 
@@ -1682,9 +1695,9 @@ export function CRMSidePanel({
           ) : null
         }
       >
-        {/* O `kv` do protótipo: ícone de 18 px e o dado ao lado. O e-mail do
-            protótipo não aparece: o resumo da conversa não traz e-mail do
-            contato, e a linha não é inventada. */}
+        {/* O `kv` do protótipo: ícone de 18 px e o dado ao lado — telefone,
+            e-mail (do `crm-summary`; sem e-mail salvo, a linha não aparece) e a
+            carteira. */}
         <div className="grid min-w-0 grid-cols-[22px_1fr] items-center gap-x-2.5 gap-y-2 text-[13px]">
           {contact?.phone_number && (
             <>
@@ -1692,6 +1705,18 @@ export function CRMSidePanel({
               <span className="tabular-nums wrap-anywhere">{phoneForDisplay(contact.phone_number)}</span>
             </>
           )}
+          {summaryContactId === contactId && dadosDoContato?.email ? (
+            <>
+              <EnvelopeSimple size={18} className="text-text-muted" aria-hidden />
+              <a
+                href={`mailto:${dadosDoContato.email}`}
+                className="min-w-0 text-inherit wrap-anywhere no-underline hover:underline"
+                data-testid="inbox-email-do-contato"
+              >
+                {dadosDoContato.email}
+              </a>
+            </>
+          ) : null}
           {carteiraNoContato && visivel("carteira") && carteira ? (
             <div data-modulo="carteira" className="contents">
               <User size={18} className="self-start text-text-muted" aria-hidden />
@@ -1706,25 +1731,6 @@ export function CRMSidePanel({
           configurado no funil, nada aparece.
         */}
         <AtalhosDoNegocio atalhos={negocioAtivo?.atalhos} lead={negocioAtivo} contactId={contactId} />
-        {/*
-          "MARCAR SEM INTERESSE" (decisão D3): o "não" que chegou por áudio, ligação ou
-          outra conversa, marcado sem sair do Inbox. O mesmo componente da ficha (o
-          texto da confirmação não diverge). Só com a recusa LIDA e ausente: com
-          recusa de qualquer origem, ou sem conseguir ler, o botão não aparece.
-          Depois de marcar, o painel relê o resumo (o negócio foi para Perdido).
-        */}
-        {contactId && !readonly && podeMarcarSemInteresse && !contact?.is_anonymized &&
-          summaryContactId === contactId && !erro && recusaDeOfertas === null && (
-            <div className="flex flex-wrap gap-2">
-              <BotaoMarcarSemInteresse contactId={contactId} compacto onMarcado={recarregar} />
-            </div>
-          )}
-        {/* A recusa marcada mora no mesmo lugar do botão que a marca. */}
-        {summaryContactId === contactId && recusaDeOfertas === "sem_interesse" && (
-          <div>
-            <Badge variant="secondary">{t("Sem interesse em ofertas")}</Badge>
-          </div>
-        )}
       </SecaoDoPainel>
     ),
 
@@ -2025,6 +2031,49 @@ export function CRMSidePanel({
       </SecaoDoPainel>
     ),
 
+    /*
+      OFERTAS — a seção do protótipo (`sideSec('ofertas')`): o interruptor "Sem
+      interesse em ofertas" com a dica "Fica fora de campanhas e ofertas.".
+      Rodada de fidelidade: o "Marcar sem interesse" (decisão D3) saiu da seção
+      Contato e veio para cá; ligar o interruptor abre a MESMA confirmação e
+      grava pela MESMA porta. Só com a recusa LIDA: com recusa registrada, o
+      interruptor aparece ligado e travado (só um administrador desfaz, na aba
+      LGPD); sem conseguir ler, a seção não afirma nada.
+    */
+    ofertas:
+      contactId && !contact?.is_anonymized && summaryContactId === contactId && !erro &&
+      recusaDeOfertas !== undefined ? (
+        <SecaoDoPainel id="ofertas" testId="inbox-ofertas" titulo={t("Ofertas")}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium">{t("Sem interesse em ofertas")}</p>
+              <p className="text-xs text-text-muted">{t("Fica fora de campanhas e ofertas.")}</p>
+            </div>
+            {recusaDeOfertas === null && !readonly && podeMarcarSemInteresse ? (
+              <BotaoMarcarSemInteresse contactId={contactId} comoInterruptor onMarcado={recarregar} />
+            ) : (
+              <Switch
+                checked={recusaDeOfertas !== null}
+                disabled
+                aria-label={t("Sem interesse em ofertas")}
+                data-testid={recusaDeOfertas !== null ? "sem-interesse-registrado" : undefined}
+                title={
+                  recusaDeOfertas !== null
+                    ? t("Só um administrador desfaz, na aba LGPD.")
+                    : undefined
+                }
+              />
+            )}
+          </div>
+        </SecaoDoPainel>
+      ) : null,
+
+    /* AGENDA — o próximo horário com este contato e o "Marcar" (protótipo). */
+    agenda:
+      contactId && !contact?.is_anonymized && conversation?.id ? (
+        <AgendaDoContato contactId={contactId} conversationId={conversation.id} />
+      ) : null,
+
     /* HOSPEDAGEM (módulo opcional Hotelaria, T7): a estadia do contato. O bloco
        some sozinho sem a capacidade `hotelaria`. */
     hospedagem:
@@ -2159,9 +2208,15 @@ export function CRMSidePanel({
                   {displayName}
                 </h2>
               )}
+              {/* O subtítulo do protótipo: a cidade do endereço do contato.
+                  Sem cidade salva, nada. */}
+              {summaryContactId === contactId && dadosDoContato?.cidade ? (
+                <p className="text-[13px] text-text-muted" data-testid="inbox-cidade-do-contato">
+                  {dadosDoContato.cidade}
+                </p>
+              ) : null}
               {/*
-                O subtítulo do protótipo é a cidade, que o CRM não guarda no
-                resumo da conversa — não é inventada. Ficam aqui os selos do
+                Ficam aqui os selos do
                 contato. O TIPO DO CONTATO (issue 3005, fatia 1) é lido da
                 COLUNA (`contacts.contact_type`, migration 0763), nunca da
                 etiqueta `fornecedor`: remover a tag não pode apagar o que o
