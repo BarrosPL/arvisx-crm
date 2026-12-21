@@ -17,7 +17,7 @@ export default async function AuditPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       <AuditClient />
     </div>
   );

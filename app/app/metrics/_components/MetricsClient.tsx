@@ -122,9 +122,8 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
       />
       {canCompare ? (
         <div className="flex flex-wrap items-center gap-3">
-          <span className="text-sm text-muted-foreground">{t("Atendente")}</span>
           <Select value={owner} onValueChange={setOwner}>
-            <SelectTrigger className="w-full max-w-64" aria-label={t("Atendente")}>
+            <SelectTrigger className="w-auto min-w-[188px]" aria-label={t("Atendente")}>
               <SelectValue placeholder={t("Todos os atendentes")} />
             </SelectTrigger>
             <SelectContent>
@@ -140,7 +139,8 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
             </SelectContent>
           </Select>
           <Button
-            variant="outline"
+            variant="secondary"
+            className="ml-auto"
             disabled={!metrics || isFetching}
             onClick={() => {
               if (metrics) window.location.href = urlDaExportacao(metrics.owner_user_id, metrics.window);
@@ -254,10 +254,10 @@ function ResultadosPorAtendente({
           ) : (
             metrics.funnel.map((s) => (
               <div key={s.stage_id} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 truncate text-sm md:w-40">{s.stage_name}</span>
-                <div className="h-2 flex-1 overflow-hidden rounded-full bg-muted">
+                <span className="w-24 shrink-0 truncate text-sm text-text-muted md:w-[30%]">{s.stage_name}</span>
+                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-elevated">
                   <div
-                    className="h-full rounded-full bg-primary transition-[width]"
+                    className="h-full rounded-full bg-cta transition-[width]"
                     style={{ width: `${(s.count / maxCount) * 100}%` }}
                   />
                 </div>

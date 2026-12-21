@@ -39,7 +39,7 @@ export function AjudaConteudo({
   // uso num cartão largo, os blocos em quatro colunas, a nota de que os blocos
   // seguem o menu e, por último, o que o papel pode e não pode abrir.
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       <header>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Ajuda e treinamento")}</h1>
         <p className="mt-1.5 text-sm text-text-muted lg:text-lg">

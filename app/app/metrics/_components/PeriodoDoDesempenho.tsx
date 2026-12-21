@@ -61,6 +61,8 @@ export function PeriodoDoDesempenho({ fuso, aplicado, onApply, onClear }: Props)
     setErro(null);
   }
 
+  // Desenho do protótipo (`#/desempenho`): Data inicial e Data final, Aplicar,
+  // Limpar (fantasma) e o "Período exibido" na mesma linha. O fuso vai na dica.
   return (
     <div className="flex flex-col gap-2">
       <form
@@ -68,33 +70,34 @@ export function PeriodoDoDesempenho({ fuso, aplicado, onApply, onClear }: Props)
         className="flex flex-wrap items-end gap-2"
         onSubmit={aplicar}
       >
-        <label className="flex min-w-32 flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex min-w-32 flex-col gap-1.5 text-sm font-semibold text-text">
           {t("Data inicial")}
           <Input
             type="date"
+            className="w-[180px] font-normal"
             value={rascunho.de}
             onChange={(evento) => editar("de", evento.target.value)}
           />
         </label>
-        <label className="flex min-w-32 flex-col gap-1 text-xs text-muted-foreground">
+        <label className="flex min-w-32 flex-col gap-1.5 text-sm font-semibold text-text">
           {t("Data final")}
           <Input
             type="date"
+            className="w-[180px] font-normal"
             value={rascunho.ate}
             onChange={(evento) => editar("ate", evento.target.value)}
           />
         </label>
         <Button type="submit">{t("Aplicar")}</Button>
-        <Button type="button" variant="outline" onClick={limpar}>
+        <Button type="button" variant="ghost" className="text-text" onClick={limpar}>
           {t("Limpar")}
         </Button>
+        <p role="status" className="ml-4 self-center text-sm text-text" title={cidadeDoFuso(fuso)}>
+          <span className="font-semibold">{t("Período exibido")} </span>
+          {aplicado ? `${formatar(aplicado.de)} – ${formatar(aplicado.ate)}` : t("Últimos 30 dias")}
+        </p>
       </form>
       {erro && <p role="alert" className="text-sm text-destructive">{t(MENSAGENS[erro])}</p>}
-      <p role="status" className="text-sm text-muted-foreground">
-        <span className="font-medium">{t("Período exibido")} </span>
-        {aplicado ? `${formatar(aplicado.de)} – ${formatar(aplicado.ate)}` : t("Últimos 30 dias")}
-        {" · "}{cidadeDoFuso(fuso)}
-      </p>
     </div>
   );
 }

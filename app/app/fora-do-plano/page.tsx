@@ -42,7 +42,7 @@ export default async function ForaDoPlanoPage() {
   return (
     // Desenho do protótipo (`#/fora-do-plano`): título de página, e um cartão
     // estreito com a frase e os botões alinhados à esquerda.
-    <div className="flex h-full w-full max-w-[560px] flex-col gap-6 p-6">
+    <div className="flex h-full w-full max-w-[560px] flex-col gap-6">
       <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
         {t("Isso não está no seu plano")}
       </h1>

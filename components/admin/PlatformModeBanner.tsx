@@ -1,6 +1,7 @@
 "use client";
 import Link from "next/link";
 import { Buildings } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 import { ThemeToggle } from "@/components/theme/theme-toggle";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -24,7 +25,12 @@ import { useT } from "@/hooks/i18n/useT";
  * tema escuro ela virava uma faixa clara gritando no topo. Depois ela usou os
  * tokens de `warning`, os mesmos do `Badge variant="warning"`.
  *
- * No design "Folha" (11/2026) a tarja é a TINTA escura do produto
+ * Na rodada de fidelidade (12/2026) a tarja segue o protótipo aprovado
+ * (`.admin-band`): listras diagonais em dois tons de âmbar escuro, texto creme
+ * em mono 11px maiúsculo, e os dois botões pequenos com borda creme. As cores
+ * são fixas nos dois temas, como no protótipo.
+ *
+ * Antes, no design "Folha" (11/2026), a tarja era a TINTA escura do produto
  * (`accent-600`, a mesma nos dois temas) com texto branco: âmbar passou a
  * querer dizer só aviso, e o modo plataforma não é um aviso, é um lugar.
  *
@@ -34,28 +40,25 @@ import { useT } from "@/hooks/i18n/useT";
  * que rola por baixo se a cor voltar a ser translúcida. Sem `backdrop-blur`,
  * que é anti-pattern nº 5.
  */
+const BOTAO_DA_TARJA =
+  "inline-flex h-7 items-center justify-center gap-1.5 rounded-sm border border-[rgba(247,231,191,0.35)] bg-transparent px-2.5 font-sans text-xs font-semibold normal-case tracking-normal text-[#F7E7BF] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7E7BF]";
+
 export function PlatformModeBanner() {
   const t = useT();
   return (
     <div role="region" aria-label={t("Modo Plataforma")} className="sticky top-0 z-40 w-full bg-bg">
-      <div className="flex h-10 w-full items-center justify-between bg-accent-600 px-4 text-white">
-        <div className="flex items-center gap-2 text-xs">
-          <Buildings size={18} weight="fill" aria-hidden />
-          <span className="font-semibold tracking-tight">{t("MODO PLATAFORMA")}</span>
-          <span className="hidden opacity-80 sm:inline">{t("— operação cross-tenant")}</span>
-        </div>
-        <div className="flex items-center gap-1">
-          {/* 40px de tarja não comportam os 44px de alvo de toque do `size="icon"`.
-              O mesmo já valia para o link ao lado, que é `text-xs`: quem opera o
-              modo plataforma está num desktop, com cursor. */}
-          <ThemeToggle className="h-7 w-7 text-white hover:bg-white/10 hover:text-white lg:h-7 lg:w-7" />
-          <Link
-            href="/app"
-            className="rounded-md px-2 py-1 text-xs font-medium underline-offset-2 hover:underline"
-          >
+      <div className="flex w-full flex-wrap items-center gap-2.5 bg-[repeating-linear-gradient(135deg,#3A2A06_0_10px,#46330A_10px_20px)] px-4 py-1.5 font-mono text-[11px] font-semibold uppercase leading-[1.4] tracking-[0.06em] text-[#F7E7BF]">
+        <Buildings size={14} aria-hidden />
+        <span>
+          <b>{t("MODO PLATAFORMA")}</b>{" "}
+          <span className="hidden sm:inline">{t("— operação cross-tenant")}</span>
+        </span>
+        <span className="ml-auto flex gap-1.5">
+          <ThemeToggle className={cn(BOTAO_DA_TARJA, "w-7 px-0 lg:h-7 lg:w-7 hover:text-[#F7E7BF]")} />
+          <Link href="/app" className={BOTAO_DA_TARJA}>
             {t("Sair pra app pessoal")}
           </Link>
-        </div>
+        </span>
       </div>
     </div>
   );

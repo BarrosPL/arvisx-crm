@@ -16301,5 +16301,18 @@
   "Tudo que mudou, por quem e quando": "Everything that changed, by whom and when",
   "Registro de auditoria": "Audit record",
   "Ajuda e treinamento": "Help and training",
-  "Os blocos aparecem conforme o que está no seu menu.": "The blocks follow what is in your menu."
+  "Os blocos aparecem conforme o que está no seu menu.": "The blocks follow what is in your menu.",
+  "Leads ganhos": "Won leads",
+  "Estes blocos somam os leads marcados como ganhos no período — não as comandas dos números acima.": "These blocks add up the leads marked as won in the period — not the tabs in the numbers above.",
+  "Nenhum lead ganho neste recorte. Troque o funil ou a tag.": "No won lead in this slice. Change the pipeline or the tag.",
+  "Nenhum lead ganho no período tem tag.": "No lead won in the period has a tag.",
+  "Nenhum lead ganho no período tem contato.": "No lead won in the period has a contact.",
+  "Nenhum lead ganho no período.": "No lead won in the period.",
+  "lead(s) sem valor preenchido somam zero — valor ausente, não venda de zero.": "lead(s) without a value add up to zero — missing value, not a zero sale.",
+  "lead(s) em outra moeda ficaram fora: o painel soma na moeda da empresa e não converte.": "lead(s) in another currency were left out: the panel adds in the company currency and does not convert.",
+  "lead(s) ganho(s) sem data de fechamento não entram em nenhum recorte de período.": "won lead(s) without a close date are not in any period slice.",
+  "lead(s) ganho(s) sem contato não entram no ranking de clientes.": "won lead(s) without a contact are not in the customer ranking.",
+  "leads com recorrência": "leads with recurrence",
+  "Tudo de vendas e relacionamento, conforme seu plano e papel.": "Everything about sales and relationships, according to your plan and role.",
+  "Passo a passo de cada parte do sistema": "Step by step for every part of the system"
 }
