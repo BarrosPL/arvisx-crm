@@ -103,7 +103,7 @@ export function Parcelas({
   const proximoNumero = lista.reduce((max, p) => Math.max(max, p.numero), 0) + 1;
 
   return (
-    <section className="rounded-md border border-border p-3">
+    <section className="rounded-md border border-border bg-surface p-5">
       <h2 className="mb-2 text-sm font-semibold">{t("Parcelas")}</h2>
 
       {podeGerenciar ? (

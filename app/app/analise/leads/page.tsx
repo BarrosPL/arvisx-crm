@@ -15,10 +15,10 @@ export const metadata = { title: "Leads por origem" };
 export const dynamic = "force-dynamic";
 
 const origens = {
-  meta: "bg-blue-100 text-blue-900 dark:bg-blue-950 dark:text-blue-200",
-  google: "bg-emerald-100 text-emerald-900 dark:bg-emerald-950 dark:text-emerald-200",
-  outras: "bg-violet-100 text-violet-900 dark:bg-violet-950 dark:text-violet-200",
-  sem_origem: "bg-amber-100 text-amber-950 dark:bg-amber-950 dark:text-amber-200",
+  meta: "bg-info-bg text-info-fg",
+  google: "bg-success-bg text-success-fg",
+  outras: "bg-ouro-fundo text-ouro-texto",
+  sem_origem: "bg-warning-bg text-warning-fg",
 };
 const filtros = z.object({
   de: z.iso.date(),

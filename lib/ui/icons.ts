@@ -19,6 +19,9 @@ export {
   NavigationArrow,
   SunHorizon,
   WarningCircle,
+  // Órbita (2ª passada): o "sliders" do protótipo (filtros e ajustes).
+  Sliders,
+  SlidersHorizontal,
   // navigation (inbox icon = Tray in Phosphor)
   Tray as Inbox,
   ListChecks,

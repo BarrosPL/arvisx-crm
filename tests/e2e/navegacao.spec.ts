@@ -410,7 +410,7 @@ test.describe("navegação agrupada", () => {
       data: { por_profissional: Array<{ attendant_user_id: string | null }> };
     };
     await expect(
-      page.getByRole("heading", { name: "Comissão por pessoa", exact: true }),
+      page.getByRole("heading", { name: "Comissão", exact: true }),
     ).toBeVisible();
     // O período pode estar vazio. Nomes de responsáveis só são comprovados
     // aqui quando o relatório real tem essa linha; o unitário cobre os demais.
