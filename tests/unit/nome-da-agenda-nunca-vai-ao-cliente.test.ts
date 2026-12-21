@@ -115,6 +115,8 @@ const QUEM_LE_A_AGENDA: Record<string, string> = {
   "lib/contacts/agenda-do-celular.ts":
     "o 'Sincronizar agenda' (#2776) que ESCREVE o campo no contato que acabou de nascer; não lê nem monta mensagem",
   "lib/contacts/rotulo-do-contato.ts": "rotuloParaAEquipe, o rótulo das telas da equipe",
+  "lib/contacts/sincronizar-titulo-dos-negocios.ts":
+    "lê o nome da agenda de ANTES da edição só para COMPARAR com o título do negócio (o título que mostrava esse nome passa a mostrar o nome novo digitado pela equipe); nunca grava a agenda no título nem monta mensagem",
   "lib/variaveis/resolvedor.ts": "a guarda que recusa {{contact.address_book_name}}",
   "lib/database.types.ts": "tipos gerados do banco",
   "lib/audit/actions.ts": "só o NOME da ação de auditoria (contact.address_book_name_filled); não lê a coluna",

@@ -65,6 +65,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { cn } from "@/lib/utils";
 import { PROXIMO_PASSO_DA_MENSAGEM_NOVA } from "@/lib/atendimento/proximo-passo-padrao";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
+import { NomeDoContatoEditavel } from "./NomeDoContatoEditavel";
 import { phoneForDisplay } from "@/lib/channels/phone-variants";
 import { AtalhosDoNegocio } from "@/components/kanban/AtalhosDoCard";
 import type { AtalhoDoCard } from "@/lib/leads/atalhos-do-card";
@@ -1490,6 +1491,10 @@ export function CRMSidePanel({
 
   const tags = contact?.tags ?? [];
   const displayName = rotuloParaAEquipe(contact, t);
+  // EDITAR O NOME no próprio painel (21/12/2026): o piso do `PATCH
+  // /api/v1/contacts/[id]` (`agent`+), fora do suporte somente leitura, e nunca
+  // em contato anonimizado (o servidor devolveria 403 `lgpd_anonymization_irreversible`).
+  const podeEditarNome = podeEditarValor && !readonly && !contact?.is_anonymized;
 
   // `erro` PRIMEIRO, e não é detalhe: as três listas voltam a `null` quando a
   // leitura falha, e este derivado lê `null` como "ainda não chegou". Sem esta
@@ -2098,9 +2103,20 @@ export function CRMSidePanel({
               {iniciaisDoNome(displayName)}
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-sm font-semibold" title={displayName}>
-                {displayName}
-              </p>
+              {contactId ? (
+                <NomeDoContatoEditavel
+                  key={contactId}
+                  contactId={contactId}
+                  nome={contact?.name}
+                  rotulo={displayName}
+                  podeEditar={podeEditarNome}
+                  onSalvo={recarregar}
+                />
+              ) : (
+                <p className="truncate text-sm font-semibold" title={displayName}>
+                  {displayName}
+                </p>
+              )}
               {contact?.phone_number && (
                 <p className="truncate text-xs text-muted-foreground">
                   {phoneForDisplay(contact.phone_number)}
