@@ -63,7 +63,7 @@ const DropdownMenuSubContent = React.forwardRef<
       className={cn(
         // z-[60] acima do z-50 do menu pai: empate de z-index é empate de
         // sorte na ordem do DOM, e o submenu tem que ficar POR CIMA do pai.
-        "ds-painel z-[60] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-lg",
+        "ds-painel z-[60] max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[220px] origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-md border border-border bg-surface p-1.5 text-text shadow-lg",
         className,
       )}
       {...props}
@@ -81,7 +81,8 @@ const DropdownMenuContent = React.forwardRef<
       ref={ref}
       sideOffset={sideOffset}
       className={cn(
-        "ds-painel z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[8rem] overflow-x-hidden overflow-y-auto rounded-md border bg-popover p-1 text-popover-foreground shadow-lg",
+        // Protótipo `.menu`: 220px de mínimo, 6px de respiro, borda, raio 10 e `--sh-3`.
+        "ds-painel z-50 max-h-[var(--radix-dropdown-menu-content-available-height)] min-w-[220px] overflow-x-hidden overflow-y-auto rounded-md border border-border bg-surface p-1.5 text-text shadow-lg",
         "origin-(--radix-dropdown-menu-content-transform-origin)",
         className,
       )}
@@ -100,7 +101,8 @@ const DropdownMenuItem = React.forwardRef<
   <DropdownMenuPrimitive.Item
     ref={ref}
     className={cn(
-      "relative flex cursor-default items-center gap-2 rounded-sm px-2 py-1.5 text-[13px] outline-hidden transition-colors select-none focus:bg-muted focus:text-foreground data-[disabled]:pointer-events-none data-[disabled]:opacity-50 pointer-coarse:min-h-11 [&>svg]:size-4 [&>svg]:shrink-0",
+      // Protótipo `.menu__item`: 38px, 10px de vão e de lado, raio 6, 14px; ícone de 20px em ink-3.
+      "relative flex min-h-[38px] cursor-pointer items-center gap-2.5 rounded-[6px] px-2.5 text-sm text-text outline-hidden transition-colors select-none focus:bg-surface-elevated focus:text-text data-[disabled]:pointer-events-none data-[disabled]:opacity-45 pointer-coarse:min-h-11 [&>svg]:size-5 [&>svg]:shrink-0 [&>svg]:text-text-subtle",
       inset && "pl-8",
       className,
     )}

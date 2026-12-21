@@ -30,7 +30,9 @@ export type NavGroupId =
   | "canais"
   | "analise"
   | "organizacao"
-  | "modulos";
+  | "modulos"
+  /** Grupo do MENU LATERAL do protótipo (`menu-lateral.ts`); nenhuma entrada do catálogo o usa. */
+  | "automacoes";
 
 export interface NavGroup {
   id: NavGroupId;
@@ -837,7 +839,7 @@ export const NAV_CATALOG = [
     href: "/app/ai/runs",
     label: "Execuções",
     description: "O que a IA fez — e, quando falhou, o que aconteceu e o que fazer.",
-    icon: "ListChecks",
+    icon: "Pulse",
     group: "ia",
     section: "Acompanhar o agente",
     minRole: "manager",
@@ -848,7 +850,7 @@ export const NAV_CATALOG = [
     href: "/app/ai/usage",
     label: "Uso e orçamento",
     description: "Quanto a IA consumiu e qual é o teto de gasto do mês.",
-    icon: "Gauge",
+    icon: "Wallet",
     group: "ia",
     section: "Acompanhar o agente",
     minRole: "manager",
@@ -948,7 +950,7 @@ export const NAV_CATALOG = [
     href: "/app/faturamento",
     label: "Faturamento",
     description: "Quanto entrou, de que forma, e quanto cada pessoa tem a receber.",
-    icon: "ChartBar",
+    icon: "Money",
     group: "analise",
     section: "Dinheiro",
     minRole: "viewer",
@@ -1034,7 +1036,7 @@ export const NAV_CATALOG = [
     href: "/app/honorarios",
     label: "Honorários",
     description: "O modelo de cobrança de cada caso e o calendário de parcelas.",
-    icon: "ChartBar",
+    icon: "Wallet",
     group: "analise",
     section: "Dinheiro",
     minRole: "viewer",
@@ -1054,7 +1056,7 @@ export const NAV_CATALOG = [
     href: "/app/vendas",
     label: "Vendas",
     description: "Quanto você vendeu, o ticket médio e a conversão, com o gráfico do período.",
-    icon: "CurrencyDollar",
+    icon: "Money",
     group: "analise",
     section: "Os números do período",
     minRole: "viewer",
@@ -1063,7 +1065,7 @@ export const NAV_CATALOG = [
     href: "/app/analise/conversas",
     label: "Conversas e vendas",
     description: "Origem das conversas, funil de compra e negócios ganhos.",
-    icon: "ChartBar",
+    icon: "ChatCircle",
     group: "analise",
     section: "Os números do período",
     minRole: "manager",
@@ -1072,7 +1074,7 @@ export const NAV_CATALOG = [
     href: "/app/analise/leads",
     label: "Leads por origem",
     description: "Veja quem chegou e a origem registrada de cada contato.",
-    icon: "ChartBar",
+    icon: "Users",
     group: "analise",
     section: "Os números do período",
     minRole: "manager",
@@ -1081,7 +1083,7 @@ export const NAV_CATALOG = [
     href: "/app/metrics",
     label: "Desempenho",
     description: "Atrito, funil e desempenho por atendente.",
-    icon: "ChartBar",
+    icon: "Trophy",
     group: "analise",
     section: "Os números do período",
     sidebar: true,
@@ -1158,7 +1160,7 @@ export const NAV_CATALOG = [
     href: "/app/painel",
     label: "Painel de atendimento",
     description: "Quem espera resposta, quem está em atendimento e quem foi atendido hoje, por número.",
-    icon: "ListChecks",
+    icon: "ChatCircle",
     group: "analise",
     section: "Os números do período",
     // Módulo opcional da instalação, desligado por padrão (#3403).
@@ -1173,7 +1175,7 @@ export const NAV_CATALOG = [
     href: "/app/operacao",
     label: "Operação do dia",
     description: "Quem chegou, quem espera uma pessoa, o que foi pedido e o que falhou hoje.",
-    icon: "ClipboardText",
+    icon: "List",
     group: "analise",
     section: "Os números do período",
   },
@@ -1194,7 +1196,7 @@ export const NAV_CATALOG = [
     href: "/app/ai/evolution",
     label: "Evolução da IA",
     description: "Se o agente está melhorando, onde ele erra e o que falta ensinar.",
-    icon: "ChartLineUp",
+    icon: "Star",
     group: "analise",
     section: "O histórico que se consulta",
     minRole: "manager",
@@ -1203,7 +1205,7 @@ export const NAV_CATALOG = [
     href: "/app/audit",
     label: "Auditoria",
     description: "Quem fez o quê, quando — o histórico que não se apaga.",
-    icon: "ClockCounterClockwise",
+    icon: "ShieldCheck",
     group: "analise",
     section: "O histórico que se consulta",
     minRole: "manager",
