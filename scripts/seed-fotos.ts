@@ -328,6 +328,11 @@ async function main(): Promise<void> {
     }
   });
 
+  // O nome da organização aparece no seletor do menu ("E2E Test Org").
+  await passo("nome da organização", async () => {
+    await q(`update organizations set display_name = 'Solar Comércio e Serviços' where id = $1`, [org]);
+  });
+
   // O nome técnico das sessões do e2e ("e2e-escalacao-…") aparece no chip do
   // canal em várias telas: cada número ganha um nome de gente.
   await passo("nomes dos números de WhatsApp", async () => {
@@ -749,9 +754,15 @@ async function main(): Promise<void> {
   });
 
   await passo("agenda", async () => {
-    const hoje = new Date();
-    hoje.setHours(9, 0, 0, 0);
-    const base = hoje.getTime();
+    // 9h de hoje no fuso da organização (America/Sao_Paulo, UTC−3), seja qual
+    // for o fuso do runner (UTC no CI).
+    const agoraEmSp = new Date(Date.now() - 3 * HORA);
+    const base = Date.UTC(
+      agoraEmSp.getUTCFullYear(),
+      agoraEmSp.getUTCMonth(),
+      agoraEmSp.getUTCDate(),
+      12,
+    );
     const compromissos: Array<[string, number, number, number, string]> = [
       ["Reunião de alinhamento", 0, 9, 1, "video_link"],
       ["Visita técnica", 0, 14, 2, "in_person"],
