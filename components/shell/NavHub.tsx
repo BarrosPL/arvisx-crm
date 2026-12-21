@@ -11,7 +11,7 @@ import { localize, type ExtensionManifest } from "@/lib/extensions/manifest";
 import type { ExtensionGuideView } from "@/lib/extensions/view";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
-import { hubSections, type NavGroupId } from "@/lib/navigation/registry";
+import { hubSections, type NavDestination, type NavGroupId } from "@/lib/navigation/registry";
 import { BookOpen, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
 
 interface NavHubProps {
@@ -43,6 +43,13 @@ interface NavHubProps {
    * degrada para pt-BR, que é o comportamento de antes.
    */
   locale?: Idioma;
+  /**
+   * Seções já montadas, para a tela cujo protótipo tem seções, nomes ou ordem
+   * próprios (ex.: o hub da IA). Ausente, o hub segue o registro como sempre.
+   * Quem passa continua responsável por filtrar pelo registro (`hubSections`):
+   * esta prop reordena e renomeia, nunca concede porta.
+   */
+  secoes?: Array<{ section: string; items: NavDestination[] }>;
 }
 
 const EXTENSION_ICONS: Record<ExtensionManifest["display"]["icon"], typeof ListChecks> = {
@@ -89,8 +96,11 @@ export function NavHub({
   locale = IDIOMA_PADRAO,
   extensionGuides = [],
   extensionsUnavailable = false,
+  secoes: secoesProntas,
 }: NavHubProps) {
-  const secoes = hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
+  const secoes =
+    secoesProntas ??
+    hubSections(group, isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas);
 
   return (
     <div className="flex h-full flex-col gap-8 p-6">
