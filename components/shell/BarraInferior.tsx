@@ -26,7 +26,7 @@ import { cn } from "@/lib/utils";
  * defeito.
  *
  * Esta barra existe em toda largura e quem a esconde acima de `md` é CSS
- * (`md:hidden`), não condição de render. Então no laptop ela está no DOM com
+ * (`lg:hidden`), não condição de render. Então no laptop ela está no DOM com
  * `display: none` — e `ocupacaoDaPeca` é `distancia + max(altura, medida)`: com
  * `altura: 56`, o `<main>` do desktop perderia 56px de rodapé por uma barra que
  * não está na tela. O Inbox e o quadro do funil, que leem a mesma variável para
@@ -107,7 +107,7 @@ export function BarraInferior() {
       // Âncora de medição para `tests/e2e/celular-cabe-na-tela.spec.ts`.
       data-barra-inferior
       style={{ bottom: BARRA_INFERIOR.distancia }}
-      className="fixed inset-x-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md md:hidden"
+      className="fixed inset-x-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md lg:hidden"
     >
       <ul className="grid grid-cols-5">
         {abas.map((aba) => {

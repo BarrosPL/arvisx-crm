@@ -57,7 +57,7 @@ export function SearchTrigger({ lugar = "topo" }: { lugar?: "topo" | "menu" | "t
       <Button
         variant="outline"
         size="sm"
-        className="gap-2 text-text md:w-full md:max-w-[420px] md:justify-start md:border-transparent md:bg-surface-elevated md:shadow-none md:hover:border-border-strong md:hover:bg-surface-elevated"
+        className="gap-2 text-text lg:w-full lg:max-w-[420px] lg:justify-start lg:border-transparent lg:bg-surface-elevated lg:shadow-none lg:hover:border-border-strong lg:hover:bg-surface-elevated"
         onClick={() => setOpen(true)}
       >
         <MagnifyingGlass size={14} aria-hidden />

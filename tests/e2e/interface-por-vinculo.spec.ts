@@ -134,8 +134,8 @@ test("interface por membro atualiza ao vivo, preserva formulário e convite apli
     mkdirSync(evidence, { recursive: true });
     await member.screenshot({ path: `${evidence}/interface-hub-only.png` });
     await member.setViewportSize({ width: 390, height: 844 });
-    await member.getByRole("button", { name: "Abrir navegação" }).click();
-    await expect(member.getByRole("link", { name: "Ver tudo em CRM" }).last()).toBeVisible();
+    await member.goto("/app/mais");
+    await expect(member.locator("main").getByRole("link", { name: "Ver tudo em CRM" })).toBeVisible();
     expect(
       await member.evaluate(
         () => document.body.scrollWidth <= document.documentElement.clientWidth + 1,

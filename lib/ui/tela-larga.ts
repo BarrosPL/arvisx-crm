@@ -5,7 +5,8 @@ import { useSyncExternalStore } from "react";
 /**
  * O CORTE DA CASCA, LIDO NO NAVEGADOR (design "Órbita", etapa 1b).
  *
- * De `md` (768px) para cima os controles globais — organização, busca, sino,
+ * De `lg` (1024px, o corte do protótipo: `@media (min-width: 1024px)` em
+ * `assets/app.css`) para cima os controles globais — organização, busca, sino,
  * painel do módulo e menu do usuário — moram na coluna do menu, como no
  * protótipo; abaixo disso, no cabeçalho do celular. Esconder um dos dois por
  * CSS montaria cada controle DUAS vezes: `data-testid` duplicado (os e2e em
@@ -19,7 +20,7 @@ import { useSyncExternalStore } from "react";
  * Sem `matchMedia` (jsdom dos testes de unidade) a resposta é "estreita": é o
  * desenho que os testes do cabeçalho já descrevem.
  */
-const CONSULTA = "(min-width: 48rem)";
+const CONSULTA = "(min-width: 64rem)";
 
 function assinar(aoMudar: () => void): () => void {
   if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
