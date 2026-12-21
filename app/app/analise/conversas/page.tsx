@@ -53,7 +53,7 @@ function Barras({ dias, linhas, vendas, rotulos, t }: { dias: string[]; linhas: 
           return (
             <div key={dia} className="min-w-0 flex-1 text-center" title={`${dia}: ${total}${!vendas && detalhe ? ` (${detalhe})` : ""}`}>
               <div className="flex h-40 flex-col justify-end rounded-b border-b bg-muted/20 px-px" aria-hidden="true">
-                {vendas ? <div className="bg-blue-600" style={{ height: `${100 * total / maximo}%` }} /> :
+                {vendas ? <div className="bg-info-fg" style={{ height: `${100 * total / maximo}%` }} /> :
                   grupo.map((linha) => <div key={linha.origem} style={{ height: `${100 * linha.conversas / maximo}%`, backgroundColor: fontes[linha.origem] }} />)}
               </div>
               <div className="mt-2 text-[10px] text-muted-foreground">{dia.slice(8)}/{dia.slice(5, 7)}</div>
@@ -162,8 +162,8 @@ export default async function ConversasEVendasPage({ searchParams }: {
             {conversasAnteriores !== null && conversasAnteriores > 0 && <p className="mt-1 text-xs text-muted-foreground">{percentual.format(conversas / conversasAnteriores - 1)} {t("em relação ao período anterior")}</p>}
             {conversasAnteriores === null && <p className="mt-1 text-xs text-muted-foreground">{t("Comparação com o período anterior indisponível.")}</p>}
             <div className="mt-6 flex h-3 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <div className="bg-emerald-600" style={{ width: conversas ? `${rastreadas / conversas * 100}%` : 0 }} />
-              {conversas > 0 && <div className="flex-1 bg-amber-500" />}
+              <div className="bg-success-fg" style={{ width: conversas ? `${rastreadas / conversas * 100}%` : 0 }} />
+              {conversas > 0 && <div className="flex-1 bg-warning-fg" />}
             </div>
             <dl className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between gap-3"><dt>{t("Rastreadas")}</dt><dd>{numero.format(rastreadas)} · {taxa(rastreadas, conversas)}</dd></div>
@@ -182,7 +182,7 @@ export default async function ConversasEVendasPage({ searchParams }: {
             <ol className="mt-4 grid gap-3">
               {etapas.map(({ nome, total }) => <li key={nome}>
                 <div className="mb-1 flex justify-between gap-2 text-sm"><span>{nome}</span><span className="tabular-nums">{numero.format(total)} · {taxa(total, contatos)}</span></div>
-                <div className="h-2 rounded-full bg-muted"><div className="h-full rounded-full bg-blue-600" style={{ width: contatos ? `${total / contatos * 100}%` : 0 }} /></div>
+                <div className="h-2 rounded-full bg-muted"><div className="h-full rounded-full bg-info-fg" style={{ width: contatos ? `${total / contatos * 100}%` : 0 }} /></div>
               </li>)}
             </ol>
           </section>
