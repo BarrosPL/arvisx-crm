@@ -36,7 +36,7 @@ export function EquipeProntaDestaque({ modo }: { modo: "vazio" | "compacto" }) {
         </Link>
       </Button>
       {vixPresente ? (
-        <Button type="button" variant="outline" size={modo === "vazio" ? "lg" : "default"} onClick={abrirOVix}>
+        <Button type="button" variant="outline" size={modo === "vazio" ? "lg" : "default"} onClick={() => abrirOVix()}>
           <Sparkle size={16} aria-hidden className="mr-2" /> {t("Quero que o Vix me guie")}
         </Button>
       ) : null}
