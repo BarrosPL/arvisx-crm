@@ -75,3 +75,35 @@ export function dataDoAdmin(
   }
   return new Intl.DateTimeFormat(idioma, { day: "2-digit", month: "2-digit", year: "numeric" }).format(d);
 }
+
+/**
+ * `APP.empty` do protótipo: a arte da órbita (88px), o título e o texto. A arte
+ * é a mesma das telas vazias do CRM: elipse em ouro tracejada, o disco e o
+ * sinal no meio.
+ */
+export function VazioDoAdmin({ titulo, texto }: { titulo: string; texto?: string }) {
+  return (
+    <div className="grid justify-items-center gap-3 px-6 py-10 text-center">
+      <svg viewBox="0 0 88 88" aria-hidden className="size-[88px]">
+        <ellipse
+          cx="44"
+          cy="46"
+          rx="36"
+          ry="13"
+          fill="none"
+          stroke="var(--color-ouro)"
+          strokeWidth="1.5"
+          transform="rotate(-14 44 46)"
+          strokeDasharray="150 30"
+        />
+        <circle cx="44" cy="44" r="18" fill="var(--color-surface-elevated)" stroke="var(--color-border-strong)" />
+        <g transform="translate(32 32)" stroke="var(--color-text-muted)" fill="none" strokeWidth="1.6" strokeLinecap="round">
+          <path d="M5 12l5 5 9-10" />
+        </g>
+        <circle cx="78" cy="34" r="3" fill="var(--color-ouro)" />
+      </svg>
+      <h2 className="font-display text-xl leading-tight font-semibold">{titulo}</h2>
+      {texto ? <p className="max-w-[40ch] text-text-muted">{texto}</p> : null}
+    </div>
+  );
+}

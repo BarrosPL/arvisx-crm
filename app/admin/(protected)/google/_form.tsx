@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 interface Props {
   readonly clientIdSalvo: string | null;
@@ -57,32 +58,30 @@ export function FormularioDoGoogle({
     (temSegredoSalvo || clientSecret.trim().length >= 10);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Google Agenda desta instalação")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("Com estas duas informações, quem atende consegue conectar a agenda pessoal do Google e ver os compromissos do CRM lá. Elas valem para a instalação inteira — cada pessoa conecta a conta dela depois, sozinha.")}
-        </p>
-      </header>
+    <div className="flex max-w-[680px] flex-col gap-6">
+      <CabecalhoDoAdmin
+        titulo={t("Google Agenda desta instalação")}
+        sub={t("Com estas duas informações, quem atende consegue conectar a agenda pessoal do Google e ver os compromissos do CRM lá. Elas valem para a instalação inteira — cada pessoa conecta a conta dela depois, sozinha.")}
+      />
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="redirect">{t("Endereço de retorno")}</Label>
+          <Label htmlFor="redirect" className="text-[13px] font-semibold">{t("Endereço de retorno")}</Label>
           {/*
             O valor que precisa estar registrado no console do Google, pronto
             para copiar. Ele é comparado BYTE A BYTE pelo Google, então digitar à
             mão é a origem clássica do `redirect_uri_mismatch` — um erro que
             aponta para o Google e não para a divergência.
           */}
-          <Input id="redirect" readOnly value={enderecoDeRetorno} data-testid="google-redirect" />
-          <p className="text-xs text-muted-foreground">
+          <Input id="redirect" readOnly className="bg-surface-elevated font-mono text-text-muted" value={enderecoDeRetorno} data-testid="google-redirect" />
+          <p className="text-[13px] text-muted-foreground">
             Cole exatamente isto em &ldquo;URIs de redirecionamento autorizados&rdquo;, na tela
             de credenciais do Google Cloud.
           </p>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="client-id">ID do cliente</Label>
+          <Label htmlFor="client-id" className="text-[13px] font-semibold">ID do cliente</Label>
           <Input
             id="client-id"
             data-testid="google-client-id"
@@ -93,7 +92,7 @@ export function FormularioDoGoogle({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="client-secret">{t("Chave secreta do cliente")}</Label>
+          <Label htmlFor="client-secret" className="text-[13px] font-semibold">{t("Chave secreta do cliente")}</Label>
           <Input
             id="client-secret"
             data-testid="google-client-secret"
@@ -103,11 +102,11 @@ export function FormularioDoGoogle({
             placeholder={temSegredoSalvo ? "••••••••  (já cadastrada)" : "GOCSPX-…"}
           />
           {secretComFormatoRuim ? (
-            <p data-testid="google-secret-formato-ruim" className="text-xs text-warning">
+            <p data-testid="google-secret-formato-ruim" className="text-[13px] text-warning">
               {t("Essa chave tem aspas, vírgula ou espaço — sinal de que veio colada junto com o resto do arquivo. Copie só o valor que começa com GOCSPX-, sem nada colado depois.")}
             </p>
           ) : (
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {temSegredoSalvo
                 ? t("Já existe uma chave cadastrada. Deixe em branco para mantê-la, ou digite uma nova para substituir.")
                 : t("Ela é guardada cifrada e nunca volta a aparecer nesta tela.")}
@@ -124,13 +123,13 @@ export function FormularioDoGoogle({
         {temNoAmbiente ? (
           <p
             data-testid="google-tem-no-ambiente"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-md bg-surface-elevated px-3.5 py-3 text-[13px] text-text"
           >
             {t("Esta instalação já tem as credenciais no arquivo de configuração do servidor. O que você salvar aqui passa a valer no lugar delas; apagar o que está aqui faz o sistema voltar a usar as do arquivo.")}
           </p>
         ) : null}
 
-        <p className="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs leading-4 text-text-muted">
+        <p className="rounded-md border border-warning/40 bg-warning-bg px-3.5 py-3 text-[13px] text-text">
           {/*
             O efeito colateral que ninguém antecipa: trocar o client id ou a
             chave invalida os refresh tokens que o Google já emitiu para esta
@@ -143,7 +142,7 @@ export function FormularioDoGoogle({
         </p>
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[13px] text-muted-foreground">
             {atualizadoEm ? `Última alteração em ${atualizadoEm}.` : t("Nunca configurado por aqui.")}
           </span>
           <Button

@@ -79,16 +79,16 @@ export function ModulosManager({ inicial }: { inicial: ListagemDeModulos }) {
             <div className="flex items-start justify-between gap-4">
               <div>
                 <div className="flex items-center gap-2">
-                  <h3 className="text-base font-semibold">{t(modulo.nome)}</h3>
+                  <h3 className="font-display text-base leading-tight font-semibold">{t(modulo.nome)}</h3>
                   {instalado ? (
                     <Badge variant={instalado.estado === "ativo" ? "success" : "destructive"}>
                       {instalado.estado === "ativo" ? t("Instalado") : t("Suspenso")}
                     </Badge>
                   ) : null}
                 </div>
-                <p className="mt-1 max-w-xl text-sm text-text-muted">{t(modulo.descricao)}</p>
+                <p className="mt-1 max-w-[640px] text-[13px] text-text-muted">{t(modulo.descricao)}</p>
                 {instalado?.motivo_suspensao ? (
-                  <p className="mt-1 text-xs text-destructive">
+                  <p className="mt-1 text-[13px] text-destructive">
                     {t("Suspenso")}: {instalado.motivo_suspensao}
                   </p>
                 ) : null}

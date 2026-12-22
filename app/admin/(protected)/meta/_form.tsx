@@ -29,6 +29,7 @@ import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { MENSAGEM_DA_RECUSA_DE_ESCRITA, ehRecusaDeEscrita } from "@/lib/auth/recusa-de-escrita-de-admin";
 import { copyToClipboard } from "@/lib/clipboard";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 interface Props {
   /**
@@ -168,26 +169,24 @@ export function FormularioDaMeta({
   }
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("API Oficial da Meta desta instalação")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("É com estas duas informações que o sistema confere que cada mensagem recebida pelo número oficial veio mesmo da Meta. Elas valem para a instalação inteira — cada empresa conecta o próprio número depois, em Conexões.")}
-        </p>
-      </header>
+    <div className="flex max-w-[680px] flex-col gap-6">
+      <CabecalhoDoAdmin
+        titulo={t("API Oficial da Meta desta instalação")}
+        sub={t("É com estas duas informações que o sistema confere que cada mensagem recebida pelo número oficial veio mesmo da Meta. Elas valem para a instalação inteira — cada empresa conecta o próprio número depois, em Conexões.")}
+      />
 
       {leituraFalhou ? (
         <p
           role="alert"
-          className="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs leading-4 text-text-muted"
+          className="rounded-md border border-warning/40 bg-warning-bg px-3.5 py-3 text-[13px] text-text"
         >
           {t("Não deu para ler a configuração salva agora, então o que aparece abaixo pode não ser o que está valendo. Recarregue a página antes de trocar qualquer coisa.")}
         </p>
       ) : null}
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="meta-app-secret">{t("Chave secreta do aplicativo")}</Label>
+          <Label htmlFor="meta-app-secret" className="text-[13px] font-semibold">{t("Chave secreta do aplicativo")}</Label>
           <Input
             id="meta-app-secret"
             data-testid="meta-app-secret"
@@ -197,7 +196,7 @@ export function FormularioDaMeta({
             onChange={(e) => setChave(e.target.value)}
             placeholder={temSegredoSalvo ? t("••••••••  (já cadastrada)") : t("32 letras e números")}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {temSegredoSalvo
               ? t("Já existe uma chave cadastrada. Deixe em branco para mantê-la, ou digite uma nova para substituir.")
               : t("Fica no painel da Meta, em Configurações do app › Básico. Ela é guardada cifrada e nunca volta a aparecer nesta tela.")}
@@ -207,14 +206,14 @@ export function FormularioDaMeta({
         {temNoAmbiente ? (
           <p
             data-testid="meta-tem-no-ambiente"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-md bg-surface-elevated px-3.5 py-3 text-[13px] text-text"
           >
             {t("Esta instalação já tem a chave e o token no arquivo de configuração do servidor. O que você salvar aqui passa a valer no lugar deles — e, a partir daí, é o token desta tela que precisa estar colado no painel da Meta.")}
           </p>
         ) : null}
 
         <div className="flex items-center justify-between gap-3">
-          <span className="text-xs text-muted-foreground">
+          <span className="text-[13px] text-muted-foreground">
             {atualizadoEm
               ? `${t("Última alteração em")} ${atualizadoEm}.`
               : t("Nunca configurado por aqui.")}
@@ -225,10 +224,10 @@ export function FormularioDaMeta({
         </div>
       </Card>
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1">
-          <h2 className="font-medium">{t("Token de verificação")}</h2>
-          <p className="text-sm text-muted-foreground" data-testid="meta-token-estado">
+          <h2 className="font-display text-base leading-tight font-semibold">{t("Token de verificação")}</h2>
+          <p className="text-[13px] text-muted-foreground" data-testid="meta-token-estado">
             {temTokenSalvo && tokenGeradoEm
               ? `${t("Gerado em")} ${tokenGeradoEm}.`
               : temTokenSalvo
@@ -239,14 +238,14 @@ export function FormularioDaMeta({
 
         {tokenNovo ? (
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="meta-token-gerado">{t("Seu token de verificação")}</Label>
+            <Label htmlFor="meta-token-gerado" className="text-[13px] font-semibold">{t("Seu token de verificação")}</Label>
             <div className="flex items-center gap-2">
               <Input
                 id="meta-token-gerado"
                 data-testid="meta-token-gerado"
                 readOnly
                 value={tokenNovo}
-                className="font-mono text-xs"
+                className="font-mono text-[13px]"
                 onFocus={(e) => e.currentTarget.select()}
               />
               <Button
@@ -257,14 +256,14 @@ export function FormularioDaMeta({
                 {t("Copiar")}
               </Button>
             </div>
-            <p className="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs leading-4 text-text-muted">
+            <p className="rounded-md border border-warning/40 bg-warning-bg px-3.5 py-3 text-[13px] text-text">
               <strong className="font-semibold text-text">{t("Copie agora.")}</strong>{" "}
               {t("Por segurança, ele não aparece de novo depois que você sair desta página. Se perder, é só gerar outro aqui.")}
             </p>
           </div>
         ) : null}
 
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {t("No painel da Meta, em WhatsApp › Configuração › Webhook, este token vai no campo “Verificar token”. O outro campo, “URL de callback”, é de cada número: ele aparece em Conexões › API Oficial (Meta), depois que o número é conectado. Abra Conexões em outra aba, para não perder o token desta página.")}{" "}
           {/*
             Outra aba de propósito: o token recém-gerado vive só nesta página, e
@@ -300,13 +299,13 @@ export function FormularioDaMeta({
 
       <Card className="flex flex-col gap-4 p-4" data-testid="meta-conexao-direta">
         <div className="flex flex-col gap-1">
-          <h2 className="font-medium">{t("Instagram e Facebook Messenger")}</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="font-display text-base leading-tight font-semibold">{t("Instagram e Facebook Messenger")}</h2>
+          <p className="text-[13px] text-muted-foreground">
             {t("O mesmo app conecta o Instagram e o Messenger das empresas desta instalação, sem parceiro. Falta só o App ID, que é público — a chave secreta e o token de verificação são os de cima.")}
           </p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="meta-app-id">{t("App ID")}</Label>
+          <Label htmlFor="meta-app-id" className="text-[13px] font-semibold">{t("App ID")}</Label>
           <div className="flex items-center gap-2">
             <Input
               id="meta-app-id"
@@ -325,7 +324,7 @@ export function FormularioDaMeta({
               {t("Salvar")}
             </Button>
           </div>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {appIdNoAmbiente && !appIdSalvo
               ? t("O arquivo de configuração do servidor já traz um App ID. O que você salvar aqui passa a valer no lugar dele.")
               : t("Fica no painel da Meta, em Configurações do app › Básico, ao lado da chave secreta.")}
@@ -333,7 +332,7 @@ export function FormularioDaMeta({
         </div>
         {enderecos ? (
           <div className="flex flex-col gap-2" data-testid="meta-enderecos">
-            <p className="text-xs text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t("Cole estes endereços no painel da Meta. O passo a passo completo está no guia da instalação.")}
             </p>
             {(
@@ -347,9 +346,9 @@ export function FormularioDaMeta({
               ] as const
             ).map(([rotulo, valor]) => (
               <div key={valor} className="flex flex-col gap-1">
-                <span className="text-xs font-medium">{rotulo}</span>
+                <span className="text-[13px] font-semibold">{rotulo}</span>
                 <div className="flex items-center gap-2">
-                  <Input readOnly value={valor} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
+                  <Input readOnly value={valor} className="font-mono text-[13px]" onFocus={(e) => e.currentTarget.select()} />
                   <Button variant="outline" onClick={() => void copiar(valor)}>
                     {t("Copiar")}
                   </Button>
@@ -358,7 +357,7 @@ export function FormularioDaMeta({
             ))}
           </div>
         ) : (
-          <p className="rounded-md border border-warning/40 bg-warning-bg p-3 text-xs leading-4 text-text-muted">
+          <p className="rounded-md border border-warning/40 bg-warning-bg px-3.5 py-3 text-[13px] text-text">
             {t("O endereço público desta instalação não está configurado (NEXT_PUBLIC_APP_URL). Sem ele não há endereço para cadastrar na Meta.")}
           </p>
         )}
@@ -368,13 +367,13 @@ export function FormularioDaMeta({
           sem Configuration ID salvo, o botão "Conectar com o Facebook" não aparece. */}
       <Card className="flex flex-col gap-4 p-4" data-testid="meta-embedded-signup">
         <div className="flex flex-col gap-1">
-          <h2 className="font-medium">{t("Conexão pelo Facebook (Embedded Signup)")}</h2>
-          <p className="text-sm text-muted-foreground">
+          <h2 className="font-display text-base leading-tight font-semibold">{t("Conexão pelo Facebook (Embedded Signup)")}</h2>
+          <p className="text-[13px] text-muted-foreground">
             {t("Para quem tem o app aprovado como Tech Provider. Com estes dois campos e a chave secreta acima, aparece em Conexões › API Oficial o botão “Conectar com o Facebook”: a empresa escolhe o número numa janela da Meta, sem copiar token nenhum.")}
           </p>
         </div>
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="meta-config-id">{t("Configuration ID (ID da configuração)")}</Label>
+          <Label htmlFor="meta-config-id" className="text-[13px] font-semibold">{t("Configuration ID (ID da configuração)")}</Label>
           <Input
             id="meta-config-id"
             data-testid="meta-config-id"
@@ -384,17 +383,17 @@ export function FormularioDaMeta({
             onChange={(e) => setConfigIdDigitado(e.target.value)}
             placeholder="123456789012345"
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t("No painel da Meta, em Login do Facebook para Empresas › Configurações, a configuração do WhatsApp Embedded Signup.")}
           </p>
         </div>
         {!appIdSalvo ? (
-          <p className="text-xs text-destructive">
+          <p className="text-[13px] text-destructive">
             {t("Salve também o App ID acima — sem ele o botão não aparece.")}
           </p>
         ) : null}
         {!temSegredoSalvo ? (
-          <p className="text-xs text-destructive">
+          <p className="text-[13px] text-destructive">
             {t("Cadastre também a chave secreta do aplicativo acima — sem ela o botão não aparece.")}
           </p>
         ) : null}

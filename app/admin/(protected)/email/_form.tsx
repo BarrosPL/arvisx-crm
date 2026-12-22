@@ -14,6 +14,9 @@ import { useT } from "@/hooks/i18n/useT";
 import { MENSAGEM_DA_RECUSA_DE_ESCRITA, ehRecusaDeEscrita } from "@/lib/auth/recusa-de-escrita-de-admin";
 import type { SmtpSecurity } from "@/lib/email/config";
 import type { Idioma } from "@/lib/i18n/idiomas";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
+import { Aviso } from "@/components/ui/aviso";
+import { Badge } from "@/components/ui/badge";
 
 interface Props {
   readonly host: string;
@@ -116,111 +119,119 @@ export function FormularioDeSmtp({
       router.refresh();
     });
 
+  // RODADA DE FIDELIDADE (22/12/2026): o `X.V.email` do protótipo aprovado
+  // (largura estreita, à esquerda, sem o aviso de SMTP desta própria tela),
+  // os campos em pares (`.grid-2`) e o rodapé com a etiqueta do estado.
+  const ROTULO = "text-[13px] font-semibold";
+  const DICA = "text-[13px] text-muted-foreground";
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-          {t("Servidor de e-mail desta instalação")}
-        </h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t(
-            "Convite de equipe, entrega de dados de LGPD e aviso de prazo saem por aqui. Preencher esta tela é a alternativa a contratar um serviço externo de envio: o e-mail passa a sair pelo seu próprio servidor.",
-          )}
-        </p>
-      </header>
+    <div className="flex max-w-[680px] flex-col gap-6">
+      <CabecalhoDoAdmin
+        semAvisoSmtp
+        titulo={t("Servidor de e-mail desta instalação")}
+        sub={t(
+          "Convite de equipe, entrega de dados de LGPD e aviso de prazo saem por aqui. Preencher esta tela é a alternativa a contratar um serviço externo de envio: o e-mail passa a sair pelo seu próprio servidor.",
+        )}
+      />
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-5">
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="smtp-host">{t("Endereço do servidor")}</Label>
+          <Label htmlFor="smtp-host" className={ROTULO}>{t("Endereço do servidor")}</Label>
           <Input
             id="smtp-host"
             data-testid="smtp-host"
             value={form.host}
             onChange={(e) => set("host", e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className={DICA}>
             {t(
               "Normalmente é a palavra smtp seguida do seu domínio. Só o endereço: sem smtp:// na frente e sem a porta no fim.",
             )}
           </p>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="smtp-port">{t("Porta")}</Label>
-          <Input
-            id="smtp-port"
-            data-testid="smtp-port"
-            inputMode="numeric"
-            value={form.port}
-            onChange={(e) => set("port", e.target.value)}
-            placeholder="587"
-          />
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="smtp-port" className={ROTULO}>{t("Porta")}</Label>
+            <Input
+              id="smtp-port"
+              data-testid="smtp-port"
+              inputMode="numeric"
+              value={form.port}
+              onChange={(e) => set("port", e.target.value)}
+              placeholder="587"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="smtp-security" className={ROTULO}>{t("Segurança")}</Label>
+            <select
+              id="smtp-security"
+              data-testid="smtp-security"
+              className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm shadow-xs"
+              value={form.security}
+              onChange={(e) => setSeguranca(e.target.value)}
+            >
+              <option value="starttls">{t("STARTTLS (normalmente a porta 587)")}</option>
+              <option value="tls">{t("TLS/SSL (normalmente a porta 465)")}</option>
+              <option value="none">{t("Sem criptografia")}</option>
+            </select>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="smtp-security">{t("Segurança")}</Label>
-          <select
-            id="smtp-security"
-            data-testid="smtp-security"
-            className="w-full rounded-md border bg-background p-2 text-sm"
-            value={form.security}
-            onChange={(e) => setSeguranca(e.target.value)}
-          >
-            <option value="starttls">{t("STARTTLS (normalmente a porta 587)")}</option>
-            <option value="tls">{t("TLS/SSL (normalmente a porta 465)")}</option>
-            <option value="none">{t("Sem criptografia")}</option>
-          </select>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="smtp-username" className={ROTULO}>{t("Usuário")}</Label>
+            <Input
+              id="smtp-username"
+              data-testid="smtp-username"
+              value={form.username}
+              onChange={(e) => set("username", e.target.value)}
+              placeholder="nao-responda@seudominio.com"
+            />
+          </div>
+
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="smtp-password" className={ROTULO}>{t("Senha")}</Label>
+            <Input
+              id="smtp-password"
+              data-testid="smtp-password"
+              type="password"
+              value={form.password}
+              onChange={(e) => set("password", e.target.value)}
+              placeholder={temSenhaSalva ? "••••••••" : t("Senha do e-mail")}
+            />
+            <p className={DICA}>
+              {temSenhaSalva
+                ? t("Já existe uma senha gravada. Deixe em branco para mantê-la, ou digite uma nova para substituir.")
+                : t("Ela é guardada cifrada e nunca volta a aparecer nesta tela.")}
+            </p>
+          </div>
         </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="smtp-username">{t("Usuário")}</Label>
-          <Input
-            id="smtp-username"
-            data-testid="smtp-username"
-            value={form.username}
-            onChange={(e) => set("username", e.target.value)}
-            placeholder="nao-responda@seudominio.com"
-          />
-        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="smtp-from-email" className={ROTULO}>{t("E-mail que aparece como remetente")}</Label>
+            <Input
+              id="smtp-from-email"
+              data-testid="smtp-from-email"
+              type="email"
+              value={form.from_email}
+              onChange={(e) => set("from_email", e.target.value)}
+              placeholder="nao-responda@seudominio.com"
+            />
+          </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="smtp-password">{t("Senha")}</Label>
-          <Input
-            id="smtp-password"
-            data-testid="smtp-password"
-            type="password"
-            value={form.password}
-            onChange={(e) => set("password", e.target.value)}
-            placeholder={temSenhaSalva ? "••••••••" : t("Senha do e-mail")}
-          />
-          <p className="text-xs text-muted-foreground">
-            {temSenhaSalva
-              ? t("Já existe uma senha gravada. Deixe em branco para mantê-la, ou digite uma nova para substituir.")
-              : t("Ela é guardada cifrada e nunca volta a aparecer nesta tela.")}
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="smtp-from-email">{t("E-mail que aparece como remetente")}</Label>
-          <Input
-            id="smtp-from-email"
-            data-testid="smtp-from-email"
-            type="email"
-            value={form.from_email}
-            onChange={(e) => set("from_email", e.target.value)}
-            placeholder="nao-responda@seudominio.com"
-          />
-        </div>
-
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="smtp-from-name">{t("Nome que aparece como remetente")}</Label>
-          <Input
-            id="smtp-from-name"
-            data-testid="smtp-from-name"
-            value={form.from_name}
-            onChange={(e) => set("from_name", e.target.value)}
-            placeholder={t("Nome da sua empresa")}
-          />
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="smtp-from-name" className={ROTULO}>{t("Nome que aparece como remetente")}</Label>
+            <Input
+              id="smtp-from-name"
+              data-testid="smtp-from-name"
+              value={form.from_name}
+              onChange={(e) => set("from_name", e.target.value)}
+              placeholder={t("Nome da sua empresa")}
+            />
+          </div>
         </div>
 
         {/*
@@ -231,7 +242,7 @@ export function FormularioDeSmtp({
         {origem === "environment" ? (
           <p
             data-testid="smtp-origem-ambiente"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-md bg-surface-elevated px-3.5 py-3 text-[13px] text-text"
           >
             {t(
               "Estes valores vieram do arquivo de configuração do servidor. O que você salvar aqui passa a valer no lugar dele; apagar o que está aqui faz o sistema voltar a usar o arquivo.",
@@ -239,18 +250,34 @@ export function FormularioDeSmtp({
           </p>
         ) : null}
 
-        <div className="flex items-center justify-between gap-3">
-          <span data-testid="smtp-estado" className="text-xs text-muted-foreground">
-            {transporte === "smtp"
-              ? t("Em uso: o e-mail está saindo por este servidor.")
-              : transporte === "resend"
-                ? t("O e-mail desta instalação já sai por um serviço externo. Preencher esta tela passa a entrega para o seu servidor.")
-                : t("Nenhum caminho de e-mail configurado: os convites aparecem como link para copiar, em vez de chegar na caixa de entrada.")}
-          </span>
-          <div className="flex gap-2">
+        {transporte === "nenhum" ? (
+          <Aviso tipo="warning">
+            <span data-testid="smtp-estado">
+              {t("Nenhum caminho de e-mail configurado: os convites aparecem como link para copiar, em vez de chegar na caixa de entrada.")}
+            </span>
+          </Aviso>
+        ) : null}
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          {transporte === "smtp" ? (
+            <span data-testid="smtp-estado" className="inline-flex items-center gap-2 text-[13px] text-muted-foreground">
+              <Badge variant="success" className="gap-1.5">
+                <span className="size-[7px] rounded-full bg-current" aria-hidden />
+                {t("Em uso")}
+              </Badge>
+              {t("Em uso: o e-mail está saindo por este servidor.")}
+            </span>
+          ) : transporte === "resend" ? (
+            <span data-testid="smtp-estado" className="text-[13px] text-muted-foreground">
+              {t("O e-mail desta instalação já sai por um serviço externo. Preencher esta tela passa a entrega para o seu servidor.")}
+            </span>
+          ) : (
+            <span />
+          )}
+          <div className="ml-auto flex gap-2">
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               data-testid="smtp-testar"
               disabled={ocupado}
               onClick={testar}
@@ -278,10 +305,10 @@ export function FormularioDeSmtp({
         formulário é como as duas telas começariam a divergir.
       */}
       {servicoExterno.length > 0 ? (
-        <Card className="flex flex-col gap-2 p-4" data-testid="email-servico-externo">
-          <div>
-            <h2 className="text-base font-semibold">{t("Serviço externo de envio")}</h2>
-            <p className="text-sm text-muted-foreground">
+        <Card className="flex flex-col gap-2 p-5" data-testid="email-servico-externo">
+          <div className="space-y-2">
+            <h2 className="font-display text-base leading-tight font-semibold">{t("Serviço externo de envio")}</h2>
+            <p className="text-[13px] text-muted-foreground">
               {t(
                 "A alternativa ao servidor próprio: um serviço que entrega o e-mail por você. Se as duas coisas estiverem configuradas, o servidor próprio tem preferência.",
               )}

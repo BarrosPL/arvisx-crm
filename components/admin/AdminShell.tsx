@@ -5,7 +5,7 @@ import { PlatformModeBanner } from "./PlatformModeBanner";
 import { AvisoSemSmtp, SemSmtpContext } from "./AvisoSemSmtp";
 
 /** Telas que já desenham o aviso sem SMTP abaixo do título (`CabecalhoDoAdmin`). */
-const TELAS_COM_CABECALHO_DO_ADMIN = ["/admin", "/admin/dashboard", "/admin/tenants", "/admin/users", "/admin/incidents", "/admin/audit", "/admin/sistema"];
+const TELAS_COM_CABECALHO_DO_ADMIN = ["/admin", "/admin/dashboard", "/admin/tenants", "/admin/users", "/admin/incidents", "/admin/audit", "/admin/sistema", "/admin/modulos", "/admin/inbox", "/admin/email", "/admin/google", "/admin/meta", "/admin/microsoft"];
 import { AdminSidebar } from "./AdminSidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -120,7 +120,7 @@ export function AdminShell({
             </div>
             <main className="respiro-da-pagina flex-1 overflow-x-hidden">
               {/* Telas ainda sem `CabecalhoDoAdmin`: o aviso fica no alto do conteúdo. */}
-              {TELAS_COM_CABECALHO_DO_ADMIN.includes(pathname) ? null : (
+              {TELAS_COM_CABECALHO_DO_ADMIN.includes(pathname) || pathname.startsWith("/admin/inbox/") ? null : (
                 <div className="mb-6 empty:hidden">
                   <AvisoSemSmtp />
                 </div>
