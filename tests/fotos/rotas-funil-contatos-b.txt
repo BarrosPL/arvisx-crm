@@ -1,0 +1,7 @@
+# Frente funil-contatos-b (rodada de fidelidade): Empresas, Pessoas, Duplicados e Funil arquivado
+/app/companies
+/app/companies/:id
+/app/people
+/app/people/:id
+/app/contacts/duplicados
+funil-arquivado

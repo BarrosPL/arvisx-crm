@@ -2,6 +2,7 @@ import { notFound, redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 import { createClient } from "@/lib/supabase/server";
+import { FunilArquivado } from "@/components/kanban/FunilArquivado";
 import { PipelinePageClient } from "./_client";
 
 export const dynamic = "force-dynamic";
@@ -23,6 +24,8 @@ export default async function PipelinePage({ params }: { params: Promise<{ id: s
     .eq("id", id)
     .maybeSingle();
   if (!pipeline) notFound();
+  // Fidelidade (`#/funil/arquivado`): o funil arquivado abre na página de leitura.
+  if (pipeline.is_archived) return <FunilArquivado pipelineId={id} nome={pipeline.name} />;
   /**
    * ─── A LEITURA LEVE (#3172, item 4 do CR) ─────────────────────────────────
    *
