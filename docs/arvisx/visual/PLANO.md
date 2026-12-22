@@ -2373,18 +2373,18 @@ Branch `fidelidade/funil-contatos`. Último run de fotos conferido: 50889719466 
 | Celular (390) | celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos) |
 ## Progresso da fidelidade — 22/12 (funil-contatos)
 
-Branch `fidelidade/funil-contatos`. Testes quebrados conhecidos atualizados para o visual novo (moeda e papel continuam cobertos). Casca mesclada até `e099d7943`. Fotos: run `RUN_FOTOS` (ver relatório).
+Branch `fidelidade/funil-contatos`. Testes quebrados conhecidos atualizados para o visual novo (moeda e papel continuam cobertos). Casca mesclada até `e099d7943`. Casca mesclada até `ee4f19cb1`. Fotos: runs `51058312653` e `51061022372`.
 
 | Tela (app ↔ protótipo) | Situação |
 |---|---|
 | Funil, cabeçalho/barra/cartão (`/app/pipelines/:id` ↔ `#/funil`) | Em andamento: cartão sem faixa vazia, ícone Mover do protótipo, filtros com seta; falta conferir a foto nova (claro e escuro) |
 | Gaveta do lead (`?lead=` ↔ `#/funil/n/d1`) | Feito sem foto conferida: "Lead" + lápis, contato, valor, etapa, Próximo passo com Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil/Dossiê completo/⋯, telefone e Chance, sugestão da IA, Histórico, Perdido/Ganho |
 | Página do lead (`/app/leads/:id/pagina` ↔ `#/funil/dossie/d1`) | Feito sem foto conferida: "‹ Funil", "Dossiê do lead", Configurar/Marcar como perdido/Ganho, cartão com avatar, valor, Etapa e Responsável, Chance, Editar campos, atalhos; seções numa coluna |
-| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Feito sem foto conferida: "‹ Voltar ao quadro", subtítulo, Configurar, Funis arquivados (N), Importar planilha, Novo funil; setas, nome sublinhado, descrição · /slug, ações no ⋯. Falta "N leads abertos" (a lista não lê contagem) |
+| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Foto conferida (claro), quase igual: "‹ Voltar ao quadro", subtítulo, Configurar, Funis arquivados (N), Importar planilha, Novo funil; setas, nome sublinhado, descrição · /slug, ações no ⋯. Falta "N leads abertos" (a lista não lê contagem) |
 | Contatos (`/app/contacts` ↔ `#/contatos`) | Feito sem foto conferida: versão final do protótipo (Customer 360, Tag: todas, Duplicados com selo, telefone legível) |
 | Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Feito sem foto conferida: sem abas, "‹ Contatos", foto grande, Conversar/Chamar/Editar/⋯, cartões na ordem do protótipo |
 | Lista, Calendário, Configurar etapas, Arquivado, Duplicados | Não começado |
-| Configurar da área (etapas, metas, conversões) | Pendente: o `CabecalhoDeConfigurar` ainda não existe na casca deste branch |
+| Configurar da área (etapas, metas, conversões) | Topo feito e fotografado (`CabecalhoDeConfigurar`, fora da moldura): título, "Funis › Configurar", Voltar para Funis, abas. O corpo de cada tela ainda não foi comparado ao protótipo |
 | Celular (390) | Aguarda protótipo mobile |
 
 ## Progresso da fidelidade — 21/12 (casca)
