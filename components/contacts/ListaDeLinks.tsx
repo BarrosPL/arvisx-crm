@@ -21,6 +21,17 @@ interface Props {
    * Instagram de alguém não pode abrir o dossiê por cima); a ficha não passa nada.
    */
   aoClicarNoLink?: (e: MouseEvent<HTMLAnchorElement>) => void;
+  /**
+   * Escreve o ENDEREÇO (`instagram.com/mari.alb`) em vez da sigla, como a Visão
+   * geral do protótipo da ficha (fidelidade, 22/12/2026). Só a ficha passa; o
+   * card do funil e o Diagnóstico seguem com as siglas.
+   */
+  porExtenso?: boolean;
+}
+
+/** O endereço sem `https://`, `www.` nem a barra final. */
+function enderecoCurto(href: string): string {
+  return href.replace(/^https?:\/\//i, "").replace(/^www\./i, "").replace(/\/$/, "");
 }
 
 /**
@@ -30,7 +41,7 @@ interface Props {
  * renderiza o que começa com http(s) — defesa barata, na própria tela, para um
  * valor que chegue sem passar por `linksParaExibir`.
  */
-export function ListaDeLinks({ links, tiposPermitidos, aoClicarNoLink }: Props) {
+export function ListaDeLinks({ links, tiposPermitidos, aoClicarNoLink, porExtenso = false }: Props) {
   const t = useT();
   const permitidos = tiposPermitidos ? new Set<string>(tiposPermitidos) : null;
   const seguros = links
@@ -40,7 +51,7 @@ export function ListaDeLinks({ links, tiposPermitidos, aoClicarNoLink }: Props) 
   if (seguros.length === 0) return null;
 
   return (
-    <div className="flex flex-wrap gap-1">
+    <div className={porExtenso ? "flex flex-wrap gap-x-3 gap-y-1" : "flex flex-wrap gap-1"}>
       {seguros.map(({ tipo, href }) => {
         const definicao = TIPOS_DE_LINK.find((d) => d.id === tipo);
         const rotulo = definicao ? t(definicao.rotulo) : tipo;
@@ -53,9 +64,13 @@ export function ListaDeLinks({ links, tiposPermitidos, aoClicarNoLink }: Props) 
             title={`${rotulo} — ${href}`}
             aria-label={`${t("Abrir")} ${rotulo}`}
             onClick={aoClicarNoLink}
-            className="rounded-md border border-border px-1.5 py-0.5 text-[11px] leading-4 text-text-muted hover:border-accent hover:text-accent"
+            className={
+              porExtenso
+                ? "text-sm underline underline-offset-2 [overflow-wrap:anywhere] hover:text-accent"
+                : "rounded-md border border-border px-1.5 py-0.5 text-[11px] leading-4 text-text-muted hover:border-accent hover:text-accent"
+            }
           >
-            {definicao?.curto ?? tipo}
+            {porExtenso ? enderecoCurto(href) : (definicao?.curto ?? tipo)}
           </a>
         );
       })}

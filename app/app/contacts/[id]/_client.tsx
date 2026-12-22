@@ -644,7 +644,7 @@ export function ContactDetailClient({
               />
               {linksDoContato.length > 0 && (
                 <Par rotulo={t("Links")}>
-                  <ListaDeLinks links={linksDoContato} />
+                  <ListaDeLinks links={linksDoContato} porExtenso />
                 </Par>
               )}
               <Par rotulo={t("Tags")}>

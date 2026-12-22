@@ -120,6 +120,7 @@ export function CamposDaFicha({ contato, campos, moeda, podeEditar, nomeDoFunilP
       <CustomFieldsEditor
         fields={[...campos]}
         mode="contact"
+        dataNoIdioma
         value={rascunho}
         onChange={(next) => setRascunho(soOsCampos(next, campos))}
         disabled={ocupado}

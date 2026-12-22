@@ -99,3 +99,45 @@ export function diaMesAno(valor: string | null | undefined, tag: string): string
     year: "numeric",
   }).format(data);
 }
+
+/**
+ * O CAMINHO DE VOLTA de `diaMesAno`: o texto digitado no idioma de quem lê
+ * (`20/01/2027` em pt-BR e es, `01/20/2027` em inglês) vira o `AAAA-MM-DD` da
+ * coluna. A ordem do dia e do mês vem do `Intl` da MESMA etiqueta, então os
+ * dois lados não divergem.
+ *
+ * Existe porque o `<input type="date">` desenha no idioma do NAVEGADOR, não no
+ * da organização (medido na foto da ficha, 22/12/2026: `01/20/2027` numa
+ * organização em português). `null` para texto incompleto ou data impossível.
+ */
+export function lerDiaMesAno(texto: string | null | undefined, tag: string): string | null {
+  if (!texto) return null;
+  const numeros = texto.match(/\d+/g);
+  if (!numeros || numeros.length !== 3) return null;
+  const ordem = ordemDoDiaMesAno(tag);
+  const partes: Record<"day" | "month" | "year", number> = { day: 0, month: 0, year: 0 };
+  ordem.forEach((parte, i) => {
+    partes[parte] = Number(numeros[i]);
+  });
+  const { day: dia, month: mes, year: ano } = partes;
+  if (String(ano).length !== 4) return null;
+  const data = new Date(ano, mes - 1, dia, 12);
+  if (
+    Number.isNaN(data.getTime()) ||
+    data.getFullYear() !== ano ||
+    data.getMonth() !== mes - 1 ||
+    data.getDate() !== dia
+  ) {
+    return null;
+  }
+  return `${String(ano).padStart(4, "0")}-${String(mes).padStart(2, "0")}-${String(dia).padStart(2, "0")}`;
+}
+
+/** A ordem de dia, mês e ano na etiqueta (`pt-BR` → dia, mês, ano). */
+export function ordemDoDiaMesAno(tag: string): Array<"day" | "month" | "year"> {
+  const partes = new Intl.DateTimeFormat(tag, { day: "2-digit", month: "2-digit", year: "numeric" })
+    .formatToParts(new Date(2026, 11, 31, 12))
+    .map((p) => p.type)
+    .filter((tipo): tipo is "day" | "month" | "year" => tipo === "day" || tipo === "month" || tipo === "year");
+  return partes.length === 3 ? partes : ["day", "month", "year"];
+}
