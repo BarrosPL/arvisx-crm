@@ -37,6 +37,28 @@ export default async function TestarPage() {
     .eq("is_default", true)
     .maybeSingle();
 
+  // O último ensaio que deu resposta (a pergunta e a resposta que o próprio
+  // ensaio grava em `ai_agent_runs`): quem volta a este passo vê a conversa,
+  // como no protótipo, em vez de um campo vazio.
+  const versaoPublicada = (agente?.published_version_id as string | null | undefined) ?? null;
+  const { data: ultimo } = versaoPublicada
+    ? await admin
+        .from("ai_agent_runs")
+        .select("input_text, output_text")
+        .eq("organization_id", activeOrg.orgId)
+        .eq("agent_version_id", versaoPublicada)
+        .eq("is_dry_run", true)
+        .eq("status", "completed")
+        .not("output_text", "is", null)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const ultimoEnsaio =
+    ultimo?.input_text && ultimo?.output_text
+      ? { pergunta: ultimo.input_text as string, resposta: ultimo.output_text as string }
+      : null;
+
   return (
     <div className="grid gap-4 [&>*]:min-w-0">
       <header>
@@ -51,7 +73,8 @@ export default async function TestarPage() {
       <TestarClient
         nome={(agente?.name as string | undefined) ?? null}
         agenteId={(agente?.id as string | undefined) ?? null}
-        versaoId={(agente?.published_version_id as string | null | undefined) ?? null}
+        versaoId={versaoPublicada}
+        ultimoEnsaio={ultimoEnsaio}
       />
     </div>
   );

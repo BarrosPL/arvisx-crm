@@ -13,6 +13,8 @@ interface Props {
   nome: string | null;
   agenteId: string | null;
   versaoId: string | null;
+  /** O último ensaio que respondeu (gravado pelo próprio ensaio), se houver. */
+  ultimoEnsaio?: { pergunta: string; resposta: string } | null;
 }
 
 /** O que o ensaio devolveu — ou por que ele não aconteceu. */
@@ -22,13 +24,15 @@ type Desfecho =
 
 const EXEMPLO = "Oi! Vocês atendem hoje? Queria saber o preço.";
 
-export function TestarClient({ nome, agenteId, versaoId }: Props) {
+export function TestarClient({ nome, agenteId, versaoId, ultimoEnsaio = null }: Props) {
   const t = useT();
-  const [mensagem, setMensagem] = useState(EXEMPLO);
-  const [desfecho, setDesfecho] = useState<Desfecho | null>(null);
+  const [mensagem, setMensagem] = useState(ultimoEnsaio ? "" : EXEMPLO);
+  const [desfecho, setDesfecho] = useState<Desfecho | null>(
+    ultimoEnsaio ? { tipo: "resposta", texto: ultimoEnsaio.resposta } : null,
+  );
   const [carregando, setCarregando] = useState(false);
   // A mensagem do ensaio que foi enviada — vira o balão do cliente na conversa.
-  const [enviada, setEnviada] = useState<string | null>(null);
+  const [enviada, setEnviada] = useState<string | null>(ultimoEnsaio?.pergunta ?? null);
   const [pending, startTransition] = useTransition();
 
   const funcionario = nome ?? t("seu funcionário");
