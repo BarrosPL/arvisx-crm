@@ -139,7 +139,7 @@ function RamoAberto({ ramo, ...props }: Props & { ramo: Extract<Passo, { tipo: "
   return (
     <div className="grid grid-cols-2 items-start gap-3" data-testid={`ramo-${ramo.id}`}>
       {lados.map(({ lado, rotulo, passos, tom }) => (
-        <div key={lado} className="grid gap-2">
+        <div key={lado} className="grid gap-3">
           <Badge variant={tom} className="justify-self-start" data-testid={`ramo-${ramo.id}-${lado}`}>
             {rotulo}
           </Badge>

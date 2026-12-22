@@ -9,7 +9,7 @@ import { Aviso } from "@/components/ui/aviso";
 import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { BolinhaDaEtiqueta, CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCadencia } from "@/hooks/cadencias/useCadencias";
 import { useT } from "@/hooks/i18n/useT";
@@ -19,14 +19,13 @@ import {
   encontrarPasso,
   haEmailAntes,
   inserirPasso,
-  numerarPassos,
   passoVazio,
   removerPasso,
   validarPassos,
 } from "@/lib/cadencias/arvore";
 import { problemasParaAtivar } from "@/lib/cadencias/ativacao";
 import { Atividade } from "./Atividade";
-import type { Cadencia } from "@/lib/cadencias/tipos";
+import type { Cadencia, Passo } from "@/lib/cadencias/tipos";
 import { Check, Pause } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { AbaConfiguracoes } from "./AbaConfiguracoes";
@@ -35,13 +34,34 @@ import { PainelDoPasso } from "./PainelDoPasso";
 
 type Aba = "fluxo" | "configuracoes" | "atividade";
 
+/**
+ * Número de cada passo como o protótipo conta: o caminho que a pessoa lê. Cada
+ * lado do ramo continua a partir do ramo (Sim: 4; Não: 4, 5), em vez de uma
+ * contagem única que daria 5 e 6 ao lado "Não".
+ */
+function numerarComoOPrototipo(passos: Passo[]): Map<string, number> {
+  const mapa = new Map<string, number>();
+  const visitar = (lista: Passo[], inicio: number) => {
+    lista.forEach((p, i) => {
+      const n = inicio + i;
+      mapa.set(p.id, n);
+      if (p.tipo === "ramo") {
+        visitar(p.sim, n + 1);
+        visitar(p.nao, n + 1);
+      }
+    });
+  };
+  visitar(passos, 1);
+  return mapa;
+}
+
 export function Construtor({ id }: { id: string }) {
   const t = useT();
   const { cadencia, salvar, carregando, mudandoStatus } = useCadencia(id);
   const [aba, setAba] = useState<Aba>("fluxo");
   const [selecionado, setSelecionado] = useState<string | null>(null);
 
-  const numeros = useMemo(() => numerarPassos(cadencia?.passos ?? []), [cadencia?.passos]);
+  const numeros = useMemo(() => numerarComoOPrototipo(cadencia?.passos ?? []), [cadencia?.passos]);
   const erros = useMemo(
     () => validarPassos(cadencia?.passos ?? []) as Map<string, string[]>,
     [cadencia?.passos],
@@ -114,7 +134,11 @@ export function Construtor({ id }: { id: string }) {
             >
               <Pause aria-hidden /> {t("Pausar")}
             </Button>
-            <Button disabled={ativa || mudandoStatus} onClick={ativar} data-testid="ativar-cadencia">
+            <Button
+              disabled={mudandoStatus}
+              onClick={ativa ? () => toast(t("A cadência já está ativa.")) : ativar}
+              data-testid="ativar-cadencia"
+            >
               <Check aria-hidden /> {t("Revisar e ativar")}
             </Button>
           </>
@@ -126,7 +150,7 @@ export function Construtor({ id }: { id: string }) {
           <span className="text-sm font-semibold">{t("Nome da cadência")}</span>
           <Input
             value={cadencia.nome}
-            disabled={somenteLeitura}
+            readOnly={somenteLeitura}
             onChange={(e) => mudar({ nome: e.target.value })}
             data-testid="nome-cadencia"
           />
@@ -135,7 +159,6 @@ export function Construtor({ id }: { id: string }) {
           <span className="text-sm font-semibold">{t("A cadência está")}</span>
           <div>
             <Badge variant={ativa ? "success" : "neutral"} data-testid="estado-cadencia">
-              <BolinhaDaEtiqueta />
               {titulos[cadencia.status] ?? t("DESATIVADA")}
             </Badge>
           </div>

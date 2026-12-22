@@ -2457,7 +2457,7 @@ Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `It
 | `/app/comandas` ↔ `#/comandas` | da frente analise-admin (decisão do coordenador): não mexida aqui |
 | `/app/prospecting` | topo como o protótipo (run 51066343622); o resto passou para a frente operacao-prospeccao (dd922c0b4) |
 | `/app/imports/:id` ↔ `#/importacoes/i1` | igual na forma (run 51070616505, claro e escuro): "Importação de <data>", contadores Certas/Conflitos/Falhas, "Só conflitos", tabela Linha · Empresa · Status · Erro · De quem é (o dono passa a ser gravado na linha em conflito), "Baixar linhas com erro (.csv)" |
-| `/app/cadencias/:id` ↔ `#/cadencias/c1` | construtor refeito como o protótipo (foto em conferência): voltar, título com Pausar e "Revisar e ativar", "Nome da cadência" e "A cadência está" em duas colunas, aviso azul, abas sublinhadas, fluxo numa coluna de 760px com cartões (ícone de 40px, "n. Tipo", resumo, ⋯), "Adicionar passo aqui", Sim/Não lado a lado, "Fim deste caminho", "Fim da cadência" tracejado e "Adicionar passo". Desvios abaixo |
+| `/app/cadencias/:id` ↔ `#/cadencias/c1` | igual na forma (run 51079983906 + ajuste final, claro e escuro): construtor refeito como o protótipo: voltar, título com Pausar e "Revisar e ativar", "Nome da cadência" e "A cadência está" em duas colunas, aviso azul, abas sublinhadas, fluxo numa coluna de 760px com cartões (ícone de 40px, "n. Tipo", resumo, ⋯), "Adicionar passo aqui", Sim/Não lado a lado, "Fim deste caminho", "Fim da cadência" tracejado e "Adicionar passo". Desvios abaixo |
 
 A régua `volta-das-subtelas-de-configuracoes` aceita o `CabecalhoDeConfigurar` nas rotas de `ROTAS_DE_CONFIGURAR_DA_AREA`.
 
@@ -2474,6 +2474,7 @@ Desvios desta passada (operacao):
 | Cadência: zoom do canvas à esquerda (+, −, ajustar, "100%") | "Aproximar" (+), "Afastar" (⌄) e "Tamanho original" na fileira acima do fluxo, como o protótipo; o percentual mudou de lugar para a dica do "Tamanho original" | função mudou de lugar |
 | Cadência: "Ações ▾" no cabeçalho colorido do cartão | ⋯ à direita do cartão com Editar, Duplicar, Excluir e, novos no menu, "Adicionar passo antes/depois" | o protótipo não tem "+" antes do primeiro passo de cada lado do ramo nem depois do último; inserir ali mudou de lugar para o ⋯ |
 | Cadência: editar o passo | painel lateral do construtor, agora em cartão fixo ao lado do fluxo | o protótipo abre um modal por tipo; o painel tem validação e prévia que não cabem no modal, então ficou ao lado (só aparece ao editar) |
+| Cadência: numeração única (o lado "Não" do ramo virava 5 e 6) | cada lado do ramo continua a partir do ramo (Sim: 4; Não: 4, 5), como o protótipo | só a exibição; a ordem interna não muda |
 | Cadência: Pausar só aparece com a cadência ativa | Pausar e "Revisar e ativar" sempre à vista; o que não vale no estado atual fica desabilitado | o protótipo mostra os dois |
 | Cadência ativa: botões de inserir somem | "Adicionar passo aqui" aparece como no protótipo; clicar com a cadência no ar avisa "pause primeiro" e não muda nada | a regra de não editar cadência no ar continua |
 

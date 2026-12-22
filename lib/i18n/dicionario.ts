@@ -62,6 +62,7 @@ import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "A cadência já está ativa.": { es: "La cadencia ya está activa." },
   "Mostrando": { es: "Mostrando" },
   "Seções da cadência": { es: "Secciones de la cadencia" },
   "Adicionar passo antes": { es: "Agregar paso antes" },
