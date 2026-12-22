@@ -83,11 +83,11 @@ describe("importar na tela do Cold Call atualiza a fila", () => {
       .mockResolvedValue({ data: { funil: FUNIL, roteiro: "", leads: [lead(1)] } });
     render(comQuery(<ColdCall />));
     await screen.findByText("importar-falso");
-    expect(screen.queryByText("Lead 1")).toBeNull();
+    expect(screen.queryByText("Pessoa 1")).toBeNull();
 
     fireEvent.click(screen.getByText("importar-falso"));
 
-    expect(await screen.findByText("Lead 1")).toBeTruthy();
+    expect(await screen.findByText("Pessoa 1")).toBeTruthy();
     expect(vi.mocked(apiClient.get).mock.calls.filter(([p]) => p === "/api/v1/cold-call")).toHaveLength(2);
   });
 });
@@ -136,7 +136,7 @@ describe("quem não recebe ligação chega sem telefone, e a fila segue funciona
   it('a linha diz "Não ligar" e o motivo, nunca "Sem telefone", e a contagem conta os dois', async () => {
     vi.mocked(apiClient.get).mockResolvedValue(dados);
     render(comQuery(<ColdCall />));
-    expect(await screen.findByText("Lead 1")).toBeTruthy();
+    expect(await screen.findByText("Pessoa 1")).toBeTruthy();
     expect(screen.getByTestId("nao-ligar").textContent).toBe("Não ligar · Pediu para não ser incomodado");
     expect(screen.queryByText("Sem telefone")).toBeNull();
     expect(screen.getByRole("option", { name: "Fila de ligações (2)" })).toBeTruthy();
@@ -159,7 +159,7 @@ describe("quem não recebe ligação chega sem telefone, e a fila segue funciona
     render(comQuery(<ColdCall />));
     fireEvent.click(await screen.findByTestId("vamos-comecar"));
     expect((await screen.findAllByText("+55119000002")).length).toBeGreaterThan(0);
-    expect(screen.queryByText("Lead 1")).toBeNull();
+    expect(screen.queryByText("Pessoa 1")).toBeNull();
   });
 });
 
@@ -173,24 +173,24 @@ describe('Cold call: "sao joao" acha o lead "São João"', () => {
   it("sem acento, o negócio acentuado continua na fila", async () => {
     vi.mocked(apiClient.get).mockResolvedValue(dados);
     render(comQuery(<ColdCall />));
-    await screen.findByText("Padaria São João");
+    await screen.findByText("Pessoa 1");
 
     const campo = screen.getByRole("searchbox", { name: "Buscar por nome ou telefone" });
     fireEvent.change(campo, { target: { value: "sao joao" } });
 
-    expect(screen.getByText("Padaria São João")).toBeTruthy();
-    expect(screen.queryByText("Mercado Central")).toBeNull();
+    expect(screen.getByText("Pessoa 1")).toBeTruthy();
+    expect(screen.queryByText("Pessoa 2")).toBeNull();
   });
 
   it("o telefone continua achando, mesmo agora que o termo passa pela régua", async () => {
     vi.mocked(apiClient.get).mockResolvedValue(dados);
     render(comQuery(<ColdCall />));
-    await screen.findByText("Padaria São João");
+    await screen.findByText("Pessoa 1");
 
     const campo = screen.getByRole("searchbox", { name: "Buscar por nome ou telefone" });
     fireEvent.change(campo, { target: { value: "8765" } });
 
-    expect(screen.getByText("Padaria São João")).toBeTruthy();
-    expect(screen.queryByText("Mercado Central")).toBeNull();
+    expect(screen.getByText("Pessoa 1")).toBeTruthy();
+    expect(screen.queryByText("Pessoa 2")).toBeNull();
   });
 });

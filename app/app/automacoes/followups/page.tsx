@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 
 import { FlowsList } from "@/app/app/ai/followups/_components/FlowsList";
 import { QueueTab } from "@/app/app/ai/followups/_components/QueueTab";
-import { AbasDaArea } from "@/components/shell/AbasDaArea";
+import { AbasDasAutomacoes } from "@/components/operacao/AbasDasAutomacoes";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
@@ -61,7 +61,7 @@ export default async function FollowupsDaAreaPage({
           </>
         }
       />
-      <AbasDaArea area="automacoes" />
+      <AbasDasAutomacoes />
       {fila ? (
         <QueueTab canWrite={canWrite} />
       ) : (

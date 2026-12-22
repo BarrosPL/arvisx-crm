@@ -1,7 +1,7 @@
 import { redirect } from "next/navigation";
 
 import { CabecalhoDaTela } from "@/components/operacao/kit";
-import { AbasDaArea } from "@/components/shell/AbasDaArea";
+import { AbasDasAutomacoes } from "@/components/operacao/AbasDasAutomacoes";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -34,7 +34,7 @@ export async function PaginaDosWebhooks({ aba }: { aba?: string }) {
         )}
         acoes={<BotaoConfigurarDaArea area="automacoes" />}
       />
-      <AbasDaArea area="automacoes" />
+      <AbasDasAutomacoes />
       <WebhooksClient aba={abaAtual} />
     </div>
   );

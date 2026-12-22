@@ -44,4 +44,10 @@ describe('Cold call: "sao joao" acha "São João" (#4167)', () => {
     expect(filtrarLigacoes(LIGACOES, "")).toBe(LIGACOES);
     expect(filtrarLigacoes(LIGACOES, "  ")).toBe(LIGACOES);
   });
+
+  it("acha pelo nome do contato, que é o que a coluna Contatos mostra", () => {
+    const comNome = [{ id: "n", titulo: "Ligação de apresentação", contato_nome: "Ateliê Pinheiro", telefone: "+5541999" }];
+    expect(filtrarLigacoes(comNome, "atelie").map((l) => l.id)).toEqual(["n"]);
+    expect(filtrarLigacoes(comNome, "apresentacao").map((l) => l.id)).toEqual(["n"]);
+  });
 });

@@ -204,7 +204,7 @@ function FotoDoLead({ lead, tamanho = "size-8" }: { lead: Lead; tamanho?: string
         <AvatarImage src={`/api/v1/contacts/${lead.contato_id}/avatar`} alt="" className="object-cover" />
       ) : null}
       <AvatarFallback className="bg-transparent">
-        <Iniciais nome={lead.titulo} tamanho={tamanho} />
+        <Iniciais nome={lead.contato_nome ?? lead.titulo} tamanho={tamanho} />
       </AvatarFallback>
     </Avatar>
   );
@@ -544,7 +544,7 @@ function Fila({
                         >
                           <FotoDoLead lead={lead} tamanho="size-7" />
                           <span>
-                            <span className="block">{lead.titulo}</span>
+                            <span className="block">{lead.contato_nome ?? lead.titulo}</span>
                             <span className="block text-[13px] font-normal tabular-nums text-text-subtle">
                               {telefoneNaTela(lead, t)}
                             </span>
