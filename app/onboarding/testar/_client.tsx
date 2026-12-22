@@ -128,17 +128,17 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
               campo numa linha com o botão. */}
           {enviada && (desfecho?.tipo === "resposta" || carregando) ? (
             <div className="grid gap-1.5">
-              <div className="flex max-w-[min(72%,560px)] flex-col gap-[3px] self-start">
+              <div className="flex w-[min(72%,560px)] flex-col gap-[3px]">
                 <p className="rounded-[14px] rounded-bl-[4px] border border-border bg-surface px-3 py-[9px] text-sm leading-[1.45] [overflow-wrap:anywhere]">
                   {enviada}
                 </p>
               </div>
               {desfecho?.tipo === "resposta" ? (
-                <div className="flex max-w-[min(72%,560px)] flex-col items-end gap-[3px] justify-self-end">
+                <div className="flex w-[min(72%,560px)] flex-col items-end gap-[3px]">
                   <span className="px-1 text-[11px] font-semibold text-ouro-texto">
                     {funcionario} {t("respondeu")}
                   </span>
-                  <p className="rounded-[14px] rounded-br-[4px] border border-cta bg-cta px-3 py-[9px] text-sm leading-[1.45] whitespace-pre-wrap text-cta-foreground [overflow-wrap:anywhere]">
+                  <p className="w-full rounded-[14px] rounded-br-[4px] border border-cta bg-cta px-3 py-[9px] text-sm leading-[1.45] whitespace-pre-wrap text-cta-foreground [overflow-wrap:anywhere]">
                     {desfecho.texto}
                   </p>
                 </div>

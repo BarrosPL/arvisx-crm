@@ -178,8 +178,9 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
         </div>
         </div>
 
-        <fieldset className="space-y-2">
-          <legend className="mb-2 text-sm font-medium">{t("O jeito dele falar")}</legend>
+        {/* Protótipo: o grupo vem num quadro com a legenda sobre a borda. */}
+        <fieldset className="space-y-2 rounded-md border border-border-control px-2.5 pb-2.5">
+          <legend className="px-0.5 text-sm font-semibold">{t("O jeito dele falar")}</legend>
           <div className="grid gap-2">
             {JEITOS.map((j) => (
               <label

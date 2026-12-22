@@ -164,6 +164,8 @@ export function InteligenciaDele({ inicial }: { inicial: EstadoDaChave }) {
           <Button
             type="button"
             size="sm"
+            variant="secondary"
+            className="w-full"
             disabled={salvando || apiKey.trim().length < 8}
             onClick={async () => {
               setSalvando(true);

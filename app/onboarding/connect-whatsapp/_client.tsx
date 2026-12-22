@@ -366,7 +366,7 @@ export function ConnectWhatsappClient({
             "Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar do outro, é o primeiro.",
           )}
         </p>
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(220px,1fr))]">
           <Escolha
             valor="qr"
             atual={forma}
