@@ -79,8 +79,8 @@ Respostas rápidas, Radar, Conexões, Campanhas, Cadências, Webhooks/Automaçõ
 | Webhooks em `/app/webhooks`, com abas internas (Receber dados · Leads recebidos · Automações · Atividade) | Área Automações do protótipo: `/app/automacoes` (Automações), `/app/automacoes/webhooks` (Receber dados, `?aba=leads`, `?aba=atividade`) e `/app/automacoes/followups` (Follow-ups, `?aba=fila`). As abas internas subiram para as abas da área (`ABAS_DA_AREA.automacoes`); `/app/webhooks` redireciona, e `/app/ai/followups` continua valendo |
 | Fila de Follow-ups com contador na aba ("Fila 42") | A aba da área não tem contador: `AbasDaArea` (casca) não recebe número. Pendente da casca |
 | Excluir grupo de respostas sem confirmação | Confirmação "As respostas dele continuam na lista." (texto do protótipo) |
-| Campanha: chip "Entregues" no filtro de destinatários | Mantido (o protótipo não tem): é uma situação real do app e some a função se sair |
-| Conexões: "Detalhes para suporte" sempre | Só aparece quando há dado de suporte, como antes |
+| Campanha: chip "Entregues" no filtro de destinatários | Saiu do filtro: o contador "Entregues" do Progresso do envio vira botão e filtra a lista (22/12) |
+| Conexões: "Detalhes para suporte" só com erro | Recolhível sempre que há número ou erro: sessão, estado e último evento por número, e o botão "Copiar detalhes" (22/12) |
 | Conexões: "Proxy de saída" como recolhível | Seção do cartão com título, origem e o botão com escudo; o formulário abre embaixo do botão |
 | Conexões: "Contatos novos entram no funil padrão (nome)" | Sem o nome do funil padrão (o protótipo não mostra); com o interruptor desligado, a frase fica e a linha "Sem efeito…" vem embaixo |
 | Conexões: "Conversas novas criam negócio no funil" | "Conversas novas criam lead no funil" (texto do protótipo) |
@@ -94,6 +94,18 @@ Respostas rápidas, Radar, Conexões, Campanhas, Cadências, Webhooks/Automaçõ
 | Cold Call sem funil: título solto e cartão com ícone | Cabeçalho do kit e `K.card("Monte sua fila de ligações")` |
 | Telas com `p-6` próprio dentro do `<main>` | Sem respiro próprio: vale o `respiro-da-pagina` da casca |
 | Layout de celular abaixo de 768px (`md:`) | Abaixo de 1024px (`lg:`) nas telas da operação, como a casca pediu. Celular: aguarda protótipo mobile (nenhum outro ajuste de celular) |
+| Radar: linha do lead com título do negócio e "parado há" | "aberta há X" (protótipo); o título do negócio sai da linha e segue no card do funil (22/12) |
+| Radar: "Assumir" só em demanda sem dono | "Assumir" em toda demanda com conversa, como no protótipo; "Ver compromisso" só aparece quando há compromisso (22/12) |
+| Radar: proposta vencida só com o título | "P-NNNN · título" e "contato · venceu em dd/mm · parado há N dias", do banco (22/12) |
+| Conexões: "Gerar novo QR" em todo número parado | Só no número que nunca pareou e está em FAILED/STOPPED (segurança: não derruba sessão viva) (22/12) |
+| Automações: ícone FlowArrow em "Montar no designer" | Ícone `route` do protótipo (22/12) |
+| Gatilho "Quando um negócio for ganho/perdido" | "Quando um lead for ganho/perdido" (texto do protótipo) (22/12) |
+| Extensões: cartão "Admitir catálogo" no topo da tela, em duas colunas, com texto explicativo | Primeiro cartão da aba Catálogo (`K.card("Oriente o trabalho com novos guias")`), sem o parágrafo explicativo, com "Antes de admitir" recolhido (22/12) |
+| Extensões: dica "SHA-256 conferido ao escolher" do protótipo | Não entrou: o app confere o SHA-256 ao admitir, não ao escolher; a frase seria falsa (22/12) |
+| Extensões: "Atividade recente" com o id do pedido à vista | Cartão com lista (recibo, "Tipo · alvo", "quando · estado"); o id do pedido fica no `title` da linha (22/12) |
+| Extensões: categoria "Todas as categorias" | "Todas" (protótipo); as categorias seguem as do app (Produtividade, Vendas, Atendimento) (22/12) |
+| Equipe (`/app/team`) com `md:p-6` próprio | Sem respiro próprio (achado da casca; nenhuma frente era dona) (22/12) |
+| Atividades: contadores em 4 colunas | `kgrid` de 180px do protótipo (3 cartões de ~215px), número 22px (22/12) |
 | Prospecção | Pendente: a tela (3.500 linhas) ainda não foi reconstruída como o protótipo (Configurar busca em cartão, Voz e vocabulário em 2 colunas, Pausa da IA recolhível) |
 
 ## Etapa 1 — fundação (feita)
@@ -2410,3 +2422,29 @@ Fotos do app: run 51047567108 (`fotos-visual`), comparadas com o protótipo na p
 Observado nas fotos e fora da casca: `/app/campaigns`, `/app/team` e `/app/ai/proposals` somam 24px de respiro próprio por cima do da casca (título em x=300 em vez de 276): é a página que ainda tem `p-6`.
 
 Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WCAG 1.4.11) em vez do `line-strong` do protótipo.
+
+## Progresso da fidelidade — 22/12 (operacao)
+
+Branch `fidelidade/operacao`. Casca mesclada (`origin/fidelidade/casca`, abas de 44px, `ItemDaGrade` 16/13px, avisos opacos): as variantes locais de abas e `ItemDaGrade` saíram do kit da operação. Banco das fotos ganhou automações e fontes de webhook (`scripts/seed-fotos.ts`). Fotos conferidas: runs 51044311066 e 51047439854; o último push ainda não tem foto conferida.
+
+| Tela (app ↔ protótipo) | Estado |
+| --- | --- |
+| `/app/radar` ↔ `#/radar` | quase: tabela com colunas, "Com quem está", "aberta há", Assumir/Ver compromisso conferidos (run 51044311066, claro e escuro); coluna de ações fixa (14rem) sem foto |
+| `/app/templates` ↔ `#/respostas` | conferida no run 51044311066 (claro e escuro): igual na forma; diferenças só de dado |
+| `/app/connections` ↔ `#/conexoes` | abas do protótipo e Detalhes para suporte feitos; foto da casca nova pendente; oficial, social, voz e modelos não começados |
+| `/app/campaigns` (+`:id`) ↔ `#/campanhas`, `#/campanhas/c3` | lista conferida (run 51047439854, título em x=276); detalhe com voltar do protótipo e contador "Entregues"; nova e configuração com voltar do protótipo |
+| `/app/cadencias` ↔ `#/cadencias` | conferida (run 51047439854): só faltavam o aviso info opaco e o título 16px, que vieram da casca; falta a foto |
+| `/app/automacoes` ↔ `#/webhooks/automacoes` | tabela com dado (seed) conferida; colunas alinhadas ao protótipo, botões `sm` e gatilho 13px sem foto |
+| `/app/automacoes/webhooks` ↔ `#/webhooks` | seed de fontes feito; falta a foto |
+| `/app/activities` ↔ `#/atividades` | contadores `kgrid` 180px, número 22px, select 36px e abas da casca; falta a foto |
+| `/app/products` ↔ `#/produtos` | colunas medidas no protótipo e seta do select do feed; falta a foto |
+| `/app/imports` ↔ `#/importacoes` | tabela 14px (classe local `TABELA_DO_PROTOTIPO`, pedido à casca) e gap 24px; falta a foto |
+| `/app/integrations/nuvemshop` ↔ `#/integracoes/nuvemshop` | texto 13px/1.5; o banco das fotos não tem a integração configurada (env), só o estado "não configurada" |
+| `/app/calls` ↔ `#/chamadas` | tabela 14px; o banco das fotos não tem chamadas (`voice_calls` exige sessão SIP), sem foto da lista |
+| `/app/extensions` ↔ `#/extensoes` | refeita: sem `p-6`, abas da casca, busca/select do kit em cada aba, admitir catálogo na aba Catálogo, Atividade recente em cartão; falta a foto |
+| `/app/team` | sem `md:p-6` (achado da casca); rota no filtro de fotos |
+| `/app/prospecting`, `/app/cold-call` (ligar), `/app/ads/meta`, `/app/integracao-dados`, `/app/comandas`, `/app/honorarios`, `/app/operacao`, subtelas `c1`, `i1`, `k1` | não começados |
+
+Pedidos à casca: `Table` com célula 14px e cabeçalho 600 (a operação usa `TABELA_DO_PROTOTIPO` enquanto isso); contador na aba "Fila" de `AbasDaArea`.
+
+Celular: aguarda protótipo mobile.
