@@ -26,7 +26,10 @@ export function VendaPeloCanal({
   ligada,
   idioma,
   temCanalQueEnvia = true,
+  semCartao = false,
 }: {
+  /** Dentro do cartão "Outros envios à Meta" (protótipo): só a linha, sem moldura. */
+  semCartao?: boolean;
   ligada: boolean;
   idioma: Idioma;
   /**
@@ -58,9 +61,10 @@ export function VendaPeloCanal({
 
   // Sem canal que envie e com a chave desligada, não há o que ligar: a tela
   // aponta para o caminho que serve em vez de oferecer uma chave que não faz nada.
+  const Moldura = semCartao ? "div" : Card;
   if (!temCanalQueEnvia && !valor) {
     return (
-      <Card className="p-6">
+      <Moldura className={semCartao ? undefined : "p-6"}>
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">{t("Enviar vendas pelo canal da conversa")}</p>
           <p className="max-w-2xl text-xs text-muted-foreground">
@@ -69,12 +73,12 @@ export function VendaPeloCanal({
             )}
           </p>
         </div>
-      </Card>
+      </Moldura>
     );
   }
 
   return (
-    <Card className="p-6">
+    <Moldura className={semCartao ? undefined : "p-6"}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="report_via_channel">{t("Enviar vendas pelo canal da conversa")}</Label>
@@ -101,6 +105,6 @@ export function VendaPeloCanal({
           )}
         </p>
       )}
-    </Card>
+    </Moldura>
   );
 }

@@ -97,74 +97,101 @@ export function FormularioDeConversoes({
     });
   }
 
+  /** "Descartar" (protótipo): volta os campos ao que está gravado. */
+  function descartar() {
+    setDatasetId(estado.datasetId ?? "");
+    setToken("");
+    setCodigoDeTeste(estado.testEventCode ?? "");
+    setHabilitada(estado.habilitada);
+  }
+
+  // Protótipo `#/funil/configurar/conversoes` (aba Meta): cartão com título,
+  // campos em duas colunas e Descartar/Salvar no rodapé.
   return (
-    <Card className="p-6">
-      <form onSubmit={salvar} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="dataset_id">{t("Identificador do destino de conversões")}</Label>
-          <Input
-            id="dataset_id"
-            inputMode="numeric"
-            value={datasetId}
-            onChange={(e) => setDatasetId(e.target.value)}
-            placeholder="123456789012345"
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("Só números. Você encontra no gerenciador de anúncios, na fonte de dados que recebe as conversões.")}
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="access_token">{t("Token de acesso")}</Label>
-          <Input
-            id="access_token"
-            type="password"
-            autoComplete="off"
-            value={token}
-            onChange={(e) => setToken(e.target.value)}
-            placeholder={
-              estado.temToken
-                ? t("Gravado. Deixe em branco para manter.")
-                : t("Cole o token gerado na plataforma")
-            }
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("Guardado criptografado. Ele nunca volta para esta tela depois de salvo.")}
-          </p>
-        </div>
-
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="test_event_code">{t("Código de teste (opcional)")}</Label>
-          <Input
-            id="test_event_code"
-            value={codigoDeTeste}
-            onChange={(e) => setCodigoDeTeste(e.target.value)}
-            placeholder="TEST12345"
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("Enquanto preenchido, as vendas vão marcadas como teste e não contam para a otimização. Apague quando terminar de conferir.")}
-          </p>
-        </div>
-
-        <div className="flex items-center justify-between rounded-md border p-4">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="enabled">{t("Reportar vendas automaticamente")}</Label>
-            <p className="text-xs text-muted-foreground">
-              {t("Desligar pausa o envio e mantém a credencial gravada.")}
+    <Card className="p-0">
+      <form onSubmit={salvar} className="flex flex-col">
+        <div className="flex flex-col gap-4 p-5">
+          <div>
+            <h2 className="font-display text-lg font-semibold">{t("Meta (API de Conversões)")}</h2>
+            <p className="text-[13px] text-text-muted">
+              {t("Informe ao Meta quem virou cliente.")}
             </p>
           </div>
-          <Switch id="enabled" checked={habilitada} onCheckedChange={setHabilitada} />
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="dataset_id">{t("Identificador do destino de conversões")}</Label>
+              <Input
+                id="dataset_id"
+                inputMode="numeric"
+                value={datasetId}
+                onChange={(e) => setDatasetId(e.target.value)}
+                placeholder="123456789012345"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "Só números. Você encontra no gerenciador de anúncios, na fonte de dados que recebe as conversões.",
+                )}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="access_token">{t("Token de acesso")}</Label>
+              <Input
+                id="access_token"
+                type="password"
+                autoComplete="off"
+                value={token}
+                onChange={(e) => setToken(e.target.value)}
+                placeholder={
+                  estado.temToken
+                    ? t("Gravado. Deixe em branco para manter.")
+                    : t("Cole o token gerado na plataforma")
+                }
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("Guardado criptografado. Ele nunca volta para esta tela depois de salvo.")}
+              </p>
+            </div>
+
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="test_event_code">{t("Código de teste (opcional)")}</Label>
+              <Input
+                id="test_event_code"
+                value={codigoDeTeste}
+                onChange={(e) => setCodigoDeTeste(e.target.value)}
+                placeholder="TEST12345"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "Enquanto preenchido, as vendas vão marcadas como teste e não contam para a otimização. Apague quando terminar de conferir.",
+                )}
+              </p>
+            </div>
+
+            <div className="flex items-start justify-between gap-4 md:pt-7">
+              <div className="flex flex-col gap-1">
+                <Label htmlFor="enabled">{t("Reportar vendas automaticamente")}</Label>
+                <p className="text-xs text-muted-foreground">
+                  {t("Desligar pausa o envio e mantém a credencial gravada.")}
+                </p>
+              </div>
+              <Switch id="enabled" checked={habilitada} onCheckedChange={setHabilitada} />
+            </div>
+          </div>
+          {!podeSalvar && (
+            <p className="text-[13px] text-muted-foreground">
+              {t("Preencha o identificador e o token para poder salvar.")}
+            </p>
+          )}
         </div>
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
+          <Button type="button" variant="outline" onClick={descartar} disabled={isPending}>
+            {t("Descartar")}
+          </Button>
           <Button type="submit" disabled={isPending || !podeSalvar}>
             {isPending ? t("Salvando…") : t("Salvar conexão")}
           </Button>
-          {!podeSalvar && (
-            <span className="text-xs text-muted-foreground">
-              {t("Preencha o identificador e o token para poder salvar.")}
-            </span>
-          )}
         </div>
       </form>
     </Card>
