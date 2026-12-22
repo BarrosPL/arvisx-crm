@@ -1521,6 +1521,65 @@ async function main(): Promise<void> {
     }
   });
 
+  // ── funil-contatos-ficha (fidelidade 22/12/2026) ── a ficha do 1º contato da
+  // lista (`/app/contacts/:id`) com o que os cartões do protótipo mostram:
+  // cidade e bairro, nome na agenda, nascimento, origem de anúncio com campanha,
+  // conjunto e anúncio, links, diagnóstico, um telefone extra que veio da junção
+  // de fichas e uma compra ganha.
+  await passo("ficha do contato completa (funil-contatos-ficha)", async () => {
+    const c = contatos[0];
+    if (!c) throw new Error("sem contato");
+    await q(
+      `update contacts set
+         city = 'Belo Horizonte', district = 'Savassi', state = 'MG',
+         street = 'Rua Pernambuco', number = '1200',
+         address_book_name = 'Renata (pedidos)',
+         birthdate = '1988-05-14',
+         phone_type = 'celular', phone_whatsapp = 'sim',
+         source = 'meta_ads',
+         source_metadata = $3::jsonb,
+         custom_fields = coalesce(custom_fields, '{}'::jsonb) || $4::jsonb
+       where organization_id = $1 and id = $2`,
+      [
+        org,
+        c,
+        JSON.stringify({
+          ad_platform: "meta_ads",
+          utm_source: "instagram",
+          campaign_name: "Reposição — Dezembro",
+          adset_name: "Belo Horizonte 25–45",
+          ad_name: "Vídeo do catálogo",
+          utm_placement: "reels",
+        }),
+        JSON.stringify({
+          link_instagram: "https://instagram.com/renata.valadares",
+          link_site: "https://valadares.exemplo.com.br",
+          segmento: "Varejo de utilidades",
+          diag_resumo: "Loja com duas unidades; repõe estoque todo mês e compra à vista.",
+          diag_oferta: "Pedido trimestral com 6% à vista.",
+          diag_observacoes: "Prefere falar pela manhã.",
+          diag_por: `usuario:${u("manager")}`,
+          diag_em: iso(2 * DIA),
+        }),
+      ],
+    );
+    await q(
+      `insert into contact_phones (organization_id, contact_id, phone_number, tipo, whatsapp, rotulo, origem)
+       select $1, $2, '+553132221100', 'fixo', 'nao_sei', 'Loja', 'fusao'
+       where not exists (select 1 from contact_phones where organization_id = $1 and contact_id = $2)`,
+      [org, c],
+    );
+    if (funil && etapas[4]) {
+      await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, value_cents, currency, owner_user_id,
+                                closed_at, stage_changed_at, created_at, created_by_user_id)
+         values ($1, $2, $3, $4, 'Reposição de outubro', 'won', 620000, 'BRL', $5,
+                 now() - interval '40 days', now() - interval '40 days', now() - interval '60 days', $6)`,
+        [org, funil, etapas[4], c, u("manager"), dono],
+      );
+    }
+  });
+
   // ── a conta suspensa ── uma SEGUNDA organização, com usuário próprio. A
   // principal nunca é suspensa (todas as outras fotos dependem dela).
   await passo("organização suspensa com usuário próprio", async () => {
