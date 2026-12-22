@@ -3,6 +3,7 @@ import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { randomId } from "@/lib/random-id";
+import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
@@ -1595,7 +1596,7 @@ export function ProspectingClient() {
                           id="prospecting-raio"
                           value={raioKm}
                           onChange={(e) => setRaioKm(Number(e.target.value))}
-                          className={`${selectClass} h-9 w-auto`}
+                          className={cn(selectClass, "h-9 w-auto")}
                         >
                           {RAIOS_DA_TELA.map((r) => (
                             <option key={r} value={r}>
@@ -1852,7 +1853,7 @@ export function ProspectingClient() {
               campanhasDaLista.length > 0 ? (
                 <select
                   aria-label={t("Campanha aberta")}
-                  className={`${selectClass} h-9 w-auto max-w-[22rem]`}
+                  className={cn(selectClass, "h-9 w-auto max-w-[22rem]")}
                   value={campaign?.id ?? ""}
                   onChange={(e) => abrirCampanha(e.target.value)}
                 >
@@ -3155,7 +3156,7 @@ export function ProspectingClient() {
                       <span className="text-[13px]">{t("Filtrar:")}</span>
                       <select
                         aria-label={t("Filtrar a lista")}
-                        className={`${selectClass} h-9 w-auto`}
+                        className={cn(selectClass, "h-9 w-auto")}
                         value={[...filtros][0] ?? ""}
                         onChange={(e) =>
                           setFiltros(
@@ -3173,7 +3174,7 @@ export function ProspectingClient() {
                       <select
                         id="prospecting-ordenar"
                         aria-label={t("Ordenar")}
-                        className={`${selectClass} h-9 w-auto`}
+                        className={cn(selectClass, "h-9 w-auto")}
                         value={ordenar}
                         disabled={busy}
                         onChange={(e) => setOrdenar(e.target.value as "" | "score")}
