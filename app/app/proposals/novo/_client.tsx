@@ -201,7 +201,7 @@ export function NewProposalClient({
       <Card>
 
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-4 p-5 pt-6">
             {/* Fidelidade 22/12: o quadro "Como funciona" saiu (o protótipo não
                 tem); a mesma ideia está na dica de "Lead encontrado". */}
             {semNegocios ? (
@@ -225,7 +225,7 @@ export function NewProposalClient({
 
             {/* Seleção do Negócio (Lead) */}
             <div className="space-y-2">
-              <Label htmlFor="lead-busca">{t("Lead")}</Label>
+              <Label htmlFor="lead-busca" className="text-[13px] font-semibold">{t("Lead")}</Label>
 
               {!semNegocios ? (
                 <div>
@@ -244,7 +244,7 @@ export function NewProposalClient({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="lead-select">{t("Lead encontrado")}</Label>
+              <Label htmlFor="lead-select" className="text-[13px] font-semibold">{t("Lead encontrado")}</Label>
               <Select
                 value={leadId}
                 onValueChange={(id) => setSelecionado(opcoes.find((l) => l.id === id) ?? null)}
@@ -282,7 +282,7 @@ export function NewProposalClient({
 
             {/* Título da Proposta */}
             <div className="space-y-2">
-              <Label htmlFor="titulo-input">
+              <Label htmlFor="titulo-input" className="text-[13px] font-semibold">
                 {t("Título da proposta")}
               </Label>
               <Input
@@ -303,7 +303,7 @@ export function NewProposalClient({
 
             {/* Data de Validade */}
             <div className="space-y-2">
-              <Label htmlFor="valid-until-input">{t("Validade da proposta")}</Label>
+              <Label htmlFor="valid-until-input" className="text-[13px] font-semibold">{t("Validade da proposta")}</Label>
               <Input
                 id="valid-until-input"
                 type="date"
@@ -318,7 +318,7 @@ export function NewProposalClient({
 
             {/* Condições e Observações */}
             <div className="space-y-2">
-              <Label htmlFor="condicoes-input">{t("Condições de pagamento / Observações")}</Label>
+              <Label htmlFor="condicoes-input" className="text-[13px] font-semibold">{t("Condições de pagamento / Observações")}</Label>
               <Textarea
                 id="condicoes-input"
                 rows={3}
@@ -333,7 +333,7 @@ export function NewProposalClient({
             </div>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-end gap-2 border-t p-6">
+          <CardFooter className="flex items-center justify-end gap-2 border-t px-5 py-3">
             <Button variant="outline" type="button" asChild disabled={criando}>
               <Link href="/app/proposals">{t("Descartar")}</Link>
             </Button>
