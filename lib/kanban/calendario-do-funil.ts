@@ -106,11 +106,7 @@ export function valorDoCampoDeData(lead: Lead, campo: string): unknown {
  * preencheria dias que já passaram com um "retorno" anterior à ida): vale só o
  * dia do início.
  */
-export function diasDoNegocio(
-  lead: Lead,
-  campo: string,
-  campoFim?: string | null,
-): string[] {
+export function diasDoNegocio(lead: Lead, campo: string, campoFim?: string | null): string[] {
   const inicio = diaDe(valorDoCampoDeData(lead, campo));
   if (!inicio) return [];
   if (!campoFim || campoFim === campo) return [inicio];
@@ -173,8 +169,9 @@ export function gradeDoMes(ano: number, mes: number): (Date | null)[] {
 /** Os 7 dias da semana que contêm `data`, domingo primeiro (mesma grade do mês). */
 export function diasDaSemana(data: Date): Date[] {
   const domingo = new Date(data.getFullYear(), data.getMonth(), data.getDate() - data.getDay());
-  return Array.from({ length: 7 }, (_, i) =>
-    new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + i),
+  return Array.from(
+    { length: 7 },
+    (_, i) => new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + i),
   );
 }
 

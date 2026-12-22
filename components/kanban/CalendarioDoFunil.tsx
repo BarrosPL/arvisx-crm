@@ -198,7 +198,9 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
   const segmento = (ligado: boolean) =>
     cn(
       "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-      ligado ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+      ligado
+        ? "bg-surface text-foreground shadow-sm"
+        : "text-muted-foreground hover:text-foreground",
     );
 
   return (
@@ -286,9 +288,14 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
           >
             <IconeDoMenu nome="left" />
           </Button>
-          <h2 className="min-w-0 truncate text-sm leading-normal font-bold" data-testid="calendario-periodo">
+          {/* `<b>` como no protótipo: na fonte do texto, não na dos títulos. */}
+          <b
+            className="min-w-0 truncate text-sm leading-normal font-bold"
+            aria-live="polite"
+            data-testid="calendario-periodo"
+          >
             {rotuloDoPeriodo}
-          </h2>
+          </b>
           <Button
             variant="outline"
             size="sm"

@@ -51,7 +51,12 @@ describe("o endereço antigo do calendário", () => {
     await expect(
       PipelinePage({
         params: Promise.resolve({ id: "p-1" }),
-        searchParams: Promise.resolve({ visao: "calendario", q: "ana", lead: "l-1", tag: ["a", "b"] }),
+        searchParams: Promise.resolve({
+          visao: "calendario",
+          q: "ana",
+          lead: "l-1",
+          tag: ["a", "b"],
+        }),
       }),
     ).rejects.toThrow("REDIRECT:/app/pipelines/p-1/calendario?q=ana&tag=a&tag=b");
   });

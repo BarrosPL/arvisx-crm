@@ -291,7 +291,7 @@ Diferente do protótipo, de propósito:
 - **O resumo do funil (`.funnel-sum`) não entrou.** "R$ em aberto · N negócios", "ganho no mês" e "com próximo passo atrasado" não existem no app hoje; pôr os três números seria informação nova, não reorganização.
 - **O dossiê continua gaveta**, com a página do negócio (`Expandir`) como hoje. Os botões "Marcar como perdido" e "Ganho" no alto do dossiê do protótipo não entraram: essas ações continuam no menu do card, sem porta nova.
 - A barra de filtros continua com os controles de hoje (Responsável, Tag, Status, Motivo, Apenas atrasados, Limpar filtros). Os atalhos "Meus", "Atrasados", "Com IA" e "Mais filtros" do protótipo seriam controles novos.
-- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje.
+- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje. → resolvido na fidelidade (22/12, frente funil-calendario).
 
 Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quadro, CRM › Funil - Card, CRM › Funil - Novo negócio, CRM › Funil - Lote, CRM › Funil - Lista, CRM › Funil - Calendário, CRM › Dossiê do negócio, CRM › Negócio (link).
 
@@ -391,7 +391,7 @@ Ficou diferente, de propósito:
 - **Link "Funis" só com um funil.** Com vários, o seletor do título já é a saída (regra do #5769, com teste). → resolvido na fidelidade ("Funis" sempre na barra (agent+)).
 - **Cartão sem avatar de iniciais.** O cartão mostra a foto do contato quando ela existe; sem foto, nada (o disco de iniciais do rodapé é o do responsável). O título do cartão é o do negócio (que segue o nome do contato, PR #90), não o nome do contato em cima do título. → resolvido na fidelidade (avatar (foto ou iniciais na cor do contato, anel se IA), nome do contato em destaque e o título do negócio embaixo).
 - **Gaveta: título é o do negócio**, e não "Negócio"; não há o bloco "Próximo passo / Feito", nem os botões grandes Conversar / Marcar / Proposta, nem Editar / Responsável / Outro funil no topo: essas ações continuam no menu do cartão, na conversa e nas propostas do dossiê. O histórico é a seção "Linha do tempo" recolhível.
-- **Calendário** segue sem o título próprio "Funil — calendário" (é uma visão da mesma página).
+- **Calendário** segue sem o título próprio "Funil — calendário" (é uma visão da mesma página). → resolvido na fidelidade (página própria `/app/pipelines/:id/calendario` com "‹ Quadro", título, subtítulo, "Fechamento previsto" como campo padrão e o aviso "Funil sem campo de data?").
 
 #### Desvios da rodada de fidelidade (frente funil-contatos, 21/12/2026)
 
@@ -2440,3 +2440,24 @@ Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 | Antes (protótipo) | Agora (app) | Por quê |
 | --- | --- | --- |
 | Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
+
+## Progresso da fidelidade — 22/12 (funil-calendario)
+
+Branch `fidelidade/funil-calendario` (a partir de `fidelidade/funil-contatos` 34891bac1, com `fidelidade/casca` mesclada). Fotos do app: runs `51074906269` e `51076891318` (`fotos-visual`, filtro `tests/fotos/rotas-funil-calendario.txt`), comparadas com `#/funil/calendario` na paleta "Cinza claro", claro e escuro, 1440.
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| Funil — calendário (`/app/pipelines/:id/calendario` ↔ `#/funil/calendario`) | IGUAL na foto clara e escura do run 51076891318: "‹ Quadro" (botão fantasma de 32px), título e subtítulo, "Configurar", barra com "Fechamento previsto" / "Sem intervalo" / Mês·Semana à esquerda e setas de 32px com "Dezembro de 2026" à direita, grade de semanas inteiras com dias do mês vizinho em cinza, hoje no círculo da ação principal, lead na etiqueta verde com "nome · valor curto", "+N mais", aviso "Funil sem campo de data?". Posições medidas iguais (24px entre blocos). O rótulo do período passou de título para `<b>` depois da foto (fonte do texto, como o protótipo) |
+| Entrada pelo quadro (botão "Calendário" da barra) | Vira link para a página, levando os filtros da URL (sem `?lead=`). `?visao=calendario` antigo redireciona para a página com os mesmos filtros |
+| Semana | Sem desenho próprio no protótipo (os botões são estáticos): mesma grade com uma linha alta e todos os leads do dia |
+| Celular (390) | Aguarda o protótipo mobile |
+
+Função mantida e lugar novo:
+
+| Antes | Agora |
+|---|---|
+| Calendário como visão `?visao=calendario` dentro do quadro | Página própria `/app/pipelines/:id/calendario`; o endereço antigo redireciona |
+| Só campos de data personalizados ("Este funil não tem campo de data…" sem eles) | "Fechamento previsto" (`expected_close_date`) é o campo padrão; os campos de data personalizados seguem na mesma lista, e o campo final ainda monta o intervalo |
+| Três leads por dia e "+N mais" em texto | Dois por dia (como o protótipo); "+N mais" abre a semana daquele dia, que mostra todos |
+| Filtros da barra do quadro valendo no calendário | Continuam valendo: chegam pela URL e voltam pelo "‹ Quadro" (a página não tem a barra, como o protótipo) |
+| Funil arquivado: calendário escondido | A página volta ao quadro em leitura |

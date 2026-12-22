@@ -95,7 +95,11 @@ export function CalendarioDoFunilClient({ pipelineId }: { pipelineId: string }) 
           />
         )}
 
-        <Aviso tipo="info" titulo={t("Funil sem campo de data?")} data-testid="calendario-aviso-campo-de-data">
+        <Aviso
+          tipo="info"
+          titulo={t("Funil sem campo de data?")}
+          data-testid="calendario-aviso-campo-de-data"
+        >
           {t("Crie um campo do tipo data em")}{" "}
           <Link href="/app/settings/tenant/pipelines" className="underline">
             {t("Campos do lead")}
