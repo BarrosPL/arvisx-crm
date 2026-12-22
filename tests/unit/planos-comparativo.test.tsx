@@ -67,7 +67,7 @@ describe("os blocos de benefício cobrem o seletor", () => {
     const m = entraESai(plano("Essencial").telas, plano("Premium").telas);
     expect(Object.fromEntries(m.map((b) => [b.bloco, [b.entram.length, b.saem.length]]))).toEqual({
       atender: [11, 0],
-      automatizar: [14, 0],
+      automatizar: [13, 0],
       vender: [9, 0],
       prospectar: [6, 0],
       medir: [15, 0],

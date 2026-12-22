@@ -15,7 +15,7 @@
  * As telas de cada plano saem da MESMA régua da trava (`destinosDoPlano`):
  * o que o comparativo diz que sai é exatamente o que a trava recusaria.
  */
-import { destinosDoPlano } from "@/lib/cobranca/telas-do-plano";
+import { TELAS_LIVRES_DO_PLANO, destinosDoPlano } from "@/lib/cobranca/telas-do-plano";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import { NAV_CATALOG, NAV_GROUPS, type NavDestinationId } from "@/lib/navigation/catalogo";
 import { essencial, permitidos } from "@/lib/navigation/interface";
@@ -68,7 +68,6 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   // Automatizar com IA
   "/app/ai/agents": "automatizar",
   // A página do Vix (Standard em diante, como a lista de agentes).
-  "/app/ai/vix": "automatizar",
   "/app/ai/followups": "automatizar",
   "/app/ai/atendimento": "automatizar",
   "/app/ai/knowledge/sources": "automatizar",
@@ -136,9 +135,15 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/ai/runs": "ia_avancada",
 };
 
-/** As telas do seletor (o que quem administra vê nesta instalação, sem as essenciais). */
+/**
+ * As telas do seletor (o que quem administra vê nesta instalação), sem as
+ * essenciais nem as livres do plano (a página do Vix): essas valem em todo plano
+ * e não diferenciam um plano do outro.
+ */
 export function telasDoSeletor(modulos?: readonly ModuloOpcional[]) {
-  return permitidos(false, "admin", modulos).filter((d) => !essencial(d, "admin"));
+  return permitidos(false, "admin", modulos).filter(
+    (d) => !essencial(d, "admin") && !TELAS_LIVRES_DO_PLANO.includes(d.href as NavDestinationId),
+  );
 }
 
 /** As telas do SELETOR que o plano libera, na ordem do catálogo. */

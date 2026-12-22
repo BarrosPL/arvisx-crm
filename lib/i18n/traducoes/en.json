@@ -16354,5 +16354,6 @@
   "A implantação é conduzida por quem administra a empresa.": "Setup is run by whoever administers the company.",
   "Não consegui carregar o resumo agora. Tente de novo em instantes.": "I couldn't load the summary right now. Try again in a moment.",
   "Mostrar o resumo de manhã": "Show the summary in the morning",
-  "sem teste": "no test yet"
+  "sem teste": "no test yet",
+  "O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso, Ajuda e a página do Vix valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.": "What a company on this plan can use. Profile, security, team, plan and billing, Usage guide, Help and the Vix page apply to every plan. A screen outside the plan disappears from the menu and is refused by the server; nothing is deleted."
 }

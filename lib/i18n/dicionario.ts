@@ -24397,7 +24397,7 @@ export const DICIONARIO: Traducoes = {
   "Voltar ao início": { es: "Volver al inicio" },
   "Peça a quem administra a empresa para mudar o plano.": { es: "Pide a quien administra la empresa que cambie el plan." },
   "Telas liberadas no plano": { es: "Pantallas incluidas en el plan" },
-  "O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso e Ajuda valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.": { es: "Lo que puede usar la empresa de este plan. Perfil, seguridad, equipo, plan y facturación, Guía de uso y Ayuda valen en todos los planes. La pantalla fuera del plan desaparece del menú y el servidor la rechaza; no se borra nada." },
+  "O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso, Ajuda e a página do Vix valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.": { es: "Lo que puede usar la empresa de este plan. Perfil, seguridad, equipo, plan y facturación, Guía de uso, Ayuda y la página de Vix valen en todos los planes. La pantalla fuera del plan desaparece del menú y el servidor la rechaza; no se borra nada." },
   "Personalizada ({n} áreas)": { es: "Personalizada ({n} áreas)" },
   // ArvisX — teste de 7 dias e escolha do plano no Assinar (etapa 3)
   "Você começa com {n} dias de teste grátis. O plano você escolhe depois, em Plano e cobrança.": { es: "Empiezas con {n} días de prueba gratis. El plan lo eliges después, en Plan y facturación." },

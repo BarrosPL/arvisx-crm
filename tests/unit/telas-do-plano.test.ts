@@ -59,12 +59,15 @@ describe("o que cada plano libera", () => {
     );
   });
 
-  it("Essencial (simplificada) = o preset simplificada + as portas essenciais, e nada de IA", () => {
+  it("Essencial (simplificada) = o preset simplificada + as portas essenciais + a página do Vix, e nada de IA", () => {
     const lista = destinosDoPlano(ESSENCIAL)!;
     for (const h of DESTINOS_DA_SIMPLIFICADA) expect(lista).toContain(h);
     for (const h of PORTAS_ESSENCIAIS) expect(lista).toContain(h);
-    expect(lista.filter((h) => !DESTINOS_DA_SIMPLIFICADA.includes(h) && !(PORTAS_ESSENCIAIS as readonly string[]).includes(h))).toEqual([]);
+    // Decisão do dono (22/12/2026): a porta do Vix vale em todo plano, sem marcar em /admin/cobranca.
+    expect(lista.filter((h) => !DESTINOS_DA_SIMPLIFICADA.includes(h) && !(PORTAS_ESSENCIAIS as readonly string[]).includes(h))).toEqual(["/app/ai/vix"]);
+    // ...e ela NÃO conta como "o plano tem IA": o motor lê esta pergunta.
     expect(planoIncluiGrupo(ESSENCIAL, "ia")).toBe(false);
+    expect(planoIncluiIaParaOMotor(ESSENCIAL)).toBe(false);
     expect(planoLibera(ESSENCIAL, "/app/campaigns")).toBe(false);
   });
 

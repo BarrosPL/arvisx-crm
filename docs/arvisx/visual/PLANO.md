@@ -2386,9 +2386,9 @@ Desvios desta rodada:
 
 | Antes (protótipo) | Agora |
 |---|---|
-| Aba "Estados e ações" em `#/ia/vix` | Não entrou: é a vitrine dos estados do painel (botões de demonstração, sem função); os mesmos estados aparecem no próprio HUD. Decisão do dono se quer a aba |
+| Aba "Estados e ações" em `#/ia/vix` | Não entrou: é a vitrine dos estados do painel (botões de demonstração, sem função); os mesmos estados aparecem no próprio HUD. **Desvio aprovado pelo dono em 22/12** |
 | "Ver na tela (protótipo)" e o cartão "Fechamento" na aba Implantação | Não entraram: são cenas do protótipo; o fechamento real aparece no HUD quando a implantação termina |
-| Página do Vix nos planos | `/app/ai/vix` é página livre na trava de telas do plano (`PAGINAS_LIVRES`): quem decide é a trava do Vix. O cartão no hub segue a lista do plano (degrau Standard em `tests/helpers/distribuicao-dos-planos.ts`); planos com lista explícita precisam ganhar a tela em /admin/cobranca para o cartão aparecer |
+| Página do Vix nos planos | **Decisão do dono (22/12): vale em todo plano.** `/app/ai/vix` é página livre (`PAGINAS_LIVRES`) e entra na lista de todo plano (`TELAS_LIVRES_DO_CATALOGO` em `destinosDoPlano`), como as essenciais: o cartão aparece no hub de IA de todo plano, inclusive os de lista fixa, e o editor de /admin/cobranca não a mostra para marcar. Não conta como "o plano tem IA" (`planoIncluiGrupo`), então o motor de IA não liga por causa dela. Efeito: no Essencial o hub de IA abre só com o cartão do Vix, e o grupo Agente de IA do menu mostra só o Vix |
 | Selo do modelo no cartão do agente com o nível ("Equilibrado") | O modelo real ("anthropic · claude-sonnet-4-6"): o app não tem nível de modelo |
 | Editor do agente abre no modo simples com o aviso de ajustes avançados | Abre no avançado quando o agente já tem ajuste avançado (doc 434); sem ajuste, simples como no protótipo. O aviso usa o `Aviso` da casca |
 | Novo agente com chave sempre à vista, bases, passagem e follow-up no formulário | "Quem é este agente" (Nome, Descrição, Empresa de IA, Modelo) e "As instruções dele" (Instruções, Número conectado), como no protótipo; "Chave de acesso" só quando a empresa de IA pede; bases, passagem para pessoa e follow-up ficam no editor depois de criar |

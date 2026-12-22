@@ -49,6 +49,15 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
 };
 
 /**
+ * As telas do CATÁLOGO que também são livres (hoje só a página do Vix): o plano
+ * não decide, então elas entram em todo plano (`destinosDoPlano`) e não aparecem
+ * para marcar no editor de planos em /admin/cobranca. Decisão do dono, 22/12/2026.
+ */
+export const TELAS_LIVRES_DO_CATALOGO: readonly NavDestinationId[] = NAV_CATALOG.map((d) => d.href).filter(
+  (h) => h in PAGINAS_LIVRES,
+);
+
+/**
  * Páginas fora do catálogo que pertencem a uma tela dele (as filhas de um
  * prefixo do catálogo já herdam sozinhas; aqui só o que mora em outro caminho).
  */

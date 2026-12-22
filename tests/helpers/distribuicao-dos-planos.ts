@@ -22,7 +22,7 @@ export const ESSENCIAL = [
   "/app/lgpd/requests", // Organização › LGPD (obrigação legal: nunca fica de fora)
 ] as const;
 
-/** STANDARD — mais 27: automatizar com IA e organizar a operação (total 40). */
+/** STANDARD — mais 27: automatizar com IA e organizar a operação (total 40). A página do Vix vale em todo plano (fora do seletor). */
 export const STANDARD_A_MAIS = [
   "/app/radar", // Atendimento › Radar
   "/app/companies", // CRM › Empresas
@@ -39,7 +39,6 @@ export const STANDARD_A_MAIS = [
   "/app/ai/inbox", // Agente de IA › Alertas
   "/app/ai/cases/avisos", // Agente de IA › Aviso no WhatsApp
   "/app/ai/usage", // Agente de IA › Uso e orçamento
-  "/app/ai/vix", // Agente de IA › Vix (a página do assistente; a página em si é livre, a trava é a do Vix)
   "/app/activities", // Análise › Atividades
   "/app/settings/atendimento", // Organização › Distribuição de atendimento
   "/app/settings/recursos", // Organização › Recursos opcionais
