@@ -66,7 +66,7 @@ export function ProposalsSettingsClient() {
   // a seção "Propostas" num cartão com rodapé Descartar / Salvar alterações e,
   // embaixo, o atalho largo para os Modelos de proposta.
   return (
-    <div className="w-full space-y-4 lg:space-y-6">
+    <div className="w-full space-y-4">
       <CabecalhoDeConfigurar
         titulo={t("Propostas")}
         area={t("Propostas")}
@@ -74,7 +74,7 @@ export function ProposalsSettingsClient() {
         itens={CONFIGURAR_PROPOSTAS}
         atual="/app/settings/tenant/proposals"
       />
-      <h2 className="font-display text-lg font-semibold">{t("Propostas")}</h2>
+      <h2 className="pt-5 font-display text-lg font-semibold">{t("Propostas")}</h2>
       <section className="overflow-hidden rounded-lg border border-border bg-surface">
         <div className="space-y-5 p-5">
           <div className="flex items-center justify-between gap-4">
@@ -84,7 +84,7 @@ export function ProposalsSettingsClient() {
             <Switch id="proposals_enabled" checked={cfg.enabled} onCheckedChange={(v) => setCfg({ ...cfg, enabled: v })} />
           </div>
           <div className="space-y-1.5 lg:max-w-[50%]">
-            <Label htmlFor="proposals_valid_days">{t("Validade padrão (dias)")}</Label>
+            <Label htmlFor="proposals_valid_days" className="text-[13px] font-semibold">{t("Validade padrão (dias)")}</Label>
             <Input
               id="proposals_valid_days"
               type="number"
@@ -100,7 +100,7 @@ export function ProposalsSettingsClient() {
             </p>
           </div>
           <div className="space-y-1.5">
-            <Label htmlFor="proposals_conditions">{t("Condições padrão")}</Label>
+            <Label htmlFor="proposals_conditions" className="text-[13px] font-semibold">{t("Condições padrão")}</Label>
             <Textarea
               id="proposals_conditions"
               rows={4}

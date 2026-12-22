@@ -330,7 +330,14 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
       ) : (
         <>
           <div data-testid="numeros-das-propostas">
-<Contadores itens={contadores} rotulo={t("Números das propostas")} className="lg:grid-cols-[repeat(4,minmax(0,172px))]" />
+{/* No protótipo os quatro cartões têm a altura do que tem a linha "+12%"
+                (~102px) mesmo sem ela; sem nenhuma variação no app eles ficariam com
+                80px. O `min-h` reproduz a linha da grade do protótipo. */}
+            <Contadores
+              itens={contadores}
+              rotulo={t("Números das propostas")}
+              className="lg:grid-cols-[repeat(4,minmax(0,172px))] lg:[&>div]:min-h-[102px]"
+            />
           </div>
 
           {/* `.toolbar` do protótipo: busca à esquerda e os chips de situação. */}
