@@ -89,10 +89,10 @@ export function VazioDaAba({
           ? t("Conversas encerradas aparecem aqui e podem ser reabertas.")
           : t("Quando chegarem mensagens, elas aparecem aqui em tempo real.");
   return (
-    <div className="grid justify-items-center gap-3 px-6 py-10 text-center" data-testid="vazio-da-aba">
+    <div className="grid w-full self-start justify-items-center gap-3 px-6 pt-14 pb-10 text-center" data-testid="vazio-da-aba">
       <ArteDoVazio tipo={aba === "unassigned" ? "check" : "chat"} />
       <h2 className="font-display text-lg leading-tight font-[650] text-text">{titulo}</h2>
-      <p className="max-w-[40ch] text-sm text-text-muted">{texto}</p>
+      <p className="max-w-[340px] text-[15px] leading-[1.45] text-text-muted">{texto}</p>
       {onVerTodas && aba !== "all" ? (
         <div className="mt-2 flex flex-wrap justify-center gap-2">
           <Button type="button" variant="outline" onClick={onVerTodas}>

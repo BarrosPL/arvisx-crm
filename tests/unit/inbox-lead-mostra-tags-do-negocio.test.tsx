@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
@@ -71,33 +71,39 @@ function resposta(leads: unknown[]) {
 beforeEach(() => get.mockReset());
 
 describe("painel do inbox — tags do negócio", () => {
-  it("com um negócio só, mostra as tags do negócio junto de funil e etapa", async () => {
+  // Rodada de fidelidade (22/12): as tags do lead moram na seção "Tags do lead"
+  // do protótipo, sobre o lead EM DESTAQUE (tocar noutro lead em "Leads
+  // recentes" troca o destaque e, com ele, as tags mostradas).
+  it("com um negócio só, a seção Tags do lead mostra as tags dele", async () => {
     get.mockResolvedValue(resposta([leadRow("l-1", ["cliente-vip", "tenis-corrida-01"])]));
     renderPainel();
 
-    const linha = await screen.findByTestId("inbox-lead-unico");
-    const tags = within(linha).getByTestId("inbox-lead-tags");
+    const secao = await screen.findByTestId("inbox-tags-do-lead");
+    const tags = await within(secao).findByTestId("inbox-lead-tags");
     expect(tags.textContent).toContain("tenis-corrida-01");
     expect(tags.textContent).toContain("cliente-vip");
   });
 
-  it("com vários negócios, cada um mostra as SUAS tags", async () => {
+  it("com vários negócios, a seção mostra as tags do lead escolhido", async () => {
     get.mockResolvedValue(resposta([leadRow("l-1", ["tenis-corrida-01"]), leadRow("l-2", ["ventilador-mesa-02"])]));
     renderPainel();
 
-    const um = await screen.findByTestId("inbox-lead-l-1");
-    const dois = screen.getByTestId("inbox-lead-l-2");
-    expect(within(um).getByTestId("inbox-lead-tags").textContent).toContain("tenis-corrida-01");
-    expect(um.textContent).not.toContain("ventilador-mesa-02");
-    expect(within(dois).getByTestId("inbox-lead-tags").textContent).toContain("ventilador-mesa-02");
+    const secao = await screen.findByTestId("inbox-tags-do-lead");
+    await within(secao).findByText("tenis-corrida-01");
+    expect(secao.textContent).not.toContain("ventilador-mesa-02");
+
+    fireEvent.click(screen.getByTestId("inbox-lead-l-2"));
+    const depois = screen.getByTestId("inbox-tags-do-lead");
+    await within(depois).findByText("ventilador-mesa-02");
+    expect(depois.textContent).not.toContain("tenis-corrida-01");
   });
 
-  it("negócio sem tags (ou tags nulas) não desenha a linha vazia", async () => {
+  it("negócio sem tags (ou tags nulas) diz que não há tags, sem chip vazio", async () => {
     get.mockResolvedValue(resposta([leadRow("l-1", null)]));
     renderPainel();
 
-    await screen.findByTestId("inbox-lead-unico");
-    expect(screen.queryByTestId("inbox-lead-tags")).toBeNull();
+    const secao = await screen.findByTestId("inbox-tags-do-lead");
+    expect(await within(secao).findByText("Sem tags.")).toBeTruthy();
   });
 
   it("a rota do painel traz a coluna tags do negócio", () => {

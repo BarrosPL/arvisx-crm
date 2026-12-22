@@ -44,6 +44,7 @@ import { ConversationTagsEditor } from "./ConversationTagsEditor";
 import { ContactTagsEditor } from "./ContactTagsEditor";
 import { useUpdateContact } from "@/hooks/contacts/useUpdateContact";
 import { ChecklistDoCard } from "./ChecklistDoCard";
+import { TagsDoLead } from "./TagsDoLead";
 import { TarefasDaDemanda } from "./TarefasDaDemanda";
 import { FollowupDoContato } from "./FollowupDoContato";
 import { DialogoDosModulos } from "./DialogoDosModulos";
@@ -121,7 +122,7 @@ interface LeadRow {
   field_defs: CustomFieldDef[];
   funil_nome: string | null;
   etapa_nome: string | null;
-  /** Etiquetas do NEGÓCIO (`crm_leads.tags`) — só leitura aqui; ver `EtiquetasDoNegocio`. */
+  /** Etiquetas do NEGÓCIO (`crm_leads.tags`) — editáveis na seção `TagsDoLead`. */
   tags?: string[] | null;
   stage_id?: string;
   /** As etapas ativas do funil, na ordem do quadro (rota crm-summary). */
@@ -392,8 +393,7 @@ function SemLista({
  *
  * Título e valor já têm casa no dossiê. Quem atende descobre o dado
  * customizado (CPF, plano, endereço) aqui — e tinha de ir no Kanban gravar.
- * As tags do negócio aparecem aqui só para LER (`EtiquetasDoNegocio`); editar
- * continua no dossiê.
+ * As tags do negócio ficam na seção "Tags do lead" (`TagsDoLead`).
  */
 /**
  * O banco guarda `open`/`won`/`lost`; a tela mostrava a palavra crua (#943).
@@ -447,6 +447,67 @@ function iniciaisDoNome(nome: string): string {
   return `${primeira}${ultima}`.toUpperCase();
 }
 
+/**
+ * "LEADS RECENTES" — a lista do protótipo dentro de "Últimas compras e pedidos"
+ * (título à esquerda, valor à direita). Tocar num lead o põe em destaque (a
+ * escolha que antes morava no bloco do lead). Funil, etapa e status (#943)
+ * seguem na dica e no texto para leitor de tela: dois leads de mesmo título
+ * continuam distinguíveis.
+ */
+function LeadsRecentes({
+  leads,
+  ativoId,
+  onSelecionar,
+  moedaDaOrg,
+}: {
+  leads: LeadRow[];
+  ativoId: string | null;
+  onSelecionar: (id: string) => void;
+  moedaDaOrg: string;
+}) {
+  const t = useT();
+  const ativo = leads.find((l) => l.id === ativoId)?.id ?? leads[0]?.id;
+  return (
+    <div className="grid gap-1.5">
+      <h3 className="font-sans text-xs font-semibold text-text">{t("Leads recentes")}</h3>
+      <ul className="grid gap-0.5 text-xs">
+        {leads.map((l) => {
+          const onde = `${ondeEstaOLead(l)} · ${t(STATUS_DO_LEAD[l.status] ?? l.status)}`;
+          const recorrente = rotuloDaRecorrencia(l.recurring_value_cents, l.recurring_period, l.currency ?? "BRL", {
+            sufixo: t("/mês"),
+          });
+          return (
+            <li key={l.id}>
+              <button
+                type="button"
+                data-testid={`inbox-lead-${l.id}`}
+                aria-pressed={l.id === ativo}
+                title={onde}
+                onClick={() => onSelecionar(l.id)}
+                className={cn(
+                  "flex w-full min-w-0 items-baseline justify-between gap-2 rounded-sm py-0.5 text-left hover:bg-surface-elevated",
+                  l.id === ativo && "font-semibold",
+                )}
+              >
+                <span className="min-w-0 truncate">{l.title}</span>
+                <span className="sr-only">{onde}</span>
+                <span className="shrink-0 tabular-nums text-text-muted">
+                  {formatMoney(l.value_cents, l.currency ?? moedaDaOrg)}
+                  {recorrente && (
+                    <span className="ml-1" data-testid={`inbox-lead-recorrente-${l.id}`}>
+                      + {recorrente}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** "Funil · Etapa" — sem isto dois leads de mesmo título ficam idênticos (#943). */
 function ondeEstaOLead(l: LeadRow): string {
   return [l.funil_nome, l.etapa_nome].filter(Boolean).join(" · ");
@@ -472,29 +533,6 @@ function ondeEstaOLead(l: LeadRow): string {
  * spec de tela com `getBoundingClientRect`.
  */
 const CLASSES_DE_ONDE_ESTA = "line-clamp-2 text-muted-foreground";
-
-/**
- * As tags do NEGÓCIO, só leitura, junto de funil e etapa.
- *
- * O painel mostrava as tags do contato e as da conversa, e as do negócio não
- * apareciam em lugar nenhum da conversa: quem atendia procurava a etiqueta que
- * uma automação ou um fluxo de acompanhamento lê (a condição de etiqueta lê
- * `crm_leads.tags`) e concluía que ela não existia. Sem editor aqui de
- * propósito: três editores de tag no mesmo painel confundem mais do que
- * ajudam, e o do negócio já existe no dossiê.
- */
-function EtiquetasDoNegocio({ tags }: { tags: string[] | null | undefined }) {
-  const t = useT();
-  if (!tags || tags.length === 0) return null;
-  return (
-    <div data-testid="inbox-lead-tags" className="flex flex-wrap items-center gap-1 pt-0.5">
-      <span className="text-xs text-muted-foreground">{t("Tags do lead")}:</span>
-      {tags.map((tag) => (
-        <ChipDeEtiqueta key={tag} tag={tag} className="h-4 px-1.5 text-[10px]" />
-      ))}
-    </div>
-  );
-}
 
 /**
  * O LEAD EM DESTAQUE — a seção "Lead em destaque" do protótipo aprovado
@@ -523,7 +561,6 @@ function EtiquetasDoNegocio({ tags }: { tags: string[] | null | undefined }) {
 function LeadEmDestaque({
   leads,
   selecionadoId,
-  onSelecionar,
   onSalvo,
   podeLevarParaOutroFunil,
   podeEditarValor,
@@ -533,7 +570,8 @@ function LeadEmDestaque({
 }: {
   leads: LeadRow[];
   selecionadoId: string | null;
-  onSelecionar: (id: string) => void;
+  /** A escolha do lead em destaque mora em "Leads recentes" (seção de compras). */
+  onSelecionar?: (id: string) => void;
   onSalvo: () => void;
   /** Mesmo portão do Kanban (`pipeline.move_card`) — ver `LevarParaOutroFunil`. */
   podeLevarParaOutroFunil: boolean;
@@ -598,8 +636,6 @@ function LeadEmDestaque({
         <p className={cn(CLASSES_DE_ONDE_ESTA, "text-xs")} title={ondeEstaOLead(ativo)}>
           {ondeEstaOLead(ativo)} · {status(ativo)}
         </p>
-        {/* As tags do negócio junto do funil e da etapa, como antes. */}
-        <EtiquetasDoNegocio tags={ativo.tags} />
       </div>
 
       <ValorDoNegocio
@@ -678,47 +714,6 @@ function LeadEmDestaque({
         />
       </div>
 
-      {/* VÁRIOS NEGÓCIOS DO CONTATO: a escolha de qual fica em destaque. O
-          protótipo lista os leads em "Últimas compras e pedidos"; aqui a lista
-          escolhe, então mora junto do destaque que ela troca. */}
-      {leads.length > 1 && (
-        <div className="grid gap-1.5">
-          <h3 className="text-[13px] font-semibold text-text">{t("Leads recentes")}</h3>
-          <ul className="grid gap-1">
-            {leads.map((l) => {
-              const marcado = l.id === ativo.id;
-              return (
-                <li key={l.id}>
-                  <button
-                    type="button"
-                    data-testid={`inbox-lead-${l.id}`}
-                    aria-pressed={marcado}
-                    onClick={() => onSelecionar(l.id)}
-                    className={cn(
-                      "w-full rounded-md border p-2 text-left text-xs",
-                      marcado ? "border-accent bg-accent/10" : "border-border",
-                    )}
-                  >
-                    <div className="truncate font-medium">{l.title}</div>
-                    <div className={CLASSES_DE_ONDE_ESTA} title={ondeEstaOLead(l)}>
-                      {ondeEstaOLead(l)}
-                    </div>
-                    <EtiquetasDoNegocio tags={l.tags} />
-                    <div className="text-muted-foreground">
-                      {status(l)} · {formatMoney(l.value_cents, l.currency)}
-                      {recorrenteDoNegocio(l) && (
-                        <span className="ml-1" data-testid={`inbox-lead-recorrente-${l.id}`}>
-                          + {recorrenteDoNegocio(l)}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }
@@ -1175,14 +1170,19 @@ function CamposDoFunil({
   const cheios = fieldDefs.filter((fd) => temValor(fd.key));
   const vazios = fieldDefs.filter((fd) => !temValor(fd.key));
   const cabecalho = (
-    <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-tight font-semibold text-text">
+    <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] leading-tight font-semibold text-text">
       <span>{t("Campos do lead")}</span>
+      {/* Protótipo: a contagem à direita do título e o "Gerenciar campos" na
+          linha de baixo, também à direita. */}
       {fieldDefs.length > 0 && (
-        <span className="text-[13px] font-medium text-text-muted">
-          {t("{n} de {total} preenchidos")
-            .replace("{n}", String(cheios.length))
-            .replace("{total}", String(fieldDefs.length))}
-        </span>
+        <>
+          <span className="ml-auto text-[13px] font-medium text-text-muted">
+            {t("{n} de {total} preenchidos")
+              .replace("{n}", String(cheios.length))
+              .replace("{total}", String(fieldDefs.length))}
+          </span>
+          <span className="basis-full" aria-hidden />
+        </>
       )}
       {/* "Gerenciar campos" leva a Configurações › Funis, onde os campos de
           cada funil são criados e ordenados. */}
@@ -1745,7 +1745,7 @@ export function CRMSidePanel({
       onClick={() => setLeadDialogOpen(true)}
     >
       <Plus size={14} weight="regular" aria-hidden />
-      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo negócio")}
+      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo lead")}
     </Button>
   );
 
@@ -1977,11 +1977,6 @@ export function CRMSidePanel({
        (`current_demanda_id` continua apontando depois de "Encerrar demanda"). */
     tarefas: (
       <>
-        {/* O CHECKLIST DO CARD (#4717, FASE 1): o plano aplicado como lista
-            única do negócio, com estado, autor e progresso. Vem ANTES da lista
-            de tarefas porque é a visão do atendimento inteiro — a tarefa é o
-            item dela. A seção se auto-oculta quando nenhum plano foi aplicado. */}
-        <ChecklistDoCard leadId={negocioAtivoId} podeEditar={podeCriarTarefa} />
         <TarefasDaDemanda
           demandaId={demandas?.find((d) => d.id === conversation.current_demanda_id)?.id ?? null}
           contactId={contactId}
@@ -2125,9 +2120,18 @@ export function CRMSidePanel({
         {contactId && !contact?.is_anonymized ? <UltimasComprasDoContato contactId={contactId} /> : null}
         {pedidosNasCompras && visivel("pedidos") ? (
           <div data-modulo="pedidos" data-testid="inbox-pedidos" className="grid gap-2">
-            <h3 className="text-xs font-semibold text-text">{t("Pedidos recentes")}</h3>
+            <h3 className="font-sans text-xs font-semibold text-text">{t("Pedidos recentes")}</h3>
             {listaDePedidos}
           </div>
+        ) : null}
+        {/* "Leads recentes" do protótipo: tocar num lead o põe em destaque. */}
+        {!sectionsLoading && leads && leads.length > 0 ? (
+          <LeadsRecentes
+            leads={leads}
+            ativoId={leadAtivoId}
+            onSelecionar={setLeadAtivoId}
+            moedaDaOrg={activeOrg?.currency ?? MOEDA_PADRAO}
+          />
         ) : null}
       </SecaoDoPainel>
     ),
@@ -2194,6 +2198,18 @@ export function CRMSidePanel({
        (activity-vocabulary), nunca o tipo cru: a tela e o banco divergiram
        justamente por manter duas listas. Marcador por ator, forma e não cor
        (§5). */
+    /* "TAGS DO LEAD" e "CHECKLIST DO CARD" (protótipo, depois da atividade):
+       as tags de `crm_leads` do lead em destaque e o plano aplicado a ele
+       (#4717). Sem plano, o checklist mostra o vazio do protótipo. */
+    "tags-do-lead": (
+      <TagsDoLead
+        leadId={sectionsLoading ? null : negocioAtivoId}
+        tags={leads?.find((l) => l.id === negocioAtivoId)?.tags}
+        podeEditar={podeEditarValor && !readonly}
+        onSalvo={recarregar}
+      />
+    ),
+    checklist: <ChecklistDoCard leadId={negocioAtivoId} podeEditar={podeCriarTarefa} />,
     atividade: (
       <SecaoDoPainel id="atividade" testId="inbox-atividade" titulo={t("Atividade")}>
         {sectionsLoading ? (

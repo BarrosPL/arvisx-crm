@@ -208,7 +208,7 @@ test("fechar canal preserva demanda, desfecho explícito e nova entrada volta à
     // nova custaria mais um login e mais um seed ao relógio do CI.
     // O botão mora na seção "Lead em destaque" (protótipo).
     await abrirSecaoDoBloco(page, "leads");
-    await expect(page.getByRole("button", { name: "Novo negócio", exact: true })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Novo lead", exact: true })).toBeVisible();
     await abrirSecaoDoBloco(page, "demandas");
     // Fechar não é mais `window.confirm()` (bloqueado em iframe, ignora o
     // tema) — é o `AlertDialog` da casa. O botão que abre e o que confirma

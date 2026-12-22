@@ -14,6 +14,8 @@ import { mesmoDiaDaLista, rotuloDoDiaDaLista } from "@/lib/inbox/dias-da-lista";
 
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 
+import { cn } from "@/lib/utils";
+
 import { ConversationListItem } from "./ConversationListItem";
 import type { InboxTab } from "./InboxFilters";
 import { VazioDaAba } from "./VazioDaAba";
@@ -276,7 +278,7 @@ export function ConversationList({
   const filtrosAtivos = filtrosAuxiliaresAtivos(filters);
   if (items.length === 0 && filtrosAtivos.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
+      <div className={cn("flex h-full justify-center", aba ? "items-start" : "items-center p-6")}>
         {aba ? <VazioDaAba aba={aba} onVerTodas={onVerTodas} /> : <EmptyInbox />}
       </div>
     );

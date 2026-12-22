@@ -19121,6 +19121,10 @@ export const DICIONARIO: Traducoes = {
   // `tests/unit/cartao-da-passagem.test.ts`. Acrescentadas no FIM do bloco.
   "Por que a IA passou para você": { es: "Por qué la IA te pasó la conversación" },
   "A IA passou a conversa para a equipe": { es: "La IA pasó la conversación al equipo" },
+  "Não foi possível salvar as tags do lead.": { es: "No se pudieron guardar las etiquetas del lead." },
+  "Adicionar tag ao lead": { es: "Agregar etiqueta al lead" },
+  "Sem leads.": { es: "Sin leads." },
+  "Nenhum plano de tarefas aplicado neste card.": { es: "Ningún plan de tareas aplicado a esta tarjeta." },
   "Ninguém esperando na fila": { es: "Nadie esperando en la fila" },
   "Nada em {aba}": { es: "Nada en {aba}" },
   "Quando um cliente precisar de alguém da equipe, a conversa aparece aqui.": { es: "Cuando un cliente necesite a alguien del equipo, la conversación aparece aquí." },

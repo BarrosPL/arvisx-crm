@@ -300,6 +300,10 @@ Nenhuma função saiu; mudaram de lugar para o ponto mais próximo que o protót
 | Cartão da passagem (22/12) | "Por que a IA passou para você", ícone de robô; resumo depois das últimas palavras | "A IA passou a conversa para a equipe" (a passagem não grava o nome do agente), ícone da mão, ordem do protótipo. O motivo continua numa linha logo abaixo do título: a faixa do app mostra o motivo do silêncio, não o da passagem |
 | Usar como exemplo para a IA (22/12) | item do "…" sem dica | com dica curta (`title`), como os outros itens do menu |
 | Lista vazia (22/12) | "Sem conversas por aqui" em toda aba | o `empty()` do protótipo: arte da órbita, "Ninguém esperando na fila" / "Nada em <aba>", a frase de cada aba e "Ver todas as conversas" (some para quem não tem a aba Todas) |
+| Leads recentes (22/12, função que mudou de lugar) | lista de cartões dentro de "Lead em destaque" (título, funil · etapa, tags, status e valor) | a lista do protótipo dentro de "Últimas compras e pedidos": título e valor; tocar num lead continua escolhendo o lead em destaque (#943), com funil, etapa e status na dica e no texto do leitor de tela |
+| Tags do lead (22/12) | só leitura, "Tags do lead:" no pé do lead em destaque | seção própria do protótipo depois da Atividade: chip com "×" e "Adicionar tag", gravando em `crm_leads.tags` (o PATCH do lead que já existia, `tags_adicionar`/`tags_remover`) |
+| Checklist do card (22/12) | dentro de "Tarefas desta demanda"; sumia sem plano aplicado | seção própria depois de Anotações, como no protótipo; sem plano aplicado mostra o vazio com o botão "Planos de tarefa" (a ação mais próxima: é lá que o plano é montado) |
+| Botão de criar lead no painel (22/12) | "Novo negócio" | "Novo lead", como o protótipo (o título do diálogo é da frente funil-contatos) |
 
 Progresso (21/12, fim do dia): desktop 1440 conferido contra o protótipo com o banco completo das fotos (lista, conversa, painel, comentários). **Celular: aguarda protótipo mobile** — o que já mudou no celular nesta rodada fica; a troca do corte md→lg (InboxLayout, ConversationHeader, ConversationList, Composer, InboxFilters `matchMedia(768)`, porta "Ficha" de 768–1279) espera o protótipo exclusivo de celular.
 
@@ -2420,3 +2424,24 @@ Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 | Antes (protótipo) | Agora (app) | Por quê |
 | --- | --- | --- |
 | Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
+
+## Progresso da fidelidade — 22/12 (inbox)
+
+Branch `fidelidade/inbox`. As fotos vêm do workflow `fotos-visual`, com o banco completo da infra-fotos, a 1440, no claro e no escuro. Cada uma foi conferida lado a lado com a foto do protótipo (`app-cores.html?p=b-cinza-verde`).
+
+| Tela (app ↔ protótipo) | Estado | Run conferido / o que falta |
+|---|---|---|
+| `/app/inbox` ↔ `#/inbox` (lista) | IGUAL | run 50889658288 (21/12). O rodapé F1 do cartão é um desvio aprovado. |
+| `/app/inbox/<id>` ↔ `#/inbox/c/v1` (cabeçalho, faixas, composer) | IGUAL | run 50889658288. |
+| Fio rolado (passagem, imagem, áudio, notas) | IGUAL | run 51055895426, claro e escuro. O cartão de passagem segue a ordem do protótipo. A linha do motivo continua, porque o e2e `passagem-com-contexto` a exige. O selo fixo do dia ("HOJE") passa por cima do topo do cartão enquanto se rola, que é o comportamento do selo fixo. |
+| Painel do contato (topo até o Lead em destaque) | IGUAL | run 50889658288. |
+| Painel rolado (Demandas → Acervo) | em andamento | run 51055895426: Demandas, Agenda, Memória, Atividade, Ofertas e Acervo batem nos dois temas. Este push corrige quatro pontos que o run mostrou: a fonte dos títulos "Campos do lead" e "Pedidos recentes", a contagem dos campos à direita, o "Adicionar anotação" aceso como no protótipo, e as seções novas "Tags do lead" e "Checklist do card". "Leads recentes" foi para dentro de compras. Falta a foto do próximo run. |
+| Lista vazia (Arquivadas, Pessoal) ↔ `empty()` do protótipo | em andamento | run 51055895426: arte, título, frase e botão iguais. O bloco estava centrado na altura; agora fica no alto, com a largura de texto do protótipo. Falta a foto do próximo run. |
+| `/app/inbox/comentarios` ↔ `#/comentarios` | em andamento | Cabeçalho e filtros iguais. O seed das fotos ganhou conexões do Instagram e do Facebook, com 5 comentários, para fotografar o cartão no próximo run. |
+| Estado "carregando" | não começado | — |
+| Celular (390) | aguarda protótipo mobile | — |
+
+Pendências com outras frentes:
+
+- Título do diálogo "Novo lead" (`NewLeadDialog`): com a funil-contatos.
+- Interruptor desligado: a casca resolveu na e099d7943, mesclada aqui.

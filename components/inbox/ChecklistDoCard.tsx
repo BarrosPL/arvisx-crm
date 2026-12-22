@@ -1,8 +1,12 @@
 "use client";
 
+import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 
+import { Button } from "@/components/ui/button";
+
 import { useT } from "@/hooks/i18n/useT";
+import { Plus } from "@/lib/ui/icons";
 import type { ChecklistDoNegocio, ItemDoChecklist } from "@/lib/tarefas/checklist";
 
 import { SecaoDoPainel } from "./SecaoDoPainel";
@@ -94,8 +98,24 @@ function SecaoDoChecklist({ leadId, podeEditar }: { leadId: string; podeEditar: 
     }
   }
 
-  // Sem plano aplicado não há checklist: a seção simplesmente não existe.
-  if (!carregando && !falhou && !checklist) return null;
+  // Sem plano aplicado: o vazio do protótipo (a seção fica, como na lateral
+  // aprovada) com a ação mais próxima que existe — os planos de tarefa, onde a
+  // sequência é montada e de onde a automação a aplica ao card.
+  if (!carregando && !falhou && !checklist) {
+    return (
+      <SecaoDoPainel id="checklist" testId="inbox-checklist" titulo={t("Checklist do card")}>
+        <div className="grid gap-2" data-testid="inbox-checklist-vazio">
+          <p className="text-xs text-text-muted">{t("Nenhum plano de tarefas aplicado neste card.")}</p>
+          <Button asChild variant="ghost" size="sm" className="justify-self-start">
+            <Link href="/app/tasks/planos">
+              <Plus className="size-4" aria-hidden />
+              {t("Planos de tarefa")}
+            </Link>
+          </Button>
+        </div>
+      </SecaoDoPainel>
+    );
+  }
 
   const concluidos = checklist?.concluidos ?? 0;
   const total = checklist?.total ?? 0;

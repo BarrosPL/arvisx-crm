@@ -85,7 +85,11 @@ export const MODULOS_DA_LATERAL = [
   "compras",
   "pedidos",
   "atividade",
+  // Rodada de fidelidade (22/12): as tags do lead e o checklist do card como
+  // seções próprias, na ordem do protótipo (tags, anotações, checklist).
+  "tags-do-lead",
   "anotacoes",
+  "checklist",
   "hospedagem",
   "ofertas",
   "acervo",
@@ -121,6 +125,8 @@ export const ROTULO_DO_MODULO: Record<IdModuloDaLateral, string> = {
   ofertas: "Ofertas",
   pedidos: "Pedidos recentes",
   atividade: "Atividade",
+  "tags-do-lead": "Tags do lead",
+  checklist: "Checklist do card",
   acervo: "Perguntar ao acervo",
 };
 

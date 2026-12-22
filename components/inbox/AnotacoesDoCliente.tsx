@@ -216,8 +216,15 @@ ${nova.trim()}` : nova.trim();
                 size="sm"
                 variant="outline"
                 className="justify-self-start"
-                disabled={salvando || !nova.trim() || !cabeNoTeto}
-                onClick={() => void salvar(juntada)}
+                // Como no protótipo, o botão fica aceso: vazio, ele leva ao campo.
+                disabled={salvando || !cabeNoTeto}
+                onClick={() => {
+                  if (!nova.trim()) {
+                    document.querySelector<HTMLTextAreaElement>("[data-testid=nova-anotacao]")?.focus();
+                    return;
+                  }
+                  void salvar(juntada);
+                }}
                 data-testid="adicionar-anotacao"
               >
                 {t("Adicionar anotação")}
