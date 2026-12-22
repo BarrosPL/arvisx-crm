@@ -18,3 +18,8 @@
 /app/extensions
 /app/automacoes/followups
 /app/team
+/app/honorarios
+/app/comandas
+/app/operacao
+/app/integracao-dados
+/app/ads/meta
