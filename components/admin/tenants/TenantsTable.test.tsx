@@ -86,14 +86,14 @@ describe("atalhos da linha — os três botões", () => {
     expect(suspensao.tagName).toBe("BUTTON");
   });
 
-  it("Acompanhar e Editar NAVEGAM: são links para a página certa do tenant", () => {
+  it("Acompanhar NAVEGA; Editar abre a gaveta sobre a lista (protótipo, 22/12/2026)", () => {
     montar(linha({}));
 
     const acompanhamento = screen.getByLabelText("Acompanhar a saúde de Acme");
     expect(acompanhamento).toHaveAttribute("href", "/admin/tenants/11111111-1111-4111-8111-111111111111/health");
 
     const edicao = screen.getByLabelText("Editar os dados de Acme");
-    expect(edicao).toHaveAttribute("href", "/admin/tenants/11111111-1111-4111-8111-111111111111");
+    expect(edicao.tagName).toBe("BUTTON");
   });
 });
 

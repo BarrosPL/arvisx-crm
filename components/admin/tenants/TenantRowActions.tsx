@@ -8,6 +8,8 @@ import { useT } from "@/hooks/i18n/useT";
 import type { AdminTenantRow } from "@/hooks/useAdminTenants";
 import { SuspendDialog } from "./SuspendDialog";
 import { ReactivateDialog } from "./ReactivateDialog";
+import { EditTenantDialog } from "./EditTenantDialog";
+import { useTenantDetail } from "@/hooks/useTenantDetail";
 
 // ---------------------------------------------------------------------------
 // Props
@@ -46,7 +48,7 @@ interface TenantRowActionsProps {
  */
 export function TenantRowActions({ row }: TenantRowActionsProps) {
   const t = useT();
-  const [dialogo, setDialogo] = useState<null | "suspender" | "reativar">(null);
+  const [dialogo, setDialogo] = useState<null | "suspender" | "reativar" | "editar">(null);
 
   // Depois dos hooks, sempre: a regra do React não muda porque a linha não
   // tenha ações a oferecer.
@@ -85,14 +87,17 @@ export function TenantRowActions({ row }: TenantRowActionsProps) {
           </Link>
         </Button>
 
-        <Button variant="ghost" size="icon" className="size-8 lg:size-8" asChild>
-          <Link
-            href={`/admin/tenants/${row.id}`}
-            title={edicao}
-            aria-label={edicao}
-          >
-            <IconeDoAdmin nome="edit" pequeno />
-          </Link>
+        {/* O lápis abre "Editar dados" sobre a lista, como o protótipo
+            (`tenant-editar`): o MESMO diálogo da ficha do tenant. */}
+        <Button
+          variant="ghost"
+          size="icon"
+          className="size-8 lg:size-8"
+          title={edicao}
+          aria-label={edicao}
+          onClick={() => setDialogo("editar")}
+        >
+          <IconeDoAdmin nome="edit" pequeno />
         </Button>
 
         {porCobranca ? (
@@ -124,6 +129,7 @@ export function TenantRowActions({ row }: TenantRowActionsProps) {
           aberto — trinta linhas × dois diálogos montados seria sessenta
           mutações de react-query vivendo em toda carga da listagem, e os dois
           hooks exigem o QueryClient do provedor. */}
+      {dialogo === "editar" && <EditarTenantDaLista id={row.id} aoFechar={() => setDialogo(null)} />}
       {dialogo === "suspender" && (
         <SuspendDialog
           open
@@ -142,4 +148,15 @@ export function TenantRowActions({ row }: TenantRowActionsProps) {
       )}
     </>
   );
+}
+
+/**
+ * A linha da lista não traz a organização inteira; o diálogo pede a ficha do
+ * tenant (a mesma consulta da página de detalhe) e só abre quando ela chega.
+ */
+function EditarTenantDaLista({ id, aoFechar }: { id: string; aoFechar: () => void }) {
+  const { data } = useTenantDetail(id);
+  const organizacao = data?.data.organization;
+  if (!organizacao) return null;
+  return <EditTenantDialog open onClose={aoFechar} organization={organizacao} />;
 }

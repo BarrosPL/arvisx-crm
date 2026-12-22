@@ -252,8 +252,11 @@ async function main(): Promise<void> {
   // plano de fábrica. Módulos de tabela pela função real de instalação (a mesma
   // de /admin/modulos, com o dono do servidor como ator); módulos por chave na
   // `platform_config`; e as capacidades que a empresa liga em `settings`.
-  // Fora de propósito: `cobranca` e `agencias` (da instalação; mudam o que a
-  // organização enxerga) e `campanha_por_email` (ainda não ligável).
+  // Fora de propósito: `agencias` (da instalação; muda o que a organização
+  // enxerga) e `campanha_por_email` (ainda não ligável). A `cobranca` entrou em
+  // 22/12/2026 (decisão da rodada de fidelidade): sem ela /admin/cobranca dá 404
+  // e a tela não tem foto. Organização sem assinatura segue sem limite
+  // (`fn_limite_do_plano` devolve null), então as outras telas não mudam.
   await passo("módulos de tabela instalados", async () => {
     const tabela = [
       "honorarios",
@@ -299,6 +302,7 @@ async function main(): Promise<void> {
       "MODULO_REVISAO_POR_KM",
       "MODULO_MENU_DE_ATENDIMENTO",
       "MODULO_CATALOGO_POR_FEED",
+      "MODULO_COBRANCA",
     ];
     // As chaves vêm de CHAVE_DO_MODULO (lib/instalacao/modulos.ts); a que não
     // existir lá só fica sem efeito.
