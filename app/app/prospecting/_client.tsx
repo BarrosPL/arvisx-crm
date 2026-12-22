@@ -1068,7 +1068,7 @@ export function ProspectingClient() {
     if (excluiu) setConfirmandoExclusao(false);
   }
   return (
-    <main className="mx-auto flex w-full max-w-7xl flex-col gap-6 p-4 lg:p-8">
+    <main className="flex w-full flex-col gap-6">
       <CabecalhoDaTela
         titulo={t("Prospecção")}
         subtitulo={t("Encontre empresas, aborde aos poucos e acompanhe quem avança na conversa.")}
@@ -1728,7 +1728,8 @@ export function ProspectingClient() {
               )}
             </div>
             <div className="space-y-3">
-              {campanhasDaLista.length === 0 && (
+              {/* Sem campanha nenhuma, o vazio grande embaixo já diz tudo. */}
+              {campanhasDaLista.length === 0 && (verArquivadas || campaign) && (
                 <p className="text-xs text-muted-foreground">
                   {verArquivadas ? t("Nenhuma campanha arquivada.") : t("Nenhuma campanha aqui.")}
                 </p>
