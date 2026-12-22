@@ -15,6 +15,8 @@ import { mesmoDiaDaLista, rotuloDoDiaDaLista } from "@/lib/inbox/dias-da-lista";
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 
 import { ConversationListItem } from "./ConversationListItem";
+import type { InboxTab } from "./InboxFilters";
+import { VazioDaAba } from "./VazioDaAba";
 import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
@@ -62,6 +64,13 @@ interface Props {
    * protótipo. A linha só mostra o selo. Fica para não quebrar quem passa.
    */
   podeMarcarExemplo?: boolean;
+  /**
+   * A aba aberta: decide o vazio do protótipo ("Ninguém esperando na fila",
+   * "Nada em Arquivadas"…). Sem ela, o vazio genérico de antes.
+   */
+  aba?: InboxTab;
+  /** "Ver todas as conversas" do vazio: leva à aba Todas. */
+  onVerTodas?: () => void;
   podeAgirNaLinha?: (id: string) => boolean;
   /** Botão direito na linha. Ver `ConversationListItem`. */
   onMarcarLeitura?: (id: string, naoLida: boolean) => void;
@@ -86,6 +95,8 @@ export function ConversationList({
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
   onToqueLongoSelecao,
+  aba,
+  onVerTodas,
   podeAgirNaLinha,
   onMarcarLeitura,
   modoSelecao = false,
@@ -266,7 +277,7 @@ export function ConversationList({
   if (items.length === 0 && filtrosAtivos.length === 0) {
     return (
       <div className="flex h-full items-center justify-center p-6">
-        <EmptyInbox />
+        {aba ? <VazioDaAba aba={aba} onVerTodas={onVerTodas} /> : <EmptyInbox />}
       </div>
     );
   }

@@ -1357,6 +1357,20 @@ function InboxNoEscopo({
             onVisibleChange={handleVisibleChange}
             podeAgirNaLinha={podeAgir}
             onLimparFiltros={limparFiltrosAuxiliares}
+            aba={tab}
+            onVerTodas={
+              // A régua da aba Todas de `visibleInboxTabs` (InboxFilters): o
+              // atendente sem escopo amplo não tem a aba, então o vazio não
+              // oferece o botão.
+              activeOrg &&
+              !(
+                activeOrg.role === "agent" &&
+                activeOrg.visibility_mode !== "all" &&
+                activeOrg.visibility_mode !== "own_and_sector"
+              )
+                ? () => setFilterValue({ ...filterValue, tab: "all" })
+                : undefined
+            }
             selecionados={selecao.selecionados}
             onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
             // Toque longo no cartão (#5589): entra no modo seleção já marcando

@@ -19121,6 +19121,12 @@ export const DICIONARIO: Traducoes = {
   // `tests/unit/cartao-da-passagem.test.ts`. Acrescentadas no FIM do bloco.
   "Por que a IA passou para você": { es: "Por qué la IA te pasó la conversación" },
   "A IA passou a conversa para a equipe": { es: "La IA pasó la conversación al equipo" },
+  "Ninguém esperando na fila": { es: "Nadie esperando en la fila" },
+  "Nada em {aba}": { es: "Nada en {aba}" },
+  "Quando um cliente precisar de alguém da equipe, a conversa aparece aqui.": { es: "Cuando un cliente necesite a alguien del equipo, la conversación aparece aquí." },
+  "Conversas arquivadas ficam guardadas aqui, com todo o histórico.": { es: "Las conversaciones archivadas se guardan aquí, con todo el historial." },
+  "Conversas encerradas aparecem aqui e podem ser reabertas.": { es: "Las conversaciones cerradas aparecen aquí y se pueden reabrir." },
+  "Ver todas as conversas": { es: "Ver todas las conversaciones" },
   "Nenhuma compra ainda.": { es: "Ninguna compra todavía." },
   "Nova anotação": { es: "Nueva anotación" },
   "A anotação passa do limite de {n} caracteres.": { es: "La anotación supera el límite de {n} caracteres." },
