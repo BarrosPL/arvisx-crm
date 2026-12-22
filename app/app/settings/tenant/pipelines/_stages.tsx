@@ -1,11 +1,24 @@
 "use client";
-import { useEffect, useRef, useState, type KeyboardEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type ReactNode,
+} from "react";
 import { toast } from "sonner";
 import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd";
 import { format } from "date-fns";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Aviso } from "@/components/ui/aviso";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
@@ -34,9 +47,22 @@ import { ApiError } from "@/lib/api/types";
 import { ROTULO_DO_PASSO } from "@/lib/leads/agent-mapping";
 import { TETO_DA_DESCRICAO_DA_ETAPA } from "@/lib/leads/stage-editing";
 import type { TaxaDaEtapa } from "@/lib/metrics/taxa-da-etapa";
-import { Archive, CaretDown, CaretUp, DragHandle, Plus, Warning } from "@/lib/ui/icons";
+import {
+  Archive,
+  CaretLeft,
+  CaretRight,
+  DragHandle,
+  FlowArrow,
+  Plus,
+  Trash,
+  Trophy,
+  X,
+} from "@/lib/ui/icons";
 import { SeloDeAutoria } from "@/components/operacao/SeloDeAutoria";
 import { CorDaEtapa } from "./_cor-da-etapa";
+import { corDaEtapaValida } from "@/lib/leads/cor-da-etapa";
+import { cn } from "@/lib/utils";
+import { CampoDoForm, ChaveEmLinha, ComSufixo, RodapeDoForm, SecaoDoForm } from "./_form";
 import { useT } from "@/hooks/i18n/useT";
 
 import { mensagemDeErro } from "./_mapping";
@@ -68,19 +94,6 @@ export const ancoraDasEtapas = (pipelineId: string) => `etapas-${pipelineId}`;
 
 /** O papel de uma etapa no desfecho do negócio. `nenhum` é a maioria das colunas. */
 export type Papel = "nenhum" | "won" | "lost";
-
-/**
- * ⚠️ OS RÓTULOS SÓ FAZEM SENTIDO SOB O CABEÇALHO DA COLUNA («O que acontece
- * nesta coluna»), e é assim que foram escritos. A primeira versão dizia
- * «Nenhuma das duas» — correto em relação ao parágrafo do topo, e ilegível na
- * linha: um seletor solto dizendo "nenhuma das duas" faz o dono da clínica
- * perguntar "das duas o quê?". Se o cabeçalho sair, estes textos saem junto.
- */
-const ROTULO_DO_PAPEL: Readonly<Record<Papel, string>> = {
-  nenhum: "Nada especial",
-  won: "Aqui o cliente fecha",
-  lost: "Aqui o cliente desiste",
-};
 
 /** O valor do seletor de agente da etapa que quer dizer "nenhum" (o Select não aceita vazio). */
 const SEM_AGENTE = "__roteador__";
@@ -156,12 +169,15 @@ function passoPorEtapa(mapa: MapaDoAgente): Map<string, LeadStage> {
   return m;
 }
 
-/** "1 negócio", "4 negócios" — a tela recompõe a frase, então pluraliza como o servidor. */
+/**
+ * "1 lead", "4 leads" — a tela recompõe a frase, então pluraliza como o
+ * servidor. «Lead» é o nome que o protótipo dá ao card nesta tela.
+ */
 export function contagemDeNegocios(
   n: number,
   t: (texto: string) => string = (texto) => texto,
 ): string {
-  return `${n} ${n === 1 ? t("negócio") : t("negócios")}`;
+  return `${n} ${n === 1 ? t("lead") : t("leads")}`;
 }
 
 /**
@@ -189,51 +205,9 @@ type Arquivamento = {
   erro: string | null;
 };
 
-/**
- * As larguras das colunas, em UM lugar só.
- *
- * O cabeçalho e a linha precisam medir igual — divergência faz cada rótulo
- * nomear a coluna errada, e nenhum teste pega isso (a prova mede o alinhamento
- * no navegador, mas só depois de alguém rodá-la). Constante compartilhada torna
- * a divergência impossível em vez de indetectável.
- */
-// ⚠️ AS CLASSES SÃO LITERAIS INTEIRAS, com o prefixo `sm:` incluído: o Tailwind
-// varre o texto-fonte, então `sm:${...}` montado por interpolação NÃO gera CSS.
-// E o prefixo é o certo de qualquer jeito — no celular a linha empilha e largura
-// fixa espremeria os controles.
-const LARGURA = {
-  // A alça do arrasto e o número da coluna. Sem `sm:` de propósito: no celular
-  // a linha empilha e os dois continuam juntos, em cima de tudo.
-  posicao: "w-12",
-  chance: "sm:w-[124px]",
-  ordem: "sm:w-[76px]",
-  papel: "sm:w-56",
-  arquivar: "sm:w-[104px]",
-} as const;
-
-/**
- * O texto de cada rótulo, em UM lugar só — porque ele aparece em DOIS.
- *
- * No desktop, como cabeçalho de coluna; no celular, em cima de cada controle da
- * linha empilhada. Duas cópias divergiriam e o celular ficaria com o texto
- * antigo, que é exatamente o defeito que estes rótulos existem para consertar.
- */
-export const ROTULO = {
-  nome: "Nome da coluna (clique para renomear)",
-  chance: "Chance de fechamento (0 a 100)",
-  ordem: "Ordem",
-  papel: "O que acontece nesta coluna",
-  /**
-   * #4836 — o campo que faltava: o agente já LIA `crm_stages.description`
-   * (`crm_list_stages`), mas nenhuma tela escrevia nele. A frase diz QUEM lê o
-   * texto, porque "critério" sozinho parece nota interna.
-   */
-  criterio: "Critério da etapa (quando um negócio entra aqui)",
-} as const;
-
 /** A ajuda curta abaixo do campo — o que o assistente faz com o texto. */
 export const AJUDA_DO_CRITERIO =
-  "O assistente lê este texto para decidir quando mover o negócio para esta etapa.";
+  "O assistente lê este texto para decidir quando mover o lead para esta etapa.";
 
 /**
  * A frase da taxa histórica (issue #1753) — a CONTAGEM com a amostra à vista.
@@ -255,7 +229,7 @@ export function fraseDaTaxa(
   t: (texto: string) => string = (texto) => texto,
 ): string {
   if (taxa.total === 0 || taxa.percentual === null) {
-    return t("Sem dados no período — nenhum negócio encerrado passou por esta etapa.");
+    return t("Sem dados no período — nenhum lead encerrado passou por esta etapa.");
   }
   const passaram = `${contagemDeNegocios(taxa.total, t)} ${
     taxa.total === 1
@@ -341,12 +315,12 @@ export function fraseDosFluxosDaEtapa(
 
 /**
  * A contagem ao lado do campo de probabilidade, com o convite só quando a
- * amostra sustenta.
+ * amostra sustenta — no protótipo, a dica do campo: «Usar 46%?» e a amostra.
  *
- * ⚠️ NADA GRAVA SOZINHO — este componente só CHAMA `aoAceitar`, que é o
- * mesmo `aplicar(etapa.id, { win_probability })` de digitar no campo. A
- * decisão continua sendo de quem opera, e é por isso que a proposta não toca
- * em `crm_lead_scores` nem em nenhuma outra tabela.
+ * ⚠️ NADA GRAVA SOZINHO — este componente só CHAMA `aoAceitar`, que põe o
+ * número no campo da chance; quem grava é o «Salvar etapa». A decisão continua
+ * sendo de quem opera, e é por isso que a proposta não toca em
+ * `crm_lead_scores` nem em nenhuma outra tabela.
  */
 function SugestaoDeTaxa({
   taxa,
@@ -354,6 +328,8 @@ function SugestaoDeTaxa({
   fim,
   truncado,
   desabilitado,
+  fraseDeTempo,
+  tempoTestId,
   aoAceitar,
 }: {
   taxa: TaxaDaEtapa;
@@ -362,35 +338,102 @@ function SugestaoDeTaxa({
   /** A leitura bateu o teto da rota: o número é parte do período, não todo. */
   truncado: boolean;
   desabilitado: boolean;
+  /** Quem está NA etapa agora (#2032) — outra população, dita à parte. */
+  fraseDeTempo: string | null;
+  tempoTestId: string;
   aoAceitar: (valor: number) => void;
 }) {
   const t = useT();
   const sugestao = taxa.sugestao;
   return (
-    <div className="space-y-1">
-      <p className="text-xs leading-snug text-text-muted" data-testid={`taxa-${taxa.etapa_id}`}>
-        {fraseDaTaxa(taxa, t)} {periodoDaTaxa(inicio, fim, t)}
-        {truncado ? ` ${t("Amostra limitada: este número cobre só parte do período.")}` : ""}
-      </p>
+    <span>
       {sugestao !== null ? (
         <Button
-          variant="outline"
+          type="button"
+          variant="ghost"
           size="sm"
+          className="h-auto px-2 py-1 lg:h-auto"
           disabled={desabilitado}
           data-testid={`usar-taxa-${taxa.etapa_id}`}
           onClick={() => aoAceitar(sugestao)}
         >
           {t("Usar {chance}%?").replace("{chance}", String(sugestao))}
         </Button>
+      ) : null}{" "}
+      <span data-testid={`taxa-${taxa.etapa_id}`}>
+        {fraseDaTaxa(taxa, t)} {periodoDaTaxa(inicio, fim, t)}
+        {truncado ? ` ${t("Amostra limitada: este número cobre só parte do período.")}` : ""}
+      </span>
+      {fraseDeTempo ? (
+        <>
+          {" · "}
+          <span data-testid={tempoTestId}>{fraseDeTempo}</span>
+        </>
       ) : null}
-    </div>
+    </span>
   );
 }
+
+/** `.kb__icon`: o quadrado de 40px com o ícone, no fundo `surface-2`. */
+function IconeDaLinha({ children, cor }: { children: ReactNode; cor?: string }) {
+  return (
+    <span
+      className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-surface-elevated text-text-muted"
+      style={cor ? { color: cor } : undefined}
+      aria-hidden
+    >
+      {children}
+    </span>
+  );
+}
+
+/** Horas da janela → o número e a unidade que o campo mostra («5 dias», «30 horas»). */
+export function janelaParaCampo(horas: number | null | undefined): {
+  valor: string;
+  unidade: "dias" | "horas";
+} {
+  if (horas == null) return { valor: "", unidade: "dias" };
+  if (horas % 24 === 0) return { valor: String(horas / 24), unidade: "dias" };
+  return { valor: String(horas), unidade: "horas" };
+}
+
+/**
+ * O número e a unidade do campo → horas, na régua da rota (1 a 8760).
+ * `null` = vazio (a etapa volta ao padrão de 24 h); `"invalido"` = fora da régua.
+ */
+export function janelaDoCampo(valor: string, unidade: "dias" | "horas"): number | null | "invalido" {
+  const bruto = valor.trim().replace(",", ".");
+  if (bruto === "") return null;
+  const n = Number(bruto);
+  if (!Number.isFinite(n) || n <= 0) return "invalido";
+  const horas = unidade === "dias" ? n * 24 : n;
+  if (!Number.isInteger(horas) || horas < 1 || horas > 8760) return "invalido";
+  return horas;
+}
+
+/** Os dias da linha curta da lista: a mesma janela, sempre em dias (até uma casa). */
+export function diasDaJanela(horas: number | null | undefined): string {
+  if (horas == null) return "";
+  const dias = horas / 24;
+  return Number.isInteger(dias) ? String(dias) : String(Math.round(dias * 10) / 10).replace(".", ",");
+}
+
+const ROTULO_DO_PAPEL_NO_FORM: Readonly<Record<Papel, string>> = {
+  nenhum: "Normal",
+  won: "De fechamento (ganho)",
+  lost: "De perda",
+};
+
+type RascunhoDaLinha = { nome?: string; dias?: string };
+type EtapaNova = { chave: string; nome: string };
+type Confirmacao = { etapaId: string; papel: Papel; texto: string; patch: PatchDeEtapa };
 
 export function StagesSection({
   pipelineId,
   ancoraMapeamento,
   aoLerEtapas,
+  entre,
+  aoPedirMotivos,
 }: {
   pipelineId: string;
   /** Para onde mandar quem precisa desfazer o vínculo de uma etapa com o assistente. */
@@ -403,6 +446,13 @@ export function StagesSection({
    * nova que o que já tem.
    */
   aoLerEtapas?: (nomes: readonly string[], lidasEm: number) => void;
+  /**
+   * O que mora ENTRE a lista das etapas e o cartão «Etapas deste funil» — no
+   * protótipo, a busca dos funis (`K.toolbar` com «Buscar por nome ou etapa…»).
+   */
+  entre?: ReactNode;
+  /** «Motivos de perda» da linha Ganho/Perdido: abre o editor do funil nos motivos (admin). */
+  aoPedirMotivos?: () => void;
 }) {
   const t = useT();
   const consulta = useAgentMapping(pipelineId);
@@ -428,67 +478,92 @@ export function StagesSection({
   const [erro, setErro] = useState<
     { etapaId: string | null; texto: string; sobrePapel?: boolean } | null
   >(null);
-  const [confirmacao, setConfirmacao] = useState<{ etapaId: string; papel: Papel; texto: string } | null>(null);
+  const [confirmacao, setConfirmacao] = useState<Confirmacao | null>(null);
   const [arquivamento, setArquivamento] = useState<Arquivamento | null>(null);
-  const [nova, setNova] = useState<string | null>(null);
+  const [criando, setCriando] = useState<string | null>(null);
+  const [selecionadaId, setSelecionadaId] = useState<string | null>(null);
+  // ⚠️ A LISTA CURTA É UM FORMULÁRIO (protótipo `data-guard`): nome e dias de
+  // cada coluna ficam em rascunho até «Salvar etapas», e «Descartar» volta ao
+  // gravado. Um PATCH por tecla gravaria "P", "Pr", "Pro"… e dispararia a
+  // validação de nome duplicado no meio da digitação.
+  const [rascunho, setRascunho] = useState<Record<string, RascunhoDaLinha>>({});
+  const [novas, setNovas] = useState<EtapaNova[]>([]);
+  const [salvandoLista, setSalvandoLista] = useState(false);
+  const contadorDeNovas = useRef(0);
 
+  // A busca dos funis (`entre`) não espera as etapas: ela escolhe o funil, e
+  // não pode sumir enquanto este carrega ou falha.
   if (consulta.isError) {
     return (
-      <p className="text-sm text-text-muted" data-testid="etapas-erro-leitura">
-        {t("Não foi possível carregar as etapas deste funil agora. Recarregue a página.")}
-      </p>
+      <>
+        <p className="text-sm text-text-muted" data-testid="etapas-erro-leitura">
+          {t("Não foi possível carregar as etapas deste funil agora. Recarregue a página.")}
+        </p>
+        {entre}
+      </>
     );
   }
   if (!consulta.data) {
     return (
-      <p className="text-sm text-text-muted" data-testid="etapas-carregando">
-        {t("Carregando as etapas deste funil…")}
-      </p>
+      <>
+        <p className="text-sm text-text-muted" data-testid="etapas-carregando">
+          {t("Carregando as etapas deste funil…")}
+        </p>
+        {entre}
+      </>
     );
   }
 
   const etapas = consulta.data.etapas;
+  // Ganho e Perdido moram na linha fixa do fim da lista (protótipo): a lista
+  // numerada é a das colunas em aberto, na ordem do quadro.
+  const abertas = etapas.filter((e) => !e.is_won && !e.is_lost);
+  const ganho = etapas.find((e) => e.is_won) ?? null;
+  const perdido = etapas.find((e) => e.is_lost) ?? null;
   const passos = passoPorEtapa(consulta.data.mapeamento);
-  const ocupado = criar.isPending || editar.isPending || arquivar.isPending || consulta.isFetching;
+  const ocupado =
+    criar.isPending || editar.isPending || arquivar.isPending || consulta.isFetching || salvandoLista;
+  const selecionada =
+    etapas.find((e) => e.id === selecionadaId) ?? abertas[0] ?? etapas[0] ?? null;
 
-  function aplicar(etapaId: string, patch: PatchDeEtapa) {
+  function aplicar(etapaId: string, patch: PatchDeEtapa, aoGravar?: () => void) {
     if (Object.keys(patch).length === 0) return;
     setErro(null);
     setConfirmacao(null);
     // ⚠️ SÓ RECUSA DE PAPEL GANHA O LINK PARA O MAPEAMENTO. O vínculo com o
     // assistente é o que trava trocar ganho/perda; ele não tem nada a ver com
-    // nome duplicado nem com ordem. Condicionar o link a "esta linha tem passo"
-    // produzia o non sequitur "Já existe uma etapa chamada «Cancelado». Ir para
-    // o mapeamento do assistente."
+    // nome duplicado nem com ordem.
     const sobrePapel = patch.is_won !== undefined || patch.is_lost !== undefined;
     editar.mutate(
       { stageId: etapaId, patch },
       {
-        onSuccess: () => toast.success(t("Etapa atualizada.")),
+        onSuccess: () => {
+          toast.success(t("Etapa atualizada."));
+          aoGravar?.();
+        },
         onError: (e) => {
           const texto = mensagemDeErro(e, t);
           setErro({ etapaId, texto, sobrePapel });
-          // O blur que grava pode vir do clique que recolhe o funil (#4083): aí o
-          // aviso da linha nasce num corpo `hidden`, e o toast é o que fica à vista.
           toast.error(texto);
         },
       },
     );
   }
 
-  function escolherPapel(etapa: EtapaDoFunil, papel: Papel) {
-    const patch = patchDePapel(etapa, papel);
+  /** Salva a «Etapa selecionada» — pergunta antes quando o papel muda de lugar. */
+  function salvarSelecionada(etapa: EtapaDoFunil, patch: PatchDeEtapa, papel: Papel, aoGravar: () => void) {
     if (Object.keys(patch).length === 0) return;
-
     // ⚠️ O AVISO CITA A ETAPA QUE PERDE A MARCAÇÃO, e é a única informação que
     // importa aqui: "só uma pode" é regra abstrata; «Pago» é a coluna que vai
     // deixar de fechar negócio quando ele confirmar.
+    const mudaPapel = patch.is_won !== undefined || patch.is_lost !== undefined;
     const atual = etapas.find((e) => e.id !== etapa.id && (papel === "won" ? e.is_won : e.is_lost));
-    if ((papel === "won" || papel === "lost") && atual) {
+    if (mudaPapel && (papel === "won" || papel === "lost") && atual) {
       setErro(null);
       setConfirmacao({
         etapaId: etapa.id,
         papel,
+        patch,
         texto:
           papel === "won"
             ? `${t("Só uma etapa pode ser a de fechamento. Marcar esta desmarca")} «${atual.name}».`
@@ -496,7 +571,7 @@ export function StagesSection({
       });
       return;
     }
-    aplicar(etapa.id, patch);
+    aplicar(etapa.id, patch, aoGravar);
   }
 
   function pedirArquivamento(etapa: EtapaDoFunil, destino: string | null) {
@@ -506,6 +581,7 @@ export function StagesSection({
       {
         onSuccess: () => {
           setArquivamento(null);
+          if (selecionadaId === etapa.id) setSelecionadaId(null);
           toast.success(`«${etapa.name}» ${t("saiu do quadro.")}`);
         },
         onError: (e) => {
@@ -525,455 +601,578 @@ export function StagesSection({
   }
 
   // O arrasto (#4802) só diz de qual casa para qual: a conta do vizinho é a
-  // mesma das setas (`vizinhoAoSoltar`), e o pedido é o mesmo PATCH.
+  // mesma das setas (`vizinhoAoSoltar`), e o pedido é o mesmo PATCH. A lista é
+  // a das colunas em aberto — Ganho e Perdido ficam na linha fixa do fim.
   function aoSoltarEtapa(resultado: DropResult) {
     const { source, destination } = resultado;
     if (!destination || destination.index === source.index) return;
-    const etapa = etapas[source.index];
+    const etapa = abertas[source.index];
     if (!etapa) return;
-    aplicar(etapa.id, { depois_de: vizinhoAoSoltar(etapas, source.index, destination.index) });
+    aplicar(etapa.id, { depois_de: vizinhoAoSoltar(abertas, source.index, destination.index) });
   }
 
-  function criarEtapa() {
-    const nome = (nova ?? "").trim();
+  /** As setas na alça (protótipo): uma casa para cima ou para baixo, gravando na hora. */
+  function moverPelaAlca(e: KeyboardEvent<HTMLElement>, i: number) {
+    if (ocupado) return;
+    if (e.key === "ArrowUp" && i > 0) {
+      e.preventDefault();
+      aplicar(abertas[i]!.id, { depois_de: vizinhoAoMover(abertas, i, "subir") });
+    }
+    if (e.key === "ArrowDown" && i < abertas.length - 1) {
+      e.preventDefault();
+      aplicar(abertas[i]!.id, { depois_de: vizinhoAoMover(abertas, i, "descer") });
+    }
+  }
+
+  function mudarLinha(etapaId: string, campo: keyof RascunhoDaLinha, valor: string) {
+    setRascunho((antes) => ({ ...antes, [etapaId]: { ...antes[etapaId], [campo]: valor } }));
+  }
+
+  function descartarLista() {
+    setRascunho({});
+    setNovas([]);
+    setErro(null);
+  }
+
+  /** «Salvar etapas»: um PATCH por coluna que mudou, e um POST por coluna nova. */
+  async function salvarLista() {
+    const pedidos: Array<{ etapa: EtapaDoFunil; patch: PatchDeEtapa }> = [];
+    for (const etapa of abertas) {
+      const linha = rascunho[etapa.id];
+      if (!linha) continue;
+      const patch: PatchDeEtapa = {};
+      if (linha.nome !== undefined) {
+        const nome = linha.nome.trim();
+        if (nome && nome !== etapa.name) patch.name = nome;
+      }
+      if (linha.dias !== undefined && linha.dias.trim() !== diasDaJanela(etapa.expected_duration_hours)) {
+        const horas = janelaDoCampo(linha.dias, "dias");
+        if (horas === "invalido") {
+          toast.error(t("A janela de esfriando vai de 1 hora a 8760 horas (365 dias)."));
+          return;
+        }
+        if (horas !== (etapa.expected_duration_hours ?? null)) patch.expected_duration_hours = horas;
+      }
+      if (Object.keys(patch).length > 0) pedidos.push({ etapa, patch });
+    }
+    const nomesNovos = novas.map((n) => n.nome.trim()).filter((n) => n.length > 0);
+    if (pedidos.length === 0 && nomesNovos.length === 0) {
+      descartarLista();
+      return;
+    }
+    setErro(null);
+    setSalvandoLista(true);
+    try {
+      for (const { etapa, patch } of pedidos) {
+        try {
+          await editar.mutateAsync({ stageId: etapa.id, patch });
+        } catch (e) {
+          const texto = mensagemDeErro(e, t);
+          setErro({ etapaId: null, texto });
+          toast.error(texto);
+          return;
+        }
+      }
+      for (const nome of nomesNovos) {
+        try {
+          await criar.mutateAsync(nome);
+          toast.success(`«${nome}» ${t("entrou no fim do funil.")}`);
+        } catch (e) {
+          setErro({ etapaId: null, texto: mensagemDeErro(e, t) });
+          return;
+        }
+      }
+      if (pedidos.length > 0) toast.success(t("Etapa atualizada."));
+      descartarLista();
+    } finally {
+      setSalvandoLista(false);
+    }
+  }
+
+  function criarNoFim() {
+    const nome = (criando ?? "").trim();
     if (!nome) return;
     setErro(null);
     criar.mutate(nome, {
       onSuccess: () => {
-        setNova(null);
+        setCriando(null);
         toast.success(`«${nome}» ${t("entrou no fim do funil.")}`);
       },
       onError: (e) => setErro({ etapaId: null, texto: mensagemDeErro(e, t) }),
     });
   }
 
+  const arquivada = arquivamento ? (etapas.find((e) => e.id === arquivamento.etapaId) ?? null) : null;
+  const passoDaArquivada = arquivada ? (passos.get(arquivada.id) ?? null) : null;
+  const destinos = arquivada ? destinosPossiveis(etapas, arquivada.id) : [];
+  const confirmando = confirmacao ? (etapas.find((e) => e.id === confirmacao.etapaId) ?? null) : null;
+  const listaDaSelecionada =
+    selecionada && !selecionada.is_won && !selecionada.is_lost ? abertas : etapas;
+  const posicaoDaSelecionada = selecionada ? listaDaSelecionada.indexOf(selecionada) : -1;
+
   return (
-    <div className="scroll-mt-20 space-y-4" id={ancoraDasEtapas(pipelineId)} data-testid={`etapas-${pipelineId}`}>
-      <div className="space-y-1">
-        <h3 className="text-sm font-semibold">{t("Etapas deste funil")}</h3>
-        <p className="max-w-3xl text-sm leading-relaxed text-text-muted">
-          {t(
-            "Estas são as colunas do seu quadro, na ordem em que o cliente avança. Você pode renomear, criar, reordenar e arquivar.",
-          )}{" "}
-          {t("Para mudar a ordem, arraste a coluna pela alça ou use as setas.")}
-        </p>
-        <p className="max-w-3xl text-sm leading-relaxed text-text-muted">
-          {t("Duas colunas têm papel especial: a")} <strong>{t("de fechamento")}</strong>{" "}
-          {t("é onde o negócio vira venda, e a")} <strong>{t("de perda")}</strong>{" "}
-          {t(
-            "é onde ele se perde. Cada funil precisa de uma de cada — por isso a marcação se muda de lugar, não se apaga.",
-          )}
-        </p>
-      </div>
+    <>
+      {/* A busca (`entre`) fica SEMPRE na 2ª posição do fragmento, aqui e no
+          carregando/erro: o React a preserva quando as etapas chegam, e quem
+          está digitando não perde a caixa. */}
+      <>
+      <p className="text-[13px] text-text-subtle" id={`ajuda-das-etapas-${pipelineId}`}>
+        {t(
+          "Arraste pela alça ou use as setas do teclado na alça para mudar a ordem. Renomeie à vontade: o funil se adapta ao seu jeito de vender.",
+        )}
+      </p>
 
-      {/* ⚠️ O CABEÇALHO NÃO É ENFEITE. Sem ele a linha tem um campo de texto sem
-          rótulo, duas setas sem legenda e um seletor dizendo "Nada especial"
-          sobre coisa nenhuma — a dona da clínica precisa adivinhar o que cada
-          controle faz. No celular a linha EMPILHA e um cabeçalho de colunas não
-          alinha com nada: lá o mesmo texto vai em cima de cada controle
-          (`sm:hidden`, mesmas constantes). `aria-label` não substitui nenhum dos
-          dois — é invisível para quem enxerga. */}
-      {/* `border border-transparent`: a lista abaixo tem borda de 1px, que empurra
-          o conteúdo dela 1px para dentro. Sem a mesma borda aqui, cada rótulo
-          fica 1px à direita do controle que nomeia — medido, não estimado. */}
-      <div
-        className="hidden gap-3 border border-transparent px-4 text-xs font-medium text-text-muted sm:flex"
-        data-testid="etapas-cabecalho"
+      {/* ─── 1. A LISTA CURTA (`cfgEtapas`) ─────────────────────────────── */}
+      <form
+        className="rounded-md border border-border bg-surface"
+        noValidate
+        data-testid={`etapas-lista-${pipelineId}`}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void salvarLista();
+        }}
+        onReset={(e) => {
+          e.preventDefault();
+          descartarLista();
+        }}
       >
-        <span className={`${LARGURA.posicao} shrink-0`} />
-        <span className="min-w-0 flex-1">{t(ROTULO.nome)}</span>
-        <span className={`${LARGURA.chance} shrink-0`}>{t(ROTULO.chance)}</span>
-        <span className={`${LARGURA.ordem} shrink-0 text-center`}>{t(ROTULO.ordem)}</span>
-        <span className={`${LARGURA.papel} shrink-0`}>{t(ROTULO.papel)}</span>
-        <span className={`${LARGURA.arquivar} shrink-0`} />
-      </div>
-
-      {/* O arrasto é o mesmo desenho dos campos do card (#4043, `@hello-pangea/dnd`),
-          e as setas continuam porque arrastar sozinho exclui quem usa teclado.
-          Os invólucros ficam alinhados com a LISTA, sem reindentar a linha. */}
-      <DragDropContext onDragEnd={aoSoltarEtapa}>
-        <Droppable droppableId={`etapas-do-funil-${pipelineId}`}>
-          {(lista) => (
-      <ul
-        ref={lista.innerRef}
-        {...lista.droppableProps}
-        className="flex flex-col divide-y divide-border rounded-md border border-border"
-      >
-        {etapas.map((etapa, i) => {
-          const passo = passos.get(etapa.id) ?? null;
-          const taxa = corpoDasTaxas?.taxas.find((linha) => linha.etapa_id === etapa.id) ?? null;
-          const tempo =
-            corpoDasTaxas?.tempo_na_etapa?.etapas.find((linha) => linha.etapa_id === etapa.id) ??
-            null;
-          const fraseDeTempo = tempo ? fraseDeTempoNaEtapa(tempo, t) : null;
-          const fraseDosFluxos = fraseDosFluxosDaEtapa(etapa, t);
-          const erroDaLinha = erro?.etapaId === etapa.id ? erro.texto : null;
-          const confirmandoAqui = confirmacao?.etapaId === etapa.id ? confirmacao : null;
-          const arquivandoAqui = arquivamento?.etapaId === etapa.id ? arquivamento : null;
-          const destinos = destinosPossiveis(etapas, etapa.id);
-
-          return (
-            <Draggable
-              key={`${etapa.id}:${etapa.name}`}
-              draggableId={etapa.id}
-              index={i}
-              isDragDisabled={ocupado}
-            >
-            {(arrastavel, instantaneo) => (
-            <li
-              ref={arrastavel.innerRef}
-              {...arrastavel.draggableProps}
-              className={`flex flex-col gap-3 p-4${
-                instantaneo.isDragging ? " bg-surface shadow-md ring-1 ring-accent/40" : ""
-              }`}
-              data-testid={`etapa-${etapa.id}`}
-            >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                <span
-                  className={`flex ${LARGURA.posicao} shrink-0 items-center gap-1 text-xs tabular-nums text-text-muted`}
-                >
-                  <span
-                    {...arrastavel.dragHandleProps}
-                    aria-label={`${t("Arrastar para reordenar")} «${etapa.name}»`}
-                    data-testid={`arrastar-${etapa.id}`}
-                    className={ocupado ? "cursor-not-allowed opacity-50" : "cursor-grab"}
+        {/* O arrasto é o mesmo desenho dos campos do card (#4043, `@hello-pangea/dnd`),
+            e as setas na alça continuam porque arrastar sozinho exclui quem usa teclado. */}
+        <DragDropContext onDragEnd={aoSoltarEtapa}>
+          <Droppable droppableId={`etapas-do-funil-${pipelineId}`}>
+            {(lista) => (
+              <ol
+                ref={lista.innerRef}
+                {...lista.droppableProps}
+                className="m-0 list-none p-0"
+                aria-describedby={`ajuda-das-etapas-${pipelineId}`}
+              >
+                {abertas.map((etapa, i) => {
+                  const linha = rascunho[etapa.id] ?? {};
+                  return (
+                    <Draggable
+                      key={`${etapa.id}:${etapa.name}`}
+                      draggableId={etapa.id}
+                      index={i}
+                      isDragDisabled={ocupado}
+                    >
+                      {(arrastavel, instantaneo) => (
+                        <li
+                          ref={arrastavel.innerRef}
+                          {...arrastavel.draggableProps}
+                          className={cn(
+                            "flex min-h-14 items-center gap-2 border-b border-border bg-surface px-4 py-3",
+                            instantaneo.isDragging && "opacity-50",
+                          )}
+                          data-testid={`etapa-${etapa.id}`}
+                          onFocusCapture={() => setSelecionadaId(etapa.id)}
+                          onClick={() => setSelecionadaId(etapa.id)}
+                        >
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 shrink-0 cursor-grab lg:size-8"
+                            {...arrastavel.dragHandleProps}
+                            aria-label={t("Mover {nome}, posição {n} de {total}. Use seta para cima ou para baixo.")
+                              .replace("{nome}", etapa.name)
+                              .replace("{n}", String(i + 1))
+                              .replace("{total}", String(abertas.length))}
+                            aria-roledescription={t("item reordenável")}
+                            data-testid={`arrastar-${etapa.id}`}
+                            disabled={ocupado}
+                            onKeyDown={(e) => moverPelaAlca(e, i)}
+                          >
+                            <DragHandle size={16} aria-hidden />
+                          </Button>
+                          <span className="w-[18px] shrink-0 text-center font-mono text-[13px] text-text-subtle">
+                            {i + 1}
+                          </span>
+                          <Input
+                            value={linha.nome ?? etapa.name}
+                            maxLength={80}
+                            aria-label={`${t("Nome da etapa")} ${i + 1}`}
+                            data-testid={`nome-${etapa.id}`}
+                            disabled={ocupado}
+                            onChange={(e) => mudarLinha(etapa.id, "nome", e.target.value)}
+                            className="min-w-0 flex-1"
+                          />
+                          <label className="sr-only" htmlFor={`dias-${etapa.id}`}>
+                            {t("Dias para alerta de parado")}
+                          </label>
+                          <Input
+                            id={`dias-${etapa.id}`}
+                            value={linha.dias ?? diasDaJanela(etapa.expected_duration_hours)}
+                            inputMode="numeric"
+                            placeholder="1"
+                            title={t("Dias até avisar que o lead está parado")}
+                            data-testid={`dias-${etapa.id}`}
+                            disabled={ocupado}
+                            onChange={(e) => mudarLinha(etapa.id, "dias", e.target.value)}
+                            className="w-14 shrink-0 text-center"
+                          />
+                          <span className="hidden text-[13px] text-text-subtle sm:inline">
+                            {t("dias")}
+                          </span>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            className="size-8 shrink-0 lg:size-8"
+                            aria-label={`${t("Arquivar")} «${etapa.name}»`}
+                            data-testid={`arquivar-${etapa.id}`}
+                            disabled={ocupado}
+                            onClick={() => {
+                              setErro(null);
+                              setArquivamento({ etapaId: etapa.id, negocios: null, destino: null, erro: null });
+                            }}
+                          >
+                            <Trash size={16} aria-hidden />
+                          </Button>
+                        </li>
+                      )}
+                    </Draggable>
+                  );
+                })}
+                {lista.placeholder}
+                {novas.map((nova, j) => (
+                  <li
+                    key={nova.chave}
+                    className="flex min-h-14 items-center gap-2 border-b border-border bg-surface px-4 py-3"
+                    data-testid="etapa-nova-linha"
                   >
-                    <DragHandle size={16} aria-hidden />
-                  </span>
-                  {i + 1}.
-                </span>
-
-                {/* No empilhado, cada controle carrega o rótulo que no desktop
-                    vive no cabeçalho — mesmas constantes, `sm:hidden`. */}
-                <div className="min-w-0 flex-1 space-y-1">
-                  <span className="block text-xs font-medium text-text-muted sm:hidden">
-                    {t(ROTULO.nome)}
-                  </span>
-                  <NomeDaEtapa
-                    etapa={etapa}
-                    desabilitado={ocupado}
-                    aoConfirmar={(nome) => aplicar(etapa.id, { name: nome })}
-                  />
-                </div>
-
-                {/* A calibração da previsão (issue #1535). Ganho e perda valem
-                    100 e 0 NA REGRA, então o campo fica desabilitado ali —
-                    digitar um número seria uma promessa que a regra ignora. */}
-                <div className={`${LARGURA.chance} shrink-0 space-y-1`}>
-                  <span className="block text-xs font-medium text-text-muted sm:hidden">
-                    {t(ROTULO.chance)}
-                  </span>
-                  <ProbabilidadeDaEtapa
-                    key={`prob-${etapa.id}-${etapa.win_probability ?? "sem"}`}
-                    etapa={etapa}
-                    desabilitado={ocupado}
-                    aoConfirmar={(valor) => aplicar(etapa.id, { win_probability: valor })}
-                  />
-                  {/* Ganho e perda valem 100 e 0 NA REGRA, então não há
-                      calibração a sugerir ali — a contagem também não diria
-                      nada que a própria coluna já não diga. */}
-                  {corpoDasTaxas && taxa && !etapa.is_won && !etapa.is_lost ? (
-                    <SugestaoDeTaxa
-                      taxa={taxa}
-                      inicio={corpoDasTaxas.inicio}
-                      fim={corpoDasTaxas.fim}
-                      truncado={corpoDasTaxas.truncado}
-                      desabilitado={ocupado}
-                      aoAceitar={(valor) => aplicar(etapa.id, { win_probability: valor })}
+                    <span className="size-8 shrink-0" aria-hidden />
+                    <span className="w-[18px] shrink-0 text-center font-mono text-[13px] text-text-subtle">
+                      {abertas.length + j + 1}
+                    </span>
+                    <Input
+                      autoFocus
+                      value={nova.nome}
+                      maxLength={80}
+                      aria-label={`${t("Nome da etapa")} ${abertas.length + j + 1}`}
+                      data-testid="nova-etapa-nome"
+                      onFocus={(e) => e.currentTarget.select()}
+                      onChange={(e) =>
+                        setNovas((antes) =>
+                          antes.map((n) => (n.chave === nova.chave ? { ...n, nome: e.target.value } : n)),
+                        )
+                      }
+                      className="min-w-0 flex-1"
                     />
-                  ) : null}
-                  {/* #2032 — a etapa ATUAL, ao lado da taxa histórica (#1753),
-                      que é de OUTRA população: aquela mede quem passou na
-                      janela, esta quem está aqui agora. Ganho e perda ficam de
-                      fora porque lá a coluna não segura trabalho em curso — o
-                      tempo dela é tempo desde o desfecho, não espera. */}
-                  {!etapa.is_won && !etapa.is_lost && fraseDeTempo ? (
-                    <p
-                      className="text-xs leading-snug text-text-muted"
-                      data-testid={`tempo-etapa-${etapa.id}`}
-                    >
-                      {fraseDeTempo}
-                      {/* Este bloco não tem período: o corte é na leitura dos
-                          negócios abertos, e a frase diz isso — não a da taxa. */}
-                      {corpoDasTaxas?.tempo_na_etapa?.truncado
-                        ? ` ${t("Amostra limitada: este número cobre só parte dos negócios abertos do funil.")}`
-                        : ""}
-                    </p>
-                  ) : null}
-                </div>
-
-                {/* No empilhado o rótulo vai EM CIMA, como os outros dois: ao
-                    lado, ele desalinhava com as setas (medido no celular:
-                    rótulo em y=4893, setas em y=4883) e a linha ficava com três
-                    rótulos em duas convenções diferentes. */}
-                <div
-                  className={`flex flex-col gap-1 ${LARGURA.ordem} shrink-0 sm:flex-row sm:items-center sm:justify-center sm:gap-1`}
-                >
-                  <span className="text-xs font-medium text-text-muted sm:hidden">
-                    {t(ROTULO.ordem)}
-                  </span>
-                  <div className="flex items-center gap-1">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${t("Mover")} «${etapa.name}» ${t("uma coluna para trás")}`}
-                    data-testid={`subir-${etapa.id}`}
-                    disabled={i === 0 || ocupado}
-                    onClick={() =>
-                      aplicar(etapa.id, { depois_de: vizinhoAoMover(etapas, i, "subir") })
-                    }
-                  >
-                    <CaretUp size={16} aria-hidden />
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    aria-label={`${t("Mover")} «${etapa.name}» ${t("uma coluna para frente")}`}
-                    data-testid={`descer-${etapa.id}`}
-                    disabled={i === etapas.length - 1 || ocupado}
-                    onClick={() =>
-                      aplicar(etapa.id, { depois_de: vizinhoAoMover(etapas, i, "descer") })
-                    }
-                  >
-                    <CaretDown size={16} aria-hidden />
-                  </Button>
-                  </div>
-                </div>
-
-                <div className={`w-full shrink-0 space-y-1 ${LARGURA.papel} sm:space-y-0`}>
-                  <span className="block text-xs font-medium text-text-muted sm:hidden">
-                    {t(ROTULO.papel)}
-                  </span>
-                  <Select
-                    value={papelDaEtapa(etapa)}
-                    onValueChange={(v) => escolherPapel(etapa, v as Papel)}
-                    disabled={ocupado}
-                  >
-                    <SelectTrigger
-                      aria-label={`${t("Papel de")} «${etapa.name}» ${t("no funil")}`}
-                      data-testid={`papel-${etapa.id}`}
-                    >
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {(["nenhum", "won", "lost"] as const).map((p) => (
-                        <SelectItem key={p} value={p}>
-                          {t(ROTULO_DO_PAPEL[p])}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className={`${LARGURA.arquivar} shrink-0`}
-                  data-testid={`arquivar-${etapa.id}`}
-                  disabled={ocupado}
-                  onClick={() => {
-                    setErro(null);
-                    setArquivamento({ etapaId: etapa.id, negocios: null, destino: null, erro: null });
-                  }}
-                >
-                  <Archive size={16} className="mr-1" aria-hidden />
-                  {t("Arquivar")}
-                </Button>
-              </div>
-
-              {/* #4802 (item 2): a cor que o QUADRO já pintava e nenhuma tela
-                  escrevia. Mora aqui, na segunda linha, pelo mesmo motivo da
-                  janela abaixo: o cabeçalho já carrega nome, chance, ordem,
-                  papel e arquivar. Gravar aqui é gravar em `crm_stages.color`,
-                  a MESMA coluna que o `StageColumn` lê — pelo `PATCH` de etapa
-                  que já existia (auditado como os demais campos), não por um
-                  segundo caminho. */}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-                <span className="font-medium">{t("Cor da etapa")}</span>
-                <CorDaEtapa
-                  etapa={etapa}
-                  desabilitado={ocupado}
-                  aoEscolher={(cor) => aplicar(etapa.id, { color: cor })}
-                />
-              </div>
-
-              {/* #1532: a janela de "esfriando" é configuração da etapa, não
-                  coluna do quadro — ela mora aqui, na segunda linha, com
-                  rótulo próprio. Ganhar uma coluna no cabeçalho exigiria
-                  medir `LARGURA` em dois lugares e apertar uma linha que já
-                  carrega nome, chance, ordem, papel e arquivar. */}
-              <div className="flex flex-wrap items-center gap-2 text-xs text-text-muted">
-                <span className="font-medium">
-                  {t("Janela de esfriando (vazio = 24 h de padrão)")}
-                </span>
-                <JanelaDaEtapa
-                  key={`janela-${etapa.id}-${etapa.expected_duration_hours ?? "padrao"}`}
-                  etapa={etapa}
-                  desabilitado={ocupado}
-                  aoConfirmar={(valor) => aplicar(etapa.id, { expected_duration_hours: valor })}
-                />
-              </div>
-
-              {/* #4836 — O CRITÉRIO DA ETAPA. O agente já lia este texto
-                  (`crm_list_stages` devolve `description`), mas não havia onde
-                  escrevê-lo: `crm_stages.description` ficava `null` em todo funil
-                  criado pela tela e o assistente recebia "sem critério" em TODAS
-                  as etapas. Mora na segunda linha, como a janela de esfriando, e
-                  não no cabeçalho: a linha de cima já carrega cinco controles. */}
-              <DescricaoDaEtapa
-                key={`criterio-${etapa.id}-${etapa.description ?? "sem"}`}
-                etapa={etapa}
-                desabilitado={ocupado}
-                aoConfirmar={(valor) => aplicar(etapa.id, { description: valor })}
-              />
-
-              {/* Uma coluna que apareceu no quadro sem o dono ter criado precisa
-                  dizer de onde veio — senão o assistente muda o funil e a única
-                  pista fica no log que nenhuma tela lê. */}
-              <SeloDeAutoria
-                kind={etapa.last_change_actor_kind ?? null}
-                em={etapa.last_change_at ?? null}
-                className={`etapa-autoria-${etapa.id}`}
-              />
-
-              {/* #3603 — «quais fluxos disparam ao entrar aqui» é LEITURA: texto
-                  simples, sem botão nem seletor. O fluxo se configura no editor
-                  de follow-up; o funil só diz o que já está armado, para quem
-                  suspeita de mensagem automática ter onde conferir. A frase sai
-                  quando o campo não veio (ver `fraseDosFluxosDaEtapa`). */}
-              {fraseDosFluxos ? (
-                <p
-                  className="text-xs leading-snug text-text-muted"
-                  data-testid={`fluxos-de-${etapa.id}`}
-                >
-                  {fraseDosFluxos}
-                </p>
-              ) : null}
-
-              {/* Numa venda com pagamento na entrega o momento que pede ação é o
-                  pedido confirmado, não o ganho — e quem sabe qual etapa é essa é
-                  a organização. Ver a migration 0440. */}
-              <label className="flex items-center gap-2 text-xs text-text-muted">
-                <Switch
-                  checked={etapa.avisar_na_central === true}
-                  onCheckedChange={(v) => aplicar(etapa.id, { avisar_na_central: v })}
-                  disabled={ocupado}
-                  aria-label={`${t("Avisar a equipe na Central quando um negócio entrar em")} «${etapa.name}»`}
-                  data-testid={`avisar-${etapa.id}`}
-                />
-                {t("Avisar a equipe na Central quando um negócio entrar aqui")}
-              </label>
-
-              {/* A15: quando um negócio entra aqui, a conversa do contato passa para
-                  este agente, a partir da próxima mensagem do cliente. Sem escolha,
-                  a etapa não troca nada e o roteador decide, como sempre. */}
-              <div className="flex flex-col gap-1">
-                <span className="text-xs text-text-muted">{t("Agente que atende nesta etapa")}</span>
-                <Select
-                  value={etapa.agent_id ?? SEM_AGENTE}
-                  onValueChange={(v) => aplicar(etapa.id, { agent_id: v === SEM_AGENTE ? null : v })}
-                  disabled={ocupado}
-                >
-                  <SelectTrigger
-                    className="max-w-xs"
-                    aria-label={`${t("Agente que atende em")} «${etapa.name}»`}
-                    data-testid={`agente-${etapa.id}`}
-                  >
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value={SEM_AGENTE}>{t("O roteador decide")}</SelectItem>
-                    {agentes.map((a) => (
-                      <SelectItem key={a.id} value={a.id}>
-                        {a.name}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <p className="text-xs text-text-muted">
-                  {t(
-                    "Vale nos números com roteador de agentes que mantém o agente da conversa, para agentes que fazem parte dele.",
-                  )}
-                </p>
-              </div>
-
-              {passo && (
-                <p className="text-xs text-text-muted" data-testid={`passo-de-${etapa.id}`}>
-                  {t("O assistente usa esta etapa para")} «{t(ROTULO_DO_PASSO[passo])}».{" "}
-                  <a className="underline underline-offset-2" href={`#${ancoraMapeamento}`}>
-                    {t("Mudar isso")}
-                  </a>
-                </p>
-              )}
-
-              {confirmandoAqui && (
-                <Card
-                  className="flex flex-col gap-3 border-warning bg-warning-bg p-4"
-                  data-testid={`confirmar-papel-${etapa.id}`}
-                >
-                  <p className="text-sm leading-relaxed">{confirmandoAqui.texto}</p>
-                  <div className="flex gap-2">
+                    <span className="w-14 shrink-0" aria-hidden />
+                    <span className="hidden text-[13px] text-text-subtle sm:inline" aria-hidden>
+                      {t("dias")}
+                    </span>
                     <Button
-                      size="sm"
-                      data-testid={`confirmar-papel-sim-${etapa.id}`}
-                      onClick={() => aplicar(etapa.id, patchDePapel(etapa, confirmandoAqui.papel))}
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      className="size-8 shrink-0 lg:size-8"
+                      aria-label={`${t("Tirar")} «${nova.nome}»`}
+                      onClick={() => setNovas((antes) => antes.filter((n) => n.chave !== nova.chave))}
                     >
-                      {t("Marcar mesmo assim")}
+                      <Trash size={16} aria-hidden />
                     </Button>
-                    <Button size="sm" variant="ghost" onClick={() => setConfirmacao(null)}>
-                      {t("Cancelar")}
-                    </Button>
-                  </div>
-                </Card>
-              )}
+                  </li>
+                ))}
+              </ol>
+            )}
+          </Droppable>
+        </DragDropContext>
 
-              {arquivandoAqui && (
-                <Card
-                  className="flex flex-col gap-3 border-border p-4"
-                  data-testid={`arquivar-painel-${etapa.id}`}
-                >
-                  {arquivandoAqui.erro ? (
-                    <p className="text-sm leading-relaxed" data-testid={`arquivar-erro-${etapa.id}`}>
-                      {arquivandoAqui.erro}
-                    </p>
-                  ) : arquivandoAqui.negocios === null ? (
-                    <p className="text-sm leading-relaxed">
-                      {t("Arquivar")} «{etapa.name}»?{" "}
-                      {t(
-                        "A coluna sai do quadro e para de receber negócios novos. Nada é apagado — o histórico de quem passou por ela continua guardado —, mas",
-                      )}{" "}
-                      <strong>{t("não dá para trazer a coluna de volta por aqui")}</strong>.
-                    </p>
-                  ) : destinos.length === 0 ? (
+        {/* Ganho e Perdido: o fim do funil, sempre por último. Tocar abre a
+            etapa embaixo, em «Etapa selecionada», como as outras. */}
+        <div className="flex min-h-14 flex-wrap items-center gap-2 px-4 py-3">
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            data-testid="etapa-ganho"
+            disabled={!ganho}
+            onClick={() => ganho && setSelecionadaId(ganho.id)}
+          >
+            <IconeDaLinha cor="var(--color-success)">
+              <Trophy size={20} aria-hidden />
+            </IconeDaLinha>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{ganho?.name ?? t("Ganho")}</span>
+              <span className="block truncate text-[13px] text-text-subtle">
+                {t("Fim do funil, sempre por último")}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="flex min-w-0 flex-1 items-center gap-2 text-left"
+            data-testid="etapa-perdido"
+            disabled={!perdido}
+            onClick={() => perdido && setSelecionadaId(perdido.id)}
+          >
+            <IconeDaLinha cor="var(--color-error)">
+              <X size={20} aria-hidden />
+            </IconeDaLinha>
+            <span className="min-w-0">
+              <span className="block truncate font-semibold">{perdido?.name ?? t("Perdido")}</span>
+              <span className="block truncate text-[13px] text-text-subtle">
+                {t("Pede o motivo da perda")}
+              </span>
+            </span>
+          </button>
+          {aoPedirMotivos ? (
+            <Button type="button" variant="outline" size="sm" onClick={aoPedirMotivos}>
+              {t("Motivos de perda")}
+            </Button>
+          ) : null}
+        </div>
+
+        {erro?.etapaId === null && (
+          <div className="px-4 pb-3">
+            <Aviso tipo="warning" data-testid="etapas-erro">
+              {erro.texto}
+            </Aviso>
+          </div>
+        )}
+
+        <RodapeDoForm className="justify-between">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            data-testid="nova-etapa"
+            disabled={ocupado}
+            onClick={() => {
+              contadorDeNovas.current += 1;
+              setNovas((antes) => [
+                ...antes,
+                { chave: `nova-${contadorDeNovas.current}`, nome: t("Nova etapa") },
+              ]);
+            }}
+          >
+            <Plus size={16} aria-hidden />
+            {t("Nova etapa")}
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="reset" variant="outline" size="sm" disabled={ocupado} data-testid="descartar-etapas">
+              {t("Descartar")}
+            </Button>
+            <Button type="submit" size="sm" disabled={ocupado} data-testid="salvar-etapas">
+              {t("Salvar etapas")}
+            </Button>
+          </div>
+        </RodapeDoForm>
+      </form>
+
+      </>
+
+      {entre}
+
+      <>
+
+      {/* ─── 2. «ETAPAS DESTE FUNIL» E A «ETAPA SELECIONADA» ─────────────── */}
+      <div
+        className="scroll-mt-20 rounded-md border border-border bg-surface"
+        id={ancoraDasEtapas(pipelineId)}
+        data-testid={`etapas-${pipelineId}`}
+      >
+        <SecaoDoForm
+          titulo={t("Etapas deste funil")}
+          subtitulo={t(
+            "Estas são as colunas do seu quadro, na ordem em que o cliente avança. Você pode renomear, criar, reordenar e arquivar.",
+          )}
+        >
+          <p className="text-[13px] text-text-subtle">
+            {t("Para mudar a ordem, arraste a coluna pela alça ou use as setas.")}{" "}
+            {t("Duas colunas têm papel especial: a")} <b>{t("de fechamento")}</b>{" "}
+            {t("é onde o lead vira venda, e a")} <b>{t("de perda")}</b>{" "}
+            {t(
+              "é onde ele se perde. Cada funil precisa de uma de cada — por isso a marcação se muda de lugar, não se apaga.",
+            )}
+          </p>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid={selecionada ? `subir-${selecionada.id}` : undefined}
+              disabled={!selecionada || posicaoDaSelecionada <= 0 || ocupado}
+              onClick={() =>
+                selecionada &&
+                aplicar(selecionada.id, {
+                  depois_de: vizinhoAoMover(listaDaSelecionada, posicaoDaSelecionada, "subir"),
+                })
+              }
+            >
+              <CaretLeft size={16} aria-hidden />
+              {t("Mover uma coluna para trás")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid={selecionada ? `descer-${selecionada.id}` : undefined}
+              disabled={
+                !selecionada || posicaoDaSelecionada >= listaDaSelecionada.length - 1 || ocupado
+              }
+              onClick={() =>
+                selecionada &&
+                aplicar(selecionada.id, {
+                  depois_de: vizinhoAoMover(listaDaSelecionada, posicaoDaSelecionada, "descer"),
+                })
+              }
+            >
+              <CaretRight size={16} aria-hidden />
+              {t("Mover uma coluna para frente")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="acrescentar-etapa"
+              disabled={ocupado}
+              onClick={() => setCriando("")}
+            >
+              <Plus size={16} aria-hidden />
+              {t("Acrescentar etapa ao fim")}
+            </Button>
+          </div>
+        </SecaoDoForm>
+
+        {selecionada ? (
+          <EtapaSelecionada
+            // Remonta quando a etapa muda OU o servidor relê: rascunho velho
+            // nunca fica escondendo o que outra aba gravou.
+            key={`${selecionada.id}:${lidasEm}`}
+            etapa={selecionada}
+            passo={passos.get(selecionada.id) ?? null}
+            ancoraMapeamento={ancoraMapeamento}
+            agentes={agentes}
+            taxas={corpoDasTaxas}
+            ocupado={ocupado}
+            erro={erro?.etapaId === selecionada.id ? erro : null}
+            aoSalvar={(patch, papel, aoGravar) => salvarSelecionada(selecionada, patch, papel, aoGravar)}
+            aoArquivar={() => {
+              setErro(null);
+              setArquivamento({ etapaId: selecionada.id, negocios: null, destino: null, erro: null });
+            }}
+          />
+        ) : null}
+      </div>
+
+      {/* ─── A pergunta do papel (protótipo `M['etapa-papel']`) ─────────── */}
+      <Dialog open={confirmacao !== null} onOpenChange={(aberto) => !aberto && setConfirmacao(null)}>
+        <DialogContent data-testid={confirmacao ? `confirmar-papel-${confirmacao.etapaId}` : undefined}>
+          <DialogHeader>
+            <DialogTitle>
+              {confirmacao?.papel === "lost"
+                ? t("Marcar como etapa de perda?")
+                : t("Marcar como etapa de fechamento?")}
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm leading-relaxed">{confirmacao?.texto}</p>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setConfirmacao(null)}>
+              {t("Cancelar")}
+            </Button>
+            <Button
+              type="button"
+              data-testid={confirmacao ? `confirmar-papel-sim-${confirmacao.etapaId}` : undefined}
+              onClick={() => {
+                if (!confirmacao || !confirmando) return;
+                aplicar(confirmando.id, confirmacao.patch);
+              }}
+            >
+              {t("Marcar mesmo assim")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Acrescentar etapa ao fim (protótipo `M['etapa-nova']`) ─────── */}
+      <Dialog open={criando !== null} onOpenChange={(aberto) => !aberto && setCriando(null)}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>{t("Acrescentar etapa ao fim")}</DialogTitle>
+          </DialogHeader>
+          <CampoDoForm rotulo={t("Nome da nova etapa")} htmlFor={`nova-etapa-${pipelineId}`}>
+            <Input
+              id={`nova-etapa-${pipelineId}`}
+              autoFocus
+              value={criando ?? ""}
+              maxLength={80}
+              placeholder={t("Nome da nova coluna")}
+              data-testid="nova-etapa-dialogo"
+              onChange={(e) => setCriando(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") criarNoFim();
+              }}
+            />
+          </CampoDoForm>
+          {erro?.etapaId === null && <Aviso tipo="warning">{erro.texto}</Aviso>}
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" onClick={() => setCriando(null)}>
+              {t("Cancelar")}
+            </Button>
+            <Button
+              type="button"
+              data-testid="nova-etapa-criar"
+              disabled={ocupado || (criando ?? "").trim().length === 0}
+              onClick={criarNoFim}
+            >
+              {t("Criar")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      {/* ─── Arquivar etapa (protótipo `M['etapa-arquivar']`) ───────────── */}
+      <Dialog open={arquivamento !== null} onOpenChange={(aberto) => !aberto && setArquivamento(null)}>
+        <DialogContent data-testid={arquivada ? `arquivar-painel-${arquivada.id}` : undefined}>
+          {arquivada && arquivamento ? (
+            <>
+              <DialogHeader>
+                <DialogTitle>
+                  {t("Arquivar etapa")} “{arquivada.name}”
+                </DialogTitle>
+              </DialogHeader>
+              {arquivamento.erro ? (
+                <p className="text-sm leading-relaxed" data-testid={`arquivar-erro-${arquivada.id}`}>
+                  {arquivamento.erro}
+                </p>
+              ) : (
+                <>
+                  <p className="text-sm leading-relaxed">
+                    {t(
+                      "A coluna sai do quadro e para de receber leads novos. Nada é apagado — o histórico de quem passou por ela continua guardado —, mas",
+                    )}{" "}
+                    <b>{t("não dá para trazer a coluna de volta por aqui")}</b>.
+                  </p>
+                  {arquivamento.negocios === null ? null : destinos.length === 0 ? (
                     // Sem destino possível não há pergunta a fazer — e mandar
                     // escolher entre nada seria um beco sem saída.
-                    <p className="text-sm leading-relaxed" data-testid={`arquivar-sem-destino-${etapa.id}`}>
-                      {contagemDeNegocios(arquivandoAqui.negocios, t)}{" "}
-                      {arquivandoAqui.negocios === 1
+                    <Aviso tipo="warning" data-testid={`arquivar-sem-destino-${arquivada.id}`}>
+                      {contagemDeNegocios(arquivamento.negocios, t)}{" "}
+                      {arquivamento.negocios === 1
                         ? t("está nesta etapa e não há outra coluna em aberto para recebê-lo.")
-                        : t(
-                            "estão nesta etapa e não há outra coluna em aberto para recebê-los.",
-                          )}{" "}
-                      {t("Crie uma etapa antes de arquivar")} «{etapa.name}».
-                    </p>
+                        : t("estão nesta etapa e não há outra coluna em aberto para recebê-los.")}{" "}
+                      <b>
+                        {t("Crie uma etapa antes de arquivar")} «{arquivada.name}».
+                      </b>
+                    </Aviso>
                   ) : (
                     <>
-                      <p className="text-sm leading-relaxed" data-testid={`arquivar-pergunta-${etapa.id}`}>
-                        {contagemDeNegocios(arquivandoAqui.negocios, t)}{" "}
-                        {arquivandoAqui.negocios === 1
+                      <p className="text-[13px]" data-testid={`arquivar-pergunta-${arquivada.id}`}>
+                        {contagemDeNegocios(arquivamento.negocios, t)}{" "}
+                        {arquivamento.negocios === 1
                           ? t("está nesta etapa. Para onde ele vai?")
                           : t("estão nesta etapa. Para onde eles vão?")}
                       </p>
-                      <div className="sm:w-72">
+                      <CampoDoForm rotulo={`${t("Para onde vão os leads de")} ${arquivada.name}`}>
                         <Select
-                          value={arquivandoAqui.destino ?? ""}
-                          onValueChange={(v) =>
-                            setArquivamento({ ...arquivandoAqui, destino: v })
-                          }
+                          value={arquivamento.destino ?? ""}
+                          onValueChange={(v) => setArquivamento({ ...arquivamento, destino: v })}
                         >
                           <SelectTrigger
-                            aria-label={`${t("Para onde vão os negócios de")} «${etapa.name}»`}
-                            data-testid={`destino-${etapa.id}`}
+                            aria-label={`${t("Para onde vão os leads de")} «${arquivada.name}»`}
+                            data-testid={`destino-${arquivada.id}`}
                           >
                             <SelectValue placeholder={t("Escolha a etapa")} />
                           </SelectTrigger>
@@ -985,511 +1184,481 @@ export function StagesSection({
                             ))}
                           </SelectContent>
                         </Select>
-                      </div>
+                      </CampoDoForm>
                     </>
                   )}
-
                   {/* ⚠️ A SEGUNDA IRREVERSIBILIDADE, e ela era silenciosa.
                       `validarArquivamento` recusa arquivar a etapa de ganho/perda,
                       mas NÃO olha `agent_stage_hint`, e o DELETE não limpa o hint —
-                      `resolveDestinoDoAgente` procura o alvo com `!is_archived`,
-                      então arquivar simplesmente desliga esse passo do assistente.
-                      O mapeamento volta sozinho para «não mover o card», ninguém é
-                      avisado, e como a coluna não volta o vínculo só se refaz
-                      escolhendo OUTRA etapa. Avisar da coluna e calar sobre isto era
-                      contar metade. */}
-                  {passo && !arquivandoAqui.erro && (
-                    <p
-                      className="text-sm leading-relaxed text-warning-fg"
-                      data-testid={`arquivar-perde-passo-${etapa.id}`}
-                    >
-                      {t("Esta etapa é a que o assistente usa para")} «{t(ROTULO_DO_PASSO[passo])}».{" "}
+                      arquivar simplesmente desliga esse passo do assistente.
+                      Avisar da coluna e calar sobre isto era contar metade. */}
+                  {passoDaArquivada && (
+                    <Aviso tipo="warning" data-testid={`arquivar-perde-passo-${arquivada.id}`}>
+                      {t("Esta etapa é a que o assistente usa para")}{" "}
+                      <b>{minusculaNoComeco(t(ROTULO_DO_PASSO[passoDaArquivada]))}</b>.{" "}
                       {t(
                         "Arquivando, ele para de mover o card nesse passo até você escolher outra etapa em",
                       )}{" "}
-                      <a className="underline underline-offset-2" href={`#${ancoraMapeamento}`}>
-                        «{t("Para onde o card vai em cada passo")}»
-                      </a>
-                      .
-                    </p>
+                      <b>{t("Para onde o card vai em cada passo")}</b>.
+                      <div className="mt-2">
+                        <Button asChild type="button" variant="ghost" size="sm">
+                          <a href={`#${ancoraMapeamento}`} onClick={() => setArquivamento(null)}>
+                            {t("Ir para o mapeamento do assistente")}
+                          </a>
+                        </Button>
+                      </div>
+                    </Aviso>
                   )}
-
-                  <div className="flex gap-2">
-                    {!arquivandoAqui.erro && !(arquivandoAqui.negocios !== null && destinos.length === 0) && (
-                      <Button
-                        size="sm"
-                        data-testid={`arquivar-confirmar-${etapa.id}`}
-                        // Com negócios na etapa, arquivar sem destino não é
-                        // oferecido: perder o rastro deles não pode ser um
-                        // clique de distância.
-                        disabled={
-                          ocupado ||
-                          (arquivandoAqui.negocios !== null && !arquivandoAqui.destino)
-                        }
-                        onClick={() => pedirArquivamento(etapa, arquivandoAqui.destino)}
-                      >
-                        {arquivandoAqui.negocios === null
-                          ? t("Arquivar")
-                          : t("Mover os negócios e arquivar")}
-                      </Button>
-                    )}
-                    <Button size="sm" variant="ghost" onClick={() => setArquivamento(null)}>
-                      {arquivandoAqui.erro ? t("Fechar") : t("Cancelar")}
-                    </Button>
-                  </div>
-                </Card>
+                </>
               )}
-
-              {erroDaLinha && (
-                <Card
-                  className="flex items-start gap-3 border-warning bg-warning-bg p-4"
-                  data-testid={`etapa-erro-${etapa.id}`}
-                >
-                  <Warning size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
-                  <p className="text-sm leading-relaxed">
-                    {erroDaLinha}
-                    {passo && erro?.sobrePapel && (
-                      <>
-                        {" "}
-                        <a className="underline underline-offset-2" href={`#${ancoraMapeamento}`}>
-                          {t("Ir para o mapeamento do assistente")}
-                        </a>
-                        .
-                      </>
-                    )}
-                  </p>
-                </Card>
-              )}
-            </li>
-            )}
-            </Draggable>
-          );
-        })}
-        {lista.placeholder}
-      </ul>
-          )}
-        </Droppable>
-      </DragDropContext>
-
-      {nova === null ? (
-        <Button variant="ghost" size="sm" data-testid="nova-etapa" onClick={() => setNova("")}>
-          <Plus size={16} className="mr-1" aria-hidden />
-          {t("Acrescentar etapa ao fim")}
-        </Button>
-      ) : (
-        <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-          <Input
-            autoFocus
-            value={nova}
-            maxLength={80}
-            placeholder={t("Nome da nova coluna")}
-            aria-label={t("Nome da nova etapa")}
-            data-testid="nova-etapa-nome"
-            onChange={(e) => setNova(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter") criarEtapa();
-              if (e.key === "Escape") setNova(null);
-            }}
-            className="sm:w-72"
-          />
-          <Button
-            size="sm"
-            data-testid="nova-etapa-criar"
-            disabled={ocupado || nova.trim().length === 0}
-            onClick={criarEtapa}
-          >
-            {t("Criar")}
-          </Button>
-          <Button size="sm" variant="ghost" onClick={() => setNova(null)}>
-            {t("Cancelar")}
-          </Button>
-        </div>
-      )}
-
-      {erro?.etapaId === null && (
-        <Card
-          className="flex items-start gap-3 border-warning bg-warning-bg p-4"
-          data-testid="etapas-erro"
-        >
-          <Warning size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
-          <p className="text-sm leading-relaxed">{erro.texto}</p>
-        </Card>
-      )}
-    </div>
+              <DialogFooter className="gap-2">
+                <Button type="button" variant="outline" onClick={() => setArquivamento(null)}>
+                  {arquivamento.erro ? t("Fechar") : t("Cancelar")}
+                </Button>
+                {!arquivamento.erro && !(arquivamento.negocios !== null && destinos.length === 0) && (
+                  <Button
+                    type="button"
+                    variant="destructive"
+                    data-testid={`arquivar-confirmar-${arquivada.id}`}
+                    // Com negócios na etapa, arquivar sem destino não é
+                    // oferecido: perder o rastro deles não pode ser um
+                    // clique de distância.
+                    disabled={ocupado || (arquivamento.negocios !== null && !arquivamento.destino)}
+                    onClick={() => pedirArquivamento(arquivada, arquivamento.destino)}
+                  >
+                    {arquivamento.negocios === null ? t("Arquivar") : t("Mover os leads e arquivar")}
+                  </Button>
+                )}
+              </DialogFooter>
+            </>
+          ) : null}
+        </DialogContent>
+      </Dialog>
+      </>
+    </>
   );
 }
 
+/** «Agendar visita» → «agendar visita»: o passo no meio da frase, como o protótipo. */
+function minusculaNoComeco(texto: string): string {
+  return texto.charAt(0).toLocaleLowerCase("pt-BR") + texto.slice(1);
+}
+
 /**
- * A janela de "esfriando" da etapa, editada no lugar em DIAS e HORAS (#1532).
+ * A «ETAPA SELECIONADA» (protótipo `CFG_EXTRA.etapas`): tudo o que a coluna tem,
+ * num formulário com «Descartar» e «Salvar etapa».
  *
- * A coluna é `crm_stages.expected_duration_hours` em HORAS, mas ninguém pensa
- * "72 horas" — pensa "3 dias". A conversão acontece AQUI, na ponta: o PATCH
- * manda horas inteiras, e a régua (1 a 8760) é a mesma da rota.
- *
- * Mesmo contrato do nome e da chance: salva ao CONFIRMAR, nunca a cada tecla.
- * VAZIO nos dois campos = sem janela configurada, e limpar é um valor
- * legítimo — a etapa volta ao padrão de 24 h/72 h do radar
- * (`resolveStageWindow`), que é o estado de quem nunca mexeu nisso.
- *
- * O blur NÃO salva quando o foco só está passando para o outro campo do
- * PAR: sem isto, digitar "2" dias e Tab para as horas gravaria 48 h por um
- * instante — dois PATCHes e um valor que ninguém digitou.
+ * ⚠️ RASCUNHO ATÉ SALVAR. Nada grava a cada tecla nem ao sair do campo: o PATCH
+ * sai inteiro no «Salvar etapa», só com o que mudou (`.strict()` na rota, e
+ * PATCH vazio é 422). As réguas de cada campo continuam as de antes, conferidas
+ * aqui antes de mandar: chance 0–100, janela de 1 a 8760 horas, critério até
+ * `TETO_DA_DESCRICAO_DA_ETAPA` caracteres. Vazio é valor legítimo: a chance
+ * volta a "sem calibração", a janela ao padrão de 24 h e o critério a `null`.
  */
-function JanelaDaEtapa({
+function EtapaSelecionada({
   etapa,
-  desabilitado,
-  aoConfirmar,
+  passo,
+  ancoraMapeamento,
+  agentes,
+  taxas,
+  ocupado,
+  erro,
+  aoSalvar,
+  aoArquivar,
 }: {
   etapa: EtapaDoFunil;
-  desabilitado: boolean;
-  aoConfirmar: (valor: number | null) => void;
+  passo: LeadStage | null;
+  ancoraMapeamento: string;
+  agentes: Array<{ id: string; name: string }>;
+  taxas: {
+    taxas: TaxaDaEtapa[];
+    inicio: string;
+    fim: string;
+    truncado: boolean;
+    tempo_na_etapa?: {
+      etapas: Array<{ etapa_id: string; quantidade: number; horas_mediana: number | null }>;
+      truncado?: boolean;
+    } | null;
+  } | null;
+  ocupado: boolean;
+  erro: { texto: string; sobrePapel?: boolean } | null;
+  aoSalvar: (patch: PatchDeEtapa, papel: Papel, aoGravar: () => void) => void;
+  aoArquivar: () => void;
 }) {
   const t = useT();
-  const gravada = etapa.expected_duration_hours ?? null;
-  const rascunhoDe = (horas: number | null, pedaco: "dias" | "horas") => {
-    if (horas == null) return "";
-    return pedaco === "dias" ? String(Math.floor(horas / 24)) : String(horas % 24);
+  const janela = janelaParaCampo(etapa.expected_duration_hours);
+  const inicial = {
+    nome: etapa.name,
+    cor: corDaEtapaValida(etapa.color) ? (etapa.color as string) : null,
+    papel: papelDaEtapa(etapa),
+    chance: etapa.win_probability == null ? "" : String(etapa.win_probability),
+    janelaValor: janela.valor,
+    janelaUnidade: janela.unidade,
+    avisar: etapa.avisar_na_central === true,
+    agente: etapa.agent_id ?? SEM_AGENTE,
+    criterio: etapa.description ?? "",
   };
-  const [dias, setDias] = useState(rascunhoDe(gravada, "dias"));
-  const [hora, setHora] = useState(rascunhoDe(gravada, "horas"));
-  const diasRef = useRef<HTMLInputElement>(null);
-  const horaRef = useRef<HTMLInputElement>(null);
-  // Escape chama `blur()`, e o blur confirma — com o rascunho DESTA renderização,
-  // não com o restaurado (o setState ainda não aplicou). Sem esta marca, Escape
-  // gravava o que devia descartar.
-  const descartando = useRef(false);
+  const [f, setF] = useState(inicial);
+  const muda = <K extends keyof typeof inicial>(campo: K, valor: (typeof inicial)[K]) =>
+    setF((antes) => ({ ...antes, [campo]: valor }));
 
-  function restaurar() {
-    setDias(rascunhoDe(gravada, "dias"));
-    setHora(rascunhoDe(gravada, "horas"));
-  }
-
-  function confirmar() {
-    if (descartando.current) {
-      descartando.current = false;
-      return;
-    }
-    const brutoDias = dias.trim();
-    const brutoHoras = hora.trim();
-    // Vazio NOS DOIS = limpar = voltar ao padrão de 24 h. Um dos dois
-    // preenchido vale como o outro sendo zero ("2 dias" não é "2 dias + nada").
-    if (brutoDias === "" && brutoHoras === "") {
-      if (gravada !== null) aoConfirmar(null);
-      return;
-    }
-    const d = brutoDias === "" ? 0 : Number(brutoDias);
-    const h = brutoHoras === "" ? 0 : Number(brutoHoras);
-    const total = d * 24 + h;
-    if (!Number.isInteger(d) || !Number.isInteger(h) || d < 0 || h < 0 || total < 1 || total > 8760) {
-      restaurar();
-      toast.error(t("A janela de esfriando vai de 1 hora a 8760 horas (365 dias)."));
-      return;
-    }
-    if (total === gravada) return;
-    aoConfirmar(total);
-  }
-
-  /** Só confirma quando o foco SAI do par — ver o docstring acima. */
-  function aoTeclar(event: KeyboardEvent<HTMLInputElement>) {
-    if (event.key === "Enter") event.currentTarget.blur();
-    if (event.key === "Escape") {
-      descartando.current = true;
-      restaurar();
-      event.currentTarget.blur();
-    }
-  }
-
-  const rotulo = t("Janela de esfriando");
-  return (
-    <span className="inline-flex items-center gap-1">
-      <Input
-        ref={diasRef}
-        type="number"
-        min={0}
-        step={1}
-        inputMode="numeric"
-        value={dias}
-        disabled={desabilitado}
-        placeholder="0"
-        aria-label={`${rotulo} — ${t("dias")} — «${etapa.name}»`}
-        data-testid={`janela-dias-${etapa.id}`}
-        onChange={(e) => setDias(e.target.value)}
-        onBlur={(e) => {
-          if (e.relatedTarget === horaRef.current) return;
-          confirmar();
-        }}
-        onKeyDown={aoTeclar}
-        className="w-[76px]"
-      />
-      <span aria-hidden>{t("dias")}</span>
-      <Input
-        ref={horaRef}
-        type="number"
-        min={0}
-        step={1}
-        inputMode="numeric"
-        value={hora}
-        disabled={desabilitado}
-        placeholder="0"
-        aria-label={`${rotulo} — ${t("horas")} — «${etapa.name}»`}
-        data-testid={`janela-horas-${etapa.id}`}
-        onChange={(e) => setHora(e.target.value)}
-        onBlur={(e) => {
-          if (e.relatedTarget === diasRef.current) return;
-          confirmar();
-        }}
-        onKeyDown={aoTeclar}
-        className="w-[64px]"
-      />
-      <span aria-hidden>{t("horas")}</span>
-    </span>
-  );
-}
-
-/**
- * O CRITÉRIO da etapa — quando um negócio entra aqui (#4836).
- *
- * ⚠️ ESTE CAMPO É A PONTE ENTRE A TELA E O ASSISTENTE. O agente já lia
- * `crm_stages.description` por `crm_list_stages` e usava o texto para decidir
- * quando mover o card; o que não existia era onde ESCREVER. Sem ele, todo funil
- * criado pela tela ficava com `null` em todas as etapas e o modelo recebia
- * "sem critério" sempre — a configuração existia só no banco de quem a editou
- * por SQL.
- *
- * Mesmo contrato do nome e da janela: salva ao CONFIRMAR (sair do campo), nunca
- * a cada tecla; rascunho local e Escape descarta. Vazio grava `null` — a coluna
- * é nullable e `""` chegaria ao modelo como um critério que existe e não diz
- * nada.
- *
- * ⚠️ O TETO É O MESMO DA API (`TETO_DA_DESCRICAO_DA_ETAPA`, medido depois do
- * `trim`). Sem `maxLength` no `<textarea>` de propósito: o navegador truncaria a
- * colagem em silêncio e o dono da clínica perderia o fim do texto sem saber. Aqui
- * a recusa é visível — o contador fica vermelho e o blur devolve o valor gravado
- * com um aviso.
- */
-function DescricaoDaEtapa({
-  etapa,
-  desabilitado,
-  aoConfirmar,
-}: {
-  etapa: EtapaDoFunil;
-  desabilitado: boolean;
-  aoConfirmar: (valor: string | null) => void;
-}) {
-  const t = useT();
-  const gravada = etapa.description ?? "";
-  const [rascunho, setRascunho] = useState(gravada);
-  // Escape chama `blur()`, e o blur confirma — com o rascunho DESTA renderização,
-  // não com o restaurado. Mesmo conserto do JanelaDaEtapa (#2161).
-  const descartando = useRef(false);
-  const usados = rascunho.trim().length;
-  const excedeu = usados > TETO_DA_DESCRICAO_DA_ETAPA;
-
-  function confirmar() {
-    if (descartando.current) {
-      descartando.current = false;
-      return;
-    }
-    const texto = rascunho.trim();
-    if (texto.length > TETO_DA_DESCRICAO_DA_ETAPA) {
-      setRascunho(gravada);
-      toast.error(
-        t("O critério da etapa vai até {teto} caracteres.").replace(
-          "{teto}",
-          String(TETO_DA_DESCRICAO_DA_ETAPA),
-        ),
-      );
-      return;
-    }
-    if (texto === gravada) return;
-    aoConfirmar(texto === "" ? null : texto);
-  }
-
-  return (
-    <div className="space-y-1">
-      <label
-        className="block text-xs font-medium text-text-muted"
-        htmlFor={`criterio-${etapa.id}`}
-      >
-        {t(ROTULO.criterio)}
-      </label>
-      <Textarea
-        id={`criterio-${etapa.id}`}
-        value={rascunho}
-        rows={2}
-        disabled={desabilitado}
-        aria-describedby={`criterio-ajuda-${etapa.id}`}
-        data-testid={`criterio-${etapa.id}`}
-        onChange={(e) => setRascunho(e.target.value)}
-        onBlur={confirmar}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            descartando.current = true;
-            setRascunho(gravada);
-            e.currentTarget.blur();
-          }
-        }}
-        className="min-h-0 w-full resize-y text-sm"
-        placeholder={t("Ex.: entra aqui quando o cliente aprova o orçamento e pede o link de pagamento.")}
-      />
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <p id={`criterio-ajuda-${etapa.id}`} className="text-xs leading-snug text-text-muted">
-          {t(AJUDA_DO_CRITERIO)}
-        </p>
-        <span
-          className={`text-xs tabular-nums ${excedeu ? "font-medium text-warning-fg" : "text-text-muted"}`}
-          data-testid={`criterio-contagem-${etapa.id}`}
-          aria-live="polite"
-        >
-          {usados}/{TETO_DA_DESCRICAO_DA_ETAPA}
-        </span>
-      </div>
-    </div>
-  );
-}
-
-/**
- * A probabilidade de ganho da etapa, editada no lugar (0–100).
- *
- * Mesmo contrato do nome: salva ao CONFIRMAR (Enter ou sair do campo), nunca a
- * cada tecla. Vazio = sem calibração — e limpar é um valor legítimo, não um
- * apagão acidental: a previsão passa a reportar a etapa no balde "sem
- * probabilidade" em vez de somar zero.
- *
- * `key` na linha de cima remonta o campo quando o valor GRAVADO muda, então uma
- * edição de outra aba não fica escondida atrás de um rascunho velho.
- */
-function ProbabilidadeDaEtapa({
-  etapa,
-  desabilitado,
-  aoConfirmar,
-}: {
-  etapa: EtapaDoFunil;
-  desabilitado: boolean;
-  aoConfirmar: (valor: number | null) => void;
-}) {
-  const t = useT();
-  const [rascunho, setRascunho] = useState(
-    etapa.win_probability == null ? "" : String(etapa.win_probability),
-  );
   // Ganho e perda valem 100 e 0 na regra (`lib/leads/previsao.ts`): o número
   // gravado ali seria lido por ninguém e entenderia mal quem lê a tela.
-  const fixa = etapa.is_won || etapa.is_lost;
-  // Escape chama `blur()`, e o blur confirma — com o rascunho DESTA renderização,
-  // não com o restaurado (o setState ainda não aplicou). Sem esta marca, Escape
-  // gravava o que devia descartar; o mesmo conserto do JanelaDaEtapa (#2161).
-  const descartando = useRef(false);
+  const fixa = f.papel !== "nenhum";
+  const taxa = taxas?.taxas.find((linha) => linha.etapa_id === etapa.id) ?? null;
+  const tempo = taxas?.tempo_na_etapa?.etapas.find((linha) => linha.etapa_id === etapa.id) ?? null;
+  const fraseDeTempo = tempo && !etapa.is_won && !etapa.is_lost ? fraseDeTempoNaEtapa(tempo, t) : null;
+  const usados = f.criterio.trim().length;
+  const excedeu = usados > TETO_DA_DESCRICAO_DA_ETAPA;
 
-  function confirmar() {
-    if (descartando.current) {
-      descartando.current = false;
-      return;
-    }
-    const bruto = rascunho.trim().replace(/%$/, "");
-    if (bruto === "") {
-      if (etapa.win_probability != null) aoConfirmar(null);
-      else setRascunho("");
-      return;
-    }
-    const numero = Number(bruto);
-    if (!Number.isInteger(numero) || numero < 0 || numero > 100) {
-      setRascunho(etapa.win_probability == null ? "" : String(etapa.win_probability));
-      toast.error(t("A chance de fechamento vai de 0 a 100."));
-      return;
-    }
-    if (numero === etapa.win_probability) return;
-    aoConfirmar(numero);
-  }
-
-  return (
-    <Input
-      type="number"
-      min={0}
-      max={100}
-      step={1}
-      inputMode="numeric"
-      value={rascunho}
-      disabled={desabilitado || fixa}
-      placeholder={fixa ? (etapa.is_won ? "100" : "0") : "—"}
-      title={
-        fixa
-          ? t("Etapa de fechamento ou de perda: a chance vale 100 e 0 na regra, sem calibração.")
-          : t(ROTULO.chance)
+  function salvar() {
+    const patch: PatchDeEtapa = {};
+    const nome = f.nome.trim();
+    if (nome && nome !== etapa.name) patch.name = nome;
+    if (f.cor !== inicial.cor) patch.color = f.cor;
+    Object.assign(patch, patchDePapel(etapa, f.papel));
+    if (!fixa && f.chance.trim() !== inicial.chance) {
+      const bruto = f.chance.trim().replace(/%$/, "");
+      if (bruto === "") patch.win_probability = null;
+      else {
+        const numero = Number(bruto);
+        if (!Number.isInteger(numero) || numero < 0 || numero > 100) {
+          toast.error(t("A chance de fechamento vai de 0 a 100."));
+          return;
+        }
+        patch.win_probability = numero;
       }
-      aria-label={`${t(ROTULO.chance)} «${etapa.name}»`}
-      data-testid={`probabilidade-${etapa.id}`}
-      onChange={(e) => setRascunho(e.target.value)}
-      onBlur={confirmar}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          descartando.current = true;
-          setRascunho(etapa.win_probability == null ? "" : String(etapa.win_probability));
-          e.currentTarget.blur();
-        }
-      }}
-      className="w-full"
-    />
-  );
-}
-
-/**
- * O nome da etapa, editado no lugar.
- *
- * ⚠️ SALVA AO CONFIRMAR (Enter ou sair do campo), NUNCA A CADA TECLA: um PATCH
- * por caractere gravaria "P", "Pr", "Pro"… no banco e faria a validação de nome
- * duplicado disparar no meio da digitação. O rascunho é local; a fonte da verdade
- * continua sendo o servidor — a linha inteira é remontada quando o nome gravado
- * muda (`key` da `li`), então uma edição feita em outra aba não fica escondida
- * atrás de um rascunho velho.
- */
-function NomeDaEtapa({
-  etapa,
-  desabilitado,
-  aoConfirmar,
-}: {
-  etapa: EtapaDoFunil;
-  desabilitado: boolean;
-  aoConfirmar: (nome: string) => void;
-}) {
-  const t = useT();
-  const [rascunho, setRascunho] = useState(etapa.name);
-  // Escape chama `blur()`, e o blur confirma — com o rascunho DESTA renderização,
-  // não com o restaurado (o setState ainda não aplicou). Sem esta marca, Escape
-  // gravava o que devia descartar; o mesmo conserto do JanelaDaEtapa (#2161).
-  const descartando = useRef(false);
-
-  function confirmar() {
-    if (descartando.current) {
-      descartando.current = false;
-      return;
     }
-    const nome = rascunho.trim();
-    if (!nome || nome === etapa.name) {
-      setRascunho(etapa.name);
-      return;
+    if (f.janelaValor !== inicial.janelaValor || f.janelaUnidade !== inicial.janelaUnidade) {
+      const horas = janelaDoCampo(f.janelaValor, f.janelaUnidade);
+      if (horas === "invalido") {
+        toast.error(t("A janela de esfriando vai de 1 hora a 8760 horas (365 dias)."));
+        return;
+      }
+      if (horas !== (etapa.expected_duration_hours ?? null)) patch.expected_duration_hours = horas;
     }
-    aoConfirmar(nome);
+    if (f.avisar !== inicial.avisar) patch.avisar_na_central = f.avisar;
+    if (f.agente !== inicial.agente) patch.agent_id = f.agente === SEM_AGENTE ? null : f.agente;
+    const criterio = f.criterio.trim();
+    if (criterio !== (etapa.description ?? "")) {
+      if (criterio.length > TETO_DA_DESCRICAO_DA_ETAPA) {
+        toast.error(
+          t("O critério da etapa vai até {teto} caracteres.").replace(
+            "{teto}",
+            String(TETO_DA_DESCRICAO_DA_ETAPA),
+          ),
+        );
+        return;
+      }
+      patch.description = criterio === "" ? null : criterio;
+    }
+    aoSalvar(patch, f.papel, () => undefined);
   }
 
   return (
-    <Input
-      value={rascunho}
-      maxLength={80}
-      disabled={desabilitado}
-      aria-label={`${t("Nome da etapa")} «${etapa.name}»`}
-      data-testid={`nome-${etapa.id}`}
-      onChange={(e) => setRascunho(e.target.value)}
-      onBlur={confirmar}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") e.currentTarget.blur();
-        if (e.key === "Escape") {
-          descartando.current = true;
-          setRascunho(etapa.name);
-          e.currentTarget.blur();
-        }
+    <form
+      noValidate
+      data-testid={`etapa-selecionada-${etapa.id}`}
+      onSubmit={(e) => {
+        e.preventDefault();
+        salvar();
       }}
-      className="min-w-0 flex-1"
-    />
+      onReset={(e) => {
+        e.preventDefault();
+        setF(inicial);
+      }}
+    >
+      <SecaoDoForm
+        className="border-t border-border"
+        titulo={`${t("Etapa selecionada:")} ${etapa.name}`}
+        subtitulo={t("Toque numa etapa da lista acima para ajustar.")}
+      >
+        {/* Uma coluna que apareceu no quadro sem o dono ter criado precisa
+            dizer de onde veio — senão o assistente muda o funil e a única
+            pista fica no log que nenhuma tela lê. */}
+        <SeloDeAutoria
+          kind={etapa.last_change_actor_kind ?? null}
+          em={etapa.last_change_at ?? null}
+          className={`etapa-autoria-${etapa.id}`}
+        />
+        <div className="grid gap-4 md:grid-cols-2">
+          <CampoDoForm rotulo={t("Nome da etapa")} htmlFor={`sel-nome-${etapa.id}`}>
+            <Input
+              id={`sel-nome-${etapa.id}`}
+              value={f.nome}
+              maxLength={80}
+              disabled={ocupado}
+              data-testid={`nome-selecionada-${etapa.id}`}
+              onChange={(e) => muda("nome", e.target.value)}
+            />
+          </CampoDoForm>
+          {/* #4802 (item 2): a cor que o QUADRO já pintava — `crm_stages.color`,
+              a MESMA coluna que o `StageColumn` lê, pelo PATCH de etapa. */}
+          <CampoDoForm rotulo={t("Cor da etapa")}>
+            <CorDaEtapa
+              etapa={{ id: etapa.id, name: etapa.name, color: f.cor }}
+              desabilitado={ocupado}
+              aoEscolher={(cor) => muda("cor", cor)}
+            />
+          </CampoDoForm>
+          <CampoDoForm
+            rotulo={t("Papel da etapa")}
+            dica={`${t("Papel de")} ${etapa.name} ${t("no funil")}`}
+          >
+            <Select value={f.papel} onValueChange={(v) => muda("papel", v as Papel)} disabled={ocupado}>
+              <SelectTrigger
+                aria-label={`${t("Papel de")} «${etapa.name}» ${t("no funil")}`}
+                data-testid={`papel-${etapa.id}`}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {(["nenhum", "won", "lost"] as const).map((p) => (
+                  <SelectItem key={p} value={p}>
+                    {t(ROTULO_DO_PAPEL_NO_FORM[p])}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CampoDoForm>
+          {/* A calibração da previsão (issue #1535). Ganho e perda valem 100 e
+              0 NA REGRA, então o campo fica desabilitado ali. */}
+          <CampoDoForm
+            rotulo={t("Chance de fechamento")}
+            htmlFor={`sel-chance-${etapa.id}`}
+            dica={
+              fixa ? (
+                t("Etapa de fechamento ou de perda: a chance vale 100 e 0 na regra, sem calibração.")
+              ) : taxas && taxa ? (
+                <SugestaoDeTaxa
+                  taxa={taxa}
+                  inicio={taxas.inicio}
+                  fim={taxas.fim}
+                  truncado={taxas.truncado}
+                  desabilitado={ocupado}
+                  fraseDeTempo={
+                    fraseDeTempo
+                      ? `${fraseDeTempo}${
+                          taxas.tempo_na_etapa?.truncado
+                            ? ` ${t("Amostra limitada: este número cobre só parte dos leads abertos do funil.")}`
+                            : ""
+                        }`
+                      : null
+                  }
+                  tempoTestId={`tempo-etapa-${etapa.id}`}
+                  aoAceitar={(valor) => muda("chance", String(valor))}
+                />
+              ) : fraseDeTempo ? (
+                <span data-testid={`tempo-etapa-${etapa.id}`}>{fraseDeTempo}</span>
+              ) : null
+            }
+          >
+            <ComSufixo sufixo="%">
+              <Input
+                id={`sel-chance-${etapa.id}`}
+                inputMode="numeric"
+                value={fixa ? "" : f.chance}
+                disabled={ocupado || fixa}
+                placeholder={fixa ? (f.papel === "won" ? "100" : "0") : "—"}
+                data-testid={`probabilidade-${etapa.id}`}
+                onChange={(e) => muda("chance", e.target.value)}
+              />
+            </ComSufixo>
+          </CampoDoForm>
+          {/* #1532: a janela de "esfriando", em horas no banco
+              (`expected_duration_hours`), em dias ou horas na tela. */}
+          <CampoDoForm
+            rotulo={t("Janela de esfriando (vazio = 24 h de padrão)")}
+            htmlFor={`sel-janela-${etapa.id}`}
+          >
+            <Input
+              id={`sel-janela-${etapa.id}`}
+              inputMode="numeric"
+              value={f.janelaValor}
+              disabled={ocupado}
+              data-testid={`janela-${etapa.id}`}
+              onChange={(e) => muda("janelaValor", e.target.value)}
+            />
+          </CampoDoForm>
+          <CampoDoForm rotulo={t("Janela de esfriando")}>
+            <Select
+              value={f.janelaUnidade}
+              onValueChange={(v) => muda("janelaUnidade", v as "dias" | "horas")}
+              disabled={ocupado}
+            >
+              <SelectTrigger
+                aria-label={`${t("Janela de esfriando")} — «${etapa.name}»`}
+                data-testid={`janela-unidade-${etapa.id}`}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="dias">{t("dias")}</SelectItem>
+                <SelectItem value="horas">{t("horas")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </CampoDoForm>
+          {/* Numa venda com pagamento na entrega o momento que pede ação é o
+              pedido confirmado, não o ganho — e quem sabe qual etapa é essa é
+              a organização. Ver a migration 0440. */}
+          <div className="grid content-center">
+            <ChaveEmLinha rotulo={t("Avisar a equipe na Central quando um lead entrar aqui")}>
+              <Switch
+                checked={f.avisar}
+                onCheckedChange={(v) => muda("avisar", v)}
+                disabled={ocupado}
+                aria-label={`${t("Avisar a equipe na Central quando um lead entrar em")} «${etapa.name}»`}
+                data-testid={`avisar-${etapa.id}`}
+              />
+            </ChaveEmLinha>
+          </div>
+          {/* A15: quando um negócio entra aqui, a conversa do contato passa para
+              este agente, a partir da próxima mensagem do cliente. Sem escolha,
+              a etapa não troca nada e o roteador decide, como sempre. */}
+          <CampoDoForm
+            rotulo={t("Agente que atende nesta etapa")}
+            dica={t(
+              "Vale nos números com roteador de agentes que mantém o agente da conversa, para agentes que fazem parte dele.",
+            )}
+          >
+            <Select value={f.agente} onValueChange={(v) => muda("agente", v)} disabled={ocupado}>
+              <SelectTrigger
+                aria-label={`${t("Agente que atende em")} «${etapa.name}»`}
+                data-testid={`agente-${etapa.id}`}
+              >
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value={SEM_AGENTE}>{t("O roteador decide")}</SelectItem>
+                {agentes.map((a) => (
+                  <SelectItem key={a.id} value={a.id}>
+                    {a.name}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </CampoDoForm>
+          {/* #4836 — O CRITÉRIO DA ETAPA: o agente lê `crm_stages.description`
+              (`crm_list_stages`) para decidir quando mover o card. Sem
+              `maxLength` de propósito: o navegador truncaria a colagem em
+              silêncio; aqui a recusa é visível e o contador aparece no excesso. */}
+          <CampoDoForm
+            rotulo={t("Critério da etapa")}
+            opcional
+            largo
+            htmlFor={`criterio-${etapa.id}`}
+            dica={
+              excedeu ? (
+                <span
+                  className="font-medium text-warning-fg"
+                  data-testid={`criterio-contagem-${etapa.id}`}
+                  aria-live="polite"
+                >
+                  {usados}/{TETO_DA_DESCRICAO_DA_ETAPA}
+                </span>
+              ) : (
+                t(AJUDA_DO_CRITERIO)
+              )
+            }
+          >
+            <Textarea
+              id={`criterio-${etapa.id}`}
+              value={f.criterio}
+              rows={3}
+              disabled={ocupado}
+              data-testid={`criterio-${etapa.id}`}
+              onChange={(e) => muda("criterio", e.target.value)}
+              placeholder={t(
+                "Ex.: entra aqui quando o cliente aprova o orçamento e pede o link de pagamento.",
+              )}
+            />
+          </CampoDoForm>
+        </div>
+
+        {passo && (
+          <Aviso tipo="info" data-testid={`passo-de-${etapa.id}`}>
+            {t("O assistente usa esta etapa para")}{" "}
+            <b>{minusculaNoComeco(t(ROTULO_DO_PASSO[passo]))}</b>.{" "}
+            <a className="underline underline-offset-2" href={`#${ancoraMapeamento}`}>
+              {t("Mudar isso")}
+            </a>
+          </Aviso>
+        )}
+
+        {/* #3603 — «quais fluxos disparam ao entrar aqui» é LEITURA: o fluxo se
+            configura no editor de follow-up; o funil só diz o que já está
+            armado. Sem o campo (leitura falhou ou cache antigo), nada aparece. */}
+        {Array.isArray(etapa.fluxos) ? (
+          <div className="grid gap-1.5" data-testid={`fluxos-de-${etapa.id}`}>
+            {etapa.fluxos.length === 0 ? (
+              <p className="text-[13px] text-text-subtle">
+                {t("Nenhum fluxo de follow-up armado nesta etapa.")}
+              </p>
+            ) : (
+              <>
+                <b className="text-[13px]">{t("Fluxos de follow-up armados nesta etapa:")}</b>
+                <ul className="m-0 list-none p-0">
+                  {etapa.fluxos.map((fluxo) => (
+                    <li
+                      key={fluxo.id}
+                      className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-3 last:border-b-0"
+                    >
+                      <IconeDaLinha>
+                        <FlowArrow size={20} aria-hidden />
+                      </IconeDaLinha>
+                      <div className="min-w-0">
+                        <div className="truncate font-semibold">{fluxo.name}</div>
+                        {fluxo.sem_agente ? (
+                          <div className="text-[13px] text-text-subtle">
+                            {t("não dispara: nenhum agente com follow-up ligado arma este fluxo")}
+                          </div>
+                        ) : null}
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              </>
+            )}
+          </div>
+        ) : null}
+
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            data-testid={`arquivar-selecionada-${etapa.id}`}
+            disabled={ocupado}
+            onClick={aoArquivar}
+          >
+            <Archive size={16} aria-hidden />
+            {t("Arquivar")}
+          </Button>
+        </div>
+
+        {erro && (
+          <Aviso tipo="warning" data-testid={`etapa-erro-${etapa.id}`}>
+            {erro.texto}
+            {passo && erro.sobrePapel && (
+              <>
+                {" "}
+                <a className="underline underline-offset-2" href={`#${ancoraMapeamento}`}>
+                  {t("Ir para o mapeamento do assistente")}
+                </a>
+                .
+              </>
+            )}
+          </Aviso>
+        )}
+      </SecaoDoForm>
+      <RodapeDoForm>
+        <Button type="reset" variant="outline" disabled={ocupado} data-testid={`descartar-etapa-${etapa.id}`}>
+          {t("Descartar")}
+        </Button>
+        <Button type="submit" disabled={ocupado} data-testid={`salvar-etapa-${etapa.id}`}>
+          {t("Salvar etapa")}
+        </Button>
+      </RodapeDoForm>
+    </form>
   );
 }

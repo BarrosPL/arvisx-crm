@@ -104,9 +104,16 @@ function montar() {
       <PipelinesClient pipelines={FUNIS} etapas={doServidor()} podeEditarConfig />
     </QueryClientProvider>,
   );
-  return screen.getByRole("textbox", { name: "Buscar funis" });
+  return screen.getByRole("searchbox", { name: "Buscar por nome ou etapa…" });
 }
 
+/**
+ * A caixa mora no cartão do funil à vista e REMONTA quando a busca troca o
+ * funil (o foco volta sozinho): cada passo pega a caixa de agora.
+ */
+const buscaAtual = () => screen.getByRole("searchbox", { name: "Buscar por nome ou etapa…" });
+
+/** Só um funil fica à vista (seletor do topo); a busca leva ao que casa. */
 const visiveis = () =>
   FUNIS.filter((p) => !screen.getByTestId(`card-do-funil-${p.id}`).hidden).map((p) => p.name);
 
@@ -131,33 +138,35 @@ afterEach(cleanup);
 
 describe("Funis: a busca acompanha o editor de etapas da mesma tela", () => {
   it("etapa renomeada: acha pelo nome novo e não pelo velho", async () => {
-    const campo = montar();
+    montar();
     await editorSalvou(POS.id, [{ id: "e3", name: "Pendência bancária" }]);
 
-    fireEvent.change(campo, { target: { value: "pendencia" } });
+    fireEvent.change(buscaAtual(), { target: { value: "pendencia" } });
     await waitFor(() => expect(visiveis()).toEqual(["Pós-venda"]));
-    fireEvent.change(campo, { target: { value: "aguardando" } });
-    await waitFor(() => expect(visiveis()).toEqual([]));
+    fireEvent.change(buscaAtual(), { target: { value: "aguardando" } });
+    // Nada casa: o aviso aparece (o funil de antes fica no seletor).
+    await waitFor(() => expect(screen.queryByText("Nenhum funil corresponde à busca.")).not.toBeNull());
   });
 
   it("etapa nova: acha o funil por ela", async () => {
-    const campo = montar();
+    montar();
     await editorSalvou(PROSPECCAO.id, [
       { id: "e1", name: "Novo contato" },
       { id: "e9", name: "Retorno agendado" },
     ]);
 
-    fireEvent.change(campo, { target: { value: "retorno agendado" } });
+    fireEvent.change(buscaAtual(), { target: { value: "retorno agendado" } });
     await waitFor(() => expect(visiveis()).toEqual(["Prospecção (Site)"]));
   });
 
   it("etapa arquivada (some da leitura do editor): deixa de achar o funil", async () => {
-    const campo = montar();
-    fireEvent.change(campo, { target: { value: "aguardando" } });
+    montar();
+    fireEvent.change(buscaAtual(), { target: { value: "aguardando" } });
     await waitFor(() => expect(visiveis()).toEqual(["Pós-venda"]));
 
     await editorSalvou(POS.id, []);
-    await waitFor(() => expect(visiveis()).toEqual([]));
+    // Nada casa: o aviso aparece (o funil de antes fica no seletor).
+    await waitFor(() => expect(screen.queryByText("Nenhum funil corresponde à busca.")).not.toBeNull());
   });
 });
 
@@ -185,11 +194,11 @@ describe("Funis: leitura velha do editor, guardada de antes de a página abrir, 
       </QueryClientProvider>,
     );
     relogio.mockRestore();
-    const campo = screen.getByRole("textbox", { name: "Buscar funis" });
 
-    fireEvent.change(campo, { target: { value: "pendencia" } });
+    fireEvent.change(buscaAtual(), { target: { value: "pendencia" } });
     await waitFor(() => expect(visiveis()).toEqual(["Pós-venda"]));
-    fireEvent.change(campo, { target: { value: "aguardando" } });
-    await waitFor(() => expect(visiveis()).toEqual([]));
+    fireEvent.change(buscaAtual(), { target: { value: "aguardando" } });
+    // Nada casa: o aviso aparece (o funil de antes fica no seletor).
+    await waitFor(() => expect(screen.queryByText("Nenhum funil corresponde à busca.")).not.toBeNull());
   });
 });

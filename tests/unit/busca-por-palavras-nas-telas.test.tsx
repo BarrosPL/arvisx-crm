@@ -11,6 +11,7 @@
  * - Configurações › Funis entrega as etapas VIVAS de cada funil; a arquivada,
  *   que não recebe card, não acha o funil.
  */
+import type { ReactNode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -42,8 +43,9 @@ vi.mock("sonner", () => ({
 vi.mock("@/app/actions/settings/updatePipelineConfig", () => ({
   updatePipelineConfig: vi.fn(async () => ({ ok: true })),
 }));
+// A busca dos funis chega pela prop `entre` da seção de etapas (protótipo).
 vi.mock("@/app/app/settings/tenant/pipelines/_stages", () => ({
-  StagesSection: () => null,
+  StagesSection: ({ entre }: { entre?: ReactNode }) => <>{entre}</>,
   ancoraDasEtapas: () => "etapas",
 }));
 vi.mock("@/app/app/settings/tenant/pipelines/_mapping", () => ({
@@ -170,7 +172,7 @@ const funisVisiveis = () => [PROSPECCAO, POS, LOCACAO].filter((p) => !cardDe(p).
 
 function montarFunis() {
   render(<PipelinesClient pipelines={[PROSPECCAO, POS, LOCACAO]} etapas={ETAPAS} podeEditarConfig />);
-  return screen.getByRole("textbox", { name: "Buscar funis" });
+  return screen.getByRole("searchbox", { name: "Buscar por nome ou etapa…" });
 }
 
 describe("Configurações › Funis: a tela entrega as etapas à busca", () => {
@@ -189,7 +191,8 @@ describe("Configurações › Funis: a tela entrega as etapas à busca", () => {
   it("U5 — a etapa arquivada não acha o funil", () => {
     const campo = montarFunis();
     digitar(campo, "retirada");
-    expect(funisVisiveis()).toEqual([]);
+    // Nada casa: o aviso aparece e o funil de antes fica no seletor.
+    expect(screen.getByText("Nenhum funil corresponde à busca.")).toBeTruthy();
   });
 
   it("a caixa diz que as etapas também são buscadas", () => {

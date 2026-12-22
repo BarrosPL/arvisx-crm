@@ -15,7 +15,7 @@
  */
 import type { ReactNode } from "react";
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { act, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { ApiError } from "@/lib/api/types";
@@ -118,7 +118,10 @@ function soltar(de: number, para: number | null) {
   });
 }
 
-/** A ordem das linhas como a tela as desenha. */
+/**
+ * A ordem das linhas como a tela as desenha. Só as colunas em aberto se
+ * arrastam: Ganho e Perdido moram na linha fixa do fim (protótipo).
+ */
 const ordemNaTela = () =>
   screen
     .getAllByTestId(/^etapa-e\d$/)
@@ -193,33 +196,50 @@ describe("StagesSection — arrastar a coluna pela alça", () => {
     await screen.findByTestId("nome-e1");
     expect(screen.getByTestId("arrastar-e3")).toHaveAttribute(
       "aria-label",
-      "Arrastar para reordenar «Negociação»",
+      "Mover Negociação, posição 3 de 3. Use seta para cima ou para baixo.",
     );
+    // Ganho e Perdido não têm alça: ficam sempre no fim.
+    expect(screen.queryByTestId("arrastar-e4")).not.toBeInTheDocument();
+    expect(screen.queryByTestId("arrastar-e5")).not.toBeInTheDocument();
   });
 
-  it("soltar a última coluna no começo manda UM PATCH com `depois_de: null`", async () => {
+  it("as setas do teclado na alça movem uma casa — o mesmo PATCH do arrasto", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
     await screen.findByTestId("nome-e1");
 
-    soltar(4, 0);
+    fireEvent.keyDown(screen.getByTestId("arrastar-e1"), { key: "ArrowDown" });
 
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
-      `/api/v1/pipelines/${PIPE}/stages/e5`,
+      `/api/v1/pipelines/${PIPE}/stages/e1`,
+      { depois_de: "e2" },
+    ]);
+  });
+
+  it("soltar a última coluna aberta no começo manda UM PATCH com `depois_de: null`", async () => {
+    vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
+    montar();
+    await screen.findByTestId("nome-e1");
+
+    soltar(2, 0);
+
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
+      `/api/v1/pipelines/${PIPE}/stages/e3`,
       { depois_de: null },
     ]);
   });
 
-  it("soltar a segunda coluna duas casas abaixo a manda para depois da quarta", async () => {
+  it("soltar a primeira coluna duas casas abaixo a manda para depois da terceira", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
     await screen.findByTestId("nome-e1");
 
-    soltar(1, 3);
+    soltar(0, 2);
 
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
-    expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ depois_de: "e4" });
+    expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ depois_de: "e3" });
   });
 
   it("a linha fica onde foi solta enquanto o pedido está em voo", async () => {
@@ -229,11 +249,11 @@ describe("StagesSection — arrastar a coluna pela alça", () => {
     );
     montar();
     await screen.findByTestId("nome-e1");
-    expect(ordemNaTela()).toEqual(["e1", "e2", "e3", "e4", "e5"]);
+    expect(ordemNaTela()).toEqual(["e1", "e2", "e3"]);
 
     soltar(0, 2);
 
-    await waitFor(() => expect(ordemNaTela()).toEqual(["e2", "e3", "e1", "e4", "e5"]));
+    await waitFor(() => expect(ordemNaTela()).toEqual(["e2", "e3", "e1"]));
     expect(apiClient.patch).toHaveBeenCalledTimes(1);
 
     // O servidor gravou: a releitura traz a ordem dele, que é a mesma.
@@ -243,7 +263,7 @@ describe("StagesSection — arrastar a coluna pela alça", () => {
         : { data: null },
     );
     await act(async () => responder({ data: { etapas: [] } }));
-    await waitFor(() => expect(ordemNaTela()).toEqual(["e2", "e3", "e1", "e4", "e5"]));
+    await waitFor(() => expect(ordemNaTela()).toEqual(["e2", "e3", "e1"]));
   });
 
   it("a recusa do servidor devolve a ordem de antes e diz o porquê", async () => {
@@ -262,7 +282,7 @@ describe("StagesSection — arrastar a coluna pela alça", () => {
     soltar(0, 2);
 
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
-    await waitFor(() => expect(ordemNaTela()).toEqual(["e1", "e2", "e3", "e4", "e5"]));
+    await waitFor(() => expect(ordemNaTela()).toEqual(["e1", "e2", "e3"]));
     expect(await screen.findByText(/empatadas na ordenação/)).toBeInTheDocument();
   });
 
@@ -274,6 +294,6 @@ describe("StagesSection — arrastar a coluna pela alça", () => {
     soltar(2, null);
 
     expect(apiClient.patch).not.toHaveBeenCalled();
-    expect(ordemNaTela()).toEqual(["e1", "e2", "e3", "e4", "e5"]);
+    expect(ordemNaTela()).toEqual(["e1", "e2", "e3"]);
   });
 });

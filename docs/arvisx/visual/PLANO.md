@@ -424,6 +424,31 @@ Ficou diferente, de propósito:
 | Conversões | Segunda fileira de abas dentro de Configuração (Meta, Google Ads, Quem chegou pelo site, Pendências, `?sub=`); a volta da autorização do Google abre a aba Google. "Deduzir a origem pelo horário" continua em Links rastreáveis |
 | Lista do funil (`?visao=lista`) | Colunas do protótipo (Lead com foto e nome do contato, Etapa, Valor, Próximo passo, Responsável). A descrição e o fechamento previsto (#5825) ficaram embaixo do lead e do valor, e a última atividade embaixo do responsável. A rota `/api/v1/pipelines/:id/leads` passou a anexar contato e tarefas da página com os mesmos anexadores do quadro: duas consultas por página |
 
+#### Desvios da rodada de fidelidade (frente funil-etapas, 22/12/2026)
+
+Configurar do Funil › Etapas (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`). Nenhuma função saiu; o que mudou de lugar:
+
+| Antes | Agora |
+|---|---|
+| Sanfona: cada funil com cabeçalho que abre e fecha, um aberto por vez (#4083) | Seletor "Funil" no topo; só o funil escolhido aparece, os outros ficam escondidos sem desmontar (o rascunho não salvo continua). Âncoras `#etapas-<id>`/`#mapeamento-<id>` escolhem o funil |
+| Busca "Buscar funis" acima dos cartões, escondia os que não casam (#4593) | Busca "Buscar por nome ou etapa…" entre a lista e "Etapas deste funil" (protótipo); tira do seletor os que não casam e leva ao primeiro que casa. Sem nada, aviso e o funil de antes |
+| "Novo funil" só na lista de Funis | Também no topo desta tela, em diálogo ("Nome do funil", "Criar funil") |
+| Ganho e Perdido como linhas numeradas da lista, com seletor de papel na linha | Linha fixa no fim da lista (protótipo); tocar abre a etapa em "Etapa selecionada", onde está o "Papel da etapa" |
+| Cada campo da linha gravava ao sair (nome, chance, janela, aviso, agente, critério, cor) | Lista curta (nome e dias) com "Descartar"/"Salvar etapas"; o resto em "Etapa selecionada", com "Descartar"/"Salvar etapa" (um PATCH só, com o que mudou). O Escape que desfazia o rascunho virou "Descartar" |
+| Janela de esfriando em dois campos (dias + horas) | Um número e a unidade (dias ou horas); nos dias da lista, só dias |
+| Setas subir/descer em cada linha | Alça com setas do teclado na linha (grava na hora, como o arrasto) e "Mover uma coluna para trás/frente" na etapa selecionada |
+| Arquivar, marcar papel e acrescentar etapa abriam painel embaixo da linha | Diálogos (protótipo `etapa-arquivar`, `etapa-papel`, `etapa-nova`); lixeira na linha e "Arquivar" na etapa selecionada |
+| Taxa histórica e tempo na etapa ao lado do campo de cada linha | Na dica do campo "Chance de fechamento" da etapa selecionada; "Usar N%?" põe o número no campo (grava no "Salvar etapa") |
+| Explicações dos passos do mapeamento visíveis em cada linha | No `title` do rótulo "Etapa para <passo>" (grade de 2 colunas do protótipo) |
+| Subtítulo da página e exportar/importar no topo | Subtítulo sai (o protótipo não tem); "Exportar e importar funis" vira o cartão do fim da tela |
+| Editor de vocabulário fechado até "Editar vocabulário e campos deste funil" | Nasce aberto no funil escolhido (protótipo), em seções: Vocabulário e campos, Motivos de ganho e de perda, Categorias de perda, Regras do funil, Campos do lead, Atalhos do card; "Recolher" esconde sem desmontar. Botões "Vocabulário" e "Campos do lead" no topo levam às seções |
+| Caixas de marcar (reabrir perdido, encerrado abre novo, comanda, exigir motivo) | Interruptores em linha (protótipo) |
+| "Esconder do quadro encerrados" = caixa + dias | Só o campo de dias: vazio é não esconder (salvar vazio manda 0) |
+| Categorias de perda como chips editáveis no lugar | Lista do protótipo com Renomear/Esconder por ícone e diálogo "Categoria de perda"; "em uso: N" virou "N motivos" |
+| Atalhos do card em grade de 4 colunas | Grade de 2 campos por atalho; a lista de marcadores aceitos fica na dica (title) do endereço |
+| "negócio" nos textos desta tela | "lead", como no protótipo (vocabulário do card: Contato / Lead / Ganho / Perdido) |
+
+
 Progresso (21/12, 17h40): celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos). Pendentes no desktop: gaveta e página do lead (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Perdido/Ganho), ficha do contato sem abas, coluna do nome/telefone/etiqueta em Contatos, conferência foto a foto de Lista, Calendário, Funis, Configurar etapas, arquivado, duplicados, Empresas/Pessoas.
 
 ### Etapa 4 — Contatos (38 funções)

@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Select,
   SelectContent,
@@ -20,7 +19,8 @@ import {
 import { LEAD_STAGES, type LeadStage } from "@/lib/agent-engine/agent/lead-state";
 import { ApiError } from "@/lib/api/types";
 import { ROTULO_DO_PASSO } from "@/lib/leads/agent-mapping";
-import { ArrowRight, Warning } from "@/lib/ui/icons";
+import { Aviso } from "@/components/ui/aviso";
+import { RodapeDoForm, SecaoDoForm } from "./_form";
 import { useT } from "@/hooks/i18n/useT";
 
 /**
@@ -244,55 +244,47 @@ export function AgentMappingSection({
   }
 
   return (
-    <div
-      className="scroll-mt-20 space-y-4"
+    <form
+      className="scroll-mt-20 rounded-md border border-border bg-surface"
       id={ancoraDoMapeamento(pipelineId)}
       data-testid={`mapeamento-${pipelineId}`}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        if (mudou && !gravando) enviar();
+      }}
+      onReset={(e) => {
+        e.preventDefault();
+        setErro(null);
+        setRascunho(data.mapeamento);
+      }}
     >
-      <div className="space-y-1">
-        {/* "O funil do agente" seria o nome óbvio e é o errado: a página inteira
-            se chama Funis e trata dos funis do tenant. Duas coisas diferentes
-            com o mesmo nome, na mesma tela, fazem o dono da clínica procurar um
-            segundo funil que não existe. O título diz o que a seção FAZ. */}
-        <h3 className="text-sm font-semibold">{t("Para onde o card vai em cada passo")}</h3>
-        <p className="max-w-3xl text-sm leading-relaxed text-text-muted">
-          {t(
-            "Quando o agente avança no atendimento, o card do cliente pode andar sozinho no seu funil. Escolha para qual etapa ele vai em cada momento. Deixar em «não mover» é uma escolha válida — o card fica onde está e o agente segue trabalhando.",
-          )}
-        </p>
-      </div>
-
-      <ul className="flex flex-col divide-y divide-border rounded-md border border-border">
-        {LEAD_STAGES.map((passo) => {
-          const opcoes = opcoesDoPasso(passo, etapas, rascunho);
-          // A etapa já escolhida some das opções DOS OUTROS passos, nunca das
-          // suas — por isso lista vazia implica escolha nenhuma, e o Select
-          // nunca fica com um valor sem rótulo.
-          const escolhida = rascunho[passo];
-          return (
-            <li
-              key={passo}
-              className="flex flex-col gap-2 p-4 sm:flex-row sm:items-center sm:gap-4"
-              data-testid={`passo-${passo}`}
-            >
-              <div className="min-w-0 sm:w-64">
-                <p className="text-sm font-medium">{t(ROTULO_DO_PASSO[passo])}</p>
-                <p className="text-xs text-text-muted">{t(QUANDO_ACONTECE[passo])}</p>
-              </div>
-              <ArrowRight
-                size={16}
-                className="hidden shrink-0 text-text-muted sm:block"
-                aria-hidden
-              />
-              <div className="min-w-0 flex-1">
+      {/* "O funil do agente" seria o nome óbvio e é o errado: a página inteira
+          se chama Funis e trata dos funis do tenant. O título diz o que a seção FAZ. */}
+      <SecaoDoForm
+        titulo={t("Para onde o card vai em cada passo")}
+        subtitulo={t(
+          "Quando o agente avança no atendimento, o card do cliente pode andar sozinho no seu funil. Escolha para qual etapa ele vai em cada momento. Deixar em «não mover» é uma escolha válida — o card fica onde está e o agente segue trabalhando.",
+        )}
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          {LEAD_STAGES.map((passo) => {
+            const opcoes = opcoesDoPasso(passo, etapas, rascunho);
+            // A etapa já escolhida some das opções DOS OUTROS passos, nunca das
+            // suas — por isso lista vazia implica escolha nenhuma, e o Select
+            // nunca fica com um valor sem rótulo.
+            const escolhida = rascunho[passo];
+            const rotulo = `${t("Etapa para")} ${minuscula(t(ROTULO_DO_PASSO[passo]))}`;
+            return (
+              <div key={passo} className="grid content-start gap-1.5" data-testid={`passo-${passo}`}>
+                <span className="text-[13px] font-semibold" title={t(QUANDO_ACONTECE[passo])}>
+                  {rotulo}
+                </span>
                 {opcoes.length === 0 ? (
-                  <p className="text-xs leading-relaxed text-text-muted" data-testid={`vazio-${passo}`}>
+                  <p className="text-[13px] text-text-subtle" data-testid={`vazio-${passo}`}>
                     {motivoDaListaVazia(passo, etapas, t)}
                     {/* O ciclo se fecha aqui: o mapeamento APONTA a lacuna, a
-                        seção de etapas RESOLVE. Sem o link, o texto acima é um
-                        diagnóstico que manda o usuário procurar sozinho a tela
-                        que conserta — e a Task anterior mostrou que ele não
-                        procura, desiste. */}
+                        seção de etapas RESOLVE. */}
                     {conserteNasEtapas(passo, etapas) && (
                       <>
                         {" "}
@@ -308,10 +300,7 @@ export function AgentMappingSection({
                     )}
                   </p>
                 ) : (
-                  <Select
-                    value={escolhida ?? SEM_ETAPA}
-                    onValueChange={(v) => escolher(passo, v)}
-                  >
+                  <Select value={escolhida ?? SEM_ETAPA} onValueChange={(v) => escolher(passo, v)}>
                     <SelectTrigger
                       aria-label={`${t("Etapa para")} «${t(ROTULO_DO_PASSO[passo])}»`}
                       data-testid={`etapa-${passo}`}
@@ -329,31 +318,40 @@ export function AgentMappingSection({
                   </Select>
                 )}
               </div>
-            </li>
-          );
-        })}
-      </ul>
+            );
+          })}
+        </div>
 
-      {erro && (
-        <Card
-          className="flex items-start gap-3 border-warning bg-warning-bg p-4"
-          data-testid="mapeamento-erro"
-        >
-          <Warning size={18} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
-          <p className="text-sm leading-relaxed">
+        <p className="text-[13px] text-text-subtle">
+          {t("Sem funil ainda? Crie o primeiro na tela Funis: ele já nasce com etapas, e depois aparece aqui para você escolher a etapa de cada passo.")}
+        </p>
+        <div className="flex items-center gap-2">
+          <Button asChild variant="ghost" size="sm">
+            <a href={`#${ancoraEtapas}`}>{t("Ir para as etapas do funil")}</a>
+          </Button>
+        </div>
+
+        {erro && (
+          <Aviso tipo="warning" data-testid="mapeamento-erro">
             {erro}{" "}
-            {t(
-              "As escolhas voltaram para o que está gravado agora — confira e escolha de novo.",
-            )}
-          </p>
-        </Card>
-      )}
+            {t("As escolhas voltaram para o que está gravado agora — confira e escolha de novo.")}
+          </Aviso>
+        )}
+      </SecaoDoForm>
 
-      <div className="flex items-center justify-end gap-3">
-        <Button onClick={enviar} disabled={!mudou || gravando} data-testid="salvar-mapeamento">
+      <RodapeDoForm>
+        <Button type="reset" variant="outline" disabled={gravando}>
+          {t("Descartar")}
+        </Button>
+        <Button type="submit" disabled={!mudou || gravando} data-testid="salvar-mapeamento">
           {gravando ? t("Salvando…") : t("Salvar estas escolhas")}
         </Button>
-      </div>
-    </div>
+      </RodapeDoForm>
+    </form>
   );
+}
+
+/** «Agendar visita» → «agendar visita», no meio do rótulo. */
+function minuscula(texto: string): string {
+  return texto.charAt(0).toLocaleLowerCase("pt-BR") + texto.slice(1);
 }
