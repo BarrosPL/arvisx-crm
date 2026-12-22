@@ -413,7 +413,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                 className={
                   filtroDeStatus === valor
                     ? "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-text bg-text px-3 text-[13px] font-medium text-bg"
-                    : "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 text-[13px] font-medium text-text-muted hover:border-text-subtle hover:text-text"
+                    : "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border-control bg-surface px-3 text-[13px] font-medium text-text-muted hover:border-text-subtle hover:text-text"
                 }
               >
                 {rotulo}

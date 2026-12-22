@@ -124,10 +124,11 @@ describe("a evolução dos ganhos no Desempenho", () => {
     expect(celulas).toEqual(["02/10", "0"]);
 
     // O mesmo `Card` para os dois: o ancestral comum é o próprio Cartão.
-    // Design "Folha": o `Card` base passou de `rounded-xl` para `rounded-lg`
+    // Design "Folha": o `Card` base passou de `rounded-xl` para `rounded-lg`, e
+    // na fidelidade ao protótipo (`.card`, `--r-md`) para `rounded-md`
     // (components/ui/card.tsx); o gancho acompanha, a garantia é a mesma.
-    const cartaoDoGrafico = grafico.closest("div.rounded-lg");
-    const cartaoDaTabela = linhaParada?.closest("div.rounded-lg");
+    const cartaoDoGrafico = grafico.closest("div.rounded-md.border");
+    const cartaoDaTabela = linhaParada?.closest("div.rounded-md.border");
     expect(cartaoDoGrafico).not.toBeNull();
     expect(cartaoDaTabela).toBe(cartaoDoGrafico);
     // …e o Cartão é o da série, com o título e o total — não outro qualquer.

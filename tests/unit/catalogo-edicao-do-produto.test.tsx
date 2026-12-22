@@ -21,6 +21,20 @@ import type { Produto } from "@/lib/schemas/produtos";
 import { toast } from "sonner";
 
 /**
+ * Rodada de fidelidade: Editar mora no "⋯" da linha (protótipo `K.more`). Abre o
+ * menu como o Radix espera (pointerdown) e escolhe o item.
+ */
+function editarPeloMenu(codigo: string): void {
+  fireEvent.pointerDown(screen.getByTestId(`acoes-${codigo}`), {
+    button: 0,
+    ctrlKey: false,
+    pointerId: 1,
+    pointerType: "mouse",
+  });
+  fireEvent.click(screen.getByTestId(`editar-${codigo}`));
+}
+
+/**
  * EDITAR O PRODUTO PELA TELA — a régua e o botão.
  *
  * Três coisas são o assunto aqui, e nenhuma delas é cosmética:
@@ -115,14 +129,14 @@ describe("o campo Capacidade obedece à chave da empresa", () => {
   it("desligada: nem a lista nem a edição mostram o valor guardado", async () => {
     tela([p]);
     expect(screen.queryByText(/256GB/)).toBeNull();
-    fireEvent.click(screen.getByTestId("editar-IP15"));
+    editarPeloMenu("IP15");
     expect(screen.queryByTestId("edicao-capacidade")).toBeNull();
   });
 
   it("ligada: a lista mostra e a edição abre preenchida", async () => {
     tela([p], true, true);
     expect(screen.getByText(/256GB/)).toBeTruthy();
-    fireEvent.click(screen.getByTestId("editar-IP15"));
+    editarPeloMenu("IP15");
     expect((screen.getByTestId("edicao-capacidade") as HTMLInputElement).value).toBe("256GB");
   });
 });
@@ -140,7 +154,7 @@ describe("origem externa não se edita aqui", () => {
 });
 
 describe("a seção da apresentação pela IA segue a chave da empresa", () => {
-  const abrirEdicao = () => fireEvent.click(screen.getByTestId("editar-IP15"));
+  const abrirEdicao = () => editarPeloMenu("IP15");
   const telaComChave = (apresentacaoLigada?: boolean) =>
     render(
       <ProdutosClient
@@ -174,7 +188,7 @@ describe("o botão Editar", () => {
     const p = produto();
     tela([p]);
 
-    fireEvent.click(screen.getByTestId("editar-IP15"));
+    editarPeloMenu("IP15");
     expect((screen.getByTestId("edicao-preco") as HTMLInputElement).value).toBe("249,90");
 
     fireEvent.change(screen.getByTestId("edicao-preco"), { target: { value: "299,90" } });
@@ -192,7 +206,7 @@ describe("o botão Editar", () => {
   it("produto sincronizado abre somente leitura, com o aviso da origem", () => {
     tela([produto({ origem: "nuvemshop" })]);
 
-    fireEvent.click(screen.getByTestId("editar-IP15"));
+    editarPeloMenu("IP15");
 
     expect(screen.getByTestId("aviso-sincronizado").textContent).toContain("nuvemshop");
     expect((screen.getByTestId("edicao-preco") as HTMLInputElement).disabled).toBe(true);
@@ -205,7 +219,7 @@ describe("o botão Editar", () => {
   it("sem mudança nenhuma não chama a API", async () => {
     tela([produto()]);
 
-    fireEvent.click(screen.getByTestId("editar-IP15"));
+    editarPeloMenu("IP15");
     fireEvent.click(screen.getByTestId("salvar-edicao"));
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Nada para alterar."));
@@ -226,7 +240,7 @@ describe("o botão Editar", () => {
     expect(container.querySelectorAll('[data-testid^="produto-"]').length).toBe(550);
     expect(screen.getByText("Produto 550")).toBeTruthy();
 
-    fireEvent.click(screen.getByTestId("editar-P550"));
+    editarPeloMenu("P550");
     fireEvent.change(screen.getByTestId("edicao-preco"), { target: { value: "10,00" } });
     fireEvent.click(screen.getByTestId("salvar-edicao"));
 

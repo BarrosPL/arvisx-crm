@@ -33,7 +33,12 @@ import { ListaDeRespostas } from "@/app/app/templates/_components/ListaDeRespost
 import { BarraDeRecursos } from "@/components/inbox/composer/BarraDeRecursos";
 import type { GrupoDeRespostas, MessageTemplate } from "@/hooks/inbox/useMessageTemplates";
 
-/** A fixture de referência, gerada do componente anterior a esta mudança. */
+/**
+ * A fixture de referência, gerada do componente anterior a esta mudança.
+ * Regerada em 22/12/2026 na integração da fidelidade visual: só as CLASSES de
+ * tipografia da linha mudaram (protótipo `#/respostas`); conteúdo, ordem,
+ * atributos e estrutura seguem os de antes dos grupos.
+ */
 function referencia(arquivo: string): string {
   return normalizar(
     readFileSync(join(process.cwd(), "tests/fixtures", arquivo), "utf8"),

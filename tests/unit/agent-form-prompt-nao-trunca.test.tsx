@@ -63,10 +63,11 @@ function montar() {
       />
     </QueryClientProvider>,
   );
-  // O campo de instruções é o único textarea em fonte monoespaçada da tela.
+  // O campo de instruções: no editor é o único textarea em fonte monoespaçada;
+  // na página "Novo agente" (protótipo `#/agentes/novo`) é o `#agent-prompt`.
   const campos = screen.getAllByRole("textbox");
   const prompt = campos.find(
-    (el) => el.tagName === "TEXTAREA" && el.className.includes("font-mono"),
+    (el) => el.tagName === "TEXTAREA" && (el.className.includes("font-mono") || el.id === "agent-prompt"),
   );
   if (!prompt) throw new Error("não achei o campo de instruções do agente");
   return prompt as HTMLTextAreaElement;

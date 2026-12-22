@@ -23,7 +23,9 @@ import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 
 const CLIENTE = "app/app/agenda/_client.tsx";
-const SERVIDOR = "app/app/agenda/page.tsx";
+// A página da agenda (e a do Histórico) delegam a montagem a `_montar.tsx`
+// (rodada de fidelidade): é lá que a semana do servidor nasce.
+const SERVIDOR = "app/app/agenda/_montar.tsx";
 
 const semProsa = (caminho: string) =>
   readFileSync(caminho, "utf8")

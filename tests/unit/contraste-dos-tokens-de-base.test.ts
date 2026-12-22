@@ -137,6 +137,16 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     motivo:
       "contorno tracejado da etiqueta que vale só para esta conversa (no cabeçalho e na lista do menu): marca o alcance, o alvo de clique é o botão em volta",
   },
+  {
+    arquivo: "components/admin/AdminSidebar.tsx",
+    usos: 1,
+    motivo: "a tecla `Ctrl K` desenhada no menu do admin (`kbd`), como em SearchTrigger: o controle é o botão inteiro",
+  },
+  {
+    arquivo: "app/app/settings/metas/_form.tsx",
+    usos: 1,
+    motivo: "moldura do `fieldset` Indicador (protótipo): agrupa as opções; cada opção é um controle com borda própria",
+  },
 ];
 
 const RAZAO_DECORATIVA = {

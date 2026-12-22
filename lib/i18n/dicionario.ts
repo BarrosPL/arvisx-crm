@@ -26930,7 +26930,6 @@ export const DICIONARIO: Traducoes = {
   "telefone": { es: "teléfono" },
   "conta de WhatsApp": { es: "cuenta de WhatsApp" },
   "parado": { es: "parado" },
-  "há": { es: "hace" },
   "Rascunho da IA": { es: "Borrador de la IA" },
   "Buscar resposta…": { es: "Buscar respuesta…" },
   "Nenhuma resposta encontrada.": { es: "No se encontró ninguna respuesta." },

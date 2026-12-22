@@ -59,27 +59,30 @@ export function BotaoMarcarSemInteresse({
   const controlado = aberto !== undefined;
   return (
     <AlertDialog {...(controlado ? { open: aberto, onOpenChange: onAbertoChange } : {})}>
-      {!controlado && (
+      {/* Um gatilho por modo: o botão fica logo abaixo do `AlertDialogTrigger asChild`
+          que lhe dá comportamento (cerca `tests/unit/controle-decorativo.test.ts`). */}
+      {!controlado && comoInterruptor && (
         <AlertDialogTrigger asChild>
-          {comoInterruptor ? (
-            <Switch
-              checked={false}
-              disabled={marcar.isPending}
-              aria-label={t("Sem interesse em ofertas")}
-              data-testid="marcar-sem-interesse"
-              className={className}
-            />
-          ) : (
-            <Button
-              variant="outline"
-              size={compacto ? "sm" : "default"}
-              disabled={marcar.isPending}
-              className={cn("shrink-0", compacto && "h-11 px-2 text-xs lg:h-7", className)}
-              data-testid="marcar-sem-interesse"
-            >
-              <span>{t("Marcar sem interesse")}</span>
-            </Button>
-          )}
+          <Switch
+            checked={false}
+            disabled={marcar.isPending}
+            aria-label={t("Sem interesse em ofertas")}
+            data-testid="marcar-sem-interesse"
+            className={className}
+          />
+        </AlertDialogTrigger>
+      )}
+      {!controlado && !comoInterruptor && (
+        <AlertDialogTrigger asChild>
+          <Button
+            variant="outline"
+            size={compacto ? "sm" : "default"}
+            disabled={marcar.isPending}
+            className={cn("shrink-0", compacto && "h-11 px-2 text-xs lg:h-7", className)}
+            data-testid="marcar-sem-interesse"
+          >
+            <span>{t("Marcar sem interesse")}</span>
+          </Button>
         </AlertDialogTrigger>
       )}
       <AlertDialogContent>

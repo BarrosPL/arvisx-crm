@@ -180,7 +180,7 @@ export function ProxyDoNumero({ channelId, status }: { channelId: string; status
     <p className="font-semibold">{t("Proxy de saída")}</p>
     <p className="-mt-2 text-[13px] text-text-subtle">{origem}</p>
     <details className="group w-full text-xs">
-      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-2 rounded-sm border border-border-strong bg-surface px-3 text-[13px] font-semibold text-text hover:bg-surface-elevated [&::-webkit-details-marker]:hidden">
+      <summary className="inline-flex h-8 cursor-pointer list-none items-center gap-2 rounded-sm border border-border-control bg-surface px-3 text-[13px] font-semibold text-text hover:bg-surface-elevated [&::-webkit-details-marker]:hidden">
         <ShieldCheck size={16} aria-hidden />
         {t("Proxy de saída")}
       </summary>

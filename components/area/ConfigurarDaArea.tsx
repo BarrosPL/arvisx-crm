@@ -15,16 +15,8 @@ import type { ItemDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar"
 
 export type { ItemDeConfigurar };
 
-export const CONFIGURAR_PROPOSTAS: ItemDeConfigurar[] = [
-  { href: "/app/settings/tenant/proposals/modelos", rotulo: "Modelos de proposta", minRole: "manager" },
-  { href: "/app/settings/tenant/proposals", rotulo: "Propostas", minRole: "manager" },
-  { href: "/app/settings/tenant/financeiro", rotulo: "Financeiro" },
-];
-
-export const CONFIGURAR_AGENDA: ItemDeConfigurar[] = [
-  { href: "/app/settings/tenant/agenda", rotulo: "Tipos de agendamento", minRole: "manager" },
-  { href: "/app/agenda/avisos", rotulo: "Aviso de agendamento", minRole: "admin" },
-];
+// As listas moram num módulo sem "use client" (servidor também as importa).
+export { CONFIGURAR_AGENDA, CONFIGURAR_PROPOSTAS } from "@/components/area/itens-de-configurar";
 
 /**
  * O botão "Configurar" do topo da área. Desde a casca (fidelidade/casca) ele é

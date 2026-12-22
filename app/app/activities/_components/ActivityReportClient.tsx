@@ -118,7 +118,7 @@ export function ActivityReportClient() {
 
   const seletor = (
     <Select value={String(dias)} onValueChange={(v) => setDias(Number(v))}>
-      <SelectTrigger className="w-auto min-w-[150px] gap-6 border-border-strong lg:h-9" aria-label={t("Período")}>
+      <SelectTrigger className="w-auto min-w-[150px] gap-6 border-border-control lg:h-9" aria-label={t("Período")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

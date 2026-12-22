@@ -159,7 +159,7 @@ export function BotaoMover({
             data-testid="card-mover"
             aria-label={`${t("Mover")} ${lead.title} ${t("para outra etapa")}`}
             onClick={(e) => e.stopPropagation()}
-            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-text-muted hover:bg-surface-2 hover:text-text"
+            className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-text-muted hover:bg-surface-elevated hover:text-text"
           >
             <IconeMover />
             <span className="lg:hidden">{t("Mover")}</span>

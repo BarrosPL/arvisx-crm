@@ -52,6 +52,7 @@ import { type NextRequest } from "next/server";
 
 import { fail, ok } from "@/lib/api/wrappers";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { redigirContatoParaModulo } from "@/lib/modulo/redigir-contato";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { donoDoFiltro, lerFiltrosDaLista } from "@/lib/kanban/filtros-da-lista";
@@ -221,7 +222,9 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
     if (tarefas) daPagina = anexarTarefasAosNegocios(daPagina, tarefas as LinhaDaTarefaNoQuadro[]);
   }
 
-  return ok(daPagina, {
+  // Os dados do contato anexados acima saem do módulo sem a área `contatos`,
+  // como no quadro (Spec 33, F3).
+  return ok(redigirContatoParaModulo(authz, daPagina), {
     requestId,
     meta: {
       page: pagina,

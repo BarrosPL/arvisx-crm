@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { copyToClipboard } from "@/lib/clipboard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -639,12 +640,9 @@ export function ProposalEditorClient({
 
   /** "Copiar link": o endereço desta proposta no CRM, para mandar a um colega. */
   async function copiarLink() {
-    try {
-      await navigator.clipboard.writeText(window.location.href);
-      toast.success(t("Link copiado"));
-    } catch {
-      toast.error(t("Não consegui copiar o link."));
-    }
+    // `copyToClipboard` cobre o endereço sem HTTPS (VPS por IP), onde a API crua falha.
+    if (await copyToClipboard(window.location.href)) toast.success(t("Link copiado"));
+    else toast.error(t("Não consegui copiar o link."));
   }
 
   return (

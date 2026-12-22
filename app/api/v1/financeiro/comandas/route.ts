@@ -19,6 +19,8 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { redigirContatoParaModulo } from "@/lib/modulo/redigir-contato";
 import { abrirComandaSchema } from "@/lib/financeiro/comanda";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { moduloDaEmpresaLigado } from "@/lib/organizacao/capacidades";
@@ -124,7 +126,7 @@ export async function GET(req: NextRequest): Promise<Response> {
       .eq("organization_id", authz.organizationId)
       .in("id", idsDeContato);
     for (const c of (contatos ?? []) as Array<{ id: string; name: string | null; display_name: string | null }>) {
-      const nome = c.display_name?.trim() || c.name?.trim();
+      const nome = nomeDoContato(c);
       if (nome) nomes.set(c.id, nome);
     }
   }
@@ -146,7 +148,8 @@ export async function GET(req: NextRequest): Promise<Response> {
     };
   });
 
-  return ok(comandas, { requestId });
+  // O nome do cliente vem junto da lista: módulo sem a área `contatos` recebe-o redigido.
+  return ok(redigirContatoParaModulo(authz, comandas), { requestId });
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

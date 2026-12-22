@@ -62,7 +62,7 @@ export function ListaDeCampanhas() {
         <div className="relative max-sm:w-full">
         <select
           id="filtro-status"
-          className="h-11 appearance-none rounded-sm border border-border-strong bg-surface pl-3 pr-9 text-sm max-sm:w-full lg:h-9"
+          className="h-11 appearance-none rounded-sm border border-border-control bg-surface pl-3 pr-9 text-sm max-sm:w-full lg:h-9"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >

@@ -82,7 +82,7 @@ const buttonVariants = cva(
       // globalmente pro app inteiro em telas grandes infla a densidade sem
       // necessidade nenhuma. `lg` já nascia com 44px e não precisou mudar.
       size: {
-        sm: "h-10 px-3 text-[13px] lg:h-8",
+        sm: "h-11 px-3 text-[13px] lg:h-8",
         default: "h-11 px-4 text-sm lg:h-10",
         md: "h-11 px-4 text-sm lg:h-10",
         lg: "h-12 rounded-md px-6 text-base",

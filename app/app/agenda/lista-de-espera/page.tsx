@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
-import { CONFIGURAR_AGENDA, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { CONFIGURAR_AGENDA } from "@/components/area/itens-de-configurar";
 import { Aviso } from "@/components/ui/aviso";
 import { CaretLeft } from "@/lib/ui/icons";
 

@@ -199,6 +199,8 @@ describe("honorários — a parcela é lida na moeda da organização (#3367)", 
     const usuario = userEvent.setup();
     renderTela(<Parcelas contratoId="contrato-1" nomeDoContrato="Contrato de teste" podeGerenciar />);
 
+    // "Adicionar parcela" abre um modal (protótipo `#/honorarios`).
+    await usuario.click(await screen.findByTestId("abrir-adicionar-parcela"));
     await usuario.type(await screen.findByTestId("parcela-valor"), "1,300");
     // `type="date"` não aceita digitação caractere a caractere no jsdom.
     fireEvent.change(screen.getByTestId("parcela-vencimento"), {

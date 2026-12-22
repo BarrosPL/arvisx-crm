@@ -129,7 +129,7 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
                   setConferido(null);
                 }}
                 placeholder="https://"
-                className="h-10 w-full rounded-sm border border-border-strong bg-surface px-3 font-mono text-sm font-normal"
+                className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 font-mono text-sm font-normal"
                 data-testid="url-do-feed"
               />
             </label>
@@ -142,7 +142,7 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
                   setFormato(FORMATOS_DO_FEED.includes(valor) ? valor : "json");
                   setConferido(null);
                 }}
-                className="h-10 w-full rounded-sm border border-border-strong bg-surface px-3 text-sm font-normal"
+                className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm font-normal"
                 data-testid="formato-do-feed"
               >
                 <option value="json">JSON</option>

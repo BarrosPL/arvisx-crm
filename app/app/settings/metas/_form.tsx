@@ -532,7 +532,7 @@ export function FormularioDaMeta({
                   className={cn(
                     "flex min-h-11 cursor-pointer items-center gap-3 rounded-md border px-4 py-3 text-sm font-semibold",
                     indicador === valor
-                      ? "border-border-strong bg-surface-elevated"
+                      ? "border-border-control bg-surface-elevated"
                       : "border-border",
                   )}
                 >

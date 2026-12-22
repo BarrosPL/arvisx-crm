@@ -476,9 +476,9 @@ export function PipelinesClient({
    * padrão (ou no primeiro). Trocar de funil só ESCONDE o anterior — o rascunho
    * não salvo dele continua lá quando a pessoa volta.
    */
-  const [funilAberto, setFunilAberto] = useState<string | null>(
-    () => (pipelines.find((p) => p.is_default) ?? pipelines[0])?.id ?? null,
-  );
+  const [funilAberto, setFunilAberto] = useState<string | null>(() => {
+    return (pipelines.find((p) => p.is_default) ?? pipelines[0])?.id ?? null;
+  });
   const [busca, setBusca] = useState("");
   // A caixa mora no cartão do funil à vista; quando a busca troca o funil, ela
   // remonta no outro cartão — e quem estava digitando continua com o foco.

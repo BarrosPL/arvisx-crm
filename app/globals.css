@@ -35,7 +35,8 @@
   --color-bg: #eff0f2;
   --color-surface: #ffffff;
   --color-surface-elevated: #e7e9ec;
-  --color-surface-3: #dde0e4; /* protótipo `--c-surface-3` (trilho do interruptor desligado) */
+  /* protótipo `--c-surface-3` (trilho do interruptor desligado) */
+  --color-surface-3: #dde0e4;
   --color-overlay: rgba(15, 18, 22, 0.36);
 
   /* Text (light) */

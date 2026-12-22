@@ -283,7 +283,7 @@ function Resumo({ nome }: { nome: string | null }) {
             key={p}
             type="button"
             onClick={() => abrirOVix({ tipo: "pergunta", texto: p })}
-            className="inline-flex min-h-8 items-center rounded-full border border-border-strong px-3 text-[13px] hover:bg-surface-elevated"
+            className="inline-flex min-h-8 items-center rounded-full border border-border-control px-3 text-[13px] hover:bg-surface-elevated"
           >
             {p}
           </button>

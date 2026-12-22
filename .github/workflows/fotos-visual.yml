@@ -29,11 +29,7 @@ permissions:
 
 jobs:
   fotos:
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      github.event_name == 'push' ||
-      github.head_ref == 'integracao/visual2-vix' ||
-      github.head_ref == 'integracao/fidelidade'
+    if: github.event_name == 'workflow_dispatch' || github.event_name == 'push' || github.head_ref == 'integracao/visual2-vix' || github.head_ref == 'integracao/fidelidade'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     concurrency:

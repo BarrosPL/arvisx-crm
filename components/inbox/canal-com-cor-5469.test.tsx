@@ -112,7 +112,11 @@ describe("rótulo do canal com cor por número (#5469)", () => {
     expect(rotulo).toHaveTextContent("Comercial");
   });
 
-  it("com um número só, o rótulo não aparece (regra da #2383 preservada)", () => {
+  // Rodada de fidelidade (21/12/2026): o protótipo escreve "Entrou por <canal>"
+  // em TODA linha, então o chip aparece também com um número só — a regra da
+  // #2383 (esconder com um número) saiu por decisão de produto. `mostrarCanal`
+  // ficou obsoleta e não esconde mais nada.
+  it("com um número só, o chip continua na linha, com o 'Entrou por' no title", () => {
     canais.lista = [canal(ID_A, "Comercial", "+55 11 90000-0001")];
     render(
       <ConversationListItem
@@ -121,6 +125,8 @@ describe("rótulo do canal com cor por número (#5469)", () => {
         mostrarCanal={false}
       />,
     );
-    expect(screen.queryByTestId("canal-da-conversa-linha")).not.toBeInTheDocument();
+    const rotulo = screen.getByTestId("canal-da-conversa-linha");
+    expect(rotulo).toHaveTextContent("Comercial");
+    expect(rotulo).toHaveAttribute("title", "Entrou por Comercial");
   });
 });

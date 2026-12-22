@@ -629,7 +629,7 @@ export function LeadDossier({
                 abrir("dados-do-negocio");
                 setPedidoDeRolagem((n) => n + 1);
               }}
-              className="inline-flex h-8 items-center rounded-md border border-border-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-elevated"
+              className="inline-flex h-8 items-center rounded-md border border-border-control bg-surface px-3 text-[13px] font-medium hover:bg-surface-elevated"
             >
               {t("Editar campos")}
             </button>

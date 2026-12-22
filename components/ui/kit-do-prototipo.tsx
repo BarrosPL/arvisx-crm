@@ -71,11 +71,14 @@ export function BuscaDoKit({
   valor,
   aoMudar,
   className,
+  testId,
 }: {
   rotulo: string;
   valor: string;
   aoMudar: (valor: string) => void;
   className?: string;
+  /** O `data-testid` do campo, quando a tela já tinha um (curso, e2e). */
+  testId?: string;
 }) {
   return (
     <div className={cn("relative w-full max-w-[360px]", className)}>
@@ -91,6 +94,7 @@ export function BuscaDoKit({
         autoComplete="off"
         value={valor}
         onChange={(evento) => aoMudar(evento.target.value)}
+        data-testid={testId}
         className="h-10 w-full rounded-sm border border-transparent bg-surface-elevated pl-[38px] pr-3 text-sm text-text placeholder:text-text-subtle hover:border-border-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500"
       />
     </div>

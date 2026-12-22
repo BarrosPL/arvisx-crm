@@ -89,7 +89,7 @@ export function TarefasDoNegocio({ leadId, contactId, podeEditar, aberto }: Prop
             type="button"
             onClick={abrirNova}
             // Protótipo: "+ Nova tarefa" é um botão com contorno no canto da seção.
-            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-strong bg-surface px-3 text-[13px] font-medium hover:bg-surface-elevated"
+            className="inline-flex h-8 items-center gap-1.5 rounded-md border border-border-control bg-surface px-3 text-[13px] font-medium hover:bg-surface-elevated"
           >
             <Plus size={14} aria-hidden />
             {t("Nova tarefa")}

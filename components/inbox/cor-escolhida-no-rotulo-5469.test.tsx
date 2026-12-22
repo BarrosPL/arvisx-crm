@@ -78,6 +78,8 @@ vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
 vi.mock("@/components/inbox/SnoozeButton", () => ({ SnoozeButton: () => null }));
+// O "Usar como exemplo para a IA" do menu do cabeçalho grava por `useMutation`.
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({ useMarcarComoExemplo: () => ({ alternar: vi.fn() }) }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));
 vi.mock("@/components/inbox/ParticipantesDaConversa", () => ({
   ParticipantesDaConversa: () => null,

@@ -60,8 +60,6 @@ const JUSTIFICADAS: Record<string, string> = {
     "mesma rota: só sessão de pessoa (`requireRole`); token de módulo não autentica ali.",
   "POST /api/v1/agenda/lista-de-espera":
     "mesma rota: só sessão de pessoa (`requireRole`); token de módulo não autentica ali.",
-  "GET /api/v1/financeiro/comandas":
-    "a lista de comandas traz só `contact_id` (identificador opaco), sem nome, telefone ou e-mail do contato.",
   "POST /api/v1/financeiro/comandas":
     "o handler só confere se o contato existe na organização (`select id`); a resposta é a comanda, com `contact_id`.",
   "POST /api/v1/financeiro/fidelidade":

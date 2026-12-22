@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 vi.mock("@/lib/api/client", () => ({ apiClient: { post: vi.fn(), patch: vi.fn() } }));
@@ -28,16 +28,19 @@ import type { Produto } from "@/lib/schemas/produtos";
  * O jsdom não faz layout: `getBoundingClientRect` devolve zeros e `scrollWidth`
  * não reflete caixa nenhuma. Uma "medição em pixel" neste arquivo seria mentira
  * com cara de teste. O que se afirma aqui é o CONTRATO de classes que faz o
- * navegador quebrar a linha em vez de estourar:
+ * navegador acomodar a linha em vez de estourar.
  *
- *  1. abaixo de `md` a linha aceita quebrar (`max-md:flex-wrap`);
- *  2. as ações são um grupo próprio que desce inteiro (`max-md:w-full`) e, se
- *     nem assim couber, quebra entre si em vez de vazar (`max-md:flex-wrap`);
- *  3. a coluna do nome segue `min-w-0 flex-1` — encolhe com reticências em vez
- *     de empurrar preço e ações para fora;
- *  4. de `md` para cima as classes são EXATAMENTE as de antes: tirando os
- *     tokens `max-md:`, sobra a lista que o computador já usava. É esta a
- *     garantia de que o conserto não vira coluna única no desktop.
+ * Rodada de fidelidade ao protótipo (frente operação): a linha virou a tabela
+ * do protótipo (grade de seis colunas de `lg` para cima) e as três ações
+ * (Editar, Fotos, Desativar) foram para o "⋯" (`K.more`). O contrato agora é:
+ *
+ *  1. abaixo de `lg` a linha é uma grade de DUAS colunas, `minmax(0,1fr)` para
+ *     o produto e `auto` para o "⋯" — o nome encolhe com reticências, nunca a
+ *     0 px, e o resto empilha nas fileiras de baixo;
+ *  2. as três ações continuam todas lá, dentro do "⋯", que fica na primeira
+ *     fileira, ao lado do nome (paridade com o computador);
+ *  3. a coluna do nome segue `min-w-0` e o nome `truncate`;
+ *  4. de `lg` para cima a grade é a do protótipo, e nada vira coluna única.
  *
  * A régua em pixel de verdade é `getBoundingClientRect`/`scrollWidth` numa tela
  * semeada — o modelo está em
@@ -94,9 +97,9 @@ function linha(): HTMLElement {
   return screen.getByTestId("produto-IP15").firstElementChild as HTMLElement;
 }
 
-/** O grupo das ações: o pai do botão «Desativar». */
+/** O "⋯" da linha (o grupo das ações): o pai do gatilho do menu. */
 function acoes(): HTMLElement {
-  return screen.getByTestId("alternar-IP15").parentElement as HTMLElement;
+  return screen.getByTestId("acoes-IP15").parentElement as HTMLElement;
 }
 
 /** As classes de um elemento, sem repetição nem vazio. */
@@ -104,89 +107,82 @@ function classes(el: Element): string[] {
   return [...new Set(el.className.split(/\s+/).filter(Boolean))];
 }
 
-/** O que vale de `md` para cima: o que sobra tirando os tokens `max-md:`. */
-function semACelular(tokens: string[]): string[] {
-  return tokens.filter((c) => !c.startsWith("max-md:"));
+function abrirAcoes(): void {
+  fireEvent.pointerDown(screen.getByTestId("acoes-IP15"), {
+    button: 0,
+    ctrlKey: false,
+    pointerId: 1,
+    pointerType: "mouse",
+  });
 }
 
 beforeEach(() => {
   vi.clearAllMocks();
 });
 
-describe("a linha do produto quebra em vez de transbordar no celular", () => {
-  it("abaixo de md a linha aceita quebrar — sem isso o nome é espremido a 0 px", () => {
+describe("a linha do produto cabe no celular em vez de transbordar", () => {
+  it("abaixo de lg a linha é grade de duas colunas — o nome encolhe, não some", () => {
     tela(produto());
 
     const tokens = classes(linha());
-    expect(tokens).toContain("max-md:flex-wrap");
-    // Duas fileiras no celular não pedem o `gap-4` de 16 px do computador: o
-    // respiro entre elas é outro, e é declarado.
-    expect(tokens).toEqual(expect.arrayContaining(["max-md:gap-x-3", "max-md:gap-y-1"]));
+    expect(tokens).toEqual(expect.arrayContaining(["grid", "grid-cols-[minmax(0,1fr)_auto]"]));
+    // Fileiras empilhadas no celular pedem respiro vertical declarado.
+    expect(tokens).toContain("gap-y-1");
   });
 
-  it("as ações descem como grupo inteiro e, se ainda faltar espaço, quebram entre si", () => {
+  it("as três ações continuam no ⋯, na primeira fileira ao lado do nome", () => {
     tela(produto());
 
     const grupo = acoes();
-    // No defeito, «Desativar» era item solto da linha: preço, Editar, Fotos e
-    // Desativar disputavam a mesma fileira e o último saía cortado.
     expect(grupo).not.toBe(linha());
-    expect(classes(grupo)).toEqual(
-      expect.arrayContaining(["max-md:w-full", "max-md:flex-wrap", "max-md:justify-end"]),
-    );
+    expect(grupo.parentElement).toBe(linha());
+    expect(classes(grupo)).toEqual(expect.arrayContaining(["max-lg:col-start-2", "max-lg:row-start-1"]));
 
-    // As três ações continuam lá, dentro do grupo.
-    for (const rotulo of ["Editar", "Fotos (0)", "Desativar"]) {
-      expect(screen.getByRole("button", { name: rotulo })).toBeInTheDocument();
-      expect(grupo.contains(screen.getByRole("button", { name: rotulo }))).toBe(true);
+    abrirAcoes();
+    for (const id of ["editar-IP15", "abrir-fotos-IP15", "alternar-IP15"]) {
+      expect(screen.getByTestId(id)).toBeInTheDocument();
     }
+    expect(screen.getByTestId("alternar-IP15")).toHaveTextContent("Desativar");
+    expect(screen.getByTestId("abrir-fotos-IP15")).toHaveTextContent("Fotos (0)");
   });
 
-  it("o nome e o preço continuam na primeira fileira, com o nome em coluna flexível", () => {
+  it("o nome fica na primeira coluna, em caixa que encolhe com reticências", () => {
     const p = produto();
     tela(p);
 
-    // O nome é texto renderizado, não espaço vazio: é ele que sumia com a
-    // coluna em 0 px.
     const nome = screen.getByText(p.nome);
-    // A coluna do nome: `min-w-0 flex-1` — encolhe (com reticências) em vez de
-    // empurrar preço e ações para fora da linha.
-    const coluna = nome.parentElement as HTMLElement;
-    expect(classes(coluna)).toEqual(expect.arrayContaining(["min-w-0", "flex-1"]));
-    expect(coluna.parentElement).toBe(linha());
     expect(nome).toHaveClass("truncate");
+    const caixa = nome.parentElement as HTMLElement;
+    expect(classes(caixa)).toContain("min-w-0");
+    const coluna = caixa.parentElement as HTMLElement;
+    expect(classes(coluna)).toContain("min-w-0");
+    expect(coluna.parentElement).toBe(linha());
+    expect(linha().firstElementChild).toBe(coluna);
 
-    // O preço é irmão da coluna do nome, não filho: continua na fileira de cima.
+    // O preço é célula da própria linha (fileira de baixo no celular).
     const esperado = formatCents(p.preco_cents, p.moeda).replace(/\s/g, " ");
     const preco = screen.getByText(
       (_, el) =>
-        el?.tagName === "SPAN" && (el.textContent ?? "").replace(/\u00a0/g, " ") === esperado,
+        el?.tagName === "SPAN" && (el.textContent ?? "").replace(/ /g, " ") === esperado,
     );
     expect(preco.parentElement).toBe(linha());
-    expect(classes(preco)).toContain("shrink-0");
   });
 
-  it("de md para cima a linha é exatamente a de antes: nada de coluna única no desktop", () => {
+  it("de lg para cima a grade é a do protótipo: nada de coluna única no desktop", () => {
     tela(produto());
 
-    // Tudo o que o conserto acrescentou está sob `max-md:`. Tirando esses
-    // tokens, sobra a linha original, palavra por palavra — o desktop não muda.
-    expect(semACelular(classes(linha()))).toEqual(["flex", "items-center", "gap-4", "p-3"]);
-    expect(semACelular(classes(acoes()))).toEqual(["flex", "items-center", "gap-4"]);
-    // E nenhum `flex-col`/`w-full` sem condição, que é como um conserto de
-    // celular viraria coluna única no computador.
-    for (const token of [...classes(linha()), ...classes(acoes())]) {
-      expect(["flex-col", "w-full", "flex-wrap", "justify-end", "gap-y-1"]).not.toContain(token);
+    const tokens = classes(linha());
+    expect(tokens.some((c) => c.startsWith("lg:grid-cols-["))).toBe(true);
+    for (const token of tokens) {
+      expect(["flex-col", "w-full"]).not.toContain(token);
     }
   });
 
-  it("sem permissão de edição a linha não ganha grupo de ações — mas continua quebrando", () => {
+  it("sem permissão de edição a linha não ganha o ⋯ — e continua cabendo", () => {
     tela(produto(), false);
 
-    expect(screen.queryByRole("button", { name: "Desativar" })).toBeNull();
-    // O 0 px do nome não era culpa do botão: com ou sem ações, a linha quebra.
-    expect(classes(linha())).toContain("max-md:flex-wrap");
-    // Sem ações, a linha tem só dois filhos: a coluna do nome e o preço.
-    expect(linha().children).toHaveLength(2);
+    expect(screen.queryByTestId("acoes-IP15")).toBeNull();
+    expect(screen.queryByTestId("alternar-IP15")).toBeNull();
+    expect(classes(linha())).toContain("grid-cols-[minmax(0,1fr)_auto]");
   });
 });

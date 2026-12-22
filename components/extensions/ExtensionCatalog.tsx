@@ -119,7 +119,7 @@ export function ExtensionFilterBar({
       <Select value={category} onValueChange={(value) => onCategoryChange(value as CategoryFilter)}>
         <SelectTrigger
           aria-label={t("Filtrar por categoria")}
-          className="w-auto min-w-[120px] gap-6 border-border-strong lg:h-9"
+          className="w-auto min-w-[120px] gap-6 border-border-control lg:h-9"
         >
           <SelectValue />
         </SelectTrigger>

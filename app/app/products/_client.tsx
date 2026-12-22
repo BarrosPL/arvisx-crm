@@ -453,6 +453,7 @@ export function ProdutosClient({
         rotulo={t("Buscar por nome, código ou marca")}
         valor={busca}
         aoMudar={setBusca}
+        testId="busca-produto"
       />
 
       {resumo ? (

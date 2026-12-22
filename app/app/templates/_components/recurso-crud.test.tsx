@@ -37,7 +37,7 @@
  * vigia. A linha alheia da fixture é compartilhada (`owner_user_id: null`) para
  * ser gravável pelo papel `manager` caso o filtro desapareça.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { NextRequest } from "next/server";
@@ -482,7 +482,11 @@ describe("editar e desativar pela tela (#2833)", () => {
     // Sumiu da barra…
     expect(recursosDaBarra(lista)).toHaveLength(0);
     montarBarra(lista);
-    expect(screen.queryByTestId("barra-de-recursos")).toBeNull();
+    // Rodada de fidelidade: sem resposta na barra, a linha do protótipo
+    // (`.composer__res`) fica só com o "Ver todas" — nenhum chip de resposta.
+    const barra = screen.getByTestId("barra-de-recursos");
+    expect(within(barra).queryByText("Saudação")).toBeNull();
+    expect(within(barra).getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/app/templates");
     // …mas a LINHA continua: nada foi excluído, e a listagem (o `/`) a entrega.
     expect(lista.map((t) => t.title)).toEqual(["Saudação"]);
     expect(h.disco.some((pedido) => pedido.startsWith("DELETE"))).toBe(false);

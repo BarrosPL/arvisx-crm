@@ -285,7 +285,7 @@ export function ContactsListClient() {
             <span>{t("Duplicados")}</span>
             {/* `chip__count` do protótipo: os grupos que a varredura acha. */}
             {typeof nDuplicados === "number" && nDuplicados > 0 && (
-              <span className="rounded-full bg-surface-2 px-1.5 text-xs font-semibold text-text-muted tabular-nums">
+              <span className="rounded-full bg-surface-elevated px-1.5 text-xs font-semibold text-text-muted tabular-nums">
                 {nDuplicados}
               </span>
             )}

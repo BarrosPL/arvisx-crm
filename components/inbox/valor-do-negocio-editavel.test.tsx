@@ -77,9 +77,15 @@ vi.mock("@/components/contacts/RoteirosDoContato", () => ({ RoteirosDoContato: (
 vi.mock("@/components/contacts/CartaoDaCarteira", () => ({ CartaoDaCarteira: () => null }));
 // A lista de vendas do negócio vira um dublê que só mostra o que recebeu: o que
 // interessa aqui é o painel decidir quem pode APAGAR venda (#5087).
+// Na rodada de fidelidade o painel desenha o componente em duas partes: o botão
+// "Registrar venda" na linha de ações (`parte="botao"`) e a lista logo abaixo
+// (`parte="lista"`). O dublê separa as duas; a lista é a que mostra as vendas.
 vi.mock("@/components/vendas/VendasDoNegocio", () => ({
-  VendasDoNegocio: (p: { somenteLeitura?: boolean }) => (
-    <div data-testid="vendas-do-negocio" data-somente-leitura={String(Boolean(p.somenteLeitura))} />
+  VendasDoNegocio: (p: { somenteLeitura?: boolean; parte?: string }) => (
+    <div
+      data-testid={p.parte === "botao" ? "vendas-do-negocio-botao" : "vendas-do-negocio"}
+      data-somente-leitura={String(Boolean(p.somenteLeitura))}
+    />
   ),
 }));
 

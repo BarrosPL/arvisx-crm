@@ -5,6 +5,7 @@ import { z } from "zod";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { moduloSemContato, redigirContatoParaModulo } from "@/lib/modulo/redigir-contato";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { requireSupportWrite } from "@/lib/impersonate/support";
@@ -86,7 +87,9 @@ export async function GET(req: NextRequest, ctx: Ctx): Promise<Response> {
     preco_catalogo_atual_cents: it.product_id ? (precoAtualPorProduto.get(it.product_id) ?? null) : null,
   }));
 
-  return ok({ ...proposta, itens: itensComDrift }, { requestId });
+  // Módulo sem a área `contatos` (Spec 33, F3) não recebe o nome do cliente.
+  const resposta = { ...proposta, ...(moduloSemContato(authz) ? { cliente: null } : {}), itens: itensComDrift };
+  return ok(redigirContatoParaModulo(authz, resposta), { requestId });
 }
 
 export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {

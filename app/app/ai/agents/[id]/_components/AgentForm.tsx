@@ -1401,11 +1401,25 @@ export function AgentForm(props: Props) {
                 rows={6}
                 aria-invalid={mostrarErros && !!validation.system_prompt}
               />
-              {mostrarErros && validation.system_prompt ? (
-                <p className="text-xs text-destructive">{validation.system_prompt}</p>
-              ) : (
-                <p className="text-sm text-text-subtle">{t("Até 20.000 caracteres")}</p>
-              )}
+              {/* O contador volta aqui (#3951): é o aviso que chega ANTES do
+                  erro, e o texto do protótipo ("Até 20.000 caracteres") fica. */}
+              <div className="flex items-start justify-between gap-3">
+                {mostrarErros && validation.system_prompt ? (
+                  <p className="text-xs text-destructive">{validation.system_prompt}</p>
+                ) : (
+                  <p className="text-sm text-text-subtle">{t("Até 20.000 caracteres")}</p>
+                )}
+                <span
+                  data-testid="contador-do-prompt"
+                  className={
+                    form.system_prompt.trim().length > 20000
+                      ? "shrink-0 text-xs text-destructive tabular-nums"
+                      : "shrink-0 text-xs text-text-subtle tabular-nums"
+                  }
+                >
+                  {form.system_prompt.trim().length.toLocaleString("pt-BR")}/20.000
+                </span>
+              </div>
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor="channel_session_id">{t("Número conectado")}</Label>

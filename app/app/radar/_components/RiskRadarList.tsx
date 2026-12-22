@@ -248,9 +248,10 @@ function horasDesde(iso: string | null): number {
 
 /** "há 2 dias" / "há 1 dia" / "há 5 h" a partir das horas. */
 function haQuanto(horas: number, t: (texto: string) => string): string {
-  if (horas < 24) return `${t("há")} ${Math.max(1, Math.round(horas))} h`;
+  // "há {tempo}" é uma chave com lacuna: em inglês o "ago" vem DEPOIS do tempo.
+  if (horas < 24) return t("há {tempo}").replace("{tempo}", `${Math.max(1, Math.round(horas))} h`);
   const dias = Math.round(horas / 24);
-  return `${t("há")} ${dias} ${dias === 1 ? t("dia") : t("dias")}`;
+  return t("há {tempo}").replace("{tempo}", `${dias} ${dias === 1 ? t("dia") : t("dias")}`);
 }
 
 /** `.list__item` com ícone, título, linha de baixo e "Abrir" à direita. */

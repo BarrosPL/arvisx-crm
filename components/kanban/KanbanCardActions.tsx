@@ -297,7 +297,7 @@ export function KanbanCardActions({
         <button
           type="button"
           data-testid="dossie-responsavel"
-          className="flex h-10 w-full items-center justify-between rounded-md border border-border-strong bg-surface px-3 text-sm text-text hover:bg-surface-elevated"
+          className="flex h-10 w-full items-center justify-between rounded-md border border-border-control bg-surface px-3 text-sm text-text hover:bg-surface-elevated"
         >
           <span className="truncate">{rotuloDoResponsavel || t("Sem responsável")}</span>
           <CaretDown size={16} aria-hidden className="shrink-0 text-text-muted" />

@@ -73,15 +73,16 @@ describe("parcelas de honorários na tela", () => {
   it("a parcela em dólar sai em dólar, e não em real", async () => {
     montar([parcela("p-usd", "USD", 130000, "2026-11-10")]);
 
-    const linha = semNbsp((await screen.findByText("$1,300.00", { exact: false })).closest("tr")!.textContent ?? "");
-    expect(linha).toContain("$1,300.00");
+    // Protótipo `#/honorarios`: o valor da linha omite centavos zerados.
+    const linha = semNbsp((await screen.findByTestId("parcela-p-usd")).textContent ?? "");
+    expect(linha).toContain("$1,300");
     expect(linha).not.toContain("R$");
   });
 
   it("a parcela em real continua saindo em real — nada muda", async () => {
     montar([parcela("p-brl", "BRL", 50000, "2026-11-10")]);
 
-    const linha = semNbsp((await screen.findByText("R$ 500,00", { exact: false })).closest("tr")!.textContent ?? "");
-    expect(linha).toContain("R$ 500,00");
+    const linha = semNbsp((await screen.findByTestId("parcela-p-brl")).textContent ?? "");
+    expect(linha).toContain("R$ 500");
   });
 });

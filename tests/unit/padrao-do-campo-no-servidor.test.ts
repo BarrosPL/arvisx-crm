@@ -45,7 +45,11 @@ describe("conferência do padrão no servidor", () => {
       { encoding: "utf8" },
     )
       .split("\n")
-      .filter((arquivo) => arquivo && arquivo !== "lib/leads/padrao-do-campo.ts");
+      .filter((arquivo) => arquivo && arquivo !== "lib/leads/padrao-do-campo.ts")
+      // Componente de cliente em `app/` (ex.: a ficha do contato, que confere o
+      // padrão ANTES de mandar o PATCH) não é escritor do servidor: quem grava
+      // é a rota, e ela continua nesta lista.
+      .filter((arquivo) => !/^\s*["']use client["']/.test(readFileSync(arquivo, "utf8")));
 
     // Controle positivo: os três escritores conhecidos estão na lista.
     expect(chamadores).toEqual(
