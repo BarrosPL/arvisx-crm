@@ -280,9 +280,17 @@ async function fotografarCarregando(page: Page, rota: string, largura: number): 
   const segura = new Promise<void>((r) => {
     soltar = r;
   });
-  const ehDaRota = (url: URL) => url.pathname === caminho && url.searchParams.has("_rsc");
+  // Toda requisição de dados da rota (RSC), venha como vier: a navegação do
+  // App Router manda o cabeçalho `rsc: 1`; o documento inteiro não é tocado.
+  const vistas: string[] = [];
+  const ehDaRota = (url: URL) => url.pathname === caminho;
   const segurar = async (route: import("@playwright/test").Route) => {
     const cabecalhos = route.request().headers();
+    vistas.push(`${route.request().resourceType()} ${route.request().url().slice(-60)} rsc=${cabecalhos["rsc"] ?? ""} pf=${cabecalhos["next-router-prefetch"] ?? ""}/${cabecalhos["next-router-segment-prefetch"] ?? ""}`);
+    if (route.request().resourceType() === "document" || !cabecalhos["rsc"]) {
+      await route.continue().catch(() => undefined);
+      return;
+    }
     if (cabecalhos["next-router-prefetch"] || cabecalhos["next-router-segment-prefetch"]) {
       await route.continue().catch(() => undefined);
       return;
@@ -304,7 +312,13 @@ async function fotografarCarregando(page: Page, rota: string, largura: number): 
     await page.waitForTimeout(300);
     await fotografarAqui(page, `carregando${rota}`, largura);
   } catch (erro) {
-    falhas.push({ rota: `carregando:${rota}`, largura, erro: String(erro).slice(0, 300) });
+    falhas.push({
+      rota: `carregando:${rota}`,
+      largura,
+      erro: `${String(erro).slice(0, 200)} | vistas: ${vistas.slice(0, 8).join(" ; ")}`,
+    });
+    // A tela como ficou, para saber o que apareceu no lugar do esqueleto.
+    await fotografarAqui(page, `carregando-falhou${rota}`, largura).catch(() => undefined);
   } finally {
     soltar();
     await page.unroute(ehDaRota, segurar).catch(() => undefined);
