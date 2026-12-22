@@ -14,6 +14,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TiposDeAgendamentoClient, type TipoRow } from "@/app/app/settings/tenant/agenda/_client";
 import { apiClient } from "@/lib/api/client";
 
+/** Editar mora no menu "⋯" da linha (fidelidade ao protótipo, 22/12). */
+async function abrirEdicao() {
+  await userEvent.click(screen.getByRole("button", { name: "Ações do tipo" }));
+  await userEvent.click(await screen.findByTestId(`editar-${ID}`));
+}
+
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -81,7 +87,7 @@ afterEach(() => {
 describe("Editar tipo — Onde acontece", () => {
   it("o formulário Editar mostra a modalidade e o endereço gravados", async () => {
     renderizar(PRESENCIAL);
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     const bloco = screen.getByTestId(`editar-onde-${ID}`);
     expect(bloco).toHaveTextContent("Onde acontece");
@@ -92,7 +98,7 @@ describe("Editar tipo — Onde acontece", () => {
 
   it("presencial para Google Meet: limpa o endereço e o PATCH leva a troca", async () => {
     renderizar(PRESENCIAL);
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     await userEvent.selectOptions(screen.getByTestId(`editar-${ID}-local`), "google_meet");
     expect(screen.getByTestId(`editar-${ID}-local-detalhes`)).toHaveValue("");
@@ -111,7 +117,7 @@ describe("Editar tipo — Onde acontece", () => {
 
   it("a troca para online já mostra a opção do link no lembrete, antes de salvar", async () => {
     renderizar(PRESENCIAL);
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
     expect(screen.queryByTestId(`editar-lembrete-link-${ID}`)).toBeNull();
 
     await userEvent.selectOptions(screen.getByTestId(`editar-${ID}-local`), "google_meet");
@@ -121,7 +127,7 @@ describe("Editar tipo — Onde acontece", () => {
 
   it("Link de vídeo pede o link da sala, e ele vai no PATCH", async () => {
     renderizar(PRESENCIAL);
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     await userEvent.selectOptions(screen.getByTestId(`editar-${ID}-local`), "video_link");
     expect(screen.getByTestId(`editar-onde-${ID}`)).toHaveTextContent("Link da sala");
@@ -137,7 +143,7 @@ describe("Editar tipo — Onde acontece", () => {
 
   it("salvar sem mexer no local devolve o que já estava gravado", async () => {
     renderizar(PRESENCIAL);
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
     await userEvent.click(screen.getByTestId(`salvar-${ID}`));
 
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));

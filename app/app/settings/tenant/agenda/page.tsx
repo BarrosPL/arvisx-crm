@@ -1,4 +1,4 @@
-import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
+import { CONFIGURAR_AGENDA, CabecalhoDeConfigurar } from "@/components/area/ConfigurarDaArea";
 import { tituloDaAgenda } from "@/lib/agenda/apresentacao";
 import { redirect } from "next/navigation";
 
@@ -130,13 +130,15 @@ export default async function TiposDeAgendamentoPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <CabecalhoDaSubTela titulo={tituloDaAgenda(org?.settings) ?? t("Agendamentos")} idioma={user.idioma}>
-        <p className="mt-1 text-sm text-text-muted">
-          {t(
-            "O que se pode marcar, quanto dura e quem atende. É isto que a tela de marcar e o agente de IA oferecem ao cliente.",
-          )}
-        </p>
-      </CabecalhoDaSubTela>
+      {/* Protótipo `#/agenda/configurar/tipos`: topo de Configurar da Agenda
+          (título, "Agenda › Configurar", voltar e as abas Tipos | Aviso). */}
+      <CabecalhoDeConfigurar
+        titulo={t("Tipos de agendamento")}
+        area={t("Agenda")}
+        voltarHref="/app/agenda"
+        itens={CONFIGURAR_AGENDA}
+        atual="/app/settings/tenant/agenda"
+      />
       <TiposDeAgendamentoClient
         tituloDaAgenda={tituloDaAgenda(org?.settings)}
         tiposIniciais={(tipos ?? []) as TipoRow[]}

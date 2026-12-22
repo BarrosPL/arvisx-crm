@@ -23096,6 +23096,8 @@ export const DICIONARIO: Traducoes = {
   },
   // ── Aviso de agendamento no WhatsApp (migration 0753) ──
   "Aviso de agendamento": { es: "Aviso de cita" },
+  "Ações do tipo": { es: "Acciones del tipo" },
+  "Novo tipo": { es: "Nuevo tipo" },
   "Só administradores": { es: "Solo administradores" },
   "Quem recebe": { es: "Quién recibe" },
   "Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.": { es: "Recibe en WhatsApp cada cita agendada, reprogramada o cancelada, y a las 7h el resumen del día." },
