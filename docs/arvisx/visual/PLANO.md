@@ -2456,3 +2456,9 @@ Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `It
 Pedidos à casca: contador na aba "Fila" de `AbasDaArea`; `CabecalhoDeConfigurar` em `components/shell`.
 
 Celular: aguarda protótipo mobile.
+
+Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
+
+| Antes (protótipo) | Agora (app) | Por quê |
+| --- | --- | --- |
+| Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
