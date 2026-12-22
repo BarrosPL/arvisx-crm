@@ -483,7 +483,7 @@ export function ConnectionsClient({
   }, [fecharQr, invalidate, t]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="text-sm font-semibold text-text">
           {isError

@@ -1,6 +1,6 @@
 "use client";
 
-import { Kanban } from "@/lib/ui/icons";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -100,7 +100,7 @@ export function FunilDeEntradaDoNumero({
         ) : null}
       </p>
       <Button variant="outline" size="sm" disabled={!entrada || semEfeito} onClick={() => setOpen(true)}>
-        <Kanban aria-hidden />
+        <IconeDoMenu nome="funil" pequeno />
         {t("Funil de entrada")}
       </Button>
       {open && entrada && (
