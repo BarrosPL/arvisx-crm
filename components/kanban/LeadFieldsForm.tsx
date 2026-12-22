@@ -229,6 +229,10 @@ export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCa
 
   return (
     <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+        {/* Protótipo ("Dados do lead"): uma grade de duas colunas — Título |
+            Valor previsto, Fechamento | Recorrente, Duração. A descrição vem
+            depois da grade. */}
+        <div className="grid gap-3 md:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="title">{t("Título")}</Label>
           <Input
@@ -237,12 +241,6 @@ export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCa
           />
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="description">{t("Descrição")}</Label>
-          <Textarea id="description" rows={descricaoAlta ? 10 : 3} {...form.register("description")} />
-        </div>
-
-        <div className="grid grid-cols-2 gap-3">
           {/* Com venda, o campo some: o valor é a soma, no bloco Vendas, e o
               "Registrar venda" de lá é a única porta de "quanto vendeu" (#5124). */}
           {!valorPelasVendas && (
@@ -267,13 +265,11 @@ export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCa
               {...form.register("expected_close_date")}
             />
           </div>
-        </div>
 
         {/* A MENSALIDADE (fatia 1 da #3602) no dossiê: o mesmo par de campos do
             diálogo do funil, com a mesma leitura — quem edita o negócio da
             conversa não deveria precisar abrir o quadro para corrigir o
             contrato. */}
-        <div className="grid grid-cols-2 gap-3">
           <div className="space-y-2">
             <Label htmlFor="valorRecorrenteReais">
               {t("Valor recorrente (mensal)")} ({simboloDaMoeda(moedaDoValor)})
@@ -309,6 +305,11 @@ export function LeadFieldsForm({ lead, pipelineId, fieldDefs = [], onSaved, onCa
               </p>
             )}
           </div>
+        </div>
+
+        <div className="space-y-2">
+          <Label htmlFor="description">{t("Descrição")}</Label>
+          <Textarea id="description" rows={descricaoAlta ? 4 : 3} {...form.register("description")} />
         </div>
 
         <div className="space-y-2">

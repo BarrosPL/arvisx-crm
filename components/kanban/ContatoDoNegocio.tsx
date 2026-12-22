@@ -8,7 +8,7 @@ import { useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -394,7 +394,7 @@ function RodapeDoVinculo({
         type="button"
         size="sm"
         variant="ghost"
-        className="px-2 text-[11px] text-text-muted hover:text-destructive lg:h-6"
+        className="px-2 text-[13px] hover:text-destructive"
         disabled={editar.isPending}
         onClick={desvincular}
       >
@@ -452,10 +452,8 @@ function PessoasRelacionadas({ leadId }: { leadId: string | null }) {
   if (isLoading) return null;
   const pessoas = data?.data ?? [];
   return (
-    <div className="mt-3 space-y-1" data-testid="pessoas-relacionadas">
-      <p className="text-[11px] font-medium text-text-muted">
-        {t("Pessoas relacionadas")}
-      </p>
+    <div className="mt-4 space-y-2" data-testid="pessoas-relacionadas">
+      <p className="text-[13px] font-semibold">{t("Pessoas relacionadas")}</p>
       {pessoas.length === 0 ? (
         <p className="text-xs text-text-muted">{t("Nenhuma pessoa relacionada ainda.")}</p>
       ) : (
@@ -482,8 +480,10 @@ function PessoasRelacionadas({ leadId }: { leadId: string | null }) {
           ))}
         </ul>
       )}
-      <AdicionarParticipante leadId={leadId} />
-      <AdicionarPeloTelefone leadId={leadId} />
+      <div className="flex flex-wrap items-start gap-2">
+        <AdicionarPeloTelefone leadId={leadId} />
+        <AdicionarParticipante leadId={leadId} />
+      </div>
     </div>
   );
 }
@@ -511,8 +511,7 @@ function AdicionarPeloTelefone({ leadId }: { leadId: string }) {
     <Button
       type="button"
       size="sm"
-      variant="ghost"
-      className="h-7 px-2 text-xs text-text-muted hover:text-text"
+      variant="outline"
       data-testid="adicionar-pelo-telefone"
       onClick={() => setAberto(true)}
     >
@@ -659,8 +658,7 @@ function AdicionarParticipante({ leadId }: { leadId: string }) {
     <Button
       type="button"
       size="sm"
-      variant="ghost"
-      className="h-7 px-2 text-xs text-text-muted hover:text-text"
+      variant="outline"
       data-testid="adicionar-participante"
       onClick={() => setAberto(true)}
     >
@@ -762,54 +760,59 @@ function FormularioDeParticipante({ leadId, onFechar }: { leadId: string; onFech
 
 function DadosDoContato({ contato }: { contato: Contact }) {
   const t = useT();
-  const nome = nomeDoContato(contato);
   const digitos = (contato.phone_number ?? "").replace(/\D/g, "");
+  const cidade = [contato.city, contato.district].filter(Boolean).join(" — ");
 
+  // Protótipo (`#/funil/dossie`): Telefone | E-mail | Cidade lado a lado,
+  // rótulo em cima; embaixo os botões "Abrir no WhatsApp" e "Ver ficha
+  // completa do contato". O Nome fica na frente (desvio registrado): o bloco
+  // também é montado sem o cabeçalho do dossiê, e lá é o único lugar do nome.
   return (
-    <div className="space-y-2 text-sm">
-      <dl className="grid grid-cols-[5rem_1fr] gap-x-3 gap-y-1.5">
-        <dt className="text-xs text-text-muted">{t("Nome")}</dt>
-        <dd className="min-w-0 truncate">{nome ?? "—"}</dd>
-
-        <dt className="text-xs text-text-muted">{t("Telefone")}</dt>
-        <dd className="min-w-0 tabular-nums">
-          {contato.phone_number ? (
-            <span className="inline-flex flex-wrap items-center gap-x-2">
-              {contato.phone_number}
-              {digitos && (
-                <a
-                  href={`https://wa.me/${digitos}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="text-xs text-accent underline-offset-2 hover:underline"
-                >
-                  {t("Abrir no WhatsApp")}
-                </a>
-              )}
-            </span>
-          ) : (
-            "—"
-          )}
-        </dd>
-
-        <dt className="text-xs text-text-muted">{t("E-mail")}</dt>
-        <dd className="min-w-0 truncate">
-          {contato.email ? (
-            <a href={`mailto:${contato.email}`} className="underline-offset-2 hover:underline">
-              {contato.email}
-            </a>
-          ) : (
-            "—"
-          )}
-        </dd>
+    <div className="space-y-3 text-sm">
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-2 lg:grid-cols-4">
+        <div className="min-w-0">
+          <dt className="text-xs text-text-muted">{t("Nome")}</dt>
+          <dd className="truncate">{nomeDoContato(contato) ?? "—"}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-text-muted">{t("Telefone")}</dt>
+          <dd className="truncate tabular-nums">{contato.phone_number ?? "—"}</dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-text-muted">{t("E-mail")}</dt>
+          <dd className="truncate">
+            {contato.email ? (
+              <a href={`mailto:${contato.email}`} className="underline-offset-2 hover:underline">
+                {contato.email}
+              </a>
+            ) : (
+              "—"
+            )}
+          </dd>
+        </div>
+        <div className="min-w-0">
+          <dt className="text-xs text-text-muted">{t("Cidade")}</dt>
+          <dd className="truncate">{cidade || "—"}</dd>
+        </div>
       </dl>
-      <Link
-        href={`/app/contacts/${contato.id}`}
-        className="inline-block text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
-      >
-        {t("Ver ficha completa do contato")}
-      </Link>
+      <div className="flex flex-wrap items-center gap-2">
+        {digitos && (
+          <a
+            href={`https://wa.me/${digitos}`}
+            target="_blank"
+            rel="noopener noreferrer"
+            className={buttonVariants({ variant: "outline", size: "sm" })}
+          >
+            {t("Abrir no WhatsApp")}
+          </a>
+        )}
+        <Link
+          href={`/app/contacts/${contato.id}`}
+          className={buttonVariants({ variant: "outline", size: "sm" })}
+        >
+          {t("Ver ficha completa do contato")}
+        </Link>
+      </div>
     </div>
   );
 }
-

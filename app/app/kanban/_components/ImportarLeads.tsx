@@ -194,6 +194,8 @@ export function ImportarLeads({
   return (
     <>
       <Button variant="outline" onClick={() => setAberto(true)} data-testid="abrir-importar-leads">
+        {/* Protótipo: o botão leva o ícone de upload (também no Cold Call). */}
+        <UploadSimple size={16} weight="bold" aria-hidden />
         {t("Importar planilha")}
       </Button>
 
