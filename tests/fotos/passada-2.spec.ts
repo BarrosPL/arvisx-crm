@@ -36,6 +36,10 @@
  *                       nesta largura, só segue). Ex.:
  *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=ficha-no-celular]:visible ::rolar=aside.overflow-y-auto:visible
  *   /app/pipelines/:id ::rolar=main
+ *   ::abrir=<seletor>   clica (janela, gaveta, menu), fotografa o que abriu e fecha
+ *                       com Esc. Sem elemento visível e habilitado, registra em
+ *                       `falhas.json` e segue. Arquivo: `<rota>~abrir<N>-…png`. Ex.:
+ *   /app/prospecting ::abrir=[aria-label="Ações da campanha"] ::clicar=[aria-label="Ações da campanha"] ::abrir=[data-testid=baixar-lista]
  * Sempre 1440 e 390, claro e escuro.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -162,7 +166,7 @@ const DETALHES: Array<{
   { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/, tabela: "conversations" },
 ];
 
-type Passo = { tipo: "rolar" | "clicar"; seletor: string };
+type Passo = { tipo: "rolar" | "clicar" | "abrir"; seletor: string };
 
 /** O que `inbox-rolagem` quer dizer: o fio e o painel do contato da conversa aberta. */
 const PASSOS_DA_ROLAGEM_DO_INBOX: Passo[] = [
@@ -186,7 +190,7 @@ const { FILTRO, PASSOS } = ((): { FILTRO: string[] | null; PASSOS: Map<string, P
     if (!base) continue;
     const lista = passos.get(base) ?? [];
     for (const sufixo of sufixos) {
-      const m = /^(rolar|clicar)=(.+)$/.exec(sufixo.trim());
+      const m = /^(rolar|clicar|abrir)=(.+)$/.exec(sufixo.trim());
       if (m) lista.push({ tipo: m[1] as Passo["tipo"], seletor: m[2]!.trim() });
     }
     if (lista.length) passos.set(base, lista);
@@ -318,6 +322,38 @@ async function rolarEFotografar(
   }
 }
 
+/**
+ * Abre uma janela, gaveta ou menu pelo seletor, fotografa e fecha com Esc: a foto da
+ * tela não mostra o que só aparece depois de um clique.
+ */
+async function abrirEFotografar(
+  page: Page,
+  rota: string,
+  largura: number,
+  seletor: string,
+  n: number,
+): Promise<void> {
+  const alvo = page.locator(seletor).first();
+  const pronto =
+    (await alvo.isVisible({ timeout: 5_000 }).catch(() => false)) &&
+    (await alvo.isEnabled().catch(() => false)) &&
+    (await alvo.getAttribute("aria-disabled").catch(() => null)) !== "true";
+  if (!pronto) {
+    falhas.push({
+      rota: `${rota} ::abrir=${seletor}`,
+      largura,
+      erro: "seletor sem elemento visível e habilitado",
+    });
+    await page.keyboard.press("Escape").catch(() => undefined);
+    return;
+  }
+  await alvo.click();
+  await assentar(page);
+  await fotografarAqui(page, `${rota}~abrir${n}`, largura);
+  await page.keyboard.press("Escape");
+  await page.waitForTimeout(400);
+}
+
 async function fotografar(
   page: Page,
   rota: string,
@@ -329,8 +365,12 @@ async function fotografar(
     await assentar(page);
     await fotografarAqui(page, rota, largura);
     let n = 0;
+    let aberturas = 0;
     for (const passo of PASSOS.get(chave) ?? []) {
-      if (passo.tipo === "clicar") {
+      if (passo.tipo === "abrir") {
+        aberturas += 1;
+        await abrirEFotografar(page, rota, largura, passo.seletor, aberturas);
+      } else if (passo.tipo === "clicar") {
         const botao = page.locator(passo.seletor).first();
         if (await botao.isVisible({ timeout: 3_000 }).catch(() => false)) {
           await botao.click();
