@@ -8,3 +8,6 @@
 /app/companies/:id
 /app/people
 /app/people/:id
+/app/settings/tenant/pipelines
+/app/settings/metas
+/app/settings/conversoes

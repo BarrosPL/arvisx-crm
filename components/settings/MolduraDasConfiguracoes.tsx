@@ -30,6 +30,10 @@ export const ROTAS_DE_CONFIGURAR_DA_AREA: readonly string[] = [
   "/app/settings/tenant/agenda",
   "/app/settings/tenant/proposals",
   "/app/settings/tenant/financeiro",
+  // Configurar dos Funis (protótipo `AREA_CFG.funil`): etapas, meta e conversões.
+  "/app/settings/tenant/pipelines",
+  "/app/settings/metas",
+  "/app/settings/conversoes",
 ];
 
 export function ehConfigurarDaArea(pathname: string): boolean {

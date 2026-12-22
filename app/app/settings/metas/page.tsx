@@ -16,7 +16,7 @@
  */
 import { redirect } from "next/navigation";
 
-import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK, escreveComoPlatformAdmin } from "@/lib/auth/types";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
@@ -82,13 +82,20 @@ export default async function MetaDeVendasPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <CabecalhoDaSubTela className="flex flex-col gap-2" titulo={t("Meta de vendas")} idioma={idioma}>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Quanto a empresa — ou um funil, ou um vendedor — quer vender neste mês, em quantidade de vendas ou em valor. O Desempenho passa a mostrar o quanto já foi feito contra esse número: o realizado, o percentual, o quanto falta e a projeção até o fim do mês.",
-          )}
-        </p>
-      </CabecalhoDaSubTela>
+      {/* Protótipo `#/funil/configurar/...` (AREA_CFG): topo de Configurar dos
+          Funis (título, "Funis › Configurar", voltar e as abas). */}
+      <CabecalhoDeConfigurar
+        titulo={t("Meta de vendas")}
+        area={t("Funis")}
+        voltarHref="/app/kanban"
+        atual="/app/settings/metas"
+        doRegistro="funil"
+      />
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        {t(
+          "Quanto a empresa — ou um funil, ou um vendedor — quer vender neste mês, em quantidade de vendas ou em valor. O Desempenho passa a mostrar o quanto já foi feito contra esse número: o realizado, o percentual, o quanto falta e a projeção até o fim do mês.",
+        )}
+      </p>
 
       <FormularioDaMeta mes={mes} metas={metas} moeda={moeda} funis={funis} />
 
