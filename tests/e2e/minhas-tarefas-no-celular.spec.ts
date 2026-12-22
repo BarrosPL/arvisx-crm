@@ -190,7 +190,9 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
     expect(sobraNoMain, `o conteúdo rola ${sobraNoMain}px para o lado dentro do <main>`).toBeLessThanOrEqual(1);
 
     await seletor.tap();
-    await page.getByRole("option", { name: "Todos", exact: true }).tap();
+    // O item do seletor diz "Responsável: todos" desde a fidelidade ao protótipo
+    // (o chip "Todos" ao lado mexe no MESMO filtro).
+    await page.getByRole("option", { name: "Responsável: todos", exact: true }).tap();
     await expect(tela.getByText(ALHEIA, { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(tela.getByText(MINHA, { exact: true })).toBeVisible();
     await captura(page, "02-todos");

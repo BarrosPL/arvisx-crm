@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
@@ -32,11 +32,16 @@ export function LeadSubmittedCausal({
   const t = (texto: string) => traduzir(texto, idioma);
   const router = useRouter();
   const [valor, setValor] = useState(ligado);
-  const [isPending, startTransition] = useTransition();
+  // A chave trava só enquanto a gravação está em voo. A releitura da página
+  // (`router.refresh`) fica FORA da trava: numa transição, o `isPending` cobria
+  // também a releitura, e a tela de Conversões (com partes em streaming) podia
+  // deixar a chave desabilitada muito depois de a gravação terminar.
+  const [salvando, setSalvando] = useState(false);
 
-  function mudar(novo: boolean) {
+  async function mudar(novo: boolean) {
     setValor(novo);
-    startTransition(async () => {
+    setSalvando(true);
+    try {
       const r = await definirLeadSubmittedCausal(novo);
       if (r.ok) {
         toast.success(t("Conexão salva."));
@@ -45,7 +50,12 @@ export function LeadSubmittedCausal({
       }
       setValor(!novo);
       toast.error(t(ERRO[r.error] ?? "Não consegui salvar agora."));
-    });
+    } catch {
+      setValor(!novo);
+      toast.error(t("Não consegui salvar agora."));
+    } finally {
+      setSalvando(false);
+    }
   }
 
   const Moldura = semCartao ? "div" : Card;
@@ -62,7 +72,7 @@ export function LeadSubmittedCausal({
             )}
           </AjudaDaChave>
         </div>
-        <Switch id="meta_lead_birth" checked={valor} disabled={isPending} onCheckedChange={mudar} />
+        <Switch id="meta_lead_birth" checked={valor} disabled={salvando} onCheckedChange={(novo) => void mudar(novo)} />
       </div>
     </Moldura>
   );

@@ -388,7 +388,14 @@ test.describe("atender pelo celular", () => {
     try {
       await entrar(page);
       await page.goto("/app/inbox?filter=all");
-      const faixa = page.getByRole("alert").filter({ hasText: "nenhuma mensagem entra nem sai" });
+      // Rodada de fidelidade (22/12/2026): a faixa virou o `.notice` de perigo do
+      // protótipo (`#/estados`): título "WhatsApp <apelido> desconectado" e a frase
+      // "Clientes não estão recebendo respostas." — saiu o "nenhuma mensagem entra
+      // nem sai". Filtra pelo apelido desta sessão, para não pegar outra faixa.
+      const faixa = page
+        .getByRole("alert")
+        .filter({ hasText: `WhatsApp Caído ${SUFIXO} desconectado` })
+        .filter({ hasText: "Clientes não estão recebendo respostas." });
       await expect(faixa).toBeVisible({ timeout: 30_000 });
 
       const rolagem = await page.evaluate(() => {

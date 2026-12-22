@@ -261,8 +261,14 @@ test.describe("o agente marca consulta", () => {
     await irParaASemanaDoCompromisso(page, livres.horarios[0]!.inicio);
 
     // O nome do CONTATO é o que prova que é o compromisso certo: o título do tipo
-    // apareceria mesmo num card de outro cliente.
-    await expect(page.getByText(creds.agenda.contato_nome).first()).toBeVisible({ timeout: 15_000 });
+    // apareceria mesmo num card de outro cliente. Desde a fidelidade ao protótipo
+    // (`.ev--short`) o card de até 30 min mostra só título; quem será atendido
+    // segue no nome acessível do card ("…, com <contato>, atendido por …").
+    const nomeDoContato = creds.agenda.contato_nome.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+    await expect(
+      page.getByRole("button", { name: new RegExp(`, com ${nomeDoContato}(,|$)`) }).first(),
+      "o compromisso que a IA marcou não aparece na grade com o nome do contato",
+    ).toBeVisible({ timeout: 15_000 });
 
     await page.screenshot({ path: path.join(EVIDENCIA, "agente-marca-consulta.png"), fullPage: true });
   });

@@ -185,7 +185,7 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
           organization_id: creds.org_id,
           pipeline_id: pipelineId,
           name: nome,
-          slug: `${nome.toLowerCase()}-${SUFIXO}`,
+          slug: `${nome.toLowerCase().replace(/\s+/g, "-")}-${SUFIXO}`,
           position: posicao,
         })
         .select("id")

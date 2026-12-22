@@ -210,7 +210,7 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     observar(abaCancelamento, "cancelamento em outra aba");
     await abaCancelamento.goto("/app/extensions");
     const operacao = abaCancelamento.getByTestId(`extension-operation-${receiptCancelado}`);
-    await expect(operacao).toContainText("Preparando", { timeout: 30_000 });
+    await expect(operacao).toContainText(/preparando/i, { timeout: 30_000 });
     const respostaDoCancelamento = abaCancelamento.waitForResponse(
       (response) =>
         response.request().method() === "POST" &&
@@ -224,7 +224,7 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     });
     expect(receiver!.downloadPausadoContinuaAberto()).toBe(true);
     expect(receiver!.estatisticas().downloadPausadoFinalizado).toBe(false);
-    await expect(operacao).toContainText("Cancelada");
+    await expect(operacao).toContainText(/cancelada/i);
     await expect(
       abaCancelamento.getByText("Preparação cancelada. Este pedido não instalará a extensão."),
     ).toBeVisible();
@@ -271,7 +271,7 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     });
 
     const operacao = page.getByTestId(`extension-operation-${receiptInterrompido}`);
-    await expect(operacao).toContainText("Falhou", { timeout: 30_000 });
+    await expect(operacao).toContainText(/falhou/i, { timeout: 30_000 });
     await expect(operacao).toContainText("Não foi possível baixar o pacote de extensão.");
     await expect(operacao).toContainText("tente a instalação novamente");
     await expect(page.getByTestId(`extension-local-receipt-${receiptInterrompido}`)).toHaveCount(0);

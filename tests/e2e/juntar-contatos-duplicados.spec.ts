@@ -750,8 +750,10 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
       "o absorvido virou lápide apontando para quem ficou",
     ).toBe(idPrincipal);
 
-    // ── DEPOIS, NA TELA, com reload: o perdedor some da lista ──────────────
-    await page.reload();
+    // ── DEPOIS, NA TELA, com página nova: o perdedor some da lista ─────────
+    // Os duplicados são uma PÁGINA própria (protótipo `#/contatos/duplicados`):
+    // a lista de contatos, com a busca, é aberta de novo pelo endereço dela.
+    await page.goto("/app/contacts");
     await page.waitForLoadState("networkidle");
     const busca = page.getByPlaceholder(/buscar|pesquisar|search/i).first();
     await busca.fill(`Duplicado`);

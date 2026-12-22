@@ -57,8 +57,12 @@ export function ReplyReviewPanel({
     [comentario, setComentario] = useState(""),
     // Só o ERRO mora aqui: a confirmação virou toast (ver `decide`), porque o
     // bloco inteiro sai da tela quando a sugestão é decidida.
-    [notice, setNotice] = useState<{ draftId: string; message: string } | null>(null);
-  const body = draft ? (draft.edited_body ?? draft.original_body ?? "") : "";
+    [notice, setNotice] = useState<{ draftId: string; message: string } | null>(null),
+    // Revisar antes de aprovar: o texto editado aqui é o que "Aprovar e enviar"
+    // entrega (o POST já aceita `body`). Por rascunho, para não vazar de um para outro.
+    [edits, setEdits] = useState<Record<string, string>>({}),
+    [editando, setEditando] = useState<string | null>(null);
+  const body = draft ? (edits[draft.id] ?? draft.edited_body ?? draft.original_body ?? "") : "";
   // A causa do veto, em linguagem de quem opera (issue #2975).
   const motivo = draft ? motivoDoVeto(draft.error_code) : null;
   // Pendente COM texto e COM código de veto de envio (doc de decisão 234).
@@ -139,10 +143,21 @@ export function ReplyReviewPanel({
         </p>
         {draft && (
           <>
-            {body && (
-              <p data-testid="texto-sugerido" className="wrap-anywhere whitespace-pre-wrap text-text">
-                <b className="font-semibold text-ouro-texto">{t("Sugestão da IA:")}</b> {body}
-              </p>
+            {pendente && editando === draft.id ? (
+              <Textarea
+                aria-label={t("Resposta sugerida")}
+                value={body}
+                onChange={(e) => setEdits({ ...edits, [draft.id]: e.target.value })}
+                disabled={disabled || busy}
+                rows={3}
+                className="bg-surface"
+              />
+            ) : (
+              body && (
+                <p data-testid="texto-sugerido" className="wrap-anywhere whitespace-pre-wrap text-text">
+                  <b className="font-semibold text-ouro-texto">{t("Sugestão da IA:")}</b> {body}
+                </p>
+              )
             )}
             {pendente && (
               <p className="text-xs text-text-muted">
@@ -166,6 +181,17 @@ export function ReplyReviewPanel({
                 >
                   {t("Aprovar e enviar")}
                 </Button>
+                {editando !== draft.id && (
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    disabled={disabled || busy}
+                    onClick={() => setEditando(draft.id)}
+                  >
+                    {t("Editar")}
+                  </Button>
+                )}
                 <Button
                   type="button"
                   variant="ghost"

@@ -347,7 +347,11 @@ function anotar(nome: string, dado: unknown): void {
  * inteiro, sem o cabeçalho ter mudado um pixel.
  */
 function cabecalhoDaBarra(page: Page): Locator {
-  return page.locator("aside div.h-16").first();
+  // Rodada de fidelidade (22/12/2026): o cabeçalho virou a linha da logo do
+  // protótipo (`.nav__brand`: 4px 8px 14px, logo de 22px), marcada por
+  // `data-casca="linha-da-logo"` em `components/shell/Sidebar.tsx`. Não tem mais
+  // altura fixa (`h-16`), então a âncora é o atributo, não a classe.
+  return page.locator('aside [data-casca="linha-da-logo"]').first();
 }
 
 async function medirCaixa(alvo: Locator): Promise<Caixa> {
@@ -579,11 +583,13 @@ test.describe("a moldura do logo no tema escuro", () => {
       `o cabeçalho da barra MUDOU de retângulo entre os temas numa instalação SEM logo ` +
         `enviado — claro=${JSON.stringify(claro)} escuro=${JSON.stringify(escuro)}`,
     ).toEqual(claro);
-    // E ele continua sendo o `h-16` do design "Folha" (era `h-14`, 56px, até o
-    // commit 7dc2a9a9a), no topo: a igualdade acima passaria se os DOIS tivessem
-    // mudado junto.
-    expect(escuro.altura, "o cabeçalho deixou de ser `h-16` (64px)").toBe(64);
-    expect(escuro.y, "o cabeçalho saiu do topo da barra").toBe(0);
+    // E ele continua sendo a linha da logo do protótipo, no topo da barra: a
+    // igualdade acima passaria se os DOIS tivessem mudado junto. Era o `h-16`
+    // (64px) do design "Folha"; o protótipo `.nav__brand` dá 4 + 22 + 14 = 40px
+    // com a logo do produto, e a régua aceita a linha de um nome em texto.
+    expect(escuro.altura, "a linha da logo saiu da altura do protótipo").toBeGreaterThanOrEqual(36);
+    expect(escuro.altura, "a linha da logo saiu da altura do protótipo").toBeLessThanOrEqual(48);
+    expect(escuro.y, "a linha da logo saiu do topo da barra").toBeLessThanOrEqual(24);
   });
 
   test("(7) dois logos: troca real de tema, fachada e remoção independente", async ({

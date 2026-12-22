@@ -252,64 +252,82 @@ export function NavHub({
               </div>
             </Card>
           ) : (
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
-              {extensionGuides.flatMap((guide) =>
-                // `?? []`: módulo de DADOS não contribui card; ele aparece na ficha do contato,
-                // não no hub. Sem a guarda, o hub quebraria ao encontrar um instalado.
-                (guide.manifest.contributions.crm_cards ?? []).map((contribution) => {
-                  const Icon = EXTENSION_ICONS[contribution.icon];
-                  const compact = guide.configuration.density === "compact";
-                  return (
-                    <Link
-                      key={`${guide.installation_id}:${contribution.id}`}
-                      href={`/app/extensions/${encodeURIComponent(guide.installation_id)}?card=${encodeURIComponent(contribution.id)}`}
-                      data-testid={`extension-contribution-${guide.installation_id}-${contribution.id}`}
-                      className="block rounded-lg focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-hidden"
-                    >
-                      <Card
-                        className={`flex h-full gap-3 transition-colors hover:border-border-strong ${compact ? "p-3" : "p-4"}`}
-                      >
-                        <Icon
-                          size={20}
-                          weight="duotone"
-                          aria-hidden
-                          className="mt-0.5 shrink-0 text-accent"
-                        />
-                        <div className="min-w-0">
-                          <p className="truncate text-[11px] font-medium text-muted-foreground">
-                            {localize(guide.manifest.display.title, locale).text}
-                          </p>
-                          <h3 className="mt-0.5 text-sm font-semibold">
-                            {localize(contribution.title, locale).text}
-                          </h3>
-                          {guide.configuration.show_description ? (
-                            <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-                              {localize(contribution.description, locale).text}
-                            </p>
-                          ) : null}
-                          {localize(contribution.title, locale).fallback ||
-                          (guide.configuration.show_description &&
-                            localize(contribution.description, locale).fallback) ? (
-                            <p className="mt-1 text-[11px] text-warning-fg">
-                              {traduzir("Texto disponível em português.", locale)}
-                            </p>
-                          ) : null}
-                          <p className="mt-2 text-[11px] text-text-subtle">
-                            {portasLegiveis(
-                              [permissaoDaCapacidade(contribution.action.capability)],
-                              (texto) => traduzir(texto, locale),
-                            )}
-                          </p>
-                        </div>
-                      </Card>
-                    </Link>
-                  );
-                }),
-              )}
-            </div>
+            <CartoesDasContribuicoes extensionGuides={extensionGuides} locale={locale} />
           )}
         </section>
       ) : null}
+    </div>
+  );
+}
+
+/**
+ * Os cartões que cada extensão ativa contribui ao hub do CRM (`crm_cards`): um
+ * por contribuição, com o endereço da sua porta (`?card=`), a densidade e a
+ * descrição que a organização configurou e as permissões que a porta usa. Os
+ * dois desenhos do hub (cartão e grade do protótipo) mostram os mesmos.
+ */
+function CartoesDasContribuicoes({
+  extensionGuides,
+  locale,
+}: {
+  extensionGuides: ExtensionGuideView[];
+  locale: Idioma;
+}) {
+  return (
+    <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+      {extensionGuides.flatMap((guide) =>
+        // `?? []`: módulo de DADOS não contribui card; ele aparece na ficha do contato,
+        // não no hub. Sem a guarda, o hub quebraria ao encontrar um instalado.
+        (guide.manifest.contributions.crm_cards ?? []).map((contribution) => {
+          const Icon = EXTENSION_ICONS[contribution.icon];
+          const compact = guide.configuration.density === "compact";
+          return (
+            <Link
+              key={`${guide.installation_id}:${contribution.id}`}
+              href={`/app/extensions/${encodeURIComponent(guide.installation_id)}?card=${encodeURIComponent(contribution.id)}`}
+              data-testid={`extension-contribution-${guide.installation_id}-${contribution.id}`}
+              className="block rounded-lg focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:outline-hidden"
+            >
+              <Card
+                className={`flex h-full gap-3 transition-colors hover:border-border-strong ${compact ? "p-3" : "p-4"}`}
+              >
+                <Icon
+                  size={20}
+                  weight="duotone"
+                  aria-hidden
+                  className="mt-0.5 shrink-0 text-accent"
+                />
+                <div className="min-w-0">
+                  <p className="truncate text-[11px] font-medium text-muted-foreground">
+                    {localize(guide.manifest.display.title, locale).text}
+                  </p>
+                  <h3 className="mt-0.5 text-sm font-semibold">
+                    {localize(contribution.title, locale).text}
+                  </h3>
+                  {guide.configuration.show_description ? (
+                    <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
+                      {localize(contribution.description, locale).text}
+                    </p>
+                  ) : null}
+                  {localize(contribution.title, locale).fallback ||
+                  (guide.configuration.show_description &&
+                    localize(contribution.description, locale).fallback) ? (
+                    <p className="mt-1 text-[11px] text-warning-fg">
+                      {traduzir("Texto disponível em português.", locale)}
+                    </p>
+                  ) : null}
+                  <p className="mt-2 text-[11px] text-text-subtle">
+                    {portasLegiveis(
+                      [permissaoDaCapacidade(contribution.action.capability)],
+                      (texto) => traduzir(texto, locale),
+                    )}
+                  </p>
+                </div>
+              </Card>
+            </Link>
+          );
+        }),
+      )}
     </div>
   );
 }
@@ -415,6 +433,9 @@ function GradeDoHub({
                 );
               })}
             </ul>
+          ) : null}
+          {extensionGuides.length > 0 ? (
+            <CartoesDasContribuicoes extensionGuides={extensionGuides} locale={locale} />
           ) : null}
           {extensionsUnavailable ? (
             <p className="text-[13px] text-text-subtle">{t("Extensões indisponíveis no momento")}</p>

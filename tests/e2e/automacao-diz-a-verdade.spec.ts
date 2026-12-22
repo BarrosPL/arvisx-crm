@@ -27,6 +27,7 @@ import * as path from "node:path";
 import { execFileSync } from "node:child_process";
 
 import { test, expect, type Page, type Locator, type APIRequestContext } from "./helpers/test";
+import { irParaAbaDaArea } from "./helpers/abas-da-area";
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 
 const APP_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
@@ -141,7 +142,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
       await page.keyboard.press("Escape");
 
       // ── A automação, montada pela TELA, igual à do relato ────────────────
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Automações");
       await page.getByRole("button", { name: /Nova automação/ }).click();
       await page.locator("#rule-name").fill(RULE_NAME);
 
@@ -241,7 +242,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
       ).toBeGreaterThan(0);
 
       // ── A TELA: o que a aba Atividade diz ────────────────────────────────
-      await page.getByRole("tab", { name: "Atividade" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Atividade");
       const cartao = cardDe(page.getByText(RULE_NAME, { exact: true }).first());
       await expect(
         page.getByText(RULE_NAME, { exact: true }).first(),
@@ -306,7 +307,7 @@ test.describe("a automação conta o que aconteceu de verdade", () => {
     // a feature inteira vira "manda um JSON e reza".
     await login(page, creds.users.manager!.email);
     await page.goto(`${APP_URL}/app/webhooks`);
-    await page.getByRole("tab", { name: "Automações" }).click();
+    await irParaAbaDaArea(page, "automacoes", "Automações");
     await page.getByRole("button", { name: /Nova automação/ }).click();
 
     const editor = page.getByRole("dialog");

@@ -97,7 +97,8 @@ test.describe("Prospecção a partir da própria planilha (spec 30)", () => {
     // 0. a conferência (#3724): mostra o que entra e o que fica de fora, e NÃO cria campanha.
     await page.getByRole("button", { name: "Conferir a lista antes de importar" }).click();
     await expect(page.getByText("3 entram · 2 ficam de fora", { exact: true })).toBeVisible();
-    await expect(page.getByText("Linha 5: Sem telefone.", { exact: true })).toBeVisible();
+    // As recusadas viraram a tabela "Linhas que ficam de fora" (Linha · Motivo), como o protótipo.
+    await expect(page.getByRole("row", { name: "5 Sem telefone.", exact: true })).toBeVisible();
     await expect(page.getByText("Nada foi importado ainda", { exact: false })).toBeVisible();
     const { count: campanhasNaPrevia } = await admin
       .from("prospecting_campaigns")
@@ -116,9 +117,9 @@ test.describe("Prospecção a partir da própria planilha (spec 30)", () => {
     await expect(page.getByText("2 ficam de fora", { exact: false })).toBeVisible();
 
     // 2. as recusadas, cada uma com o número da linha como a planilha mostra.
-    await expect(page.getByText("Linha 5: Sem telefone.", { exact: true })).toBeVisible();
+    await expect(page.getByRole("row", { name: "5 Sem telefone.", exact: true })).toBeVisible();
     await expect(
-      page.getByText("Linha 6: Telefone repetido na planilha. (linha 2)", { exact: true }),
+      page.getByRole("row", { name: "6 Telefone repetido na planilha. (linha 2)", exact: true }),
     ).toBeVisible();
 
     // 3. a campanha nova, com o rótulo "Planilha" e as 3 empresas na lista.

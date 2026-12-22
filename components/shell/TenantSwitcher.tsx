@@ -113,7 +113,10 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
           <button
             type="button"
             disabled={isPending || !!user.support}
-            aria-label={`${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
+            // No menu o nome e o plano ficam VISÍVEIS: o nome acessível sai do próprio
+            // conteúdo (com o prefixo "Organização:" só para leitor de tela), senão o
+            // texto visível ficaria fora do nome (axe `label-content-name-mismatch`).
+            aria-label={lugar === "menu" ? undefined : `${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
             title={
               user.support
                 ? "Saia do acompanhamento para trocar de organização"
@@ -137,6 +140,7 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
             {lugar === "menu" ? (
               <>
                 <span className="min-w-0 flex-1">
+                  <span className="sr-only">{`${t("Organização")}: `}</span>
                   <span className="block text-[13px] leading-[1.2] font-semibold text-sidebar-active-foreground">
                     {active?.name ?? "Selecionar org"}
                   </span>

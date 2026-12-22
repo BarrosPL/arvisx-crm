@@ -33,7 +33,11 @@ test("desktop: menus e diálogo preservam a posição da barra lateral", async (
   mkdirSync(evidencia, { recursive: true });
 
   const medidas: Array<{ controle: string; antes: number; depois: number }> = [];
-  for (const rotulo of [/^Menu do usuário:/, /^Organização:/, /Buscar/]) {
+  // Rodada de fidelidade (22/12/2026): no computador a conta virou o rodapé do
+  // menu do protótipo, e o gatilho do menu da conta se rotula "Menu do usuário"
+  // (o nome e as iniciais estão à vista ao lado), sem o ": <iniciais>" do
+  // avatar antigo do topo. O controle segue o mesmo: o menu da conta.
+  for (const rotulo of [/^Menu do usuário$/, /^Organização:/, /Buscar/]) {
     await page.getByRole("button", { name: rotulo }).click();
     await expect(page.locator("body")).toHaveAttribute("data-scroll-locked");
     await expect

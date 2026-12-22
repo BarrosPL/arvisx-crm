@@ -223,6 +223,16 @@ async function receiver() {
   };
 }
 const panel = (page: Page) => page.locator('section[aria-label="Assistência do agente"]');
+/** O texto que a sugestão pendente oferece, lido do banco (o que "Aprovar e enviar" entrega). */
+async function textoSugerido(pool: pg.Pool, org: string, draftId: string): Promise<string> {
+  const { rows } = await pool.query<{ corpo: string | null }>(
+    "select coalesce(edited_body, original_body) corpo from ai_reply_drafts where organization_id=$1 and id=$2",
+    [org, draftId],
+  );
+  const corpo = rows[0]?.corpo?.trim() ?? "";
+  expect(corpo, "a sugestão pendente não tem texto").not.toBe("");
+  return corpo;
+}
 /**
  * O MESMO gesto, nas DUAS superfícies (issue #3027).
  *
@@ -240,7 +250,10 @@ async function generate(page: Page) {
   await botaoSugerir(page).click();
   const r = await response;
   expect(r.status(), await r.text()).toBe(200);
-  await expect(panel(page).getByText("Sugestão para revisar", { exact: true })).toBeVisible();
+  // Rodada de fidelidade (`.composer__suggest` do protótipo): o estado pendente
+  // se chama "Resposta sugerida" e o texto vem em `texto-sugerido`.
+  await expect(panel(page).getByText("Resposta sugerida", { exact: true })).toBeVisible();
+  await expect(panel(page).getByTestId("texto-sugerido")).toBeVisible();
   return (await r.json()).data.draft_id as string;
 }
 // Veto de ritmo não é estado do rascunho (o CHECK de ai_reply_drafts.status não
@@ -334,12 +347,14 @@ test("testa sem enviar, pausa preserva publicação e duas aprovações entregam
     await page.goto(`/app/inbox/${f.conversation}`);
     const first = await generate(page);
     expect(channel.bodies).toHaveLength(0);
-    await panel(page)
-      .getByLabel("Resposta sugerida")
-      .fill("Maria, confirmei as informações e posso ajudar por aqui.");
-    await panel(page)
-      .getByLabel("Feedback para a próxima sugestão")
-      .fill("Usar linguagem curta e clara.");
+    // Rodada de fidelidade: o texto aparece como no protótipo, e "Editar" abre
+    // o campo para revisar antes de aprovar (o feedback mora no modal "Rejeitar sugestão").
+    await expect(panel(page).getByTestId("texto-sugerido")).toContainText(
+      await textoSugerido(pool, f.org, first),
+    );
+    const textoDoPrimeiro = "Maria, confirmei as informações e posso ajudar por aqui.";
+    await panel(page).getByRole("button", { name: "Editar", exact: true }).click();
+    await panel(page).getByLabel("Resposta sugerida").fill(textoDoPrimeiro);
     await capture(page, panel(page), info, "revisao-desktop");
     const approved = page.waitForResponse(
       (r) => r.url().endsWith(`/ai/replies/${first}`) && r.request().method() === "POST",
@@ -351,7 +366,7 @@ test("testa sem enviar, pausa preserva publicação e duas aprovações entregam
     expect(channel.bodies[0]).toMatchObject({
       session: f.sessionName,
       chatId: "15551234567@c.us",
-      text: "Maria, confirmei as informações e posso ajudar por aqui.",
+      text: textoDoPrimeiro,
     });
     // ⛔ NÃO espere "Resposta aprovada enviada": esse rótulo é INALCANÇÁVEL.
     //
@@ -376,6 +391,7 @@ test("testa sem enviar, pausa preserva publicação e duas aprovações entregam
     await expect(botaoSugerir(page)).toBeVisible();
     await inbound(f, "Obrigada, pode continuar");
     const second = await generate(page);
+    await panel(page).getByRole("button", { name: "Editar", exact: true }).click();
     await panel(page)
       .getByLabel("Resposta sugerida")
       .fill("Claro, Maria. Qual informação você precisa agora?");
@@ -489,7 +505,7 @@ test("pedido humano recupera o silêncio inicial e a aprovação mantém o veto 
     await page.goto(`/app/inbox/${f.conversation}`);
 
     const first = await generate(page);
-    await expect(panel(page).getByLabel("Resposta sugerida")).toHaveValue(
+    await expect(panel(page).getByTestId("texto-sugerido")).toContainText(
       "Bom dia! Posso ajudar com o seu pedido?",
     );
     const { rows: draft } = await pool.query<{
@@ -515,6 +531,7 @@ test("pedido humano recupera o silêncio inicial e a aprovação mantém o veto 
     );
     expect(before.rows).toEqual([{ n: 0 }]);
     const edited = "Maria, revisei sua mensagem e posso ajudar com o atendimento.";
+    await panel(page).getByRole("button", { name: "Editar", exact: true }).click();
     await panel(page).getByLabel("Resposta sugerida").fill(edited);
     await capture(page, panel(page), info, "pedido-humano-revisao");
     const approved = page.waitForResponse(

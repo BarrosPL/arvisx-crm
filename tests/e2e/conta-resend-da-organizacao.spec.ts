@@ -9,6 +9,7 @@ import type { Database } from "@/lib/database.types";
 import { byteaToBuffer, decryptKey } from "@/lib/crypto/aes_gcm";
 import fixture from "../fixtures/resend-da-organizacao.json";
 import { test, expect, type Page } from "./helpers/test";
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 import {
   encerrarFilhosDaProvaDeEmail,
   executarFilhoDaProvaDeEmail,
@@ -69,15 +70,23 @@ async function trocar(page: Page, orgId: string, name: string) {
   await expect(destino).toBeInViewport();
   await destino.click({ timeout: 5_000 });
   await page.waitForURL(/\/app\/inbox(?:\?|$)/);
-  await expect(page.getByTestId("tenant-switcher")).toHaveAttribute(
-    "aria-label",
-    `Organização: ${name}`,
+  // O bloco da empresa no menu mostra nome e plano à vista, e o nome acessível
+  // sai do conteúdo ("Organização: " só para leitor de tela, `TenantSwitcher`),
+  // não de um `aria-label` — por isso a prova é o nome acessível, pelo começo.
+  await expect(page.getByTestId("tenant-switcher")).toHaveAccessibleName(
+    new RegExp(`^Organização:\\s*${name.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(\\s|$)`),
   );
   await expect(page.getByTestId("organization-transition")).toHaveCount(0);
 }
 
 async function abrirMarcaPeloMenu(page: Page) {
-  await page.getByRole("link", { name: "Configurações", exact: true }).click();
+  // No menu do protótipo, Configurações mora no grupo Organização, que começa
+  // fechado fora das telas dele: a pessoa abre o grupo pelo título.
+  await abrirGrupoDoMenu(page, "Organização");
+  await page
+    .getByRole("navigation", { name: "Navegação principal" })
+    .getByRole("link", { name: "Configurações", exact: true })
+    .click();
   await page.locator('a[href="/app/settings/marca"]').click();
   await expect(page.locator("#org_resend_api_key")).toBeVisible();
 }

@@ -215,7 +215,12 @@ test("módulo ligado: liga contato e empresa pela ficha da pessoa e desfaz pela 
   // Aparece no telefone sem e-mail (como o protótipo) e no e-mail da ficha.
   await expect(page.getByText("da ficha da pessoa").first()).toBeVisible();
   await page.getByRole("button", { name: "Juntar ao contato" }).click();
-  await expect(page.getByRole("link", { name: EMAIL_DA_FICHA })).toBeVisible({ timeout: ESPERA });
+  // Como o protótipo (`#/pessoas/p1`): o e-mail juntado vira a linha de baixo
+  // do TELEFONE (o item cujo link abre o contato), não um item à parte.
+  const itemDoTelefone = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: numeroNaTela(TELEFONE) }) });
+  await expect(itemDoTelefone.getByText(EMAIL_DA_FICHA, { exact: true })).toBeVisible({ timeout: ESPERA });
   await expect(page.getByText("da ficha da pessoa")).toHaveCount(0);
   const comEmail = await db.from("contacts").select("email").eq("id", contatoId).single();
   expect(comEmail.data?.email).toBe(EMAIL_DA_FICHA);

@@ -474,6 +474,9 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
     await expect(page.getByText("Pessoa sintética", { exact: true }).first()).toBeVisible();
     const barra = page.getByRole("toolbar", { name: "Respostas rápidas" });
     await expect(barra).toBeVisible();
+    // Sem resposta carregada a barra já existe, só com o "Ver todas" (protótipo
+    // `.composer__res`): espera as respostas chegarem antes de decidir se há "mais".
+    await expect(barra.locator("[data-recurso-id]").first()).toBeVisible();
     const mais = barra.getByRole("button", { name: /^mais \(/ });
     if (await mais.count()) await mais.click();
     // #3875 — a barra é UMA linha, inclusive ABERTA (o pior caso): sem quebra de

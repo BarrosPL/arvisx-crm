@@ -737,7 +737,9 @@ test("próxima ação genérica preserva a proposta anterior e null limpa pelo t
       if (passo.esperado === null) {
         await expect(card.getByText(/Propõe:/)).toHaveCount(0);
       } else {
-        await expect(card.getByText(concreta, { exact: false })).toBeVisible();
+        // O cartão do protótipo mostra a proposta ("Propõe: …") e também a linha
+        // do próximo passo com o mesmo texto: a régua é a PROPOSTA.
+        await expect(card.getByText(`Propõe: ${concreta}`, { exact: true })).toBeVisible();
         if (passo.texto !== concreta) await page.screenshot({ path: "evidence/antigos-core-3458/proposta-preservada.png" });
       }
     }

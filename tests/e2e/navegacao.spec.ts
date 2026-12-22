@@ -436,7 +436,8 @@ test.describe("navegação agrupada", () => {
         new URL(r.url()).pathname === "/api/v1/reports/financeiro" &&
         r.request().method() === "GET",
     );
-    await page.locator('a[href="/app/faturamento"]').click();
+    // O hub da Análise é o cartão do conteúdo; o menu aberto também tem o item.
+    await page.getByRole("main").locator('a[href="/app/faturamento"]').click();
     await expect(page).toHaveURL(/\/app\/faturamento$/);
     const relatorio = await relatorioRecebido;
     expect(relatorio.ok()).toBe(true);

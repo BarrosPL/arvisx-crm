@@ -274,12 +274,13 @@ test.describe("vendas e dinheiro no celular", () => {
     // 3. Radar.
     await page.goto("/app/radar");
     const radar = JSON.parse(readFileSync(path.join(process.cwd(), ".e2e-creds.json"), "utf8")) as {
-      radar: { at_risk_title: string };
+      radar: { at_risk_title: string; contact_name: string };
     };
-    const item = page.getByTestId("radar-item").filter({ hasText: radar.radar.at_risk_title });
+    // A linha do radar mostra o CONTATO (protótipo `#/radar`), não o título do negócio.
+    const item = page.getByTestId("radar-item").filter({ hasText: radar.radar.contact_name });
     await expect(item).toBeVisible({ timeout: 30_000 });
     await dentroDaTela(item.getByTestId("radar-claim"), "Assumir");
-    const titulo = item.getByText(radar.radar.at_risk_title, { exact: true });
+    const titulo = item.getByText(radar.radar.contact_name, { exact: true });
     expect((await medir(titulo)).width, "o título do item espremido pelos botões").toBeGreaterThanOrEqual(150);
     const semPasso = page.getByTestId("radar-sem-passo-link").first();
     await expect(semPasso).toBeVisible();

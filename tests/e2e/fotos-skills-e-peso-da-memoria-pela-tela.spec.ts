@@ -98,7 +98,10 @@ async function publicar(page: Page, n: number): Promise<void> {
   await page.getByRole("alertdialog").getByRole("button", { name: `Publicar v${n}` }).click();
   await expect(page.getByText(`v${n} publicada e ativa.`)).toBeVisible({ timeout: 30_000 });
   // O `router.refresh()` reinicia o formulário: mexer antes dele é mexer no que vai sumir.
-  await expect(page.getByText(`Publicado v${n}`, { exact: true })).toBeVisible({ timeout: 30_000 });
+  // Linha de estado do protótipo (`#/agentes/<id>`): "● Publicado" e, ao lado,
+  // "editando a vN" — sem o selo "Rascunho vN sem publicar".
+  await expect(page.getByText(`editando a v${n}`, { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/sem publicar$/)).toHaveCount(0);
 }
 
 interface Medida {

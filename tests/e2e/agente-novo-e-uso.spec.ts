@@ -110,7 +110,14 @@ test.describe("Criar um agente pela tela", () => {
       const quantas = await opcoes.count();
       expect(quantas, `o campo "${id}" abriu sem nenhuma opção para escolher`).toBeGreaterThan(0);
       await opcoes.first().click();
-      await expect(gatilho).not.toContainText(/^Selecione/);
+      // Na página "Novo agente" a chave de acesso só aparece enquanto falta
+      // (desvio registrado no PLANO): escolhida, o campo SAI da tela. As duas
+      // saídas provam a escolha; o que não pode é ficar em "Selecione".
+      await expect
+        .poll(async () =>
+          (await gatilho.count()) === 0 ? "escolhida e o campo saiu" : ((await gatilho.textContent()) ?? "").trim(),
+        )
+        .not.toMatch(/^Selecione/);
     }
 
     await page.screenshot({

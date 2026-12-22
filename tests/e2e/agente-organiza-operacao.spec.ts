@@ -38,6 +38,7 @@ import type { AddressInfo } from "node:net";
 import * as path from "node:path";
 
 import { test, expect, type Locator, type Page } from "./helpers/test";
+import { irParaAbaDaArea } from "./helpers/abas-da-area";
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 
 const APP_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
@@ -220,12 +221,11 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
 
       // ---- a etapa aparece NA TELA, marcada como mudança do assistente ----
       await page.goto(`${APP_URL}/app/settings/tenant/pipelines`);
-      // #4083: com mais de um funil o card nasce RECOLHIDO — quem abre é o
-      // cabeçalho, e é ele que um clique cego fecharia quando o funil é único.
-      const cabecalhoDoFunil = page.getByTestId(`abrir-funil-${funil.id}`);
-      if ((await cabecalhoDoFunil.getAttribute("aria-expanded")) === "false") {
-        await cabecalhoDoFunil.click();
-      }
+      // Rodada de fidelidade: a tela mostra UM funil por vez, escolhido no
+      // seletor "Funil" do protótipo; o selo de autoria mora no detalhe da etapa
+      // ESCOLHIDA ("Etapa selecionada"), não em cada linha.
+      await page.getByTestId("seletor-do-funil").click();
+      await page.getByTestId(`opcao-funil-${funil.id}`).click();
       const linhaDaEtapa = page.getByTestId(`etapa-${stageId}`);
       await expect(linhaDaEtapa).toBeVisible({ timeout: 15_000 });
       // O nome mora num campo editável (clique para renomear), então `toContainText`
@@ -234,7 +234,8 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
       await expect(page.getByTestId(`nome-${stageId}`)).toHaveValue(ETAPA);
       // O selo é o ponto: sem ele, o dono da clínica vê uma coluna nova no quadro
       // e não tem como saber de onde ela veio.
-      const seloDaEtapa = linhaDaEtapa.locator('[data-autoria="ai"]');
+      await linhaDaEtapa.click();
+      const seloDaEtapa = page.getByTestId(`etapa-selecionada-${stageId}`).locator('[data-autoria="ai"]');
       await expect(seloDaEtapa).toBeVisible();
       await expect(seloDaEtapa).toContainText(/alterado pelo assistente/i);
       await page.screenshot({
@@ -273,7 +274,7 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
 
       // ---- a tela mostra "Ativa" COM a autoria do assistente ----
       await page.goto(`${APP_URL}/app/webhooks`);
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Automações");
       const tituloDaRegra = page.getByText(REGRA, { exact: true }).first();
       await expect(tituloDaRegra).toBeVisible({ timeout: 15_000 });
       const cardDaRegra = cardDe(tituloDaRegra);
@@ -313,7 +314,7 @@ test.describe("o agente organiza a operação e a tela conta quem foi", () => {
 
       // E a tentativa TEM que estar registrada: barrar em silêncio seria pior.
       await page.goto(`${APP_URL}/app/webhooks`);
-      await page.getByRole("tab", { name: "Atividade" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Atividade");
       const execucao = page.getByText(REGRA, { exact: true }).first();
       await expect(execucao).toBeVisible({ timeout: 20_000 });
       // A tentativa barrada TEM que aparecer como falha: barrar em silêncio

@@ -228,7 +228,9 @@ test("o tipo NASCE com responsável — e quem escolhe 'Definir depois' recebe a
     .filter({ hasText: semDono });
   await expect(linhaSemDono).toBeVisible({ timeout: 20_000 });
 
-  const aviso = linhaSemDono.getByText("sem responsável");
+  // O aviso que AGE é o botão "sem responsável — definir quem atende"; o selo
+  // "Sem responsável" ao lado é só o estado (protótipo), e não abre nada.
+  const aviso = linhaSemDono.getByRole("button", { name: /^sem responsável/ });
   await expect(aviso, "escolhi 'Definir depois' e a tela não avisou").toBeVisible();
 
   // O AVISO ABRE O QUE RESOLVE. Antes era um `<span>`: acusava e a única saída
@@ -286,7 +288,8 @@ test("desativar tira o tipo da tela de marcar, e reativar o traz de volta", asyn
     linha,
     "o tipo sumiu da lista ao desativar — desativar não é apagar",
   ).toBeVisible({ timeout: 20_000 });
-  await expect(linha).toContainText("desativado");
+  // O selo do protótipo escreve "Desativado", com maiúscula.
+  await expect(linha).toContainText(/desativado/i);
   await expect(
     linha.getByRole("button", { name: "Reativar" }),
     "desativei e não há caminho de volta",

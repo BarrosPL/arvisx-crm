@@ -3,7 +3,7 @@ import * as path from "node:path";
 import { tmpdir } from "node:os";
 import pg from "pg";
 
-import { expect, test } from "./helpers/test";
+import { expect, test, type Page } from "./helpers/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { carregarEnvLocal, destinoEhLocal } from "../../scripts/lib/env-de-teste";
@@ -47,6 +47,16 @@ const admin = createClient(URL_SUPABASE, env.SUPABASE_SERVICE_ROLE_KEY ?? "", {
 
 const EVIDENCIA = path.join(process.cwd(), "evidence", "prospeccao-auditoria-do-site");
 const NOME_CAMPANHA = "E2E Auditoria de site";
+
+/** Abre a campanha pelo seletor "Campanha aberta" (a opção traz nome · situação · N empresas). */
+async function abrirCampanhaPeloSeletor(page: Page, nome: string): Promise<void> {
+  const seletor = page.getByLabel("Campanha aberta");
+  const opcao = seletor.locator("option", { hasText: nome });
+  await expect(opcao).toHaveCount(1, { timeout: 30_000 });
+  const valor = await opcao.getAttribute("value");
+  if (!valor) throw new Error(`opção da campanha ${nome} sem valor`);
+  await seletor.selectOption(valor);
+}
 const SUFIXO = "qa24";
 
 function dadosCandidato(
@@ -176,20 +186,25 @@ test.describe("Auditoria do site na fila de prospecção (#2703)", () => {
     const creds = lerCreds();
     await loginComoAdmin(page, creds);
     await page.goto("/app/prospecting");
-    // O botão traz nome + status ("Pausada · 0 empresas"): casa por substring.
-    await page.getByRole("button", { name: new RegExp(NOME_CAMPANHA) }).click();
+    // Trocar de campanha é o seletor "Campanha aberta" ao lado de "Suas campanhas"
+    // (protótipo `#/prospeccao`); a opção traz nome + status: casa por substring.
+    await abrirCampanhaPeloSeletor(page, NOME_CAMPANHA);
 
     const linhaQuente = page.getByRole("row", { name: /Clínica Vitta QA/ });
     const linhaFria = page.getByRole("row", { name: /Clínica Fria QA/ });
 
-    // 1. veredito + motivo do score no candidato certo (40+30+30=100).
-    await expect(linhaQuente.getByText("Sem site próprio", { exact: true })).toBeVisible();
-    await expect(linhaQuente.getByText("Prioridade 100", { exact: true })).toBeVisible();
-    await expect(linhaQuente.getByText("nota alta + volume de avaliações", { exact: true })).toBeVisible();
-    await expect(linhaFria.getByText("Prioridade 21", { exact: true })).toBeVisible();
+    // 1. o score no candidato certo (40+30+30=100). Na linha, como o protótipo, fica
+    // o botão "Score N" (o veredito vai no title); prioridade, motivo e veredito
+    // moram na gaveta "Detalhes da empresa" (passo 4).
+    await expect(linhaQuente.getByRole("button", { name: "Score 100", exact: true })).toBeVisible();
+    await expect(linhaQuente.getByRole("button", { name: "Score 100", exact: true })).toHaveAttribute(
+      "title",
+      "Sem site próprio",
+    );
+    await expect(linhaFria.getByRole("button", { name: "Score 21", exact: true })).toBeVisible();
 
     // 2. KPI é a média dos exibidos: (100+21)/2 = 60.5 → 61.
-    await expect(page.getByText("Prioridade média", { exact: true })).toBeVisible();
+    await expect(page.getByText("Score médio", { exact: true })).toBeVisible();
     await expect(page.getByText("61", { exact: true }).first()).toBeVisible();
 
     // 3. ordenação por score põe o quente primeiro (antes: o frio, mais recente).
@@ -212,8 +227,14 @@ test.describe("Auditoria do site na fila de prospecção (#2703)", () => {
 
     // 4. detalhe no modal: ações presentes (Reanalisar habilitada; a prévia depende de agente) (o clique faria
     // rede/IA: fora do e2e).
-    await linhaQuente.getByRole("button", { name: "Ver detalhes" }).click();
+    await linhaQuente.getByRole("button", { name: /^Score \d+$/ }).click();
     const dialogo = page.getByRole("dialog");
+    // O que a linha mostrava antes (veredito, prioridade e motivo do score) agora
+    // está no resumo da gaveta.
+    const resumo = dialogo.getByTestId("resumo-da-auditoria");
+    await expect(resumo.getByText("Sem site próprio", { exact: true })).toBeVisible();
+    await expect(resumo.getByText("Prioridade 100", { exact: true })).toBeVisible();
+    await expect(resumo.getByText("nota alta + volume de avaliações", { exact: true })).toBeVisible();
     await expect(dialogo.getByText("Completude do site: 0% (0/10)")).toBeVisible();
     await expect(dialogo.getByRole("link", { name: "Site auditado" })).toHaveAttribute(
       "href",
@@ -248,8 +269,11 @@ test.describe("Auditoria do site na fila de prospecção (#2703)", () => {
       fixture = await criarFixtureDeOfertas(pool, org_id);
       const abrirAuditoriaPropria = async () => {
         await page.reload();
-        await page.getByRole("button", { name: new RegExp(fixture!.nome) }).click();
-        await page.getByRole("row", { name: new RegExp(fixture!.nome) }).getByRole("button", { name: "Ver detalhes" }).click();
+        await abrirCampanhaPeloSeletor(page, fixture!.nome);
+        await page
+          .getByRole("row", { name: new RegExp(fixture!.nome) })
+          .getByRole("button", { name: /^(Score \d+|A verificar)$/ })
+          .click();
         await expect(dialogo.getByText(fixture!.nome, { exact: true })).toBeVisible();
       };
       await abrirAuditoriaPropria();

@@ -141,6 +141,25 @@ async function textosVisiveis(page: Page): Promise<string[]> {
 }
 
 /**
+ * A agenda na visão Dia: o título do período é a data por extenso
+ * ("segunda-feira, 22 de dezembro"). É a régua de data do controle positivo.
+ *
+ * Rodada de fidelidade (22/12/2026): as cinco telas de TELAS deixaram de
+ * escrever data por extenso no desenho do protótipo (a hora da conversa é
+ * "21:24", o período do Desempenho é "Últimos 30 dias"), e o controle positivo
+ * abaixo, honesto, passou a dizer que a régua não tinha o que medir. Em vez de
+ * desligá-lo, a régua ganhou uma tela que sempre escreve a data — e a mesma
+ * tela é conferida depois em espanhol.
+ */
+async function retratoDaAgendaNoDia(page: Page): Promise<string[]> {
+  await page.goto("/app/agenda");
+  await page.waitForLoadState("networkidle", { timeout: PRAZO });
+  await page.getByTestId("visao-dia").click();
+  await page.waitForLoadState("networkidle", { timeout: PRAZO });
+  return textosVisiveis(page);
+}
+
+/**
  * Põe a interface no idioma pedido, clicando como uma pessoa clicaria.
  *
  * Independente do estado inicial DE PROPÓSITO: o banco do e2e é compartilhado e
@@ -300,6 +319,7 @@ test.describe("o idioma escolhido chega à tela", () => {
       await page.waitForLoadState("networkidle", { timeout: PRAZO });
       antes.set(tela, await textosVisiveis(page));
     }
+    const agendaAntes = await retratoDaAgendaNoDia(page);
 
     // ── 2. Troca pelo topo — é o seletor que se está provando, não a API ────
     await page.goto(TELAS[0]!);
@@ -336,7 +356,7 @@ test.describe("o idioma escolhido chega à tela", () => {
     const DATA_EM_PORTUGUES =
       /\b(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|domingo|segunda-feira|terça-feira|quarta-feira|quinta-feira|sexta-feira|sábado|ontem|hoje)\b[^]*\sàs\s|\sde\s(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/i;
 
-    const achouEmPortugues = [...antes.values()]
+    const achouEmPortugues = [...antes.values(), agendaAntes]
       .flat()
       .filter((txt) => DATA_EM_PORTUGUES.test(txt));
     expect(
@@ -347,6 +367,10 @@ test.describe("o idioma escolhido chega à tela", () => {
         "dois casos a asserção de espanhol abaixo passaria sem medir nada.",
     ).toBeGreaterThan(0);
 
+    expect(
+      (await retratoDaAgendaNoDia(page)).filter((txt) => DATA_EM_PORTUGUES.test(txt)),
+      "/app/agenda (Dia): a data continua em português com a interface em espanhol",
+    ).toEqual([]);
     for (const tela of TELAS) {
       await page.goto(tela);
       await page.waitForLoadState("networkidle", { timeout: PRAZO });

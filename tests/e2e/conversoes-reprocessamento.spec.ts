@@ -279,6 +279,8 @@ test("captura Google: configure pela tela, recarregue e leve wbraid ao link do W
     // o CI roda em Chromium de desktop, que agora cai no segundo (#5352).
     await page.context().route("https://wa.me/**", (route) => route.abort());
     await page.context().route("https://web.whatsapp.com/**", (route) => route.abort());
+    // O script do site mora na parte "Quem chegou pelo site" da configuração (protótipo).
+    await page.goto("/app/settings/conversoes?sub=site");
     const snippet = await page.getByTestId("script-do-site").locator("code").innerText();
     // Um documento criado só com route.fulfill não tem endereço de rede real:
     // o Chromium pode impedir que ele carregue o script no loopback do app.

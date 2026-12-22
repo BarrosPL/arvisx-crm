@@ -359,7 +359,7 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     const operacao = page
       .locator('[data-testid^="extension-operation-"]')
       .filter({ hasText: catalogo!.pacoteAlterado.name });
-    await expect(operacao).toContainText("Falhou");
+    await expect(operacao).toContainText(/falhou/i);
     await expect(operacao).toContainText(/não corresponde|integridade/i);
     await page.screenshot({ path: `${EVIDENCE}/falha.png`, fullPage: true });
 
@@ -522,7 +522,8 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     observarErros(reconciliacao, "reconciliação do recibo", observacoes);
     await reconciliacao.goto("/app/extensions");
     await expect(reconciliacao.getByTestId(`extension-operation-${receiptId}`)).toContainText(
-      "Concluída",
+      // O estado sai em minúsculas na linha do recibo ("quando · concluída"), como no protótipo.
+      /concluída/i,
       { timeout: 30_000 },
     );
     await expect(reconciliacao.getByTestId(`extension-local-receipt-${receiptId}`)).toHaveCount(0);

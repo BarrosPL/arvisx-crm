@@ -205,17 +205,22 @@ export async function irParaASemanaSeguinte(page: Page): Promise<string[]> {
     "a semana desenhada tem mais de sete dias — o recorte da grade mudou de forma",
   ).toBeLessThanOrEqual(DIAS_POR_SEMANA);
   expect(
-    depois[depois.length - 1]! <= somarDias(depois[0]!, DIAS_POR_SEMANA - 1),
+    diasEntre(depois[0]!, depois[depois.length - 1]!),
     `os dias desenhados não cabem numa semana: ${depois.join(", ")}`,
-  ).toBe(true);
+  ).toBeLessThanOrEqual(DIAS_POR_SEMANA - 1);
   return depois;
 }
 
-/** `yyyy-MM-dd` + n dias, sem relógio nem fuso (aritmética de calendário em UTC). */
-function somarDias(chave: string, n: number): string {
-  const [a, m, d] = chave.split("-").map(Number);
-  const data = new Date(Date.UTC(a!, m! - 1, d! + n));
-  return data.toISOString().slice(0, 10);
+/**
+ * Dias de calendário entre duas chaves `yyyy-MM-dd`, sem relógio nem fuso: só
+ * `Date.UTC` sobre os números da própria chave (nada de ler o agora do processo).
+ */
+function diasEntre(de: string, ate: string): number {
+  const ms = (chave: string) => {
+    const [a, m, d] = chave.split("-").map(Number);
+    return Date.UTC(a!, m! - 1, d!);
+  };
+  return Math.round((ms(ate) - ms(de)) / 86_400_000);
 }
 
 /**

@@ -93,7 +93,8 @@ test.describe("G5-03 — fila com posição + atribuição", () => {
     await expect(queueItem).toBeVisible({ timeout: 15_000 });
     // 2ª passada: a posição diz "Nº na fila", na linha de meta.
     await expect(queueItem.getByText(/^\d+º na fila$/)).toBeVisible();
-    await expect(queueItem.getByText(/Aguardando/)).toBeVisible();
+    // Protótipo: "aguardando 20 min" em minúscula, na linha de meta.
+    await expect(queueItem.getByText(/aguardando/i)).toBeVisible();
     await page.screenshot({
       path: path.join(EVIDENCE, "G5-03-queue.png"),
       fullPage: true,

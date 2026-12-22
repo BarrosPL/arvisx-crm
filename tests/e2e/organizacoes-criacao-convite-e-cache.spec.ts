@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { esperarARevelacaoNasCargas, test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
+import { abrirMenuDaConta } from "./helpers/menu-da-conta";
 
 const credentials = credenciaisSupabaseDeTeste();
 const db = createClient(credentials.url, credentials.serviceRole, { auth: { persistSession: false } });
@@ -184,8 +185,13 @@ test("org única oferece criação, responsável aceita e A→B→A não mistura
     guestContext.on("page", esperarARevelacaoNasCargas);
     const guest = await guestContext.newPage();
     await login(guest, guestEmail);
-    // Usuário comum não ganha porta de administração de plataforma.
-    await expect(guest.getByTestId("tenant-switcher")).toHaveCount(0);
+    // Usuário comum não ganha porta de administração de plataforma. O bloco da
+    // empresa no menu do computador aparece sempre (protótipo "Órbita"), então a
+    // prova é a ausência de qualquer porta para /admin, e não a do seletor.
+    await abrirMenuDaConta(guest);
+    await expect(guest.getByRole("menuitem", { name: /Trocar de empresa/ })).toBeVisible();
+    await expect(guest.getByTestId("porta-modo-administrador")).toHaveCount(0);
+    await guest.keyboard.press("Escape");
     await guest.goto(new URL(link).pathname);
     await guest.getByRole("button", { name: "Aceitar convite", exact: true }).click();
     await expect(guest.getByTestId("tenant-switcher")).toContainText(`Empresa B ${suffix}`);
