@@ -2443,11 +2443,11 @@ Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 
 ## Progresso da fidelidade — 22/12 (funil-calendario)
 
-Branch `fidelidade/funil-calendario` (a partir de `fidelidade/funil-contatos` 34891bac1, com `fidelidade/casca` mesclada). Fotos do app: runs `51074906269` e `51076891318` (`fotos-visual`, filtro `tests/fotos/rotas-funil-calendario.txt`), comparadas com `#/funil/calendario` na paleta "Cinza claro", claro e escuro, 1440.
+Branch `fidelidade/funil-calendario` (a partir de `fidelidade/funil-contatos` 34891bac1, com `fidelidade/casca` mesclada). Fotos do app: runs `51074906269`, `51076891318` e `51078637337` (`fotos-visual`, filtro `tests/fotos/rotas-funil-calendario.txt`), comparadas com `#/funil/calendario` na paleta "Cinza claro", claro e escuro, 1440.
 
 | Tela (app ↔ protótipo) | Situação |
 |---|---|
-| Funil — calendário (`/app/pipelines/:id/calendario` ↔ `#/funil/calendario`) | IGUAL na foto clara e escura do run 51076891318: "‹ Quadro" (botão fantasma de 32px), título e subtítulo, "Configurar", barra com "Fechamento previsto" / "Sem intervalo" / Mês·Semana à esquerda e setas de 32px com "Dezembro de 2026" à direita, grade de semanas inteiras com dias do mês vizinho em cinza, hoje no círculo da ação principal, lead na etiqueta verde com "nome · valor curto", "+N mais", aviso "Funil sem campo de data?". Posições medidas iguais (24px entre blocos). O rótulo do período passou de título para `<b>` depois da foto (fonte do texto, como o protótipo) |
+| Funil — calendário (`/app/pipelines/:id/calendario` ↔ `#/funil/calendario`) | IGUAL na foto clara e escura do run 51078637337: "‹ Quadro" (botão fantasma de 32px), título e subtítulo, "Configurar", barra com "Fechamento previsto" / "Sem intervalo" / Mês·Semana à esquerda e setas de 32px com "Dezembro de 2026" à direita, grade de semanas inteiras com dias do mês vizinho em cinza, hoje no círculo da ação principal, lead na etiqueta verde com "nome · valor curto", "+N mais", aviso "Funil sem campo de data?". Posições medidas iguais (24px entre blocos). O rótulo do período é `<b>` na fonte do texto, como o protótipo. A largura do seletor "Sem intervalo" depende das opções (o `<select>` do protótipo mede a opção mais longa) |
 | Entrada pelo quadro (botão "Calendário" da barra) | Vira link para a página, levando os filtros da URL (sem `?lead=`). `?visao=calendario` antigo redireciona para a página com os mesmos filtros |
 | Semana | Sem desenho próprio no protótipo (os botões são estáticos): mesma grade com uma linha alta e todos os leads do dia |
 | Celular (390) | Aguarda o protótipo mobile |
