@@ -10692,6 +10692,9 @@ export const DICIONARIO: Traducoes = {
   },
   "Salvar estas escolhas": { es: "Guardar selección" },
   // Configurar › Funil › Etapas (fidelidade ao protótipo, 22/12)
+  "em hexadecimal": { es: "en hexadecimal" },
+  "Quando o assistente faz um destes passos, o card vai para a etapa escolhida.": { es: "Cuando el asistente da uno de estos pasos, la tarjeta va a la etapa elegida." },
+  "Sobre o «não mover»": { es: "Sobre «no mover»" },
   "A coluna sai do quadro e para de receber leads novos. Nada é apagado — o histórico de quem passou por ela continua guardado —, mas": { es: "La columna sale del tablero y deja de recibir leads nuevos. No se borra nada (el historial de quien pasó por ella sigue guardado), pero" },
   "Abrir comanda ao ganhar um lead neste funil": { es: "Abrir comanda al ganar un lead en este embudo" },
   "Amostra limitada: este número cobre só parte dos leads abertos do funil.": { es: "Muestra limitada: este número cubre solo parte de los leads abiertos del embudo." },

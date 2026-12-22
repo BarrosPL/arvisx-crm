@@ -20,6 +20,7 @@ import { LEAD_STAGES, type LeadStage } from "@/lib/agent-engine/agent/lead-state
 import { ApiError } from "@/lib/api/types";
 import { ROTULO_DO_PASSO } from "@/lib/leads/agent-mapping";
 import { Aviso } from "@/components/ui/aviso";
+import { Info } from "@/lib/ui/icons";
 import { RodapeDoForm, SecaoDoForm } from "./_form";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -184,6 +185,9 @@ export function AgentMappingSection({
   ancoraEtapas: string;
 }) {
   const t = useT();
+  const dicaDoNaoMover = t(
+    "Quando o agente avança no atendimento, o card do cliente pode andar sozinho no seu funil. Escolha para qual etapa ele vai em cada momento. Deixar em «não mover» é uma escolha válida — o card fica onde está e o agente segue trabalhando.",
+  );
   const consulta = useAgentMapping(pipelineId);
   const salvar = useSaveAgentMapping(pipelineId);
   const [rascunho, setRascunho] = useState<MapaDoAgente | null>(null);
@@ -263,9 +267,28 @@ export function AgentMappingSection({
           se chama Funis e trata dos funis do tenant. O título diz o que a seção FAZ. */}
       <SecaoDoForm
         titulo={t("Para onde o card vai em cada passo")}
-        subtitulo={t(
-          "Quando o agente avança no atendimento, o card do cliente pode andar sozinho no seu funil. Escolha para qual etapa ele vai em cada momento. Deixar em «não mover» é uma escolha válida — o card fica onde está e o agente segue trabalhando.",
-        )}
+        subtitulo={
+          <>
+            {t("Quando o assistente faz um destes passos, o card vai para a etapa escolhida.")}{" "}
+            {/* A explicação do «não mover» (que não é erro) fica na dica ⓘ: o
+                subtítulo é o do protótipo, e a frase continua ao alcance do
+                mouse (title) e do leitor de tela (aria-describedby). */}
+            <span
+              tabIndex={0}
+              role="img"
+              aria-label={t("Sobre o «não mover»")}
+              aria-describedby={`dica-nao-mover-${pipelineId}`}
+              title={dicaDoNaoMover}
+              data-testid="dica-nao-mover"
+              className="inline-flex cursor-help align-middle text-text-subtle outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Info size={14} aria-hidden />
+            </span>
+            <span id={`dica-nao-mover-${pipelineId}`} className="sr-only">
+              {dicaDoNaoMover}
+            </span>
+          </>
+        }
       >
         <div className="grid gap-4 md:grid-cols-2">
           {LEAD_STAGES.map((passo) => {

@@ -918,6 +918,7 @@ function CardDoFunil({
                 subtitulo={t(
                   "Como este funil chama o card nas telas (o lead). Ex.: numa loja, o lead pode se chamar Pedido.",
                 )}
+                acaoAbaixo
                 acao={
                   <Button
                     type="button"
@@ -1612,6 +1613,7 @@ function PipelineEditor({
           "Como este funil chama o card nas telas (o lead). Ex.: numa loja, o lead pode se chamar Pedido.",
         )}
         acao={recolher}
+        acaoAbaixo
       >
         <div className="grid gap-4 md:grid-cols-2">
           <CampoDoForm rotulo={t("Contato")} htmlFor={`voc-contato-${pipeline.id}`}>
@@ -2503,22 +2505,42 @@ function PipelineEditor({
             )}
           </Droppable>
         </DragDropContext>
-        {/* A cota é do NEGÓCIO (issue #3111): o campo do contato não esconde o botão. */}
-        {fields.filter((f) => escopoDoCampo(f) === "negocio").length < MAX_CAMPOS_DO_NEGOCIO && (
+        {/* Protótipo: «Editar vocabulário e campos deste funil» e «Novo campo»
+            lado a lado. O primeiro leva à seção do vocabulário (o editor é este
+            mesmo formulário); o segundo é o «Adicionar campo» de antes.
+            A cota é do NEGÓCIO (issue #3111): o campo do contato não esconde o botão. */}
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() =>
-              setFields([
-                ...fields,
-                { key: `campo_${fields.length + 1}`, label: t("Novo campo"), type: "text" },
-              ])
-            }
+            data-testid={`editar-vocabulario-${pipeline.id}`}
+            onClick={() => {
+              const secao = document.getElementById(ancoraDaSecao(pipeline.id, "vocabulario"));
+              secao?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+              document.getElementById(`voc-contato-${pipeline.id}`)?.focus({ preventScroll: true });
+            }}
           >
-            <Plus size={14} aria-hidden className="mr-1" /> {t("Adicionar campo")}
+            <PencilSimple size={14} aria-hidden className="mr-1" />{" "}
+            {t("Editar vocabulário e campos deste funil")}
           </Button>
-        )}
+          {fields.filter((f) => escopoDoCampo(f) === "negocio").length < MAX_CAMPOS_DO_NEGOCIO && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid={`novo-campo-${pipeline.id}`}
+              onClick={() =>
+                setFields([
+                  ...fields,
+                  { key: `campo_${fields.length + 1}`, label: t("Novo campo"), type: "text" },
+                ])
+              }
+            >
+              <Plus size={14} aria-hidden className="mr-1" /> {t("Novo campo")}
+            </Button>
+          )}
+        </div>
       </div>
       </SecaoDoForm>
 

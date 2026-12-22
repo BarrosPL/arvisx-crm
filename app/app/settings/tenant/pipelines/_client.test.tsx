@@ -67,10 +67,10 @@ import {
  * só isso: o comportamento testado abaixo é o de sempre.
  */
 function abrirEditores(): void {
-  const botoes = screen.queryAllByRole("button", {
-    name: /Editar vocabulário e campos deste funil/i,
-  });
-  for (const botao of botoes) fireEvent.click(botao);
+  // Só o «Editar vocabulário…» do editor RECOLHIDO (o da seção Campos do lead
+  // apenas leva até o vocabulário). Pelo seletor, e não por `ByRole`: com 100+
+  // campos calcular o nome de cada nó passa de 15 s.
+  for (const botao of document.querySelectorAll<HTMLElement>('[data-testid^="abrir-editor-"][aria-expanded="false"]')) fireEvent.click(botao);
 }
 
 /**
@@ -985,15 +985,16 @@ describe("o botão de acrescentar campo e a cota do negócio (#3111)", () => {
   it("os campos do contato não escondem o botão: 20 do negócio + 30 do contato ainda acrescenta", () => {
     render(<PipelinesClient pipelines={[funilCom(20, 30)]} podeEditarConfig />);
     abrirEditores();
-    expect(screen.getByRole("button", { name: /Adicionar campo/i })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /^Novo campo$/ })).toBeInTheDocument();
   });
 
   it("o teto de campos do negócio esconde o botão, com ou sem contato junto", () => {
     render(<PipelinesClient pipelines={[funilCom(MAX_CAMPOS_DO_NEGOCIO, 5)]} podeEditarConfig />);
     abrirEditores();
-    // Com 100+ campos o `ByRole` (que calcula o nome de cada nó) passa de 15 s;
-    // o botão é o mesmo, achado pelo texto dentro de um <button>.
-    expect(screen.queryByText(/Adicionar campo/i, { selector: "button" })).toBeNull();
+    // Com 100+ campos o `ByRole`/`ByText` passa de 15 s; o botão «Novo campo» é
+    // achado pela marca dele. Controle: o editor está aberto (o vizinho existe).
+    expect(screen.getByTestId(`editar-vocabulario-${FUNIL.id}`)).toBeInTheDocument();
+    expect(screen.queryByTestId(`novo-campo-${FUNIL.id}`)).toBeNull();
   });
 
   it("um campo abaixo do teto ainda mostra o botão (#4780: o teto é 100)", () => {
@@ -1001,7 +1002,7 @@ describe("o botão de acrescentar campo e a cota do negócio (#3111)", () => {
       <PipelinesClient pipelines={[funilCom(MAX_CAMPOS_DO_NEGOCIO - 1, 5)]} podeEditarConfig />,
     );
     abrirEditores();
-    expect(screen.getByText(/Adicionar campo/i, { selector: "button" })).toBeInTheDocument();
+    expect(screen.getByTestId(`novo-campo-${FUNIL.id}`)).toHaveTextContent("Novo campo");
   });
 });
 

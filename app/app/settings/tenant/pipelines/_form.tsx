@@ -18,6 +18,7 @@ export function SecaoDoForm({
   titulo,
   subtitulo,
   acao,
+  acaoAbaixo,
   children,
   className,
   ...resto
@@ -25,6 +26,8 @@ export function SecaoDoForm({
   titulo?: ReactNode;
   subtitulo?: ReactNode;
   acao?: ReactNode;
+  /** A ação embaixo do subtítulo, e não à direita (o «Recolher» do protótipo). */
+  acaoAbaixo?: boolean;
   children?: ReactNode;
   className?: string;
 } & Omit<HTMLAttributes<HTMLElement>, "title">) {
@@ -34,7 +37,12 @@ export function SecaoDoForm({
       {...resto}
     >
       {titulo ? (
-        <div className="flex flex-wrap items-start justify-between gap-2">
+        <div
+          className={cn(
+            "flex flex-wrap items-start gap-2",
+            acaoAbaixo ? "flex-col" : "justify-between",
+          )}
+        >
           <div className="grid gap-1">
             <h2 className="font-display text-lg font-[650] leading-[1.2]">{titulo}</h2>
             {subtitulo ? <p className="text-[13px] text-text-subtle">{subtitulo}</p> : null}

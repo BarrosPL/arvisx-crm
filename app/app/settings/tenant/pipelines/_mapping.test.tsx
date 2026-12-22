@@ -205,7 +205,16 @@ describe("AgentMappingSection — o que a tela oferece e envia", () => {
   it("«não mover» é a escolha inicial e não é apresentado como erro", async () => {
     montar();
     expect(await screen.findByTestId("etapa-new")).toHaveTextContent("Não mover o card");
-    expect(screen.getByText(/Deixar em «não mover» é uma escolha válida/)).toBeInTheDocument();
+    // O subtítulo é o do protótipo; a explicação do «não mover» mora na dica ⓘ
+    // (title para o mouse, aria-describedby para o leitor de tela).
+    expect(
+      screen.getByText("Quando o assistente faz um destes passos, o card vai para a etapa escolhida.", {
+        exact: false,
+      }),
+    ).toBeInTheDocument();
+    const dica = screen.getByTestId("dica-nao-mover");
+    expect(dica.getAttribute("title")).toMatch(/Deixar em «não mover» é uma escolha válida/);
+    expect(dica).toHaveAccessibleDescription(/Deixar em «não mover» é uma escolha válida/);
     expect(screen.queryByTestId("mapeamento-erro")).not.toBeInTheDocument();
     // Nada a salvar enquanto o usuário não mexeu.
     expect(screen.getByTestId("salvar-mapeamento")).toBeDisabled();
