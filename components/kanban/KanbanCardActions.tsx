@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import Link from "next/link";
 import { useT } from "@/hooks/i18n/useT";
 import {
   DropdownMenu,
@@ -23,7 +24,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button, buttonVariants } from "@/components/ui/button";
-import { DotsThree, PencilSimple, Users } from "@/lib/ui/icons";
+import { CaretDown, DotsThree, FileText, PencilSimple, Users } from "@/lib/ui/icons";
 import { useWinLead, useEditLead } from "@/hooks/kanban/useUpdateLead";
 import { useRegraDoMotivoDeGanho } from "@/hooks/kanban/useRegraDoMotivoDeGanho";
 import { useBulkAction } from "@/hooks/kanban/useBulkAction";
@@ -37,6 +38,8 @@ import { LoseLeadDialog } from "./LoseLeadDialog";
 import { WinLeadDialog } from "./WinLeadDialog";
 import { MoveToOtherPipelineDialog } from "./MoveToOtherPipelineDialog";
 import { EditLeadDialog } from "./EditLeadDialog";
+import { RetomarComoNovoNegocioDialog } from "./RetomarComoNovoNegocioDialog";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
@@ -49,10 +52,38 @@ interface KanbanCardActionsProps {
   etapas?: Stage[];
   /** O mesmo caminho do arrasto (KanbanBoard), para cair nas mesmas janelas de campos e de motivo. */
   onMoverPara?: (lead: Lead, stageId: string) => void;
+  /** "Abrir dossiê", o primeiro item do menu do protótipo: o mesmo gesto do clique no cartão. */
+  onAbrirDossie?: () => void;
+  /**
+   * Onde as ações aparecem (fidelidade ao protótipo):
+   * - `menu` (padrão): o "⋯" do cartão do funil;
+   * - `gaveta`: a fileira da gaveta do lead — Editar, Responsável, Outro funil,
+   *   Dossiê completo e o "⋯" com o resto (`DEAL_EXTRA` do protótipo);
+   * - `desfecho`: os botões Perdido e Ganho do pé da gaveta.
+   * As janelas (editar, perder, ganhar, outro funil, excluir) são as mesmas.
+   */
+  forma?: "menu" | "gaveta" | "desfecho" | "pagina" | "responsavel";
+  /** `responsavel`: o nome de quem cuida hoje, no gatilho do seletor. */
+  rotuloDoResponsavel?: string | null;
+  /** Gaveta: o endereço do "Dossiê completo" (a página inteira do lead). */
+  dossieHref?: string;
+  /** Gaveta: a etapa onde "Retomar como novo" recomeça o negócio encerrado. */
+  etapaDeRetomada?: string | null;
 }
 
-export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: KanbanCardActionsProps) {
+export function KanbanCardActions({
+  lead,
+  pipelineId,
+  etapas,
+  onMoverPara,
+  onAbrirDossie,
+  forma = "menu",
+  dossieHref,
+  etapaDeRetomada,
+  rotuloDoResponsavel,
+}: KanbanCardActionsProps) {
   const t = useT();
+  const [retomarOpen, setRetomarOpen] = useState(false);
   const [loseOpen, setLoseOpen] = useState(false);
   const [winOpen, setWinOpen] = useState(false);
   const [moveOpen, setMoveOpen] = useState(false);
@@ -102,6 +133,16 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
     editMutation.mutate({ leadId: lead.id, patch: { owner_agent_id: agentId } });
   };
 
+  const marcarComoGanho = () => {
+    // #5181: com lista ou com `won_reason_required`, a pergunta vem ANTES do
+    // POST — é o que evita o 422 depois do clique.
+    if (regraDoGanho.pergunta) {
+      setWinOpen(true);
+      return;
+    }
+    winMutation.mutate({ leadId: lead.id });
+  };
+
   const clearOwner = () => {
     if (lead.owner_user_id === null && lead.owner_agent_id === null) return;
     editMutation.mutate({
@@ -109,6 +150,164 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
       patch: lead.owner_agent_id ? { owner_agent_id: null } : { owner_user_id: null },
     });
   };
+
+  const itensDoResponsavel = (
+    <>
+      <DropdownMenuItem
+        disabled={
+          editMutation.isPending ||
+          (lead.owner_user_id === null && lead.owner_agent_id === null)
+        }
+        onSelect={clearOwner}
+      >
+        {t("Sem responsável")}
+      </DropdownMenuItem>
+      {(members ?? []).length > 0 && <DropdownMenuSeparator />}
+      {(members ?? []).map((m) => (
+        <DropdownMenuItem
+          key={m.user_id}
+          disabled={editMutation.isPending || m.user_id === lead.owner_user_id}
+          onSelect={() => reassignToUser(m.user_id)}
+        >
+          {rotuloDoMembro(m, t)}
+        </DropdownMenuItem>
+      ))}
+      {(agents ?? []).length > 0 && <DropdownMenuSeparator />}
+      {(agents ?? []).map((a) => (
+        <DropdownMenuItem
+          key={a.agent_id}
+          disabled={editMutation.isPending || a.agent_id === lead.owner_agent_id}
+          onSelect={() => reassignToAgent(a.agent_id)}
+        >
+          {a.name}
+          {a.version_number != null && (
+            <span className="ml-1.5 font-mono text-[10px] text-text-muted">
+              v{a.version_number}
+            </span>
+          )}
+        </DropdownMenuItem>
+      ))}
+    </>
+  );
+
+  const fileiraDaGaveta = (
+    <div className="flex flex-wrap gap-1.5" data-testid="acoes-da-gaveta">
+      <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
+        <PencilSimple aria-hidden className="mr-1.5 !size-4" />
+        {t("Editar")}
+      </Button>
+      {canAssign && (
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" size="sm">
+              <IconeDoMenu nome="user" pequeno className="mr-1.5" />
+              {t("Responsável")}
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start">{itensDoResponsavel}</DropdownMenuContent>
+        </DropdownMenu>
+      )}
+      {canAssign && (
+        <Button variant="outline" size="sm" onClick={() => setMoveOpen(true)}>
+          <IconeDoMenu nome="route" pequeno className="mr-1.5" />
+          {t("Outro funil")}
+        </Button>
+      )}
+      {dossieHref && (
+        <Button variant="outline" size="sm" asChild>
+          <Link href={dossieHref} data-testid="dossie-expandir">
+            <IconeDoMenu nome="file" pequeno className="mr-1.5" />
+            {t("Dossiê completo")}
+          </Link>
+        </Button>
+      )}
+      <DropdownMenu>
+        <DropdownMenuTrigger asChild>
+          <Button variant="ghost" size="sm" aria-label={t("Mais ações do lead")} className="px-2">
+            <DotsThree size={18} weight="bold" aria-hidden />
+          </Button>
+        </DropdownMenuTrigger>
+        <DropdownMenuContent align="end">
+          {canAssign && lead.status && lead.status !== "open" && etapaDeRetomada && (
+            <DropdownMenuItem onSelect={() => setRetomarOpen(true)}>
+              {t("Retomar como novo")}
+            </DropdownMenuItem>
+          )}
+          {podeRegistrarVenda && (
+            <DropdownMenuItem data-testid="card-registrar-venda" onSelect={() => setVendaOpen(true)}>
+              {t("Registrar venda")}
+            </DropdownMenuItem>
+          )}
+          {canAssign && (
+            <>
+              <DropdownMenuSeparator />
+              <DropdownMenuItem
+                className="text-error-fg"
+                disabled={bulk.isPending}
+                onSelect={() => setDeleteOpen(true)}
+              >
+                {t("Excluir lead")}
+              </DropdownMenuItem>
+            </>
+          )}
+        </DropdownMenuContent>
+      </DropdownMenu>
+    </div>
+  );
+
+  const botoesDoDesfecho = canAssign && (lead.status ?? "open") === "open" ? (
+    <div className="flex gap-2 border-t border-border pt-2" data-testid="desfecho-da-gaveta">
+      <Button
+        variant="outline"
+        className="flex-1 text-error-fg"
+        onClick={() => setLoseOpen(true)}
+      >
+        {t("Perdido")}
+      </Button>
+      <Button
+        variant="outline"
+        className="flex-1 text-success-fg"
+        disabled={winMutation.isPending}
+        onClick={marcarComoGanho}
+      >
+        <IconeDoMenu nome="trophy" pequeno className="mr-1.5" />
+        {t("Ganho")}
+      </Button>
+    </div>
+  ) : null;
+
+  /** Cabeçalho do "Dossiê do lead": "Marcar como perdido" e "Ganho" (protótipo). */
+  const botoesDaPagina =
+    canAssign && (lead.status ?? "open") === "open" ? (
+      <>
+        <Button variant="outline" onClick={() => setLoseOpen(true)}>
+          {t("Marcar como perdido")}
+        </Button>
+        <Button variant="primary" disabled={winMutation.isPending} onClick={marcarComoGanho}>
+          <IconeDoMenu nome="trophy" className="mr-1.5" />
+          {t("Ganho")}
+        </Button>
+      </>
+    ) : null;
+
+  /** O "Responsável" do dossiê: um seletor com quem cuida hoje. */
+  const seletorDoResponsavel = canAssign ? (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <button
+          type="button"
+          data-testid="dossie-responsavel"
+          className="flex h-10 w-full items-center justify-between rounded-md border border-border-strong bg-surface px-3 text-sm text-text hover:bg-surface-elevated"
+        >
+          <span className="truncate">{rotuloDoResponsavel || t("Sem responsável")}</span>
+          <CaretDown size={16} aria-hidden className="shrink-0 text-text-muted" />
+        </button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="start">{itensDoResponsavel}</DropdownMenuContent>
+    </DropdownMenu>
+  ) : (
+    <span className="text-sm">{rotuloDoResponsavel || t("Sem responsável")}</span>
+  );
 
   return (
     /*
@@ -127,6 +326,11 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
       positivo de que clicar no CARD continua abrindo o dossiê.
     */
     <span className="contents" onClick={(e) => e.stopPropagation()}>
+      {forma === "gaveta" && fileiraDaGaveta}
+      {forma === "desfecho" && botoesDoDesfecho}
+      {forma === "pagina" && botoesDaPagina}
+      {forma === "responsavel" && seletorDoResponsavel}
+      {forma === "menu" && (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -149,6 +353,11 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
           align="end"
           onClick={(e) => e.stopPropagation()}
         >
+          {onAbrirDossie && (
+            <DropdownMenuItem onSelect={onAbrirDossie}>
+              <FileText size={14} className="mr-2" /> {t("Abrir dossiê")}
+            </DropdownMenuItem>
+          )}
           <DropdownMenuItem
             onSelect={() => {
               setEditOpen(true);
@@ -162,55 +371,13 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
                 <Users size={14} className="mr-2" /> {t("Responsável")}
               </DropdownMenuSubTrigger>
               <DropdownMenuSubContent>
-                <DropdownMenuItem
-                  disabled={
-                    editMutation.isPending ||
-                    (lead.owner_user_id === null && lead.owner_agent_id === null)
-                  }
-                  onSelect={clearOwner}
-                >
-                  {t("Sem responsável")}
-                </DropdownMenuItem>
-                {(members ?? []).length > 0 && <DropdownMenuSeparator />}
-                {(members ?? []).map((m) => (
-                  <DropdownMenuItem
-                    key={m.user_id}
-                    disabled={editMutation.isPending || m.user_id === lead.owner_user_id}
-                    onSelect={() => reassignToUser(m.user_id)}
-                  >
-                    {rotuloDoMembro(m, t)}
-                  </DropdownMenuItem>
-                ))}
-                {(agents ?? []).length > 0 && <DropdownMenuSeparator />}
-                {(agents ?? []).map((a) => (
-                  <DropdownMenuItem
-                    key={a.agent_id}
-                    disabled={editMutation.isPending || a.agent_id === lead.owner_agent_id}
-                    onSelect={() => reassignToAgent(a.agent_id)}
-                  >
-                    {a.name}
-                    {a.version_number != null && (
-                      <span className="ml-1.5 font-mono text-[10px] text-text-muted">
-                        v{a.version_number}
-                      </span>
-                    )}
-                  </DropdownMenuItem>
-                ))}
+                {itensDoResponsavel}
               </DropdownMenuSubContent>
             </DropdownMenuSub>
           )}
           <DropdownMenuItem
             disabled={winMutation.isPending}
-            onSelect={() => {
-              // #5181: com lista ou com `won_reason_required`, a pergunta vem
-              // ANTES do POST — é o que evita o 422 depois do clique. Sem um
-              // nem outro, o item continua fazendo exatamente o que fazia.
-              if (regraDoGanho.pergunta) {
-                setWinOpen(true);
-                return;
-              }
-              winMutation.mutate({ leadId: lead.id });
-            }}
+            onSelect={marcarComoGanho}
           >
             {t("Marcar como ganho")}
           </DropdownMenuItem>
@@ -259,6 +426,12 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
               {t("Levar para outro funil")}
             </DropdownMenuItem>
           )}
+          {/* "Abrir conversa" do protótipo: a conversa mais recente do contato no Inbox. */}
+          {lead.conversa && (
+            <DropdownMenuItem asChild>
+              <Link href={`/app/inbox?id=${lead.conversa.id}`}>{t("Abrir conversa")}</Link>
+            </DropdownMenuItem>
+          )}
           {canAssign && (
             <>
               <DropdownMenuSeparator />
@@ -275,6 +448,7 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
 
       {/*
         `AlertDialog`, e não `Dialog`: é o padrão que
@@ -370,6 +544,15 @@ export function KanbanCardActions({ lead, pipelineId, etapas, onMoverPara }: Kan
           leadId={lead.id}
           titulo={lead.title}
           moeda={(lead.currency ?? MOEDA_PADRAO).toUpperCase()}
+        />
+      )}
+      {retomarOpen && etapaDeRetomada && (
+        <RetomarComoNovoNegocioDialog
+          open
+          onOpenChange={setRetomarOpen}
+          leadId={lead.id}
+          stageId={etapaDeRetomada}
+          pipelineId={pipelineId}
         />
       )}
       {editOpen && (

@@ -44,6 +44,8 @@ const { get, replace, push, canal, seguranca, busca } = vi.hoisted(() => ({
   busca: { atual: "" },
 }));
 
+// O "Configurar" do cabeçalho (protótipo) é da casca e lê a sessão; aqui não importa.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ replace, push }),
   usePathname: () => "/app/pipelines/p-1",

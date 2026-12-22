@@ -32,6 +32,10 @@ import { LeadDossier } from "./LeadDossier";
  * pode ver a tela mudar por causa de uma feature que não usa.
  */
 
+// O "Dossiê do lead" (protótipo) traz o "Configurar" da casca e as ações do lead, que leem a
+// sessão e o react-query; aqui não são o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
+vi.mock("@/components/kanban/KanbanCardActions", () => ({ KanbanCardActions: () => null }));
 vi.mock("@/lib/api/client");
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
@@ -138,7 +142,7 @@ function montar(relacionados: unknown) {
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>
-      <LeadDossier open onOpenChange={() => undefined} lead={LEAD} pipelineId="funil-1" fieldDefs={[]} stageName="Novo" />
+      <LeadDossier variante="pagina" open onOpenChange={() => undefined} lead={LEAD} pipelineId="funil-1" fieldDefs={[]} stageName="Novo" />
     </QueryClientProvider>,
   );
 }

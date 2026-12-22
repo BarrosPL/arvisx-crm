@@ -48,6 +48,10 @@ const estado = vi.hoisted(() => ({
   atualizar: vi.fn(),
 }));
 
+// O "Dossiê do lead" (protótipo) traz o "Configurar" da casca e as ações do lead, que leem a
+// sessão e o react-query; aqui não são o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
+vi.mock("@/components/kanban/KanbanCardActions", () => ({ KanbanCardActions: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
@@ -123,7 +127,7 @@ function montarDossie(lead: Lead = LEAD, variante?: "painel" | "pagina") {
     <LeadDossier
       open
       onOpenChange={() => undefined}
-      variante={variante}
+      variante={variante ?? "pagina"}
       lead={lead}
       pipelineId="funil-1"
       fieldDefs={[]}

@@ -333,9 +333,12 @@ describe("KanbanCard — o card do quadro inteiro", () => {
 
     comQuery(h(KanbanCard, { card: cardDoQuadro(NEGOCIO), lead, index: 0, pipelineId: "p-1" }));
 
-    expect(screen.getByTestId("arquivos-do-campo-documentos")).toHaveTextContent("2");
-    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toContain(
-      caminhoDaMidiaDoAnexo(NEGOCIO, ANEXO_2),
+    // Fidelidade ao protótipo: o cartão diz "N arquivos" (`.deal__meta`), e o
+    // clique abre um dos anexos; a lista inteira fica nos campos do dossiê.
+    const contagem = screen.getByTestId("card-arquivos");
+    expect(contagem).toHaveTextContent("2 arquivos");
+    expect([caminhoDaMidiaDoAnexo(NEGOCIO, ANEXO_1), caminhoDaMidiaDoAnexo(NEGOCIO, ANEXO_2)]).toContain(
+      contagem.getAttribute("href"),
     );
   });
 
@@ -354,15 +357,11 @@ describe("KanbanCard — o card do quadro inteiro", () => {
 });
 
 describe("fiação — o card do quadro lê o anexo que a rota anexou", () => {
-  it("o KanbanCard desenha o ArquivosNoCard com o lead do quadro", () => {
+  it("o KanbanCard desenha a contagem de arquivos (MetaDoCard) com o lead do quadro", () => {
     const card = fonte("components/kanban/KanbanCard.tsx");
-
-    expect(card, "o card não importa o bloco de arquivos").toMatch(
-      /import\s*\{\s*ArquivosNoCard\s*\}\s*from\s*"\.\/ArquivosNoCard"/,
-    );
-    expect(card, "o card não renderiza o bloco de arquivos").toMatch(
-      /<ArquivosNoCard\s+lead=\{lead\}/,
-    );
+    expect(card, "o card não renderiza as contagens").toMatch(/<MetaDoCard\s+lead=\{lead\}/);
+    const corpo = fonte("components/kanban/CorpoDoCard.tsx");
+    expect(corpo, "as contagens não leem os anexos do quadro").toContain("lead.anexos");
   });
 
   it("a rota do quadro anexa os anexos numa etapa própria, uma leitura só", () => {

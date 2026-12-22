@@ -403,6 +403,12 @@ Ficou diferente, de propósito:
 | Cartão: "+" de registrar venda na face | Item "Registrar venda" no "⋯" do cartão |
 | Total da coluna com centavos e "· ponderado" na mesma linha | Sem centavos; o ponderado numa linha menor embaixo |
 | Filtro Status começava em "Todos" | Começa em "Abertos"; "Todos" vai na URL (`?status=all`) |
+| Gaveta do lead: anotações, atalhos, classificação comercial, conversa, contato, números, dados do negócio, vendas, tarefas e propostas empilhados | Gaveta igual ao `dealBody` do protótipo (contato e "desde", valor, etapas, próximo passo com Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil/Dossiê completo/⋯, telefone e Chance, sugestão da IA, Histórico, Perdido/Ganho); as outras seções ficam inteiras no "Dossiê completo" (`/app/leads/:id/pagina`) |
+| Gaveta: título do negócio no cabeçalho e "Dossiê completo" ao lado | Cabeçalho "Lead" com lápis (Editar) e fechar; "Dossiê completo" na fileira de ações |
+| Gaveta: "Registrar venda" e "Retomar como novo" | No "⋯" da gaveta ("Retomar como novo" só para negócio encerrado); "Campos obrigatórios" do protótipo é a janela que abre sozinha ao mover sem os campos, não um item de menu |
+| Cartão compacto com dono, tempo e faixa da IA | Como o `.deal--compact`: nome, linha de baixo e valor |
+| Cartão: bloco com os nomes dos arquivos | "N arquivos" no corpo do cartão (abre o anexo mais recente); a lista inteira fica nos campos do dossiê |
+| "⋯" do cartão sem "Abrir dossiê" e "Abrir conversa" | Os dois entram (protótipo); "Mover para…" continua no "⋯" além do botão Mover, por ser o caminho do teclado/celular |
 
 Progresso (21/12, 17h40): celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos). Pendentes no desktop: gaveta e página do lead (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Perdido/Ganho), ficha do contato sem abas, coluna do nome/telefone/etiqueta em Contatos, conferência foto a foto de Lista, Calendário, Funis, Configurar etapas, arquivado, duplicados, Empresas/Pessoas.
 

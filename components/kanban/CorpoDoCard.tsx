@@ -26,6 +26,7 @@ export function MetaDoCard({ lead }: { lead: Lead }) {
   const abertas = lead.tarefas?.abertas ?? 0;
   const arquivos = (lead.anexos ?? []).reduce((a, b) => a + b.total, 0);
   const semLer = lead.conversa?.unread ?? 0;
+  const primeiroArquivo = (lead.anexos ?? []).flatMap((c) => c.arquivos)[0] ?? null;
   if (abertas === 0 && arquivos === 0 && semLer === 0) return null;
   return (
     <div
@@ -38,12 +39,28 @@ export function MetaDoCard({ lead }: { lead: Lead }) {
           {abertas} {abertas === 1 ? t("tarefa aberta") : t("tarefas abertas")}
         </span>
       )}
-      {arquivos > 0 && (
-        <span className="inline-flex items-center gap-1" title={t("Abrir arquivo")}>
-          <Paperclip size={14} aria-hidden />
-          {arquivos} {arquivos === 1 ? t("arquivo") : t("arquivos")}
-        </span>
-      )}
+      {arquivos > 0 &&
+        (primeiroArquivo ? (
+          // "Abrir arquivo" do protótipo: abre o anexo mais recente; os outros
+          // ficam nos campos do negócio, no dossiê.
+          <a
+            href={primeiroArquivo.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            onClick={(e) => e.stopPropagation()}
+            title={`${t("Abrir arquivo")}: ${primeiroArquivo.nome}`}
+            data-testid="card-arquivos"
+            className="inline-flex items-center gap-1 hover:text-accent"
+          >
+            <Paperclip size={14} aria-hidden />
+            {arquivos} {arquivos === 1 ? t("arquivo") : t("arquivos")}
+          </a>
+        ) : (
+          <span className="inline-flex items-center gap-1" data-testid="card-arquivos">
+            <Paperclip size={14} aria-hidden />
+            {arquivos} {arquivos === 1 ? t("arquivo") : t("arquivos")}
+          </span>
+        ))}
       {semLer > 0 && lead.conversa && (
         <Link
           href={`/app/inbox?id=${lead.conversa.id}`}

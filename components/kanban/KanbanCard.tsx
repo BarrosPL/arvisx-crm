@@ -363,6 +363,7 @@ export const KanbanCard = memo(function KanbanCard({
                   pipelineId={pipelineId}
                   etapas={etapas}
                   onMoverPara={onMoverPara}
+                  onAbrirDossie={onOpen ? () => onOpen(card.id) : undefined}
                 />
               </div>
             )}

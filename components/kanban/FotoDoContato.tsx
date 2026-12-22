@@ -44,6 +44,8 @@ interface Props {
   denso?: boolean;
   /** Negócio conduzido por agente de IA: o anel `.avatar--orbit` do protótipo. */
   ia?: boolean;
+  /** `grande` = o `.avatar--lg` (48px) da gaveta do lead. */
+  tamanho?: "normal" | "grande";
 }
 
 function iniciaisDe(nome: string): string {
@@ -59,9 +61,21 @@ function iniciaisDe(nome: string): string {
  * existe; sem foto (ou se ela falhar), o disco de iniciais na cor do contato
  * (`estiloDoAvatar`, a mesma régua da Inbox).
  */
-export function FotoDoContato({ contactId, temFoto = true, nome, denso = false, ia = false }: Props) {
+export function FotoDoContato({
+  contactId,
+  temFoto = true,
+  nome,
+  denso = false,
+  ia = false,
+  tamanho: medida = "normal",
+}: Props) {
   const [falhou, setFalhou] = useState(false);
-  const tamanho = denso ? "h-5 w-5 text-[9px]" : "mt-0.5 h-7 w-7 text-[10px]";
+  const tamanho =
+    medida === "grande"
+      ? "h-12 w-12 text-lg font-display"
+      : denso
+        ? "h-5 w-5 text-[9px]"
+        : "mt-0.5 h-7 w-7 text-[10px]";
   const anel = ia ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "";
   if (contactId && temFoto && !falhou) {
     return (

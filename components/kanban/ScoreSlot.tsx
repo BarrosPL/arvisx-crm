@@ -19,6 +19,11 @@ interface ScoreSlotProps {
   reason: string;
   /** Até três, as que existem. */
   factors: Fator[];
+  /**
+   * `barra` (padrão): o medidor do cartão. `texto`: a linha da gaveta do lead
+   * no protótipo — "Chance: 72%" e o botão "Ver o porquê", com as mesmas evidências.
+   */
+  forma?: "barra" | "texto" | "selo";
 }
 
 /**
@@ -33,7 +38,7 @@ interface ScoreSlotProps {
  * traria de volta o card piscando na fronteira, no único lugar onde o CHECK de
  * coerência não alcança.
  */
-export function ScoreSlot({ probability, band, reason, factors }: ScoreSlotProps) {
+export function ScoreSlot({ probability, band, reason, factors, forma = "barra" }: ScoreSlotProps) {
   const t = useT();
   const [aberto, setAberto] = useState(false);
 
@@ -44,6 +49,45 @@ export function ScoreSlot({ probability, band, reason, factors }: ScoreSlotProps
 
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
+      {forma === "selo" && (
+        <span className="inline-flex flex-wrap items-center gap-2">
+          <span className="rounded-sm bg-success-bg px-2 py-1 text-xs font-semibold text-success-fg tabular-nums">
+            {t("Chance")} {probability}%
+          </span>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              onClick={(e) => {
+                pare(e);
+                setAberto((v) => !v);
+              }}
+              aria-label={`${t("Probabilidade")} ${probability}%, ${bandLabel(band, t)}. ${t("Ver o porquê.")}`}
+              className="inline-flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-text hover:bg-surface-elevated"
+            >
+              {t("Probabilidade: ver o porquê")}
+            </button>
+          </PopoverTrigger>
+        </span>
+      )}
+      {forma === "texto" && (
+        <span className="inline-flex items-center gap-1">
+          {t("Chance")}: <b className="tabular-nums">{probability}%</b>
+          <PopoverTrigger asChild>
+            <button
+              type="button"
+              onClick={(e) => {
+                pare(e);
+                setAberto((v) => !v);
+              }}
+              aria-label={`${t("Probabilidade")} ${probability}%, ${bandLabel(band, t)}. ${t("Ver o porquê.")}`}
+              className="ml-1 inline-flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-text hover:bg-surface-elevated"
+            >
+              {t("Ver o porquê")}
+            </button>
+          </PopoverTrigger>
+        </span>
+      )}
+      {forma === "barra" && (
       <PopoverTrigger asChild>
         <button
           type="button"
@@ -75,6 +119,7 @@ export function ScoreSlot({ probability, band, reason, factors }: ScoreSlotProps
           <span className="tabular-nums text-text-muted">{probability}%</span>
         </button>
       </PopoverTrigger>
+      )}
 
       <PopoverContent
         align="start"

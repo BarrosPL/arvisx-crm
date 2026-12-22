@@ -29,7 +29,10 @@ export function EtapaNoDossie({
   etapas,
   podeMover,
   onMudar,
+  grande = false,
 }: {
+  /** O select largo do "Dossiê do lead" (protótipo), em vez do compacto. */
+  grande?: boolean;
   etapaAtual: string;
   etapas: Pick<Stage, "id" | "name">[];
   podeMover: boolean;
@@ -48,9 +51,9 @@ export function EtapaNoDossie({
   }
 
   return (
-    <span data-testid="dossie-etapa">
+    <span data-testid="dossie-etapa" className={grande ? "block" : undefined}>
       <Select value={etapaAtual} onValueChange={escolher}>
-        <SelectTrigger aria-label={t("Etapa do funil")} className="h-7 w-auto gap-1 px-2 text-xs" data-testid="dossie-etapa-select">
+        <SelectTrigger aria-label={t("Etapa do funil")} className={grande ? "h-10 w-full text-sm" : "h-7 w-auto gap-1 px-2 text-xs"} data-testid="dossie-etapa-select">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
