@@ -111,6 +111,24 @@ Respostas rápidas, Radar, Conexões, Campanhas, Cadências, Webhooks/Automaçõ
 | Cold Call: guia "Como deixar o Cold Call funcionando" abria sozinho na primeira visita | Abre pela aba "Como configurar", como no protótipo (a marca "visto" do navegador segue gravada ao fechar) (22/12) |
 | Novo canal: ícones de traço (WhatsApp, Instagram) e sem Configurar | Logotipos oficiais (WhatsApp em verde da marca, Instagram em gradiente), "Configurar" da área no cabeçalho e largura de 780px (22/12) |
 | Prospecção | Topo refeito como o protótipo: "Configurar busca" em cartão sempre aberto (chave em meia largura, "Salvar chave" pequeno), Voz e vocabulário em 2 colunas, Pausa da IA recolhível, "1. Encontrar empresas" em largura toda com abas sublinhadas, "Suas campanhas" em cartão com o vazio dentro, etapas 2 e 3 empilhadas. Conferir pela foto o miolo (2. Preparar / 3. Acompanhar) |
+| Prospecção: lista de campanhas em botões agrupados por nicho, com "Arquivar" em cada uma | Seletor "Campanha aberta" no título de "Suas campanhas", com um grupo por nicho (#4956); Arquivar/Desarquivar no menu ⋯ da campanha. O protótipo só mostra uma campanha (22/12, operacao-prospeccao) |
+| Prospecção: etiqueta "Prioridade média" ao lado do nome da campanha (protótipo) | Etiqueta da situação da campanha (Pausada, Em andamento…): o app não tem prioridade de campanha (22/12) |
+| Prospecção: botões soltos no cartão (Pausar, Editar ritmo, Usar lista, Editar instrução, Adicionar, Retomar, Baixar lista) e formulários abertos no cartão | Fileira Pausar · Retomar · Editar ritmo · Ver arquivadas sempre à vista (desabilitada quando não vale) e menu ⋯ com Pausar, Retomar, Editar ritmo, Editar instrução e critérios, Adicionar empresas, Usar lista em outra campanha, Baixar lista e Arquivar; cada um abre janela (`prosp-ritmo`, `xc2-prosp-*`) (22/12) |
+| Prospecção: "Voz: nome" na linha do ritmo | Saiu da linha (o protótipo não tem); a voz continua no cartão "Voz e vocabulário" (22/12) |
+| Prospecção: janela em texto "Seg, Ter, Qua, Qui, Sex, 7h–12h" | "seg a sex, 7h às 12h" (protótipo); dias soltos continuam separados por vírgula (22/12) |
+| Prospecção: ritmo (máximo em 24 h e intervalo) como campos da etapa 2 do rascunho | Botão "Editar ritmo" abre a mesma janela do ritmo da campanha pausada; no rascunho ela edita o formulário, que só vai ao servidor no "Iniciar" (22/12) |
+| Prospecção: rascunho em conversa sem agente escondia o formulário e o "Iniciar" | Formulário à vista embaixo da conversa (protótipo); o "Iniciar" fica desabilitado até a conversa entregar o agente (22/12) |
+| Prospecção: blocos da etapa 2 abertos | Recolhíveis do protótipo (horário próprio, entrada no funil, opção de parar, etiquetas/base legal/arquivo); abrem sozinhos quando há problema dentro, para o "Iniciar" desabilitado ter motivo à vista (22/12) |
+| Prospecção: colunas Empresa e Informações com categoria, telefone, endereço, avaliações, e-mails e link do site | Linha curta do protótipo ("site · Instagram · WhatsApp verificado", "Sem site"); a ficha inteira foi para a gaveta "Detalhes da empresa" (`prosp-auditoria`), aberta pelo botão "Score N" (ou "A verificar") (22/12) |
+| Prospecção: "Prioridade N", veredito e "Ver detalhes" na coluna Auditoria | Botão "Score N" (veredito no `title`); "Prioridade N" e o veredito ficam no topo da gaveta (22/12) |
+| Prospecção: filtros em chips que somam (E) | Botão "Filtrar:" com a cara do seletor do protótipo; abre um menu com marcas, os filtros somam (E) e o botão diz "Todas", o nome do filtro ou "N filtros" (decisão do dono, 22/12) |
+| Prospecção: sem "Motivo do primeiro contato" | Seletor do protótipo na etapa 2 (e na janela Editar instrução e critérios), com "Pela auditoria de cada empresa" como padrão. Grava `motivo_do_contato` na `config` (sem migration); a escolha entra na instrução da primeira mensagem e no contexto das respostas; fica de fora (e o seletor desabilitado) com "Prompt do agente" ou sem a ficha digital (decisão do dono, 22/12) |
+| Prospecção: construtor com o modo em abas (Configurar conversando / Testar como cliente) e o Publicar dentro do resumo | "Modo do assistente" em segmento do protótipo (Configurar conversando · Usar agente existente / configurar manualmente, que leva ao modo manual); "Testar como cliente" e "Publicar e usar agente" na fileira de baixo; continuidade em interruptor; "Resumo do agente" em cartão com as definições em 2 colunas (22/12) |
+| Prospecção: "Marcar todas" | Saiu (o protótipo não tem): a caixa do cabeçalho da tabela marca e desmarca todas (22/12) |
+| Prospecção: contagens nos rótulos ("Sites verificados: 3 de 4", "Verificar agora (2)", "Mostrar desmarcadas (1)", "Excluir desmarcadas (1)") | Mantidas: o protótipo mostra só o número, mas o total e as contagens dizem o que o botão vai fazer (22/12) |
+| Prospecção: excluir desmarcadas com confirmação na linha | Janela "Excluir desmarcadas" com "Confirmar exclusão" (22/12) |
+| Prospecção: planilha com o campo "Público ou segmento" | Mantido (o protótipo não tem): é o nicho da campanha, que agrupa a lista e preenche as etiquetas (22/12) |
+| Prospecção: ordenar "Prioridade" | "Score" (mesmo critério) (22/12) |
 
 ## Etapa 1 — fundação (feita)
 
@@ -3014,3 +3032,21 @@ Banco das fotos (`scripts/seed-fotos.ts`, commit `fidel(infra-fotos)`): o 1º co
 Comparação foto a foto (1440, claro e escuro), o que ainda difere e por quê:
 - "Chamar" só aparece com telefonia ligada; "Escrito pela IA" e "cliente desde" só com o dado real (o banco das fotos não tem).
 - Fundo da barra lateral termina na altura da tela (~840px) em página longa: é da casca.
+## Progresso da fidelidade — 22/12 (operacao-prospeccao)
+
+Frente própria para o miolo de `/app/prospecting`, a partir de `origin/fidelidade/operacao` (dd922c0b4). As subtelas `c1` (cadências) e `i1` (importações) são da operação; `k1` virou a janela `ec-chamada-*` (fora desta frente).
+
+- Banco das fotos (`scripts/seed-fotos.ts`, commit c95b75d35): chave da Apify, voz e vocabulário, uma campanha pausada com id fixo (`0b5e55ed-0000-4000-8000-00000000a001`, 3 empresas, janela seg a sex) e um rascunho com a busca pronta (3 empresas, a mais recente, abre por padrão).
+- Link direto `?campanha=<id>` abre a campanha (8387f77bf); filtro das fotos em `tests/fotos/rotas-operacao-prospeccao.txt`.
+- Miolo (6201f32d1): "Suas campanhas" com seletor, linha do ritmo, menu ⋯, seis contadores pela largura do cartão (2/3/6) e a fileira de botões; janelas Editar ritmo, Editar instrução e critérios, Adicionar empresas, Usar lista em outra campanha, Baixar lista (opções em rádio) e Excluir desmarcadas; "2. Preparar" com abas, chips, rádios em caixa e recolhíveis; "3. Acompanhar" com Filtrar/Ordenar, progresso colorido e gaveta "Detalhes da empresa"; "1. Encontrar" com rótulos 13px/600, caixas de 44px, mapa no recolhível, fileira Baixar modelo · Conferir · Importar e linhas de fora em tabela.
+- Peças locais da tela em `app/app/prospecting/_pecas.tsx` (rótulo, dica, caixa, recolhível, grupo de rádios, rádio em caixa, abas). Nada em `components/ui`.
+- Construtor da conversa (`_create-agent.tsx`, `_agent-summary.tsx`) como o protótipo: "Modo do assistente" em segmento, resumo em cartão, botões embaixo.
+- "3. Acompanhar": Filtrar e Ordenar à esquerda e a fileira de botões na mesma linha (quebra para a linha de baixo só quando não cabe).
+- Fotos das janelas: passo `::abrir=<seletor>` no spec das fotos (clica, fotografa, fecha com Esc), usado em `rotas-operacao-prospeccao.txt` para o menu ⋯, Baixar lista, Adicionar empresas, Editar ritmo, a gaveta da empresa, o menu do Filtrar, Editar instrução, Usar lista em outra campanha e Excluir desmarcadas.
+
+- Fotos: run 51153311422 (1440 e 390, claro e escuro), sem falhas; nove janelas fotografadas abertas. Comparadas lado a lado com `#/prospeccao` do protótipo em 1440: etapas 1, 2 e 3, o construtor e o cartão da campanha batem, com os desvios da tabela acima. Seletores no fundo do cartão (`bg-card`), como o protótipo.
+
+Decisões do dono (respondidas em 22/12):
+1. "Motivo do primeiro contato": construir como o protótipo, com efeito real. Feito: `motivo_do_contato` na `config` (sem migration), editável também com a campanha pausada (`edit_briefing`, "nenhum" tira o motivo), e lido pela instrução da primeira mensagem (`entradasDaAbordagem`) e pelo contexto das respostas (`prospectingConversationContext`).
+2. Filtro: manter a cara do protótipo sem perder a soma. Feito: menu com marcas, várias escolhas, contagem no botão.
+

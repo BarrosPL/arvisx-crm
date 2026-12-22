@@ -78,34 +78,33 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = vi.fn();
 });
 
-describe("AuditoriaDoCandidato: resumo na linha, total no modal", () => {
-  it("sem site mostra só o pendente com esqueleto, sem botões", () => {
+/** O botão da linha (protótipo: "Score N", ou "A verificar" sem veredito) abre a gaveta. */
+const BOTAO = /^(Score \d+|A verificar)$/;
+
+describe("AuditoriaDoCandidato: botão Score na linha, detalhes na gaveta", () => {
+  it("sem veredito do site, a linha diz 'A verificar' e não inventa score", () => {
     render(<AuditoriaDoCandidato {...props(candidato(null))} />);
-    expect(screen.getByText("A verificar")).toBeVisible();
-    expect(document.querySelector("[data-esqueleto]")).not.toBeNull();
-    expect(screen.queryByRole("button", { name: "Ver detalhes" })).toBeNull();
+    expect(screen.getByRole("button", { name: "A verificar" })).toBeVisible();
     expect(screen.queryByText(/Score/)).toBeNull();
   });
 
-  it("com site mostra score + veredito de uma linha, sem o total", () => {
+  it("com site, a linha mostra só o botão 'Score N'; o resto mora na gaveta", () => {
     render(<AuditoriaDoCandidato {...props(candidato({ ...SITE_OK }))} />);
-    // "Score" e o número vivem em nós de texto separados dentro do Badge.
     // site-ok + nota 5.0 + 120 avaliações = 40 + 30 + 10 = 80.
-    expect(screen.getByText((_, el) => el?.textContent === "Prioridade 80")).toBeVisible();
-    // Estratégia e objeções moram no modal, não na linha.
+    expect(screen.getByRole("button", { name: "Score 80" })).toBeVisible();
+    // Estratégia e objeções moram na gaveta, não na linha.
     expect(screen.queryByText("Estratégia de abordagem")).toBeNull();
     expect(screen.queryByRole("button", { name: "Reanalisar site" })).toBeNull();
-    expect(screen.getByRole("button", { name: "Ver detalhes" })).toBeVisible();
   });
 
-  it("abrir o modal mostra o total + ações, e a prévia renderiza a mensagem", async () => {
+  it("abrir a gaveta mostra o total + ações, e a prévia renderiza a mensagem", async () => {
     const onPrevia = vi.fn(async () => ({
       mensagem: "Olá!",
       estrategia: null,
       score: null,
     }));
     render(<AuditoriaDoCandidato {...props(candidato({ ...SITE_OK }))} onPrevia={onPrevia} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(screen.getByRole("button", { name: BOTAO }));
     expect(await screen.findByRole("dialog")).toBeVisible();
     expect(screen.getByRole("button", { name: "Reanalisar site" })).toBeVisible();
     expect(screen.getByText("Completude do site: 100% (10/10)")).toBeVisible();
@@ -117,7 +116,7 @@ describe("AuditoriaDoCandidato: resumo na linha, total no modal", () => {
     expect(await screen.findByText("Prévia aprovada por uma pessoa")).toBeVisible();
   });
 
-  it("motivo igual ao veredito não repete na linha", () => {
+  it("motivo igual ao veredito não repete no resumo da gaveta", async () => {
     const semSite = {
       ver: 1,
       classe: "sem-site",
@@ -132,8 +131,10 @@ describe("AuditoriaDoCandidato: resumo na linha, total no modal", () => {
       provisorio: false,
       tentativas: 0,
     } as NonNullable<Prospect["site"]>;
-    const { container } = render(<AuditoriaDoCandidato {...props(candidato(semSite))} />);
-    const ocorrencias = container.textContent?.match(/sem site próprio/gi) ?? [];
+    render(<AuditoriaDoCandidato {...props(candidato(semSite))} />);
+    fireEvent.click(screen.getByRole("button", { name: BOTAO }));
+    const resumo = await screen.findByTestId("resumo-da-auditoria");
+    const ocorrencias = resumo.textContent?.match(/sem site próprio/gi) ?? [];
     expect(ocorrencias).toHaveLength(1);
   });
 
@@ -148,7 +149,7 @@ describe("AuditoriaDoCandidato: resumo na linha, total no modal", () => {
     rolagem.mockClear();
     const onPrevia = vi.fn(async () => PREVIA);
     render(<AuditoriaDoCandidato {...props(candidato({ ...SITE_OK }))} onPrevia={onPrevia} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(screen.getByRole("button", { name: BOTAO }));
     await screen.findByRole("dialog");
     fireEvent.click(screen.getByRole("button", { name: "Prévia da abordagem" }));
     await screen.findByText(PREVIA.mensagem);
@@ -174,7 +175,7 @@ describe("AuditoriaDoCandidato: resumo na linha, total no modal", () => {
       throw new Error("A IA não respondeu a tempo.");
     });
     render(<AuditoriaDoCandidato {...props(candidato({ ...SITE_OK }))} onPrevia={onPrevia} />);
-    fireEvent.click(screen.getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(screen.getByRole("button", { name: BOTAO }));
     const modal = await screen.findByRole("dialog");
     fireEvent.click(screen.getByRole("button", { name: "Prévia da abordagem" }));
     const alerta = await within(modal).findByRole("alert");
@@ -190,7 +191,7 @@ describe("AuditoriaDoCandidato: resumo na linha, total no modal", () => {
         temAgente={false}
       />,
     );
-    fireEvent.click(screen.getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(screen.getByRole("button", { name: BOTAO }));
     await screen.findByRole("dialog");
     expect(screen.getByRole("button", { name: "Prévia da abordagem" })).toBeDisabled();
     expect(screen.getByText("Escolha o agente na etapa 2 para ver a prévia.")).toBeVisible();
@@ -198,7 +199,7 @@ describe("AuditoriaDoCandidato: resumo na linha, total no modal", () => {
 
   it("A3: com agente, a prévia fica habilitada e a frase não aparece", async () => {
     render(<AuditoriaDoCandidato {...props(candidato({ ...SITE_OK }))} temAgente />);
-    fireEvent.click(screen.getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(screen.getByRole("button", { name: BOTAO }));
     await screen.findByRole("dialog");
     expect(screen.getByRole("button", { name: "Prévia da abordagem" })).toBeEnabled();
     expect(screen.queryByText("Escolha o agente na etapa 2 para ver a prévia.")).toBeNull();

@@ -29,33 +29,36 @@ export function AgentSetupSummary({
     [t("Etapa de qualificados"), qualifiedStage],
   ];
   const filled = fields.filter(([, value]) => !!value).length;
+  // Protótipo: cartão "Resumo do agente", o andamento em negrito pequeno e as seis
+  // definições em duas colunas.
   return (
     <section
       aria-label={t("Resumo do agente")}
-      className="min-w-0 space-y-4 rounded-xl border bg-muted/20 p-4 text-sm"
+      className="grid min-w-0 gap-3 rounded-md border border-border bg-surface p-4 text-[13px]"
     >
+      <h3 className="font-display text-base font-[650]">{t("Resumo do agente")}</h3>
       <div>
-        <p className="text-xs font-medium text-muted-foreground">
+        <b className="font-semibold">
           {filled === fields.length
             ? t("Pronto para testar e publicar")
             : t("Seu agente está tomando forma")}
-        </p>
-        <h3 className="mt-1 text-lg font-semibold break-words">{draft.name || t("Novo agente")}</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
+        </b>
+        <p className="break-words text-muted-foreground">{draft.name || t("Novo agente")}</p>
+        <p className="text-muted-foreground">
           {filled} {t("de")} {fields.length} {t("definições preenchidas")}
         </p>
       </div>
-      <dl className="space-y-3">
+      <dl className="grid gap-3 sm:grid-cols-2">
         {fields.map(([label, value]) => (
-          <div key={label}>
-            <dt className="font-medium">{label}</dt>
-            <dd className="mt-1 break-words whitespace-pre-wrap text-muted-foreground">
+          <div key={label} className="min-w-0">
+            <dt className="text-muted-foreground">{label}</dt>
+            <dd className="mt-0.5 break-words whitespace-pre-wrap">
               {value || t("Vamos definir na conversa")}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="text-xs text-muted-foreground">
+      <p className="text-muted-foreground">
         {t("Permissões: consultar contatos e atualizar negócios no funil escolhido.")}
       </p>
       {children}

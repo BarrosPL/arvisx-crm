@@ -11,6 +11,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import userEvent from "@testing-library/user-event";
 
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 
@@ -18,6 +19,7 @@ const api = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn(), patch: vi.fn() }));
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
 
 import { ProspectingClient } from "@/app/app/prospecting/_client";
+import { escolherCampanha } from "./helpers/escolher-campanha";
 
 const CAMPANHA = "11111111-1111-4111-8111-111111111111";
 const AGENT = "55555555-5555-4555-8555-555555555555";
@@ -89,9 +91,12 @@ async function adicionarPelaTela() {
       </QueryClientProvider>
     </IdiomaProvider>,
   );
-  fireEvent.click(await screen.findByRole("button", { name: /Mercados — zona sul/ }));
-  const botao = await screen.findByRole("button", { name: "Adicionar empresas" });
-  fireEvent.click(botao);
+  await escolherCampanha(/Mercados — zona sul/);
+  // Protótipo: "Adicionar empresas" é item do menu ⋯ e abre uma janela.
+  const user = userEvent.setup({ delay: null });
+  const botao = await screen.findByRole("button", { name: "Ações da campanha" });
+  await user.click(botao);
+  await user.click(await screen.findByRole("menuitem", { name: "Adicionar empresas" }));
   const arquivo = new File(["nome;telefone\nMercado Tres;11987655753\n"], "lista.csv", {
     type: "text/csv",
   });
@@ -119,7 +124,7 @@ describe("o recibo de Adicionar empresas", () => {
     );
     expect(fetchFalso).toHaveBeenCalledWith("/api/v1/prospecting/adicionar", expect.anything());
     expect(recibo).toHaveAttribute("role", "status");
-    // O mesmo cartão do botão: não o aviso do topo da página, que fica fora da vista.
+    // O mesmo cartão do menu da campanha: não o aviso do topo da página, que fica fora da vista.
     const cartao = botao.closest(".\\@container");
     expect(cartao).not.toBeNull();
     expect(cartao).toContainElement(recibo);

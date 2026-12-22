@@ -5,6 +5,8 @@ import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
+import { Aviso } from "@/components/ui/aviso";
+import { Switch } from "@/components/ui/switch";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { randomId } from "@/lib/random-id";
@@ -31,6 +33,8 @@ export type CreatedProspectingAgent = {
 };
 type Props = {
   campaign: { id: string; name: string };
+  /** "Usar agente existente / configurar manualmente" no "Modo do assistente" (protótipo). */
+  aoUsarExistente?: () => void;
   config: CampaignConfig;
   channels: {
     id: string;
@@ -349,16 +353,25 @@ export function ProspectingAgentBuilder(props: Props) {
             ),
           },
         ];
+  // Protótipo (`#/prospeccao`, etapa 2): o "Modo do assistente" é um `.seg` entre a
+  // conversa e o agente existente; o teste como cliente sai da fileira de botões
+  // de baixo, junto de "Publicar e usar agente".
+  const podeTestar =
+    !busy &&
+    ready &&
+    !session.input.trim() &&
+    !store.error &&
+    !(session.uncertain && session.attempt_action === "publish");
   return (
-    <section aria-label={t("Configuração por conversa")} className="space-y-4">
+    <section aria-label={t("Configuração por conversa")} className="grid gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h3 className="font-semibold">{t("Vamos montar seu agente")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <b className="text-sm font-semibold">{t("Vamos montar seu agente")}</b>
+          <p className="text-[13px] text-muted-foreground">
             {t("Conte o que você quer alcançar. O resumo acompanha suas escolhas.")}
           </p>
         </div>
-        <span role="status" className="text-xs text-muted-foreground">
+        <span role="status" className="text-[13px] text-muted-foreground">
           {store.saving
             ? t("Salvando…")
             : store.error
@@ -366,50 +379,51 @@ export function ProspectingAgentBuilder(props: Props) {
               : t("Conversa salva no CRM")}
         </span>
       </div>
-      <div className="grid min-w-0 gap-4 xl:grid-cols-[minmax(0,1.35fr)_minmax(240px,1fr)]">
-        <div className="min-w-0 overflow-hidden rounded-xl border">
-          <div
-            className="flex gap-2 border-b p-2"
-            role="group"
-            aria-label={t("Modo do assistente")}
+      <div className="grid gap-1.5">
+        <span className="text-[13px] font-semibold" id="agent-builder-modo">
+          {t("Modo do assistente")}
+        </span>
+        <div
+          role="group"
+          aria-labelledby="agent-builder-modo"
+          className="inline-flex w-fit gap-1 rounded-md bg-surface-elevated p-1"
+        >
+          <button
+            type="button"
+            aria-pressed={mode === "configure"}
+            disabled={busy}
+            onClick={() => setMode("configure")}
+            className={
+              mode === "configure"
+                ? "rounded-[6px] border border-border bg-card px-3 py-1.5 text-[13px] font-semibold"
+                : "rounded-[6px] border border-transparent px-3 py-1.5 text-[13px] text-muted-foreground"
+            }
           >
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "configure" ? "secondary" : "ghost"}
-              disabled={busy}
-              aria-pressed={mode === "configure"}
-              onClick={() => setMode("configure")}
-            >
-              {t("Configurar conversando")}
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              variant={mode === "preview" ? "secondary" : "ghost"}
-              disabled={
-                busy ||
-                !ready ||
-                !!session.input.trim() ||
-                !!store.error ||
-                (session.uncertain && session.attempt_action === "publish")
-              }
-              aria-pressed={mode === "preview"}
-              onClick={() => setMode("preview")}
-            >
-              {t("Testar como cliente")}
-            </Button>
-          </div>
+            {t("Configurar conversando")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={false}
+            disabled={busy || !props.aoUsarExistente}
+            onClick={() => props.aoUsarExistente?.()}
+            className="rounded-[6px] border border-transparent px-3 py-1.5 text-[13px] text-muted-foreground"
+          >
+            {t("Usar agente existente / configurar manualmente")}
+          </button>
+        </div>
+      </div>
+      <div className="grid min-w-0 items-start gap-4 xl:grid-cols-2">
+        <div className="grid min-w-0 gap-3">
           {mode === "configure" ? (
             <>
               <div
                 ref={transcript}
-                className="max-h-[460px] min-h-56 space-y-4 overflow-y-auto p-4"
+                className="max-h-[460px] min-h-56 space-y-4 overflow-y-auto rounded-md border border-border bg-surface-elevated p-3"
                 role="log"
                 aria-label={t("Conversa para criar agente")}
                 aria-live="polite"
               >
-                <div className="mr-5 rounded-xl rounded-tl-sm bg-muted p-3 text-sm">
+                <div className="mr-5 rounded-xl rounded-tl-sm bg-card p-3 text-sm">
                   <p className="mb-1 text-xs font-medium text-muted-foreground">
                     {t("Assistente de configuração")}
                   </p>
@@ -423,7 +437,7 @@ export function ProspectingAgentBuilder(props: Props) {
                     className={
                       message.role === "user"
                         ? "ml-5 rounded-xl rounded-tr-sm bg-primary p-3 text-sm text-primary-foreground"
-                        : "mr-5 rounded-xl rounded-tl-sm bg-muted p-3 text-sm"
+                        : "mr-5 rounded-xl rounded-tl-sm bg-card p-3 text-sm"
                     }
                   >
                     <p className="mb-1 text-xs font-medium opacity-70">
@@ -453,31 +467,31 @@ export function ProspectingAgentBuilder(props: Props) {
                     </Button>
                   </div>
                 )}
-                {!locked && suggestions.length > 0 && (
-                  <div className="flex flex-wrap gap-2">
-                    {suggestions.map((choice, index) => (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        className="h-auto py-2 text-left whitespace-normal"
-                        key={`${index}:${choice.value}`}
-                        onClick={() => void send(choice.value)}
-                      >
-                        {choice.label}
-                      </Button>
-                    ))}
-                  </div>
-                )}
               </div>
+              {!locked && suggestions.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {suggestions.map((choice, index) => (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="h-auto py-2 text-left whitespace-normal"
+                      key={`${index}:${choice.value}`}
+                      onClick={() => void send(choice.value)}
+                    >
+                      {choice.label}
+                    </Button>
+                  ))}
+                </div>
+              )}
               <form
-                className="space-y-3 border-t p-4"
+                className="grid gap-1.5"
                 onSubmit={(event) => {
                   event.preventDefault();
                   void send();
                 }}
               >
-                <Label htmlFor="agent-builder-message" className="sr-only">
+                <Label htmlFor="agent-builder-message" className="text-[13px] font-semibold">
                   {t("Mensagem para configurar o agente")}
                 </Label>
                 <Textarea
@@ -490,24 +504,26 @@ export function ProspectingAgentBuilder(props: Props) {
                   onChange={(event) => store.change({ input: event.target.value })}
                 />
                 <div className="flex justify-end">
-                  <Button type="submit" disabled={locked || !session.input.trim()}>
+                  <Button type="submit" size="sm" disabled={locked || !session.input.trim()}>
                     {pending === "chat" ? t("Preparando resposta…") : t("Enviar mensagem")}
                   </Button>
                 </div>
               </form>
             </>
           ) : (
-            <AgentPreview
-              key={JSON.stringify(draft)}
-              prepare={prepare}
-              disabled={
-                !!store.error ||
-                !!pending ||
-                !!session.input.trim() ||
-                (session.uncertain && session.attempt_action === "publish")
-              }
-              onBusy={setPreviewBusy}
-            />
+            <div className="rounded-md border border-border">
+              <AgentPreview
+                key={JSON.stringify(draft)}
+                prepare={prepare}
+                disabled={
+                  !!store.error ||
+                  !!pending ||
+                  !!session.input.trim() ||
+                  (session.uncertain && session.attempt_action === "publish")
+                }
+                onBusy={setPreviewBusy}
+              />
+            </div>
           )}
         </div>
         <AgentSetupSummary
@@ -516,76 +532,83 @@ export function ProspectingAgentBuilder(props: Props) {
           pipeline={pipeline?.pipeline_name}
           initialStage={initialStage?.name}
           qualifiedStage={qualifiedStage?.name}
-        >
-          {session.prepared && (
-            <p className="text-xs text-muted-foreground">
-              {t("Rascunho salvo e pausado. Você pode testar e ajustar antes de publicar.")}
-            </p>
-          )}
-          {ready && (
-            <>
-              {session.needs_continuity && (
-                <label className="flex items-start gap-2 rounded-lg border bg-background p-3">
-                  <input
-                    type="checkbox"
-                    className="mt-1"
-                    checked={session.enable_router_continuity}
-                    disabled={busy || !!session.uncertain || !!store.error}
-                    onChange={(event) =>
-                      store.change({ enable_router_continuity: event.target.checked })
-                    }
-                  />
-                  <span>
-                    <span className="block font-medium">
-                      {t("Manter a continuidade do agente neste canal")}
-                    </span>
-                    <span className="mt-1 block text-xs text-muted-foreground">
-                      {t(
-                        "Dar continuidade com o mesmo agente, salvo mudança de assunto ou transferência. Esta configuração vale para as conversas deste canal.",
-                      )}
-                    </span>
-                  </span>
-                </label>
+        />
+      </div>
+      {session.prepared && (
+        <Aviso tipo="success">
+          {t("Rascunho salvo e pausado. Você pode testar e ajustar antes de publicar.")}
+        </Aviso>
+      )}
+      {ready && session.needs_continuity && (
+        <div className="flex items-start justify-between gap-4">
+          <div>
+            <Label htmlFor="agent-builder-continuidade" className="text-[13px] font-semibold">
+              {t("Manter a continuidade do agente neste canal")}
+            </Label>
+            <p className="text-[13px] text-muted-foreground">
+              {t(
+                "Dar continuidade com o mesmo agente, salvo mudança de assunto ou transferência. Esta configuração vale para as conversas deste canal.",
               )}
-              <p className="text-xs text-muted-foreground">
-                {t(
-                  "Ao publicar, o agente poderá atender mensagens recebidas neste canal. A prospecção começa apenas quando você iniciar a campanha.",
-                )}
-              </p>
-              <Button
-                type="button"
-                className="h-auto w-full py-2 whitespace-normal"
-                disabled={
-                  busy ||
-                  !!session.input.trim() ||
-                  !!store.error ||
-                  (!recoveringPreparation &&
-                    session.needs_continuity &&
-                    !session.enable_router_continuity)
-                }
-                onClick={() => void (recoveringPreparation ? recoverPreparation() : create())}
-              >
-                {pending === "create"
-                  ? t("Publicando agente…")
-                  : pending === "prepare"
-                    ? t("Recuperando rascunho…")
-                    : recoveringPreparation
-                      ? t("Recuperar rascunho de teste")
-                      : session.uncertain
-                        ? t("Recuperar criação do agente")
-                        : t("Publicar e usar agente")}
-              </Button>
-            </>
+            </p>
+          </div>
+          <Switch
+            id="agent-builder-continuidade"
+            checked={session.enable_router_continuity}
+            disabled={busy || !!session.uncertain || !!store.error}
+            onCheckedChange={(ligado) => store.change({ enable_router_continuity: ligado })}
+          />
+        </div>
+      )}
+      {ready && (
+        <p className="text-[13px] text-muted-foreground">
+          {t(
+            "Ao publicar, o agente poderá atender mensagens recebidas neste canal. A prospecção começa apenas quando você iniciar a campanha.",
           )}
-          {session.prepared && (
-            <Link
-              className="block text-xs underline"
-              href={`/app/ai/agents/${session.prepared.agent.id}#voice-assistant`}
-            >
+        </p>
+      )}
+      <div className="flex flex-wrap items-center gap-2">
+        {ready && (
+          <Button
+            type="button"
+            size="sm"
+            disabled={
+              busy ||
+              !!session.input.trim() ||
+              !!store.error ||
+              (!recoveringPreparation &&
+                session.needs_continuity &&
+                !session.enable_router_continuity)
+            }
+            onClick={() => void (recoveringPreparation ? recoverPreparation() : create())}
+          >
+            {pending === "create"
+              ? t("Publicando agente…")
+              : pending === "prepare"
+                ? t("Recuperando rascunho…")
+                : recoveringPreparation
+                  ? t("Recuperar rascunho de teste")
+                  : session.uncertain
+                    ? t("Recuperar criação do agente")
+                    : t("Publicar e usar agente")}
+          </Button>
+        )}
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          disabled={!podeTestar}
+          aria-pressed={mode === "preview"}
+          onClick={() => setMode("preview")}
+        >
+          {t("Testar como cliente")}
+        </Button>
+        {session.prepared && (
+          <Button type="button" size="sm" variant="ghost" asChild>
+            <Link href={`/app/ai/agents/${session.prepared.agent.id}#voice-assistant`}>
               {t("Configurar assistente de voz")}
             </Link>
-          )}
-        </AgentSetupSummary>
+          </Button>
+        )}
       </div>
       {(error || store.error || session.uncertain) && (
         <div role="alert" className="space-y-2 rounded-lg border border-destructive/50 p-3 text-sm">

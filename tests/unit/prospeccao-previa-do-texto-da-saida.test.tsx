@@ -50,6 +50,7 @@ vi.mock("@/app/app/prospecting/_create-agent", () => ({
 
 import { ProspectingClient } from "@/app/app/prospecting/_client";
 import { rodapeDeSaida } from "@/lib/prospecting/rodape-de-saida";
+import { escolherCampanha } from "./helpers/escolher-campanha";
 
 function abrir() {
   api.get.mockResolvedValue({
@@ -120,7 +121,7 @@ afterEach(cleanup);
 describe("a prévia do rádio 'Na primeira mensagem' cita o texto que o envio leva", () => {
   it("campo vazio: a frase padrão; texto próprio válido: o texto do dono", async () => {
     abrir();
-    fireEvent.click(await screen.findByRole("button", { name: /Clínicas A/ }));
+    await escolherCampanha(/Clínicas A/);
     fireEvent.click(await screen.findByRole("button", { name: "Entregar agente" }));
     await screen.findByRole("region", { name: "Agente selecionado" });
 

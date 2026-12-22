@@ -102,19 +102,20 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("o cartão da janela traduz os dias (#4847, ajuste 2)", () => {
-  it("em espanhol, o cartão diz 'Funciona solo en Lun, Mar, Mié, Jue, Vie' — não 'Seg, Ter'", async () => {
+  // Protótipo (22/12): a linha do ritmo diz a janela como "seg a sex, 9h às 18h".
+  it("em espanhol, o cartão diz 'Funciona solo en lun a vie, de 7h a 12h' — não 'seg a sex'", async () => {
     abrirCartao("es");
-    fireEvent.click(await screen.findByRole("button", { name: /Manhã — clínicas/ }));
-    const linha = await screen.findByText(/^Funciona solo en/);
-    expect(linha.textContent).toContain("Lun, Mar, Mié, Jue, Vie");
-    expect(linha.textContent).not.toMatch(/\bSeg\b|\bTer\b|\bQua\b/);
+    await screen.findByText("Manhã — clínicas", { selector: "b" });
+    const linha = await screen.findByText(/Funciona solo en/);
+    expect(linha.textContent).toContain("Funciona solo en lun a vie, de 7h a 12h");
+    expect(linha.textContent).not.toMatch(/\bseg\b|\bsex\b|\bàs\b/i);
   });
 
-  it("em português, o cartão continua 'Roda só em Seg, Ter, Qua, Qui, Sex, 7h–12h'", async () => {
+  it("em português, o cartão diz 'Roda só em seg a sex, 7h às 12h'", async () => {
     abrirCartao("pt-BR");
-    fireEvent.click(await screen.findByRole("button", { name: /Manhã — clínicas/ }));
-    const linha = await screen.findByText(/^Roda só em/);
-    expect(linha.textContent).toContain("Seg, Ter, Qua, Qui, Sex, 7h–12h");
+    await screen.findByText("Manhã — clínicas", { selector: "b" });
+    const linha = await screen.findByText(/Roda só em/);
+    expect(linha.textContent).toContain("Roda só em seg a sex, 7h às 12h");
   });
 
   it("o botão novo do cartão fala pelo t(): em espanhol é 'Pausar contactos', não 'Pausar abordagens'", async () => {
@@ -123,7 +124,7 @@ describe("o cartão da janela traduz os dias (#4847, ajuste 2)", () => {
     // português — a chave do dicionário existe, e o teste é o que a mantém
     // ligada ao botão (um texto solto no JSX ficaria em português).
     abrirCartao("es");
-    fireEvent.click(await screen.findByRole("button", { name: /Manhã — clínicas/ }));
+    await screen.findByText("Manhã — clínicas", { selector: "b" });
     expect(await screen.findByRole("button", { name: "Pausar contactos" })).toBeVisible();
     expect(screen.queryByRole("button", { name: "Pausar abordagens" })).toBeNull();
   });
