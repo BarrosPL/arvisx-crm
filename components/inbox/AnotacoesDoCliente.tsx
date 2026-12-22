@@ -76,7 +76,15 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel 
     setEditando(true);
   }
 
-  async function salvar() {
+  // O PAINEL DA CONVERSA (protótipo `sideSec("anotacoes")`): a anotação à
+  // vista com o lápis ao lado e, embaixo, o campo com "Adicionar anotação",
+  // que acrescenta uma linha nova ao fim do MESMO texto (uma fonte só).
+  const [nova, setNova] = useState("");
+  const juntada = anotacao.trim() ? `${anotacao.trimEnd()}
+${nova.trim()}` : nova.trim();
+  const cabeNoTeto = juntada.length <= TETO_DO_DIAGNOSTICO.observacoes;
+
+  async function salvar(textoFinal: string = texto) {
     setSalvando(true);
     try {
       let relido: Contact;
@@ -91,12 +99,13 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel 
         custom_fields: aplicarDiagnostico(
           relido.custom_fields,
           atuais,
-          { ...atuais, observacoes: texto },
+          { ...atuais, observacoes: textoFinal },
           autoriaDoUsuario(usuarioId),
         ),
       });
       toast.success(t("Anotação salva."));
       setEditando(false);
+      setNova("");
     } catch {
       // `useUpdateContact` já mostrou o erro da API.
     } finally {
@@ -170,9 +179,56 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel 
       );
 
   if (noPainel) {
+    const corpoDoPainel =
+      isLoading || editando ? (
+        corpo
+      ) : (
+        <div className="grid gap-2.5">
+          {anotacao ? (
+            <div className="flex items-start justify-between gap-2">
+              <p className="min-w-0 text-[13px] whitespace-pre-wrap wrap-anywhere text-text" data-testid="anotacao-do-cliente">
+                {anotacao}
+              </p>
+              {lapis}
+            </div>
+          ) : !podeEscrever ? (
+            <p className="text-xs text-text-muted">{t("Nenhuma anotação sobre este cliente.")}</p>
+          ) : null}
+          {podeEscrever ? (
+            <>
+              <Textarea
+                rows={3}
+                value={nova}
+                onChange={(e) => setNova(e.target.value)}
+                placeholder={t("Ex.: empresa de enxoval em Recife, compra no atacado todo mês, entregar à tarde.")}
+                aria-label={t("Nova anotação")}
+                data-testid="nova-anotacao"
+              />
+              {!cabeNoTeto && (
+                <p className="text-xs text-error-fg">
+                  {t("A anotação passa do limite de {n} caracteres.").replace(
+                    "{n}",
+                    String(TETO_DO_DIAGNOSTICO.observacoes),
+                  )}
+                </p>
+              )}
+              <Button
+                size="sm"
+                variant="outline"
+                className="justify-self-start"
+                disabled={salvando || !nova.trim() || !cabeNoTeto}
+                onClick={() => void salvar(juntada)}
+                data-testid="adicionar-anotacao"
+              >
+                {t("Adicionar anotação")}
+              </Button>
+            </>
+          ) : null}
+        </div>
+      );
     return (
-      <SecaoDoPainel id="anotacoes" testId="inbox-anotacoes" titulo={t("Anotações do cliente")} acao={lapis}>
-        <div className="min-w-0 [&>*:first-child]:mt-0">{corpo}</div>
+      <SecaoDoPainel id="anotacoes" testId="inbox-anotacoes" titulo={t("Anotações do cliente")}>
+        <div className="min-w-0 [&>*:first-child]:mt-0">{corpoDoPainel}</div>
       </SecaoDoPainel>
     );
   }

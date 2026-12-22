@@ -1729,7 +1729,7 @@ export function CRMSidePanel({
       ))}
     </ul>
   ) : (
-    <SemLista vazio="Sem pedidos." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
+    <SemLista vazio="Nenhuma compra ainda." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
   );
 
   // O "+ Novo lead" do protótipo, na seção do lead. O rótulo continua "Novo

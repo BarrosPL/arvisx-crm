@@ -110,9 +110,9 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
       >
         <div className="relative">
           <MagnifyingGlass
-            size={14}
+            size={16}
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
           />
           <Input
             value={pergunta}
@@ -120,7 +120,9 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
             placeholder={t("Pergunte ao acervo…")}
             aria-label={t("Perguntar ao acervo")}
             data-testid="acervo-pergunta"
-            className="h-10 pl-8"
+            // O `.search` do protótipo: fundo cinza, sem borda (a mesma régua do
+            // `BuscaDoKit`).
+            className="h-10 rounded-sm border-transparent bg-surface-elevated pl-[38px] placeholder:text-text-subtle hover:border-border-strong"
           />
         </div>
         <Button
