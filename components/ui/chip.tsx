@@ -38,7 +38,8 @@ export function Chip({
       {contagem != null ? (
         <span
           className={cn(
-            "min-w-5 rounded-full px-1.5 text-center text-[11px] leading-5 font-semibold tabular-nums",
+            // Protótipo `.chip__count`: 600 11px/1 mono, 3px 6px.
+            "rounded-full px-1.5 py-[3px] text-center font-mono text-[11px] leading-none font-semibold tabular-nums",
             ligado ? "bg-background/20 text-background" : "bg-surface-elevated text-text-muted",
           )}
         >

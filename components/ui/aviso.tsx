@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils";
 
 export type TipoDoAviso = "info" | "warning" | "danger" | "success" | "gold";
 
+/** `.notice--*` do protótipo: fundo `--c-*-soft` opaco e borda do tom a 25–30%. */
 const FUNDO: Record<TipoDoAviso, string> = {
   info: "border-info/25 bg-info-bg",
   warning: "border-warning/30 bg-warning-bg",
@@ -45,7 +46,7 @@ export function Aviso({
   const { Icone, cor } = ICONE[tipo];
   return (
     <div
-      className={cn("flex items-start gap-3 rounded-md border px-3.5 py-3 text-sm", FUNDO[tipo], className)}
+      className={cn("flex items-start gap-3 rounded-md border px-3.5 py-3 text-[13px]", FUNDO[tipo], className)}
       {...resto}
     >
       <Icone size={18} aria-hidden className={cn("mt-px shrink-0", cor)} />

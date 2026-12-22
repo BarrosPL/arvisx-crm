@@ -90,7 +90,8 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b transition-colors hover:bg-muted data-[state=selected]:bg-muted",
+      // Protótipo `.table tbody tr`: hover em `surface-2`, selecionada em `gold-soft`.
+      "border-b transition-colors hover:bg-muted data-[state=selected]:bg-ouro-fundo",
       className
     )}
     {...props}
@@ -105,7 +106,8 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-4 text-left align-middle text-xs font-medium text-text-subtle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      // Protótipo `.table th`: 600 12px em `ink-3`, 10px 16px, sem quebra.
+      "px-4 py-2.5 text-left align-middle text-xs font-semibold whitespace-nowrap text-text-subtle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}
@@ -120,7 +122,8 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "px-4 py-3 align-middle text-[13px] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      // Protótipo `.table td`: 12px 16px, 14px.
+      "px-4 py-3 align-middle text-sm [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}
