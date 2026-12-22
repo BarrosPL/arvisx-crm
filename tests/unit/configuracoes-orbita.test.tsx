@@ -72,7 +72,7 @@ describe("MolduraDasConfiguracoes", () => {
   };
 
   it("na subtela, mostra o menu das seções com a atual marcada", () => {
-    caminho.atual = "/app/settings/tenant/financeiro";
+    caminho.atual = "/app/settings/profile";
     render(
       <MolduraDasConfiguracoes {...props}>
         <p>conteúdo</p>
@@ -80,7 +80,7 @@ describe("MolduraDasConfiguracoes", () => {
     );
     const menu = screen.getByTestId("menu-das-configuracoes");
     const atual = within(menu).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
-    expect(atual.map((a) => a.getAttribute("href"))).toEqual(["/app/settings/tenant/financeiro"]);
+    expect(atual.map((a) => a.getAttribute("href"))).toEqual(["/app/settings/profile"]);
     expect(screen.getByRole("link", { name: /Todas as configurações/ }).getAttribute("href")).toBe("/app/settings");
     expect(screen.getByText("conteúdo")).toBeTruthy();
   });
@@ -94,5 +94,33 @@ describe("MolduraDasConfiguracoes", () => {
     );
     expect(screen.queryByTestId("moldura-das-configuracoes")).toBeNull();
     expect(screen.getByText("índice")).toBeTruthy();
+  });
+  it("nas telas de Configurar da área (agenda, propostas, financeiro), não desenha moldura", () => {
+    for (const rota of [
+      "/app/settings/tenant/agenda",
+      "/app/settings/tenant/proposals",
+      "/app/settings/tenant/proposals/modelos",
+      "/app/settings/tenant/financeiro",
+    ]) {
+      caminho.atual = rota;
+      const { unmount } = render(
+        <MolduraDasConfiguracoes {...props}>
+          <p>configurar</p>
+        </MolduraDasConfiguracoes>,
+      );
+      expect(screen.queryByTestId("moldura-das-configuracoes"), rota).toBeNull();
+      expect(screen.getByText("configurar")).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it("subtela de Configurações com nome parecido continua com moldura", () => {
+    caminho.atual = "/app/settings/tenant/agenda-extra";
+    render(
+      <MolduraDasConfiguracoes {...props}>
+        <p>outra</p>
+      </MolduraDasConfiguracoes>,
+    );
+    expect(screen.getByTestId("moldura-das-configuracoes")).toBeTruthy();
   });
 });

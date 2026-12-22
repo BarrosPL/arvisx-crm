@@ -45,6 +45,7 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",
+  "/app/mais": "tela 'Mais' do celular: só lista as portas do menu, cada uma com a trava da própria tela",
 };
 
 /**
