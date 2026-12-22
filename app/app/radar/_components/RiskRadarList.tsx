@@ -137,7 +137,7 @@ export function RiskRadarList() {
         >
           <div className="overflow-hidden rounded-md border border-border">
             <div
-              className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.17fr)_minmax(0,0.75fr)_auto] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle lg:grid"
+              className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.17fr)_minmax(0,0.75fr)_14rem] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle lg:grid"
               aria-hidden
             >
               <span>{t("Contato")}</span>
@@ -287,7 +287,7 @@ function LinhaDeProposta({
 }
 
 const GRADE_DA_LINHA =
-  "flex flex-wrap items-center gap-x-4 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.17fr)_minmax(0,0.75fr)_auto] lg:px-4";
+  "flex flex-wrap items-center gap-x-4 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.17fr)_minmax(0,0.75fr)_14rem] lg:px-4";
 
 function EtiquetaDoNivel({ risco }: { risco: Exclude<RiskBucket, "em_dia"> }) {
   const t = useT();

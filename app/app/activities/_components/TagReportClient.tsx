@@ -55,7 +55,7 @@ export function TagReportClient() {
 
   const seletor = (
     <Select value={String(dias)} onValueChange={(v) => setDias(Number(v))}>
-      <SelectTrigger className="w-44" aria-label={t("Período")}>
+      <SelectTrigger className="w-auto min-w-[150px] gap-6 border-border-strong lg:h-9" aria-label={t("Período")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>

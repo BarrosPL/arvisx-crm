@@ -15,7 +15,7 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import {
   Select,
   SelectContent,
@@ -47,7 +47,7 @@ const CATEGORY_VALUES = ["all", "productivity", "sales", "service"] as const;
 export type CategoryFilter = (typeof CATEGORY_VALUES)[number];
 
 const CATEGORY_LABELS: Record<CategoryFilter, string> = {
-  all: "Todas as categorias",
+  all: "Todas",
   productivity: "Produtividade",
   sales: "Vendas",
   service: "Atendimento",
@@ -96,24 +96,31 @@ export function ExtensionFilterBar({
   onCategoryChange: (value: CategoryFilter) => void;
 }) {
   const t = useT();
+  // `K.toolbar([K.search(...), K.sel(...)])` do protótipo: a busca do kit
+  // (fundo surface-2, sem borda, até 360px) e o select pequeno ao lado.
   return (
-    <div className="grid gap-3 sm:grid-cols-[minmax(0,1fr)_14rem]">
-      <div className="relative">
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="relative w-full max-w-[360px]">
         <MagnifyingGlass
           aria-hidden
-          size={17}
-          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-muted-foreground"
+          size={16}
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
         />
-        <Input
+        <input
+          type="search"
+          autoComplete="off"
           value={query}
           onChange={(event) => onQueryChange(event.target.value)}
           placeholder={t("Buscar por nome ou descrição")}
           aria-label={t("Buscar extensões")}
-          className="pl-9"
+          className="h-10 w-full rounded-sm border border-transparent bg-surface-elevated pr-3 pl-[38px] text-sm text-text placeholder:text-text-subtle hover:border-border-strong focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500"
         />
       </div>
       <Select value={category} onValueChange={(value) => onCategoryChange(value as CategoryFilter)}>
-        <SelectTrigger aria-label={t("Filtrar por categoria")}>
+        <SelectTrigger
+          aria-label={t("Filtrar por categoria")}
+          className="w-auto min-w-[120px] gap-6 border-border-strong lg:h-9"
+        >
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -148,92 +155,86 @@ export function CatalogAdmission({
   const t = useT();
   const fileInput = useRef<HTMLInputElement>(null);
   return (
-    <Card className="overflow-hidden border-accent-200" data-testid="extension-catalog-admission">
-      <div className="grid md:grid-cols-[1.15fr_0.85fr]">
-        <div className="p-5 sm:p-6">
-          <Badge variant="info">{t("Responsável pela instalação")}</Badge>
-          <h2 className="mt-3 text-lg font-semibold">{t("Oriente o trabalho com novos guias")}</h2>
-          <p className="mt-2 text-sm leading-relaxed text-muted-foreground">
-            {t(
-              "Adicione guias que orientam o trabalho e só podem abrir Tarefas, sem receber dados do CRM. Escolha um catálogo revisado de uma fonte em que você confia.",
-            )}
-          </p>
-          <p className="mt-2 text-xs text-muted-foreground">
-            {t("O arquivo JSON pode ter até 512 KiB.")}
-          </p>
-          <div className="mt-4 flex flex-col gap-2 sm:flex-row sm:items-center">
-            <Button
-              type="button"
-              variant="outline"
-              disabled={busy}
-              onClick={() => fileInput.current?.click()}
-            >
-              <UploadSimple aria-hidden />
-              {t("Escolher arquivo JSON")}
-            </Button>
-            <input
-              ref={fileInput}
-              id="extension-catalog-file"
-              data-testid="extension-catalog-file"
-              className="sr-only"
-              type="file"
-              accept="application/json,.json"
-              aria-label={t("Escolher arquivo JSON")}
-              onChange={(event) => {
-                onFile(event.target.files?.[0] ?? null);
-                event.currentTarget.value = "";
-              }}
-            />
-            {file ? (
-              <span className="min-w-0 truncate text-sm text-muted-foreground">
-                {file.name} ·{" "}
-                {new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(
-                  file.size / 1024,
-                )}{" "}
-                KB
-              </span>
-            ) : null}
-          </div>
+    // `K.card("Oriente o trabalho com novos guias", …)` da aba Catálogo do
+    // protótipo: etiqueta, o limite do arquivo, o campo do arquivo, o botão e
+    // "Antes de admitir" recolhido.
+    <CartaoDoKit titulo={t("Oriente o trabalho com novos guias")} data-testid="extension-catalog-admission">
+      <span className="w-fit rounded-xs bg-surface-elevated px-2 py-0.5 text-xs font-semibold text-text-muted">
+        {t("Responsável pela instalação")}
+      </span>
+      <p className="text-[13px] text-text-subtle">{t("O arquivo JSON pode ter até 512 KiB.")}</p>
+      <div className="grid gap-1.5">
+        <span className="text-[13px] font-semibold">{t("Escolher arquivo JSON")}</span>
+        <div className="flex flex-wrap items-center gap-2">
           <Button
-            data-testid="extension-catalog-submit"
-            className="mt-4 w-full sm:w-auto"
-            disabled={!file || busy || disabled}
-            onClick={onSubmit}
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={busy}
+            onClick={() => fileInput.current?.click()}
           >
-            {busy ? (
-              <CircleNotch className="animate-spin" aria-hidden />
-            ) : (
-              <CheckCircle aria-hidden />
-            )}
-            {busy ? t("Admitindo…") : t("Admitir catálogo")}
+            <UploadSimple aria-hidden />
+            {t("Escolher arquivo JSON")}
           </Button>
-          {error ? (
-            <p className="mt-2 text-sm text-error-fg" role="alert">
-              {error}
-            </p>
-          ) : blockedReason ? (
-            <p className="mt-2 text-xs text-muted-foreground">{blockedReason}</p>
+          <input
+            ref={fileInput}
+            id="extension-catalog-file"
+            data-testid="extension-catalog-file"
+            className="sr-only"
+            type="file"
+            accept="application/json,.json"
+            aria-label={t("Escolher arquivo JSON")}
+            onChange={(event) => {
+              onFile(event.target.files?.[0] ?? null);
+              event.currentTarget.value = "";
+            }}
+          />
+          {file ? (
+            <span className="min-w-0 truncate text-[13px] text-text-subtle">
+              {file.name} ·{" "}
+              {new Intl.NumberFormat(undefined, { maximumFractionDigits: 1 }).format(
+                file.size / 1024,
+              )}{" "}
+              KB
+            </span>
           ) : null}
         </div>
-        <div className="border-t border-accent-200 bg-accent-soft/45 p-5 sm:p-6 md:border-t-0 md:border-l">
-          <h3 className="text-sm font-semibold">{t("Antes de admitir")}</h3>
-          <ul className="mt-3 space-y-3 text-sm text-muted-foreground">
-            <li className="flex gap-2">
-              <CheckCircle className="mt-0.5 shrink-0 text-accent" aria-hidden />
-              {t("Registra quem admitiu, quando, a origem e a revisão do arquivo.")}
-            </li>
-            <li className="flex gap-2">
-              <CheckCircle className="mt-0.5 shrink-0 text-accent" aria-hidden />
-              {t("Confere que o arquivo não mudou antes de qualquer instalação.")}
-            </li>
-            <li className="flex gap-2">
-              <X className="mt-0.5 shrink-0 text-error" aria-hidden />
-              {t("O arquivo não comprova quem o publicou. Confirme a fonte antes de escolher.")}
-            </li>
-          </ul>
-        </div>
       </div>
-    </Card>
+      <div className="flex flex-wrap gap-2">
+        <Button
+          data-testid="extension-catalog-submit"
+          disabled={!file || busy || disabled}
+          onClick={onSubmit}
+        >
+          {busy ? <CircleNotch className="animate-spin" aria-hidden /> : null}
+          {busy ? t("Admitindo…") : t("Admitir catálogo")}
+        </Button>
+      </div>
+      {error ? (
+        <p className="text-sm text-error-fg" role="alert">
+          {error}
+        </p>
+      ) : blockedReason ? (
+        <p className="text-[13px] text-text-subtle">{blockedReason}</p>
+      ) : null}
+      <details>
+        <summary className="cursor-pointer text-[13px] font-semibold">{t("Antes de admitir")}</summary>
+        <ul className="mt-2 grid gap-1.5 text-[13px] text-text-subtle">
+          <li className="flex gap-2">
+            <CheckCircle className="mt-0.5 shrink-0 text-accent" aria-hidden />
+            {t("Registra quem admitiu, quando, a origem e a revisão do arquivo.")}
+          </li>
+          <li className="flex gap-2">
+            <CheckCircle className="mt-0.5 shrink-0 text-accent" aria-hidden />
+            {t("Confere que o arquivo não mudou antes de qualquer instalação.")}
+          </li>
+          <li className="flex gap-2">
+            <X className="mt-0.5 shrink-0 text-error" aria-hidden />
+            {t("O arquivo não comprova quem o publicou. Confirme a fonte antes de escolher.")}
+          </li>
+        </ul>
+      </details>
+    </CartaoDoKit>
   );
 }
 

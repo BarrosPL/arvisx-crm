@@ -1200,6 +1200,23 @@ async function main(): Promise<void> {
     }
   });
 
+  // Fontes de webhook: a grade de `/app/automacoes/webhooks` (protótipo `#/webhooks`).
+  await passo("fontes de webhook", async () => {
+    if (!funil || !etapas[0]) throw new Error("sem funil");
+    const fontes: Array<[string, boolean, string | null]> = [
+      ["Formulário do site", true, iso(2 * HORA)],
+      ["Página de inscrição", false, iso(13 * DIA)],
+      ["Formulário de anúncio", true, null],
+    ];
+    for (const [i, [nome, ativa, ultimo]] of fontes.entries()) {
+      await q(
+        `insert into webhook_sources (organization_id, name, path_token, default_pipeline_id, default_stage_id, is_active, last_received_at, created_by_user_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [org, nome, `fotos-fonte-${i}-${org.slice(0, 8)}`, funil, etapas[0], ativa, ultimo, dono],
+      );
+    }
+  });
+
   await passo("empresas e pessoas", async () => {
     const empresas: Array<[string, string, string, string]> = [
       ["Aroeira Serviços Integrados Ltda", "Aroeira Serviços", "São Paulo", "SP"],

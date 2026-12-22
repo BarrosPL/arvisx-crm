@@ -798,7 +798,7 @@ export function ProdutosClient({
 
 /** As colunas da tabela do protótipo: Produto · Código · Marca · Preço · Estoque · ⋯ */
 const GRADE_DA_TABELA =
-  "grid-cols-[minmax(0,2.6fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem]";
+  "grid-cols-[minmax(0,371fr)_minmax(0,98fr)_minmax(0,140fr)_minmax(0,92fr)_minmax(0,248fr)_3.25rem]";
 /** A mesma grade, só de `lg` para cima (escrita por extenso para o Tailwind achar a classe). */
 const GRADE_DA_LINHA_LG =
-  "lg:grid-cols-[minmax(0,2.6fr)_minmax(0,0.9fr)_minmax(0,1fr)_minmax(0,0.8fr)_minmax(0,1.3fr)_2rem]";
+  "lg:grid-cols-[minmax(0,371fr)_minmax(0,98fr)_minmax(0,140fr)_minmax(0,92fr)_minmax(0,248fr)_3.25rem]";

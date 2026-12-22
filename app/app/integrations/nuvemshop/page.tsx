@@ -79,7 +79,7 @@ export default async function NuvemshopIntegrationPage() {
           `catalog_products`, que recebe cadastro manual ou planilha. O texto
           antigo mandava a pessoa procurar onde o produto nunca chega.
         */}
-        <p className="text-[13px] leading-relaxed text-text-subtle">
+        <p className="text-[13px] leading-[1.5] text-text-subtle">
           {traduzir(
             'Sincroniza pedidos e clientes via OAuth + webhooks. O catálogo de produtos vai para Agente de IA › Conhecimento, na fonte "Catálogo de produtos" — não para CRM › Produtos.',
             idioma,

@@ -17,3 +17,4 @@
 /app/products
 /app/extensions
 /app/automacoes/followups
+/app/team

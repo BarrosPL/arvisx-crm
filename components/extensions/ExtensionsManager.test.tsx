@@ -293,6 +293,8 @@ describe("ExtensionsManager", () => {
   it("recusa catálogo acima de 512 KiB antes de ler o arquivo", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValue(json({ data: list() })));
     renderManager();
+    // Protótipo: admitir catálogo mora na aba Catálogo.
+    await userEvent.click(await screen.findByRole("tab", { name: "Catálogo" }));
     const input = await screen.findByTestId("extension-catalog-file");
     const file = new File([new Uint8Array(512 * 1024 + 1)], "grande.json", {
       type: "application/json",
@@ -312,6 +314,8 @@ describe("ExtensionsManager", () => {
     const fetchMock = vi.fn().mockResolvedValue(json({ data: list() }));
     vi.stubGlobal("fetch", fetchMock);
     renderManager();
+    // Protótipo: admitir catálogo mora na aba Catálogo.
+    await userEvent.click(await screen.findByRole("tab", { name: "Catálogo" }));
     const input = await screen.findByTestId("extension-catalog-file");
     const file = new File(["{}"], "catalogo.json", { type: "application/json" });
     Object.defineProperty(file, "arrayBuffer", {

@@ -1,6 +1,6 @@
 "use client";
 
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaTela, TABELA_DO_PROTOTIPO } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -163,7 +163,7 @@ export function ImportsListClient() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <CabecalhoDaTela
         titulo={t("Importações")}
         subtitulo={t("Empresas, pessoas e contatos em lote (CSV/XLSX)")}
@@ -279,7 +279,7 @@ export function ImportsListClient() {
       {message && !importarAberto ? <p className="text-[13px] text-text-subtle">{message}</p> : null}
 
       <Card className="overflow-hidden">
-        <Table>
+        <Table className={TABELA_DO_PROTOTIPO}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Arquivo")}</TableHead>

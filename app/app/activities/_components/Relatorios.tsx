@@ -1,6 +1,7 @@
 "use client";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ABA_DO_PROTOTIPO, LISTA_DE_ABAS_DO_PROTOTIPO } from "@/components/operacao/kit";
 import { useT } from "@/hooks/i18n/useT";
 
 import { ActivityReportClient } from "./ActivityReportClient";
@@ -25,14 +26,14 @@ export function Relatorios({ abaInicial }: { abaInicial: string }) {
   const t = useT();
   return (
     <Tabs defaultValue={abaInicial} className="flex flex-1 flex-col">
-      <TabsList>
-        <TabsTrigger value="atividades">{t("Atividades")}</TabsTrigger>
-        <TabsTrigger value="etiquetas">{t("Por etiqueta")}</TabsTrigger>
+      <TabsList className={LISTA_DE_ABAS_DO_PROTOTIPO}>
+        <TabsTrigger value="atividades" className={ABA_DO_PROTOTIPO}>{t("Atividades")}</TabsTrigger>
+        <TabsTrigger value="etiquetas" className={ABA_DO_PROTOTIPO}>{t("Por etiqueta")}</TabsTrigger>
       </TabsList>
-      <TabsContent value="atividades" className="mt-4 flex flex-col gap-6">
+      <TabsContent value="atividades" className="mt-6 flex flex-col gap-6">
         <ActivityReportClient />
       </TabsContent>
-      <TabsContent value="etiquetas" className="mt-4 flex flex-col gap-6">
+      <TabsContent value="etiquetas" className="mt-6 flex flex-col gap-6">
         <TagReportClient />
       </TabsContent>
     </Tabs>

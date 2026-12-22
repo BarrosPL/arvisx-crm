@@ -118,7 +118,7 @@ export function ActivityReportClient() {
 
   const seletor = (
     <Select value={String(dias)} onValueChange={(v) => setDias(Number(v))}>
-      <SelectTrigger className="w-44" aria-label={t("Período")}>
+      <SelectTrigger className="w-auto min-w-[150px] gap-6 border-border-strong lg:h-9" aria-label={t("Período")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -184,7 +184,7 @@ export function ActivityReportClient() {
           {/* A PERGUNTA, respondida em três números: quanto foi gente, quanto
               foi agente, quanto não foi nem um nem outro. */}
           {/* `.stats` do protótipo: 4 colunas na tela larga, três usadas. */}
-          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(180px,100%),1fr))] gap-3">
             <CartaoDeOrigem
               rotulo={t("A equipe")}
               valor={resumo.pessoas}
@@ -313,12 +313,12 @@ function CartaoDeOrigem({
   return (
     <section
       data-testid={`origem-${forma}`}
-      className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5"
+      className="rounded-md border border-border bg-surface p-5"
     >
       {/* `.stat` do protótipo: rótulo, número e fatia, sem marcador. */}
-      <span className="text-xs font-medium text-text-subtle">{rotulo}</span>
-      <b className="font-display text-2xl font-[650] leading-[1.05] tracking-tight tabular-nums lg:text-3xl">{valor}</b>
-      <em className="text-xs font-semibold not-italic text-text-subtle tabular-nums">{fatia}%</em>
+      <p className="text-[13px] text-text-subtle">{rotulo}</p>
+      <p className="my-0.5 font-display text-xl font-[650] leading-[1.15] tabular-nums lg:text-[22px]">{valor}</p>
+      <p className="text-[13px] text-text-subtle tabular-nums">{fatia}%</p>
     </section>
   );
 }

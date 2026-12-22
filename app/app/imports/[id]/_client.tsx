@@ -1,6 +1,6 @@
 "use client";
 
-import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { CabecalhoDaTela, TABELA_DO_PROTOTIPO, VoltarPara } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import {
@@ -58,7 +58,7 @@ export function ImportDetailClient({ id }: { id: string }) {
       </label>
 
       <Card className="overflow-hidden">
-        <Table>
+        <Table className={TABELA_DO_PROTOTIPO}>
           <TableHeader>
             <TableRow>
               <TableHead>#</TableHead>
