@@ -38,14 +38,17 @@ export function Contadores({
           data-testid={item.testId}
           className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5"
         >
-          <span className="text-xs font-medium text-text-subtle">{item.rotulo}</span>
-          <b className="font-display text-2xl font-semibold leading-[1.05] tracking-tight tabular-nums lg:text-3xl">
+          {/* Protótipo `.stat span`: 500 12px (linha 1.5 do corpo). */}
+          <span className="text-xs leading-normal font-medium text-text-subtle">{item.rotulo}</span>
+          {/* Protótipo `.stat b`: 650 22px/1.05 (28px de 1024px para cima), -0.02em. */}
+          <b className="font-display text-[22px] leading-[1.05] font-[650] tracking-[-0.02em] tabular-nums lg:text-[28px]">
             {item.valor}
           </b>
           {item.nota ? (
             <em
               className={cn(
-                "text-xs not-italic",
+                // Protótipo `.stat__delta`: 600 12px, sem itálico.
+                "text-xs leading-normal font-semibold not-italic",
                 item.tom === "alta"
                   ? "text-success-fg"
                   : item.tom === "baixa"

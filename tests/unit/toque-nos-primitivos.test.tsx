@@ -123,7 +123,9 @@ describe("primitivos com alvo de dedo", () => {
     );
   });
 
-  it("a fila de abas cresce com a aba abaixo de lg e fica h-9 no computador", () => {
+  // Fidelidade: o `.tabs__tab` do protótipo tem 44px (`--tap`) em qualquer tela,
+  // então a fila acompanha a altura da aba também no computador.
+  it("a fila de abas cresce com a aba (44px) em qualquer tela", () => {
     render(
       <Tabs defaultValue="a">
         <TabsList>
@@ -131,7 +133,9 @@ describe("primitivos com alvo de dedo", () => {
         </TabsList>
       </Tabs>,
     );
-    expect(classes(screen.getByRole("tablist"))).toEqual(expect.arrayContaining(["h-9", "max-lg:h-auto"]));
+    expect(classes(screen.getByRole("tablist"))).toContain("h-auto");
+    expect(classes(screen.getByRole("tab"))).toContain("min-h-11");
+    expect(classes(screen.getByRole("tab"))).not.toContain("lg:min-h-0");
   });
 
   it("a fila que transborda começa pela primeira aba: centraliza só quando cabe", () => {
