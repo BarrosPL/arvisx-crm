@@ -16,7 +16,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { normalizarLink, TIPOS_DE_LINK } from "@/lib/leads/links-de-contato";
 import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
@@ -103,7 +103,7 @@ function linhasDaComparacao(
 ): Linha[] {
   const porFicha = (f: FichaParaComparar): Record<string, Item[]> => {
     const telefone = unicos([
-      f.phone_number ? phoneForDisplay(f.phone_number) : null,
+      f.phone_number ? telefoneLegivel(f.phone_number) : null,
       ...f.prospeccao.telefones,
     ]);
     const email = unicos([f.email, ...f.prospeccao.emails]);
@@ -231,7 +231,7 @@ export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Pr
   return (
     <div className="grid gap-4" data-testid="comparacao-de-fichas">
       <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
-        <table className="w-full border-collapse text-sm leading-[1.5]">
+        <table className="w-full table-fixed border-collapse text-sm leading-[1.5]">
           <thead>
             <tr className="border-b border-border">
               <th scope="col" className="px-4 py-2.5" />

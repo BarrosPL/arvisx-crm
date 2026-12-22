@@ -204,7 +204,8 @@ test("módulo ligado: liga contato e empresa pela ficha da pessoa e desfaz pela 
 
   // 2b. O e-mail que só existia na ficha da pessoa vai para o contato do
   //     telefone: vira clicável e o banco grava no contato.
-  await expect(page.getByText("da ficha da pessoa")).toBeVisible();
+  // Aparece no telefone sem e-mail (como o protótipo) e no e-mail da ficha.
+  await expect(page.getByText("da ficha da pessoa").first()).toBeVisible();
   await page.getByRole("button", { name: "Juntar ao contato" }).click();
   await expect(page.getByRole("link", { name: EMAIL_DA_FICHA })).toBeVisible({ timeout: ESPERA });
   await expect(page.getByText("da ficha da pessoa")).toHaveCount(0);

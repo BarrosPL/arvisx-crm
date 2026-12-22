@@ -21,7 +21,7 @@ import { JuntarEmailAoContato } from "@/components/crm-b2b/JuntarEmailAoContato"
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { telefoneOuEmail } from "@/components/crm-b2b/telefone-ou-email";
 
 function opcaoDeEmpresa(linha: Record<string, unknown>): Opcao {
@@ -40,8 +40,8 @@ function opcaoDeContato(linha: Record<string, unknown>): Opcao {
     titulo:
       (linha.display_name as string) ||
       (linha.name as string) ||
-      (telefone ? phoneForDisplay(telefone) : email || "—"),
-    detalhe: [telefone ? phoneForDisplay(telefone) : null, email].filter(Boolean).join(" · ") || null,
+      (telefone ? telefoneLegivel(telefone) : email || "—"),
+    detalhe: [telefone ? telefoneLegivel(telefone) : null, email].filter(Boolean).join(" · ") || null,
   };
 }
 
@@ -171,7 +171,7 @@ export function PersonDetailClient({ id }: { id: string }) {
 
   const candidatosAoEmail = data.contacts
     .filter((ct) => !ct.email && ct.phone_number)
-    .map((ct) => ({ id: ct.id as string, rotulo: phoneForDisplay(ct.phone_number as string) }));
+    .map((ct) => ({ id: ct.id as string, rotulo: telefoneLegivel(ct.phone_number as string) }));
 
   return (
     // Fidelidade (`#/pessoas/p1`): "‹ Pessoas", "Pessoa · e-mail", Empresas
@@ -281,13 +281,15 @@ export function PersonDetailClient({ id }: { id: string }) {
                   titulo={
                     <Link href={`/app/contacts/${ct.id}`} className="underline underline-offset-2">
                       {ct.phone_number
-                        ? phoneForDisplay(ct.phone_number as string)
+                        ? telefoneLegivel(ct.phone_number as string)
                         : (ct.email as string) || "—"}
                     </Link>
                   }
-                  // O e-mail do contato embaixo do telefone; "da ficha da pessoa" é só
-                  // do e-mail que nenhum contato tem (o item de baixo).
-                  sub={ct.phone_number && ct.email ? (ct.email as string) : undefined}
+                  // Como o protótipo: o e-mail do contato embaixo do telefone; sem
+                  // e-mail, a origem ("da ficha da pessoa").
+                  sub={
+                    ct.phone_number && ct.email ? (ct.email as string) : t("da ficha da pessoa")
+                  }
                   direita={
                     podeLigarContato ? (
                       <Button

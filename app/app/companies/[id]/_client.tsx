@@ -11,7 +11,7 @@ import {
   ParesDoKit,
   VoltarPara,
 } from "@/components/crm-b2b/kit-da-ficha";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -280,7 +280,7 @@ export function CompanyDetailClient({ id }: Props) {
         itensDeContato.push({
           chave: `${ct.id as string}-tel`,
           icone: "phone",
-          texto: phoneForDisplay(ct.phone_number as string),
+          texto: telefoneLegivel(ct.phone_number as string),
           href: `/app/contacts/${ct.id as string}`,
           dono: person.full_name,
         });

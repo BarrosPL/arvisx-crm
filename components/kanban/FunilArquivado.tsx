@@ -26,6 +26,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { VoltarPara } from "@/components/crm-b2b/kit-da-ficha";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { useBoard } from "@/hooks/kanban/useBoard";
 import { useT } from "@/hooks/i18n/useT";
 import type { Lead } from "@/lib/types/leads";
@@ -60,6 +61,7 @@ export function FunilArquivado({ pipelineId, nome }: { pipelineId: string; nome:
       <CabecalhoDaPagina
         titulo={data?.pipeline.name ?? nome}
         sub={t("Funil arquivado · somente leitura")}
+        acoes={<BotaoConfigurarDaArea area="funil" className="max-lg:hidden" />}
       />
       <Aviso tipo="warning" titulo={t("Este funil está arquivado")} data-testid="funil-arquivado-aviso">
         {t("Você pode olhar os leads, mas não mover nem criar.")}{" "}

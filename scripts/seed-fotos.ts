@@ -1285,11 +1285,14 @@ async function main(): Promise<void> {
   });
 
   await passo("funil arquivado (funil-contatos-b)", async () => {
+    // Só pula quando o funil já tem os leads (um preparo que parou no meio refaz).
     const ja = await q(
-      `select id from crm_pipelines where organization_id = $1 and slug = 'fotos-arquivado'`,
+      `select p.id from crm_pipelines p where p.organization_id = $1 and p.slug = 'fotos-arquivado'
+         and exists (select 1 from crm_leads l where l.pipeline_id = p.id)`,
       [org],
     );
     if (ja.length) return;
+    await q(`delete from crm_pipelines where organization_id = $1 and slug = 'fotos-arquivado'`, [org]);
     const [p] = await q(
       `insert into crm_pipelines (organization_id, name, slug, is_default, position, is_archived)
        values ($1, 'Funil antigo', 'fotos-arquivado', false, 90, true) returning id`,
@@ -1309,9 +1312,10 @@ async function main(): Promise<void> {
     ];
     for (const [i, [titulo, etapa, status, reais, dias]] of leads.entries()) {
       await q(
-        `insert into crm_leads (organization_id, pipeline_id, stage_id, title, status, value_cents, currency,
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, title, status, lost_reason, closed_at, value_cents, currency,
                                 position_in_stage, created_at, last_activity_at, created_by_user_id)
-         values ($1, $2, $3, $4, $5, $6, 'BRL', $7, $8, $8, $9)`,
+         values ($1, $2, $3, $4, $5, case when $5 = 'lost' then 'Sem orçamento este ano' end,
+                 case when $5 = 'lost' then $8::timestamptz end, $6, 'BRL', $7, $8, $8, $9)`,
         [org, p!.id, ids[etapa], titulo, status, reais * 100, 1000 + i * 10, iso(dias * DIA), dono],
       );
     }

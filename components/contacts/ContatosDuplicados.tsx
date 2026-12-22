@@ -58,7 +58,7 @@ import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { VoltarPara } from "@/components/crm-b2b/kit-da-ficha";
 import { useCompararFichas } from "@/hooks/contacts/useCompararFichas";
 import { Skeleton } from "@/components/ui/skeleton";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import {
   useContactDuplicates,
@@ -140,7 +140,7 @@ function GrupoDeDuplicados({
         {grupo.contatos.map((c) => {
           const fica = c.id === principal;
           const sub = [
-            c.phone_number ? phoneForDisplay(c.phone_number) : c.email,
+            c.phone_number ? telefoneLegivel(c.phone_number) : c.email,
             contagemDe(c.id),
           ]
             .filter(Boolean)
