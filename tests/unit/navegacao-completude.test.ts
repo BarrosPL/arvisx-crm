@@ -32,6 +32,8 @@ const BASE = path.join(RAIZ, "app", "app");
  */
 const NAV_ALLOWLIST: Record<string, string> = {
   "/app": "redirect para /app/inbox — não é tela, é o ponto de entrada",
+  "/app/agenda/historico":
+    "página própria do Histórico (protótipo #/agenda/historico), alcançada pelo botão Histórico no topo da Agenda",
   "/app/mais":
     "a tela Mais do celular (protótipo #/mais): é o próprio inventário do menu, alcançada pela quinta aba da barra inferior",
   "/app/ai/agents/new":

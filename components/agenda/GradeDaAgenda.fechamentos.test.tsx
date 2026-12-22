@@ -68,9 +68,9 @@ describe("a faixa fechada na semana", () => {
   it("cai na hora certa, com o motivo, só na coluna do dia", () => {
     grade([PARCIAL]);
     const faixa = coluna("2026-11-03").getByTestId("fechamento-parcial");
-    // 48px por hora, a grade começa às 07h: 14:00 → 7h × 48 = 336px; 1h30 → 72px.
-    expect(faixa.style.top).toBe("336px");
-    expect(faixa.style.height).toBe("72px");
+    // 56px por hora (fidelidade 22/12), a grade começa às 07h: 14:00 → 7h × 56 = 392px; 1h30 → 84px.
+    expect(faixa.style.top).toBe("392px");
+    expect(faixa.style.height).toBe("84px");
     expect(faixa).toHaveTextContent("Fechado · Banco");
     expect(faixa).toHaveTextContent("14:00–15:30");
     expect(screen.getAllByTestId("fechamento-parcial")).toHaveLength(1);
@@ -80,8 +80,8 @@ describe("a faixa fechada na semana", () => {
     grade([DIA_TODO]);
     const faixa = coluna("2026-11-05").getByTestId("fechamento-dia-todo");
     expect(faixa.style.top).toBe("0px");
-    // 07h às 22h = 15 horas × 48px.
-    expect(faixa.style.height).toBe("720px");
+    // 07h às 22h = 15 horas × 56px.
+    expect(faixa.style.height).toBe("840px");
     expect(faixa).toHaveTextContent("Fechado");
     expect(faixa).toHaveTextContent("o dia todo");
   });
@@ -91,10 +91,10 @@ describe("a faixa fechada na semana", () => {
     grade([{ ...DIA_TODO, id: "toquio", comeca: "2026-11-02T15:00:00.000Z", termina: "2026-11-03T15:00:00.000Z" }]);
     const segunda = coluna("2026-11-02").getByTestId("fechamento-toquio");
     const terca = coluna("2026-11-03").getByTestId("fechamento-toquio");
-    // Segunda: das 12h ao fim da janela (22h) — 5h × 48 = 240px de topo, 10h de altura.
-    expect([segunda.style.top, segunda.style.height]).toEqual(["240px", "480px"]);
+    // Segunda: das 12h ao fim da janela (22h) — 5h × 56 = 280px de topo, 10h de altura.
+    expect([segunda.style.top, segunda.style.height]).toEqual(["280px", "560px"]);
     // Terça: do começo da janela (07h) às 12h.
-    expect([terca.style.top, terca.style.height]).toEqual(["0px", "240px"]);
+    expect([terca.style.top, terca.style.height]).toEqual(["0px", "280px"]);
   });
 
   it("fechamento todo fora da janela desenhada não vira faixa de altura zero", () => {

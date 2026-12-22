@@ -3,6 +3,7 @@
 import { format } from "date-fns";
 
 import type { Agendamento, Pessoa } from "@/components/agenda/tipos";
+import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { dataDeParede, diaLocalISO } from "@/lib/agenda/fuso";
 
@@ -29,6 +30,7 @@ export function CartaoDeHoje({
   onAbrir: (id: string) => void;
 }) {
   const t = useT();
+  const localeDaData = useLocaleDeData();
   const nomes = new Map(pessoas.map((p) => [p.id, p.nome]));
   const deHoje = agendamentos
     .filter((a) => a.origem !== "google_sync" && diaLocalISO(new Date(a.comeca), fuso) === hoje)
@@ -37,7 +39,7 @@ export function CartaoDeHoje({
   return (
     <section data-testid="cartao-de-hoje" className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
       <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle">
-        {t("Hoje")}
+        {t("Hoje")} · {format(new Date(`${hoje}T12:00:00`), "EEEE, d", { locale: localeDaData })}
       </h2>
       {deHoje.length === 0 ? (
         <p className="text-sm text-text-muted">{t("Nada marcado para hoje.")}</p>
@@ -50,7 +52,7 @@ export function CartaoDeHoje({
               key={a.id}
               type="button"
               onClick={() => onAbrir(a.id)}
-              className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 rounded-md border border-l-4 border-border border-l-ouro bg-surface p-3 text-left hover:bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500"
+              className="grid grid-cols-[56px_minmax(0,1fr)] gap-3 rounded-md border border-l-4 border-border border-l-text bg-surface p-3 text-left hover:bg-surface-elevated focus-visible:outline focus-visible:outline-2 focus-visible:outline-accent-500"
             >
               <time className="font-mono text-sm font-semibold leading-tight">
                 {format(dataDeParede(new Date(a.comeca), fuso), "HH:mm")}
@@ -59,7 +61,7 @@ export function CartaoDeHoje({
                 </small>
               </time>
               <span className="min-w-0">
-                <span className="block truncate font-semibold">{a.titulo}</span>
+                <span className="block font-semibold">{a.titulo}</span>
                 {sub ? <span className="block truncate text-sm text-text-muted">{sub}</span> : null}
               </span>
             </button>

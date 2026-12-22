@@ -270,7 +270,7 @@ describe("(c) o Atendente lê a lista de pessoas da agenda", () => {
  */
 describe("(d) a agenda não atribui a lista de pessoas à rota da equipe", () => {
   it("a tela e a página não chamam `/api/v1/team`", () => {
-    for (const arquivo of ["app/app/agenda/_client.tsx", "app/app/agenda/page.tsx"]) {
+    for (const arquivo of ["app/app/agenda/_client.tsx", "app/app/agenda/_montar.tsx"]) {
       expect(fonte(arquivo), arquivo).not.toMatch(/apiClient\.[a-z]+[^\n]*\/api\/v1\/team/);
     }
   });
@@ -281,7 +281,7 @@ describe("(d) a agenda não atribui a lista de pessoas à rota da equipe", () =>
     expect(fonte("app/app/agenda/_client.tsx")).not.toContain(
       "AS PESSOAS SÃO REAIS: vêm de `/api/v1/team`",
     );
-    expect(fonte("app/app/agenda/page.tsx")).not.toContain("leitura de `/api/v1/team`");
+    expect(fonte("app/app/agenda/_montar.tsx")).not.toContain("leitura de `/api/v1/team`");
   });
 
   it("a tela aponta para a lista mínima, que é o caminho que existe", () => {

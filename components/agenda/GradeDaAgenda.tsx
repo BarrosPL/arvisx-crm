@@ -51,7 +51,9 @@ import type { Agendamento, Pessoa, VisaoDaAgenda } from "./tipos";
  * 48 mantém 12h visíveis em 1080p — e um agendamento de 30 minutos ainda tem
  * 24px, altura suficiente para uma linha de texto legível.
  */
-const ALTURA_DA_HORA = 48;
+// Fidelidade 22/12: 56px, a régua do protótipo aprovado (`.week__hours`,
+// `repeat(10, 56px)`). O protótipo vence a conta acima.
+const ALTURA_DA_HORA = 56;
 
 /** A janela que a grade desenha. Fora dela, rola. */
 const PRIMEIRA_HORA = 7;
@@ -633,9 +635,12 @@ function BlocoDeAgendamento({
         doGoogle ? `, ${t("ocupado na agenda externa")}` : ""
       }`}
       className={cn(
-        "group absolute flex flex-col items-start overflow-hidden rounded-sm px-1.5 py-0.5 text-left",
-        "border border-border/60 transition-colors duration-fast ease-out",
-        doGoogle ? "cursor-default" : "cursor-pointer hover:border-border-strong",
+        // Como `.ev` do protótipo: raio 8px, 6px × 8px de respiro, faixa de
+        // 3px à esquerda, sem moldura; título 14px e linha da hora 12px.
+        "group absolute flex flex-col items-start gap-0.5 overflow-hidden rounded-lg py-1.5 pr-2 pl-2.5 text-left",
+        "transition-[filter,box-shadow] duration-fast ease-out",
+        doGoogle ? "cursor-default" : "cursor-pointer hover:shadow-md hover:brightness-[.97]",
+        duracao <= 30 && "py-1",
         // `grab` só quando remarcar é possível: o cursor é a única pista de que
         // o card se move, e prometê-la num card que não se move (ocupação do
         // Google, compromisso cancelado) é o controle decorativo de novo.
@@ -680,27 +685,30 @@ function BlocoDeAgendamento({
       <span
         aria-hidden
         data-testid={`faixa-${agendamento.id}`}
-        className="absolute inset-y-0 left-0 w-[3px] rounded-l-sm"
+        className="absolute inset-y-0 left-0 w-[3px] rounded-l-lg"
         style={{ backgroundColor: doGoogle ? "var(--color-border-strong)" : corDaTrilha(trilha) }}
       />
-      <span className="ml-1 truncate text-[11px] font-semibold leading-4 text-text">
+      <span className="w-full truncate text-sm leading-[1.3] font-semibold text-text">
         {agendamento.titulo}
       </span>
-      {duracao >= 45 && (
-        <span className="ml-1 truncate text-[10px] leading-3 tabular-nums text-text-muted">
-          {rotuloHora(comeca, fuso)}
-          {agendamento.quemSeraAtendido ? ` · ${agendamento.quemSeraAtendido}` : ""}
+      {/* Como o protótipo: "10:00–11:00 · Juliana" (início–fim e o primeiro
+          nome de quem será atendido); some no compromisso de até 30 min
+          (`.ev--short`). O nome inteiro segue no rótulo acessível. */}
+      {duracao > 30 && (
+        <span className="w-full truncate text-xs leading-[1.3] tabular-nums text-text">
+          {rotuloHora(comeca, fuso)}–{rotuloHora(termina, fuso)}
+          {agendamento.quemSeraAtendido ? ` · ${agendamento.quemSeraAtendido.split(" ")[0]}` : ""}
         </span>
       )}
-      {conduzem.length > 0 && duracao >= 60 && (
+      {conduzem.length > 0 && duracao >= 75 && (
         <span
           data-testid={`responsaveis-do-compromisso-${agendamento.id}`}
-          className="ml-1 truncate text-[10px] leading-3 text-text-muted"
+          className="w-full truncate text-xs leading-[1.3] text-text-muted"
         >
           {t("Conduz com:")} {conduzem.map((p) => p.nome).join(", ")}
         </span>
       )}
-      {convidados.length > 0 && duracao >= (conduzem.length > 0 ? 75 : 60) && (
+      {convidados.length > 0 && duracao >= (conduzem.length > 0 ? 90 : 75) && (
         /* 60min = 48px: cabe a terceira linha (16 + 12 + 12 + padding). Abaixo
            disso o `overflow-hidden` do card cortaria o nome ao meio, e um nome
            cortado é pior que nenhum — o rótulo acessível leva a lista inteira.
@@ -708,7 +716,7 @@ function BlocoDeAgendamento({
            conduz tem prioridade e a de convidados só cabe num card mais largo. */
         <span
           data-testid={`convidados-do-compromisso-${agendamento.id}`}
-          className="ml-1 truncate text-[10px] leading-3 text-text-muted"
+          className="w-full truncate text-xs leading-[1.3] text-text-muted"
         >
           {t("Com a equipe:")} {convidados.map((p) => p.nome).join(", ")}
         </span>
@@ -760,16 +768,18 @@ function ReguaDoAgora({ agora, fuso }: { agora: Date; fuso: string }) {
 
 function ColunaDeHoras() {
   return (
-    <div className="w-12 shrink-0 select-none border-r border-border" aria-hidden>
-      <div className="h-8 border-b border-border" />
+    <div className="w-14 shrink-0 select-none" aria-hidden>
+      <div className="h-[46px] border-b border-border" />
       {HORAS.map((h) => (
         <div
           key={h}
-          className="relative border-b border-border/50 text-right"
+          className="relative text-right"
           style={{ height: ALTURA_DA_HORA }}
         >
-          <span className="absolute -top-1.5 right-1 text-[10px] tabular-nums text-text-subtle">
-            {String(h).padStart(2, "0")}h
+          {/* Como o protótipo: "8h" em mono 11px, dentro da faixa da hora,
+              4px abaixo da linha e 8px antes da coluna do dia. */}
+          <span className="absolute top-1 right-2 font-mono text-[11px] leading-none font-medium text-text-subtle">
+            {h}h
           </span>
         </div>
       ))}
@@ -932,6 +942,7 @@ function ColunaDeDia({
     moveu: () => boolean;
   };
 }) {
+  const t = useT();
   const localeDaData = useLocaleDeData();
   const doDia = agendamentos.filter(
     (c) => chaveDoDiaDoInstante(new Date(c.comeca), fuso) === chaveDoDia(dia),
@@ -944,27 +955,35 @@ function ColunaDeDia({
     <div
       data-testid={`coluna-dia-${format(dia, "yyyy-MM-dd")}`}
       className={cn(
-        "relative min-w-0 flex-1 border-r border-border last:border-r-0",
+        "relative min-w-0 flex-1 border-l border-border",
         soNoDesktop && "max-md:hidden",
-        destacado && "bg-surface-elevated/40",
+        // Hoje: o tom suave da marca, como `.week__col.is-today` do protótipo.
+        destacado && "bg-[color-mix(in_srgb,var(--color-ouro-fundo)_45%,transparent)]",
       )}
     >
       <div
         className={cn(
-          "sticky top-0 z-20 flex h-8 items-center justify-center gap-1.5 border-b border-border bg-surface px-2",
+          // Como `.week__dayhead` do protótipo: número grande primeiro, dia da
+          // semana em caixa alta depois; hoje leva " · hoje" e o número na cor
+          // da marca.
+          // Folga menor que a do protótipo (px-2.5, gap-1.5): com seis dias na semana
+          // (sábado com compromisso) a coluna tem ~125px e " · hoje" precisa caber.
+          "sticky top-0 z-20 flex h-[46px] items-baseline gap-1.5 overflow-hidden border-b border-border bg-surface px-2.5 pt-2.5",
         )}
       >
-        <span className="truncate font-mono text-[11px] font-semibold text-text-muted uppercase">
-          {format(dia, "EEE", { locale: localeDaData }).replace(".", "")}
-        </span>
         <span
           className={cn(
-            "flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] tabular-nums",
-            // Design "Órbita": hoje no círculo de ouro, como no protótipo.
-            ehHoje ? "bg-ouro text-neutral-950 font-semibold" : "text-text",
+            "font-display text-2xl leading-none font-[650] tabular-nums",
+            ehHoje ? "text-ouro-texto" : "text-text",
           )}
         >
           {format(dia, "d")}
+        </span>
+        <span className={cn("truncate text-xs font-semibold text-text-subtle uppercase", ehHoje ? "tracking-normal" : "tracking-[.04em]")}>
+          {/* Três letras, como o protótipo ("SEX", "SEG"): o locale da data pode
+              devolver o nome inteiro ("terça"), que não cabe na coluna. */}
+          {format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}
+          {ehHoje ? ` · ${t("hoje")}` : ""}
         </span>
       </div>
 
@@ -983,7 +1002,7 @@ function ColunaDeDia({
         {HORAS.map((h) => (
           <div
             key={h}
-            className="border-b border-border/50"
+            className="border-b border-border"
             style={{ height: ALTURA_DA_HORA }}
           />
         ))}
@@ -1203,6 +1222,7 @@ export function GradeDaAgenda({
   fechamentos = [],
   onAbrirAgendamento,
   interacao,
+  diasDeAtendimento,
   className,
 }: {
   visao: VisaoDaAgenda;
@@ -1235,9 +1255,24 @@ export function GradeDaAgenda({
   onAbrirAgendamento?: (id: string) => void;
   /** Ausente = grade só de leitura, como a vitrine a monta. Ver `InteracaoDaGrade`. */
   interacao?: InteracaoDaGrade;
+  /**
+   * Os dias da semana (0 = domingo) em que a empresa atende. A semana mostra só
+   * eles, como o protótipo (seg–sex). Nada some: o dia de hoje e todo dia com
+   * compromisso aparecem mesmo fora da lista. Ausente = os sete dias.
+   */
+  diasDeAtendimento?: number[];
   className?: string;
 }) {
-  const dias = visao === "dia" ? [ancora] : diasDaSemanaDe(ancora);
+  const dias =
+    visao === "dia"
+      ? [ancora]
+      : diasDaSemanaDe(ancora).filter(
+          (d) =>
+            !diasDeAtendimento ||
+            diasDeAtendimento.includes(d.getDay()) ||
+            chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso) ||
+            agendamentos.some((a) => chaveDoDiaDoInstante(new Date(a.comeca), fuso) === chaveDoDia(d)),
+        );
   const t = useT();
 
   const gradeRef = React.useRef<HTMLDivElement>(null);

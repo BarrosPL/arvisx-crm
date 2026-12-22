@@ -198,7 +198,7 @@ export function QuadroDeTarefas({
         {Array.from({ length: 4 }).map((_, i) => (
           <div
             key={i}
-            className="h-64 w-[85vw] max-w-80 shrink-0 animate-pulse rounded-lg border bg-card md:w-80"
+            className="h-64 w-[85vw] max-w-80 shrink-0 animate-pulse rounded-lg border bg-card lg:w-80"
           />
         ))}
       </div>
@@ -230,7 +230,7 @@ export function QuadroDeTarefas({
               key={coluna}
               data-testid={`tarefas-coluna-${coluna}`}
               data-coluna={coluna}
-              className="flex w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-border bg-muted/20 md:w-80"
+              className="flex w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-border bg-muted/20 lg:w-80"
             >
               <header className="flex items-center gap-2 border-b border-border px-3 py-2.5">
                 <span className={cn("h-2 w-2 rounded-full", COR_DA_SITUACAO[coluna])} aria-hidden />

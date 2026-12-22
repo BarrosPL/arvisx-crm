@@ -70,6 +70,8 @@ export function AgendaInterativa({
   tipos,
   tipo,
   onEscolherTipo,
+  escolhaDeTipoFora = false,
+  diasDeAtendimento,
   onMarcarEm,
   onAbrirAgendamento,
   donoId,
@@ -131,6 +133,13 @@ export function AgendaInterativa({
    */
   tipos: Array<{ id: string; nome: string; duracaoMin: number }>;
   onEscolherTipo: (id: string) => void;
+  /**
+   * A tela desenha a escolha "Horários livres de" em outro lugar (a coluna da
+   * Agenda, fidelidade 22/12: o protótipo não tem barra acima da grade).
+   */
+  escolhaDeTipoFora?: boolean;
+  /** Repassado à grade: a semana mostra só os dias em que a empresa atende. */
+  diasDeAtendimento?: number[];
   /**
    * O clique num bloco livre da grade. OPCIONAL de propósito: quem só lê não
    * recebe esta prop, e a AUSÊNCIA dela é o que desmonta a interação inteira
@@ -517,7 +526,7 @@ export function AgendaInterativa({
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       {horarios?.google_cobertura_parcial && <p role="status" className="text-xs text-warning">{t("Ocupação da agenda externa ainda não verificada neste período.")}</p>}
-      {tipos.length > 1 && (
+      {tipos.length > 1 && !escolhaDeTipoFora && (
         <div
           data-testid="tipo-da-grade"
           className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted"
@@ -731,6 +740,7 @@ export function AgendaInterativa({
         agendamentos={desenhados}
         fechamentos={fechamentos}
         onAbrirAgendamento={onAbrirAgendamento}
+        diasDeAtendimento={diasDeAtendimento}
         className="min-h-0 flex-1"
         interacao={
           tipo && onMarcarEm

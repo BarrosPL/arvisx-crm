@@ -577,14 +577,14 @@ Telas do inventário: Atendimento › Agenda, Atendimento › Aviso de agendamen
 
 #### Desvios da 2ª passada (Agenda)
 
-- Coluna da esquerda como no protótipo (minicalendário, Pessoas, Google, Outlook, Datas dos negócios, Hoje). No celular ela desce para DEPOIS da grade: nada some, só muda de lugar.
-- O minicalendário só move a grade para o dia escolhido (a mesma navegação de "Hoje" e das setas); o ponto embaixo do dia vem dos compromissos já carregados na janela visível, não de uma busca do mês inteiro.
-- "Histórico" do cabeçalho leva à lista do histórico, que continua abaixo da grade na mesma tela (não virou página própria, porque remarcar/cancelar de lá abrem o painel da Agenda).
-- "Lista de espera" no cabeçalho só aparece com o módulo `lista_de_espera` instalado (sem ele a rota é 404).
-- Cartão do Google: sem "Meus horários" e sem a frase "horários ocupados aparecem como Ocupado" (o app não tem esse botão; a frase não existia). "Configurar suas agendas" virou botão discreto ao lado de Desconectar. O ícone é o "G" oficial do Google.
-- Celular: o protótipo mostra uma fileira de dias + lista do dia; o app mantém a grade com o alternador de visão (mesma função) e a coluna abaixo. Não refeito nesta passada.
-- O alternador ainda tem "Quadro" (quando há mais de uma pessoa que atende): função do app que o protótipo não mostra.
-- Novo agendamento: o painel de marcação já mostra só horários livres e não mudou de estrutura nesta passada (continua Sheet lateral, não modal), porque é largo (três colunas) e os testes de largura medem o Sheet.
+- ~~Coluna da esquerda como no protótipo (minicalendário, Pessoas, Google, Outlook, Datas dos negócios, Hoje). No celular ela desce para DEPOIS da grade: nada some, só muda de lugar.~~ → resolvido na fidelidade
+- ~~O minicalendário só move a grade para o dia escolhido (a mesma navegação de "Hoje" e das setas); o ponto embaixo do dia vem dos compromissos já carregados na janela visível, não de uma busca do mês inteiro.~~ → resolvido na fidelidade
+- ~~"Histórico" do cabeçalho leva à lista do histórico, que continua abaixo da grade na mesma tela (não virou página própria, porque remarcar/cancelar de lá abrem o painel da Agenda).~~ → resolvido na fidelidade
+- ~~"Lista de espera" no cabeçalho só aparece com o módulo `lista_de_espera` instalado (sem ele a rota é 404).~~ → resolvido na fidelidade
+- ~~Cartão do Google: sem "Meus horários" e sem a frase "horários ocupados aparecem como Ocupado" (o app não tem esse botão; a frase não existia). "Configurar suas agendas" virou botão discreto ao lado de Desconectar. O ícone é o "G" oficial do Google.~~ → resolvido na fidelidade
+- Celular: o protótipo mostra uma fileira de dias + lista do dia; o app mantém a grade com o alternador de visão (mesma função) e a coluna abaixo. Não refeito nesta passada. (PENDENTE na fidelidade)
+- ~~O alternador ainda tem "Quadro" (quando há mais de uma pessoa que atende): função do app que o protótipo não mostra.~~ → resolvido na fidelidade
+- Novo agendamento: o painel de marcação já mostra só horários livres e não mudou de estrutura nesta passada (continua Sheet lateral, não modal), porque é largo (três colunas) e os testes de largura medem o Sheet. (PENDENTE na fidelidade)
 
 
 ### Etapa 6 — Propostas (23 funções)
@@ -624,12 +624,12 @@ Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta
 
 #### Desvios da 2ª passada (Propostas)
 
-- Lista: sem os números "Abertas pelo cliente" e "Aceitas no mês" (o app não registra abertura nem guarda a data do aceite na rota da lista). Ficaram "Em aberto" (soma só quando todas as propostas abertas têm a mesma moeda) e "Vencem esta semana".
-- Lista: sem a busca e os chips de situação (seriam função nova); sem o nome do cliente e sem a coluna "Atualizada" (a rota não traz esses dados); sem o sub "Acompanhe quem abriu…" (o app não registra abertura).
-- Proposta: sem o nome do cliente no sub (a rota não traz). Sem PDF e Copiar link no cabeçalho; a prévia continua em "Ver como o cliente recebe", na coluna Situação.
-- Proposta: os avisos (falha, fila, modelo, aprovação) ficam dentro de "Situação", acima dos botões. "Descartar" continua contorno e vai por último. O texto de papel/desconto do protótipo não entrou.
-- Proposta: o modelo do documento e o assistente ficam abaixo do cartão Dados + Itens, na coluna da esquerda.
-- Nova proposta: a descrição do cartão virou o sub da página.
+- ~~Lista: sem os números "Abertas pelo cliente" e "Aceitas no mês" (o app não registra abertura nem guarda a data do aceite na rota da lista). Ficaram "Em aberto" (soma só quando todas as propostas abertas têm a mesma moeda) e "Vencem esta semana".~~ → resolvido na fidelidade
+- ~~Lista: sem a busca e os chips de situação (seriam função nova); sem o nome do cliente e sem a coluna "Atualizada" (a rota não traz esses dados); sem o sub "Acompanhe quem abriu…" (o app não registra abertura).~~ → resolvido na fidelidade
+- ~~Proposta: sem o nome do cliente no sub (a rota não traz). Sem PDF e Copiar link no cabeçalho; a prévia continua em "Ver como o cliente recebe", na coluna Situação.~~ → resolvido na fidelidade
+- ~~Proposta: os avisos (falha, fila, modelo, aprovação) ficam dentro de "Situação", acima dos botões. "Descartar" continua contorno e vai por último. O texto de papel/desconto do protótipo não entrou.~~ → resolvido na fidelidade
+- ~~Proposta: o modelo do documento e o assistente ficam abaixo do cartão Dados + Itens, na coluna da esquerda.~~ → resolvido na fidelidade
+- ~~Nova proposta: a descrição do cartão virou o sub da página.~~ → resolvido na fidelidade
 
 
 ### Etapa 7 — Agentes de IA (106 funções)
@@ -840,10 +840,10 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da 2ª passada (Tarefas)
 
-- Responsável continua num seletor só (Todos, Minhas, colegas, Sem responsável); o protótipo separa em chips + seletor. Os testes de "Minhas tarefas no celular" medem esse seletor.
-- As visões Lista / Calendário / Quadro / Por card viraram abas com fio de ouro numa linha própria; no celular seguem escondidas (lá fica só a lista, como antes).
-- "Atualizar" ficou só com o ícone (com nome acessível), entre "Planos de tarefa" e "Nova tarefa".
-- Planos de tarefa: cartões em grade com Editar e Excluir no menu "…"; os passos continuam à vista no cartão (o protótipo só resume).
+- ~~Responsável continua num seletor só (Todos, Minhas, colegas, Sem responsável); o protótipo separa em chips + seletor. Os testes de "Minhas tarefas no celular" medem esse seletor.~~ → resolvido na fidelidade
+- ~~As visões Lista / Calendário / Quadro / Por card viraram abas com fio de ouro numa linha própria; no celular seguem escondidas (lá fica só a lista, como antes).~~ → resolvido na fidelidade
+- ~~"Atualizar" ficou só com o ícone (com nome acessível), entre "Planos de tarefa" e "Nova tarefa".~~ → resolvido na fidelidade
+- ~~Planos de tarefa: cartões em grade com Editar e Excluir no menu "…"; os passos continuam à vista no cartão (o protótipo só resume).~~ → resolvido na fidelidade
 
 
 ### Etapa 10 — Telefonia (19 funções)
@@ -2536,6 +2536,91 @@ Branch `fidelidade/funil-contatos`, casca mesclada até `ee4f19cb1`. Fotos confe
 | Lista (`?visao=lista`) | Colunas do protótipo, falta foto |
 | Calendário (`?visao=calendario` ↔ `#/funil/calendario`) | Pendente. O protótipo é uma página própria ("Funil — calendário", "Fechamento previsto" como campo padrão, Mês/Semana); o app pede campo de data personalizado |
 | Celular (390) | Aguarda o protótipo mobile |
+
+## Desvios da rodada de fidelidade — frente agenda-propostas (21/12/2026)
+
+Só o que o protótipo não mostra no mesmo lugar; nenhuma função saiu.
+
+| Tela | Antes | Agora |
+| Agenda | "Quadro" (uma linha por pessoa) no alternador Dia/Semana/Mês | Botão "Ver em quadro" no cartão Pessoas da coluna (o alternador fica Dia/Semana/Mês, como no protótipo) |
+| Agenda | Histórico abaixo da grade, na mesma tela | Página própria `/app/agenda/historico` (mesmos painéis de remarcar/cancelar/confirmar, sem a grade) |
+| Agenda | "Lista de espera" só com o módulo instalado (404 sem ele) | Botão sempre à vista; sem o módulo a página explica como ligá-lo |
+| Agenda | Turmas e reservas coletivas abaixo do cabeçalho da Agenda | Na página do Histórico, como no protótipo |
+| Agenda | Filtro de pessoas em avatares | Seletor "Todos" / pessoa no cartão Pessoas |
+| Propostas | Sem link público da proposta | "Copiar link" copia o endereço interno da proposta (o app não tem link público) |
+| Propostas | PDF só pela prévia | "PDF" baixa a mesma prévia (`/previa`) |
+| Configurar › Propostas / Modelos | Telas em Configurações | Mesmas URLs, com o topo do protótipo ("Propostas › Configurar", Voltar, abas); o menu Configurar da área leva a elas |
+| Tarefas | Visões escondidas no celular | Continuam escondidas abaixo de `md` (calendário e quadro não cabem em 390px); o celular mostra a lista |
+| Planos de tarefa | Passos por extenso no cartão; editor no meio da página | Cartão com o resumo do protótipo ("N passos · de D+a a D+b"); editor na gaveta "Plano de tarefa"; descrição e passos no Editar |
+| Agenda (22/12) | Novo agendamento em gaveta | Modal pequeno (560px) sobre a Agenda, "Marcar horário"; o formulário fica numa coluna |
+| Agenda (22/12) | Escolha "Horários livres de" (tipo) numa barra acima da grade | Cartão "Horários livres de" na coluna da esquerda, abaixo de Pessoas (o protótipo não tem a barra) |
+| Agenda (22/12) | Detalhe do compromisso em gaveta | Modal sobre a grade (como o `e3`); o conteúdo é o mesmo |
+| Agenda (22/12) | Cancelar compromisso em gaveta | Modal "Cancelar agendamento" com "Motivo do cancelamento" |
+| Tarefas (22/12) | Descrição da tarefa visível na linha; Editar e Apagar como ícones | Descrição no título (dica ao passar o mouse); Concluir/Reabrir, Editar e Apagar no menu "⋯" (Apagar pede confirmação) |
+| Tipos de agendamento (22/12) | Configurar, Editar e Desativar como botões na linha; categoria e local na linha | Menu "⋯" da linha (Reativar segue à vista, como no protótipo); categoria e local no Editar |
+| Tipos de agendamento (22/12) | Título da tela = título da agenda ("Agendamentos") | "Tipos de agendamento · Agenda › Configurar" com as abas Tipos / Aviso; o título da agenda continua em Regras gerais |
+| Aviso de agendamento (22/12) | "Usar o mesmo número" como interruptor; frase da noite solta abaixo do cartão | Caixa de marcar em "Quem recebe"; a frase da noite entra no aviso azul do topo, junto da frase do que chega |
+| Nova proposta (22/12) | Quadro "Como funciona" no topo | Saiu (o protótipo não tem); a dica "A proposta será vinculada ao lead e ao contato correspondente." diz a quem ela fica ligada |
+| Agenda, grade (22/12) | Semana sempre com 7 dias | Só os dias em que a empresa atende: a união das jornadas da equipe (`attendant_availability`); sem jornada nenhuma, seg–sex como o protótipo. Hoje e dia com compromisso aparecem mesmo fora da lista (nada some). O app não tem "horário de funcionamento" da organização; a jornada é a fonte |
+| Marcar horário (22/12) | Protótipo: "O cliente recebe a confirmação e um lembrete no dia anterior." e "Marcar e avisar" sempre | O app não manda confirmação ao marcar; manda o LEMBRETE do tipo. A frase diz o lembrete com a antecedência real do tipo e o botão vira "Marcar e avisar" só com lembrete ligado, cliente vinculado e cliente que aceita mensagem; senão, sem frase e "Confirmar". O botão segue ao lado do horário escolhido (ele só existe depois de escolher o horário) |
+| Detalhe do compromisso (22/12) | Protótipo: faixa "Confirmação enviada ontem. Fulano confirmou…" | A faixa diz "Lembrete enviado ao cliente em …" e só aparece com a mensagem do lembrete gravada como enviada/entregue/lida (não o carimbo `reminder_sent_at`, que é gravado antes do envio). Atalhos da equipe ao lado do contato: ligar (`tel:`), abrir a conversa (só com conversa vinculada) e e-mail (só com e-mail) |
+| Tipos de agendamento, cartão Lembretes (22/12) | Protótipo: um cartão com a lista de lembretes e "Adicionar lembrete" | No app o lembrete é por tipo. O cartão lista cada tipo com o resumo do que está gravado (antecedências, texto próprio/padrão, modelo fora das 24 h) e o botão leva ao Editar daquele tipo ("Ligar lembrete" quando está desligado) |
+| Detalhe do compromisso, cancelar (22/12) | Motivo e "Cancelar agendamento" no meio do corpo | No rodapé do modal, como o protótipo: "Cancelar horário" abre o motivo; cancelar continua exigindo o motivo e a mesma revisão |
+| Tarefas, frase do topo (22/12) | — | Sem mudança: a frase só aparece para quem a RLS recorta (`escopoDaTelaDeTarefas`, espelho de `crm_tasks_select`), e o texto segue o modo: "as suas e as que você criou" (own) ou "…e as que ainda não têm responsável" (own_and_unassigned). Conferido no código |
+
+Progresso da frente agenda-propostas (21/12/2026, 17:45): celular: aguarda protótipo mobile. Os itens de celular da Agenda (fileira de dias + lista do dia) e o Novo agendamento em modal seguem PENDENTES.
+
+## Progresso da fidelidade — 21/12 (agenda-propostas)
+
+Branch `fidelidade/agenda-propostas`. Fotos do app conferidas no run 50891638767 (banco completo), só desktop 1440 claro. O run 50895265375 (HEAD aa41e86854) não foi conferido.
+
+**celular: aguarda protótipo mobile.** Nada de celular foi ajustado depois do aviso de 21/12.
+
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL no desktop (run 50891638767) |
+| `/app/proposals` ↔ `#/propostas` | Em andamento. Números, busca, chips, cliente e "Atualizada" prontos. Falta a altura do cartão dos números (componente `Contadores`, da casca) e conferir a largura de 172px no run novo |
+| `/app/agenda` ↔ `#/agenda` | Em andamento. Cabeçalho, barra e coluna prontos. Falta o cabeçalho da grade (`AgendaInterativa`) e o Novo agendamento em modal (ainda gaveta) |
+| `/app/tasks` ↔ `#/tarefas` | Em andamento. Chips, seletor, abas e frase prontos. Falta a linha da tarefa (etiquetas à direita, menu ⋯) |
+| `/app/proposals/:id` ↔ p2 / p6 | Em andamento. PDF, Copiar link, cliente e número feitos; foto não conferida |
+| `/app/proposals/novo` ↔ `#/propostas/nova` | Em andamento. Feito; foto não conferida |
+| Configurar › Propostas e Modelos de proposta | Em andamento. Feito; foto não conferida |
+| `/app/agenda/lista-de-espera` | Em andamento. Feito (aviso sem o módulo); foto não conferida |
+| `/app/tasks/planos` ↔ `#/tarefas/planos` | Em andamento. Resumo e gaveta feitos; foto não conferida |
+| `/app/agenda/avisos`, detalhe `#/agenda/e/e3`, `#/agendar`, tipos (`#/configuracoes/tipos-agendamento`) | Não começado nesta rodada |
+| Escuro e 390 de todas as telas | Não conferido; celular aguarda protótipo mobile |
+
+## Progresso da fidelidade — 22/12 (agenda-propostas)
+
+Branch `fidelidade/agenda-propostas`. Casca mesclada (96319ba7b2): `Contadores` da casca no lugar da variante local, Dialog 520px. Fotos: run 51045946753 conferido (claro, 1440); o run do HEAD do fim do dia está no relatório. Celular: aguarda protótipo mobile.
+
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL (run 50891638767) |
+| `/app/agenda` ↔ `#/agenda` | Grade como o protótipo (hora 56px, cabeçalho do dia com número grande, hoje em ouro, cartão do evento com a barra e "início–fim · nome"). Novo agendamento em modal (run 51045946753) |
+| Detalhe `#/agenda/e/e3` | Modal sobre a grade; falta conferir a foto |
+| `/app/agenda/lista-de-espera` | Coluna de 880px, formulário com Descartar, inscrição em duas colunas, fila em tabela |
+| `/app/agenda/avisos` ↔ `#/agenda/configurar/avisos` | Topo de Configurar com abas, aviso azul, seções Quem recebe / Opções, teste e últimos avisos em cartões |
+| `/app/settings/tenant/agenda` ↔ `#/agenda/configurar/tipos` | Topo de Configurar, tabela com situação e menu ⋯. Pendente: a moldura de Configurações em volta (pedido à casca); o cartão "Lembretes" do protótipo é por tipo no app (fica no Editar) |
+| `/app/proposals` | Contadores da casca (~102px), valores sem centavos |
+| `/app/proposals/:id`, `/novo`, Configurar | Itens sem centavos, tabela como o protótipo; Nova proposta com os textos "Lead" |
+| `/app/tasks`, `/app/tasks/planos` | Linha da tarefa como o protótipo, menu ⋯; cartão do plano no tamanho certo |
+| `#/agendar` | O protótipo não desenha a rota (fica em branco); o Novo agendamento é o modal |
+| Escuro e 390 | Escuro: conferir no run final; celular aguarda protótipo mobile |
+
+## Progresso da fidelidade — 22/12, fim do dia (agenda-propostas)
+
+Fotos conferidas lado a lado com o protótipo (paleta "Cinza claro"), 1440, claro e escuro: runs 51076080270 (9eac8c38a) e 51080224226 (41b874648). Celular: aguarda protótipo mobile.
+
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL |
+| `/app/proposals` ↔ `#/propostas` | IGUAL (claro e escuro) |
+| `/app/proposals/:id`, `/app/proposals/novo` | IGUAL (claro e escuro) |
+| Configurar › Propostas e Modelos | IGUAL (dicas em 13px a partir de 745ddbeb5) |
+| `/app/tasks` ↔ `#/tarefas` | IGUAL a partir de 745ddbeb5 (subtítulo 16px, contagem do grupo 12px). "Todos os setores" e a frase do topo dependem do dado, como no protótipo |
+| `/app/tasks/planos` | IGUAL (subtítulo 16px a partir de 745ddbeb5) |
+| `/app/agenda/lista-de-espera` | IGUAL |
+| `/app/agenda/avisos` ↔ `#/agenda/configurar/avisos` | IGUAL (rótulos e dicas 13px a partir de 745ddbeb5). Abas 7px mais altas no protótipo: peça da casca (`CabecalhoDeConfigurar`) |
+| `/app/settings/tenant/agenda` ↔ tipos | IGUAL, com o cartão Lembretes por tipo (desvio registrado) |
+| `/app/agenda` ↔ `#/agenda` | IGUAL; a semana mostra os dias de atendimento (seg–sex sem jornada; sábado aparece porque há compromisso nele). " · hoje" cabe a partir do commit seguinte |
+| Detalhe `#/agenda/e/e3` | IGUAL na ordem do protótipo (contato com atalhos, presença, quem conduz, Meet e sincronização, cancelar no rodapé); faixa só com lembrete enviado de verdade |
+| Novo agendamento (modal) | IGUAL; "Marcar e avisar" e a frase só quando o tipo avisa (desvio registrado) |
+| `#/agendar` | O protótipo não desenha a rota |
 
 ## Progresso da fidelidade — 21/12 (casca)
 

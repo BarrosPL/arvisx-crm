@@ -165,7 +165,7 @@ const TIPO = {
   localDetalhes: null,
 };
 
-function montar(agendamentos: Array<Record<string, unknown>> = []) {
+function montar(agendamentos: Array<Record<string, unknown>> = [], modo: "agenda" | "historico" = "agenda") {
   const cliente = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -181,6 +181,9 @@ function montar(agendamentos: Array<Record<string, unknown>> = []) {
         tiposIniciais={[TIPO]}
         agendamentosIniciais={agendamentos as never}
         podeMarcar
+        // Remarcar mora no Histórico, que tem página própria desde a
+        // fidelidade ao protótipo (/app/agenda/historico).
+        modo={modo}
       />
     </QueryClientProvider>,
   );
@@ -298,7 +301,7 @@ describe("o campo é da CRIAÇÃO — remarcar não o oferece", () => {
         origem: "ui",
         situacao: "confirmed",
       },
-    ]);
+    ], "historico");
 
     fireEvent.click(screen.getByTestId("remarcar-a1"));
 

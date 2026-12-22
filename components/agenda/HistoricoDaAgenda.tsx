@@ -10,10 +10,10 @@ import * as React from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
-import { AvatarDaPessoa } from "./AvatarDaPessoa";
-import { corDaTrilha } from "./paleta";
 import { ROTULO_DA_SITUACAO } from "@/lib/agenda/tipos";
 
 import type { Agendamento, Pessoa, SituacaoDoAgendamento } from "./tipos";
@@ -51,7 +51,7 @@ const VARIANTE_DA_SITUACAO: Record<
   SituacaoDoAgendamento,
   "default" | "neutral" | "success" | "warning" | "error"
 > = {
-  confirmed: "default",
+  confirmed: "success",
   pending: "warning",
   cancelled: "neutral",
   completed: "success",
@@ -142,18 +142,43 @@ export function HistoricoDaAgenda({
   const t = useT();
   const [aba, setAba] = React.useState<AbaDoHistorico>("proximos");
   const grupos = React.useMemo(() => separar(agendamentos, agora), [agendamentos, agora]);
-  const daAba = grupos[aba];
+  const [filtro, setFiltro] = React.useState("");
+  const termo = semAcento(filtro.trim());
+  const daAba = termo
+    ? grupos[aba].filter((a) =>
+        semAcento(`${a.titulo} ${a.quemSeraAtendido ?? ""} ${a.tipo ?? ""}`).includes(termo),
+      )
+    : grupos[aba];
 
+  // Protótipo #/agenda/historico: o campo "Filtrar o histórico", as abas com
+  // fio embaixo e contador, e a tabela Quando / Compromisso / Com / Situação
+  // com as ações à direita (Remarcar em contorno, Cancelar discreto).
   return (
     <div
       data-testid="historico-da-agenda"
       data-aba={aba}
-      className={cn("flex min-h-0 flex-col", className)}
+      className={cn("flex min-h-0 flex-col gap-5", className)}
     >
+      <div className="relative w-full sm:w-[360px]">
+        <MagnifyingGlass
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          aria-hidden
+        />
+        <Input
+          type="search"
+          value={filtro}
+          onChange={(e) => setFiltro(e.target.value)}
+          placeholder={t("Filtrar o histórico")}
+          aria-label={t("Filtrar o histórico")}
+          className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
+        />
+      </div>
+
       <div
         role="tablist"
-        aria-label={t("Filtrar o histórico")}
-        className="flex flex-wrap items-center gap-0.5 rounded-md border border-border bg-surface p-0.5"
+        aria-label={t("Situação do compromisso")}
+        className="flex gap-1 overflow-x-auto border-b border-border"
       >
         {ABAS.map((a) => {
           const n = grupos[a.id].length;
@@ -166,23 +191,17 @@ export function HistoricoDaAgenda({
               aria-selected={aba === a.id}
               onClick={() => setAba(a.id)}
               className={cn(
-                "flex items-center gap-1.5 rounded-sm px-2.5 py-1 text-xs transition-colors duration-fast ease-out",
+                "-mb-px flex items-center gap-2 whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors duration-fast ease-out",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
-                aba === a.id
-                  ? "bg-accent font-semibold text-accent-foreground"
-                  : "text-text-muted hover:bg-surface-elevated hover:text-text",
+                aba === a.id ? "border-text text-text" : "border-transparent text-text-muted hover:text-text",
               )}
             >
               <span>{t(a.rotulo)}</span>
               {/* O contador vem SEMPRE, inclusive zero: "Cancelados 0" responde a
-                  pergunta sem gastar um clique, e some-lo faria a aba vazia
-                  parecer não carregada. */}
+                  pergunta sem gastar um clique. */}
               <span
                 data-testid={`contador-${a.id}`}
-                className={cn(
-                  "rounded-full px-1.5 text-[10px] tabular-nums",
-                  aba === a.id ? "bg-accent-foreground/20" : "bg-surface-elevated text-text-subtle",
-                )}
+                className="rounded-full bg-surface-elevated px-1.5 font-mono text-[11px] tabular-nums text-text-muted"
               >
                 {n}
               </span>
@@ -191,7 +210,7 @@ export function HistoricoDaAgenda({
         })}
       </div>
 
-      <div className="mt-3 min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface">
+      <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-border bg-surface">
         {daAba.length === 0 ? (
           <p data-testid="historico-vazio" className="p-8 text-center text-sm text-text-muted">
             {aba === "proximos" && t("Nada marcado daqui para a frente.")}
@@ -200,153 +219,119 @@ export function HistoricoDaAgenda({
             {aba === "cancelados" && t("Nenhum cancelamento.")}
           </p>
         ) : (
-          <ul>
-            {daAba.map((a) => {
-              const pessoa = pessoas.find((p) => p.id === a.responsavelId);
-              const variante = VARIANTE_DA_SITUACAO[a.situacao];
-              const comeca = new Date(a.comeca);
-              return (
-                <li
-                  key={a.id}
-                  data-testid={`linha-${a.id}`}
-                  className="flex items-center gap-3 border-b border-border px-3 py-2.5 last:border-b-0"
-                >
-                  <span
-                    aria-hidden
-                    className="h-8 w-[3px] shrink-0 rounded-full"
-                    style={{ backgroundColor: corDaTrilha(pessoa?.trilha ?? 1) }}
-                  />
-                  <div className="w-28 shrink-0">
-                    <div className="text-sm font-medium tabular-nums first-letter:uppercase">
-                      {format(dataDeParede(comeca, fuso), t("d 'de' MMM"), { locale: localeDaData })}
-                    </div>
-                    <div className="text-[11px] text-text-muted tabular-nums">
-                      {format(dataDeParede(comeca, fuso), "HH:mm")}
-                      {" – "}
-                      {format(dataDeParede(new Date(a.termina), fuso), "HH:mm")}
-                    </div>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    {/* `titulo` e `tipo` são DADO DO OPERADOR (o nome que ele
-                        cadastrou em Tipos de agendamento) e saem como ele
-                        escreveu. Só o fallback "Agendamento" é rótulo nosso, e
-                        esse traduz. */}
-                    <Link
-                      className="block truncate text-sm underline"
-                      href={`/app/agenda?compromisso=${a.id}`}
-                    >
-                      {a.quemSeraAtendido ?? a.titulo}
-                    </Link>
-                    <div className="truncate text-[11px] text-text-muted">
-                      {a.tipo || t("Agendamento")}
-                      {pessoa ? ` · ${t("com")} ${pessoa.nome}` : ""}
-                    </div>
-                  </div>
-                  {pessoa && <AvatarDaPessoa pessoa={pessoa} tamanho="sm" />}
-                  <Badge variant={variante} className="shrink-0">
-                    {t(ROTULO_DA_SITUACAO[a.situacao])}
-                  </Badge>
-                  <div className="flex shrink-0 items-center gap-1">
-                    {/*
-                      Ação por aba, e a lista de CADA aba tem razão própria.
-                      A primeira versão disto oferecia ação só em "próximos" e
-                      "aguardando", com o argumento de que remarcar o que já
-                      passou é ação sem sentido. O argumento vale para REMARCAR
-                      e eu o generalizei para todas — errado: o passado tem as
-                      duas ações mais importantes do histórico.
-                    */}
-                    {aba === "aguardando" && (
-                      // PRIMEIRO na ordem, e é deliberado: confirmar é o que se
-                      // faz com a maioria dos pedidos, e o que a pessoa procura
-                      // ao abrir esta aba. Remarcar e cancelar são a exceção.
-                      <Button
-                        variant="default"
-                        size="sm"
-                        data-testid={`confirmar-${a.id}`}
-                        disabled={!onConfirmar}
-                        onClick={() => onConfirmar?.(a.id)}
-                      >
-                        {t("Confirmar")}
-                      </Button>
-                    )}
-                    {(aba === "proximos" || aba === "aguardando") && (
-                      <>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          data-testid={`remarcar-${a.id}`}
-                          disabled={!onRemarcar}
-                          title={
-                            onRemarcar
-                              ? undefined
-                              : t("Disponível quando a agenda estiver conectada")
-                          }
-                          onClick={() => onRemarcar?.(a.id)}
-                        >
-                          {t("Remarcar")}
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="sm"
-                          data-testid={`cancelar-${a.id}`}
-                          disabled={!onCancelar}
-                          title={
-                            onCancelar
-                              ? undefined
-                              : t("Disponível quando a agenda estiver conectada")
-                          }
-                          onClick={() => onCancelar?.(a.id)}
-                        >
-                          {t("Cancelar")}
-                        </Button>
-                      </>
-                    )}
-                    {aba === "passados" &&
-                      a.situacao !== "completed" &&
-                      a.situacao !== "no_show" && (
-                        // Decisão 17. Só enquanto o desfecho NÃO foi registrado:
-                        // oferecer "Realizado" num que já está realizado seria
-                        // pedir de novo o que a pessoa já respondeu.
-                        <>
-                          {/*
-                          SEM `title` DE DESCULPA. Os dois diziam "Disponível
-                          quando a agenda estiver conectada" — falso, e pior que
-                          o silêncio: o PATCH de status não toca o Google. Quem
-                          lia acreditava que faltava conectar a agenda, quando
-                          faltava a fiação. A mesma frase já tinha sido removida
-                          de remarcar/cancelar, no mesmo componente; ficou nestes
-                          dois porque o conserto foi por instância.
-
-                          Se um dia o botão puder ficar cinza de novo, o motivo
-                          tem de ser verdadeiro.
-                        */}
+          <table className="w-full text-sm">
+            <thead className="max-lg:hidden">
+              <tr className="border-b border-border text-left text-xs text-text-muted">
+                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Quando")}</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Compromisso")}</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Com")}</th>
+                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Situação")}</th>
+                <th scope="col" className="px-4 py-2.5"><span className="sr-only">{t("Ações")}</span></th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border max-lg:block">
+              {daAba.map((a) => {
+                const pessoa = pessoas.find((p) => p.id === a.responsavelId);
+                const variante = VARIANTE_DA_SITUACAO[a.situacao];
+                const comeca = dataDeParede(new Date(a.comeca), fuso);
+                return (
+                  <tr
+                    key={a.id}
+                    data-testid={`linha-${a.id}`}
+                    className="max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:gap-y-1 max-lg:px-3 max-lg:py-2.5"
+                  >
+                    <td className="whitespace-nowrap px-4 py-3.5 font-mono text-[13px] max-lg:p-0 max-lg:text-xs">
+                      {format(comeca, "EEE d", { locale: localeDaData }).toLowerCase()} · {format(comeca, "HH:mm")}
+                    </td>
+                    <td className="px-4 py-3.5 max-lg:order-first max-lg:basis-full max-lg:p-0">
+                      {/* `titulo` é DADO DO OPERADOR; só o fallback é rótulo nosso. */}
+                      <Link className="font-semibold underline-offset-4 hover:underline" href={`/app/agenda?compromisso=${a.id}`}>
+                        {a.titulo || a.tipo || t("Agendamento")}
+                      </Link>
+                    </td>
+                    <td className="px-4 py-3.5 max-lg:p-0 max-lg:text-xs">
+                      {a.quemSeraAtendido ?? (pessoa ? pessoa.nome : "—")}
+                    </td>
+                    <td className="px-4 py-3.5 max-lg:p-0">
+                      <Badge variant={variante} className="shrink-0">
+                        {t(ROTULO_DA_SITUACAO[a.situacao])}
+                      </Badge>
+                    </td>
+                    <td className="px-4 py-2.5 max-lg:basis-full max-lg:p-0">
+                      <div className="flex items-center justify-end gap-2 max-lg:justify-start">
+                        {aba === "aguardando" && (
+                          // PRIMEIRO na ordem: confirmar é o que se faz com a
+                          // maioria dos pedidos desta aba.
                           <Button
-                            variant="ghost"
+                            variant="default"
                             size="sm"
-                            data-testid={`realizado-${a.id}`}
-                            disabled={!onRealizado}
-                            onClick={() => onRealizado?.(a.id)}
+                            data-testid={`confirmar-${a.id}`}
+                            disabled={!onConfirmar}
+                            onClick={() => onConfirmar?.(a.id)}
                           >
-                            {t("Realizado")}
+                            {t("Confirmar")}
                           </Button>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            data-testid={`faltou-${a.id}`}
-                            disabled={!onFaltou}
-                            onClick={() => onFaltou?.(a.id)}
-                          >
-                            {t("Faltou")}
-                          </Button>
-                        </>
-                      )}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
+                        )}
+                        {(aba === "proximos" || aba === "aguardando") && (
+                          <>
+                            <Button
+                              variant="outline"
+                              size="sm"
+                              data-testid={`remarcar-${a.id}`}
+                              disabled={!onRemarcar}
+                              onClick={() => onRemarcar?.(a.id)}
+                            >
+                              {t("Remarcar")}
+                            </Button>
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              data-testid={`cancelar-${a.id}`}
+                              disabled={!onCancelar}
+                              onClick={() => onCancelar?.(a.id)}
+                            >
+                              {t("Cancelar")}
+                            </Button>
+                          </>
+                        )}
+                        {aba === "passados" &&
+                          a.situacao !== "completed" &&
+                          a.situacao !== "no_show" && (
+                            // Decisão 17: só enquanto o desfecho não foi registrado.
+                            <>
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                data-testid={`realizado-${a.id}`}
+                                disabled={!onRealizado}
+                                onClick={() => onRealizado?.(a.id)}
+                              >
+                                {t("Realizado")}
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                data-testid={`faltou-${a.id}`}
+                                disabled={!onFaltou}
+                                onClick={() => onFaltou?.(a.id)}
+                              >
+                                {t("Faltou")}
+                              </Button>
+                            </>
+                          )}
+                      </div>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         )}
       </div>
     </div>
   );
+}
+
+function semAcento(s: string): string {
+  return s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 }

@@ -1,18 +1,24 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 
-import { FileText, Plus } from "@phosphor-icons/react";
+import { FileText, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 
+import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { Chip } from "@/components/ui/chip";
+import { Contadores, type Contador } from "@/components/ui/contadores";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
-import { formatCents } from "@/lib/money";
+import { formatCentsSemCentavos } from "@/lib/money";
 import type { ProposalStatus } from "@/lib/propostas/tipos";
 
 interface PropostaResumo {
@@ -26,16 +32,25 @@ interface PropostaResumo {
   versao: number;
   valid_until?: string | null;
   created_at: string;
+  updated_at?: string | null;
+  decided_at?: string | null;
   drafted_by_agent_id: string | null;
+  /** Nome do cliente (contato da proposta), sob o título como no protótipo. */
+  cliente?: { name: string | null } | null;
+  /** Situação da mensagem que levou a proposta: `read` = o cliente abriu. */
+  mensagem?: { status: string | null } | null;
 }
 
 /**
- * Design "Órbita": o status vira etiqueta, com a cor do protótipo. O texto é o
- * mesmo de antes; só ganhou a etiqueta em volta.
+ * O status vira etiqueta com a cor do protótipo (`PS` em `completo-crm.js`).
+ * "Vista pelo cliente" (ouro) e "Vence amanhã" (erro) são estados da proposta
+ * ENVIADA que o protótipo mostra no lugar de "Enviada": o primeiro quando a
+ * mensagem da proposta foi lida no WhatsApp, o segundo quando a validade é
+ * amanhã.
  */
 const VARIANTE_DO_STATUS: Record<ProposalStatus, NonNullable<BadgeProps["variant"]>> = {
   rascunho: "neutral",
-  enviando: "neutral",
+  enviando: "info",
   enviada: "info",
   aceita: "success",
   recusada: "error",
@@ -44,8 +59,14 @@ const VARIANTE_DO_STATUS: Record<ProposalStatus, NonNullable<BadgeProps["variant
   substituida: "neutral",
 };
 
+type Filtro = "todas" | "rascunhos" | "enviadas" | "aceitas" | "vencidas";
+
 function aguardaRevisao(p: PropostaResumo): boolean {
   return p.status === "rascunho" && p.drafted_by_agent_id !== null;
+}
+
+function foiLida(p: PropostaResumo): boolean {
+  return p.mensagem?.status === "read";
 }
 
 /** Rascunho da IA primeiro — é o que espera uma decisão; o resto na ordem da rota (mais novo primeiro). */
@@ -58,38 +79,73 @@ function diaISO(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
+function somaNaMesmaMoeda(lista: PropostaResumo[], moedaPadrao: string) {
+  const moedas = new Set(lista.map((p) => p.moeda));
+  if (moedas.size > 1) return null;
+  return { cents: lista.reduce((soma, p) => soma + p.total_cents, 0), moeda: lista[0]?.moeda ?? moedaPadrao };
+}
+
 /**
- * Os números do topo, como no protótipo — só os que a lista já traz.
+ * Os quatro números do topo do protótipo, todos do banco:
  *
- * "Em aberto" soma o que foi ENVIADO e ainda espera resposta do cliente
- * (Enviada e Enviando): rascunho ainda não é proposta para o cliente, e aceita,
- * recusada, vencida, cancelada e substituída já tiveram desfecho. Com moedas
- * diferentes entre essas propostas a soma não tem sentido, e o número fica de
- * fora em vez de somar real com dólar.
- *
- * "Vencem esta semana" conta as enviadas cuja validade cai entre hoje e daqui
- * a sete dias.
- *
- * "Abertas pelo cliente" e "Aceitas no mês" do protótipo NÃO entram: o app não
- * registra quando o cliente abre a proposta, e a lista não traz a data do aceite.
+ * - "Em aberto": soma do que foi ENVIADO e espera resposta (Enviada e
+ *   Enviando). Com moedas diferentes a soma não tem sentido e mostra "—".
+ * - "Abertas pelo cliente": das enviadas, quantas tiveram a mensagem da
+ *   proposta lida no WhatsApp ("3 de 4").
+ * - "Aceitas em <mês>": soma das aceitas cuja decisão caiu no mês corrente,
+ *   com a variação sobre o mês anterior.
+ * - "Vencem esta semana": enviadas com validade entre hoje e daqui a 7 dias.
  */
 function numerosDoTopo(lista: PropostaResumo[], hoje: Date) {
+  const moedaPadrao = lista[0]?.moeda ?? "BRL";
   const abertas = lista.filter((p) => p.status === "enviada" || p.status === "enviando");
-  const moedas = new Set(abertas.map((p) => p.moeda));
-  const emAberto =
-    moedas.size <= 1
-      ? { cents: abertas.reduce((soma, p) => soma + p.total_cents, 0), moeda: abertas[0]?.moeda ?? lista[0]?.moeda ?? "BRL" }
+  const emAberto = somaNaMesmaMoeda(abertas, moedaPadrao);
+  const lidas = abertas.filter(foiLida).length;
+
+  const mesDe = (iso: string) => {
+    const d = new Date(iso);
+    return d.getFullYear() * 12 + d.getMonth();
+  };
+  const esteMes = hoje.getFullYear() * 12 + hoje.getMonth();
+  const aceitas = lista.filter((p) => p.status === "aceita" && typeof p.decided_at === "string");
+  const doMes = aceitas.filter((p) => mesDe(p.decided_at as string) === esteMes);
+  const doAnterior = aceitas.filter((p) => mesDe(p.decided_at as string) === esteMes - 1);
+  const aceitasNoMes = somaNaMesmaMoeda(doMes, moedaPadrao);
+  const anterior = somaNaMesmaMoeda(doAnterior, moedaPadrao);
+  const variacao =
+    aceitasNoMes && anterior && anterior.cents > 0 && anterior.moeda === aceitasNoMes.moeda
+      ? Math.round(((aceitasNoMes.cents - anterior.cents) / anterior.cents) * 100)
       : null;
+
   const inicio = diaISO(hoje);
   const fim = diaISO(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 7));
   const vencemNaSemana = lista.filter(
     (p) => p.status === "enviada" && typeof p.valid_until === "string" && p.valid_until >= inicio && p.valid_until <= fim,
   ).length;
-  return { emAberto, vencemNaSemana };
+  return { emAberto, lidas, enviadas: abertas.length, aceitasNoMes, variacao, vencemNaSemana };
+}
+
+/** "2026-148" do protótipo; versão só aparece a partir da segunda. */
+function numeroDaProposta(p: PropostaResumo): string | null {
+  if (p.numero === null || p.ano === null) return null;
+  return `${p.ano}-${String(p.numero).padStart(3, "0")}${p.versao > 1 ? ` v${p.versao}` : ""}`;
+}
+
+function passaNoFiltro(p: PropostaResumo, filtro: Filtro): boolean {
+  if (filtro === "rascunhos") return p.status === "rascunho";
+  if (filtro === "enviadas") return p.status === "enviada" || p.status === "enviando";
+  if (filtro === "aceitas") return p.status === "aceita";
+  if (filtro === "vencidas") return p.status === "vencida";
+  return true;
+}
+
+function semAcento(s: string): string {
+  return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 }
 
 export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   const t = useT();
+  const tagDeIdioma = useTagDeIdioma();
   const statusLabels: Record<ProposalStatus, string> = {
     rascunho: t("Rascunho"),
     enviando: t("Enviando"),
@@ -104,6 +160,8 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState(false);
   const [tentativa, setTentativa] = useState(0);
+  const [busca, setBusca] = useState("");
+  const [filtro, setFiltro] = useState<Filtro>("todas");
 
   useEffect(() => {
     const controller = new AbortController();
@@ -127,29 +185,110 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
     return () => controller.abort();
   }, [tentativa]);
 
-  const numeros = numerosDoTopo(propostas, new Date());
+  const hoje = new Date();
+  const numeros = numerosDoTopo(propostas, hoje);
+  const amanha = diaISO(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1));
+  const nomeDoMes = new Intl.DateTimeFormat(tagDeIdioma, { month: "long" }).format(hoje);
+
+  const visiveis = useMemo(() => {
+    const termo = semAcento(busca.trim());
+    return propostas.filter((p) => {
+      if (!passaNoFiltro(p, filtro)) return false;
+      if (!termo) return true;
+      const alvo = semAcento(`${p.titulo} ${p.cliente?.name ?? ""} ${numeroDaProposta(p) ?? ""}`);
+      return alvo.includes(termo);
+    });
+  }, [propostas, busca, filtro]);
+
+  function atualizada(p: PropostaResumo): string {
+    const iso = p.updated_at ?? p.created_at;
+    const d = new Date(iso);
+    const dias = Math.floor(
+      (new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()).getTime() -
+        new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime()) /
+        86_400_000,
+    );
+    if (dias <= 0) return t("hoje");
+    if (dias === 1) return t("ontem");
+    if (dias < 7) return t("esta semana");
+    return `${String(d.getDate()).padStart(2, "0")}/${String(d.getMonth() + 1).padStart(2, "0")}`;
+  }
+
+  function etiqueta(p: PropostaResumo) {
+    if (aguardaRevisao(p)) {
+      return (
+        <Badge variant="neutral" className="border-transparent bg-ouro-fundo text-ouro-texto">
+          {t("Aguardando revisão")}
+        </Badge>
+      );
+    }
+    if (p.status === "enviada" && p.valid_until === amanha) {
+      return <Badge variant="error">{t("Vence amanhã")}</Badge>;
+    }
+    if (p.status === "enviada" && foiLida(p)) {
+      return (
+        <Badge variant="neutral" className="border-transparent bg-ouro-fundo text-ouro-texto">
+          {t("Vista pelo cliente")}
+        </Badge>
+      );
+    }
+    return <Badge variant={VARIANTE_DO_STATUS[p.status]}>{statusLabels[p.status]}</Badge>;
+  }
+
+  const contadores: Contador[] = [
+    {
+      rotulo: t("Em aberto"),
+      valor: numeros.emAberto ? formatCentsSemCentavos(numeros.emAberto.cents, numeros.emAberto.moeda) : "—",
+    },
+    {
+      rotulo: t("Abertas pelo cliente"),
+      valor: `${numeros.lidas} ${t("de")} ${numeros.enviadas}`,
+      testId: "propostas-abertas-pelo-cliente",
+    },
+    {
+      rotulo: `${t("Aceitas em")} ${nomeDoMes}`,
+      valor: numeros.aceitasNoMes ? formatCentsSemCentavos(numeros.aceitasNoMes.cents, numeros.aceitasNoMes.moeda) : "—",
+      nota: numeros.variacao !== null ? `${numeros.variacao > 0 ? "+" : ""}${numeros.variacao}%` : undefined,
+      tom: numeros.variacao !== null ? (numeros.variacao >= 0 ? "alta" : "baixa") : undefined,
+    },
+    { rotulo: t("Vencem esta semana"), valor: numeros.vencemNaSemana },
+  ];
+
+  const chips: Array<[Filtro, string]> = [
+    ["todas", t("Todas")],
+    ["rascunhos", t("Rascunhos")],
+    ["enviadas", t("Enviadas")],
+    ["aceitas", t("Aceitas")],
+    ["vencidas", t("Vencidas")],
+  ];
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 md:p-6 lg:px-10 lg:py-8">
-      {/* Cabeçalho do protótipo (`.page__head`): título à esquerda, ação principal à direita. */}
-      <header className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Propostas")}</h1>
-        {podeCriar ? (
-          <Button asChild>
-            <Link href="/app/proposals/novo">
-              <Plus size={16} weight="bold" aria-hidden />
-              <span>{t("Nova proposta")}</span>
-            </Link>
-          </Button>
-        ) : null}
-      </header>
+    <div className="w-full space-y-4 lg:space-y-6">
+      <CabecalhoDaPagina
+        titulo={t("Propostas")}
+        sub={t("Acompanhe quem abriu, quem aceitou e o que está vencendo.")}
+        acoes={
+          <>
+            <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" testId="configurar-propostas" />
+            {podeCriar ? (
+              <Button asChild>
+                <Link href="/app/proposals/novo">
+                  <Plus size={16} weight="bold" aria-hidden />
+                  <span>{t("Nova proposta")}</span>
+                </Link>
+              </Button>
+            ) : null}
+          </>
+        }
+      />
 
       {carregando ? (
         // Skeleton no lugar dos números e da tabela, como a tela pronta.
         <div role="status" aria-label={t("Carregando…")} className="space-y-6">
           <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
-            <Skeleton className="h-[86px] rounded-md" />
-            <Skeleton className="h-[86px] rounded-md" />
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} className="h-[86px] rounded-md" />
+            ))}
           </div>
           <div className="space-y-px overflow-hidden rounded-md border border-border bg-surface">
             {[0, 1, 2, 3].map((i) => (
@@ -190,68 +329,102 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
         </div>
       ) : (
         <>
-        <dl className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4" data-testid="numeros-das-propostas">
-          {numeros.emAberto ? (
-            <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
-              <dt className="text-xs font-medium text-text-subtle">{t("Em aberto")}</dt>
-              <dd className="font-display text-2xl font-semibold leading-tight tracking-tight tabular-nums">
-                {formatCents(numeros.emAberto.cents, numeros.emAberto.moeda)}
-              </dd>
-            </div>
-          ) : null}
-          <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
-            <dt className="text-xs font-medium text-text-subtle">{t("Vencem esta semana")}</dt>
-            <dd className="font-display text-2xl font-semibold leading-tight tracking-tight tabular-nums">
-              {numeros.vencemNaSemana}
-            </dd>
+          <div data-testid="numeros-das-propostas">
+{/* No protótipo os quatro cartões têm a altura do que tem a linha "+12%"
+                (~102px) mesmo sem ela; sem nenhuma variação no app eles ficariam com
+                80px. O `min-h` reproduz a linha da grade do protótipo. */}
+            <Contadores
+              itens={contadores}
+              rotulo={t("Números das propostas")}
+              className="lg:grid-cols-[repeat(4,minmax(0,172px))] lg:[&>div]:min-h-[102px]"
+            />
           </div>
-        </dl>
-        <div className="overflow-x-auto rounded-md border border-border bg-surface">
-          <table className="w-full text-sm max-md:block">
-            <thead className="max-md:hidden">
-              <tr className="border-b border-border text-left text-xs text-text-muted">
-                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Número")}</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Título")}</th>
-                <th scope="col" className="px-4 py-2.5 font-semibold">{t("Status")}</th>
-                <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t("Valor")}</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-border max-md:block">
-              {propostas.map((p) => (
-                <tr
-                  key={p.id}
-                  className="max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:px-3 max-md:py-2"
+
+          {/* `.toolbar` do protótipo: busca à esquerda e os chips de situação. */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative w-full sm:w-[360px]">
+              <MagnifyingGlass
+                size={16}
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+                aria-hidden
+              />
+              <Input
+                type="search"
+                placeholder={t("Buscar proposta…")}
+                aria-label={t("Buscar proposta…")}
+                value={busca}
+                onChange={(e) => setBusca(e.target.value)}
+                className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
+              />
+            </div>
+            <div role="group" aria-label={t("Situação")} className="flex flex-wrap items-center gap-2">
+              {chips.map(([valor, rotulo]) => (
+                <Chip
+                  key={valor}
+                  ligado={filtro === valor}
+                  contagem={valor === "todas" ? propostas.length : null}
+                  onClick={() => setFiltro(valor)}
                 >
-                  <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px] max-md:p-0 max-md:text-xs">
-                    {p.numero !== null && p.ano !== null
-                      ? `${String(p.numero).padStart(4, "0")}/${p.ano} v${p.versao}`
-                      : t("Rascunho")}
-                  </td>
-                  <td className="px-4 py-3 max-md:order-first max-md:basis-full max-md:p-0">
-                    <Link
-                      href={`/app/proposals/${p.id}`}
-                      className="font-semibold underline-offset-4 hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
-                    >
-                      {p.titulo}
-                    </Link>
-                  </td>
-                  <td className="px-4 py-3 max-md:p-0 max-md:text-xs">
-                    {aguardaRevisao(p) ? (
-                      <Badge variant="neutral" className="border-transparent bg-ouro-fundo text-ouro-texto">
-                        {t("Aguardando revisão")}
-                      </Badge>
-                    ) : (
-                      <Badge variant={VARIANTE_DO_STATUS[p.status]}>{statusLabels[p.status]}</Badge>
-                    )}
-                  </td>
-                  <td className="whitespace-nowrap px-4 py-3 text-right font-semibold tabular-nums max-md:p-0 max-md:text-xs">
-                    {formatCents(p.total_cents, p.moeda)}
-                  </td>
-                </tr>
+                  {rotulo}
+                </Chip>
               ))}
-            </tbody>
-          </table>
-        </div>
+            </div>
+          </div>
+
+          <div className="overflow-x-auto rounded-md border border-border bg-surface">
+            <table className="w-full text-sm max-lg:block">
+              <thead className="max-lg:hidden">
+                <tr className="border-b border-border text-left text-xs text-text-muted">
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("Número")}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("Título")}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("Status")}</th>
+                  <th scope="col" className="px-4 py-2.5 text-right font-semibold">{t("Valor")}</th>
+                  <th scope="col" className="px-4 py-2.5 font-semibold">{t("Atualizada")}</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-border max-lg:block">
+                {visiveis.length === 0 ? (
+                  <tr className="max-lg:block">
+                    <td colSpan={5} className="px-4 py-6 text-center text-text-muted max-lg:block">
+                      {t("Nenhuma proposta com este filtro.")}
+                    </td>
+                  </tr>
+                ) : (
+                  visiveis.map((p) => {
+                    const numero = numeroDaProposta(p);
+                    return (
+                      <tr
+                        key={p.id}
+                        className="max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:px-3 max-lg:py-2"
+                      >
+                        <td className="whitespace-nowrap px-4 py-3 font-mono text-[13px] max-lg:p-0 max-lg:text-xs">
+                          {numero ?? <span className="text-text-subtle">—</span>}
+                        </td>
+                        <td className="px-4 py-3 max-lg:order-first max-lg:basis-full max-lg:p-0">
+                          <Link
+                            href={`/app/proposals/${p.id}`}
+                            className="font-semibold underline-offset-4 hover:underline max-lg:flex max-lg:min-h-11 max-lg:items-center"
+                          >
+                            {p.titulo}
+                          </Link>
+                          {p.cliente?.name ? (
+                            <div className="text-[13px] text-text-muted">{p.cliente.name}</div>
+                          ) : null}
+                        </td>
+                        <td className="px-4 py-3 max-lg:p-0 max-lg:text-xs">{etiqueta(p)}</td>
+                        <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums max-lg:p-0 max-lg:text-xs">
+                          {formatCentsSemCentavos(p.total_cents, p.moeda)}
+                        </td>
+                        <td className="whitespace-nowrap px-4 py-3 text-[13px] text-text-muted max-lg:p-0 max-lg:text-xs">
+                          {atualizada(p)}
+                        </td>
+                      </tr>
+                    );
+                  })
+                )}
+              </tbody>
+            </table>
+          </div>
         </>
       )}
     </div>

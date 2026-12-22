@@ -48,9 +48,16 @@ function open(locale = "pt-BR") {
       </QueryClientProvider>
     </IdiomaProvider>,
   );
-  return screen.findByLabelText(
-    locale === "es" ? "Motivo de cancelación" : "Motivo do cancelamento",
-  );
+  // O cancelamento mora no rodapé do modal (fidelidade 22/12): "Cancelar
+  // horário" abre o motivo, e o resto do fluxo é o mesmo.
+  return screen
+    .findByTestId("abrir-cancelamento")
+    .then((botao) => {
+      fireEvent.click(botao);
+      return screen.findByLabelText(
+        locale === "es" ? "Motivo de cancelación" : "Motivo do cancelamento",
+      );
+    });
 }
 it.each([
   {

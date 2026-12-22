@@ -15,6 +15,12 @@ import {
   type TipoRow,
 } from "@/app/app/settings/tenant/agenda/_client";
 
+/** Editar mora no menu "⋯" da linha (fidelidade ao protótipo, 22/12). */
+async function abrirEdicao() {
+  await userEvent.click(screen.getByRole("button", { name: "Ações do tipo" }));
+  await userEvent.click(await screen.findByTestId(`editar-${ID}`));
+}
+
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -67,7 +73,7 @@ describe("edição do tipo — lembretes dinâmicos", () => {
       />,
     );
 
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     const nome = screen.getByTestId(`editar-nome-${ID}`);
     const minutos = screen.getByTestId(`editar-lembrete-minutos-${ID}`);
@@ -95,7 +101,7 @@ describe("edição do tipo — lembretes dinâmicos", () => {
       />,
     );
 
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     expect(screen.getByTestId(`editar-lembrete-texto-${ID}`)).toHaveValue("Amanhã tem");
     expect(screen.getByTestId(`editar-lembrete-texto-${ID}-1`)).toHaveValue("Falta pouco");

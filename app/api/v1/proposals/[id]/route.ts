@@ -46,7 +46,10 @@ export async function GET(req: NextRequest, ctx: Ctx): Promise<Response> {
   const supabase = authz.supabase;
   const { data: proposta, error: propostaError } = await supabase
     .from("crm_proposals")
-    .select("*")
+    // `cliente` é o nome do contato, no sub do cabeçalho do editor
+    // (protótipo #/propostas/p2: "Cliente · nº 2026-148"); `mensagem` diz se o
+    // cliente leu a proposta no WhatsApp (etiqueta "Vista pelo cliente").
+    .select("*, cliente:contacts(name), mensagem:messages(status)")
     .eq("organization_id", authz.organizationId)
     .eq("id", id)
     .maybeSingle();

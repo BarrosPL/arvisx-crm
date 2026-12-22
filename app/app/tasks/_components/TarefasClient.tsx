@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/select";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowsClockwise, CalendarBlank, Kanban, ListChecks, Plus, Stack } from "@/lib/ui/icons";
+import { ArrowsClockwise, Plus, Stack } from "@/lib/ui/icons";
+import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
 import { useTasks } from "@/hooks/tasks/useTasks";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
@@ -195,20 +196,20 @@ export function TarefasClient({
   }
 
   return (
-    <div className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6 lg:px-10 lg:py-8">
+    <div className="flex w-full flex-col gap-4 lg:gap-6">
       {/* Cabeçalho do protótipo: título e frase à esquerda; Planos de tarefa,
           Atualizar (só o ícone) e Nova tarefa à direita. */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
+        <div className="min-w-[240px] flex-1">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tarefas")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
             {t(
-              "O que ficou combinado, com prazo. Tarefa presa a um negócio aparece na linha do tempo dele.",
+              "O que ficou combinado, com prazo. Tarefa presa a um lead aparece na linha do tempo dele.",
             )}
           </p>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
           <Button variant="outline" asChild>
             <Link href="/app/tasks/planos">
               <Stack size={16} aria-hidden />
@@ -239,19 +240,18 @@ export function TarefasClient({
           390px nenhum dos dois cabe, e no celular fica a lista. Os três
           modos entram e saem juntos porque a régua é a MESMA `md` — um
           botão visível sem a visão correspondente prenderia a tela. */}
-      <div className="hidden items-end gap-1 border-b border-border md:flex">
+      <div className="hidden items-end gap-1 border-b border-border lg:flex">
         <button
           type="button"
           onClick={() => setModo("lista")}
           aria-pressed={modo === "lista"}
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "lista"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <ListChecks size={14} aria-hidden />
           {t("Lista")}
         </button>
         <button
@@ -259,13 +259,12 @@ export function TarefasClient({
           onClick={() => setModo("calendario")}
           aria-pressed={modo === "calendario"}
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "calendario"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <CalendarBlank size={14} aria-hidden />
           {t("Calendário")}
         </button>
         <button
@@ -274,13 +273,12 @@ export function TarefasClient({
           aria-pressed={modo === "quadro"}
           data-testid="tarefas-modo-quadro"
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "quadro"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <Kanban size={14} aria-hidden />
           {t("Quadro")}
         </button>
         <button
@@ -289,27 +287,39 @@ export function TarefasClient({
           aria-pressed={modo === "cards"}
           data-testid="tarefas-modo-cards"
           className={cn(
-            "-mb-px flex min-h-11 items-center gap-1.5 border-b-2 px-3 text-sm font-semibold transition-colors",
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
             modo === "cards"
-              ? "border-ouro text-text"
+              ? "border-text text-text"
               : "border-transparent text-text-muted hover:text-text",
           )}
         >
-          <Stack size={14} aria-hidden />
           {t("Por card")}
         </button>
       </div>
 
-      {/* Filtros na ordem do protótipo: Responsável, Situação, Setor, Funil. */}
+      {/* Filtros na ordem do protótipo: os chips Todos / Minhas / Sem
+          responsável, o seletor de responsável, Situação, Setor, Funil. Os
+          chips e o seletor mexem no MESMO filtro. */}
       <div className="flex flex-wrap items-center gap-2">
+        <div role="group" aria-label={t("Responsável")} className="flex flex-wrap items-center gap-2">
+          <Chip ligado={responsavel === "todos"} onClick={() => mudarResponsavel("todos")}>
+            {t("Todos")}
+          </Chip>
+          <Chip ligado={responsavel === "eu"} onClick={() => mudarResponsavel("eu")}>
+            {t("Minhas")}
+          </Chip>
+          <Chip ligado={responsavel === "ninguem"} onClick={() => mudarResponsavel("ninguem")}>
+            {t("Sem responsável")}
+          </Chip>
+        </div>
         <Select value={responsavel} onValueChange={(v) => mudarResponsavel(v as FiltroDeResponsavel)}>
-          <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[168px] text-xs lg:h-9" data-testid="tarefas-filtro-responsavel">
+          <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[180px] text-sm lg:h-9" data-testid="tarefas-filtro-responsavel">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
             {/* Com o recorte do banco, os colegas não aparecem: a lista de
                 um colega viria só com o que esta pessoa criou para ele. */}
-            <SelectItem value="todos">{t("Todos")}</SelectItem>
+            <SelectItem value="todos">{t("Responsável: todos")}</SelectItem>
             <SelectItem value="eu">{t("Minhas")}</SelectItem>
             {!escopoProprio &&
               (membros ?? [])
@@ -330,7 +340,7 @@ export function TarefasClient({
           >
             <SelectTrigger
               aria-label={t("Situação")}
-              className="h-11 w-[168px] text-xs lg:h-9"
+              className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm"
               data-testid="tarefas-filtro-situacao"
             >
               <SelectValue />
@@ -352,7 +362,7 @@ export function TarefasClient({
           >
             <SelectTrigger
               aria-label={t("Setor")}
-              className="h-11 w-[168px] text-xs lg:h-9"
+              className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm"
               data-testid="tarefas-filtro-setor"
             >
               <SelectValue placeholder={t("Todos os setores")} />
@@ -371,7 +381,7 @@ export function TarefasClient({
         {/* Com um funil só não há o que escolher: o seletor aparece quando há dois ou mais. */}
         {funis.length > 1 && (
           <Select value={funil} onValueChange={setFunil}>
-            <SelectTrigger aria-label={t("Funil")} className="h-11 w-[168px] text-xs lg:h-9" data-testid="tarefas-filtro-funil">
+            <SelectTrigger aria-label={t("Funil")} className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm" data-testid="tarefas-filtro-funil">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -417,7 +427,7 @@ export function TarefasClient({
           {/* O QUADRO: no celular continua a lista — as colunas têm 320px e a
               régua é a mesma `md` do seletor. */}
           {modo === "quadro" && (
-            <div data-testid="tarefas-quadro-wrap" className="hidden md:block">
+            <div data-testid="tarefas-quadro-wrap" className="hidden lg:block">
               <QuadroDeTarefas
                 podeEditar={podeEditar}
                 // A situação NÃO vai: no quadro as colunas são as situações.
@@ -433,7 +443,7 @@ export function TarefasClient({
             </div>
           )}
           {modo === "calendario" && (
-            <div data-testid="tarefas-calendario" className="hidden md:block">
+            <div data-testid="tarefas-calendario" className="hidden lg:block">
               <CalendarioDeTarefas
                 tarefas={tarefas}
                 podeEditar={podeEditar}
@@ -447,11 +457,11 @@ export function TarefasClient({
               própria leitura (`/api/v1/tasks/checklists`), porque a lista de
               tarefas não sabe a ordem do plano. */}
           {modo === "cards" && (
-            <div data-testid="tarefas-checklists" className="hidden md:block">
+            <div data-testid="tarefas-checklists" className="hidden lg:block">
               <ChecklistsPorCard podeEditar={podeEditar} aoMudarItem={() => void recarregar()} />
             </div>
           )}
-          <div data-testid="tarefas-lista" className={cn(modo !== "lista" && "md:hidden")}>
+          <div data-testid="tarefas-lista" className={cn(modo !== "lista" && "lg:hidden")}>
             <ListaDeTarefas
               tarefas={tarefas}
               podeEditar={podeEditar}

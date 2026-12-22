@@ -11,6 +11,7 @@ const showApiError = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
+vi.mock("@/components/area/ConfigurarDaArea", () => ({ CONFIGURAR_PROPOSTAS: [], ConfigurarDaArea: () => null }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError }));
 
 const negocio = (id: string, title: string) => ({
@@ -115,11 +116,10 @@ describe("Nova proposta", () => {
     expect(screen.queryByRole("button", { name: "Descartar e criar novo" })).not.toBeInTheDocument();
   });
 
-  it("explica no topo de quem é a proposta, que cabe vários itens e como ela chega", () => {
+  it("como o protótipo: sem o quadro 'Como funciona'; a dica do lead diz a quem a proposta fica ligada", () => {
     montar();
-    expect(screen.getByText("Cada proposta é de um negócio do funil, ou seja, de um cliente.")).toBeInTheDocument();
-    expect(screen.getByText("Ela pode ter vários itens, e o total é somado no fim.")).toBeInTheDocument();
-    expect(screen.getByText("Sai como PDF pelo WhatsApp, na conversa com o cliente.")).toBeInTheDocument();
+    expect(screen.queryByText("Como funciona")).not.toBeInTheDocument();
+    expect(screen.getByText("A proposta será vinculada ao lead e ao contato correspondente.")).toBeInTheDocument();
   });
 
   it("sem negócio no funil: diz o que fazer e leva aos funis", () => {

@@ -43,7 +43,12 @@ export async function GET(req: NextRequest): Promise<Response> {
   const leadId = req.nextUrl.searchParams.get("lead_id");
   let q = supabase
     .from("crm_proposals")
-    .select("id, lead_id, titulo, status, total_cents, moeda, numero, ano, versao, valid_until, created_at, drafted_by_agent_id")
+    // A tela da lista (protótipo #/propostas) mostra o cliente sob o título, a
+    // coluna "Atualizada" e os números "Abertas pelo cliente" (a mensagem da
+    // proposta foi lida no WhatsApp) e "Aceitas no mês" (data da decisão).
+    .select(
+      "id, lead_id, titulo, status, total_cents, moeda, numero, ano, versao, valid_until, created_at, updated_at, decided_at, sent_at, drafted_by_agent_id, cliente:contacts(name), mensagem:messages(status)",
+    )
     .eq("organization_id", authz.organizationId)
     .order("created_at", { ascending: false })
     .limit(500);

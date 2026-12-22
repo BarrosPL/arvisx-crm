@@ -4,7 +4,7 @@
  *
  * `lib/agenda/rascunho-do-aviso-de-agendamento.test.ts` prova a REGRA
  * (`mudarRascunhoDoAviso` zera o grupo quando a conexão muda). Este arquivo
- * prova a FIAÇÃO: que o switch "usar o mesmo número do aviso de caso" passa
+ * prova a FIAÇÃO: que a caixa "usar o mesmo número do aviso de caso" passa
  * pela regra, e que o grupo que vai no PUT é o que a regra deixou. Se alguém
  * voltar o handler para `setRascunho((r) => ({ ...r, usaNumeroDoCaso: v }))`,
  * a regra continua verde e só este arquivo reprova.
@@ -97,7 +97,7 @@ describe("o grupo do aviso acompanha a conexão que envia", () => {
 
   it("ligar 'usar o mesmo número do aviso de caso' troca a conexão e o PUT sai sem o grupo da conexão anterior", async () => {
     montar();
-    fireEvent.click(screen.getByRole("switch", { name: "Usar o mesmo número do aviso de caso" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Usar o mesmo número do aviso de caso" }));
     // A lista de grupos passa a ser pedida para a conexão do caso.
     expect(grupos).toHaveBeenLastCalledWith(CONEXAO_DO_CASO);
 
@@ -111,7 +111,7 @@ describe("o grupo do aviso acompanha a conexão que envia", () => {
 
   it("o grupo de outra conexão não aparece como 'Grupo salvo' depois da troca", () => {
     montar();
-    fireEvent.click(screen.getByRole("switch", { name: "Usar o mesmo número do aviso de caso" }));
+    fireEvent.click(screen.getByRole("checkbox", { name: "Usar o mesmo número do aviso de caso" }));
     expect(screen.queryByText("Grupo salvo")).toBeNull();
   });
 });

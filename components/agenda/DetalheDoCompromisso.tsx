@@ -7,8 +7,9 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { EnvelopeSimple, House, Phone, User, WhatsappLogo } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
@@ -58,6 +59,13 @@ type Detalhe = {
     cancel_reason: string | null;
   } | null;
   evidence_messages: Array<{ id: string; body: string | null; sent_at: string }>;
+  /** O contato, para os atalhos da equipe (ligar, conversa, e-mail). */
+  contato?: { nome: string | null; telefone: string | null; email: string | null } | null;
+  /**
+   * O último lembrete que SAIU de verdade (mensagem de saída do cron com status
+   * enviado/entregue/lido). Ausente = a faixa não aparece.
+   */
+  lembrete_enviado?: { sent_at: string; status: string } | null;
 };
 const RESULTS: Record<string, string> = {
   started: "Recuperação iniciada",
@@ -81,6 +89,8 @@ export function DetalheDoCompromisso({
   const qc = useQueryClient();
   const [evidence, setEvidence] = useState("");
   const [reason, setReason] = useState("");
+  /** O rodapé abre o motivo do cancelamento (protótipo: "Cancelar horário" no `.modal__foot`). */
+  const [cancelando, setCancelando] = useState(false);
   const [draftRevision, setDraftRevision] = useState<number | null>(null);
   const [conflict, setConflict] = useState(false);
   const [equipe, setEquipe] = useState<string[] | null>(null);
@@ -149,36 +159,23 @@ export function DetalheDoCompromisso({
     if (a && !staleDraft) mutation.mutate({ revision: draftRevision ?? a.revision, patch });
   }
   return (
-    <Sheet
+    // Protótipo (`e3` da Agenda): o detalhe abre num modal sobre a grade, não
+    // numa gaveta. Título 18px e o horário logo abaixo.
+    <Dialog
       open={!!id}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <SheetContent className="overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>{a?.title ?? t("Compromisso")}</SheetTitle>
-        </SheetHeader>
-        {a?.outlook_sync ? (
-          <SincronizacaoDoOutlook key={a.id} sync={a.outlook_sync} />
-        ) : (
-          a?.google_sync && (
-          <SincronizacaoDoCompromisso
-            key={a.id}
-            id={a.id}
-            sync={a.google_sync}
-            onSaved={() => void query.refetch()}
-          />
-          )
-        )}
-        {a?.meeting && (
-          <MeetDoCompromisso
-            id={a.id}
-            revision={a.google_sync?.revision ?? String(a.revision)}
-            meeting={a.meeting}
-            onSaved={() => void query.refetch()}
-          />
-        )}
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto" data-testid="detalhe-do-compromisso">
+        <DialogHeader className="pr-10 text-left">
+          <DialogTitle className="font-display text-lg leading-[1.25] font-[650]">{a?.title ?? t("Compromisso")}</DialogTitle>
+          {a && formatoDeData ? (
+            <p data-testid="compromisso-horario" className="text-sm text-text-muted">
+              {formatoDeData.formatRange(new Date(a.starts_at), new Date(a.ends_at))}
+            </p>
+          ) : null}
+        </DialogHeader>
         {query.isPending ? (
           <p>{t("Carregando…")}</p>
         ) : query.isError ? (
@@ -187,14 +184,86 @@ export function DetalheDoCompromisso({
             <Button onClick={() => void query.refetch()}>{t("Tentar novamente")}</Button>
           </div>
         ) : a && formatoDeData ? (
-          <div className="mt-5 space-y-5">
-            <p data-testid="compromisso-horario">
-              {formatoDeData.formatRange(new Date(a.starts_at), new Date(a.ends_at))}
-            </p>
-            {rotuloDoLocal(a.location_kind, a.location_details) ? (
-              <p data-testid="compromisso-local">
-                {rotuloDoLocal(a.location_kind, a.location_details)}
-              </p>
+          <div className="space-y-4 text-sm">
+            {/*
+              As linhas com ícone do protótipo (`e3`, `.kv`): quem é o cliente,
+              com "Ver contato" e os atalhos da EQUIPE — ligar, abrir a conversa,
+              escrever e-mail —, e onde acontece. Atalho só aparece com o dado:
+              sem telefone não há "Ligar", sem conversa não há WhatsApp.
+            */}
+            {a.contact_id || rotuloDoLocal(a.location_kind, a.location_details) ? (
+              <div className="grid grid-cols-[18px_minmax(0,1fr)] items-center gap-x-3 gap-y-2">
+                {a.contact_id ? (
+                  <>
+                    <User size={18} aria-hidden className="text-text-subtle" />
+                    <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1" data-testid="compromisso-contato">
+                      <span className="min-w-0 truncate">
+                        {a.contato?.nome ? <>{a.contato.nome} · </> : null}
+                        <Link href={`/app/contacts/${a.contact_id}`} className="font-semibold text-ouro-texto underline-offset-2 hover:underline">
+                          {t("Ver contato")}
+                        </Link>
+                      </span>
+                      <span className="ml-auto flex items-center gap-1">
+                        {a.contato?.telefone ? (
+                          <a
+                            href={`tel:${a.contato.telefone}`}
+                            aria-label={t("Ligar para o cliente")}
+                            title={t("Ligar para o cliente")}
+                            data-testid="contato-ligar"
+                            className="inline-flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-muted hover:text-text"
+                          >
+                            <Phone size={16} aria-hidden />
+                          </a>
+                        ) : null}
+                        {a.conversation_id ? (
+                          <Link
+                            href={`/app/inbox?id=${a.conversation_id}`}
+                            aria-label={t("Abrir a conversa")}
+                            title={t("Abrir a conversa")}
+                            data-testid="contato-conversa"
+                            className="inline-flex size-8 items-center justify-center rounded-md hover:bg-muted"
+                          >
+                            <WhatsappLogo size={16} weight="fill" aria-hidden className="text-[#25D366]" />
+                          </Link>
+                        ) : null}
+                        {a.contato?.email ? (
+                          <a
+                            href={`mailto:${a.contato.email}`}
+                            aria-label={t("Escrever e-mail")}
+                            title={t("Escrever e-mail")}
+                            data-testid="contato-email"
+                            className="inline-flex size-8 items-center justify-center rounded-md text-text-muted hover:bg-muted hover:text-text"
+                          >
+                            <EnvelopeSimple size={16} aria-hidden />
+                          </a>
+                        ) : null}
+                      </span>
+                    </div>
+                  </>
+                ) : null}
+                {rotuloDoLocal(a.location_kind, a.location_details) ? (
+                  <>
+                    <House size={18} aria-hidden className="text-text-subtle" />
+                    <p data-testid="compromisso-local">
+                      {rotuloDoLocal(a.location_kind, a.location_details)}
+                    </p>
+                  </>
+                ) : null}
+              </div>
+            ) : null}
+            {a.lembrete_enviado ? (
+              // A faixa do protótipo ("Confirmação enviada…"), dita pelo que o app
+              // faz: o LEMBRETE do tipo, e só com a mensagem enviada de verdade.
+              <div
+                data-testid="lembrete-enviado"
+                role="status"
+                className="flex items-start gap-3 rounded-md border border-ouro-linha bg-ouro-fundo px-3.5 py-3 text-[13px]"
+              >
+                <WhatsappLogo size={18} weight="fill" aria-hidden className="mt-px shrink-0 text-[#25D366]" />
+                <p>
+                  {t("Lembrete enviado ao cliente em")} {formatoDeData.format(new Date(a.lembrete_enviado.sent_at))}.
+                </p>
+              </div>
             ) : null}
             {(() => {
               const spaceName = Array.isArray(a.calendar_resources)
@@ -250,11 +319,7 @@ export function DetalheDoCompromisso({
                 onSalvar={(ids) => decide({ responsible_user_ids: ids })}
               />
             ) : null}
-            {a.contact_id ? (
-              <Link href={`/app/contacts/${a.contact_id}`} className="underline">
-                {t("Ver contato")}
-              </Link>
-            ) : (
+            {a.contact_id ? null : (
               <p>{t("Compromisso pessoal, sem cliente vinculado.")}</p>
             )}
             {a.outcome_recorded_at ? (
@@ -405,29 +470,85 @@ export function DetalheDoCompromisso({
                     {t("Lembrar em uma hora")}
                   </Button>
                 ) : null}
-                <label className="block">
-                  {t("Motivo do cancelamento")}
-                  <input
-                    className="mt-2 w-full rounded-md border bg-surface p-2"
-                    value={reason}
-                    onChange={(e) => {
-                      beginDraft();
-                      setReason(e.target.value);
-                    }}
-                  />
-                </label>
-                <Button
-                  variant="outline"
-                  disabled={!reason.trim() || cancel.isPending || staleDraft}
-                  onClick={() => cancel.mutate({ revision: draftRevision ?? a.revision, reason })}
-                >
-                  {t("Cancelar agendamento")}
-                </Button>
               </div>
             ) : null}
           </div>
         ) : null}
-      </SheetContent>
-    </Sheet>
+        {/* Como o protótipo (`e3`): Meet e a sincronização vêm DEPOIS do
+            contato, da presença e de quem conduz — no fim do modal. */}
+        {a?.meeting && (
+          <MeetDoCompromisso
+            id={a.id}
+            revision={a.google_sync?.revision ?? String(a.revision)}
+            meeting={a.meeting}
+            onSaved={() => void query.refetch()}
+          />
+        )}
+        {a?.outlook_sync ? (
+          <SincronizacaoDoOutlook key={a.id} sync={a.outlook_sync} />
+        ) : (
+          a?.google_sync && (
+          <SincronizacaoDoCompromisso
+            key={a.id}
+            id={a.id}
+            sync={a.google_sync}
+            onSaved={() => void query.refetch()}
+          />
+          )
+        )}
+        {/*
+          RODAPÉ DO MODAL, como o protótipo (`e3`, `.modal__foot`): "Cancelar
+          horário" em vermelho. A função é a mesma de antes — pede o motivo e só
+          cancela com ele preenchido —, só mudou de lugar.
+        */}
+        {a && podeEditar && a.status !== "cancelled" ? (
+          <div
+            data-testid="rodape-do-compromisso"
+            className="-mx-5 -mb-5 flex flex-col gap-3 border-t border-border px-5 py-4"
+          >
+            {cancelando ? (
+              <label className="block text-sm">
+                {t("Motivo do cancelamento")}
+                <input
+                  className="mt-2 w-full rounded-md border bg-surface p-2"
+                  value={reason}
+                  autoFocus
+                  onChange={(e) => {
+                    beginDraft();
+                    setReason(e.target.value);
+                  }}
+                />
+              </label>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {cancelando ? (
+                <>
+                  <Button
+                    variant="outline"
+                    className="text-destructive"
+                    disabled={!reason.trim() || cancel.isPending || staleDraft}
+                    onClick={() => cancel.mutate({ revision: draftRevision ?? a.revision, reason })}
+                  >
+                    {t("Cancelar agendamento")}
+                  </Button>
+                  <Button variant="ghost" onClick={() => { setCancelando(false); setReason(""); }}>
+                    {t("Voltar")}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="outline"
+                  className="text-destructive"
+                  data-testid="abrir-cancelamento"
+                  onClick={() => setCancelando(true)}
+                >
+                  {t("Cancelar horário")}
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : null}
+      </DialogContent>
+    </Dialog>
   );
 }

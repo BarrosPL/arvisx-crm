@@ -349,6 +349,19 @@ export function formatCents(cents: number, moeda: string): string {
 }
 
 /**
+ * `formatCents` sem as casas decimais: "R$ 205.500" em vez de "R$ 205.500,00".
+ * Mesma régua de `formatCents` (unidades menores da moeda). É o formato dos
+ * números e da lista de Propostas no protótipo aprovado.
+ */
+export function formatCentsSemCentavos(cents: number, moeda: string): string {
+  try {
+    return formatadorSemCentavosDa(moeda).format((cents ?? 0) / 10 ** casasDaMoeda(moeda));
+  } catch {
+    return `${moeda || "?"} ${Math.round((cents ?? 0) / 100)}`;
+  }
+}
+
+/**
  * O VALOR DE UM NEGÓCIO (`crm_leads.value_cents`), escrito na moeda dele.
  *
  * ⚠️ DUAS RÉGUAS DE `_cents` CONVIVEM, e esta função é a ponte entre elas.

@@ -4,7 +4,20 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { ArrowClockwise, DotsThree, PencilSimple, Sparkle, Trash, X } from "@phosphor-icons/react";
+
+import { CONFIGURAR_PROPOSTAS } from "@/components/area/ConfigurarDaArea";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
+import { Aviso } from "@/components/ui/aviso";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -21,7 +34,7 @@ interface ModeloListado {
 }
 
 const ROTULO_DA_ORIGEM: Record<ModeloListado["origem"], string> = {
-  plataforma: "Da plataforma",
+  plataforma: "Plataforma",
   personalizado: "Personalizado",
   empresa: "Da empresa",
 };
@@ -40,6 +53,8 @@ export function ModelosDeProposta() {
   const [recarga, setRecarga] = useState(0);
   const [mensagem, setMensagem] = useState<string | null>(null);
   const [propostasDesligadas, setPropostasDesligadas] = useState(false);
+  const [novoAberto, setNovoAberto] = useState(false);
+  const [uploadAberto, setUploadAberto] = useState(false);
   const arquivo = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -125,126 +140,232 @@ export function ModelosDeProposta() {
 
   if (propostasDesligadas) {
     return (
-      <div className="mx-auto w-full max-w-3xl space-y-3 p-6">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Modelos de proposta")}</h1>
-        <p>
+      <div className="w-full space-y-4 lg:space-y-6">
+      <CabecalhoDeConfigurar
+        titulo={t("Modelos de proposta")}
+        area={t("Propostas")}
+        voltarHref="/app/proposals"
+        itens={CONFIGURAR_PROPOSTAS}
+        atual="/app/settings/tenant/proposals/modelos"
+      />
+        <Aviso
+          tipo="warning"
+          acoes={
+            <Button asChild variant="outline" size="sm">
+              <Link href="/app/settings/tenant/proposals">{t("Ir para Configurações › Propostas")}</Link>
+            </Button>
+          }
+        >
           {t("As propostas estão desligadas para esta organização. Para editar os modelos, ligue as propostas em Configurações › Propostas e salve.")}
-        </p>
-        <Button asChild variant="outline">
-          <Link href="/app/settings/tenant/proposals">{t("Ir para Configurações › Propostas")}</Link>
-        </Button>
+        </Aviso>
       </div>
     );
   }
 
   if (!modelos) return <div className="p-6">{t("Carregando…")}</div>;
 
+  async function criarEmBranco() {
+    await acao(async () => {
+      const res = await apiClient.post<ApiSuccess<{ slug: string }>>("/api/v1/settings/proposal-templates", { acao: "novo", nome: nomeNovo.trim() });
+      setNovoAberto(false);
+      router.push(`/app/settings/tenant/proposals/modelos/${res.data.slug}`);
+    });
+  }
+
+  function confirmarERemover(m: ModeloListado) {
+    const pergunta = m.origem === "personalizado"
+      ? t("Voltar ao modelo da plataforma? As mudanças da empresa deixam de valer nas próximas propostas.")
+      : t("Remover este modelo? As propostas já enviadas não mudam.");
+    if (window.confirm(pergunta)) void acao(() => apiClient.delete(`/api/v1/settings/proposal-templates/${m.slug}`));
+  }
+
+  // Protótipo #/propostas/configurar/modelos: topo do "Configurar", a linha
+  // "Modelos de proposta" com Novo modelo em branco e Criar a partir da
+  // proposta que já uso (cada um num modal pequeno), a tabela Modelo / Origem /
+  // Em uso com as ações no "⋯", e o aviso informativo embaixo.
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Modelos de proposta")}</h1>
+    <div className="w-full space-y-4 lg:space-y-6">
+      <CabecalhoDeConfigurar
+        titulo={t("Modelos de proposta")}
+        area={t("Propostas")}
+        voltarHref="/app/proposals"
+        itens={CONFIGURAR_PROPOSTAS}
+        atual="/app/settings/tenant/proposals/modelos"
+      />
 
       {salvo && !faixaFechada ? (
-        <p role="status" className="flex items-center justify-between gap-2 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-800">
-          <span>{t("Modelo «{nome}» salvo.").replace("{nome}", salvo)}</span>
-          <button type="button" aria-label={t("Fechar")} onClick={() => setFaixaFechada(true)} className="rounded-md px-2 py-0.5 hover:bg-green-100">
-            ×
-          </button>
-        </p>
-      ) : null}
-
-      <section className="space-y-2 rounded-lg border p-4">
-        <h2 className="font-medium">{t("Criar a partir da proposta que a empresa já usa")}</h2>
-        <p className="text-sm text-muted-foreground">
-          {t("Envie um PDF, .md ou .txt de até 5 MB. A IA divide em seções, troca por campos o que muda de um cliente e de um projeto para outro, e você revisa antes de salvar.")}
-        </p>
-        <input
-          ref={arquivo}
-          type="file"
-          accept=".pdf,.md,.txt,application/pdf,text/plain,text/markdown"
-          aria-label={t("Arquivo da proposta")}
-          disabled={ocupado}
-          onChange={(e) => {
-            const f = e.target.files?.[0];
-            if (f) void importar(f);
-            e.target.value = "";
-          }}
-        />
-        {ocupado && andamento ? <p role="status" className="text-sm text-muted-foreground">{andamento}</p> : null}
-        {mensagem ? <p role="alert" className="text-sm text-red-700">{mensagem}</p> : null}
-      </section>
-
-      <section className="flex flex-col gap-2 sm:flex-row sm:items-end">
-        <label className="flex-1 space-y-1">
-          <span className="text-sm font-medium">{t("Novo modelo em branco")}</span>
-          <Input value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} placeholder={t("Ex.: Locação por temporada")} />
-        </label>
-        <Button
-          disabled={ocupado || nomeNovo.trim().length < 2}
-          onClick={() =>
-            acao(async () => {
-              const res = await apiClient.post<ApiSuccess<{ slug: string }>>("/api/v1/settings/proposal-templates", { acao: "novo", nome: nomeNovo.trim() });
-              router.push(`/app/settings/tenant/proposals/modelos/${res.data.slug}`);
-            })
+        <Aviso
+          tipo="success"
+          role="status"
+          acoes={
+            <Button type="button" size="sm" variant="ghost" onClick={() => setFaixaFechada(true)}>
+              {t("Fechar")}
+            </Button>
           }
         >
-          {t("Criar")}
-        </Button>
-      </section>
+          {t("Modelo «{nome}» salvo.").replace("{nome}", salvo)}
+        </Aviso>
+      ) : null}
 
-      <ul className="divide-y rounded-lg border">
-        {modelos.map((m) => (
-          <li key={m.slug} className="flex flex-wrap items-center justify-between gap-2 p-3">
-            <div>
-              <div className="font-medium">{m.nome}</div>
-              <div className="text-xs text-muted-foreground">
-                {t(ROTULO_DA_ORIGEM[m.origem])} · {m.secoes} {t("seções")}
-              </div>
-              {m.oculto ? (
-                <div className="text-xs text-muted-foreground">
-                  {t("Desligado — não aparece para a IA nem no seletor")}
-                </div>
-              ) : null}
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {(m.origem === "plataforma" || m.origem === "personalizado") && (
-                <Button size="sm" variant="outline" disabled={ocupado}
-                  onClick={() => acao(() =>
-                    apiClient.post("/api/v1/settings/proposal-templates", {
-                      acao: m.oculto ? "mostrar" : "ocultar",
-                      slug: m.slug,
-                    }),
-                  )}>
-                  {m.oculto ? t("Usar") : t("Não usar")}
-                </Button>
-              )}
-              {m.origem === "plataforma" ? (
-                <Button size="sm" variant="outline" disabled={ocupado}
-                  onClick={() => acao(async () => {
-                    await apiClient.post("/api/v1/settings/proposal-templates", { acao: "personalizar", base_slug: m.slug });
-                    router.push(`/app/settings/tenant/proposals/modelos/${m.slug}`);
-                  })}>
-                  {t("Personalizar")}
-                </Button>
-              ) : (
-                <>
-                  <Button size="sm" variant="outline" asChild>
-                    <Link href={`/app/settings/tenant/proposals/modelos/${m.slug}`}>{t("Editar")}</Link>
-                  </Button>
-                  <Button size="sm" variant="ghost" disabled={ocupado}
-                    onClick={() => {
-                      const pergunta = m.origem === "personalizado"
-                        ? t("Voltar ao modelo da plataforma? As mudanças da empresa deixam de valer nas próximas propostas.")
-                        : t("Remover este modelo? As propostas já enviadas não mudam.");
-                      if (window.confirm(pergunta)) void acao(() => apiClient.delete(`/api/v1/settings/proposal-templates/${m.slug}`));
-                    }}>
-                    {m.origem === "personalizado" ? t("Voltar ao modelo da plataforma") : t("Remover")}
-                  </Button>
-                </>
-              )}
-            </div>
-          </li>
-        ))}
-      </ul>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h2 className="font-display text-lg font-semibold">{t("Modelos de proposta")}</h2>
+        <Button variant="outline" disabled={ocupado} onClick={() => setNovoAberto(true)}>
+          {t("Novo modelo em branco")}
+        </Button>
+        <Button disabled={ocupado} onClick={() => setUploadAberto(true)}>
+          <Sparkle size={16} aria-hidden />
+          {t("Criar a partir da proposta que já uso")}
+        </Button>
+      </div>
+
+      {ocupado && andamento ? <p role="status" className="text-sm text-muted-foreground">{andamento}</p> : null}
+      {mensagem ? <p role="alert" className="text-sm text-error-fg">{mensagem}</p> : null}
+
+      <div className="overflow-x-auto rounded-md border border-border bg-surface">
+        <table className="w-full text-sm">
+          <thead>
+            <tr className="border-b border-border text-left text-xs text-text-muted">
+              <th scope="col" className="px-4 py-2.5 font-semibold">{t("Modelo")}</th>
+              <th scope="col" className="px-4 py-2.5 font-semibold">{t("Origem")}</th>
+              <th scope="col" className="px-4 py-2.5 font-semibold">{t("Em uso")}</th>
+              <th scope="col" className="w-12 px-4 py-2.5"><span className="sr-only">{t("Ações")}</span></th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {modelos.map((m) => (
+              <tr key={m.slug}>
+                <td className="px-4 py-3.5">
+                  {m.origem === "plataforma" ? (
+                    <span>{m.nome}</span>
+                  ) : (
+                    <Link href={`/app/settings/tenant/proposals/modelos/${m.slug}`} className="font-semibold underline-offset-4 hover:underline">
+                      {m.nome}
+                    </Link>
+                  )}
+                  <span className="sr-only"> · {m.secoes} {t("seções")}</span>
+                </td>
+                <td className="px-4 py-3.5">{t(ROTULO_DA_ORIGEM[m.origem])}</td>
+                <td className="px-4 py-3.5">
+                  {m.oculto ? (
+                    <Badge variant="neutral">{t("Desligado — não aparece para a IA nem no seletor")}</Badge>
+                  ) : (
+                    <Badge variant="success">{t("Usando")}</Badge>
+                  )}
+                </td>
+                <td className="px-4 py-2 text-right">
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
+                      <Button type="button" size="icon" variant="ghost" disabled={ocupado} aria-label={`${t("Ações")} ${m.nome}`}>
+                        <DotsThree size={20} weight="bold" aria-hidden />
+                      </Button>
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end" className="w-64">
+                      {m.origem === "plataforma" ? (
+                        <DropdownMenuItem
+                          onSelect={() =>
+                            void acao(async () => {
+                              await apiClient.post("/api/v1/settings/proposal-templates", { acao: "personalizar", base_slug: m.slug });
+                              router.push(`/app/settings/tenant/proposals/modelos/${m.slug}`);
+                            })
+                          }
+                        >
+                          <PencilSimple size={16} aria-hidden />
+                          {t("Personalizar")}
+                        </DropdownMenuItem>
+                      ) : (
+                        <DropdownMenuItem asChild>
+                          <Link href={`/app/settings/tenant/proposals/modelos/${m.slug}`}>
+                            <PencilSimple size={16} aria-hidden />
+                            {t("Editar")}
+                          </Link>
+                        </DropdownMenuItem>
+                      )}
+                      {(m.origem === "plataforma" || m.origem === "personalizado") && (
+                        <DropdownMenuItem
+                          onSelect={() =>
+                            void acao(() =>
+                              apiClient.post("/api/v1/settings/proposal-templates", {
+                                acao: m.oculto ? "mostrar" : "ocultar",
+                                slug: m.slug,
+                              }),
+                            )
+                          }
+                        >
+                          <X size={16} aria-hidden />
+                          {m.oculto ? t("Usar") : t("Não usar")}
+                        </DropdownMenuItem>
+                      )}
+                      {m.origem !== "plataforma" && (
+                        <DropdownMenuItem onSelect={() => confirmarERemover(m)}>
+                          {m.origem === "personalizado" ? <ArrowClockwise size={16} aria-hidden /> : <Trash size={16} aria-hidden />}
+                          {m.origem === "personalizado" ? t("Voltar ao modelo da plataforma") : t("Remover")}
+                        </DropdownMenuItem>
+                      )}
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+
+      <Aviso tipo="info">
+        <span className="font-semibold">
+          {t("Propostas desligadas? Ligue em")}{" "}
+          <Link href="/app/settings/tenant/proposals" className="underline underline-offset-4">
+            {t("Configurações › Propostas")}
+          </Link>
+          . {t("Se a IA estiver indisponível ou a leitura demorar, avisamos aqui.")}
+        </span>
+      </Aviso>
+
+      <Dialog open={novoAberto} onOpenChange={setNovoAberto}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Novo modelo")}</DialogTitle>
+          </DialogHeader>
+          <label className="space-y-1.5">
+            <span className="text-sm font-medium">{t("Nome")}</span>
+            <Input value={nomeNovo} onChange={(e) => setNomeNovo(e.target.value)} placeholder={t("Ex.: Locação por temporada")} />
+          </label>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setNovoAberto(false)}>{t("Cancelar")}</Button>
+            <Button disabled={ocupado || nomeNovo.trim().length < 2} onClick={() => void criarEmBranco()}>
+              {t("Criar")}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={uploadAberto} onOpenChange={setUploadAberto}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{t("Criar a partir da proposta que a empresa já usa")}</DialogTitle>
+            <DialogDescription>
+              {t("Envie um PDF, .md ou .txt de até 5 MB. A IA divide em seções, troca por campos o que muda de um cliente e de um projeto para outro, e você revisa antes de salvar.")}
+            </DialogDescription>
+          </DialogHeader>
+          <input
+            ref={arquivo}
+            type="file"
+            accept=".pdf,.md,.txt,application/pdf,text/plain,text/markdown"
+            aria-label={t("Arquivo da proposta")}
+            disabled={ocupado}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) {
+                setUploadAberto(false);
+                void importar(f);
+              }
+              e.target.value = "";
+            }}
+          />
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setUploadAberto(false)}>{t("Cancelar")}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
