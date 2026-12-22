@@ -51,7 +51,7 @@ export function Origem({
   const t = (s: string) => traduzir(s, idioma);
   if (fonte === "ausente") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-warning-fg">
+      <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-warning-bg px-2 text-xs font-semibold text-warning-fg">
         <span aria-hidden className="size-1.5 rounded-full bg-warning-fg" />
         {t("Não configurado")}
       </span>
@@ -59,14 +59,14 @@ export function Origem({
   }
   if (fonte === "banco") {
     return (
-      <span className="inline-flex items-center gap-1.5 text-xs font-medium text-success-fg">
+      <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-success-bg px-2 text-xs font-semibold text-success-fg">
         <span aria-hidden className="size-1.5 rounded-full bg-success-fg" />
         {t("Definido aqui nesta tela")}
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-text-muted">
+    <span className="inline-flex h-6 items-center gap-1.5 rounded-full bg-surface-elevated px-2 text-xs font-semibold text-text-muted">
       <span aria-hidden className="size-1.5 rounded-full bg-text-subtle" />
       {t("Vem do arquivo de instalação do servidor")}
     </span>
@@ -122,15 +122,15 @@ export function CampoEditavel({ linha, idioma }: { linha: LinhaDaInstalacao; idi
   const idAjuda = `${idCampo}-ajuda`;
 
   return (
-    <div className="space-y-2 border-t border-border/60 py-4 first:border-t-0 first:pt-0">
+    <div className="space-y-2 border-t border-border py-4 last:pb-0">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <Label htmlFor={idCampo} className="text-sm font-medium">
+        <Label htmlFor={idCampo} className="text-[13px] font-semibold">
           {t(definicao.rotulo)}
         </Label>
         <Origem fonte={estado.fonte} idioma={idioma} />
       </div>
 
-      <p id={idAjuda} className="text-sm text-text-muted">
+      <p id={idAjuda} className="text-[13px] text-text-muted">
         {t(definicao.explicacao)}
       </p>
 
@@ -165,6 +165,7 @@ export function CampoEditavel({ linha, idioma }: { linha: LinhaDaInstalacao; idi
         */}
         <Button
           data-testid={`salvar-${definicao.chave}`}
+          variant="secondary"
           onClick={salvar}
           disabled={salvando || valor.trim().length === 0}
         >

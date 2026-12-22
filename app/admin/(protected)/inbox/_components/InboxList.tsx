@@ -112,7 +112,7 @@ export function InboxList() {
         exemplo={t("Buscar mensagem...")}
         valor={rawSearch}
         aoMudar={setRawSearch}
-        className="sm:max-w-[360px]"
+        className="flex-none basis-auto sm:max-w-[360px]"
       />
       <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={t("Status")}>
         {STATUS_OPTIONS.map((opt) => (
@@ -150,6 +150,13 @@ export function InboxList() {
                   type="button"
                   onClick={() => handleSelect(row.id)}
                   aria-current={isSelected ? "true" : undefined}
+                  // O protótipo não mostra a contagem de não lidas na linha: ela
+                  // fica na dica (desvio registrado no PLANO, 22/12/2026).
+                  title={
+                    (row.unread_count_for_assignee ?? 0) > 0
+                      ? `${row.unread_count_for_assignee} ${t("não lidas")}`
+                      : undefined
+                  }
                   className={cn(
                     "flex min-h-14 w-full items-center gap-3 border-b border-border px-4 py-3 text-left hover:bg-surface-elevated",
                     isSelected && "bg-ouro-fundo",
@@ -170,11 +177,6 @@ export function InboxList() {
                     <span className="block truncate text-[13px] text-text-subtle">{preview}</span>
                   </span>
                   {time ? <span className="shrink-0 text-[13px] text-text-subtle">{time}</span> : null}
-                  {(row.unread_count_for_assignee ?? 0) > 0 ? (
-                    <span className="inline-grid h-5 min-w-5 shrink-0 place-items-center rounded-full bg-error px-1.5 text-[11px] leading-none font-bold text-white tabular-nums">
-                      {row.unread_count_for_assignee}
-                    </span>
-                  ) : null}
                   <IconeDoAdmin nome="right" pequeno className="shrink-0 text-text-muted" />
                 </button>
               </li>

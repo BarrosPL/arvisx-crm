@@ -1887,6 +1887,9 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 | Desempenho: fuso ao lado do período exibido | Na dica do "Período exibido" |
 | Desempenho: régua do silêncio no cabeçalho do Atrito | Abaixo dos cartões, com "Salvar" sempre visível |
 | Login, MFA, esqueci e trocar senha | Ficam como estão: decisão de 14/12 ("tela de entrada só muda as cores") |
+| Admin › Tenants: lápis abre o modal "Editar tenant" | O lápis leva ao detalhe do tenant, onde a edição já existe (a linha da lista não traz a organização inteira) |
+| Admin › Inbox: contagem de não lidas na linha | Na dica da linha ("N não lidas") |
+| Desempenho: nota com `visibility_mode='own'` | Texto simples: "Quem vê só as próprias conversas tem aqui só os números delas." |
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 
@@ -2405,3 +2408,24 @@ Fotos do app: run 51047567108 (`fotos-visual`), comparadas com o protótipo na p
 Observado nas fotos e fora da casca: `/app/campaigns`, `/app/team` e `/app/ai/proposals` somam 24px de respiro próprio por cima do da casca (título em x=300 em vez de 276): é a página que ainda tem `p-6`.
 
 Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WCAG 1.4.11) em vez do `line-strong` do protótipo.
+
+## Progresso da fidelidade — 22/12 (analise-admin)
+
+Branch `fidelidade/analise-admin`, com a casca `fdf29f0db4` mesclada (aviso opaco, subtítulo 16px). Fotos conferidas: run 51045268073 (HEAD 9009bf786e) e 51047820726 (HEAD da45aaacd0), claro e escuro, 1440. **celular: aguarda protótipo mobile.**
+
+| Tela (app ↔ protótipo) | Status |
+|---|---|
+| /admin (Dashboard) ↔ #/admin | quase igual na foto: KPIs sem ícone, borda de aviso; ajuste da altura do cartão (grade esticada) depois da foto; seed sem alerta, a lista "Alertas ativos" só aparece vazia |
+| /admin/tenants ↔ #/admin/tenants | igual na foto (51045268073) menos: slug quebrava (corrigido depois, `whitespace-nowrap`) e fundo do aviso (casca, já mesclado) |
+| /admin/users ↔ #/admin/usuarios | igual na foto menos: tenant quebrava em duas linhas (corrigido depois) e altura dos filtros (36px, corrigido depois) |
+| /admin/incidents ↔ #/admin/incidentes | foto com estado vazio: vazio trocado pela arte do protótipo e filtros a 36px depois da foto |
+| /admin/audit ↔ #/admin/auditoria | foto conferida: recurso quebrava (corrigido), datas a 40px (corrigido) |
+| /admin/inbox ↔ #/admin/inbox | foto 51047820726: busca esticada (corrigido depois), cartão vazio agora estica à altura da lista |
+| /admin/email, google, meta, microsoft ↔ #/admin/email, google, meta, microsoft | foto 51047820726: estrutura igual (largura estreita, campos em pares no e-mail, aviso abaixo do título); campos do serviço externo refeitos (etiqueta em pílula, divisória, Salvar secundário) depois da foto |
+| /admin/sistema, modulos ↔ #/admin/sistema, modulos | refeitos, foto do run 51045268073 ainda não comparada |
+| /admin/cobranca | 404 no banco das fotos (módulo de cobrança desligado no seed) — decisão da infra |
+| /admin/destinos-internos, cadastro, lgpd | não começado |
+| /app/metrics ↔ #/desempenho | nota sem texto técnico (feito) |
+| telas do app (audit, ajuda, faturamento, crm, análise, leads, fora do plano, lgpd, conversas, painel, contratar, onboarding, notificações, conta suspensa) | como em 21/12: não conferidas com foto nesta rodada |
+
+Nenhuma tela marcada IGUAL: as correções feitas depois da última foto ainda precisam do run do HEAD final.

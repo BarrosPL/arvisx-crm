@@ -245,7 +245,7 @@ export function FormularioDaMeta({
                 data-testid="meta-token-gerado"
                 readOnly
                 value={tokenNovo}
-                className="font-mono text-[13px]"
+                className="font-mono text-xs"
                 onFocus={(e) => e.currentTarget.select()}
               />
               <Button
@@ -297,7 +297,7 @@ export function FormularioDaMeta({
         ) : null}
       </Card>
 
-      <Card className="flex flex-col gap-4 p-4" data-testid="meta-conexao-direta">
+      <Card className="flex flex-col gap-4 p-5" data-testid="meta-conexao-direta">
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-base leading-tight font-semibold">{t("Instagram e Facebook Messenger")}</h2>
           <p className="text-[13px] text-muted-foreground">
@@ -348,7 +348,7 @@ export function FormularioDaMeta({
               <div key={valor} className="flex flex-col gap-1">
                 <span className="text-[13px] font-semibold">{rotulo}</span>
                 <div className="flex items-center gap-2">
-                  <Input readOnly value={valor} className="font-mono text-[13px]" onFocus={(e) => e.currentTarget.select()} />
+                  <Input readOnly value={valor} className="font-mono text-xs" onFocus={(e) => e.currentTarget.select()} />
                   <Button variant="outline" onClick={() => void copiar(valor)}>
                     {t("Copiar")}
                   </Button>
@@ -365,7 +365,7 @@ export function FormularioDaMeta({
 
       {/* Embedded Signup (#4074): extensão do upstream, DESLIGADA de fábrica —
           sem Configuration ID salvo, o botão "Conectar com o Facebook" não aparece. */}
-      <Card className="flex flex-col gap-4 p-4" data-testid="meta-embedded-signup">
+      <Card className="flex flex-col gap-4 p-5" data-testid="meta-embedded-signup">
         <div className="flex flex-col gap-1">
           <h2 className="font-display text-base leading-tight font-semibold">{t("Conexão pelo Facebook (Embedded Signup)")}</h2>
           <p className="text-[13px] text-muted-foreground">

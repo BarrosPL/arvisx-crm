@@ -19,7 +19,7 @@ export default async function AdminInboxLayout({ children }: { children: ReactNo
   return (
     <div className="space-y-6">
       <CabecalhoDoAdmin titulo={traduzir("Inbox cross-tenant", idioma)} sub={traduzir("Somente leitura", idioma)} />
-      <div className="grid items-start gap-4 lg:grid-cols-2 min-[1101px]:has-[[data-conversa-aberta]]:grid-cols-[minmax(260px,1fr)_minmax(0,1.4fr)_minmax(220px,280px)]">
+      <div className="grid gap-4 lg:grid-cols-2 min-[1101px]:has-[[data-conversa-aberta]]:grid-cols-[minmax(260px,1fr)_minmax(0,1.4fr)_minmax(220px,280px)]">
         <section className="min-w-0 rounded-md border border-border bg-surface p-5">
           <InboxList />
         </section>
