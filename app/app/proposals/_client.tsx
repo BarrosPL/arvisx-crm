@@ -17,7 +17,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
-import { formatCents } from "@/lib/money";
+import { formatCentsSemCentavos } from "@/lib/money";
 import type { ProposalStatus } from "@/lib/propostas/tipos";
 
 interface PropostaResumo {
@@ -236,7 +236,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   const contadores: Contador[] = [
     {
       rotulo: t("Em aberto"),
-      valor: numeros.emAberto ? formatCents(numeros.emAberto.cents, numeros.emAberto.moeda) : "—",
+      valor: numeros.emAberto ? formatCentsSemCentavos(numeros.emAberto.cents, numeros.emAberto.moeda) : "—",
     },
     {
       rotulo: t("Abertas pelo cliente"),
@@ -245,7 +245,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
     },
     {
       rotulo: `${t("Aceitas em")} ${nomeDoMes}`,
-      valor: numeros.aceitasNoMes ? formatCents(numeros.aceitasNoMes.cents, numeros.aceitasNoMes.moeda) : "—",
+      valor: numeros.aceitasNoMes ? formatCentsSemCentavos(numeros.aceitasNoMes.cents, numeros.aceitasNoMes.moeda) : "—",
       nota: numeros.variacao !== null ? `${numeros.variacao > 0 ? "+" : ""}${numeros.variacao}%` : undefined,
       tom: numeros.variacao !== null ? (numeros.variacao >= 0 ? "alta" : "baixa") : undefined,
     },
@@ -328,7 +328,14 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
       ) : (
         <>
           <div data-testid="numeros-das-propostas">
-            <Contadores itens={contadores} rotulo={t("Números das propostas")} className="lg:grid-cols-[repeat(4,minmax(0,172px))]" />
+            {/* Variante local até a casca entregar `Contadores` na altura do
+                protótipo: o cartão tem ~102px (rótulo, número e a linha da
+                variação) mesmo quando a variação não existe. */}
+            <Contadores
+              itens={contadores}
+              rotulo={t("Números das propostas")}
+              className="lg:grid-cols-[repeat(4,minmax(0,172px))] [&>div]:min-h-[102px] [&>div]:content-start [&_b]:font-[650]"
+            />
           </div>
 
           {/* `.toolbar` do protótipo: busca à esquerda e os chips de situação. */}
@@ -404,7 +411,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
                         </td>
                         <td className="px-4 py-3 max-lg:p-0 max-lg:text-xs">{etiqueta(p)}</td>
                         <td className="whitespace-nowrap px-4 py-3 text-right tabular-nums max-lg:p-0 max-lg:text-xs">
-                          {formatCents(p.total_cents, p.moeda)}
+                          {formatCentsSemCentavos(p.total_cents, p.moeda)}
                         </td>
                         <td className="whitespace-nowrap px-4 py-3 text-[13px] text-text-muted max-lg:p-0 max-lg:text-xs">
                           {atualizada(p)}

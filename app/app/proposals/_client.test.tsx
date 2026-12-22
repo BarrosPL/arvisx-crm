@@ -48,10 +48,10 @@ describe("números do topo", () => {
     render(<ProposalsClient podeCriar={false} />);
     const numeros = await screen.findByTestId("numeros-das-propostas");
     expect(numeros).toHaveTextContent("Em aberto");
-    expect(numeros).toHaveTextContent(/150,00/);
+    expect(numeros).toHaveTextContent(/R\$\s*150(?![,\d])/); // sem centavos, como o protótipo
     expect(numeros).toHaveTextContent(/Vencem esta semana\s*1/);
     expect(numeros).toHaveTextContent(/Abertas pelo cliente\s*1 de 2/);
-    expect(numeros).toHaveTextContent(/999,00/);
+    expect(numeros).toHaveTextContent(/R\$\s*999(?![,\d])/);
   });
 
   it("busca e chips filtram a lista", async () => {
