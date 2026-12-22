@@ -23096,6 +23096,8 @@ export const DICIONARIO: Traducoes = {
   },
   // ── Aviso de agendamento no WhatsApp (migration 0753) ──
   "Aviso de agendamento": { es: "Aviso de cita" },
+  "Só administradores": { es: "Solo administradores" },
+  "Quem recebe": { es: "Quién recibe" },
   "Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.": { es: "Recibe en WhatsApp cada cita agendada, reprogramada o cancelada, y a las 7h el resumen del día." },
   "Das 22h às 7h não sai aviso, para não acordar ninguém: o que for marcado nesse horário aparece no resumo das 7h. O horário é o da empresa.": { es: "De 22h a 7h no se envían avisos, para no despertar a nadie: lo que se agende en ese horario aparece en el resumen de las 7h. El horario es el de la empresa." },
   "Usar o mesmo número do aviso de caso": { es: "Usar el mismo número del aviso de caso" },

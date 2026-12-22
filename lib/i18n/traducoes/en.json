@@ -10941,6 +10941,8 @@
   "Últimos avisos": "Recent alerts",
   "Nenhum aviso ainda. Quando um horário for marcado com o aviso ligado, ele aparece aqui.": "No alerts yet. When an appointment is scheduled with alerts turned on, it will appear here.",
   "Aviso de agendamento": "Appointment alert",
+  "Só administradores": "Admins only",
+  "Quem recebe": "Who receives",
   "Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.": "Get a WhatsApp alert for every appointment booked, rescheduled, or canceled, plus a daily summary at 7 a.m.",
   "Prazo máximo da oferta (minutos)": "Maximum offer period (minutes)",
   "Folga antes do horário (minutos)": "Buffer before appointment (minutes)",

@@ -17,7 +17,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 
-import { AvisoDeAgendamento } from "./_components/AvisoDeAgendamento";
+import { AvisoDeAgendamento, CabecalhoDoAviso } from "./_components/AvisoDeAgendamento";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Aviso de agendamento" };
@@ -32,16 +32,10 @@ export default async function AvisoDeAgendamentoPage() {
   const idioma = user.idioma;
 
   return (
+    // Protótipo `#/agenda/configurar/avisos`: o topo "Aviso de agendamento ·
+    // Agenda › Configurar", voltar e as abas Tipos | Aviso.
     <div className="flex h-full flex-col gap-6 p-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Aviso de agendamento", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Receba no WhatsApp cada horário marcado, remarcado ou cancelado, e às 7h o resumo do dia.",
-            idioma,
-          )}
-        </p>
-      </header>
+      <CabecalhoDoAviso titulo={traduzir("Aviso de agendamento", idioma)} />
       <AvisoDeAgendamento />
     </div>
   );
