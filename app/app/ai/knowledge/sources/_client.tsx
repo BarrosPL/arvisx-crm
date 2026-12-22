@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/hooks/i18n/useT";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, RefreshCw } from "lucide-react";
 
@@ -27,19 +27,22 @@ import {
 import { StatusDaBase } from "@/components/ai/StatusDaBase";
 import type { AgenteQueUsa } from "@/lib/ai/knowledge/agentes-que-usam";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 
 export type { AgenteQueUsa };
 
 interface Props {
   /** Título e frase da página: o cabeçalho mora aqui por causa dos botões (protótipo `#/ia/conhecimento`). */
   titulo?: string;
+  /** Abas da área Agentes de IA (servidor). */
+  abas?: ReactNode;
   sub?: string;
   initialSources: SourceRow[];
   initialChave: EstadoDaChave;
   agentes: AgenteQueUsa[];
 }
 
-export function AcervoClient({ titulo, sub, initialSources, initialChave, agentes }: Props) {
+export function AcervoClient({ titulo, sub, initialSources, initialChave, agentes, abas }: Props) {
   const t = useT();
   const qc = useQueryClient();
   const [novoAberto, setNovoAberto] = useState(false);
@@ -76,6 +79,8 @@ export function AcervoClient({ titulo, sub, initialSources, initialChave, agente
 
   const botoes = (
     <>
+      {/* Protótipo: "Configurar" (Credenciais e Provedores) abre a fila de ações. */}
+      <ConfigurarAgentes />
       {lista.length > 0 ? (
         <Button
           variant="outline"
@@ -106,6 +111,7 @@ export function AcervoClient({ titulo, sub, initialSources, initialChave, agente
       ) : (
         <div className="flex flex-wrap items-center justify-end gap-2">{botoes}</div>
       )}
+      {abas}
       <StatusDaBase materiais={lista} podeIndexar={estado.pode_indexar} />
       <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
 

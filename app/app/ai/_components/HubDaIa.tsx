@@ -1,7 +1,25 @@
-import Link from "next/link";
+import { traduzir } from "@/lib/i18n/dicionario";
+import { NavHub } from "@/components/shell/NavHub";
+import {
+  ArrowClockwise,
+  Bell,
+  Book,
+  Brain,
+  ChartBar,
+  Cpu,
+  FileText,
+  Hand,
+  Key,
+  ListBullets,
+  Path,
+  Pulse,
+  PuzzlePiece,
+  Sparkle,
+  StarFour,
+  Trophy,
+} from "@/lib/ui/icons";
 
 import type { Role } from "@/lib/auth/types";
-import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
@@ -11,7 +29,7 @@ import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 /**
  * Hub da área de IA no desenho aprovado (protótipo `#/ia`, 2ª passada do visual).
  *
- * Variante LOCAL do `NavHub` (que é da casca e serve os outros hubs): a
+ * Montagem das seções para o `NavHub` da casca (estilo "eyebrow"): a
  * visibilidade continua sendo a do registro (`hubSections` — papel, módulos,
  * capacidades e interface da org), e só a apresentação segue o protótipo:
  * três seções "Montar / Ensinar / Acompanhar", cartões de ícone + nome, na ordem
@@ -22,23 +40,26 @@ const SECOES = ["Montar", "Ensinar", "Acompanhar"] as const;
 type Secao = (typeof SECOES)[number];
 
 /** Ordem e nome de cada cartão no protótipo, por endereço. */
-const DESENHO: Record<string, { secao: Secao; nome: string; ordem: number }> = {
-  "/app/ai/agents": { secao: "Montar", nome: "Agentes", ordem: 0 },
-  "/app/ai/equipe-pronta": { secao: "Montar", nome: "Equipe pronta", ordem: 1 },
-  "/app/ai/routers": { secao: "Montar", nome: "Roteadores", ordem: 2 },
-  "/app/ai/followups": { secao: "Montar", nome: "Follow-ups", ordem: 3 },
-  "/app/ai/atendimento": { secao: "Montar", nome: "Fluxos de atendimento", ordem: 4 },
-  "/app/ai/knowledge/sources": { secao: "Ensinar", nome: "O que o agente sabe", ordem: 0 },
-  "/app/ai/memory": { secao: "Ensinar", nome: "Memória", ordem: 1 },
-  "/app/ai/skills": { secao: "Ensinar", nome: "Skills", ordem: 2 },
-  "/app/ai/credentials": { secao: "Ensinar", nome: "Credenciais", ordem: 3 },
-  "/app/ai/providers": { secao: "Ensinar", nome: "Provedores", ordem: 4 },
-  "/app/ai/cases": { secao: "Acompanhar", nome: "Casos", ordem: 0 },
-  "/app/ai/inbox": { secao: "Acompanhar", nome: "Central de avisos", ordem: 1 },
-  "/app/ai/proposals": { secao: "Acompanhar", nome: "Sugestões da IA", ordem: 2 },
-  "/app/ai/runs": { secao: "Acompanhar", nome: "Execuções", ordem: 3 },
-  "/app/ai/usage": { secao: "Acompanhar", nome: "Uso de IA", ordem: 4 },
-  "/app/ai/evolution": { secao: "Acompanhar", nome: "Evolução", ordem: 5 },
+/** Ordem, nome e ícone (o do protótipo, `assets/icons.js`) de cada cartão. */
+const DESENHO: Record<string, { secao: Secao; nome: string; ordem: number; icone: NavDestination["icon"] }> = {
+  "/app/ai/agents": { secao: "Montar", nome: "Agentes", ordem: 0, icone: Sparkle },
+  "/app/ai/equipe-pronta": { secao: "Montar", nome: "Equipe pronta", ordem: 1, icone: StarFour },
+  // O cartão do Vix vem logo depois da Equipe pronta (protótipo, `completo-final.js`).
+  "/app/ai/vix": { secao: "Montar", nome: "Vix", ordem: 1.5, icone: StarFour },
+  "/app/ai/routers": { secao: "Montar", nome: "Roteadores", ordem: 2, icone: Path },
+  "/app/ai/followups": { secao: "Montar", nome: "Follow-ups", ordem: 3, icone: ArrowClockwise },
+  "/app/ai/atendimento": { secao: "Montar", nome: "Fluxos de atendimento", ordem: 4, icone: ListBullets },
+  "/app/ai/knowledge/sources": { secao: "Ensinar", nome: "O que o agente sabe", ordem: 0, icone: Book },
+  "/app/ai/memory": { secao: "Ensinar", nome: "Memória", ordem: 1, icone: Brain },
+  "/app/ai/skills": { secao: "Ensinar", nome: "Skills", ordem: 2, icone: PuzzlePiece },
+  "/app/ai/credentials": { secao: "Ensinar", nome: "Credenciais", ordem: 3, icone: Key },
+  "/app/ai/providers": { secao: "Ensinar", nome: "Provedores", ordem: 4, icone: Cpu },
+  "/app/ai/cases": { secao: "Acompanhar", nome: "Casos", ordem: 0, icone: Hand },
+  "/app/ai/inbox": { secao: "Acompanhar", nome: "Central de avisos", ordem: 1, icone: Bell },
+  "/app/ai/proposals": { secao: "Acompanhar", nome: "Propostas da IA", ordem: 2, icone: FileText },
+  "/app/ai/runs": { secao: "Acompanhar", nome: "Execuções", ordem: 3, icone: Pulse },
+  "/app/ai/usage": { secao: "Acompanhar", nome: "Uso de IA", ordem: 4, icone: ChartBar },
+  "/app/ai/evolution": { secao: "Acompanhar", nome: "Evolução", ordem: 5, icone: Trophy },
 };
 
 /** Seção do catálogo → seção do desenho, para o destino que o protótipo não lista. */
@@ -53,6 +74,7 @@ export interface CartaoDoHub {
   nome: string;
   descricao: string;
   icon: NavDestination["icon"];
+  destino: NavDestination;
 }
 
 /**
@@ -78,8 +100,10 @@ export function secoesDoHubDaIa(
       porSecao.get(secao)!.push({
         href: d.href,
         nome: desenho?.nome ?? d.label,
-        descricao: d.description,
-        icon: d.icon,
+        // No protótipo só o cartão do Vix tem subtítulo.
+        descricao: d.href === "/app/ai/vix" ? d.description : "",
+        icon: desenho?.icone ?? d.icon,
+        destino: d,
         ordem: desenho?.ordem ?? 100,
       });
     }
@@ -102,6 +126,12 @@ interface Props {
   locale: Idioma;
 }
 
+/**
+ * Fidelidade (21/12): o hub da IA é o `NavHub` da casca, com as seções já
+ * montadas no desenho do protótipo (`secoes`). No protótipo só o cartão do Vix
+ * tem subtítulo; os outros cartões mostram só ícone e nome, então a descrição
+ * vai vazia (o NavHub não desenha descrição vazia).
+ */
 export function HubDaIa({
   isPlatformAdmin,
   role,
@@ -112,52 +142,22 @@ export function HubDaIa({
 }: Props) {
   const filtro = [isPlatformAdmin, role, interfaceSettings, modulosLigados, capacidadesLigadas] as const;
   const secoes = secoesDoHubDaIa(hubSections("ia", ...filtro), hubSections("analise", ...filtro));
-  const t = (texto: string) => traduzir(texto, locale);
-
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-          {t("Inteligência artificial")}
-        </h1>
-        <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
-          {t("Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.")}
-        </p>
-      </header>
-
-      {secoes.map(({ secao, cartoes }) => (
-        <section key={secao} aria-labelledby={`hub-ia-${secao.toLowerCase()}`} className="space-y-3">
-          <h2
-            id={`hub-ia-${secao.toLowerCase()}`}
-            className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-subtle uppercase"
-          >
-            {secao === "Montar" ? t("Montar") : secao === "Ensinar" ? t("Ensinar") : t("Acompanhar")}
-          </h2>
-          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(220px,100%),1fr))] gap-3">
-            {cartoes.map((c) => {
-              const Icon = c.icon;
-              return (
-                <Link
-                  key={c.href}
-                  href={c.href}
-                  title={t(c.descricao)}
-                  className="flex items-start gap-3 rounded-lg border border-border bg-card p-4 transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md"
-                >
-                  <span
-                    aria-hidden
-                    className="flex size-10 shrink-0 items-center justify-center rounded-md bg-surface-elevated text-text-muted"
-                  >
-                    <Icon size={18} weight="regular" />
-                  </span>
-                  <span className="min-w-0 pt-0.5 font-display text-base leading-tight font-semibold">
-                    {t(c.nome)}
-                  </span>
-                </Link>
-              );
-            })}
-          </div>
-        </section>
-      ))}
-    </div>
+    <NavHub
+      estilo="eyebrow"
+      group="ia"
+      isPlatformAdmin={isPlatformAdmin}
+      role={role}
+      interfaceSettings={interfaceSettings}
+      modulosLigados={modulosLigados}
+      capacidadesLigadas={capacidadesLigadas}
+      locale={locale}
+      title={traduzir("Inteligência artificial", locale)}
+      subtitle={traduzir("Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.", locale)}
+      secoes={secoes.map(({ secao, cartoes }) => ({
+        section: secao,
+        items: cartoes.map((c) => ({ ...c.destino, icon: c.icon, label: c.nome, description: c.descricao })),
+      }))}
+    />
   );
 }

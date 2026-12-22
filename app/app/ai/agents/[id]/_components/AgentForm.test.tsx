@@ -262,14 +262,16 @@ describe("modo em que o editor abre (doc 434, opção C)", () => {
     acoes.salvar.mockResolvedValue({ ok: true, data: { version_id: "v1", version_number: 1 } });
   });
 
-  it("agente NOVO abre no modo simples", () => {
+  it("agente NOVO abre no formulário curto do protótipo", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
         <AgentForm mode="create" credentials={[]} channelSessions={[]} />
       </QueryClientProvider>,
     );
-    expect(screen.getByText("Configuração simples")).toBeInTheDocument();
+    // Protótipo `#/agentes/novo`: o formulário curto, sem a troca de modo.
+    expect(screen.getByTestId("novo-agente")).toBeInTheDocument();
+    expect(screen.getByText("Quem é este agente")).toBeInTheDocument();
     expect(screen.queryByText("Freios de segurança")).not.toBeInTheDocument();
   });
 

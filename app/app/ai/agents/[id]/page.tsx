@@ -113,7 +113,7 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
 
   if (agent.channel === "voice") {
     return (
-      <div className="flex h-full flex-col gap-6 p-6">
+      <div className="flex h-full flex-col gap-6">
         <AgentEditorClient agentId={id} initialData={agent} readOnly={readOnly} />
       </div>
     );
@@ -252,12 +252,14 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
   const materiais = [...materiaisVivos, ...materiaisArquivadosMarcados];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       {/* Cabeçalho do protótipo (`#/agentes/<id>`): voltar, nome, descrição, as
           etiquetas de estado e os botões à direita. As etiquetas e os botões
           vêm do formulário (o estado é dele) pelos lugares `#agente-estado` e
           `#agente-acoes`. */}
       <CabecalhoDaPagina
+        // Protótipo: voltar, título e linha de estado com o respiro da página (24px).
+        className="gap-6"
         antes={
           <Link
             href="/app/ai/agents"

@@ -13,6 +13,7 @@ import { InterfaceEditor } from "@/components/team/InterfaceEditor";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { cadastroExigeEscolhaDePlano } from "@/lib/cobranca/cadastro";
+import { TELAS_LIVRES_DO_CATALOGO } from "@/lib/cobranca/rotas-do-plano";
 import { MOEDAS, type Intervalo, type Moeda } from "@/lib/cobranca/vocabulario";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { formatCents, simboloDaMoeda } from "@/lib/money";
@@ -289,9 +290,14 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
         <div className="space-y-1">
           <p className="text-sm font-medium">{t("Telas liberadas no plano")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso e Ajuda valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.")}
+            {t("O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso, Ajuda e a página do Vix valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.")}
           </p>
-          <InterfaceEditor value={campos.telas} onChange={(telas) => setCampos({ ...campos, telas })} role="admin" />
+          <InterfaceEditor
+            value={campos.telas}
+            onChange={(telas) => setCampos({ ...campos, telas })}
+            role="admin"
+            ocultar={TELAS_LIVRES_DO_CATALOGO}
+          />
         </div>
         <fieldset className="space-y-3 rounded-md border p-4">
           <legend className="px-1 text-sm font-medium">{t("Textos do plano")}</legend>

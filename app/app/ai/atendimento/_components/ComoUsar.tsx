@@ -1,5 +1,3 @@
-import { Info } from "@/lib/ui/icons";
-
 type Traduzir = (texto: string) => string;
 
 /**
@@ -13,9 +11,10 @@ type Traduzir = (texto: string) => string;
  */
 export function ComoUsar({ t }: { t: Traduzir }) {
   return (
-    <details className="group rounded-md border border-border bg-surface p-4" data-testid="como-usar">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-        <Info size={16} aria-hidden className="text-accent" />
+    // Protótipo: `<details class="card card--pad">` com o triângulo nativo e o
+    // resumo em 600, sem ícone.
+    <details className="group rounded-md border border-border bg-surface p-5" data-testid="como-usar">
+      <summary className="cursor-pointer text-sm font-semibold">
         {t("Como usar os fluxos de atendimento (guia rápido)")}
       </summary>
       <div className="mt-3 space-y-4 text-sm text-text-muted">

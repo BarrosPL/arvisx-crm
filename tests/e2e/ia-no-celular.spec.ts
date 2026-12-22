@@ -365,9 +365,8 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
       await operacao.evaluate((el) => el.scrollWidth - el.clientWidth),
       "o seletor de operação empurra a caixa para o lado",
     ).toBeLessThanOrEqual(1);
-    // 2ª passada do visual: o modo virou cartões de escolha (rádio); o cartão
-    // inteiro é o alvo de toque.
-    const seletor = operacao.locator("label").filter({ has: page.getByRole("radio", { name: /^Assistido/ }) });
+    // Fidelidade ao protótipo: o modo é um seletor (combobox), como em `#/agentes/<id>`.
+    const seletor = operacao.getByRole("combobox", { name: "Modo de operação" });
     const s = await medir(seletor);
     expect(s.height, "altura do seletor").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     expect(s.right, "o seletor passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);

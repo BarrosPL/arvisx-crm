@@ -22,6 +22,10 @@ export interface FollowupFlowPointerRow {
    * relida.
    */
   trigger_kind?: string | null;
+  /** Posição da versão ativa (v1, v2…); `null` = nunca publicado. Ver `lib/followup/numeros-da-lista`. */
+  versao_publicada?: number | null;
+  /** Passos do roteiro (só fluxos de atendimento). */
+  etapas?: number | null;
 }
 
 interface ListResponse {

@@ -107,7 +107,7 @@ export function AgentTabs(props: Props) {
         <TabsTrigger value="capacidades">{t("Capacidades")}</TabsTrigger>
         <TabsTrigger value="execucoes">{t("Execuções")}</TabsTrigger>
         <TabsTrigger value="historico">{t("Histórico")}</TabsTrigger>
-        <TabsTrigger value="propostas">{t("Melhorias sugeridas")}</TabsTrigger>
+        <TabsTrigger value="propostas">{t("Propostas")}</TabsTrigger>
       </TabsList>
 
       <TabsContent value="configuracao" className="m-0 flex flex-col gap-4">

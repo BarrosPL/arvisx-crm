@@ -1,3 +1,4 @@
+import { AbasDosAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -59,7 +60,7 @@ export default async function AcervoPage() {
   const initialSources = (sourcesRaw ?? []) as unknown as SourceRow[];
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       <AcervoClient
         titulo={t("O que o agente sabe")}
         sub={t(
@@ -68,6 +69,7 @@ export default async function AcervoPage() {
         initialSources={initialSources}
         initialChave={estadoDaChave}
         agentes={agentes}
+        abas={<AbasDosAgentes atual="/app/ai/knowledge/sources" />}
       />
     </div>
   );

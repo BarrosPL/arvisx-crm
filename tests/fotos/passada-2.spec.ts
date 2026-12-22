@@ -242,7 +242,7 @@ async function assentar(page: Page): Promise<void> {
   await page.waitForTimeout(600);
 }
 
-async function aplicarTema(page: Page, valor: string): Promise<void> {
+async function aplicarTema(page: Page, valor: string, esperaMs = 250): Promise<void> {
   await page.evaluate((v) => {
     try {
       window.localStorage.setItem("deskcomm-theme", v);
@@ -251,12 +251,12 @@ async function aplicarTema(page: Page, valor: string): Promise<void> {
     }
     document.documentElement.setAttribute("data-theme", v);
   }, valor);
-  await page.waitForTimeout(250);
+  await page.waitForTimeout(esperaMs);
 }
 
-async function fotografarAqui(page: Page, rotulo: string, largura: number): Promise<void> {
+async function fotografarAqui(page: Page, rotulo: string, largura: number, esperaMs = 250): Promise<void> {
   for (const tema of TEMAS) {
-    await aplicarTema(page, tema.valor);
+    await aplicarTema(page, tema.valor, esperaMs);
     await page.screenshot({
       path: join(SAIDA, nomeDoArquivo(rotulo, largura, tema.nome)),
       fullPage: true,
@@ -688,13 +688,15 @@ test.describe.serial("fotos da 2ª passada", () => {
           await assentar(page);
           if (await abrirOVixPeloMenu(page, largura === 390)) {
             await assentar(page);
-            await fotografarAqui(page, "vix-aberto", largura);
+            // O HUD entra animado e as cores dele mudam com transição: 250 ms pegava a troca de
+            // tema no meio (cartões ainda escuros na foto do claro).
+            await fotografarAqui(page, "vix-aberto", largura, 1500);
             // Modo guia, quando a implantação oferece "Me leva até lá".
             const guia = page.getByRole("button", { name: "Me leva até lá" }).first();
             if (await guia.isVisible({ timeout: 3_000 }).catch(() => false)) {
               await guia.click();
               await assentar(page);
-              await fotografarAqui(page, "vix-modo-guia", largura);
+              await fotografarAqui(page, "vix-modo-guia", largura, 1500);
             } else {
               falhas.push({
                 rota: "vix-modo-guia",

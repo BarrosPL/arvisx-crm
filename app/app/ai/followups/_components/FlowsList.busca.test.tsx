@@ -115,18 +115,13 @@ describe('Follow-ups: "oficina" deixa só o fluxo de oficinas mecânicas', () =>
 });
 
 describe("Follow-ups: filtro por status", () => {
-  it("escolher Rascunho deixa só os rascunhos, e a busca procura dentro do recorte", async () => {
-    const user = userEvent.setup({ delay: null });
+  it("o status entra na busca (o protótipo não tem o seletor): \"rascunho\" deixa só os rascunhos", () => {
     const campo = montar();
+    expect(screen.queryByRole("combobox", { name: "Filtrar por status" })).toBeNull();
 
-    await user.click(screen.getByRole("combobox", { name: "Filtrar por status" }));
-    await user.click(await screen.findByRole("option", { name: "Rascunho" }));
-
+    digitar(campo, "rascunho");
     expect(screen.getByText("Retomada pós-venda")).toBeTruthy();
     expect(screen.queryByText("Kelly · retomada (oficinas mecânicas)")).toBeNull();
-
-    digitar(campo, "oficina");
-    expect(screen.getByText("Nenhum fluxo corresponde aos filtros atuais.")).toBeTruthy();
   });
 });
 

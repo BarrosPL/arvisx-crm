@@ -199,7 +199,7 @@ test.describe("Ver as fotos que o cliente envia, por agente", () => {
       // A 375 px a fila de abas pode transbordar. Ir à última aba e voltar prova
       // que a PRIMEIRA aba continua alcançável (centralizada, ela ficava em
       // left = -80 px, fora da rolagem — components/ui/tabs.tsx).
-      await page.getByRole("tab", { name: "Melhorias sugeridas" }).click();
+      await page.getByRole("tab", { name: "Propostas" }).click();
       const abaConfig = page.getByRole("tab", { name: "Configuração" });
       await abaConfig.click({ timeout: 15_000 });
       await expect(abaConfig).toHaveAttribute("aria-selected", "true");

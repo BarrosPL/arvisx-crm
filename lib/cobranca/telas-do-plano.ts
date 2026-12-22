@@ -37,6 +37,7 @@ import {
   portasDaEscolha,
 } from "@/lib/navigation/interface";
 import type { Role } from "@/lib/auth/types";
+import { TELAS_LIVRES_DO_CATALOGO } from "@/lib/cobranca/rotas-do-plano";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 
@@ -48,9 +49,20 @@ export type LeituraDoPlano =
 const TODOS: readonly NavDestinationId[] = NAV_CATALOG.map((d) => d.href);
 const ESSENCIAIS = PORTAS_ESSENCIAIS as readonly NavDestinationId[];
 
+/**
+ * Telas do catálogo que o plano NÃO decide (estão em `PAGINAS_LIVRES`): entram
+ * na lista de todo plano, como as essenciais, para a porta aparecer no menu e no
+ * hub sem marcar nada em /admin/cobranca. Hoje só a página do Vix (decisão do
+ * dono, 22/12/2026): quem decide se o assistente vale é a trava dele.
+ *
+ * ⚠️ Não contam para "o plano inclui o grupo" (`planoIncluiGrupo`): o motor de
+ * IA lê essa pergunta, e a porta do Vix não pode ligar agente em plano sem IA.
+ */
+export const TELAS_LIVRES_DO_PLANO: readonly NavDestinationId[] = TELAS_LIVRES_DO_CATALOGO;
+
 /** O que sobra quando a leitura falha: Atendimento (o preset simplificada) + essenciais. */
 export const TELAS_NA_FALHA_DE_LEITURA: readonly NavDestinationId[] = TODOS.filter(
-  (h) => DESTINOS_DA_SIMPLIFICADA.includes(h) || ESSENCIAIS.includes(h),
+  (h) => DESTINOS_DA_SIMPLIFICADA.includes(h) || ESSENCIAIS.includes(h) || TELAS_LIVRES_DO_PLANO.includes(h),
 );
 
 /**
@@ -106,7 +118,7 @@ export function destinosDoPlano(leitura: LeituraDoPlano): readonly NavDestinatio
   if (leitura.tipo === "falha") return TELAS_NA_FALHA_DE_LEITURA;
   const escolha = portasDaEscolha(leitura.interface);
   if (!escolha) return TODOS;
-  return TODOS.filter((h) => escolha.includes(h) || ESSENCIAIS.includes(h));
+  return TODOS.filter((h) => escolha.includes(h) || ESSENCIAIS.includes(h) || TELAS_LIVRES_DO_PLANO.includes(h));
 }
 
 /** O plano libera esta tela? */
@@ -119,7 +131,7 @@ export function planoLibera(leitura: LeituraDoPlano, destino: string): boolean {
 export function planoIncluiGrupo(leitura: LeituraDoPlano, grupo: NavGroupId): boolean {
   const lista = destinosDoPlano(leitura);
   if (lista === null) return true;
-  return NAV_CATALOG.some((d) => d.group === grupo && lista.includes(d.href));
+  return NAV_CATALOG.some((d) => d.group === grupo && lista.includes(d.href) && !TELAS_LIVRES_DO_PLANO.includes(d.href));
 }
 
 /**

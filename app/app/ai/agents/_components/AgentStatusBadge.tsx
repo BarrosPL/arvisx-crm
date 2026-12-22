@@ -66,7 +66,8 @@ const VARIANT: Record<AgentStatus, "success" | "info" | "neutral" | "error"> = {
 const COM_PONTO: Record<AgentStatus, boolean> = {
   published: true,
   draft: true,
-  paused: false,
+  // Protótipo: toda etiqueta de estado do agente tem o ponto (`T(s, tom, 1)`).
+  paused: true,
   archived: false,
   invalid: false,
 };

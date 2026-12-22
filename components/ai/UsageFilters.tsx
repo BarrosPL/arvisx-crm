@@ -82,11 +82,14 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
   }, [agentId, kind, from, to]);
 
   return (
-    <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
-      <div className="space-y-1">
-        <Label className="text-xs text-muted-foreground">{t("Agente")}</Label>
+    // Protótipo `#/ia/uso`: barra única — os dois seletores compactos (sem
+    // rótulo visível; o nome fica para o leitor de tela) e as datas com "De" e
+    // "Até" em cima.
+    <div className="flex flex-wrap items-end gap-2">
+      <div>
+        <Label className="sr-only">{t("Agente")}</Label>
         <Select value={agentId} onValueChange={setAgentId}>
-          <SelectTrigger>
+          <SelectTrigger className="w-auto min-w-[90px]" aria-label={t("Agente")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -100,14 +103,14 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
         </Select>
       </div>
 
-      <div className="space-y-1">
-        <Label className="text-xs text-muted-foreground">{t("Tipo de uso")}</Label>
+      <div>
+        <Label className="sr-only">{t("Tipo de uso")}</Label>
         <Select value={kind} onValueChange={setKind}>
-          <SelectTrigger>
+          <SelectTrigger className="w-auto min-w-[135px]" aria-label={t("Tipo de uso")}>
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            <SelectItem value="all">{t("Todas")}</SelectItem>
+            <SelectItem value="all">{t("Todos")}</SelectItem>
             {kindOptions.map((o) => (
               <SelectItem key={o.value} value={o.value}>
                 {o.label}
@@ -117,8 +120,8 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
         </Select>
       </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="usage-from" className="text-xs text-muted-foreground">
+      <div className="w-[152px] space-y-1">
+        <Label htmlFor="usage-from" className="text-sm font-semibold">
           {t("De")}
         </Label>
         <Input
@@ -129,8 +132,8 @@ export function UsageFilters({ agents, kinds, initial }: Props) {
         />
       </div>
 
-      <div className="space-y-1">
-        <Label htmlFor="usage-to" className="text-xs text-muted-foreground">
+      <div className="w-[152px] space-y-1">
+        <Label htmlFor="usage-to" className="text-sm font-semibold">
           {t("Até")}
         </Label>
         <Input

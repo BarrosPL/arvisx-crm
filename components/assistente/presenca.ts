@@ -35,6 +35,19 @@ export function useVixPresente(): boolean {
 /** O evento que abre o painel. Quem o escuta é `PainelDoVix`. */
 export const EVENTO_ABRIR_O_VIX = "vix:abrir";
 
-export function abrirOVix(): void {
-  if (typeof window !== "undefined") window.dispatchEvent(new Event(EVENTO_ABRIR_O_VIX));
+/**
+ * O que a tela pede ao abrir o Vix (a página Vix, `/app/ai/vix`): retomar uma
+ * conversa, começar uma nova, mandar uma pergunta, mostrar o resumo do dia ou
+ * conduzir um passo da implantação. Sem pedido, só abre.
+ */
+export type PedidoAoVix =
+  | { tipo: "conversa"; id: string }
+  | { tipo: "nova" }
+  | { tipo: "pergunta"; texto: string }
+  | { tipo: "resumo" }
+  | { tipo: "passo"; passo: string; modo: "ir" | "comigo" | "pra-mim"; pedido?: string };
+
+export function abrirOVix(pedido?: PedidoAoVix): void {
+  if (typeof window === "undefined") return;
+  window.dispatchEvent(pedido ? new CustomEvent<PedidoAoVix>(EVENTO_ABRIR_O_VIX, { detail: pedido }) : new Event(EVENTO_ABRIR_O_VIX));
 }

@@ -678,13 +678,13 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da 2ª passada (Etapa 7, frente agentes-ia)
 
-- Cartão do agente: o protótipo mostra conversas, versão, "atualizado" e canais; o app não tem esses números na lista. Ficaram de fora (nada inventado) e o cartão mostra Tipo e Prioridade, que já existiam.
-- Lista: o seletor "Tipo do agente" continua na barra (o protótipo não tem; sem ele o filtro sumiria). Status virou pílulas.
-- Aviso "equipe pausada pelo plano": sem o botão "Ver planos" (não existe no app).
+~~Cartão do agente: o protótipo mostra conversas, versão, "atualizado" e canais; o app não tem esses números na lista. Ficaram de fora (nada inventado) e o cartão mostra Tipo e Prioridade, que já existiam.~~ → resolvido na fidelidade
+~~Lista: o seletor "Tipo do agente" continua na barra (o protótipo não tem; sem ele o filtro sumiria). Status virou pílulas.~~ → resolvido na fidelidade
+~~Aviso "equipe pausada pelo plano": sem o botão "Ver planos" (não existe no app).~~ → resolvido na fidelidade
 - Editor: os botões (Descartar, Salvar rascunho, Publicar) e as etiquetas de estado moram no cabeçalho, mas só aparecem na aba Configuração, porque são o estado do formulário.
 - Abas com endereço por `?aba=` (configuracao, teste, capacidades, execucoes, historico, propostas), não por segmento de caminho. A antiga aba "Desempenho" virou Execuções, Histórico e Propostas.
-- Papéis do agente continuam escolha única (pílulas com o mesmo comportamento das abas antigas).
-- Modo de operação virou dois cartões de rádio (Automático / Assistido); o salvamento é o mesmo PATCH.
+- ~~Papéis do agente continuam escolha única (pílulas com o mesmo comportamento das abas antigas).~~ → resolvido na fidelidade
+- ~~Modo de operação virou dois cartões de rádio (Automático / Assistido); o salvamento é o mesmo PATCH.~~ → resolvido na fidelidade
 
 ### Etapa 8 — Atendimento (27 funções)
 
@@ -1260,11 +1260,11 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 #### Desvios da 2ª passada (Etapa 16, frente agentes-ia)
 
-- Hub `/app/ai`: variante local do NavHub (`app/app/ai/_components/HubDaIa.tsx`) com as seções Montar, Ensinar e Acompanhar na ordem do protótipo. A descrição do cartão saiu da vista e ficou no `title`. "Evolução" vem do grupo Análise do catálogo. "Aviso no WhatsApp" (não está no protótipo) entra no fim de Acompanhar. O NavHub compartilhado não mudou.
-- Follow-ups: abas Fluxos/Fila com `?aba=fila`; a aba Fila sem contador (o app não tem o número sem abrir a fila). O seletor de status continua ao lado da busca. A coluna "Versão publicada" mostra "publicada" ou "—": a lista não carrega o número da versão. As ações da linha (Renomear, Duplicar, Exportar, Excluir) continuam como botões, não menu "⋯".
-- Fluxos de atendimento: a tabela do protótipo tem a coluna "Etapas"; a lista não carrega a contagem, então usa a mesma tabela dos follow-ups. O guia "Como usar" fica entre a busca e a lista.
+~~Hub `/app/ai`: variante local do NavHub (`app/app/ai/_components/HubDaIa.tsx`) com as seções Montar, Ensinar e Acompanhar na ordem do protótipo. A descrição do cartão saiu da vista e ficou no `title`. "Evolução" vem do grupo Análise do catálogo. "Aviso no WhatsApp" (não está no protótipo) entra no fim de Acompanhar. O NavHub compartilhado não mudou.~~ → resolvido na fidelidade
+~~Follow-ups: abas Fluxos/Fila com `?aba=fila`; a aba Fila sem contador (o app não tem o número sem abrir a fila). O seletor de status continua ao lado da busca. A coluna "Versão publicada" mostra "publicada" ou "—": a lista não carrega o número da versão. As ações da linha (Renomear, Duplicar, Exportar, Excluir) continuam como botões, não menu "⋯".~~ → resolvido na fidelidade
+~~Fluxos de atendimento: a tabela do protótipo tem a coluna "Etapas"; a lista não carrega a contagem, então usa a mesma tabela dos follow-ups. O guia "Como usar" fica entre a busca e a lista.~~ → resolvido na fidelidade
 - O que o agente sabe: "Quem prepara a base" (chave de conhecimento) vem logo depois do estado da base; arquivados viram "Arquivados (N) no acervo.".
-- Uso de IA: o botão de editar o orçamento continua dentro do cartão de orçamento (o mesmo modal de antes), não no cabeçalho como "Editar limite"; a frase longa do cabeçalho saiu (o protótipo só tem o título).
+~~Uso de IA: o botão de editar o orçamento continua dentro do cartão de orçamento (o mesmo modal de antes), não no cabeçalho como "Editar limite"; a frase longa do cabeçalho saiu (o protótipo só tem o título).~~ → resolvido na fidelidade
 
 ### Etapa 17 — Assistente Vix (27 funções)
 
@@ -1314,10 +1314,39 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 #### Desvios da 2ª passada (Etapa 17, visual do Vix "opção A", frente agentes-ia)
 
 - O painel virou tela cheia (HUD): cabeçalho com as mesmas ações, orbe de partículas em canvas no centro, conversa embaixo dele, cartões da conta (implantação) à esquerda e avisos à direita. Esc volta ao CRM e o Tab fica preso no Vix.
-- Cartões do protótipo sem dado no app ficaram de fora: "Seu teste", "Saúde do sistema", "Agentes" (com gráfico), "Últimos pedidos ao Vix" (o histórico continua no botão do cabeçalho) e as categorias de "O que posso pedir" (os atalhos continuam nas boas-vindas).
+~~Cartões do protótipo sem dado no app ficaram de fora: "Seu teste", "Saúde do sistema", "Agentes" (com gráfico), "Últimos pedidos ao Vix" (o histórico continua no botão do cabeçalho) e as categorias de "O que posso pedir" (os atalhos continuam nas boas-vindas).~~ → resolvido na fidelidade
 - "Ampliar o painel" continua: em tela cheia alarga a coluna da conversa.
 - O modo guia já existia com anel de 4 px e cartão no canto; o CRM continua livre. Só o cartão ganhou a largura e a borda do protótipo.
 - Os estados "fechado com aviso" e "dica" do botão continuam os do lançador atual ("Perguntar ao Vix" não mudou).
+
+#### Desvios da rodada de fidelidade (frente ia-vix, 21/12/2026)
+
+Progresso: telas conferidas em 1440. **celular: aguarda protótipo mobile** (nada de layout de celular mudou nesta rodada).
+
+| Antes | Agora |
+|---|---|
+| Cartão do agente com Tipo e Prioridade | Conversas, versão publicada, "atualizado há" e canais, lidos do banco (`lib/ai/agents/numeros-dos-agentes.ts`). "Conversas" = conversas que o agente está atendendo agora (`conversations.active_ai_agent_id`). Tipo e Prioridade continuam no editor do agente |
+| Seletor "Tipo do agente" na barra da lista | Saiu da barra (o protótipo não tem); o filtro continua pela busca: "comentários" acha os agentes de comentários |
+| Aviso de equipe pausada sem saída | Botão "Ver planos" → `/app/settings/billing` |
+| Hub da IA com NavHub local (`HubDaIa`) | NavHub da casca com `estilo="eyebrow"`; "Sugestões da IA" virou "Propostas da IA" como no protótipo |
+| Telas da IA sem as abas da área | Abas da área Agentes (Agentes · Conhecimento · Skills · Memória · Roteadores · Follow-ups · Credenciais · Provedores · Casos · Execuções) nas 9 telas, cada aba no endereço que já existia; aba que o papel ou os módulos escondem no menu não aparece. Como cada tela tem um endereço só, as abas aparecem também quando ela é aberta pelo hub (no protótipo, `#/ia/*` não tem abas) |
+| Credenciais e Provedores só nas abas | Também no menu "Configurar" do topo de Agentes, como no protótipo |
+| Follow-ups: abas Fluxos/Fila | Abas da área Automações (Automações · Webhooks · Leads recebidos · Atividade levam às abas de `/app/webhooks`; Follow-ups e Fila ficam nesta página, `?aba=fila`). A Fila mostra o contador da fila em andamento. "Configurar" leva a Configurações › Automações |
+| Seletor de status dos follow-ups | Saiu da barra; o status entra na busca ("rascunho", "publicado", "pausado") |
+| Coluna "Versão publicada" com "publicada" ou "—" | `vN`: a posição da versão ativa entre as versões do fluxo (`lib/followup/numeros-da-lista.ts`) |
+| Status "Ativo" do fluxo | "Publicado", como no protótipo |
+| Ações da linha como botões | Menu "⋯" (Renomear, Duplicar, Exportar (.json), Excluir) |
+| Fluxos de atendimento com a tabela dos follow-ups | Tabela Fluxo · Etapas · ⋯; Etapas = perguntas e skills do grafo publicado (ou do rascunho). Abas Setores (`/app/team?aba=setores`, com o módulo ligado) · Distribuição de atendimento (`/app/settings/atendimento`, gerente em diante) · Fluxos de atendimento |
+| "Editar limite" dentro do cartão do orçamento | No cabeçalho de Uso de IA (o mesmo diálogo); o cartão mostra "US$ X gastos este mês · limite US$ Y" e o percentual à direita; o mês do gasto ficou no `title` da frase |
+| Indicadores de uso em cartões | Sem caixa, com fio em cima; filtros sem rótulo visível (o nome fica para o leitor de tela) e datas com "De"/"Até" |
+| HUD do Vix sem os cartões da conta | "Seu teste" (assinatura em teste: dias restantes e fim, "Ver planos"), "O que posso pedir" (4 assuntos com perguntas ao Vix, de qualquer nicho), "Saúde do sistema", "Agentes" (com o gráfico das conversas que um agente assumiu nos 7 dias) e "Últimos pedidos ao Vix" (abre a conversa). Lidos de `GET /api/v1/assistente/painel`; cartão sem dado não aparece. Teste, saúde e agentes de gerente em diante |
+| — | Saúde do sistema: o anel do protótipo "WhatsApp" virou "Canais" (conta todos os canais, não só WhatsApp). ~~o anel "Agenda" não entrou; a linha do agente mostra "Atualizado: dd/mm"~~ → resolvido na fidelidade (22/12): anel "Agenda" (tipos de agendamento ativos + contas do Google Agenda; conta com problema ou nenhum tipo ativo = aviso) e "Simulador: hoje, 14:32" (última prévia do agente, `ai_agent_runs.is_dry_run`) |
+| Modo de operação em dois cartões de rádio | Seletor "Automático: responder com as regras do agente" / "Assistido: revisar antes de enviar" com "Pausar automático" à direita, como no protótipo; grava na hora (mesmo PATCH) |
+| Papéis do agente em pílulas dentro de um cartão com título | Faixa de abas com fio embaixo da atual, sem cartão, como no protótipo |
+| Aba "Melhorias sugeridas" no agente | "Propostas", como no protótipo; a seção dentro dela continua "Melhorias sugeridas", e no menu "Propostas" segue só o orçamento |
+| Cabeçalhos de Skills, Memória, Roteadores, Credenciais, Casos, Propostas da IA, Central de avisos, Evolução e Equipe pronta com o texto antigo | Título e frase do protótipo (`CabecalhoDaPagina`); nas telas da área Agentes, "Configurar" no topo. A frase longa de Credenciais (provedores aceitos, chave nunca reaparece) saiu do cabeçalho: o protótipo só tem "Chaves das empresas de IA e de voz" |
+| Abas e "Configurar" próprios da frente | Componentes da casca: `AbasDaArea` (áreas agentes e atendimento) e `BotaoConfigurarDaArea` (agentes e automações) |
+| — | ~~Rodapé do HUD ("Mandar um print", "Diagnóstico completo", "Central de ajuda") não entrou~~ → resolvido na fidelidade (22/12): "Mandar um print" anexa uma imagem (escolhida ou colada com Ctrl+V) à próxima pergunta, que vai ao modelo só naquele turno e não é gravada; "Diagnóstico completo" pede ao Vix o diagnóstico da conta (as leituras de diagnóstico que ele já tem); "Central de ajuda" abre `/app/ajuda`; "Esc fecha" volta ao CRM |
 
 ### Etapa 18 — Configurações (165 funções)
 
@@ -2323,6 +2352,66 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 
 - [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``
 
+## Progresso da fidelidade — 21/12 (ia-vix)
+
+Branch `fidelidade/ia-vix`. Só o desktop (1440) foi conferido. **celular: aguarda protótipo mobile.**
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| `/app/ai` ↔ `#/ia` | em andamento: NavHub eyebrow da casca, seções Montar/Ensinar/Acompanhar; falta conferir a foto depois do respiro novo e o cartão do Vix (`#/ia/vix`, sem tela no app) |
+| `/app/ai/agents` ↔ `#/agentes` | em andamento: estrutura igual na foto do run 50891654855 (Configurar, abas, cartão com conversas, versão, "há X"); falta o retoque fino de espaçamento |
+| Editor do agente ↔ `#/agentes/lia`, `#/agentes/a2` | em andamento: seletor de operação, papéis em abas e aba "Propostas" feitos; falta a foto depois da correção |
+| Novo agente ↔ `#/agentes/novo` | não começado |
+| Agente de voz ↔ `#/agentes/voz` | não começado |
+| Conhecimento ↔ `#/agentes/conhecimento`, `#/ia/conhecimento` | em andamento: abas e Configurar feitos; falta conferir com material (estado com dados) |
+| Follow-ups e Fila ↔ `#/ia/followups` | em andamento: estrutura igual na foto do run 50882052354 (abas de Automações, Fila com contador, menu ⋯, vN); falta a foto com o banco completo |
+| Fluxos de atendimento ↔ `#/atendimento/fluxos` | em andamento: coluna Etapas, menu ⋯ e abas Setores/Distribuição/Fluxos feitos; falta a foto |
+| Uso de IA ↔ `#/ia/uso` | em andamento: quase igual no run 50882052354 (Editar limite no cabeçalho, indicadores sem caixa); falta a largura dos seletores |
+| Skills, Memória, Roteadores, Credenciais, Provedores, Casos, Execuções ↔ `#/agentes/*` | em andamento: título e frase do protótipo, Configurar e abas da área feitos; falta a foto |
+| Propostas da IA, Central de avisos, Evolução, Equipe pronta ↔ `#/ia/*` | em andamento: título e frase do protótipo feitos; falta a foto |
+| Vix aberto e modo guia ↔ `vix-hud` | em andamento: cartões Saúde do sistema e Agentes com dado real no run 50891654855 (claro e escuro); "O que posso pedir" fica abaixo da implantação, fora da área visível; falta "Seu teste" com assinatura em teste e o cabeçalho/rodapé do desenho |
+
+## Progresso da fidelidade — 22/12 (ia-vix)
+
+Construído o que a 2ª rodada tinha deixado de fora (regra "construir o que falta"):
+
+| Elemento do protótipo | Agora no app | Função ligada |
+|---|---|---|
+| Anel "Agenda" da Saúde do sistema (HUD) | terceiro anel, valor em %, legenda "Em ordem" / "N aviso(s)" / "Nenhum ainda" | `saudeDaAgenda` em `lib/assistente/painel-do-hud.ts`: tipos de agendamento ativos + contas do Google Agenda (`calendar_connections.status`) |
+| "Simulador: hoje, 14:32" na linha do agente (HUD) | hora da última prévia do agente; "sem teste" sem prévia | `ai_agent_runs` com `is_dry_run = true` (o teste do editor) |
+| Rodapé do HUD: Mandar um print · Diagnóstico completo · Central de ajuda · Esc fecha | linha de atalhos abaixo do campo (tela larga) | print: campo `imagem` em `POST /api/v1/assistente/mensagens` (PNG/JPEG/WebP, ~2 MB, reduzido no navegador a 1600 px), junto da última fala, sem gravar; diagnóstico: pergunta ao Vix; ajuda: `/app/ajuda` |
+| Página `#/ia/vix` | `/app/ai/vix`, cartão "Vix" no hub de IA logo depois de Equipe pronta, com o subtítulo | abas Conversas anteriores (abre a conversa no HUD), Implantação (a trilha do Vix; Me leva até lá / Faz comigo / Faz pra mim abrem o HUD no passo) e Resumo do dia (números, por onde começar, perguntas, "Mostrar o resumo de manhã"). "Abrir o Vix" abre o HUD. `abrirOVix(pedido)` em `components/assistente/presenca.ts` |
+
+Desvios desta rodada:
+
+| Antes (protótipo) | Agora |
+|---|---|
+| Aba "Estados e ações" em `#/ia/vix` | Não entrou: é a vitrine dos estados do painel (botões de demonstração, sem função); os mesmos estados aparecem no próprio HUD. **Desvio aprovado pelo dono em 22/12** |
+| "Ver na tela (protótipo)" e o cartão "Fechamento" na aba Implantação | Não entraram: são cenas do protótipo; o fechamento real aparece no HUD quando a implantação termina |
+| Página do Vix nos planos | **Decisão do dono (22/12): vale em todo plano.** `/app/ai/vix` é página livre (`PAGINAS_LIVRES`) e entra na lista de todo plano (`TELAS_LIVRES_DO_CATALOGO` em `destinosDoPlano`), como as essenciais: o cartão aparece no hub de IA de todo plano, inclusive os de lista fixa, e o editor de /admin/cobranca não a mostra para marcar. Não conta como "o plano tem IA" (`planoIncluiGrupo`), então o motor de IA não liga por causa dela. Efeito: no Essencial o hub de IA abre só com o cartão do Vix, e o grupo Agente de IA do menu mostra só o Vix |
+| Selo do modelo no cartão do agente com o nível ("Equilibrado") | O modelo real ("anthropic · claude-sonnet-4-6"): o app não tem nível de modelo |
+| Editor do agente abre no modo simples com o aviso de ajustes avançados | Abre no avançado quando o agente já tem ajuste avançado (doc 434); sem ajuste, simples como no protótipo. O aviso usa o `Aviso` da casca |
+| Novo agente com chave sempre à vista, bases, passagem e follow-up no formulário | "Quem é este agente" (Nome, Descrição, Empresa de IA, Modelo) e "As instruções dele" (Instruções, Número conectado), como no protótipo; "Chave de acesso" só quando a empresa de IA pede; bases, passagem para pessoa e follow-up ficam no editor depois de criar |
+| Agente de voz com aba RAG | Campos numéricos do RAG dentro de "Modelo" (o protótipo não tem a aba) |
+| Hub da IA sem "Aviso no WhatsApp" | O cartão continua (função que existe no app, no bloco Acompanhar) |
+| Telas com dados de exemplo (agentes, follow-ups, fluxos, uso) | O banco das fotos é neutro: listas vazias mostram o aviso do vazio; nada de exemplo do protótipo no app |
+
+Conferência por foto (1440, claro e escuro), run 51060053339 (HEAD 071ae0398) e 51062764998 (HEAD 1fb091795, hub e voz):
+
+| Tela (app ↔ protótipo) | Estado |
+|---|---|
+| `/app/ai` ↔ `#/ia` (NavHub novo da casca, `eyebrow`) | IGUAL: blocos Montar / Ensinar / Acompanhar, ordem e nomes; ícones do protótipo passam ao NavHub (`icon` do cartão) |
+| `/app/ai/agents` ↔ `#/agentes` | IGUAL: avatar colorido com a órbita quando publicado, busca em `surface-2`, filtros, cartão |
+| `/app/ai/agents/:id` ↔ `#/agentes/lia` | IGUAL: barra Publicado · editando a vN · rascunho sem publicar, operação, abas de papel; desvio do modo avançado acima |
+| `/app/ai/agents/new` ↔ `#/agentes/novo` | IGUAL (desvio da chave acima) |
+| `/app/ai/agents/<agente de voz>` ↔ `#/agentes/voz` | IGUAL: abas Geral · Modelo · Voz · Guardrails, "Agent ativo" à direita, subtítulo "Liga e atende por telefone" |
+| `/app/ai/followups` e `?aba=fila` ↔ `#/ia/followups` | IGUAL: abas no peso do protótipo, contador da Fila, vazio só com o título |
+| `/app/ai/usage` ↔ `#/ia/uso` | IGUAL: cartão do orçamento do kit com a régua de 6px em ouro |
+| `/app/ai/atendimento` ↔ `#/atendimento/fluxos` | IGUAL: "Importar", guia rápido |
+| HUD `vix-aberto` claro | Tema certo na foto com a espera de 1500 ms; o conteúdo segue o estado do banco das fotos (implantação em andamento) |
+
+Celular: aguarda o protótipo mobile (sem mudança de celular).
+
 ## Progresso da fidelidade — 21/12 (casca)
 
 Fotos do app pelo CI `fotos-visual` (banco neutro do infra-fotos), comparadas com o protótipo na paleta "Cinza claro".
@@ -2361,6 +2450,10 @@ Fotos do app: run 51047567108 (`fotos-visual`), comparadas com o protótipo na p
 | Configurações | `/app/settings` segue IGUAL (os itens espaçados na coluna "Você" também estão assim no protótipo) |
 
 Observado nas fotos e fora da casca: `/app/campaigns`, `/app/team` e `/app/ai/proposals` somam 24px de respiro próprio por cima do da casca (título em x=300 em vez de 276): é a página que ainda tem `p-6`.
+
+Fotos (22/12): run 51051484254 (antes: 51049377843). Conferidas a 1440: `/app/ai/vix` e as abas Implantação e Resumo do dia (claro e escuro), o HUD aberto no escuro (3 anéis, "Simulador: …", rodapé de atalhos) e `/app/ai/proposals` e `/app/team` sem o respiro de 24px a mais (título em x=276). A foto "vix-aberto" no CLARO sai com os cartões ainda escuros e o texto apagado: a página abre no escuro guardado da foto anterior e a troca de tema tem só 250 ms antes da foto, no meio da transição e da entrada do HUD (pedido à infra das fotos: esperar mais na troca de tema do HUD). A página Vix no CI não tem conversas com o Vix (estado vazio).
+
+Mudança na infra das fotos (22/12, ia-vix): `tests/fotos/passada-2.spec.ts` espera 1500 ms (em vez de 250) depois de trocar o tema nas fotos `vix-aberto` e `vix-modo-guia`; as outras fotos seguem com 250 ms.
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 

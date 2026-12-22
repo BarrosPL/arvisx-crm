@@ -25,7 +25,8 @@ import { useHotkeys } from "react-hotkeys-hook";
 
 import { useT } from "@/hooks/i18n/useT";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
-import { ROTULO_CURTO_DO_PASSO, passoEhOpcional, type PassoDaImplantacao } from "@/lib/assistente/passos";
+import { PASSOS_DA_IMPLANTACAO, ROTULO_CURTO_DO_PASSO, passoEhOpcional, type PassoDaImplantacao } from "@/lib/assistente/passos";
+
 import { FRASES_DE_ANDAMENTO, temFrase, type FerramentaComFrase } from "@/lib/assistente/andamento";
 import { etapasDoCartao, itensForaDasEtapas, partesDoResumo } from "@/lib/assistente/cartao-do-funil";
 import { DestaqueNaTela, type FimDoDestaque, type Quadro } from "./DestaqueNaTela";
@@ -55,7 +56,11 @@ import {
   ThumbsDown,
   ThumbsUp,
   X,
+  BookOpen,
+  ImageIcon,
+  Stethoscope,
 } from "@/lib/ui/icons";
+import { ehImagem, prepararPrint, type PrintDoVix } from "./print";
 import { randomId } from "@/lib/random-id";
 import { cn } from "@/lib/utils";
 
@@ -73,13 +78,16 @@ import {
   type AvisosDoPainel,
   type ImplantacaoDoPainel,
 } from "./contexto";
-import { EVENTO_ABRIR_O_VIX, definirVixPresente } from "./presenca";
+import { EVENTO_ABRIR_O_VIX, definirVixPresente, type PedidoAoVix } from "./presenca";
 import { AvisosDoVix, type BalaoDoVix } from "./AvisosDoVix";
 import { OrbeDoVix } from "./OrbeDoVix";
 import { OrbeDeParticulas } from "./OrbeDeParticulas";
+import { CartaoAgentes, CartaoOQuePossoPedir, CartaoSaude, CartaoSeuTeste, CartaoUltimosPedidos } from "./CartoesDoHud";
+import type { PainelDoHud } from "@/lib/assistente/painel-do-hud";
 import { falar, falarComVozNatural, idiomaDaFala, ouvir, pararDeFalar, podeFalar, podeOuvir, type Escuta } from "./voz";
 
 const CHAVE_RESPOSTA_EM_VOZ = "vix:resposta-em-voz";
+const passoValido = (p: string): p is PassoDaImplantacao => (PASSOS_DA_IMPLANTACAO as readonly string[]).includes(p);
 const CHAVE_PAINEL_LARGO = "vix:painel-largo";
 /** Conversa mais nova que isto volta sozinha ao abrir o painel; a mais velha começa do zero. */
 const JANELA_PARA_RETOMAR_MS = 12 * 60 * 60 * 1000;
@@ -99,7 +107,7 @@ const chaveDoResumoVisto = (orgId: string | undefined) => `vix:resumo-visto:${or
 /** "Mais tarde": não volta nesta aba; na próxima entrada, volta. */
 const chaveDoResumoAdiado = (orgId: string | undefined) => `vix:resumo-adiado:${orgId ?? "-"}`;
 /** A pessoa desligou o balão da manhã (o resumo continua no botão do cabeçalho). */
-const chaveDoResumoDesligado = (orgId: string | undefined) => `vix:resumo-desligado:${orgId ?? "-"}`;
+export const chaveDoResumoDesligado = (orgId: string | undefined) => `vix:resumo-desligado:${orgId ?? "-"}`;
 /** Com a missão em curso e o painel fechado, a implantação é relida neste intervalo (o QR conecta sem trocar de tela). */
 const RELEITURA_NA_MISSAO_MS = 5000;
 /** Quanto tempo a faixa de "passo concluído" fica no alto da tela. */
@@ -117,7 +125,7 @@ interface EstadoDoPainel {
   empresa: string | null;
 }
 
-interface ConversaDaLista {
+export interface ConversaDaLista {
   id: string;
   titulo: string | null;
   updated_at: string;
@@ -514,6 +522,23 @@ function CartaoDeAcao({
 export function PainelDoVix() {
   const t = useT();
   const [aberto, setAberto] = useState(false);
+  // Os cartões do HUD (teste, saúde, agentes, últimos pedidos): lidos a cada abertura.
+  const [painelDoHud, setPainelDoHud] = useState<PainelDoHud | null>(null);
+  useEffect(() => {
+    if (!aberto) return;
+    let vivo = true;
+    void fetch("/api/v1/assistente/painel", { headers: cabecalhos() })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((corpo: { data?: PainelDoHud } | null) => {
+        if (vivo && corpo?.data) setPainelDoHud(corpo.data);
+      })
+      .catch(() => {
+        /* sem os cartões: o HUD segue com a conversa */
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [aberto]);
   const [estado, setEstado] = useState<EstadoDoPainel | null>(null);
   const [respostaEmVoz, setRespostaEmVoz] = useState(false);
   // A instalação tem a voz natural (servidor) ligada: o painel tenta ela primeiro e cai na do navegador.
@@ -531,6 +556,10 @@ export function PainelDoVix() {
   const idiomaDaVoz = idiomaDaFala(typeof document !== "undefined" ? document.documentElement.lang : null);
   const [itens, setItens] = useState<Item[]>([]);
   const [texto, setTexto] = useState("");
+  // "Mandar um print": a imagem que vai junto da próxima pergunta (só neste turno).
+  const [print, setPrint] = useState<PrintDoVix | null>(null);
+  const [erroDoPrint, setErroDoPrint] = useState(false);
+  const seletorDoPrint = useRef<HTMLInputElement | null>(null);
   const [enviando, setEnviando] = useState(false);
   // Trava que não depende do ciclo de renderização: o painel por voz e o teclado chamam `enviar`
   // de callbacks guardados, e o estado `enviando` deles pode estar um passo atrás.
@@ -616,8 +645,15 @@ export function PainelDoVix() {
 
   useHotkeys("mod+j", () => (aberto ? setAberto(false) : abrirPainel()), { preventDefault: true, enableOnFormTags: true });
 
+  // O pedido que veio com o evento (página Vix): quem o atende é `atenderPedido`, definido mais
+  // abaixo; a ref guarda a versão do render atual.
+  const atenderPedidoRef = useRef<(p: PedidoAoVix) => void>(() => undefined);
   useEffect(() => {
-    const abrir = () => abrirPainel();
+    const abrir = (e: Event) => {
+      abrirPainel();
+      const pedido = (e as CustomEvent<PedidoAoVix | undefined>).detail;
+      if (pedido) atenderPedidoRef.current(pedido);
+    };
     window.addEventListener(EVENTO_ABRIR_O_VIX, abrir);
     definirVixPresente(true);
     return () => {
@@ -978,7 +1014,10 @@ export function PainelDoVix() {
   // `acaoId`: o aviso de cartão concluído. Não há fala da pessoa; o turno leva o id do cartão
   // (um comentário só por cartão) e qualquer falha some em silêncio: o cartão já mostra o desfecho.
   const enviar = async (falado?: string, origem: "texto" | "voz_transcrita" = "texto", acaoId?: string) => {
-    const pergunta = acaoId ? "" : (falado ?? texto).trim();
+    const printDoTurno = acaoId || falado !== undefined ? null : print;
+    const digitado = acaoId ? "" : (falado ?? texto).trim();
+    // Só o print, sem texto: a pergunta padrão diz ao Vix o que fazer com ele.
+    const pergunta = digitado === "" && printDoTurno ? t("Olha este print da minha tela. O que está acontecendo aqui?") : digitado;
     if (!acaoId && pergunta === "") return;
     // Perguntou com o resumo aberto: a resposta aparece na conversa.
     setVista((v) => (v === "resumo" ? "conversa" : v));
@@ -995,6 +1034,7 @@ export function PainelDoVix() {
     const turno = acaoId ?? randomId();
     const chaveDaResposta = `${turno}:assistente`;
     if (!acaoId) setTexto("");
+    if (printDoTurno) setPrint(null);
     setEnviando(true);
     setItens((atuais) => [
       ...atuais,
@@ -1017,6 +1057,7 @@ export function PainelDoVix() {
           turn_id: turno,
           ...(acaoId ? { acao_id: acaoId } : { texto: pergunta }),
           origem_da_entrada: origem,
+          ...(printDoTurno ? { imagem: { tipo: printDoTurno.tipo, base64: printDoTurno.base64 } } : {}),
           ...(respostaEmVoz && podeFalar() ? { resposta_em_voz: true } : {}),
           ...(conversaAtual ? { conversa_id: conversaAtual } : {}),
           ...(typeof window !== "undefined" && window.location.pathname.startsWith("/app")
@@ -1129,6 +1170,41 @@ export function PainelDoVix() {
         dizerNoNavegador();
       }
     }
+  };
+
+  const receberPrint = (arquivo: File | null | undefined) => {
+    if (!arquivo) return;
+    if (!ehImagem(arquivo)) {
+      setErroDoPrint(true);
+      return;
+    }
+    setErroDoPrint(false);
+    void prepararPrint(arquivo)
+      .then((p) => {
+        setPrint(p);
+        campo.current?.focus();
+      })
+      .catch(() => setErroDoPrint(true));
+  };
+
+  atenderPedidoRef.current = (p: PedidoAoVix) => {
+    if (p.tipo === "conversa") void retomarConversa(p.id);
+    else if (p.tipo === "nova") novaConversa();
+    else if (p.tipo === "pergunta") {
+      setVista("conversa");
+      void enviar(p.texto);
+    } else if (p.tipo === "resumo") abrirOResumo();
+    else if (p.tipo === "passo" && passoValido(p.passo)) {
+      if (p.modo === "ir") irParaOPasso(p.passo);
+      else if (p.modo === "comigo") fazerComigo(p.passo);
+      else if (p.pedido) fazerPraMim(p.passo, p.pedido);
+    }
+  };
+
+  /** "Diagnóstico completo": o Vix confere a conta com as leituras que já tem (canais, agentes, avisos). */
+  const pedirDiagnostico = () => {
+    setVista("conversa");
+    void enviar(t("Faça um diagnóstico completo da minha conta: canais, agentes, agenda e o que estiver travando."));
   };
 
   const novaConversa = () => {
@@ -1546,6 +1622,7 @@ export function PainelDoVix() {
           <div className="flex min-h-0 flex-1 flex-col lg:grid lg:grid-cols-[292px_minmax(0,1fr)_292px] lg:gap-6 lg:px-6 lg:pt-5">
             <div className="flex max-h-[38vh] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto lg:order-1 lg:max-h-none lg:pb-4 lg:[&>*]:rounded-lg lg:[&>*]:border lg:[&>*]:border-border lg:[&>*]:bg-card lg:[&>*]:shadow-sm" data-testid="vix-coluna-conta" aria-label={t("Sua conta")} role="region">
 
+          {painelDoHud?.teste && <CartaoSeuTeste teste={painelDoHud.teste} />}
           {implantacaoEmCurso && vista === "conversa" && (
             <TrilhaDaImplantacao
               implantacao={implantacaoEmCurso}
@@ -1554,9 +1631,19 @@ export function PainelDoVix() {
               aoFazerPraMim={fazerPraMim}
             />
           )}
+          <div className="hidden lg:block">
+            <CartaoOQuePossoPedir
+              aoPedir={(pedido) => {
+                setVista("conversa");
+                void enviar(pedido);
+              }}
+            />
+          </div>
 
             </div>
             <div className="flex max-h-[38vh] min-h-0 shrink-0 flex-col gap-3 overflow-y-auto lg:order-3 lg:max-h-none lg:pb-4 lg:[&>*]:rounded-lg lg:[&>*]:border lg:[&>*]:border-border lg:[&>*]:bg-card lg:[&>*]:shadow-sm" data-testid="vix-coluna-avisos" aria-label={t("Avisos")} role="region">
+          {painelDoHud?.saude && <CartaoSaude saude={painelDoHud.saude} />}
+          {painelDoHud?.agentes && <CartaoAgentes agentes={painelDoHud.agentes} />}
           {estado?.avisos && (
             <AvisosDaConta
               avisos={estado.avisos}
@@ -1565,6 +1652,9 @@ export function PainelDoVix() {
                 void enviar(pergunta);
               }}
             />
+          )}
+          {painelDoHud?.pedidos && painelDoHud.pedidos.length > 0 && (
+            <CartaoUltimosPedidos pedidos={painelDoHud.pedidos} aoAbrir={(id) => void retomarConversa(id)} />
           )}
             </div>
 
@@ -1824,10 +1914,41 @@ export function PainelDoVix() {
               </div>
             )}
             <div className="vix-hud-campo rounded-sm px-3 pb-2 pt-2.5">
+              {(print || erroDoPrint) && (
+                <div className="mb-2 flex items-center gap-2" data-testid="vix-print">
+                  {print ? (
+                    <>
+                      {/* eslint-disable-next-line @next/next/no-img-element -- miniatura local (data:), não passa pelo otimizador */}
+                      <img src={print.previa} alt={t("Print anexado")} className="h-10 w-auto max-w-[72px] rounded-sm border border-[var(--vix-linha)] object-cover" />
+                      <span className="vix-hud-apagado flex-1 text-[12px]">{t("O print vai junto da próxima pergunta.")}</span>
+                      <button
+                        type="button"
+                        onClick={() => setPrint(null)}
+                        className="vix-hud-apagado inline-flex min-h-8 items-center gap-1 text-[12px] hover:text-[var(--vix-texto)]"
+                        aria-label={t("Tirar o print")}
+                      >
+                        <X size={13} aria-hidden /> {t("Tirar")}
+                      </button>
+                    </>
+                  ) : (
+                    <p role="alert" className="flex-1 text-[12px] text-[var(--vix-erro)]">
+                      {t("Não consegui ler essa imagem. Mande um print em PNG ou JPG.")}
+                    </p>
+                  )}
+                </div>
+              )}
               <textarea
                 ref={campo}
                 value={texto}
                 onChange={(e) => setTexto(e.target.value)}
+                onPaste={(e) => {
+                  // Colou um print (Ctrl+V depois do PrtSc): vira o print da pergunta.
+                  const arquivo = Array.from(e.clipboardData?.files ?? []).find((f) => f.type.startsWith("image/"));
+                  if (arquivo) {
+                    e.preventDefault();
+                    receberPrint(arquivo);
+                  }
+                }}
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && !e.shiftKey) {
                     e.preventDefault();
@@ -1881,7 +2002,7 @@ export function PainelDoVix() {
                   <button
                     type="button"
                     onClick={() => void enviar()}
-                    disabled={texto.trim() === ""}
+                    disabled={texto.trim() === "" && !print}
                     className="vix-hud-primario flex h-11 w-11 shrink-0 items-center justify-center rounded-full md:h-9 md:w-9"
                     aria-label={t("Enviar")}
                   >
@@ -1889,6 +2010,33 @@ export function PainelDoVix() {
                   </button>
                 )}
               </div>
+            </div>
+            <div className="vix-hud-apagado mt-2 hidden items-center justify-center gap-[18px] text-[11.5px] lg:flex" data-testid="vix-rodape-atalhos">
+              <input
+                ref={seletorDoPrint}
+                type="file"
+                accept="image/png,image/jpeg,image/webp"
+                className="hidden"
+                aria-hidden
+                tabIndex={-1}
+                onChange={(e) => {
+                  receberPrint(e.target.files?.[0]);
+                  e.target.value = "";
+                }}
+              />
+              <button type="button" onClick={() => seletorDoPrint.current?.click()} className="inline-flex items-center gap-1.5 hover:text-[var(--vix-h)]">
+                <ImageIcon size={13} aria-hidden /> {t("Mandar um print")}
+              </button>
+              <button type="button" onClick={pedirDiagnostico} disabled={enviando} className="inline-flex items-center gap-1.5 hover:text-[var(--vix-h)] disabled:opacity-50">
+                <Stethoscope size={13} aria-hidden /> {t("Diagnóstico completo")}
+              </button>
+              <Link href="/app/ajuda" onClick={fecharOPainel} className="inline-flex items-center gap-1.5 hover:text-[var(--vix-h)]">
+                <BookOpen size={13} aria-hidden /> {t("Central de ajuda")}
+              </Link>
+              <button type="button" onClick={fecharOPainel} className="inline-flex items-center gap-1.5 hover:text-[var(--vix-h)]">
+                <kbd className="vix-hud-mono rounded-[4px] border border-[var(--vix-linha)] px-1 text-[10.5px]">Esc</kbd>
+                {t("fecha")}
+              </button>
             </div>
             </div>
           </footer>
@@ -1899,7 +2047,7 @@ export function PainelDoVix() {
 }
 
 /** As conversas anteriores agrupadas por dia: Hoje, Ontem, Esta semana, Mais antigas. */
-function gruposDoHistorico(
+export function gruposDoHistorico(
   conversas: ConversaDaLista[],
   t: (s: string) => string,
   agora: Date = new Date(),

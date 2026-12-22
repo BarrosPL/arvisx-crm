@@ -17,18 +17,21 @@ export function InterfaceEditor({
   onChange,
   role,
   disabled = false,
+  ocultar = [],
 }: {
   value: InterfaceSettings;
   onChange: (value: InterfaceSettings) => void;
   role: Role;
   disabled?: boolean;
+  /** Telas que não se marcam aqui (no editor de planos: as que valem em todo plano). */
+  ocultar?: readonly string[];
 }) {
   const t = useT();
   const id = useId();
   const selected = new Set<string>(
     value.destinos ?? destinosDaInterface(value, false, role).map((d) => d.href),
   );
-  const options = permitidos(false, role).filter((d) => !essencial(d, role));
+  const options = permitidos(false, role).filter((d) => !essencial(d, role) && !ocultar.includes(d.href));
   return (
     <fieldset disabled={disabled} className="space-y-3 rounded-md border p-4">
       <legend className="px-1 text-sm font-medium">{t("Interface")}</legend>

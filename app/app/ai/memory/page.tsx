@@ -1,3 +1,4 @@
+import { AbasDosAgentes, ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -10,6 +11,7 @@ import { dataIsoNoFuso } from "@/lib/propostas/data-no-fuso";
 import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { limiteDoPesoDaMemoria } from "@/lib/schemas/settings";
 import { OrgMemoryClient, type FalhasDeLeitura } from "./_client";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -92,16 +94,14 @@ export default async function OrgMemoryPage() {
   };
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Memória da IA", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Regras e aprendizados que TODOS os agentes de IA desta organização seguem em qualquer conversa — não é uma configuração de um agente específico.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Memória da IA", idioma)}
+        sub={traduzir("Vale para toda a empresa. Só administradores podem mudar.", idioma)}
+        acoes={<ConfigurarAgentes />}
+      />
+      <AbasDosAgentes atual="/app/ai/memory" />
       <OrgMemoryClient
         initialState={initialState}
         falhasDeLeitura={falhasDeLeitura}

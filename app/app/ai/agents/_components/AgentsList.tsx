@@ -13,6 +13,7 @@ import { AgentCard } from "./AgentCard";
 import { AgentsListFilters, type StatusFilter } from "./AgentsListFilters";
 import { NovoAgenteDialog } from "./NovoAgenteDialog";
 import { deriveAgentStatus } from "./AgentStatusBadge";
+import type { NumerosDoAgente } from "@/lib/ai/agents/numeros-dos-agentes";
 
 interface Props {
   initialData: AgentRow[];
@@ -26,22 +27,33 @@ interface Props {
   cabecalho?: { titulo: ReactNode; sub?: ReactNode; acoes?: ReactNode };
   /** Avisos e destaque que o protótipo põe entre o cabeçalho e a lista. */
   acimaDaLista?: ReactNode;
+  /** Abas da área (protótipo: logo abaixo do cabeçalho). */
+  abas?: ReactNode;
+  /** Números do cartão (conversas, versão, canais), lidos no servidor. */
+  numeros?: Record<string, NumerosDoAgente>;
 }
 
-type TipoFilter = "todos" | "atendimento" | "comentarios";
-
 /** O tipo do agente na lista: comentários é `channel = comments`; o resto atende conversa. */
-export function tipoDoAgente(agent: AgentRow): Exclude<TipoFilter, "todos"> {
+export function tipoDoAgente(agent: AgentRow): "atendimento" | "comentarios" {
   return agent.channel === "comments" ? "comentarios" : "atendimento";
 }
 
-export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acimaDaLista }: Props) {
+/**
+ * O protótipo não tem o seletor "Tipo do agente" (rodada de fidelidade): o
+ * filtro por tipo passou para a busca. O cartão de comentários mostra a
+ * etiqueta "Comentários", e buscar por essa palavra traz só esses agentes.
+ */
+function comTipoNaBusca(agent: AgentRow, rotuloComentarios: string): AgentRow {
+  if (tipoDoAgente(agent) !== "comentarios") return agent;
+  return { ...agent, description: `${agent.description ?? ""} ${rotuloComentarios} comentarios` };
+}
+
+export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acimaDaLista, abas, numeros }: Props) {
   const t = useT();
   const { data, isLoading } = useAgentsList({ initialData });
   const [status, setStatus] = useState<StatusFilter>("all");
   const [query, setQuery] = useState("");
   const [showArchived, setShowArchived] = useState(false);
-  const [tipo, setTipo] = useState<TipoFilter>("todos");
   const [criando, setCriando] = useState(canWrite && novo === "comentarios");
 
   const agents = data ?? [];
@@ -54,11 +66,12 @@ export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acim
       const s = deriveAgentStatus(a);
       if (!showArchived && s === "archived") return false;
       if (status !== "all" && s !== status) return false;
-      if (tipo !== "todos" && tipoDoAgente(a) !== tipo) return false;
       return true;
     });
-    return filtrarAgentes(porStatus, query);
-  }, [agents, status, query, showArchived, tipo]);
+    const rotulo = t("Comentários");
+    const achados = new Set(filtrarAgentes(porStatus.map((a) => comTipoNaBusca(a, rotulo)), query).map((a) => a.id));
+    return porStatus.filter((a) => achados.has(a.id));
+  }, [agents, status, query, showArchived, t]);
 
   const vazio = !isLoading && agents.length === 0;
 
@@ -82,6 +95,7 @@ export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acim
           }
         />
       ) : null}
+      {abas}
       {acimaDaLista}
 
       {vazio ? (
@@ -109,19 +123,6 @@ export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acim
               showArchived={showArchived}
               onShowArchivedChange={setShowArchived}
             />
-            {/* O tipo do agente não tem lugar no protótipo; fica na mesma barra
-                de filtros (desvio registrado no PLANO.md). */}
-            <select
-              aria-label={t("Tipo do agente")}
-              data-testid="filtro-tipo-do-agente"
-              className="min-h-9 rounded-md border border-border-control bg-card px-2 text-sm"
-              value={tipo}
-              onChange={(e) => setTipo(e.target.value as TipoFilter)}
-            >
-              <option value="todos">{t("Todos os tipos")}</option>
-              <option value="atendimento">{t("Atendimento de conversas")}</option>
-              <option value="comentarios">{t("Comentários")}</option>
-            </select>
             {canWrite && !cabecalho && (
               <Button className="ml-auto" data-testid="novo-agente" onClick={() => setCriando(true)}>
                 <Plus size={14} aria-hidden className="mr-2" /> {t("Criar novo")}
@@ -135,7 +136,7 @@ export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acim
             <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(300px,100%),1fr))] gap-3">
               {filtered.map((agent) => (
                 <li key={agent.id}>
-                  <AgentCard agent={agent} canWrite={canWrite} />
+                  <AgentCard agent={agent} canWrite={canWrite} numeros={numeros?.[agent.id]} />
                 </li>
               ))}
             </ul>

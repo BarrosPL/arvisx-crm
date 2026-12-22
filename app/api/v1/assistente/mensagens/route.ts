@@ -72,6 +72,8 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const JANELA_SEGUNDOS = 60;
+/** O print chega reduzido pelo painel (lado maior de 1600 px, JPEG); este teto (~2 MB) é a trava do servidor. */
+const TAMANHO_MAXIMO_DO_PRINT = 2_800_000;
 /** O teto por empresa é este múltiplo do teto por usuário. */
 const FATOR_DA_EMPRESA = 10;
 
@@ -92,9 +94,30 @@ const corpoDoPost = z
     // A resposta será lida em voz alta: o Vix escreve como se fala.
     resposta_em_voz: z.boolean().optional(),
     tela_atual: z.string().trim().startsWith("/app").max(200).optional(),
+    // "Mandar um print": uma imagem da tela, só para este turno. Vai ao modelo junto da
+    // pergunta e NÃO é gravada (nem no histórico, nem no Storage): o histórico guarda o texto.
+    imagem: z
+      .object({
+        tipo: z.enum(["image/png", "image/jpeg", "image/webp"]),
+        base64: z.string().min(1).max(TAMANHO_MAXIMO_DO_PRINT).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
   .refine((c) => (c.texto === undefined) !== (c.acao_id === undefined) && (c.acao_id === undefined || c.conversa_id !== undefined));
+
+/** Junta o print à última fala da pessoa (só neste turno; o histórico segue só com texto). */
+function comPrint(mensagens: ModelMessage[], imagem: { tipo: string; base64: string } | undefined): ModelMessage[] {
+  if (!imagem) return mensagens;
+  const ultima = mensagens[mensagens.length - 1];
+  if (!ultima || ultima.role !== "user") return mensagens;
+  const texto = typeof ultima.content === "string" ? [{ type: "text" as const, text: ultima.content }] : ultima.content;
+  return [
+    ...mensagens.slice(0, -1),
+    { role: "user", content: [...texto, { type: "image", image: imagem.base64, mediaType: imagem.tipo }] },
+  ];
+}
 
 function linhaSse(dados: unknown): string {
   return `data: ${JSON.stringify(dados)}\n\n`;
@@ -266,17 +289,17 @@ export async function POST(req: NextRequest): Promise<Response> {
   auditarVix("assistente.pedido", ctx, {
     recursoTipo: "assistente_conversa",
     recursoId: conversa.id,
-    metadata: { turn_id: turnoId, modo: conversa.modo, tamanho: textoDaPessoa.length, origem: corpo.origem_da_entrada, ...(corpo.acao_id ? { aviso_de_cartao: true } : {}) },
+    metadata: { turn_id: turnoId, modo: conversa.modo, tamanho: textoDaPessoa.length, origem: corpo.origem_da_entrada, ...(corpo.acao_id ? { aviso_de_cartao: true } : {}), ...(corpo.imagem ? { com_print: true } : {}) },
   });
 
   const escritasLigadas = await escritasDoVixLigadas(admin);
   const deps = await dependenciasReais(admin, ctx, { escritasLigadas, limiteDeLote: config.limiteDeLote });
 
   const cartoes = descreverCartoes(await lerCartoesDaConversa(admin, ctx, conversa.id));
-  const mensagens: ModelMessage[] = paraMensagensDoModelo([
-    ...historico,
-    { autor: "usuario", corpo: falaDoAviso ?? textoDaPessoa },
-  ]);
+  const mensagens: ModelMessage[] = comPrint(
+    paraMensagensDoModelo([...historico, { autor: "usuario", corpo: falaDoAviso ?? textoDaPessoa }]),
+    corpo.acao_id ? undefined : corpo.imagem,
+  );
   const system = montarPromptEmPartes({
     papel,
     idioma: user.idioma,

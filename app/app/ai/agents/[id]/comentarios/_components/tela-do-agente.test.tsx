@@ -94,17 +94,16 @@ describe("Novo agente pergunta o tipo", () => {
 });
 
 describe("lista de agentes com os dois tipos", () => {
-  it("filtra por tipo e marca o de comentários", () => {
-    const lista = [agente("a1", "Vendas WhatsApp", "whatsapp"), agente("a2", "Comentários da loja", "comments")];
+  it("filtra por tipo pela busca e marca o de comentários", () => {
+    const lista = [agente("a1", "Vendas WhatsApp", "whatsapp"), agente("a2", "Loja", "comments")];
     dubles.agentes = lista;
     render(<AgentsList initialData={lista} canWrite />);
     expect(screen.getAllByTestId("tipo-comentarios")).toHaveLength(1);
-    fireEvent.change(screen.getByTestId("filtro-tipo-do-agente"), { target: { value: "comentarios" } });
+    // O protótipo não tem o seletor "Tipo do agente": buscar "comentários" traz só esses.
+    expect(screen.queryByTestId("filtro-tipo-do-agente")).toBeNull();
+    fireEvent.change(screen.getByLabelText("Buscar agentes"), { target: { value: "comentários" } });
     expect(screen.queryByText("Vendas WhatsApp")).toBeNull();
-    expect(screen.getByText("Comentários da loja")).toBeTruthy();
-    fireEvent.change(screen.getByTestId("filtro-tipo-do-agente"), { target: { value: "atendimento" } });
-    expect(screen.getByText("Vendas WhatsApp")).toBeTruthy();
-    expect(screen.queryByText("Comentários da loja")).toBeNull();
+    expect(screen.getByText("Loja")).toBeTruthy();
   });
 });
 

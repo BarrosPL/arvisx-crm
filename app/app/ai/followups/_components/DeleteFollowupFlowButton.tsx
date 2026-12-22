@@ -40,7 +40,6 @@ export function DeleteFollowupFlowButton({
 }: Props) {
   const t = useT();
   const [open, setOpen] = useState(false);
-  const router = useRouter();
   const del = useDeleteFollowupFlow();
 
   return (
@@ -61,35 +60,69 @@ export function DeleteFollowupFlowButton({
         <Trash size={14} aria-hidden className="mr-1" />
         {t("Excluir")}
       </Button>
-      <AlertDialog open={open} onOpenChange={setOpen}>
-        <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-          <AlertDialogHeader>
-            <AlertDialogTitle>
-              {t("Excluir “{nome}”?").replace("{nome}", flowName)}
-            </AlertDialogTitle>
-            <AlertDialogDescription>
-              {t("Inscrições e versões deste fluxo são apagadas junto. Não é possível desfazer.")}
-            </AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
-            <AlertDialogAction
-              disabled={del.isPending}
-              onClick={(e) => {
-                e.preventDefault();
-                del.mutate(flowId, {
-                  onSuccess: () => {
-                    setOpen(false);
-                    if (redirectToList) router.push(listHref);
-                  },
-                });
-              }}
-            >
-              {del.isPending ? t("Excluindo…") : t("Excluir")}
-            </AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <DialogoDeExcluirFluxo
+        flowId={flowId}
+        flowName={flowName}
+        open={open}
+        onOpenChange={setOpen}
+        redirectToList={redirectToList}
+        listHref={listHref}
+      />
     </>
+  );
+}
+
+/**
+ * A confirmação de excluir, separada do botão para o menu "⋯" da lista
+ * (protótipo `#/ia/followups`) abrir a mesma pergunta.
+ */
+export function DialogoDeExcluirFluxo({
+  flowId,
+  flowName,
+  open,
+  onOpenChange: setOpen,
+  redirectToList = false,
+  listHref = "/app/ai/followups",
+}: {
+  flowId: string;
+  flowName: string;
+  open: boolean;
+  onOpenChange: (v: boolean) => void;
+  redirectToList?: boolean;
+  listHref?: string;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const del = useDeleteFollowupFlow();
+  return (
+    <AlertDialog open={open} onOpenChange={setOpen}>
+      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
+        <AlertDialogHeader>
+          <AlertDialogTitle>
+            {t("Excluir “{nome}”?").replace("{nome}", flowName)}
+          </AlertDialogTitle>
+          <AlertDialogDescription>
+            {t("Inscrições e versões deste fluxo são apagadas junto. Não é possível desfazer.")}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+          <AlertDialogAction
+            disabled={del.isPending}
+            onClick={(e) => {
+              e.preventDefault();
+              del.mutate(flowId, {
+                onSuccess: () => {
+                  setOpen(false);
+                  if (redirectToList) router.push(listHref);
+                },
+              });
+            }}
+          >
+            {del.isPending ? t("Excluindo…") : t("Excluir")}
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }

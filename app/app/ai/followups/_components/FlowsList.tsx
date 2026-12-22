@@ -18,20 +18,17 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Aviso } from "@/components/ui/aviso";
-import { FlowArrow, Plus, Sparkle, UploadSimple } from "@/lib/ui/icons";
+import { FlowArrow, Plus, Stack, UploadSimple } from "@/lib/ui/icons";
 import { useFollowupFlows, type FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import type { FollowupFlowSurface } from "@/lib/followup/api-schemas";
-import { filtrarFluxos, type FiltroDeStatusDoFluxo } from "@/lib/followup/filtrar-fluxos";
+import { filtrarFluxos } from "@/lib/followup/filtrar-fluxos";
 import { ROTULO_DO_GATILHO, tipoDoGatilhoNaLista } from "@/lib/followup/rotulo-do-gatilho";
-import { DeleteFollowupFlowButton } from "./DeleteFollowupFlowButton";
-import { DuplicateFollowupFlowButton } from "./DuplicateFollowupFlowButton";
-import { ExportFollowupFlowButton } from "./ExportFollowupFlowButton";
 import { FlowsListFilters } from "./FlowsListFilters";
+import { MenuDoFluxo } from "./MenuDoFluxo";
 import { FlowStatusBadge } from "./FlowStatusBadge";
 import { ImportFlowDialog } from "./ImportFlowDialog";
 import { ModelosDialog } from "./ModelosDialog";
 import { NewFlowDialog } from "./NewFlowDialog";
-import { RenameFollowupFlowButton } from "./RenameFollowupFlowButton";
 
 interface Props {
   initialData: FollowupFlowPointerRow[];
@@ -48,11 +45,25 @@ interface Props {
   entreFiltrosELista?: ReactNode;
 }
 
-function formatUpdatedAt(iso: string, idioma: string): string {
-  return new Date(iso).toLocaleDateString(idioma, {
+/**
+ * "Atualizado" como no protótipo: "hoje", "ontem" e, daí para trás, dia/mês
+ * (com o ano só quando não é o ano corrente).
+ */
+export function formatUpdatedAt(
+  iso: string,
+  idioma: string,
+  t: (texto: string) => string,
+  agora: Date = new Date(),
+): string {
+  const d = new Date(iso);
+  const dia = (x: Date) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
+  const diferenca = Math.round((dia(agora) - dia(d)) / 86_400_000);
+  if (diferenca === 0) return t("hoje");
+  if (diferenca === 1) return t("ontem");
+  return d.toLocaleDateString(idioma, {
     day: "2-digit",
     month: "2-digit",
-    year: "numeric",
+    ...(d.getFullYear() === agora.getFullYear() ? {} : { year: "numeric" }),
   });
 }
 
@@ -65,9 +76,16 @@ function formatUpdatedAt(iso: string, idioma: string): string {
  * longas dele («Pausar durante handoff»), porque ali há espaço para explicar.
  */
 const HANDOFF_EM_PALAVRA: Record<string, string> = {
-  pause: "Pausar",
-  cancel: "Cancelar",
-  allow: "Permitir",
+  pause: "Pausa se uma pessoa assumir",
+  cancel: "Cancela se uma pessoa assumir",
+  allow: "Enviar com a conversa atribuída",
+};
+
+/** Rótulo do status na lista (o mesmo do `FlowStatusBadge`), para a busca casar com ele. */
+const ROTULO_DO_STATUS: Record<string, string> = {
+  draft: "Rascunho",
+  active: "Publicado",
+  disabled: "Desativado",
 };
 
 export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreFiltrosELista }: Props) {
@@ -77,7 +95,6 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
   const [dialogOpen, setDialogOpen] = useState(false);
   const [modelosOpen, setModelosOpen] = useState(false);
   const [importOpen, setImportOpen] = useState(false);
-  const [status, setStatus] = useState<FiltroDeStatusDoFluxo>("all");
   const [query, setQuery] = useState("");
   const deAtendimento = surface === "atendimento";
 
@@ -94,19 +111,20 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
     () =>
       filtrarFluxos(flows, {
         busca: query,
-        status,
-        ...(deAtendimento
-          ? {}
-          : {
-              textosExtras: (flow: FollowupFlowPointerRow) => {
-                const tipo = tipoDoGatilhoNaLista(flow.trigger_kind);
-                // Índice na tabela fechada (e não `t(variavel)`): o guarda de
-                // i18n confere que todo valor dela tem espanhol.
-                return tipo ? [ROTULO_DO_GATILHO[tipo], t(ROTULO_DO_GATILHO[tipo])] : [];
-              },
-            }),
+        status: "all",
+        // Rodada de fidelidade: o protótipo não tem o seletor de status; o
+        // status entra na busca (buscar "rascunho" traz os rascunhos).
+        textosExtras: (flow: FollowupFlowPointerRow) => {
+          const rotulo = ROTULO_DO_STATUS[flow.status];
+          const doStatus = rotulo ? [rotulo] : [];
+          if (deAtendimento) return doStatus;
+          const tipo = tipoDoGatilhoNaLista(flow.trigger_kind);
+          // Índice na tabela fechada (e não `t(variavel)`): o guarda de
+          // i18n confere que todo valor dela tem espanhol.
+          return tipo ? [...doStatus, ROTULO_DO_GATILHO[tipo], t(ROTULO_DO_GATILHO[tipo])] : doStatus;
+        },
       }),
-    [flows, query, status, deAtendimento, t],
+    [flows, query, deAtendimento, t],
   );
   // Cada superfície tem a SUA rota de editor: abrir um fluxo de atendimento não
   // pode jogar o usuário na lista de Follow-ups.
@@ -119,7 +137,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
   // clique, para quem já sabe o que quer.
   const modelosButton = (
     <Button onClick={() => setModelosOpen(true)} variant="outline" className="w-full sm:w-auto">
-      <Sparkle size={14} aria-hidden className="mr-2" /> {t("Começar de um modelo")}
+      <Stack size={14} aria-hidden /> {t("Começar de um modelo")}
     </Button>
   );
 
@@ -129,7 +147,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
       variant="default"
       className="w-full sm:w-auto"
     >
-      <Plus size={14} aria-hidden className="mr-2" />
+      <Plus size={14} aria-hidden />
       {deAtendimento ? t("Novo fluxo de atendimento") : t("Novo fluxo")}
     </Button>
   );
@@ -143,7 +161,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
       className="w-full sm:w-auto"
       data-testid="import-followup-flow"
     >
-      <UploadSimple size={14} aria-hidden className="mr-2" /> {t("Importar fluxo")}
+      <UploadSimple size={14} aria-hidden /> {deAtendimento ? t("Importar") : t("Importar fluxo")}
     </Button>
   );
 
@@ -185,13 +203,12 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
           titulo={deAtendimento ? t("Nenhum fluxo de atendimento ainda") : t("Nenhum fluxo de follow-up ainda")}
           acoes={!alvo ? botoes : null}
         >
+          {/* Protótipo: o aviso de vazio dos follow-ups é só o título. */}
           {deAtendimento
             ? t(
                 "Os fluxos de atendimento cadastram as perguntas que a IA faz durante a conversa e o que acontece ao concluir — os dados ficam guardados por cliente.",
               )
-            : t(
-                "Follow-ups reengajam contatos após silêncio, mudança de etapa, uma regra em Webhooks ou a resposta do contato — sem depender de alguém lembrar de mandar mensagem.",
-              )}
+            : null}
         </Aviso>
         {entreFiltrosELista}
         {dialogos}
@@ -211,8 +228,6 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
         <FlowsListFilters
-          status={status}
-          onStatusChange={setStatus}
           query={query}
           onQueryChange={setQuery}
           buscaPeloGatilho={!deAtendimento}
@@ -228,14 +243,22 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
           <Table>
             <TableHeader>
-              <TableRow>
-                <TableHead>{t("Nome")}</TableHead>
-                <TableHead>{t("Status")}</TableHead>
-                <TableHead>{t("Versão publicada")}</TableHead>
-                <TableHead>{t("Handoff")}</TableHead>
-                <TableHead>{t("Atualizado")}</TableHead>
-                {canWrite ? <TableHead><span className="sr-only">{t("Ações")}</span></TableHead> : null}
-              </TableRow>
+              {deAtendimento ? (
+                <TableRow>
+                  <TableHead>{t("Fluxo")}</TableHead>
+                  <TableHead>{t("Etapas")}</TableHead>
+                  {canWrite ? <TableHead><span className="sr-only">{t("Ações")}</span></TableHead> : null}
+                </TableRow>
+              ) : (
+                <TableRow>
+                  <TableHead>{t("Nome")}</TableHead>
+                  <TableHead>{t("Status")}</TableHead>
+                  <TableHead>{t("Versão publicada")}</TableHead>
+                  <TableHead>{t("Handoff")}</TableHead>
+                  <TableHead>{t("Atualizado")}</TableHead>
+                  {canWrite ? <TableHead><span className="sr-only">{t("Ações")}</span></TableHead> : null}
+                </TableRow>
+              )}
             </TableHeader>
             <TableBody>
               {filtered.map((flow) => (
@@ -245,20 +268,25 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
                       {flow.name}
                     </Link>
                   </TableCell>
-                  <TableCell>
-                    <FlowStatusBadge status={flow.status} />
-                  </TableCell>
-                  <TableCell className="font-mono text-xs">{flow.active_version_id ? t("publicada") : "—"}</TableCell>
-                  <TableCell>{t(HANDOFF_EM_PALAVRA[flow.handoff_policy] ?? flow.handoff_policy)}</TableCell>
-                  <TableCell className="whitespace-nowrap">{formatUpdatedAt(flow.updated_at, tagDoIdioma)}</TableCell>
+                  {deAtendimento ? (
+                    <TableCell className="tabular-nums" data-testid="etapas-do-fluxo">
+                      {typeof flow.etapas === "number" ? flow.etapas : "—"}
+                    </TableCell>
+                  ) : (
+                    <>
+                      <TableCell>
+                        <FlowStatusBadge status={flow.status} />
+                      </TableCell>
+                      <TableCell data-testid="versao-publicada">
+                        {flow.versao_publicada ? `v${flow.versao_publicada}` : flow.active_version_id ? t("publicada") : "—"}
+                      </TableCell>
+                      <TableCell>{t(HANDOFF_EM_PALAVRA[flow.handoff_policy] ?? flow.handoff_policy)}</TableCell>
+                      <TableCell className="whitespace-nowrap">{formatUpdatedAt(flow.updated_at, tagDoIdioma, t)}</TableCell>
+                    </>
+                  )}
                   {canWrite ? (
-                    <TableCell>
-                      <div className="flex flex-wrap justify-end gap-1">
-                        <RenameFollowupFlowButton flowId={flow.id} flowName={flow.name} variant="ghost" />
-                        <DuplicateFollowupFlowButton flowId={flow.id} variant="ghost" />
-                        <ExportFollowupFlowButton flowId={flow.id} variant="ghost" />
-                        <DeleteFollowupFlowButton flowId={flow.id} flowName={flow.name} listHref={baseHref} variant="ghost" />
-                      </div>
+                    <TableCell className="w-12 text-right">
+                      <MenuDoFluxo flowId={flow.id} flowName={flow.name} listHref={baseHref} />
                     </TableCell>
                   ) : null}
                 </TableRow>

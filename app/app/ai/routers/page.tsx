@@ -1,3 +1,4 @@
+import { AbasDosAgentes, ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -8,6 +9,7 @@ import type { RouterListItem } from "@/hooks/ai/useRouters";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { RoutersClient } from "./_client";
 import { lerEstadoDosRoteadores } from "./estado-dos-numeros";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -51,16 +53,14 @@ export default async function RoutersPage() {
   const estado = lerEstadoDosRoteadores(routers, channelSessions);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Roteadores", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Um roteador entende o que o cliente quer e entrega a conversa para o agente certo — plugado em um número de WhatsApp.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Roteadores", idioma)}
+        sub={traduzir("Decidem qual agente atende cada conversa", idioma)}
+        acoes={<ConfigurarAgentes />}
+      />
+      <AbasDosAgentes atual="/app/ai/routers" />
       <RoutersClient
         initialState={{ routers: estado.itens }}
         channelSessions={channelSessions}

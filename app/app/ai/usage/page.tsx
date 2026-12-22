@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
-import { BudgetCard } from "@/components/ai/BudgetCard";
+import { BudgetCard, EditarLimiteDoOrcamento } from "@/components/ai/BudgetCard";
 import { IaDoPlano } from "@/components/cobranca/IaDoPlano";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { Card } from "@/components/ui/card";
@@ -135,9 +135,13 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
   ).filter(({ aviso }) => aviso.avisa);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
-      {/* Protótipo `#/ia/uso`: só o título; o período aparece nos filtros. */}
-      <CabecalhoDaPagina titulo={traduzir("Uso de IA", idioma)} />
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/uso`: o título e, à direita, "Editar limite" (o mesmo
+          diálogo do orçamento); o período aparece nos filtros. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Uso de IA", idioma)}
+        acoes={isAdmin ? <EditarLimiteDoOrcamento initialData={budget} /> : null}
+      />
       {iaDoPlano ? (
         <Card className="p-5">
           <IaDoPlano ia={iaDoPlano} idioma={idioma} fuso={null} />
@@ -170,7 +174,7 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
           </p>
         </Card>
       )}
-      <BudgetCard initialData={budget} isAdmin={isAdmin} />
+      <BudgetCard initialData={budget} isAdmin={isAdmin} botaoNoCabecalho />
       <UsageDashboardClient agents={agents} initial={initial} />
     </div>
   );

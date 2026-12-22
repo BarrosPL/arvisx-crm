@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ROTAS_DE_API, regraDaRotaDeApi } from "@/lib/cobranca/rotas-do-plano";
+import { ROTAS_DE_API, TELAS_LIVRES_DO_CATALOGO, regraDaRotaDeApi } from "@/lib/cobranca/rotas-do-plano";
 import {
   planoIncluiIaParaOMotor,
   planoLibera,
@@ -33,11 +33,14 @@ function leituraDe(plano: NomeDoPlano): LeituraDoPlano {
 }
 
 /** O seletor de telas do plano, como /admin/cobranca o desenha. */
-const SELETOR = permitidos(false, "admin").filter((d) => !essencial(d, "admin"));
+// Sem as telas livres do catálogo (a página do Vix): valem em todo plano e o editor não as mostra.
+const SELETOR = permitidos(false, "admin").filter(
+  (d) => !essencial(d, "admin") && !(TELAS_LIVRES_DO_CATALOGO as readonly string[]).includes(d.href),
+);
 
 describe("a distribuição bate com o seletor de telas", () => {
   // As telas do upstream (merge deskcomm 1141) entraram nos degraus pelo critério de docs/arvisx/PLANOS.md.
-  it("13 + 27 + 45 = 85, o tamanho do seletor", () => {
+  it("13 + 27 + 45 = 85, o tamanho do seletor (a página do Vix vale em todo plano e saiu do seletor)", () => {
     expect(ESSENCIAL).toHaveLength(13);
     expect(STANDARD_A_MAIS).toHaveLength(27);
     expect(PREMIUM_A_MAIS).toHaveLength(45);

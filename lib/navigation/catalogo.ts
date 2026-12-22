@@ -678,6 +678,17 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Protótipo `#/ia/vix`: a página do assistente (conversas anteriores,
+    // implantação, resumo do dia). SEM `sidebar`: a entrada do Vix no menu é o
+    // "Perguntar ao Vix"; esta porta mora no hub de IA e na busca.
+    href: "/app/ai/vix",
+    label: "Vix",
+    description: "Assistente: conversas, implantação e resumo do dia",
+    icon: "Sparkle",
+    group: "ia",
+    section: "Montar o agente",
+  },
+  {
     href: "/app/ai/followups",
     label: "Follow-ups",
     description: "Como o agente retoma uma conversa que esfriou, para nenhuma morrer no silêncio.",

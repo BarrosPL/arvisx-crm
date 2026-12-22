@@ -7,6 +7,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 import { AgentInboxList } from "./_components/AgentInboxList";
 import { LembreteDeCasoParado } from "./_components/LembreteDeCasoParado";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -38,16 +39,12 @@ export default async function AgentInboxPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Central de avisos", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "O que o assistente precisou escalar para o time: conexões caídas, tarefas que falharam, atendimentos passados a humanos.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Central de avisos", idioma)}
+        sub={traduzir("Os mais graves primeiro; entre iguais, os mais recentes.", idioma)}
+      />
       {lembrete && <LembreteDeCasoParado inicial={lembrete} />}
       <AgentInboxList canResolve={canResolve} podeDisparar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
     </div>

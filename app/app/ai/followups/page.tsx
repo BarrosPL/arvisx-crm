@@ -1,3 +1,5 @@
+import { numerosDaListaDeFluxos } from "@/lib/followup/numeros-da-lista";
+import { ConfigurarAutomacoes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -38,17 +40,25 @@ export default async function FollowupFlowsPage() {
     .neq("surface", "atendimento")
     .order("updated_at", { ascending: false });
 
-  const flows = (data ?? []) as unknown as FollowupFlowPointerRow[];
+  const linhas = (data ?? []) as unknown as FollowupFlowPointerRow[];
+  const numeros = await numerosDaListaDeFluxos(supabase, activeOrg.orgId, linhas, { etapas: false });
+  const flows = linhas.map((l) => ({ ...l, ...numeros[l.id] }));
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6 lg:px-10 lg:py-8">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/ia/followups`: os botões da lista moram à direita do título
           (a lista os põe em `#acoes-dos-follow-ups`). */}
       <CabecalhoDaPagina
         titulo="Follow-ups"
         sub={t("Fluxos automáticos de reengajamento — silêncio, etapa, webhook ou resposta do contato, sem intervenção em cada mensagem.")}
-        acoes={<div id="acoes-dos-follow-ups" className="contents" />}
+        acoes={
+          <>
+            {/* "Configurar" da área Automações (protótipo): a tela Automações das configurações. */}
+            {canWrite ? <ConfigurarAutomacoes /> : null}
+            <div id="acoes-dos-follow-ups" className="contents" />
+          </>
+        }
       />
       <AbasDosFollowups
         fluxos={<FlowsList initialData={flows} canWrite={canWrite} alvoDasAcoes="acoes-dos-follow-ups" />}

@@ -36,6 +36,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import {
   Dialog,
   DialogContent,
@@ -54,6 +55,11 @@ import { useT } from "@/hooks/i18n/useT";
 interface Props {
   initialData?: BudgetStatus;
   isAdmin: boolean;
+  /**
+   * Protótipo `#/ia/uso`: o "Editar limite" mora no cabeçalho da página
+   * (`EditarLimiteDoOrcamento`). Ligado, o cartão não repete o botão.
+   */
+  botaoNoCabecalho?: boolean;
 }
 
 type Modo = BudgetStatus["enforcement_mode"];
@@ -158,7 +164,14 @@ const AVISO_DE_MEDICAO =
   "parada no limite pode não acontecer. Enquanto isso, acompanhe o gasto direto no " +
   "painel do seu provedor de IA.";
 
-export function BudgetCard({ initialData, isAdmin }: Props) {
+/** O "Editar limite" do cabeçalho de Uso de IA: o mesmo diálogo do cartão. */
+export function EditarLimiteDoOrcamento({ initialData }: { initialData?: BudgetStatus }) {
+  const q = useAiBudget({ initialData });
+  if (!q.data) return null;
+  return <EditBudgetDialog status={q.data} tamanho="default" />;
+}
+
+export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: Props) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   const q = useAiBudget({ initialData });
@@ -178,29 +191,30 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
   const overLimit = status.pct >= 100;
   const chave = avisoDaChave(status, t);
 
-  return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold tracking-tight">{t("Orçamento mensal de IA")}</h2>
-          <p className="mt-0.5 text-xs text-muted-foreground">
-            {t("Gasto de")} {mesCorrente(tagDoIdioma)} ·{" "}
-            {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Um badge só de parada, e ele vem do ÚNICO produtor real: um
-              `budget_exceeded` aberto na Central. */}
-          {status.blocked_now && <Badge variant="destructive">{t("IA parada por gasto")}</Badge>}
-          {!status.blocked_now && overLimit && limit > 0 && (
-            <Badge variant="secondary">{t("Passou do limite")}</Badge>
-          )}
-          {isAdmin && <EditBudgetDialog status={status} />}
-        </div>
+  // `K.card` do protótipo (`#/ia/uso`): título 16/650, 20px de respiro e 16px
+  // entre as peças; a frase da moeda, o medidor (`K.meter`: frase e % em cima,
+  // trilho de 6px embaixo) e a frase do estado no pé.
+  const acoes =
+    status.blocked_now || (overLimit && limit > 0) || (isAdmin && !botaoNoCabecalho) ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Um badge só de parada, e ele vem do ÚNICO produtor real: um
+            `budget_exceeded` aberto na Central. */}
+        {status.blocked_now && <Badge variant="destructive">{t("IA parada por gasto")}</Badge>}
+        {!status.blocked_now && overLimit && limit > 0 && (
+          <Badge variant="secondary">{t("Passou do limite")}</Badge>
+        )}
+        {isAdmin && !botaoNoCabecalho && <EditBudgetDialog status={status} />}
       </div>
+    ) : undefined;
+
+  return (
+    <CartaoDoKit titulo={t("Orçamento mensal de IA")} acao={acoes}>
+      <p className="m-0 text-[13px] text-text-muted">
+        {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
+      </p>
 
       {chave && (
-        <p className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200">
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200">
           {chave}
         </p>
       )}
@@ -208,21 +222,34 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
       {status.gasto_incompleto && (
         <p
           data-testid="aviso-medicao-incompleta"
-          className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"
+          className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"
         >
           {t(AVISO_DE_MEDICAO)}
         </p>
       )}
 
-      <div className="mt-4 space-y-2">
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div className="grid gap-1.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
+          {/* O protótipo diz "gastos este mês"; o nome do mês fica no title da frase. */}
+          <span data-testid="gasto-do-mes" title={`${t("Gasto de")} ${mesCorrente(tagDoIdioma)}`}>
+            {fmtCents(consumed)} {t("gastos este mês")}
+            {limit > 0 ? (
+              <>
+                {" · "}
+                {t("limite")} {fmtCents(limit)}
+              </>
+            ) : null}
+          </span>
+          {limit > 0 ? <b className="font-semibold tabular-nums">{status.pct.toFixed(0)}%</b> : null}
+        </div>
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
           <div
-            className={`h-full transition-all ${
+            className={`h-full rounded-full transition-all ${
               status.pct >= 100
                 ? "bg-destructive"
                 : status.pct >= status.alarm_threshold_pct
                   ? "bg-amber-500"
-                  : "bg-primary"
+                  : "bg-ouro"
             }`}
             style={{ width: `${pct}%` }}
             aria-valuenow={pct}
@@ -231,30 +258,13 @@ export function BudgetCard({ initialData, isAdmin }: Props) {
             role="progressbar"
           />
         </div>
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
-          <span>
-            <strong>{fmtCents(consumed)}</strong>
-            {limit > 0 ? (
-              <>
-                {" "}
-                {t("gastos de")} {fmtCents(limit)}
-              </>
-            ) : (
-              <> {t("gastos este mês")}</>
-            )}
-          </span>
-          <span className="text-muted-foreground">
-            {limit > 0 ? (
-              <>
-                {status.pct.toFixed(0)}% {t("do limite")} · {frameDoEstado(status, t, tagDoIdioma)}
-              </>
-            ) : (
-              t("Sem limite definido — a IA não vai parar sozinha por gasto.")
-            )}
-          </span>
-        </div>
       </div>
-    </Card>
+      <p className="m-0 text-[13px] text-text-muted">
+        {limit > 0
+          ? frameDoEstado(status, t, tagDoIdioma)
+          : t("Sem limite definido — a IA não vai parar sozinha por gasto.")}
+      </p>
+    </CartaoDoKit>
   );
 }
 
@@ -311,7 +321,7 @@ function OpcaoDeModo({
   );
 }
 
-function EditBudgetDialog({ status }: { status: BudgetStatus }) {
+function EditBudgetDialog({ status, tamanho = "sm" }: { status: BudgetStatus; tamanho?: "sm" | "default" }) {
   const t = useT();
   const [open, setOpen] = useState(false);
   const update = useUpdateBudget();
@@ -379,7 +389,7 @@ function EditBudgetDialog({ status }: { status: BudgetStatus }) {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button size="sm" variant="outline">
+        <Button size={tamanho} variant="outline" data-testid="editar-limite">
           {t("Editar limite")}
         </Button>
       </DialogTrigger>

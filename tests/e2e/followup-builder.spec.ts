@@ -144,13 +144,16 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
     await expect(criar).not.toBeVisible();
 
     const original = page.locator("tr", { hasText: flowName });
-    await original.getByTestId("duplicate-followup-flow").click();
+    // Rodada de fidelidade: as ações da linha moram no menu "⋯".
+    await original.getByTestId("menu-do-fluxo").click();
+    await page.getByRole("menuitem", { name: "Duplicar" }).click();
 
     const copia = page.locator("tr", { hasText: `${flowName} (cópia)` });
     await expect(copia).toBeVisible();
     await expect(copia.getByText("Rascunho", { exact: true })).toBeVisible();
 
-    await copia.getByTestId("rename-followup-flow").click();
+    await copia.getByTestId("menu-do-fluxo").click();
+    await page.getByRole("menuitem", { name: "Renomear" }).click();
     const rename = page.getByRole("dialog", { name: "Renomear fluxo" });
     await expect(rename.getByText("Renomear fluxo")).toBeVisible();
     const campo = rename.getByLabel("Nome");
@@ -521,10 +524,10 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await connectHandles(page, actionId, endId);
     await expect(page.locator(".react-flow__edge")).toHaveCount(3);
 
-    // 6. Publish for real — expect success + "Ativo" badge + toast.
+    // 6. Publish for real — expect success + "Publicado" badge + toast.
     await page.getByTestId("publish-button").click();
     await expect(page.getByText("Fluxo publicado.")).toBeVisible();
-    await expect(page.locator('[aria-label="status: Ativo"]')).toBeVisible();
+    await expect(page.locator('[aria-label="status: Publicado"]')).toBeVisible();
     await expect(page.locator(`[data-testid="node-error-${waitId}"]`)).toHaveCount(0);
     await page.screenshot({ path: "test-results/followup-6.2-07-published.png", fullPage: true });
 

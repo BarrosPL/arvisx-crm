@@ -26,6 +26,9 @@ import pg from "pg";
 
 import { anunciarDestino, credenciaisSupabaseDeTeste } from "./lib/env-de-teste";
 
+/** O atendente de voz das fotos (id fixo: a rota do editor de voz é fixa). */
+const AGENTE_DE_VOZ_DAS_FOTOS = "00000000-0000-4000-8000-0000000f0e0e";
+
 const cred = credenciaisSupabaseDeTeste();
 anunciarDestino("seed-fotos", cred);
 const admin = createClient(cred.url, cred.serviceRole, {
@@ -980,6 +983,16 @@ async function main(): Promise<void> {
   await passo("agentes de IA publicados", async () => {
     const fx = creds.followup_agent_fixtures;
     if (!fx) throw new Error("sem followup_agent_fixtures (seed-e2e-followup-agent)");
+    // O atendente de voz (frente ia-vix): id fixo para a foto do editor de voz
+    // (`/app/ai/agents/<id>` em tests/fotos/rotas-ia-vix.txt). Criado ANTES dos
+    // outros, então fica depois deles na lista e o 1º detalhe segue o mesmo.
+    await q(
+      `insert into ai_agents (id, organization_id, name, description, kind, channel, model, system_prompt, is_active, is_default, priority)
+       values ($1, $2, 'Atendente por telefone', 'Atende as ligações da empresa.', 'rag_bot', 'voice',
+               'anthropic/claude-sonnet-4-6', 'Você atende as ligações da empresa. Confirme o nome e o motivo da ligação.', true, false, 1)
+       on conflict (id) do nothing`,
+      [AGENTE_DE_VOZ_DAS_FOTOS, org],
+    );
     const defs: Array<[string, string, number]> = [
       [
         "Assistente de pedidos",

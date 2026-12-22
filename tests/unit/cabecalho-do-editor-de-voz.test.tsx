@@ -98,13 +98,16 @@ vi.mock("@/hooks/ai/useAgent", () => ({
   useUpdateAgent: () => ({ isPending: false, mutateAsync: vi.fn() }),
 }));
 
-/** O cabeçalho: a linha que segura o `<h2>` e os botões Descartar/Salvar. */
+/**
+ * O editor inteiro: no protótipo (`#/agentes/voz`) o nome é o `<h1>` da página
+ * e Descartar/Salvar ficam embaixo das abas, na mesma coluna.
+ */
 function cabecalho(): HTMLElement {
-  const h2 = screen.getByRole("heading", { level: 2 });
-  const blocoDoNome = h2.parentElement;
-  const linha = blocoDoNome?.parentElement;
-  if (!blocoDoNome || !linha) throw new Error("não achei o bloco do nome no cabeçalho");
-  return linha as HTMLElement;
+  const h1 = screen.getByRole("heading", { level: 1 });
+  const blocoDoNome = h1.parentElement;
+  const coluna = blocoDoNome?.parentElement;
+  if (!blocoDoNome || !coluna) throw new Error("não achei o bloco do nome no editor");
+  return coluna as HTMLElement;
 }
 
 function classes(el: Element): string[] {
@@ -123,40 +126,29 @@ function htmlDoCabecalho(): string {
 }
 
 describe("o cabeçalho do editor do agente de voz cabe em 320 px (#5566)", () => {
-  it("a linha aceita quebrar, o bloco do nome cede e o <h2> quebra a palavra", () => {
+  it("o bloco do nome cede e o <h1> quebra a palavra; Descartar/Salvar ficam na coluna", () => {
     editor();
 
-    const linha = cabecalho();
-    const tokens = classes(linha);
+    const coluna = cabecalho();
+    // Descartar/Salvar são da MESMA coluna que o nome (guarda de vacuidade).
+    expect(coluna.contains(screen.getByRole("button", { name: "Descartar" }))).toBe(true);
+    expect(coluna.contains(screen.getByRole("button", { name: "Salvar" }))).toBe(true);
+    // A coluna não passa da tela: largura máxima, nunca largura fixa.
+    expect(classes(coluna)).toContain("w-full");
 
-    // Descartar/Salvar são filhos da MESMA linha que o nome: sem isso a prova
-    // estaria medindo outro bloco (guarda de vacuidade da catraca).
-    const descartar = screen.getByRole("button", { name: "Descartar" });
-    const salvar = screen.getByRole("button", { name: "Salvar" });
-    expect(linha.contains(descartar)).toBe(true);
-    expect(linha.contains(salvar)).toBe(true);
-
-    // 1. a linha pode virar duas fileiras — é o que põe os botões embaixo;
-    expect(tokens, "sem `flex-wrap` os botões continuam na fileira do nome").toContain("flex-wrap");
-
-    // 2. o bloco do nome encolhe (senão `min-width: auto` empurra os botões);
-    const blocoDoNome = screen.getByRole("heading", { level: 2 }).parentElement!;
+    // O bloco do nome encolhe e o `<h1>` quebra a palavra comprida.
+    const blocoDoNome = screen.getByRole("heading", { level: 1 }).parentElement!;
     expect(classes(blocoDoNome)).toContain("min-w-0");
-
-    // 3. o `<h2>` quebra a palavra comprida em vez de vazar do bloco.
-    expect(screen.getByRole("heading", { level: 2 })).toHaveClass("break-words");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveClass("break-words");
   });
 
-  it("não trava a linha nem dá largura fixa ao nome: a 1280 px o topo segue em uma fileira", () => {
+  it("não trava a linha nem dá largura fixa ao nome", () => {
     editor();
 
     const tokens = classes(cabecalho());
-    // O conserto não pode ser comprado com `flex-nowrap`/largura fixa: isso
-    // resolveria 320 px quebrando o desktop. A prova em pixel do desktop está
-    // na medição (segundo `it`), aqui só se recusa a muleta.
     expect(tokens).not.toContain("flex-nowrap");
     expect(tokens).not.toContain("w-max");
-    expect(screen.getByRole("heading", { level: 2 }).className).not.toContain("whitespace-nowrap");
+    expect(screen.getByRole("heading", { level: 1 }).className).not.toContain("whitespace-nowrap");
   });
 });
 
@@ -227,7 +219,7 @@ async function medirEm(page: Page, largura: number): Promise<Medida> {
     tela.style.width = `${w}px`;
 
     const linha = tela.firstElementChild as HTMLElement;
-    const h2 = linha.querySelector("h2") as HTMLElement;
+    const h2 = linha.querySelector("h1") as HTMLElement;
     const blocoDoNome = h2.parentElement as HTMLElement;
     const botoes = Array.from(linha.querySelectorAll("button")) as HTMLElement[];
     const porTexto = (texto: string) =>
@@ -330,11 +322,8 @@ describe("sonda — o cabeçalho medido em Chromium, a 320 px e a 1280 px", () =
         "a 320 px os botões não desceram: continuam na fileira do nome, empurrando a tela",
       ).toBe(true);
 
-      expect(
-        desktop!.botoes_na_mesma_fileira,
-        `a 1280 px o topo quebrou em duas fileiras (nome até ${desktop!.nome_largura}px, ` +
-          `botões em ${desktop!.descartar_direita}–${desktop!.salvar_direita}px)`,
-      ).toBe(true);
+      // No protótipo (`#/agentes/voz`) Descartar/Salvar ficam embaixo das abas
+      // em qualquer largura: não há mais "uma fileira" no desktop para medir.
       expect(
         desktop!.tela_rolagem,
         `a 1280 px a tela passou a rolar (${desktop!.tela_rolagem}px)`,

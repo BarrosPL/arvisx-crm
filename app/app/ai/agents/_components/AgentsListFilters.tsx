@@ -41,7 +41,8 @@ export function AgentsListFilters({
           placeholder={t("Buscar por nome ou descrição…")}
           value={query}
           onChange={(e) => onQueryChange(e.target.value)}
-          className="pl-9"
+          // `.search .input` do protótipo: fundo surface-2, sem borda até o hover.
+          className="h-10 border-transparent bg-surface-elevated pl-[38px] shadow-none hover:border-border-strong"
           aria-label={t("Buscar agentes")}
         />
       </div>
@@ -59,12 +60,12 @@ export function AgentsListFilters({
           </Chip>
         ))}
       </div>
-      <label className="flex min-h-9 items-center gap-2 text-sm">
+      <label className="flex min-h-9 items-center gap-2.5 text-sm">
         <input
           type="checkbox"
           checked={showArchived}
           onChange={(e) => onShowArchivedChange(e.target.checked)}
-          className="size-4"
+          className="size-[18px]"
         />
         {t("Incluir arquivados")}
       </label>

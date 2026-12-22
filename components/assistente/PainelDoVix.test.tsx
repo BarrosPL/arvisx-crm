@@ -14,7 +14,7 @@
  * O servidor é um `fetch` de mentira. Isto NÃO é a prova pela tela num ambiente
  * fresco (Playwright): é o contrato do componente.
  */
-import { render, screen, waitFor, within } from "@testing-library/react";
+import { act, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -33,6 +33,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { PainelDoVix } from "./PainelDoVix";
+import { abrirOVix } from "./presenca";
 import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 type Chamada = { url: string; corpo: Record<string, unknown> };
@@ -613,6 +614,37 @@ describe("painel novo: abertura contextual, progresso, largura, histórico, para
     await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Vamos/));
     expect(String(corpo.texto)).toMatch(/continuar a configuração/);
     expect(screen.queryByTestId("vix-atalhos")).toBeNull();
+  });
+
+  it("rodapé do HUD: Diagnóstico completo pede o diagnóstico ao Vix; Central de ajuda leva à ajuda", async () => {
+    let corpo: Record<string, unknown> = {};
+    comRotas({ estado: estadoDeAdmin(3) }, (init) => {
+      corpo = JSON.parse(String(init?.body));
+      return sse([{ tipo: "inicio", conversa_id: "c1" }, { tipo: "texto", texto: "Conferi." }, { tipo: "fim" }]);
+    });
+    const user = userEvent.setup();
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
+    await new Promise((r) => setTimeout(r, 30));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
+    const rodape = screen.getByTestId("vix-rodape-atalhos");
+    expect(within(rodape).getByRole("link", { name: /Central de ajuda/ }).getAttribute("href")).toBe("/app/ajuda");
+    await user.click(within(rodape).getByRole("button", { name: /Diagnóstico completo/ }));
+    await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Conferi/));
+    expect(String(corpo.texto)).toMatch(/diagnóstico completo/);
+    expect(corpo.imagem).toBeUndefined();
+  });
+
+  it("a página Vix abre o painel com o pedido: a pergunta vai como se a pessoa a tivesse escrito", async () => {
+    let corpo: Record<string, unknown> = {};
+    comRotas({ estado: estadoDeAdmin(3) }, (init) => {
+      corpo = JSON.parse(String(init?.body));
+      return sse([{ tipo: "inicio", conversa_id: "c1" }, { tipo: "texto", texto: "Respondo." }, { tipo: "fim" }]);
+    });
+    render(<PainelDoVix />);
+    await new Promise((r) => setTimeout(r, 30));
+    act(() => abrirOVix({ tipo: "pergunta", texto: "O que aconteceu desde ontem?" }));
+    await waitFor(() => expect(screen.getByTestId("vix-resposta").textContent).toMatch(/Respondo/));
+    expect(corpo.texto).toBe("O que aconteceu desde ontem?");
   });
 
   it("passo feito pela tela aparece sem recarregar: abrir o painel relê a implantação e avisa no alto", async () => {
