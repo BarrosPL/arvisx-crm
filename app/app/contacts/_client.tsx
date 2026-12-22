@@ -252,7 +252,7 @@ export function ContactsListClient() {
 
   return (
     <div className="space-y-4">
-      <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
+      <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 lg:flex-nowrap">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Contatos")}</h1>
           {/* O subtítulo da versão final do protótipo (`completo-nucleo.js`). */}
@@ -271,7 +271,7 @@ export function ContactsListClient() {
           botões descem de linha e o título não é espremido. Onde cabem
           (1280px), nada muda.
         */}
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2 lg:shrink-0 lg:flex-nowrap">
           {/*
             A porta do recurso de duplicados fica AQUI, na tela que já existe, e
             não num item de menu novo: quem descobre que tem contato repetido

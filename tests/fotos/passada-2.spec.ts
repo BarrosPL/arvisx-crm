@@ -40,6 +40,10 @@
  *                       nesta largura, só segue). Ex.:
  *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=ficha-no-celular]:visible ::rolar=aside.overflow-y-auto:visible
  *   /app/pipelines/:id ::rolar=main
+ *   ::fotografar       foto da página inteira como ela está AGORA (depois dos
+ *                       `::clicar` anteriores), sem rolar nada — para diálogo ou
+ *                       menu que cabe na tela. Arquivo: `<rota>~foto<N>-…png`. Ex.:
+ *   /app/contacts/:id ::clicar=[aria-label="Mais ações do contato"]:visible ::clicar=[data-testid=juntar-com-outra-ficha]:visible ::fotografar
  * Sempre 1440 e 390, claro e escuro.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -166,7 +170,7 @@ const DETALHES: Array<{
   { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/, tabela: "conversations" },
 ];
 
-type Passo = { tipo: "rolar" | "clicar"; seletor: string };
+type Passo = { tipo: "rolar" | "clicar" | "fotografar"; seletor: string };
 
 /** O que `inbox-rolagem` quer dizer: o fio e o painel do contato da conversa aberta. */
 const PASSOS_DA_ROLAGEM_DO_INBOX: Passo[] = [
@@ -192,6 +196,7 @@ const { FILTRO, PASSOS } = ((): { FILTRO: string[] | null; PASSOS: Map<string, P
     for (const sufixo of sufixos) {
       const m = /^(rolar|clicar)=(.+)$/.exec(sufixo.trim());
       if (m) lista.push({ tipo: m[1] as Passo["tipo"], seletor: m[2]!.trim() });
+      else if (sufixo.trim() === "fotografar") lista.push({ tipo: "fotografar", seletor: "" });
     }
     if (lista.length) passos.set(base, lista);
     if (base === "inbox-rolagem") {
@@ -391,8 +396,12 @@ async function fotografar(
     await assentar(page);
     await fotografarAqui(page, rota, largura);
     let n = 0;
+    let fotos = 0;
     for (const passo of PASSOS.get(chave) ?? []) {
-      if (passo.tipo === "clicar") {
+      if (passo.tipo === "fotografar") {
+        fotos += 1;
+        await fotografarAqui(page, `${rota}~foto${fotos}`, largura);
+      } else if (passo.tipo === "clicar") {
         const botao = page.locator(passo.seletor).first();
         if (await botao.isVisible({ timeout: 3_000 }).catch(() => false)) {
           await botao.click();

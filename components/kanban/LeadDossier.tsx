@@ -395,7 +395,7 @@ export function LeadDossier({
   const dadosDoNegocio = (
     <SecaoDoDossie
       id="dados-do-negocio"
-      titulo={t("Dados do negócio")}
+      titulo={t("Dados do lead")}
       recolhida={fechadas.has("dados-do-negocio")}
       aoAlternar={alternar}
     >

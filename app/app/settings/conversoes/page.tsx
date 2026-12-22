@@ -1,4 +1,5 @@
 import { LinksRastreaveis } from "./_linksRastreaveis";
+import { Card } from "@/components/ui/card";
 import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import { CONFIGURAR_DA_AREA } from "@/lib/navigation/areas";
 import { listarLinks, metricasLinks } from "@/lib/plataformas-de-anuncio/rastreio/links";
@@ -349,12 +350,6 @@ export default async function ConversoesPage({
       {aba === "links" ? (
         links ? (
           <div className="flex flex-col gap-4">
-            {/* A dedução só vale para link rastreável: é o clique dele que fica sem dono. */}
-            <OrigemPorHorario
-              key={`${activeOrg.orgId}:${origemPorHorarioLigada(linhaDaOrganizacao?.settings)}`}
-              ligada={origemPorHorarioLigada(linhaDaOrganizacao?.settings)}
-              idioma={idioma}
-            />
             <LinksRastreaveis links={links} metricas={metricas} idioma={idioma} />
           </div>
         ) : (
@@ -477,24 +472,44 @@ export default async function ConversoesPage({
                   idioma={idioma}
                 />
               )}
-              {organizacao.error || !linhaDaOrganizacao ? (
-                <p role="alert" className="rounded-md border border-destructive/40 p-4 text-sm">
-                  {t(
-                    "Não foi possível ler a ativação de LeadSubmitted. Atualize a página para tentar novamente.",
+              {/* Protótipo: "Outros envios à Meta" num cartão só, as chaves lado a
+                  lado. Cada chave grava ao mudar, como antes (sem rodapé). */}
+              <Card className="flex flex-col gap-4 p-5" data-testid="outros-envios-meta">
+                <h2 className="font-display text-lg font-semibold">{t("Outros envios à Meta")}</h2>
+                <div className="grid gap-6 md:grid-cols-2">
+                  <VendaPeloCanal
+                    ligada={vendaPeloCanal}
+                    idioma={idioma}
+                    semCartao
+                    temCanalQueEnvia={temCanalQueEnvia}
+                  />
+                  {organizacao.error || !linhaDaOrganizacao ? (
+                    <p role="alert" className="rounded-md border border-destructive/40 p-4 text-sm">
+                      {t(
+                        "Não foi possível ler a ativação de LeadSubmitted. Atualize a página para tentar novamente.",
+                      )}
+                    </p>
+                  ) : (
+                    <LeadSubmittedCausal
+                      key={`${activeOrg.orgId}:${ativacaoLeadMeta(linhaDaOrganizacao.meta_lead_birth_enabled_at) !== null}`}
+                      ligado={
+                        ativacaoLeadMeta(linhaDaOrganizacao.meta_lead_birth_enabled_at) !== null
+                      }
+                      idioma={idioma}
+                      semCartao
+                    />
                   )}
-                </p>
-              ) : (
-                <LeadSubmittedCausal
-                  key={`${activeOrg.orgId}:${ativacaoLeadMeta(linhaDaOrganizacao.meta_lead_birth_enabled_at) !== null}`}
-                  ligado={ativacaoLeadMeta(linhaDaOrganizacao.meta_lead_birth_enabled_at) !== null}
-                  idioma={idioma}
-                />
-              )}
-              <VendaPeloCanal
-                ligada={vendaPeloCanal}
-                idioma={idioma}
-                temCanalQueEnvia={temCanalQueEnvia}
-              />
+                  {/* Decisão do dono (22/12): "Deduzir a origem" saiu de Links
+                      rastreáveis e mora aqui, como no protótipo. A dedução segue
+                      valendo só para o clique de link rastreável. */}
+                  <OrigemPorHorario
+                    key={`${activeOrg.orgId}:${origemPorHorarioLigada(linhaDaOrganizacao?.settings)}`}
+                    ligada={origemPorHorarioLigada(linhaDaOrganizacao?.settings)}
+                    idioma={idioma}
+                    semCartao
+                  />
+                </div>
+              </Card>
               {(estado.conectada || vendaPeloCanal) && !etapas.error && regrasMeta && (
                 <RegrasDeConversaoMeta
                   etapas={etapasAbertas}

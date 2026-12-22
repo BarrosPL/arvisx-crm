@@ -207,10 +207,11 @@ export function StageColumn({
         `max-w-80` segura o crescimento no tablet: 85% de 1023px seriam 870px, e
         coluna de etapa não vira painel. De `md` para cima volta o `w-80` de
         sempre, onde a graça é justamente ver várias etapas ao mesmo tempo.
+        De `lg` para cima, 262px: a largura da `.col` do protótipo (areas.css).
       */
       // Design "Órbita": a coluna do protótipo (`.col`) — fundo `surface-2`
       // opaco, sem contorno próprio, cantos largos.
-      className="flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80"
+      className="flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80 lg:w-[262px]"
       // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel e a bolinha aparece.
       style={corNaColuna ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
       data-etapa-do-quadro={stage.id}

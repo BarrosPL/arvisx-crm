@@ -31,6 +31,7 @@ import {
   type EventoDaMeta,
   type RegraDeConversaoMeta,
 } from "@/lib/conversoes/regras-meta";
+import { AjudaDaChave } from "./_ajudaDaChave";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -160,130 +161,162 @@ export function RegrasDeConversaoMeta({
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-6" data-testid="regras-meta-por-etapa">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="max-w-2xl">
-          <h3 className="font-medium">{t("O que cada etapa do funil informa à Meta")}</h3>
-          <p className="mt-1 text-sm text-muted-foreground">
+    // Protótipo: título, "N etapas enviando", a tabela Etapa | Enviar | Evento,
+    // "Usar o recomendado" embaixo e Descartar/Salvar regras no rodapé.
+    <Card className="flex flex-col p-0" data-testid="regras-meta-por-etapa">
+      <div className="flex flex-col gap-4 p-5">
+        <div>
+          <h2 className="font-display text-lg font-semibold">
+            {t("O que cada etapa do funil informa à Meta")}
+          </h2>
+          <p className="text-[13px] text-text-muted" data-testid="etapas-meta-enviando">
+            {ligadas} {t("de")} {etapas.length} {t("etapas enviando")}
+          </p>
+          <AjudaDaChave recolhida rotulo={t("Saiba mais")}>
             {t(
               "Além da venda, a Meta pode saber de quem recebeu orçamento ou agendou. Cada etapa ligada envia o seu evento uma vez por negócio, quando ele entra ali, e o anúncio aprende antes de a venda fechar.",
             )}
-          </p>
+          </AjudaDaChave>
         </div>
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-muted-foreground" data-testid="etapas-meta-enviando">
-            {ligadas} {t("de")} {etapas.length} {t("etapas enviando")}
-          </span>
-          <Button type="button" variant="outline" onClick={usarRecomendado}>
-            {t("Usar o recomendado")}
-          </Button>
-        </div>
-      </div>
 
-      <ul className="flex flex-col gap-3">
-        {etapas.map((e) => {
-          const r = rascunhos[e.id]!;
-          const motivo = erroDaEscolha("meta", r.escolha);
-          const erroDosDados = motivo ? mensagemDaEscolha(motivo, idioma) : null;
-          return (
-            <li key={e.id} className="rounded-md border p-4" data-testid={`regra-meta-${e.id}`}>
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="truncate font-medium">{e.nome}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {e.funil}
-                    {" · "}
-                    {r.enabled ? t(rotuloDoEventoDaMeta(r.metaEvent)) : t("não envia evento")}
-                  </p>
-                </div>
-                <Switch
-                  aria-label={t("Enviar evento à Meta nesta etapa")}
-                  checked={r.enabled}
-                  onCheckedChange={(v) => mudar(e.id, { enabled: v })}
-                />
-              </div>
+        <div className="overflow-hidden rounded-md border border-border">
+          <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-muted md:grid">
+            <span>{t("Etapa")}</span>
+            <span>{t("Enviar evento à Meta nesta etapa")}</span>
+            <span>{t("Evento enviado à Meta")}</span>
+          </div>
+          <ul className="flex flex-col">
+            {etapas.map((e) => {
+              const r = rascunhos[e.id]!;
+              const motivo = erroDaEscolha("meta", r.escolha);
+              const erroDosDados = motivo ? mensagemDaEscolha(motivo, idioma) : null;
+              return (
+                <li
+                  key={e.id}
+                  className="border-t border-border px-4 py-3 first:border-t-0"
+                  data-testid={`regra-meta-${e.id}`}
+                >
+                  <div className="grid items-center gap-3 md:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)_minmax(0,1fr)] md:gap-4">
+                    <div className="min-w-0">
+                      <p className="truncate font-medium">{e.nome}</p>
+                      <p className="text-xs text-muted-foreground">
+                        {e.funil}
+                        {" · "}
+                        {r.enabled ? t(rotuloDoEventoDaMeta(r.metaEvent)) : t("não envia evento")}
+                      </p>
+                    </div>
+                    <div>
+                      <Switch
+                        aria-label={t("Enviar evento à Meta nesta etapa")}
+                        checked={r.enabled}
+                        onCheckedChange={(v) => mudar(e.id, { enabled: v })}
+                      />
+                    </div>
 
-              {r.enabled && (
-                <div className="mt-4 flex flex-col gap-2 md:max-w-sm">
-                  <Label htmlFor={`evento-meta-${e.id}`}>{t("Evento enviado à Meta")}</Label>
-                  <select
-                    id={`evento-meta-${e.id}`}
-                    className="rounded-md border bg-background p-2 text-sm"
-                    value={r.metaEvent}
-                    onChange={(ev) => mudar(e.id, { metaEvent: ev.target.value as EventoDaMeta })}
-                  >
-                    {EVENTOS_DA_META.map((ev) => (
-                      <option key={ev.valor} value={ev.valor}>
-                        {t(ev.rotulo)} ({ev.valor})
-                      </option>
-                    ))}
-                  </select>
-                  {r.metaEvent === "LeadSubmitted" && (
-                    <p className="text-xs text-amber-700 dark:text-amber-300">
-                      {t(
-                        "Leads de anúncio Click-to-WhatsApp elegíveis já informam o nascimento. Esta regra informa separadamente a entrada nesta etapa.",
-                      )}
-                    </p>
-                  )}
-                </div>
-              )}
+                    {r.enabled ? (
+                      <div className="flex flex-col gap-2">
+                        {/* O nome da coluna, para leitor de tela e para o celular. */}
+                        <Label htmlFor={`evento-meta-${e.id}`} className="md:sr-only">
+                          {t("Evento enviado à Meta")}
+                        </Label>
+                        <select
+                          id={`evento-meta-${e.id}`}
+                          className="rounded-md border bg-background p-2 text-sm"
+                          value={r.metaEvent}
+                          onChange={(ev) =>
+                            mudar(e.id, { metaEvent: ev.target.value as EventoDaMeta })
+                          }
+                        >
+                          {EVENTOS_DA_META.map((ev) => (
+                            <option key={ev.valor} value={ev.valor}>
+                              {t(ev.rotulo)} ({ev.valor})
+                            </option>
+                          ))}
+                        </select>
+                        {r.metaEvent === "LeadSubmitted" && (
+                          <p className="text-xs text-amber-700 dark:text-amber-300">
+                            {t(
+                              "Leads de anúncio Click-to-WhatsApp elegíveis já informam o nascimento. Esta regra informa separadamente a entrada nesta etapa.",
+                            )}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">—</span>
+                    )}
+                  </div>
 
-              {/* #5391: quais dados a etapa manda, e qual é o mínimo para o
+                  {/* #5391: quais dados a etapa manda, e qual é o mínimo para o
                   evento sair. A escolha mora na regra da etapa, não na regra
                   da plataforma: cada etapa tem o seu público e o seu clique. */}
-              <EscolhaDosDadosDaEtapa
-                plataforma="meta"
-                escolha={r.escolha}
-                onChange={(escolha) => mudar(e.id, { escolha })}
-                idioma={idioma}
-                idBase={`meta-${e.id}`}
-                pausada={!r.enabled}
-              />
-              {erroDosDados && (
-                <p
-                  role="alert"
-                  data-testid={`aviso-dados-meta-${e.id}`}
-                  className="mt-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
-                >
-                  {erroDosDados}
-                </p>
-              )}
+                  <EscolhaDosDadosDaEtapa
+                    plataforma="meta"
+                    escolha={r.escolha}
+                    onChange={(escolha) => mudar(e.id, { escolha })}
+                    idioma={idioma}
+                    idBase={`meta-${e.id}`}
+                    pausada={!r.enabled}
+                  />
+                  {erroDosDados && (
+                    <p
+                      role="alert"
+                      data-testid={`aviso-dados-meta-${e.id}`}
+                      className="mt-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm"
+                    >
+                      {erroDosDados}
+                    </p>
+                  )}
 
-              {/*
+                  {/*
                 #2457: o aviso sai NO ATO da escolha, e não dias depois, no
                 Histórico. A lista é `EVENTOS_DE_ETAPA_NO_CANAL` — a mesma que o
                 envio e o texto da pendência usam —, então a tela nunca oferece
                 um evento que o envio recusa nem se cala sobre um que ele aceita.
                 A compra não entra: não é opção de etapa.
               */}
-              {r.enabled && !eventoDaEtapaTemSaida(r.metaEvent, conexaoDireta) && (
-                <p
-                  role="alert"
-                  data-testid={`aviso-evento-fora-do-canal-${e.id}`}
-                  className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
-                >
-                  {t(
-                    "Este evento não sai pelo canal da conversa. Para esta etapa, escolha um destes",
+                  {r.enabled && !eventoDaEtapaTemSaida(r.metaEvent, conexaoDireta) && (
+                    <p
+                      role="alert"
+                      data-testid={`aviso-evento-fora-do-canal-${e.id}`}
+                      className="mt-2 rounded-md border border-amber-500/40 bg-amber-500/10 p-3 text-sm"
+                    >
+                      {t(
+                        "Este evento não sai pelo canal da conversa. Para esta etapa, escolha um destes",
+                      )}
+                      {" — "}
+                      {EVENTOS_DE_ETAPA_NO_CANAL.map((evento) =>
+                        t(rotuloDoEventoDaMeta(evento)),
+                      ).join(", ")}
+                      {" — "}
+                      {t("ou configure a conexão direta da Meta no formulário acima.")}
+                    </p>
                   )}
-                  {" — "}
-                  {EVENTOS_DE_ETAPA_NO_CANAL.map((evento) => t(rotuloDoEventoDaMeta(evento))).join(
-                    ", ",
-                  )}
-                  {" — "}
-                  {t("ou configure a conexão direta da Meta no formulário acima.")}
-                </p>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
 
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "Os eventos só saem quando o negócio muda de etapa — pela equipe, pela IA ou por automação — e só para quem veio de anúncio da Meta. Saem sem valor: o valor vai na compra. Movimentos anteriores a ligar a regra não são enviados.",
-        )}
-      </p>
-      <div>
+        <AjudaDaChave recolhida rotulo={t("Saiba mais")}>
+          {t(
+            "Os eventos só saem quando o negócio muda de etapa — pela equipe, pela IA ou por automação — e só para quem veio de anúncio da Meta. Saem sem valor: o valor vai na compra. Movimentos anteriores a ligar a regra não são enviados.",
+          )}
+        </AjudaDaChave>
+        <div>
+          <Button type="button" variant="outline" size="sm" onClick={usarRecomendado}>
+            {t("Usar o recomendado")}
+          </Button>
+        </div>
+      </div>
+      <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
+        <Button
+          type="button"
+          variant="outline"
+          onClick={() => setRascunhos(inicial)}
+          disabled={isPending}
+        >
+          {t("Descartar")}
+        </Button>
         <Button type="button" onClick={salvar} disabled={isPending}>
           {isPending ? t("Salvando...") : t("Salvar regras")}
         </Button>

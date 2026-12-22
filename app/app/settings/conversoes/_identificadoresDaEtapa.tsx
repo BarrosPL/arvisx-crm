@@ -85,8 +85,13 @@ export function EscolhaDosDadosDaEtapa({
   const opcoes = identificadoresOferecidos(plataforma);
 
   return (
-    <section className="mt-4 rounded-md border p-4" data-testid={`dados-${idBase}`}>
-      <p className="text-sm font-medium">{t("Dados do contato enviados nesta etapa")}</p>
+    // Protótipo: "Dados do contato enviados nesta etapa" fica recolhido, abre
+    // no clique. Nada muda na escolha; só deixa de ocupar a tabela inteira.
+    <details className="mt-3 text-sm" data-testid={`dados-${idBase}`}>
+      <summary className="cursor-pointer text-[13px] font-semibold outline-hidden focus-visible:underline">
+        {t("Dados do contato enviados nesta etapa")}
+      </summary>
+      <div className="mt-2 rounded-md border p-4">
       <p className="mt-1 text-xs text-muted-foreground">
         {t(
           "Marque o que vai junto do evento. O que já sai hoje vem marcado, e nada muda até você marcar mais.",
@@ -199,6 +204,7 @@ export function EscolhaDosDadosDaEtapa({
               "Nome, cidade, IP e navegador ainda não são enviados ao Google por esta integração: lá, cada identidade leva um dado só.",
             )}
       </p>
-    </section>
+      </div>
+    </details>
   );
 }

@@ -172,7 +172,7 @@ describe("a ordem das seções do dossiê (#3181)", () => {
     linhaDoTempo.itens = seisAtividades();
   });
 
-  it("⭐ a ordem padrão é Contato, Dados do negócio, Vendas, Linha do tempo", () => {
+  it("⭐ a ordem padrão é Contato, Dados do lead, Vendas, Linha do tempo", () => {
     montarDossie();
 
     expect(ordemDasSecoes()).toEqual(["contato", "dados-do-negocio", "vendas", "linha-do-tempo"]);
@@ -182,7 +182,7 @@ describe("a ordem das seções do dossiê (#3181)", () => {
     // primeiro `<span>` do cabeçalho — o segundo é o sinal `+`/`−`, que é
     // `aria-hidden` mas continua no `textContent` do `<h3>`.
     const titulos = ordemDasSecoes().map((id) => secao(id).querySelector("h3 button span")?.textContent);
-    expect(titulos).toEqual(["Contato", "Dados do negócio", "Vendas", "Linha do tempo"]);
+    expect(titulos).toEqual(["Contato", "Dados do lead", "Vendas", "Linha do tempo"]);
 
     // E os campos do negócio vêm ANTES de a linha do tempo começar: era
     // exatamente isso que a ordem antiga não entregava.

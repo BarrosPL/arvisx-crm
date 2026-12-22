@@ -54,6 +54,9 @@ import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
 
+/** Quantas etiquetas cabem na linha da tabela; o resto vai no "+N". */
+const ETIQUETAS_VISIVEIS = 2;
+
 interface Props {
   contacts: Contact[];
   orderBy: ContactOrderBy;
@@ -348,21 +351,47 @@ export function ContactsTable({
                 </Link>
               </div>
             </TableCell>
+            {/* Decisão do dono (22/12): o e-mail longo corta com reticências para a
+                linha caber; o endereço inteiro fica na dica (`title`) e no texto
+                do DOM, que o leitor de tela lê completo. Nada some. */}
             <TableCell className="text-muted-foreground max-md:hidden">
-              {c.email ?? "—"}
+              {c.email ? (
+                <span className="block truncate md:max-w-48" title={c.email}>
+                  {c.email}
+                </span>
+              ) : (
+                "—"
+              )}
             </TableCell>
             <TableCell
-              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:whitespace-nowrap ${recuoSobONome}`}
+              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:min-w-32 ${recuoSobONome}`}
             >
               {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
             </TableCell>
+            {/* Protótipo: as etiquetas lado a lado, numa linha só. Decisão do dono
+                (22/12): mostram as que cabem (duas) e um "+N" cuja dica lista
+                as outras; o leitor de tela lê a lista inteira. Nada some. */}
             <TableCell className="max-md:hidden">
               <div className="flex flex-wrap gap-1">
-                {c.tags.length === 0
-                  ? <span className="text-muted-foreground text-xs">—</span>
-                  : c.tags.map((tag) => (
-                      <ChipDeEtiqueta key={tag} tag={tag} />
+                {c.tags.length === 0 ? (
+                  <span className="text-muted-foreground text-xs">—</span>
+                ) : (
+                  <>
+                    {c.tags.slice(0, ETIQUETAS_VISIVEIS).map((tag) => (
+                      <ChipDeEtiqueta key={tag} tag={tag} className="whitespace-nowrap" />
                     ))}
+                    {c.tags.length > ETIQUETAS_VISIVEIS && (
+                      <span
+                        className="inline-flex items-center rounded-md border border-border px-1.5 text-xs font-medium text-text-muted"
+                        title={c.tags.slice(ETIQUETAS_VISIVEIS).join(", ")}
+                        data-testid="etiquetas-a-mais"
+                      >
+                        <span aria-hidden>+{c.tags.length - ETIQUETAS_VISIVEIS}</span>
+                        <span className="sr-only">{c.tags.slice(ETIQUETAS_VISIVEIS).join(", ")}</span>
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
             </TableCell>
             <TableCell
@@ -400,8 +429,8 @@ export function ContactsTable({
                 )}
               </div>
             </TableCell>
-            <TableCell className="max-md:p-0">
-              <div className="flex items-center justify-end gap-0.5">
+            <TableCell className="max-md:p-0 md:pr-4">
+              <div className="flex items-center justify-end gap-1">
                 {c.conversa ? (
                   // A conversa é o botão com contorno do protótipo; editar e
                   // excluir seguem fantasmas ao lado.
