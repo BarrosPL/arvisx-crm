@@ -2467,6 +2467,9 @@ export const DICIONARIO: Traducoes = {
   "Consulte os responsáveis em Atendimento.": { es: "Consulta los responsables en Atención." },
   "Detalhes para suporte": { es: "Detalles para soporte" },
   "Copiar detalhes": { es: "Copiar detalles" },
+  "sessão": { es: "sesión" },
+  "estado": { es: "estado" },
+  "último evento": { es: "último evento" },
   "Conversa aguardando responsável": { es: "Conversación esperando responsable" },
   "A IA não passou a conversa no prazo": { es: "La IA no pasó la conversación dentro del plazo" },
   "Abra a conversa para ver até onde a IA foi. Se isso se repetir, confira o agente de IA deste número.": {

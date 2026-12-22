@@ -62,7 +62,7 @@ export function ListaDeCampanhas() {
         <div className="relative max-sm:w-full">
         <select
           id="filtro-status"
-          className="h-10 appearance-none rounded-sm border border-border bg-surface pl-3 pr-9 text-sm max-sm:w-full"
+          className="h-11 appearance-none rounded-sm border border-border-strong bg-surface pl-3 pr-9 text-sm max-sm:w-full lg:h-9"
           value={status}
           onChange={(e) => setStatus(e.target.value)}
         >
@@ -164,7 +164,7 @@ function rotulo(status: string): string {
   const mapa: Record<string, string> = {
     draft: "Rascunho",
     preparing: "Montando a lista",
-    ready: "Pronta para iniciar",
+    ready: "Preparada",
     scheduled: "Agendada",
     running: "Enviando",
     paused: "Pausada",

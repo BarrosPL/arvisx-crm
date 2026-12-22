@@ -49,7 +49,7 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import { ArrowsClockwise, CheckCircle, CircleNotch, Info, Pause, Phone, Play, Plus, QrCode, ShieldCheck, Trash, UsersThree, Warning, WhatsappLogo, Pulse } from "@/lib/ui/icons";
+import { ArrowsClockwise, CheckCircle, CircleNotch, Info, Pause, Phone, Play, Plus, QrCode, ShieldCheck, Trash, UsersThree, Warning, WhatsappLogo, Pulse, Copy } from "@/lib/ui/icons";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
@@ -598,10 +598,25 @@ export function ConnectionsClient({
           }
         />
       ) : null}
-      {connectionDetail && <details className={CLASSE_DO_RECOLHIVEL}><summary className={CLASSE_DO_RESUMO}>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
-        if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
-        else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
-      }}>{t("Copiar detalhes")}</Button></details>}
+      {/* "Detalhes para suporte" do protótipo `#/conexoes`: sempre na aba, logo
+          abaixo de "Para integrar". Leva a sessão, o estado e o último evento de
+          cada número e, depois de uma falha ao conectar, o detalhe do erro. */}
+      {list.length > 0 || connectionDetail ? (
+        <DetalhesParaSuporte
+          texto={[
+            ...list.map((c) =>
+              [
+                `${t("sessão")}: ${c.waha_session_name ?? c.display_name ?? c.id}`,
+                `${t("estado")}: ${c.status}`,
+                `${t("último evento")}: ${
+                  c.last_status_change_at ? new Date(c.last_status_change_at).toLocaleString() : "—"
+                }`,
+              ].join("\n"),
+            ),
+            ...(connectionDetail ? [connectionDetail] : []),
+          ].join("\n\n")}
+        />
+      ) : null}
       {!wahaConfigured && (
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("O serviço do WhatsApp não está configurado.")}</p>
@@ -1251,5 +1266,30 @@ function QrDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** `<details class="card card--pad">` "Detalhes para suporte" do protótipo, com "Copiar detalhes". */
+function DetalhesParaSuporte({ texto }: { texto: string }) {
+  const t = useT();
+  return (
+    <details className={CLASSE_DO_RECOLHIVEL}>
+      <summary className={CLASSE_DO_RESUMO}>{t("Detalhes para suporte")}</summary>
+      <div className="mt-3 flex flex-col gap-3">
+        <pre className="whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-3 font-mono text-[13px]">{texto}</pre>
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              if (await copyToClipboard(texto)) toast.success(t("Copiado!"));
+              else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
+            }}
+          >
+            <Copy size={14} aria-hidden /> {t("Copiar detalhes")}
+          </Button>
+        </div>
+      </div>
+    </details>
   );
 }

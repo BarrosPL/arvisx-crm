@@ -16313,5 +16313,8 @@
   "Produto": "Product",
   "Estoque": "Stock",
   "Importar arquivo": "Import file",
-  "Abrir o Vix, seu assistente": "Open Vix, your assistant"
+  "Abrir o Vix, seu assistente": "Open Vix, your assistant",
+  "sessão": "session",
+  "estado": "state",
+  "último evento": "last event"
 }

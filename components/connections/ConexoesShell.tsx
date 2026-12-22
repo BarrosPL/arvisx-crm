@@ -2,6 +2,7 @@
 import { useRouter, useSearchParams } from "next/navigation";
 
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ABA_DO_PROTOTIPO, LISTA_DE_ABAS_DO_PROTOTIPO } from "@/components/operacao/kit";
 
 import { RedesSociaisClient } from "./RedesSociaisClient";
 import { CanalBotClient } from "./CanalBotClient";
@@ -111,8 +112,8 @@ export function ConexoesShell({
   };
 
   return (
-    <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-4">
-      <TabsList className="h-auto max-w-full flex-wrap justify-start">
+    <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-6">
+      <TabsList className={LISTA_DE_ABAS_DO_PROTOTIPO}>
         {/* Rótulos pelo que o usuário RECONHECE, não pelo nome técnico do motor por
             trás: ele sabe se leu um QR ou se tem conta na Meta; a sigla do provedor
             não diz nada a quem instalou o sistema para vender.
@@ -123,17 +124,17 @@ export function ConexoesShell({
             a frase custou menos que abrir exceção no gate, e o gate continua
             estrito: o dia em que alguém escrever o nome do provider aqui DE VERDADE,
             ele reprova igual. */}
-        <TabsTrigger value="numeros">{t("Números por QR")}</TabsTrigger>
-        <TabsTrigger value="oficial">{t("API Oficial (Meta)")}</TabsTrigger>
-        <TabsTrigger value="telefonia">{t("Telefone")}</TabsTrigger>
+        <TabsTrigger className={ABA_DO_PROTOTIPO} value="numeros">{t("Números por QR")}</TabsTrigger>
+        <TabsTrigger className={ABA_DO_PROTOTIPO} value="oficial">{t("API Oficial (Meta)")}</TabsTrigger>
+        <TabsTrigger className={ABA_DO_PROTOTIPO} value="telefonia">{t("Telefone")}</TabsTrigger>
         {/* O valor continua `sociais` (links salvos e as voltas de OAuth dependem
             dele); o rótulo diz o que a aba conecta: Messenger e Instagram, direto
             pela Meta. */}
-        <TabsTrigger value="sociais">{t("Facebook / Instagram")}</TabsTrigger>
-        <TabsTrigger value="voz">{t("Chamada de voz")}</TabsTrigger>
-        {graphParceiro && <TabsTrigger value="graph">{graphParceiro.label}</TabsTrigger>}
-        {bot && <TabsTrigger value="bot">{bot.label}</TabsTrigger>}
-        {chat && <TabsTrigger value="chat">{chat.label}</TabsTrigger>}
+        <TabsTrigger className={ABA_DO_PROTOTIPO} value="sociais">{t("Facebook / Instagram")}</TabsTrigger>
+        <TabsTrigger className={ABA_DO_PROTOTIPO} value="voz">{t("Chamada de voz")}</TabsTrigger>
+        {graphParceiro && <TabsTrigger className={ABA_DO_PROTOTIPO} value="graph">{graphParceiro.label}</TabsTrigger>}
+        {bot && <TabsTrigger className={ABA_DO_PROTOTIPO} value="bot">{bot.label}</TabsTrigger>}
+        {chat && <TabsTrigger className={ABA_DO_PROTOTIPO} value="chat">{chat.label}</TabsTrigger>}
       </TabsList>
 
       {bot && (
@@ -173,10 +174,10 @@ export function ConexoesShell({
           {/* Sub-abas como nas demais: conectar e gerenciar modelos são tarefas
               diferentes. O componente de modelos é o MESMO do outro parceiro,
               apontado para a rota desta fonte. */}
-          <Tabs value={sub} onValueChange={(v) => irPara("graph", v)} className="flex flex-col gap-4">
-            <TabsList>
-              <TabsTrigger value="conexao">{t("Conexão")}</TabsTrigger>
-              <TabsTrigger value="templates">{t("Modelos")}</TabsTrigger>
+          <Tabs value={sub} onValueChange={(v) => irPara("graph", v)} className="flex flex-col gap-6">
+            <TabsList className={LISTA_DE_ABAS_DO_PROTOTIPO}>
+              <TabsTrigger className={ABA_DO_PROTOTIPO} value="conexao">{t("Conexão")}</TabsTrigger>
+              <TabsTrigger className={ABA_DO_PROTOTIPO} value="templates">{t("Modelos")}</TabsTrigger>
             </TabsList>
             <TabsContent value="conexao" className="mt-0">
               <CanalGraphParceiroClient />
@@ -193,16 +194,16 @@ export function ConexoesShell({
       )}
 
       <TabsContent value="oficial" className="mt-0">
-        <Tabs value={sub} onValueChange={(v) => irPara("oficial", v)} className="flex flex-col gap-4">
-          <TabsList>
-            <TabsTrigger value="conexao">{t("Conexão")}</TabsTrigger>
+        <Tabs value={sub} onValueChange={(v) => irPara("oficial", v)} className="flex flex-col gap-6">
+          <TabsList className={LISTA_DE_ABAS_DO_PROTOTIPO}>
+            <TabsTrigger className={ABA_DO_PROTOTIPO} value="conexao">{t("Conexão")}</TabsTrigger>
             {/* "Templates da Meta", não "Templates": a barra lateral já tem um item
                 com esse nome que significa OUTRA coisa — respostas rápidas salvas
                 pelo atendente (`/app/templates`). Dois conceitos com o mesmo rótulo
                 fazem o operador clicar no errado e concluir que a tela está quebrada.
                 A colisão é anterior a esta mudança; o que dá para fazer aqui é não
                 agravá-la. */}
-            <TabsTrigger value="templates">{t("Templates da Meta")}</TabsTrigger>
+            <TabsTrigger className={ABA_DO_PROTOTIPO} value="templates">{t("Templates da Meta")}</TabsTrigger>
           </TabsList>
           <TabsContent value="conexao" className="mt-0">
             <CanalOficialClient />
