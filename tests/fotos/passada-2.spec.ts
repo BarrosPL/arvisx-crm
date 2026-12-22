@@ -24,6 +24,7 @@
  *   inbox-etiquetas             → popovers "+N" e "+" do cabeçalho da conversa
  *   suspensa (ou /account-suspended) → a tela de conta suspensa, entrando com o
  *                                 usuário da 2ª organização (suspensa) do seed
+ *   funil-arquivado             → a página do funil arquivado (1º arquivado da org)
  *   inbox-rolagem               → na conversa aberta: o fio e o painel do contato
  *                                 em topo/meio/fim (no 390, abre a Ficha antes)
  * Sufixos (em qualquer linha de rota, na ordem, quantos quiser):
@@ -711,6 +712,30 @@ test.describe.serial("fotos da 2ª passada", () => {
           }
         } catch (erro) {
           falhas.push({ rota: "vix-aberto", largura, erro: String(erro).slice(0, 300) });
+        }
+      }
+
+      // O funil arquivado (funil-contatos-b): a página de leitura que o "Abrir"
+      // da gaveta "Funis arquivados" leva. O id vem do banco (slug do seed).
+      if (quer("funil-arquivado") && orgId) {
+        try {
+          const { data: arquivado } = await banco()
+            .from("crm_pipelines")
+            .select("id")
+            .eq("organization_id", orgId)
+            .eq("is_archived", true)
+            .order("created_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (arquivado?.id) {
+            await page.goto(`/app/pipelines/${arquivado.id}`, { timeout: 45_000 });
+            await assentar(page);
+            await fotografarAqui(page, "funil-arquivado", largura);
+          } else {
+            falhas.push({ rota: "funil-arquivado", largura, erro: "sem funil arquivado no banco" });
+          }
+        } catch (erro) {
+          falhas.push({ rota: "funil-arquivado", largura, erro: String(erro).slice(0, 300) });
         }
       }
 
