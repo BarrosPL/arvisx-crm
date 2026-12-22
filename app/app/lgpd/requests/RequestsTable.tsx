@@ -240,7 +240,6 @@ export function RequestsTable({
             variant="ghost"
             size="sm"
             className="ml-auto text-text"
-            disabled={!(status || type || slaBucket)}
             onClick={() => {
               setStatus(undefined);
               setType(undefined);

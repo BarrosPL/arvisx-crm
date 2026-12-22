@@ -168,7 +168,7 @@ export function FormularioDeSmtp({
             <select
               id="smtp-security"
               data-testid="smtp-security"
-              className="h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm shadow-xs"
+              className="h-10 min-h-11 w-full rounded-sm border border-border-control bg-surface px-3 text-base text-text transition-[border-color,box-shadow] duration-fast ease-out hover:border-border-strong focus-visible:border-cta focus-visible:ring-[3px] focus-visible:ring-cta-leve focus-visible:outline-hidden md:text-sm lg:min-h-0"
               value={form.security}
               onChange={(e) => setSeguranca(e.target.value)}
             >

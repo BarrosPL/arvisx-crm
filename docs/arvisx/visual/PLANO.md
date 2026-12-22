@@ -1887,9 +1887,13 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 | Desempenho: fuso ao lado do período exibido | Na dica do "Período exibido" |
 | Desempenho: régua do silêncio no cabeçalho do Atrito | Abaixo dos cartões, com "Salvar" sempre visível |
 | Login, MFA, esqueci e trocar senha | Ficam como estão: decisão de 14/12 ("tela de entrada só muda as cores") |
-| Admin › Tenants: lápis abre o modal "Editar tenant" | O lápis leva ao detalhe do tenant, onde a edição já existe (a linha da lista não traz a organização inteira) |
 | Admin › Inbox: contagem de não lidas na linha | Na dica da linha ("N não lidas") |
 | Desempenho: nota com `visibility_mode='own'` | Texto simples: "Quem vê só as próprias conversas tem aqui só os números delas." |
+| Desempenho: cartão "Contenção" (vetos, envios por integração e por automação) | Fica como 4º par do Atrito, depois de "Custo humano" |
+| Admin › LGPD: contagem do prazo ("vence em 3 dias") na coluna "Vence em" | Na dica da data de vencimento; a célula mostra a data, como no protótipo |
+| Admin › LGPD: nome do tenant | Na dica do slug |
+| Comandas: faturar atendimentos em lote (marcar vários e escolher a forma) | Fica no cartão "Atendimentos sem comanda", no lugar do "Faturar" por linha |
+| Comandas: estornar a comanda finalizada | Dentro da gaveta da comanda ("Abrir"), não no menu ⋯ da linha |
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 

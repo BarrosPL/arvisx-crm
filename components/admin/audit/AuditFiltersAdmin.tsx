@@ -200,13 +200,6 @@ export function AuditFiltersAdmin({
     [filters, onChange],
   );
 
-  const hasAnyFilter =
-    selectedTenants.length > 0 ||
-    selectedActions.length > 0 ||
-    !!filters.actor_user_id ||
-    !!filters.from ||
-    !!filters.to;
-
   const clearAll = () => {
     setActorInput("");
     onChange({});
@@ -231,7 +224,7 @@ export function AuditFiltersAdmin({
         onClear={() => onChange({ ...filters, actions: undefined })}
       />
       {/* Busca do protótipo (lupa, fundo cinza) com o exemplo em mono. */}
-      <div className="relative min-w-[220px] flex-1 basis-[220px] sm:max-w-[314px]">
+      <div className="relative min-w-[220px] flex-1 basis-[220px] sm:max-w-[314px] lg:flex-none lg:basis-[314px]">
         <IconeDoAdmin
           nome="search"
           pequeno
@@ -272,7 +265,7 @@ export function AuditFiltersAdmin({
         />
       </div>
       {/* "Limpar" sempre visível, como no protótipo; sem filtro, não faz nada. */}
-      <Button variant="ghost" size="sm" onClick={clearAll} disabled={!hasAnyFilter}>
+      <Button variant="ghost" size="sm" onClick={clearAll}>
         {t("Limpar")}
       </Button>
     </div>

@@ -1,6 +1,5 @@
 "use client";
 import { useState } from "react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -22,6 +21,7 @@ import {
   LgpdRequestsTableSkeleton,
 } from "@/components/admin/lgpd/LgpdRequestsTable";
 import { useT } from "@/hooks/i18n/useT";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 const NONE = "__none__";
 
@@ -64,27 +64,24 @@ export function LgpdAdminClient() {
     setFilters({});
   }
 
-  const hasActiveFilters = !!(filters.status || filters.request_type || filters.risk_level || filters.tenant_id);
-
   return (
     <div className="space-y-6">
-      {/* Risk banner (uses unfiltered first page) */}
+      {/* `X.V.lgpd` do protótipo: título, aviso de SMTP, a faixa de risco
+          (primeira página sem filtro) e os filtros. */}
+      <CabecalhoDoAdmin
+        titulo={t("LGPD — Cross-tenant")}
+        sub={
+          isLoading
+            ? t("Carregando...")
+            : `${total} ${total !== 1 ? t("solicitações") : t("solicitação")}${hasNextPage ? "+" : ""}`
+        }
+      />
       <LgpdRiskBanner requests={bannerRows} />
 
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("LGPD — Cross-tenant")}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {isLoading
-            ? t("Carregando...")
-            : `${total} ${total !== 1 ? t("solicitações") : t("solicitação")}${hasNextPage ? "+" : ""}`}
-        </p>
-      </div>
-
       {/* Filters */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Select onValueChange={setStatus} value={filters.status ?? NONE}>
-          <SelectTrigger className="h-8 w-[160px] text-xs">
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por status")}>
             <SelectValue placeholder={t("Status")} />
           </SelectTrigger>
           <SelectContent>
@@ -98,7 +95,7 @@ export function LgpdAdminClient() {
         </Select>
 
         <Select onValueChange={setType} value={filters.request_type ?? NONE}>
-          <SelectTrigger className="h-8 w-[200px] text-xs">
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Tipo")}>
             <SelectValue placeholder={t("Tipo")} />
           </SelectTrigger>
           <SelectContent>
@@ -110,7 +107,7 @@ export function LgpdAdminClient() {
         </Select>
 
         <Select onValueChange={setRisk} value={filters.risk_level ?? NONE}>
-          <SelectTrigger className="h-8 w-[160px] text-xs">
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Risco")}>
             <SelectValue placeholder={t("Risco")} />
           </SelectTrigger>
           <SelectContent>
@@ -122,15 +119,9 @@ export function LgpdAdminClient() {
           </SelectContent>
         </Select>
 
-        {hasActiveFilters && (
-          <Badge
-            variant="secondary"
-            className="cursor-pointer text-xs"
-            onClick={clearFilters}
-          >
-            {t("Limpar filtros")} ×
-          </Badge>
-        )}
+        <Button variant="ghost" size="sm" className="ml-auto" onClick={clearFilters}>
+          {t("Limpar filtros")}
+        </Button>
       </div>
 
       {/* Table */}

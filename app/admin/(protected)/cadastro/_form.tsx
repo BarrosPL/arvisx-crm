@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 
 import { updateSignupMode } from "@/app/actions/settings/updateSignupMode";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useT } from "@/hooks/i18n/useT";
@@ -39,22 +39,24 @@ export function FormularioDeCadastro({ modoInicial }: { modoInicial: ModoDeCadas
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("Quem pode criar conta")}</CardTitle>
-        <CardDescription>
+    // `K.card` + `x4-row` do protótipo: título, texto e as duas linhas
+    // separadas por um traço, cada uma com o interruptor à direita.
+    <Card className="flex flex-col gap-0 p-5">
+      <div className="space-y-2 pb-4">
+        <h2 className="font-display text-base leading-tight font-semibold">{t("Quem pode criar conta")}</h2>
+        <p className="text-[13px] text-muted-foreground">
           {t(
             "Vale para a instalação inteira, não para uma empresa só. Quem já tem conta continua entrando normalmente.",
           )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        </p>
+      </div>
+      <div>
+        <div className="flex items-center justify-between gap-4 border-t border-border py-4 last:pb-0">
           <div className="space-y-1">
-            <Label htmlFor="so-convite" className="text-base">
+            <Label htmlFor="so-convite" className="text-sm font-semibold">
               {t("Cadastro apenas por convite")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {modo === "so_convite"
                 ? t(
                     "Ligado: só entra quem recebeu um convite. Quem abrir a tela de cadastro sem convite vê um aviso e é levado ao login.",
@@ -80,12 +82,12 @@ export function FormularioDeCadastro({ modoInicial }: { modoInicial: ModoDeCadas
         {/* A chave do recorte do PR #714 (migration 0383). Nasce desligada, e
             fica inerte com o convite obrigatório: nesse modo ninguém sem
             convite chega a pedir empresa. */}
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-center justify-between gap-4 border-t border-border py-4 last:pb-0">
           <div className="space-y-1">
-            <Label htmlFor="com-aprovacao" className="text-base">
+            <Label htmlFor="com-aprovacao" className="text-sm font-semibold">
               {t("Cadastro com aprovação")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {modo === "com_aprovacao"
                 ? t(
                     "Ligado: quem cria conta sem convite pede a empresa, e ela só é criada quando você aprova o pedido nesta tela.",
@@ -111,13 +113,13 @@ export function FormularioDeCadastro({ modoInicial }: { modoInicial: ModoDeCadas
         )}
 
         {modo === "so_convite" && (
-          <p className="rounded-md border border-warning-fg/30 bg-warning-bg px-4 py-3 text-sm">
+          <p className="mt-2 rounded-md border border-warning/40 bg-warning-bg px-3.5 py-3 text-[13px] text-text">
             {t(
               "Com isto ligado, a única porta de entrada é o convite — inclusive para você, se um dia precisar de uma conta nova. Convide pela tela de Equipe antes de precisar.",
             )}
           </p>
         )}
-      </CardContent>
+      </div>
     </Card>
   );
 }

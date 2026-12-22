@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Warning } from "@/lib/ui/icons";
 import type { AdminLgpdRequest } from "@/hooks/useAdminLGPDRequests";
 import { useT } from "@/hooks/i18n/useT";
+import { Button } from "@/components/ui/button";
 
 interface LgpdRiskBannerProps {
   requests: AdminLgpdRequest[];
@@ -22,32 +23,26 @@ export function LgpdRiskBanner({ requests }: LgpdRiskBannerProps) {
   const count = critical.length;
 
   return (
+    // `.notice--danger` do protótipo: ícone, o texto e "Ver detalhes" como
+    // botão secundário embaixo.
     <div
       role="alert"
-      className="sticky top-0 z-10 flex items-center justify-between gap-4 rounded-lg border border-error-fg/30 bg-error-bg px-4 py-3 text-sm text-error-fg"
+      className="flex items-start gap-3 rounded-md border border-[color-mix(in_srgb,var(--color-error)_35%,var(--color-border))] bg-error-bg px-4 py-3.5 text-[13px] text-text"
     >
-      <div className="flex items-center gap-3">
-        <Warning
-          size={18}
-          weight="fill"
-          className="shrink-0 text-error-fg"
-          aria-hidden
-        />
-        <span>
+      <Warning size={18} className="mt-px shrink-0 text-error" aria-hidden />
+      <div className="space-y-2">
+        <p>
           <strong>{count}</strong>{" "}
           {count === 1
             ? t("solicitação vencendo em menos de 24h ou já vencida")
             : t("solicitações vencendo em menos de 24h ou já vencidas")}
           {" — "}
           {t("ação imediata requerida.")}
-        </span>
+        </p>
+        <Button asChild variant="secondary" size="sm">
+          <Link href="/admin/lgpd?risk_level=expired">{t("Ver detalhes")}</Link>
+        </Button>
       </div>
-      <Link
-        href="/admin/lgpd?risk_level=expired"
-        className="shrink-0 text-xs font-medium underline underline-offset-2 hover:opacity-80"
-      >
-        {t("Ver detalhes")}
-      </Link>
     </div>
   );
 }

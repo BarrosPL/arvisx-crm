@@ -106,7 +106,7 @@ export function InboxList() {
   // status em chips (um só ligado) e cada conversa numa linha com o nome, a
   // etiqueta da empresa, a prévia, a hora e a seta.
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <BuscaDoAdmin
         rotulo={t("Buscar mensagem...")}
         exemplo={t("Buscar mensagem...")}
@@ -137,7 +137,7 @@ export function InboxList() {
       )}
 
       {rows.length > 0 && (
-        <ul className="list-none">
+        <ul className="mt-1 list-none">
           {rows.map((row) => {
             const isSelected = selectedId === row.id;
             const name = contactName(row, t);

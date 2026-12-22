@@ -16339,5 +16339,12 @@
   "Trunk SIP (telefonia)": "SIP trunk (telephony)",
   "Integração de dados": "Data integration",
   "Follow-up por etapa": "Follow-up by stage",
-  "Abrir o Vix, seu assistente": "Open Vix, your assistant"
+  "Abrir o Vix, seu assistente": "Open Vix, your assistant",
+  "Finalizadas": "Finalized",
+  "Canceladas": "Cancelled",
+  "Itens, total e fechamento da comanda.": "Items, total and closing of the tab.",
+  "Ver leads em risco": "See leads at risk",
+  "Contatos com lead": "Contacts with a lead",
+  "Contatos com lead ganho": "Contacts with a won lead",
+  "Acompanhe da origem da conversa até o lead ganho.": "Follow from the conversation's origin to the won lead."
 }

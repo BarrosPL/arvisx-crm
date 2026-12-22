@@ -2,9 +2,10 @@
 /**
  * O balcão.
  *
- * Lista à esquerda, comanda aberta à direita, na mesma tela. Não são duas
- * páginas porque quem está no balcão precisa lançar um item e ver o total mudar
- * sem perder de vista a fila do dia.
+ * Lista em tabela, com os chips de situação, e a comanda aberta numa gaveta
+ * sobre ela (protótipo `#/comandas`, 22/12/2026). Não são duas páginas porque
+ * quem está no balcão precisa lançar um item e ver o total mudar sem perder de
+ * vista a fila do dia.
  *
  * ⚠️ O TOTAL DE UMA COMANDA ABERTA VEM DA API, e não de uma soma local paralela.
  * `sales.total_cents` só é gravado na finalização, e a rota devolve o derivado —
@@ -15,7 +16,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { Chip } from "@/components/ui/chip";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Plus } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { formatCents, parseReaisToCents } from "@/lib/money";
@@ -39,6 +46,8 @@ type Comanda = {
   number: number;
   status: "open" | "finalized" | "cancelled";
   contact_id: string | null;
+  /** O nome do cliente, só na lista (GET /comandas). */
+  contact_name?: string | null;
   discount_cents: number;
   total_cents: number;
   currency: string;
@@ -50,6 +59,18 @@ type Comanda = {
 
 type Forma = { id: string; name: string; account_id: string | null };
 type Tipo = { id: string; name: string; default_price_cents: number | null };
+
+const SITUACOES: Comanda["status"][] = ["open", "finalized", "cancelled"];
+const ROTULO_DA_SITUACAO: Record<Comanda["status"], string> = {
+  open: "Abertas",
+  finalized: "Finalizadas",
+  cancelled: "Canceladas",
+};
+const VARIANTE_DO_STATUS: Record<Comanda["status"], "info" | "success" | "neutral"> = {
+  open: "info",
+  finalized: "success",
+  cancelled: "neutral",
+};
 
 const ROTULO_DO_STATUS: Record<Comanda["status"], string> = {
   open: "Aberta",
@@ -70,6 +91,7 @@ export function Comandas({
   const t = useT();
   const qc = useQueryClient();
   const [abertaId, setAbertaId] = useState<string | null>(null);
+  const [situacao, setSituacao] = useState<Comanda["status"]>("open");
 
   const lista = useQuery({
     queryKey: ["comandas"],
@@ -181,59 +203,105 @@ export function Comandas({
       ).data,
   });
 
+  const todas = lista.data ?? [];
+  const visiveis = todas.filter((c) => c.status === situacao);
+
+  // `#/comandas` do protótipo: cabeçalho com "Nova comanda", os chips de
+  // situação com a contagem, a tabela e o cartão "Atendimentos sem comanda".
+  // A comanda abre na gaveta (`kind: 'drawer'`) sobre a lista.
   return (
-    <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[320px_1fr]">
-      <section className="flex min-h-0 flex-col gap-2">
-        {podeLancar ? (
-          <Button onClick={() => abrir.mutate()} disabled={abrir.isPending}>
-            {t("Nova comanda")}
-          </Button>
-        ) : null}
+    <div className="flex flex-col gap-6">
+      <CabecalhoDaPagina
+        titulo={t("Comandas")}
+        sub={t("O que foi feito, por quem, e quanto o cliente paga.")}
+        acoes={
+          podeLancar ? (
+            <Button onClick={() => abrir.mutate()} disabled={abrir.isPending}>
+              <Plus size={16} aria-hidden />
+              {t("Nova comanda")}
+            </Button>
+          ) : null
+        }
+      />
 
-        <ul className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto" data-testid="lista-de-comandas">
-          {(lista.data ?? []).map((c) => (
-            <li key={c.id}>
-              <button
-                type="button"
-                onClick={() => setAbertaId(c.id)}
-                data-testid={`comanda-${c.number}`}
-                className={`flex w-full items-center justify-between rounded-md border p-2 text-left text-sm ${
-                  abertaId === c.id ? "border-accent bg-surface-elevated" : "border-border"
-                }`}
-              >
-                <span>
-                  <span className="font-medium">#{c.number}</span>{" "}
-                  <span className="text-xs text-text-muted">{t(ROTULO_DO_STATUS[c.status])}</span>
-                </span>
-                <span className="tabular-nums">{formatCents(c.total_cents, c.currency)}</span>
-              </button>
-            </li>
-          ))}
-          {lista.data?.length === 0 ? (
-            <li className="p-2 text-sm text-text-muted">{t("Nenhuma comanda ainda.")}</li>
-          ) : null}
-        </ul>
+      <div role="group" aria-label={t("Situação")} className="flex flex-wrap gap-2">
+        {SITUACOES.map((s) => (
+          <Chip
+            key={s}
+            ligado={situacao === s}
+            contagem={todas.filter((c) => c.status === s).length}
+            onClick={() => setSituacao(s)}
+          >
+            {t(ROTULO_DA_SITUACAO[s])}
+          </Chip>
+        ))}
+      </div>
 
-        <AtendimentosSemComanda
-          pendentes={pendentes.data ?? []}
-          formas={formas.data ?? []}
-          moeda={moedaDaOrg}
-          podeLancar={podeLancar}
-          pendenteDeEnvio={faturarLote.isPending}
-          onFaturar={(corpo) => faturarLote.mutate(corpo)}
-        />
-      </section>
+      {visiveis.length === 0 ? (
+        <p className="rounded-md border border-border bg-surface p-5 text-sm text-text-muted" data-testid="lista-de-comandas">
+          {t("Nenhuma comanda ainda.")}
+        </p>
+      ) : (
+        <div className="overflow-hidden rounded-md border border-border bg-surface">
+          <Table data-testid="lista-de-comandas">
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Comanda")}</TableHead>
+                <TableHead>{t("Cliente")}</TableHead>
+                <TableHead className="text-right">{t("Total")}</TableHead>
+                <TableHead>{t("Situação")}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visiveis.map((c) => (
+                <TableRow key={c.id}>
+                  <TableCell className="tabular-nums">#{String(c.number).padStart(4, "0")}</TableCell>
+                  <TableCell>{c.contact_name ?? "—"}</TableCell>
+                  <TableCell className="text-right tabular-nums">{formatCents(c.total_cents, c.currency)}</TableCell>
+                  <TableCell>
+                    <Badge variant={VARIANTE_DO_STATUS[c.status]}>{t(ROTULO_DO_STATUS[c.status])}</Badge>
+                    {c.reversed_at ? <span className="ml-1.5 text-[13px] text-text-muted">· {t("estornada")}</span> : null}
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setAbertaId(c.id)}
+                      data-testid={`comanda-${c.number}`}
+                    >
+                      {t("Abrir")}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
-      <section className="min-h-0 overflow-y-auto rounded-md border border-border bg-surface p-5">
+      <AtendimentosSemComanda
+        pendentes={pendentes.data ?? []}
+        formas={formas.data ?? []}
+        moeda={moedaDaOrg}
+        podeLancar={podeLancar}
+        pendenteDeEnvio={faturarLote.isPending}
+        onFaturar={(corpo) => faturarLote.mutate(corpo)}
+      />
+
+      <Sheet open={Boolean(abertaId)} onOpenChange={(aberto) => (aberto ? null : setAbertaId(null))}>
+        <SheetContent className="overflow-y-auto sm:max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>
+              {t("Comanda")} {comanda ? `#${String(comanda.number).padStart(4, "0")}` : ""}
+            </SheetTitle>
+            <SheetDescription className="sr-only">{t("Itens, total e fechamento da comanda.")}</SheetDescription>
+          </SheetHeader>
         {!comanda ? (
-          <p className="text-sm text-text-muted">{t("Escolha uma comanda à esquerda.")}</p>
+          <p className="text-sm text-text-muted">{t("Carregando...")}</p>
         ) : (
           <div className="flex flex-col gap-4">
-            <header className="flex items-baseline justify-between">
-              <h2 className="text-lg font-semibold">
-                {t("Comanda")} #{comanda.number}
-              </h2>
-              <span className="text-sm text-text-muted">
+            <p className="text-sm text-text-muted">
                 {comanda.contact_id && fidelidade.data ? (
                   <span className="mr-2" data-testid="saldo-de-fidelidade">
                     {fidelidade.data.saldo} {t("ponto(s)")}
@@ -241,8 +309,7 @@ export function Comandas({
                 ) : null}
                 {t(ROTULO_DO_STATUS[comanda.status])}
                 {comanda.reversed_at ? ` · ${t("estornada")}` : ""}
-              </span>
-            </header>
+            </p>
 
             <table className="w-full text-sm">
               <tbody>
@@ -314,7 +381,8 @@ export function Comandas({
             ) : null}
           </div>
         )}
-      </section>
+        </SheetContent>
+      </Sheet>
     </div>
   );
 }

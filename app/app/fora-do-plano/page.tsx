@@ -47,7 +47,7 @@ export default async function ForaDoPlanoPage() {
         {t("Isso não está no seu plano")}
       </h1>
       <Card className="flex flex-col gap-4 p-5" role="status" data-testid="fora-do-plano">
-        <p className="text-sm text-text">
+        <p className="text-sm leading-normal text-text">
           {frase}{" "}
           {t("Nada foi apagado: o que já existe continua guardado e volta quando o plano incluir esta tela.")}
         </p>

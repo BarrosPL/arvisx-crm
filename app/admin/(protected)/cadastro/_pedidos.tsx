@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 
 import { decideRegistrationRequest } from "@/app/actions/registration/decide";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import { MENSAGEM_DA_RECUSA_DE_ESCRITA } from "@/lib/auth/recusa-de-escrita-de-admin";
 import type { PedidoPendente } from "@/lib/auth/registration-requests";
@@ -34,29 +34,28 @@ export function PedidosPendentes({ pedidos }: { pedidos: PedidoPendente[] }) {
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("Pedidos aguardando aprovação")}</CardTitle>
-        <CardDescription>
+    <Card className="flex flex-col gap-2.5 p-5">
+      <div className="space-y-2 pb-1.5">
+        <h2 className="font-display text-base leading-tight font-semibold">{t("Pedidos aguardando aprovação")}</h2>
+        <p className="text-[13px] text-muted-foreground">
           {t("Aprovar cria a empresa e torna quem pediu administrador dela.")}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-3">
+        </p>
+      </div>
         {pedidos.length === 0 && (
-          <p className="text-sm text-muted-foreground">{t("Nenhum pedido aguardando.")}</p>
+          <p className="text-[13px] text-muted-foreground">{t("Nenhum pedido aguardando.")}</p>
         )}
         {pedidos.map((pedido) => (
           <div
             key={pedido.id}
-            className="flex flex-wrap items-center justify-between gap-3 rounded-lg border p-4"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-border bg-surface px-4 py-3.5"
           >
             <div className="min-w-0 space-y-0.5">
-              <p className="truncate font-medium">{pedido.organizationName}</p>
-              <p className="truncate text-sm text-muted-foreground">{pedido.email ?? "—"}</p>
+              <p className="truncate text-sm font-semibold">{pedido.organizationName}</p>
+              <p className="truncate text-[13px] text-muted-foreground">{pedido.email ?? "—"}</p>
             </div>
             <div className="flex gap-2">
               <Button
-                variant="outline"
+                variant="secondary"
                 size="sm"
                 disabled={emCurso}
                 onClick={() => decidir(pedido.id, "reject")}
@@ -74,7 +73,6 @@ export function PedidosPendentes({ pedidos }: { pedidos: PedidoPendente[] }) {
             {erro}
           </p>
         )}
-      </CardContent>
     </Card>
   );
 }

@@ -8,6 +8,7 @@ import { blocosVisiveis } from "@/lib/ajuda/hub";
 import { destinosDaInterface } from "@/lib/navigation/interface";
 import { BookOpen, CaretRight } from "@/lib/ui/icons";
 import { BlocoDoPapel } from "./_papel";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export function AjudaConteudo({
   atualizacaoPelaTela = false,
@@ -40,12 +41,10 @@ export function AjudaConteudo({
   // seguem o menu e, por último, o que o papel pode e não pode abrir.
   return (
     <div className="flex h-full flex-col gap-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Ajuda e treinamento")}</h1>
-        <p className="mt-1.5 text-sm text-text-muted lg:text-lg">
-          {t("O caminho para cada tarefa, e onde ir quando algo não sai como esperado.")}
-        </p>
-      </header>
+      <CabecalhoDaPagina
+        titulo={t("Ajuda e treinamento")}
+        sub={t("O caminho para cada tarefa, e onde ir quando algo não sai como esperado.")}
+      />
 
       {treinamento && (
         <Link

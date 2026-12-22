@@ -10,6 +10,7 @@ import { logger } from "@/lib/logger";
 import { periodoDoAtalho } from "@/lib/relatorios/atalhos-de-periodo";
 import { origemDoContatoSql, origens as chaves, type Origem } from "@/lib/relatorios/conversas-e-vendas";
 import { fusoDoRelatorio, inicioDoDia, periodoPassaDoTeto, proximoDia } from "@/lib/relatorios/janela";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const metadata = { title: "Leads por origem" };
 export const dynamic = "force-dynamic";
@@ -17,7 +18,7 @@ export const dynamic = "force-dynamic";
 const origens = {
   meta: "bg-info-bg text-info-fg",
   google: "bg-success-bg text-success-fg",
-  outras: "bg-ouro-fundo text-ouro-texto",
+  outras: "bg-surface-elevated text-text-muted",
   sem_origem: "bg-warning-bg text-warning-fg",
 };
 const filtros = z.object({
@@ -107,19 +108,17 @@ export default async function LeadsPorOrigem({ searchParams }: {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-1 pb-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex flex-col gap-1">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Leads por origem")}</h1>
-          <p className="text-base text-text-muted">{t("Veja quem chegou, de onde veio e quais entradas ficaram sem rastreio.")}</p>
-        </div>
-        <Link className={`${botaoSecundario} mt-6`} href="/app/analise/conversas">{t("Ver conversas e vendas")}</Link>
-      </header>
+      <CabecalhoDaPagina
+        titulo={t("Leads por origem")}
+        sub={t("Veja quem chegou, de onde veio e quais entradas ficaram sem rastreio.")}
+        acoes={<Link className={botaoSecundario} href="/app/analise/conversas">{t("Ver conversas e vendas")}</Link>}
+      />
 
       <form method="get" className="flex flex-wrap items-end gap-3">
         <label className="grid gap-1.5 text-sm font-semibold">{t("De")}<input className={campoDeData} required type="date" name="de" defaultValue={de} /></label>
         <label className="grid gap-1.5 text-sm font-semibold">{t("Até")}<input className={campoDeData} required type="date" name="ate" defaultValue={ate} /></label>
         <input type="hidden" name="origem" value={origem} />
-        <button className="h-10 rounded-md bg-cta px-4 text-sm font-semibold text-cta-fg hover:opacity-90">{t("Aplicar período")}</button>
+        <button className="h-10 rounded-md bg-cta px-4 text-sm font-semibold text-cta-foreground hover:opacity-90">{t("Aplicar período")}</button>
       </form>
       {!validado.success && <p role="status" className="text-sm text-muted-foreground">{t("Filtros inválidos. Exibindo o mês atual.")}</p>}
       {!dados ? <p role="alert">{t("Não foi possível carregar os leads. Tente novamente.")}</p> : (
@@ -131,7 +130,7 @@ export default async function LeadsPorOrigem({ searchParams }: {
                 <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold ${chave === "todas" ? "bg-muted" : origens[chave]}`}>
                   {rotulos[chave]}
                 </span>
-                <strong className="mt-2 block font-mono text-xl tabular-nums">{numero.format(chave === "todas" ? totalGeral : dados.totais[chave] ?? 0)}</strong>
+                <strong className="mt-2 block text-[22px] font-semibold tabular-nums">{numero.format(chave === "todas" ? totalGeral : dados.totais[chave] ?? 0)}</strong>
               </Link>
             ))}
           </nav>
@@ -173,7 +172,7 @@ export default async function LeadsPorOrigem({ searchParams }: {
               {pagina < paginas ? <Link className={`${botaoSecundario} h-8 px-3`} href={destino(origem, pagina + 1)}>{t("Próxima")}</Link> : <span aria-disabled="true" className={`${botaoSecundario} h-8 px-3 text-text-muted opacity-60`}>{t("Próxima")}</span>}
             </nav>}
           </section>
-          <p className="text-sm text-text-muted">{t("Uma linha por contato novo, mesmo sem lead aberto. Campanha, conjunto e anúncio aparecem quando foram capturados. Para investigar entradas sem rastreio,")} <Link href="/app/settings/conversoes" className="underline">{t("consulte a configuração de conversões e links rastreáveis")}</Link>.</p>
+          <p className="text-[13px] text-text-muted">{t("Uma linha por contato novo, mesmo sem lead aberto. Campanha, conjunto e anúncio aparecem quando foram capturados. Para investigar entradas sem rastreio,")} <Link href="/app/settings/conversoes" className="underline">{t("consulte a configuração de conversões e links rastreáveis")}</Link>.</p>
         </>
       )}
     </div>

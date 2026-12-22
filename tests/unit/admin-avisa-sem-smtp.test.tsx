@@ -89,9 +89,9 @@ vi.mock("@/lib/webhooks/secrets", () => ({
 // O `AdminSidebar` chama `usePathname`; o resto da casca é real (mesmo recorte
 // (Era /admin/inbox; na rodada de fidelidade de 22/12/2026 a Inbox passou a
 // mostrar o aviso embaixo do título, pelo CabecalhoDoAdmin, e a casca deixa de
-// pô-lo no topo dela. /admin/lgpd segue com o aviso no topo da casca.)
+// pô-lo no topo dela. /admin/usage segue com o aviso no topo da casca; /admin/lgpd também passou ao cabeçalho.)
 // de `admin-shell-tooltip.test.tsx`).
-vi.mock("next/navigation", () => ({ usePathname: () => "/admin/lgpd" }));
+vi.mock("next/navigation", () => ({ usePathname: () => "/admin/usage" }));
 
 // O `ThemeProvider` lê `matchMedia` para resolver o tema "system", e o jsdom
 // não implementa.
