@@ -10,7 +10,7 @@ import {
   DropdownMenuLabel,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { ArrowRight, ChatCircle, Checks, Clock, Paperclip, Sparkle } from "@/lib/ui/icons";
+import { ChatCircle, Checks, Clock, Paperclip, Sparkle } from "@/lib/ui/icons";
 import { etapasParaMover } from "@/lib/kanban/ordem-das-etapas";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
@@ -114,6 +114,29 @@ export function ProximoPasso({ lead }: { lead: Lead }) {
   );
 }
 
+/**
+ * O ícone `move` do protótipo (`icons.js`: duas setas opostas). O conjunto da
+ * casca (`IconeDoMenu`) ainda não o tem; variante local até ele entrar lá.
+ */
+function IconeMover() {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      width={16}
+      height={16}
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+    >
+      <path d="M4 8h12M12 4l4 4-4 4" />
+      <path d="M20 16H8M12 12l-4 4 4 4" />
+    </svg>
+  );
+}
+
 /** O botão Mover do cartão: abre a lista das etapas (a mesma do menu ⋯). */
 export function BotaoMover({
   lead,
@@ -138,7 +161,7 @@ export function BotaoMover({
             onClick={(e) => e.stopPropagation()}
             className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md px-2 text-sm text-text-muted hover:bg-surface-2 hover:text-text"
           >
-            <ArrowRight size={16} aria-hidden />
+            <IconeMover />
             <span className="lg:hidden">{t("Mover")}</span>
           </button>
         </DropdownMenuTrigger>

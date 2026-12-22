@@ -413,8 +413,10 @@ export const KanbanCard = memo(function KanbanCard({
           )}
 
           {/* ③ a linha do agente — um slot, três estados, nunca três blocos.
-              No compacto ela sai, como o `.deal--compact .deal__ai` do protótipo. */}
-          {!denso && (
+              No compacto ela sai, como o `.deal--compact .deal__ai` do protótipo,
+              e sem nada a dizer (`idle`) ela não reserva altura: o protótipo só
+              desenha o `.deal__ai` quando há o que mostrar. */}
+          {!denso && state.slot.type !== "idle" && (
           <div className="mt-1.5 flex h-6 items-center gap-2 text-xs">
             {state.slot.type === "awaiting" && (
               // A proposta do agente é a ÚNICA linha do card com ação: é o

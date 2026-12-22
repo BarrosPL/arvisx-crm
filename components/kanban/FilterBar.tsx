@@ -32,7 +32,7 @@ import { SEM_CATEGORIA, categoriaDoMotivo, categoriasDoFunil } from "@/lib/leads
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import { cn } from "@/lib/utils";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
-import { Funnel, MagnifyingGlass } from "@/lib/ui/icons";
+import { Funnel, MagnifyingGlass, CaretDown } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 interface FilterBarProps {
@@ -244,11 +244,13 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
               size="sm"
               ativo={marcadoresEscolhidos.length > 0}
               disabled={tagOptions.length === 0}
+              className="font-normal"
             >
               {marcadoresEscolhidos[0] ? (
                 <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} className="mr-2" />
               ) : null}
               {tagLabel}
+              <CaretDown size={16} aria-hidden className="ml-1.5 text-text-muted" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -301,8 +303,10 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
               variant="outline"
               size="sm"
               ativo={!!filters.owner && filters.owner !== "any"}
+              className="font-normal"
             >
               {ownerLabel}
+              <CaretDown size={16} aria-hidden className="ml-1.5 text-text-muted" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -351,8 +355,10 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
               size="sm"
               ativo={!!filters.status && filters.status !== "open"}
               aria-label={`${t("Status")}: ${statusLabel}`}
+              className="font-normal"
             >
               {statusLabel}
+              <CaretDown size={16} aria-hidden className="ml-1.5 text-text-muted" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">

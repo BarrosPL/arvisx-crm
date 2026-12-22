@@ -102,22 +102,36 @@ beforeEach(() => {
   desfazerMutate.mockClear();
 });
 
+/**
+ * As ações da ficha moram no ⋯ do cabeçalho (fidelidade ao protótipo): abre o
+ * menu antes de procurar o item. Sem o ⋯ (anonimizado, só-leitura) não há o que abrir.
+ */
+async function abrirMaisAcoes() {
+  const mais = screen.queryByTestId("ficha-mais-acoes");
+  if (mais) await userEvent.click(mais);
+}
+
 describe("ficha · sem interesse", () => {
-  it("contato anonimizado não vê o botão (a rota devolveria 403)", () => {
+  it("contato anonimizado não vê o botão (a rota devolveria 403)", async () => {
     papel.atual = "agent";
     abrirFicha({}, { is_anonymized: true, anonymized_at: "2026-11-01T00:00:00.000Z" });
+    await abrirMaisAcoes();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
+    await userEvent.keyboard("{Escape}");
   });
 
-  it("suporte só-leitura não vê o botão", () => {
+  it("suporte só-leitura não vê o botão", async () => {
     sessao.support = { access_mode: "support_readonly" };
     abrirFicha({});
+    await abrirMaisAcoes();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
+    await userEvent.keyboard("{Escape}");
   });
 
   it("atendente vê o botão, e marcar confirma antes de gravar", async () => {
     papel.atual = "agent";
     abrirFicha({});
+    await abrirMaisAcoes();
     await userEvent.click(screen.getByTestId("marcar-sem-interesse"));
     expect(marcarMutate).not.toHaveBeenCalled();
     const dialogo = await screen.findByRole("alertdialog");
@@ -129,7 +143,9 @@ describe("ficha · sem interesse", () => {
   it("com a recusa gravada: selo no cabeçalho, sem botão, e o desfazer na seção LGPD", async () => {
     abrirFicha(RECUSA);
     expect(screen.getByText("Sem interesse em ofertas")).toBeInTheDocument();
+    await abrirMaisAcoes();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
+    await userEvent.keyboard("{Escape}");
 
     // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     const cartao = await screen.findByTestId("recusa-de-ofertas");
@@ -145,7 +161,9 @@ describe("ficha · sem interesse", () => {
 
   it("recusa vinda da captação: nem botão por cima, nem desfazer por aqui", async () => {
     abrirFicha({ marketing: { declined_at: "2026-02-01T00:00:00Z" } });
+    await abrirMaisAcoes();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
+    await userEvent.keyboard("{Escape}");
     expect(screen.queryByText("Sem interesse em ofertas")).toBeNull();
     // Sem abas (fidelidade ao protótipo): a seção LGPD já está na ficha.
     expect(screen.queryByTestId("recusa-de-ofertas")).toBeNull();
@@ -195,9 +213,11 @@ describe("ficha · sem interesse", () => {
     expect(cartao).not.toHaveTextContent("Recusa registrada em");
   });
 
-  it("leitor (viewer) não vê o botão", () => {
+  it("leitor (viewer) não vê o botão", async () => {
     papel.atual = "viewer";
     abrirFicha({});
+    await abrirMaisAcoes();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
+    await userEvent.keyboard("{Escape}");
   });
 });

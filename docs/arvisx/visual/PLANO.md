@@ -411,6 +411,12 @@ Ficou diferente, de propósito:
 | Cartão compacto com dono, tempo e faixa da IA | Como o `.deal--compact`: nome, linha de baixo e valor |
 | Cartão: bloco com os nomes dos arquivos | "N arquivos" no corpo do cartão (abre o anexo mais recente); a lista inteira fica nos campos do dossiê |
 | "⋯" do cartão sem "Abrir dossiê" e "Abrir conversa" | Os dois entram (protótipo); "Mover para…" continua no "⋯" além do botão Mover, por ser o caminho do teclado/celular |
+| Dossiê do lead: as seções em duas colunas | Uma coluna só, na ordem do protótipo (Conversa, números, Contato, Dados, Vendas, Classificação, Tarefas, Linha do tempo, Propostas); as anotações do cliente (#5713) seguem no topo do cartão. A barra de etapas virou o seletor "Etapa do funil"; "dias na etapa" fica no cartão do quadro |
+| Ficha do contato com abas (Visão geral, Linha do tempo, Diagnóstico, LGPD) | Sem abas: Linha do tempo e Diagnóstico viram cartões na coluna da esquerda; LGPD (acessos externos, recusa de ofertas, anonimizar) e "Foto do contato" (trocar/remover imagem) vão para o fim da coluna da direita. Textos "na aba LGPD" viraram "na seção LGPD" |
+| Barra da ficha com 7 a 10 botões (Desbloquear, Pessoal, Sempre humano, Sem interesse, Juntar, Agenda do celular) | Cabeçalho como o protótipo: Conversar (abre ou inicia a conversa, com o seletor de canal), Chamar, Editar e ⋯; o resto mora no ⋯ com os mesmos gates e as mesmas confirmações |
+| Cartão: faixa do agente sempre reservada | Só aparece quando há o que mostrar (proposta, reativação, esfriando, chance), como o `.deal__ai` |
+| Contatos: subtítulo "N pessoas · N novas", "Etiquetas: todas", "Duplicados (N)" | Voltou à versão final do protótipo (`completo-nucleo.js`): "Customer 360 — …", "Tag: todas", "Duplicados" com o número num selo; telefone escrito "+55 41 99812-4471" (`telefoneLegivel`); setas de ordenar só na coluna ordenada ou no hover |
+| Diálogo de criação "Novo negócio" | "Novo lead", "Criar lead", "Lead criado" (decisão do coordenador, protótipo vence); o botão do painel da Inbox também diz "Novo lead" |
 
 Progresso (21/12, 17h40): celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos). Pendentes no desktop: gaveta e página do lead (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Perdido/Ganho), ficha do contato sem abas, coluna do nome/telefone/etiqueta em Contatos, conferência foto a foto de Lista, Calendário, Funis, Configurar etapas, arquivado, duplicados, Empresas/Pessoas.
 

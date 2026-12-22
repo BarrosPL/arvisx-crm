@@ -70,12 +70,7 @@ const SOURCE_OPTIONS = [
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
-export function ContactsListClient({
-  contagens = null,
-}: {
-  /** "N pessoas · N novas esta semana" (contadas no servidor); `null` esconde. */
-  contagens?: { total: number; novas: number } | null;
-} = {}) {
+export function ContactsListClient() {
   const t = useT();
   // O número do "Duplicados (N)" do protótipo: os grupos que a varredura acha.
   const duplicados = useContactDuplicates(true);
@@ -256,17 +251,14 @@ export function ContactsListClient({
   }, [selecao.selecionados, t]);
 
   return (
-    <div className="space-y-4 md:p-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Contatos")}</h1>
-          {contagens ? (
-            <p className="mt-1 text-base text-text-muted" data-testid="contagem-de-contatos">
-              {contagens.total} {contagens.total === 1 ? t("pessoa") : t("pessoas")} ·{" "}
-              {contagens.novas}{" "}
-              {contagens.novas === 1 ? t("nova esta semana") : t("novas esta semana")}
-            </p>
-          ) : null}
+          {/* O subtítulo da versão final do protótipo (`completo-nucleo.js`). */}
+          <p className="mt-1 text-base text-text-muted">
+            {t("Customer 360 — busque, filtre e gerencie contatos.")}
+          </p>
         </div>
         {/*
           A estrutura é a da main (o "Importar CSV" do PR #313). Os botões
@@ -288,10 +280,13 @@ export function ContactsListClient({
           */}
           <Button variant="outline" onClick={() => setDuplicadosOpen(true)}>
             <UsersThree size={16} weight="bold" aria-hidden />
-            <span>
-              {t("Duplicados")}
-              {typeof nDuplicados === "number" ? ` (${nDuplicados})` : ""}
-            </span>
+            <span>{t("Duplicados")}</span>
+            {/* `chip__count` do protótipo: os grupos que a varredura acha. */}
+            {typeof nDuplicados === "number" && nDuplicados > 0 && (
+              <span className="rounded-full bg-surface-2 px-1.5 text-xs font-semibold text-text-muted tabular-nums">
+                {nDuplicados}
+              </span>
+            )}
           </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadSimple size={16} weight="bold" aria-hidden />
@@ -380,7 +375,7 @@ export function ContactsListClient({
           />
           <Input
             type="search"
-            placeholder={t("Buscar por nome, e-mail ou telefone…")}
+            placeholder={t("Buscar por nome, email ou telefone…")}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
             className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
@@ -395,15 +390,15 @@ export function ContactsListClient({
                   origem ao lado. Uma etiqueta mostra o nome; duas mostram a
                   primeira e o resto em contagem. */}
               {tags.length === 0
-                ? t("Etiquetas: todas")
+                ? `${t("Tag")}: ${t("todas")}`
                 : tags.length === 1
-                  ? `${t("Etiquetas")}: ${tags[0]}`
-                  : `${t("Etiquetas")}: ${tags[0]} +${tags.length - 1}`}
+                  ? `${t("Tag")}: ${tags[0]}`
+                  : `${t("Tag")}: ${tags[0]} +${tags.length - 1}`}
               <CaretDown size={14} aria-hidden className="ml-1" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            <DropdownMenuLabel>{t("Etiquetas")}</DropdownMenuLabel>
+            <DropdownMenuLabel>{t("Tag")}</DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem
               onClick={() => {

@@ -1664,7 +1664,7 @@ export function CRMSidePanel({
       onClick={() => setLeadDialogOpen(true)}
     >
       <Plus size={14} weight="regular" aria-hidden />
-      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo negócio")}
+      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo lead")}
     </Button>
   );
 

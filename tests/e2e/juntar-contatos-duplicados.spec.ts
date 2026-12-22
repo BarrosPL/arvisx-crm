@@ -610,6 +610,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     // A ficha do primeiro: "Juntar com outra ficha", busca "Sorriso", escolhe o outro.
     // A ficha é aberta pela rota direta (o id já é conhecido pela fixture).
     await page.goto(`/app/contacts/${idSorrisoA}`);
+    // O "Juntar com outra ficha" mora no ⋯ do cabeçalho (fidelidade ao protótipo).
+    await page.getByTestId("ficha-mais-acoes").click();
     await page.getByTestId("juntar-com-outra-ficha").click();
     const dialogoDeJuntar = page.getByRole("dialog");
     await dialogoDeJuntar

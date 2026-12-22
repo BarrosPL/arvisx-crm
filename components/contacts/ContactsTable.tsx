@@ -12,7 +12,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
-import { CaretDown, CaretUp, ChatCircle, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -48,7 +48,9 @@ import { useDeleteContact, mensagemDeBloqueioPorVinculo, destinoDoBloqueio } fro
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 import type { Contact } from "@/lib/types/contacts";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { cn } from "@/lib/utils";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
 
@@ -114,11 +116,19 @@ function SortableHead({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="inline-flex items-center gap-1 font-medium hover:text-foreground"
+        className="group/ordem inline-flex items-center gap-1 font-[inherit] hover:text-foreground"
         aria-sort={active ? (orderDir === "asc" ? "ascending" : "descending") : "none"}
       >
         {label}
-        <span className="inline-flex flex-col -space-y-1" aria-hidden>
+        {/* O protótipo não desenha setas no cabeçalho: elas só aparecem na
+            coluna que está ordenando (e no hover, para dizer que ordena). */}
+        <span
+          className={cn(
+            "inline-flex flex-col -space-y-1",
+            active ? "opacity-100" : "opacity-0 group-hover/ordem:opacity-100",
+          )}
+          aria-hidden
+        >
           <CaretUp
             size={12}
             weight="bold"
@@ -344,7 +354,7 @@ export function ContactsTable({
             <TableCell
               className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
             >
-              {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
+              {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
             </TableCell>
             <TableCell className="max-md:hidden">
               <div className="flex flex-wrap gap-1">
@@ -401,7 +411,7 @@ export function ContactsTable({
                       title={t("Abrir conversa no Inbox")}
                       aria-label={`${t("Abrir conversa com")} ${displayName(c, t)} ${t("no Inbox")}`}
                     >
-                      <ChatCircle size={16} weight="regular" aria-hidden />
+                      <IconeDoMenu nome="inbox" pequeno />
                       {c.conversa.unread > 0 && (
                         <span className="sr-only">{c.conversa.unread} {t("sem ler")}</span>
                       )}
@@ -417,7 +427,7 @@ export function ContactsTable({
                     disabled={abrindo}
                     onClick={() => void iniciarConversa(c)}
                   >
-                    <ChatCircle size={16} weight="regular" aria-hidden />
+                    <IconeDoMenu nome="inbox" pequeno />
                   </Button>
                 ) : null}
                 {/* Issue #2715 — atalho de edição na linha: o MESMO diálogo da ficha (EditContactDialog), sem formulário novo. A lista já é invalidada pelo useUpdateContact (["contacts"]).

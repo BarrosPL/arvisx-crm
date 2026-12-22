@@ -129,7 +129,7 @@ describe("caixas de seleção da lista de contatos", () => {
 it("can combine mutually exclusive contact tags and switch from AND to OR", async () => {
   const user = userEvent.setup();
   renderLista();
-  await user.click(screen.getByRole("button", { name: "Etiquetas: todas" }));
+  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
   expect(screen.getByRole("menuitemcheckbox", { name: "green" })).toBeInTheDocument();
   await user.click(screen.getByRole("menuitemcheckbox", { name: "blue" }));
   expect(screen.queryByText("Rui Lima")).toBeNull();
@@ -146,7 +146,7 @@ it("can combine mutually exclusive contact tags and switch from AND to OR", asyn
   // A Origem mora no "⋯" do cabeçalho (fidelidade ao protótipo).
   await user.click(screen.getByRole("button", { name: "Mais ações de contatos" }));
   await user.click(screen.getByRole("menuitemradio", { name: "Manual" }));
-  await user.click(screen.getByRole("button", { name: "Etiquetas: todas" }));
+  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
   expect(screen.queryByRole("menuitemcheckbox", { name: "green" })).toBeNull();
 });
 
@@ -154,7 +154,7 @@ it("keeps the automatic customer suggestion tied to its setting while editing ta
   const user = userEvent.setup();
   clientePelaAgenda = true;
   renderLista();
-  await user.click(screen.getByRole("button", { name: "Etiquetas: todas" }));
+  await user.click(screen.getByRole("button", { name: "Tag: todas" }));
   expect(screen.getByRole("menuitemcheckbox", { name: "cliente" })).toBeInTheDocument();
   await user.click(screen.getByRole("menuitemcheckbox", { name: "blue" }));
   clientePelaAgenda = false;

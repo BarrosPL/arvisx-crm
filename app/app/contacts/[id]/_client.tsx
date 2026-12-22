@@ -1,6 +1,14 @@
 "use client";
 
 import Link from "next/link";
+
+import { ConversarDaFicha } from "@/components/contacts/ConversarDaFicha";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
@@ -8,7 +16,7 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useState } from "react";
 import { format } from "date-fns";
-import { ShieldCheck, PencilSimple, LockOpen, AddressBook } from "@/lib/ui/icons";
+import { ShieldCheck, PencilSimple, LockOpen, AddressBook, DotsThree } from "@/lib/ui/icons";
 import { Card } from "@/components/ui/card";
 import { FichasDoModulo } from "@/components/modulos/FichasDoModulo";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
@@ -110,6 +118,10 @@ export function ContactDetailClient({
   // Juntar com outra ficha (spec 31, PR A): gestor, mesmo gate da fusão. Fica
   // antes dos early returns pelo mesmo motivo dos hooks acima.
   const podeJuntar = roleAtLeast(activeOrg?.role, "manager");
+  /** Qual confirmação do ⋯ do cabeçalho está aberta (uma por vez). */
+  const [dialogoDaFicha, setDialogoDaFicha] = useState<
+    "desbloquear" | "pessoal" | "sempre-humano" | "sem-interesse" | null
+  >(null);
   const [juntarOpen, setJuntarOpen] = useState(false);
   // Desfazer o descadastro é o override da regra W-02 — só admin, e auditado.
   // O hook fica ANTES dos early returns: chamá-lo depois mudaria a ordem dos
@@ -308,202 +320,204 @@ export function ContactDetailClient({
           </div>
         </div>
         {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
-          <div className="flex flex-wrap items-center gap-2 sm:justify-end">
-            {/* O CAMINHO DE VOLTA do descadastro. Sem ele, o contato que pediu
-                para sair — ou que caiu num falso positivo — ficava preso para
-                sempre: `before-send` recusa todo envio, o funil não cria lead,
-                o follow-up não retoma. A regra W-02 previu o override
-                ("Tenant admin pode desbloquear manualmente; ação auditada") e o
-                produto não tinha porta nenhuma para exercê-lo.
-
-                Só ADMIN, como a regra nomeia: desfazer um pedido de descadastro
-                não é editar cadastro, é reabrir um canal que o cliente fechou —
-                e quem clica responde pela decisão. */}
-            {/* Confirmação antes do clique: nenhum caminho do produto bloqueia
-                de novo à mão (o único escritor de is_blocked=true é o STOP do
-                próprio cliente, em lib/channels/pos-entrada.ts), então um clique
-                errado ao lado do "Editar" reabriria um canal que só o cliente
-                consegue fechar outra vez. */}
-            {contact.is_blocked && isAdmin && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button variant="outline" disabled={desbloquear.isPending} className="shrink-0">
-                    <LockOpen size={16} weight="bold" aria-hidden />
-                    <span>{t("Desbloquear")}</span>
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t("Desbloquear este contato?")}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {t(
-                        "Este contato pediu para não receber mais mensagens. Desbloquear volta a permitir campanhas, follow-ups e respostas da IA para ele, e a ação fica registrada na auditoria em seu nome.",
-                      )}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => desbloquear.mutate()}>
-                      {t("Desbloquear")}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-            {/* PESSOAL (spec 21, etapa 15): gerente marca e desmarca; sem
-                exceção de envio — quem é pessoal não recebe por nenhum caminho.
-                Marcar confirma (esconde da operação); desmarcar é direto. */}
-            {!contact.is_personal && podeMarcarPessoal && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    disabled={marcarPessoal.isPending}
-                    className="shrink-0"
-                    data-testid="marcar-pessoal"
-                  >
-                    <span>{t("Marcar como pessoal")}</span>
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t("Marcar este contato como pessoal?")}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {t(
-                        "O contato sai da operação: conversas fecham, IA, follow-ups, campanha e envios param. O histórico continua no banco e volta à vista ao desmarcar; follow-ups e campanhas cancelados não voltam.",
-                      )}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => marcarPessoal.mutate()}>
-                      {t("Marcar como pessoal")}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-            {contact.is_personal && podeMarcarPessoal && (
-              <Button
-                variant="outline"
-                disabled={desmarcarPessoal.isPending}
-                className="shrink-0"
-                data-testid="desmarcar-pessoal"
-                onClick={() => desmarcarPessoal.mutate()}
-              >
-                <span>
-                  {desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}
-                </span>
-              </Button>
-            )}
-            {/* SEMPRE ATENDIMENTO HUMANO (issue 2379): a marca que a devolução
-                NÃO desfaz — nem a manual, nem a automática do cron. Marcar
-                confirma (a IA para de vez); remover é direto e NÃO devolve o
-                atendimento, que continua sendo gesto do botão "Devolver ao
-                automático". Mesmo gate de pessoal: decisão operacional. */}
-            {!contact.ai_opt_out && podeMarcarPessoal && (
-              <AlertDialog>
-                <AlertDialogTrigger asChild>
-                  <Button
-                    variant="outline"
-                    disabled={marcarSempreHumano.isPending}
-                    className="shrink-0"
-                    data-testid="marcar-sempre-humano"
-                  >
-                    <span>{t("Marcar como sempre humano")}</span>
-                  </Button>
-                </AlertDialogTrigger>
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>
-                      {t("Marcar este contato como sempre humano?")}
-                    </AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {t(
-                        "A IA deixa de responder este contato para sempre: a devolução automática e o botão de devolver ao automático passam a recusar, e a marca só sai por aqui. A conversa atual continua com a equipe.",
-                      )}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
-                    <AlertDialogAction onClick={() => marcarSempreHumano.mutate()}>
-                      {t("Marcar como sempre humano")}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            )}
-            {contact.ai_opt_out && podeMarcarPessoal && (
-              <Button
-                variant="outline"
-                disabled={desmarcarSempreHumano.isPending}
-                className="shrink-0"
-                data-testid="desmarcar-sempre-humano"
-                onClick={() => desmarcarSempreHumano.mutate()}
-              >
-                <span>
-                  {desmarcarSempreHumano.isPending
-                    ? t("Removendo...")
-                    : t("Remover marca de humano")}
-                </span>
-              </Button>
-            )}
-            {/* SEM INTERESSE (decisão D3): quem ouviu o "não" registra. Confirma antes,
-                porque só um administrador desfaz (aba LGPD). Não bloqueia o contato. */}
-            {!recusouOfertas && podeMarcarSemInteresse && (
-              <BotaoMarcarSemInteresse contactId={contactId} />
-            )}
+          /* Fidelidade (protótipo `#/contatos/c1`): Conversar, Chamar, Editar e
+             o ⋯. O resto da barra de antes mora no ⋯, com os MESMOS gates e as
+             MESMAS confirmações (registrado no PLANO.md). */
+          <div
+            className="flex flex-wrap items-center gap-2 sm:justify-end"
+            data-testid="acoes-da-ficha"
+          >
+            <ConversarDaFicha
+              contactId={contactId}
+              telefone={contact.phone_number ?? null}
+              conversaId={contact.conversa?.id ?? null}
+            />
             <DialButton contactId={contactId} hasPhone={!!contact.phone_number} />
-            {podeJuntar && (
-              <Button
-                variant="outline"
-                onClick={() => setJuntarOpen(true)}
-                className="shrink-0"
-                data-testid="juntar-com-outra-ficha"
-              >
-                <span>{t("Juntar com outra ficha")}</span>
-              </Button>
-            )}
             <Button variant="outline" onClick={() => setEditOpen(true)} className="shrink-0">
               <PencilSimple size={16} weight="bold" aria-hidden />
               <span>{t("Editar")}</span>
             </Button>
-            {/* O caminho de SAÍDA para a agenda do aparelho (#5011). ÍCONE com
-                nome acessível, e não rótulo: a barra da ficha já tem seis
-                botões rotulados e o sétimo empurrava o `<h1>` do nome para
-                largura zero (medido no e2e `qa-l12-agenda-contatos`: nome
-                quebrado letra por letra). O rótulo continua no `title` e no
-                `aria-label`, e a ação em lote na tela de Contatos leva o texto
-                inteiro. A
-                sincronização só ia do celular para o CRM (#2736); com o nome
-                dado no CRM, o cliente continuava sendo um número no celular.
-                A rota devolve o vCard com o nome do CRM — `N`/`FN` escapados
-                como o RFC 6350 manda — e o celular, ao abrir o arquivo,
-                oferece salvar na agenda. `agent+` é o piso: é rotina de
-                atendimento, do mesmo jeito que cadastrar; quem só lê
-                não vê o ícone, porque a rota lhe devolveria 403. */}
-            {roleAtLeast(activeOrg?.role, "agent") && (
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0"
-                data-testid="salvar-na-agenda-do-celular"
-                title={t("Salvar na agenda do celular")}
-                aria-label={t("Salvar na agenda do celular")}
-                // Botão, e não `<a>`: a resposta vem com `Content-Disposition:
-                // attachment`, então atribuir a URL já dispara o download, e a
-                // ficha continua com ZERO links (`queryAllByRole("link")` é o
-                // contrato de `ficha-mostra-os-links`).
-                onClick={() => {
-                  window.location.href = `/api/v1/contacts/${contactId}/para-a-agenda-do-celular`;
-                }}
-              >
-                <AddressBook size={16} weight="bold" aria-hidden />
-              </Button>
-            )}
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  aria-label={t("Mais ações do contato")}
+                  data-testid="ficha-mais-acoes"
+                >
+                  <DotsThree size={20} weight="bold" aria-hidden />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {/* O caminho de volta do descadastro (regra W-02): só ADMIN, com confirmação. */}
+                {contact.is_blocked && isAdmin && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    disabled={desbloquear.isPending}
+                    onSelect={() => setDialogoDaFicha("desbloquear")}
+                  >
+                    <LockOpen size={16} weight="bold" aria-hidden />
+                    {t("Desbloquear")}
+                  </DropdownMenuItem>
+                )}
+                {/* PESSOAL (spec 21, etapa 15): marcar confirma; desmarcar é direto. */}
+                {!contact.is_personal && podeMarcarPessoal && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    data-testid="marcar-pessoal"
+                    disabled={marcarPessoal.isPending}
+                    onSelect={() => setDialogoDaFicha("pessoal")}
+                  >
+                    {t("Marcar como pessoal")}
+                  </DropdownMenuItem>
+                )}
+                {contact.is_personal && podeMarcarPessoal && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    data-testid="desmarcar-pessoal"
+                    disabled={desmarcarPessoal.isPending}
+                    onSelect={() => desmarcarPessoal.mutate()}
+                  >
+                    {desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}
+                  </DropdownMenuItem>
+                )}
+                {/* SEMPRE ATENDIMENTO HUMANO (issue 2379): marcar confirma; remover é direto. */}
+                {!contact.ai_opt_out && podeMarcarPessoal && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    data-testid="marcar-sempre-humano"
+                    disabled={marcarSempreHumano.isPending}
+                    onSelect={() => setDialogoDaFicha("sempre-humano")}
+                  >
+                    {t("Marcar como sempre humano")}
+                  </DropdownMenuItem>
+                )}
+                {contact.ai_opt_out && podeMarcarPessoal && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    data-testid="desmarcar-sempre-humano"
+                    disabled={desmarcarSempreHumano.isPending}
+                    onSelect={() => desmarcarSempreHumano.mutate()}
+                  >
+                    {desmarcarSempreHumano.isPending
+                      ? t("Removendo...")
+                      : t("Remover marca de humano")}
+                  </DropdownMenuItem>
+                )}
+                {/* SEM INTERESSE (decisão D3): confirma antes, porque só um administrador desfaz (seção LGPD). */}
+                {!recusouOfertas && podeMarcarSemInteresse && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    data-testid="marcar-sem-interesse"
+                    onSelect={() => setDialogoDaFicha("sem-interesse")}
+                  >
+                    {t("Marcar sem interesse")}
+                  </DropdownMenuItem>
+                )}
+                {podeJuntar && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    data-testid="juntar-com-outra-ficha"
+                    onSelect={() => setJuntarOpen(true)}
+                  >
+                    {t("Juntar com outra ficha")}
+                  </DropdownMenuItem>
+                )}
+                {/* A saída para a agenda do aparelho (#5011): a rota devolve o vCard
+                    com o nome do CRM; `agent+` é o piso (a rota recusa abaixo). */}
+                {roleAtLeast(activeOrg?.role, "agent") && (
+                  <DropdownMenuItem
+                    className="min-h-11 lg:min-h-0"
+                    data-testid="salvar-na-agenda-do-celular"
+                    onSelect={() => {
+                      window.location.href = `/api/v1/contacts/${contactId}/para-a-agenda-do-celular`;
+                    }}
+                  >
+                    <AddressBook size={16} weight="bold" aria-hidden />
+                    {t("Salvar na agenda do celular")}
+                  </DropdownMenuItem>
+                )}
+              </DropdownMenuContent>
+            </DropdownMenu>
           </div>
         )}
       </header>
+      {contact.is_blocked && isAdmin && (
+        <AlertDialog
+          open={dialogoDaFicha === "desbloquear"}
+          onOpenChange={(v) => !v && setDialogoDaFicha(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("Desbloquear este contato?")}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(
+                  "Este contato pediu para não receber mais mensagens. Desbloquear volta a permitir campanhas, follow-ups e respostas da IA para ele, e a ação fica registrada na auditoria em seu nome.",
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => desbloquear.mutate()}>
+                {t("Desbloquear")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+      {!contact.is_personal && podeMarcarPessoal && (
+        <AlertDialog
+          open={dialogoDaFicha === "pessoal"}
+          onOpenChange={(v) => !v && setDialogoDaFicha(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("Marcar este contato como pessoal?")}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(
+                  "O contato sai da operação: conversas fecham, IA, follow-ups, campanha e envios param. O histórico continua no banco e volta à vista ao desmarcar; follow-ups e campanhas cancelados não voltam.",
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => marcarPessoal.mutate()}>
+                {t("Marcar como pessoal")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+      {!contact.ai_opt_out && podeMarcarPessoal && (
+        <AlertDialog
+          open={dialogoDaFicha === "sempre-humano"}
+          onOpenChange={(v) => !v && setDialogoDaFicha(null)}
+        >
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{t("Marcar este contato como sempre humano?")}</AlertDialogTitle>
+              <AlertDialogDescription>
+                {t(
+                  "A IA deixa de responder este contato para sempre: a devolução automática e o botão de devolver ao automático passam a recusar, e a marca só sai por aqui. A conversa atual continua com a equipe.",
+                )}
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+              <AlertDialogAction onClick={() => marcarSempreHumano.mutate()}>
+                {t("Marcar como sempre humano")}
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      )}
+      {!recusouOfertas && podeMarcarSemInteresse && (
+        <BotaoMarcarSemInteresse
+          contactId={contactId}
+          aberto={dialogoDaFicha === "sem-interesse"}
+          onAbertoChange={(v) => !v && setDialogoDaFicha(null)}
+        />
+      )}
 
       <ConversaNoDossie conversa={contact.conversa} />
 

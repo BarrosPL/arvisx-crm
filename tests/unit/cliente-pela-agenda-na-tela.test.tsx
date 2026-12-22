@@ -157,7 +157,7 @@ describe("nome do perfil do WhatsApp na ficha do contato", () => {
 
 describe("opção fixa 'cliente' no filtro de etiquetas", () => {
 
-  const botaoDeTag = () => screen.getByRole("button", { name: /^Etiquetas:/ });
+  const botaoDeTag = () => screen.getByRole("button", { name: /^Tag:/ });
 
   it("desligada: sem etiquetas carregadas, o filtro fica sem opção (desabilitado)", () => {
     render(comQuery(<ContactsListClient />));

@@ -114,3 +114,18 @@ export function normalizePhoneBR(raw: unknown): string | null {
   }
   return e164 ? canonicalPhoneBR(e164) : null;
 }
+
+/**
+ * O telefone como o protótipo escreve na tela: `+55 41 99812-4471`. Só formata o
+ * número brasileiro canônico (12 ou 13 dígitos começando por 55); qualquer outro
+ * volta como `phoneForDisplay` devolveria, sem inventar agrupamento.
+ */
+export function telefoneLegivel(raw: string | null | undefined): string {
+  const canonico = phoneForDisplay(raw);
+  const d = canonico.replace(/\D/g, "");
+  if (!d.startsWith("55") || (d.length !== 12 && d.length !== 13)) return canonico;
+  const ddd = d.slice(2, 4);
+  const resto = d.slice(4);
+  const corte = resto.length - 4;
+  return `+55 ${ddd} ${resto.slice(0, corte)}-${resto.slice(corte)}`;
+}
