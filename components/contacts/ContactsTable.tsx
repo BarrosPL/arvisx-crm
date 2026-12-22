@@ -352,13 +352,13 @@ export function ContactsTable({
               {c.email ?? "—"}
             </TableCell>
             <TableCell
-              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:min-w-28 ${recuoSobONome}`}
             >
               {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
             </TableCell>
             {/* Protótipo: as etiquetas lado a lado, cada uma numa linha só; a
                 coluna tem largura mínima para não empilhar uma por linha. */}
-            <TableCell className="max-md:hidden md:min-w-56">
+            <TableCell className="max-md:hidden md:min-w-48">
               <div className="flex flex-wrap gap-1">
                 {c.tags.length === 0
                   ? <span className="text-muted-foreground text-xs">—</span>

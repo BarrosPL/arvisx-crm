@@ -12,6 +12,7 @@ import { definirVendaPeloCanal } from "@/app/actions/settings/definirVendaPeloCa
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { AjudaDaChave } from "./_ajudaDaChave";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -67,11 +68,11 @@ export function VendaPeloCanal({
       <Moldura className={semCartao ? undefined : "p-6"}>
         <div className="flex flex-col gap-1">
           <p className="text-sm font-medium">{t("Enviar vendas pelo canal da conversa")}</p>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <AjudaDaChave recolhida={semCartao} rotulo={t("Saiba mais")}>
             {t(
               "Indisponível: nenhum canal desta organização consegue enviar a venda. Esse envio só existe para o WhatsApp conectado por um provedor intermediado. Com o número por QR Code ou pela API oficial direta, a venda sai pela conexão direta com a Meta (conjunto de dados e token), logo acima.",
             )}
-          </p>
+          </AjudaDaChave>
         </div>
       </Moldura>
     );
@@ -82,11 +83,11 @@ export function VendaPeloCanal({
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="report_via_channel">{t("Enviar vendas pelo canal da conversa")}</Label>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <AjudaDaChave recolhida={semCartao} rotulo={t("Saiba mais")}>
             {t(
               "Sem conexão direta com a Meta, a venda de quem veio de anúncio pode ir pelo canal intermediado do WhatsApp, quando ele já liga o seu conjunto de dados da Meta ao número. Saem para o provedor do canal o valor, a moeda, o telefone do cliente e a conversa. Vem desligado: ligue só se a sua política de privacidade cobre esse uso.",
             )}
-          </p>
+          </AjudaDaChave>
         </div>
         <Switch
           id="report_via_channel"

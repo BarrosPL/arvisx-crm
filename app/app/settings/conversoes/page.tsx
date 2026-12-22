@@ -350,12 +350,6 @@ export default async function ConversoesPage({
       {aba === "links" ? (
         links ? (
           <div className="flex flex-col gap-4">
-            {/* A dedução só vale para link rastreável: é o clique dele que fica sem dono. */}
-            <OrigemPorHorario
-              key={`${activeOrg.orgId}:${origemPorHorarioLigada(linhaDaOrganizacao?.settings)}`}
-              ligada={origemPorHorarioLigada(linhaDaOrganizacao?.settings)}
-              idioma={idioma}
-            />
             <LinksRastreaveis links={links} metricas={metricas} idioma={idioma} />
           </div>
         ) : (
@@ -505,6 +499,15 @@ export default async function ConversoesPage({
                       semCartao
                     />
                   )}
+                  {/* Decisão do dono (22/12): "Deduzir a origem" saiu de Links
+                      rastreáveis e mora aqui, como no protótipo. A dedução segue
+                      valendo só para o clique de link rastreável. */}
+                  <OrigemPorHorario
+                    key={`${activeOrg.orgId}:${origemPorHorarioLigada(linhaDaOrganizacao?.settings)}`}
+                    ligada={origemPorHorarioLigada(linhaDaOrganizacao?.settings)}
+                    idioma={idioma}
+                    semCartao
+                  />
                 </div>
               </Card>
               {(estado.conectada || vendaPeloCanal) && !etapas.error && regrasMeta && (

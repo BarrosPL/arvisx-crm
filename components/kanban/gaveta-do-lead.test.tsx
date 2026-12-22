@@ -135,7 +135,7 @@ describe("a gaveta do lead segue o protótipo", () => {
       expect(ordem[i - 1]!.compareDocumentPosition(ordem[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
     expect(painel).toHaveTextContent("Histórico");
-    expect(painel).not.toHaveTextContent("Dados do negócio");
+    expect(painel).not.toHaveTextContent("Dados do lead");
   });
 
   it("Conversar leva à conversa; Marcar à agenda do contato; Proposta à proposta nova do lead", () => {

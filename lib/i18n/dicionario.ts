@@ -2606,6 +2606,8 @@ export const DICIONARIO: Traducoes = {
   "Meta (API de Conversões)": { es: "Meta (API de Conversiones)" },
   "Informe ao Meta quem virou cliente.": { es: "Informe a Meta quién se volvió cliente." },
   "Outros envios à Meta": { es: "Otros envíos a Meta" },
+  "Saiba mais": { es: "Más información" },
+  "Dados do lead": { es: "Datos del lead" },
   "Consulta falhou": { es: "La consulta falló" },
   Pendências: { es: "Pendientes" },
   "Informe ao Meta e ao Google quem virou cliente": { es: "Informe a Meta y a Google quién se volvió cliente" },

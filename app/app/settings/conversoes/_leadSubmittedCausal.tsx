@@ -8,6 +8,7 @@ import { definirLeadSubmittedCausal } from "@/app/actions/settings/definirLeadSu
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { AjudaDaChave } from "./_ajudaDaChave";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -55,11 +56,11 @@ export function LeadSubmittedCausal({
           <Label htmlFor="meta_lead_birth">
             {t("Enviar LeadSubmitted por clique CTWA à Meta")}
           </Label>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <AjudaDaChave recolhida={semCartao} rotulo={t("Saiba mais")}>
             {t(
               "Quando alguém clicar em um anúncio Click-to-WhatsApp e efetivamente enviar uma mensagem, o sistema poderá registrar um LeadSubmitted na Meta. Apenas abrir a conversa não gera conversão.",
             )}
-          </p>
+          </AjudaDaChave>
         </div>
         <Switch id="meta_lead_birth" checked={valor} disabled={isPending} onCheckedChange={mudar} />
       </div>
