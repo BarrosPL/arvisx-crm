@@ -7,7 +7,7 @@ import { useState } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { apiClient } from "@/lib/api/client";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
@@ -149,16 +149,23 @@ export function DetalheDoCompromisso({
     if (a && !staleDraft) mutation.mutate({ revision: draftRevision ?? a.revision, patch });
   }
   return (
-    <Sheet
+    // Protótipo (`e3` da Agenda): o detalhe abre num modal sobre a grade, não
+    // numa gaveta. Título 18px e o horário logo abaixo.
+    <Dialog
       open={!!id}
       onOpenChange={(open) => {
         if (!open) onClose();
       }}
     >
-      <SheetContent className="overflow-y-auto">
-        <SheetHeader>
-          <SheetTitle>{a?.title ?? t("Compromisso")}</SheetTitle>
-        </SheetHeader>
+      <DialogContent className="w-[calc(100%-2rem)] max-h-[calc(100dvh-2rem)] overflow-y-auto" data-testid="detalhe-do-compromisso">
+        <DialogHeader className="pr-10 text-left">
+          <DialogTitle className="font-display text-lg leading-[1.25] font-[650]">{a?.title ?? t("Compromisso")}</DialogTitle>
+          {a && formatoDeData ? (
+            <p data-testid="compromisso-horario" className="text-sm text-text-muted">
+              {formatoDeData.formatRange(new Date(a.starts_at), new Date(a.ends_at))}
+            </p>
+          ) : null}
+        </DialogHeader>
         {a?.outlook_sync ? (
           <SincronizacaoDoOutlook key={a.id} sync={a.outlook_sync} />
         ) : (
@@ -187,10 +194,7 @@ export function DetalheDoCompromisso({
             <Button onClick={() => void query.refetch()}>{t("Tentar novamente")}</Button>
           </div>
         ) : a && formatoDeData ? (
-          <div className="mt-5 space-y-5">
-            <p data-testid="compromisso-horario">
-              {formatoDeData.formatRange(new Date(a.starts_at), new Date(a.ends_at))}
-            </p>
+          <div className="space-y-4 text-sm">
             {rotuloDoLocal(a.location_kind, a.location_details) ? (
               <p data-testid="compromisso-local">
                 {rotuloDoLocal(a.location_kind, a.location_details)}
@@ -427,7 +431,7 @@ export function DetalheDoCompromisso({
             ) : null}
           </div>
         ) : null}
-      </SheetContent>
-    </Sheet>
+      </DialogContent>
+    </Dialog>
   );
 }
