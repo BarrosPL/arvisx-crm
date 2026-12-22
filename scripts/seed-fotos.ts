@@ -1591,6 +1591,160 @@ async function main(): Promise<void> {
 
   // ── a conta suspensa ── uma SEGUNDA organização, com usuário próprio. A
   // principal nunca é suspensa (todas as outras fotos dependem dela).
+  // Prospecção (`/app/prospecting`, protótipo `#/prospeccao`): a chave da busca, a
+  // voz, e duas campanhas — uma pausada e já configurada (id fixo, aberta pela
+  // foto `?campanha=`) e um rascunho com a busca pronta (a mais nova, que a tela
+  // abre sozinha com "2. Preparar a abordagem" e "3. Acompanhar resultados").
+  await passo("prospecção", async () => {
+    if (!funil || etapas.length < 4) throw new Error("sem funil");
+    await q(
+      `insert into prospecting_settings (organization_id, credential_encrypted) values ($1, decode('00', 'hex'))
+       on conflict (organization_id) do nothing`,
+      [org],
+    );
+    await q(
+      `update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{prospeccao}', $2::jsonb) where id = $1`,
+      [
+        org,
+        JSON.stringify({
+          vendedor_nome: "Armando",
+          vendedor_apresentacao: "Atendimento e vendas pelo WhatsApp",
+          vendedor_diferencial: "Resposta no mesmo dia",
+          vocabulario: { contabilidade: "fechamento do mês" },
+        }),
+      ],
+    );
+    const site = (classe: string, tem: string[], falta: string[]) => ({
+      ver: 1,
+      classe,
+      problemas: [],
+      checklist: { tem, falta },
+      final_url: null,
+      http_status: classe === "sem-site" ? null : 200,
+      tempo_ms: 900,
+      conteudo_resumo: null,
+      pagespeed: null,
+      verificado_em: iso(3 * HORA),
+      provisorio: false,
+      tentativas: 1,
+    });
+    const empresa = (
+      nome: string,
+      categoria: string,
+      endereco: string,
+      website: string | null,
+      nota: number,
+      avaliacoes: number,
+      classe: string,
+    ) => ({
+      name: nome,
+      category: categoria,
+      address: endereco,
+      website,
+      maps_url: null,
+      rating: nota,
+      reviews: avaliacoes,
+      emails: [],
+      socials: website ? [`https://instagram.com/${nome.toLowerCase().replace(/\W+/g, "")}`] : [],
+      site: site(classe, website ? ["telefone", "endereço"] : [], website ? ["WhatsApp"] : []),
+    });
+    const campanhas: Array<{
+      id: string | null;
+      nome: string;
+      nicho: string;
+      local: string;
+      status: string;
+      config: unknown;
+      atras: number;
+      pulados: number;
+      empresas: Array<[ReturnType<typeof empresa>, string, string, boolean]>;
+    }> = [
+      {
+        id: "0b5e55ed-0000-4000-8000-00000000a001",
+        nome: "Escritórios de contabilidade · Londrina",
+        nicho: "escritórios de contabilidade",
+        local: "Londrina",
+        status: "paused",
+        atras: 5 * DIA,
+        pulados: 4,
+        config: {
+          agent_id: agentes[0]?.id,
+          channel_session_id: sessao,
+          pipeline_id: funil,
+          stage_id: etapas[0],
+          qualified_stage_id: etapas[3],
+          instruction: "Apresente o atendimento pelo WhatsApp e pergunte como o escritório responde os clientes hoje.",
+          qualification: "Confirmou que quer responder mais rápido e aceita conversar com a equipe.",
+          ofertas: ["site"],
+          daily_limit: 40,
+          interval_minutes: 8,
+          janela: { dias: [1, 2, 3, 4, 5], inicio: 9, fim: 18 },
+          legal_basis_ref: "Avaliação de legítimo interesse 2026-01",
+          funnel_entry: "on_send",
+          exit_offer: "first_message",
+          fonte_da_abordagem: "estrategia",
+        },
+        empresas: [
+          [empresa("Contábil Horizonte", "Escritório de contabilidade", "Av. Higienópolis, 1200, Londrina", "https://contabilhorizonte.com.br", 4.7, 86, "site-ok"), "+5543999110001", "sent", true],
+          [empresa("Balanço Certo Contadores", "Escritório de contabilidade", "R. Sergipe, 455, Londrina", "https://balancocerto.com.br", 4.4, 31, "site-ruim"), "+5543999110002", "queued", true],
+          [empresa("Pereira & Lima Assessoria", "Contador", "R. Pernambuco, 88, Londrina", null, 4.9, 12, "sem-site"), "+5543999110003", "queued", false],
+        ],
+      },
+      {
+        id: null,
+        nome: "Clínicas de estética · Curitiba",
+        nicho: "clínicas de estética",
+        local: "Curitiba",
+        status: "draft",
+        atras: 2 * HORA,
+        pulados: 3,
+        config: null,
+        empresas: [
+          [empresa("Clínica Bem Viver", "Clínica de estética", "R. XV de Novembro, 700, Curitiba", "https://clinicabemviver.com.br", 4.8, 210, "site-ok"), "+5541999220001", "new", true],
+          [empresa("Espaço Pele Leve", "Clínica de estética", "Al. Dr. Carlos de Carvalho, 1500, Curitiba", "https://espacopeleleve.com.br", 4.5, 64, "site-ruim"), "+5541999220002", "new", true],
+          [empresa("Studio Corpo e Forma", "Centro de estética", "R. Padre Anchieta, 2050, Curitiba", null, 4.2, 18, "sem-site"), "+5541999220003", "new", false],
+        ],
+      },
+    ];
+    for (const c of campanhas) {
+      const [linha] = await q(
+        `insert into prospecting_campaigns (id, organization_id, request_id, name, search, config, status, search_status, cost_usd, result_count, skipped_count,
+                                            channel_session_id, created_at, updated_at)
+         values (coalesce($1::uuid, gen_random_uuid()), $2, gen_random_uuid(), $3, $4, $5, $6, 'succeeded', 0.42, $7, $8, $9, $10, $10) returning id`,
+        [
+          c.id,
+          org,
+          c.nome,
+          JSON.stringify({ name: c.nome, niche: c.nicho, location: c.local, limit: 20, budget_usd: 1, enrich: true, avaliar_site: true, gerar_previa: false }),
+          c.config ? JSON.stringify(c.config) : null,
+          c.status,
+          c.empresas.length,
+          c.pulados,
+          c.config ? sessao : null,
+          iso(c.atras),
+        ],
+      );
+      for (const [i, [dados, telefone, status, marcada]] of c.empresas.entries()) {
+        await q(
+          `insert into prospecting_candidates (organization_id, campaign_id, place_id, phone, data, status, selected, attempted_at, automatic_sends, created_at)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+          [
+            org,
+            linha!.id,
+            `fotos-place-${telefone}`,
+            telefone,
+            JSON.stringify({ key: `fotos-place-${telefone}`, phone: telefone, ...dados }),
+            status,
+            marcada,
+            status === "sent" ? iso(DIA) : null,
+            status === "sent" ? 1 : 0,
+            iso(c.atras - (i + 1) * MIN),
+          ],
+        );
+      }
+    }
+  });
+
   await passo("organização suspensa com usuário próprio", async () => {
     const senha = (JSON.parse(fs.readFileSync(CREDS, "utf8")) as { password?: string }).password;
     if (!senha) throw new Error("sem password no .e2e-creds.json");
