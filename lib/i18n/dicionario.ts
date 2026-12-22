@@ -26594,6 +26594,9 @@ export const DICIONARIO: Traducoes = {
   "Etiquetas, base legal e arquivo": { es: "Etiquetas, base legal y archivo" },
   "Avaliações": { es: "Reseñas" },
   "sem WhatsApp": { es: "sin WhatsApp" },
+  "Pela auditoria de cada empresa": { es: "Por la auditoría de cada empresa" },
+  "filtros": { es: "filtros" },
+  "Site sem WhatsApp": { es: "Sitio sin WhatsApp" },
 };
 
 /**

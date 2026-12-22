@@ -121,7 +121,9 @@ Respostas rápidas, Radar, Conexões, Campanhas, Cadências, Webhooks/Automaçõ
 | Prospecção: blocos da etapa 2 abertos | Recolhíveis do protótipo (horário próprio, entrada no funil, opção de parar, etiquetas/base legal/arquivo); abrem sozinhos quando há problema dentro, para o "Iniciar" desabilitado ter motivo à vista (22/12) |
 | Prospecção: colunas Empresa e Informações com categoria, telefone, endereço, avaliações, e-mails e link do site | Linha curta do protótipo ("site · Instagram · WhatsApp verificado", "Sem site"); a ficha inteira foi para a gaveta "Detalhes da empresa" (`prosp-auditoria`), aberta pelo botão "Score N" (ou "A verificar") (22/12) |
 | Prospecção: "Prioridade N", veredito e "Ver detalhes" na coluna Auditoria | Botão "Score N" (veredito no `title`); "Prioridade N" e o veredito ficam no topo da gaveta (22/12) |
-| Prospecção: filtros em chips que somam (E) | Seletor "Filtrar:" de uma escolha só, como o protótipo; o filtro combinado deixou de existir na tela (decisão do dono, ver abaixo) (22/12) |
+| Prospecção: filtros em chips que somam (E) | Botão "Filtrar:" com a cara do seletor do protótipo; abre um menu com marcas, os filtros somam (E) e o botão diz "Todas", o nome do filtro ou "N filtros" (decisão do dono, 22/12) |
+| Prospecção: sem "Motivo do primeiro contato" | Seletor do protótipo na etapa 2 (e na janela Editar instrução e critérios), com "Pela auditoria de cada empresa" como padrão. Grava `motivo_do_contato` na `config` (sem migration); a escolha entra na instrução da primeira mensagem e no contexto das respostas; fica de fora (e o seletor desabilitado) com "Prompt do agente" ou sem a ficha digital (decisão do dono, 22/12) |
+| Prospecção: construtor com o modo em abas (Configurar conversando / Testar como cliente) e o Publicar dentro do resumo | "Modo do assistente" em segmento do protótipo (Configurar conversando · Usar agente existente / configurar manualmente, que leva ao modo manual); "Testar como cliente" e "Publicar e usar agente" na fileira de baixo; continuidade em interruptor; "Resumo do agente" em cartão com as definições em 2 colunas (22/12) |
 | Prospecção: "Marcar todas" | Saiu (o protótipo não tem): a caixa do cabeçalho da tabela marca e desmarca todas (22/12) |
 | Prospecção: contagens nos rótulos ("Sites verificados: 3 de 4", "Verificar agora (2)", "Mostrar desmarcadas (1)", "Excluir desmarcadas (1)") | Mantidas: o protótipo mostra só o número, mas o total e as contagens dizem o que o botão vai fazer (22/12) |
 | Prospecção: excluir desmarcadas com confirmação na linha | Janela "Excluir desmarcadas" com "Confirmar exclusão" (22/12) |
@@ -2507,9 +2509,11 @@ Frente própria para o miolo de `/app/prospecting`, a partir de `origin/fidelida
 - Link direto `?campanha=<id>` abre a campanha (8387f77bf); filtro das fotos em `tests/fotos/rotas-operacao-prospeccao.txt`.
 - Miolo (6201f32d1): "Suas campanhas" com seletor, linha do ritmo, menu ⋯, seis contadores pela largura do cartão (2/3/6) e a fileira de botões; janelas Editar ritmo, Editar instrução e critérios, Adicionar empresas, Usar lista em outra campanha, Baixar lista (opções em rádio) e Excluir desmarcadas; "2. Preparar" com abas, chips, rádios em caixa e recolhíveis; "3. Acompanhar" com Filtrar/Ordenar, progresso colorido e gaveta "Detalhes da empresa"; "1. Encontrar" com rótulos 13px/600, caixas de 44px, mapa no recolhível, fileira Baixar modelo · Conferir · Importar e linhas de fora em tabela.
 - Peças locais da tela em `app/app/prospecting/_pecas.tsx` (rótulo, dica, caixa, recolhível, grupo de rádios, rádio em caixa, abas). Nada em `components/ui`.
-- O construtor da conversa (`_create-agent.tsx`) ficou como estava; o "Modo do assistente" do protótipo ainda não foi conferido.
+- Construtor da conversa (`_create-agent.tsx`, `_agent-summary.tsx`) como o protótipo: "Modo do assistente" em segmento, resumo em cartão, botões embaixo.
+- "3. Acompanhar": Filtrar e Ordenar à esquerda e a fileira de botões na mesma linha (quebra para a linha de baixo só quando não cabe).
+- Fotos das janelas: passo `::abrir=<seletor>` no spec das fotos (clica, fotografa, fecha com Esc), usado em `rotas-operacao-prospeccao.txt` para o menu ⋯, Baixar lista, Adicionar empresas, Editar ritmo, a gaveta da empresa, o menu do Filtrar, Editar instrução, Usar lista em outra campanha e Excluir desmarcadas.
 
-Decisões do dono:
-1. O protótipo tem "Motivo do primeiro contato" (Sem site / Só rede social / Site sem WhatsApp) na etapa 2. O app não tem essa escolha: a auditoria escolhe o argumento por empresa, pela ordem das ofertas. Não entrou.
-2. O filtro da lista virou seletor de uma escolha só (protótipo). Antes dava para somar filtros (ex.: tem WhatsApp E sem site). Voltar para chips que somam?
+Decisões do dono (respondidas em 22/12):
+1. "Motivo do primeiro contato": construir como o protótipo, com efeito real. Feito: `motivo_do_contato` na `config` (sem migration), editável também com a campanha pausada (`edit_briefing`, "nenhum" tira o motivo), e lido pela instrução da primeira mensagem (`entradasDaAbordagem`) e pelo contexto das respostas (`prospectingConversationContext`).
+2. Filtro: manter a cara do protótipo sem perder a soma. Feito: menu com marcas, várias escolhas, contagem no botão.
 

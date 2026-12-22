@@ -43,6 +43,25 @@ export const ofertasDaCampanhaSchema = z
 
 /** Fonte do ângulo da primeira mensagem (`config.fonte_da_abordagem`). */
 export const FONTES_DA_ABORDAGEM = ["estrategia", "agente"] as const;
+/**
+ * MOTIVO DO PRIMEIRO CONTATO (protótipo `#/prospeccao`, etapa 2): o ângulo que o
+ * operador quer puxar na abertura. Entra no briefing da campanha (a instrução da
+ * primeira mensagem e a do agente nas respostas); a auditoria continua dizendo
+ * se o motivo vale para cada empresa.
+ */
+export const MOTIVOS_DO_CONTATO = ["sem_site", "so_rede_social", "site_sem_whatsapp"] as const;
+export type MotivoDoContato = (typeof MOTIVOS_DO_CONTATO)[number];
+/** O motivo em texto, como o operador escolheu e como vai para o briefing. */
+export const ROTULOS_DOS_MOTIVOS: Record<MotivoDoContato, string> = {
+  sem_site: "Sem site",
+  so_rede_social: "Só rede social",
+  site_sem_whatsapp: "Site sem WhatsApp",
+};
+/** A linha que o motivo acrescenta ao briefing; vazia sem motivo escolhido. */
+export function linhaDoMotivo(motivo: MotivoDoContato | undefined): string {
+  if (!motivo) return "";
+  return `Motivo do primeiro contato escolhido pelo operador: ${ROTULOS_DOS_MOTIVOS[motivo]}. Use esse motivo como ângulo da abertura quando ele vale para a empresa (confira na auditoria e nos dados); quando não vale, não o cite e siga o melhor argumento da auditoria.`;
+}
 export type FonteDaAbordagem = (typeof FONTES_DA_ABORDAGEM)[number];
 
 /**
@@ -192,6 +211,9 @@ export const campaignConfigSchema = z
     // transparência da abordagem fria e a saída continuam nos dois modos. O padrão é
     // `estrategia`: configuração gravada antes desta chave existir segue igual.
     fonte_da_abordagem: z.enum(FONTES_DA_ABORDAGEM).default("estrategia"),
+    // MOTIVO DO PRIMEIRO CONTATO (protótipo, 22/12). Sem `.default()`: ausente = a
+    // auditoria escolhe sozinha, o de sempre, e configuração antiga segue igual.
+    motivo_do_contato: z.enum(MOTIVOS_DO_CONTATO).optional(),
     // TEXTO PRÓPRIO DA SAÍDA (#4370) — opcional, escrito pelo DONO da campanha e
     // nunca pelo modelo: a mesma redação sai em todos os envios e é auditável.
     // Vazio/ausente = a frase padrão de `rodape-de-saida.ts`, byte por byte.
@@ -376,6 +398,9 @@ export const prospectingInputSchema = z.discriminatedUnion("action", [
       // `agente`). Trocar a fonte não custa a lista — a fila fica e o próximo envio já sai
       // pela fonte nova.
       fonte_da_abordagem: briefingDaCampanhaSchema.shape.fonte_da_abordagem,
+      // Motivo do primeiro contato (protótipo, 22/12). Opcional: só vem quando muda;
+      // "nenhum" tira o motivo e devolve a escolha à auditoria de cada empresa.
+      motivo_do_contato: z.enum([...MOTIVOS_DO_CONTATO, "nenhum"]).optional(),
     })
     .strict(),
   // Reanálise manual da auditoria (spec 24): reescreve `data.site` na hora.

@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import {
   Archive,
+  CaretDown,
   Clock,
   Copy,
   DownloadSimple,
@@ -31,6 +32,7 @@ import {
 } from "@/components/ui/dialog";
 import {
   DropdownMenu,
+  DropdownMenuCheckboxItem,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuSeparator,
@@ -57,6 +59,8 @@ import {
   RAZAO_NAO_SELECIONADA,
   OFERTAS_DA_CAMPANHA,
   ROTULOS_DAS_OFERTAS,
+  MOTIVOS_DO_CONTATO,
+  type MotivoDoContato,
   TAMANHO_MAXIMO_DO_BRIEFING,
   TAMANHO_MINIMO_DO_BRIEFING,
   campaignConfigSchema,
@@ -547,6 +551,9 @@ export function ProspectingClient() {
     fonte_da_abordagem: FonteDaAbordagem;
     /** A fonte que a campanha tinha ao abrir o formulário: o pedido só leva a fonte se ela mudou. */
     fonte_gravada: FonteDaAbordagem;
+    /** Motivo do primeiro contato ("" = pela auditoria); vai no pedido só se mudou. */
+    motivo_do_contato: MotivoDoContato | "";
+    motivo_gravado: MotivoDoContato | "";
   } | null>(null);
   const [confirmandoBriefing, setConfirmandoBriefing] = useState(false);
   // Levar a lista para outra campanha: confirmação + recibo (repetir não cria outra).
@@ -779,6 +786,8 @@ export function ProspectingClient() {
             usar_ficha_digital: c.config?.usar_ficha_digital !== false,
             fonte_da_abordagem: c.config?.fonte_da_abordagem ?? "estrategia",
             fonte_gravada: c.config?.fonte_da_abordagem ?? "estrategia",
+            motivo_do_contato: c.config?.motivo_do_contato ?? "",
+            motivo_gravado: c.config?.motivo_do_contato ?? "",
           },
     );
   }
@@ -805,6 +814,9 @@ export function ProspectingClient() {
         // vem no pedido, e salvar o texto não deve registrar uma troca que não houve.
         ...(briefing.fonte_da_abordagem !== briefing.fonte_gravada
           ? { fonte_da_abordagem: briefing.fonte_da_abordagem }
+          : {}),
+        ...(briefing.motivo_do_contato !== briefing.motivo_gravado
+          ? { motivo_do_contato: briefing.motivo_do_contato || "nenhum" }
           : {}),
       },
       t("Instrução e critérios atualizados. A campanha continua pausada."),
@@ -2280,6 +2292,32 @@ export function ProspectingClient() {
                           titulo={t("Prompt do agente (sem ângulo de auditoria)")}
                         />
                       </GrupoDeOpcoes>
+                      <div className="grid gap-1.5">
+                        <Rotulo htmlFor="prospecting-motivo-edicao">
+                          {t("Motivo do primeiro contato")}
+                        </Rotulo>
+                        <select
+                          id="prospecting-motivo-edicao"
+                          className={selectClass}
+                          value={briefing.motivo_do_contato}
+                          disabled={
+                            busy ||
+                            briefing.fonte_da_abordagem === "agente" ||
+                            !briefing.usar_ficha_digital
+                          }
+                          onChange={(e) =>
+                            setBriefing({
+                              ...briefing,
+                              motivo_do_contato: e.target.value as MotivoDoContato | "",
+                            })
+                          }
+                        >
+                          <option value="">{t("Pela auditoria de cada empresa")}</option>
+                          <option value="sem_site">{t("Sem site")}</option>
+                          <option value="so_rede_social">{t("Só rede social")}</option>
+                          <option value="site_sem_whatsapp">{t("Site sem WhatsApp")}</option>
+                        </select>
+                      </div>
                       <Dica>
                         {t(
                           "Vale só para as empresas que ainda não foram abordadas. Quem já recebeu a primeira mensagem continua a conversa com o texto com que ela começou, e as prévias de quem está na fila são refeitas com o texto novo.",
@@ -2508,6 +2546,9 @@ export function ProspectingClient() {
                               channels={data.channels}
                               stages={data.stages}
                               onCreated={selectCreatedAgent}
+                              aoUsarExistente={() =>
+                                setManualCampaigns((current) => ({ ...current, [campaign.id]: true }))
+                              }
                             />
                           ) : config.agent_id ? (
                             <section aria-label={t("Agente selecionado")} className="grid gap-2 text-sm">
@@ -2752,7 +2793,6 @@ export function ProspectingClient() {
                               </Chip>
                             ))}
                           </div>
-                          <Dica>{t("A auditoria do site escolhe o melhor argumento por empresa, nesta ordem.")}</Dica>
                         </div>
                         {/* #4829: campanha que NÃO vende presença digital. Desligada,
                             a ficha digital (nota, avaliações, redes, auditoria) sai da
@@ -2797,6 +2837,36 @@ export function ProspectingClient() {
                                 "A mensagem parte do que a auditoria achou no site de cada empresa e das ofertas marcadas.",
                               )}
                         </Dica>
+                        {/* Protótipo: "Motivo do primeiro contato". A escolha vai no
+                            briefing (`motivo_do_contato`): a primeira mensagem e o agente
+                            puxam esse ângulo quando ele vale para a empresa. */}
+                        <div className="grid gap-1.5">
+                          <Rotulo htmlFor="prospecting-motivo">{t("Motivo do primeiro contato")}</Rotulo>
+                          <select
+                            id="prospecting-motivo"
+                            className={selectClass}
+                            value={config.motivo_do_contato ?? ""}
+                            disabled={
+                              busy ||
+                              config.fonte_da_abordagem === "agente" ||
+                              config.usar_ficha_digital === false
+                            }
+                            onChange={(e) =>
+                              update(
+                                "motivo_do_contato",
+                                (e.target.value || undefined) as CampaignConfig["motivo_do_contato"],
+                              )
+                            }
+                          >
+                            <option value="">{t("Pela auditoria de cada empresa")}</option>
+                            {MOTIVOS_DO_CONTATO.map((m) => (
+                              <option key={m} value={m}>
+                                {{ sem_site: t("Sem site"), so_rede_social: t("Só rede social"), site_sem_whatsapp: t("Site sem WhatsApp") }[m]}
+                              </option>
+                            ))}
+                          </select>
+                          <Dica>{t("A auditoria do site escolhe o melhor argumento por empresa, nesta ordem.")}</Dica>
+                        </div>
                         {/* Com um problema dentro, o recolhível abre sozinho: o Iniciar
                             desabilitado precisa do motivo à vista. */}
                         <Recolhivel titulo={t("Rodar só em horário próprio")} aberto={janelaInvalida || undefined}>
@@ -3151,26 +3221,53 @@ export function ProspectingClient() {
                       )}
                     </Aviso>
                   )}
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex flex-wrap items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <div className="flex shrink-0 items-center gap-2">
                       <span className="text-[13px]">{t("Filtrar:")}</span>
-                      <select
-                        aria-label={t("Filtrar a lista")}
-                        className={cn(selectClass, "h-9 w-auto")}
-                        value={[...filtros][0] ?? ""}
-                        onChange={(e) =>
-                          setFiltros(
-                            e.target.value ? new Set([e.target.value as FiltroDaLista]) : new Set(),
-                          )
-                        }
-                      >
-                        <option value="">{t("Todas")}</option>
-                        {FILTROS_DA_LISTA.map((f) => (
-                          <option key={f} value={f}>
-                            {`${ROTULOS_DOS_FILTROS[f]} (${contagemDosFiltros[f]})`}
-                          </option>
-                        ))}
-                      </select>
+                      {/* Protótipo: um seletor "Todas". Aqui ele abre um menu com marcas
+                          e os filtros somam (E), como antes; o botão diz quantos estão ligados. */}
+                      <DropdownMenu>
+                        <DropdownMenuTrigger asChild>
+                          <button
+                            type="button"
+                            aria-label={t("Filtrar a lista")}
+                            className={cn(selectClass, "flex h-9 w-auto items-center gap-2")}
+                          >
+                            {filtros.size === 0
+                              ? t("Todas")
+                              : filtros.size === 1
+                                ? ROTULOS_DOS_FILTROS[[...filtros][0]!]
+                                : `${filtros.size} ${t("filtros")}`}
+                            <CaretDown aria-hidden className="size-4 text-muted-foreground" />
+                          </button>
+                        </DropdownMenuTrigger>
+                        <DropdownMenuContent align="start" className="w-60">
+                          <DropdownMenuCheckboxItem
+                            checked={filtros.size === 0}
+                            onCheckedChange={() => setFiltros(new Set())}
+                            onSelect={(e) => e.preventDefault()}
+                          >
+                            {t("Todas")}
+                          </DropdownMenuCheckboxItem>
+                          {FILTROS_DA_LISTA.map((f) => (
+                            <DropdownMenuCheckboxItem
+                              key={f}
+                              checked={filtros.has(f)}
+                              onSelect={(e) => e.preventDefault()}
+                              onCheckedChange={() =>
+                                setFiltros((atuais) => {
+                                  const proximos = new Set(atuais);
+                                  if (proximos.has(f)) proximos.delete(f);
+                                  else proximos.add(f);
+                                  return proximos;
+                                })
+                              }
+                            >
+                              {`${ROTULOS_DOS_FILTROS[f]} (${contagemDosFiltros[f]})`}
+                            </DropdownMenuCheckboxItem>
+                          ))}
+                        </DropdownMenuContent>
+                      </DropdownMenu>
                       <select
                         id="prospecting-ordenar"
                         aria-label={t("Ordenar")}
@@ -3184,7 +3281,7 @@ export function ProspectingClient() {
                       </select>
                     </div>
                     {canSelect && (
-                      <div className="flex flex-wrap items-center gap-2">
+                      <div className="ml-auto flex flex-wrap items-center gap-2">
                         <Button
                           type="button"
                           variant="outline"

@@ -305,6 +305,7 @@ export async function POST(req: NextRequest) {
         ofertas: body.ofertas,
         usar_ficha_digital: body.usar_ficha_digital,
         fonte_da_abordagem: body.fonte_da_abordagem,
+        motivo_do_contato: body.motivo_do_contato,
       });
       result = next;
       auditMetadata = { operation: body.action, previous, next };

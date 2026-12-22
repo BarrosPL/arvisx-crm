@@ -270,7 +270,7 @@ describe("conversa principal para configurar o agente", () => {
     await say("Quero qualificar clínicas que precisam de automação.");
     const publish = await ready();
     expect(publish).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Manter a continuidade/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Manter a continuidade/ }));
     fireEvent.click(publish);
     await screen.findByRole("region", { name: "Agente selecionado" });
     expect(mutationCalls()[0]![1]).toMatchObject({
@@ -452,7 +452,7 @@ describe("conversa principal para configurar o agente", () => {
     expect(prepareReply.mock.calls[1]![0]).toEqual(attempt);
     expect(mutationCalls()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Publicar e usar agente" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Manter a continuidade/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Manter a continuidade/ }));
     fireEvent.click(screen.getByRole("button", { name: "Publicar e usar agente" }));
     await screen.findByRole("region", { name: "Agente selecionado" });
     expect(mutationCalls()[0]![1]).toMatchObject({
@@ -614,6 +614,17 @@ describe("conversa principal para configurar o agente", () => {
 });
 
 describe("alternativa manual e campanha existente", () => {
+  it("o Modo do assistente leva ao agente existente pelo segundo botão (protótipo)", async () => {
+    openPage();
+    await builder();
+    const modo = screen.getByRole("group", { name: "Modo do assistente" });
+    fireEvent.click(
+      within(modo).getByRole("button", { name: "Usar agente existente / configurar manualmente" }),
+    );
+    expect(await screen.findByLabelText("O que a IA deve oferecer e como iniciar")).toBeEnabled();
+    expect(screen.queryByRole("region", { name: "Configuração por conversa" })).toBeNull();
+  });
+
   it("mantém controles manuais como alternativa e preserva dados por campanha", async () => {
     openPage();
     await builder();

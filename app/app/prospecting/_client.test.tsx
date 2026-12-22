@@ -1418,3 +1418,55 @@ describe("R4: 'Suas campanhas' agrupa por nicho (#4956/PR9)", () => {
     expect(within(todos[0]!).getByRole("option", { name: /Preparar campanha · 12 empresas$/ })).toBeInTheDocument();
   });
 });
+
+describe("Filtrar: o seletor do protótipo soma filtros (decisão de 22/12)", () => {
+  async function marcar(user: ReturnType<typeof userEvent.setup>, nome: RegExp | string) {
+    await user.click(screen.getByRole("button", { name: "Filtrar a lista" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: nome }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  }
+
+  it("marca vários, o botão diz quantos e a lista cumpre todos ao mesmo tempo", async () => {
+    const user = userEvent.setup({ delay: null });
+    openPage();
+    await screen.findByRole("row", { name: /Sem site nenhum/ });
+    const botao = screen.getByRole("button", { name: "Filtrar a lista" });
+    expect(botao).toHaveTextContent("Todas");
+
+    await marcar(user, /^Sem site/);
+    expect(botao).toHaveTextContent("Sem site");
+    expect(screen.getByRole("row", { name: /Sem site nenhum/ })).toBeVisible();
+    expect(screen.queryByRole("row", { name: /Com site saudável/ })).toBeNull();
+
+    // A segunda marca soma (E) com a primeira: ninguém sem site tem e-mail aqui.
+    await marcar(user, /^Com e-mail/);
+    expect(botao).toHaveTextContent("2 filtros");
+    expect(screen.queryByRole("row", { name: /Sem site nenhum/ })).toBeNull();
+
+    await marcar(user, "Todas");
+    expect(botao).toHaveTextContent("Todas");
+    expect(screen.getByRole("row", { name: /Com site saudável/ })).toBeVisible();
+  });
+});
+
+describe("Motivo do primeiro contato (protótipo, decisão de 22/12)", () => {
+  it("a escolha vai para a configuração que o Iniciar grava", async () => {
+    const dados = fixture();
+    dados.campaigns[1]!.config = null as never;
+    api.get.mockImplementation(async () => ({ data: dados }));
+    openPage();
+    await escolherCampanha(/Imobiliária parcial/);
+    fireEvent.click(await screen.findByRole("tab", { name: "Usar agente existente" }));
+    const motivo = screen.getByLabelText("Motivo do primeiro contato") as HTMLSelectElement;
+    expect(motivo).toHaveValue("");
+    expect(
+      within(motivo).getByRole("option", { name: "Pela auditoria de cada empresa" }),
+    ).toBeInTheDocument();
+    fireEvent.change(motivo, { target: { value: "so_rede_social" } });
+    expect(motivo).toHaveValue("so_rede_social");
+    expect(
+      screen.getByText("A auditoria do site escolhe o melhor argumento por empresa, nesta ordem."),
+    ).toBeVisible();
+  });
+});
