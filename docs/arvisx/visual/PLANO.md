@@ -2453,7 +2453,7 @@ Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `It
 | `/app/integracao-dados` ↔ `#/integracao-dados` | igual na forma (run 51070616505, claro e escuro): motor antes do estado com bolinha, endereço em mono, aviso do teste em largura toda com ícone, Testar em contorno, guia rápido embaixo (sem o ícone de info desde o run 51073041684). A linha laranja "Nas conversas…" aparece no ERP porque o seed não tem coluna do cliente |
 | `/app/ads/meta` ↔ `#/ads/meta` | só o estado "nenhuma conta": os números vêm da API da Meta |
 | `/app/team` | sem `md:p-6` (achado da casca) |
-| `/app/honorarios` ↔ `#/honorarios` | igual na forma (run 51073041684, claro e escuro): "Criar contrato" em modal, tabela com nome do contrato e "x de y pagas" (calculados na rota), "R$ 6.000", cartão "Parcelas — <contrato>" com "Pagar com conta" e "Adicionar parcela" em modal. O app lista todas as parcelas (desvio abaixo) |
+| `/app/honorarios` ↔ `#/honorarios` | igual na forma (run 51073041684, claro e escuro): "Criar contrato" em modal, tabela com nome do contrato e "x de y pagas" (calculados na rota), "R$ 6.000", cartão "Parcelas — <contrato>" com "Pagar com conta" e "Adicionar parcela" em modal. A lista inteira fica em "Ver todas as parcelas" (desvio abaixo) |
 | `/app/comandas` ↔ `#/comandas` | da frente analise-admin (decisão do coordenador): não mexida aqui |
 | `/app/prospecting` | topo como o protótipo (run 51066343622); o resto passou para a frente operacao-prospeccao (dd922c0b4) |
 | `/app/imports/:id` ↔ `#/importacoes/i1` | igual na forma (run 51070616505, claro e escuro): "Importação de <data>", contadores Certas/Conflitos/Falhas, "Só conflitos", tabela Linha · Empresa · Status · Erro · De quem é (o dono passa a ser gravado na linha em conflito), "Baixar linhas com erro (.csv)" |
@@ -2469,7 +2469,8 @@ Desvios desta passada (operacao):
 |---|---|---|
 | Integração de dados: o protótipo não mostra o usuário do banco na linha do endereço | o usuário saiu da linha e continua em Editar | o protótipo mostra só host:porta/banco |
 | Importação `i1`: "Mostrando 3 de 12 — baixe a lista completa." | "Mostrando N de M." | o CSV baixa só as linhas carregadas (até 500): prometer a lista completa seria falso |
-| Honorários: o cartão de parcelas mostra só a próxima | todas as parcelas, pagas com etiqueta "Pago" | pagar e conferir o que já foi pago fica na mesma tela; nenhuma função some |
+| Honorários: o cartão de parcelas mostra só a próxima | igual ao protótipo; a lista inteira (pagas e futuras) mudou de lugar para "Ver todas as parcelas (N)", que expande no próprio cartão | decisão do coordenador 22/12: protótipo vence, nenhuma função some |
+| Meta Ads (`/app/ads/meta`) | conferido no estado vazio | os números dependem da API da Meta (sem conta ligada no banco das fotos) |
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 
