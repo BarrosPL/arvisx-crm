@@ -54,12 +54,12 @@ async function titulos(locale: "pt-BR" | "es") {
 }
 
 describe("detalhe da importação", () => {
-  it("em português: Empresa, Pessoa e Contato", async () => {
-    expect(await titulos("pt-BR")).toEqual(["#", "Status", "Erro", "Empresa", "Pessoa", "Contato"]);
+  // Protótipo `#/importacoes/i1`: Linha · Empresa · Status · Erro · De quem é.
+  it("em português: as colunas do protótipo", async () => {
+    expect(await titulos("pt-BR")).toEqual(["Linha", "Empresa", "Status", "Erro", "De quem é"]);
   });
 
-  it("em espanhol: as colunas de vínculo traduzidas", async () => {
-    const lista = await titulos("es");
-    expect(lista.slice(3)).toEqual(["Empresa", "Persona", "Contacto"]);
+  it("em espanhol: as colunas traduzidas", async () => {
+    expect(await titulos("es")).toEqual(["Fila", "Empresa", "Estado", "Error", "De quién es"]);
   });
 });

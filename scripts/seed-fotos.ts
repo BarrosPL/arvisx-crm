@@ -1395,20 +1395,28 @@ async function main(): Promise<void> {
   });
 
   await passo("importações", async () => {
-    const lotes: Array<[string, string, string, number, number, number]> = [
-      ["clientes-2026.csv", "contacts", "completed", 120, 116, 4],
-      ["empresas-parceiras.csv", "companies_people", "completed", 45, 43, 2],
+    // Linhas com empresa, erro e dono (protótipo `#/importacoes/i1`: Linha ·
+    // Empresa · Status · Erro · De quem é).
+    const lotes: Array<[string, string, string, number, number, number, number]> = [
+      ["clientes-2026.csv", "contacts", "completed", 120, 116, 1, 3],
+      ["empresas-parceiras.csv", "companies_people", "completed", 45, 43, 1, 1],
     ];
-    for (const [arquivo, tipo, status, total, ok, ruim] of lotes) {
+    const linhas: Array<[number, string, string, string | null, boolean]> = [
+      [14, "Lume Arquitetura", "conflict", "Já cadastrado como Lume Arquitetura Ltda", true],
+      [88, "Casa Bela", "failed", "Telefone inválido", false],
+      [90, "Studio Marcenaria", "success", null, false],
+      [91, "Ateliê Pinho", "success", null, false],
+    ];
+    for (const [arquivo, tipo, status, total, ok, conflito, ruim] of lotes) {
       const [b] = await q(
-        `insert into import_batches (organization_id, kind, filename, status, total_rows, processed_rows, successful_rows, failed_rows, created_by, completed_at)
-         values ($1, $2, $3, $4, $5, $5, $6, $7, $8, now() - interval '1 day') returning id`,
-        [org, tipo, arquivo, status, total, ok, ruim, dono],
+        `insert into import_batches (organization_id, kind, filename, status, total_rows, processed_rows, successful_rows, conflict_rows, failed_rows, created_by, completed_at)
+         values ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, now() - interval '1 day') returning id`,
+        [org, tipo, arquivo, status, total, ok, conflito, ruim, dono],
       );
-      for (let i = 1; i <= 5; i++) {
+      for (const [n, empresa, st, erro, comDono] of linhas) {
         await q(
-          `insert into import_rows (organization_id, batch_id, row_number, status) values ($1, $2, $3, $4)`,
-          [org, b!.id, i, i === 4 ? "failed" : "success"],
+          `insert into import_rows (organization_id, batch_id, row_number, status, error, normalized_data) values ($1, $2, $3, $4, $5, $6)`,
+          [org, b!.id, n, st, erro, JSON.stringify({ company_name: empresa, ...(comDono ? { dono_id: dono } : {}) })],
         );
       }
     }

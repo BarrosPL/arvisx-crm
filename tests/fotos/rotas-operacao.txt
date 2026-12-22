@@ -26,3 +26,4 @@
 /app/settings/meta-ads
 /app/settings/voip-trunk
 /app/settings/automacoes
+/app/imports/:id

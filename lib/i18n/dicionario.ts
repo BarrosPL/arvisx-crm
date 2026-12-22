@@ -62,6 +62,10 @@ import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "Importação de": { es: "Importación del" },
+  "Certas": { es: "Correctas" },
+  "Certa": { es: "Correcta" },
+  "Conflito": { es: "Conflicto" },
   "Contrato sem negócio": { es: "Contrato sin negocio" },
   "Fixo + êxito": { es: "Fijo + éxito" },
   "pagas": { es: "pagadas" },
