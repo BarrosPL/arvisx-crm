@@ -61,21 +61,21 @@ export function CalendarioDoFunilClient({ pipelineId }: { pipelineId: string }) 
 
   return (
     <CoresDosCanaisProvider>
-      <div className="flex flex-col gap-4" data-testid="pagina-calendario-do-funil">
+      {/* `.page` do protótipo: 24px entre o "‹ Quadro" (btn ghost sm), o
+          cabeçalho, a barra, a grade e o aviso. */}
+      <div className="flex flex-col gap-6" data-testid="pagina-calendario-do-funil">
+        <Link
+          href={hrefDoQuadro}
+          data-testid="calendario-voltar-ao-quadro"
+          className="inline-flex h-8 w-fit items-center gap-2 rounded-[6px] px-3 text-[13px] font-semibold text-text transition-colors hover:bg-surface-elevated"
+        >
+          <IconeDoMenu nome="left" className="text-text-muted" />
+          {t("Quadro")}
+        </Link>
         <CabecalhoDaPagina
-          antes={
-            <Link
-              href={hrefDoQuadro}
-              data-testid="calendario-voltar-ao-quadro"
-              className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-text hover:underline"
-            >
-              <IconeDoMenu nome="left" pequeno />
-              {t("Quadro")}
-            </Link>
-          }
           titulo={t("Funil — calendário")}
           sub={t("Leads pela data de fechamento prevista")}
-          acoes={<BotaoConfigurarDaArea area="funil" className="h-10 max-lg:hidden" />}
+          acoes={<BotaoConfigurarDaArea area="funil" className="h-8 max-lg:hidden" />}
         />
 
         {error ? (

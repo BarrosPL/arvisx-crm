@@ -4,6 +4,7 @@ import { useMemo, useState } from "react";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { Button } from "@/components/ui/button";
 import {
   Select,
@@ -24,7 +25,6 @@ import {
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
 import type { Lead } from "@/lib/types/leads";
-import { CaretLeft, CaretRight } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 import { LeadDossier } from "./LeadDossier";
@@ -197,12 +197,12 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
 
   const segmento = (ligado: boolean) =>
     cn(
-      "inline-flex min-h-8 items-center rounded-[4px] px-3 text-sm font-semibold transition-colors",
+      "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
       ligado ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
     );
 
   return (
-    <div className="flex flex-col gap-4" data-testid="calendario-do-funil">
+    <div className="flex flex-col gap-6" data-testid="calendario-do-funil">
       {/* `.tb` do protótipo: os dois campos e Mês/Semana à esquerda; o período
           com as setas à direita. */}
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -211,7 +211,7 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
             <SelectTrigger
               aria-label={t("Campo de data")}
               data-testid="calendario-campo"
-              className="h-9 w-auto gap-3"
+              className="h-9 w-auto gap-3 text-sm"
             >
               <SelectValue />
             </SelectTrigger>
@@ -233,7 +233,7 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
             <SelectTrigger
               aria-label={t("Campo de data final")}
               data-testid="calendario-campo-final"
-              className="h-9 w-auto gap-3"
+              className="h-9 w-auto gap-3 text-sm"
             >
               <SelectValue />
             </SelectTrigger>
@@ -278,26 +278,26 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
         <div className="flex items-center gap-2">
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="sm"
+            className="w-10 px-0 lg:w-8"
             aria-label={visao === "mes" ? t("Mês anterior") : t("Semana anterior")}
             data-testid="calendario-anterior"
             onClick={() => mover(-1)}
           >
-            <CaretLeft size={16} aria-hidden />
+            <IconeDoMenu nome="left" />
           </Button>
-          <h2 className="min-w-0 truncate text-sm font-bold" data-testid="calendario-periodo">
+          <h2 className="min-w-0 truncate text-sm leading-normal font-bold" data-testid="calendario-periodo">
             {rotuloDoPeriodo}
           </h2>
           <Button
             variant="outline"
-            size="icon"
-            className="h-8 w-8"
+            size="sm"
+            className="w-10 px-0 lg:w-8"
             aria-label={visao === "mes" ? t("Próximo mês") : t("Próxima semana")}
             data-testid="calendario-proximo"
             onClick={() => mover(1)}
           >
-            <CaretRight size={16} aria-hidden />
+            <IconeDoMenu nome="right" />
           </Button>
         </div>
       </div>
@@ -305,7 +305,7 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
       {/* `.month` do protótipo: grade na superfície, dia da semana em mono caixa
           alta, número do dia em mono, hoje no círculo da ação principal, dias do
           mês vizinho em cinza e o lead na etiqueta verde. */}
-      <div className="overflow-hidden rounded-md border border-border bg-surface">
+      <div className="overflow-hidden rounded-[10px] border border-border bg-surface">
         <div className="grid grid-cols-7">
           {cabecalho.map((rotulo, i) => (
             <span
@@ -339,7 +339,7 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
                 <span
                   className={cn(
                     "grid h-6 min-w-6 place-items-center justify-self-start rounded-full font-mono text-xs leading-none font-semibold",
-                    chave === hoje ? "bg-cta text-cta-fg" : "text-text",
+                    chave === hoje ? "bg-cta text-cta-foreground" : "text-text",
                   )}
                 >
                   {dia.getDate()}
