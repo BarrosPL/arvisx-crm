@@ -9,7 +9,8 @@ name: fotos-visual
 # orçamento das partes do e2e e não mede comportamento: a spec só reprova se
 # não conseguir entrar. Ver `tests/fotos/passada-2.spec.ts`.
 #
-# Roda no PR só quando o branch é `integracao/visual2-vix`, no push de qualquer
+# Roda no PR só quando o branch é `integracao/visual2-vix` ou
+# `integracao/fidelidade` (a junção das frentes), no push de qualquer
 # branch `fidelidade/**` (rodada de fidelidade ao protótipo), ou à mão
 # (workflow_dispatch). Em qualquer outro PR o job é pulado.
 #
@@ -31,7 +32,8 @@ jobs:
     if: >-
       github.event_name == 'workflow_dispatch' ||
       github.event_name == 'push' ||
-      github.head_ref == 'integracao/visual2-vix'
+      github.head_ref == 'integracao/visual2-vix' ||
+      github.head_ref == 'integracao/fidelidade'
     runs-on: ubuntu-latest
     timeout-minutes: 90
     concurrency:
