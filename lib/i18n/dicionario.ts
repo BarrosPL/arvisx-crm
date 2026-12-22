@@ -23099,6 +23099,7 @@ export const DICIONARIO: Traducoes = {
   "Ações do tipo": { es: "Acciones del tipo" },
   "Novo tipo": { es: "Nuevo tipo" },
   "Marcar e avisar": { es: "Agendar y avisar" },
+  "Cancelar horário": { es: "Cancelar cita" },
   "O cliente recebe lembretes": { es: "El cliente recibe recordatorios" },
   "O cliente recebe um lembrete": { es: "El cliente recibe un recordatorio" },
   "antes do horário.": { es: "antes de la cita." },

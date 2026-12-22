@@ -89,6 +89,8 @@ export function DetalheDoCompromisso({
   const qc = useQueryClient();
   const [evidence, setEvidence] = useState("");
   const [reason, setReason] = useState("");
+  /** O rodapé abre o motivo do cancelamento (protótipo: "Cancelar horário" no `.modal__foot`). */
+  const [cancelando, setCancelando] = useState(false);
   const [draftRevision, setDraftRevision] = useState<number | null>(null);
   const [conflict, setConflict] = useState(false);
   const [equipe, setEquipe] = useState<string[] | null>(null);
@@ -468,24 +470,6 @@ export function DetalheDoCompromisso({
                     {t("Lembrar em uma hora")}
                   </Button>
                 ) : null}
-                <label className="block">
-                  {t("Motivo do cancelamento")}
-                  <input
-                    className="mt-2 w-full rounded-md border bg-surface p-2"
-                    value={reason}
-                    onChange={(e) => {
-                      beginDraft();
-                      setReason(e.target.value);
-                    }}
-                  />
-                </label>
-                <Button
-                  variant="outline"
-                  disabled={!reason.trim() || cancel.isPending || staleDraft}
-                  onClick={() => cancel.mutate({ revision: draftRevision ?? a.revision, reason })}
-                >
-                  {t("Cancelar agendamento")}
-                </Button>
               </div>
             ) : null}
           </div>
@@ -512,6 +496,58 @@ export function DetalheDoCompromisso({
           />
           )
         )}
+        {/*
+          RODAPÉ DO MODAL, como o protótipo (`e3`, `.modal__foot`): "Cancelar
+          horário" em vermelho. A função é a mesma de antes — pede o motivo e só
+          cancela com ele preenchido —, só mudou de lugar.
+        */}
+        {a && podeEditar && a.status !== "cancelled" ? (
+          <div
+            data-testid="rodape-do-compromisso"
+            className="-mx-5 -mb-5 flex flex-col gap-3 border-t border-border px-5 py-4"
+          >
+            {cancelando ? (
+              <label className="block text-sm">
+                {t("Motivo do cancelamento")}
+                <input
+                  className="mt-2 w-full rounded-md border bg-surface p-2"
+                  value={reason}
+                  autoFocus
+                  onChange={(e) => {
+                    beginDraft();
+                    setReason(e.target.value);
+                  }}
+                />
+              </label>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2">
+              {cancelando ? (
+                <>
+                  <Button
+                    variant="outline"
+                    className="text-destructive"
+                    disabled={!reason.trim() || cancel.isPending || staleDraft}
+                    onClick={() => cancel.mutate({ revision: draftRevision ?? a.revision, reason })}
+                  >
+                    {t("Cancelar agendamento")}
+                  </Button>
+                  <Button variant="ghost" onClick={() => { setCancelando(false); setReason(""); }}>
+                    {t("Voltar")}
+                  </Button>
+                </>
+              ) : (
+                <Button
+                  variant="outline"
+                  className="text-destructive"
+                  data-testid="abrir-cancelamento"
+                  onClick={() => setCancelando(true)}
+                >
+                  {t("Cancelar horário")}
+                </Button>
+              )}
+            </div>
+          </div>
+        ) : null}
       </DialogContent>
     </Dialog>
   );

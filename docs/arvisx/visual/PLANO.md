@@ -2353,6 +2353,7 @@ Só o que o protótipo não mostra no mesmo lugar; nenhuma função saiu.
 | Marcar horário (22/12) | Protótipo: "O cliente recebe a confirmação e um lembrete no dia anterior." e "Marcar e avisar" sempre | O app não manda confirmação ao marcar; manda o LEMBRETE do tipo. A frase diz o lembrete com a antecedência real do tipo e o botão vira "Marcar e avisar" só com lembrete ligado, cliente vinculado e cliente que aceita mensagem; senão, sem frase e "Confirmar". O botão segue ao lado do horário escolhido (ele só existe depois de escolher o horário) |
 | Detalhe do compromisso (22/12) | Protótipo: faixa "Confirmação enviada ontem. Fulano confirmou…" | A faixa diz "Lembrete enviado ao cliente em …" e só aparece com a mensagem do lembrete gravada como enviada/entregue/lida (não o carimbo `reminder_sent_at`, que é gravado antes do envio). Atalhos da equipe ao lado do contato: ligar (`tel:`), abrir a conversa (só com conversa vinculada) e e-mail (só com e-mail) |
 | Tipos de agendamento, cartão Lembretes (22/12) | Protótipo: um cartão com a lista de lembretes e "Adicionar lembrete" | No app o lembrete é por tipo. O cartão lista cada tipo com o resumo do que está gravado (antecedências, texto próprio/padrão, modelo fora das 24 h) e o botão leva ao Editar daquele tipo ("Ligar lembrete" quando está desligado) |
+| Detalhe do compromisso, cancelar (22/12) | Motivo e "Cancelar agendamento" no meio do corpo | No rodapé do modal, como o protótipo: "Cancelar horário" abre o motivo; cancelar continua exigindo o motivo e a mesma revisão |
 | Tarefas, frase do topo (22/12) | — | Sem mudança: a frase só aparece para quem a RLS recorta (`escopoDaTelaDeTarefas`, espelho de `crm_tasks_select`), e o texto segue o modo: "as suas e as que você criou" (own) ou "…e as que ainda não têm responsável" (own_and_unassigned). Conferido no código |
 
 Progresso da frente agenda-propostas (21/12/2026, 17:45): celular: aguarda protótipo mobile. Os itens de celular da Agenda (fileira de dias + lista do dia) e o Novo agendamento em modal seguem PENDENTES.
@@ -2411,7 +2412,7 @@ Fotos conferidas lado a lado com o protótipo (paleta "Cinza claro"), 1440, clar
 | `/app/agenda/avisos` ↔ `#/agenda/configurar/avisos` | IGUAL (rótulos e dicas 13px a partir de 745ddbeb5). Abas 7px mais altas no protótipo: peça da casca (`CabecalhoDeConfigurar`) |
 | `/app/settings/tenant/agenda` ↔ tipos | IGUAL, com o cartão Lembretes por tipo (desvio registrado) |
 | `/app/agenda` ↔ `#/agenda` | IGUAL; a semana mostra os dias de atendimento (seg–sex sem jornada; sábado aparece porque há compromisso nele). " · hoje" cabe a partir do commit seguinte |
-| Detalhe `#/agenda/e/e3` | IGUAL na ordem do protótipo (contato com atalhos, presença, quem conduz, Meet e sincronização no fim); faixa só com lembrete enviado de verdade |
+| Detalhe `#/agenda/e/e3` | IGUAL na ordem do protótipo (contato com atalhos, presença, quem conduz, Meet e sincronização, cancelar no rodapé); faixa só com lembrete enviado de verdade |
 | Novo agendamento (modal) | IGUAL; "Marcar e avisar" e a frase só quando o tipo avisa (desvio registrado) |
 | `#/agendar` | O protótipo não desenha a rota |
 

@@ -1194,6 +1194,8 @@ test("duas sessões: remarcação não reautoriza cancelamento em rascunho", asy
   const id = await appointment(f, p, "Consulta concorrente");
   await login(page, f.email);
   await detail(page, id, "Consulta concorrente");
+  // O cancelamento mora no rodapé do modal (fidelidade 22/12).
+  await page.getByTestId("abrir-cancelamento").click();
   await page.getByLabel("Motivo do cancelamento").fill("Decisão antes da remarcação");
   const other = await browser.newContext();
   other.on("page", esperarARevelacaoNasCargas);
