@@ -38,22 +38,13 @@ import {
 } from "@/hooks/campanhas/useConfiguracao";
 import { useT } from "@/hooks/i18n/useT";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
-import { CaretLeft } from "@/lib/ui/icons";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
 
 export function ConfiguracaoDeCampanhas() {
   const t = useT();
   return (
-    <div className="mx-auto max-w-[860px] space-y-6 p-6">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
-      </div>
+    <div className="mx-auto max-w-[860px] space-y-6">
+      <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
       <CabecalhoDaTela
         titulo={t("Configuração de campanhas")}
         subtitulo={t("O que vale para todas as campanhas, e não para uma só.")}

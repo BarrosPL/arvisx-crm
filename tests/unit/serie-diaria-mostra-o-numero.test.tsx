@@ -10,8 +10,8 @@
 // Tirar o número, ou escondê-lo também no toque (`sr-only` puro), deixa vermelho.
 //
 // Na mesma tela, a linha do tempo: o link do negócio tem 44px de altura no
-// celular (`max-md:min-h-11`), e o motivo, que perdeu o `truncate` no celular,
-// quebra palavra longa (`max-md:wrap-anywhere`) em vez de alargar a tela.
+// celular (`max-lg:min-h-11`), e o motivo, que perdeu o `truncate` no celular,
+// quebra palavra longa (`max-lg:wrap-anywhere`) em vez de alargar a tela.
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
@@ -134,15 +134,15 @@ describe("a linha do tempo de Atividades no celular", () => {
     const link = lista.querySelector('a[href="/app/leads/11111111-2222-3333-4444-555555555555"]');
     expect(link?.textContent).toBe("Pedido da Ana");
     expect(classes(link)).toEqual(
-      expect.arrayContaining(["max-md:inline-flex", "max-md:min-h-11", "max-md:items-center"]),
+      expect.arrayContaining(["max-lg:inline-flex", "max-lg:min-h-11", "max-lg:items-center"]),
     );
-    expect(classes(link).filter((c) => /min-h/.test(c) && !c.startsWith("max-md:"))).toEqual([]);
+    expect(classes(link).filter((c) => /min-h/.test(c) && !c.startsWith("max-lg:"))).toEqual([]);
 
     const motivo = Array.from(lista.querySelectorAll("span")).find((s) =>
       s.textContent?.startsWith("https://exemplo.com/"),
     );
     expect(classes(motivo ?? null)).toEqual(
-      expect.arrayContaining(["max-md:wrap-anywhere", "md:truncate"]),
+      expect.arrayContaining(["max-lg:wrap-anywhere", "lg:truncate"]),
     );
     expect(classes(motivo ?? null)).not.toContain("truncate");
   });

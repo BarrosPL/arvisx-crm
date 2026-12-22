@@ -7,7 +7,14 @@ import { RiskRadarList, destinoDaDemandaSemPasso } from "./RiskRadarList";
 import { useAtRiskLeads } from "@/hooks/leads/useAtRiskLeads";
 
 vi.mock("@/hooks/leads/useAtRiskLeads", () => ({ useAtRiskLeads: vi.fn() }));
+// As linhas da tabela (lead e demanda) invalidam a lista ao assumir: o
+// `useQueryClient` delas pede um cliente mesmo sem o provider.
+vi.mock("@tanstack/react-query", async (orig) => ({
+  ...(await orig<typeof import("@tanstack/react-query")>()),
+  useQueryClient: () => ({ invalidateQueries: vi.fn() }),
+}));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
+vi.mock("@/hooks/inbox/useAssignableMembers", () => ({ useAssignableMembers: () => ({ data: [] }) }));
 vi.mock("@/hooks/inbox/useClaimConversation", () => ({
   useClaimConversation: () => ({ mutate: vi.fn(), isPending: false }),
 }));
@@ -29,15 +36,25 @@ describe("RiskRadarList — propostas vencidas sem retomada (N3)", () => {
       data: {
         ...BASE,
         propostas_vencidas_sem_retomada: [
-          { lead_id: "lead-1", proposal_id: "prop-1", numero: 42, ano: 2026, valid_until: "2026-10-01" },
+          {
+            lead_id: "lead-1",
+            proposal_id: "prop-1",
+            numero: 42,
+            ano: 2026,
+            valid_until: "2026-10-01",
+            titulo: "Closet",
+            contact_name: "Bia",
+          },
         ],
       },
       isLoading: false,
     } as never);
     render(<RiskRadarList />);
     expect(await screen.findByTestId("radar-propostas-vencidas")).toBeInTheDocument();
-    expect(screen.getByText(/0042\/2026/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /0042\/2026/ })).toHaveAttribute("href", "/app/proposals/prop-1");
+    // Como o protótipo `#/radar`: "P-0042 · título" e, embaixo, contato · venceu em.
+    expect(screen.getByText(/P-0042 · Closet/)).toBeInTheDocument();
+    expect(screen.getByText(/Bia · venceu em 01\/10/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /P-0042 · Closet/ })).toHaveAttribute("href", "/app/proposals/prop-1");
   });
 
   it("lista vazia: esconde a seção", async () => {
@@ -168,15 +185,15 @@ describe("#3062 — o item SEM conversa abre o quadro do funil JÁ com o negóci
     } as never);
     renderRadar();
     const linha = await screen.findByTestId("radar-item");
-    expect(within(linha).getByRole("link", { name: /Orçamento parado/ })).toHaveAttribute(
+    expect(within(linha).getByRole("link", { name: /Ana/ })).toHaveAttribute(
       "href",
       "/app/pipelines/p-42?lead=lead-7",
     );
   });
 
   it("no celular, sem ação nenhuma a faixa de ações some em vez de sobrar vazia", async () => {
-    // A seta é `max-md:hidden`: sem "Assumir" nem compromisso a faixa não tem
-    // nada visível no celular, e com `max-md:pb-3` ela somava 12px vazios. O
+    // A seta é `max-lg:hidden`: sem "Assumir" nem compromisso a faixa não tem
+    // nada visível no celular, e com `max-lg:pb-3` ela somava 12px vazios. O
     // jsdom não calcula layout, então o teste cobra a CLASSE.
     vi.mocked(useAtRiskLeads).mockReturnValue({
       data: { ...BASE, items: [SEM_CONVERSA], total: 1 },
@@ -184,8 +201,8 @@ describe("#3062 — o item SEM conversa abre o quadro do funil JÁ com o negóci
     } as never);
     renderRadar();
     const faixa = (await screen.findByTestId("radar-item")).lastElementChild!;
-    expect(faixa.classList.contains("max-md:hidden")).toBe(true);
-    expect(faixa.classList.contains("max-md:pb-3")).toBe(false);
+    expect(faixa.classList.contains("max-lg:hidden")).toBe(true);
+    expect(faixa.classList.contains("max-lg:pb-3")).toBe(false);
   });
 
   it("no celular, com \"Assumir\" a faixa de ações desce para baixo do título", async () => {
@@ -197,8 +214,8 @@ describe("#3062 — o item SEM conversa abre o quadro do funil JÁ com o negóci
     const linha = await screen.findByTestId("radar-item");
     const faixa = within(linha).getByTestId("radar-claim").parentElement!;
     expect(faixa).toBe(linha.lastElementChild);
-    expect(faixa.classList.contains("max-md:hidden")).toBe(false);
-    expect(faixa.classList.contains("max-md:pb-3")).toBe(true);
+    expect(faixa.classList.contains("max-lg:hidden")).toBe(false);
+    expect(faixa.classList.contains("max-lg:pb-3")).toBe(true);
   });
 
   it("com conversa o destino continua sendo o inbox — o `?lead=` não rouba o caso", async () => {
@@ -208,7 +225,7 @@ describe("#3062 — o item SEM conversa abre o quadro do funil JÁ com o negóci
     } as never);
     renderRadar();
     const linha = await screen.findByTestId("radar-item");
-    expect(within(linha).getByRole("link", { name: /Orçamento parado/ })).toHaveAttribute(
+    expect(within(linha).getByRole("link", { name: /Ana/ })).toHaveAttribute(
       "href",
       "/app/inbox?id=conv-7",
     );

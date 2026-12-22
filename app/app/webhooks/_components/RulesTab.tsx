@@ -18,7 +18,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Trash, PencilSimple, FlowArrow } from "@/lib/ui/icons";
+import { Plus, Trash, PencilSimple } from "@/lib/ui/icons";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { SeloDeAutoria } from "@/components/operacao/SeloDeAutoria";
 import {
   useAutomationRules,
@@ -105,7 +106,7 @@ export function RulesTab() {
                 (não botão) para não colidir com quem procura "Nova automação". */}
             <Button asChild variant="outline">
               <Link href={DESIGNER_NOVA}>
-                <FlowArrow /> {t("Montar no designer")}
+                <IconeDoMenu nome="route" /> {t("Montar no designer")}
               </Link>
             </Button>
           </div>
@@ -116,14 +117,14 @@ export function RulesTab() {
   }
 
   return (
-    <div className="space-y-4 pt-4">
+    <div className="space-y-6">
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
-        <Button asChild variant="outline" className="w-full sm:w-auto">
+        <Button asChild variant="outline" size="sm" className="w-full sm:w-auto">
           <Link href={DESIGNER_NOVA}>
-            <FlowArrow /> {t("Montar no designer")}
+            <IconeDoMenu nome="route" /> {t("Montar no designer")}
           </Link>
         </Button>
-        <Button onClick={openCreate} className="w-full sm:w-auto">
+        <Button onClick={openCreate} size="sm" className="w-full sm:w-auto">
           <Plus /> {t("Nova automação")}
         </Button>
       </div>
@@ -134,7 +135,7 @@ export function RulesTab() {
       <div className="overflow-hidden rounded-md border border-border bg-surface" role="table" aria-label={t("Automações")}>
         <div
           role="row"
-          className="hidden grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_7rem_6rem_auto] gap-4 px-4 py-2.5 text-xs font-medium text-text-subtle md:grid"
+          className="hidden grid-cols-[minmax(0,286fr)_minmax(0,343fr)_6rem_8rem_11rem] gap-4 px-4 py-2.5 text-xs font-semibold text-text-subtle lg:grid"
         >
           <span role="columnheader">{t("Automação")}</span>
           <span role="columnheader">{t("Quando")}</span>
@@ -146,7 +147,7 @@ export function RulesTab() {
           <div
             key={r.id}
             role="row"
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 max-md:[&:nth-child(2)]:border-t-0 md:grid-cols-[minmax(0,1.6fr)_minmax(0,1.3fr)_7rem_6rem_auto]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 lg:py-3.5 max-lg:[&:nth-child(2)]:border-t-0 lg:grid-cols-[minmax(0,286fr)_minmax(0,343fr)_6rem_8rem_11rem]"
           >
             <div role="cell" className="min-w-0">
               <p className="truncate font-semibold">{r.name}</p>
@@ -154,18 +155,18 @@ export function RulesTab() {
                   do estado dela, não um detalhe de auditoria. */}
               <SeloDeAutoria kind={r.last_change_actor_kind} em={r.last_change_at} />
             </div>
-            <span role="cell" className="text-sm text-text-muted max-md:col-span-2 max-md:row-start-2">
+            <span role="cell" className="text-[13px] text-text-muted max-lg:col-span-2 max-lg:row-start-2">
               {triggerLabel(r.trigger_event, t)}
             </span>
-            <span role="cell" className="max-md:row-start-1 max-md:col-start-2 max-md:justify-self-end">
+            <span role="cell" className="max-lg:row-start-1 max-lg:col-start-2 max-lg:justify-self-end">
               <Badge variant={r.is_active ? "success" : "neutral"}>
                 {r.is_active ? t("Ativa") : t("Pausada")}
               </Badge>
             </span>
-            <span role="cell" className="text-sm tabular-nums text-text-muted max-md:col-span-2">
+            <span role="cell" className="text-sm tabular-nums text-text-muted max-lg:col-span-2">
               {r.actions.length} {r.actions.length === 1 ? t("ação") : t("ações")}
             </span>
-            <div role="cell" className="flex items-center justify-end gap-1 max-md:col-span-2 max-md:justify-start">
+            <div role="cell" className="flex items-center justify-end gap-1 max-lg:col-span-2 max-lg:justify-start">
               <Switch
                 checked={r.is_active}
                 disabled={update.isPending}
@@ -174,7 +175,7 @@ export function RulesTab() {
               />
               <Button asChild variant="ghost" size="icon">
                 <Link href={`/app/webhooks/automacoes/${r.id}`} aria-label={t("Abrir no designer")} title={t("Abrir no designer")}>
-                  <FlowArrow />
+                  <IconeDoMenu nome="route" />
                 </Link>
               </Button>
               <Button

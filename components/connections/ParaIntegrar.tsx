@@ -35,12 +35,19 @@ export function ParaIntegrar({
   campos,
   ajuda,
   aviso,
+  recolhivel = false,
 }: {
   campos: CampoDeIntegracao[];
   /** Conteúdo da caixinha de ajuda (hover no ícone). */
   ajuda: ReactNode;
   /** Aviso opcional para o caso de webhook (mostrado abaixo dos dados). */
   aviso?: ReactNode;
+  /**
+   * Protótipo `#/conexoes`: na aba Números por QR, "Para integrar" é um
+   * cartão recolhido (`<details>`), como "Detalhes para suporte" e "Proxy
+   * padrão da empresa". Aberto, mostra o mesmo conteúdo de sempre.
+   */
+  recolhivel?: boolean;
 }) {
   const t = useT();
   const preenchidos = campos.filter((c): c is { rotulo: string; valor: string } => Boolean(c.valor));
@@ -51,11 +58,12 @@ export function ParaIntegrar({
     else toast.error(t("Não foi possível copiar."));
   };
 
-  return (
+  const corpo = (
     <Card className="flex flex-col gap-3 p-4" data-testid="para-integrar">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-sm font-semibold">{t("Para integrar")}</h3>
+          {/* Recolhido, o título já está no resumo do cartão. */}
+          {recolhivel ? null : <h3 className="text-sm font-semibold">{t("Para integrar")}</h3>}
           <p className="mt-1 text-xs text-muted-foreground">
             {t(
               "Estes dados conectam outro sistema ao mesmo número. O token não aparece aqui — o ícone ao lado diz onde obtê-lo no painel do provedor.",
@@ -104,4 +112,19 @@ export function ParaIntegrar({
       </div>
     </Card>
   );
+  if (!recolhivel) return corpo;
+  return (
+    <details className={CLASSE_DO_RECOLHIVEL}>
+      <summary className={CLASSE_DO_RESUMO}>{t("Para integrar")}</summary>
+      <div className="mt-3 [&>[data-testid=para-integrar]]:border-0 [&>[data-testid=para-integrar]]:p-0 [&>[data-testid=para-integrar]]:shadow-none">
+        {corpo}
+      </div>
+    </details>
+  );
 }
+
+/** O cartão recolhível do protótipo (`details.card.card--pad`). */
+export const CLASSE_DO_RECOLHIVEL = "rounded-md border border-border bg-surface px-5 py-5 text-sm";
+/** O `summary` dele: texto semibold, com o triângulo nativo. */
+export const CLASSE_DO_RESUMO = "cursor-pointer text-sm font-semibold text-text";
+

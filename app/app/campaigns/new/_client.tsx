@@ -15,9 +15,7 @@
  * A prévia do público fica ao lado do filtro, e não depois: o número que o
  * operador precisa ver antes de apertar é "quantas pessoas isto pega".
  */
-import Link from "next/link";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
-import { CaretLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -236,16 +234,8 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
   }
 
   return (
-    <div className="mx-auto max-w-[860px] space-y-6 p-6">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
-      </div>
+    <div className="mx-auto max-w-[860px] space-y-6">
+      <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
       <CabecalhoDaTela
         titulo={t("Nova campanha")}
         subtitulo={t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}

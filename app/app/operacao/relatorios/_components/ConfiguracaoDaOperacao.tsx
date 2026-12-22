@@ -63,7 +63,7 @@ export function ConfiguracaoDaOperacao({ inicial }: { inicial: Configuracao }) {
       <p className="mb-3 text-xs text-text-muted">
         {t("As etiquetas da conversa que separam as seções, e quando o relatório diário é salvo.")}
       </p>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 lg:grid-cols-4">
         {campoDeTag("projeto", t("Etiqueta de projeto grande"))}
         {campoDeTag("reclamacao", t("Etiqueta de reclamação"))}
         {campoDeTag("urgente", t("Etiqueta de urgente"))}

@@ -10,6 +10,7 @@
  */
 import { randomUUID } from "node:crypto";
 
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -93,7 +94,61 @@ export async function GET(req: NextRequest): Promise<Response> {
     return fail("internal_error", error.message, 500, { requestId });
   }
 
-  return ok(data ?? [], { requestId });
+  const contratos = await comNomeEParcelas(supabase, authz.organizationId, data ?? []);
+  return ok(contratos, { requestId });
+}
+
+type LinhaDoContrato = { id: string; lead_id: string | null };
+
+/**
+ * O que a tabela do protótipo (`#/honorarios`) mostra além do contrato cru: o
+ * NOME (o título do negócio ligado) e "x de y pagas". Calculado na leitura
+ * (DIRC "calcular"): nenhuma coluna nova. Falhar aqui não derruba a lista —
+ * as duas colunas ficam `null` e a tela mostra o contrato sem elas.
+ */
+async function comNomeEParcelas<T extends LinhaDoContrato>(
+  // As tabelas do módulo nascem pela função provisionadora (ADR-0002) e não
+  // estão nos tipos gerados: o cliente entra sem o esquema tipado.
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabase: SupabaseClient<any>,
+  organizationId: string,
+  contratos: T[],
+): Promise<Array<T & { nome: string | null; parcelas_total: number | null; parcelas_pagas: number | null }>> {
+  const vazio = contratos.map((c) => ({ ...c, nome: null, parcelas_total: null, parcelas_pagas: null }));
+  if (contratos.length === 0) return vazio;
+  try {
+    const ids = contratos.map((c) => c.id);
+    const leadIds = [...new Set(contratos.map((c) => c.lead_id).filter((x): x is string => !!x))];
+    const [parcelas, leads] = await Promise.all([
+      supabase
+        .from("honorarios_parcelas")
+        .select("contrato_id, status")
+        .eq("organization_id", organizationId)
+        .in("contrato_id", ids),
+      leadIds.length
+        ? supabase.from("crm_leads").select("id, title").eq("organization_id", organizationId).in("id", leadIds)
+        : Promise.resolve({ data: [] as Array<{ id: string; title: string | null }>, error: null }),
+    ]);
+    if (parcelas.error || leads.error) return vazio;
+    const titulo = new Map(
+      ((leads.data ?? []) as Array<{ id: string; title: string | null }>).map((l) => [l.id, l.title]),
+    );
+    const contagem = new Map<string, { total: number; pagas: number }>();
+    for (const p of (parcelas.data ?? []) as Array<{ contrato_id: string; status: string }>) {
+      const c = contagem.get(p.contrato_id) ?? { total: 0, pagas: 0 };
+      c.total += 1;
+      if (p.status === "pago") c.pagas += 1;
+      contagem.set(p.contrato_id, c);
+    }
+    return contratos.map((c) => ({
+      ...c,
+      nome: (c.lead_id ? titulo.get(c.lead_id) : null) ?? null,
+      parcelas_total: contagem.get(c.id)?.total ?? 0,
+      parcelas_pagas: contagem.get(c.id)?.pagas ?? 0,
+    }));
+  } catch {
+    return vazio;
+  }
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

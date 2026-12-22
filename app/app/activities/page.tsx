@@ -31,7 +31,7 @@ export default async function ActivitiesReportPage({
   const abaInicial = ABAS[aba ?? ""] ?? "atividades";
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
+    <div className="flex h-full flex-col gap-6">
       <CabecalhoDaTela
         titulo={t("Atividades")}
         subtitulo={t("O que aconteceu na operação no período — e quanto disso foi a equipe.")}

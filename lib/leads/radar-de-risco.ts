@@ -55,6 +55,8 @@ export interface AtRiskLead {
   /** Quem atende a CONVERSA — grandeza diferente de quem é dono do negócio. */
   assignee_kind: "user" | "ai" | null;
   last_activity_at: string | null;
+  /** Quando o negócio foi aberto: a linha de baixo "aberta há N dias" do protótipo `#/radar`. */
+  created_at: string | null;
   hours_since_activity: number;
   risk: RiskBucket;
   in_flight: boolean;
@@ -85,6 +87,9 @@ export interface DemandaSemProximoPasso {
    * (o item cai na ficha do contato).
    */
   conversation_id: string | null;
+  /** Quem atende a conversa vigente: a coluna "Com quem está" do protótipo `#/radar`. */
+  assignee_kind: "user" | "ai" | null;
+  assigned_user_id: string | null;
 }
 
 /**
@@ -98,6 +103,9 @@ export interface PropostaVencidaSemRetomada {
   numero: number | null;
   ano: number | null;
   valid_until: string | null;
+  /** Título e contato da proposta: a linha "P-0142 · Closet casal / Contato · venceu em" do protótipo `#/radar`. */
+  titulo: string | null;
+  contact_name: string | null;
 }
 
 /**
@@ -345,6 +353,7 @@ export async function carregaRadarDeRisco(
       owner_agent_name: l.owner_agent_id ? (agentNameById.get(l.owner_agent_id) ?? null) : null,
       assignee_kind: conv?.assignee_kind ?? null,
       last_activity_at: l.last_activity_at,
+      created_at: l.created_at ?? null,
       hours_since_activity: Math.round(hoursSinceActivity),
       risk: bucket,
       in_flight: nextFollowupAt !== null,
@@ -464,20 +473,31 @@ export async function carregaRadarDeRisco(
   // fica intocada —, é o que tira o item da seção sem reescrever o passo que
   // uma pessoa já marcou.
   const STATUS_ABERTOS_DA_CONVERSA = new Set(["open", "pending", "claimed", "ai_handling"]);
-  const conversaPorDemanda = new Map<string, { id: string; aberta: boolean }>();
+  type ConversaDaDemanda = { id: string; aberta: boolean; assignee_kind: "user" | "ai" | null; assigned_user_id: string | null };
+  const conversaPorDemanda = new Map<string, ConversaDaDemanda>();
   if (demandasVisiveis.length > 0) {
     const { data: links, error: linksErr } = await admin
       .from("demanda_conversas")
-      .select("demanda_id, conversation_id, conversations(status)")
+      .select("demanda_id, conversation_id, conversations(status, assignee_kind, assigned_to_user_id)")
       .eq("organization_id", organizationId)
       .in("demanda_id", demandasVisiveis.map((d) => d.id));
     if (linksErr) throw new Error(`radar_demanda_conversa_failed: ${linksErr.message}`);
     for (const l of links ?? []) {
-      const status = ((l.conversations as { status?: string } | null)?.status) ?? null;
+      const conv = l.conversations as {
+        status?: string;
+        assignee_kind?: string | null;
+        assigned_to_user_id?: string | null;
+      } | null;
+      const status = conv?.status ?? null;
       const aberta = status !== null && STATUS_ABERTOS_DA_CONVERSA.has(status);
       const prev = conversaPorDemanda.get(l.demanda_id);
       if (!prev || (aberta && !prev.aberta)) {
-        conversaPorDemanda.set(l.demanda_id, { id: l.conversation_id, aberta });
+        conversaPorDemanda.set(l.demanda_id, {
+          id: l.conversation_id,
+          aberta,
+          assignee_kind: conv?.assignee_kind === "user" || conv?.assignee_kind === "ai" ? conv.assignee_kind : null,
+          assigned_user_id: conv?.assigned_to_user_id ?? null,
+        });
       }
     }
   }
@@ -496,6 +516,8 @@ export async function carregaRadarDeRisco(
       ),
       origem: d.origem as string,
       conversation_id: conversaPorDemanda.get(d.id as string)?.id ?? null,
+      assignee_kind: conversaPorDemanda.get(d.id as string)?.assignee_kind ?? null,
+      assigned_user_id: conversaPorDemanda.get(d.id as string)?.assigned_user_id ?? null,
     };
   });
 
@@ -535,9 +557,19 @@ export async function carregaRadarDeRisco(
     // a primeira ocorrência de cada lead_id É a mais recente (created_at desc).
     if (!maisRecentePorLead.has(p.lead_id as string)) maisRecentePorLead.set(p.lead_id as string, p);
   }
-  const propostas_vencidas_sem_retomada: PropostaVencidaSemRetomada[] = [...maisRecentePorLead.values()]
+  const propostasVencidasComContato = [...maisRecentePorLead.values()]
     .filter((p) => p.status === "vencida")
-    .map((p) => ({ lead_id: p.lead_id as string, proposal_id: p.id as string, numero: p.numero as number | null, ano: p.ano as number | null, valid_until: p.valid_until as string | null }));
+    .map((p) => ({
+      lead_id: p.lead_id as string,
+      proposal_id: p.id as string,
+      numero: p.numero as number | null,
+      ano: p.ano as number | null,
+      valid_until: p.valid_until as string | null,
+      titulo: (p.titulo as string | null) ?? null,
+      // o nome é resolvido abaixo, junto com o das propostas esperando revisão
+      contact_name: null as string | null,
+      contact_id: (p.contact_id as string | null) ?? null,
+    }));
 
   // C6 — "Propostas esperando revisão": RASCUNHO com aviso
   // `proposta_pronta_para_revisao` ABERTO. Cruza o aviso com as propostas JÁ
@@ -584,8 +616,7 @@ export async function carregaRadarDeRisco(
   const nomePorContato = new Map<string, string | null>(nameByContact);
   const contatosFaltando = [
     ...new Set(
-      rascunhosEsperando
-        .map((p) => p.contact_id as string | null)
+      [...rascunhosEsperando.map((p) => p.contact_id as string | null), ...propostasVencidasComContato.map((p) => p.contact_id)]
         .filter((id): id is string => id !== null && !nomePorContato.has(id)),
     ),
   ];
@@ -600,6 +631,9 @@ export async function carregaRadarDeRisco(
       nomePorContato.set(c.id, nomeDoContato(c));
     }
   }
+  const propostas_vencidas_sem_retomada: PropostaVencidaSemRetomada[] = propostasVencidasComContato.map(
+    ({ contact_id, ...p }) => ({ ...p, contact_name: contact_id ? (nomePorContato.get(contact_id) ?? null) : null }),
+  );
   const propostas_esperando_revisao: PropostaEsperandoRevisao[] = rascunhosEsperando.map((p) => ({
     proposal_id: p.id as string,
     lead_id: p.lead_id as string,

@@ -37,7 +37,7 @@ function tela(buscaInicial: string) {
   );
 }
 
-const caixa = () => screen.getByTestId("busca-produto") as HTMLInputElement;
+const caixa = () => screen.getByRole("searchbox", { name: "Buscar por nome, código ou marca" }) as HTMLInputElement;
 
 beforeEach(() => {
   vi.useFakeTimers();

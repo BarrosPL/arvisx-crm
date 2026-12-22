@@ -13,6 +13,10 @@
  * das props) e trocá-lo mudaria o desenho.
  */
 import * as React from "react";
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
+import { CaretLeft } from "@/lib/ui/icons";
 
 import { cn } from "@/lib/utils";
 
@@ -35,7 +39,7 @@ export function CabecalhoDaTela({
           {titulo}
         </h1>
         {subtitulo ? (
-          <p className="mt-1.5 text-sm text-text-muted lg:text-lg">{subtitulo}</p>
+          <p className="mt-1.5 text-sm text-text-muted lg:text-[16px] lg:leading-[1.5]">{subtitulo}</p>
         ) : null}
       </div>
       {acoes ? (
@@ -50,3 +54,25 @@ export function CabecalhoDaTela({
 export { CartaoDaTela } from "@/components/ui/cartao-da-tela";
 export { Contadores, type Contador } from "@/components/ui/contadores";
 export { GradeDeItens, ItemDaGrade } from "@/components/ui/item-da-grade";
+
+// K.card, a busca do kit e a bolinha da etiqueta: promovidos pela casca para
+// `components/ui/kit-do-prototipo.tsx` (idênticos); reexportados aqui.
+export { BolinhaDaEtiqueta, BuscaDoKit, CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+
+/**
+ * O "voltar" do `K.page({ back })` do protótipo: botão fantasma pequeno
+ * (`btn btn--ghost btn--sm`) com a seta de 20px e o nome da tela de origem.
+ */
+export function VoltarPara({ href, rotulo }: { href: string; rotulo: React.ReactNode }) {
+  return (
+    <div>
+      <Button asChild variant="ghost" size="sm" className="gap-1.5 [&_svg]:size-5">
+        <Link href={href}>
+          <CaretLeft aria-hidden />
+          {rotulo}
+        </Link>
+      </Button>
+    </div>
+  );
+}
+

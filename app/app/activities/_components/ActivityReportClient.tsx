@@ -5,7 +5,7 @@ import { useState } from "react";
 
 import { EmptyState } from "@/components/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { CartaoDaTela } from "@/components/operacao/kit";
+import { CartaoDoKit as CartaoDaTela } from "@/components/operacao/kit";
 import {
   Select,
   SelectContent,
@@ -100,7 +100,7 @@ function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
         ))}
       </div>
       {dias.length > 0 ? (
-        <div className="mt-1.5 flex justify-between font-mono text-[11px] font-medium text-text-subtle" aria-hidden>
+        <div className="mt-4 flex justify-between font-mono text-[11px] font-medium text-text-subtle" aria-hidden>
           <span>{dias[0]!.rotulo}</span>
           <span>{dias[dias.length - 1]!.rotulo}</span>
         </div>
@@ -118,7 +118,7 @@ export function ActivityReportClient() {
 
   const seletor = (
     <Select value={String(dias)} onValueChange={(v) => setDias(Number(v))}>
-      <SelectTrigger className="w-44" aria-label={t("Período")}>
+      <SelectTrigger className="w-auto min-w-[150px] gap-6 border-border-strong lg:h-9" aria-label={t("Período")}>
         <SelectValue />
       </SelectTrigger>
       <SelectContent>
@@ -183,7 +183,8 @@ export function ActivityReportClient() {
         <>
           {/* A PERGUNTA, respondida em três números: quanto foi gente, quanto
               foi agente, quanto não foi nem um nem outro. */}
-          <div className="grid gap-3 sm:grid-cols-3">
+          {/* `.stats` do protótipo: 4 colunas na tela larga, três usadas. */}
+          <div className="grid grid-cols-[repeat(auto-fill,minmax(min(180px,100%),1fr))] gap-3">
             <CartaoDeOrigem
               rotulo={t("A equipe")}
               valor={resumo.pessoas}
@@ -258,7 +259,7 @@ export function ActivityReportClient() {
                       {i.negocioId && (
                         <Link
                           href={`/app/leads/${i.negocioId}`}
-                          className="text-xs text-accent underline underline-offset-2 max-md:inline-flex max-md:min-h-11 max-md:items-center"
+                          className="text-xs text-accent underline underline-offset-2 max-lg:inline-flex max-lg:min-h-11 max-lg:items-center"
                         >
                           {i.negocioTitulo ?? `${t(vocabulario.deal)} ${i.negocioId.slice(0, 8)}`}
                         </Link>
@@ -267,7 +268,7 @@ export function ActivityReportClient() {
                         <span className="text-xs text-text-subtle">· {i.contatoNome}</span>
                       )}
                       {i.motivo && (
-                        <span className="w-full text-xs text-text-subtle max-md:wrap-anywhere md:truncate">
+                        <span className="w-full text-xs text-text-subtle max-lg:wrap-anywhere lg:truncate">
                           {i.motivo}
                         </span>
                       )}
@@ -312,14 +313,12 @@ function CartaoDeOrigem({
   return (
     <section
       data-testid={`origem-${forma}`}
-      className="flex flex-col gap-0.5 rounded-md border border-border bg-surface p-5"
+      className="rounded-md border border-border bg-surface p-5"
     >
-      <div className="flex items-center gap-2 text-sm text-text-subtle">
-        <MarcadorDeAtor forma={forma} />
-        {rotulo}
-      </div>
-      <div className="font-display text-2xl font-semibold leading-[1.15] tabular-nums">{valor}</div>
-      <div className="text-sm text-text-subtle tabular-nums">{fatia}%</div>
+      {/* `.stat` do protótipo: rótulo, número e fatia, sem marcador. */}
+      <p className="text-[13px] text-text-subtle">{rotulo}</p>
+      <p className="my-0.5 font-display text-xl font-[650] leading-[1.15] tabular-nums lg:text-[22px]">{valor}</p>
+      <p className="text-[13px] text-text-subtle tabular-nums">{fatia}%</p>
     </section>
   );
 }
@@ -337,9 +336,8 @@ function LinhaComBarra({
   fatia: number;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(90px,30%)_minmax(0,1fr)_auto] items-center gap-2.5 text-sm">
-      <span className="flex min-w-0 items-center gap-2 text-text-muted">
-        {forma && <MarcadorDeAtor forma={forma} />}
+    <div className="grid grid-cols-[minmax(90px,30%)_minmax(0,1fr)_auto] items-center gap-2.5 text-[13px]">
+      <span className="flex min-w-0 items-center gap-2 text-text-muted" data-forma={forma}>
         <span className="truncate">{nome}</span>
       </span>
       <BarraDeLinha fatia={fatia} />

@@ -54,29 +54,30 @@ export function ChannelAcervo({ channelId }: { channelId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <Switch id={id} checked={ligado} disabled={busy || query.isFetching || query.isError} onCheckedChange={(v) => void trocar(v)} />
-        <Label htmlFor={id} className="cursor-pointer text-xs font-normal">
-          {t("Guardar o histórico anterior à vinculação")}
-        </Label>
-      </div>
+    // Protótipo `#/conexoes`: título em negrito, texto embaixo, interruptor à direita.
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t border-border pt-3 text-[13px]">
+      <Label htmlFor={id} className="col-start-1 row-start-1 cursor-pointer text-[13px] font-semibold">
+        {t("Guardar o histórico anterior à vinculação")}
+      </Label>
+      <Switch id={id} className="col-start-2 row-span-2 row-start-1 mt-1" checked={ligado} disabled={busy || query.isFetching || query.isError} onCheckedChange={(v) => void trocar(v)} />
+      <div className="col-start-1 grid gap-1">
       {/* Leitura que falhou não é "desligado": mostrar o default aqui afirmaria um estado que ninguém leu. */}
       {query.isError ? (
-        <p role="alert" className="text-[11px] text-destructive">{t("Não foi possível ler esta opção.")}</p>
+        <p role="alert" className="text-[13px] text-destructive">{t("Não foi possível ler esta opção.")}</p>
       ) : (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[13px] text-text-subtle">
           {ligado
             ? t("Acervo ligado: o servidor do canal guarda as conversas deste número. Num número que já estava pareado, guarda daqui em diante; o histórico anterior (cerca de 1 ano) só chega numa vinculação nova. Ocupa disco lá e não é apagado quando o CRM anonimiza um contato.")
             : t("Acervo desligado: só as mensagens novas entram, como sempre.")}
         </p>
       )}
-      <p className="text-[11px] text-muted-foreground">{t("Ligar ou desligar reinicia a conexão por alguns segundos. Desligar num número já pareado pode apagar o que o canal já guardou.")}</p>
+      <p className="text-[13px] text-text-subtle">{t("Ligar ou desligar reinicia a conexão por alguns segundos. Desligar num número já pareado pode apagar o que o canal já guardou.")}</p>
       {erro && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[13px] text-destructive">
           {t("Não foi possível guardar esta opção.")}
         </p>
       )}
+      </div>
     </div>
   );
 }

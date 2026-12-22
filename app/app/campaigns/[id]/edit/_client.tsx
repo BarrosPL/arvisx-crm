@@ -17,9 +17,7 @@
  * voltar ao rascunho — e isso só vale enquanto nada saiu. O RITMO é a exceção, e
  * ele se edita na própria tela de detalhe, com a campanha em pé.
  */
-import Link from "next/link";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
-import { CaretLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -204,7 +202,7 @@ export function EditarCampanha({ id }: { id: string }) {
 
   if (campanha.isLoading || !carregado) {
     return (
-      <div className="space-y-3 p-6">
+      <div className="space-y-3">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-64 w-full" />
       </div>
@@ -214,7 +212,7 @@ export function EditarCampanha({ id }: { id: string }) {
   const c = campanha.data;
   if (!c) {
     return (
-      <div className="p-6">
+      <div>
         <Card className="p-6 text-center">
           <p className="text-sm text-error-fg">{t("Não foi possível carregar a campanha.")}</p>
         </Card>
@@ -224,7 +222,7 @@ export function EditarCampanha({ id }: { id: string }) {
 
   if (c.status !== "draft") {
     return (
-      <div className="mx-auto max-w-[860px] space-y-6 p-6">
+      <div className="mx-auto max-w-[860px] space-y-6">
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Editar campanha")}</h1>
         <Card className="space-y-3 p-4">
           <p className="text-sm">
@@ -313,16 +311,8 @@ export function EditarCampanha({ id }: { id: string }) {
   }
 
   return (
-    <div className="mx-auto max-w-[860px] space-y-6 p-6">
-      <div>
-        <Link
-          href={`/app/campaigns/${id}`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Voltar para a campanha")}
-        </Link>
-      </div>
+    <div className="mx-auto max-w-[860px] space-y-6">
+      <VoltarPara href={`/app/campaigns/${id}`} rotulo={t("Voltar para a campanha")} />
       <CabecalhoDaTela
         titulo={t("Editar campanha")}
         subtitulo={t("Enquanto é rascunho, tudo muda. Depois de preparada, só o ritmo.")}

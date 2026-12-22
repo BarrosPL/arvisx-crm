@@ -4,6 +4,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { Phone } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -58,6 +59,17 @@ const STATUS_LABEL: Record<CallRow["status"], string> = {
   canceled: "Cancelada",
 };
 
+/** A cor da etiqueta de cada estado, como no protótipo `#/chamadas`. */
+const TOM_DO_STATUS: Record<CallRow["status"], "success" | "warning" | "error" | "info" | "neutral"> = {
+  ringing: "info",
+  in_progress: "info",
+  completed: "success",
+  no_answer: "warning",
+  busy: "warning",
+  failed: "error",
+  canceled: "neutral",
+};
+
 /** Número de quem ligou/foi ligado — o CLIENTE, não a linha da clínica. */
 function counterpartNumber(call: CallRow): string {
   return call.direction === "outbound" ? call.to_number : call.from_number;
@@ -96,7 +108,10 @@ function DialerDialog() {
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger asChild>
-        <Button>{t("Nova ligação")}</Button>
+        <Button>
+          <Phone aria-hidden />
+          {t("Nova ligação")}
+        </Button>
       </DialogTrigger>
       <DialogContent className="max-w-sm">
         <form onSubmit={handleSubmit}>
@@ -139,7 +154,7 @@ export function CallsClient() {
   const [selected, setSelected] = useState<CallRow | null>(null);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       <CabecalhoDaTela
         titulo={t("Chamadas")}
         subtitulo={t("Histórico de ligações (voz por IA) com transcrição.")}
@@ -172,11 +187,11 @@ export function CallsClient() {
                   className="cursor-pointer"
                   onClick={() => setSelected(call)}
                 >
-                  <TableCell>{fmtDate(call.started_at, idioma)}</TableCell>
+                  <TableCell className="font-semibold tabular-nums">{fmtDate(call.started_at, idioma)}</TableCell>
                   <TableCell>{call.direction === "outbound" ? t("Saída") : t("Entrada")}</TableCell>
-                  <TableCell className="font-medium">{counterpartLabel(call)}</TableCell>
+                  <TableCell className="font-semibold">{counterpartLabel(call)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{t(STATUS_LABEL[call.status])}</Badge>
+                    <Badge variant={TOM_DO_STATUS[call.status]}>{t(STATUS_LABEL[call.status])}</Badge>
                   </TableCell>
                   <TableCell>{call.handled_by === "ai" ? t("IA") : t("Humano")}</TableCell>
                   <TableCell>{fmtDuration(call.duration_seconds)}</TableCell>

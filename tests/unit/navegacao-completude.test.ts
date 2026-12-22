@@ -34,6 +34,14 @@ const NAV_ALLOWLIST: Record<string, string> = {
   "/app": "redirect para /app/inbox — não é tela, é o ponto de entrada",
   "/app/agenda/historico":
     "página própria do Histórico (protótipo #/agenda/historico), alcançada pelo botão Histórico no topo da Agenda",
+  "/app/connections/nova":
+    "escolha do tipo de canal (protótipo #/conexoes/nova), alcançada pelo botão «Adicionar canal» de Conexões",
+  "/app/automacoes":
+    "área Automações do protótipo: a mesma tela de Webhooks (aba Automações); alcançada pelas abas da área (lib/navigation/areas.ts), e /app/webhooks redireciona para cá",
+  "/app/automacoes/webhooks":
+    "área Automações do protótipo, aba Webhooks (lib/navigation/areas.ts); /app/webhooks redireciona para cá",
+  "/app/automacoes/followups":
+    "área Automações do protótipo: aba Follow-ups (lib/navigation/areas.ts), a mesma tela de /app/ai/followups (que segue no menu de Agentes de IA)",
   "/app/mais":
     "a tela Mais do celular (protótipo #/mais): é o próprio inventário do menu, alcançada pela quinta aba da barra inferior",
   "/app/ai/agents/new":

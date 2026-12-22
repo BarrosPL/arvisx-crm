@@ -111,8 +111,8 @@ export function ConexoesShell({
   };
 
   return (
-    <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-4">
-      <TabsList className="h-auto max-w-full flex-wrap justify-start">
+    <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-6">
+      <TabsList>
         {/* Rótulos pelo que o usuário RECONHECE, não pelo nome técnico do motor por
             trás: ele sabe se leu um QR ou se tem conta na Meta; a sigla do provedor
             não diz nada a quem instalou o sistema para vender.
@@ -154,6 +154,8 @@ export function ConexoesShell({
             QR" tem que mostrar o QR, não a lista. */}
         <ConnectionsClient wahaConfigured={wahaConfigured} qrInicial={qrDaUrl(params.get("qr"))}
           aoFecharQrInicial={() => irPara(aba, sub)}
+          novoInicial={params.get("novo") === "whatsapp"}
+          aoAbrirNovoInicial={() => irPara(aba, sub)}
         />
       </TabsContent>
 
@@ -171,7 +173,7 @@ export function ConexoesShell({
           {/* Sub-abas como nas demais: conectar e gerenciar modelos são tarefas
               diferentes. O componente de modelos é o MESMO do outro parceiro,
               apontado para a rota desta fonte. */}
-          <Tabs value={sub} onValueChange={(v) => irPara("graph", v)} className="flex flex-col gap-4">
+          <Tabs value={sub} onValueChange={(v) => irPara("graph", v)} className="flex flex-col gap-6">
             <TabsList>
               <TabsTrigger value="conexao">{t("Conexão")}</TabsTrigger>
               <TabsTrigger value="templates">{t("Modelos")}</TabsTrigger>
@@ -191,7 +193,7 @@ export function ConexoesShell({
       )}
 
       <TabsContent value="oficial" className="mt-0">
-        <Tabs value={sub} onValueChange={(v) => irPara("oficial", v)} className="flex flex-col gap-4">
+        <Tabs value={sub} onValueChange={(v) => irPara("oficial", v)} className="flex flex-col gap-6">
           <TabsList>
             <TabsTrigger value="conexao">{t("Conexão")}</TabsTrigger>
             {/* "Templates da Meta", não "Templates": a barra lateral já tem um item

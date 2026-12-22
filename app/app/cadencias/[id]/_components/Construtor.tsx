@@ -5,7 +5,11 @@ import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
+import { Aviso } from "@/components/ui/aviso";
+import { Badge } from "@/components/ui/badge";
 import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCadencia } from "@/hooks/cadencias/useCadencias";
 import { useT } from "@/hooks/i18n/useT";
@@ -15,15 +19,14 @@ import {
   encontrarPasso,
   haEmailAntes,
   inserirPasso,
-  numerarPassos,
   passoVazio,
   removerPasso,
   validarPassos,
 } from "@/lib/cadencias/arvore";
 import { problemasParaAtivar } from "@/lib/cadencias/ativacao";
 import { Atividade } from "./Atividade";
-import type { Cadencia } from "@/lib/cadencias/tipos";
-import { ArrowLeft, Pause, Play } from "@/lib/ui/icons";
+import type { Cadencia, Passo } from "@/lib/cadencias/tipos";
+import { Check, Pause } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { AbaConfiguracoes } from "./AbaConfiguracoes";
 import { CanvasDoFluxo } from "./CanvasDoFluxo";
@@ -31,13 +34,34 @@ import { PainelDoPasso } from "./PainelDoPasso";
 
 type Aba = "fluxo" | "configuracoes" | "atividade";
 
+/**
+ * Número de cada passo como o protótipo conta: o caminho que a pessoa lê. Cada
+ * lado do ramo continua a partir do ramo (Sim: 4; Não: 4, 5), em vez de uma
+ * contagem única que daria 5 e 6 ao lado "Não".
+ */
+function numerarComoOPrototipo(passos: Passo[]): Map<string, number> {
+  const mapa = new Map<string, number>();
+  const visitar = (lista: Passo[], inicio: number) => {
+    lista.forEach((p, i) => {
+      const n = inicio + i;
+      mapa.set(p.id, n);
+      if (p.tipo === "ramo") {
+        visitar(p.sim, n + 1);
+        visitar(p.nao, n + 1);
+      }
+    });
+  };
+  visitar(passos, 1);
+  return mapa;
+}
+
 export function Construtor({ id }: { id: string }) {
   const t = useT();
   const { cadencia, salvar, carregando, mudandoStatus } = useCadencia(id);
   const [aba, setAba] = useState<Aba>("fluxo");
   const [selecionado, setSelecionado] = useState<string | null>(null);
 
-  const numeros = useMemo(() => numerarPassos(cadencia?.passos ?? []), [cadencia?.passos]);
+  const numeros = useMemo(() => numerarComoOPrototipo(cadencia?.passos ?? []), [cadencia?.passos]);
   const erros = useMemo(
     () => validarPassos(cadencia?.passos ?? []) as Map<string, string[]>,
     [cadencia?.passos],
@@ -84,57 +108,70 @@ export function Construtor({ id }: { id: string }) {
     { id: "atividade", rotulo: t("Inscrições e atividade") },
   ];
 
-  return (
-    // Altura presa à janela (menos a barra do app): só o canvas rola, e o zoom e
-    // as abas ficam sempre à vista, como no construtor da HubSpot.
-    <div
-      className="flex h-[calc(100dvh-8rem)] min-h-[560px] flex-col overflow-hidden rounded-md border border-border"
-      data-testid="construtor-cadencia"
-    >
-      <header className="flex flex-wrap items-center gap-3 border-b border-border bg-surface px-4 py-2.5 text-text">
-        <Link
-          href="/app/cadencias"
-          className="flex items-center gap-1.5 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <ArrowLeft size={16} aria-hidden /> {t("Cadências")}
-        </Link>
-        <span className="text-border" aria-hidden>
-          /
-        </span>
-        <input
-          aria-label={t("Nome da cadência")}
-          value={cadencia.nome}
-          disabled={somenteLeitura}
-          onChange={(e) => mudar({ nome: e.target.value })}
-          className="min-w-40 flex-1 rounded-sm bg-transparent px-1.5 py-1 text-sm font-semibold outline-hidden hover:bg-surface-elevated focus:bg-surface-elevated"
-          data-testid="nome-cadencia"
-        />
-        <span className="text-xs text-text-muted">
-          {t("A cadência está")}{" "}
-          <strong className={cn(ativa ? "text-success" : "text-text")}>
-            {ativa ? t("ATIVA") : cadencia.status === "pausada" ? t("PAUSADA") : t("DESATIVADA")}
-          </strong>
-        </span>
-        {ativa ? (
-          <Button
-            size="sm"
-            variant="secondary"
-            disabled={mudandoStatus}
-            onClick={async () => {
-              if (!(await mudar({ status: "pausada" }))) return;
-              toast(t("Cadência pausada. Nenhum e-mail novo sai até você ativar de novo."));
-            }}
-          >
-            <Pause size={14} aria-hidden className="mr-1.5" /> {t("Pausar")}
-          </Button>
-        ) : (
-          <Button size="sm" disabled={mudandoStatus} onClick={ativar} data-testid="ativar-cadencia">
-            <Play size={14} aria-hidden className="mr-1.5" /> {t("Revisar e ativar")}
-          </Button>
-        )}
-      </header>
+  const titulos = {
+    ativa: t("ATIVA"),
+    pausada: t("PAUSADA"),
+  } as Record<string, string>;
 
-      <nav className="flex items-center justify-center gap-1 border-b border-border bg-surface" role="tablist">
+  return (
+    // Protótipo `#/cadencias/c1` (K.page): voltar, título com as ações à direita,
+    // nome e estado em duas colunas, o aviso de "no ar", as abas sublinhadas e o
+    // fluxo numa coluna central. A página rola inteira, como as outras.
+    <div className="flex flex-col gap-6" data-testid="construtor-cadencia">
+      <VoltarPara href="/app/cadencias" rotulo={t("Cadências")} />
+      <CabecalhoDaTela
+        titulo={cadencia.nome || t("Cadência")}
+        acoes={
+          <>
+            <Button
+              variant="outline"
+              disabled={!ativa || mudandoStatus}
+              onClick={async () => {
+                if (!(await mudar({ status: "pausada" }))) return;
+                toast(t("Cadência pausada. Nenhum e-mail novo sai até você ativar de novo."));
+              }}
+              data-testid="pausar-cadencia"
+            >
+              <Pause aria-hidden /> {t("Pausar")}
+            </Button>
+            <Button
+              disabled={mudandoStatus}
+              onClick={ativa ? () => toast(t("A cadência já está ativa.")) : ativar}
+              data-testid="ativar-cadencia"
+            >
+              <Check aria-hidden /> {t("Revisar e ativar")}
+            </Button>
+          </>
+        }
+      />
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <label className="grid gap-1.5">
+          <span className="text-sm font-semibold">{t("Nome da cadência")}</span>
+          <Input
+            value={cadencia.nome}
+            readOnly={somenteLeitura}
+            onChange={(e) => mudar({ nome: e.target.value })}
+            data-testid="nome-cadencia"
+          />
+        </label>
+        <div className="grid content-start gap-1.5">
+          <span className="text-sm font-semibold">{t("A cadência está")}</span>
+          <div>
+            <Badge variant={ativa ? "success" : "neutral"} data-testid="estado-cadencia">
+              {titulos[cadencia.status] ?? t("DESATIVADA")}
+            </Badge>
+          </div>
+        </div>
+      </div>
+
+      {ativa && (
+        <Aviso tipo="info">
+          {t("A cadência está no ar. Para editar os passos ou as configurações, pause primeiro.")}
+        </Aviso>
+      )}
+
+      <nav className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]" role="tablist" aria-label={t("Seções da cadência")}>
         {abas.map((a) => (
           <button
             key={a.id}
@@ -143,10 +180,10 @@ export function Construtor({ id }: { id: string }) {
             aria-selected={aba === a.id}
             onClick={() => setAba(a.id)}
             className={cn(
-              "border-b-2 px-5 py-3 text-sm font-medium transition-colors",
+              "relative inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap transition-colors",
               aba === a.id
-                ? "border-accent text-text"
-                : "border-transparent text-text-muted hover:text-text",
+                ? "text-text after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-[2px] after:bg-ouro"
+                : "text-text-subtle hover:text-text",
             )}
           >
             {a.rotulo}
@@ -154,15 +191,10 @@ export function Construtor({ id }: { id: string }) {
         ))}
       </nav>
 
-      {ativa && aba !== "atividade" && (
-        <div className="border-b border-warning/30 bg-warning-bg px-4 py-2 text-center text-xs text-warning-fg">
-          {t("A cadência está no ar. Para editar os passos ou as configurações, pause primeiro.")}
-        </div>
-      )}
-
-      <div className="flex min-h-0 flex-1">
+      <div className="flex min-w-0 items-start gap-4">
         {aba === "fluxo" && (
           <>
+            <div className="min-w-0 flex-1">
             <CanvasDoFluxo
               passos={cadencia.passos}
               configuracao={cadencia.configuracao}
@@ -183,6 +215,7 @@ export function Construtor({ id }: { id: string }) {
                 if (selecionado === pid) setSelecionado(null);
               }}
             />
+            </div>
             {passoAberto && (
               <PainelDoPasso
                 key={passoAberto.id}
@@ -202,7 +235,7 @@ export function Construtor({ id }: { id: string }) {
           </>
         )}
         {aba === "configuracoes" && (
-          <div className="flex-1">
+          <div className="min-w-0 flex-1">
             <AbaConfiguracoes
               configuracao={cadencia.configuracao}
               somenteLeitura={somenteLeitura}
@@ -210,7 +243,11 @@ export function Construtor({ id }: { id: string }) {
             />
           </div>
         )}
-        {aba === "atividade" && <Atividade id={id} ativa={ativa} />}
+        {aba === "atividade" && (
+          <div className="min-w-0 flex-1">
+            <Atividade id={id} ativa={ativa} />
+          </div>
+        )}
       </div>
     </div>
   );

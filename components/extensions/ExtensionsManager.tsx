@@ -1019,7 +1019,7 @@ export function ExtensionsManager({
 
   return (
     <main
-      className="mx-auto flex w-full max-w-6xl flex-col gap-6 p-4 sm:p-6"
+      className="flex w-full flex-col gap-6"
       data-testid="extensions-manager"
     >
       {/* Cabeçalho do protótipo `#/extensoes` (título e subtítulo, sem o cartão
@@ -1124,32 +1124,20 @@ export function ExtensionsManager({
 
       {data ? (
         <>
-          {data.can_install ? (
-            <CatalogAdmission
-              file={catalogFile}
-              onFile={selectCatalogFile}
-              onSubmit={() => void admitCatalog()}
-              busy={emVoo.some((alvo) => alvo.startsWith("catalog:"))}
-              disabled={!mutationsReady}
-              error={catalogError}
-              blockedReason={mutationBlockedReason}
-            />
-          ) : null}
 
-          <Tabs defaultValue="installed" className="space-y-5">
+          <Tabs defaultValue="installed" className="space-y-6">
             <TabsList aria-label={t("Seções de extensões")}>
               <TabsTrigger value="installed">{t("Instaladas")}</TabsTrigger>
               <TabsTrigger value="catalog">{t("Catálogo")}</TabsTrigger>
             </TabsList>
 
-            <ExtensionFilterBar
-              query={query}
-              category={category}
-              onQueryChange={setQuery}
-              onCategoryChange={setCategory}
-            />
-
-            <TabsContent value="installed" className="space-y-3">
+            <TabsContent value="installed" className="space-y-6">
+              <ExtensionFilterBar
+                query={query}
+                category={category}
+                onQueryChange={setQuery}
+                onCategoryChange={setCategory}
+              />
               {filteredInstalled.length > 0 ? (
                 <div className="grid gap-4 lg:grid-cols-2">
                   {filteredInstalled.map((extension) => (
@@ -1208,7 +1196,25 @@ export function ExtensionsManager({
               )}
             </TabsContent>
 
-            <TabsContent value="catalog" className="space-y-3">
+            <TabsContent value="catalog" className="space-y-6">
+              {/* Protótipo: o cartão de admitir catálogo é o primeiro da aba Catálogo. */}
+              {data.can_install ? (
+                <CatalogAdmission
+                  file={catalogFile}
+                  onFile={selectCatalogFile}
+                  onSubmit={() => void admitCatalog()}
+                  busy={emVoo.some((alvo) => alvo.startsWith("catalog:"))}
+                  disabled={!mutationsReady}
+                  error={catalogError}
+                  blockedReason={mutationBlockedReason}
+                />
+              ) : null}
+              <ExtensionFilterBar
+                query={query}
+                category={category}
+                onQueryChange={setQuery}
+                onCategoryChange={setCategory}
+              />
               {filteredCatalog.length > 0 ? (
                 <div className="grid gap-4 lg:grid-cols-2">
                   {filteredCatalog.map(({ catalog, entry }) => {

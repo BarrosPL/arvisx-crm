@@ -42,8 +42,8 @@ function Contato({ c }: { c: ContatoDaLinha }) {
   const pessoal = usePessoal();
   return (
     <div className="min-w-0">
-      <div className="truncate font-medium">{pessoal(c.nome, t("Sem nome"))}</div>
-      <div className="truncate text-xs text-text-muted">
+      <div className="font-semibold">{pessoal(c.nome, t("Sem nome"))}</div>
+      <div className="truncate text-[13px] text-text-muted">
         {c.nome === undefined
           ? t("não foi possível ler agora")
           : [c.telefone, c.identidade].filter(Boolean).join(" · ") || t("não registrado")}
@@ -55,13 +55,14 @@ function Contato({ c }: { c: ContatoDaLinha }) {
 function Contador({ titulo, explicacao, c }: { titulo: string; explicacao: string; c: ContagemPorCanal }) {
   const t = useT();
   return (
-    <div className="rounded-lg border border-border bg-surface p-4" data-testid="operacao-contador">
-      <div className="text-sm font-semibold">{titulo}</div>
-      <div className="mt-1 text-3xl font-semibold tabular-nums">{c.total}</div>
-      <div className="mt-1 text-xs text-text-muted">
+    // Protótipo `#/operacao`: título, a explicação logo embaixo, o número e os canais.
+    <div className="rounded-lg border border-border bg-surface p-5" data-testid="operacao-contador">
+      <div className="text-[13px] font-semibold">{titulo}</div>
+      <p className="mt-0.5 text-[13px] text-text-muted">{explicacao}</p>
+      <div className="mt-1.5 text-xl font-bold tabular-nums">{c.total}</div>
+      <div className="mt-0.5 text-[13px] text-text-muted">
         WhatsApp {c.whatsapp} · Instagram {c.instagram} · {t("outros")} {c.outros}
       </div>
-      <p className="mt-2 text-xs text-text-muted">{explicacao}</p>
     </div>
   );
 }
@@ -70,7 +71,7 @@ function Secao({ titulo, quantidade, children, id }: { titulo: string; quantidad
   return (
     <section className="rounded-lg border border-border bg-surface" data-testid={`operacao-secao-${id}`}>
       <header className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h2 className="text-sm font-semibold">{titulo}</h2>
+        <h2 className="text-[13px] font-semibold">{titulo}</h2>
         <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs font-semibold text-text-muted">{quantidade}</span>
       </header>
       <div className="overflow-x-auto">{children}</div>
@@ -97,15 +98,15 @@ function TabelaDeConversas({
     <table className="w-full min-w-[56rem] text-sm">
       <thead className="text-left text-xs text-text-muted">
         <tr className="border-b border-border">
-          <th className="px-3 py-2 font-medium">{t("Contato")}</th>
-          <th className="px-3 py-2 font-medium">{t("Canal")}</th>
-          <th className="px-3 py-2 font-medium">{comProdutos ? t("Produtos") : t("Resumo")}</th>
-          <th className="px-3 py-2 font-medium">{t("Situação")}</th>
-          <th className="px-3 py-2 font-medium">{t("Próxima ação")}</th>
-          <th className="px-3 py-2 font-medium">{t("Responsável")}</th>
-          <th className="px-3 py-2 font-medium">{t("Última atividade")}</th>
-          <th className="px-3 py-2 font-medium">{t("Esperando")}</th>
-          <th className="px-3 py-2 font-medium" />
+          <th className="px-4 py-3 font-semibold">{t("Contato")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Canal")}</th>
+          <th className="px-4 py-3 font-semibold">{comProdutos ? t("Produtos") : t("Resumo")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Situação")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Próxima ação")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Responsável")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Última atividade")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Esperando")}</th>
+          <th className="px-4 py-3 font-semibold" />
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
@@ -113,14 +114,14 @@ function TabelaDeConversas({
           const espera = minutosDeEspera(l.esperando_desde, referencia);
           return (
             <tr key={l.conversation_id} className="align-top" data-testid="operacao-linha">
-              <td className="max-w-[14rem] px-3 py-2">
+              <td className="max-w-[14rem] px-4 py-3">
                 <Contato c={l.contato} />
               </td>
-              <td className="px-3 py-2">
+              <td className="px-4 py-3">
                 <div>{nomeDaRede(l.canal)}</div>
                 <div className="text-xs text-text-muted">{l.numero ?? nr}</div>
               </td>
-              <td className="max-w-[22rem] px-3 py-2">
+              <td className="max-w-[22rem] px-4 py-3">
                 {comProdutos && (
                   <div className="mb-1">
                     <div>
@@ -135,18 +136,18 @@ function TabelaDeConversas({
                     )}
                   </div>
                 )}
-                <p className="line-clamp-3 text-xs">
+                <p className="line-clamp-3">
                   {l.resumo_origem === "passagem" && <span className="font-semibold">{t("Passagem")}: </span>}
                   {pessoal(l.resumo)}
                 </p>
               </td>
-              <td className="px-3 py-2 text-xs">
+              <td className="px-4 py-3">
                 {l.comando && l.comando in ROTULO_DO_COMANDO
                   ? t(ROTULO_DO_COMANDO[l.comando as keyof typeof ROTULO_DO_COMANDO])
                   : (l.status ?? nr)}
                 {l.motivo_codigo && <div className="text-text-muted">{l.motivo_codigo}</div>}
               </td>
-              <td className="px-3 py-2 text-xs">
+              <td className="px-4 py-3">
                 {l.proxima_acao ? (
                   <>
                     <div>{pessoal(l.proxima_acao.titulo)}</div>
@@ -160,17 +161,17 @@ function TabelaDeConversas({
                   <span className="text-text-muted">{nr}</span>
                 )}
               </td>
-              <td className="px-3 py-2 text-xs">
+              <td className="px-4 py-3">
                 {l.responsavel_tipo === "ia" ? t("IA") : pessoal(l.responsavel)}
               </td>
-              <td className="px-3 py-2 text-xs tabular-nums">
+              <td className="px-4 py-3 tabular-nums">
                 {l.ultima_atividade_em ? horaCurtaNoFuso(l.ultima_atividade_em, fuso) : nr}
               </td>
-              <td className={`px-3 py-2 text-xs tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-red-500" : ""}`}>
+              <td className={`px-4 py-3 tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-red-500" : ""}`}>
                 {espera !== null ? duracaoCurta(espera) : "—"}
               </td>
-              <td className="px-3 py-2 text-xs">
-                <Link href={linkDaConversa(l.conversation_id)} className="text-primary underline-offset-2 hover:underline">
+              <td className="px-4 py-3">
+                <Link href={linkDaConversa(l.conversation_id)} className="whitespace-nowrap text-text underline underline-offset-2">
                   {t("Abrir conversa")}
                 </Link>
               </td>
@@ -192,33 +193,33 @@ function TabelaDeNegocios({ linhas, perdidos = false }: { linhas: LinhaDeNegocio
     <table className="w-full min-w-[48rem] text-sm">
       <thead className="text-left text-xs text-text-muted">
         <tr className="border-b border-border">
-          <th className="px-3 py-2 font-medium">{t("Negócio")}</th>
-          <th className="px-3 py-2 font-medium">{t("Contato")}</th>
-          <th className="px-3 py-2 font-medium">{t("Etapa")}</th>
-          <th className="px-3 py-2 font-medium">{t("Valor")}</th>
-          {perdidos && <th className="px-3 py-2 font-medium">{t("Motivo da perda")}</th>}
-          <th className="px-3 py-2 font-medium">{t("Responsável")}</th>
-          <th className="px-3 py-2 font-medium" />
+          <th className="px-4 py-3 font-semibold">{t("Negócio")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Contato")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Etapa")}</th>
+          <th className="px-4 py-3 font-semibold">{t("Valor")}</th>
+          {perdidos && <th className="px-4 py-3 font-semibold">{t("Motivo da perda")}</th>}
+          <th className="px-4 py-3 font-semibold">{t("Responsável")}</th>
+          <th className="px-4 py-3 font-semibold" />
         </tr>
       </thead>
       <tbody className="divide-y divide-border">
         {linhas.map((n) => (
           <tr key={n.lead_id} className="align-top">
-            <td className="max-w-[16rem] px-3 py-2">
+            <td className="max-w-[16rem] px-4 py-3">
               <Link href={`/app/leads/${n.lead_id}`} className="font-medium hover:underline">
                 {pessoal(n.titulo)}
               </Link>
             </td>
-            <td className="max-w-[14rem] px-3 py-2">
+            <td className="max-w-[14rem] px-4 py-3">
               <Contato c={n.contato} />
             </td>
-            <td className="px-3 py-2 text-xs">{n.etapa ?? nr}</td>
-            <td className="px-3 py-2 text-xs tabular-nums">{valorFormatado(n.valor_cents, n.moeda, idioma) ?? nr}</td>
-            {perdidos && <td className="px-3 py-2 text-xs">{pessoal(n.motivo_da_perda)}</td>}
-            <td className="px-3 py-2 text-xs">{pessoal(n.responsavel)}</td>
-            <td className="px-3 py-2 text-xs">
+            <td className="px-4 py-3">{n.etapa ?? nr}</td>
+            <td className="px-4 py-3 tabular-nums">{valorFormatado(n.valor_cents, n.moeda, idioma) ?? nr}</td>
+            {perdidos && <td className="px-4 py-3">{pessoal(n.motivo_da_perda)}</td>}
+            <td className="px-4 py-3">{pessoal(n.responsavel)}</td>
+            <td className="px-4 py-3">
               {n.conversation_id ? (
-                <Link href={linkDaConversa(n.conversation_id)} className="text-primary hover:underline">
+                <Link href={linkDaConversa(n.conversation_id)} className="whitespace-nowrap text-text underline underline-offset-2">
                   {t("Abrir conversa")}
                 </Link>
               ) : (
@@ -275,7 +276,7 @@ export function SecoesDaOperacao({
           {t("Não foi possível ler agora os nomes e resumos deste relatório. Os números e os links continuam valendo.")}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(272px,100%),1fr))] gap-3 lg:grid-cols-[repeat(auto-fill,272px)]">
         <Contador
           titulo={t("Conversas novas no dia")}
           explicacao={t("A primeira mensagem do cliente nesta conversa chegou neste dia.")}

@@ -40,8 +40,8 @@ export const TRIGGER_LABELS: Record<TriggerEvent, string> = {
   // automação). Criar já ganho/perdido ou já com dono NÃO emite: o trigger
   // retorna cedo no INSERT. A frase diz o DESFECHO, que é
   // o que quem integra escuta — não o botão que a pessoa apertou.
-  "lead.won": "Quando um negócio for ganho",
-  "lead.lost": "Quando um negócio for perdido",
+  "lead.won": "Quando um lead for ganho",
+  "lead.lost": "Quando um lead for perdido",
   "lead.reopened": "Quando um lead encerrado for reaberto",
   "lead.assigned": "Quando o responsável do lead mudar",
   "message.received": "Quando chegar mensagem no WhatsApp",

@@ -24,6 +24,7 @@ import { deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
 
+import { configuracaoPadrao } from "../lib/cadencias/exemplos";
 import { anunciarDestino, credenciaisSupabaseDeTeste } from "./lib/env-de-teste";
 
 /** O atendente de voz das fotos (id fixo: a rota do editor de voz é fixa). */
@@ -1188,20 +1189,215 @@ async function main(): Promise<void> {
   });
 
   await passo("cadências", async () => {
+    // Passos no formato de `lib/cadencias/tipos.ts` (o construtor de
+    // `/app/cadencias/:id` quebra com outro formato), na árvore do protótipo
+    // `#/cadencias/c1`: e-mail, espera, ramo "abriu" com tarefa / e-mail + WhatsApp.
     const passos = [
-      { dia: 0, assunto: "Obrigado pelo contato" },
-      { dia: 3, assunto: "Conseguiu ver a proposta?" },
-      { dia: 7, assunto: "Ainda posso ajudar?" },
+      { id: "p1", tipo: "email", assunto: "{{primeiro_nome}}, uma ideia para você", corpo: "Oi {{primeiro_nome}}, tudo bem?", mesmaConversa: false },
+      { id: "p2", tipo: "espera", diasUteis: 3 },
+      {
+        id: "p3",
+        tipo: "ramo",
+        condicao: { tipo: "abriu", vezes: 1, dentroDeDias: 4 },
+        sim: [{ id: "p4", tipo: "tarefa", titulo: "Ligar para o lead", prazoDias: 1 }],
+        nao: [
+          { id: "p5", tipo: "email", assunto: "", corpo: "Só para não se perder: {{primeiro_nome}}, faz sentido conversarmos?", mesmaConversa: true },
+          { id: "p6", tipo: "whatsapp", mensagem: "Oi {{primeiro_nome}}, ..." },
+        ],
+      },
     ];
+    // A primeira inserida é a que a foto do detalhe abre: a do protótipo, ativa.
     for (const [nome, status] of [
+      ["Papel e celulose — primeira abordagem", "ativa"],
       ["Boas-vindas", "rascunho"],
       ["Retorno de proposta", "pausada"],
     ] as const) {
       await q(
-        `insert into email_cadences (organization_id, name, status, passos, created_by) values ($1, $2, $3, $4, $5)`,
-        [org, nome, status, JSON.stringify(status === "rascunho" ? [] : passos), dono],
+        `insert into email_cadences (organization_id, name, status, passos, configuracao, created_by) values ($1, $2, $3, $4, $5, $6)`,
+        [org, nome, status, JSON.stringify(status === "rascunho" ? [] : passos), JSON.stringify(configuracaoPadrao()), dono],
       );
     }
+  });
+
+  // Frente operação (22/12): a tabela de `/app/automacoes` (protótipo
+  // `#/webhooks/automacoes`) só aparece com regras; sem elas a foto mostra o vazio.
+  await passo("automações", async () => {
+    const regras: Array<[string, string, boolean, Array<{ type: string; config: Record<string, unknown> }>]> = [
+      ["Boas-vindas a quem chega pelo formulário", "lead.created", true, [
+        { type: "send_whatsapp_message", config: { text: "Olá! Recebemos seu contato." } },
+        { type: "add_tag", config: { tag: "formulario" } },
+      ]],
+      ["Negócio ganho vira tarefa de pós-venda", "lead.won", true, [
+        { type: "create_task", config: { title: "Ligar para o cliente" } },
+        { type: "add_tag", config: { tag: "cliente" } },
+        { type: "notify_team", config: { text: "Negócio ganho" } },
+      ]],
+      ["Mensagem não entregue avisa a equipe", "message.failed", false, [
+        { type: "notify_team", config: { text: "Mensagem não entregue" } },
+      ]],
+      ["Lead parado lembra o responsável", "lead.stage_stale", false, [
+        { type: "create_task", config: { title: "Retomar o contato" } },
+        { type: "notify_team", config: { text: "Lead parado" } },
+      ]],
+    ];
+    for (const [nome, gatilho, ativa, acoes] of regras) {
+      await q(
+        `insert into automation_rules (organization_id, name, trigger_event, actions, is_active, created_by_user_id)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [org, nome, gatilho, JSON.stringify(acoes), ativa, dono],
+      );
+    }
+  });
+
+  // Cold call: o funil marcado em `settings.cold_call` (o mesmo que o botão
+  // "Criar funil de cold call" cria) e quatro leads na fila, para a foto de
+  // `/app/cold-call` (protótipo `#/cold-call`) não ficar no estado sem funil.
+  await passo("cold call", async () => {
+    const etapasDoColdCall = [
+      ["Na fila", "na-fila", false, false],
+      ["Não atendeu", "nao-atendeu", false, false],
+      ["Caixa postal", "caixa-postal", false, false],
+      ["Follow-up", "follow-up", false, false],
+      ["Reunião pedida", "reuniao-pedida", false, false],
+      ["Ganho", "ganho", true, false],
+      ["Perdido", "perdido", false, true],
+    ] as const;
+    const [p] = await q(
+      `insert into crm_pipelines (organization_id, name, slug, is_default, position, settings)
+       values ($1, 'Cold Call', 'fotos-cold-call', false, 900, $2) returning id`,
+      [org, JSON.stringify({ cold_call: { ativo: true, roteiro: "Apresente-se, confirme se fala com a pessoa certa e pergunte se pode tomar dois minutos." } })],
+    );
+    const ids: Record<string, string> = {};
+    for (const [i, [nome, slug, ganho, perdido]] of etapasDoColdCall.entries()) {
+      const [s] = await q(
+        `insert into crm_stages (organization_id, pipeline_id, name, slug, position, is_won, is_lost) values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+        [org, p!.id, nome, slug, (i + 1) * 1000, ganho, perdido],
+      );
+      ids[slug] = s!.id;
+    }
+    const fila: Array<[number, string, string]> = [
+      [2, "na-fila", "Ligação de apresentação"],
+      [3, "nao-atendeu", "Ligação de apresentação"],
+      [4, "reuniao-pedida", "Ligação de apresentação"],
+      [5, "caixa-postal", "Ligação de apresentação"],
+    ];
+    for (const [i, [c, etapa, titulo]] of fila.entries()) {
+      if (!contatos[c]) continue;
+      await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, owner_user_id, position_in_stage, created_at, created_by_user_id)
+         values ($1, $2, $3, $4, $5, 'open', $6, $7, $8, $9)`,
+        [org, p!.id, ids[etapa], contatos[c], titulo, dono, 1000 + i * 10, iso((i + 1) * DIA), dono],
+      );
+    }
+  });
+
+  // Fontes de webhook: a grade de `/app/automacoes/webhooks` (protótipo `#/webhooks`).
+  await passo("fontes de webhook", async () => {
+    if (!funil || !etapas[0]) throw new Error("sem funil");
+    const fontes: Array<[string, boolean, string | null]> = [
+      ["Formulário do site", true, iso(2 * HORA)],
+      ["Página de inscrição", false, iso(13 * DIA)],
+      ["Formulário de anúncio", true, null],
+    ];
+    for (const [i, [nome, ativa, ultimo]] of fontes.entries()) {
+      await q(
+        `insert into webhook_sources (organization_id, name, path_token, default_pipeline_id, default_stage_id, is_active, last_received_at, created_by_user_id)
+         values ($1, $2, $3, $4, $5, $6, $7, $8)`,
+        [org, nome, `fotos-fonte-${i}-${org.slice(0, 8)}`, funil, etapas[0], ativa, ultimo, dono],
+      );
+    }
+  });
+
+  // Chamadas (voz SIP): a lista de `/app/calls` (protótipo `#/chamadas`). Só o
+  // banco das fotos: a linha nasce como o histórico de uma ligação já encerrada.
+  await passo("chamadas", async () => {
+    const chamadas: Array<[number | null, string, "outbound" | "inbound", string, string | null, string, number | null, number]> = [
+      [0, "+5511987650101", "outbound", "ended", "user_ended", "ai", 252_000, 2 * HORA],
+      [null, "+554130309988", "inbound", "ended", "timeout", "ai", null, 6 * HORA],
+      [2, "+5531987650103", "outbound", "ended", "busy", "ai", 0, DIA + 3 * HORA],
+      [3, "+5541987650104", "inbound", "ended", "user_ended", "human", 167_000, DIA + 9 * HORA],
+      [4, "+5551987650105", "outbound", "ended", "failed", "ai", null, 2 * DIA + 4 * HORA],
+    ];
+    for (const [c, tel, direcao, status, motivo, quem, duracao, atras] of chamadas) {
+      const atendida = motivo === "user_ended";
+      await q(
+        `insert into voice_calls (organization_id, provider, direction, status, end_reason, peer_phone, contact_id, handled_by, started_at, answered_at, ended_at, duration_ms, created_by)
+         values ($1, 'sip', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        [
+          org,
+          direcao,
+          status,
+          motivo,
+          tel,
+          c === null ? null : (contatos[c] ?? null),
+          quem,
+          iso(atras),
+          atendida ? iso(atras - 5_000) : null,
+          iso(atras - (duracao ?? 0) - 5_000),
+          duracao,
+          dono,
+        ],
+      );
+    }
+  });
+
+  // Honorários: um contrato fixo + êxito com 6 parcelas, 2 pagas, para a tabela
+  // e o cartão de parcelas de `/app/honorarios` (protótipo `#/honorarios`).
+  await passo("honorários", async () => {
+    // Negócio próprio (no fim da primeira etapa), para o nome do
+    // contrato não mexer no título dos negócios que as outras telas fotografam.
+    let lead: string | null = null;
+    if (funil && etapas[0]) {
+      const [l] = await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, owner_user_id, position_in_stage, created_at, created_by_user_id)
+         values ($1, $2, $3, $4, 'Consultoria Horizonte', 'open', $5, 99999, $6, $5) returning id`,
+        [org, funil, etapas[0], contatos[6] ?? null, dono, iso(40 * DIA)],
+      );
+      lead = l?.id ?? null;
+    }
+    const [c] = await q(
+      `insert into honorarios_contratos (organization_id, lead_id, modelo, valor_fixo_cents, percentual_exito)
+       values ($1, $2, 'misto', 600000, 10) returning id`,
+      [org, lead],
+    );
+    for (let n = 1; n <= 6; n++) {
+      const venc = new Date(Date.now() + (n - 3) * 30 * DIA);
+      await q(
+        `insert into honorarios_parcelas (organization_id, contrato_id, numero, vencimento, valor_cents, status)
+         values ($1, $2, $3, $4, 100000, $5)`,
+        [org, c!.id, n, venc.toISOString().slice(0, 10), n <= 2 ? "pago" : "pendente"],
+      );
+    }
+  });
+
+  // Conexões com banco externo: a lista de `/app/integracao-dados` (protótipo
+  // `#/integracao-dados`). A senha é lixo cifrado de propósito: a tela não a lê,
+  // e "Testar" no banco das fotos não alcança host nenhum.
+  await passo("conexões de dados externos", async () => {
+    const lixo = (n: number) => Buffer.alloc(n, 7);
+    await q(
+      `insert into external_db_connections (organization_id, label, host, port, database_name, username, password_encrypted, password_iv, password_tag, ssl_mode, db_type, source_mode, sources, last_tested_at, last_test_ok, last_test_aviso, created_by)
+       values ($1, 'ERP Marcenaria', 'erp.casalume.local', 5432, 'producao', 'crm_leitura', $2, $3, $4, 'require', 'postgres', 'list', $5::jsonb, $6, true, $7, $8)`,
+      [
+        org,
+        lixo(32),
+        lixo(12),
+        lixo(16),
+        JSON.stringify([
+          { schema: "public", tabela: "pedidos", colunas: null, descricao: "" },
+          { schema: "public", tabela: "clientes", colunas: null, descricao: "" },
+          { schema: "public", tabela: "produtos", colunas: null, descricao: "" },
+        ]),
+        iso(3 * HORA),
+        "Este usuário lê o banco inteiro. Libere só as tabelas e views que o assistente deve ver.",
+        dono,
+      ],
+    );
+    await q(
+      `insert into external_db_connections (organization_id, label, host, port, database_name, username, password_encrypted, password_iv, password_tag, ssl_mode, db_type, source_mode, sources, created_by)
+       values ($1, 'WordPress do site', 'db.casalume.com.br', 3306, 'wp_site', 'crm_leitura', $2, $3, $4, 'require', 'mysql', 'list', '[]'::jsonb, $5)`,
+      [org, lixo(32), lixo(12), lixo(16), dono],
+    );
   });
 
   await passo("empresas e pessoas", async () => {
@@ -1356,20 +1552,28 @@ async function main(): Promise<void> {
   });
 
   await passo("importações", async () => {
-    const lotes: Array<[string, string, string, number, number, number]> = [
-      ["clientes-2026.csv", "contacts", "completed", 120, 116, 4],
-      ["empresas-parceiras.csv", "companies_people", "completed", 45, 43, 2],
+    // Linhas com empresa, erro e dono (protótipo `#/importacoes/i1`: Linha ·
+    // Empresa · Status · Erro · De quem é).
+    const lotes: Array<[string, string, string, number, number, number, number]> = [
+      ["clientes-2026.csv", "contacts", "completed", 120, 116, 1, 3],
+      ["empresas-parceiras.csv", "companies_people", "completed", 45, 43, 1, 1],
     ];
-    for (const [arquivo, tipo, status, total, ok, ruim] of lotes) {
+    const linhas: Array<[number, string, string, string | null, boolean]> = [
+      [14, "Lume Arquitetura", "conflict", "Já cadastrado como Lume Arquitetura Ltda", true],
+      [88, "Casa Bela", "failed", "Telefone inválido", false],
+      [90, "Studio Marcenaria", "success", null, false],
+      [91, "Ateliê Pinho", "success", null, false],
+    ];
+    for (const [arquivo, tipo, status, total, ok, conflito, ruim] of lotes) {
       const [b] = await q(
-        `insert into import_batches (organization_id, kind, filename, status, total_rows, processed_rows, successful_rows, failed_rows, created_by, completed_at)
-         values ($1, $2, $3, $4, $5, $5, $6, $7, $8, now() - interval '1 day') returning id`,
-        [org, tipo, arquivo, status, total, ok, ruim, dono],
+        `insert into import_batches (organization_id, kind, filename, status, total_rows, processed_rows, successful_rows, conflict_rows, failed_rows, created_by, completed_at)
+         values ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, now() - interval '1 day') returning id`,
+        [org, tipo, arquivo, status, total, ok, conflito, ruim, dono],
       );
-      for (let i = 1; i <= 5; i++) {
+      for (const [n, empresa, st, erro, comDono] of linhas) {
         await q(
-          `insert into import_rows (organization_id, batch_id, row_number, status) values ($1, $2, $3, $4)`,
-          [org, b!.id, i, i === 4 ? "failed" : "success"],
+          `insert into import_rows (organization_id, batch_id, row_number, status, error, normalized_data) values ($1, $2, $3, $4, $5, $6)`,
+          [org, b!.id, n, st, erro, JSON.stringify({ company_name: empresa, ...(comDono ? { dono_id: dono } : {}) })],
         );
       }
     }

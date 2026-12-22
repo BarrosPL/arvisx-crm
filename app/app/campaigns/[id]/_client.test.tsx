@@ -252,30 +252,31 @@ describe("detalhe da campanha de e-mail (sem número)", () => {
     render(<DetalheDaCampanha id="c1" />);
 
     expect(screen.getByText("Newsletter de novembro")).toBeInTheDocument();
-    expect(screen.getByText("Progresso")).toBeInTheDocument();
+    expect(screen.getByText("Progresso do envio")).toBeInTheDocument();
     expect(screen.queryByTestId("o-que-segura")).toBeNull();
   });
 });
 
 describe("detalhe da campanha de e-mail: o assunto na tela", () => {
-  it("mostra 'Assunto: <email_subject>' com o dado que a rota devolve", async () => {
+  it("mostra o Assunto (par rótulo/valor do protótipo) com o dado que a rota devolve", async () => {
     vi.clearAllMocks();
     await carregarPelaRota();
     render(<DetalheDaCampanha id={CAMPANHA} />);
     const assunto = await screen.findByText(new RegExp(ASSUNTO));
-    expect(assunto.textContent).toBe(`Assunto: ${ASSUNTO}`);
+    expect(assunto.textContent).toBe(ASSUNTO);
+    expect(assunto.previousElementSibling?.textContent).toBe("Assunto");
     // O corpo continua ao lado: assunto não substitui mensagem.
     expect(screen.getByText(/Passando para contar as novidades/)).toBeTruthy();
   });
 
-  it("campanha de WhatsApp não inventa assunto na tela", async () => {
+  it("campanha de WhatsApp não inventa assunto: o campo fica com travessão", async () => {
     vi.clearAllMocks();
     LINHA.email_subject = null;
     LINHA.message_mode = "text";
     await carregarPelaRota();
     render(<DetalheDaCampanha id={CAMPANHA} />);
     await screen.findByText(/Passando para contar as novidades/);
-    expect(screen.queryByText(/^Assunto/)).toBeNull();
+    expect(screen.getByText("Assunto").nextElementSibling?.textContent).toBe("—");
     LINHA.email_subject = ASSUNTO;
     LINHA.message_mode = "email";
   });

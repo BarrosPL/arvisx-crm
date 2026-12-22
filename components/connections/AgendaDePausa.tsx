@@ -25,6 +25,7 @@
  * a linha de aviso abaixo da tela promete — e o que `canal-pausado.test.ts` +
  * o cron de retomada garantem nos dois lados.
  */
+import { Clock } from "@/lib/ui/icons";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -171,6 +172,7 @@ export function AgendaDePausa({ canais }: { canais: CanalDaLista[] }) {
     <Dialog open={aberto} onOpenChange={setAberto}>
       <DialogTrigger asChild>
         <Button variant="outline" size="sm">
+          <Clock size={14} aria-hidden />
           {t("Agendar pausa")}
         </Button>
       </DialogTrigger>

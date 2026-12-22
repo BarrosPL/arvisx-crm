@@ -3,7 +3,10 @@
 import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { UploadSimple } from "@/lib/ui/icons";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -90,6 +93,7 @@ export function ImportsListClient() {
   const [message, setMessage] = useState<string | null>(null);
   // A23: a prévia vem ANTES de gravar. `null` = ainda não conferiu o arquivo.
   const [previa, setPrevia] = useState<Previa | null>(null);
+  const [importarAberto, setImportarAberto] = useState(false);
 
   const load = useCallback(async () => {
     const res = await fetch("/api/v1/imports");
@@ -159,16 +163,30 @@ export function ImportsListClient() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
+    <div className="flex flex-col gap-6">
       <CabecalhoDaTela
         titulo={t("Importações")}
         subtitulo={t("Empresas, pessoas e contatos em lote (CSV/XLSX)")}
+        acoes={
+          <Button onClick={() => setImportarAberto(true)} data-testid="importar-arquivo">
+            <UploadSimple aria-hidden />
+            {t("Importar arquivo")}
+          </Button>
+        }
       />
 
-      <Card className="flex flex-wrap items-end gap-3 p-4">
+      {/* `importacao-nova` do protótipo: a escolha do arquivo, a conferência e
+          o dono da carteira numa gaveta, aberta por "Importar arquivo". */}
+      <Sheet open={importarAberto} onOpenChange={setImportarAberto}>
+        <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{t("Importar arquivo")}</SheetTitle>
+          </SheetHeader>
+      <div className="grid gap-3">
         <div className="grid gap-1.5">
-          <label className="text-sm font-medium">{t("Arquivo")}</label>
+          <label className="text-[13px] font-semibold" htmlFor="arquivo-da-importacao">{t("Arquivo")}</label>
           <Input
+            id="arquivo-da-importacao"
             type="file"
             accept=".csv,.xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv"
             onChange={(e) => {
@@ -176,12 +194,17 @@ export function ImportsListClient() {
               setPrevia(null); // outro arquivo, outra conferência
             }}
           />
+          <p className="text-[13px] text-text-subtle">
+            {t("CSV ou XLSX com empresa, CNPJ, pessoa, cargo, telefone e e-mail.")}
+          </p>
         </div>
-        <Button disabled={!file || uploading} onClick={() => void enviar("previa")} data-testid="conferir-importacao">
-          {uploading && !previa ? t("Conferindo…") : t("Conferir arquivo")}
-        </Button>
-        {message ? <p className="w-full text-sm text-muted-foreground">{message}</p> : null}
-      </Card>
+        <div>
+          <Button size="sm" variant="outline" disabled={!file || uploading} onClick={() => void enviar("previa")} data-testid="conferir-importacao">
+            {uploading && !previa ? t("Conferindo…") : t("Conferir arquivo")}
+          </Button>
+        </div>
+        {message ? <p className="w-full text-[13px] text-text-subtle">{message}</p> : null}
+      </div>
 
       {/* A23: a prévia antes de gravar. Só duas saídas — importar as novas, ou baixar o resto. */}
       {previa ? (
@@ -249,6 +272,11 @@ export function ImportsListClient() {
           </p>
         </Card>
       ) : null}
+        </SheetContent>
+      </Sheet>
+
+      {/* A mensagem do último envio também fica na tela, com a gaveta fechada. */}
+      {message && !importarAberto ? <p className="text-[13px] text-text-subtle">{message}</p> : null}
 
       <Card className="overflow-hidden">
         <Table>
@@ -256,10 +284,10 @@ export function ImportsListClient() {
             <TableRow>
               <TableHead>{t("Arquivo")}</TableHead>
               <TableHead>{t("Status")}</TableHead>
-              <TableHead>{t("Linhas")}</TableHead>
-              <TableHead>{t("Sucesso")}</TableHead>
-              <TableHead>{t("Conflitos")}</TableHead>
-              <TableHead>{t("Falhas")}</TableHead>
+              <TableHead className="text-right">{t("Linhas")}</TableHead>
+              <TableHead className="text-right">{t("Sucesso")}</TableHead>
+              <TableHead className="text-right">{t("Conflitos")}</TableHead>
+              <TableHead className="text-right">{t("Falhas")}</TableHead>
               <TableHead>{t("Data")}</TableHead>
             </TableRow>
           </TableHeader>
@@ -274,18 +302,18 @@ export function ImportsListClient() {
               rows.map((b) => (
                 <TableRow key={b.id}>
                   <TableCell>
-                    <Link className="hover:underline" href={`/app/imports/${b.id}`}>
+                    <Link className="font-semibold hover:underline" href={`/app/imports/${b.id}`}>
                       {b.filename}
                     </Link>
                   </TableCell>
-                  <TableCell>{b.status}</TableCell>
-                  <TableCell>{b.total_rows}</TableCell>
-                  <TableCell>{b.successful_rows}</TableCell>
-                  <TableCell>{b.conflict_rows}</TableCell>
-                  <TableCell>{b.failed_rows}</TableCell>
-                  <TableCell className="text-xs">
-                    {new Date(b.created_at).toLocaleString()}
+                  <TableCell>
+                    <EstadoDoLote status={b.status} />
                   </TableCell>
+                  <TableCell className="text-right tabular-nums">{b.total_rows}</TableCell>
+                  <TableCell className="text-right tabular-nums">{b.successful_rows}</TableCell>
+                  <TableCell className="text-right tabular-nums">{b.conflict_rows}</TableCell>
+                  <TableCell className="text-right tabular-nums">{b.failed_rows}</TableCell>
+                  <TableCell>{diaDoLote(b.created_at, t)}</TableCell>
                 </TableRow>
               ))
             )}
@@ -294,4 +322,21 @@ export function ImportsListClient() {
       </Card>
     </div>
   );
+}
+
+/** O estado do lote como etiqueta (protótipo `#/importacoes`): o que o banco guarda, em palavra. */
+function EstadoDoLote({ status }: { status: string }) {
+  const t = useT();
+  if (status === "completed") return <Badge variant="success">{t("Lote processado")}</Badge>;
+  if (status === "processing" || status === "pending") return <Badge variant="info">{t("Processando")}</Badge>;
+  if (status === "failed") return <Badge variant="error">{t("Falhou")}</Badge>;
+  return <Badge variant="neutral">{status}</Badge>;
+}
+
+/** "hoje" ou o dia e o mês, como a coluna Data do protótipo. */
+function diaDoLote(iso: string, t: (s: string) => string): string {
+  const d = new Date(iso);
+  const hoje = new Date();
+  if (d.toDateString() === hoje.toDateString()) return t("hoje");
+  return d.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" });
 }

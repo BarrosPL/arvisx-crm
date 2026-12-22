@@ -113,7 +113,7 @@ export function CapturasTab() {
   return (
     <div className="space-y-4 pt-4">
       <Card className="p-4">
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-5">
+        <div className="grid grid-cols-1 gap-3 lg:grid-cols-5">
           <div className="space-y-1">
             <label className="block text-xs text-muted-foreground" htmlFor="captura-busca">
               {t("Nome, telefone ou e-mail")}

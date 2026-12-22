@@ -1,6 +1,11 @@
 import type { Metadata } from "next";
 import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
+import { Plus } from "@/lib/ui/icons";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -38,7 +43,7 @@ export default async function ConnectionsPage() {
   const chatLigado = await chatNoSiteLigado(createAdminClient(), activeOrg.orgId);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Ordem do protótipo `#/conexoes`: cabeçalho, o roteiro guiado e as abas. */}
       <CabecalhoDaTela
         titulo={traduzir("Conexões", idioma)}
@@ -46,6 +51,19 @@ export default async function ConnectionsPage() {
           "Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um.",
           idioma,
         )}
+        acoes={
+          // "Adicionar canal" (protótipo `#/conexoes`): abre a escolha do tipo
+          // de canal, que leva ao fluxo que cada aba já tem.
+          <>
+            {/* O "Configurar" da área Conexões (casca, `reorg.js`). */}
+            <BotaoConfigurarDaArea area="conexoes" />
+            <Button asChild>
+              <Link href="/app/connections/nova">
+                <Plus aria-hidden /> {traduzir("Adicionar canal", idioma)}
+              </Link>
+            </Button>
+          </>
+        }
       />
       {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
       <BlocoDoGuia segmento="connect-whatsapp" />

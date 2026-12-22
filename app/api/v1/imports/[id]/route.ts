@@ -1,5 +1,6 @@
 import { type NextRequest } from "next/server";
 
+import { nomesDosAtendentes } from "@/lib/users/nome-do-atendente";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import {
   fail,
@@ -60,7 +61,27 @@ export async function GET(req: NextRequest, { params }: Ctx): Promise<Response> 
     if (statusFilter) rowsQ = rowsQ.eq("status", statusFilter);
 
     const { data: rows } = await rowsQ;
-    return ok({ batch, rows: rows ?? [] }, { requestId });
+    const linhas = (rows ?? []) as Array<Record<string, unknown>>;
+    // "De quem é" (protótipo `#/importacoes/i1`): o nome do dono do que já
+    // existe, gravado na linha em conflito. Falhar aqui só deixa a coluna vazia.
+    const donos = [
+      ...new Set(
+        linhas
+          .map((r) => (r.normalized_data as { dono_id?: unknown } | null)?.dono_id)
+          .filter((x): x is string => typeof x === "string"),
+      ),
+    ];
+    let nomeDoDono = new Map<string, string | null>();
+    try {
+      nomeDoDono = await nomesDosAtendentes(authz.organizationId, donos);
+    } catch {
+      /* coluna fica vazia */
+    }
+    const comDono = linhas.map((r) => {
+      const dono = (r.normalized_data as { dono_id?: unknown } | null)?.dono_id;
+      return { ...r, dono_nome: typeof dono === "string" ? (nomeDoDono.get(dono) ?? null) : null };
+    });
+    return ok({ batch, rows: comDono }, { requestId });
   } catch (e) {
     return handleRouteError(e, requestId);
   }

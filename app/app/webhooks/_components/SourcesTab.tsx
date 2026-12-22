@@ -7,8 +7,9 @@ import * as React from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
+import { BolinhaDaEtiqueta } from "@/components/ui/kit-do-prototipo";
 import { Button } from "@/components/ui/button";
-import { CartaoDaTela, GradeDeItens, ItemDaGrade } from "@/components/operacao/kit";
+import { CartaoDoKit, GradeDeItens, ItemDaGrade } from "@/components/operacao/kit";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LinkIcon, Plus } from "@/lib/ui/icons";
 import { SeloDeAutoria } from "@/components/operacao/SeloDeAutoria";
@@ -48,9 +49,9 @@ export function SourcesTab() {
     // ação principal, alinhado à esquerda como os outros cartões.
     return (
       <div className="pt-4">
-        <CartaoDaTela titulo={t("Conecte sua landing page em 2 minutos")}>
+        <CartaoDoKit titulo={t("Conecte sua landing page em 2 minutos")}>
           <div className="grid gap-4">
-            <ol className="grid gap-1 text-sm">
+            <ol className="grid gap-1 text-[13px]">
               <li>{t("1. Crie uma fonte e diga em qual funil o contato entra.")}</li>
               <li>{t("2. Copie o endereço ou o formulário pronto.")}</li>
               <li>{t("3. Cole no seu site — cada envio vira um lead aqui dentro.")}</li>
@@ -61,7 +62,7 @@ export function SourcesTab() {
               </Button>
             </div>
           </div>
-        </CartaoDaTela>
+        </CartaoDoKit>
         <CreateSourceDialog
           open={createOpen}
           onOpenChange={setCreateOpen}
@@ -75,7 +76,7 @@ export function SourcesTab() {
   }
 
   return (
-    <div className="space-y-4 pt-4">
+    <div className="space-y-6">
       <div className="flex sm:justify-end">
         <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
           <Plus /> {t("Nova fonte")}
@@ -107,6 +108,7 @@ export function SourcesTab() {
             subtitulo={lastReceivedLabel(s.last_received_at, t, localeDaData)}
             etiquetas={
               <Badge variant={s.is_active ? "success" : "neutral"}>
+                <BolinhaDaEtiqueta />
                 {s.is_active ? t("Ativa") : t("Pausada")}
               </Badge>
             }

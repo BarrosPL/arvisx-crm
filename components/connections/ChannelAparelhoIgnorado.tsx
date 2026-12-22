@@ -1,5 +1,6 @@
 "use client";
 
+import { Phone } from "@/lib/ui/icons";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -39,9 +40,10 @@ export function ChannelAparelhoIgnorado({ channelId }: { channelId: string }) {
   });
   const n = query.data?.data?.ignorar?.length;
   return (
-    <div className="flex flex-col items-start gap-2">
+    // Protótipo `#/conexoes`: seção própria do cartão (fio em cima).
+    <div className="flex flex-col items-start gap-2 border-t border-border pt-3">
       {n !== undefined && (
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-text-subtle">
           {n === 0
             ? t("Nenhuma mensagem do celular é ignorada pela IA.")
             : n === 1
@@ -57,6 +59,7 @@ export function ChannelAparelhoIgnorado({ channelId }: { channelId: string }) {
           void query.refetch();
         }}
       >
+        <Phone aria-hidden />
         {t("Mensagens do celular a ignorar")}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>

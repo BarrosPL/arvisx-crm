@@ -819,9 +819,9 @@ describe("voz e vocabulário à vista (issue #4360)", () => {
     expect(
       await screen.findByRole("heading", { name: "Voz e vocabulário" }),
     ).toBeVisible();
-    // A chave da busca continua atrás do botão: o card da voz saiu de lá, o
-    // painel inteiro não.
-    expect(screen.queryByLabelText("Chave da Apify")).toBeNull();
+    // Protótipo `#/prospeccao`: "Configurar busca" virou cartão sempre aberto,
+    // então a chave também está à vista.
+    expect(screen.getByLabelText("Chave da Apify")).toBeVisible();
   });
 
   it("salva pelo MESMO PATCH por organização (sem endpoint novo)", async () => {

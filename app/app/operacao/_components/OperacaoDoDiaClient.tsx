@@ -1,6 +1,8 @@
 "use client";
 import { useState } from "react";
 import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
 import { useQuery } from "@tanstack/react-query";
 
 import { SecoesDaOperacao } from "@/components/operacao/SecoesDaOperacao";
@@ -49,8 +51,8 @@ export function OperacaoDoDiaClient({
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center gap-2">
         <label className="flex items-center gap-2 text-sm">
           <span>{t("Dia")}</span>
           <input
@@ -58,16 +60,14 @@ export function OperacaoDoDiaClient({
             value={dia}
             max={hoje}
             onChange={(e) => e.target.value && e.target.value <= hoje && setDia(e.target.value)}
-            className="h-9 rounded-md border border-border bg-background px-3 text-sm"
+            className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm"
             data-testid="operacao-dia"
           />
         </label>
-        {dia !== hoje && (
-          <button type="button" onClick={() => setDia(hoje)} className="h-9 rounded-md border border-border px-3 text-sm">
-            {t("Hoje")}
-          </button>
-        )}
-        <span className="text-xs text-text-muted" data-testid="operacao-atualizado">
+        <Button type="button" variant="outline" size="sm" onClick={() => setDia(hoje)}>
+          {t("Hoje")}
+        </Button>
+        <span className="text-[13px] text-text-muted" data-testid="operacao-atualizado">
           {operacao
             ? `${t("Atualizado às")} ${horaCurtaNoFuso(operacao.lido_em, operacao.fuso)} (${operacao.fuso})`
             : t("Carregando…")}
@@ -75,18 +75,12 @@ export function OperacaoDoDiaClient({
         <div className="ml-auto flex flex-wrap items-center gap-2">
           {podeGerar && (
             <>
-              <button
-                type="button"
-                onClick={gerar}
-                disabled={gerando}
-                className="h-9 rounded-md bg-primary px-3 text-sm font-medium text-primary-foreground disabled:opacity-60"
-                data-testid="operacao-gerar"
-              >
+              <Button type="button" size="sm" onClick={gerar} disabled={gerando} data-testid="operacao-gerar">
                 {gerando ? t("Gerando…") : t("Gerar relatório agora")}
-              </button>
-              <Link href="/app/operacao/relatorios" className="h-9 rounded-md border border-border px-3 text-sm leading-9">
-                {t("Relatórios salvos")}
-              </Link>
+              </Button>
+              <Button asChild variant="outline" size="sm">
+                <Link href="/app/operacao/relatorios">{t("Relatórios salvos")}</Link>
+              </Button>
             </>
           )}
         </div>

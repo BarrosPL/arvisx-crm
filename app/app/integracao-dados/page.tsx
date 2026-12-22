@@ -44,7 +44,7 @@ export default async function IntegracaoDeDadosPage() {
     (user.is_platform_admin && !user.support) || ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
+    <div className="flex h-full flex-col gap-6 overflow-y-auto">
       <CabecalhoDaTela
         titulo={traduzir("Dados externos", idioma)}
         subtitulo={traduzir(

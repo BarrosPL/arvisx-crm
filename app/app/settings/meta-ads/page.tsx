@@ -27,7 +27,7 @@
  */
 import { redirect } from "next/navigation";
 
-import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -56,14 +56,19 @@ export default async function MetaAdsSettingsPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <CabecalhoDaSubTela titulo={t("Meta Ads")} idioma={idioma}>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Conecte um token de acesso para o sistema ler o desempenho das suas campanhas e mostrá-lo em Análise › Meta Ads. É uma conexão só de leitura: nada é criado, pausado ou alterado na sua conta de anúncios.",
-          )}
-        </p>
-      </CabecalhoDaSubTela>
+    <div className="flex h-full flex-col gap-6 overflow-y-auto">
+      <CabecalhoDeConfigurar
+        titulo={t("Meta Ads")}
+        area={t("Conexões")}
+        voltarHref="/app/connections"
+        atual="/app/settings/meta-ads"
+        doRegistro="conexoes"
+      />
+      <p className="max-w-2xl text-sm text-muted-foreground">
+        {t(
+          "Conecte um token de acesso para o sistema ler o desempenho das suas campanhas e mostrá-lo em Análise › Meta Ads. É uma conexão só de leitura: nada é criado, pausado ou alterado na sua conta de anúncios.",
+        )}
+      </p>
 
       <div className="rounded-md border border-sky-500/40 bg-sky-500/10 p-4 text-sm">
         {/*

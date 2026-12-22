@@ -13,7 +13,7 @@
  */
 import { redirect } from "next/navigation";
 
-import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { AI_DECIDE_PADRAO, CHAVE_DAS_AUTOMACOES } from "@/lib/automation/ai-decide-da-org";
@@ -56,10 +56,15 @@ export default async function AutomacoesSettingsPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <CabecalhoDaSubTela titulo={traduzir("Automações", idioma)} idioma={idioma}>
-        <p className="max-w-2xl text-sm text-muted-foreground">{traduzir(DESCRICAO, idioma)}</p>
-      </CabecalhoDaSubTela>
+    <div className="flex h-full flex-col gap-6 overflow-y-auto">
+      <CabecalhoDeConfigurar
+        titulo={traduzir("Automações", idioma)}
+        area={traduzir("Automações", idioma)}
+        voltarHref="/app/automacoes"
+        atual="/app/settings/automacoes"
+        doRegistro="automacoes"
+      />
+      <p className="max-w-2xl text-sm text-muted-foreground">{traduzir(DESCRICAO, idioma)}</p>
 
       {error ? (
         <p role="alert" className="max-w-2xl rounded-md border border-destructive/40 p-4 text-sm text-destructive">

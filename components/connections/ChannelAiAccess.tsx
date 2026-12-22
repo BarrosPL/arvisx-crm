@@ -1,5 +1,6 @@
 "use client";
 
+import { Sparkle } from "@/lib/ui/icons";
 import { redeSocial } from "@/lib/channels/social/catalog";
 import { useId, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -65,7 +66,7 @@ export function ChannelAiAccess({ channelId, phoneTesting = true, socialTesting 
           concordância. E montar por pedaços não sobrevive à tradução: em
           espanhol a forma muda junto. Lista vazia é o estado inicial de todo
           canal novo e merece a frase que diz o que fazer, não um "0". */}
-      {mode === "pre_go_live" && <p className="text-xs text-muted-foreground">
+      {mode === "pre_go_live" && <p className="text-[13px] text-text-subtle">
         {(() => {
           if (socialTesting && contasDeTeste > 0) {
             return contasDeTeste === 1 ? t("1 conta de teste autorizada") : `${contasDeTeste} ${t("contas de teste autorizadas")}`;
@@ -78,6 +79,7 @@ export function ChannelAiAccess({ channelId, phoneTesting = true, socialTesting 
         })()}
       </p>}
       <Button variant="outline" size="sm" onClick={() => { setOpen(true); void query.refetch(); }}>
+        <Sparkle aria-hidden />
         {t("Configurar acesso da IA")}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>

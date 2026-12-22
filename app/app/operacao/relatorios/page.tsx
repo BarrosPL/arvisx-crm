@@ -45,7 +45,7 @@ export default async function RelatoriosPage() {
   }>;
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:p-6">
+    <div className="flex h-full flex-col gap-4 overflow-y-auto">
       <header className="flex flex-wrap items-end gap-3">
         <div className="mr-auto">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Relatórios do dia")}</h1>

@@ -347,7 +347,8 @@ function montarBarra(recursos: Recurso[]) {
 }
 
 const abrirNovo = () =>
-  fireEvent.click(screen.getByRole("button", { name: /nova resposta rápida/i }));
+  // A lista vazia tem o botão do vazio também (protótipo): o do cabeçalho é o primeiro.
+  fireEvent.click(screen.getAllByRole("button", { name: /nova resposta rápida/i })[0]!);
 
 const enviarFormulario = () =>
   fireEvent.submit(screen.getByLabelText("Título").closest("form")!);

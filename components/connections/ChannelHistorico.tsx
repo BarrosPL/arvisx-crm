@@ -164,13 +164,13 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
     return <p role="alert" className="text-[11px] text-destructive">{frase("rede")}</p>;
   }
 
-  const titulo = <p className="text-xs font-medium">{t("Trazer conversas antigas para o atendimento")}</p>;
+  const titulo = <p className="text-[13px] font-semibold">{t("Trazer conversas antigas para o atendimento")}</p>;
 
   if (!guardar) {
     return (
       <div className="flex flex-col gap-1">
         {titulo}
-        <p className="text-[11px] text-muted-foreground">{t("Ligue 'Guardar o histórico' e conecte o número de novo")}</p>
+        <p className="text-[13px] text-text-subtle">{t("Ligue 'Guardar o histórico' e conecte o número de novo")}</p>
       </div>
     );
   }
@@ -214,11 +214,11 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
               .replace("{ate}", formatarData(daQueda.ate))}
           </p>
           {daQueda.status === "rodando" ? (
-            <p className="text-[11px] text-muted-foreground">{t("Importando agora.")}</p>
+            <p className="text-[13px] text-text-subtle">{t("Importando agora.")}</p>
           ) : (
-            <p className="text-[11px] text-muted-foreground">{t("Esperando sua vez na fila de importação.")}</p>
+            <p className="text-[13px] text-text-subtle">{t("Esperando sua vez na fila de importação.")}</p>
           )}
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[13px] text-text-subtle">
             {t("A importação manual fica disponível quando a recuperação da queda terminar.")}
           </p>
         </div>
@@ -231,14 +231,14 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
             <label htmlFor={idDoInterruptor} className="text-[11px] font-medium">
               {t("Só contatos do CRM")}
             </label>
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-text-subtle">
               {t("Traz só as conversas de quem já tem ficha no CRM, sem criar fichas novas.")}
             </p>
           </div>
         </div>
       )}
 
-      <p className="text-[11px] text-muted-foreground">{t("Período: últimos 30, 90, 180 ou 365 dias")}</p>
+      <p className="text-[13px] text-text-subtle">{t("Período: últimos 30, 90, 180 ou 365 dias")}</p>
 
       {rodando && imp && (
         <>
@@ -259,7 +259,7 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
         <>
           <p role="alert" className="text-[11px] text-destructive">{t("A importação parou por um erro.")}</p>
           {imp.erro && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-text-subtle">
               {t("Detalhe: {erro}").replace("{erro}", resumirErroDaImportacao(imp.erro))}
             </p>
           )}
@@ -279,13 +279,13 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
       {status === "concluida" && imp && (
         <>
           <p className="text-[11px] font-medium">{t("Importação concluída")}</p>
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[13px] text-text-subtle">
             {t("{gravadas} mensagens trazidas; {indisponiveis} áudios ou imagens não estavam mais disponíveis.")
               .replace("{gravadas}", String(imp.mensagens_gravadas ?? 0))
               .replace("{indisponiveis}", String(imp.midias_indisponiveis ?? 0))}
           </p>
           {analisando && analise && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-text-subtle">
               {t("Analisando clientes: {feitos} de {total}")
                 .replace("{feitos}", String(analise.done))
                 .replace("{total}", String(analise.total))}
@@ -293,7 +293,7 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
           )}
           {!analisando && analise && analise.done > 0 && (
             <div className="flex items-center gap-2">
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-text-subtle">
                 {t("Análise concluída para {total} clientes.").replace("{total}", String(analise.done))}
               </p>
               <Button asChild size="sm" variant="outline">
@@ -307,14 +307,14 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
             </p>
           )}
           {!analisando && analise && (analise.gasto_cents ?? 0) > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-text-subtle">
               {t("Gasto de IA desta análise até agora: {valor}.").replace("{valor}", dolares(analise.gasto_cents ?? 0))}
             </p>
           )}
           {!analisando && previaAnalise && previaAnalise.nesta_rodada > 0 && !confirmandoAnalise && (
             <div className="flex flex-col items-start gap-1">
               {analise && analise.total > 0 && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[13px] text-text-subtle">
                   {t("Faltam {restantes} clientes para analisar.").replace(
                     "{restantes}",
                     String(previaAnalise.nesta_rodada + previaAnalise.restantes),
@@ -332,19 +332,19 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
                 {t("A IA vai ler a conversa de {n} clientes nesta rodada.").replace("{n}", String(previaAnalise.nesta_rodada))}
               </p>
               {previaAnalise.restantes > 0 && (
-                <p className="text-[11px] text-muted-foreground">
+                <p className="text-[13px] text-text-subtle">
                   {t("Cada rodada analisa no máximo {teto} clientes. Os outros {restantes} ficam para a próxima rodada.")
                     .replace("{teto}", String(previaAnalise.teto_da_rodada))
                     .replace("{restantes}", String(previaAnalise.restantes))}
                 </p>
               )}
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-text-subtle">
                 {previaAnalise.estimativa_cents === null
                   ? t("Ainda não há gasto de IA registrado para estimar o custo. O limite de {teto} clientes por rodada segura o gasto.")
                       .replace("{teto}", String(previaAnalise.teto_da_rodada))
                   : t("Custo estimado: até {valor}.").replace("{valor}", dolares(previaAnalise.estimativa_cents))}
               </p>
-              <p className="text-[11px] text-muted-foreground">
+              <p className="text-[13px] text-text-subtle">
                 {(previaAnalise.teto_mensal_cents === null
                   ? t("Sai do mesmo saldo de IA do atendimento. Gasto deste mês: {gasto}.")
                   : t("Sai do mesmo saldo de IA do atendimento. Gasto deste mês: {gasto} de {limite}.")
@@ -374,12 +374,12 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
             </div>
           )}
           {!analisando && puladosDaAnalise > 0 && (
-            <p className="text-[11px] text-muted-foreground">
+            <p className="text-[13px] text-text-subtle">
               {t("{n} clientes ficam de fora: recusaram atendimento por IA ou já têm informação mais nova no CRM.")
                 .replace("{n}", String(puladosDaAnalise))}
             </p>
           )}
-          <p className="text-[11px] text-muted-foreground">
+          <p className="text-[13px] text-text-subtle">
             {t("A análise atualiza o CRM e nunca envia mensagens ao cliente.")}
           </p>
         </>
@@ -402,8 +402,8 @@ export function ChannelHistorico({ channelId }: { channelId: string }) {
 
       {(status === "previa" || status === "rodando" || status === "erro") && (
         <>
-          <p className="text-[11px] text-muted-foreground">{t("Nenhuma mensagem antiga será respondida pela IA nem dispara automação.")}</p>
-          <p className="text-[11px] text-muted-foreground">{t("Áudios e imagens antigos que o WhatsApp não guarda mais aparecem como indisponíveis.")}</p>
+          <p className="text-[13px] text-text-subtle">{t("Nenhuma mensagem antiga será respondida pela IA nem dispara automação.")}</p>
+          <p className="text-[13px] text-text-subtle">{t("Áudios e imagens antigos que o WhatsApp não guarda mais aparecem como indisponíveis.")}</p>
         </>
       )}
 

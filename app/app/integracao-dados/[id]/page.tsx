@@ -73,7 +73,7 @@ export default async function ConexaoExternaPage({
   const abertoInicial = fontes === "1" || (conexao.source_mode === "list" && conexao.sources_count === 0);
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto p-6">
+    <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto">
       <CabecalhoDaTela
         titulo={conexao.label}
         subtitulo={

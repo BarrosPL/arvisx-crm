@@ -166,11 +166,16 @@ export const ABAS_DA_AREA: Readonly<Record<"agentes" | "atendimento" | "automaco
   automacoes: {
     rotulo: "Automações",
     abas: [
-      // As rotas de área da operação (`/app/automacoes…`) são da frente
-      // "operação"; enquanto não existem, as abas levam às telas de hoje.
-      { label: "Automações", href: "/app/settings/automacoes" },
-      { label: "Webhooks", href: "/app/webhooks" },
-      { label: "Follow-ups", href: "/app/ai/followups" },
+      // As rotas de área da operação (`/app/automacoes…`), como no protótipo.
+      // As abas internas de Webhooks e de Follow-ups sobem para esta faixa
+      // (protótipo `#/automacoes`: Automações · Webhooks · Leads recebidos ·
+      // Atividade · Follow-ups · Fila).
+      { label: "Automações", href: "/app/automacoes", decidePor: "/app/webhooks" },
+      { label: "Webhooks", href: "/app/automacoes/webhooks", decidePor: "/app/webhooks" },
+      { label: "Leads recebidos", href: "/app/automacoes/webhooks?aba=leads", decidePor: "/app/webhooks" },
+      { label: "Atividade", href: "/app/automacoes/webhooks?aba=atividade", decidePor: "/app/webhooks" },
+      { label: "Follow-ups", href: "/app/automacoes/followups", decidePor: "/app/ai/followups" },
+      { label: "Fila", href: "/app/automacoes/followups?aba=fila", decidePor: "/app/ai/followups" },
     ],
   },
 };

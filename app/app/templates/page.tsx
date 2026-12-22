@@ -14,7 +14,7 @@ export default async function TemplatesPage() {
   const canShare = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* O cabeçalho (título, subtítulo e ações) mora no cliente desde a 2ª
           passada do visual: no protótipo `#/respostas` as ações ficam na MESMA
           linha do título. "Respostas rápidas", não "Templates": estes são

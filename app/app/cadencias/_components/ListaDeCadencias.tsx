@@ -50,7 +50,9 @@ const VARIANTE: Record<StatusDaCadencia, "success" | "warning" | "neutral"> = {
 const ROTULO: Record<StatusDaCadencia, string> = {
   ativa: "Ativa",
   pausada: "Pausada",
-  rascunho: "Rascunho",
+  // Protótipo `#/cadencias`: a cadência que não está no ar nem pausada aparece
+  // como "DESATIVADA" (as etiquetas de estado vêm em caixa alta).
+  rascunho: "Desativada",
 };
 
 export function ListaDeCadencias() {
@@ -62,7 +64,7 @@ export function ListaDeCadencias() {
   const [paraExcluir, setParaExcluir] = useState<Cadencia | null>(null);
 
   return (
-    <div className="space-y-6 p-6">
+    <div className="space-y-6">
       <CabecalhoDaTela
         titulo={t("Cadências")}
         subtitulo={t("Sequências de e-mail com inscrição manual, janela de envio e descadastro.")}
@@ -73,8 +75,9 @@ export function ListaDeCadencias() {
         }
       />
 
-      <div className="flex gap-2 rounded-md border border-border bg-surface p-3 text-sm text-text-muted">
-        <Info size={16} aria-hidden className="mt-0.5 shrink-0" />
+      {/* `.notice` (info) do protótipo. */}
+      <div className="flex items-start gap-3 rounded-md border border-info-fg/30 bg-info-bg px-4 py-3 text-[13px] text-text">
+        <Info size={18} aria-hidden className="mt-px shrink-0 text-info-fg" />
         <span>
           {t("O envio usa o e-mail da instalação. Respostas e devoluções ainda precisam ser acompanhadas pela equipe.")}
         </span>
@@ -125,7 +128,7 @@ export function ListaDeCadencias() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="relative z-10 -my-2 shrink-0"
+                        className="relative z-10 -my-2 shrink-0 lg:size-8"
                         aria-label={t("Ações de {nome}").replace("{nome}", c.nome)}
                       >
                         <DotsThree weight="bold" aria-hidden />
@@ -142,9 +145,9 @@ export function ListaDeCadencias() {
               }
               etiquetas={
                 <>
-                  <Badge variant={VARIANTE[c.status]}>{t(ROTULO[c.status])}</Badge>
+                  <Badge variant={VARIANTE[c.status]} className="uppercase">{t(ROTULO[c.status])}</Badge>
                   {c.configuracao.tagDoSegmento ? (
-                    <Badge variant="info" className="font-mono">{c.configuracao.tagDoSegmento}</Badge>
+                    <Badge variant="info">{c.configuracao.tagDoSegmento}</Badge>
                   ) : (
                     <Badge variant="neutral">{t("Sem segmento")}</Badge>
                   )}

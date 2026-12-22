@@ -38,7 +38,8 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CabecalhoDaTela, CartaoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaTela, CartaoDoKit as CartaoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -58,7 +59,8 @@ import { useAgentesPublicados, useFunis } from "@/hooks/campanhas/useDestinoDaCa
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
-import { CaretLeft, DotsThree, PaperPlaneTilt, PencilSimple } from "@/lib/ui/icons";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { DotsThree, PaperPlaneTilt, PencilSimple } from "@/lib/ui/icons";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
 import { oQueSegura } from "@/lib/campanhas/o-que-segura";
@@ -74,6 +76,7 @@ import {
 } from "../_components/VelocidadeDaCampanha";
 
 export function DetalheDaCampanha({ id }: { id: string }) {
+  const tagDeIdioma = useTagDeIdioma();
   const t = useT();
   const campanha = useCampanha(id);
   const metricas = useMetricasDaCampanha(id, campanha.data?.status);
@@ -91,7 +94,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
 
   if (campanha.isLoading) {
     return (
-      <div className="space-y-3 p-6">
+      <div className="space-y-3">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-32 w-full" />
       </div>
@@ -99,7 +102,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   }
   if (campanha.isError || !campanha.data) {
     return (
-      <div className="p-6">
+      <div>
         <Card className="p-6 text-center">
           <p className="text-sm text-error-fg">{t("Não foi possível carregar a campanha.")}</p>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => campanha.refetch()}>
@@ -148,20 +151,19 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   const progresso = m ? Math.round(m.progresso * 100) : null;
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
-      </div>
+    <div className="space-y-6">
+      <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
 
       <CabecalhoDaTela
         titulo={c.name}
-        subtitulo={<EstadoDaCampanha status={c.status} />}
+        subtitulo={
+          // Protótipo `#/campanhas/c3`: a etiqueta do estado e, ao lado, a data
+          // que importa para ele ("criada 10/12").
+          <span className="inline-flex flex-wrap items-center gap-1.5">
+            <EstadoDaCampanha status={c.status} />
+            <span>· {dataDoEstado(c, t, tagDeIdioma)}</span>
+          </span>
+        }
         acoes={
           <>
             {disponiveis.includes("testar") && (
@@ -297,11 +299,28 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         </DialogContent>
       </Dialog>
 
-      <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+      {/* `.stats.stats--auto` do protótipo: cartões de no mínimo 150px, e a
+          fatia de quem respondeu (sobre as enviadas) embaixo do número. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5 lg:gap-4">
         <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} />
         <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? null} />
-        <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? null} />
-        <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? null} />
+        {/* O filtro "Entregues" não tem chip no protótipo: mora no próprio contador. */}
+        <Numero
+          titulo={t("Entregues")}
+          valor={m?.contagem.entregues ?? null}
+          aoClicar={() => setFiltroDeStatus(filtroDeStatus === "delivered" ? "" : "delivered")}
+          ativo={filtroDeStatus === "delivered"}
+          rotuloDoClique={t("Mostrar só as entregues na lista")}
+        />
+        <Numero
+          titulo={t("Responderam")}
+          valor={m?.contagem.responderam ?? null}
+          nota={
+            m && m.contagem.enviados > 0
+              ? `${Math.round((m.contagem.responderam / m.contagem.enviados) * 100)}%`
+              : undefined
+          }
+        />
       </div>
 
       {metricas.isError && (
@@ -317,9 +336,9 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         // `.meter` do protótipo: rótulo e porcentagem em cima, a barra embaixo
         // e a linha pequena de quem ainda falta.
         <section className="grid gap-2" aria-label={t("Progresso")}>
-          <div className="flex items-baseline justify-between text-sm">
-            <h2 className="font-medium">{t("Progresso")}</h2>
-            <span className="font-semibold tabular-nums">{progresso}%</span>
+          <div className="flex items-baseline justify-between text-[13px]">
+            <h2 className="font-sans text-[13px] font-normal">{t("Progresso do envio")}</h2>
+            <b className="font-semibold tabular-nums">{progresso}%</b>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
             <div
@@ -332,7 +351,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
               aria-label={t("Progresso do envio")}
             />
           </div>
-          <p className="text-sm text-text-subtle">
+          <p className="text-[13px] text-text-subtle">
             {m.contagem.pendentes} {t("ainda não enviadas")} · {m.contagem.falharam} {t("falharam")}{" "}
             · {m.contagem.optOut} {t("pediram para parar")}
           </p>
@@ -340,26 +359,33 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         </section>
       )}
 
+      {/* `K.kv` do protótipo: Mensagem · Assunto · Base legal · Modelo aprovado. */}
       <CartaoDaTela titulo={t("Mensagem")}>
-        <div className="space-y-2">
-          {c.message_mode === "template" ? (
-            <ModeloDaCampanhaNoDetalhe campanha={c} />
-          ) : (
-            <>
-              {c.email_subject && (
-                <p className="text-sm">
-                  <strong>{t("Assunto")}</strong>: {c.email_subject}
-                </p>
-              )}
-              <p className="text-sm whitespace-pre-wrap">{c.message_body}</p>
-            </>
-          )}
-          <p className="text-xs text-text-subtle">
-            {t("Base legal")}:{" "}
-            {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
-            {c.lia_ref ? ` (${c.lia_ref})` : ""}
-          </p>
-        </div>
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Mensagem")}</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words">
+              {c.message_mode === "template" ? "—" : c.message_body || "—"}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Assunto")}</dt>
+            <dd className="mt-1 break-words">{c.email_subject || "—"}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Base legal")}</dt>
+            <dd className="mt-1 break-words">
+              {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
+              {c.lia_ref ? ` · ${c.lia_ref}` : ""}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Modelo aprovado")}</dt>
+            <dd className="mt-1 break-words">
+              {c.message_mode === "template" ? <ModeloDaCampanhaNoDetalhe campanha={c} /> : "—"}
+            </dd>
+          </div>
+        </dl>
       </CartaoDaTela>
 
       <CartaoDaTela titulo={t("Quem está na lista")}>
@@ -370,12 +396,15 @@ export function DetalheDaCampanha({ id }: { id: string }) {
             ["", t("Todos")],
             ["pending", t("Ainda não enviadas")],
             ["sent", t("Enviadas")],
-            ["delivered", t("Entregues")],
             ["read", t("Lidas")],
             ["replied", t("Responderam")],
             ["skipped", t("Fora da lista")],
             ["failed", t("Falharam")],
-          ] as ReadonlyArray<readonly [string, string]>).map(([valor, rotulo]) => (
+          ] as ReadonlyArray<readonly [string, string]>).map(([valor, rotulo]) => {
+              // A contagem do chip (protótipo `K.chips(..., true)`) sai das
+              // métricas da campanha, que já contam cada situação.
+              const contagem = m ? contagemDoChip(valor, m.contagem) : null;
+              return (
               <button
                 key={valor || "todos"}
                 type="button"
@@ -383,13 +412,23 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                 onClick={() => setFiltroDeStatus(valor)}
                 className={
                   filtroDeStatus === valor
-                    ? "inline-flex min-h-9 items-center rounded-full border border-cta bg-cta px-3.5 text-sm font-semibold text-bg"
-                    : "inline-flex min-h-9 items-center rounded-full border border-border bg-surface px-3.5 text-sm font-medium text-text-muted hover:bg-surface-elevated hover:text-text"
+                    ? "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-text bg-text px-3 text-[13px] font-medium text-bg"
+                    : "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border-strong bg-surface px-3 text-[13px] font-medium text-text-muted hover:border-text-subtle hover:text-text"
                 }
               >
                 {rotulo}
+                {contagem !== null ? (
+                  <span
+                    className={`rounded-full px-1.5 font-mono text-[11px] tabular-nums ${
+                      filtroDeStatus === valor ? "bg-bg/20" : "bg-surface-elevated"
+                    }`}
+                  >
+                    {contagem}
+                  </span>
+                ) : null}
               </button>
-            ))}
+              );
+            })}
           </div>
 
           {c.snapshot_total === 0 ? (
@@ -398,9 +437,10 @@ export function DetalheDaCampanha({ id }: { id: string }) {
             </p>
           ) : (
             <div className="overflow-hidden rounded-md border border-border">
-              <div className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)] gap-3 border-b border-border bg-surface-elevated px-4 py-2.5 text-xs font-medium text-text-subtle sm:grid">
+              <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)] gap-3 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle sm:grid">
                 <span>{t("Contato")}</span>
                 <span>{t("Situação")}</span>
+                <span>{t("Quando")}</span>
               </div>
               <div className="divide-y divide-border">
                 {linhas.map((d) => (
@@ -409,13 +449,15 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                   // instrução e o link de Conexões (prova do #5440).
                   <div
                     key={d.id}
-                    className="flex flex-col gap-1 px-4 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] sm:items-center sm:gap-3"
+                    className="flex flex-col gap-1 px-4 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)] sm:items-center sm:gap-3"
                   >
                     <span className="min-w-0 truncate">{rotuloDoContato(d.contacts, t)}</span>
                     <span className="min-w-0 text-text-muted">
-                      {d.eligibility_status === "excluded"
-                        ? t(d.legenda_da_exclusao ?? rotuloDoMotivo(d.exclusion_reason))
-                        : t(ROTULO_DO_DESTINATARIO[d.status] ?? d.status)}
+                      <Badge variant={tomDoDestinatario(d.eligibility_status === "excluded" ? "skipped" : d.status)}>
+                        {d.eligibility_status === "excluded"
+                          ? t(d.legenda_da_exclusao ?? rotuloDoMotivo(d.exclusion_reason))
+                          : t(ROTULO_DO_DESTINATARIO[d.status] ?? d.status)}
+                      </Badge>
                       {d.codigo_da_falha === "pre_go_live" || d.codigo_da_falha === "pre_go_live_indisponivel" ? (
                         // A falha do MODO DE TESTE DO CANAL não se explica sozinha: o
                         // texto cru dizia "bloqueado pelo modo de teste" e deixava a
@@ -446,6 +488,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                         )
                       )}
                     </span>
+                    <span className="min-w-0 tabular-nums text-text-muted">{quandoDoDestinatario(d, tagDeIdioma, t)}</span>
                   </div>
                 ))}
               </div>
@@ -556,7 +599,7 @@ function DestinoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   const agente = (agentes.data ?? []).find((a) => a.id === campanha.agent_id);
 
   return (
-    <CartaoDaTela titulo={t("Quem responder")} className="[&>div:last-child]:space-y-2">
+    <CartaoDaTela titulo={t("Quem responder")}>
       {campanha.pipeline_id && (
         <p className="text-sm">
           {t("Vira card no funil")}: <strong>{funil?.name ?? t("funil removido")}</strong>
@@ -599,7 +642,7 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
           <Link href="/app/connections">{t("Abrir Conexões")}</Link>
         </Button>
       }
-      className="[&>div:last-child]:space-y-2"
+     
     >
       <p className="text-sm text-muted-foreground">
         {t(
@@ -718,7 +761,7 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   if (encerrada) return null;
 
   return (
-    <CartaoDaTela titulo={t("Ritmo desta campanha")} className="[&>div:last-child]:space-y-4">
+    <CartaoDaTela titulo={t("Ritmo desta campanha")}>
       <div>
         <p className="text-sm text-muted-foreground">
           {t(
@@ -859,15 +902,58 @@ function numero(valor: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function Numero({ titulo, valor }: { titulo: string; valor: number | null }) {
-  return (
-    <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
+function Numero({
+  titulo,
+  valor,
+  nota,
+  aoClicar,
+  ativo,
+  rotuloDoClique,
+}: {
+  titulo: string;
+  valor: number | null;
+  nota?: string;
+  aoClicar?: () => void;
+  ativo?: boolean;
+  rotuloDoClique?: string;
+}) {
+  const conteudo = (
+    <>
       <p className="text-xs font-medium text-text-subtle">{titulo}</p>
-      <p className="font-display text-2xl font-semibold leading-[1.05] tracking-tight tabular-nums lg:text-3xl">
+      <p className="font-display text-2xl font-[650] leading-[1.05] tracking-tight tabular-nums lg:text-3xl">
         {valor ?? "—"}
       </p>
-    </div>
+      {nota ? <em className="text-xs font-semibold not-italic text-success-fg">{nota}</em> : null}
+    </>
   );
+  const classe = "grid gap-1 rounded-md border bg-surface px-4 py-3.5 text-left";
+  if (aoClicar) {
+    return (
+      <button
+        type="button"
+        onClick={aoClicar}
+        aria-pressed={ativo}
+        title={rotuloDoClique}
+        className={`${classe} ${ativo ? "border-text" : "border-border hover:border-border-strong"}`}
+      >
+        {conteudo}
+      </button>
+    );
+  }
+  return <div className={`${classe} border-border`}>{conteudo}</div>;
+}
+
+/** A data que importa para o estado (a mesma régua da lista de campanhas). */
+function dataDoEstado(
+  c: { status: string; scheduled_at?: string | null; started_at?: string | null; completed_at?: string | null; created_at: string },
+  t: (s: string) => string,
+  idioma: string,
+): string {
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" });
+  if (c.status === "scheduled" && c.scheduled_at) return `${t("começa")} ${fmt(c.scheduled_at)}`;
+  if (c.completed_at) return `${t("terminou")} ${fmt(c.completed_at)}`;
+  if (c.started_at) return `${t("começou")} ${fmt(c.started_at)}`;
+  return `${t("criada")} ${fmt(c.created_at)}`;
 }
 
 const ROTULO_DA_ACAO: Record<AcaoDeCampanha, string> = {
@@ -898,4 +984,55 @@ const ROTULO_DO_DESTINATARIO: Record<string, string> = {
 function rotuloDoMotivo(motivo: string | null): string {
   if (!motivo) return "Fora da lista";
   return (TEXTO_DA_EXCLUSAO as Record<string, string>)[motivo] ?? motivo;
+}
+
+/** O tom da etiqueta da situação, como no protótipo (respondeu verde, lida azul, falhou vermelho). */
+function tomDoDestinatario(status: string): "success" | "info" | "error" | "warning" | "neutral" {
+  if (status === "replied") return "success";
+  if (status === "read" || status === "delivered" || status === "sent") return "info";
+  if (status === "failed") return "error";
+  if (status === "opted_out") return "warning";
+  return "neutral";
+}
+
+/** Quantos o chip do filtro conta, pelas métricas da campanha. */
+function contagemDoChip(
+  valor: string,
+  c: { total: number; excluidos: number; pendentes: number; naFila: number; enviados: number; entregues: number; lidos: number; responderam: number; falharam: number },
+): number {
+  switch (valor) {
+    case "":
+      return c.total;
+    case "pending":
+      return c.pendentes + c.naFila;
+    case "sent":
+      return c.enviados;
+    case "delivered":
+      return c.entregues;
+    case "read":
+      return c.lidos;
+    case "replied":
+      return c.responderam;
+    case "skipped":
+      return c.excluidos;
+    case "failed":
+      return c.falharam;
+    default:
+      return 0;
+  }
+}
+
+/** "Quando" do protótipo: o último marco do destinatário ("hoje 10:12" ou "03/12 10:12"). */
+function quandoDoDestinatario(
+  d: { sent_at?: string | null; delivered_at?: string | null; read_at?: string | null; replied_at?: string | null },
+  idioma: string,
+  t: (texto: string) => string,
+): string {
+  const iso = d.replied_at ?? d.read_at ?? d.delivered_at ?? d.sent_at;
+  if (!iso) return "—";
+  const quando = new Date(iso);
+  const hora = quando.toLocaleTimeString(idioma, { hour: "2-digit", minute: "2-digit" });
+  const hoje = new Date();
+  if (quando.toDateString() === hoje.toDateString()) return `${t("hoje")} ${hora}`;
+  return `${quando.toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" })} ${hora}`;
 }
