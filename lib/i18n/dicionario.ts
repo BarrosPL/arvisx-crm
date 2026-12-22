@@ -63,6 +63,22 @@ type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>
 
 export const DICIONARIO: Traducoes = {
   "Abrir o Vix, seu assistente": { es: "Abrir a Vix, tu asistente" },
+  // Hub do CRM (protótipo `#/crm`): a linha curta de cada cartão.
+  "Leads por etapa": { es: "Leads por etapa" },
+  "Módulo B2B": { es: "Módulo B2B" },
+  "Decisores": { es: "Decisores" },
+  "Sequências automáticas": { es: "Secuencias automáticas" },
+  "Só administradores": { es: "Solo administradores" },
+  "Ligações registradas": { es: "Llamadas registradas" },
+  "Discador": { es: "Marcador" },
+  "CSV/XLSX": { es: "CSV/XLSX" },
+  "Consumo por cliente": { es: "Consumo por cliente" },
+  "Painel do dia e hotéis": { es: "Panel del día y hoteles" },
+  "{n} pessoa": { es: "{n} persona" },
+  "{n} pessoas": { es: "{n} personas" },
+  "{n} em aberto": { es: "{n} abiertas" },
+  "{n} para hoje": { es: "{n} para hoy" },
+  "{n} enviando": { es: "{n} enviando" },
   "WhatsApp oficial (API)": { es: "WhatsApp oficial (API)" },
   "Modelos do WhatsApp oficial": { es: "Plantillas de WhatsApp oficial" },
   "Regras do WhatsApp": { es: "Reglas de WhatsApp" },

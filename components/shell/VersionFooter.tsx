@@ -34,10 +34,7 @@ export function VersionFooter({
 
   const instalada = (
     <p
-      className={cn(
-        "px-3 py-1 text-xs text-sidebar-muted",
-        collapsed && "px-0 text-center",
-      )}
+      className={cn("px-3 py-1 text-xs text-sidebar-muted", collapsed && "px-0 text-center")}
       title={titulo}
     >
       {collapsed ? label.split(".").slice(0, 2).join(".") : titulo}
@@ -48,18 +45,32 @@ export function VersionFooter({
   const novo = data.latest_version?.replace(/^v/i, "") ?? "";
   // Protótipo: um link só, "v2.14.0 · Nova versão disponível", com o ponto ao lado.
   const texto = `${novo ? `v${novo} · ` : ""}${t("Nova versão disponível")}`;
+  // A versão instalada continua visível ao lado do aviso: é promessa publicada
+  // (`.changes/runtime-version-identity.md`, "o rodapé mantém a versão instalada
+  // visível mesmo quando há uma atualização"). O protótipo só desenha o link; a
+  // linha da versão fica em cima dele, no mesmo desenho de quando não há aviso.
   return (
-    <Link
-      href="/app/settings/atualizacao"
-      onClick={onNavigate}
-      title={titulo}
-      className={cn(
-        "flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-ouro-texto underline",
-        collapsed && "justify-center px-0 no-underline",
-      )}
-    >
-      <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-sidebar bg-error" />
-      {collapsed ? <span className="sr-only">{texto}</span> : <span className="min-w-0">{texto}</span>}
-    </Link>
+    <div>
+      {instalada}
+      <Link
+        href="/app/settings/atualizacao"
+        onClick={onNavigate}
+        title={titulo}
+        className={cn(
+          "flex items-center gap-1.5 px-2.5 py-1 text-[13px] font-semibold text-ouro-texto underline",
+          collapsed && "justify-center px-0 no-underline",
+        )}
+      >
+        <span
+          aria-hidden
+          className="h-2.5 w-2.5 shrink-0 rounded-full border-2 border-sidebar bg-error"
+        />
+        {collapsed ? (
+          <span className="sr-only">{texto}</span>
+        ) : (
+          <span className="min-w-0">{texto}</span>
+        )}
+      </Link>
+    </div>
   );
 }

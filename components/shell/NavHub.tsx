@@ -3,6 +3,7 @@ import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
 import Link from "next/link";
 
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { Card } from "@/components/ui/card";
 import type { Role } from "@/lib/auth/types";
 import { permissaoDaCapacidade } from "@/lib/extensions/capacidades";
@@ -61,6 +62,18 @@ interface NavHubProps {
    * colunas, sem moldura de seção, e as guias das extensões num cartão de lista.
    */
   estilo?: "cartao" | "eyebrow" | "grade";
+  /**
+   * A linha curta de cada cartão, por `href`, já no idioma da tela (protótipo
+   * `#/crm`: "186 pessoas", "7 em aberto"). Sem resumo para o destino, o cartão
+   * mostra a descrição do catálogo.
+   */
+  resumos?: Partial<Record<string, string>>;
+  /**
+   * O nome do cartão no hub, por `href`, já no idioma da tela, quando o
+   * protótipo do hub chama a tela de outro jeito que o menu (`#/crm`: "Funil",
+   * no menu "Funis"). Ausente, o rótulo do catálogo.
+   */
+  rotulos?: Partial<Record<string, string>>;
 }
 
 const EXTENSION_ICONS: Record<ExtensionManifest["display"]["icon"], typeof ListChecks> = {
@@ -109,6 +122,8 @@ export function NavHub({
   extensionsUnavailable = false,
   secoes: secoesProntas,
   estilo = "cartao",
+  resumos,
+  rotulos,
 }: NavHubProps) {
   const secoes =
     secoesProntas ??
@@ -131,6 +146,8 @@ export function NavHub({
       {estilo === "grade" ? (
         <GradeDoHub
           itens={secoes.flatMap((s) => s.items)}
+          resumos={resumos}
+          rotulos={rotulos}
           locale={locale}
           extensionGuides={extensionGuides}
           extensionsUnavailable={extensionsUnavailable}
@@ -140,8 +157,8 @@ export function NavHub({
       {estilo !== "grade" && secoes.map(({ section, items }) => {
         const tituloId = `hub-${group}-${slug(section)}`;
         const cartoes = items.map((item) => {
-          const Icon = item.icon;
-          const descricao = item.description?.trim() ? traduzir(item.description, locale) : "";
+          const descricao =
+            resumos?.[item.href] ?? (item.description?.trim() ? traduzir(item.description, locale) : "");
           return (
             <Link key={item.href} href={item.href} className="block">
               <Card className="flex h-full items-start gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg">
@@ -149,11 +166,11 @@ export function NavHub({
                   aria-hidden
                   className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-elevated text-text-muted"
                 >
-                  <Icon size={20} weight="regular" />
+                  <IconeDoDestino item={item} />
                 </span>
                 <div className="min-w-0">
                   {/* Protótipo `.kitem__t` (650 16px/1.25) e `.small.muted` (13px/1.5). */}
-                  <h3 className="font-display text-base leading-[1.25] font-[650]">{traduzir(item.label, locale)}</h3>
+                  <h3 className="font-display text-base leading-[1.25] font-[650]">{rotulos?.[item.href] ?? traduzir(item.label, locale)}</h3>
                   {descricao ? (
                     <p className="mt-0.5 text-[13px] leading-normal text-text-subtle">{descricao}</p>
                   ) : null}
@@ -298,6 +315,16 @@ export function NavHub({
 }
 
 /**
+ * O desenho do protótipo quando o catálogo o declara (`iconeDoPrototipo`); sem
+ * ele, o Phosphor do registro.
+ */
+function IconeDoDestino({ item }: { item: NavDestination }) {
+  if (item.iconeDoPrototipo) return <IconeDoMenu nome={item.iconeDoPrototipo} />;
+  const Icon = item.icon;
+  return <Icon size={20} weight="regular" />;
+}
+
+/**
  * A grade do protótipo `#/crm` (`.kgrid` de `.kitem`): cartão de 16px de
  * respiro, ícone num quadrado de 40px, título 16/650 na Familjen e a linha curta
  * (a descrição do catálogo) em 13px. Embaixo, "Guias das extensões ativas" como
@@ -306,12 +333,16 @@ export function NavHub({
  */
 function GradeDoHub({
   itens,
+  resumos,
+  rotulos,
   locale,
   extensionGuides,
   extensionsUnavailable,
   mostrarGuias,
 }: {
   itens: NavDestination[];
+  resumos?: Partial<Record<string, string>>;
+  rotulos?: Partial<Record<string, string>>;
   locale: Idioma;
   extensionGuides: ExtensionGuideView[];
   extensionsUnavailable: boolean;
@@ -322,8 +353,7 @@ function GradeDoHub({
     <>
       <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4" data-testid="grade-do-hub">
         {itens.map((item) => {
-          const Icon = item.icon;
-          const linha = item.description?.trim() ? t(item.description) : "";
+          const linha = resumos?.[item.href] ?? (item.description?.trim() ? t(item.description) : "");
           return (
             <Link
               key={item.href}
@@ -335,10 +365,10 @@ function GradeDoHub({
                   aria-hidden
                   className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
                 >
-                  <Icon size={20} weight="regular" />
+                  <IconeDoDestino item={item} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-display text-base leading-[1.25] font-[650]">{t(item.label)}</span>
+                  <span className="block font-display text-base leading-[1.25] font-[650]">{rotulos?.[item.href] ?? t(item.label)}</span>
                   {linha ? <span className="mt-px block text-[13px] text-text-subtle">{linha}</span> : null}
                 </span>
               </span>

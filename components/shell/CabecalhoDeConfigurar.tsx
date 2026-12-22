@@ -61,8 +61,9 @@ export function CabecalhoDeConfigurar({
   const doRegistroItens = useItensDeConfigurarDaArea(doRegistro);
   const fonte = doRegistro ? doRegistroItens : (itens ?? []);
   const visiveis = fonte.filter((i) => !i.minRole || roleAtLeast(activeOrg?.role, i.minRole));
+  // Protótipo `.page`: 16px entre o cabeçalho e as abas no celular, 24px de 1024px para cima.
   return (
-    <div className="flex flex-col gap-4" data-testid="cabecalho-de-configurar">
+    <div className="flex flex-col gap-4 lg:gap-6" data-testid="cabecalho-de-configurar">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-[240px] flex-1">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{titulo}</h1>
