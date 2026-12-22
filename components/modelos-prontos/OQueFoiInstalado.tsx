@@ -64,6 +64,12 @@ export function OQueFoiInstalado({ ramo }: { ramo: string }) {
   const base = `${BASE_DA_API}/${encodeURIComponent(p.id)}`;
   const vivos = detalhe.registro.filter((r) => r.situacao !== "desfeito");
   const conta = (s: SituacaoDoItem) => vivos.filter((r) => r.situacao === s).length;
+  const numeros = {
+    criados: conta("criado") + conta("rascunho"),
+    reaproveitados: conta("reaproveitado"),
+    renomeados: conta("renomeado"),
+    deFora: conta("pulado") + conta("falhou"),
+  };
   const preencher = respostasComPreencher(p);
   const dif = detalhe.diferenca;
 
@@ -161,10 +167,10 @@ export function OQueFoiInstalado({ ramo }: { ramo: string }) {
 
       <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
         {[
-          { n: conta("criado") + conta("rascunho"), r: t("itens criados") },
-          { n: conta("reaproveitado"), r: t("já eram seus, foram reaproveitados") },
-          { n: conta("renomeado"), r: t("criados com outro nome") },
-          { n: conta("pulado") + conta("falhou"), r: t("ficaram de fora") },
+          { n: numeros.criados, r: t("itens criados") },
+          { n: numeros.reaproveitados, r: t("já eram seus, foram reaproveitados") },
+          { n: numeros.renomeados, r: t("criados com outro nome") },
+          { n: numeros.deFora, r: t("ficaram de fora") },
         ].map((c, i) => (
           <div key={i} className="rounded-lg border border-border bg-surface px-5 py-4">
             <b className="block text-3xl font-semibold tabular-nums">{c.n}</b>

@@ -196,4 +196,5 @@ export const TEXTOS_MODELOS_PRONTOS = {
   "Qual é o seu negócio?": { es: "¿Cuál es tu negocio?" },
   "Usar um modelo pronto": { es: "Usar una plantilla lista" },
   "Ver os modelos": { es: "Ver las plantillas" },
+  "nada foi gravado ainda": { es: "aún no se guardó nada" },
 } as const;
