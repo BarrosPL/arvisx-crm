@@ -106,6 +106,8 @@ Respostas rápidas, Radar, Conexões, Campanhas, Cadências, Webhooks/Automaçõ
 | Extensões: categoria "Todas as categorias" | "Todas" (protótipo); as categorias seguem as do app (Produtividade, Vendas, Atendimento) (22/12) |
 | Equipe (`/app/team`) com `md:p-6` próprio | Sem respiro próprio (achado da casca; nenhuma frente era dona) (22/12) |
 | Atividades: contadores em 4 colunas | `kgrid` de 180px do protótipo (3 cartões de ~215px), número 22px (22/12) |
+| Cold Call: guia "Como deixar o Cold Call funcionando" abria sozinho na primeira visita | Abre pela aba "Como configurar", como no protótipo (a marca "visto" do navegador segue gravada ao fechar) (22/12) |
+| Novo canal: ícones de traço (WhatsApp, Instagram) e sem Configurar | Logotipos oficiais (WhatsApp em verde da marca, Instagram em gradiente), "Configurar" da área no cabeçalho e largura de 780px (22/12) |
 | Prospecção | Pendente: a tela (3.500 linhas) ainda não foi reconstruída como o protótipo (Configurar busca em cartão, Voz e vocabulário em 2 colunas, Pausa da IA recolhível) |
 
 ## Etapa 1 — fundação (feita)

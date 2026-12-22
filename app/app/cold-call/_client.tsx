@@ -42,7 +42,7 @@ import {
   type ResultadoDaLigacao,
 } from "@/lib/cold-call/regras";
 import { liberarSons, tocarAtendeu, tocarDiscando, tocarEncerrou, tocarRecusada } from "@/lib/cold-call/sons";
-import { GuiaDoColdCall, guiaJaVisto } from "./_guia";
+import { GuiaDoColdCall } from "./_guia";
 import {
   ArrowRight,
   CalendarCheck,
@@ -215,12 +215,9 @@ export function ColdCall() {
   const podeGerenciar = !!org && ROLE_RANK[org.role] >= ROLE_RANK.manager;
   const [sessao, setSessao] = useState<string[] | null>(null);
   const [editando, setEditando] = useState(false);
+  // Protótipo `#/cold-call`: o guia abre pela aba "Como configurar", não sozinho
+  // na primeira visita (rodada de fidelidade, 22/12).
   const [guia, setGuia] = useState(false);
-
-  // Depois de montar: o servidor não enxerga o armazenamento do navegador.
-  useEffect(() => {
-    if (!guiaJaVisto()) setGuia(true);
-  }, []);
 
   const consulta = useQuery({
     queryKey: CHAVE,

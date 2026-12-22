@@ -128,7 +128,7 @@ export function ListaDeCadencias() {
                       <Button
                         size="icon"
                         variant="ghost"
-                        className="relative z-10 -my-2 shrink-0"
+                        className="relative z-10 -my-2 shrink-0 lg:size-8"
                         aria-label={t("Ações de {nome}").replace("{nome}", c.nome)}
                       >
                         <DotsThree weight="bold" aria-hidden />

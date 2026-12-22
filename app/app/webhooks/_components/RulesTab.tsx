@@ -147,7 +147,7 @@ export function RulesTab() {
           <div
             key={r.id}
             role="row"
-            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 max-lg:[&:nth-child(2)]:border-t-0 lg:grid-cols-[minmax(0,286fr)_minmax(0,343fr)_6rem_8rem_11rem]"
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-x-4 gap-y-1 border-t border-border px-4 py-3 lg:py-3.5 max-lg:[&:nth-child(2)]:border-t-0 lg:grid-cols-[minmax(0,286fr)_minmax(0,343fr)_6rem_8rem_11rem]"
           >
             <div role="cell" className="min-w-0">
               <p className="truncate font-semibold">{r.name}</p>
