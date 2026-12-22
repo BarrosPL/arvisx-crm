@@ -35,6 +35,7 @@
   --color-bg: #eff0f2;
   --color-surface: #ffffff;
   --color-surface-elevated: #e7e9ec;
+  --color-surface-3: #dde0e4; /* protótipo `--c-surface-3` (trilho do interruptor desligado) */
   --color-overlay: rgba(15, 18, 22, 0.36);
 
   /* Text (light) */
@@ -361,6 +362,7 @@
   --color-bg: #eff0f2;
   --color-surface: #ffffff;
   --color-surface-elevated: #e7e9ec;
+  --color-surface-3: #dde0e4;
   --color-overlay: rgba(15, 18, 22, 0.36);
   --color-text: #1a1d21;
   --color-text-muted: #474c54;
@@ -486,6 +488,7 @@
   --color-bg: #121315;
   --color-surface: #1a1b1e;
   --color-surface-elevated: #212327;
+  --color-surface-3: #2a2c31;
   --color-overlay: rgba(0, 0, 0, 0.62);
 
   /* Text (dark) */
@@ -655,6 +658,7 @@
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
   --color-surface-elevated: var(--color-surface-elevated);
+  --color-surface-3: var(--color-surface-3);
   --color-overlay: var(--color-overlay);
 
   --color-text: var(--color-text);

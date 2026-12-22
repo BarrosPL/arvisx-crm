@@ -9,9 +9,9 @@
  * alcança dezenas de telas de uma vez.
  *
  * As contas, para quem for mexer:
- *  - `Switch`: `h-5` com `border-2` dá caixa de padding de 16 px, e é nela que o
- *    `::before` absoluto se ancora. `-inset-3.5` soma 14 px de cada lado: 44 px.
- *    `-inset-3` daria 40. `pointer-coarse:my-3` põe 12 px em cima e embaixo:
+ *  - `Switch`: `h-6` (o trilho de 24 px do protótipo) com borda de 1 px dá caixa de
+ *    padding de 22 px, e é nela que o `::before` absoluto se ancora. `-inset-[11px]`
+ *    soma 11 px de cada lado: 44 px. `pointer-coarse:my-2.5` põe 10 px em cima e embaixo:
  *    passo de 44 px entre interruptores empilhados, e as áreas encostam sem se
  *    sobrepor (sem a margem, numa pilha a cada 28 px, o de baixo ganha o toque).
  *  - itens de menu e de seleção: `py-1.5` em volta de `text-sm` dá 32 px;
@@ -60,15 +60,15 @@ describe("primitivos com alvo de dedo", () => {
       expect.arrayContaining([
         "relative",
         "pointer-coarse:before:absolute",
-        "pointer-coarse:before:-inset-3.5",
+        "pointer-coarse:before:-inset-[11px]",
         "pointer-coarse:before:content-['']",
         // Passo de 44 px entre interruptores empilhados: sem a margem, o
         // `::before` do vizinho de baixo cobre a borda deste e ganha o toque.
-        "pointer-coarse:my-3",
+        "pointer-coarse:my-2.5",
       ]),
     );
-    // O desenho continua o mesmo: 20 px de altura.
-    expect(c).toContain("h-5");
+    // O desenho é o do protótipo: trilho de 24 px de altura.
+    expect(c).toContain("h-6");
   });
 
   it("todo item de menu cresce para 44 px com o dedo", () => {
