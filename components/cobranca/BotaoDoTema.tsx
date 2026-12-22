@@ -1,18 +1,13 @@
 "use client";
 /** O botão de tema da barra pública (`data-theme-toggle` do protótipo): fantasma, só o ícone. */
 import { Button } from "@/components/ui/button";
-import { useTheme } from "@/lib/theme";
+import { useThemeOpcional } from "@/lib/theme";
 import { Moon } from "@/lib/ui/icons";
 
 export function BotaoDoTema({ rotulo }: { rotulo: string }) {
   // Fora do `ThemeProvider` (teste de página renderizada sozinha) o botão
   // aparece e não faz nada, em vez de derrubar a tela inteira.
-  let tema: ReturnType<typeof useTheme> | null = null;
-  try {
-    tema = useTheme();
-  } catch {
-    tema = null;
-  }
+  const tema = useThemeOpcional();
   return (
     <Button
       type="button"
