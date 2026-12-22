@@ -49,7 +49,7 @@ function montar(parcelas: unknown[]) {
     <QueryClientProvider client={qc}>{children}</QueryClientProvider>
   );
 
-  return render(<Parcelas contratoId={CONTRATO} podeGerenciar={false} />, {
+  return render(<Parcelas contratoId={CONTRATO} nomeDoContrato="Contrato de teste" podeGerenciar={false} />, {
     wrapper: envolver,
   });
 }

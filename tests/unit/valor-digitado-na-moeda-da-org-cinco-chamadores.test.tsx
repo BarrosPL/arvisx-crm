@@ -197,7 +197,7 @@ describe("honorários — a parcela é lida na moeda da organização (#3367)", 
       url.includes("/parcelas") ? { data: [] } : { data: [{ id: "conta-1", name: "Caixa" }] },
     );
     const usuario = userEvent.setup();
-    renderTela(<Parcelas contratoId="contrato-1" podeGerenciar />);
+    renderTela(<Parcelas contratoId="contrato-1" nomeDoContrato="Contrato de teste" podeGerenciar />);
 
     await usuario.type(await screen.findByTestId("parcela-valor"), "1,300");
     // `type="date"` não aceita digitação caractere a caractere no jsdom.

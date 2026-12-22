@@ -43,7 +43,7 @@ function rotasDeConfigurarDaArea(): string[] {
     "utf8",
   );
   const bloco = /ROTAS_DE_CONFIGURAR_DA_AREA[^=]*=\s*\[([\s\S]*?)\]/.exec(fonte)?.[1] ?? "";
-  return [...bloco.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+  return [...bloco.matchAll(/"([^"]+)"/g)].map((m) => m[1] ?? "");
 }
 function ehConfigurarDaArea(rota: string): boolean {
   return rotasDeConfigurarDaArea().some((r) => rota === r || rota.startsWith(`${r}/`));
