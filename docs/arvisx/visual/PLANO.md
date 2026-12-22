@@ -2378,7 +2378,7 @@ Construído o que a 2ª rodada tinha deixado de fora (regra "construir o que fal
 | Elemento do protótipo | Agora no app | Função ligada |
 |---|---|---|
 | Anel "Agenda" da Saúde do sistema (HUD) | terceiro anel, valor em %, legenda "Em ordem" / "N aviso(s)" / "Nenhum ainda" | `saudeDaAgenda` em `lib/assistente/painel-do-hud.ts`: tipos de agendamento ativos + contas do Google Agenda (`calendar_connections.status`) |
-| "Simulador: hoje, 14:32" na linha do agente (HUD) | hora da última prévia do agente; "ainda não testado" sem prévia | `ai_agent_runs` com `is_dry_run = true` (o teste do editor) |
+| "Simulador: hoje, 14:32" na linha do agente (HUD) | hora da última prévia do agente; "sem teste" sem prévia | `ai_agent_runs` com `is_dry_run = true` (o teste do editor) |
 | Rodapé do HUD: Mandar um print · Diagnóstico completo · Central de ajuda · Esc fecha | linha de atalhos abaixo do campo (tela larga) | print: campo `imagem` em `POST /api/v1/assistente/mensagens` (PNG/JPEG/WebP, ~2 MB, reduzido no navegador a 1600 px), junto da última fala, sem gravar; diagnóstico: pergunta ao Vix; ajuda: `/app/ajuda` |
 | Página `#/ia/vix` | `/app/ai/vix`, cartão "Vix" no hub de IA logo depois de Equipe pronta, com o subtítulo | abas Conversas anteriores (abre a conversa no HUD), Implantação (a trilha do Vix; Me leva até lá / Faz comigo / Faz pra mim abrem o HUD no passo) e Resumo do dia (números, por onde começar, perguntas, "Mostrar o resumo de manhã"). "Abrir o Vix" abre o HUD. `abrirOVix(pedido)` em `components/assistente/presenca.ts` |
 

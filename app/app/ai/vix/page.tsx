@@ -35,7 +35,10 @@ export default async function VixPage({ searchParams }: { searchParams: Promise<
         acoes={estado.ligado ? <AbrirOVix /> : null}
       />
       {estado.ligado ? (
-        <VixClient aba={aba === "missao" || aba === "resumo" ? aba : "conversas"} />
+        <VixClient
+          aba={aba === "missao" || aba === "resumo" ? aba : "conversas"}
+          nome={user.full_name?.trim().split(/\s+/)[0] || null}
+        />
       ) : (
         <p className="rounded-md border border-border bg-surface p-5 text-sm text-text-subtle" data-testid="vix-pagina-desligado">
           {estado.motivo === "sem_acesso"

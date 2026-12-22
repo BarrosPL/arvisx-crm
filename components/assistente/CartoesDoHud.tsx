@@ -230,7 +230,7 @@ export function CartaoAgentes({ agentes }: { agentes: NonNullable<PainelDoHud["a
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium text-[var(--vix-forte)]">{a.nome}</span>
                 <span className="vix-hud-apagado block truncate text-[11.5px]" data-testid="vix-agente-testado">
-                  {t("Simulador")}: {a.testado_em ? quandoFoiTestado(a.testado_em, tag, t) : t("ainda não testado")}
+                  {t("Simulador")}: {a.testado_em ? quandoFoiTestado(a.testado_em, tag, t) : t("sem teste")}
                 </span>
               </span>
               <span

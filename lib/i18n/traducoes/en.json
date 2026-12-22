@@ -16325,7 +16325,6 @@
   "1 aviso": "1 warning",
   "{n} avisos": "{n} warnings",
   "Simulador": "Simulator",
-  "ainda não testado": "not tested yet",
   "Olha este print da minha tela. O que está acontecendo aqui?": "Look at this screenshot of my screen. What is going on here?",
   "Faça um diagnóstico completo da minha conta: canais, agentes, agenda e o que estiver travando.": "Run a full diagnosis of my account: channels, agents, calendar and anything that is stuck.",
   "Print anexado": "Screenshot attached",
@@ -16348,5 +16347,6 @@
   "Andamento da implantação": "Setup progress",
   "A implantação é conduzida por quem administra a empresa.": "Setup is run by whoever administers the company.",
   "Não consegui carregar o resumo agora. Tente de novo em instantes.": "I couldn't load the summary right now. Try again in a moment.",
-  "Mostrar o resumo de manhã": "Show the summary in the morning"
+  "Mostrar o resumo de manhã": "Show the summary in the morning",
+  "sem teste": "no test yet"
 }

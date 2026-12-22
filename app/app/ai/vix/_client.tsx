@@ -52,7 +52,7 @@ const ABAS: ReadonlyArray<{ aba: Aba; rotulo: string; href: string }> = [
   { aba: "resumo", rotulo: "Resumo do dia", href: "/app/ai/vix?aba=resumo" },
 ];
 
-export function VixClient({ aba }: { aba: Aba }) {
+export function VixClient({ aba, nome }: { aba: Aba; nome: string | null }) {
   const t = useT();
   return (
     <div className="flex flex-col gap-6">
@@ -74,7 +74,7 @@ export function VixClient({ aba }: { aba: Aba }) {
           </Link>
         ))}
       </nav>
-      {aba === "conversas" ? <ConversasAnteriores /> : aba === "missao" ? <Implantacao /> : <Resumo />}
+      {aba === "conversas" ? <ConversasAnteriores /> : aba === "missao" ? <Implantacao /> : <Resumo nome={nome} />}
     </div>
   );
 }
@@ -182,7 +182,8 @@ function Implantacao() {
       ) : implantacao.completa ? (
         <p className="text-sm">{t("Implantação concluída. O seu CRM está pronto.")}</p>
       ) : (
-        <div className="vix-hud -mx-3">
+        // No protótipo a trilha fica numa caixa branca com borda, não no vidro do HUD.
+        <div className="vix-hud -mx-3 [--vix-vidro:var(--color-surface)]">
           <TrilhaDaImplantacao
             implantacao={implantacao}
             aoIr={(passo) => abrirOVix({ tipo: "passo", passo, modo: "ir" })}
@@ -195,7 +196,7 @@ function Implantacao() {
   );
 }
 
-function Resumo() {
+function Resumo({ nome }: { nome: string | null }) {
   const t = useT();
   const router = useRouter();
   const [resumo, setResumo] = useState<ResumoDoDia | null | "sem">(null);
@@ -240,7 +241,7 @@ function Resumo() {
       : [t("O que aconteceu desde ontem?"), t("Como foi a semana comparada à passada?")];
   const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
   return (
-    <CartaoDoKit titulo={saudacaoDaHora(new Date(), t)} data-testid="vix-pagina-resumo">
+    <CartaoDoKit titulo={nome ? `${saudacaoDaHora(new Date(), t)}, ${nome}` : saudacaoDaHora(new Date(), t)} data-testid="vix-pagina-resumo">
       <div className="flex flex-wrap gap-4">
         {resumo.numeros.map((n) => {
           const e = escreverNumero(n, t);
@@ -248,13 +249,10 @@ function Resumo() {
             <Link
               key={n.chave}
               href={n.href}
-              className={cn(
-                "grid min-w-[167px] gap-1 rounded-md border border-border bg-surface px-4 py-3.5 no-underline hover:border-border-strong",
-                n.alerta && "border-l-2 border-l-warning",
-              )}
+              className="grid min-w-[167px] gap-1 rounded-md border border-border bg-surface px-4 py-3.5 no-underline hover:border-border-strong"
             >
               <span className="text-xs font-medium text-text-subtle">{maiuscula(e.rotulo)}</span>
-              <b className="font-display text-2xl font-semibold leading-[1.05] tracking-tight tabular-nums">{e.valor}</b>
+              <b className="font-display text-[28px] font-semibold leading-[1.05] tracking-tight tabular-nums">{e.valor}</b>
             </Link>
           );
         })}
