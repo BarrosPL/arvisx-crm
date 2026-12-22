@@ -12,6 +12,7 @@
 /app/fora-do-plano
 suspensa
 /app/settings/billing
+/cobranca/contratar
 # LGPD e auditoria
 /app/lgpd/requests
 /app/audit
