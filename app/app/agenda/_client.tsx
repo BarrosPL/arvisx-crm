@@ -1591,7 +1591,7 @@ export function AgendaClient({
       >
         {/* Modal pequeno, como o "Cancelar agendamento" do protótipo
             (fidelidade 22/12). Era gaveta à direita. */}
-        <DialogContent className="w-[calc(100%-2rem)] max-w-[480px]">
+        <DialogContent className="w-[calc(100%-2rem)]">
           <DialogHeader className="pr-8 text-left">
             <DialogTitle>{t("Cancelar agendamento")}</DialogTitle>
           </DialogHeader>

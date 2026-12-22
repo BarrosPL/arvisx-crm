@@ -330,14 +330,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
       ) : (
         <>
           <div data-testid="numeros-das-propostas">
-            {/* Variante local até a casca entregar `Contadores` na altura do
-                protótipo: o cartão tem ~102px (rótulo, número e a linha da
-                variação) mesmo quando a variação não existe. */}
-            <Contadores
-              itens={contadores}
-              rotulo={t("Números das propostas")}
-              className="lg:grid-cols-[repeat(4,minmax(0,172px))] [&>div]:min-h-[102px] [&>div]:content-start [&_b]:font-[650]"
-            />
+<Contadores itens={contadores} rotulo={t("Números das propostas")} className="lg:grid-cols-[repeat(4,minmax(0,172px))]" />
           </div>
 
           {/* `.toolbar` do protótipo: busca à esquerda e os chips de situação. */}
