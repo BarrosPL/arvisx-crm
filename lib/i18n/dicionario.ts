@@ -62,6 +62,13 @@ import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "Contrato sem negócio": { es: "Contrato sin negocio" },
+  "Fixo + êxito": { es: "Fijo + éxito" },
+  "pagas": { es: "pagadas" },
+  "Pagar com conta": { es: "Pagar con cuenta" },
+  "Pagar parcela": { es: "Pagar cuota" },
+  "Parcela": { es: "Cuota" },
+  "Pago": { es: "Pagado" },
   "Abrir o Vix, seu assistente": { es: "Abrir a Vix, tu asistente" },
   "WhatsApp oficial (API)": { es: "WhatsApp oficial (API)" },
   "Modelos do WhatsApp oficial": { es: "Plantillas de WhatsApp oficial" },

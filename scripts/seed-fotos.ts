@@ -1292,6 +1292,35 @@ async function main(): Promise<void> {
     }
   });
 
+  // Honorários: um contrato fixo + êxito com 6 parcelas, 2 pagas, para a tabela
+  // e o cartão de parcelas de `/app/honorarios` (protótipo `#/honorarios`).
+  await passo("honorários", async () => {
+    // Negócio próprio (no fim da primeira etapa), para o nome do
+    // contrato não mexer no título dos negócios que as outras telas fotografam.
+    let lead: string | null = null;
+    if (funil && etapas[0]) {
+      const [l] = await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, owner_user_id, position_in_stage, created_at, created_by_user_id)
+         values ($1, $2, $3, $4, 'Consultoria Horizonte', 'open', $5, 99999, $6, $5) returning id`,
+        [org, funil, etapas[0], contatos[6] ?? null, dono, iso(40 * DIA)],
+      );
+      lead = l?.id ?? null;
+    }
+    const [c] = await q(
+      `insert into honorarios_contratos (organization_id, lead_id, modelo, valor_fixo_cents, percentual_exito)
+       values ($1, $2, 'misto', 600000, 10) returning id`,
+      [org, lead],
+    );
+    for (let n = 1; n <= 6; n++) {
+      const venc = new Date(Date.now() + (n - 3) * 30 * DIA);
+      await q(
+        `insert into honorarios_parcelas (organization_id, contrato_id, numero, vencimento, valor_cents, status)
+         values ($1, $2, $3, $4, 100000, $5)`,
+        [org, c!.id, n, venc.toISOString().slice(0, 10), n <= 2 ? "pago" : "pendente"],
+      );
+    }
+  });
+
   // Conexões com banco externo: a lista de `/app/integracao-dados` (protótipo
   // `#/integracao-dados`). A senha é lixo cifrado de propósito: a tela não a lê,
   // e "Testar" no banco das fotos não alcança host nenhum.

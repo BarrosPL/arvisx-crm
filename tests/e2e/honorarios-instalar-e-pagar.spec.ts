@@ -64,20 +64,24 @@ test.describe("Honorários: instalar e registrar um pagamento", () => {
 
     // 3b. Contrato de valor fixo e uma parcela.
     await page.goto("/app/honorarios");
+    // Protótipo `#/honorarios`: "Criar contrato" no topo abre o modal.
+    await page.getByTestId("abrir-criar-contrato").click();
     await page.getByTestId("contrato-modelo").selectOption("fixo");
     await page.getByTestId("contrato-valor-fixo").fill("3000");
     await page.getByTestId("criar-contrato").click();
     await expect(page.locator('tr[data-testid^="contrato-"]').first()).toBeVisible();
 
+    await page.getByTestId("abrir-adicionar-parcela").click();
     await page.getByTestId("parcela-vencimento").fill("2026-12-10");
     await page.getByTestId("parcela-valor").fill("1234,56");
     await page.getByTestId("criar-parcela").click();
     const linha = page.locator('tr[data-testid^="parcela-"]').first();
-    await expect(linha).toContainText(/pendente/i);
+    await expect(linha.locator('[data-testid^="pagar-parcela-"]')).toBeVisible();
 
-    // 4. O clique duplo.
+    // 4. O clique duplo — agora no "Pagar" do modal que pede a conta.
+    await linha.locator('[data-testid^="pagar-parcela-"]').click();
     await page.getByTestId("parcela-conta").selectOption({ label: nomeDaConta });
-    await linha.locator('[data-testid^="pagar-parcela-"]').dblclick();
+    await page.getByTestId("confirmar-pagamento").dblclick();
     await expect(linha, "a parcela não ficou paga").toContainText(/pago/i, { timeout: 15_000 });
 
     // 5. Um lançamento só, na conta escolhida, com o valor da parcela.

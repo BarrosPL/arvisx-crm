@@ -91,7 +91,47 @@ describe("GET /api/v1/honorarios/contratos", () => {
 
     expect(res.status).toBe(200);
     const body = await res.json();
-    expect(body.data).toEqual([{ id: "c1", modelo: "fixo" }]);
+    // Nome e "x de y pagas" vêm de duas leituras a mais; o builder falso não tem
+    // `.in()`, e a falha delas deixa as colunas `null` sem derrubar a lista.
+    expect(body.data).toEqual([
+      { id: "c1", modelo: "fixo", nome: null, parcelas_total: null, parcelas_pagas: null },
+    ]);
+  });
+
+  it("cada contrato volta com o nome do negócio e \"x de y pagas\"", async () => {
+    autorizadoComo("viewer");
+    const porTabela: Record<string, unknown[]> = {
+      honorarios_contratos: [
+        { id: "c1", lead_id: "l1", modelo: "misto" },
+        { id: "c2", lead_id: null, modelo: "fixo" },
+      ],
+      honorarios_parcelas: [
+        { contrato_id: "c1", status: "pago" },
+        { contrato_id: "c1", status: "pago" },
+        { contrato_id: "c1", status: "pendente" },
+      ],
+      crm_leads: [{ id: "l1", title: "Consultoria Horizonte" }],
+    };
+    const from = (tabela: string) => {
+      const resultado = { data: porTabela[tabela] ?? [], error: null };
+      const b: Record<string, unknown> = {
+        select: () => b,
+        order: () => b,
+        eq: () => b,
+        in: () => Promise.resolve(resultado),
+        limit: () => Promise.resolve(resultado),
+      };
+      return b;
+    };
+    vi.mocked(createClient).mockResolvedValue({ from } as never);
+
+    const { GET } = await import("./route");
+    const res = await GET(new NextRequest("http://localhost/api/v1/honorarios/contratos"));
+    const body = await res.json();
+    expect(body.data).toEqual([
+      { id: "c1", lead_id: "l1", modelo: "misto", nome: "Consultoria Horizonte", parcelas_total: 3, parcelas_pagas: 2 },
+      { id: "c2", lead_id: null, modelo: "fixo", nome: null, parcelas_total: 0, parcelas_pagas: 0 },
+    ]);
   });
 
   it("sem role suficiente → repassa o 403 de requireRole", async () => {

@@ -16317,5 +16317,12 @@
   "sessão": "session",
   "estado": "state",
   "último evento": "last event",
-  "Mostrar só as entregues na lista": "Show only the delivered ones in the list"
+  "Mostrar só as entregues na lista": "Show only the delivered ones in the list",
+  "Contrato sem negócio": "Contract without a deal",
+  "Fixo + êxito": "Fixed + success fee",
+  "pagas": "paid",
+  "Pagar com conta": "Pay with account",
+  "Pagar parcela": "Pay installment",
+  "Parcela": "Installment",
+  "Pago": "Paid"
 }
