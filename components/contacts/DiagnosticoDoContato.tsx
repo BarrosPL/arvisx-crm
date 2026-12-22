@@ -123,7 +123,7 @@ export function DiagnosticoDoContato({ contato, podeEditar, usuarioId }: Props) 
             <div>
               <dt className="text-xs font-semibold text-text-subtle">{t("Links")}</dt>
               <dd className="mt-0.5">
-                <ListaDeLinks links={links} />
+                <ListaDeLinks links={links} porExtenso />
               </dd>
             </div>
           )}

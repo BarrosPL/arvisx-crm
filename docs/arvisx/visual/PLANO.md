@@ -2508,7 +2508,7 @@ Branch `fidelidade/funil-contatos-ficha` (a partir de `fidelidade/funil-contatos
 | Pessoa e Empresa da prospecção com título `font-medium` e botão no cabeçalho | Cartões do kit, como `cardsB2b` do protótipo: frase e ação embaixo ("Ligar a uma pessoa" com ícone de link; "Transformar em empresa" com ícone de prédio). Com pessoa ligada: nome, Trocar, Desvincular, e as empresas com o selo Decisor na linha da empresa |
 | Telefone cru (`+5531955554444`) na ficha | `telefoneLegivel` (`+55 31 95555-4444`), o mesmo formato do protótipo |
 | Rótulo "Documento" do protótipo | Rótulo do país da organização (`CPF` no Brasil), como já era |
-| Links da Visão geral como siglas (IG, Site) | O endereço por extenso (`instagram.com/…`), como o protótipo: prop `porExtenso` de `ListaDeLinks`, só na ficha; card do funil e Diagnóstico seguem com as siglas |
+| Links da Visão geral como siglas (IG, Site) | O endereço por extenso (`instagram.com/…`), como o protótipo: prop `porExtenso` de `ListaDeLinks`, só na ficha; o card do funil segue com as siglas; o Diagnóstico (só na ficha) também escreve o endereço |
 | Data do campo personalizado no `<input type="date">` (idioma do navegador: `01/20/2027`) | Na ficha, `CampoDeDataNoIdioma` (prop `dataNoIdioma` do `CustomFieldsEditor`, só a ficha passa): escreve e lê `dd/mm/aaaa` pela etiqueta do idioma da organização (`diaMesAno`/`lerDiaMesAno`); grava o mesmo `AAAA-MM-DD`. Sem o calendário nativo |
 | Botão de salvar dos Campos personalizados (o protótipo não desenha) | "Salvar" e "Cancelar" só quando algo mudou (aceito pelo dono, 22/12) |
 
