@@ -72,8 +72,9 @@ const ROTULO_DO_ESTADO: Record<Estado, string> = {
   sugerido: "Sugestão do agente",
   com_a_equipe: "Com a equipe",
 };
-const SELO_DO_ESTADO: Record<Estado, "default" | "success" | "neutral"> = {
-  novo: "default",
+// "Novo" é o selo azul (info) do protótipo; "Respondido", o verde.
+const SELO_DO_ESTADO: Record<Estado, "default" | "success" | "neutral" | "info"> = {
+  novo: "info",
   respondido: "success",
   sem_acao: "neutral",
   ignorado: "neutral",

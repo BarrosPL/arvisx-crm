@@ -6,3 +6,4 @@ inbox-etiquetas
 inbox-rolagem
 /app/inbox?filter=archived
 /app/inbox?filter=pessoal
+carregando:/app/inbox
