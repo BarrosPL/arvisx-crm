@@ -2457,7 +2457,7 @@ Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `It
 | `/app/comandas` ↔ `#/comandas` | da frente analise-admin (decisão do coordenador): não mexida aqui |
 | `/app/prospecting` | topo como o protótipo (run 51066343622); o resto passou para a frente operacao-prospeccao (dd922c0b4) |
 | `/app/imports/:id` ↔ `#/importacoes/i1` | igual na forma (run 51070616505, claro e escuro): "Importação de <data>", contadores Certas/Conflitos/Falhas, "Só conflitos", tabela Linha · Empresa · Status · Erro · De quem é (o dono passa a ser gravado na linha em conflito), "Baixar linhas com erro (.csv)" |
-| `/app/cadencias/:id` ↔ `#/cadencias/c1` | igual na forma (run 51079983906 + ajuste final, claro e escuro): construtor refeito como o protótipo: voltar, título com Pausar e "Revisar e ativar", "Nome da cadência" e "A cadência está" em duas colunas, aviso azul, abas sublinhadas, fluxo numa coluna de 760px com cartões (ícone de 40px, "n. Tipo", resumo, ⋯), "Adicionar passo aqui", Sim/Não lado a lado, "Fim deste caminho", "Fim da cadência" tracejado e "Adicionar passo". Desvios abaixo |
+| `/app/cadencias/:id` ↔ `#/cadencias/c1` | igual na forma (run 51084436281, claro e escuro; o texto do "Fim da cadência" segue as paradas ligadas no seed): construtor refeito como o protótipo: voltar, título com Pausar e "Revisar e ativar", "Nome da cadência" e "A cadência está" em duas colunas, aviso azul, abas sublinhadas, fluxo numa coluna de 760px com cartões (ícone de 40px, "n. Tipo", resumo, ⋯), "Adicionar passo aqui", Sim/Não lado a lado, "Fim deste caminho", "Fim da cadência" tracejado e "Adicionar passo". Desvios abaixo |
 
 A régua `volta-das-subtelas-de-configuracoes` aceita o `CabecalhoDeConfigurar` nas rotas de `ROTAS_DE_CONFIGURAR_DA_AREA`.
 
