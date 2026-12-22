@@ -76,7 +76,7 @@ export const MAX_CAMPOS_DE_COMPRA = 3;
 export const INTERFACE_COMPLETA: InterfaceSettings = { preset: "completa" };
 /**
  * O preset `simplificada` por extenso. Exportado porque o plano de cobrança usa o
- * MESMO preset (lib/cobranca/telas-do-plano.ts): o "Essencial" é esta lista.
+ * MESMO preset (lib/cobranca/telas-do-plano.ts): é a lista que sobra quando a leitura do plano falha.
  */
 export const DESTINOS_DA_SIMPLIFICADA: readonly NavDestinationId[] = [
   "/app/inbox",

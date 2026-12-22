@@ -230,7 +230,8 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/marca": LIVRE,
   "/api/v1/materiais": "/app/settings/materiais",
   // Só existe `mcp/tools` (GET): o catálogo de ferramentas. A integração de fora é
-  // API Tokens (Premium); o editor do agente (Standard) precisa ler a lista para marcar.
+  // API Tokens; o editor do agente (tela de IA) precisa ler a lista para marcar, mesmo
+  // num plano que libere os agentes sem liberar API Tokens.
   "/api/v1/mcp": { destino: "/app/settings/api-tokens", leituras: { "/api/v1/mcp/tools": ["/app/ai/agents"] } },
   "/api/v1/mcp-oauth": LIVRE, // callback
   "/api/v1/message-template-groups": LIVRE, // Inbox e Respostas rápidas

@@ -34,7 +34,7 @@ export default async function SetupAiPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/login");
-  // Plano sem IA (ArvisX: o Essencial): este passo não existe no roteiro. Link
+  // Plano sem IA (quando o cadastro do plano tira as telas de IA): este passo não existe no roteiro. Link
   // antigo ou endereço digitado volta ao roteador, que manda ao próximo passo.
   if (!(await iaNoPlanoDaOrg(activeOrg.orgId))) redirect("/onboarding");
   const idioma = user.idioma;

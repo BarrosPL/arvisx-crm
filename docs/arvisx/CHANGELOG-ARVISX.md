@@ -10,6 +10,8 @@ da raiz guarda só os títulos, porque a seção que o agente da VPS mostra tem 
 
 ### Alterado
 
+- **Nenhum nome de plano escrito no código, e a empresa nova nasce sem o rótulo antigo de plano** Os textos que citavam Essencial, Standard ou Premium (fim do onboarding, Guia de uso, tela "Isso não está no seu plano", /agendar e a recusa das ações de IA do onboarding) passam a falar do plano da empresa sem nomeá-lo; o nome vem do cadastro de planos. A cerca `tests/unit/cerca-nome-de-plano-no-codigo.test.ts` reprova nome de plano no código do produto. A criação de empresa no painel da plataforma não pede nem grava mais o rótulo `settings.plan` (standard/pro/enterprise), que nada lia além de duas telas que o mostram; o que já está gravado fica. Em IA › Provedores, sem chave própria e com a IA que vem com o sistema, a tela diz que a chave própria é opcional em vez de mostrar aviso de pendência. Sem migration.
+
 - **Qualquer pessoa da equipe devolve a conversa ao automático, mesmo a de um colega** O botão "Devolver ao automático" e a opção de devolver ao fechar a conversa passam a funcionar para qualquer pessoa da equipe com papel de atendente ou acima, também em conversa assumida por um colega. Antes, só gerente ou administrador devolvia a conversa de outra pessoa. Quem só tem acesso de leitura continua sem poder devolver. Se alguém assumir a conversa no mesmo instante, a devolução é recusada e a tela avisa. Nas empresas que mostram ao atendente as conversas do próprio setor, o banco agora aceita a devolução das conversas do setor, inclusive a da própria pessoa, que antes não voltava ao automático. A atualização aplica uma migration no banco.
 
 

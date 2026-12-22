@@ -1,6 +1,6 @@
 /**
- * /admin/tenants/new (spec da cobrança §9). Desligada: o formulário de sempre,
- * com o rótulo "Plano". Ligada: "Plano de cobrança" no lugar, o padrão é
+ * /admin/tenants/new (spec da cobrança §9). Desligada: sem escolha de plano (o
+ * rótulo antigo standard/pro/enterprise saiu em 22/12/2026). Ligada: "Plano de cobrança" no lugar, o padrão é
  * "Sem cobrança (isenta)" (nada é cobrado sem escolha explícita do dono), e o
  * rótulo antigo não vai no pedido. Escolher um plano pela tela é provado no e2e.
  */
@@ -33,12 +33,12 @@ async function preencherEEnviar(): Promise<Record<string, unknown>> {
 }
 
 describe("/admin/tenants/new — os dois modos", () => {
-  it("cobrança desligada: o formulário de sempre, com o rótulo de plano", async () => {
+  it("cobrança desligada: nenhuma escolha de plano, e o pedido não leva rótulo nem plano", async () => {
     render(<NewTenantForm cobranca={{ ligada: false, planos: [] }} />);
-    expect(screen.getByRole("combobox", { name: "Plano" })).toBeTruthy();
+    expect(screen.queryByRole("combobox", { name: "Plano" })).toBeNull();
     expect(screen.queryByRole("combobox", { name: "Plano de cobrança" })).toBeNull();
     const enviado = await preencherEEnviar();
-    expect(enviado.plan).toBe("standard");
+    expect(enviado).not.toHaveProperty("plan");
     expect(enviado).not.toHaveProperty("plano_id");
   });
 

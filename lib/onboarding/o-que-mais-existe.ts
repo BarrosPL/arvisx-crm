@@ -133,7 +133,7 @@ const CURADORIA: {
 ];
 
 /**
- * O tour de quem NÃO tem agentes de IA no plano (ArvisX: o Essencial).
+ * O tour de quem NÃO tem agentes de IA no plano (quando o cadastro do plano tira as telas de IA).
  *
  * A curadoria de cima é inteira sobre o funcionário ("ele responde sozinho",
  * "as ideias dele") e aponta para telas de IA que o plano não libera. Aqui

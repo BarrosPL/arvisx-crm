@@ -1,11 +1,11 @@
 /**
  * /admin/tenants/new em dois modos (spec da cobrança §9, D-2).
  *
- * Chave desligada: nada muda. O rótulo `plan` vai para a função e vira
- * `settings.plan`, como sempre. Chave ligada: o dono escolhe um plano de
- * cobrança (a função cria o `trial` na mesma transação) ou nenhum (isenta), e o
- * rótulo antigo deixa de ser gravado, mesmo que o cliente o mande (o hook o
- * preenche com "standard" por default).
+ * O rótulo legado `plan` (standard/pro/enterprise) NÃO é mais gravado em
+ * nenhum modo (22/12/2026): nada decidia por ele. Quem ainda o manda tem a
+ * chave descartada, e `settings.plan` não nasce. Chave desligada: sem plano.
+ * Chave ligada: o dono escolhe um plano de cobrança (a função cria o `trial` na
+ * mesma transação) ou nenhum (isenta).
  */
 import { NextRequest } from "next/server";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -61,12 +61,14 @@ beforeEach(() => {
 });
 
 describe("POST /api/v1/admin/tenants — cobrança desligada", () => {
-  it("grava o rótulo como sempre e não lê planos", async () => {
+  it("⭐ o rótulo antigo mandado por um cliente velho não vai para a função; não lê planos", async () => {
     expect((await POST(pedido({ plan: "pro" }))).status).toBe(201);
-    expect(pRequest()?.plan).toBe("pro");
+    expect(pRequest()).toBeDefined();
+    expect(pRequest()).not.toHaveProperty("plan");
     expect(pRequest()?.plano_id).toBeUndefined();
     expect(h.banco.cadeias.some((c) => c.tabela === "cobranca_planos")).toBe(false);
-    expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ plan: "pro", plano_id: null }) }));
+    expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ plano_id: null }) }));
+    expect(h.audit.mock.calls[0]![0].metadata).not.toHaveProperty("plan");
   });
   it("plano_id com a cobrança desligada → 422 plano_invalido, nada criado", async () => {
     const res = await POST(pedido({ plano_id: PLANO }));
@@ -83,12 +85,12 @@ describe("POST /api/v1/admin/tenants — cobrança ligada", () => {
   it("com plano: plano_id vai para a função, o rótulo antigo não", async () => {
     expect((await POST(pedido({ plan: "standard", plano_id: PLANO }))).status).toBe(201);
     expect(pRequest()?.plano_id).toBe(PLANO);
-    expect(pRequest()?.plan).toBeUndefined();
-    expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ plan: null, plano_id: PLANO }) }));
+    expect(pRequest()).not.toHaveProperty("plan");
+    expect(h.audit).toHaveBeenCalledWith(expect.objectContaining({ metadata: expect.objectContaining({ plano_id: PLANO }) }));
   });
   it("sem plano: isenta — nem rótulo nem plano", async () => {
     expect((await POST(pedido({ plan: "standard" }))).status).toBe(201);
-    expect(pRequest()?.plan).toBeUndefined();
+    expect(pRequest()).not.toHaveProperty("plan");
     expect(pRequest()?.plano_id).toBeUndefined();
   });
   it("plano arquivado ou inexistente → 422 plano_invalido", async () => {

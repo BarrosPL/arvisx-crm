@@ -24,8 +24,8 @@ export interface PassoDoOnboarding {
   /** O nome da PEÇA que a pessoa está montando, não o nome do sistema. */
   rotulo: string;
   /**
-   * O nome do passo para a empresa cujo plano NÃO tem agentes de IA (ArvisX: o
-   * Essencial). O roteiro de quem tem IA é sobre montar um "funcionário"; sem
+   * O nome do passo para a empresa cujo plano NÃO tem agentes de IA (quando o
+   * cadastro do plano tira as telas de IA). O roteiro de quem tem IA é sobre montar um "funcionário"; sem
    * IA não há "ele", e o passo fala da empresa, da equipe e do atendimento.
    * Ausente = o rótulo de sempre.
    */

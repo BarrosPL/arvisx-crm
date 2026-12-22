@@ -213,13 +213,27 @@ export function PainelDeProvedores() {
         </p>
       </header>
 
-      {semChave && (
+      {/*
+        Sem chave própria, duas situações diferentes, e só uma é problema.
+        Com a chave da instalação, a IA já atende (no ArvisX é a IA incluída no
+        plano, dentro da franquia e do teto): a chave própria é OPCIONAL, e um
+        aviso âmbar ali dizia ao cliente que faltava algo que não falta. Sem
+        chave nenhuma, aí sim é aviso: nada responde até alguém cadastrar uma.
+      */}
+      {semChave && dados.instalacaoTemChave && (
+        <Card className="mb-6 p-4" data-testid="aviso-ia-que-vem-com-o-sistema">
+          <p className="text-sm">
+            {t("O atendimento usa a IA que já vem com o sistema. Usar uma chave própria é opcional.")}{" "}
+            <Link className="underline underline-offset-4" href="/app/ai/credentials">
+              {t("Cadastrar uma chave")}
+            </Link>
+          </p>
+        </Card>
+      )}
+      {semChave && !dados.instalacaoTemChave && (
         <Card className="mb-6 border-amber-500/40 bg-amber-500/5 p-4" data-testid="aviso-sem-chave">
           <p className="text-sm">
             {t("Você ainda não cadastrou a chave da sua IA principal, a que conversa com os clientes.")}{" "}
-            {/* Só é verdade quando a instalação tem chave; sem ela, a frase
-                contradizia o cartão do Jev logo abaixo. */}
-            {dados.instalacaoTemChave && t("Enquanto isso, o atendimento usa a chave que veio na instalação.")}{" "}
             <Link className="underline underline-offset-4" href="/app/ai/credentials">
               {t("Cadastrar uma chave")}
             </Link>

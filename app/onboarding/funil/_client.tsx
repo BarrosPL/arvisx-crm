@@ -27,7 +27,7 @@ export function QuadroClient({
   atual: QuadroAtual | null;
   sugestao: Sugestao;
   /**
-   * O plano da empresa inclui os agentes de IA? Sem IA (ArvisX: o Essencial) o
+   * O plano da empresa inclui os agentes de IA? Sem IA (quando o cadastro do plano tira as telas de IA) o
    * quadro veio direto do pacote, sem tentativa de IA: nada de aviso de falha,
    * e nenhuma coluna diz quando "ele" a usa.
    */

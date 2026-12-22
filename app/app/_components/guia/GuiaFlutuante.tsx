@@ -307,7 +307,7 @@ export function GuiaFlutuante({
                   {!iaNoPlano ? (
                     <p className="mt-1 text-xs text-muted-foreground">
                       <a href="/app/settings/billing" className="underline underline-offset-2">
-                        {t("Agentes de IA estão nos planos Standard e Premium.")}
+                        {t("Os agentes de IA não estão no plano da sua empresa.")}
                       </a>
                     </p>
                   ) : null}

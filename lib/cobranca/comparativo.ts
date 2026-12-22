@@ -34,9 +34,9 @@ export type BlocoId = (typeof BLOCOS)[number]["id"];
 /**
  * O bloco de cada tela do SELETOR de telas do plano. Toda tela do seletor tem
  * bloco: a cerca `tests/unit/planos-comparativo.test.ts` reprova tela nova sem
- * classificação. As telas do Standard que não são de IA (Radar, cadastro B2B,
- * importação, distribuição, recursos opcionais) contam como "Atender"; Atividades
- * e Automações, que entram no Standard, ficam em "Medir e gerir" e
+ * classificação. Telas que não são de IA mas ficam fora do Atendimento básico
+ * (Radar, cadastro B2B, importação, distribuição, recursos opcionais) contam como
+ * "Atender"; Atividades e Automações ficam em "Medir e gerir" e
  * "Automatizar com IA".
  */
 export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>> = {

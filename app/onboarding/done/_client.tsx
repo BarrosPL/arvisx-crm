@@ -24,8 +24,8 @@ export function DoneClient({
    */
   noAr: boolean;
   /**
-   * O plano da empresa inclui os agentes de IA? No plano sem IA (ArvisX: o
-   * Essencial) o roteiro não montou funcionário nenhum, então a tela fala da
+   * O plano da empresa inclui os agentes de IA? No plano sem IA (quando o
+   * cadastro do plano tira as telas de IA) o roteiro não montou funcionário nenhum, então a tela fala da
    * empresa — e `noAr` não decide nada, porque não há agente para publicar.
    */
   iaNoPlano?: boolean;
@@ -72,7 +72,7 @@ export function DoneClient({
         {!iaNoPlano ? (
           <p className="text-xs text-muted-foreground" data-ia-fora-do-plano>
             <a href="/app/settings/billing" className="underline underline-offset-2">
-              {t("Agentes de IA estão nos planos Standard e Premium.")}
+              {t("Os agentes de IA não estão no plano da sua empresa.")}
             </a>
           </p>
         ) : null}

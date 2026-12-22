@@ -19,7 +19,7 @@
  *    que nenhum plano tira.
  *  - `falha`: a leitura não respondeu. ⚠️ DECISÃO DE FALHA, escrita aqui de
  *    propósito: mantém o ATENDIMENTO (o preset `simplificada` — Inbox, Agenda,
- *    Funis, Contatos, Tarefas, Conexões, que é o plano Essencial) e as portas
+ *    Funis, Contatos, Tarefas, Conexões) e as portas
  *    essenciais, e fecha o resto até a próxima leitura. NUNCA derruba o Inbox
  *    nem o recebimento de mensagens: webhooks de entrada e gravação de mensagem
  *    não passam por esta régua. O motor de IA e os crons têm decisão própria
@@ -127,8 +127,8 @@ export function planoIncluiGrupo(leitura: LeituraDoPlano, grupo: NavGroupId): bo
  *
  * ⚠️ Decisão de falha DIFERENTE da tela, e de propósito: na `falha`, o motor
  * SEGUE respondendo. A tela fechada numa falha de leitura se reabre no próximo
- * clique; o cliente final que escreveu e não teve resposta, não. E um cliente
- * Premium não pode perder o agente por uma leitura que oscilou.
+ * clique; o cliente final que escreveu e não teve resposta, não. E uma empresa
+ * cujo plano inclui a IA não pode perder o agente por uma leitura que oscilou.
  */
 export function planoIncluiIaParaOMotor(leitura: LeituraDoPlano): boolean {
   return leitura.tipo === "falha" || planoIncluiGrupo(leitura, "ia");

@@ -116,7 +116,6 @@ export function NewTenantForm({
       slug: "",
       legal_name: "",
       cnpj: "",
-      plan: "standard",
       plano_id: undefined,
       owner_email: "",
       agencia: { habilitada: false, limite_clientes: 0, clientes_inclusos: false },
@@ -155,8 +154,9 @@ export function NewTenantForm({
         slug: values.slug,
         legal_name: values.legal_name || undefined,
         cnpj: values.cnpj || undefined,
-        // Ligada: o plano de cobrança (ausente = isenta) e nunca o rótulo antigo.
-        ...(cobranca.ligada ? { plano_id: values.plano_id } : { plan: values.plan }),
+        // Ligada: o plano de cobrança (ausente = isenta). Desligada: nada de plano
+        // (o rótulo antigo standard/pro/enterprise saiu em 22/12/2026).
+        ...(cobranca.ligada ? { plano_id: values.plano_id } : {}),
         owner_email: values.owner_email,
         owner_interface_settings: ownerInterface,
         ...(agenciasLigado ? { agencia: values.agencia } : {}),
@@ -177,7 +177,6 @@ export function NewTenantForm({
     }
   });
 
-  const planValue = useWatch({ control: form.control, name: "plan" });
   const planoIdValue = useWatch({ control: form.control, name: "plano_id" });
 
   if (created)
@@ -314,7 +313,8 @@ export function NewTenantForm({
               )}
             </div>
 
-            {/* plano: com a cobrança ligada, o plano de cobrança substitui o rótulo antigo (D-2) */}
+            {/* plano: só com a cobrança ligada (D-2). Desligada, a empresa nasce sem plano:
+                o rótulo antigo standard/pro/enterprise não decidia nada e saiu em 22/12/2026. */}
             {cobranca.ligada ? (
               <div className="space-y-1.5">
                 <Label htmlFor="plano_id">{t("Plano de cobrança")}</Label>
@@ -345,27 +345,7 @@ export function NewTenantForm({
                       )}
                 </p>
               </div>
-            ) : (
-              <div className="space-y-1.5">
-                <Label htmlFor="plan">{t("Plano")}</Label>
-                <Select
-                  value={planValue}
-                  onValueChange={(v) => setValue("plan", v as "standard" | "pro" | "enterprise")}
-                >
-                  <SelectTrigger id="plan" aria-label={t("Plano")}>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="standard">Standard</SelectItem>
-                    <SelectItem value="pro">Pro</SelectItem>
-                    <SelectItem value="enterprise">Enterprise</SelectItem>
-                  </SelectContent>
-                </Select>
-                {errors.plan && (
-                  <p className="text-xs text-error-fg">{t(errors.plan.message ?? "")}</p>
-                )}
-              </div>
-            )}
+            ) : null}
 
             {agenciasLigado && (
             <div className="space-y-3 rounded-lg border p-4">
