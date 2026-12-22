@@ -2395,6 +2395,26 @@ Branch `fidelidade/agenda-propostas`. Casca mesclada (96319ba7b2): `Contadores` 
 | `#/agendar` | O protótipo não desenha a rota (fica em branco); o Novo agendamento é o modal |
 | Escuro e 390 | Escuro: conferir no run final; celular aguarda protótipo mobile |
 
+## Progresso da fidelidade — 22/12, fim do dia (agenda-propostas)
+
+Fotos conferidas lado a lado com o protótipo (paleta "Cinza claro"), 1440, claro e escuro: runs 51076080270 (9eac8c38a) e 51080224226 (41b874648). Celular: aguarda protótipo mobile.
+
+| Tela (app ↔ protótipo) | Estado |
+|---|---|
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL |
+| `/app/proposals` ↔ `#/propostas` | IGUAL (claro e escuro) |
+| `/app/proposals/:id`, `/app/proposals/novo` | IGUAL (claro e escuro) |
+| Configurar › Propostas e Modelos | IGUAL (dicas em 13px a partir de 745ddbeb5) |
+| `/app/tasks` ↔ `#/tarefas` | IGUAL a partir de 745ddbeb5 (subtítulo 16px, contagem do grupo 12px). "Todos os setores" e a frase do topo dependem do dado, como no protótipo |
+| `/app/tasks/planos` | IGUAL (subtítulo 16px a partir de 745ddbeb5) |
+| `/app/agenda/lista-de-espera` | IGUAL |
+| `/app/agenda/avisos` ↔ `#/agenda/configurar/avisos` | IGUAL (rótulos e dicas 13px a partir de 745ddbeb5). Abas 7px mais altas no protótipo: peça da casca (`CabecalhoDeConfigurar`) |
+| `/app/settings/tenant/agenda` ↔ tipos | IGUAL, com o cartão Lembretes por tipo (desvio registrado) |
+| `/app/agenda` ↔ `#/agenda` | IGUAL; a semana mostra os dias de atendimento (seg–sex sem jornada; sábado aparece porque há compromisso nele). " · hoje" cabe a partir do commit seguinte |
+| Detalhe `#/agenda/e/e3` | IGUAL na ordem do protótipo (contato com atalhos, presença, quem conduz, Meet e sincronização no fim); faixa só com lembrete enviado de verdade |
+| Novo agendamento (modal) | IGUAL; "Marcar e avisar" e a frase só quando o tipo avisa (desvio registrado) |
+| `#/agendar` | O protótipo não desenha a rota |
+
 ## Progresso da fidelidade — 21/12 (casca)
 
 Fotos do app pelo CI `fotos-visual` (banco neutro do infra-fotos), comparadas com o protótipo na paleta "Cinza claro".

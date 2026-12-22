@@ -966,7 +966,9 @@ function ColunaDeDia({
           // Como `.week__dayhead` do protótipo: número grande primeiro, dia da
           // semana em caixa alta depois; hoje leva " · hoje" e o número na cor
           // da marca.
-          "sticky top-0 z-20 flex h-[46px] items-baseline gap-2 overflow-hidden border-b border-border bg-surface px-3 pt-2.5",
+          // Folga menor que a do protótipo (px-2.5, gap-1.5): com seis dias na semana
+          // (sábado com compromisso) a coluna tem ~125px e " · hoje" precisa caber.
+          "sticky top-0 z-20 flex h-[46px] items-baseline gap-1.5 overflow-hidden border-b border-border bg-surface px-2.5 pt-2.5",
         )}
       >
         <span
@@ -977,7 +979,7 @@ function ColunaDeDia({
         >
           {format(dia, "d")}
         </span>
-        <span className="truncate text-xs font-semibold tracking-[.04em] text-text-subtle uppercase">
+        <span className={cn("truncate text-xs font-semibold text-text-subtle uppercase", ehHoje ? "tracking-normal" : "tracking-[.04em]")}>
           {/* Três letras, como o protótipo ("SEX", "SEG"): o locale da data pode
               devolver o nome inteiro ("terça"), que não cabe na coluna. */}
           {format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}

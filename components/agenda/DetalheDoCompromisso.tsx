@@ -174,26 +174,6 @@ export function DetalheDoCompromisso({
             </p>
           ) : null}
         </DialogHeader>
-        {a?.outlook_sync ? (
-          <SincronizacaoDoOutlook key={a.id} sync={a.outlook_sync} />
-        ) : (
-          a?.google_sync && (
-          <SincronizacaoDoCompromisso
-            key={a.id}
-            id={a.id}
-            sync={a.google_sync}
-            onSaved={() => void query.refetch()}
-          />
-          )
-        )}
-        {a?.meeting && (
-          <MeetDoCompromisso
-            id={a.id}
-            revision={a.google_sync?.revision ?? String(a.revision)}
-            meeting={a.meeting}
-            onSaved={() => void query.refetch()}
-          />
-        )}
         {query.isPending ? (
           <p>{t("Carregando…")}</p>
         ) : query.isError ? (
@@ -510,6 +490,28 @@ export function DetalheDoCompromisso({
             ) : null}
           </div>
         ) : null}
+        {/* Como o protótipo (`e3`): Meet e a sincronização vêm DEPOIS do
+            contato, da presença e de quem conduz — no fim do modal. */}
+        {a?.meeting && (
+          <MeetDoCompromisso
+            id={a.id}
+            revision={a.google_sync?.revision ?? String(a.revision)}
+            meeting={a.meeting}
+            onSaved={() => void query.refetch()}
+          />
+        )}
+        {a?.outlook_sync ? (
+          <SincronizacaoDoOutlook key={a.id} sync={a.outlook_sync} />
+        ) : (
+          a?.google_sync && (
+          <SincronizacaoDoCompromisso
+            key={a.id}
+            id={a.id}
+            sync={a.google_sync}
+            onSaved={() => void query.refetch()}
+          />
+          )
+        )}
       </DialogContent>
     </Dialog>
   );
