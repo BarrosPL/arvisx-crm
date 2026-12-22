@@ -1,6 +1,6 @@
 "use client";
 
-import { CabecalhoDaTela, TABELA_DO_PROTOTIPO } from "@/components/operacao/kit";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
@@ -279,7 +279,7 @@ export function ImportsListClient() {
       {message && !importarAberto ? <p className="text-[13px] text-text-subtle">{message}</p> : null}
 
       <Card className="overflow-hidden">
-        <Table className={TABELA_DO_PROTOTIPO}>
+        <Table>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Arquivo")}</TableHead>

@@ -76,9 +76,3 @@ export function VoltarPara({ href, rotulo }: { href: string; rotulo: React.React
   );
 }
 
-/**
- * `.table` do protótipo: corpo em 14px e cabeçalho 12px/600. A `Table` da casca
- * usa 13px na célula e peso 500 no cabeçalho (pedido feito à casca em 22/12);
- * enquanto ela não muda, as telas da operação passam esta classe na `<Table>`.
- */
-export const TABELA_DO_PROTOTIPO = "[&_td]:text-sm [&_th]:h-auto [&_th]:py-2.5 [&_th]:font-semibold";

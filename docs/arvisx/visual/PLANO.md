@@ -2438,13 +2438,13 @@ Branch `fidelidade/operacao`. Casca mesclada (`origin/fidelidade/casca`, abas de
 | `/app/automacoes/webhooks` ↔ `#/webhooks` | seed de fontes feito; falta a foto |
 | `/app/activities` ↔ `#/atividades` | contadores `kgrid` 180px, número 22px, select 36px e abas da casca; falta a foto |
 | `/app/products` ↔ `#/produtos` | colunas medidas no protótipo e seta do select do feed; falta a foto |
-| `/app/imports` ↔ `#/importacoes` | tabela 14px (classe local `TABELA_DO_PROTOTIPO`, pedido à casca) e gap 24px; falta a foto |
+| `/app/imports` ↔ `#/importacoes` | tabela 14px (da casca) e gap 24px; falta a foto |
 | `/app/integrations/nuvemshop` ↔ `#/integracoes/nuvemshop` | texto 13px/1.5; o banco das fotos não tem a integração configurada (env), só o estado "não configurada" |
 | `/app/calls` ↔ `#/chamadas` | tabela 14px; o banco das fotos não tem chamadas (`voice_calls` exige sessão SIP), sem foto da lista |
 | `/app/extensions` ↔ `#/extensoes` | refeita: sem `p-6`, abas da casca, busca/select do kit em cada aba, admitir catálogo na aba Catálogo, Atividade recente em cartão; falta a foto |
 | `/app/team` | sem `md:p-6` (achado da casca); rota no filtro de fotos |
 | `/app/prospecting`, `/app/cold-call` (ligar), `/app/ads/meta`, `/app/integracao-dados`, `/app/comandas`, `/app/honorarios`, `/app/operacao`, subtelas `c1`, `i1`, `k1` | não começados |
 
-Pedidos à casca: `Table` com célula 14px e cabeçalho 600 (a operação usa `TABELA_DO_PROTOTIPO` enquanto isso); contador na aba "Fila" de `AbasDaArea`.
+Pedido à casca: contador na aba "Fila" de `AbasDaArea`.
 
 Celular: aguarda protótipo mobile.

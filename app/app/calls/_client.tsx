@@ -1,5 +1,5 @@
 "use client";
-import { CabecalhoDaTela, TABELA_DO_PROTOTIPO } from "@/components/operacao/kit";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState, type FormEvent } from "react";
 
@@ -169,7 +169,7 @@ export function CallsClient() {
             ))}
           </div>
         ) : (
-          <Table className={TABELA_DO_PROTOTIPO}>
+          <Table>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Data")}</TableHead>

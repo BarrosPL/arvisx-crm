@@ -11,10 +11,6 @@ import { apiClient } from "@/lib/api/client";
 import { FORMATOS_DO_FEED, type FormatoDoFeed } from "@/lib/catalogo/feed";
 import type { FonteDoFeedNaTela } from "@/lib/catalogo/fonte-do-feed";
 
-/** A seta do `.select` do protótipo (o select nativo perde a do sistema com `appearance-none`). */
-const SETA_DO_SELECT =
-  "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235F6A7E' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E\")";
-
 interface PlanoConferido {
   criar: number;
   atualizar: number;
@@ -146,8 +142,7 @@ export function FonteDoFeed({ fonte, podeEditar }: { fonte: FonteDoFeedNaTela | 
                   setFormato(FORMATOS_DO_FEED.includes(valor) ? valor : "json");
                   setConferido(null);
                 }}
-                className="h-10 w-full cursor-pointer appearance-none rounded-sm border border-border-strong bg-surface bg-[length:16px] bg-[right_12px_center] bg-no-repeat px-3 pr-9 text-sm font-normal hover:border-text-subtle"
-                style={{ backgroundImage: SETA_DO_SELECT }}
+                className="h-10 w-full rounded-sm border border-border-strong bg-surface px-3 text-sm font-normal"
                 data-testid="formato-do-feed"
               >
                 <option value="json">JSON</option>

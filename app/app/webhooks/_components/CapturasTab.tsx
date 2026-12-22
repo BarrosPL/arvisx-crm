@@ -33,7 +33,6 @@ import {
 import { useWebhookSources } from "@/hooks/webhooks/useWebhookSources";
 import { CapturaDetail } from "./CapturaDetail";
 import { useT } from "@/hooks/i18n/useT";
-import { TABELA_DO_PROTOTIPO } from "@/components/operacao/kit";
 
 const TODAS = "__todas__";
 
@@ -241,7 +240,7 @@ export function CapturasTab() {
           {/* A tabela rola dentro do próprio container: o corpo da página nunca
               rola na horizontal (regra de responsividade do design system). */}
           <Card className="overflow-x-auto">
-            <Table className={TABELA_DO_PROTOTIPO}>
+            <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("Quem")}</TableHead>
