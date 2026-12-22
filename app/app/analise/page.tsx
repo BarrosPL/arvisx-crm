@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { NavHub } from "@/components/shell/NavHub";
+import { hubSections } from "@/lib/navigation/registry";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
@@ -32,19 +33,27 @@ export default async function AnaliseHubPage() {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   const idioma = user.idioma;
+  const isPlatformAdmin = user.is_platform_admin && !user.support;
+  const modulos = await modulosLigados(createAdminClient(), activeOrg?.orgId);
+  const capacidades = activeOrg ? await capacidadesDaOrganizacao(createAdminClient(), activeOrg.orgId) : [];
+  // A ordem das seções do protótipo (`#/analise`): os números, o dinheiro e o
+  // histórico. O registro põe Faturamento antes de Vendas, e o hub seguiria isso.
+  const ORDEM = ["Os números do período", "Dinheiro", "O histórico que se consulta"];
+  const secoes = hubSections("analise", isPlatformAdmin, activeOrg?.role ?? null, activeOrg?.interface_settings, modulos, capacidades)
+    .slice()
+    .sort((a, b) => (ORDEM.indexOf(a.section) + 1 || 99) - (ORDEM.indexOf(b.section) + 1 || 99));
 
   return (
     <NavHub
       group="analise"
-      isPlatformAdmin={user.is_platform_admin && !user.support}
+      isPlatformAdmin={isPlatformAdmin}
       role={activeOrg?.role ?? null}
       interfaceSettings={activeOrg?.interface_settings}
-      modulosLigados={await modulosLigados(createAdminClient(), activeOrg?.orgId)}
-      capacidadesLigadas={
-        activeOrg ? await capacidadesDaOrganizacao(createAdminClient(), activeOrg.orgId) : []
-      }
+      modulosLigados={modulos}
+      capacidadesLigadas={capacidades}
+      secoes={secoes}
       title={traduzir("Análise", idioma)}
-      subtitle={traduzir("Os números do período e o histórico que se consulta", idioma)}
+      subtitle={traduzir("Como o negócio foi no período — e o histórico para quando alguém perguntar por quê.", idioma)}
       locale={idioma}
     />
   );

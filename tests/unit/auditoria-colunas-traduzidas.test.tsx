@@ -28,6 +28,9 @@ vi.mock("@/hooks/audit/useAuditQuery", () => ({
   }),
 }));
 
+// A coluna Ator mostra o nome de quem agiu, lido da equipe.
+vi.mock("@/hooks/team/useTeamMembers", () => ({ useTeamMembers: () => ({ data: [] }) }));
+
 function noIdioma(locale: "pt-BR" | "es") {
   return render(createElement(IdiomaProvider, { locale, children: <AuditClient /> }));
 }

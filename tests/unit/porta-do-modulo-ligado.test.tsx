@@ -30,6 +30,7 @@ import { caminhoDaPorta, ondeOModuloAparece } from "@/lib/navigation/onde-o-modu
 import { MODULOS_NA_TELA } from "@/app/admin/(protected)/sistema/_form";
 import { combinarInterfaces, destinosDaInterface, permitidos } from "@/lib/navigation/interface";
 import { MODULOS_OPCIONAIS, type ModuloOpcional } from "@/lib/instalacao/modulos";
+import { MENU_LATERAL } from "@/lib/navigation/menu-lateral";
 
 /**
  * ⚠️ `NAV_CATALOG` é UNIÃO DE TIPOS LITERAIS, não `NavMetadata[]`: cada entrada tem só os
@@ -194,40 +195,38 @@ describe("o grupo é o que está NA TELA, não o rótulo do modelo de dados", ()
    * A decisão foi manter a porta no hub (o menu foi medido em 15 itens com folga 0 a 1280×900, e
    * o hub existe para não reabrir essa corrida) e fazer o texto dizer o caminho de verdade.
    */
-  it("⭐ porta que mora no hub declara o passo do hub", () => {
+  /*
+   * RODADA DE FIDELIDADE (22/12/2026): o menu passou a ser o do protótipo
+   * (`MENU_LATERAL`), com Empresas, Pessoas e Importações como itens de
+   * "Vendas e CRM" e Organização como grupo com itens. O caminho lê esse menu:
+   * item do menu é "Grupo › Item"; o que não é item entra pelo hub do grupo.
+   */
+  it("⭐ porta que é item do menu lateral não ganha passo do hub", () => {
     const onde = ondeOModuloAparece("crm_b2b");
     expect(onde[0]!.grupo).toBe("Vendas e CRM");
-    expect(onde[0]!.hub).toBe("Ver tudo em CRM");
+    expect(onde[0]!.hub).toBeUndefined();
     expect(onde[0]!.label).toBe("Empresas");
   });
 
-  it("⭐ grupo do RODAPÉ não ganha passo extra: o rodapé já É o hub", () => {
-    // O `Sidebar` desenha o grupo do rodapé mostrando SÓ o hub dele, então "Configurações" é o
-    // primeiro passo e não há um segundo. Dizer "Configurações › Configurações › Dados externos"
-    // seria inventar um clique que não existe.
-    const onde = ondeOModuloAparece("banco_externo");
-    expect(onde[0]!.grupo).toBe("Configurações");
-    expect(onde[0]!.hub).toBeUndefined();
-    expect(onde[0]!.label).toBe("Dados externos");
+  it("⭐ porta fora do menu lateral declara o passo do hub", () => {
+    const onde = ondeOModuloAparece("fluxos_atendimento");
+    expect(onde[0]!.grupo).toBe("Agentes de IA");
+    expect(onde[0]!.hub).toBe("Ver tudo em IA");
+    expect(onde[0]!.label).toBe("Fluxos de atendimento");
   });
 
-  it("toda porta de módulo é de hub hoje — se alguma subir ao menu, este caso avisa", () => {
-    // Controle de vivacidade com dente: se um dia uma porta de módulo ganhar `sidebar: true`, ela
-    // deixa de precisar do passo do hub e este caso fica vermelho, forçando a revisão do texto.
-    const comHub = MODULOS_OPCIONAIS.flatMap((m) => ondeOModuloAparece(m)).filter((p) => p.hub);
-    const semHub = MODULOS_OPCIONAIS.flatMap((m) => ondeOModuloAparece(m)).filter((p) => !p.hub);
-    // As de `organizacao` (rodapé) não têm `hub`; todas as outras têm.
-    expect(comHub.length).toBeGreaterThan(0);
-    expect(semHub.every((p) => p.grupo === "Configurações")).toBe(true);
+  it("⭐ Organização é o grupo que o menu escreve, e Configurações é o passo do meio", () => {
+    const onde = ondeOModuloAparece("propostas");
+    expect(onde[0]!.grupo).toBe("Organização");
+    expect(onde[0]!.hub).toBe("Configurações");
+    expect(onde[0]!.label).toBe("Propostas");
   });
 
-  it("⭐ grupo do rodapé: diz 'Configurações', que é o que o menu escreve", () => {
-    // `banco_externo` e `propostas` moram no grupo `organizacao`, e esse grupo é
-    // `GRUPO_NO_RODAPE`: o Sidebar o desenha mostrando só o hub ("Configurações").
-    // A palavra "Organização" não aparece na tela — mandar procurar por ela é
-    // instrução errada com ar de certeza.
-    expect(ondeOModuloAparece("banco_externo")[0]!.grupo).toBe("Configurações");
-    expect(ondeOModuloAparece("propostas")[0]!.grupo).toBe("Configurações");
+  it("todo grupo dito no caminho é um grupo do menu lateral", () => {
+    const grupos = new Set(MENU_LATERAL.map((g) => g.group.label));
+    const caminhos = MODULOS_OPCIONAIS.flatMap((m) => ondeOModuloAparece(m));
+    expect(caminhos.length).toBeGreaterThan(0);
+    for (const porta of caminhos) expect(grupos).toContain(porta.grupo);
   });
 
   it("os outros grupos seguem pelo próprio rótulo (controle)", () => {

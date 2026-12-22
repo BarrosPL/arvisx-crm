@@ -181,9 +181,9 @@ test("[P0] primeira cobrança: conectar, assinar, atrasar, suspender e voltar so
     const conversa = await inserir("conversations", { organization_id: orgB, contact_id: contato, channel_session_id: canal, status: "open" });
 
     await pB.goto("/app");
-    const faixa = pB.getByRole("status").filter({ hasText: /Seu teste grátis termina em [67] dias\./ });
+    const faixa = pB.getByRole("status").filter({ hasText: /Seu teste grátis termina em [67] dias/ });
     await expect(faixa).toBeVisible();
-    await faixa.getByRole("link", { name: "Ver o plano" }).click();
+    await faixa.getByRole("link", { name: "Pagar agora" }).click();
     await pB.waitForURL("**/app/settings/billing");
     // Sem nada assinado no provedor, o "Assinar" é a escolha do plano em cartões (4c609e77e, 501427bb0):
     // não há mais botão "Assinar" solto; o de confirmar só nasce depois da escolha e leva o nome do plano.

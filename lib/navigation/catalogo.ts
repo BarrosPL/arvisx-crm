@@ -1098,7 +1098,7 @@ export const NAV_CATALOG = [
   {
     href: "/app/analise/conversas",
     label: "Conversas e vendas",
-    description: "Origem das conversas, funil de compra e negócios ganhos.",
+    description: "Origem das conversas, funil de compra e leads ganhos.",
     icon: "ChatCircle",
     iconeDoPrototipo: "inbox",
     group: "analise",
@@ -1169,7 +1169,7 @@ export const NAV_CATALOG = [
   {
     href: "/app/ads/google",
     label: "Google Ads",
-    description: "Resultados dos negócios atribuídos ao Google Ads e desempenho da conta de anúncios.",
+    description: "Resultados dos leads atribuídos ao Google Ads e desempenho da conta de anúncios.",
     icon: "Megaphone",
     iconeDoPrototipo: "megaphone",
     group: "analise",
@@ -1185,7 +1185,7 @@ export const NAV_CATALOG = [
     href: "/app/activities",
     label: "Atividades",
     description:
-      "Relatório do que a equipe e os agentes fizeram no período: quanto, quem e de que tipo.",
+      "O que aconteceu na operação no período — e quanto disso foi a equipe.",
     icon: "ClockCounterClockwise",
     group: "analise",
     section: "Os números do período",
@@ -1595,7 +1595,7 @@ export const NAV_CATALOG = [
     // item (tests/unit/ajuda-leva-a-telas-que-existem.test.ts).
     href: "/app/ajuda/treinamento",
     label: "Guia de uso",
-    description: "Lições passo a passo com a foto de cada tela, histórias por nicho e busca.",
+    description: "Passo a passo de cada parte do sistema",
     icon: "BookOpen",
     group: "organizacao",
     section: "Ajuda",

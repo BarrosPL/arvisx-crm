@@ -252,7 +252,7 @@ export function MetaDoMesPanel({
                   {balde.negocios_com_recorrencia}{" "}
                   {balde.negocios_com_recorrencia === 1
                     ? t("negócio com recorrência")
-                    : t("negócios com recorrência")}
+                    : t("leads com recorrência")}
                 </span>
               </div>
             ))}

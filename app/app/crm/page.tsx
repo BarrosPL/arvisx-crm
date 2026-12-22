@@ -89,7 +89,7 @@ export default async function CrmHubPage() {
       modulosLigados={modulos}
       title={traduzir("CRM", idioma)}
       subtitle={traduzir(
-        "Onde a venda acontece — e o que você define uma vez para ela funcionar.",
+        "Tudo de vendas e relacionamento, conforme seu plano e papel.",
         idioma,
       )}
       locale={idioma}

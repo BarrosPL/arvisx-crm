@@ -87,20 +87,20 @@ export function FormularioDeComportamento({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("O que esta instalação faz")}</CardTitle>
+        <CardTitle className="font-display text-base leading-tight font-semibold">{t("O que esta instalação faz")}</CardTitle>
         <CardDescription>
           {t(
             "Cada escolha vale para todas as empresas daqui. Quem cuida do servidor pode declarar um valor no arquivo de ambiente, mas ele só responde até a primeira leitura do banco: a partir daí, manda o que estiver aqui.",
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+      <CardContent className="space-y-2.5">
+        <div className="flex items-start justify-between gap-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
           <div className="space-y-1">
-            <Label htmlFor="orcamento-de-ia" className="text-base">
+            <Label htmlFor="orcamento-de-ia" className="text-sm font-semibold">
               {t("Proteção de gasto de IA")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t(
                 "Decide o que acontece quando o gasto passa do teto que a empresa escolheu. Não liga a proteção de ninguém: só pode afrouxá-la.",
               )}
@@ -122,12 +122,12 @@ export function FormularioDeComportamento({
           </Select>
         </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
           <div className="space-y-1">
-            <Label htmlFor="assinatura-do-webhook" className="text-base">
+            <Label htmlFor="assinatura-do-webhook" className="text-sm font-semibold">
               {t("Exigir assinatura nas entregas do canal")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t(
                 "Ligado, toda entrega de webhook precisa vir assinada com o segredo da sessão. Desligado por padrão porque nem todo servidor de canal assina: ligar sem que ele assine corta a entrada de mensagens.",
               )}
@@ -177,12 +177,12 @@ export function FormularioDeComportamento({
           />
         </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
           <div className="space-y-1">
-            <Label htmlFor="divulgacao-de-pagamento" className="text-base">
+            <Label htmlFor="divulgacao-de-pagamento" className="text-sm font-semibold">
               {t("Divulgação de pagamento no atendimento")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t(
                 "Injetar acrescenta o texto de divulgação à primeira mensagem. Vetar bloqueia o envio sem ele e devolve ao modelo a razão, para ele reescrever.",
               )}
@@ -209,12 +209,12 @@ export function FormularioDeComportamento({
           </Select>
         </div>
 
-        <div className="flex items-start justify-between gap-4 rounded-lg border p-4">
+        <div className="flex items-start justify-between gap-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
           <div className="space-y-1">
-            <Label htmlFor="promessa-semantica" className="text-base">
+            <Label htmlFor="promessa-semantica" className="text-sm font-semibold">
               {t("Conferência de promessa antes de enviar")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t(
                 "Ligado, cada envio passa por uma conferência de modelo para não prometer o que a empresa não cumpre. Custa uma chamada de modelo por envio.",
               )}
@@ -496,7 +496,7 @@ function OndeAparece({
     if (!foraDoMenu) return null;
     const painel = painelEm ? caminhoDaPorta(painelEm) : null;
     return (
-      <p className="text-sm text-muted-foreground wrap-anywhere">
+      <p className="text-[13px] text-muted-foreground wrap-anywhere">
         {foraDoMenu}
         {painel ? (
           <>
@@ -513,7 +513,7 @@ function OndeAparece({
   }
 
   return (
-    <p className="text-sm text-muted-foreground wrap-anywhere">
+    <p className="text-[13px] text-muted-foreground wrap-anywhere">
       {t(ligado ? "Aparece no menu em:" : "Ao ligar, aparece no menu em:")}{" "}
       {portas.map((porta, i) => (
         <span key={porta.href}>
@@ -583,24 +583,24 @@ export function FormularioDeModulos({
   return (
     <Card>
       <CardHeader>
-        <CardTitle>{t("Módulos opcionais")}</CardTitle>
+        <CardTitle className="font-display text-base leading-tight font-semibold">{t("Módulos opcionais")}</CardTitle>
         <CardDescription>
           {t(
             "Recursos que a maioria das instalações não usa. Desligados, eles não aparecem para nenhuma empresa daqui.",
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-2.5">
         {MODULOS_NA_TELA.filter((m) => !escondidos.includes(m.modulo)).map((m) => (
-          <div key={m.modulo} className="flex items-start justify-between gap-4 rounded-lg border p-4">
+          <div key={m.modulo} className="flex items-start justify-between gap-4 rounded-[10px] border border-border bg-surface px-4 py-3.5">
             {/* `min-w-0`: sem ele a coluna de texto não encolhe abaixo da palavra
                 mais longa (um caminho de API não quebra) e empurra o interruptor
                 para fora do cartão no celular. */}
             <div className="min-w-0 space-y-1">
-              <Label htmlFor={m.id} className="text-base">
+              <Label htmlFor={m.id} className="text-sm font-semibold">
                 {t(m.rotulo)}
               </Label>
-              <p className="text-sm text-muted-foreground">{t(m.descricao)}</p>
+              <p className="text-[13px] text-muted-foreground">{t(m.descricao)}</p>
               <OndeAparece
                 modulo={m.modulo}
                 ligado={estado.has(m.modulo)}

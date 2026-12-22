@@ -107,7 +107,7 @@ export function PrevisaoPanel() {
                     {t("Recorrência nova (mensal)")}
                   </th>
                   <th rowSpan={2} className="py-1 text-right font-medium">
-                    {t("Negócios")}
+                    {t("Leads")}
                   </th>
                 </tr>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
@@ -156,7 +156,7 @@ export function PrevisaoPanel() {
               <p key={`sem-data-${balde.moeda}`} className="tabular-nums">
                 {balde.moeda}: {dinheiro(balde.unico.ponderado_cents, balde.moeda)} ·{" "}
                 {t("bruto")} {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
-                {t("negócios")}
+                {t("leads")}
                 {balde.recorrente_mensal.bruto_cents > 0
                   ? ` · ${t("recorrência mensal")}: ${t("Ponderado")} ${dinheiro(
                       balde.recorrente_mensal.ponderado_cents,
@@ -176,7 +176,7 @@ export function PrevisaoPanel() {
             {data.sem_probabilidade.map((balde) => (
               <p key={`sem-prob-${balde.moeda}`} className="tabular-nums">
                 {balde.moeda}: {dinheiro(balde.unico.bruto_cents, balde.moeda)} · {balde.n}{" "}
-                {t("negócios")}
+                {t("leads")}
                 {balde.recorrente_mensal.bruto_cents > 0
                   ? ` · ${t("recorrência mensal")} ${t("Bruto")} ${dinheiro(
                       balde.recorrente_mensal.bruto_cents,
@@ -196,7 +196,7 @@ export function PrevisaoPanel() {
             {data.recorrencia_nao_mensal.map((balde) => (
               <p key={`fora-do-mes-${balde.moeda}`} className="tabular-nums">
                 {balde.moeda}: {dinheiro(balde.bruto_cents, balde.moeda)} · {balde.n}{" "}
-                {t("negócios")}
+                {t("leads")}
               </p>
             ))}
           </div>

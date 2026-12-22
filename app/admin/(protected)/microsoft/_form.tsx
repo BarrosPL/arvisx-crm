@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { MENSAGEM_DA_RECUSA_DE_ESCRITA, ehRecusaDeEscrita } from "@/lib/auth/recusa-de-escrita-de-admin";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 interface Props {
   readonly clientIdSalvo: string | null;
@@ -35,15 +36,13 @@ export function FormularioDaMicrosoft({
   const podeSalvar = clientId.trim().length >= 36 && (temSegredoSalvo || clientSecret.trim().length >= 10);
 
   return (
-    <div className="mx-auto flex max-w-2xl flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Agenda do Outlook desta instalação")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          {t("Cadastre aqui o aplicativo registrado no Microsoft Entra ID. Depois, cada pessoa conecta a própria conta na Agenda, e o horário ocupado no Outlook deixa de ser oferecido no CRM.")}
-        </p>
-      </header>
+    <div className="flex max-w-[680px] flex-col gap-6">
+      <CabecalhoDoAdmin
+        titulo={t("Agenda do Outlook desta instalação")}
+        sub={t("Cadastre aqui o aplicativo registrado no Microsoft Entra ID. Depois, cada pessoa conecta a própria conta na Agenda, e o horário ocupado no Outlook deixa de ser oferecido no CRM.")}
+      />
 
-      <Card className="flex flex-col gap-4 p-4">
+      <Card className="flex flex-col gap-4 p-5">
         <ol className="list-decimal space-y-1 pl-5 text-sm text-muted-foreground">
           <li>{t("No portal do Microsoft Entra, abra Registros de aplicativo e crie um registro.")}</li>
           <li>{t("Em tipos de conta, aceite contas de qualquer diretório e contas pessoais, ou só o seu diretório.")}</li>
@@ -53,12 +52,12 @@ export function FormularioDaMicrosoft({
         </ol>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="redirect">{t("Endereço de retorno")}</Label>
-          <Input id="redirect" readOnly value={enderecoDeRetorno} data-testid="microsoft-redirect" />
+          <Label htmlFor="redirect" className="text-[13px] font-semibold">{t("Endereço de retorno")}</Label>
+          <Input id="redirect" readOnly className="bg-surface-elevated font-mono text-text-muted" value={enderecoDeRetorno} data-testid="microsoft-redirect" />
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="client-id">{t("ID do aplicativo (cliente)")}</Label>
+          <Label htmlFor="client-id" className="text-[13px] font-semibold">{t("ID do aplicativo (cliente)")}</Label>
           <Input
             id="client-id"
             data-testid="microsoft-client-id"
@@ -69,7 +68,7 @@ export function FormularioDaMicrosoft({
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="client-secret">{t("Valor do segredo do cliente")}</Label>
+          <Label htmlFor="client-secret" className="text-[13px] font-semibold">{t("Valor do segredo do cliente")}</Label>
           <Input
             id="client-secret"
             data-testid="microsoft-client-secret"
@@ -77,20 +76,20 @@ export function FormularioDaMicrosoft({
             value={clientSecret}
             onChange={(e) => setClientSecret(e.target.value)}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {temSegredoSalvo
               ? t("Já existe uma chave cadastrada. Deixe em branco para mantê-la, ou digite uma nova para substituir.")
               : t("Ela é guardada cifrada e nunca volta a aparecer nesta tela.")}
           </p>
-          <p className="text-xs text-warning">
+          <p className="text-[13px] text-warning">
             {t("O segredo da Microsoft vence. Anote a data e troque antes, senão as agendas param de atualizar.")}
           </p>
         </div>
 
         <div className="flex flex-col gap-1.5">
-          <Label htmlFor="tenant">{t("ID do diretório (opcional)")}</Label>
+          <Label htmlFor="tenant" className="text-[13px] font-semibold">{t("ID do diretório (opcional)")}</Label>
           <Input id="tenant" data-testid="microsoft-tenant" value={diretorio} onChange={(e) => setDiretorio(e.target.value)} />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t("Deixe em branco para aceitar contas de qualquer empresa e contas pessoais. Preencha se o aplicativo é só do seu diretório.")}
           </p>
         </div>

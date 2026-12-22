@@ -212,7 +212,7 @@ const quer = (linha: string): boolean => FILTRO === null || FILTRO.includes(linh
 function rotasFixas(): string[] {
   if (FILTRO === null) return ROTAS_FIXAS;
   return FILTRO.filter(
-    (l) => l.startsWith("/") && !l.includes(":id") && l !== "/account-suspended",
+    (l) => l.startsWith("/") && !l.includes(":id") && !(l in OUTRAS_CONTAS),
   );
 }
 
@@ -617,18 +617,39 @@ async function fotografarEtiquetas(page: Page, conversa: string, largura: number
   }
 }
 
-/** A conta suspensa: outra sessão, com o usuário da organização suspensa do seed. */
-async function fotografarContaSuspensa(browser: Browser, largura: number): Promise<void> {
-  const creds = lerCreds() as unknown as {
-    password?: string;
-    fotos_suspensa?: { email: string };
-  };
-  if (!creds.fotos_suspensa || !creds.password) {
-    falhas.push({
-      rota: "/account-suspended",
-      largura,
-      erro: "sem fotos_suspensa no .e2e-creds.json",
-    });
+/**
+ * Telas que pedem OUTRA conta do seed (a principal nunca muda de estado):
+ * rota → chave do `.e2e-creds.json` com o e-mail dessa conta.
+ * - `/account-suspended`: a 2ª organização, suspensa;
+ * - `/cobranca/contratar`: organização com o primeiro pagamento pendente;
+ * - `/onboarding`: organização que ainda não concluiu o onboarding.
+ */
+const OUTRAS_CONTAS: Record<string, string> = {
+  "/account-suspended": "fotos_suspensa",
+  "/cobranca/contratar": "fotos_contratar",
+  "/onboarding": "fotos_onboarding",
+  // Os passos seguintes do roteiro, abertos direto pela rota (sem o roteiro
+  // guiado ligado, cada passo abre mesmo com os anteriores por fazer).
+  "/onboarding/connect-whatsapp": "fotos_onboarding",
+  "/onboarding/connect-nuvemshop": "fotos_onboarding",
+  "/onboarding/setup-ai": "fotos_onboarding",
+  "/onboarding/funil": "fotos_onboarding",
+  "/onboarding/testar": "fotos_onboarding",
+  "/onboarding/invite-team": "fotos_onboarding",
+  "/onboarding/done": "fotos_onboarding",
+};
+
+/** Fotografa `rota` numa sessão própria, entrando com a conta do seed da `chave`. */
+async function fotografarComOutraConta(
+  browser: Browser,
+  largura: number,
+  rota: string,
+  chave: string,
+): Promise<void> {
+  const creds = lerCreds() as unknown as Record<string, unknown> & { password?: string };
+  const conta = creds[chave] as { email?: string } | undefined;
+  if (!conta?.email || !creds.password) {
+    falhas.push({ rota, largura, erro: `sem ${chave} no .e2e-creds.json` });
     return;
   }
   const contexto = await browser.newContext({
@@ -639,15 +660,15 @@ async function fotografarContaSuspensa(browser: Browser, largura: number): Promi
   try {
     const page = await contexto.newPage();
     await page.goto("/login");
-    await page.locator("#email").fill(creds.fotos_suspensa.email);
+    await page.locator("#email").fill(conta.email);
     await page.locator("#password").fill(creds.password);
     await page.getByRole("button", { name: "Entrar", exact: true }).click();
     await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
-    await page.goto("/account-suspended", { timeout: 45_000 });
+    await page.goto(rota, { timeout: 45_000 });
     await assentar(page);
-    await fotografarAqui(page, "/account-suspended", largura);
+    await fotografarAqui(page, rota, largura);
   } catch (erro) {
-    falhas.push({ rota: "/account-suspended", largura, erro: String(erro).slice(0, 300) });
+    falhas.push({ rota, largura, erro: String(erro).slice(0, 300) });
   } finally {
     await contexto.close();
   }
@@ -812,8 +833,10 @@ test.describe.serial("fotos da 2ª passada", () => {
 
       await contexto.close();
 
-      if (quer("suspensa") || quer("/account-suspended")) {
-        await fotografarContaSuspensa(browser, largura);
+      for (const [rota, chave] of Object.entries(OUTRAS_CONTAS)) {
+        if (quer(rota) || (rota === "/account-suspended" && quer("suspensa"))) {
+          await fotografarComOutraConta(browser, largura, rota, chave);
+        }
       }
     });
   }

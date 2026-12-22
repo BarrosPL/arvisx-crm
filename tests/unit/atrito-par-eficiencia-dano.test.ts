@@ -427,7 +427,7 @@ describe("repetição depois da passagem — o laço de retorno", () => {
     // `visibility_mode='own'` enxerga só as conversas dele. Sem esta ressalva,
     // quem comparar o painel de duas pessoas vai concluir que um dos dois está
     // errado — e nenhum está.
-    expect(medida!.nota).toMatch(/own/);
+    expect(medida!.nota).toMatch(/só as próprias conversas/);
   });
 });
 

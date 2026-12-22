@@ -2002,8 +2002,8 @@ Feito: o índice `/app/settings` virou um cartão por grupo com a lista das tela
 
 Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo da IA) deixaram as cores soltas (`red-*`, `amber-*`) e passaram aos tokens de estado: erro, informação e aviso, claro e escuro. O plugue da faixa de conexão virou o ícone de alerta do protótipo, e o botão dela é o secundário. Novas peças compartilhadas em `components/ui`: `aviso.tsx` (`.notice`), `chip.tsx` (`.chip`) e `cabecalho-da-pagina.tsx` (`.page__title`); o `NavHub` aceita `secoes` prontas para o hub cujo protótipo tem seções próprias.
 
-- **Os textos das faixas ficam os do app** ("WhatsApp X está desconectado — nenhuma mensagem entra nem sai."). O "Clientes não estão recebendo respostas" do `#/estados` é texto de exemplo; o do app diz também quando são várias conexões.
-- **A faixa de suporte usa o azul claro de informação** (o protótipo mostra uma tarja azul cheia com texto branco): não há token de tarja cheia, e criar um mexeria na régua de contraste da marca própria.
+- ~~**Os textos das faixas ficam os do app** ("WhatsApp X está desconectado — nenhuma mensagem entra nem sai."). O "Clientes não estão recebendo respostas" do `#/estados` é texto de exemplo; o do app diz também quando são várias conexões.~~ → resolvido na fidelidade (textos do `#/estados`: "WhatsApp X desconectado", "Clientes não estão recebendo respostas.", "Escanear o QR", "Ver conexões").
+- ~~**A faixa de suporte usa o azul claro de informação** (o protótipo mostra uma tarja azul cheia com texto branco): não há token de tarja cheia, e criar um mexeria na régua de contraste da marca própria.~~ → resolvido na fidelidade (tarja azul cheia, mono maiúsculo, texto branco).
 - ~~**Menu lateral, cabeçalho do celular e barra inferior** seguem como a etapa 1b os deixou (desvios anotados lá: plano embaixo da organização, itens a mais do menu da conta, botão de recolher na linha da logo).~~ → resolvido na fidelidade
 - **Conferência contra o protótipo (2ª rodada).** O grupo Módulos (gerado, só com módulo conectado) passou para antes de Análise, como no protótipo. "Perguntar ao Vix · Seu assistente" entrou no pé do menu (`components/shell/PerguntarAoVix.tsx`): é a mesma ação da entrada "Perguntar ao assistente" da paleta (`abrirOVix`), só aparece quando o painel do Vix está montado, e o lançador flutuante do Vix continua onde está até a integração com a frente de IA decidir. A barra inferior do celular já era Conversas, Funil, Agenda, Contatos e Mais; a busca (Buscar ⌘K) já ficava no alto do menu.
 - ~~**O grupo "Automações" do protótipo não existe no menu**: Automações, Webhooks e Follow-ups continuam nos grupos de hoje. Criar o grupo é mudança do registro de navegação (com testes de completude e de interface por vínculo), não de visual; fica como pedido.~~ → resolvido na fidelidade
@@ -2011,14 +2011,48 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 
 #### Desvios da 2ª passada (etapas 11, 12, 21, 22, 23 e 25)
 
-- **Faturamento**: cinco números (Faturado, Entrou, Saiu, Saldo, Ticket médio) e os quatro rankings em grade de 2, na ordem do protótipo, com barra proporcional. A quantidade e a fatia continuam no fim de cada linha (o protótipo não as mostra; tirar seria perder função). O resumo de comandas e o aviso "os dois não precisam bater" ficam. "Comissão por pessoa" virou "Comissão" e "Serviços/Clientes que mais..." viraram "Serviços" e "Clientes", como no protótipo. O botão "Lançar" segue no bloco de Lançamentos, onde já estava (o protótipo o põe no cabeçalho).
+- ~~**Faturamento**: cinco números (Faturado, Entrou, Saiu, Saldo, Ticket médio) e os quatro rankings em grade de 2, na ordem do protótipo, com barra proporcional. A quantidade e a fatia continuam no fim de cada linha (o protótipo não as mostra; tirar seria perder função). O resumo de comandas e o aviso "os dois não precisam bater" ficam. "Comissão por pessoa" virou "Comissão" e "Serviços/Clientes que mais..." viraram "Serviços" e "Clientes", como no protótipo. O botão "Lançar" segue no bloco de Lançamentos, onde já estava (o protótipo o põe no cabeçalho).~~ → resolvido na fidelidade ("Lançar" no cabeçalho abre o modal "Novo lançamento"; títulos "Por forma de pagamento", "Comissão por pessoa", "Serviços que mais faturaram", "Clientes que mais gastaram", como a camada final do protótipo; lançamentos em tabela; bloco "Leads ganhos" em cartão com as duas frases).
 - **Comandas e Honorários**: subtítulo do protótipo e cartões em superfície. A lista em tabela com colunas Contrato/Modelo/Fixo/Êxito/Parcelas e as abas com contagem de Comandas não foram feitas: o contrato não tem nome nem contagem de parcelas pagas no dado de hoje (não inventar dado), e as abas pedem reescrever o mestre-detalhe da tela.
-- **Fora do plano**: título acima do cartão, cartão centralizado com ícone. O nome do plano no título do cartão ("Cold Call não está no plano Essencial") e o botão "Pedir ao administrador" não existem no app e não foram criados; fica o texto de hoje.
+- ~~**Fora do plano**: título acima do cartão, cartão centralizado com ícone. O nome do plano no título do cartão ("Cold Call não está no plano Essencial") e o botão "Pedir ao administrador" não existem no app e não foram criados; fica o texto de hoje.~~ → resolvido na fidelidade (a camada final do protótipo, `completo-operacao.js`, não tem nome do plano nem "Pedir ao administrador": coluna de 560px, título, cartão com o texto e os botões, sem ícone).
 - **Plano e cobrança**: sem mudança além da moldura das Configurações; o painel da assinatura já usa os componentes do sistema.
-- **LGPD e Ouvidoria**: cores soltas (vermelho, amarelo, verde) das faixas de prazo, da linha do tempo do SLA e da prévia passaram aos tokens de estado; subtítulo do protótipo ("Pedidos de titulares: exportar ou anonimizar dados").
-- **Análise**: o `NavHub` (Análise e CRM) passou ao desenho do protótipo: cada seção num cartão com o título dentro, destinos em até 4 colunas com ícone ao lado. Subtítulo do protótipo. Análise de leads e de conversas: cores soltas das origens e das barras passaram aos tokens (a origem "Outras", que era violeta, usa o ouro).
-- **Ajuda**: treinamento num cartão largo com ícone, blocos em cartões de até 4 colunas com a seta em quadrado; subtítulo do protótipo. O título fica "Ajuda" (nome do item de menu; o protótipo diz "Ajuda e treinamento"). O detalhe de cada atalho continua embaixo do nome.
-- **Admin**: só as cores soltas (faixas de suspensão, risco LGPD, aviso de DBA, saúde do tenant, cartões de KPI, cadastro, planos) passaram aos tokens de estado. A tarja "Modo plataforma" listrada do protótipo e o resto do desenho do admin não foram refeitos nesta rodada.
+- ~~**LGPD e Ouvidoria**: cores soltas (vermelho, amarelo, verde) das faixas de prazo, da linha do tempo do SLA e da prévia passaram aos tokens de estado; subtítulo do protótipo ("Pedidos de titulares: exportar ou anonimizar dados").~~ → resolvido na fidelidade (subtítulo "Anonimizações e solicitações de dados de titulares. Apenas admins.", colunas Sujeito/Tipo/Status/Recebido/Vence/SLA, selos "N d restantes", as duas faixas de prazo, paginação sempre visível, detalhe com cartões Detalhes e Prazo).
+- ~~**Análise**: o `NavHub` (Análise e CRM) passou ao desenho do protótipo: cada seção num cartão com o título dentro, destinos em até 4 colunas com ícone ao lado. Subtítulo do protótipo. Análise de leads e de conversas: cores soltas das origens e das barras passaram aos tokens (a origem "Outras", que era violeta, usa o ouro).~~ → resolvido na fidelidade (seções na ordem do protótipo, subtítulo "Como o negócio foi no período — e o histórico para quando alguém perguntar por quê."; Desempenho com o período, "Período exibido", atendente e "Exportar vendas" na linha do protótipo e o custo de cada par num painel cinza).
+- ~~**Ajuda**: treinamento num cartão largo com ícone, blocos em cartões de até 4 colunas com a seta em quadrado; subtítulo do protótipo. O título fica "Ajuda" (nome do item de menu; o protótipo diz "Ajuda e treinamento"). O detalhe de cada atalho continua embaixo do nome.~~ → resolvido na fidelidade (título "Ajuda e treinamento", ordem treinamento, blocos, nota, papel em dois cartões).
+- ~~**Admin**: só as cores soltas (faixas de suspensão, risco LGPD, aviso de DBA, saúde do tenant, cartões de KPI, cadastro, planos) passaram aos tokens de estado. A tarja "Modo plataforma" listrada do protótipo e o resto do desenho do admin não foram refeitos nesta rodada.~~ → resolvido na fidelidade (tarja listrada "Modo plataforma" com o botão de tema e "Sair pra app pessoal"; o desenho das telas do admin espera as fotos do app com admin aal2).
+
+#### Desvios da rodada de fidelidade (frente analise-admin, 21/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Faturamento: quantidade e fatia no fim de cada linha dos rankings | Na dica da linha (`title`); a linha mostra nome, barra e valor como o protótipo |
+| Faturamento: data de cada lançamento na linha | Na dica da linha; o campo Conta continua no modal "Novo lançamento" |
+| LGPD: coluna ID na lista | ID no `title` da linha e no cartão Detalhes ("ID completo") |
+| LGPD: uma aprovação e prévia em diálogo | Ficam: aprovar depende do tipo do pedido e a prévia lê dados do titular sob demanda |
+| Faixa de suporte: nome da organização visível | Só para leitor de tela; a tarja diz o texto do protótipo |
+| Auditoria: tipo de recurso em texto livre | Seletor Todos/Lead/Contato/Agente/Conexão; o filtro por ação segue livre |
+| Ajuda: detalhe de cada atalho embaixo do nome | Na dica do atalho |
+| Desempenho: fuso ao lado do período exibido | Na dica do "Período exibido" |
+| Desempenho: régua do silêncio no cabeçalho do Atrito | Abaixo dos cartões, com "Salvar" sempre visível |
+| Login, MFA, esqueci e trocar senha | Ficam como estão: decisão de 14/12 ("tela de entrada só muda as cores") |
+| Admin › Inbox: contagem de não lidas na linha | Na dica da linha ("N não lidas") |
+| Desempenho: nota com `visibility_mode='own'` | Texto simples: "Quem vê só as próprias conversas tem aqui só os números delas." |
+| Desempenho: cartão "Contenção" (vetos, envios por integração e por automação) | Fica como 4º par do Atrito, depois de "Custo humano" |
+| Admin › LGPD: contagem do prazo ("vence em 3 dias") na coluna "Vence em" | Na dica da data de vencimento; a célula mostra a data, como no protótipo |
+| Admin › LGPD: nome do tenant | Na dica do slug |
+| Comandas: faturar atendimentos em lote (marcar vários e escolher a forma) | Fica no cartão "Atendimentos sem comanda", no lugar do "Faturar" por linha |
+| Comandas: estornar a comanda finalizada | Dentro da gaveta da comanda ("Abrir"), não no menu ⋯ da linha |
+| Conta suspensa: nome da empresa que parou (quem participa de várias) | No subtítulo, embaixo de "Conta suspensa" |
+| Conta suspensa: painel completo da assinatura (Pagar agora, trocar forma, escolher plano, histórico) | Fica na seção Pagamento da caixa larga, com as ações que já existiam |
+| Contratação: contato do suporte quando a leitura falha | Linha pequena acima de "Precisa de ajuda?" / "Sair" |
+| Contratação: o protótipo junta CPF/CNPJ, "Retomar pagamento" e "Já paguei" numa tela só | O app mostra o que vale para o estado: sem cliente no provedor, CPF/CNPJ e "Continuar para pagamento"; com fatura já gerada, "Retomar pagamento" (link da fatura) e "Já paguei". Os botões ocupam a largura toda, como no protótipo |
+| Onboarding, telefone: o protótipo mostra a pergunta e o QR ao mesmo tempo | A pergunta "Como você já usa esse número?" fica sempre em cima; o cartão do caminho só abre depois da escolha (nada é criado antes de a pessoa responder). "Escolher outra forma" fica no cartão do caminho. A nota de canais em modo de teste fica acima, em letra pequena |
+| Onboarding, loja: o protótipo tem "Continuar" na linha de baixo | "Continuar" segue sem marcar a loja como conectada (o mesmo efeito de pular); a conexão é marcada por "Já conectei" ou pela volta da autorização |
+| Onboarding, treinar: com a chave já guardada | O cartão "Ele ainda não tem cérebro" (provedor + chave) só aparece sem chave; com chave aparece o aviso verde "O cérebro dele: … · final …" com o resultado do teste de crédito |
+| Onboarding, funil: os avisos de origem do quadro | A frase "Seu funcionário montou este quadro…" (ou a do plano sem IA) é a 1ª linha do cartão; o aviso de quando a IA não respondeu fica acima do cartão. "O que veio na instalação" só aparece quando a instalação trouxe um quadro |
+| Onboarding, ensaio: a conversa de exemplo do protótipo | Os balões só aparecem depois de mandar uma mensagem (a do cliente e a resposta de verdade); sem agente ou em rascunho, o cartão de aviso fica no lugar do ensaio |
+| Onboarding, equipe: o aviso "Esta instalação ainda não envia e-mail" | Fica acima do cartão quando a instalação não envia e-mail; os links para copiar aparecem num aviso depois do envio |
+| Onboarding, "Tudo pronto!": um "Como funciona" no fim do cartão | Cada peça de "O que mais tem aqui" tem o seu "Como funciona" (os passos de cada uma); o ícone de cada peça é o do menu. A linha de plano sem IA fica abaixo da frase |
+| Onboarding: "Voltar" | Construído: fantasma à esquerda da linha de baixo, a partir do 2º passo, levando ao passo visível anterior (pula o que a instalação não oferece) |
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 
@@ -2684,6 +2718,32 @@ Branch `fidelidade/operacao`. Fotos do app com o banco completo: run 50885360053
 | `/app/ads/meta`, `/app/integracao-dados`, `/app/extensions`, `/app/comandas`, `/app/honorarios`, `/app/operacao` | não começados |
 
 Celular: aguarda protótipo mobile.
+## Progresso da fidelidade — 21/12 (analise-admin)
+
+Branch `fidelidade/analise-admin`. Fotos do app: run 50891251355 (HEAD 52791bed3c); o run do HEAD com a casca nova do admin (50895364165) ainda não foi conferido. Nenhuma tela está IGUAL com foto conferida.
+
+**celular: aguarda protótipo mobile** (nada de layout de celular mexido de propósito; a casca nova do admin tirou a busca da barra do hambúrguer no celular, ela segue dentro da gaveta).
+
+| Tela (app ↔ protótipo) | Status |
+| /admin (Dashboard) ↔ #/admin | em andamento: casca (menu OPERAÇÃO/CLIENTES/CANAIS/PLATAFORMA em mono, tarja, aviso sem SMTP no conteúdo), KPIs e "Alertas ativos" refeitos pelo protótipo (2db0b8ca1a); falta conferir a foto do run 50895364165 |
+| /app/audit ↔ #/auditoria | em andamento: coluna Ator mostra o nome (2db0b8ca1a); falta conferir a foto |
+| /app/metrics ↔ #/desempenho | em andamento: estrutura igual no run 50891251355; sobra o texto técnico `visibility_mode="own"` na nota de "Clientes que repetiram depois da passagem" |
+| /app/ajuda ↔ #/ajuda | em andamento: perto de igual, falta conferir com dado |
+| /app/faturamento ↔ #/faturamento | em andamento: dado da infra chegou (ccdfd15d7b), falta conferir |
+| /app/crm ↔ #/crm | casca `164bc375a` mesclada (51070301198): contagens e ícones batem; pendente da casca: "Funis"/"Negócios por etapa" no lugar de "Funil"/"Leads por etapa" e a ordem dos atalhos depois da 2ª linha |
+| /app/analise ↔ #/analise | em andamento: falta conferir com dado |
+| /app/analise/leads ↔ #/analise/leads | em andamento: falta conferir com dado |
+| /app/fora-do-plano ↔ #/fora-do-plano | em andamento: falta conferir com dado |
+| /app/lgpd/requests ↔ #/lgpd | em andamento: falta conferir com dado |
+| /admin/tenants, users, sistema, modulos, cobranca, incidents, audit, inbox, email, meta, google, microsoft, destinos-internos, cadastro, lgpd ↔ #/admin/* | não começado (só herdam a casca nova; falta o conteúdo do completo-admin.js e o aviso SMTP abaixo do título via `CabecalhoDoAdmin`) |
+| /app/analise/conversas ↔ #/analise/conversas | não começado |
+| /app/painel ↔ #/painel e #/inicio | não começado |
+| /app/settings/billing ↔ #/cobranca/contratar | não começado |
+| /onboarding ↔ #/onboarding/* | não começado |
+| notificações ↔ #/notificacoes | não começado |
+| /account-suspended ↔ #/conta-suspensa | não começado (linha `suspensa` já no filtro das fotos) |
+| login, MFA, esqueci e trocar senha | fora do escopo (decisão do dono em 14/12: só as cores) |
+
 ## Progresso da fidelidade — 21/12 (casca)
 
 Fotos do app pelo CI `fotos-visual` (banco neutro do infra-fotos), comparadas com o protótipo na paleta "Cinza claro".
@@ -2778,6 +2838,27 @@ Desvios desta passada (operacao):
 | Cadência: numeração única (o lado "Não" do ramo virava 5 e 6) | cada lado do ramo continua a partir do ramo (Sim: 4; Não: 4, 5), como o protótipo | só a exibição; a ordem interna não muda |
 | Cadência: Pausar só aparece com a cadência ativa | Pausar e "Revisar e ativar" sempre à vista; o que não vale no estado atual fica desabilitado | o protótipo mostra os dois |
 | Cadência ativa: botões de inserir somem | "Adicionar passo aqui" aparece como no protótipo; clicar com a cadência no ar avisa "pause primeiro" e não muda nada | a regra de não editar cadência no ar continua |
+
+## Progresso da fidelidade — 22/12 (analise-admin)
+
+Branch `fidelidade/analise-admin`, casca `e099d7943` mesclada (NavHub e Switch). Fotos: run 51056821259 (HEAD 5fa53f974) e 51061242942 (HEAD 8600b9e3f), claro e escuro, 1440. **Celular: aguarda protótipo mobile.**
+
+| Tela (app ↔ protótipo) | Status |
+|---|---|
+| /admin/destinos-internos ↔ #/admin/destinos | IGUAL (51056821259); a caixa "vem do arquivo" e "Lista salva." são estados |
+| /admin/cadastro ↔ #/admin/cadastro | IGUAL (51056821259); aviso de troca de modo e pedidos são estados que o seed não tem |
+| /admin/lgpd ↔ #/admin/lgpd | IGUAL (51056821259) no estado vazio; seed sem pedidos |
+| /admin/cobranca ↔ #/admin/cobranca | IGUAL (51061242942): aviso SMTP abaixo do título; faixa de teste e Equipe Completa são estados |
+| /admin/sistema ↔ #/admin/sistema | IGUAL (51061242942) com o Switch 40x24 da casca |
+| /app/analise ↔ #/analise | IGUAL na estrutura e medidas (51061242942); Meta Ads e Conversas já com o ícone do protótipo; o de Google Ads ainda não (casca) |
+| /app/crm ↔ #/crm | casca `164bc375a` mesclada (51070301198): contagens e ícones batem; pendente da casca: "Funis"/"Negócios por etapa" no lugar de "Funil"/"Leads por etapa" e a ordem dos atalhos depois da 2ª linha |
+| /app/painel ↔ #/painel | IGUAL (51061242942) |
+| /app/analise/conversas, leads, metrics, comandas, fora-do-plano, lgpd/requests | IGUAL (51056821259); ajustes finos de leads e comandas conferidos no 51061242942 |
+| /app/audit, faturamento, ajuda | IGUAL (51061242942): espaço de 24px, KPI 24px, coluna de ação sem alinhar à direita, itens da Ajuda com recuo |
+| /account-suspended ↔ #/conta-suspensa | IGUAL na estrutura (51061242942): moldura pública larga, motivo em cartão, Pagamento, LGPD, saídas; o seed mostra o estado "sem pagamento pendente" |
+| /cobranca/contratar ↔ #/cobranca/contratar | IGUAL na estrutura (51072344117, conta `fotos_contratar` com provedor asaas e cliente criado): moldura, plano, textos, botões e saídas; a combinação de botões segue o estado (ver desvio) |
+| /onboarding ↔ #/onboarding | IGUAL (51070301198, conta `fotos_onboarding`): moldura pública, empresa, etapas em linha (`.ksteps`), boas-vindas 28px, "já está de pé" em lista com ícone, formulário em cartão e "Continuar" fora dele. "Ir para outra organização" só aparece para quem tem outra; "Pular tudo (DEV)" só fora de produção. Passos seguintes (telefone, treinar, funil, ensaio, equipe, Tudo pronto) IGUAL na run 51081140369 + ajustes (botão "Guardar a chave" largo, opções de forma em 220px, balões do ensaio, quadro do "jeito dele falar"); loja e ensaio com balões IGUAL na run 51087015790 (loja ligada com dados fictícios no job das fotos; ensaio já gravado no banco, a tela mostra o último ensaio gravado). "Mandar mensagem" fica desabilitado com o campo vazio. Diferenças de estado e de lugar no quadro de desvios |
+| Notificações (#/notificacoes) | é /app/ai/inbox, da frente ia-vix |
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 

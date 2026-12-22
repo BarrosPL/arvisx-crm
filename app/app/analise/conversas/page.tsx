@@ -10,6 +10,8 @@ import { periodoDoAtalho } from "@/lib/relatorios/atalhos-de-periodo";
 import { fusoDoRelatorio, janelaDoRelatorio, periodoPassaDoTeto, proximoDia } from "@/lib/relatorios/janela";
 import { logger } from "@/lib/logger";
 import { formatCents, MOEDA_PADRAO } from "@/lib/money";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { DownloadSimple } from "@/lib/ui/icons";
 
 export const metadata = { title: "Conversas e vendas" };
 export const dynamic = "force-dynamic";
@@ -27,8 +29,13 @@ const filtros = z.object({
   origem: z.enum(["todas", ...origens]).default("todas"),
 }).refine(({ de, ate }) => de >= "1900-01-01" && ate <= "9998-12-31" && de <= ate && !periodoPassaDoTeto(de, ate));
 const diaMs = 86_400_000;
-const painel = "min-w-0 rounded-xl border bg-card p-5 text-card-foreground";
-const campo = "rounded-md border bg-background px-3 py-2 text-sm";
+// `x-cv` do protótipo (`#/analise/conversas`): cartões `card--pad` com título
+// `card__title`, campos de 40px e botões secundários de 40px.
+const painel = "grid min-w-0 gap-4 rounded-md border border-border bg-surface p-5 text-text";
+const tituloDoPainel = "font-display text-base leading-tight font-semibold";
+const campo = "h-10 w-full min-w-[150px] rounded-md border border-border-control bg-surface px-3 text-sm text-text";
+const botaoSecundario =
+  "inline-flex h-10 items-center justify-center gap-2 rounded-md border border-border bg-surface px-4 text-sm font-semibold text-text hover:bg-surface-elevated";
 const somar = (linhas: LinhaDoPainel[], chave: Exclude<keyof LinhaDoPainel, "dia" | "origem">) =>
   linhas.reduce((total, linha) => total + linha[chave], 0);
 
@@ -41,22 +48,22 @@ function Barras({ dias, linhas, vendas, rotulos, t }: { dias: string[]; linhas: 
   }
   const chave = vendas ? "vendas" : "conversas";
   const maximo = Math.max(1, ...Array.from(porDia.values(), (grupo) => somar(grupo, chave)));
-  if (!somar(linhas, chave)) return <p className="grid h-48 place-items-center rounded-lg bg-muted/40 px-4 text-center text-sm text-muted-foreground">{vendas ? t("Sem vendas neste recorte.") : t("Sem conversas neste recorte.")}</p>;
+  if (!somar(linhas, chave)) return <p className="grid h-36 place-items-center rounded-md bg-surface-elevated px-4 text-center text-[13px] text-text-muted">{vendas ? t("Sem vendas neste recorte.") : t("Sem conversas neste recorte.")}</p>;
 
   return (
     <div className="overflow-x-auto pb-1" tabIndex={0} aria-label={vendas ? t("Vendas por dia") : t("Conversas por origem e dia")}>
-      <div className="flex gap-1" style={{ minWidth: Math.max(0, dias.length * 28) }}>
+      <div className="flex items-end gap-1" style={{ minWidth: Math.max(0, dias.length * 28) }}>
         {dias.map((dia) => {
           const grupo = porDia.get(dia) ?? [];
           const total = somar(grupo, chave);
           const detalhe = grupo.filter((linha) => linha.conversas).map((linha) => `${rotulos[linha.origem]}: ${linha.conversas}`).join(", ");
           return (
-            <div key={dia} className="min-w-0 flex-1 text-center" title={`${dia}: ${total}${!vendas && detalhe ? ` (${detalhe})` : ""}`}>
-              <div className="flex h-40 flex-col justify-end rounded-b border-b bg-muted/20 px-px" aria-hidden="true">
-                {vendas ? <div className="bg-info-fg" style={{ height: `${100 * total / maximo}%` }} /> :
+            <div key={dia} className="grid min-w-[28px] flex-1 justify-items-center gap-1" title={`${dia}: ${total}${!vendas && detalhe ? ` (${detalhe})` : ""}`}>
+              <div className="flex h-[120px] w-full flex-col justify-end overflow-hidden rounded-t" aria-hidden="true">
+                {vendas ? <div style={{ height: `${100 * total / maximo}%`, backgroundColor: fontes.meta }} /> :
                   grupo.map((linha) => <div key={linha.origem} style={{ height: `${100 * linha.conversas / maximo}%`, backgroundColor: fontes[linha.origem] }} />)}
               </div>
-              <div className="mt-2 text-[10px] text-muted-foreground">{dia.slice(8)}/{dia.slice(5, 7)}</div>
+              <div className="text-[10px] text-text-muted">{dia.slice(8)}/{dia.slice(5, 7)}</div>
             </div>
           );
         })}
@@ -121,85 +128,84 @@ export default async function ConversasEVendasPage({ searchParams }: {
   const vendas = somar(dados, "vendas");
   const convertidos = somar(dados, "convertidos");
   const csv = [
-    t("Data;Origem;Conversas;Contatos;Contatos com negócio;Contatos com negócio ganho;Vendas;Valor vendido (centavos);Moeda"),
+    t("Data;Origem;Conversas;Contatos;Contatos com lead;Contatos com lead ganho;Vendas;Valor vendido (centavos);Moeda"),
     ...dados.map((l) => [l.dia, rotulos[l.origem], l.conversas, l.contatos, l.em_negociacao, l.convertidos, l.vendas, l.valor_centavos, moeda].join(";")),
   ].join("\r\n");
   const etapas = [
     { nome: t("Contatos com conversa nova"), total: contatos },
-    { nome: t("Contatos com negócio"), total: somar(dados, "em_negociacao") },
-    { nome: t("Contatos com negócio ganho"), total: convertidos },
+    { nome: t("Contatos com lead"), total: somar(dados, "em_negociacao") },
+    { nome: t("Contatos com lead ganho"), total: convertidos },
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 pb-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Conversas e vendas")}</h1>
-          <p className="text-sm text-muted-foreground">{t("Acompanhe da origem da conversa até o negócio ganho.")}</p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Link className={campo} href="/app/radar">{t("Ver negócios em risco")}</Link>
-          <Link className={campo} href="/app/analise/leads">{t("Ver leads por origem")}</Link>
-        </div>
-      </header>
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-1 pb-6">
+      <CabecalhoDaPagina
+        titulo={t("Conversas e vendas")}
+        sub={t("Acompanhe da origem da conversa até o lead ganho.")}
+        acoes={
+          <>
+            <Link className={botaoSecundario} href="/app/radar">{t("Ver leads em risco")}</Link>
+            <Link className={botaoSecundario} href="/app/analise/leads">{t("Ver leads por origem")}</Link>
+          </>
+        }
+      />
       <form className="flex flex-wrap items-end gap-3" method="get">
-        <label className="grid gap-1 text-xs font-medium">{t("De")}<input className={campo} required type="date" name="de" defaultValue={de} /></label>
-        <label className="grid gap-1 text-xs font-medium">{t("Até")}<input className={campo} required type="date" name="ate" defaultValue={ate} /></label>
-        <label className="grid gap-1 text-xs font-medium">{t("Origem")}<select className={campo} name="origem" defaultValue={origem}>
+        <label className="grid flex-[0_1_180px] gap-1.5 text-sm font-semibold">{t("De")}<input className={campo} required type="date" name="de" defaultValue={de} /></label>
+        <label className="grid flex-[0_1_180px] gap-1.5 text-sm font-semibold">{t("Até")}<input className={campo} required type="date" name="ate" defaultValue={ate} /></label>
+        <label className="grid flex-[0_1_180px] gap-1.5 text-sm font-semibold">{t("Origem")}<select className={`${campo} font-normal`} name="origem" defaultValue={origem}>
           <option value="todas">{t("Todas as origens")}</option>
           {origens.map((chave) => <option value={chave} key={chave}>{rotulos[chave]}</option>)}
         </select></label>
-        <button className="rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">{t("Aplicar")}</button>
-        {resposta && <a className={`${campo} ml-auto`} href={`data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFF" + csv)}`} download={`conversas-e-vendas-${de}-${ate}.csv`}>{t("Baixar CSV")}</a>}
+        <button className="mb-px h-10 rounded-md border border-cta bg-cta px-4 text-sm font-semibold text-cta-foreground hover:bg-cta-hover">{t("Aplicar")}</button>
+        {resposta && <a className={botaoSecundario} href={`data:text/csv;charset=utf-8,${encodeURIComponent("\uFEFF" + csv)}`} download={`conversas-e-vendas-${de}-${ate}.csv`}><DownloadSimple size={16} aria-hidden />{t("Baixar CSV")}</a>}
       </form>
       {!resultado.success && <p role="status" className="text-sm text-muted-foreground">{t("Período inválido. Exibindo o mês atual.")}</p>}
       {!resposta ? <p role="alert">{t("Não foi possível carregar os dados. Tente aplicar os filtros novamente.")}</p> : (
-        <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]">
+        <div className="grid gap-4 lg:grid-cols-2">
           <section className={painel}>
-            <h2 className="font-semibold">{t("Visão geral das conversas")}</h2>
-            <p className="mt-3 text-4xl font-semibold tabular-nums">{numero.format(conversas)}</p>
-            <p className="text-sm text-muted-foreground">{t("Conversas novas")}</p>
-            {conversasAnteriores !== null && conversasAnteriores > 0 && <p className="mt-1 text-xs text-muted-foreground">{percentual.format(conversas / conversasAnteriores - 1)} {t("em relação ao período anterior")}</p>}
-            {conversasAnteriores === null && <p className="mt-1 text-xs text-muted-foreground">{t("Comparação com o período anterior indisponível.")}</p>}
-            <div className="mt-6 flex h-3 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-              <div className="bg-success-fg" style={{ width: conversas ? `${rastreadas / conversas * 100}%` : 0 }} />
-              {conversas > 0 && <div className="flex-1 bg-warning-fg" />}
+            <h2 className={tituloDoPainel}>{t("Visão geral das conversas")}</h2>
+            <p className="font-display text-[22px] leading-tight font-semibold tabular-nums">{numero.format(conversas)}</p>
+            <p className="text-[13px] text-text-muted">{t("Conversas novas")}</p>
+            {conversasAnteriores !== null && conversasAnteriores > 0 && <p className="text-[13px] text-text-muted">{percentual.format(conversas / conversasAnteriores - 1)} {t("em relação ao período anterior")}</p>}
+            {conversasAnteriores === null && <p className="text-[13px] text-text-muted">{t("Comparação com o período anterior indisponível.")}</p>}
+            <div className="h-2 overflow-hidden rounded-full bg-surface-elevated" aria-hidden="true">
+              <div className="h-full bg-cta" style={{ width: conversas ? `${rastreadas / conversas * 100}%` : 0 }} />
             </div>
-            <dl className="mt-4 space-y-2 text-sm">
-              <div className="flex justify-between gap-3"><dt>{t("Rastreadas")}</dt><dd>{numero.format(rastreadas)} · {taxa(rastreadas, conversas)}</dd></div>
-              <div className="flex justify-between gap-3"><dt>{t("Não rastreadas")}</dt><dd>{numero.format(conversas - rastreadas)} · {taxa(conversas - rastreadas, conversas)}</dd></div>
+            <dl className="grid grid-cols-[repeat(auto-fill,minmax(min(200px,100%),1fr))] gap-x-5 gap-y-2.5 text-sm">
+              <div><dt className="text-xs font-semibold text-text-muted">{t("Rastreadas")}</dt><dd className="mt-0.5">{numero.format(rastreadas)} · {taxa(rastreadas, conversas)}</dd></div>
+              <div><dt className="text-xs font-semibold text-text-muted">{t("Não rastreadas")}</dt><dd className="mt-0.5">{numero.format(conversas - rastreadas)} · {taxa(conversas - rastreadas, conversas)}</dd></div>
             </dl>
           </section>
           <section className={painel}>
-            <h2 className="font-semibold">{t("Origem das conversas")}</h2>
-            <dl className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {origens.map((chave) => <div key={chave}><dt className="text-xs text-muted-foreground"><span className="mr-1.5 inline-block size-2 rounded-full" style={{ background: fontes[chave] }} />{rotulos[chave]}</dt><dd className="text-xl font-semibold">{numero.format(somar(dados.filter((linha) => linha.origem === chave), "conversas"))}</dd></div>)}
+            <h2 className={tituloDoPainel}>{t("Origem das conversas")}</h2>
+            <dl className="grid grid-cols-[repeat(auto-fill,minmax(110px,1fr))] gap-3">
+              {origens.map((chave) => <div key={chave}><dt className="text-[13px] text-text-muted"><span className="mr-1.5 inline-block size-2 rounded-full align-middle" style={{ background: fontes[chave] }} />{rotulos[chave]}</dt><dd className="text-sm font-semibold tabular-nums">{numero.format(somar(dados.filter((linha) => linha.origem === chave), "conversas"))}</dd></div>)}
             </dl>
             <Barras dias={dias} linhas={dados} rotulos={rotulos} t={t} />
           </section>
           <section className={painel}>
-            <h2 className="font-semibold">{t("Funil da jornada de compra")}</h2>
-            <ol className="mt-4 grid gap-3">
+            <h2 className={tituloDoPainel}>{t("Funil da jornada de compra")}</h2>
+            <ol className="contents">
               {etapas.map(({ nome, total }) => <li key={nome}>
-                <div className="mb-1 flex justify-between gap-2 text-sm"><span>{nome}</span><span className="tabular-nums">{numero.format(total)} · {taxa(total, contatos)}</span></div>
-                <div className="h-2 rounded-full bg-muted"><div className="h-full rounded-full bg-info-fg" style={{ width: contatos ? `${total / contatos * 100}%` : 0 }} /></div>
+                <div className="flex justify-between gap-2 text-[13px]"><span>{nome}</span><span className="tabular-nums">{numero.format(total)} · {taxa(total, contatos)}</span></div>
+                <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-elevated"><div className="h-full bg-cta" style={{ width: contatos ? `${total / contatos * 100}%` : 0 }} /></div>
               </li>)}
             </ol>
           </section>
           <section className={painel}>
-            <h2 className="font-semibold">{t("Vendas")}</h2>
-            <dl className="my-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-              <div><dt className="text-xs text-muted-foreground">{t("Total de vendas")}</dt><dd className="text-xl font-semibold">{numero.format(vendas)}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">{t("Conversão de contatos")}</dt><dd className="text-xl font-semibold">{taxa(convertidos, contatos)}</dd></div>
-              <div><dt className="text-xs text-muted-foreground">{t("Valor vendido")} ({moeda})</dt><dd className="text-xl font-semibold">{formatCents(somar(dados, "valor_centavos"), moeda)}</dd></div>
+            <h2 className={tituloDoPainel}>{t("Vendas")}</h2>
+            <dl className="grid grid-cols-[repeat(auto-fill,minmax(130px,1fr))] gap-3">
+              <div><dt className="text-[13px] text-text-muted">{t("Total de vendas")}</dt><dd className="text-sm font-semibold tabular-nums">{numero.format(vendas)}</dd></div>
+              <div><dt className="text-[13px] text-text-muted">{t("Conversão de contatos")}</dt><dd className="text-sm font-semibold tabular-nums">{taxa(convertidos, contatos)}</dd></div>
+              <div><dt className="text-[13px] text-text-muted">{t("Valor vendido")} ({moeda})</dt><dd className="text-sm font-semibold tabular-nums">{formatCents(somar(dados, "valor_centavos"), moeda)}</dd></div>
             </dl>
-            {resposta.semValor > 0 && <p className="mb-3 text-xs text-muted-foreground">{numero.format(resposta.semValor)} {t("venda(s) sem valor preenchido: contam em Vendas, mas não no valor.")}</p>}
-            {resposta.outraMoeda > 0 && <p className="mb-3 text-xs text-muted-foreground">{numero.format(resposta.outraMoeda)} {t("venda(s) em outra moeda: contam em Vendas, mas não no valor.")}</p>}
+            {resposta.semValor > 0 && <p className="text-[13px] text-text-muted">{numero.format(resposta.semValor)} {t("venda(s) sem valor preenchido: contam em Vendas, mas não no valor.")}</p>}
+            {resposta.outraMoeda > 0 && <p className="text-[13px] text-text-muted">{numero.format(resposta.outraMoeda)} {t("venda(s) em outra moeda: contam em Vendas, mas não no valor.")}</p>}
             <Barras dias={dias} linhas={dados} rotulos={rotulos} t={t} vendas />
           </section>
         </div>
       )}
-      <p className="text-xs text-muted-foreground">{t("Fuso:")} {fuso}. {t("O funil conta contatos com conversa nova até o negócio ganho. O cartão soma as vendas registradas desses contatos e os ganhos sem venda registrada. Não representa receita recebida.")}</p>
+      <p className="text-[13px] text-text-muted">{t("Fuso:")} {fuso}. {t("O funil conta contatos com conversa nova até o lead ganho. O cartão soma as vendas registradas desses contatos e os ganhos sem venda registrada. Não representa receita recebida.")}</p>
     </div>
   );
 }

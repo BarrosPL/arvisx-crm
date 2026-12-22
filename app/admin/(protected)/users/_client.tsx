@@ -1,6 +1,7 @@
 "use client";
 import { useCallback, useRef, useState } from "react";
-import { Input } from "@/components/ui/input";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
+import { BuscaDoAdmin } from "@/components/admin/kit-do-admin";
 import {
   Select,
   SelectContent,
@@ -68,31 +69,29 @@ export function UsersClient() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Usuários")}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {isLoading
+      <CabecalhoDoAdmin
+        titulo={t("Usuários")}
+        sub={
+          isLoading
             ? t("Carregando...")
-            : `${total} ${total !== 1 ? t("usuários") : t("usuário")}${hasNextPage ? "+" : ""}`}
-        </p>
-      </div>
+            : `${total} ${total !== 1 ? t("usuários") : t("usuário")}${hasNextPage ? "+" : ""}`
+        }
+      />
 
       {/* Filters */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:flex-wrap">
-        <Input
-          placeholder={t("Buscar por email ou nome...")}
-          value={inputValue}
-          onChange={(e) => handleSearch(e.target.value)}
-          className="sm:w-72"
-          aria-label={t("Buscar usuários")}
+      <div className="flex flex-wrap items-center gap-2">
+        <BuscaDoAdmin
+          rotulo={t("Buscar usuários")}
+          exemplo={t("Buscar por email ou nome...")}
+          valor={inputValue}
+          aoMudar={handleSearch}
         />
 
         <Select
           value={filters.tenant_id ?? "all"}
           onValueChange={handleTenant}
         >
-          <SelectTrigger className="sm:w-52" aria-label={t("Filtrar por tenant")}>
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por tenant")}>
             <SelectValue placeholder="Tenant" />
           </SelectTrigger>
           <SelectContent>
@@ -106,7 +105,7 @@ export function UsersClient() {
         </Select>
 
         <Select value={filters.role ?? "all"} onValueChange={handleRole}>
-          <SelectTrigger className="sm:w-40" aria-label={t("Filtrar por role")}>
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por role")}>
             <SelectValue placeholder={t("Papel")} />
           </SelectTrigger>
           <SelectContent>

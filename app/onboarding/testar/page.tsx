@@ -37,11 +37,33 @@ export default async function TestarPage() {
     .eq("is_default", true)
     .maybeSingle();
 
+  // O último ensaio que deu resposta (a pergunta e a resposta que o próprio
+  // ensaio grava em `ai_agent_runs`): quem volta a este passo vê a conversa,
+  // como no protótipo, em vez de um campo vazio.
+  const versaoPublicada = (agente?.published_version_id as string | null | undefined) ?? null;
+  const { data: ultimo } = versaoPublicada
+    ? await admin
+        .from("ai_agent_runs")
+        .select("input_text, output_text")
+        .eq("organization_id", activeOrg.orgId)
+        .eq("agent_version_id", versaoPublicada)
+        .eq("is_dry_run", true)
+        .eq("status", "completed")
+        .not("output_text", "is", null)
+        .order("started_at", { ascending: false })
+        .limit(1)
+        .maybeSingle()
+    : { data: null };
+  const ultimoEnsaio =
+    ultimo?.input_text && ultimo?.output_text
+      ? { pergunta: ultimo.input_text as string, resposta: ultimo.output_text as string }
+      : null;
+
   return (
-    <div className="space-y-6">
+    <div className="grid gap-4 [&>*]:min-w-0">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">{traduzir("Veja ele atender", idioma)}</h2>
-        <p className="text-[13px] text-muted-foreground">
+        <h2 className="font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.025em]">{traduzir("Veja ele atender", idioma)}</h2>
+        <p className="mt-1.5 text-text-muted">
           {traduzir(
             "Escreva como se fosse um cliente. Nada é enviado pelo WhatsApp — é só um ensaio, entre você e ele.",
             idioma,
@@ -51,7 +73,8 @@ export default async function TestarPage() {
       <TestarClient
         nome={(agente?.name as string | undefined) ?? null}
         agenteId={(agente?.id as string | undefined) ?? null}
-        versaoId={(agente?.published_version_id as string | null | undefined) ?? null}
+        versaoId={versaoPublicada}
+        ultimoEnsaio={ultimoEnsaio}
       />
     </div>
   );

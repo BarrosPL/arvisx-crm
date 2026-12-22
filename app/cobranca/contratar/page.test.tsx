@@ -16,7 +16,7 @@ vi.mock("@/lib/supabase/admin", () => ({ createAdminClient: () => h.banco.client
 vi.mock("@/lib/instalacao/modulos", () => ({ moduloLigado: async () => true }));
 vi.mock("@/lib/cobranca/configuracao", () => ({ provedorDaInstalacao: async () => "asaas" }));
 vi.mock("@/app/actions/auth/signOut", () => ({ signOut: vi.fn() }));
-vi.mock("@/lib/branding/saida", () => ({ emailDeSuporte: async () => "suporte@revenda.test" }));
+vi.mock("@/lib/branding/saida", () => ({ emailDeSuporte: async () => "suporte@revenda.test", marcaDaSaida: async () => ({ nome: "Revenda", logoUrl: null }) }));
 vi.mock("@/lib/logger", () => ({ logger: { warn: h.warn, error: vi.fn(), info: vi.fn(), debug: vi.fn() } }));
 vi.mock("@/components/cobranca/ContinuarPagamento", () => ({ ContinuarPagamento: (p: unknown) => { h.continuation(p); return <div data-testid="continuar" />; } }));
 import Page from "./page";

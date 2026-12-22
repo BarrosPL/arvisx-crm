@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 
 import { updateDestinosInternos } from "@/app/actions/settings/updateDestinosInternos";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useT } from "@/hooks/i18n/useT";
@@ -50,28 +50,29 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
   }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>{t("Endereços liberados")}</CardTitle>
-        <CardDescription>
+    <Card className="flex flex-col gap-4 p-5">
+      <div className="space-y-2">
+        <h2 className="font-display text-base leading-tight font-semibold">{t("Endereços liberados")}</h2>
+        <p className="text-[13px] text-muted-foreground">
           {t(
             "Por padrão esta instalação não fala com a própria rede: um endereço como 10.0.0.5 ou 192.168.1.20 é recusado antes de qualquer arquivo ou chave sair daqui. O que estiver nesta lista deixa de ser recusado. Em produção, http só vale para um endereço IP, ou para o nome de um serviço da própria instalação (um nome sem ponto, como whisper), que esteja nesta lista; qualquer outro endereço continua precisando de https. E a lista vale só para o que a INSTALAÇÃO configura: o endereço que uma empresa escolhe no painel dela segue sem poder apontar para dentro, esteja aqui ou não.",
           )}
-        </CardDescription>
-      </CardHeader>
-      <CardContent className="space-y-4">
+        </p>
+      </div>
+      <div className="space-y-4">
         <div className="space-y-1.5">
-          <Label htmlFor="destinos">{t("Um endereço por linha")}</Label>
+          <Label htmlFor="destinos" className="text-[13px] font-semibold">{t("Um endereço por linha")}</Label>
           <Textarea
             id="destinos"
             data-testid="destinos-internos"
             rows={6}
+            className="min-h-0 text-sm leading-normal text-text md:text-sm"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder={"10.1.2.7\n10.1.0.0/16"}
             spellCheck={false}
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t(
               "Aceita um IP (10.1.2.7) ou uma faixa (10.1.0.0/16). Nome de máquina não entra: o que se confere é o endereço para o qual o nome aponta na hora, e não o nome.",
             )}
@@ -87,7 +88,7 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
         {vemDoPiso && listaInicial.length > 0 ? (
           <p
             data-testid="destinos-vem-do-env"
-            className="rounded-md border border-border bg-muted/30 p-3 text-xs text-muted-foreground"
+            className="rounded-md bg-surface-elevated px-3.5 py-3 text-[13px] text-text"
           >
             {t(
               "Esta lista ainda vem do arquivo de configuração do servidor, porque nunca foi salva por aqui. Ao salvar, passa a valer o que está nesta tela, e o arquivo deixa de ser consultado.",
@@ -100,7 +101,7 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
             {pendente ? t("Salvando…") : t("Salvar")}
           </Button>
           {salvo && !erro ? (
-            <span className="text-sm text-muted-foreground" role="status">
+            <span className="text-[13px] text-muted-foreground" role="status">
               {t("Lista salva.")}
             </span>
           ) : null}
@@ -112,12 +113,12 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
           </p>
         ) : null}
 
-        <p className="rounded-md border border-warning-fg/30 bg-warning-bg px-4 py-3 text-sm">
+        <p className="text-[13px] text-muted-foreground">
           {t(
             "Cada endereço aqui é uma porta que este servidor passa a poder abrir para dentro da própria rede, levando junto a chave da instalação. Declare o endereço do serviço que você mesmo colocou lá — nunca uma faixa inteira por conveniência.",
           )}
         </p>
-      </CardContent>
+      </div>
     </Card>
   );
 }

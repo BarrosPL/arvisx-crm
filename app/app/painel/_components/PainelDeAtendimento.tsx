@@ -11,6 +11,7 @@ import { apiClient } from "@/lib/api/client";
 import { rotuloDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
 import { automaticoNoComando, consultasDoPainel, haQuantoTempo, montarColunas, type ConversaDoPainel } from "@/lib/inbox/painel-de-atendimento";
 import { Robot } from "@/lib/ui/icons";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 interface Conversa extends ConversaDoPainel {
   last_message_preview: string | null;
@@ -42,29 +43,29 @@ function Coluna<C extends Conversa>({
   rotuloIA: string;
 }) {
   return (
-    <section className="flex max-h-[28rem] min-h-0 flex-col rounded-lg border border-border bg-surface md:max-h-none">
+    <section className="flex max-h-[28rem] min-h-0 flex-col rounded-md border border-border bg-surface md:max-h-none lg:min-h-[220px]">
       <header className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h2 className="text-sm font-semibold">{titulo}</h2>
+        <h2 className="text-[13px] font-bold">{titulo}</h2>
         <span
-          className={`rounded-full px-2 py-0.5 text-xs font-semibold ${
-            destaque && itens.length > 0 ? "bg-red-600 text-white" : "bg-surface-elevated text-text-muted"
+          className={`min-w-[22px] rounded-full px-2 py-px text-center font-mono text-xs leading-[1.6] font-semibold ${
+            destaque && itens.length > 0 ? "bg-error text-on-status" : "bg-surface-elevated text-text"
           }`}
         >
           {itens.length}
         </span>
       </header>
-      <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto">
-        {itens.length === 0 && <li className="px-4 py-6 text-center text-sm text-text-muted">{vazio}</li>}
+      <ul className="min-h-0 flex-1 divide-y divide-border overflow-y-auto md:overflow-visible">
+        {itens.length === 0 && <li className="p-5 text-center text-[13px] text-text-muted">{vazio}</li>}
         {itens.map((c) => (
           <li key={c.id}>
             <Link href={`/app/inbox?id=${c.id}`} className="block px-4 py-3 hover:bg-surface-elevated">
               <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium">{rotulo(c)}</span>
-                <span className={`shrink-0 text-xs ${destaque ? "font-semibold text-red-500" : "text-text-muted"}`}>
+                <span className="truncate text-[13px] font-bold">{rotulo(c)}</span>
+                <span className={`shrink-0 text-[13px] ${destaque ? "text-error" : "text-text-muted"}`}>
                   {tempo(c)}
                 </span>
               </div>
-              <p className="mt-1 line-clamp-2 text-xs text-text-muted">
+              <p className="truncate text-[13px] text-text-muted">
                 {automaticoNoComando(c, automaticoDaOrg) && <Robot className="mr-1 inline h-3 w-3" aria-label={rotuloIA} />}
                 {c.last_message_preview ?? ""}
               </p>
@@ -124,14 +125,17 @@ export function PainelDeAtendimento() {
   const truncado = [abertas, fila, encerradas].some((lista) => lista.data?.meta?.has_more === true);
 
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto p-4 md:h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] md:overflow-visible md:p-6">
-      <header className="flex flex-wrap items-center gap-3">
-        <h1 className="mr-auto text-2xl font-semibold tracking-tight">{t("Painel de atendimento")}</h1>
+    <div className="flex flex-col gap-4 p-4 md:gap-6 md:p-0">
+      {/* Protótipo `#/painel`: título com o número e "Casos da IA" à direita. */}
+      <CabecalhoDaPagina
+        titulo={t("Painel de atendimento")}
+        acoes={
+          <>
         <select
           aria-label={t("Número")}
           value={numero}
           onChange={(e) => setNumero(e.target.value)}
-          className="h-9 min-w-0 max-w-full rounded-md border border-border bg-background px-3 text-sm"
+          className="h-9 min-w-0 max-w-full rounded-sm border border-border-control bg-surface px-3 text-sm text-text"
         >
           <option value="">{t("Todos os números")}</option>
           {(numeros ?? []).map((n) => (
@@ -144,14 +148,16 @@ export function PainelDeAtendimento() {
         {casos.isSuccess && (
           <Link
             href="/app/ai/cases"
-            className={`h-9 rounded-md border px-3 text-sm leading-9 ${
-              casosAbertos > 0 ? "border-red-600 font-semibold text-red-500" : "border-border text-text-muted"
+            className={`inline-flex h-9 items-center rounded-sm border px-3.5 text-sm font-semibold ${
+              casosAbertos > 0 ? "border-error bg-error text-on-status hover:brightness-110" : "border-border-control bg-surface text-text"
             }`}
           >
             {t("Casos da IA")}: {casosAbertos}
           </Link>
         )}
-      </header>
+          </>
+        }
+      />
       {(abertas.isError || fila.isError || encerradas.isError) && (
         <p className="text-sm text-red-500">{t("Não deu para carregar as conversas agora.")}</p>
       )}
@@ -160,7 +166,7 @@ export function PainelDeAtendimento() {
           {t("Há mais de 100 conversas em alguma lista. Quem espera sem dono são as 100 com mais tempo de espera; as demais são as 100 com a mensagem mais recente.")}
         </p>
       )}
-      <div className="grid grid-cols-1 gap-4 md:min-h-0 md:flex-1 md:grid-cols-3 md:grid-rows-[minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
         <Coluna
           titulo={t("Aguardando atendimento")}
           itens={colunas.aguardando}

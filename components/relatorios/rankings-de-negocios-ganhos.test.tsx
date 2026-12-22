@@ -132,7 +132,7 @@ describe("RankingsDeNegociosGanhos", () => {
     responder(relatorio());
     render(<RankingsDeNegociosGanhos {...PERIODO} />);
 
-    expect(screen.getByText("Nenhum negócio ganho no período.")).toBeTruthy();
+    expect(screen.getByText("Nenhum lead ganho no período.")).toBeTruthy();
     // Nenhuma tabela é desenhada — zero na tela leria como "vendemos nada".
     expect(screen.queryByRole("table")).toBeNull();
     expect(screen.queryByText("Tags que mais vendem")).toBeNull();
@@ -192,7 +192,7 @@ describe("RankingsDeNegociosGanhos", () => {
 
     const lista = screen.getByTestId("lista-de-vendas");
     expect(lista.textContent).toContain("Plano anual");
-    expect(lista.textContent).toContain("Vendas (2)");
+    expect(lista.textContent).toContain("Vendas");
     expect(lista.textContent).toContain("sem valor");
     expect(screen.getByText("Funis que mais vendem")).toBeTruthy();
     semBotaoQueMudaDado();
@@ -215,7 +215,7 @@ describe("RankingsDeNegociosGanhos", () => {
     expect(screen.getByTestId("recorte-vazio")).toBeTruthy();
     expect(screen.getByTestId("recorte-funil")).toBeTruthy();
     expect(screen.getByTestId("recorte-limpar")).toBeTruthy();
-    expect(screen.queryByText("Nenhum negócio ganho no período.")).toBeNull();
+    expect(screen.queryByText("Nenhum lead ganho no período.")).toBeNull();
   });
 
   it("com dado: mostra os dois rankings e o nome do cliente, sem total próprio de vendas", () => {

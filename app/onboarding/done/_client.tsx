@@ -8,6 +8,11 @@ import { Button } from "@/components/ui/button";
 import { finishOnboarding } from "@/app/actions/onboarding/finishOnboarding";
 import type { ItemDoResumo } from "@/lib/onboarding/passos";
 import type { PecaDoSistema } from "@/lib/onboarding/o-que-mais-existe";
+import { CaretRight, Check, X } from "@/lib/ui/icons";
+import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
+
+// O ícone de cada peça é o mesmo do menu — o registro é a fonte.
+const ICONE_POR_HREF = new Map(NAV_DESTINATIONS.map((d) => [d.href as string, d.icon]));
 
 export function DoneClient({
   itens,
@@ -64,31 +69,32 @@ export function DoneClient({
       ? t("Seu funcionário está montado. Daqui em diante é só acompanhar.")
       : t("Seu funcionário já está de pé. O que ficou para depois continua te esperando.");
 
+  // Protótipo `#/onboarding/pronto`: título e frase à esquerda, a lista dos
+  // passos (ícone em quadro de 40px), o cartão "O que mais tem aqui" e o botão.
   return (
-    <div className="space-y-6 rounded-lg border border-border bg-surface p-6">
-      <div className="space-y-1 text-center">
-        <h2 className="text-2xl font-semibold tracking-tight">{titulo}</h2>
-        <p className="text-[13px] text-muted-foreground">{resumo}</p>
+    <div className="grid gap-4 [&>*]:min-w-0">
+      <header>
+        <h2 className="font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.025em]">{titulo}</h2>
+        <p className="mt-1.5 text-text-muted">{resumo}</p>
         {!iaNoPlano ? (
-          <p className="text-xs text-muted-foreground" data-ia-fora-do-plano>
+          <p className="mt-1.5 text-[13px] text-muted-foreground" data-ia-fora-do-plano>
             <a href="/app/settings/billing" className="underline underline-offset-2">
               {t("Os agentes de IA não estão no plano da sua empresa.")}
             </a>
           </p>
         ) : null}
-      </div>
+      </header>
 
-      <ul className="mx-auto max-w-sm space-y-2 text-left text-[13px]">
+      <ul className="m-0 list-none p-0">
         {itens.map((it) => (
-          <li key={it.segmento} className="flex items-center gap-2">
+          <li key={it.segmento} className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-3">
             <span
               aria-hidden
-              className={
-                "inline-block h-2 w-2 rounded-full " +
-                (it.feito ? "bg-success" : "bg-border-strong")
-              }
-            />
-            <span className={it.feito ? "" : "text-muted-foreground"}>
+              className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+            >
+              {it.feito ? <Check size={16} /> : <X size={16} />}
+            </span>
+            <span className={"min-w-0 flex-1 text-sm font-semibold " + (it.feito ? "" : "text-text-muted")}>
               {t(it.rotulo)}
               {/*
                 "Pulado" é escolha da pessoa; "ainda não" é o que ela não
@@ -110,10 +116,10 @@ export function DoneClient({
         ficava por conta da curiosidade — e quase ninguém volta para explorar
         menu.
       */}
-      <section className="space-y-3 border-t pt-6">
-        <div>
-          <h3 className="text-[13px] font-medium">{t("O que mais tem aqui")}</h3>
-          <p className="text-xs text-muted-foreground">
+      <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+        <div className="flex flex-col gap-3">
+          <h3 className="font-display text-base leading-tight font-semibold">{t("O que mais tem aqui")}</h3>
+          <p className="text-[13px] text-muted-foreground">
             {t("Você não precisa mexer em nada disso agora. É só para saber que existe.")}
           </p>
         </div>
@@ -127,41 +133,52 @@ export function DoneClient({
 
           Fechado por padrão: quem acabou de montar o funcionário não precisa ler
           seis tutoriais agora. O que ele precisa é saber que a explicação existe
-          e está a um clique.
+          e está a um clique. (No protótipo o "Como funciona" é um só, no fim do
+          cartão; aqui cada peça tem o seu — desvio registrado no PLANO.)
         */}
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {pecas.map((p) => (
-            <li key={p.href} className="rounded-md border p-3">
-              <a href={p.href} className="text-[13px] font-medium underline-offset-2 hover:underline">
-                {t(p.comoChamar)}
-              </a>
-              <span className="ml-1 text-xs text-muted-foreground">({t(p.label)})</span>
-              <p className="mt-1 text-xs text-muted-foreground">{t(p.porQue)}</p>
+        <ul className="m-0 list-none p-0">
+          {pecas.map((p) => {
+            const Icone = ICONE_POR_HREF.get(p.href);
+            return (
+              <li key={p.href} className="flex min-h-14 items-start gap-3 border-b border-border px-4 py-3">
+                <span
+                  aria-hidden
+                  className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+                >
+                  {Icone ? <Icone size={18} /> : null}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <a href={p.href} className="text-sm font-semibold underline-offset-2 hover:underline">
+                    {t(p.comoChamar)}
+                  </a>
+                  <span className="ml-1 text-[13px] text-muted-foreground">({t(p.label)})</span>
+                  <p className="text-[13px] text-muted-foreground">{t(p.porQue)}</p>
 
-              <details className="group mt-2">
-                <summary className="cursor-pointer list-none text-xs text-muted-foreground underline underline-offset-2">
-                  {t("Como funciona")}
-                </summary>
-                <ol className="mt-2 space-y-1.5">
-                  {p.comoFunciona.map((passo, i) => (
-                    <li key={passo} className="flex gap-2 text-xs text-muted-foreground">
-                      <span
-                        aria-hidden
-                        className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full border text-[11px]"
-                      >
-                        {i + 1}
-                      </span>
-                      <span>{t(passo)}</span>
-                    </li>
-                  ))}
-                </ol>
-              </details>
-            </li>
-          ))}
+                  <details className="group mt-1">
+                    <summary className="cursor-pointer text-[13px]">{t("Como funciona")}</summary>
+                    <ol className="mt-2 grid gap-2.5">
+                      {p.comoFunciona.map((passo, i) => (
+                        <li key={passo} className="flex gap-2.5 text-[13px]">
+                          <span
+                            aria-hidden
+                            className="grid size-7 shrink-0 place-items-center rounded-full bg-[var(--color-ouro-fundo)] font-mono text-[13px] font-semibold text-ouro-texto"
+                          >
+                            {i + 1}
+                          </span>
+                          <span className="pt-1">{t(passo)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </details>
+                </div>
+                <CaretRight aria-hidden size={16} className="mt-3 shrink-0 text-text-muted" />
+              </li>
+            );
+          })}
         </ul>
       </section>
 
-      <div className="flex justify-center">
+      <div>
         <Button
           type="button"
           disabled={pending}

@@ -1,6 +1,7 @@
 import type { RetratoDaInstalacao } from "@/lib/instalacao/retrato";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
+import { Check, Warning } from "@/lib/ui/icons";
 
 /**
  * A primeira coisa que a pessoa lê no wizard: o que ela JÁ tem.
@@ -67,29 +68,39 @@ export function JaEstaPronto({
   const itens = todos.filter((i) => iaNoPlano || !i.soComIa);
   const faltando = itens.filter((i) => !i.pronto).length;
 
+  // Protótipo (`#/onboarding/boas-vindas`): cartão com o título em negrito, a
+  // lista `.list` (ícone em quadrado de 40px e o texto) e a nota pequena. O que
+  // ainda falta leva o ícone de aviso no lugar do check.
   return (
     <section
       aria-labelledby="ja-pronto"
-      className="rounded-lg border border-border bg-surface p-5"
+      className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5"
     >
-      <h3 id="ja-pronto" className="text-[13px] font-medium">
+      <h3 id="ja-pronto" className="text-sm font-bold">
         {t("Você já instalou o sistema. Isto aqui já está de pé:")}
       </h3>
-      <ul className="mt-3 space-y-1.5 text-[13px]">
+      <ul className="m-0 list-none p-0">
         {itens.map((it) => (
-          <li key={it.texto} className="flex items-start gap-2">
+          <li
+            key={it.texto}
+            className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-3"
+          >
             <span
               aria-hidden
               className={
-                "mt-1.5 inline-block h-1.5 w-1.5 shrink-0 rounded-full " +
-                (it.pronto ? "bg-success" : "bg-warning")
+                "grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated " +
+                (it.pronto ? "text-text-muted" : "text-warning")
               }
-            />
-            <span className={it.pronto ? "" : "text-muted-foreground"}>{it.texto}</span>
+            >
+              {it.pronto ? <Check size={16} /> : <Warning size={16} />}
+            </span>
+            <span className={"min-w-0 flex-1 text-sm font-semibold " + (it.pronto ? "" : "text-text-muted")}>
+              {it.texto}
+            </span>
           </li>
         ))}
       </ul>
-      <p className="mt-3 text-xs text-muted-foreground">
+      <p className="text-[13px] text-text-muted">
         {faltando === 0
           ? iaNoPlano
             ? t("Agora é montar quem vai atender por você.")

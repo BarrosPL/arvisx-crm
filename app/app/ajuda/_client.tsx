@@ -8,6 +8,7 @@ import { blocosVisiveis } from "@/lib/ajuda/hub";
 import { destinosDaInterface } from "@/lib/navigation/interface";
 import { BookOpen, CaretRight } from "@/lib/ui/icons";
 import { BlocoDoPapel } from "./_papel";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export function AjudaConteudo({
   atualizacaoPelaTela = false,
@@ -35,27 +36,21 @@ export function AjudaConteudo({
   // ArvisX: o treinamento do cliente segue a mesma régua (é item do catálogo).
   const treinamento = destinos.find((d) => d.href === "/app/ajuda/treinamento");
 
+  // Desenho do protótipo (`#/ajuda`): título "Ajuda e treinamento", o Guia de
+  // uso num cartão largo, os blocos em quatro colunas, a nota de que os blocos
+  // seguem o menu e, por último, o que o papel pode e não pode abrir.
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Ajuda")}</h1>
-        <p className="mt-1.5 text-sm text-text-muted lg:text-lg">
-          {t("Aprenda a usar no seu ritmo")}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      <CabecalhoDaPagina
+        titulo={t("Ajuda e treinamento")}
+        sub={t("O caminho para cada tarefa, e onde ir quando algo não sai como esperado.")}
+      />
 
-      {/* O alcance do papel vem ANTES do índice: "posso" antes de "onde". */}
-      <BlocoDoPapel papel={activeOrg?.role ?? null} destinos={destinos} />
-      {/*
-        Desenho "Órbita" (protótipo `#/ajuda`): o treinamento num cartão largo com
-        ícone, e cada bloco num cartão com a lista de atalhos (seta em quadrado).
-        O detalhe de cada atalho continua embaixo do nome.
-      */}
       {treinamento && (
         <Link
           href="/app/ajuda/treinamento"
           data-testid="ajuda-treinamento"
-          className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-surface p-4 text-text hover:border-border-strong"
+          className="flex min-h-11 items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3.5 text-text hover:border-border-strong"
         >
           <span
             aria-hidden
@@ -63,9 +58,9 @@ export function AjudaConteudo({
           >
             <BookOpen size={18} />
           </span>
-          <span className="flex min-w-0 flex-col gap-0.5">
-            <span className="text-base font-semibold">{t(treinamento.label)}</span>
-            <span className="text-sm text-text-muted">{t(treinamento.description)}</span>
+          <span className="flex min-w-0 flex-col">
+            <span className="text-sm font-semibold">{t(treinamento.label)}</span>
+            <span className="text-xs text-text-muted">{t(treinamento.description)}</span>
           </span>
         </Link>
       )}
@@ -74,27 +69,26 @@ export function AjudaConteudo({
         {blocos.map((bloco) => (
           <section
             key={bloco.titulo}
-            className="flex flex-col gap-3 rounded-lg border border-border bg-surface p-5"
+            className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
           >
-            <h2 className="text-base font-semibold text-text">{t(bloco.titulo)}</h2>
-            <ul className="flex flex-col divide-y divide-border">
+            <h2 className="font-display text-base leading-tight font-semibold text-text">{t(bloco.titulo)}</h2>
+            <ul className="flex flex-col">
               {bloco.itens.map((item) => (
                 <li key={item.href}>
                   <Link
                     href={item.href}
+                    title={t(item.detalhe)}
                     data-testid={`ajuda-${item.href.replace(/\//g, "-")}`}
-                    className="flex min-h-11 items-center gap-3 py-3 hover:text-text"
+                    className="flex min-h-11 items-center gap-3 border-b border-border px-4 py-3 text-text"
                   >
                     <span
                       aria-hidden
-                      className="grid size-9 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+                      className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
                     >
                       <CaretRight size={16} />
                     </span>
-                    <span className="flex min-w-0 flex-col gap-0.5">
-                      <span className="text-sm font-semibold">{t(item.texto)}</span>
-                      <span className="text-xs text-text-muted">{t(item.detalhe)}</span>
-                    </span>
+                    <span className="min-w-0 flex-1 text-sm font-semibold">{t(item.texto)}</span>
+                    <CaretRight size={14} aria-hidden className="shrink-0" />
                   </Link>
                 </li>
               ))}
@@ -102,6 +96,10 @@ export function AjudaConteudo({
           </section>
         ))}
       </div>
+
+      <p className="text-[13px] text-text-muted">{t("Os blocos aparecem conforme o que está no seu menu.")}</p>
+
+      <BlocoDoPapel papel={activeOrg?.role ?? null} destinos={destinos} />
     </div>
   );
 }

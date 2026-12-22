@@ -194,6 +194,13 @@ jobs:
         env:
           AUTH_RATE_LIMIT_LOGIN_IP: "1000"
           SENTRY_DSN: "off"
+          # A loja ligada, com dados FICTÍCIOS (nenhuma chave real): o passo
+          # "Sua loja" do onboarding aparece e pode ser fotografado. Ninguém
+          # clica em Conectar nas fotos, então nada sai para a Nuvemshop.
+          NUVEMSHOP_ENABLED: "true"
+          NUVEMSHOP_APP_ID: "fotos-app-ficticio"
+          NUVEMSHOP_CLIENT_ID: "fotos-cliente-ficticio"
+          NUVEMSHOP_CLIENT_SECRET: "fotos-segredo-ficticio"
 
       - name: Quantas fotos e o que ficou de fora
         if: always()

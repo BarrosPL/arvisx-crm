@@ -23,7 +23,7 @@ export function AdminSidePanel({ data }: Props) {
   const { contact, organization } = data;
 
   return (
-    <aside className="flex h-full w-[320px] shrink-0 flex-col gap-6 overflow-y-auto border-l border-border bg-muted/20 px-4 py-4">
+    <aside className="flex min-w-0 flex-col gap-6 rounded-md border border-border bg-surface p-5">
       {/* ── Contact info ── */}
       <section>
         <h3 className="mb-2 text-[11px] font-semibold text-muted-foreground">

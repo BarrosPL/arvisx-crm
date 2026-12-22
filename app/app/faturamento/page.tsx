@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
-import { traduzir } from "@/lib/i18n/dicionario";
 import { createClient } from "@/lib/supabase/server";
 
 import { Faturamento } from "./_client";
@@ -37,17 +36,10 @@ export default async function Page() {
   const org = await resolveActiveOrg(user);
   if (!org) redirect("/app");
 
-  const t = (texto: string) => traduzir(texto, user.idioma);
   const moedaDaOrg = await moedaDaOrganizacao(await createClient(), org.orgId);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Faturamento")}</h1>
-        <p className="mt-1.5 text-sm text-text-muted lg:text-lg">
-          {t("Entradas, saídas e rankings do período")}
-        </p>
-      </div>
       <Faturamento podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent} moedaDaOrg={moedaDaOrg} />
     </div>
   );

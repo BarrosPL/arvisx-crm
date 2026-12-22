@@ -414,14 +414,14 @@ test.describe("navegação agrupada", () => {
       data: { por_profissional: Array<{ attendant_user_id: string | null }> };
     };
     await expect(
-      page.getByRole("heading", { name: "Comissão", exact: true }),
+      page.getByRole("heading", { name: "Comissão por pessoa", exact: true }),
     ).toBeVisible();
     // O período pode estar vazio. Nomes de responsáveis só são comprovados
     // aqui quando o relatório real tem essa linha; o unitário cobre os demais.
     for (const linha of totais.por_profissional) {
       const nome = equipe.find((m) => m.user_id === linha.attendant_user_id)?.full_name;
       if (nome)
-        await expect(page.getByRole("cell", { name: nome, exact: true }).first()).toBeVisible();
+        await expect(page.getByText(nome, { exact: true }).first()).toBeVisible();
     }
     await expect(page.getByText("Algo deu errado", { exact: true })).toHaveCount(0);
     expect(await page.evaluate(() => performance.timeOrigin)).toBe(inicioDoDocumento);

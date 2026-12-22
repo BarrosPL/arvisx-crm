@@ -12,6 +12,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import Link from "next/link";
 import { Buildings } from "@/lib/ui/icons";
 import type { AdminTenantRow } from "@/hooks/useAdminTenants";
 import { TenantRowActions } from "./TenantRowActions";
@@ -27,8 +28,8 @@ const STATUS_VARIANTS: Record<
 > = {
   active: "success",
   onboarding: "info",
-  suspended: "warning",
-  redacted: "error",
+  suspended: "error",
+  redacted: "neutral",
 };
 
 const STATUS_LABELS: Record<string, string> = {
@@ -64,7 +65,7 @@ function formatDate(iso: string | null, idioma: string): string {
   return new Intl.DateTimeFormat(idioma, {
     day: "2-digit",
     month: "2-digit",
-    year: "2-digit",
+    year: "numeric",
   }).format(new Date(iso));
 }
 
@@ -75,12 +76,12 @@ function extractCount(
   return arr[0]?.count ?? 0;
 }
 
-function shortCnpj(cnpj: string | null): string {
+/** CNPJ inteiro e formatado, como a coluna do protótipo aprovado. */
+function cnpjFormatado(cnpj: string | null): string {
   if (!cnpj) return "—";
-  // Show first 8 digits (company root) + ...
-  const digits = cnpj.replace(/\D/g, "");
-  if (digits.length < 8) return cnpj;
-  return `${digits.slice(0, 2)}.${digits.slice(2, 5)}.${digits.slice(5, 8)}/...`;
+  const d = cnpj.replace(/\D/g, "");
+  if (d.length !== 14) return cnpj;
+  return `${d.slice(0, 2)}.${d.slice(2, 5)}.${d.slice(5, 8)}/${d.slice(8, 12)}-${d.slice(12)}`;
 }
 
 // ---------------------------------------------------------------------------
@@ -150,8 +151,8 @@ export function TenantsTable({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border">
-        <Table>
+      <div className="rounded-md border border-border bg-surface">
+        <Table className="text-sm">
           <TableHeader>
             <TableRow>
               <TableHead className="w-[140px]">Slug</TableHead>
@@ -168,25 +169,31 @@ export function TenantsTable({
           </TableHeader>
           <TableBody>
             {data.map((row) => (
-              <TableRow key={row.id}>
-                <TableCell className="font-mono text-xs">{row.slug}</TableCell>
-                <TableCell className="font-medium">{row.display_name}</TableCell>
-                <TableCell className="font-mono text-xs text-muted-foreground">
-                  {shortCnpj(row.cnpj)}
+              <TableRow key={row.id} className="relative">
+                <TableCell className="font-mono text-[13px] whitespace-nowrap">{row.slug}</TableCell>
+                <TableCell className="text-sm">
+                  {/* `.row-link` do protótipo: o nome abre a ficha e a linha toda é clicável. */}
+                  <Link
+                    href={`/admin/tenants/${row.id}`}
+                    className="font-semibold text-text no-underline after:absolute after:inset-0 after:content-['']"
+                  >
+                    {row.display_name}
+                  </Link>
                 </TableCell>
+                <TableCell className="text-sm">{cnpjFormatado(row.cnpj)}</TableCell>
                 <TableCell>
                   <StatusBadge status={row.status} onboardedAt={row.onboarded_at} />
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-right text-sm tabular-nums">
                   {extractCount(row.user_count)}
                 </TableCell>
-                <TableCell className="text-right tabular-nums">
+                <TableCell className="text-right text-sm tabular-nums">
                   {extractCount(row.conversations_count)}
                 </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
+                <TableCell className="text-sm">
                   {formatDate(row.created_at, tagDoIdioma)}
                 </TableCell>
-                <TableCell>
+                <TableCell className="relative z-10">
                   <TenantRowActions row={row} />
                 </TableCell>
               </TableRow>
@@ -198,7 +205,7 @@ export function TenantsTable({
       {hasNextPage && (
         <div className="flex justify-center">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={onLoadMore}
             disabled={isFetchingNextPage}

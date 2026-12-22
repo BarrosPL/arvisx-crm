@@ -96,8 +96,8 @@ export function AtendimentosSemComanda({
 
   return (
     <section className="rounded-md border border-border bg-surface p-5">
-      <h2 className="mb-2 text-base font-semibold">{t("Atendimentos sem comanda")}</h2>
-      <p className="mb-2 text-xs text-text-muted">
+      <h2 className="mb-4 font-display text-base leading-tight font-semibold">{t("Atendimentos sem comanda")}</h2>
+      <p className="mb-3 text-[13px] text-text-muted">
         {t("Já aconteceram e ninguém faturou. Marque o que quer cobrar.")}
       </p>
 

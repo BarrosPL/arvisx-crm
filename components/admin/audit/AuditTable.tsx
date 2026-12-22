@@ -1,11 +1,9 @@
 "use client";
 
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { dataDoAdmin } from "@/components/admin/kit-do-admin";
 
-import type { Locale } from "date-fns";
 import Link from "next/link";
-import { formatDistanceToNow } from "date-fns";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -18,27 +16,11 @@ import {
 } from "@/components/ui/table";
 import type { AdminAuditRow } from "@/hooks/useAdminAuditLog";
 import { useT } from "@/hooks/i18n/useT";
+import { CAIXA_DA_TABELA } from "@/components/admin/kit-do-admin";
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
-
-function maskEmail(email: string | null | undefined): string {
-  if (!email) return "—";
-  const [local, domain] = email.split("@");
-  if (!local || !domain) return email;
-  const first = local[0] ?? "";
-  const masked = `${first}${"*".repeat(Math.min(local.length - 1, 4))}`;
-  return `${masked}@${domain}`;
-}
-
-function relativeDate(iso: string, locale: Locale): string {
-  try {
-    return formatDistanceToNow(new Date(iso), { addSuffix: true, locale: locale });
-  } catch {
-    return iso;
-  }
-}
 
 function shortId(id: string | null | undefined): string {
   if (!id) return "—";
@@ -53,8 +35,8 @@ function shortId(id: string | null | undefined): string {
 export function AuditTableSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
-      <Table>
+    <div className={CAIXA_DA_TABELA}>
+      <Table className="text-sm">
         <TableHeader>
           <TableRow>
             {[t("Quando"), t("Ação"), "Tenant", t("Quem fez"), t("Recurso"), ""].map((h) => (
@@ -113,7 +95,7 @@ export function AuditTable({
   isFetchingNextPage,
   onLoadMore,
 }: AuditTableProps) {
-  const localeDaData = useLocaleDeData();
+  const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   if (data.length === 0) {
     return <EmptyState />;
@@ -121,8 +103,8 @@ export function AuditTable({
 
   return (
     <div className="space-y-3">
-      <div className="rounded-md border">
-        <Table>
+      <div className={CAIXA_DA_TABELA}>
+        <Table className="text-sm">
           <TableHeader>
             <TableRow>
               <TableHead className="w-[130px]">{t("Quando")}</TableHead>
@@ -136,34 +118,19 @@ export function AuditTable({
           <TableBody>
             {data.map((row) => (
               <TableRow key={row.id}>
-                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
-                  {relativeDate(row.created_at, localeDaData)}
+                <TableCell className="whitespace-nowrap text-sm">
+                  {dataDoAdmin(row.created_at, tagDoIdioma, t("hoje"), t("ontem"))}
                 </TableCell>
-                <TableCell className="font-mono text-xs">{row.action}</TableCell>
-                <TableCell>
-                  {row.organizations ? (
-                    <Badge variant="neutral" className="font-mono text-[10px]">
-                      {row.organizations.slug}
-                    </Badge>
-                  ) : (
-                    <span className="text-xs text-muted-foreground">—</span>
-                  )}
+                <TableCell className="font-mono text-sm">{row.action}</TableCell>
+                <TableCell className="text-sm">{row.organizations?.slug ?? "—"}</TableCell>
+                <TableCell className="font-mono text-sm" title={row.actor_user_id ?? undefined}>
+                  {shortId(row.actor_user_id)}
                 </TableCell>
-                <TableCell className="font-mono text-xs">
-                  {maskEmail(row.actor_user_id ?? undefined)}
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {row.resource_type ? (
-                    <span>
-                      {row.resource_type}&nbsp;
-                      <span className="font-mono">{shortId(row.resource_id)}</span>
-                    </span>
-                  ) : (
-                    "—"
-                  )}
+                <TableCell className="text-sm whitespace-nowrap">
+                  {row.resource_type ? `${row.resource_type} · ${shortId(row.resource_id)}` : "—"}
                 </TableCell>
                 <TableCell>
-                  <Button asChild variant="ghost" size="sm" className="h-7 px-2 text-xs">
+                  <Button asChild variant="secondary" size="sm">
                     <Link href={`/admin/audit/${row.id}`}>{t("Ver")}</Link>
                   </Button>
                 </TableCell>
@@ -176,7 +143,7 @@ export function AuditTable({
       {hasNextPage && (
         <div className="flex justify-center">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             disabled={isFetchingNextPage}
             onClick={onLoadMore}

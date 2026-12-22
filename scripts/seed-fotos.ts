@@ -256,8 +256,11 @@ async function main(): Promise<void> {
   // plano de fábrica. Módulos de tabela pela função real de instalação (a mesma
   // de /admin/modulos, com o dono do servidor como ator); módulos por chave na
   // `platform_config`; e as capacidades que a empresa liga em `settings`.
-  // Fora de propósito: `cobranca` e `agencias` (da instalação; mudam o que a
-  // organização enxerga) e `campanha_por_email` (ainda não ligável).
+  // Fora de propósito: `agencias` (da instalação; muda o que a organização
+  // enxerga) e `campanha_por_email` (ainda não ligável). A `cobranca` entrou em
+  // 22/12/2026 (decisão da rodada de fidelidade): sem ela /admin/cobranca dá 404
+  // e a tela não tem foto. Organização sem assinatura segue sem limite
+  // (`fn_limite_do_plano` devolve null), então as outras telas não mudam.
   await passo("módulos de tabela instalados", async () => {
     const tabela = [
       "honorarios",
@@ -295,7 +298,7 @@ async function main(): Promise<void> {
       "MODULO_COLD_CALL",
       "MODULO_ASSISTENTE_ESCRITAS",
       "MODULO_STATUS_WHATSAPP",
-      "MODULO_PAINEL_ATENDIMENTO",
+      "MODULO_PAINEL_DE_ATENDIMENTO",
       "MODULO_RESERVAS_DE_LUGAR",
       "MODULO_LINK_DE_PAGAMENTO",
       "MODULO_CANAL_BOT",
@@ -303,6 +306,7 @@ async function main(): Promise<void> {
       "MODULO_REVISAO_POR_KM",
       "MODULO_MENU_DE_ATENDIMENTO",
       "MODULO_CATALOGO_POR_FEED",
+      "MODULO_COBRANCA",
     ];
     // As chaves vêm de CHAVE_DO_MODULO (lib/instalacao/modulos.ts); a que não
     // existir lá só fica sem efeito.
@@ -314,6 +318,17 @@ async function main(): Promise<void> {
       );
     }
     await q(`delete from organization_modules where organization_id = $1`, [org]);
+  });
+
+  // O provedor de cobrança da instalação (só o nome, sem chave nenhuma): a
+  // contratação mostra o CPF/CNPJ e "Retomar pagamento" como no protótipo, e o
+  // GET da tela só lê — nada é enviado ao provedor.
+  await passo("provedor de cobrança da instalação", async () => {
+    await q(
+      `insert into platform_config (chave, valor, eh_segredo, semeado_do_env) values ('COBRANCA_PROVEDOR', 'asaas', false, false)
+       on conflict (chave) do update set valor = 'asaas'`,
+      [],
+    );
   });
 
   await passo("capacidades da empresa ligadas", async () => {
@@ -1775,6 +1790,101 @@ async function main(): Promise<void> {
     const atual = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
     atual.fotos_suspensa = { email, org_id: o!.id };
     fs.writeFileSync(CREDS, JSON.stringify(atual, null, 2));
+  });
+
+  // Uma conta à parte (usuário admin + organização própria) para as telas que
+  // dependem de um estado que a organização principal não pode ter. Grava o
+  // e-mail no .e2e-creds.json na `chave` que a spec lê (OUTRAS_CONTAS).
+  async function contaAParte(
+    chave: string,
+    email: string,
+    nomeDaPessoa: string,
+    org: { slug: string; legal: string; nome: string; onboarded: boolean },
+  ): Promise<string> {
+    const senha = (JSON.parse(fs.readFileSync(CREDS, "utf8")) as { password?: string }).password;
+    if (!senha) throw new Error("sem password no .e2e-creds.json");
+    const { data: criado, error } = await admin.auth.admin.createUser({
+      email,
+      password: senha,
+      email_confirm: true,
+      user_metadata: { full_name: nomeDaPessoa },
+    });
+    if (error || !criado?.user) throw new Error(`usuário de ${chave}: ${error?.message}`);
+    const [o] = await q(
+      `insert into organizations (slug, legal_name, display_name, timezone, locale, onboarded_at)
+       values ($1, $2, $3, 'America/Sao_Paulo', 'pt-BR', case when $4 then now() else null end) returning id`,
+      [org.slug, org.legal, org.nome, org.onboarded],
+    );
+    await q(
+      `insert into user_organizations (user_id, organization_id, role, accepted_at) values ($1, $2, 'admin', now())`,
+      [criado.user.id, o!.id],
+    );
+    const atual = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
+    atual[chave] = { email, org_id: o!.id };
+    fs.writeFileSync(CREDS, JSON.stringify(atual, null, 2));
+    return o!.id;
+  }
+
+  // ── a contratação em aberto (/cobranca/contratar) ── organização que assinou
+  // um plano e ainda não pagou a entrada: suspensa por cobrança, com a
+  // assinatura esperando o primeiro pagamento. O cliente já existe no provedor
+  // (id fictício, nada é chamado no GET): a tela mostra "Retomar pagamento" e
+  // "Já paguei", o estado do protótipo.
+  await passo("organização com contratação em aberto", async () => {
+    const orgId = await contaAParte("fotos_contratar", "fotos-contratar@deskcomm.test", "Otávio Lins", {
+      slug: "fotos-contratar",
+      legal: "Ribeira Estofados Ltda",
+      nome: "Ribeira Estofados",
+      onboarded: true,
+    });
+    const [plano] = await q(
+      `insert into cobranca_planos (nome, preco_cents, moeda, intervalo, trial_dias)
+       values ('Essencial', 24900, 'BRL', 'mes', 0) returning id`,
+      [],
+    );
+    await q(
+      `insert into cobranca_assinaturas (organization_id, plano_id, estado, pagamento_inicial_pendente, provedor, provedor_cliente_id)
+       values ($1, $2, 'trial', true, 'asaas', 'cus_fotos_contratar')`,
+      [orgId, plano!.id],
+    );
+    await q(`select public.fn_suspender_organizacao($1, 'cobranca', 'Aguardando o primeiro pagamento', $2)`, [orgId, dono]);
+  });
+
+  // ── o onboarding (/onboarding) ── organização nova, sem onboarding concluído.
+  await passo("organização com onboarding por fazer", async () => {
+    const orgId = await contaAParte("fotos_onboarding", "fotos-onboarding@deskcomm.test", "Helena Prado", {
+      slug: "fotos-onboarding",
+      legal: "Prado Molduras Ltda",
+      nome: "Prado Molduras",
+      onboarded: false,
+    });
+    // "Ver ele atender": um atendente publicado e um ensaio JÁ GRAVADO (a
+    // pergunta e a resposta em `ai_agent_runs`, como o ensaio de verdade grava).
+    // Nenhuma IA é chamada: a linha nasce pronta. Sem credencial e sem número —
+    // o atendente só existe para a tela mostrar a conversa do último ensaio.
+    const prompt = 'Você é o atendente "Atendente IA" da empresa. Seja claro e cordial.';
+    const [a] = await q(
+      `insert into ai_agents (organization_id, name, description, kind, model, system_prompt, is_active, is_default, priority)
+       values ($1, 'Atendente IA', 'Atende os clientes da empresa.', 'mcp_agent', 'claude-sonnet-4-6', $2, true, true, 10) returning id`,
+      [orgId, prompt],
+    );
+    const [v] = await q(
+      `insert into ai_agent_versions (organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, channel_session_id, status, published_at, knowledge_source_ids)
+       values ($1, $2, 1, $3, 'anthropic', 'claude-sonnet-4-6', null, null, 'published', now(), '{}') returning id`,
+      [orgId, a!.id, prompt],
+    );
+    await q(`update ai_agents set published_version_id = $2 where id = $1`, [a!.id, v!.id]);
+    await q(
+      `insert into ai_agent_runs (organization_id, agent_id, agent_version_id, status, is_dry_run, started_at, completed_at, latency_ms, input_text, output_text)
+       values ($1, $2, $3, 'completed', true, now() - interval '2 minutes', now() - interval '2 minutes', 1800, $4, $5)`,
+      [
+        orgId,
+        a!.id,
+        v!.id,
+        "Oi! Vocês fazem moldura sob medida? Quanto fica uma de 50 x 70?",
+        "Oi! Fazemos sim. O valor depende do perfil e do vidro escolhidos. Posso te mandar as opções com os preços?",
+      ],
+    );
   });
 
   // A spec acha a conversa e o funil por aqui.

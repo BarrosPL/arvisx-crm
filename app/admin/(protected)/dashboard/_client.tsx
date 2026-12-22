@@ -5,6 +5,7 @@ import { KPICards } from "@/components/admin/dashboard/KPICards";
 import { AlertsBanner } from "@/components/admin/dashboard/AlertsBanner";
 import { useAdminDashboardKPIs } from "@/hooks/useAdminDashboardKPIs";
 import { useAlertsRealtime } from "@/hooks/useAlertsRealtime";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 import { useT } from "@/hooks/i18n/useT";
 
 function KPISkeleton() {
@@ -42,12 +43,7 @@ export function DashboardClient() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Dashboard")}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {t("Visão cross-tenant — atualiza a cada 30 segundos.")}
-        </p>
-      </div>
+      <CabecalhoDoAdmin titulo={t("Dashboard")} sub={t("Visão cross-tenant — atualiza a cada 30 segundos.")} />
 
       {isLoading || !data ? (
         <>

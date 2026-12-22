@@ -9,7 +9,7 @@ import { AcoesDaAssinatura } from "@/components/cobranca/AcoesDaAssinatura";
 import { PainelDaAssinatura } from "@/components/cobranca/PainelDaAssinatura";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
+import { MolduraPublica } from "@/components/cobranca/MolduraPublica";
 import { orgAtivaSemPortao, requireAuth } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { marcaEhADoProduto } from "@/lib/branding";
@@ -155,42 +155,40 @@ export default async function AccountSuspendedPage({
 
   return (
     <IdiomaProvider locale={idioma}>
-      <main className="flex min-h-screen flex-col items-center gap-8 p-4 sm:p-8">
-        <Card className="w-full max-w-md space-y-4 p-8 text-center">
-          {/* O símbolo do produto, como no /login, só quando a marca é a do
-              produto: com marca de revendedor a tela não assina por ele. */}
-          {marcaEhADoProduto({ name: marca.nome, logoUrl: marca.logoUrl }) ? (
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[16px] border border-border bg-surface shadow-sm">
-              <SimboloDoProduto nome={marca.nome} decorativo className="h-9 w-auto" />
-            </div>
-          ) : null}
-          <h1 className="text-2xl font-semibold tracking-tight">{t(primeiroPagamento ? "Aguardando primeiro pagamento" : "Conta suspensa")}</h1>
-          {/* Quem participa de várias empresas precisa saber QUAL parou. Dado, não interface: sem t(). */}
-          <p className="text-base font-medium">{ativa.name}</p>
-          <div aria-hidden className="relative mx-auto h-px w-24 bg-border after:absolute after:top-[-3px] after:left-[calc(50%-3.5px)] after:h-[7px] after:w-[7px] after:rounded-full after:bg-cta" />
+      {/* `#/conta-suspensa` do protótipo: a moldura pública (barra com o logo e o
+          tema), o título, o motivo num cartão, o texto, os cartões Pagamento e
+          Solicitações LGPD e, no fim, "Ir para outra organização" e "Sair". O
+          nome da empresa (quem participa de várias precisa saber QUAL parou)
+          fica no subtítulo; é dado, não interface: sem t(). */}
+      <MolduraPublica
+        titulo={t(primeiroPagamento ? "Aguardando primeiro pagamento" : "Conta suspensa")}
+        sub={ativa.name}
+        marca={marca.nome}
+        ehDoProduto={marcaEhADoProduto({ name: marca.nome, logoUrl: marca.logoUrl })}
+        rotuloDoTema={t("Alternar tema")}
+        larga
+      >
           {motivo ? (
-            <div className="rounded-md border border-border bg-muted/40 px-4 py-3 text-left">
-              <p className="text-xs font-medium text-muted-foreground">
-                {t("Motivo da suspensão")}
-              </p>
+            <Card className="flex flex-col gap-2 p-5">
+              <p className="text-[13px] text-muted-foreground">{t("Motivo da suspensão")}</p>
               {/* Dado digitado por quem suspendeu: sem t(), como texto puro. */}
-              <p data-testid="motivo-da-suspensao" className="mt-1 text-sm break-words whitespace-pre-line">
+              <p data-testid="motivo-da-suspensao" className="text-sm break-words whitespace-pre-line">
                 {motivo}
               </p>
-            </div>
+            </Card>
           ) : null}
           {primeiroPagamento ? (
-            <p className="text-sm text-muted-foreground">{t("A contratação ainda não foi concluída. Quem administra esta empresa pode continuar para o pagamento.")}</p>
+            <p className="text-sm">{t("A contratação ainda não foi concluída. Quem administra esta empresa pode continuar para o pagamento.")}</p>
           ) : mostra === "pagamento" ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {t("A conta foi suspensa por falta de pagamento. O acesso é reavaliado após a confirmação do pagamento.")}
             </p>
           ) : !administra ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {t("Sua conta está suspensa. Avise o administrador da sua empresa.")}
             </p>
           ) : suporte ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {t("Sua conta está suspensa. Entre em contato com")}{" "}
               <a
                 href={`mailto:${suporte}`}
@@ -201,40 +199,29 @@ export default async function AccountSuspendedPage({
               {t("para mais informações.")}
             </p>
           ) : motivo ? (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {t("Sua conta está suspensa. Fale com quem administra este sistema para reativá-la.")}
             </p>
           ) : (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {t(
                 "Sua conta está suspensa. Fale com quem administra este sistema para saber o motivo e como reativá-la.",
               )}
             </p>
           )}
           {pedeAjuda && suporte && (primeiroPagamento || mostra === "pagamento") && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm">
               {t("Precisa de ajuda?")} {t("Fale com o suporte:")}{" "}
               <a href={`mailto:${suporte}`} className="underline underline-offset-4 hover:text-foreground transition-colors">
                 {suporte}
               </a>
             </p>
           )}
-          <div className="flex flex-wrap items-center justify-center gap-2 pt-2">
-            <OutrasOrganizacoes outras={outras} />
-            {/* Encerra a sessão, como a irmã /acesso-revogado: um link para /login
-                deixava a pessoa logada, e o próximo /app a trazia de volta aqui. */}
-            <form action={signOut}>
-              <Button type="submit" variant="outline">
-                {t("Sair")}
-              </Button>
-            </form>
-          </div>
-        </Card>
         {primeiroPagamento && podeContratar && (
-          <Button asChild><a href={CAMINHO_DA_CONTRATACAO}>{t("Continuar para pagamento")}</a></Button>
+          <div><Button asChild><a href={CAMINHO_DA_CONTRATACAO}>{t("Continuar para pagamento")}</a></Button></div>
         )}
         {!primeiroPagamento && mostra === "pagamento" && painel?.assinatura && (
-          <section aria-label={t("Pagamento")} className={`w-full space-y-4 ${painel.escolheAoAssinar && painel.planosParaAssinar.length > 0 ? "max-w-4xl" : "max-w-xl"}`}>
+          <section aria-label={t("Pagamento")} className="space-y-4">
             <PainelDaAssinatura dados={painel} idioma={idioma} />
             <AcoesDaAssinatura
               estado={painel.assinatura.estado}
@@ -263,12 +250,12 @@ export default async function AccountSuspendedPage({
           </section>
         )}
         {mostraLgpd && (
-          <section aria-labelledby="lgpd-no-hub" className="w-full max-w-5xl space-y-4">
-            <header className="space-y-1">
-              <h2 id="lgpd-no-hub" className="text-lg font-semibold">
+          <section aria-labelledby="lgpd-no-hub" className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
+            <header className="space-y-2">
+              <h2 id="lgpd-no-hub" className="font-display text-base leading-tight font-semibold">
                 {t("Solicitações LGPD")}
               </h2>
-              <p className="text-sm text-muted-foreground">
+              <p className="text-[13px]">
                 {t("Os pedidos de LGPD dos seus clientes continuam com prazo durante a suspensão.")}
               </p>
             </header>
@@ -279,7 +266,17 @@ export default async function AccountSuspendedPage({
             )}
           </section>
         )}
-      </main>
+          <div className="flex flex-wrap items-center gap-2">
+            <OutrasOrganizacoes outras={outras} />
+            {/* Encerra a sessão, como a irmã /acesso-revogado: um link para /login
+                deixava a pessoa logada, e o próximo /app a trazia de volta aqui. */}
+            <form action={signOut}>
+              <Button type="submit" variant="secondary">
+                {t("Sair")}
+              </Button>
+            </form>
+          </div>
+      </MolduraPublica>
     </IdiomaProvider>
   );
 }
