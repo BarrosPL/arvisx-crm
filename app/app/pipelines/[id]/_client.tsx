@@ -25,7 +25,6 @@ function formatError(err: unknown, t: (texto: string) => string): string {
   return String(err);
 }
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
-import { CalendarioDoFunil } from "@/components/kanban/CalendarioDoFunil";
 import { ListaDoFunil } from "@/components/kanban/ListaDoFunil";
 import { FilterBar } from "@/components/kanban/FilterBar";
 import { BulkActionBar } from "@/components/kanban/BulkActionBar";
@@ -70,7 +69,7 @@ import { cn } from "@/lib/utils";
  * Quadro é o padrão — é o que todo mundo já conhece, e a aba nova não pode
  * sequestrar a tela de quem só quer mover card.
  */
-type Visao = "quadro" | "calendario" | "lista";
+type Visao = "quadro" | "lista";
 
 /**
  * A VISÃO PEDIDA NA URL (#3172, item 4 do CR).
@@ -90,7 +89,8 @@ const SEGMENTO_LIGADO = "bg-surface text-foreground shadow-sm";
 const SEGMENTO_DESLIGADO = "text-muted-foreground hover:text-foreground";
 
 function visaoDoParam(bruto: string | null): Visao {
-  return bruto === "lista" || bruto === "calendario" ? bruto : "quadro";
+  // `?visao=calendario` não chega aqui: `page.tsx` o leva à página própria.
+  return bruto === "lista" ? bruto : "quadro";
 }
 
 export function PipelinePageClient({
@@ -180,6 +180,14 @@ export function PipelinePageClient({
    * página devolve. O quadro só recebe a função pronta: ele conhece o lead, não
    * o endereço (ver `hrefDaPaginaDoNegocio`).
    */
+  /** O calendário leva os filtros do quadro; a visão e o lead aberto ficam. */
+  const hrefDoCalendario = useMemo(() => {
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete("visao");
+    p.delete("lead");
+    const qs = p.toString();
+    return `/app/pipelines/${pipelineId}/calendario${qs ? `?${qs}` : ""}`;
+  }, [pipelineId, searchParams]);
   const hrefDoNegocio = useCallback(
     (leadId: string) => hrefDaPaginaDoNegocio(leadId, pathname, searchParams),
     [pathname, searchParams],
@@ -508,15 +516,13 @@ export function PipelinePageClient({
         antes={
           <>
             {!arquivado && (
-              <Button
-                variant="outline"
-                size="sm"
-                data-testid="visao-calendario"
-                aria-pressed={visao === "calendario"}
-                onClick={() => mudarVisao("calendario")}
-              >
-                <CalendarBlank size={16} aria-hidden />
-                {t("Calendário")}
+              // Fidelidade: o calendário é a página própria "Funil — calendário"
+              // (`./calendario`), levando os filtros do quadro.
+              <Button variant="outline" size="sm" asChild>
+                <Link href={hrefDoCalendario} data-testid="visao-calendario">
+                  <CalendarBlank size={16} aria-hidden />
+                  {t("Calendário")}
+                </Link>
               </Button>
             )}
             {/* A DENSIDADE DOS CARDS (issue #3461, item 2), só no Quadro:
@@ -647,15 +653,6 @@ export function PipelinePageClient({
         <div className="flex flex-1 animate-pulse items-center justify-center text-muted-foreground">
           {t("Carregando…")}
         </div>
-      ) : visaoEfetiva === "calendario" ? (
-        // A MESMA lista filtrada do quadro: as duas abas olham o mesmo funil,
-        // e discordar sobre quem está nele seria pior do que não ter filtro.
-        <CalendarioDoFunil
-          pipelineId={pipelineId}
-          pipeline={data.pipeline}
-          stages={data.stages}
-          leads={filteredLeads}
-        />
       ) : (
         <KanbanBoard
           pipelineId={pipelineId}

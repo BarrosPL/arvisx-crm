@@ -82,6 +82,23 @@ export function diaDe(valor: unknown): string | null {
 export const LIMITE_DO_INTERVALO = 366;
 
 /**
+ * O "Fechamento previsto" (`crm_leads.expected_close_date`) como campo de data
+ * do calendário — o PADRÃO da página "Funil — calendário" do protótipo.
+ *
+ * Ele não mora em `custom_fields`, mora numa coluna própria: a chave abaixo é um
+ * código só do calendário, que nunca colide com um campo personalizado
+ * (`customFieldSchema` exige chave começando por letra, e esta começa por hífen).
+ * Todo funil tem esse campo, então o calendário nunca fica sem o que mostrar.
+ */
+export const CAMPO_FECHAMENTO_PREVISTO = "-fechamento-previsto";
+
+/** O valor cru do campo de data: a coluna do fechamento previsto ou o campo personalizado. */
+export function valorDoCampoDeData(lead: Lead, campo: string): unknown {
+  if (campo === CAMPO_FECHAMENTO_PREVISTO) return lead.expected_close_date;
+  return lead.custom_fields?.[campo];
+}
+
+/**
  * Os dias em que o negócio aparece: o do campo inicial, e — se houver um
  * segundo campo escolhido e ele for coerente — todos os dias do intervalo.
  *
@@ -94,11 +111,11 @@ export function diasDoNegocio(
   campo: string,
   campoFim?: string | null,
 ): string[] {
-  const inicio = diaDe(lead.custom_fields?.[campo]);
+  const inicio = diaDe(valorDoCampoDeData(lead, campo));
   if (!inicio) return [];
   if (!campoFim || campoFim === campo) return [inicio];
 
-  const fim = diaDe(lead.custom_fields?.[campoFim]);
+  const fim = diaDe(valorDoCampoDeData(lead, campoFim));
   if (!fim || fim < inicio) return [inicio];
 
   const [ano1, mes1, dia1] = inicio.split("-").map(Number);
@@ -158,5 +175,21 @@ export function diasDaSemana(data: Date): Date[] {
   const domingo = new Date(data.getFullYear(), data.getMonth(), data.getDate() - data.getDay());
   return Array.from({ length: 7 }, (_, i) =>
     new Date(domingo.getFullYear(), domingo.getMonth(), domingo.getDate() + i),
+  );
+}
+
+/**
+ * O mês em semanas INTEIRAS, como o `.month` do protótipo: os dias do mês
+ * anterior e do seguinte que completam a primeira e a última semana aparecem com
+ * o número (a tela os pinta de cinza), em vez de buracos. Começa no domingo.
+ */
+export function gradeDoMesCheia(ano: number, mes: number): Date[] {
+  const primeiro = new Date(ano, mes, 1);
+  const inicio = new Date(ano, mes, 1 - primeiro.getDay());
+  const diasNoMes = new Date(ano, mes + 1, 0).getDate();
+  const total = Math.ceil((primeiro.getDay() + diasNoMes) / 7) * 7;
+  return Array.from(
+    { length: total },
+    (_, i) => new Date(inicio.getFullYear(), inicio.getMonth(), inicio.getDate() + i),
   );
 }

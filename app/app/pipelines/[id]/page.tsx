@@ -6,12 +6,33 @@ import { PipelinePageClient } from "./_client";
 
 export const dynamic = "force-dynamic";
 
-export default async function PipelinePage({ params }: { params: Promise<{ id: string }> }) {
+export default async function PipelinePage({
+  params,
+  searchParams,
+}: {
+  params: Promise<{ id: string }>;
+  /** Opcional: o teste da rota monta a página sem ele. */
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requireAuth();
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
 
   const { id } = await params;
+  /**
+   * `?visao=calendario` (link antigo, favorito) vai para a página própria
+   * "Funil — calendário", com os mesmos filtros (fidelidade, 22/12/2026).
+   */
+  const busca = (await searchParams) ?? {};
+  if (busca.visao === "calendario") {
+    const p = new URLSearchParams();
+    for (const [k, v] of Object.entries(busca)) {
+      if (k === "visao" || k === "lead" || v === undefined) continue;
+      for (const item of Array.isArray(v) ? v : [v]) p.append(k, item);
+    }
+    const qs = p.toString();
+    redirect(`/app/pipelines/${id}/calendario${qs ? `?${qs}` : ""}`);
+  }
   const supabase = await createClient();
   // Mesma razão da Agenda: a RLS é piso, não escopo. Sem este filtro o funil de
   // OUTRA organização do mesmo usuário abre, e o quadro monta com as etapas de

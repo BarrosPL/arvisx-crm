@@ -16358,5 +16358,12 @@
   "lead": "lead",
   "Abrir o Vix, seu assistente": "Open Vix, your assistant",
   "atrasado": "overdue",
-  "para outra etapa": "to another stage"
+  "para outra etapa": "to another stage",
+  "Nenhum lead neste período": "No leads in this period",
+  "Funil — calendário": "Funnel — calendar",
+  "Leads pela data de fechamento prevista": "Leads by expected close date",
+  "Funil sem campo de data?": "Funnel without a date field?",
+  "Crie um campo do tipo data em": "Create a date field in",
+  "Sem leads no período, o calendário mostra “Nenhum lead neste período”.": "With no leads in the period, the calendar shows “No leads in this period”.",
+  "Campos do lead": "Lead fields"
 }

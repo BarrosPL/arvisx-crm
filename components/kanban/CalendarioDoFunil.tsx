@@ -15,12 +15,14 @@ import {
 import { atalhosDoFunil } from "@/lib/leads/atalhos-do-card";
 import { camposDeDataDoNegocio, camposDoFunil, camposPorEscopo } from "@/lib/leads/campos-do-funil";
 import {
+  CAMPO_FECHAMENTO_PREVISTO,
   chaveDoDia,
   diasDaSemana,
-  gradeDoMes,
+  gradeDoMesCheia,
   negociosPorDia,
 } from "@/lib/kanban/calendario-do-funil";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
+import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
 import type { Lead } from "@/lib/types/leads";
 import { CaretLeft, CaretRight } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
@@ -36,53 +38,65 @@ import { LeadDossier } from "./LeadDossier";
  */
 const SEM_INTERVALO = "-sem-intervalo";
 
-/** Chips por dia na grade. Passando disso, o excedente vira "+N mais". */
-const PORDIA_VISIVEIS = 3;
+/**
+ * Leads por dia na grade do MÊS, como o `.month` do protótipo (dois e "+2 mais").
+ * Na semana a célula é alta e mostra todos.
+ */
+const PORDIA_VISIVEIS = 2;
 
 interface Props {
   pipelineId: string;
   /** O funil inteiro — é de `settings.fields` que saem os campos de data. */
   pipeline: Pipeline;
   stages: Stage[];
-  /** Os negócios já filtrados pela barra da página, mesma entrada do quadro. */
+  /** Os negócios já filtrados pelos filtros da URL, a mesma entrada do quadro. */
   leads: Lead[];
 }
 
+/** "R$ 46,8 mil": o valor curto da etiqueta do dia, como no protótipo. */
+function valorCurto(lead: Lead, tag: string): string | null {
+  if (lead.value_cents == null) return null;
+  const moeda = lead.currency ?? MOEDA_PADRAO;
+  try {
+    return new Intl.NumberFormat(tag, {
+      style: "currency",
+      currency: moeda,
+      notation: "compact",
+      maximumFractionDigits: 1,
+    }).format(lead.value_cents / 100);
+  } catch {
+    return formatValorDoNegocio(lead.value_cents, moeda, { semCentavos: true });
+  }
+}
+
+/** Primeira letra maiúscula ("dezembro de 2026" → "Dezembro de 2026"). */
+function maiuscula(texto: string): string {
+  return texto.charAt(0).toLocaleUpperCase() + texto.slice(1);
+}
+
 /**
- * A visão Calendário do funil (#2770) — a terceira aba, ao lado do quadro.
+ * O calendário do funil (#2770), agora na página própria "Funil — calendário"
+ * (`/app/pipelines/[id]/calendario`), como no protótipo (`funilCal()` em
+ * areas-crm.js).
  *
- * ─── O que ela responde ────────────────────────────────────────────────────
+ * ─── O campo de data ───────────────────────────────────────────────────────
  *
- * "Quem embarca esta semana, quem retorna amanhã, quais eventos caem no mês".
- * As datas moram em campos personalizados do funil (`data_inicio`, `data_fim`,
- * data do evento), então a primeira escolha da tela é QUAL campo olha — e,
- * opcionalmente, um segundo campo para exibir como intervalo (ida e retorno
- * numa mesma célula).
- *
- * ─── O que ficou FORA, de propósito ────────────────────────────────────────
- *
- * Filtro por responsável, etapa e etiqueta, e assinatura ICS: o corpo da issue
- * marca o ICS como opcional e o escopo desta entrega fecha só na visão. O que
- * a barra de filtros da página já faz continua valendo — ela alimenta esta tela
- * com a MESMA lista filtrada que alimenta o quadro, para as duas abas não
- * discordarem sobre quem está no funil.
+ * O padrão é o "Fechamento previsto" (`expected_close_date`), que todo funil
+ * tem: o calendário nunca fica sem o que mostrar. Os campos de data
+ * personalizados do funil (`data_inicio`, data do evento) continuam na mesma
+ * lista, e o segundo seletor ainda monta o intervalo (ida e retorno).
  *
  * ─── Clicar abre a ficha ───────────────────────────────────────────────────
  *
  * O mesmo `LeadDossier` do quadro, com o mesmo `fieldDefs` e o mesmo nome de
- * etapa: o calendário é outro ÂNGULO do mesmo funil, não outro produto. Ele
- * não redesenha a ficha — quem já sabe abrir um negócio no quadro não aprende
- * nada novo aqui.
+ * etapa: o calendário é outro ÂNGULO do mesmo funil, não outro produto.
  */
 /**
  * `funil` no lugar do apelido antigo no corpo, e não por gosto do idioma.
  *
  * O guarda de vocabulário (tests/unit/vocabulario-do-funil.test.ts) varre todo
- * arquivo .tsx procurando a palavra do sistema em texto de tela: a que o
- * construtor do produto fala não é a que quem vende fala — o operador lê
- * "funil". A régua é um regex cru sobre o fonte, então o corpo de um memo que
- * cita a settings do funil pelo apelido antigo já entra como se fosse copy de
- * tela e reprova sem ser defeito. Renomear o apelido local fecha o falso
+ * arquivo .tsx procurando a palavra do sistema em texto de tela: a régua é um
+ * regex cru sobre o fonte, então renomear o apelido local fecha o falso
  * positivo e não esconde nada de quem lê o código.
  */
 export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }: Props) {
@@ -95,8 +109,11 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
   );
 
   const campos = useMemo(
-    () => camposDeDataDoNegocio(funil.settings),
-    [funil.settings],
+    () => [
+      { key: CAMPO_FECHAMENTO_PREVISTO, label: t("Fechamento previsto") },
+      ...camposDeDataDoNegocio(funil.settings).map((c) => ({ key: c.key, label: c.label })),
+    ],
+    [funil.settings, t],
   );
 
   const [visao, setVisao] = useState<"mes" | "semana">("mes");
@@ -107,14 +124,13 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
 
   /**
    * Derivado, não sincronizado por efeito: o campo escolhido só vale se AINDA
-   * existe no funil (renomearam, apagaram, outro funil na URL). Sem isto o
-   * seletor apontaria para uma chave que ninguém tem e a grade ficaria vazia
-   * sem dizer por quê — o padrão, aqui, é o primeiro campo de data do funil.
+   * existe no funil (renomearam, apagaram). Sem ele, o padrão é o fechamento
+   * previsto, que existe sempre.
    */
   const campo =
     campoEscolhido && campos.some((c) => c.key === campoEscolhido)
       ? campoEscolhido
-      : (campos[0]?.key ?? null);
+      : CAMPO_FECHAMENTO_PREVISTO;
   const campoFinal =
     campoFinalEscolhido &&
     campoFinalEscolhido !== SEM_INTERVALO &&
@@ -124,33 +140,33 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
       : null;
 
   const porDia = useMemo(
-    () => (campo ? negociosPorDia(leads, campo, campoFinal) : new Map<string, Lead[]>()),
+    () => negociosPorDia(leads, campo, campoFinal),
     [leads, campo, campoFinal],
   );
 
-  // O tipo declarado é `(Date | null)[]` NOS DOIS ramos: a grade do mês tem
-  // buracos e a da semana não, e o consumidor logo abaixo lê os dois com a
-  // mesma régua — tipar pela união dos dois arrays faria `some`/`map` virarem
-  // chamada de união incompatível no typecheck.
-  const dias: (Date | null)[] = useMemo(
+  const dias: Date[] = useMemo(
     () =>
       visao === "mes"
-        ? gradeDoMes(ancora.getFullYear(), ancora.getMonth())
+        ? gradeDoMesCheia(ancora.getFullYear(), ancora.getMonth())
         : diasDaSemana(ancora),
     [visao, ancora],
   );
+  /** Dia de outro mês na grade do mês: número em cinza, sem leads (são do mês vizinho). */
+  const foraDoMes = (dia: Date) => visao === "mes" && dia.getMonth() !== ancora.getMonth();
 
   const hoje = chaveDoDia(new Date());
   const noPeriodo = dias.some(
-    (dia) => dia !== null && (porDia.get(chaveDoDia(dia))?.length ?? 0) > 0,
+    (dia) => !foraDoMes(dia) && (porDia.get(chaveDoDia(dia))?.length ?? 0) > 0,
   );
 
   const leadDoDossie = dossieId ? (leads.find((l) => l.id === dossieId) ?? null) : null;
 
   const rotuloDoPeriodo =
     visao === "mes"
-      ? new Intl.DateTimeFormat(tag, { month: "long", year: "numeric" }).format(
-          new Date(ancora.getFullYear(), ancora.getMonth(), 1),
+      ? maiuscula(
+          new Intl.DateTimeFormat(tag, { month: "long", year: "numeric" }).format(
+            new Date(ancora.getFullYear(), ancora.getMonth(), 1),
+          ),
         )
       : `${new Intl.DateTimeFormat(tag, { day: "numeric", month: "short", year: "numeric" }).format(
           dias[0]!,
@@ -166,55 +182,36 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
     );
   }
 
-  if (campos.length === 0) {
-    // Sem campo de data cadastrado não há o que calendariar. Dizer isto é mais
-    // honesto que uma grade vazia, que pareceria "seu funil não tem negócio".
-    return (
-      <div className="flex flex-1 items-center justify-center rounded-md border border-dashed p-6 text-center text-sm text-muted-foreground">
-        {t("Este funil não tem campo de data para montar o calendário.")}
-      </div>
-    );
+  /** "+N mais": abre a semana daquele dia, onde a célula mostra todos. */
+  function verSemanaDe(dia: Date) {
+    setAncora(dia);
+    setVisao("semana");
   }
 
+  // "DOM", "SEG"…: o `Intl` dá "dom." — o ponto sai, a caixa alta é do CSS.
   const cabecalho = Array.from({ length: 7 }, (_, i) =>
-    new Intl.DateTimeFormat(tag, { weekday: "short" }).format(new Date(2026, 2, 1 + i)),
+    new Intl.DateTimeFormat(tag, { weekday: "short" })
+      .format(new Date(2026, 2, 1 + i))
+      .replace(/\.$/, ""),
   );
 
-  return (
-    <div className="flex min-h-0 flex-1 flex-col gap-3" data-testid="calendario-do-funil">
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <div className="flex items-center gap-1">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label={visao === "mes" ? t("Mês anterior") : t("Semana anterior")}
-            data-testid="calendario-anterior"
-            onClick={() => mover(-1)}
-          >
-            <CaretLeft size={16} aria-hidden />
-          </Button>
-          <h2 className="min-w-0 truncate text-base font-semibold capitalize">
-            {rotuloDoPeriodo}
-          </h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-8 w-8"
-            aria-label={visao === "mes" ? t("Próximo mês") : t("Próxima semana")}
-            data-testid="calendario-proximo"
-            onClick={() => mover(1)}
-          >
-            <CaretRight size={16} aria-hidden />
-          </Button>
-        </div>
+  const segmento = (ligado: boolean) =>
+    cn(
+      "inline-flex min-h-8 items-center rounded-[4px] px-3 text-sm font-semibold transition-colors",
+      ligado ? "bg-surface text-foreground shadow-sm" : "text-muted-foreground hover:text-foreground",
+    );
 
-        <div className="flex flex-wrap items-center gap-2">
-          <Select value={campo ?? undefined} onValueChange={setCampoEscolhido}>
+  return (
+    <div className="flex flex-col gap-4" data-testid="calendario-do-funil">
+      {/* `.tb` do protótipo: os dois campos e Mês/Semana à esquerda; o período
+          com as setas à direita. */}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <Select value={campo} onValueChange={setCampoEscolhido}>
             <SelectTrigger
               aria-label={t("Campo de data")}
               data-testid="calendario-campo"
-              className="h-9 w-auto text-xs"
+              className="h-9 w-auto gap-3"
             >
               <SelectValue />
             </SelectTrigger>
@@ -236,7 +233,7 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
             <SelectTrigger
               aria-label={t("Campo de data final")}
               data-testid="calendario-campo-final"
-              className="h-9 w-auto text-xs"
+              className="h-9 w-auto gap-3"
             >
               <SelectValue />
             </SelectTrigger>
@@ -252,18 +249,17 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
             </SelectContent>
           </Select>
 
-          <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]">
+          <div
+            role="group"
+            aria-label={t("Período")}
+            className="inline-flex gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
+          >
             <button
               type="button"
               data-testid="calendario-mes"
               aria-pressed={visao === "mes"}
               onClick={() => setVisao("mes")}
-              className={cn(
-                "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                visao === "mes"
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+              className={segmento(visao === "mes")}
             >
               {t("Mês")}
             </button>
@@ -272,80 +268,110 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
               data-testid="calendario-semana"
               aria-pressed={visao === "semana"}
               onClick={() => setVisao("semana")}
-              className={cn(
-                "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                visao === "semana"
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
+              className={segmento(visao === "semana")}
             >
               {t("Semana")}
             </button>
           </div>
         </div>
+
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={visao === "mes" ? t("Mês anterior") : t("Semana anterior")}
+            data-testid="calendario-anterior"
+            onClick={() => mover(-1)}
+          >
+            <CaretLeft size={16} aria-hidden />
+          </Button>
+          <h2 className="min-w-0 truncate text-sm font-bold" data-testid="calendario-periodo">
+            {rotuloDoPeriodo}
+          </h2>
+          <Button
+            variant="outline"
+            size="icon"
+            className="h-8 w-8"
+            aria-label={visao === "mes" ? t("Próximo mês") : t("Próxima semana")}
+            data-testid="calendario-proximo"
+            onClick={() => mover(1)}
+          >
+            <CaretRight size={16} aria-hidden />
+          </Button>
+        </div>
       </div>
 
-      {/* Design "Órbita": o calendário do protótipo — grade na superfície, dia da
-          semana em mono, hoje no círculo de ouro e o negócio na etiqueta de ouro. */}
+      {/* `.month` do protótipo: grade na superfície, dia da semana em mono caixa
+          alta, número do dia em mono, hoje no círculo da ação principal, dias do
+          mês vizinho em cinza e o lead na etiqueta verde. */}
       <div className="overflow-hidden rounded-md border border-border bg-surface">
-        <div className="grid grid-cols-7 border-b border-border">
+        <div className="grid grid-cols-7">
           {cabecalho.map((rotulo, i) => (
-            <div
+            <span
               key={`${rotulo}-${i}`}
-              className="px-2 py-2 font-mono text-[11px] font-semibold text-muted-foreground uppercase"
+              className="border-b border-border p-2 font-mono text-[11px] leading-none font-semibold text-muted-foreground uppercase"
             >
               {rotulo}
-            </div>
+            </span>
           ))}
         </div>
 
-        <div className="grid grid-cols-7 divide-x divide-y divide-border">
-          {dias.map((dia, i) => {
-            if (!dia) {
-              return (
-                <div key={`vazio-${i}`} className="min-h-[104px] bg-surface-elevated/60" aria-hidden />
-              );
-            }
-
+        <div className="grid grid-cols-7">
+          {dias.map((dia) => {
             const chave = chaveDoDia(dia);
-            const doDia = porDia.get(chave) ?? [];
-            const excedente = doDia.length - PORDIA_VISIVEIS;
+            const fora = foraDoMes(dia);
+            const doDia = fora ? [] : (porDia.get(chave) ?? []);
+            const visiveis = visao === "mes" ? doDia.slice(0, PORDIA_VISIVEIS) : doDia;
+            const excedente = doDia.length - visiveis.length;
 
             return (
               <div
                 key={chave}
                 data-testid={`calendario-dia-${chave}`}
+                data-fora-do-mes={fora ? "true" : undefined}
                 className={cn(
-                  "flex min-h-[104px] flex-col gap-1 p-1.5",
-                  
+                  "grid content-start gap-1 border-r border-b border-border p-1.5 [&:nth-child(7n)]:border-r-0",
+                  visao === "mes" ? "min-h-[84px]" : "min-h-[240px]",
+                  fora && "bg-surface-elevated",
                 )}
               >
                 <span
                   className={cn(
-                    "flex h-6 w-6 items-center justify-center self-start rounded-full font-mono text-xs font-semibold",
-                    chave === hoje ? "bg-ouro text-neutral-950" : "text-text",
+                    "grid h-6 min-w-6 place-items-center justify-self-start rounded-full font-mono text-xs leading-none font-semibold",
+                    chave === hoje ? "bg-cta text-cta-fg" : "text-text",
                   )}
                 >
                   {dia.getDate()}
                 </span>
 
-                {doDia.slice(0, PORDIA_VISIVEIS).map((lead) => (
-                  <button
-                    key={lead.id}
-                    type="button"
-                    data-testid={`calendario-negocio-${lead.id}`}
-                    title={lead.title}
-                    onClick={() => setDossieId(lead.id)}
-                    className="w-full truncate rounded-[4px] bg-ouro-fundo px-1.5 py-0.5 text-left text-[11px] font-semibold text-ouro-texto transition-colors hover:ring-1 hover:ring-ouro hover:ring-inset"
-                  >
-                    {lead.title}
-                  </button>
-                ))}
+                {visiveis.map((lead) => {
+                  const nome = lead.contact_label?.trim() || lead.title;
+                  const valor = valorCurto(lead, tag);
+                  const rotulo = valor ? `${nome} · ${valor}` : nome;
+                  return (
+                    <button
+                      key={lead.id}
+                      type="button"
+                      data-testid={`calendario-negocio-${lead.id}`}
+                      title={rotulo}
+                      onClick={() => setDossieId(lead.id)}
+                      className="w-full truncate rounded-[4px] bg-ouro-fundo px-1.5 py-0.5 text-left text-[11px] font-semibold text-ouro-texto transition-colors hover:ring-1 hover:ring-ouro hover:ring-inset lg:text-xs"
+                    >
+                      {rotulo}
+                    </button>
+                  );
+                })}
 
                 {excedente > 0 ? (
-                  <span className="pl-1 text-[11px] font-medium text-muted-foreground">
+                  <button
+                    type="button"
+                    data-testid={`calendario-mais-${chave}`}
+                    onClick={() => verSemanaDe(dia)}
+                    className="justify-self-start text-[11px] text-muted-foreground hover:text-foreground hover:underline"
+                  >
                     +{excedente} {t("mais")}
-                  </span>
+                  </button>
                 ) : null}
               </div>
             );
@@ -353,11 +379,9 @@ export function CalendarioDoFunil({ pipelineId, pipeline: funil, stages, leads }
         </div>
       </div>
 
-      {leads.length > 0 && !noPeriodo && (
-        <p className="text-sm text-muted-foreground">
-          {porDia.size === 0
-            ? t("Nenhum negócio com este campo de data.")
-            : t("Nenhum negócio com este campo de data neste período.")}
+      {!noPeriodo && (
+        <p className="text-sm text-muted-foreground" data-testid="calendario-vazio">
+          {t("Nenhum lead neste período")}
         </p>
       )}
 

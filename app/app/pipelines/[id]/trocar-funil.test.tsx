@@ -256,11 +256,11 @@ describe("a terceira aba do funil (Lista)", () => {
       />,
     );
 
-  it("as três visões convivem no interruptor, e o Quadro continua sendo o padrão", () => {
+  it("Quadro e Lista convivem no interruptor, o Calendário é link da página própria e o Quadro continua sendo o padrão", () => {
     montar();
 
     expect(screen.getByTestId("visao-quadro").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("visao-calendario").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("visao-calendario").getAttribute("href")).toMatch(/\/calendario$/);
     expect(screen.getByTestId("visao-lista").getAttribute("aria-pressed")).toBe("false");
     // O quadro é o padrão: a aba nova não sequestra a tela de quem só move card.
     expect(screen.queryByTestId("lista-do-funil")).toBeNull();

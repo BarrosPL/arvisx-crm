@@ -26598,6 +26598,13 @@ export const DICIONARIO: Traducoes = {
   "Combinar etiquetas": { es: "Combinar etiquetas" },
   "Ações de": { es: "Acciones de" },
   "Buscar por nome, e-mail ou telefone…": { es: "Buscar por nombre, e-mail o teléfono…" },
+  // Fidelidade 22/12 (funil-calendario): a página "Funil — calendário".
+  "Nenhum lead neste período": { es: "Ningún lead en este período" },
+  "Funil — calendário": { es: "Embudo — calendario" },
+  "Leads pela data de fechamento prevista": { es: "Leads por fecha de cierre prevista" },
+  "Funil sem campo de data?": { es: "¿Embudo sin campo de fecha?" },
+  "Crie um campo do tipo data em": { es: "Cree un campo de tipo fecha en" },
+  "Sem leads no período, o calendário mostra “Nenhum lead neste período”.": { es: "Sin leads en el período, el calendario muestra “Ningún lead en este período”." },
 };
 
 /**

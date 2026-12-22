@@ -1,0 +1,3 @@
+# Frente funil-calendario (rodada de fidelidade): a página "Funil — calendário".
+# O ?visao=calendario do quadro redireciona para /app/pipelines/:id/calendario.
+/app/pipelines/:id?visao=calendario

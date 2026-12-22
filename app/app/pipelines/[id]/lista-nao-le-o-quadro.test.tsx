@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactNode } from "react";
 
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 
@@ -80,12 +81,23 @@ vi.mock("@/components/kanban/CalendarioDoFunil", () => ({
   CalendarioDoFunil: () => <div data-testid="calendario" />,
 }));
 vi.mock("@/components/kanban/FilterBar", () => ({
-  FilterBar: ({ filters, onChange }: { filters: object; onChange: (f: object) => void }) => (
-    <button
-      type="button"
-      data-testid="mudar-filtro"
-      onClick={() => onChange({ ...filters, search: "novo" })}
-    />
+  FilterBar: ({
+    filters,
+    onChange,
+    antes,
+  }: {
+    filters: object;
+    onChange: (f: object) => void;
+    antes?: ReactNode;
+  }) => (
+    <>
+      {antes}
+      <button
+        type="button"
+        data-testid="mudar-filtro"
+        onClick={() => onChange({ ...filters, search: "novo" })}
+      />
+    </>
   ),
 }));
 vi.mock("@/components/kanban/NewLeadDialog", () => ({ NewLeadDialog: () => null }));
@@ -188,12 +200,12 @@ describe("a aba Lista abre sem pagar a leitura do quadro", () => {
     expect(screen.queryByTestId("lista-do-funil")).toBeNull();
   });
 
-  it("o Calendário continua lendo o quadro, como hoje", async () => {
-    busca.atual = "visao=calendario";
+  it("o Calendário é a página própria: o botão leva a ./calendario com o filtro do quadro", async () => {
+    busca.atual = "q=abc&lead=l-9";
     montar();
 
-    expect(await screen.findByTestId("calendario")).toBeTruthy();
-    await waitFor(() => expect(chamadas("/board")).toHaveLength(1));
+    const botao = await screen.findByTestId("visao-calendario");
+    expect(botao.getAttribute("href")).toBe("/app/pipelines/p-1/calendario?q=abc");
   });
 
   it("clicar em Lista escreve a visão na URL, sem levar o filtro junto", async () => {
