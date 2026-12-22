@@ -16,3 +16,4 @@
 /app/webhooks
 /app/activities
 /admin/dashboard
+/admin/email
