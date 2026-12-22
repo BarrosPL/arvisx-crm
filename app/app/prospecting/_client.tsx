@@ -188,7 +188,7 @@ const labels: Record<string, string> = {
   replied: "Respondeu",
   qualified: "Qualificado",
 };
-const selectClass = "h-10 w-full rounded-md border border-input bg-background px-3 text-sm";
+const selectClass = "h-10 w-full rounded-md border border-input bg-card px-3 text-sm";
 /**
  * Dias da janela da campanha (#4830) na convenção do servidor: 0=domingo …
  * 6=sábado. Os rótulos passam por `t()` na tela; a ORDEM é a da semana.
