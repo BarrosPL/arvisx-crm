@@ -411,8 +411,10 @@ export const KanbanCard = memo(function KanbanCard({
             </p>
           )}
 
-          {/* ③ a linha do agente — um slot, três estados, nunca três blocos. */}
-          <div className={cn("flex items-center gap-2 text-xs", denso ? "mt-1 h-5" : "mt-1.5 h-6")}>
+          {/* ③ a linha do agente — um slot, três estados, nunca três blocos.
+              No compacto ela sai, como o `.deal--compact .deal__ai` do protótipo. */}
+          {!denso && (
+          <div className="mt-1.5 flex h-6 items-center gap-2 text-xs">
             {state.slot.type === "awaiting" && (
               // A proposta do agente é a ÚNICA linha do card com ação: é o
               // ponto onde a decisão do humano entra. Sem os botões aqui, o
@@ -449,22 +451,24 @@ export const KanbanCard = memo(function KanbanCard({
               />
             )}
           </div>
+          )}
 
           {/* Fidelidade ao protótipo (`.deal__meta` + `.deal__foot`): o corpo
               do cartão é "N tarefas abertas · N arquivo · sem ler" e o próximo
               passo com o botão Mover. Canal, prévia, telefone/e-mail, dono e
               datas moraram aqui antes; hoje ficam na gaveta e na página do
               lead (registrado no PLANO.md). */}
-          <MetaDoCard lead={lead} />
-          <div
-            className={cn("flex min-w-0 items-center gap-2", denso ? "mt-1" : "mt-2")}
-            data-testid="rodape-do-card"
-          >
-            <ProximoPasso lead={lead} />
-            {!somenteLeitura && onMoverPara && (etapas?.length ?? 0) > 1 && (
-              <BotaoMover lead={lead} etapas={etapas ?? []} onMoverPara={onMoverPara} />
-            )}
-          </div>
+          {/* Compacto (`.deal--compact` do protótipo): sem contagens e sem o
+              rodapé; ficam nome, linha de baixo e valor. */}
+          {!denso && <MetaDoCard lead={lead} />}
+          {!denso && (
+            <div className="mt-2 flex min-w-0 items-center gap-2" data-testid="rodape-do-card">
+              <ProximoPasso lead={lead} />
+              {!somenteLeitura && onMoverPara && (etapas?.length ?? 0) > 1 && (
+                <BotaoMover lead={lead} etapas={etapas ?? []} onMoverPara={onMoverPara} />
+              )}
+            </div>
+          )}
           {!naColuna && (
             <p
               className="mt-0.5 min-w-0 overflow-hidden text-[11px] text-ellipsis whitespace-nowrap text-text-muted"
