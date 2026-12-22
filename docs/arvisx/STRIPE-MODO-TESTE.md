@@ -48,7 +48,7 @@ ignorado (`cliente_desconhecido`).
 | Essencial | 59,90 | EUR | 3 | 5 | Simplificada | sim |
 | Standard | 129,90 | EUR | 6 | 10 | Simplificada + Agente de IA | sim |
 | Premium | 199,90 | EUR | vazio | vazio | Completa | sim |
-| Teste | 5,00 ou mais (o mínimo; nunca é cobrado) | EUR | vazio | vazio | Completa, 7 dias de teste | **não**, e **padrão no cadastro** |
+| Teste | 5,00 ou mais (o mínimo; nunca é cobrado) | EUR | vazio | vazio | Completa, 15 dias de teste | **não**, e **padrão no cadastro** |
 
 Preço, moeda e intervalo travam quando o plano tem assinante (aí arquive e crie outro).
 
@@ -66,7 +66,7 @@ Preço, moeda e intervalo travam quando o plano tem assinante (aí arquive e cri
 
 ## 4. Assinar com cartão de teste
 
-1. Crie uma empresa pelo cadastro: ela entra no plano **Teste** (7 dias, sem seletor de plano).
+1. Crie uma empresa pelo cadastro: ela entra no plano **Teste** (15 dias, sem seletor de plano).
 2. Como admin dela, vá a **Configurações › Plano e cobrança** (`/app/settings/billing`),
    escolha o **Essencial** e clique em assinar. Abre o Checkout da Stripe em euro (€ 59,90/mês).
 3. Use um destes cartões (qualquer validade futura, qualquer CVC, qualquer nome):
@@ -78,7 +78,7 @@ Preço, moeda e intervalo travam quando o plano tem assinante (aí arquive e cri
 | `4000 0025 0000 3155` | Pede 3D Secure: abre a janela de autenticação. **Concluir** aprova; **Falhar** recusa |
 
 **Atenção ao teste grátis.** Com mais de 2 dias de teste sobrando, a Stripe cria
-a assinatura **em teste até o fim dos 7 dias**: o cartão fica guardado e nada é
+a assinatura **em teste até o fim dos 15 dias**: o cartão fica guardado e nada é
 cobrado agora (fatura de € 0). O CRM segue em "teste" até lá. Para ver a
 cobrança na hora, assine com uma empresa cujo teste já acabou (ou que esteja
 suspensa: a tela de conta suspensa também deixa escolher o plano), ou, no
@@ -115,12 +115,12 @@ painel da Stripe, abra a assinatura e encerre o período de teste.
 
 ## 8. Fim do teste sem pagamento
 
-Empresa no plano Teste que não assina: ao fim dos 7 dias vira "em atraso", recebe
+Empresa no plano Teste que não assina: ao fim dos 15 dias vira "em atraso", recebe
 os avisos da régua e é suspensa depois da tolerância (padrão 7 dias,
 `/admin/cobranca` › Régua). A tela de conta suspensa mostra os três planos e
 deixa assinar; pagar reativa sozinho.
 
-Para não esperar 7 dias, **só numa base de teste**, adiante o fim do teste e
+Para não esperar 15 dias, **só numa base de teste**, adiante o fim do teste e
 rode o cron de cobrança:
 
 ```sql

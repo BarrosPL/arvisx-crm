@@ -71,7 +71,7 @@ describe("/ — landing v3", () => {
     expect(CADASTRO_ABERTO).toBe(true);
     const { container } = await montar();
     expect(screen.queryByText(OFERTA.ctaEmBreve)).toBeNull();
-    // topo + hero + faixa da Black Friday + Essencial, Standard e Premium
+    // topo + hero + faixa da Equipe pronta + os três planos
     // (o botão de cada plano leva a escolha junto: `/signup?plano=<id>`)
     expect(container.querySelectorAll(`a[href="${LINKS.cadastro}"]`)).toHaveLength(3);
     expect(container.querySelectorAll(`a[href^="${LINKS.cadastro}?plano="]`)).toHaveLength(TRES.length);
@@ -287,24 +287,34 @@ describe("/ — landing v3", () => {
   it("o teste grátis sai da oferta centralizada, e 'Quanto custa?' usa os preços do cadastro", async () => {
     await montar();
     expect(screen.getAllByText(OFERTA.trial).length).toBeGreaterThan(0);
+    expect(OFERTA.trial).toBe("15 dias de teste grátis");
     expect(screen.getByText(/São 3 planos mensais, de 59,90\s€ a 199,90\s€ \+ IVA/)).toBeTruthy();
   });
 
-  it("⭐ Black Friday: a Equipe de IA pronta aparece no topo, numa faixa própria e em cada plano; o do meio é o mais escolhido", async () => {
+  it("⭐ a Equipe de IA pronta aparece no topo, numa faixa própria e em cada plano, sem selo de Black Friday; o do meio é o mais escolhido", async () => {
     const { container } = await montar();
-    expect(container.querySelector(".hero")!.textContent).toMatch(/Black Friday · Equipe de IA pronta em todos os planos/);
-    const faixa = container.querySelector("#black-friday") as HTMLElement;
+    expect(container.querySelector(".hero")!.textContent).toMatch(/Equipe de IA pronta em todos os planos/);
+    // A promoção acabou (decisão do dono em 22/12/2026): nada de Black Friday nem de "por tempo limitado".
+    expect(container.textContent).not.toMatch(/Black Friday|tempo limitado|promoção/i);
+    const faixa = container.querySelector("#equipe-pronta") as HTMLElement;
     expect(faixa).toBeTruthy();
     for (const agente of ["Atendimento", "Agendamento", "Propostas", "Recuperação de vendas"]) {
       expect(within(faixa).getByText(agente)).toBeTruthy();
     }
-    expect(faixa.textContent).toMatch(/Quem contratar durante a promoção mantém a Equipe pronta/);
+    expect(faixa.textContent).toMatch(/Incluída em todos os planos/);
     const cards = [...container.querySelectorAll("[data-plano]")] as HTMLElement[];
-    for (const c of cards) expect(within(c).getByText("Black Friday: Equipe de IA pronta incluída")).toBeTruthy();
+    for (const c of cards) expect(within(c).getByText("Equipe de IA pronta incluída")).toBeTruthy();
     expect(within(cards[1]!).getByText("Mais escolhido")).toBeTruthy();
     expect(within(cards[0]!).queryByText("Mais escolhido")).toBeNull();
     expect(within(cards[2]!).queryByText("Mais escolhido")).toBeNull();
     expect(container.querySelector("#plano")!.textContent).toMatch(/Sem cartão de crédito|sem cartão de crédito/);
+  });
+
+  it("⭐ a página não promete usuários nem números ilimitados: os planos têm limite e a página diz isso", async () => {
+    const { container } = await montar();
+    expect(container.querySelector("#como-funciona")!.textContent).not.toMatch(/ilimitad/i);
+    expect(container.querySelector("#faq")!.textContent).not.toMatch(/ilimitad|uso justo/i);
+    expect(container.querySelector("#faq")!.textContent).toMatch(/Cada plano tem um limite de canais \(números de WhatsApp\) e de pessoas/);
   });
 
   it("⭐ Equipe pronta (padrão, no CRM) e Agentes Arvisx (do zero, até fora do CRM) são ofertas distintas e dizem isso", async () => {
@@ -312,8 +322,8 @@ describe("/ — landing v3", () => {
     const ag = container.querySelector("#agentes")!.textContent!;
     expect(ag).toMatch(/Equipe pronta\s+são quatro agentes padrão, que você instala em minutos dentro do CRM\./);
     expect(ag).toMatch(/Agentes Arvisx\s+são projetados do zero para o seu processo e podem trabalhar fora do CRM/);
-    expect(container.querySelector("#black-friday")!.textContent).toMatch(/feito do zero para o seu processo, até fora do CRM/);
-    expect(container.querySelector("#black-friday a[href='#agentes']")).toBeTruthy();
+    expect(container.querySelector("#equipe-pronta")!.textContent).toMatch(/feito do zero para o seu processo, até fora do CRM/);
+    expect(container.querySelector("#equipe-pronta a[href='#agentes']")).toBeTruthy();
     expect(container.querySelector("#faq")!.textContent).toMatch(/Não é a Equipe pronta: ela traz quatro agentes padrão/);
   });
 

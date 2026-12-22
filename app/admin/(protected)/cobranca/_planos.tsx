@@ -69,7 +69,7 @@ interface Campos {
   fora_do_managed_payments: boolean;
 }
 
-const VAZIO: Campos = { nome: "", preco: "", moeda: "BRL", intervalo: "mes", trial_dias: "14", max_assentos: "", max_canais: "", telas: INTERFACE_COMPLETA,
+const VAZIO: Campos = { nome: "", preco: "", moeda: "BRL", intervalo: "mes", trial_dias: "15", max_assentos: "", max_canais: "", telas: INTERFACE_COMPLETA,
   descricao_curta: "", para_quem: "", destaques: "", limites: "", como_funciona: "", inclui_agentes_arvisx: false, fora_do_managed_payments: false };
 
 /** A resposta de POST /api/v1/admin/cobranca/planos/sincronizar: o resultado por plano. */

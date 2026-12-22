@@ -11,7 +11,8 @@
  * instalação cobra IVA (tarefa 2 dos planos, 10/11/2026).
  */
 export const OFERTA = {
-  trial: "7 dias de teste grátis",
+  /** 15 dias, sem garantia de reembolso anunciada (decisão do dono em 22/12/2026). */
+  trial: "15 dias de teste grátis",
   cta: "Começar o teste grátis",
   /** O teste não pede cartão de crédito (confirmado pelo dono em 27/11/2026). */
   semCartao: "Sem cartão de crédito",
