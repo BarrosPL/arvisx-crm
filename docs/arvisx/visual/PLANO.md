@@ -417,6 +417,12 @@ Ficou diferente, de propósito:
 | Cartão: faixa do agente sempre reservada | Só aparece quando há o que mostrar (proposta, reativação, esfriando, chance), como o `.deal__ai` |
 | Contatos: subtítulo "N pessoas · N novas", "Etiquetas: todas", "Duplicados (N)" | Voltou à versão final do protótipo (`completo-nucleo.js`): "Customer 360 — …", "Tag: todas", "Duplicados" com o número num selo; telefone escrito "+55 41 99812-4471" (`telefoneLegivel`); setas de ordenar só na coluna ordenada ou no hover |
 | Diálogo de criação "Novo negócio" | "Novo lead", "Criar lead", "Lead criado" (decisão do coordenador, protótipo vence); o botão do painel da Inbox também diz "Novo lead" |
+| Ações por funil na lista de Funis | Renomear, tornar padrão, funil de clientes e arquivar foram para o ⋯ de cada linha, como o protótipo (confirmado pelo dono em 22/12) |
+| "N leads abertos" na lista de Funis | Leitura nova: contagem embutida do PostgREST pela FK `crm_leads_pipeline_id_fkey`, uma consulta só; falhou, a linha sai sem o número |
+| Bolinha da cor da etapa na coluna | Só aparece com "Cor na coluna" ligada, como o protótipo (decisão do dono em 22/12) |
+| Meta de vendas | Os dois números lado a lado: o do indicador escolhido é obrigatório e o outro é opcional; preenchido e mudado, grava a meta do outro indicador no mesmo salvar. Tabela "Metas deste mês" lista o que o mês já tem. Os textos de explicação fora do protótipo saíram da tela |
+| Conversões | Segunda fileira de abas dentro de Configuração (Meta, Google Ads, Quem chegou pelo site, Pendências, `?sub=`); a volta da autorização do Google abre a aba Google. "Deduzir a origem pelo horário" continua em Links rastreáveis |
+| Lista do funil (`?visao=lista`) | Colunas do protótipo (Lead com foto e nome do contato, Etapa, Valor, Próximo passo, Responsável). A descrição e o fechamento previsto (#5825) ficaram embaixo do lead e do valor, e a última atividade embaixo do responsável. A rota `/api/v1/pipelines/:id/leads` passou a anexar contato e tarefas da página com os mesmos anexadores do quadro: duas consultas por página |
 
 Progresso (21/12, 17h40): celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos). Pendentes no desktop: gaveta e página do lead (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Perdido/Ganho), ficha do contato sem abas, coluna do nome/telefone/etiqueta em Contatos, conferência foto a foto de Lista, Calendário, Funis, Configurar etapas, arquivado, duplicados, Empresas/Pessoas.
 

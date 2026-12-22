@@ -66,18 +66,13 @@ beforeEach(() => {
 });
 
 describe("#5825 · a Lista mostra descrição e fechamento previsto", () => {
-  it("⭐ as duas colunas entram ENTRE Etapa e Valor, nesta ordem", () => {
+  // Fidelidade (22/12): as colunas são as do protótipo; a descrição mora
+  // embaixo do lead e o fechamento embaixo do valor — os dois continuam na linha.
+  it("⭐ as colunas são as do protótipo, e a descrição e o fechamento continuam na linha", () => {
     montar([COM_DADOS]);
 
     const cabecalhos = screen.getAllByRole("columnheader").map((th) => th.textContent);
-    expect(cabecalhos).toEqual([
-      "Negócio",
-      "Etapa",
-      "Descrição",
-      "Fechamento previsto",
-      "Valor",
-      "Última atividade",
-    ]);
+    expect(cabecalhos).toEqual(["Lead", "Etapa", "Valor", "Próximo passo", "Responsável"]);
   });
 
   it("⭐ a linha escreve a descrição e a data no formato do repo", () => {
