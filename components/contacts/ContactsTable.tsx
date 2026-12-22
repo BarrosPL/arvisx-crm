@@ -358,7 +358,7 @@ export function ContactsTable({
             </TableCell>
             {/* Protótipo: as etiquetas lado a lado, cada uma numa linha só; a
                 coluna tem largura mínima para não empilhar uma por linha. */}
-            <TableCell className="max-md:hidden md:min-w-48">
+            <TableCell className="max-md:hidden md:min-w-40">
               <div className="flex flex-wrap gap-1">
                 {c.tags.length === 0
                   ? <span className="text-muted-foreground text-xs">—</span>
@@ -402,8 +402,8 @@ export function ContactsTable({
                 )}
               </div>
             </TableCell>
-            <TableCell className="max-md:p-0 md:pr-5">
-              <div className="flex items-center justify-end gap-2">
+            <TableCell className="max-md:p-0 md:pr-4">
+              <div className="flex items-center justify-end gap-1">
                 {c.conversa ? (
                   // A conversa é o botão com contorno do protótipo; editar e
                   // excluir seguem fantasmas ao lado.
