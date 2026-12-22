@@ -75,7 +75,7 @@ export default async function TeamPage({
       : undefined;
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
       <BlocoDoGuia segmento="invite-team" />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">

@@ -23,3 +23,5 @@ vix
 /app/ai/vix
 /app/ai/vix?aba=missao
 /app/ai/vix?aba=resumo
+/app/team
+/app/team?aba=setores
