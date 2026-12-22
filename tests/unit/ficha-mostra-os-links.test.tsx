@@ -109,7 +109,8 @@ describe("a ficha do contato mostra os links", () => {
     abrirFicha({ cor_favorita: "azul" });
 
     expect(linhaDeLinks()).toBeNull();
-    expect(screen.queryAllByRole("link")).toHaveLength(0);
+    // O único link é o "‹ Contatos" do cabeçalho (protótipo), não um link do contato.
+    expect(screen.queryAllByRole("link").map((l) => l.getAttribute("href"))).toEqual(["/app/contacts"]);
   });
 
   it("⭐ javascript: gravado no banco não vira link, e a linha some junto", () => {

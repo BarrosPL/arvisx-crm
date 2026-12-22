@@ -3,6 +3,7 @@
 import { useState } from "react";
 
 import { cn } from "@/lib/utils";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 
 /**
  * A FOTO DO CONTATO no card do funil.
@@ -35,26 +36,73 @@ import { cn } from "@/lib/utils";
  * linha do título (h-10 normal, h-5 compacto) sem empurrar nada.
  */
 interface Props {
-  contactId: string;
+  contactId: string | null;
+  /** `contact_has_avatar` do lead: só então a foto é pedida. */
+  temFoto?: boolean;
+  /** O nome de onde saem as iniciais quando não há foto (o avatar do protótipo). */
+  nome?: string;
   denso?: boolean;
+  /** Negócio conduzido por agente de IA: o anel `.avatar--orbit` do protótipo. */
+  ia?: boolean;
+  /** `grande` = o `.avatar--lg` (48px) da gaveta do lead. */
+  tamanho?: "normal" | "grande";
 }
 
-export function FotoDoContato({ contactId, denso = false }: Props) {
+function iniciaisDe(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  const primeira = partes[0]?.[0] ?? "";
+  const ultima = partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? "") : "";
+  return (primeira + ultima).toUpperCase();
+}
+
+/**
+ * O AVATAR DO CARTÃO (fidelidade ao protótipo): a foto do contato quando ela
+ * existe; sem foto (ou se ela falhar), o disco de iniciais na cor do contato
+ * (`estiloDoAvatar`, a mesma régua da Inbox).
+ */
+export function FotoDoContato({
+  contactId,
+  temFoto = true,
+  nome,
+  denso = false,
+  ia = false,
+  tamanho: medida = "normal",
+}: Props) {
   const [falhou, setFalhou] = useState(false);
-  if (falhou) return null;
+  const tamanho =
+    medida === "grande"
+      ? "h-12 w-12 text-lg font-display"
+      : denso
+        ? "h-5 w-5 text-[9px]"
+        : "mt-0.5 h-7 w-7 text-[10px]";
+  const anel = ia ? "ring-2 ring-accent ring-offset-1 ring-offset-surface" : "";
+  if (contactId && temFoto && !falhou) {
+    return (
+      <img
+        data-testid="foto-do-contato"
+        src={`/api/v1/contacts/${contactId}/avatar`}
+        alt=""
+        loading="lazy"
+        decoding="async"
+        onError={() => setFalhou(true)}
+        className={cn("shrink-0 rounded-full bg-surface-elevated object-cover", tamanho, anel)}
+      />
+    );
+  }
+  if (!nome) return null;
   return (
-    // eslint-disable-next-line @next/next/no-img-element -- a rota devolve URL assinada por pedido; o otimizador do Next não tem o que guardar
-    <img
-      data-testid="foto-do-contato"
-      src={`/api/v1/contacts/${contactId}/avatar`}
-      alt=""
-      loading="lazy"
-      decoding="async"
-      onError={() => setFalhou(true)}
+    <span
+      aria-hidden
+      data-testid="iniciais-do-contato"
+      style={estiloDoAvatar(contactId ?? nome)}
       className={cn(
-        "shrink-0 rounded-full bg-surface-elevated object-cover",
-        denso ? "h-5 w-5" : "mt-0.5 h-8 w-8",
+        "inline-grid shrink-0 place-items-center rounded-full bg-surface-elevated font-semibold",
+        tamanho,
+        anel,
       )}
-    />
+    >
+      {iniciaisDe(nome)}
+    </span>
   );
 }

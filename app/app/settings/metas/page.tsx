@@ -16,7 +16,8 @@
  */
 import { redirect } from "next/navigation";
 
-import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
+import { CONFIGURAR_DA_AREA } from "@/lib/navigation/areas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK, escreveComoPlatformAdmin } from "@/lib/auth/types";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
@@ -34,7 +35,10 @@ export default async function MetaDeVendasPage() {
   const activeOrg = await resolveActiveOrg(user);
   if (!activeOrg) redirect("/app");
   // O dono da instalação (sem modo suporte) passa; o resto precisa de manager.
-  if (!(escreveComoPlatformAdmin(user) && !user.support) && ROLE_RANK[activeOrg.role] < ROLE_RANK.manager) {
+  if (
+    !(escreveComoPlatformAdmin(user) && !user.support) &&
+    ROLE_RANK[activeOrg.role] < ROLE_RANK.manager
+  ) {
     redirect("/403");
   }
 
@@ -50,17 +54,24 @@ export default async function MetaDeVendasPage() {
     .select("indicador, vendedor_id, pipeline_id, alvo")
     .eq("organization_id", activeOrg.orgId)
     .eq("periodo", `${mes}-01`);
-  const metas = erroDasMetas ? null : (
-    (data ?? []) as Array<{ indicador: string; vendedor_id: string | null; pipeline_id: string | null; alvo: number }>
-  )
-    .filter((m) => m.indicador === "vendas_ganhas" || m.indicador === "valor_vendido")
-    .map((m) => ({
-      periodo: mes,
-      indicador: m.indicador as "vendas_ganhas" | "valor_vendido",
-      vendedor_id: m.vendedor_id ?? null,
-      pipeline_id: m.pipeline_id ?? null,
-      alvo: Number(m.alvo),
-    }));
+  const metas = erroDasMetas
+    ? null
+    : (
+        (data ?? []) as Array<{
+          indicador: string;
+          vendedor_id: string | null;
+          pipeline_id: string | null;
+          alvo: number;
+        }>
+      )
+        .filter((m) => m.indicador === "vendas_ganhas" || m.indicador === "valor_vendido")
+        .map((m) => ({
+          periodo: mes,
+          indicador: m.indicador as "vendas_ganhas" | "valor_vendido",
+          vendedor_id: m.vendedor_id ?? null,
+          pipeline_id: m.pipeline_id ?? null,
+          alvo: Number(m.alvo),
+        }));
   // Os funis que podem ter meta própria (#4796): os em uso. Arquivado não recebe
   // meta nova — a action recusa o mesmo —, e a meta antiga dele segue no Desempenho.
   const { data: dadosDosFunis } = await supabase
@@ -81,22 +92,17 @@ export default async function MetaDeVendasPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <CabecalhoDaSubTela className="flex flex-col gap-2" titulo={t("Meta de vendas")} idioma={idioma}>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          {t(
-            "Quanto a empresa — ou um funil, ou um vendedor — quer vender neste mês, em quantidade de vendas ou em valor. O Desempenho passa a mostrar o quanto já foi feito contra esse número: o realizado, o percentual, o quanto falta e a projeção até o fim do mês.",
-          )}
-        </p>
-      </CabecalhoDaSubTela>
-
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/funil/configurar/...` (AREA_CFG): topo de Configurar dos
+          Funis (título, "Funis › Configurar", voltar e as abas). */}
+      <CabecalhoDeConfigurar
+        titulo={t("Meta de vendas")}
+        area={t("Funis")}
+        voltarHref={CONFIGURAR_DA_AREA.funil.inicio}
+        atual="/app/settings/metas"
+        doRegistro="funil"
+      />
       <FormularioDaMeta mes={mes} metas={metas} moeda={moeda} funis={funis} />
-
-      <p className="max-w-2xl text-xs text-muted-foreground">
-        {t(
-          "A meta da empresa conta os negócios fechados como ganhos no mês; a do funil, só os daquele funil; a do vendedor, só os dele. Metas por trimestre ficam para uma próxima fatia.",
-        )}
-      </p>
     </div>
   );
 }

@@ -190,7 +190,7 @@ export function PeopleListClient() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
+    <div className="flex flex-col gap-4">
       <CabecalhoDaTela
         titulo={t("Pessoas")}
         subtitulo={t("Decisores e contatos — telefones ficam em Contatos.")}
@@ -202,10 +202,16 @@ export function PeopleListClient() {
         }
       />
 
-      <div className="relative max-w-sm">
-        <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+      {/* A busca do protótipo (`.toolbar`): sem moldura, fundo da superfície 2. */}
+      <div className="relative w-full sm:w-[360px]">
+        <MagnifyingGlass
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          aria-hidden
+        />
         <Input
-          className="pl-8"
+          type="search"
+          className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
           placeholder={t("Buscar por nome ou e-mail")}
@@ -238,15 +244,18 @@ export function PeopleListClient() {
               rows.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <Link className="font-medium hover:underline" href={`/app/people/${p.id}`}>
+                    <Link className="font-semibold hover:underline" href={`/app/people/${p.id}`}>
                       {p.full_name}
                     </Link>
                   </TableCell>
                   <TableCell>
                     {(p.emails ?? (p.email ? [p.email] : [])).join(" · ") || "—"}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(p.updated_at).toLocaleString()}
+                  <TableCell title={new Date(p.updated_at).toLocaleString()}>
+                    {new Date(p.updated_at).toLocaleDateString(undefined, {
+                      day: "2-digit",
+                      month: "2-digit",
+                    })}
                   </TableCell>
                 </TableRow>
               ))

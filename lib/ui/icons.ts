@@ -209,6 +209,8 @@ export {
   LinkSimple as LinkIcon,
   // painel do Vix (HUD): enviar, cartão de ação e convite do próximo passo
   ArrowUp,
+  // lista de Funis (fidelidade): subir e descer o funil, como o protótipo
+  ArrowDown,
   Lightning,
   RocketLaunch,
   // painel do contato no Inbox (protótipo): "Personalizar lateral" e a

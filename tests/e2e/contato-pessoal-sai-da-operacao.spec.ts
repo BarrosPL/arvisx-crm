@@ -70,13 +70,18 @@ test("marcar some da lista, Pessoais acha com selo, desmarcar volta sem selo", a
 
   // Marca PELA TELA, na ficha — com confirmação.
   await page.goto(`/app/contacts/${contatoId}`);
+  // As ações da ficha moram no ⋯ do cabeçalho (fidelidade ao protótipo).
+  await page.getByTestId("ficha-mais-acoes").click({ timeout: 20_000 });
   await expect(page.getByTestId("marcar-pessoal")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("marcar-pessoal").click();
   const dialogo = page.getByRole("alertdialog");
   await expect(dialogo.getByText("Marcar este contato como pessoal?")).toBeVisible();
   await dialogo.getByRole("button", { name: "Marcar como pessoal" }).click();
-  // Marcado: o botão virou desmarcar.
+  // Marcado: o item virou desmarcar.
+  await expect(page.getByText("Pessoal", { exact: true }).first()).toBeVisible({ timeout: 20_000 });
+  await page.getByTestId("ficha-mais-acoes").click();
   await expect(page.getByTestId("desmarcar-pessoal")).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press("Escape");
 
   // Segunda régua (API): padrão não lista; ?pessoais=true lista.
   const padrao = await page.request.get("/api/v1/contacts?limit=100");
@@ -101,9 +106,12 @@ test("marcar some da lista, Pessoais acha com selo, desmarcar volta sem selo", a
   // Desmarca PELA TELA, na ficha.
   await page.getByText(NOME).first().click();
   await page.waitForURL(/\/app\/contacts\//, { timeout: 20_000 });
+  await page.getByTestId("ficha-mais-acoes").click({ timeout: 20_000 });
   await expect(page.getByTestId("desmarcar-pessoal")).toBeVisible({ timeout: 20_000 });
   await page.getByTestId("desmarcar-pessoal").click();
+  await page.getByTestId("ficha-mais-acoes").click();
   await expect(page.getByTestId("marcar-pessoal")).toBeVisible({ timeout: 20_000 });
+  await page.keyboard.press("Escape");
 
   // Volta à lista, sem selo e com o mesmo nome (nada apagado).
   await page.goto("/app/contacts");

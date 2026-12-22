@@ -3,7 +3,18 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useT } from "@/hooks/i18n/useT";
-import { Plus, DotsThree, MagnifyingGlass, UploadSimple, UsersThree, ArrowsClockwise, Tag } from "@/lib/ui/icons";
+import {
+  Plus,
+  DotsThree,
+  MagnifyingGlass,
+  UploadSimple,
+  UsersThree,
+  ArrowsClockwise,
+  Tag,
+  CaretDown,
+  DownloadSimple,
+} from "@/lib/ui/icons";
+import { useContactDuplicates } from "@/hooks/contacts/useContactDuplicates";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -61,6 +72,9 @@ const PAGE_SIZE_OPTIONS = [25, 50, 100] as const;
 
 export function ContactsListClient() {
   const t = useT();
+  // O número do "Duplicados (N)" do protótipo: os grupos que a varredura acha.
+  const duplicados = useContactDuplicates(true);
+  const nDuplicados = duplicados.data?.data.length;
   const orgAtiva = useActiveOrg();
   const clientesLigado = orgAtiva?.cliente_pela_agenda === true;
   const [searchInput, setSearchInput] = useState("");
@@ -237,11 +251,12 @@ export function ContactsListClient() {
   }, [selecao.selecionados, t]);
 
   return (
-    <div className="space-y-4 md:p-6">
+    <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Contatos")}</h1>
-          <p className="text-sm text-muted-foreground">
+          {/* O subtítulo da versão final do protótipo (`completo-nucleo.js`). */}
+          <p className="mt-1 text-base text-text-muted">
             {t("Customer 360 — busque, filtre e gerencie contatos.")}
           </p>
         </div>
@@ -263,9 +278,15 @@ export function ContactsListClient() {
             descobre olhando a lista, e a barra lateral não precisa crescer para
             um trabalho que se faz de vez em quando.
           */}
-          <Button variant="outline" onClick={() => setDuplicadosOpen(true)}>
+          <Button variant="outline" data-testid="duplicados-abrir" onClick={() => setDuplicadosOpen(true)}>
             <UsersThree size={16} weight="bold" aria-hidden />
             <span>{t("Duplicados")}</span>
+            {/* `chip__count` do protótipo: os grupos que a varredura acha. */}
+            {typeof nDuplicados === "number" && nDuplicados > 0 && (
+              <span className="rounded-full bg-surface-2 px-1.5 text-xs font-semibold text-text-muted tabular-nums">
+                {nDuplicados}
+              </span>
+            )}
           </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadSimple size={16} weight="bold" aria-hidden />
@@ -282,14 +303,6 @@ export function ContactsListClient() {
             <ArrowsClockwise size={16} weight="bold" aria-hidden />
             <span>{t("Sincronizar agenda")}</span>
           </Button>
-          {/* #5296 (saída 3): a etiqueta que a pessoa já organizou no
-              aplicativo WhatsApp Business entra pelo mesmo lugar que as outras
-              portas de "trazer base de fora". O diálogo só aparece com canal
-              que declara a capability — a tela não pergunta provider. */}
-          <Button variant="outline" onClick={() => setImportEtiquetasOpen(true)}>
-            <Tag size={16} weight="bold" aria-hidden />
-            <span>{t("Importar etiquetas do WhatsApp")}</span>
-          </Button>
           {/*
             A porta de VOLTA do mesmo dado: importar sem exportar deixava o CRM
             como saída única (SSH + psql), e o celular nem importa CSV — importa
@@ -297,26 +310,53 @@ export function ContactsListClient() {
             diferentes para dois destinos diferentes, e um botão por formato
             dobraria a largura do header numa tela de 390px.
           */}
-          {podeExportar && (
-            <DropdownMenu>
-              {/* 2ª passada do visual: o "⋯" do protótipo, logo antes de
-                  "Novo contato". O nome do botão continua "Exportar" (rótulo
-                  acessível e dica), e o menu é o mesmo. */}
-              <DropdownMenuTrigger asChild>
-                <Button variant="ghost" size="icon" aria-label={t("Exportar")} title={t("Exportar")}>
-                  <DotsThree size={20} weight="bold" aria-hidden />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                <DropdownMenuItem onClick={() => exportar("csv")}>
-                  {t("Exportar CSV")}
-                </DropdownMenuItem>
-                <DropdownMenuItem onClick={() => exportar("vcf")}>
-                  {t("Exportar vCard")}
-                </DropdownMenuItem>
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+          {/* Fidelidade: o "⋯" do protótipo, logo antes de "Novo contato". Moram
+              nele Exportar (CSV/vCard), Importar etiquetas do WhatsApp (#5296)
+              e o filtro de Origem, que o protótipo não mostra na barra. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("Mais ações de contatos")}
+                title={t("Mais ações de contatos")}
+                data-testid="contatos-mais-acoes"
+              >
+                <DotsThree size={20} weight="bold" aria-hidden />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {podeExportar && (
+                <>
+                  <DropdownMenuItem onClick={() => exportar("csv")}>
+                    <DownloadSimple size={16} aria-hidden />
+                    {t("Exportar CSV")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => exportar("vcf")}>
+                    <DownloadSimple size={16} aria-hidden />
+                    {t("Exportar vCard")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem onClick={() => setImportEtiquetasOpen(true)}>
+                <Tag size={16} aria-hidden />
+                {t("Importar etiquetas do WhatsApp")}
+              </DropdownMenuItem>
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>{t("Origem")}</DropdownMenuLabel>
+              <DropdownMenuRadioGroup
+                value={source ?? ""}
+                onValueChange={(v) => setSource((v || undefined) as typeof source)}
+              >
+                {SOURCE_OPTIONS.map((s) => (
+                  <DropdownMenuRadioItem key={s.label} value={s.value ?? ""}>
+                    {t(s.label)}
+                  </DropdownMenuRadioItem>
+                ))}
+              </DropdownMenuRadioGroup>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button onClick={() => setCreateOpen(true)}>
             <Plus size={16} weight="bold" aria-hidden />
             <span>{t("Novo contato")}</span>
@@ -354,6 +394,7 @@ export function ContactsListClient() {
                 : tags.length === 1
                   ? `${t("Tag")}: ${tags[0]}`
                   : `${t("Tag")}: ${tags[0]} +${tags.length - 1}`}
+              <CaretDown size={14} aria-hidden className="ml-1" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -368,21 +409,6 @@ export function ContactsListClient() {
             >
               {t("Todas")}
             </DropdownMenuItem>
-            {/* O E/OU so aparece com DUAS etiquetas: com uma so o parametro nao
-                muda o resultado, e um controle que nao muda nada e pior do que
-                nenhum. */}
-            {tags.length > 1 && (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuRadioGroup
-                  value={tagMode === "ou" ? "ou" : "e"}
-                  onValueChange={(modo) => setTagMode(modo === "ou" ? "ou" : undefined)}
-                >
-                  <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
-                  <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
-                </DropdownMenuRadioGroup>
-              </>
-            )}
             <DropdownMenuSeparator />
             {/* `DropdownMenuCheckboxItem` marca e NAO fecha o menu — e o
                 `onSelect` com `preventDefault` trava esse comportamento, porque
@@ -401,7 +427,7 @@ export function ContactsListClient() {
                   setOpcoesDaSelecao(proximas.length > 0 ? tagsDosContatos : []);
                   // O modo so faz sentido com DUAS: com uma so ele nao muda o
                   // resultado, e o `&modo=ou` na URL seria ruido.
-                  setTagMode(proximas.length > 1 ? tagMode : undefined);
+                  // O "Combinar" fica à vista (protótipo): a escolha dele se mantém.
                 }}
                 onSelect={(e) => e.preventDefault()}
               >
@@ -412,38 +438,44 @@ export function ContactsListClient() {
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {/* "Combinar" do protótipo, sempre à vista: E/OU entre as etiquetas. */}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="outline" size="sm" ativo={!!source}>
-              {t(SOURCE_OPTIONS.find((s) => s.value === source)?.label ?? "Origem")}
+            <Button variant="outline" size="sm" aria-label={t("Combinar etiquetas")}>
+              {tagMode === "ou" ? t("Qualquer uma (OU)") : t("Todas (E)")}
+              <CaretDown size={14} aria-hidden className="ml-1" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
-            {SOURCE_OPTIONS.map((s) => (
-              <DropdownMenuItem key={s.label} onClick={() => setSource(s.value)}>
-                {t(s.label)}
-              </DropdownMenuItem>
-            ))}
+            <DropdownMenuRadioGroup
+              value={tagMode === "ou" ? "ou" : "e"}
+              onValueChange={(modo) => setTagMode(modo === "ou" ? "ou" : undefined)}
+            >
+              <DropdownMenuRadioItem value="e">{t("Todas (E)")}</DropdownMenuRadioItem>
+              <DropdownMenuRadioItem value="ou">{t("Qualquer uma (OU)")}</DropdownMenuRadioItem>
+            </DropdownMenuRadioGroup>
           </DropdownMenuContent>
         </DropdownMenu>
 
         {/* Só pessoais: o filtro que acha quem saiu da operação — e a porta do
             desmarcar em lote mental (abre a ficha e desmarca um a um). O
             `data-testid` é contrato do e2e da spec. */}
-        <Button
-          variant="outline"
-          size="sm"
-          data-testid="filtro-pessoais"
-          aria-pressed={soPessoais}
-          onClick={() => setSoPessoais((v) => !v)}
-        >
+        <label className="inline-flex min-h-9 cursor-pointer items-center gap-2 px-1 text-sm text-text">
+          <input
+            type="checkbox"
+            data-testid="filtro-pessoais"
+            checked={soPessoais}
+            onChange={(e) => setSoPessoais(e.target.checked)}
+            className="h-4 w-4 accent-accent"
+          />
           {t("Pessoais")}
-        </Button>
+        </label>
 
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" size="sm">
               {limit} {t("por página")}
+              <CaretDown size={14} aria-hidden className="ml-1" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -457,7 +489,8 @@ export function ContactsListClient() {
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {(search || tags.length > 0 || source || soPessoais) && (
+        {/* Sempre à vista, no fim da linha, como no protótipo. */}
+        {(
           <Button
             variant="ghost"
             size="sm"

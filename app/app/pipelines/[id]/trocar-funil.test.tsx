@@ -37,6 +37,8 @@ const push = vi.fn();
 // #5469: a página do funil abre o `CoresDosCanaisProvider`, que lê a lista de
 // números por react-query. Este teste não monta QueryClient nem mede a cor do
 // número: o provider vira passagem, e o rótulo do canal some do card.
+// O "Configurar" do cabeçalho (protótipo) é da casca e lê a sessão; aqui não importa.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/hooks/channels/useCoresDosCanais", () => ({
   CoresDosCanaisProvider: ({ children }: { children?: unknown }) => children,
   useCoresDosCanais: () => null,
@@ -151,7 +153,7 @@ beforeEach(() => {
 });
 
 describe("troca rápida de funil", () => {
-  it("com um funil só, mostra o h1 e nenhum seletor", () => {
+  it("com um funil só, o h1 é \"Funil de vendas\", o funil vem embaixo e não há seletor", () => {
     render(
       <PipelinePageClient
         pipelineId="p-1"
@@ -163,11 +165,12 @@ describe("troca rápida de funil", () => {
       />,
     );
 
-    expect(screen.getByRole("heading", { name: "Vendas" })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: "Funil de vendas" })).toBeTruthy();
+    expect(screen.getByTestId("nome-do-funil").textContent).toBe("Vendas");
     expect(screen.queryByRole("combobox")).toBeNull();
   });
 
-  it("com vários funis, o título vira seletor com os funis vivos", async () => {
+  it("com vários funis, o subtítulo vira seletor com os funis vivos", async () => {
     render(
       <PipelinePageClient
         pipelineId="p-1"
@@ -179,8 +182,8 @@ describe("troca rápida de funil", () => {
       />,
     );
 
-    // O h1 continua existindo para leitor de tela, escondido do olho.
-    expect(screen.getByRole("heading", { name: "Vendas" })).toBeTruthy();
+    // Fidelidade ao protótipo: o h1 é fixo, o funil é o subtítulo.
+    expect(screen.getByRole("heading", { name: "Funil de vendas" })).toBeTruthy();
 
     const seletor = screen.getByRole("combobox", { name: "Trocar de funil: Vendas" });
     await userEvent.click(seletor);
@@ -253,11 +256,11 @@ describe("a terceira aba do funil (Lista)", () => {
       />,
     );
 
-  it("as três visões convivem no interruptor, e o Quadro continua sendo o padrão", () => {
+  it("Quadro e Lista convivem no interruptor, o Calendário é link da página própria e o Quadro continua sendo o padrão", () => {
     montar();
 
     expect(screen.getByTestId("visao-quadro").getAttribute("aria-pressed")).toBe("true");
-    expect(screen.getByTestId("visao-calendario").getAttribute("aria-pressed")).toBe("false");
+    expect(screen.getByTestId("visao-calendario").getAttribute("href")).toMatch(/\/calendario$/);
     expect(screen.getByTestId("visao-lista").getAttribute("aria-pressed")).toBe("false");
     // O quadro é o padrão: a aba nova não sequestra a tela de quem só move card.
     expect(screen.queryByTestId("lista-do-funil")).toBeNull();
@@ -272,7 +275,7 @@ describe("a terceira aba do funil (Lista)", () => {
     expect(screen.getByTestId("lista-do-funil")).toBeTruthy();
     // A página 1 é o que a lista pede ao montar; sem `?page=` a lista não é
     // paginada — é o quadro com outra cara.
-    expect(useLeadsPaginados).toHaveBeenLastCalledWith("p-1", 1, {});
+    expect(useLeadsPaginados).toHaveBeenLastCalledWith("p-1", 1, { status: "open" }); // Status começa em "Abertos" (protótipo)
     expect(screen.getByText("Negócio A")).toBeTruthy();
     expect(screen.getByText("Negócio B")).toBeTruthy();
   });
@@ -283,7 +286,7 @@ describe("a terceira aba do funil (Lista)", () => {
     await userEvent.click(screen.getByTestId("visao-lista"));
     await userEvent.click(screen.getByRole("button", { name: "Próxima" }));
 
-    expect(useLeadsPaginados).toHaveBeenLastCalledWith("p-1", 2, {});
+    expect(useLeadsPaginados).toHaveBeenLastCalledWith("p-1", 2, { status: "open" });
   });
 
   it("⭐ a tela diz a página ATUAL, e não promete um total exato", async () => {
@@ -381,7 +384,7 @@ describe("porta de volta para a lista (#5769)", () => {
     expect(screen.queryByTestId("ir-para-todos-os-funis")).toBeNull();
   });
 
-  it("com vários funis, o seletor já é a saída e o link não aparece", () => {
+  it("com vários funis, o \"Funis\" da barra continua (como no protótipo)", () => {
     render(
       <PipelinePageClient
         pipelineId="p-1"
@@ -393,6 +396,8 @@ describe("porta de volta para a lista (#5769)", () => {
       />,
     );
 
-    expect(screen.queryByTestId("ir-para-todos-os-funis")).toBeNull();
+    expect(screen.getByTestId("ir-para-todos-os-funis").getAttribute("href")).toBe(
+      "/app/kanban?lista=1",
+    );
   });
 });

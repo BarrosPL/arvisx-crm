@@ -80,6 +80,8 @@ vi.mock("@/components/kanban/KanbanBoard", () => ({
   },
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
+// O "Configurar" do cabeçalho (protótipo) é da casca e lê a sessão; aqui não importa.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 
 const FUNIL_LEVE = {
   id: "p-1",
@@ -133,7 +135,7 @@ describe("a página de um funil arquivado (#1298, item 1)", () => {
   it("não oferece criar negócio nem as abas que escrevem (Lista e Calendário)", async () => {
     await montarPagina();
 
-    expect(screen.queryByRole("button", { name: /Novo negócio/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Novo lead/ })).toBeNull();
     expect(screen.queryByTestId("visao-quadro")).toBeNull();
     expect(screen.queryByTestId("visao-lista")).toBeNull();
     expect(screen.queryByTestId("visao-calendario")).toBeNull();
@@ -159,7 +161,7 @@ describe("a página de um funil arquivado (#1298, item 1)", () => {
     await montarPagina();
 
     expect(screen.getByTestId("funil-arquivado-aviso")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Novo negócio/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Novo lead/ })).toBeNull();
     expect(screen.queryByTestId("visao-lista")).toBeNull();
   });
 
@@ -168,7 +170,7 @@ describe("a página de um funil arquivado (#1298, item 1)", () => {
     await montarPagina();
 
     expect(screen.queryByTestId("funil-arquivado-aviso")).toBeNull();
-    expect(screen.getByRole("button", { name: /Novo negócio/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Novo lead/ })).toBeTruthy();
     expect(screen.getByTestId("visao-quadro")).toBeTruthy();
     expect(visto.somenteLeitura).toBe(false);
     expect(visto.podeRenomearEtapa).toBe(true);

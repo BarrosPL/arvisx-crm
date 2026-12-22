@@ -335,7 +335,7 @@ Diferente do protótipo, de propósito:
 - **O resumo do funil (`.funnel-sum`) não entrou.** "R$ em aberto · N negócios", "ganho no mês" e "com próximo passo atrasado" não existem no app hoje; pôr os três números seria informação nova, não reorganização.
 - **O dossiê continua gaveta**, com a página do negócio (`Expandir`) como hoje. Os botões "Marcar como perdido" e "Ganho" no alto do dossiê do protótipo não entraram: essas ações continuam no menu do card, sem porta nova.
 - A barra de filtros continua com os controles de hoje (Responsável, Tag, Status, Motivo, Apenas atrasados, Limpar filtros). Os atalhos "Meus", "Atrasados", "Com IA" e "Mais filtros" do protótipo seriam controles novos.
-- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje.
+- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje. → resolvido na fidelidade (22/12, frente funil-calendario).
 
 Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quadro, CRM › Funil - Card, CRM › Funil - Novo negócio, CRM › Funil - Lote, CRM › Funil - Lista, CRM › Funil - Calendário, CRM › Dossiê do negócio, CRM › Negócio (link).
 
@@ -429,13 +429,46 @@ O que mudou para ficar igual ao protótipo: o segmento do cabeçalho tem só Qua
 
 Ficou diferente, de propósito:
 
-- **Título "Funil de vendas" com o funil embaixo.** O título continua sendo o nome do funil (o seletor "Trocar de funil"): um título fixo "Funil de vendas" seria falso num funil de pós-venda, suporte ou recompra. O resumo `.funnel-sum` segue fora (sem dado).
-- **"Selecionar", "Meus", "Atrasados" (com contagem), "Com IA" e "Mais filtros".** Não existem no app: a seleção é pela caixa de cada cartão (e Ctrl/Shift+clique), e os outros seriam atalhos novos. "Apenas atrasados" ocupa o lugar do chip "Atrasados", sem contagem. O "⋯ Importar planilha" do protótipo continua na lista de Funis.
-- **Cor na coluna** fica logo depois de Compacta, como no protótipo; "Limpar filtros" só aparece com filtro ligado.
-- **Link "Funis" só com um funil.** Com vários, o seletor do título já é a saída (regra do #5769, com teste).
-- **Cartão sem avatar de iniciais.** O cartão mostra a foto do contato quando ela existe; sem foto, nada (o disco de iniciais do rodapé é o do responsável). O título do cartão é o do negócio (que segue o nome do contato, PR #90), não o nome do contato em cima do título.
+- **Título "Funil de vendas" com o funil embaixo.** O título continua sendo o nome do funil (o seletor "Trocar de funil"): um título fixo "Funil de vendas" seria falso num funil de pós-venda, suporte ou recompra. O resumo `.funnel-sum` segue fora (sem dado). → resolvido na fidelidade (título é "Funil de vendas", o funil (seletor/link) é o subtítulo; resumo `.funnel-sum` calculado dos negócios).
+- **"Selecionar", "Meus", "Atrasados" (com contagem), "Com IA" e "Mais filtros".** Não existem no app: a seleção é pela caixa de cada cartão (e Ctrl/Shift+clique), e os outros seriam atalhos novos. "Apenas atrasados" ocupa o lugar do chip "Atrasados", sem contagem. O "⋯ Importar planilha" do protótipo continua na lista de Funis. → resolvido na fidelidade (os quatro chips e o "Selecionar" (modo de seleção) existem; motivo/categoria da perda foram para "Mais filtros"; "⋯ Importar planilha" na barra).
+- **Cor na coluna** fica logo depois de Compacta, como no protótipo; "Limpar filtros" só aparece com filtro ligado. → resolvido na fidelidade ("Limpar filtros" sempre à vista).
+- **Link "Funis" só com um funil.** Com vários, o seletor do título já é a saída (regra do #5769, com teste). → resolvido na fidelidade ("Funis" sempre na barra (agent+)).
+- **Cartão sem avatar de iniciais.** O cartão mostra a foto do contato quando ela existe; sem foto, nada (o disco de iniciais do rodapé é o do responsável). O título do cartão é o do negócio (que segue o nome do contato, PR #90), não o nome do contato em cima do título. → resolvido na fidelidade (avatar (foto ou iniciais na cor do contato, anel se IA), nome do contato em destaque e o título do negócio embaixo).
 - **Gaveta: título é o do negócio**, e não "Negócio"; não há o bloco "Próximo passo / Feito", nem os botões grandes Conversar / Marcar / Proposta, nem Editar / Responsável / Outro funil no topo: essas ações continuam no menu do cartão, na conversa e nas propostas do dossiê. O histórico é a seção "Linha do tempo" recolhível.
-- **Calendário** segue sem o título próprio "Funil — calendário" (é uma visão da mesma página).
+- **Calendário** segue sem o título próprio "Funil — calendário" (é uma visão da mesma página). → resolvido na fidelidade (página própria `/app/pipelines/:id/calendario` com "‹ Quadro", título, subtítulo, "Fechamento previsto" como campo padrão e o aviso "Funil sem campo de data?").
+
+#### Desvios da rodada de fidelidade (frente funil-contatos, 21/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Motivo e Categoria da perda na barra (só com Perdidos) | Dentro do chip "Mais filtros"; escolher um leva o status para Perdidos |
+| "Importar etiquetas do WhatsApp" e o filtro "Origem" na barra de Contatos | No "⋯" do cabeçalho de Contatos (o protótipo não tem lugar para eles) |
+| "⋯ Importar planilha" do funil | Leva à lista de Funis, onde a importação escolhe o funil |
+| Cartão: empresa na linha de identidade | Segue na linha de baixo, depois do título do negócio |
+| Cartão: chip do canal, prévia da última mensagem, telefone/e-mail, responsável, fechamento previsto e tempo na etapa | Na gaveta e na página do lead (Conversa, Contato, Dados do negócio); o cartão mostra "N tarefas abertas · N arquivo · sem ler" e o próximo passo (tarefa aberta mais próxima, ou a sugestão da IA) com o botão Mover |
+| Cartão: "+" de registrar venda na face | Item "Registrar venda" no "⋯" do cartão |
+| Total da coluna com centavos e "· ponderado" na mesma linha | Sem centavos; o ponderado numa linha menor embaixo |
+| Filtro Status começava em "Todos" | Começa em "Abertos"; "Todos" vai na URL (`?status=all`) |
+| Gaveta do lead: anotações, atalhos, classificação comercial, conversa, contato, números, dados do negócio, vendas, tarefas e propostas empilhados | Gaveta igual ao `dealBody` do protótipo (contato e "desde", valor, etapas, próximo passo com Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil/Dossiê completo/⋯, telefone e Chance, sugestão da IA, Histórico, Perdido/Ganho); as outras seções ficam inteiras no "Dossiê completo" (`/app/leads/:id/pagina`) |
+| Gaveta: título do negócio no cabeçalho e "Dossiê completo" ao lado | Cabeçalho "Lead" com lápis (Editar) e fechar; "Dossiê completo" na fileira de ações |
+| Gaveta: "Registrar venda" e "Retomar como novo" | No "⋯" da gaveta ("Retomar como novo" só para negócio encerrado); "Campos obrigatórios" do protótipo é a janela que abre sozinha ao mover sem os campos, não um item de menu |
+| Cartão compacto com dono, tempo e faixa da IA | Como o `.deal--compact`: nome, linha de baixo e valor |
+| Cartão: bloco com os nomes dos arquivos | "N arquivos" no corpo do cartão (abre o anexo mais recente); a lista inteira fica nos campos do dossiê |
+| "⋯" do cartão sem "Abrir dossiê" e "Abrir conversa" | Os dois entram (protótipo); "Mover para…" continua no "⋯" além do botão Mover, por ser o caminho do teclado/celular |
+| Dossiê do lead: as seções em duas colunas | Uma coluna só, na ordem do protótipo (Conversa, números, Contato, Dados, Vendas, Classificação, Tarefas, Linha do tempo, Propostas); as anotações do cliente (#5713) seguem no topo do cartão. A barra de etapas virou o seletor "Etapa do funil"; "dias na etapa" fica no cartão do quadro |
+| Ficha do contato com abas (Visão geral, Linha do tempo, Diagnóstico, LGPD) | Sem abas: Linha do tempo e Diagnóstico viram cartões na coluna da esquerda; LGPD (acessos externos, recusa de ofertas, anonimizar) e "Foto do contato" (trocar/remover imagem) vão para o fim da coluna da direita. Textos "na aba LGPD" viraram "na seção LGPD" |
+| Barra da ficha com 7 a 10 botões (Desbloquear, Pessoal, Sempre humano, Sem interesse, Juntar, Agenda do celular) | Cabeçalho como o protótipo: Conversar (abre ou inicia a conversa, com o seletor de canal), Chamar, Editar e ⋯; o resto mora no ⋯ com os mesmos gates e as mesmas confirmações |
+| Cartão: faixa do agente sempre reservada | Só aparece quando há o que mostrar (proposta, reativação, esfriando, chance), como o `.deal__ai` |
+| Contatos: subtítulo "N pessoas · N novas", "Etiquetas: todas", "Duplicados (N)" | Voltou à versão final do protótipo (`completo-nucleo.js`): "Customer 360 — …", "Tag: todas", "Duplicados" com o número num selo; telefone escrito "+55 41 99812-4471" (`telefoneLegivel`); setas de ordenar só na coluna ordenada ou no hover |
+| Diálogo de criação "Novo negócio" | "Novo lead", "Criar lead", "Lead criado" (decisão do coordenador, protótipo vence); o botão do painel da Inbox também diz "Novo lead" |
+| Ações por funil na lista de Funis | Renomear, tornar padrão, funil de clientes e arquivar foram para o ⋯ de cada linha, como o protótipo (confirmado pelo dono em 22/12) |
+| "N leads abertos" na lista de Funis | Leitura nova: contagem embutida do PostgREST pela FK `crm_leads_pipeline_id_fkey`, uma consulta só; falhou, a linha sai sem o número |
+| Bolinha da cor da etapa na coluna | Só aparece com "Cor na coluna" ligada, como o protótipo (decisão do dono em 22/12) |
+| Meta de vendas | Os dois números lado a lado: o do indicador escolhido é obrigatório e o outro é opcional; preenchido e mudado, grava a meta do outro indicador no mesmo salvar. Tabela "Metas deste mês" lista o que o mês já tem. Os textos de explicação fora do protótipo saíram da tela |
+| Conversões | Segunda fileira de abas dentro de Configuração (Meta, Google Ads, Quem chegou pelo site, Pendências, `?sub=`); a volta da autorização do Google abre a aba Google. "Deduzir a origem pelo horário" continua em Links rastreáveis |
+| Lista do funil (`?visao=lista`) | Colunas do protótipo (Lead com foto e nome do contato, Etapa, Valor, Próximo passo, Responsável). A descrição e o fechamento previsto (#5825) ficaram embaixo do lead e do valor, e a última atividade embaixo do responsável. A rota `/api/v1/pipelines/:id/leads` passou a anexar contato e tarefas da página com os mesmos anexadores do quadro: duas consultas por página |
+
+Progresso (21/12, 17h40): celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos). Pendentes no desktop: gaveta e página do lead (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Perdido/Ganho), ficha do contato sem abas, coluna do nome/telefone/etiqueta em Contatos, conferência foto a foto de Lista, Calendário, Funis, Configurar etapas, arquivado, duplicados, Empresas/Pessoas.
 
 ### Etapa 4 — Contatos (38 funções)
 
@@ -494,10 +527,10 @@ O que mudou: a barra de filtros perdeu a moldura, a busca ficou com 360px, lupa 
 
 Ficou diferente, de propósito:
 
-- **"Tags" e "Tag: todas" em vez de "Etiquetas".** A lição de Contatos do curso (`content/ajuda-curso/licoes/textos/contatos.json`) cita os dois textos e clica no botão "Tag: todas"; trocar pede atualizar o curso junto (pedido registrado).
-- **Linha: lápis e lixeira continuam à vista** em vez do "⋯" (Editar / Excluir). O curso e o e2e `contatos-em-cartao-no-celular` clicam nesses botões direto.
-- **"Pessoais" continua botão-interruptor**, não caixa de seleção (o curso descreve "ligado, ele fica colorido"). "Origem" e "Importar etiquetas do WhatsApp" seguem na tela (o protótipo não tem lugar para eles; continuam ao lado dos vizinhos de hoje).
-- **Duplicados sem contagem** e subtítulo sem "N pessoas · N novas" (sem dado).
+- **"Tags" e "Tag: todas" em vez de "Etiquetas".** A lição de Contatos do curso (`content/ajuda-curso/licoes/textos/contatos.json`) cita os dois textos e clica no botão "Tag: todas"; trocar pede atualizar o curso junto (pedido registrado). → resolvido na fidelidade ("Etiquetas: todas", "Combinar" (E/OU) à vista e coluna "Etiquetas").
+- **Linha: lápis e lixeira continuam à vista** em vez do "⋯" (Editar / Excluir). O curso e o e2e `contatos-em-cartao-no-celular` clicam nesses botões direto. → resolvido na fidelidade (Editar/Excluir no "⋯" da linha).
+- **"Pessoais" continua botão-interruptor**, não caixa de seleção (o curso descreve "ligado, ele fica colorido"). "Origem" e "Importar etiquetas do WhatsApp" seguem na tela (o protótipo não tem lugar para eles; continuam ao lado dos vizinhos de hoje). → resolvido na fidelidade ("Pessoais" é caixa de seleção; Origem e Importar etiquetas do WhatsApp foram para o "⋯" do cabeçalho).
+- **Duplicados sem contagem** e subtítulo sem "N pessoas · N novas" (sem dado). → resolvido na fidelidade ("Duplicados (N)" e "N pessoas · N novas esta semana" contados do banco).
 - **Ficha: abas continuam** (Visão geral, Linha do tempo, Diagnóstico, LGPD): Diagnóstico e LGPD não têm lugar no protótipo. O cabeçalho continua com a foto e os botões de foto acima do nome, e as ações (Desbloquear, Pessoal, Sempre humano, Juntar, Editar, Salvar na agenda) seguem à vista em vez do "⋯": os e2e as acham pelos `data-testid` na barra. Sem o link "‹ Contatos" (a ficha tem o contrato de zero links). Origem continua dentro do cartão de Visão geral.
 
 ### Etapa 5 — Agenda (29 funções)
@@ -2468,6 +2501,41 @@ Branch `fidelidade/inbox`. As fotos são do workflow `fotos-visual`, tiradas com
 | `/app/inbox/comentarios` ↔ `#/comentarios` (1440) | em andamento | Cabeçalho, "Atualizar" e filtros estão iguais (run 50882742463). Falta conferir o cartão de comentário: o banco das fotos não tem comentários. |
 | Estados: sem conversa, vazia, carregando | não começado | — |
 | Celular (390) | aguarda protótipo mobile | O que já mudou no celular nesta rodada fica. A troca md→lg foi desfeita e espera o protótipo. |
+## Progresso da fidelidade — 21/12 (funil-contatos)
+
+Branch `fidelidade/funil-contatos`. Último run de fotos conferido: 50889719466 (antes do cartão novo). Nenhuma tela está IGUAL com foto conferida ainda.
+
+| Funil, cabeçalho/barra/chips/resumo (`/app/pipelines/:id` ↔ `#/funil`) | Em andamento: feito; falta conferir no escuro pela foto |
+| Funil, cartão | Em andamento: corpo novo (tarefas · arquivo · sem ler, próximo passo, Mover; "+" de venda no ⋯) sem foto do app conferida; testes de cartão antigos ainda a atualizar (ConversaSlot, ContatoNoCard, fechamento no cartão) |
+| Funil, total da coluna sem centavos / ponderado embaixo | Em andamento: código feito; testes de total (`total-da-coluna-respeita-a-moeda`, `previsao-respeita-a-moeda`) a atualizar |
+| Funil, Status começa em "Abertos" | Em andamento: código feito; testes de filtro a conferir |
+| Gaveta do lead (`?lead=` ↔ `#/funil/n`) | Não começado (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil) |
+| Página do lead (`/app/leads/:id` ↔ `#/funil/dossie`) | Não começado (Perdido/Ganho no cabeçalho, cartão com avatar/valor, seções) |
+| Lista (`?visao=lista`) | Não começado (conferência foto a foto) |
+| Calendário (`?visao=calendario`) | Não começado |
+| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Não começado |
+| Configurar etapas (`#/configuracoes/etapas`, `#/funil/configurar`) | Não começado |
+| Arquivado, Duplicados | Não começado |
+| Contatos (`/app/contacts` ↔ `#/contatos`) | Em andamento: quase igual; falta nome sem quebrar, telefone formatado, etiqueta com BolinhaDaEtiqueta |
+| Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Não começado (sem abas, "‹ Contatos", avatar grande, selos, Conversar/Chamar/Editar/⋯) |
+| Empresas, Pessoas e detalhes | Em andamento: sem conferir com dado |
+| Celular (390) | celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos) |
+## Progresso da fidelidade — 22/12 (funil-contatos)
+
+Branch `fidelidade/funil-contatos`, casca mesclada até `ee4f19cb1`. Fotos conferidas: runs `51058312653`, `51061022372` e `51067916354`. Empresas, Pessoas, Duplicados e Arquivado passaram para a frente funil-contatos-b em 22/12.
+
+| Funil (`/app/pipelines/:id` ↔ `#/funil`) | Quase igual: cartão sem faixa vazia, ícone Mover, filtros com seta e bolinha da etapa só com "Cor na coluna". Falta conferir a foto nova |
+| Gaveta do lead (`?lead=` ↔ `#/funil/n/d1`) | Quase igual na foto clara; o telefone legível entrou depois dela |
+| Dossiê do lead (`/app/leads/:id/pagina` ↔ `#/funil/dossie/d1`) | Estrutura igual; o subtítulo com o nome do contato e a coluna à esquerda entraram depois da foto. O corpo das seções ainda é o do app |
+| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Quase igual, claro e escuro: "N leads abertos" no ar. A faixa do Roteiro guiado depende do estado do guia |
+| Contatos (`/app/contacts` ↔ `#/contatos`) | Quase igual; nome e telefone sem quebra entraram depois da foto |
+| Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Sem abas, com a barra do protótipo; a foto não foi comparada célula por célula |
+| Meta de vendas (`/app/settings/metas` ↔ `#/funil/configurar/metas`) | Quase igual na foto clara: dois números, indicador em rádios, Descartar/Salvar no rodapé, tabela "Metas deste mês" (vazia no banco das fotos) |
+| Conversões (`/app/settings/conversoes` ↔ `#/funil/configurar/conversoes`) | Abas Meta/Google Ads/Quem chegou pelo site/Pendências feitas, falta foto. O corpo de cada cartão (Descartar/Salvar em rodapé, "Outros envios à Meta") ainda é o do app |
+| Etapas do funil (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`) | Pendente. O protótipo é outra tela: seletor de funil, lista de etapas com dias, Ganho/Perdido, "Etapa selecionada". Um rascunho do seletor quebrou 19 testes da sanfona (#4083) e da busca (#4593) e foi guardado fora do branch |
+| Lista (`?visao=lista`) | Colunas do protótipo, falta foto |
+| Calendário (`?visao=calendario` ↔ `#/funil/calendario`) | Pendente. O protótipo é uma página própria ("Funil — calendário", "Fechamento previsto" como campo padrão, Mês/Semana); o app pede campo de data personalizado |
+| Celular (390) | Aguarda o protótipo mobile |
 
 ## Progresso da fidelidade — 21/12 (casca)
 
@@ -2538,3 +2606,23 @@ Pendências com outras frentes:
 
 - Título do diálogo "Novo lead" (`NewLeadDialog`): com a funil-contatos.
 - Interruptor desligado: a casca resolveu na e099d7943, mesclada aqui.
+## Progresso da fidelidade — 22/12 (funil-calendario)
+
+Branch `fidelidade/funil-calendario` (a partir de `fidelidade/funil-contatos` 34891bac1, com `fidelidade/casca` mesclada). Fotos do app: runs `51074906269`, `51076891318` e `51078637337` (`fotos-visual`, filtro `tests/fotos/rotas-funil-calendario.txt`), comparadas com `#/funil/calendario` na paleta "Cinza claro", claro e escuro, 1440.
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| Funil — calendário (`/app/pipelines/:id/calendario` ↔ `#/funil/calendario`) | IGUAL na foto clara e escura do run 51078637337: "‹ Quadro" (botão fantasma de 32px), título e subtítulo, "Configurar", barra com "Fechamento previsto" / "Sem intervalo" / Mês·Semana à esquerda e setas de 32px com "Dezembro de 2026" à direita, grade de semanas inteiras com dias do mês vizinho em cinza, hoje no círculo da ação principal, lead na etiqueta verde com "nome · valor curto", "+N mais", aviso "Funil sem campo de data?". Posições medidas iguais (24px entre blocos). O rótulo do período é `<b>` na fonte do texto, como o protótipo. A largura do seletor "Sem intervalo" depende das opções (o `<select>` do protótipo mede a opção mais longa) |
+| Entrada pelo quadro (botão "Calendário" da barra) | Vira link para a página, levando os filtros da URL (sem `?lead=`). `?visao=calendario` antigo redireciona para a página com os mesmos filtros |
+| Semana | Sem desenho próprio no protótipo (os botões são estáticos): mesma grade com uma linha alta e todos os leads do dia |
+| Celular (390) | Aguarda o protótipo mobile |
+
+Função mantida e lugar novo:
+
+| Antes | Agora |
+|---|---|
+| Calendário como visão `?visao=calendario` dentro do quadro | Página própria `/app/pipelines/:id/calendario`; o endereço antigo redireciona |
+| Só campos de data personalizados ("Este funil não tem campo de data…" sem eles) | "Fechamento previsto" (`expected_close_date`) é o campo padrão; os campos de data personalizados seguem na mesma lista, e o campo final ainda monta o intervalo |
+| Três leads por dia e "+N mais" em texto | Dois por dia (como o protótipo); "+N mais" abre a semana daquele dia, que mostra todos |
+| Filtros da barra do quadro valendo no calendário | Continuam valendo: chegam pela URL e voltam pelo "‹ Quadro" (a página não tem a barra, como o protótipo) |
+| Funil arquivado: calendário escondido | A página volta ao quadro em leitura |

@@ -228,16 +228,13 @@ describe("menu do card — Excluir", () => {
     ).toBeTruthy();
   });
 
-  it("o botão do menu não depende de hover: no toque ele fica visível", () => {
+  it("o botão do menu fica sempre à vista (o \"⋯\" do cartão no protótipo)", () => {
     renderMenu();
     const botao = screen.getByRole("button", { name: "Ações do negócio" });
-    // Mesmo padrão de `components/inbox/MessageBubble.tsx`: visível por padrão,
-    // escondido até o hover só onde existe hover.
-    expect(botao.className).toContain("[@media(hover:hover)]:opacity-0");
-    expect(botao.className).toContain("[@media(hover:hover)]:group-hover:opacity-100");
-    expect(botao.className.split(/\s+/)).not.toContain("opacity-0");
-    // No desktop quem navega por teclado tabula até aqui: sem isto o foco
-    // pousa num botão invisível, que só aparece depois que o menu abre.
-    expect(botao.className).toContain("focus-visible:opacity-100");
+    // Fidelidade ao protótipo: o "⋯" aparece no cartão sem hover, no toque e
+    // no mouse. Nada de opacidade que esconda o botão do teclado.
+    const classes = botao.className.split(/\s+/);
+    expect(classes).not.toContain("opacity-0");
+    expect(botao.className).not.toContain("[@media(hover:hover)]:opacity-0");
   });
 });

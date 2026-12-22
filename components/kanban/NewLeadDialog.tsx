@@ -399,7 +399,7 @@ export function NewLeadDialog({
           ) : undefined,
         });
       }
-      toast.success(t("Negócio criado"));
+      toast.success(t("Lead criado"));
       onCreated?.();
       form.reset({
         title: "",
@@ -465,9 +465,10 @@ export function NewLeadDialog({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{t("Novo negócio")}</DialogTitle>
+          {/* Fidelidade (protótipo `negocio-novo`): "Novo lead", "Criar lead", "Lead criado". */}
+          <DialogTitle>{t("Novo lead")}</DialogTitle>
           <DialogDescription>
-            {t("Abra um negócio para um contato neste funil.")}
+            {t("Abra um lead para um contato neste funil.")}
           </DialogDescription>
         </DialogHeader>
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -694,7 +695,7 @@ export function NewLeadDialog({
               {t("Salvar e iniciar conversa")}
             </Button>
             <Button type="submit" disabled={create.isPending || !stageId}>
-              {create.isPending ? t("Criando…") : t("Criar negócio")}
+              {create.isPending ? t("Criando…") : t("Criar lead")}
             </Button>
           </DialogFooter>
         </form>

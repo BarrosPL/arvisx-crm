@@ -29,6 +29,9 @@ vi.mock("@/components/contacts/EditContactDialog", () => ({ EditContactDialog: (
 vi.mock("@/components/contacts/NewContactDialog", () => ({ NewContactDialog: () => null }));
 vi.mock("@/components/contacts/ImportContactsDialog", () => ({ ImportContactsDialog: () => null }));
 vi.mock("@/components/contacts/MergeDialog", () => ({ MergeDialog: () => null }));
+vi.mock("@/hooks/contacts/useContactDuplicates", () => ({
+  useContactDuplicates: () => ({ data: undefined }),
+}));
 
 const CONTATO = {
   id: "c-1",
@@ -132,13 +135,17 @@ it("can combine mutually exclusive contact tags and switch from AND to OR", asyn
   expect(screen.queryByText("Rui Lima")).toBeNull();
   await user.click(screen.getByRole("menuitemcheckbox", { name: "green" }));
   expect(screen.queryByText("Joana Prado")).toBeNull();
+  // Fidelidade: o "Combinar" (E/OU) fica à vista, fora do menu das etiquetas.
+  await user.keyboard("{Escape}");
+  await user.click(screen.getByRole("button", { name: "Combinar etiquetas" }));
   await user.click(screen.getByRole("menuitemradio", { name: "Qualquer uma (OU)" }));
   expect(screen.getByText("Joana Prado")).toBeInTheDocument();
   expect(screen.getByText("Rui Lima")).toBeInTheDocument();
 
   await user.click(screen.getByRole("button", { name: "Limpar filtros" }));
-  await user.click(screen.getByRole("button", { name: "Todas as origens" }));
-  await user.click(screen.getByRole("menuitem", { name: "Manual" }));
+  // A Origem mora no "⋯" do cabeçalho (fidelidade ao protótipo).
+  await user.click(screen.getByRole("button", { name: "Mais ações de contatos" }));
+  await user.click(screen.getByRole("menuitemradio", { name: "Manual" }));
   await user.click(screen.getByRole("button", { name: "Tag: todas" }));
   expect(screen.queryByRole("menuitemcheckbox", { name: "green" })).toBeNull();
 });

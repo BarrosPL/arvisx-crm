@@ -21,6 +21,7 @@ import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
 import type { Lead } from "@/lib/types/leads";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
 
+import { FotoDoContato } from "./FotoDoContato";
 import { LeadDossier } from "./LeadDossier";
 
 interface Props {
@@ -188,92 +189,127 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
         <div className="overflow-x-auto rounded-md border border-border bg-surface">
           <table className="w-full text-sm">
             <thead className="border-b border-border text-left text-xs text-text-muted">
+              {/* As colunas do protótipo (`app.js`, Lista): Lead, Etapa, Valor,
+                  Próximo passo, Responsável. A descrição e o fechamento
+                  previsto (#5825) e a última atividade continuam na linha:
+                  embaixo do lead, do valor e do responsável. */}
               <tr>
                 <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Negócio")}
+                  {t("Lead")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
                   {t("Etapa")}
-                </th>
-                {/* #5825 — entre Etapa e Valor: o assunto e o prazo de cada
-                    negócio, para o gestor ler a fila sem abrir card por card. */}
-                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Descrição")}
-                </th>
-                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Fechamento previsto")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 text-right font-semibold whitespace-nowrap">
                   {t("Valor")}
                 </th>
                 <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
-                  {t("Última atividade")}
+                  {t("Próximo passo")}
+                </th>
+                <th scope="col" className="px-4 py-2.5 font-semibold whitespace-nowrap">
+                  {t("Responsável")}
                 </th>
               </tr>
             </thead>
             <tbody>
-              {leads.map((l) => (
-                <tr
-                  key={l.id}
-                  className="border-t border-border transition-colors first:border-t-0 hover:bg-surface-elevated"
-                  data-testid={`lista-negocio-${l.id}`}
-                >
-                  <td className="px-4 py-3">
-                    {/* O clique abre a MESMA ficha do quadro. É um botão, e não
-                        a linha inteira: quem navega por teclado precisa de um
-                        alvo focável por negócio. */}
-                    <button
-                      type="button"
-                      onClick={() => setDossieId(l.id)}
-                      className="text-left font-semibold underline-offset-2 hover:underline"
-                    >
-                      {l.title}
-                    </button>
-                  </td>
-                  {/* A etapa na etiqueta (`.tag`) do protótipo. */}
-                  <td className="px-4 py-3">
-                    <span className="inline-flex rounded-sm bg-surface-elevated px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-text">
-                      {nomeDaEtapa(l.stage_id)}
-                    </span>
-                  </td>
-                  {/* #5825 — descrição cortada em duas linhas, texto inteiro no
-                      `title`. Negócio sem descrição deixa a célula vazia: nada
-                      de placeholder, a linha é a de hoje. */}
-                  <td className="px-4 py-3 text-muted-foreground" data-testid="lista-descricao">
-                    {l.description?.trim() ? (
-                      <span
-                        className="line-clamp-2 max-w-[32rem] break-words"
-                        title={l.description}
-                      >
-                        {l.description}
-                      </span>
-                    ) : null}
-                  </td>
-                  {/* A MESMA régua da data de última atividade: dd/mm/aaaa no
-                      idioma de quem lê. `date` puro → `diaMesAno` (sem deslize
-                      de fuso), e data ausente/ilegível não vira "Invalid Date". */}
-                  <td
-                    className="px-4 py-3 whitespace-nowrap text-muted-foreground tabular-nums"
-                    data-testid="lista-fechamento"
+              {leads.map((l) => {
+                const proxima = l.tarefas?.proxima ?? null;
+                const nome = l.contact_label?.trim() || l.title;
+                const responsavel = l.owner_user_id
+                  ? (ownerNames.get(l.owner_user_id) ?? null)
+                  : null;
+                return (
+                  <tr
+                    key={l.id}
+                    className="border-t border-border transition-colors first:border-t-0 hover:bg-surface-elevated"
+                    data-testid={`lista-negocio-${l.id}`}
                   >
-                    {diaMesAno(l.expected_close_date, tag) ?? null}
-                  </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
-                    {valorUnico(l) ?? (recorrente(l) ? "" : "—")}
-                    {recorrente(l) && (
-                      <span className="block text-xs font-normal text-muted-foreground">
-                        {valorUnico(l) ? "+ " : ""}
-                        {recorrente(l)}
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2.5">
+                        <FotoDoContato
+                          contactId={l.contact_id ?? null}
+                          temFoto={l.contact_has_avatar === true}
+                          nome={nome}
+                          denso
+                          ia={l.owner_kind === "ai"}
+                        />
+                        <div className="min-w-0">
+                          {/* O clique abre a MESMA ficha do quadro. É um botão, e
+                            não a linha inteira: quem navega por teclado precisa
+                            de um alvo focável por negócio. */}
+                          <button
+                            type="button"
+                            onClick={() => setDossieId(l.id)}
+                            className="text-left font-semibold underline-offset-2 hover:underline"
+                          >
+                            {nome}
+                          </button>
+                          {nome !== l.title && (
+                            <div className="text-xs text-text-muted">{l.title}</div>
+                          )}
+                          {/* #5825 — descrição cortada, texto inteiro no `title`. */}
+                          <div className="text-xs text-text-muted" data-testid="lista-descricao">
+                            {l.description?.trim() ? (
+                              <span
+                                className="line-clamp-2 max-w-[32rem] break-words"
+                                title={l.description}
+                              >
+                                {l.description}
+                              </span>
+                            ) : null}
+                          </div>
+                        </div>
+                      </div>
+                    </td>
+                    {/* A etapa na etiqueta (`.tag`) do protótipo. */}
+                    <td className="px-4 py-3">
+                      <span className="inline-flex rounded-sm bg-surface-elevated px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-text">
+                        {nomeDaEtapa(l.stage_id)}
                       </span>
-                    )}
-                  </td>
-                  <td className="px-4 py-3 text-muted-foreground">
-                    {l.last_activity_at
-                      ? diaCurto.format(new Date(l.last_activity_at))
-                      : t("Sem atividade")}
-                  </td>
-                </tr>
-              ))}
+                    </td>
+                    <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                      {valorUnico(l) ?? (recorrente(l) ? "" : "—")}
+                      {recorrente(l) && (
+                        <span className="block text-xs font-normal text-muted-foreground">
+                          {valorUnico(l) ? "+ " : ""}
+                          {recorrente(l)}
+                        </span>
+                      )}
+                      {/* #5825 — o fechamento previsto, dd/mm/aaaa (`diaMesAno`). */}
+                      <span
+                        className="block text-xs font-normal text-muted-foreground"
+                        data-testid="lista-fechamento"
+                      >
+                        {diaMesAno(l.expected_close_date, tag) ?? null}
+                      </span>
+                    </td>
+                    <td
+                      className={
+                        proxima?.atrasada
+                          ? "px-4 py-3 font-semibold text-error-fg"
+                          : "px-4 py-3 text-muted-foreground"
+                      }
+                    >
+                      {proxima
+                        ? [
+                            proxima.titulo,
+                            proxima.due_date ? diaCurto.format(new Date(proxima.due_date)) : null,
+                          ]
+                            .filter(Boolean)
+                            .join(" · ")
+                        : "—"}
+                    </td>
+                    <td className="px-4 py-3">
+                      {responsavel ?? (l.owner_kind === "ai" ? t("Agente de IA") : "—")}
+                      <span className="block text-xs text-muted-foreground">
+                        {l.last_activity_at
+                          ? `${t("Última atividade")}: ${diaCurto.format(new Date(l.last_activity_at))}`
+                          : t("Sem atividade")}
+                      </span>
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>

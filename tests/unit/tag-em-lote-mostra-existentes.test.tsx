@@ -21,6 +21,8 @@ const mutate = vi.fn();
 // #5469: a página do funil abre o `CoresDosCanaisProvider`, que lê a lista de
 // números por react-query. Este teste não monta QueryClient nem mede a cor do
 // número: o provider vira passagem, e o rótulo do canal some do card.
+// O "Configurar" da casca lê a sessão; aqui não é o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/hooks/channels/useCoresDosCanais", () => ({
   CoresDosCanaisProvider: ({ children }: { children?: unknown }) => children,
   useCoresDosCanais: () => null,

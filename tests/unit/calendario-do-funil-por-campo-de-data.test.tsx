@@ -141,21 +141,78 @@ function montar(leads: Lead[]) {
   );
 }
 
+/** O padrão é o "Fechamento previsto"; os casos de campo personalizado escolhem o campo. */
+async function usarCampo(nome: string) {
+  await userEvent.click(screen.getByRole("combobox", { name: "Campo de data" }));
+  await userEvent.click(await screen.findByRole("option", { name: nome }));
+}
+
+describe("o campo padrão é o Fechamento previsto (fidelidade ao protótipo)", () => {
+  it("o lead aparece no dia do expected_close_date, com o nome do contato e o valor curto", () => {
+    const dia = diaDozeDoMes();
+    montar([
+      {
+        ...negocio("l1", "Negócio da Mariana", {}),
+        expected_close_date: dia,
+        contact_label: "Mariana",
+        value_cents: 4_680_000,
+        currency: "BRL",
+      },
+    ]);
+
+    expect(screen.getByRole("combobox", { name: "Campo de data" })).toHaveTextContent(
+      "Fechamento previsto",
+    );
+    const celula = screen.getByTestId(`calendario-dia-${dia}`);
+    expect(within(celula).getByText(/^Mariana · R\$\s?46,8\smil$/)).toBeInTheDocument();
+  });
+
+  it("os campos de data personalizados continuam na lista", async () => {
+    montar([]);
+    await userEvent.click(screen.getByRole("combobox", { name: "Campo de data" }));
+    expect(await screen.findByRole("option", { name: "Data de início" })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: "Data de fim" })).toBeInTheDocument();
+  });
+
+  it("sem lead no período, diz \"Nenhum lead neste período\"", () => {
+    montar([]);
+    expect(screen.getByTestId("calendario-vazio")).toHaveTextContent("Nenhum lead neste período");
+  });
+
+  it("mês com dois por dia; \"+N mais\" abre a semana do dia com todos", async () => {
+    const dia = diaDozeDoMes();
+    montar(
+      ["a", "b", "c", "d"].map((x) => ({ ...negocio(x, `Lead ${x}`, {}), expected_close_date: dia })),
+    );
+
+    const celula = screen.getByTestId(`calendario-dia-${dia}`);
+    expect(within(celula).getAllByRole("button", { name: /^Lead / })).toHaveLength(2);
+    await userEvent.click(within(celula).getByText("+2 mais"));
+
+    expect(screen.getByTestId("calendario-semana")).toHaveAttribute("aria-pressed", "true");
+    expect(
+      within(screen.getByTestId(`calendario-dia-${dia}`)).getAllByRole("button", { name: /^Lead / }),
+    ).toHaveLength(4);
+  });
+});
+
 describe("a visão de mês", () => {
   it("coloca o lead com data_inicio no mês na célula do dia certo", async () => {
     const dia = diaDozeDoMes();
     montar([negocio("l1", "Embarque da Silva", { data_inicio: dia })]);
+    await usarCampo("Data de início");
 
     const celula = screen.getByTestId(`calendario-dia-${dia}`);
     expect(within(celula).getByText("Embarque da Silva")).toBeInTheDocument();
   });
 
-  it("não mostra o lead SEM data — ele não tem dia na grade", () => {
+  it("não mostra o lead SEM data — ele não tem dia na grade", async () => {
     const dia = diaDozeDoMes();
     montar([
       negocio("l1", "Embarque da Silva", { data_inicio: dia }),
       negocio("l2", "Sem data marcada", {}),
     ]);
+    await usarCampo("Data de início");
 
     expect(screen.queryByText("Sem data marcada")).not.toBeInTheDocument();
     expect(screen.getByText("Embarque da Silva")).toBeInTheDocument();
@@ -164,6 +221,7 @@ describe("a visão de mês", () => {
   it("mostra um lead cuja data cai em OUTRO mês só depois de navegar até ele", async () => {
     const dia = diaDozeDoMes();
     montar([negocio("l1", "Embarque do mês que vem", { data_inicio: dia })]);
+    await usarCampo("Data de início");
 
     await userEvent.click(screen.getByTestId("calendario-proximo"));
     expect(screen.queryByText("Embarque do mês que vem")).not.toBeInTheDocument();
@@ -180,6 +238,7 @@ describe("a visão de semana", () => {
       negocio("l1", "Retorno de hoje", { data_inicio: hoje }),
       negocio("l2", "Sem data marcada", {}),
     ]);
+    await usarCampo("Data de início");
 
     await userEvent.click(screen.getByTestId("calendario-semana"));
 
@@ -197,8 +256,8 @@ describe("a escolha do campo de data", () => {
       negocio("l1", "Tem data de início", { data_inicio: dia }),
       negocio("l2", "Tem data de fim", { data_fim: dia }),
     ]);
+    await usarCampo("Data de início");
 
-    // Padrão: primeiro campo de data do funil (`data_inicio`).
     expect(screen.getByText("Tem data de início")).toBeInTheDocument();
     expect(screen.queryByText("Tem data de fim")).not.toBeInTheDocument();
 
@@ -214,6 +273,7 @@ describe("clicar no negócio", () => {
   it("abre a ficha dele", async () => {
     const dia = diaDozeDoMes();
     montar([negocio("l1", "Embarque da Silva", { data_inicio: dia })]);
+    await usarCampo("Data de início");
 
     await userEvent.click(screen.getByTestId("calendario-negocio-l1"));
 

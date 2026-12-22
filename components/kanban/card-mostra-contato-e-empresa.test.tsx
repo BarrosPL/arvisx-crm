@@ -109,10 +109,11 @@ describe("card confortável — quem é o cliente", () => {
     expect(grupo).toHaveAttribute("aria-label", "Negócio: Ana Souza");
   });
 
-  it("com o contato: linha com o nome, título em UMA linha (h-5) e o texto inteiro no `title`", () => {
+  it("com o contato: o NOME em destaque (protótipo), o título do negócio na linha de baixo", () => {
     const { grupo, h3 } = montar(false, { contact_label: "Ana Souza" });
     const linha = screen.getByTestId("identidade-do-card");
-    expect(linha).toHaveTextContent("Contato: Ana Souza");
+    expect(h3).toHaveTextContent("Ana Souza");
+    expect(linha).toHaveTextContent("CA2316 visita");
     expect(linha.className).toContain("h-5");
     expect(h3.className).toContain("line-clamp-1");
     expect(h3.className).toContain("h-5");
@@ -120,18 +121,17 @@ describe("card confortável — quem é o cliente", () => {
     expect(grupo).toHaveAttribute("aria-label", "Negócio: CA2316 visita — Ana Souza");
   });
 
-  it("⭐ com empresa e contato: os dois, a empresa primeiro", () => {
-    montar(false, { contact_label: "Ana Souza", contact_company_name: "ACME" });
-    const texto = screen.getByTestId("identidade-do-card").textContent ?? "";
-    expect(texto.indexOf("ACME")).toBeGreaterThanOrEqual(0);
-    expect(texto.indexOf("ACME")).toBeLessThan(texto.indexOf("Ana Souza"));
+  it("⭐ com empresa e contato: o nome no alto, e embaixo o título e a empresa", () => {
+    const { h3 } = montar(false, { contact_label: "Ana Souza", contact_company_name: "ACME" });
+    expect(h3).toHaveTextContent("Ana Souza");
+    expect(screen.getByTestId("identidade-do-card")).toHaveTextContent("CA2316 visita · ACME");
   });
 
   it("título = nome do contato e com empresa: a linha traz só a empresa", () => {
     montar(false, { title: "Ana Souza", contact_label: "Ana Souza", contact_company_name: "ACME" });
     const linha = screen.getByTestId("identidade-do-card");
-    expect(linha).toHaveTextContent("Empresa: ACME");
-    expect(linha).not.toHaveTextContent("Contato:");
+    expect(linha).toHaveTextContent("ACME");
+    expect(linha).not.toHaveTextContent("Ana Souza");
   });
 });
 

@@ -27,6 +27,10 @@ import type { Lead } from "@/lib/types/leads";
  */
 
 // A seção de vendas tem consulta própria (TanStack Query); aqui ela não é o assunto.
+// O "Dossiê do lead" (protótipo) traz o "Configurar" da casca e as ações do lead, que leem a
+// sessão e o react-query; aqui não são o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
+vi.mock("@/components/kanban/KanbanCardActions", () => ({ KanbanCardActions: () => null }));
 vi.mock("@/components/vendas/VendasDoNegocio", () => ({ VendasDoNegocio: () => null }));
 vi.mock("@/components/kanban/ClassificacaoComercial", () => ({ ClassificacaoComercial: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
@@ -121,6 +125,7 @@ describe("a revisão do documento aparece NO CARD do negócio (#3316)", () => {
   it("⭐ o dossiê do negócio monta a proposta lida no documento, com trecho e decisão", async () => {
     render(
       <LeadDossier
+        variante="pagina"
         open
         onOpenChange={() => undefined}
         lead={LEAD}

@@ -34,6 +34,7 @@ import { hrefDeVoltar } from "@/lib/leads/pagina-do-negocio";
 import { ocultarProvaMetaNaResposta } from "@/lib/leads/prova-meta-lead-submitted";
 import type { Lead } from "@/lib/types/leads";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
+import { anexarDadosDoContato, type LinhaDoContatoNoQuadro } from "@/lib/kanban/dados-do-contato";
 import { PaginaDoNegocio } from "./_pagina";
 
 export const dynamic = "force-dynamic";
@@ -160,9 +161,26 @@ export default async function LeadPage({
       : {}),
   };
 
+  // O nome, o telefone e a foto do contato (o "Dossiê do lead" do protótipo
+  // diz "Contato · Etapa" e mostra o avatar dele): a MESMA leitura e o MESMO
+  // anexador do quadro (`anexarDadosDoContato`), por uma linha só.
+  const contatoDoNegocio = linha.contact_id
+    ? (
+        await supabase
+          .from("contacts")
+          .select("id, phone_number, email, custom_fields, is_anonymized, avatar_storage_path, name, display_name")
+          .eq("organization_id", activeOrg.orgId)
+          .eq("id", linha.contact_id)
+          .maybeSingle()
+      ).data
+    : null;
+  const negocioComContato = contatoDoNegocio
+    ? (anexarDadosDoContato([negocio], [contatoDoNegocio as LinhaDoContatoNoQuadro])[0] ?? negocio)
+    : negocio;
+
   return (
     <PaginaDoNegocio
-      lead={negocio}
+      lead={negocioComContato}
       pipeline={pipeline as unknown as Pipeline}
       etapas={(etapas ?? []) as unknown as Stage[]}
       voltarHref={hrefDeVoltar(voltar, linha.pipeline_id)}

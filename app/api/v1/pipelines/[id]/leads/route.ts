@@ -45,6 +45,8 @@
  * conferido antes: id de outro tenant devolve 404, não uma lista vazia — "não
  * existe" e "não tem negócio" são respostas diferentes, e a segunda mente.
  */
+import { anexarDadosDoContato, type LinhaDoContatoNoQuadro } from "@/lib/kanban/dados-do-contato";
+import { anexarTarefasAosNegocios, type LinhaDaTarefaNoQuadro } from "@/lib/kanban/tarefas-no-quadro";
 import { randomUUID } from "node:crypto";
 import { type NextRequest } from "next/server";
 
@@ -187,7 +189,39 @@ export async function GET(req: NextRequest, ctx: RouteCtx): Promise<Response> {
   // A linha extra não vai para a tela: ela existe só para dizer se há próxima.
   const hasMore = linhas.length > porPagina;
 
-  return ok(hasMore ? linhas.slice(0, porPagina) : linhas, {
+  // A Lista do protótipo mostra o CONTATO (foto e nome), o próximo passo e o
+  // responsável: as MESMAS leituras e os MESMOS anexadores do quadro
+  // (`anexarDadosDoContato`, `anexarTarefasAosNegocios`), só para a página —
+  // duas consultas por página, nunca uma por linha. Falhou uma delas? A lista
+  // sai sem aquele dado, como antes (nada de 500 por um enfeite da linha).
+  let daPagina = hasMore ? linhas.slice(0, porPagina) : linhas;
+  const contatos = [...new Set(daPagina.map((l) => l.contact_id).filter((c): c is string => !!c))];
+  if (contatos.length > 0) {
+    const { data: linhasDeContato } = await supabase
+      .from("contacts")
+      .select("id, phone_number, email, custom_fields, is_anonymized, avatar_storage_path, name, display_name")
+      .eq("organization_id", orgId)
+      .in("id", contatos);
+    if (linhasDeContato) {
+      daPagina = anexarDadosDoContato(daPagina, linhasDeContato as LinhaDoContatoNoQuadro[]);
+    }
+  }
+  if (daPagina.length > 0) {
+    const { data: tarefas } = await supabase
+      .from("crm_tasks")
+      .select("lead_id, title, due_date, status")
+      .eq("organization_id", orgId)
+      .in(
+        "lead_id",
+        daPagina.map((l) => l.id),
+      )
+      .in("status", ["pending", "in_progress"])
+      .order("id")
+      .limit(1000);
+    if (tarefas) daPagina = anexarTarefasAosNegocios(daPagina, tarefas as LinhaDaTarefaNoQuadro[]);
+  }
+
+  return ok(daPagina, {
     requestId,
     meta: {
       page: pagina,

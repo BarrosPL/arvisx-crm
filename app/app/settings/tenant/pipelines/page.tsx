@@ -1,6 +1,7 @@
 import { redirect } from "next/navigation";
 
-import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
+import { CONFIGURAR_DA_AREA } from "@/lib/navigation/areas";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { moduloDaEmpresaLigado } from "@/lib/organizacao/capacidades";
@@ -69,16 +70,23 @@ export default async function PipelinesSettingsPage() {
     podeEditarConfig && (await moduloDaEmpresaLigado(createAdminClient(), activeOrg.orgId, "comandas"));
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <CabecalhoDaSubTela titulo={traduzir("Etapas do funil", idioma)} idioma={idioma}>
-        <p className="text-sm text-muted-foreground">
-          {traduzir("Para onde o agente leva o card em cada passo do atendimento", idioma)}
-          {podeEditarConfig
-            ? traduzir(", vocabulário, custom fields e motivos de perda", idioma)
-            : ""}
-          .
-        </p>
-      </CabecalhoDaSubTela>
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/funil/configurar/...` (AREA_CFG): topo de Configurar dos
+          Funis (título, "Funis › Configurar", voltar e as abas). */}
+      <CabecalhoDeConfigurar
+        titulo={traduzir("Etapas do funil", idioma)}
+        area={traduzir("Funis", idioma)}
+        voltarHref={CONFIGURAR_DA_AREA.funil.inicio}
+        atual="/app/settings/tenant/pipelines"
+        doRegistro="funil"
+      />
+      <p className="text-sm text-muted-foreground">
+        {traduzir("Para onde o agente leva o card em cada passo do atendimento", idioma)}
+        {podeEditarConfig
+          ? traduzir(", vocabulário, custom fields e motivos de perda", idioma)
+          : ""}
+        .
+      </p>
       {/* Exportar/importar (#1995): manager+, a mesma régua desta página. Fica
           fora de `PipelinesClient` porque a organização sem funil é justamente
           quem mais precisa de importar. */}

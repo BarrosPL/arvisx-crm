@@ -8,6 +8,10 @@ import type { Stage } from "@/lib/kanban/types";
 import { intervaloDaColuna } from "@/lib/kanban/selecao";
 import { cardsVisiveisDaColuna, limiteQueMostra, passoDaColuna } from "@/lib/kanban/limite-da-coluna";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
+
+/** O total da coluna do protótipo não tem centavos ("R$ 64.700"). */
+const semCentavos = (centavos: number, moeda: string) =>
+  formatValorDoNegocio(centavos, moeda, { semCentavos: true });
 import type { GestoDeSelecao } from "./KanbanCard";
 import { CardsDaColuna } from "./CardsDaColuna";
 import { bordaDaColuna, fundoDaColuna } from "@/lib/kanban/cor-da-coluna";
@@ -207,7 +211,7 @@ export function StageColumn({
       // Design "Órbita": a coluna do protótipo (`.col`) — fundo `surface-2`
       // opaco, sem contorno próprio, cantos largos.
       className="flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80"
-      // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel (a bolinha continua).
+      // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel e a bolinha aparece.
       style={corNaColuna ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
       data-etapa-do-quadro={stage.id}
     >
@@ -264,11 +268,15 @@ export function StageColumn({
                 )}
               />
             )}
-            <span
-              className={cn("h-2 w-2 rounded-full", !stage.color && "bg-text-muted/40")}
-              style={accentStyle}
-              aria-hidden
-            />
+            {/* Protótipo: a cor da etapa só aparece com "Cor na coluna" ligada
+                (decisão do dono, 22/12); fora dela a coluna não tem bolinha. */}
+            {corNaColuna && (
+              <span
+                className={cn("h-2 w-2 rounded-full", !stage.color && "bg-text-muted/40")}
+                style={accentStyle}
+                aria-hidden
+              />
+            )}
             {podeRenomear && onRenomear ? (
               // `key` pelo nome: remonta (e descarta o rascunho) quando o nome
               // GRAVADO muda — mesmo contrato de `NomeDaEtapa` em Configurações,
@@ -297,12 +305,13 @@ export function StageColumn({
                 corNaColuna && stage.color ? "text-text" : "text-text-muted",
               )}
             >
-              {formatSomaPorMoeda(totais, formatValorDoNegocio, { primeira })}
+              {/* `.col__sum` do protótipo: total sem centavos; o ponderado
+                  numa linha menor embaixo. */}
+              {formatSomaPorMoeda(totais, semCentavos, { primeira })}
               {ponderados !== null && (
-                <span className="ml-2">
-                  · {t("ponderado")}{" "}
-                  {formatSomaPorMoeda(ponderados, formatValorDoNegocio, { primeira })}
-                </span>
+                <small className="block text-[11px]">
+                  {t("ponderado")} {formatSomaPorMoeda(ponderados, semCentavos, { primeira })}
+                </small>
               )}
             </div>
           )}
@@ -351,8 +360,9 @@ export function StageColumn({
               </button>
             )}
             {leads.length === 0 && !snapshot.isDraggingOver && (
-              <div className="flex h-20 items-center justify-center text-[11px] text-text-muted">
-                {t("vazio")}
+              // O `.deal--ghost` do protótipo: um cartão tracejado com o convite.
+              <div className="grid h-20 place-items-center rounded-md border border-dashed border-border text-[13px] text-text-muted">
+                {t("Arraste um lead para cá")}
               </div>
             )}
           </div>

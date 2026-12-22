@@ -166,71 +166,68 @@ describe("o card do funil mostra o que importa (#3945, fatia 1)", () => {
     expect(valor).not.toHaveTextContent(/3\.000/);
   });
 
-  it("⭐ O QUE ELE DISSE — a última mensagem no card, com a hora de quando foi", () => {
-    const { container } = montar();
-
-    expect(screen.getByText("Quero saber o preço do plano anual")).toBeInTheDocument();
-    const hora = container.querySelector("[data-hora-da-mensagem]");
-    expect(hora).toBeTruthy();
-    // É hoje, então o rótulo é a hora — e não a data.
-    expect(hora!.textContent).toMatch(/^\d{2}:\d{2}$/);
-  });
-
-  it("⭐ QUEM TOCA — o nome do responsável humano, e não 'Sem responsável'", () => {
-    const { container } = montar();
-
-    const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
-    expect(within(cartao).getByText(/Marcos/)).toBeInTheDocument();
-    expect(within(cartao).queryByText("Sem responsável")).toBeNull();
-  });
-
-  it("⭐ QUEM TOCA (IA) — o agente aparece com nome e versão", () => {
+  it("⭐ O CORPO DO CARTÃO — tarefas abertas · arquivo · sem ler, como o protótipo", () => {
     const { container } = montar({
       ...LEAD,
-      owner_kind: "ai",
-      owner_user_id: null,
-      owner_agent_id: "a-1",
-      owner_agent: { id: "a-1", name: "Atendente ACME", version_number: 3 },
+      tarefas: { abertas: 2, atrasadas: 0, proxima: null },
+      anexos: [{ campo: "contrato", rotulo: "Contrato", total: 1, arquivos: [] }],
+      conversa: { ...(LEAD.conversa as object), unread: 3 },
     } as unknown as Lead);
 
     const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
-    expect(within(cartao).getByText(/Atendente ACME/)).toBeInTheDocument();
-    // A versão mora no rótulo acessível/title do badge (a linha visível é o
-    // nome): é a distinção entre "o bot" e "a versão do bot que atendeu".
-    expect(within(cartao).getByLabelText("Responsável: Atendente ACME · v3")).toBeInTheDocument();
+    const meta = within(cartao).getByTestId("meta-do-card");
+    expect(meta).toHaveTextContent("2 tarefas abertas");
+    expect(meta).toHaveTextContent("1 arquivo");
+    // "sem ler" leva para a conversa do lead no Inbox.
+    expect(within(meta).getByText("sem ler").closest("a")).toHaveAttribute(
+      "href",
+      "/app/inbox?id=conv-1",
+    );
   });
 
-  it("⭐ HÁ QUANTO TEMPO NA ETAPA — conta da ENTRADA na etapa, sem repetir a coluna", () => {
+  it("sem tarefa, arquivo nem mensagem sem ler, a linha de contagens não aparece", () => {
+    const { container } = montar();
+    const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
+    expect(within(cartao).queryByTestId("meta-do-card")).toBeNull();
+  });
+
+  it("⭐ PRÓXIMO PASSO — a tarefa aberta mais próxima, com o quando", () => {
+    const { container } = montar({
+      ...LEAD,
+      tarefas: {
+        abertas: 1,
+        atrasadas: 1,
+        proxima: { titulo: "Ligar para o cliente", due_date: "2026-11-06T15:00:00Z", atrasada: true },
+      },
+    } as unknown as Lead);
+
+    const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
+    const passo = within(cartao).getByTestId("proximo-passo-do-card");
+    expect(passo).toHaveTextContent("Ligar para o cliente");
+    expect(passo).toHaveTextContent("atrasado");
+  });
+
+  it("a última mensagem e o responsável saem do cartão (ficam na gaveta do lead)", () => {
     const { container } = montar();
 
     const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
-    const rodape = within(cartao).getByTestId("rodape-do-card");
-    expect(within(rodape).getByText("5d")).toBeInTheDocument();
-    expect(within(rodape).queryByText(/Negociação/)).toBeNull();
+    expect(within(cartao).queryByText("Quero saber o preço do plano anual")).toBeNull();
+    expect(within(cartao).queryByText(/Marcos/)).toBeNull();
+  });
+
+  it("⭐ NA COLUNA — a etapa não se repete no cartão", () => {
+    const { container } = montar();
+
+    const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
+    expect(within(cartao).queryByText(/Negociação/)).toBeNull();
     expect(within(cartao).queryByTestId("etapa-fora-da-coluna")).toBeNull();
   });
 
-  it("nome longo no card: primeiro e último, inteiro no title, iniciais intactas", () => {
-    const { container } = montar(LEAD, { dono: "Fernanda da Silva Santos" });
+  it("fora da coluna, a etapa fica numa linha própria, com o tempo desde a entrada", () => {
+    const { container } = montar(LEAD, { naColuna: false });
 
     const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
     const rodape = within(cartao).getByTestId("rodape-do-card");
-    expect(within(rodape).getByText("Fernanda Santos")).toBeInTheDocument();
-    expect(within(rodape).getByText("FS")).toBeInTheDocument();
-    expect(within(rodape).queryByText("Fernanda da Silva Santos")).toBeNull();
-    expect(within(rodape).getByTitle("Fernanda da Silva Santos")).toBeInTheDocument();
-  });
-
-  it("fora da coluna, a etapa fica numa linha própria, não ao lado do nome", () => {
-    const { container } = montar(LEAD, {
-      naColuna: false,
-      dono: "Fernanda da Silva Santos",
-    });
-
-    const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
-    const rodape = within(cartao).getByTestId("rodape-do-card");
-    expect(within(rodape).getByText("Fernanda Santos")).toBeInTheDocument();
-    expect(within(rodape).queryByText(/Negociação/)).toBeNull();
     const etapa = within(cartao).getByTestId("etapa-fora-da-coluna");
     expect(etapa).toHaveTextContent("5d em Negociação");
     expect(rodape.contains(etapa)).toBe(false);

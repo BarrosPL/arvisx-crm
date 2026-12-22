@@ -2,11 +2,8 @@
 import { Draggable } from "@hello-pangea/dnd";
 import { memo, type MouseEvent } from "react";
 import { useT } from "@/hooks/i18n/useT";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { cn } from "@/lib/utils";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
-import { diaMesAno } from "@/lib/i18n/datas";
-import { CalendarBlank } from "@/lib/ui/icons";
 import { rotuloDaRecorrencia } from "@/lib/leads/valor-recorrente";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
@@ -15,13 +12,9 @@ import { textoDaIdentidade } from "@/lib/kanban/identidade-do-card";
 import { KanbanCardActions } from "./KanbanCardActions";
 import { NextActionSlot } from "./NextActionSlot";
 import { ReactivationSlot } from "./ReactivationSlot";
-import { ConversaSlot } from "./ConversaSlot";
 import { ScoreSlot } from "./ScoreSlot";
-import { OwnerBadge } from "./OwnerBadge";
-import { ContatoNoCard } from "./ContatoNoCard";
-import { ArquivosNoCard } from "./ArquivosNoCard";
-import { TarefasNoCard } from "./TarefasNoCard";
 import { FotoDoContato } from "./FotoDoContato";
+import { BotaoMover, MetaDoCard, ProximoPasso } from "./CorpoDoCard";
 
 /** Os dois gestos de seleção que o card sabe relatar. */
 export type GestoDeSelecao = "alterna" | "intervalo";
@@ -145,13 +138,6 @@ export const KanbanCard = memo(function KanbanCard({
   const state = resolveCardState(card, t);
   const age = stageAgeLabel(card.hoursInStage, t);
 
-  // #5825 — o ASSUNTO e o PRAZO na face do card. A formatação da data é a mesma
-  // régua da coluna da Lista (`diaMesAno`): `date` do banco é dia civil, e
-  // `new Date("2026-12-08")` escrito à mão voltaria um dia em UTC-3.
-  const tag = useTagDeIdioma();
-  const fechamento = diaMesAno(card.expectedCloseDate, tag);
-  const rotuloDoPrazo = fechamento ? `${t("Fechamento previsto")}: ${fechamento}` : null;
-
   // Clique ABRE o dossiê; ctrl/cmd+clique SELECIONA; shift+clique estende até a
   // âncora. "Clicar abre" é a convenção mais forte, e seleção múltipla é recurso
   // de poder, que tolera modificador. O arrasto continua funcionando porque o
@@ -188,6 +174,15 @@ export const KanbanCard = memo(function KanbanCard({
 
   const identidade = card.identidade ?? null;
   const textoId = textoDaIdentidade(identidade);
+  // Fidelidade ao protótipo: o nome em destaque é o do CONTATO; o título do
+  // negócio desce para a linha de baixo (quando difere do nome).
+  const nomeDoCard = identidade?.contato ?? card.title;
+  const subDoCard = [
+    identidade?.contato && identidade.contato !== card.title ? card.title : null,
+    identidade?.empresa ?? null,
+  ]
+    .filter((p): p is string => !!p)
+    .join(" · ");
 
   // O TÍTULO é o elemento ativável, não o card inteiro. `role="group"` no card foi decisão da wave 2 (o dnd
   // marca o handle como button, e com o menu de ações dentro isso vira nested-interactive no axe). O título
@@ -209,7 +204,7 @@ export const KanbanCard = memo(function KanbanCard({
       className={cn(
         // `.deal__name` do protótipo: 600, não 500.
         "text-sm leading-5 font-semibold text-text",
-        denso || identidade ? "line-clamp-1 h-5" : "line-clamp-2 h-10",
+        denso || subDoCard ? "line-clamp-1 h-5" : "line-clamp-2 h-10",
       )}
     >
       <button
@@ -224,13 +219,13 @@ export const KanbanCard = memo(function KanbanCard({
         }}
         className="text-left hover:underline"
       >
-        {card.title}
+        {nomeDoCard}
       </button>
       {/* Compacto: a identidade vai na MESMA linha do título, em cinza (sem linha nova). */}
-      {identidade && denso && (
+      {subDoCard && denso && (
         <span data-testid="identidade-do-card" className="font-normal text-text-muted">
           {" · "}
-          {textoId}
+          {subDoCard}
         </span>
       )}
     </h3>
@@ -322,6 +317,8 @@ export const KanbanCard = memo(function KanbanCard({
                     "mt-1 h-4 w-4 shrink-0 cursor-pointer accent-accent transition-opacity",
                     "focus:opacity-100 focus-visible:outline-2 focus-visible:outline-accent",
                     isSelected || isSelecting ? "opacity-100" : "opacity-0 group-hover:opacity-100",
+                    // "Selecionar" da barra liga o modo: a caixa fica à vista.
+                    "in-data-[modo-selecao=true]:opacity-100",
                   )}
                 />
               )}
@@ -336,30 +333,22 @@ export const KanbanCard = memo(function KanbanCard({
               )}
               {/* A foto do contato — só quando HÁ foto: sem ela, nada (o disco
                   de iniciais do rodapé é o do responsável; ver FotoDoContato). */}
-              {lead.contact_id && lead.contact_has_avatar === true ? (
-                <FotoDoContato contactId={lead.contact_id} denso={denso} />
-              ) : null}
-              {identidade && !denso ? (
+              <FotoDoContato
+                contactId={lead.contact_id ?? null}
+                temFoto={lead.contact_has_avatar === true}
+                nome={nomeDoCard}
+                denso={denso}
+                ia={card.owner.kind === "ai"}
+              />
+              {subDoCard && !denso ? (
                 <div className="min-w-0 flex-1">
                   {tituloDoCard}
                   <p
                     data-testid="identidade-do-card"
-                    title={textoId}
-                    className="flex h-5 min-w-0 items-center gap-1 text-xs leading-5 text-text-muted"
+                    title={subDoCard}
+                    className="flex h-5 min-w-0 items-center gap-1 text-[13px] leading-5 text-text-muted"
                   >
-                    {identidade.empresa && (
-                      <span className="min-w-0 truncate font-medium text-text">
-                        <span className="sr-only">{t("Empresa")}: </span>
-                        {identidade.empresa}
-                      </span>
-                    )}
-                    {identidade.empresa && identidade.contato && <span aria-hidden>·</span>}
-                    {identidade.contato && (
-                      <span className="min-w-0 truncate">
-                        <span className="sr-only">{t("Contato")}: </span>
-                        {identidade.contato}
-                      </span>
-                    )}
+                    <span className="min-w-0 truncate">{subDoCard}</span>
                   </p>
                 </div>
               ) : (
@@ -374,6 +363,7 @@ export const KanbanCard = memo(function KanbanCard({
                   pipelineId={pipelineId}
                   etapas={etapas}
                   onMoverPara={onMoverPara}
+                  onAbrirDossie={onOpen ? () => onOpen(card.id) : undefined}
                 />
               </div>
             )}
@@ -422,8 +412,12 @@ export const KanbanCard = memo(function KanbanCard({
             </p>
           )}
 
-          {/* ③ a linha do agente — um slot, três estados, nunca três blocos. */}
-          <div className={cn("flex items-center gap-2 text-xs", denso ? "mt-1 h-5" : "mt-1.5 h-6")}>
+          {/* ③ a linha do agente — um slot, três estados, nunca três blocos.
+              No compacto ela sai, como o `.deal--compact .deal__ai` do protótipo,
+              e sem nada a dizer (`idle`) ela não reserva altura: o protótipo só
+              desenha o `.deal__ai` quando há o que mostrar. */}
+          {!denso && state.slot.type !== "idle" && (
+          <div className="mt-1.5 flex h-6 items-center gap-2 text-xs">
             {state.slot.type === "awaiting" && (
               // A proposta do agente é a ÚNICA linha do card com ação: é o
               // ponto onde a decisão do humano entra. Sem os botões aqui, o
@@ -460,79 +454,24 @@ export const KanbanCard = memo(function KanbanCard({
               />
             )}
           </div>
-
-          {/* A última mensagem, com atalho para o inbox. Fica ANTES do rodapé
-              de dono/tempo porque é conteúdo do negócio, não metadado do card —
-              e some por inteiro quando não há conversa.
-
-              ⚠️ NO COMPACTO ela SAI DO CARD (issue #3461, item 2), e é decisão
-              declarada, não perda silenciosa: as duas linhas variáveis do card
-              (esta e o contato abaixo) são as que fazem a altura depender do
-              dado, e densidade com altura variável não densidade — é o mesmo
-              card de antes com outro nome. As duas continuam inteiras no
-              DOSSIÊ (`ConversaNoDossie`, `ContatoDoNegocio`), que abre com o
-              mesmo clique no card. O que fica no compacto é o que se lê de
-              relance para decidir: título, valor, faixa do agente, dono,
-              tarefas e tempo na etapa. */}
-          {!denso && (
-            <>
-              <ConversaSlot
-                conversa={lead.conversa}
-                contactId={lead.contact_id}
-                phone={lead.contact_phone}
-              />
-
-              {/* Telefone, e-mail e links do contato — some por inteiro quando o
-                  negócio não tem nada disso, como a conversa acima. */}
-              <ContatoNoCard lead={lead} />
-            </>
           )}
 
-          {/* Os campos `file` do funil (#2829): contagem + o documento clicável.
-              Fica junto do contato, entre o conteúdo do negócio e o rodapé de
-              dono/tempo. Some por inteiro quando o funil não declara campo de
-              arquivo — quem não usa o recurso não vê card diferente. */}
-          <ArquivosNoCard lead={lead} />
-
-          {/* ④ dono (+ selo de tarefas) · ⑤ tempo no estágio.
-              O nome da etapa não divide esta linha: na coluna ele já está no
-              cabeçalho, e um nome longo desenhava por cima de "em <etapa>". */}
-          <div
-            className={cn("flex min-w-0 items-center gap-2", denso ? "mt-1 h-5" : "mt-1 h-6")}
-            data-testid="rodape-do-card"
-          >
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <OwnerBadge
-                ownerKind={card.owner.kind}
-                ownerName={card.owner.name}
-                agentVersion={card.owner.agentVersion}
-                foraDaEquipe={card.owner.foraDaEquipe}
-                abreviarNome
-              />
-              <TarefasNoCard tarefas={lead.tarefas} />
+          {/* Fidelidade ao protótipo (`.deal__meta` + `.deal__foot`): o corpo
+              do cartão é "N tarefas abertas · N arquivo · sem ler" e o próximo
+              passo com o botão Mover. Canal, prévia, telefone/e-mail, dono e
+              datas moraram aqui antes; hoje ficam na gaveta e na página do
+              lead (registrado no PLANO.md). */}
+          {/* Compacto (`.deal--compact` do protótipo): sem contagens e sem o
+              rodapé; ficam nome, linha de baixo e valor. */}
+          {!denso && <MetaDoCard lead={lead} />}
+          {!denso && (
+            <div className="mt-2 flex min-w-0 items-center gap-2" data-testid="rodape-do-card">
+              <ProximoPasso lead={lead} />
+              {!somenteLeitura && onMoverPara && (etapas?.length ?? 0) > 1 && (
+                <BotaoMover lead={lead} etapas={etapas ?? []} onMoverPara={onMoverPara} />
+              )}
             </div>
-            {/* #5825 — o PRAZO entre o responsável e o tempo, como o pedido
-                desenha a linha de baixo. Só quando há data legível: negócio sem
-                fechamento previsto mantém o rodapé de antes. `role="img"` porque
-                um span nu não aceita `aria-label` (aria-prohibited-attr). */}
-            {fechamento && rotuloDoPrazo && (
-              <span
-                data-testid="card-fechamento"
-                role="img"
-                aria-label={rotuloDoPrazo}
-                title={rotuloDoPrazo}
-                className="flex shrink-0 items-center gap-0.5 text-[11px] whitespace-nowrap text-text-muted tabular-nums"
-              >
-                <CalendarBlank size={12} aria-hidden />
-                {fechamento}
-              </span>
-            )}
-            {naColuna && state.showStageAge && age ? (
-              <span className="shrink-0 text-[11px] whitespace-nowrap text-text-muted tabular-nums">
-                {age}
-              </span>
-            ) : null}
-          </div>
+          )}
           {!naColuna && (
             <p
               className="mt-0.5 min-w-0 overflow-hidden text-[11px] text-ellipsis whitespace-nowrap text-text-muted"

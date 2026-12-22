@@ -23,6 +23,7 @@ import { marcadoresDoCard } from "@/lib/kanban/marcadores-do-card";
 import { OwnerBadge } from "./OwnerBadge";
 import {
   agentOwnerFilter,
+  estaAtrasado,
   marcadoresDoFiltro,
   parseAgentOwnerFilter,
   type LeadFilters,
@@ -30,7 +31,8 @@ import {
 import { SEM_CATEGORIA, categoriaDoMotivo, categoriasDoFunil } from "@/lib/leads/motivos-de-perda-do-funil";
 import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import { cn } from "@/lib/utils";
-import { MagnifyingGlass } from "@/lib/ui/icons";
+import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
+import { Funnel, MagnifyingGlass, CaretDown } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
 interface FilterBarProps {
@@ -50,8 +52,17 @@ interface FilterBarProps {
    * fora e o FilterBar só os põe no lugar.
    */
   antes?: ReactNode;
+  /** Entre a etiqueta e o responsável: o "Selecionar" do protótipo. */
+  meio?: ReactNode;
   depois?: ReactNode;
 }
+
+/** O `.chip` do protótipo: pílula, contorno fino; ligado vira tinta cheia. */
+const CHIP =
+  "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors";
+const CHIP_LIGADO = "border-text bg-text text-surface";
+const CHIP_DESLIGADO =
+  "border-border-control bg-surface text-text-muted hover:border-text-muted hover:text-text";
 
 const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: string }> = [
   { value: "all", label: "Todos" },
@@ -60,7 +71,7 @@ const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: 
   { value: "lost", label: "Perdidos" },
 ];
 
-export function FilterBar({ filters, onChange, leads, settings, antes, depois }: FilterBarProps) {
+export function FilterBar({ filters, onChange, leads, settings, antes, meio, depois }: FilterBarProps) {
   const t = useT();
   const user = useUser();
   const { data: members } = useAssignableMembers(true);
@@ -93,6 +104,12 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
   }, [leads]);
 
   const filteredAgentId = parseAgentOwnerFilter(filters.owner);
+  // O número do chip "Atrasados": a mesma régua do filtro (`estaAtrasado`).
+  const atrasados = useMemo(() => {
+    const hoje = diaDeHojeLocal();
+    return leads.filter((l) => estaAtrasado(l, hoje)).length;
+  }, [leads]);
+  const meus = !!filters.owner && filters.owner === user.id;
 
   /**
    * Responsáveis atribuíveis numa lista única — humanos e agentes ordenados
@@ -128,7 +145,11 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
     return rows.sort((x, y) => x.name.localeCompare(y.name, "pt-BR"));
   }, [members, agents, user.id, t]);
   const ownerLabel =
-    filters.owner === "unassigned"
+    !filters.owner || filters.owner === "any"
+      ? t("Responsável: todos")
+      : `${t("Responsável")}: ${ownerNome()}`;
+  function ownerNome(): string {
+    return filters.owner === "unassigned"
       ? t("Sem responsável")
       : !filters.owner || filters.owner === "any"
         ? t("Todos")
@@ -138,9 +159,10 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
             ? t("Eu")
             : (members?.find((m) => m.user_id === filters.owner)?.full_name ??
               t("Responsável"));
+  }
 
   const statusLabel = t(
-    STATUS_OPTIONS.find((o) => o.value === (filters.status ?? "all"))?.label ?? "Todos",
+    STATUS_OPTIONS.find((o) => o.value === (filters.status ?? "open"))?.label ?? "Abertos",
   );
 
   // ⚠️ O RÓTULO DO GATILHO RESUME, E NÃO CORTA O FILTRO (#1274). O nome da
@@ -200,22 +222,11 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
     if (temSemCategoria) set.add(SEM_CATEGORIA);
     return Array.from(set).sort((a, b) => a.localeCompare(b, "pt-BR"));
   }, [motivosPerdidos, settings]);
-  /** Só com a aba em Perdidos: fora dela os dois filtros esconderiam tudo. */
-  const mostraPerda = (filters.status ?? "all") === "lost" && motivosPerdidos.length > 0;
   // Canônico vira o rótulo traduzido; motivo próprio do funil é dado e sai como está.
   const rotuloDoMotivo = (motivo: string) => {
     const rotulo = rotuloDoMotivoDePerda(motivo);
     return rotulo === motivo ? motivo : t(rotulo);
   };
-  const motivoLabel = filters.lostReason ? rotuloDoMotivo(filters.lostReason) : t("Todos");
-  // O sentinela é texto do PRODUTO (traduzível); categoria de negócio é dado.
-  // O literal vai escrito no ramo de propósito: `t(variável)` traduziria dado do
-  // operador (a régua de `i18n-espanhol-cobre-a-tela`), e categoria de negócio
-  // na tela tem de aparecer exatamente como foi cadastrada.
-  const categoriaLabel =
-    filters.lostCategory === SEM_CATEGORIA
-      ? t("Sem categoria")
-      : (filters.lostCategory ?? t("Todas"));
 
   return (
     // Design "Órbita", 2ª passada: as duas linhas do protótipo. Em cima a barra
@@ -223,7 +234,8 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
     // Funis); embaixo a busca com o chip de atrasados. Sem moldura: no
     // protótipo a barra mora direto na página.
     <div className="flex flex-col gap-3" data-testid="barra-do-funil">
-      <div className="flex flex-wrap items-center gap-2">
+      {/* No celular a barra é UMA linha que rola de lado, como no protótipo. */}
+      <div className="flex items-center gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:[&>*]:shrink-0 lg:flex-wrap">
         {antes}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -232,11 +244,13 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
               size="sm"
               ativo={marcadoresEscolhidos.length > 0}
               disabled={tagOptions.length === 0}
+              className="font-normal"
             >
               {marcadoresEscolhidos[0] ? (
                 <PontoDaEtiqueta tag={marcadoresEscolhidos[0]} className="mr-2" />
               ) : null}
               {tagLabel}
+              <CaretDown size={16} aria-hidden className="ml-1.5 text-text-muted" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -281,14 +295,18 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
           </DropdownMenuContent>
         </DropdownMenu>
 
+        {meio}
+
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button
               variant="outline"
               size="sm"
               ativo={!!filters.owner && filters.owner !== "any"}
+              className="font-normal"
             >
-              {t("Responsável")}: {ownerLabel}
+              {ownerLabel}
+              <CaretDown size={16} aria-hidden className="ml-1.5 text-text-muted" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -335,9 +353,12 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
             <Button
               variant="outline"
               size="sm"
-              ativo={!!filters.status && filters.status !== "all"}
+              ativo={!!filters.status && filters.status !== "open"}
+              aria-label={`${t("Status")}: ${statusLabel}`}
+              className="font-normal"
             >
-              {t("Status")}: {statusLabel}
+              {statusLabel}
+              <CaretDown size={16} aria-hidden className="ml-1.5 text-text-muted" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="start">
@@ -352,76 +373,18 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
           </DropdownMenuContent>
         </DropdownMenu>
 
-        {mostraPerda ? (
-          <>
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" size="sm" ativo={!!filters.lostReason}>
-                  {t("Motivo")}: {motivoLabel}
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="start">
-                <DropdownMenuItem onClick={() => onChange({ ...filters, lostReason: undefined })}>
-                  {t("Todos")}
-                </DropdownMenuItem>
-                <DropdownMenuSeparator />
-                {motivosPerdidos.map((motivo) => (
-                  <DropdownMenuItem
-                    key={motivo}
-                    onClick={() => onChange({ ...filters, lostReason: motivo })}
-                  >
-                    {rotuloDoMotivo(motivo)}
-                  </DropdownMenuItem>
-                ))}
-              </DropdownMenuContent>
-            </DropdownMenu>
 
-            {categoriasPerdidas.length > 0 ? (
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" ativo={!!filters.lostCategory}>
-                    {t("Categoria")}: {categoriaLabel}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="start">
-                  <DropdownMenuItem
-                    onClick={() => onChange({ ...filters, lostCategory: undefined })}
-                  >
-                    {t("Todas")}
-                  </DropdownMenuItem>
-                  <DropdownMenuSeparator />
-                  {categoriasPerdidas.map((categoria) => (
-                    <DropdownMenuItem
-                      key={categoria}
-                      onClick={() => onChange({ ...filters, lostCategory: categoria })}
-                    >
-                      {categoria === SEM_CATEGORIA ? t("Sem categoria") : categoria}
-                    </DropdownMenuItem>
-                  ))}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            ) : null}
-          </>
-        ) : null}
-
-        {(filters.search ||
-          filters.owner ||
-          marcadoresEscolhidos.length > 0 ||
-          filters.overdueOnly ||
-          filters.lostReason ||
-          filters.lostCategory ||
-          (filters.status && filters.status !== "all")) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => {
-              setSearchInput("");
-              onChange({ status: "all" });
-            }}
-          >
-            {t("Limpar filtros")}
-          </Button>
-        )}
+        {/* Sempre à vista, como no protótipo (o `.fbar` termina em "Limpar filtros"). */}
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => {
+            setSearchInput("");
+            onChange({ status: "open" });
+          }}
+        >
+          {t("Limpar filtros")}
+        </Button>
         {depois}
       </div>
       <div className="flex flex-wrap items-center gap-2">
@@ -441,21 +404,102 @@ export function FilterBar({ filters, onChange, leads, settings, antes, depois }:
             className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
           />
         </div>
-        {/* "Apenas atrasados" como o chip do protótipo (`.chip`, `aria-pressed`),
-            na linha da busca — o mesmo filtro de antes, só mudou de forma. */}
-        <button
-          type="button"
-          aria-pressed={!!filters.overdueOnly}
-          onClick={() => onChange({ ...filters, overdueOnly: !filters.overdueOnly })}
-          className={cn(
-            "inline-flex min-h-9 shrink-0 items-center gap-1.5 rounded-full border px-3.5 text-sm font-medium transition-colors",
-            filters.overdueOnly
-              ? "border-text bg-text text-surface"
-              : "border-border-control bg-surface text-text-muted hover:border-text-muted hover:text-text",
-          )}
+        {/* Os chips do protótipo (`.chips-row`): Meus, Atrasados (com o número),
+            Com IA e Mais filtros (motivo e categoria da perda). */}
+        <div
+          className="flex items-center gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 lg:flex-wrap"
+          role="group"
+          aria-label={t("Filtros")}
         >
-          {t("Apenas atrasados")}
-        </button>
+          <button
+            type="button"
+            aria-pressed={meus}
+            data-testid="chip-meus"
+            onClick={() => onChange({ ...filters, owner: meus ? undefined : user.id })}
+            className={cn(CHIP, meus ? CHIP_LIGADO : CHIP_DESLIGADO)}
+          >
+            {t("Meus")}
+          </button>
+          <button
+            type="button"
+            aria-pressed={!!filters.overdueOnly}
+            data-testid="chip-atrasados"
+            onClick={() => onChange({ ...filters, overdueOnly: !filters.overdueOnly })}
+            className={cn(CHIP, filters.overdueOnly ? CHIP_LIGADO : CHIP_DESLIGADO)}
+          >
+            {t("Atrasados")}
+            <span
+              className={cn(
+                "inline-grid min-w-5 place-items-center rounded-full px-1.5 text-[11px] leading-[18px] font-semibold tabular-nums",
+                filters.overdueOnly ? "bg-surface/20" : "bg-surface-elevated text-text-muted",
+              )}
+            >
+              {atrasados}
+            </span>
+          </button>
+          <button
+            type="button"
+            aria-pressed={!!filters.iaOnly}
+            data-testid="chip-com-ia"
+            onClick={() => onChange({ ...filters, iaOnly: !filters.iaOnly || undefined })}
+            className={cn(CHIP, filters.iaOnly ? CHIP_LIGADO : CHIP_DESLIGADO)}
+          >
+            {t("Com IA")}
+          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <button
+                type="button"
+                data-testid="chip-mais-filtros"
+                className={cn(
+                  CHIP,
+                  filters.lostReason || filters.lostCategory ? CHIP_LIGADO : CHIP_DESLIGADO,
+                )}
+              >
+                <Funnel size={14} aria-hidden />
+                {t("Mais filtros")}
+              </button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="max-h-[60vh] overflow-y-auto">
+              <DropdownMenuLabel>{t("Motivo de perda")}</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => onChange({ ...filters, lostReason: undefined })}>
+                {t("Todos")}
+              </DropdownMenuItem>
+              {motivosPerdidos.map((motivo) => (
+                <DropdownMenuCheckboxItem
+                  key={motivo}
+                  checked={filters.lostReason === motivo}
+                  // Motivo só existe em negócio perdido: escolher um leva o status junto.
+                  onCheckedChange={() => onChange({ ...filters, status: "lost", lostReason: motivo })}
+                >
+                  {rotuloDoMotivo(motivo)}
+                </DropdownMenuCheckboxItem>
+              ))}
+              {categoriasPerdidas.length > 0 ? (
+                <>
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>{t("Categoria do motivo de perda")}</DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onClick={() => onChange({ ...filters, lostCategory: undefined })}
+                  >
+                    {t("Todas")}
+                  </DropdownMenuItem>
+                  {categoriasPerdidas.map((categoria) => (
+                    <DropdownMenuCheckboxItem
+                      key={categoria}
+                      checked={filters.lostCategory === categoria}
+                      onCheckedChange={() =>
+                        onChange({ ...filters, status: "lost", lostCategory: categoria })
+                      }
+                    >
+                      {categoria === SEM_CATEGORIA ? t("Sem categoria") : categoria}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </>
+              ) : null}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
     </div>
   );

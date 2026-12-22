@@ -9,10 +9,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, formatRelative, isToday, isYesterday } from "date-fns";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
-import { CaretDown, CaretUp, ChatCircle, Check, PencilSimple, Trash } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -22,6 +28,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -41,7 +48,9 @@ import { useDeleteContact, mensagemDeBloqueioPorVinculo, destinoDoBloqueio } fro
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 import type { Contact } from "@/lib/types/contacts";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { cn } from "@/lib/utils";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
 
@@ -78,12 +87,9 @@ function iniciais(nome: string): string {
   return (primeira + ultima).toUpperCase();
 }
 
-function formatUltimaAtividade(iso: string, locale: Locale, now = new Date()): string {
-  const d = new Date(iso);
-  if (isToday(d) || isYesterday(d)) {
-    return formatRelative(d, now, { locale: locale });
-  }
-  return format(d, "dd/MM/yyyy", { locale: locale });
+/** Fidelidade: a data curta do protótipo ("04/12/2026"); a hora fica no `title`. */
+function formatUltimaAtividade(iso: string, locale: Locale): string {
+  return format(new Date(iso), "dd/MM/yyyy", { locale: locale });
 }
 
 function SortableHead({
@@ -110,11 +116,19 @@ function SortableHead({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="inline-flex items-center gap-1 font-medium hover:text-foreground"
+        className="group/ordem inline-flex items-center gap-1 font-[inherit] hover:text-foreground"
         aria-sort={active ? (orderDir === "asc" ? "ascending" : "descending") : "none"}
       >
         {label}
-        <span className="inline-flex flex-col -space-y-1" aria-hidden>
+        {/* O protótipo não desenha setas no cabeçalho: elas só aparecem na
+            coluna que está ordenando (e no hover, para dizer que ordena). */}
+        <span
+          className={cn(
+            "inline-flex flex-col -space-y-1",
+            active ? "opacity-100" : "opacity-0 group-hover/ordem:opacity-100",
+          )}
+          aria-hidden
+        >
           <CaretUp
             size={12}
             weight="bold"
@@ -272,7 +286,7 @@ export function ContactsTable({
             orderDir={orderDir}
             onSort={onSort}
           />
-          <TableHead>{t("Tags")}</TableHead>
+          <TableHead>{t("Etiquetas")}</TableHead>
           <SortableHead
             label={t("Última atividade")}
             column="last_activity_at"
@@ -318,13 +332,17 @@ export function ContactsTable({
                       alt=""
                     />
                   ) : null}
-                  <AvatarFallback className="bg-surface-elevated text-[11px] font-semibold text-text">
+                  <AvatarFallback
+                    className="bg-surface-elevated text-[11px] font-semibold text-text"
+                    // A cor do contato (a mesma régua da Inbox), como o `.avatar` do protótipo.
+                    style={estiloDoAvatar(c.id)}
+                  >
                     {iniciais(displayName(c))}
                   </AvatarFallback>
                 </Avatar>
                 <Link
                   href={`/app/contacts/${c.id}`}
-                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
+                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center md:whitespace-nowrap"
                 >
                   {displayName(c)}
                 </Link>
@@ -334,9 +352,9 @@ export function ContactsTable({
               {c.email ?? "—"}
             </TableCell>
             <TableCell
-              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:whitespace-nowrap ${recuoSobONome}`}
             >
-              {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
+              {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
             </TableCell>
             <TableCell className="max-md:hidden">
               <div className="flex flex-wrap gap-1">
@@ -348,7 +366,7 @@ export function ContactsTable({
               </div>
             </TableCell>
             <TableCell
-              className={`text-muted-foreground text-sm max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              className={`text-muted-foreground text-sm whitespace-nowrap max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
             >
               {c.last_activity_at
                 ? formatUltimaAtividade(c.last_activity_at, localeDaData)
@@ -393,7 +411,7 @@ export function ContactsTable({
                       title={t("Abrir conversa no Inbox")}
                       aria-label={`${t("Abrir conversa com")} ${displayName(c, t)} ${t("no Inbox")}`}
                     >
-                      <ChatCircle size={16} weight="regular" aria-hidden />
+                      <IconeDoMenu nome="inbox" pequeno />
                       {c.conversa.unread > 0 && (
                         <span className="sr-only">{c.conversa.unread} {t("sem ler")}</span>
                       )}
@@ -409,33 +427,46 @@ export function ContactsTable({
                     disabled={abrindo}
                     onClick={() => void iniciarConversa(c)}
                   >
-                    <ChatCircle size={16} weight="regular" aria-hidden />
+                    <IconeDoMenu nome="inbox" pequeno />
                   </Button>
                 ) : null}
                 {/* Issue #2715 — atalho de edição na linha: o MESMO diálogo da ficha (EditContactDialog), sem formulário novo. A lista já é invalidada pelo useUpdateContact (["contacts"]).
                     Anonimizado não ganha lápis, como na ficha: o servidor recusa com lgpd_anonymization_irreversible. */}
-                {!c.is_anonymized && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="md:h-8 md:w-8"
-                    title={t("Editar contato")}
-                    aria-label={`${t("Editar contato")} ${displayName(c, t)}`}
-                    onClick={() => setContatoEmEdicao(c)}
-                  >
-                    <PencilSimple size={16} weight="regular" aria-hidden />
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground hover:text-error-fg md:h-8 md:w-8"
-                  title={t("Excluir contato")}
-                  aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
-                  onClick={() => setAlvo(c)}
-                >
-                  <Trash size={16} weight="regular" aria-hidden />
-                </Button>
+                {/* Fidelidade: Editar e Excluir moram no "⋯" da linha, como no
+                    protótipo. Anonimizado não ganha "Editar" (o servidor recusa). */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="md:h-8 md:w-8"
+                      title={t("Ações")}
+                      aria-label={`${t("Ações de")} ${displayName(c, t)}`}
+                      data-testid={`acoes-do-contato-${c.id}`}
+                    >
+                      <DotsThree size={18} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {!c.is_anonymized && (
+                      <DropdownMenuItem
+                        aria-label={`${t("Editar contato")} ${displayName(c, t)}`}
+                        onClick={() => setContatoEmEdicao(c)}
+                      >
+                        <PencilSimple size={16} aria-hidden />
+                        {t("Editar contato")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
+                      className="text-error-fg focus:text-error-fg"
+                      onClick={() => setAlvo(c)}
+                    >
+                      <Trash size={16} aria-hidden />
+                      {t("Excluir contato")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </TableCell>
           </TableRow>

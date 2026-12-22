@@ -4,9 +4,13 @@
  * `POST /api/v1/vendas` cobra `requireRole("agent")`. Abaixo disso o "+" abria
  * o diálogo e o envio terminava em 403 — a prova pela tela do #5087 mediu isso
  * com um `viewer`. O card só oferece o que a rota aceita.
+ *
+ * Fidelidade ao protótipo: o "+" saiu da face do cartão e virou o item
+ * "Registrar venda" do menu ⋯ — o piso de papel é o mesmo.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { KanbanCardActions } from "@/components/kanban/KanbanCardActions";
@@ -49,16 +53,18 @@ beforeEach(() => {
 });
 
 describe("o '+' de venda no card do funil", () => {
-  it("quem registra venda (agent+) vê o '+'", () => {
+  it("quem registra venda (agent+) vê 'Registrar venda' no menu ⋯", async () => {
     estado.permissoes = new Set(["vendas.registrar", "pipeline.move_card"]);
     renderCard();
-    expect(screen.getByTestId("card-registrar-venda")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: "Ações do negócio" }));
+    expect(await screen.findByTestId("card-registrar-venda")).toBeTruthy();
   });
 
-  it("viewer não vê o '+' (a rota responderia 403)", () => {
+  it("viewer não vê 'Registrar venda' (a rota responderia 403)", async () => {
     renderCard();
-    expect(screen.queryByTestId("card-registrar-venda")).toBeNull();
     // CONTROLE: o card renderizou — o menu de ações está lá.
-    expect(screen.getByRole("button", { name: "Ações do negócio" })).toBeTruthy();
+    const menu = screen.getByRole("button", { name: "Ações do negócio" });
+    await userEvent.click(menu);
+    expect(screen.queryByTestId("card-registrar-venda")).toBeNull();
   });
 });

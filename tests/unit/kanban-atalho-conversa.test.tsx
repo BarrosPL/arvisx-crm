@@ -165,12 +165,16 @@ describe("o elo que some sem barulho", () => {
     expect(fonte).toMatch(/order\("last_message_at",\s*\{\s*ascending:\s*false/);
   });
 
-  it("o card renderiza o slot", () => {
-    const fonte = readFileSync("components/kanban/KanbanCard.tsx", "utf8");
-    // A prévia E a ação "Abrir conversa" (#1993) saem do mesmo slot: o card
-    // passa os dois dados do contato para ele decidir qual dos dois pintar.
-    expect(fonte).toMatch(/<ConversaSlot\s+conversa=\{lead\.conversa\}/);
-    expect(fonte).toContain("contactId={lead.contact_id}");
-    expect(fonte).toContain("phone={lead.contact_phone}");
+  it("o cartão leva à conversa pelo 'sem ler'; a prévia mora na gaveta do lead", () => {
+    // Fidelidade ao protótipo: o cartão do funil não mostra a prévia. O atalho
+    // para a conversa é o "sem ler" do corpo do cartão, e a prévia com "Abrir
+    // conversa" fica no dossiê (ConversaNoDossie).
+    const card = readFileSync("components/kanban/KanbanCard.tsx", "utf8");
+    expect(card).not.toMatch(/<ConversaSlot/);
+    const corpo = readFileSync("components/kanban/CorpoDoCard.tsx", "utf8");
+    expect(corpo).toMatch(/href=\{`\/app\/inbox\?id=\$\{lead\.conversa\.id\}`\}/);
+    expect(corpo).toContain("e.stopPropagation()");
+    const dossie = readFileSync("components/kanban/LeadDossier.tsx", "utf8");
+    expect(dossie).toMatch(/<ConversaNoDossie/);
   });
 });
