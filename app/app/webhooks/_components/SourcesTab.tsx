@@ -7,6 +7,7 @@ import * as React from "react";
 import { formatDistanceToNowStrict } from "date-fns";
 
 import { Badge } from "@/components/ui/badge";
+import { BolinhaDaEtiqueta } from "@/components/ui/kit-do-prototipo";
 import { Button } from "@/components/ui/button";
 import { CartaoDoKit, GradeDeItens, ItemDaGrade } from "@/components/operacao/kit";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -75,7 +76,7 @@ export function SourcesTab() {
   }
 
   return (
-    <div className="space-y-4 pt-4">
+    <div className="space-y-6">
       <div className="flex sm:justify-end">
         <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
           <Plus /> {t("Nova fonte")}
@@ -107,6 +108,7 @@ export function SourcesTab() {
             subtitulo={lastReceivedLabel(s.last_received_at, t, localeDaData)}
             etiquetas={
               <Badge variant={s.is_active ? "success" : "neutral"}>
+                <BolinhaDaEtiqueta />
                 {s.is_active ? t("Ativa") : t("Pausada")}
               </Badge>
             }

@@ -135,9 +135,11 @@ function Iniciais({ nome, tamanho = "size-8" }: { nome: string; tamanho?: string
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent-soft text-[11px] font-bold text-accent",
+        "flex shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
         tamanho,
       )}
+      // `.avatar` do protótipo sem cor própria: fundo ardósia e letra branca, nos dois temas.
+      style={{ background: "var(--color-avatar-9)", color: "var(--color-avatar-fg)" }}
       aria-hidden
     >
       {iniciais(nome)}
@@ -371,7 +373,7 @@ function Fila({
     "h-10 rounded-sm border border-border-control bg-surface px-3 text-sm text-text outline-hidden focus:border-accent";
 
   return (
-    <div className="flex flex-col gap-4" data-testid="fila-de-ligacoes">
+    <div className="flex flex-col gap-4 lg:gap-6" data-testid="fila-de-ligacoes">
       {/* Protótipo `#/cold-call`: título da página com "Importar planilha" à
           direita e, embaixo, as abas (Ações manuais · Roteiro · Funil · Como configurar). */}
       <CabecalhoDaTela
@@ -383,16 +385,16 @@ function Fila({
         }
       />
       <nav className="flex flex-wrap items-end gap-1 border-b border-border text-sm" aria-label={t("Cold Call")}>
-        <span aria-current="page" className="-mb-px border-b-2 border-text px-3 py-2.5 font-semibold text-text">{t("Ações manuais")}</span>
+        <span aria-current="page" className="-mb-px border-b-2 border-text px-3 py-2.5 lg:py-3 font-semibold text-text">{t("Ações manuais")}</span>
         {podeGerenciar && (
-          <button type="button" onClick={aoEditarRoteiro} className="px-3 py-2.5 font-medium text-text-muted hover:text-text" data-testid="editar-roteiro">
+          <button type="button" onClick={aoEditarRoteiro} className="px-3 py-2.5 lg:py-3 font-medium text-text-muted hover:text-text" data-testid="editar-roteiro">
             {t("Roteiro")}
           </button>
         )}
-        <Link href={`/app/pipelines/${funil.id}`} className="px-3 py-2.5 font-medium text-text-muted hover:text-text">
+        <Link href={`/app/pipelines/${funil.id}`} className="px-3 py-2.5 lg:py-3 font-medium text-text-muted hover:text-text">
           {t("Funil")}
         </Link>
-        <button type="button" onClick={aoAbrirGuia} className="px-3 py-2.5 font-medium text-text-muted hover:text-text" data-testid="abrir-guia">
+        <button type="button" onClick={aoAbrirGuia} className="px-3 py-2.5 lg:py-3 font-medium text-text-muted hover:text-text" data-testid="abrir-guia">
           {t("Como configurar")}
         </button>
       </nav>
@@ -481,7 +483,7 @@ function Fila({
             <table className="w-full min-w-[860px] text-left text-sm">
               <thead className="border-b border-border text-xs font-semibold text-text-subtle">
                 <tr>
-                  <th className="w-10 py-3 pl-4">
+                  <th className="w-10 lg:py-[22px] py-3 pl-4">
                     <input
                       type="checkbox"
                       checked={tudoMarcado}
@@ -499,13 +501,13 @@ function Fila({
                       }
                     />
                   </th>
-                  <th className="px-3 py-3 font-medium">{t("Contatos")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Campanha/fluxo")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Atribuído a")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Tipo")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Status")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Data da adição")}</th>
-                  <th className="w-10 px-3 py-3" />
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Contatos")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Campanha/fluxo")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Atribuído a")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Tipo")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Status")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Data da adição")}</th>
+                  <th className="w-10 px-3 lg:py-[22px] py-3" />
                 </tr>
               </thead>
               <tbody>
@@ -514,7 +516,7 @@ function Fila({
                   const dono = lead.responsavel_id ? nomes.get(lead.responsavel_id) : null;
                   return (
                     <tr key={lead.id} className="border-b border-border last:border-0 hover:bg-surface-elevated" data-testid="linha-da-fila">
-                      <td className="py-2.5 pl-4">
+                      <td className="py-2.5 lg:py-[15px] pl-4">
                         <input
                           type="checkbox"
                           checked={marcados.has(lead.id)}
@@ -530,7 +532,7 @@ function Fila({
                           }
                         />
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 lg:py-[15px]">
                         <button
                           type="button"
                           disabled={!naFila}
@@ -540,7 +542,7 @@ function Fila({
                             aoComecar([lead.id, ...resto]);
                           }}
                         >
-                          <FotoDoLead lead={lead} />
+                          <FotoDoLead lead={lead} tamanho="size-7" />
                           <span>
                             <span className="block">{lead.titulo}</span>
                             <span className="block text-[13px] font-normal tabular-nums text-text-subtle">
@@ -549,20 +551,20 @@ function Fila({
                           </span>
                         </button>
                       </td>
-                      <td className="px-3 py-2.5 text-text">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">
                         <span className="inline-flex items-center gap-1.5">
                           <Phone size={14} aria-hidden /> {t("Cold Call")}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-text">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">
                         {dono ? (
                           <span>{dono}</span>
                         ) : (
                           <span className="text-text-muted">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-text">{t("Ligação")}</td>
-                      <td className="px-3 py-2.5 text-text">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">{t("Ligação")}</td>
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">
                         {lead.nao_ligar ? (
                           <span className="text-[13px] text-error-fg" data-testid="nao-ligar">
                             <b>{t("Não ligar")}</b> · {t(ROTULO_DE_NAO_LIGAR[lead.nao_ligar])}
@@ -576,8 +578,8 @@ function Fila({
                           <span className="ml-1.5 text-xs tabular-nums text-text-muted">· {lead.tentativas}x</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-[13px] tabular-nums text-text">{dataEHora(lead.criado_em, idioma)}</td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-[13px] tabular-nums text-text">{dataEHora(lead.criado_em, idioma)}</td>
+                      <td className="px-3 py-2.5 lg:py-[15px]">
                         <button
                           type="button"
                           title={t("Tirar da fila")}
