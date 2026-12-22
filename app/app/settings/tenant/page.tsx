@@ -1,5 +1,6 @@
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
@@ -101,6 +102,17 @@ export default async function TenantSettingsPage() {
           {traduzir("Dados da empresa, retenção de mídia e encarregado de dados (DPO). Só administradores.", idioma)}
         </p>
       </CabecalhoDaSubTela>
+      {/* Modelos prontos (D10): porta em Configurar › Empresa, sem item no menu. */}
+      <Link
+        href="/app/settings/tenant/modelos-prontos"
+        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface p-4 hover:border-border-strong"
+      >
+        <span>
+          <span className="block font-semibold">{traduzir("Modelos prontos", idioma)}</span>
+          <span className="text-sm text-text-muted">{traduzir("Comece com tudo configurado para o seu tipo de negócio.", idioma)}</span>
+        </span>
+        <span className="text-sm font-medium text-accent">{traduzir("Ver os modelos", idioma)}</span>
+      </Link>
       {row && (
         <TenantForm
           initial={{

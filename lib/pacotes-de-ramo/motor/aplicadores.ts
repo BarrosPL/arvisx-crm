@@ -18,6 +18,7 @@ import { padroesDoPacote } from "@/lib/ai/equipe-pronta/questionario";
 import { slugDeNome } from "@/lib/leads/stage-editing";
 import { secoesParaGravar } from "@/lib/propostas/modelos/gravacao";
 import { rascunhoSchema } from "@/lib/schemas/equipe-pronta";
+import { customFieldSchema } from "@/lib/schemas/settings";
 
 import type { PacoteDeRamo } from "../esquema";
 import type { Peca } from "../vocabulario";
@@ -98,7 +99,6 @@ async function aplicarFunis(db: Db, ctx: ContextoDaPeca): Promise<Gravacao[]> {
   const out: Gravacao[] = [];
   const slugsDeFunil = foto.funis.map((f) => f.slug);
   let maxPos = Math.max(0, ...foto.funis.map((f) => f.position));
-  let temAtivo = foto.funis.some((f) => !f.is_archived);
 
   for (const funil of ctx.pacote.funis) {
     const itemFunil = itensDaPeca(ctx.pacote, "funis").find((i) => i.chave === funil.chave)!;
@@ -130,11 +130,12 @@ async function aplicarFunis(db: Db, ctx: ContextoDaPeca): Promise<Gravacao[]> {
         slugsDeFunil.push(slug);
         maxPos += 1000;
         const ins = await db.query<{ id: string }>(
+          // Nunca nasce como funil padrão: o padrão é escolha da empresa, e um
+          // funil padrão não pode ser desfeito.
           `insert into public.crm_pipelines (organization_id, name, slug, position, is_default)
-           values ($1, $2, $3, $4, $5) returning id`,
-          [ctx.orgId, r.nome, slug, maxPos, !temAtivo],
+           values ($1, $2, $3, $4, false) returning id`,
+          [ctx.orgId, r.nome, slug, maxPos],
         );
-        temAtivo = true;
         pipelineId = ins.rows[0]!.id;
         novo = true;
         out.push({
@@ -264,6 +265,12 @@ async function aplicarCampos(db: Db, ctx: ContextoDaPeca): Promise<Gravacao[]> {
         ...(campo.escopo === "contato" ? { escopo: "contato" } : {}),
         ...(campo.tipo === "escolha" || campo.tipo === "varias" ? { options: opcoes.map((o) => ({ value: o, label: o })) } : {}),
       };
+      // A mesma régua da tela: definição que a tela recusaria não entra.
+      const conferida = customFieldSchema.safeParse(def);
+      if (!conferida.success) {
+        out.push({ peca: "campos", chave: item.chave, situacao: "falhou", motivo: "definicao_invalida" });
+        continue;
+      }
       campos.push(def);
       mudou = true;
       out.push({
