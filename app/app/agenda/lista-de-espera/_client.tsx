@@ -87,7 +87,7 @@ function Prazos({ config }: { config: Config | null }) {
     <section className="overflow-hidden rounded-md border border-border bg-surface">
       <div className="grid gap-4 p-5">
         <div className="grid gap-1">
-          <h2 className="font-display text-xl leading-[1.2] font-[650]">{t("Prazos desta organização")}</h2>
+          <h2 className="font-display text-lg leading-[1.2] font-[650]">{t("Prazos desta organização")}</h2>
           <p className="text-sm text-text-subtle">
             {t("Não há valor padrão. A lista de espera só liga depois de você escolher os três.")}
           </p>
@@ -95,7 +95,7 @@ function Prazos({ config }: { config: Config | null }) {
         <div className="grid gap-4 md:grid-cols-2">
           {CAMPOS_DE_PRAZO.map((campo) => (
             <div key={campo} className="grid gap-1.5">
-              <Label htmlFor={campo}>{rotulos[campo]}</Label>
+              <Label htmlFor={campo} className="text-[13px] font-semibold">{rotulos[campo]}</Label>
               <Input
                 id={campo}
                 type="number"
