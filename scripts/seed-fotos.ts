@@ -24,6 +24,7 @@ import { deflateSync } from "node:zlib";
 import { createClient } from "@supabase/supabase-js";
 import pg from "pg";
 
+import { configuracaoPadrao } from "../lib/cadencias/exemplos";
 import { anunciarDestino, credenciaisSupabaseDeTeste } from "./lib/env-de-teste";
 
 const cred = credenciaisSupabaseDeTeste();
@@ -1154,18 +1155,32 @@ async function main(): Promise<void> {
   });
 
   await passo("cadências", async () => {
+    // Passos no formato de `lib/cadencias/tipos.ts` (o construtor de
+    // `/app/cadencias/:id` quebra com outro formato), na árvore do protótipo
+    // `#/cadencias/c1`: e-mail, espera, ramo "abriu" com tarefa / e-mail + WhatsApp.
     const passos = [
-      { dia: 0, assunto: "Obrigado pelo contato" },
-      { dia: 3, assunto: "Conseguiu ver a proposta?" },
-      { dia: 7, assunto: "Ainda posso ajudar?" },
+      { id: "p1", tipo: "email", assunto: "{{primeiro_nome}}, uma ideia para você", corpo: "Oi {{primeiro_nome}}, tudo bem?", mesmaConversa: false },
+      { id: "p2", tipo: "espera", diasUteis: 3 },
+      {
+        id: "p3",
+        tipo: "ramo",
+        condicao: { tipo: "abriu", vezes: 1, dentroDeDias: 4 },
+        sim: [{ id: "p4", tipo: "tarefa", titulo: "Ligar para o lead", prazoDias: 1 }],
+        nao: [
+          { id: "p5", tipo: "email", assunto: "", corpo: "Só para não se perder: {{primeiro_nome}}, faz sentido conversarmos?", mesmaConversa: true },
+          { id: "p6", tipo: "whatsapp", mensagem: "Oi {{primeiro_nome}}, ..." },
+        ],
+      },
     ];
+    // A primeira inserida é a que a foto do detalhe abre: a do protótipo, ativa.
     for (const [nome, status] of [
+      ["Papel e celulose — primeira abordagem", "ativa"],
       ["Boas-vindas", "rascunho"],
       ["Retorno de proposta", "pausada"],
     ] as const) {
       await q(
-        `insert into email_cadences (organization_id, name, status, passos, created_by) values ($1, $2, $3, $4, $5)`,
-        [org, nome, status, JSON.stringify(status === "rascunho" ? [] : passos), dono],
+        `insert into email_cadences (organization_id, name, status, passos, configuracao, created_by) values ($1, $2, $3, $4, $5, $6)`,
+        [org, nome, status, JSON.stringify(status === "rascunho" ? [] : passos), JSON.stringify(configuracaoPadrao()), dono],
       );
     }
   });
