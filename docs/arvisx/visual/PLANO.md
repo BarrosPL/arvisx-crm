@@ -2468,11 +2468,13 @@ Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 
 ## Progresso da fidelidade — 22/12 (funil-etapas)
 
-Branch `fidelidade/funil-etapas`. Run de fotos conferido: 51082101012 (commit bd1e34728), claro e escuro a 1440, ao lado de `#/funil/configurar/etapas`.
+Branch `fidelidade/funil-etapas`. Run de fotos conferido: 51086869619 (commit b93368d48), claro e escuro a 1440, ao lado de `#/funil/configurar/etapas`.
 
 | Tela | Estado |
 |---|---|
-| Etapas do funil (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`) | Quase igual, claro e escuro: seletor + Novo funil/Vocabulário/Campos do lead, lista com dias e linha Ganho/Perdido, busca entre a lista e "Etapas deste funil", "Etapa selecionada" em grade de 2 colunas com Descartar/Salvar etapa, mapeamento em 2 colunas, editor em seções (Vocabulário e campos, Motivos, Categorias, Regras, Campos do lead, Atalhos), cartão Exportar e importar no fim. Diferenças que restam: "Cor da etapa" é um botão "Cor escolhida" (o protótipo mostra quadradinho + hex); "Recolher" fica à direita do título (no protótipo, embaixo do subtítulo); "Campos do lead" sem os botões "Editar vocabulário…"/"Novo campo" (a função é o "Adicionar campo"); subtítulo do mapeamento mais longo (a explicação do «não mover» saiu da linha e ficou ali) |
+| Etapas do funil (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`) | IGUAL, claro e escuro: seletor + Novo funil/Vocabulário/Campos do lead, lista com dias e linha Ganho/Perdido, busca entre a lista e "Etapas deste funil", "Etapa selecionada" em 2 colunas (cor com quadradinho + hex, o quadradinho abre a paleta), mapeamento com o subtítulo do protótipo e a explicação do «não mover» na dica ⓘ, editor em seções com "Recolher" embaixo do subtítulo, "Editar vocabulário e campos deste funil" + "Novo campo" em Campos do lead, cartão Exportar e importar no fim. O que difere é só dado (o banco das fotos não tem fluxos, motivos nem atalhos) |
 | Celular (390) | Não mexido nesta frente (aguarda o protótipo mobile) |
+
+Desvios confirmados pelo dono em 22/12: "Esconder encerrados" com campo vazio = desligado; "lead" no lugar de "negócio"; editor de vocabulário nasce aberto.
 
 Testes: 17 arquivos, 328 testes verdes (pasta `pipelines` + os 8 de `tests/unit` que tocam a tela); tsc limpo.
