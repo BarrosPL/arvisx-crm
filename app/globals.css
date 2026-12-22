@@ -144,18 +144,19 @@
   --color-neutral-900: #1a1d21;
   --color-neutral-950: #0f1113;
 
-  /* States (light) */
+  /* States (light). Os fundos `-bg` são opacos, como o `--c-*-soft` da
+     paleta b-cinza-verde do protótipo (translúcido ficava acinzentado no fundo cinza). */
   --color-success: #1b7650;
-  --color-success-bg: rgba(27, 118, 80, 0.12);
+  --color-success-bg: #eaf6ef;
   --color-success-fg: #14593c;
   --color-warning: #9a5e0c;
-  --color-warning-bg: rgba(154, 94, 12, 0.12);
+  --color-warning-bg: #fdf4e6;
   --color-warning-fg: #6f4409;
   --color-error: #b42f2f;
-  --color-error-bg: rgba(180, 47, 47, 0.1);
+  --color-error-bg: #fcedeb;
   --color-error-fg: #8a2222;
   --color-info: #2860c0;
-  --color-info-bg: rgba(40, 96, 192, 0.1);
+  --color-info-bg: #edf2fc;
   --color-info-fg: #1d4790;
 
   /* Spacing (4-base) */
@@ -429,16 +430,16 @@
   --color-neutral-900: #1a1d21;
   --color-neutral-950: #0f1113;
   --color-success: #1b7650;
-  --color-success-bg: rgba(27, 118, 80, 0.12);
+  --color-success-bg: #eaf6ef;
   --color-success-fg: #14593c;
   --color-warning: #9a5e0c;
-  --color-warning-bg: rgba(154, 94, 12, 0.12);
+  --color-warning-bg: #fdf4e6;
   --color-warning-fg: #6f4409;
   --color-error: #b42f2f;
-  --color-error-bg: rgba(180, 47, 47, 0.1);
+  --color-error-bg: #fcedeb;
   --color-error-fg: #8a2222;
   --color-info: #2860c0;
-  --color-info-bg: rgba(40, 96, 192, 0.1);
+  --color-info-bg: #edf2fc;
   --color-info-fg: #1d4790;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
@@ -571,16 +572,16 @@
 
   /* States (dark) */
   --color-success: #4fa877;
-  --color-success-bg: rgba(79, 168, 119, 0.18);
+  --color-success-bg: #112319;
   --color-success-fg: #8fd4a8;
   --color-warning: #e0a14a;
-  --color-warning-bg: rgba(224, 161, 74, 0.18);
+  --color-warning-bg: #251b0e;
   --color-warning-fg: #f0c27b;
   --color-error: #e07070;
-  --color-error-bg: rgba(224, 112, 112, 0.18);
+  --color-error-bg: #2a1513;
   --color-error-fg: #f0a0a0;
   --color-info: #4ea8ff;
-  --color-info-bg: rgba(78, 168, 255, 0.18);
+  --color-info-bg: #131c33;
   --color-info-fg: #8ec8ff;
 
   /* Shadows — heavier in dark */
@@ -835,13 +836,13 @@
    lados e embaixo (`.page { padding: 32px 40px 40px }`). O `<main>` da casca
    usa `respiro-da-pagina`; a tela que ocupa tudo (Inbox, editor de canvas,
    Meta Ads) usa `tela-cheia`, que cancela exatamente esse respiro. */
-:root {
+html {
   --respiro-da-pagina-topo: 16px;
   --respiro-da-pagina-lado: 16px;
   --respiro-da-pagina-fim: max(var(--space-6), env(safe-area-inset-bottom, 0px));
 }
 @media (width >= 64rem) {
-  :root {
+  html {
     --respiro-da-pagina-topo: 32px;
     --respiro-da-pagina-lado: 40px;
     --respiro-da-pagina-fim: max(40px, env(safe-area-inset-bottom, 0px));
@@ -1033,8 +1034,11 @@
   }
 
   ::selection {
-    /* Protótipo: `::selection { background: var(--c-gold-soft) }`. */
-    background-color: var(--color-ouro-fundo);
+    /* Protótipo: `::selection { background: var(--c-gold-soft) }` (verde
+       claro). Fica na rampa do accent, do mesmo verde, porque a marca do
+       cliente (white-label) recalcula este par: `ouro-fundo` não segue a marca. */
+    background-color: var(--color-accent-200);
+    color: var(--color-accent-950);
   }
   [data-theme="dark"] ::selection {
     background-color: var(--color-accent-700);

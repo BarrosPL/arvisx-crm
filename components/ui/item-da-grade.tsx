@@ -52,15 +52,17 @@ export function ItemDaGrade({
           </span>
         ) : null}
         <div className="min-w-0 flex-1">
-          <div className="font-display text-lg font-semibold leading-tight [overflow-wrap:anywhere]">
+          {/* Protótipo `.kitem__t`: 650 16px/1.25 na fonte de título. */}
+          <div className="font-display text-base leading-[1.25] font-[650] [overflow-wrap:anywhere]">
             {titulo}
           </div>
-          {subtitulo ? <p className="mt-0.5 text-sm text-text-subtle">{subtitulo}</p> : null}
+          {/* Protótipo: `<p class="small muted">` (13px, `ink-3`). */}
+          {subtitulo ? <p className="mt-0.5 text-[13px] text-text-subtle">{subtitulo}</p> : null}
         </div>
       </div>
       {etiquetas ? <div className="flex flex-wrap gap-1.5">{etiquetas}</div> : null}
       {meta ? (
-        <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border pt-2.5 text-sm text-text-muted">
+        <div className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border pt-2.5 text-[13px] text-text-muted">
           {meta}
         </div>
       ) : null}
