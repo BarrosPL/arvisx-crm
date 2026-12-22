@@ -1,6 +1,6 @@
 # Filtro do branch fidelidade/operacao-prospeccao
-# Rascunho (a campanha mais nova): menu ⋯, Baixar lista, Adicionar empresas, Editar ritmo,
-# gaveta da empresa (Score) e o menu do Filtrar.
-/app/prospecting ::abrir=[aria-label="Ações da campanha"] ::clicar=[aria-label="Ações da campanha"] ::abrir=[data-testid=baixar-lista] ::clicar=[aria-label="Ações da campanha"] ::abrir=role=menuitem[name="Adicionar empresas"] ::abrir=role=button[name="Editar ritmo"] ::abrir=role=button[name=/^Score \d+$/] ::abrir=[aria-label="Filtrar a lista"]
-# Pausada: Editar instrução e critérios, Usar lista em outra campanha, Excluir desmarcadas.
-/app/prospecting?campanha=0b5e55ed-0000-4000-8000-00000000a001 ::clicar=[aria-label="Ações da campanha"] ::abrir=role=menuitem[name="Editar instrução e critérios"] ::clicar=[aria-label="Ações da campanha"] ::abrir=role=menuitem[name="Usar lista em outra campanha"] ::abrir=role=button[name=/^Excluir desmarcadas/]
+# Rascunho (a campanha mais nova): menu ⋯, Baixar lista, Editar ritmo, gaveta da empresa
+# (Score), o menu do Filtrar e Excluir desmarcadas.
+/app/prospecting ::abrir=[aria-label="Ações da campanha"] ::clicar=[aria-label="Ações da campanha"] ::abrir=[data-testid=baixar-lista] ::abrir=role=button[name="Editar ritmo"] ::abrir=role=button[name=/^Score \d+$/] ::abrir=[aria-label="Filtrar a lista"] ::abrir=role=button[name=/^Excluir desmarcadas/]
+# Pausada: Editar instrução e critérios, Usar lista em outra campanha, Adicionar empresas.
+/app/prospecting?campanha=0b5e55ed-0000-4000-8000-00000000a001 ::clicar=[aria-label="Ações da campanha"] ::abrir=role=menuitem[name="Editar instrução e critérios"] ::clicar=[aria-label="Ações da campanha"] ::abrir=role=menuitem[name="Usar lista em outra campanha"] ::clicar=[aria-label="Ações da campanha"] ::abrir=role=menuitem[name="Adicionar empresas"]
