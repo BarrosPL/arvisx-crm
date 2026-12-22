@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { CaretLeft } from "@phosphor-icons/react";
-import { Loader2, Search } from "lucide-react";
+import { Loader2 } from "lucide-react";
 
 import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
 
@@ -181,7 +181,7 @@ export function NewProposalClient({
   }
 
   return (
-    <div className="mx-auto w-full max-w-[808px] space-y-6">
+    <div className="w-full max-w-[680px] space-y-6">
       {/* Cabeçalho do protótipo: volta à lista e o título grande da página. */}
       <div className="space-y-3">
         <Button variant="ghost" size="sm" asChild>
@@ -202,17 +202,8 @@ export function NewProposalClient({
 
         <form onSubmit={handleSubmit}>
           <CardContent className="space-y-5">
-            {/* Orientação curta, só texto: a dúvida de quem chega aqui é "de quem
-                é a proposta, cabe mais de um item, como chega ao cliente?". */}
-            <div className="rounded-lg border border-border bg-surface p-4 text-sm">
-              <p className="font-medium">{t("Como funciona")}</p>
-              <ul className="mt-1 list-disc space-y-0.5 pl-5 text-muted-foreground">
-                <li>{t("Cada proposta é de um negócio do funil, ou seja, de um cliente.")}</li>
-                <li>{t("Ela pode ter vários itens, e o total é somado no fim.")}</li>
-                <li>{t("Sai como PDF pelo WhatsApp, na conversa com o cliente.")}</li>
-              </ul>
-            </div>
-
+            {/* Fidelidade 22/12: o quadro "Como funciona" saiu (o protótipo não
+                tem); a mesma ideia está na dica de "Lead encontrado". */}
             {semNegocios ? (
               <div
                 role="alert"
@@ -234,18 +225,17 @@ export function NewProposalClient({
 
             {/* Seleção do Negócio (Lead) */}
             <div className="space-y-2">
-              <Label htmlFor="lead-busca">{t("Negócio (Lead)")}</Label>
+              <Label htmlFor="lead-busca">{t("Lead")}</Label>
 
               {!semNegocios ? (
-                <div className="relative">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <div>
                   <Input
                     id="lead-busca"
                     type="search"
-                    placeholder={t("Filtrar negócio por título, cliente ou telefone…")}
+                    placeholder={t("Filtrar lead por título, cliente ou telefone…")}
                     value={buscaLead}
                     onChange={(e) => aoDigitarBusca(e.target.value)}
-                    className="pl-8 text-sm"
+                    className="text-sm"
                     disabled={criando}
                   />
                 </div>
@@ -254,14 +244,14 @@ export function NewProposalClient({
             </div>
 
             <div className="space-y-2">
-              <Label htmlFor="lead-select">{t("Negócio encontrado")}</Label>
+              <Label htmlFor="lead-select">{t("Lead encontrado")}</Label>
               <Select
                 value={leadId}
                 onValueChange={(id) => setSelecionado(opcoes.find((l) => l.id === id) ?? null)}
                 disabled={criando || semNegocios}
               >
                 <SelectTrigger id="lead-select" className="w-full">
-                  <SelectValue placeholder={t("Selecione o negócio...")} />
+                  <SelectValue placeholder={t("Selecione o lead...")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-60">
                   {opcoes.map((lead) => (
@@ -286,7 +276,7 @@ export function NewProposalClient({
                 </p>
               ) : null}
               <p className="text-xs text-muted-foreground">
-                {t("A proposta será vinculada ao negócio e ao contato correspondente.")}
+                {t("A proposta será vinculada ao lead e ao contato correspondente.")}
               </p>
             </div>
 

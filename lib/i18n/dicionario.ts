@@ -21020,6 +21020,10 @@ export const DICIONARIO: Traducoes = {
   "Por favor, informe o título da proposta.": {"es": "Indica el título de la propuesta."},
   "Voltar às propostas": {"es": "Volver a las propuestas"},
   "Nova Proposta Comercial": {"es": "Nueva Propuesta Comercial"},
+  "Lead encontrado": { es: "Lead encontrado" },
+  "Filtrar lead por título, cliente ou telefone…": { es: "Filtrar lead por título, cliente o teléfono…" },
+  "Selecione o lead...": { es: "Seleccione el lead..." },
+  "A proposta será vinculada ao lead e ao contato correspondente.": { es: "La propuesta quedará vinculada al lead y al contacto correspondiente." },
   "Preencha as informações básicas para iniciar o rascunho da proposta. Os itens, produtos e valores poderão ser adicionados no editor a seguir.": {"es": "Completa la información básica para iniciar el borrador de la propuesta. Los ítems, productos y valores se podrán agregar en el editor siguiente."},
   "Nenhum negócio elegível encontrado": {"es": "No se encontró ningún negocio elegible"},
   "A proposta nasce de um negócio do funil com um cliente (contato) ligado. Crie o negócio no funil primeiro e depois volte aqui.": {

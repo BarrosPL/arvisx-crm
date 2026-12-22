@@ -25,7 +25,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import type { ApiSuccess } from "@/lib/api/wrappers";
-import { formatCents } from "@/lib/money";
+import { formatCentsSemCentavos as formatCents } from "@/lib/money";
 import { temWhatsAppConectado } from "@/lib/propostas/whatsapp-para-enviar";
 import type { ProposalStatus } from "@/lib/propostas/tipos";
 import { AssistantPanel } from "./_components/AssistantPanel";
@@ -691,7 +691,7 @@ export function ProposalEditorClient({
         </div>
       )}
 
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,400px)] lg:items-start">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,424px)] lg:items-start">
       <div className="min-w-0 space-y-6">
       <section className="rounded-lg border border-border bg-surface">
       <div className="space-y-4 p-5">
@@ -811,15 +811,16 @@ export function ProposalEditorClient({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border">
+      {/* `.table` do protótipo: cabeçalho no fundo do cartão, 12px/600 cinza. */}
+      <div className="overflow-x-auto rounded-md border border-border bg-surface">
         <table className="w-full text-sm">
-          <thead className="bg-muted">
-            <tr className="border-b">
-              <th scope="col" className="p-3 text-left">{t("Descrição")}</th>
-              <th scope="col" className="p-3 text-right">{t("Qtd")}</th>
-              <th scope="col" className="p-3 text-right">{t("Preço unit.")}</th>
-              <th scope="col" className="p-3 text-right">{t("Desconto")}</th>
-              <th scope="col" className="p-3 text-right">{t("Subtotal")}</th>
+          <thead className="[&_th]:px-4 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-text-subtle">
+            <tr className="border-b border-border">
+              <th scope="col" className="text-left">{t("Descrição")}</th>
+              <th scope="col" className="text-right">{t("Qtd")}</th>
+              <th scope="col" className="text-right">{t("Preço unit.")}</th>
+              <th scope="col" className="text-right">{t("Desconto")}</th>
+              <th scope="col" className="text-right">{t("Subtotal")}</th>
             </tr>
           </thead>
           <tbody className="divide-y">
