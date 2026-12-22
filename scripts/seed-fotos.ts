@@ -1314,7 +1314,7 @@ async function main(): Promise<void> {
       await q(
         `insert into crm_leads (organization_id, pipeline_id, stage_id, title, status, lost_reason, closed_at, value_cents, currency,
                                 position_in_stage, created_at, last_activity_at, created_by_user_id)
-         values ($1, $2, $3, $4, $5, case when $5 = 'lost' then 'Sem orçamento este ano' end,
+         values ($1, $2, $3, $4, $5, case when $5 = 'lost' then 'price' end,
                  case when $5 = 'lost' then $8::timestamptz end, $6, 'BRL', $7, $8, $8, $9)`,
         [org, p!.id, ids[etapa], titulo, status, reais * 100, 1000 + i * 10, iso(dias * DIA), dono],
       );
