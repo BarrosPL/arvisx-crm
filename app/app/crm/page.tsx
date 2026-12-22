@@ -12,6 +12,7 @@ import {
   ORDEM_DO_HUB_DO_CRM,
   ordenarPeloPrototipo,
   resumosDoHubDoCrm,
+  rotulosDoHubDoCrm,
 } from "@/lib/navigation/resumos-do-hub-do-crm";
 import { createAdminClient } from "@/lib/supabase/admin";
 
@@ -96,6 +97,7 @@ export default async function CrmHubPage() {
       extensionsUnavailable={extensionsUnavailable}
       secoes={[{ section: "", items: itensNaOrdemDoPrototipo }]}
       resumos={resumos}
+      rotulos={rotulosDoHubDoCrm(idioma)}
     />
   );
 }

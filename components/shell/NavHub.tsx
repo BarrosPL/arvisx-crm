@@ -68,6 +68,12 @@ interface NavHubProps {
    * mostra a descrição do catálogo.
    */
   resumos?: Partial<Record<string, string>>;
+  /**
+   * O nome do cartão no hub, por `href`, já no idioma da tela, quando o
+   * protótipo do hub chama a tela de outro jeito que o menu (`#/crm`: "Funil",
+   * no menu "Funis"). Ausente, o rótulo do catálogo.
+   */
+  rotulos?: Partial<Record<string, string>>;
 }
 
 const EXTENSION_ICONS: Record<ExtensionManifest["display"]["icon"], typeof ListChecks> = {
@@ -117,6 +123,7 @@ export function NavHub({
   secoes: secoesProntas,
   estilo = "cartao",
   resumos,
+  rotulos,
 }: NavHubProps) {
   const secoes =
     secoesProntas ??
@@ -140,6 +147,7 @@ export function NavHub({
         <GradeDoHub
           itens={secoes.flatMap((s) => s.items)}
           resumos={resumos}
+          rotulos={rotulos}
           locale={locale}
           extensionGuides={extensionGuides}
           extensionsUnavailable={extensionsUnavailable}
@@ -162,7 +170,7 @@ export function NavHub({
                 </span>
                 <div className="min-w-0">
                   {/* Protótipo `.kitem__t` (650 16px/1.25) e `.small.muted` (13px/1.5). */}
-                  <h3 className="font-display text-base leading-[1.25] font-[650]">{traduzir(item.label, locale)}</h3>
+                  <h3 className="font-display text-base leading-[1.25] font-[650]">{rotulos?.[item.href] ?? traduzir(item.label, locale)}</h3>
                   {descricao ? (
                     <p className="mt-0.5 text-[13px] leading-normal text-text-subtle">{descricao}</p>
                   ) : null}
@@ -326,6 +334,7 @@ function IconeDoDestino({ item }: { item: NavDestination }) {
 function GradeDoHub({
   itens,
   resumos,
+  rotulos,
   locale,
   extensionGuides,
   extensionsUnavailable,
@@ -333,6 +342,7 @@ function GradeDoHub({
 }: {
   itens: NavDestination[];
   resumos?: Partial<Record<string, string>>;
+  rotulos?: Partial<Record<string, string>>;
   locale: Idioma;
   extensionGuides: ExtensionGuideView[];
   extensionsUnavailable: boolean;
@@ -358,7 +368,7 @@ function GradeDoHub({
                   <IconeDoDestino item={item} />
                 </span>
                 <span className="min-w-0">
-                  <span className="block font-display text-base leading-[1.25] font-[650]">{t(item.label)}</span>
+                  <span className="block font-display text-base leading-[1.25] font-[650]">{rotulos?.[item.href] ?? t(item.label)}</span>
                   {linha ? <span className="mt-px block text-[13px] text-text-subtle">{linha}</span> : null}
                 </span>
               </span>

@@ -1160,6 +1160,7 @@ export const NAV_CATALOG = [
     label: "Google Ads",
     description: "Resultados dos negócios atribuídos ao Google Ads e desempenho da conta de anúncios.",
     icon: "Megaphone",
+    iconeDoPrototipo: "megaphone",
     group: "analise",
     section: "Os números do período",
     minRole: "manager",

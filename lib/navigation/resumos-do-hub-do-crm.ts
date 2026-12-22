@@ -42,7 +42,7 @@ export const ORDEM_DO_HUB_DO_CRM: readonly string[] = [
 function frasesFixas(idioma: Idioma): Record<string, string> {
   const t = (texto: string) => traduzir(texto, idioma);
   return {
-    "/app/kanban": t("Negócios por etapa"),
+    "/app/kanban": t("Leads por etapa"),
     "/app/companies": t("Módulo B2B"),
     "/app/people": t("Decisores"),
     "/app/cadencias": t("Sequências automáticas"),
@@ -55,6 +55,14 @@ function frasesFixas(idioma: Idioma): Record<string, string> {
     "/app/comandas": t("Consumo por cliente"),
     "/app/hotelaria": t("Painel do dia e hotéis"),
   };
+}
+
+/**
+ * Os nomes que o hub do protótipo dá diferente do menu (`completo-crm.js`):
+ * o cartão do quadro se chama "Funil"; no menu, "Funis".
+ */
+export function rotulosDoHubDoCrm(idioma: Idioma): Record<string, string> {
+  return { "/app/kanban": traduzir("Funil", idioma) };
 }
 
 /** Ordena pela lista do protótipo; o resto mantém a ordem em que chegou. */

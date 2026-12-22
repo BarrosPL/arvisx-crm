@@ -11,6 +11,7 @@ import { NavHub } from "@/components/shell/NavHub";
 import { DICIONARIO } from "@/lib/i18n/dicionario";
 import { NAV_DESTINATIONS } from "@/lib/navigation/registry";
 import {
+  rotulosDoHubDoCrm,
   ORDEM_DO_HUB_DO_CRM,
   ordenarPeloPrototipo,
   resumosDoHubDoCrm,
@@ -60,6 +61,7 @@ describe("resumos do hub do CRM", () => {
     expect(r["/app/tasks"]).toBe("3 para hoje");
     expect(r["/app/campaigns"]).toBe("1 enviando");
     expect(r["/app/companies"]).toBe("Módulo B2B");
+    expect(r["/app/kanban"]).toBe("Leads por etapa");
   });
 
   it("consulta que falha devolve o cartão à descrição do catálogo", async () => {
@@ -97,7 +99,28 @@ describe("resumos do hub do CRM", () => {
     );
     expect(r["/app/contacts"]).toBe("1 persona");
     expect(r["/app/proposals"]).toBe("2 abiertas");
-    expect(DICIONARIO["Negócios por etapa"]?.es).toBeTruthy();
+    expect(DICIONARIO["Leads por etapa"]?.es).toBeTruthy();
+  });
+
+  it("o cartão do quadro se chama Funil no hub (no menu, Funis)", () => {
+    const funis = NAV_DESTINATIONS.find((d) => d.href === "/app/kanban")!;
+    expect(funis.label).toBe("Funis");
+    render(
+      <NavHub
+        capacidadesLigadas={[]}
+        modulosLigados={[]}
+        group="crm"
+        isPlatformAdmin
+        role="admin"
+        title="CRM"
+        subtitle=""
+        estilo="grade"
+        secoes={[{ section: "", items: [funis] }]}
+        rotulos={rotulosDoHubDoCrm("pt-BR")}
+      />,
+    );
+    expect(screen.getByText("Funil")).toBeTruthy();
+    expect(screen.queryByText("Funis")).toBeNull();
   });
 
   it("ordem do protótipo, e o que ele não tem vem depois", () => {
