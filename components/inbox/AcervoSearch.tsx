@@ -105,6 +105,12 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
         className="grid gap-2.5"
         onSubmit={(e) => {
           e.preventDefault();
+          // Como no protótipo, o botão fica aceso: sem pergunta que valha a
+          // chamada, o clique leva ao campo em vez de enviar.
+          if (!pronta) {
+            e.currentTarget.querySelector<HTMLInputElement>("[data-testid=acervo-pergunta]")?.focus();
+            return;
+          }
           void perguntar();
         }}
       >
@@ -130,7 +136,7 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
           size="sm"
           variant="outline"
           className="justify-self-start"
-          disabled={!pronta || carregando}
+          disabled={carregando}
           data-testid="acervo-buscar"
         >
           {carregando ? t("Buscando…") : t("Perguntar")}

@@ -85,6 +85,15 @@ afterEach(() => {
 });
 
 describe("consulta ao acervo pelo operador", () => {
+  it("o Perguntar fica aceso como no protótipo; vazio, o clique leva ao campo sem chamar a rota", () => {
+    render(<AcervoSearch podeAbrirFonte />);
+    const botao = screen.getByTestId("acervo-buscar");
+    expect(botao).toBeEnabled();
+    fireEvent.click(botao);
+    expect(h.post).not.toHaveBeenCalled();
+    expect(screen.getByTestId("acervo-pergunta")).toHaveFocus();
+  });
+
   it("pergunta pela rota que já existe e devolve o trecho com a fonte", async () => {
     h.post.mockResolvedValue(RESPOSTA);
 

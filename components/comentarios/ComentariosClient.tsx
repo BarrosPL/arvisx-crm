@@ -509,7 +509,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
           const publicaSubstituivel = simuladaSubstituivel(c.public_reply, c);
           const privadaSubstituivel = simuladaSubstituivel(c.private_reply, c);
           return (
-            <Card key={c.id} className="flex flex-col gap-3 p-4" data-testid="comentario">
+            <Card key={c.id} className="flex flex-col gap-2.5 p-5" data-testid="comentario">
               {/* O cabeçalho do protótipo (`#/comentarios`): avatar com as
                   iniciais, o nome (ou @usuário), "Ao vivo" ao lado, a linha da
                   publicação com o tempo e a conexão, e "Resposta a outro
@@ -518,13 +518,15 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 <div className="flex min-w-0 items-start gap-2.5">
                   <span
                     aria-hidden
-                    className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground"
+                    className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full font-display text-[11px] leading-none font-semibold"
+                    // A cor do protótipo (`--_c:#8E4F8B`), que é a do avatar 3.
+                    style={{ background: "var(--color-avatar-3)", color: "var(--color-avatar-fg)" }}
                   >
                     {iniciaisDoAutor(c)}
                   </span>
                   <div className="grid min-w-0 gap-0.5">
                     <p className="flex flex-wrap items-center gap-1.5">
-                      <span className="truncate text-sm font-semibold">{nomeVisivel(c) ?? autor}</span>
+                      <span className="truncate text-[15px] font-semibold">{nomeVisivel(c) ?? autor}</span>
                       {c.ao_vivo && (
                         <span className="inline-flex items-center gap-1 rounded-sm bg-error-bg px-1.5 py-0.5 text-xs font-medium text-error-fg">
                           <span aria-hidden className="size-1.5 rounded-full bg-current" />
@@ -533,7 +535,20 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                       )}
                     </p>
                     <p className="text-[13px] text-muted-foreground" title={data(c.commented_at)}>
-                      {c.ad_title ? (
+                      {/* A publicação é o próprio atalho "Só desta publicação":
+                          o protótipo não tem um botão por cartão, e o filtro
+                          continua a um clique, no texto que diz qual é. */}
+                      {c.media_id && midia !== c.media_id ? (
+                        <button
+                          type="button"
+                          className="rounded-sm text-inherit hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          aria-label={t("Só desta publicação")}
+                          title={`${t("Só desta publicação")} · ${c.media_id}`}
+                          onClick={() => setMidia(c.media_id ?? "")}
+                        >
+                          {c.ad_title ? `${t("Anúncio:")} ${c.ad_title}` : `${t("Publicação:")} ${c.media_product_type ?? t("não informada")}`}
+                        </button>
+                      ) : c.ad_title ? (
                         <>
                           {t("Anúncio:")} {c.ad_title}
                         </>
@@ -570,21 +585,10 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 </div>
               </div>
 
-              <p className="whitespace-pre-wrap break-words text-sm" data-testid="texto-do-comentario">
+              <p className="whitespace-pre-wrap break-words text-[15px]" data-testid="texto-do-comentario">
                 {c.text ?? t("(sem texto)")}
               </p>
 
-              {c.media_id && midia !== c.media_id && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="-my-1 self-start px-2 text-xs"
-                  title={c.media_id}
-                  onClick={() => setMidia(c.media_id ?? "")}
-                >
-                  {t("Só desta publicação")}
-                </Button>
-              )}
 
               {c.public_reply && (
                 <BlocoDaResposta
