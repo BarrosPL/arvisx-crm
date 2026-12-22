@@ -2433,3 +2433,9 @@ Branch `fidelidade/analise-admin`, com a casca `fdf29f0db4` mesclada (aviso opac
 | telas do app (audit, ajuda, faturamento, crm, análise, leads, fora do plano, lgpd, conversas, painel, contratar, onboarding, notificações, conta suspensa) | como em 21/12: não conferidas com foto nesta rodada |
 
 Nenhuma tela marcada IGUAL: as correções feitas depois da última foto ainda precisam do run do HEAD final.
+
+Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
+
+| Antes (protótipo) | Agora (app) | Por quê |
+| --- | --- | --- |
+| Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
