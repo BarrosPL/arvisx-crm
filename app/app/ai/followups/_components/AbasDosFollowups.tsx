@@ -5,6 +5,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 
+import { ContagemDaAba } from "@/components/shell/AbasDaArea";
 import { useT } from "@/hooks/i18n/useT";
 import { useFollowupQueue } from "@/hooks/followup/useFollowupQueue";
 
@@ -20,8 +21,10 @@ import { useFollowupQueue } from "@/hooks/followup/useFollowupQueue";
  * O contador da Fila é o total da fila "em andamento" (o mesmo filtro com que a
  * aba Fila abre), lido da mesma rota da lista (`/api/v1/ai/followups/queue`).
  */
+// Mesma faixa do `AbasDaArea` (`.area-tabs` do protótipo): 44px, 14/600, a atual
+// com o fio de 2px no destaque e as outras no tom apagado.
 const CLASSE_DA_ABA =
-  "relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-3 py-1 text-[13px] font-medium whitespace-nowrap transition-[background-color,color,box-shadow] duration-fast hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ouro lg:min-h-0 lg:py-2.5";
+  "relative inline-flex min-h-11 items-center gap-1.5 px-3 text-sm font-semibold whitespace-nowrap text-text-subtle no-underline transition-colors hover:text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden data-[state=active]:text-text data-[state=active]:after:absolute data-[state=active]:after:inset-x-3 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:rounded-[2px] data-[state=active]:after:bg-ouro";
 
 export function AbasDosFollowups({ fluxos, fila }: { fluxos: ReactNode; fila: ReactNode }) {
   const t = useT();
@@ -53,7 +56,7 @@ export function AbasDosFollowups({ fluxos, fila }: { fluxos: ReactNode; fila: Re
       <nav
         aria-label={t("Automações")}
         data-testid="abas-das-automacoes"
-        className="flex max-w-full items-center justify-start gap-1 overflow-x-auto border-b border-border text-muted-foreground"
+        className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]"
       >
         {links.map(([href, rotulo]) => (
           <Link key={href} href={href} data-state="inactive" className={CLASSE_DA_ABA}>
@@ -83,11 +86,8 @@ export function AbasDosFollowups({ fluxos, fila }: { fluxos: ReactNode; fila: Re
         >
           {t("Fila")}
           {typeof totalNaFila === "number" ? (
-            <span
-              data-testid="contador-da-fila"
-              className="inline-flex min-w-5 items-center justify-center rounded-full bg-surface-elevated px-1.5 text-[11px] font-semibold text-text-muted tabular-nums"
-            >
-              {totalNaFila}
+            <span data-testid="contador-da-fila" className="contents">
+              <ContagemDaAba valor={totalNaFila} />
             </span>
           ) : null}
         </button>

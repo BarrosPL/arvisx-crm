@@ -224,4 +224,12 @@ export {
   Pulse,
   // Vix: "Diagnóstico completo" no rodapé do HUD.
   Stethoscope,
+  // Hub da IA (fidelidade ia-vix): os ícones dos cartões do protótipo `#/ia`.
+  StarFour,
+  Path,
+  ArrowClockwise,
+  ListBullets,
+  Book,
+  Cpu,
+  Hand,
 } from "@phosphor-icons/react/dist/ssr";

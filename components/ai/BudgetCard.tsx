@@ -36,6 +36,7 @@ import { useEffect, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import {
   Dialog,
   DialogContent,
@@ -190,29 +191,31 @@ export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: P
   const overLimit = status.pct >= 100;
   const chave = avisoDaChave(status, t);
 
-  return (
-    <Card className="p-4">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h2 className="text-base font-semibold tracking-tight">{t("Orçamento mensal de IA")}</h2>
-          {/* O mês fica no título da barra ("gastos este mês"), como no protótipo. */}
-          <p className="mt-3 text-sm text-muted-foreground" title={mesCorrente(tagDoIdioma)}>
-            {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Um badge só de parada, e ele vem do ÚNICO produtor real: um
-              `budget_exceeded` aberto na Central. */}
-          {status.blocked_now && <Badge variant="destructive">{t("IA parada por gasto")}</Badge>}
-          {!status.blocked_now && overLimit && limit > 0 && (
-            <Badge variant="secondary">{t("Passou do limite")}</Badge>
-          )}
-          {isAdmin && !botaoNoCabecalho && <EditBudgetDialog status={status} />}
-        </div>
+  // `K.card` do protótipo (`#/ia/uso`): título 16/650, 20px de respiro e 16px
+  // entre as peças; a frase da moeda, o medidor (`K.meter`: frase e % em cima,
+  // trilho de 6px embaixo) e a frase do estado no pé.
+  const acoes =
+    status.blocked_now || (overLimit && limit > 0) || (isAdmin && !botaoNoCabecalho) ? (
+      <div className="flex flex-wrap items-center gap-2">
+        {/* Um badge só de parada, e ele vem do ÚNICO produtor real: um
+            `budget_exceeded` aberto na Central. */}
+        {status.blocked_now && <Badge variant="destructive">{t("IA parada por gasto")}</Badge>}
+        {!status.blocked_now && overLimit && limit > 0 && (
+          <Badge variant="secondary">{t("Passou do limite")}</Badge>
+        )}
+        {isAdmin && !botaoNoCabecalho && <EditBudgetDialog status={status} />}
       </div>
+    ) : undefined;
+
+  return (
+    <CartaoDoKit titulo={t("Orçamento mensal de IA")} acao={acoes}>
+      {/* O mês fica no título da barra ("gastos este mês"), como no protótipo. */}
+      <p className="m-0 text-[13px] text-text-muted" title={mesCorrente(tagDoIdioma)}>
+        {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
+      </p>
 
       {chave && (
-        <p className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200">
+        <p className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200">
           {chave}
         </p>
       )}
@@ -220,16 +223,14 @@ export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: P
       {status.gasto_incompleto && (
         <p
           data-testid="aviso-medicao-incompleta"
-          className="mt-3 rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"
+          className="rounded-md border border-amber-500/40 bg-amber-500/10 p-2 text-xs text-amber-900 dark:text-amber-200"
         >
           {t(AVISO_DE_MEDICAO)}
         </p>
       )}
 
-      {/* Protótipo `#/ia/uso`: a frase com gasto e limite e o percentual à
-          direita, a barra embaixo, e a frase do estado no pé. */}
-      <div className="mt-3 space-y-2">
-        <div className="flex flex-wrap items-baseline justify-between gap-2 text-sm">
+      <div className="grid gap-1.5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
           <span data-testid="gasto-do-mes">
             {fmtCents(consumed)} {t("gastos este mês")}
             {limit > 0 ? (
@@ -239,16 +240,16 @@ export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: P
               </>
             ) : null}
           </span>
-          {limit > 0 ? <span className="font-semibold tabular-nums">{status.pct.toFixed(0)}%</span> : null}
+          {limit > 0 ? <b className="font-semibold tabular-nums">{status.pct.toFixed(0)}%</b> : null}
         </div>
-        <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+        <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
           <div
-            className={`h-full transition-all ${
+            className={`h-full rounded-full transition-all ${
               status.pct >= 100
                 ? "bg-destructive"
                 : status.pct >= status.alarm_threshold_pct
                   ? "bg-amber-500"
-                  : "bg-primary"
+                  : "bg-ouro"
             }`}
             style={{ width: `${pct}%` }}
             aria-valuenow={pct}
@@ -257,13 +258,13 @@ export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: P
             role="progressbar"
           />
         </div>
-        <p className="pt-2 text-sm text-muted-foreground">
-          {limit > 0
-            ? frameDoEstado(status, t, tagDoIdioma)
-            : t("Sem limite definido — a IA não vai parar sozinha por gasto.")}
-        </p>
       </div>
-    </Card>
+      <p className="m-0 text-[13px] text-text-muted">
+        {limit > 0
+          ? frameDoEstado(status, t, tagDoIdioma)
+          : t("Sem limite definido — a IA não vai parar sozinha por gasto.")}
+      </p>
+    </CartaoDoKit>
   );
 }
 

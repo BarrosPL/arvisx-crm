@@ -1,5 +1,23 @@
 import { traduzir } from "@/lib/i18n/dicionario";
 import { NavHub } from "@/components/shell/NavHub";
+import {
+  ArrowClockwise,
+  Bell,
+  Book,
+  Brain,
+  ChartBar,
+  Cpu,
+  FileText,
+  Hand,
+  Key,
+  ListBullets,
+  Path,
+  Pulse,
+  PuzzlePiece,
+  Sparkle,
+  StarFour,
+  Trophy,
+} from "@/lib/ui/icons";
 
 import type { Role } from "@/lib/auth/types";
 import type { Idioma } from "@/lib/i18n/idiomas";
@@ -22,25 +40,26 @@ const SECOES = ["Montar", "Ensinar", "Acompanhar"] as const;
 type Secao = (typeof SECOES)[number];
 
 /** Ordem e nome de cada cartão no protótipo, por endereço. */
-const DESENHO: Record<string, { secao: Secao; nome: string; ordem: number }> = {
-  "/app/ai/agents": { secao: "Montar", nome: "Agentes", ordem: 0 },
-  "/app/ai/equipe-pronta": { secao: "Montar", nome: "Equipe pronta", ordem: 1 },
+/** Ordem, nome e ícone (o do protótipo, `assets/icons.js`) de cada cartão. */
+const DESENHO: Record<string, { secao: Secao; nome: string; ordem: number; icone: NavDestination["icon"] }> = {
+  "/app/ai/agents": { secao: "Montar", nome: "Agentes", ordem: 0, icone: Sparkle },
+  "/app/ai/equipe-pronta": { secao: "Montar", nome: "Equipe pronta", ordem: 1, icone: StarFour },
   // O cartão do Vix vem logo depois da Equipe pronta (protótipo, `completo-final.js`).
-  "/app/ai/vix": { secao: "Montar", nome: "Vix", ordem: 1.5 },
-  "/app/ai/routers": { secao: "Montar", nome: "Roteadores", ordem: 2 },
-  "/app/ai/followups": { secao: "Montar", nome: "Follow-ups", ordem: 3 },
-  "/app/ai/atendimento": { secao: "Montar", nome: "Fluxos de atendimento", ordem: 4 },
-  "/app/ai/knowledge/sources": { secao: "Ensinar", nome: "O que o agente sabe", ordem: 0 },
-  "/app/ai/memory": { secao: "Ensinar", nome: "Memória", ordem: 1 },
-  "/app/ai/skills": { secao: "Ensinar", nome: "Skills", ordem: 2 },
-  "/app/ai/credentials": { secao: "Ensinar", nome: "Credenciais", ordem: 3 },
-  "/app/ai/providers": { secao: "Ensinar", nome: "Provedores", ordem: 4 },
-  "/app/ai/cases": { secao: "Acompanhar", nome: "Casos", ordem: 0 },
-  "/app/ai/inbox": { secao: "Acompanhar", nome: "Central de avisos", ordem: 1 },
-  "/app/ai/proposals": { secao: "Acompanhar", nome: "Propostas da IA", ordem: 2 },
-  "/app/ai/runs": { secao: "Acompanhar", nome: "Execuções", ordem: 3 },
-  "/app/ai/usage": { secao: "Acompanhar", nome: "Uso de IA", ordem: 4 },
-  "/app/ai/evolution": { secao: "Acompanhar", nome: "Evolução", ordem: 5 },
+  "/app/ai/vix": { secao: "Montar", nome: "Vix", ordem: 1.5, icone: StarFour },
+  "/app/ai/routers": { secao: "Montar", nome: "Roteadores", ordem: 2, icone: Path },
+  "/app/ai/followups": { secao: "Montar", nome: "Follow-ups", ordem: 3, icone: ArrowClockwise },
+  "/app/ai/atendimento": { secao: "Montar", nome: "Fluxos de atendimento", ordem: 4, icone: ListBullets },
+  "/app/ai/knowledge/sources": { secao: "Ensinar", nome: "O que o agente sabe", ordem: 0, icone: Book },
+  "/app/ai/memory": { secao: "Ensinar", nome: "Memória", ordem: 1, icone: Brain },
+  "/app/ai/skills": { secao: "Ensinar", nome: "Skills", ordem: 2, icone: PuzzlePiece },
+  "/app/ai/credentials": { secao: "Ensinar", nome: "Credenciais", ordem: 3, icone: Key },
+  "/app/ai/providers": { secao: "Ensinar", nome: "Provedores", ordem: 4, icone: Cpu },
+  "/app/ai/cases": { secao: "Acompanhar", nome: "Casos", ordem: 0, icone: Hand },
+  "/app/ai/inbox": { secao: "Acompanhar", nome: "Central de avisos", ordem: 1, icone: Bell },
+  "/app/ai/proposals": { secao: "Acompanhar", nome: "Propostas da IA", ordem: 2, icone: FileText },
+  "/app/ai/runs": { secao: "Acompanhar", nome: "Execuções", ordem: 3, icone: Pulse },
+  "/app/ai/usage": { secao: "Acompanhar", nome: "Uso de IA", ordem: 4, icone: ChartBar },
+  "/app/ai/evolution": { secao: "Acompanhar", nome: "Evolução", ordem: 5, icone: Trophy },
 };
 
 /** Seção do catálogo → seção do desenho, para o destino que o protótipo não lista. */
@@ -83,7 +102,7 @@ export function secoesDoHubDaIa(
         nome: desenho?.nome ?? d.label,
         // No protótipo só o cartão do Vix tem subtítulo.
         descricao: d.href === "/app/ai/vix" ? d.description : "",
-        icon: d.icon,
+        icon: desenho?.icone ?? d.icon,
         destino: d,
         ordem: desenho?.ordem ?? 100,
       });

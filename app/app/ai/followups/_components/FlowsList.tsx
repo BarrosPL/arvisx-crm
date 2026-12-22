@@ -137,7 +137,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
   // clique, para quem já sabe o que quer.
   const modelosButton = (
     <Button onClick={() => setModelosOpen(true)} variant="outline" className="w-full sm:w-auto">
-      <Stack size={14} aria-hidden className="mr-2" /> {t("Começar de um modelo")}
+      <Stack size={14} aria-hidden /> {t("Começar de um modelo")}
     </Button>
   );
 
@@ -147,7 +147,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
       variant="default"
       className="w-full sm:w-auto"
     >
-      <Plus size={14} aria-hidden className="mr-2" />
+      <Plus size={14} aria-hidden />
       {deAtendimento ? t("Novo fluxo de atendimento") : t("Novo fluxo")}
     </Button>
   );
@@ -161,7 +161,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
       className="w-full sm:w-auto"
       data-testid="import-followup-flow"
     >
-      <UploadSimple size={14} aria-hidden className="mr-2" /> {t("Importar fluxo")}
+      <UploadSimple size={14} aria-hidden /> {deAtendimento ? t("Importar") : t("Importar fluxo")}
     </Button>
   );
 
@@ -203,13 +203,12 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
           titulo={deAtendimento ? t("Nenhum fluxo de atendimento ainda") : t("Nenhum fluxo de follow-up ainda")}
           acoes={!alvo ? botoes : null}
         >
+          {/* Protótipo: o aviso de vazio dos follow-ups é só o título. */}
           {deAtendimento
             ? t(
                 "Os fluxos de atendimento cadastram as perguntas que a IA faz durante a conversa e o que acontece ao concluir — os dados ficam guardados por cliente.",
               )
-            : t(
-                "Follow-ups reengajam contatos após silêncio, mudança de etapa, uma regra em Webhooks ou a resposta do contato — sem depender de alguém lembrar de mandar mensagem.",
-              )}
+            : null}
         </Aviso>
         {entreFiltrosELista}
         {dialogos}
