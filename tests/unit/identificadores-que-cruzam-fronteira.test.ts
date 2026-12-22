@@ -168,6 +168,12 @@ const SITES: { arquivo: string; fronteira: string; papel?: "gerador" | "validado
   // digitado por ninguém entra na chave.
   { arquivo: "lib/lgpd/emitir-atestado.ts", fronteira: "storage.chave-de-objeto" },
   { arquivo: "workers/media-persist-worker.ts", fronteira: "storage.chave-de-objeto" },
+  // O banco das fotos do visual (só no CI, `fotos-visual.yml`): a mídia de exemplo
+  // das conversas vai para `whatsapp-media` no MESMO molde do worker acima —
+  // `{org}/{conversa}/fotos-{n}.{png|wav}`. Org e conversa são uuids que o próprio
+  // seed acabou de inserir, `n` é o índice inteiro da fala e a extensão sai de uma
+  // lista de duas. Nenhum texto de fora entra na chave.
+  { arquivo: "scripts/seed-fotos.ts", fronteira: "storage.chave-de-objeto" },
   // Spec 25 R4: a imagem que o agente manda por `imagem_url` é baixada pelo CRM e gravada em
   // `${tenant}/${conversa}/externa-<16 hex do conteúdo>.jpg|png|webp`. Os dois ids vêm do turno
   // e são conferidos como segmento simples (sem `/`, `\`, `.` nem `..`) antes de montar a chave;
