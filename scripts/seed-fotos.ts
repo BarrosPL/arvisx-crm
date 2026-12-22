@@ -316,6 +316,17 @@ async function main(): Promise<void> {
     await q(`delete from organization_modules where organization_id = $1`, [org]);
   });
 
+  // O provedor de cobrança da instalação (só o nome, sem chave nenhuma): a
+  // contratação mostra o CPF/CNPJ e "Retomar pagamento" como no protótipo, e o
+  // GET da tela só lê — nada é enviado ao provedor.
+  await passo("provedor de cobrança da instalação", async () => {
+    await q(
+      `insert into platform_config (chave, valor, eh_segredo, semeado_do_env) values ('COBRANCA_PROVEDOR', 'asaas', false, false)
+       on conflict (chave) do update set valor = 'asaas'`,
+      [],
+    );
+  });
+
   await passo("capacidades da empresa ligadas", async () => {
     const ligar = {
       proposals: { enabled: true },
