@@ -64,7 +64,7 @@ export function IncidentsClient() {
             setFilters((f) => ({ ...f, status: v as IncidentStatus }))
           }
         >
-          <SelectTrigger className="w-auto gap-3" aria-label={t("Filtrar por status")}>
+          <SelectTrigger className="w-auto min-w-[142px] justify-between gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por status")}>
             <SelectValue placeholder={t("Status")} />
           </SelectTrigger>
           <SelectContent>
@@ -85,7 +85,7 @@ export function IncidentsClient() {
             }))
           }
         >
-          <SelectTrigger className="w-auto gap-3" aria-label={t("Filtrar por severidade")}>
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por severidade")}>
             <SelectValue placeholder={t("Severidade")} />
           </SelectTrigger>
           <SelectContent>

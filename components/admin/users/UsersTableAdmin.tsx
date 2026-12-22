@@ -121,7 +121,7 @@ export function UsersTableAdmin({
               <TableRow key={`${row.user_id}:${row.organization_id}`}>
                 <TableCell className="text-sm">{row.email ?? "—"}</TableCell>
                 <TableCell className="text-sm">{row.full_name ?? "—"}</TableCell>
-                <TableCell className="text-sm" title={row.tenant_slug ?? undefined}>
+                <TableCell className="text-sm whitespace-nowrap" title={row.tenant_slug ?? undefined}>
                   {row.tenant_name}
                 </TableCell>
                 <TableCell className="text-sm">{t(ROLE_LABELS[row.role] ?? row.role)}</TableCell>

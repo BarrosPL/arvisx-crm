@@ -126,7 +126,7 @@ export function AuditTable({
                 <TableCell className="font-mono text-sm" title={row.actor_user_id ?? undefined}>
                   {shortId(row.actor_user_id)}
                 </TableCell>
-                <TableCell className="text-sm">
+                <TableCell className="text-sm whitespace-nowrap">
                   {row.resource_type ? `${row.resource_type} · ${shortId(row.resource_id)}` : "—"}
                 </TableCell>
                 <TableCell className="text-right">

@@ -22,7 +22,7 @@ function KPICard({
   return (
     <div
       className={cn(
-        "grid content-start gap-1 rounded-md border bg-surface px-4 py-3.5",
+        "grid gap-1 rounded-md border bg-surface px-4 py-3.5",
         tom === "warning"
           ? "border-[color-mix(in_srgb,var(--color-warning)_45%,var(--color-border))]"
           : tom === "danger"

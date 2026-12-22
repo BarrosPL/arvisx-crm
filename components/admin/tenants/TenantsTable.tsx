@@ -170,7 +170,7 @@ export function TenantsTable({
           <TableBody>
             {data.map((row) => (
               <TableRow key={row.id} className="relative">
-                <TableCell className="font-mono text-[13px]">{row.slug}</TableCell>
+                <TableCell className="font-mono text-[13px] whitespace-nowrap">{row.slug}</TableCell>
                 <TableCell className="text-sm">
                   {/* `.row-link` do protótipo: o nome abre a ficha e a linha toda é clicável. */}
                   <Link

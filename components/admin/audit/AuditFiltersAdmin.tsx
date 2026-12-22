@@ -254,7 +254,7 @@ export function AuditFiltersAdmin({
         <Input
           id="audit-from"
           type="date"
-          className="w-[150px] text-sm"
+          className="w-[150px] h-10 text-sm"
           onChange={(e) => handleFromChange(e.target.value)}
           aria-label={t("Data de início")}
         />
@@ -266,7 +266,7 @@ export function AuditFiltersAdmin({
         <Input
           id="audit-to"
           type="date"
-          className="w-[150px] text-sm"
+          className="w-[150px] h-10 text-sm"
           onChange={(e) => handleToChange(e.target.value)}
           aria-label={t("Data de fim")}
         />

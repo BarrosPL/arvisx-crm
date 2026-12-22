@@ -91,7 +91,7 @@ export function UsersClient() {
           value={filters.tenant_id ?? "all"}
           onValueChange={handleTenant}
         >
-          <SelectTrigger className="w-auto gap-3" aria-label={t("Filtrar por tenant")}>
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por tenant")}>
             <SelectValue placeholder="Tenant" />
           </SelectTrigger>
           <SelectContent>
@@ -105,7 +105,7 @@ export function UsersClient() {
         </Select>
 
         <Select value={filters.role ?? "all"} onValueChange={handleRole}>
-          <SelectTrigger className="w-auto gap-3" aria-label={t("Filtrar por role")}>
+          <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por role")}>
             <SelectValue placeholder={t("Papel")} />
           </SelectTrigger>
           <SelectContent>

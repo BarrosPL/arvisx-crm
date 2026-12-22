@@ -16,10 +16,9 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Warning } from "@/lib/ui/icons";
 import type { AdminIncidentRow, IncidentSeverity, IncidentStatus } from "@/hooks/useAdminIncidents";
 import { useT } from "@/hooks/i18n/useT";
-import { CAIXA_DA_TABELA } from "@/components/admin/kit-do-admin";
+import { CAIXA_DA_TABELA, VazioDoAdmin } from "@/components/admin/kit-do-admin";
 
 // ---------------------------------------------------------------------------
 // Badge helpers
@@ -132,12 +131,13 @@ export function IncidentsTable({
   const t = useT();
   if (data.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 rounded-md border py-16 text-center text-muted-foreground">
-        <Warning size={36} weight="duotone" className="opacity-40" aria-hidden />
-        <p className="text-sm font-medium">{t("Nenhum incidente encontrado")}</p>
-        <p className="max-w-xs text-xs opacity-70">
-          {t("Ajuste os filtros para ver outros incidentes.")}
-        </p>
+      // O vazio do protótipo (`vazio()` + `APP.empty`): a arte da órbita, o
+      // título e o texto, num cartão como a tabela.
+      <div className={CAIXA_DA_TABELA}>
+        <VazioDoAdmin
+          titulo={t("Nenhum incidente encontrado")}
+          texto={t("Ajuste os filtros para ver outros incidentes.")}
+        />
       </div>
     );
   }

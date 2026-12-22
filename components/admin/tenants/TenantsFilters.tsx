@@ -74,7 +74,7 @@ export function TenantsFilters({ filters, onChange }: TenantsFiltersProps) {
         value={filters.status ?? "all"}
         onValueChange={handleStatus}
       >
-        <SelectTrigger className="w-auto gap-3" aria-label={t("Filtrar por status")}>
+        <SelectTrigger className="w-auto gap-3 lg:h-9 lg:text-[15px]" aria-label={t("Filtrar por status")}>
           <SelectValue placeholder={t("Status")} />
         </SelectTrigger>
         <SelectContent>
