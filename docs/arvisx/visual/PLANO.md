@@ -304,6 +304,7 @@ Nenhuma função saiu; mudaram de lugar para o ponto mais próximo que o protót
 | Tags do lead (22/12) | só leitura, "Tags do lead:" no pé do lead em destaque | seção própria do protótipo depois da Atividade: chip com "×" e "Adicionar tag", gravando em `crm_leads.tags` (o PATCH do lead que já existia, `tags_adicionar`/`tags_remover`) |
 | Checklist do card (22/12) | dentro de "Tarefas desta demanda"; sumia sem plano aplicado | seção própria depois de Anotações, como no protótipo; sem plano aplicado mostra o vazio com o botão "Planos de tarefa" (a ação mais próxima: é lá que o plano é montado) |
 | Botão de criar lead no painel (22/12) | "Novo negócio" | "Novo lead", como o protótipo (o título do diálogo é da frente funil-contatos) |
+| Cartão de comentário (22/12) | conexão · data em cima, @usuário, a linha "Publicação: TIPO · id" e quatro botões de contorno | avatar com iniciais, nome (ou @usuário), "Publicação: TIPO · há X · conexão" (a data inteira na dica), Responder e Responder em privado com ícone, Ocultar e Ignorar sem contorno; o id da publicação fica na dica do "Só desta publicação" |
 
 Progresso (21/12, fim do dia): desktop 1440 conferido contra o protótipo com o banco completo das fotos (lista, conversa, painel, comentários). **Celular: aguarda protótipo mobile** — o que já mudou no celular nesta rodada fica; a troca do corte md→lg (InboxLayout, ConversationHeader, ConversationList, Composer, InboxFilters `matchMedia(768)`, porta "Ficha" de 768–1279) espera o protótipo exclusivo de celular.
 
@@ -2437,7 +2438,7 @@ Branch `fidelidade/inbox`. As fotos vêm do workflow `fotos-visual`, com o banco
 | Painel do contato (topo até o Lead em destaque) | IGUAL | run 50889658288. |
 | Painel rolado (Demandas → Acervo) | em andamento | run 51055895426: Demandas, Agenda, Memória, Atividade, Ofertas e Acervo batem nos dois temas. Este push corrige quatro pontos que o run mostrou: a fonte dos títulos "Campos do lead" e "Pedidos recentes", a contagem dos campos à direita, o "Adicionar anotação" aceso como no protótipo, e as seções novas "Tags do lead" e "Checklist do card". "Leads recentes" foi para dentro de compras. Falta a foto do próximo run. |
 | Lista vazia (Arquivadas, Pessoal) ↔ `empty()` do protótipo | em andamento | run 51055895426: arte, título, frase e botão iguais. O bloco estava centrado na altura; agora fica no alto, com a largura de texto do protótipo. Falta a foto do próximo run. |
-| `/app/inbox/comentarios` ↔ `#/comentarios` | em andamento | Cabeçalho e filtros iguais. O seed das fotos ganhou conexões do Instagram e do Facebook, com 5 comentários, para fotografar o cartão no próximo run. |
+| `/app/inbox/comentarios` ↔ `#/comentarios` | em andamento | Cabeçalho e filtros iguais. O seed das fotos ganhou conexões do Instagram e do Facebook, com 5 comentários, e o run 51060845086 já mostra os cartões. O cartão foi refeito como no protótipo: avatar, nome, "Ao vivo", a linha "Publicação · há X" e os botões com ícone. A conexão continua na mesma linha, e o id da publicação fica na dica do "Só desta publicação". Falta a foto do próximo run. |
 | Estado "carregando" | não começado | — |
 | Celular (390) | aguarda protótipo mobile | — |
 

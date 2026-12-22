@@ -57,6 +57,7 @@ import { CHANNEL_PROVIDER_SOCIAL_DIRETO } from "@/lib/channels/capabilities";
 import type { Comentario, RespostaPrivada, RespostaPublica } from "@/lib/comentarios/schemas";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { tagDeIdioma } from "@/lib/i18n/datas";
+import { ChatCircle, Lock } from "@/lib/ui/icons";
 
 type Estado = Comentario["estado"];
 type Resposta = RespostaPublica | RespostaPrivada;
@@ -124,6 +125,19 @@ const TEXTOS_DA_REDE: Record<
 /** A rede do comentário. Ausente (servidor anterior ao Facebook) = Instagram. */
 function textosDe(c: Pick<Comentario, "rede"> | null | undefined) {
   return TEXTOS_DA_REDE[c?.rede === "facebook" ? "facebook" : "instagram"];
+}
+
+/** O que o cartão escreve em destaque: o nome, quando a rede o manda; senão o @usuário. */
+function nomeVisivel(c: Comentario): string | null {
+  return c.author?.name ?? (c.author?.username ? `@${c.author.username}` : null);
+}
+
+/** As iniciais do avatar do cartão (duas letras do nome ou do usuário). */
+function iniciaisDoAutor(c: Comentario): string {
+  const base = (c.author?.name ?? c.author?.username ?? "?").replace(/^@/, "").trim();
+  const partes = base.split(/[\s._-]+/).filter(Boolean);
+  const duas = partes.length > 1 ? `${partes[0]![0]}${partes[1]![0]}` : base.slice(0, 2);
+  return duas.toUpperCase();
 }
 
 /** Quem comentou: `@usuario` (Instagram) ou o nome (Facebook). */
@@ -295,6 +309,15 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
 
   const recarregar = () => cache.invalidateQueries({ queryKey: ["social-comments"] });
   const data = (iso: string) => new Date(iso).toLocaleString(tagDeIdioma(idioma));
+  // "há 12 min", "há 1 h", "ontem" — como o protótipo; a data inteira fica na dica.
+  const haQuanto = (iso: string) => {
+    const minutos = Math.max(0, Math.round((lidoEm - Date.parse(iso)) / 60_000));
+    if (minutos < 60) return t("há {tempo}").replace("{tempo}", t("{n} min").replace("{n}", String(minutos)));
+    const horas = Math.round(minutos / 60);
+    if (horas < 24) return t("há {tempo}").replace("{tempo}", t("{n} h").replace("{n}", String(horas)));
+    if (horas < 48) return t("ontem");
+    return new Date(iso).toLocaleDateString(tagDeIdioma(idioma));
+  };
   const nomeDoCanal = (id: string) => {
     const s = canais.find((c) => c.id === id);
     return s ? channelLabel(s, t) : t("Conexão removida");
@@ -487,19 +510,52 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
           const privadaSubstituivel = simuladaSubstituivel(c.private_reply, c);
           return (
             <Card key={c.id} className="flex flex-col gap-3 p-4" data-testid="comentario">
+              {/* O cabeçalho do protótipo (`#/comentarios`): avatar com as
+                  iniciais, o nome (ou @usuário), "Ao vivo" ao lado, a linha da
+                  publicação com o tempo e a conexão, e "Resposta a outro
+                  comentário" embaixo. */}
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {nomeDoCanal(c.channel_session_id)} · {data(c.commented_at)}
-                  </p>
-                  <p className="truncate font-semibold">{autor}</p>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <span
+                    aria-hidden
+                    className="mt-1 grid size-7 shrink-0 place-items-center rounded-full bg-accent text-[10px] font-semibold text-accent-foreground"
+                  >
+                    {iniciaisDoAutor(c)}
+                  </span>
+                  <div className="grid min-w-0 gap-0.5">
+                    <p className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-sm font-semibold">{nomeVisivel(c) ?? autor}</span>
+                      {c.ao_vivo && (
+                        <span className="inline-flex items-center gap-1 rounded-sm bg-error-bg px-1.5 py-0.5 text-xs font-medium text-error-fg">
+                          <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                          {t("Ao vivo")}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[13px] text-muted-foreground" title={data(c.commented_at)}>
+                      {c.ad_title ? (
+                        <>
+                          {t("Anúncio:")} {c.ad_title}
+                        </>
+                      ) : (
+                        <>
+                          {t("Publicação:")} {c.media_product_type ?? t("não informada")}
+                        </>
+                      )}
+                      {" · "}
+                      {haQuanto(c.commented_at)}
+                      {" · "}
+                      {nomeDoCanal(c.channel_session_id)}
+                    </p>
+                    {c.parent_comment_id && (
+                      <p className="text-[13px] text-muted-foreground">{t("Resposta a outro comentário")}</p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   <Badge variant={SELO_DO_ESTADO[c.estado]} data-testid="estado-do-comentario">
                     {t(ROTULO_DO_ESTADO[c.estado])}
                   </Badge>
-                  {c.ao_vivo && <Badge variant="neutral">{t("Ao vivo")}</Badge>}
-                  {c.parent_comment_id && <Badge variant="neutral">{t("Resposta a outro comentário")}</Badge>}
                   {oculto && <Badge variant="neutral">{t(c.hidden?.simulada ? "Oculto (simulado)" : "Oculto")}</Badge>}
                   {!oculto && c.oculto_na_rede_em && (
                     <Badge variant="neutral" data-testid="oculto-na-rede">
@@ -518,22 +574,17 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 {c.text ?? t("(sem texto)")}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>
-                  {t("Publicação:")} {c.media_product_type ? `${c.media_product_type} · ` : ""}
-                  {c.media_id ?? t("não informada")}
-                </span>
-                {c.ad_title && (
-                  <span>
-                    {t("Anúncio:")} {c.ad_title}
-                  </span>
-                )}
-                {c.media_id && midia !== c.media_id && (
-                  <Button variant="ghost" size="sm" onClick={() => setMidia(c.media_id ?? "")}>
-                    {t("Só desta publicação")}
-                  </Button>
-                )}
-              </div>
+              {c.media_id && midia !== c.media_id && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="-my-1 self-start px-2 text-xs"
+                  title={c.media_id}
+                  onClick={() => setMidia(c.media_id ?? "")}
+                >
+                  {t("Só desta publicação")}
+                </Button>
+              )}
 
               {c.public_reply && (
                 <BlocoDaResposta
@@ -565,24 +616,30 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
 
               <div className="flex flex-wrap gap-2">
                 <Button
+                  size="sm"
+                  variant="outline"
                   data-testid="responder-em-publico"
                   aria-label={`${t("Responder")} — ${autor}`}
                   disabled={ocupado || apagado || (c.public_reply !== null && !publicaSubstituivel)}
                   onClick={() => abrirResposta(c, "publica")}
                 >
+                  <ChatCircle size={16} aria-hidden />
                   {t("Responder")}
                 </Button>
                 <Button
+                  size="sm"
                   variant="outline"
                   data-testid="responder-em-privado"
                   aria-label={`${t("Responder em privado")} — ${autor}`}
                   disabled={ocupado || apagado || (c.private_reply !== null && !privadaSubstituivel) || prazoVencido}
                   onClick={() => abrirResposta(c, "privada")}
                 >
+                  <Lock size={16} aria-hidden />
                   {t("Responder em privado")}
                 </Button>
                 <Button
-                  variant="outline"
+                  size="sm"
+                  variant="ghost"
                   data-testid="ocultar-comentario"
                   aria-label={`${t("Ocultar")} — ${autor}`}
                   disabled={ocupado || apagado || (oculto && !ocultacaoSubstituivel)}
@@ -591,7 +648,8 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   {t("Ocultar")}
                 </Button>
                 <Button
-                  variant="outline"
+                  size="sm"
+                  variant="ghost"
                   data-testid="ignorar-comentario"
                   aria-label={`${t("Ignorar")} — ${autor}`}
                   disabled={ocupado || c.estado === "respondido" || c.estado === "sem_acao"}
