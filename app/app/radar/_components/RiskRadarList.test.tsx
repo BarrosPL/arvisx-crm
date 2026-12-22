@@ -36,15 +36,25 @@ describe("RiskRadarList — propostas vencidas sem retomada (N3)", () => {
       data: {
         ...BASE,
         propostas_vencidas_sem_retomada: [
-          { lead_id: "lead-1", proposal_id: "prop-1", numero: 42, ano: 2026, valid_until: "2026-10-01" },
+          {
+            lead_id: "lead-1",
+            proposal_id: "prop-1",
+            numero: 42,
+            ano: 2026,
+            valid_until: "2026-10-01",
+            titulo: "Closet",
+            contact_name: "Bia",
+          },
         ],
       },
       isLoading: false,
     } as never);
     render(<RiskRadarList />);
     expect(await screen.findByTestId("radar-propostas-vencidas")).toBeInTheDocument();
-    expect(screen.getByText(/0042\/2026/)).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: /0042\/2026/ })).toHaveAttribute("href", "/app/proposals/prop-1");
+    // Como o protótipo `#/radar`: "P-0042 · título" e, embaixo, contato · venceu em.
+    expect(screen.getByText(/P-0042 · Closet/)).toBeInTheDocument();
+    expect(screen.getByText(/Bia · venceu em 01\/10/)).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /P-0042 · Closet/ })).toHaveAttribute("href", "/app/proposals/prop-1");
   });
 
   it("lista vazia: esconde a seção", async () => {
@@ -175,7 +185,7 @@ describe("#3062 — o item SEM conversa abre o quadro do funil JÁ com o negóci
     } as never);
     renderRadar();
     const linha = await screen.findByTestId("radar-item");
-    expect(within(linha).getByRole("link", { name: /Orçamento parado/ })).toHaveAttribute(
+    expect(within(linha).getByRole("link", { name: /Ana/ })).toHaveAttribute(
       "href",
       "/app/pipelines/p-42?lead=lead-7",
     );
@@ -215,7 +225,7 @@ describe("#3062 — o item SEM conversa abre o quadro do funil JÁ com o negóci
     } as never);
     renderRadar();
     const linha = await screen.findByTestId("radar-item");
-    expect(within(linha).getByRole("link", { name: /Orçamento parado/ })).toHaveAttribute(
+    expect(within(linha).getByRole("link", { name: /Ana/ })).toHaveAttribute(
       "href",
       "/app/inbox?id=conv-7",
     );

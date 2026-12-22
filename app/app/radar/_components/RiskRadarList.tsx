@@ -106,7 +106,7 @@ export function RiskRadarList() {
   const linhasDaTabela = data.items.length + semPasso.length;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
       {/* Os contadores do protótipo (`.stats`): crítico, em risco, em voo. */}
       <div data-testid="radar-counts">
         <Contadores
@@ -137,7 +137,7 @@ export function RiskRadarList() {
         >
           <div className="overflow-hidden rounded-md border border-border">
             <div
-              className="hidden grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_auto] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle lg:grid"
+              className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.17fr)_minmax(0,0.75fr)_auto] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle lg:grid"
               aria-hidden
             >
               <span>{t("Contato")}</span>
@@ -151,7 +151,7 @@ export function RiskRadarList() {
                 <RadarRow key={lead.id} lead={lead} nomes={nomesDosAtendentes} />
               ))}
               {semPasso.slice(0, 8).map((d) => (
-                <LinhaDaDemanda key={d.id} demanda={d} />
+                <LinhaDaDemanda key={d.id} demanda={d} nomes={nomesDosAtendentes} />
               ))}
             </ul>
           </div>
@@ -175,12 +175,16 @@ export function RiskRadarList() {
               <LinhaDeProposta
                 key={p.proposal_id}
                 href={`/app/proposals/${p.proposal_id}`}
-                titulo={
-                  p.numero != null && p.ano != null
-                    ? `${String(p.numero).padStart(4, "0")}/${p.ano}`
-                    : t("Proposta sem número")
-                }
-                detalhe={`${t("venceu em")} ${diaEMes(p.valid_until)}`}
+                titulo={`${
+                  p.numero != null ? `P-${String(p.numero).padStart(4, "0")}` : t("Proposta sem número")
+                } · ${p.titulo ?? t("Proposta sem título")}`}
+                detalhe={[
+                  p.contact_name ?? t("Contato sem nome"),
+                  `${t("venceu em")} ${diaEMes(p.valid_until)}`,
+                  ...(diasDesde(p.valid_until) > 0
+                    ? [`${t("parado")} ${haQuanto(diasDesde(p.valid_until) * 24, t)}`]
+                    : []),
+                ].join(" · ")}
               />
             ))}
           </ul>
@@ -205,7 +209,13 @@ export function RiskRadarList() {
                 key={p.proposal_id}
                 href={`/app/proposals/${p.proposal_id}`}
                 titulo={p.titulo ?? t("Proposta sem título")}
-                detalhe={`${p.contact_name ?? t("Contato sem nome")} · ${t("Rascunho da IA")}`}
+                detalhe={[
+                  p.contact_name ?? t("Contato sem nome"),
+                  t("Rascunho da IA"),
+                  ...(diasDesde(p.created_at) > 0
+                    ? [`${t("parado")} ${haQuanto(diasDesde(p.created_at) * 24, t)}`]
+                    : []),
+                ].join(" · ")}
                 icone="ia"
               />
             ))}
@@ -221,6 +231,19 @@ function diaEMes(iso: string | null): string {
   if (!iso) return "—";
   const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
   return m ? `${m[3]}/${m[2]}` : iso;
+}
+
+/** Dias inteiros desde a data (0 quando é hoje, futura ou ausente). */
+function diasDesde(iso: string | null): number {
+  if (!iso) return 0;
+  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return dias > 0 ? dias : 0;
+}
+
+/** Horas desde o instante (0 quando ausente). */
+function horasDesde(iso: string | null): number {
+  if (!iso) return 0;
+  return Math.max(0, (Date.now() - new Date(iso).getTime()) / 3_600_000);
 }
 
 /** "há 2 dias" / "há 1 dia" / "há 5 h" a partir das horas. */
@@ -264,7 +287,7 @@ function LinhaDeProposta({
 }
 
 const GRADE_DA_LINHA =
-  "flex flex-wrap items-center gap-x-4 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,1.6fr)_auto] lg:px-4";
+  "flex flex-wrap items-center gap-x-4 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.17fr)_minmax(0,0.75fr)_auto] lg:px-4";
 
 function EtiquetaDoNivel({ risco }: { risco: Exclude<RiskBucket, "em_dia"> }) {
   const t = useT();
@@ -277,8 +300,29 @@ function EtiquetaDoNivel({ risco }: { risco: Exclude<RiskBucket, "em_dia"> }) {
   );
 }
 
+/** A coluna "Com quem está" do protótipo: etiqueta e, embaixo, o nome. */
+function ComQuemEsta({ rotulo, detalhe }: { rotulo: "user" | "ai" | null; detalhe: string | null }) {
+  const t = useT();
+  const texto =
+    rotulo === "user" ? t("Com atendente") : rotulo === "ai" ? t("Assistente na conversa") : t("Sem dono");
+  return (
+    <div className="px-4 pt-2 lg:p-0">
+      <Badge variant={rotulo === null ? "error" : "info"} data-testid="radar-assignee">
+        {texto}
+      </Badge>
+      {detalhe ? <p className="mt-0.5 text-[13px] text-text-subtle">{detalhe}</p> : null}
+    </div>
+  );
+}
+
 /** Demanda aberta sem próximo passo, como linha da tabela do protótipo. */
-function LinhaDaDemanda({ demanda }: { demanda: DemandaSemProximoPasso }) {
+function LinhaDaDemanda({
+  demanda,
+  nomes,
+}: {
+  demanda: DemandaSemProximoPasso;
+  nomes: Map<string, string | null>;
+}) {
   const t = useT();
   const claim = useClaimConversation();
   const qc = useQueryClient();
@@ -294,6 +338,10 @@ function LinhaDaDemanda({ demanda }: { demanda: DemandaSemProximoPasso }) {
       },
     );
   }
+  const detalhe =
+    demanda.assignee_kind === "user" && demanda.assigned_user_id
+      ? (nomes.get(demanda.assigned_user_id) ?? null)
+      : null;
   return (
     <li data-testid="radar-demanda" className={GRADE_DA_LINHA}>
       <div className="min-w-0 flex-1 px-4 pt-3 lg:p-0 lg:py-3">
@@ -304,12 +352,12 @@ function LinhaDaDemanda({ demanda }: { demanda: DemandaSemProximoPasso }) {
         >
           {demanda.contact_name ?? t("Contato sem nome")}
         </Link>
-        <p className="text-[13px] tabular-nums text-text-subtle">
+        <p className="truncate text-[13px] tabular-nums text-text-subtle">
           {t("aberta")} {haQuanto(demanda.horas_aberta, t)}
         </p>
       </div>
-      <div className="px-4 pt-2 lg:p-0" />
-      <div className="w-full px-4 pt-1 text-sm lg:w-auto lg:p-0">{t("Sem próximo passo agendado")}</div>
+      <ComQuemEsta rotulo={demanda.assignee_kind ?? null} detalhe={detalhe} />
+      <div className="w-full px-4 pt-1 text-[13px] lg:w-auto lg:p-0">{t("Sem próximo passo agendado")}</div>
       <div className="px-4 pt-2 lg:p-0">
         <EtiquetaDoNivel risco="critico" />
       </div>
@@ -346,14 +394,8 @@ function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string
   // A distinção é a MESMA do card (OwnerBadge): geométrica, nunca ícone de robô —
   // uma fonte de verdade para "quem é o dono", em todas as telas.
   const comAtendente = Boolean(lead.owner_user_id) || lead.assignee_kind === "user";
-  const dono =
-    lead.owner_kind === "ai"
-      ? t("Assistente na conversa")
-      : comAtendente
-        ? t("Com atendente")
-        : lead.assignee_kind === "ai"
-          ? t("Assistente na conversa")
-          : t("Sem dono");
+  const dono: "user" | "ai" | null =
+    lead.owner_kind === "ai" ? "ai" : comAtendente ? "user" : lead.assignee_kind === "ai" ? "ai" : null;
   // A linha de baixo do protótipo: o nome de quem está com a demanda.
   const nomeDoAtendente = lead.owner_user_id ? (nomes.get(lead.owner_user_id) ?? null) : null;
   const detalheDoDono =
@@ -363,7 +405,8 @@ function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string
 
   // "Assumir" é tirar da IA e trazer para si: continua valendo enquanto não há
   // dono HUMANO — dono agente não bloqueia o handoff, é justamente o caso dele.
-  const canClaim = Boolean(lead.conversation_id) && !comAtendente;
+  // O protótipo mostra "Assumir" em toda linha: assumir também tira de outro atendente.
+  const canClaim = Boolean(lead.conversation_id);
 
   function handleClaim() {
     if (!lead.conversation_id) return;
@@ -398,16 +441,10 @@ function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string
       <Link href={href} className="min-w-0 flex-1 px-4 pt-3 lg:p-0 lg:py-3">
         <p className="truncate text-sm font-semibold">{lead.contact_name ?? lead.title}</p>
         <p className="mt-0.5 truncate text-[13px] tabular-nums text-text-subtle">
-          {lead.contact_name ? `${lead.title} · ` : ""}
-          {t("parado")} {haQuanto(lead.hours_since_activity, t)}
+          {t("aberta")} {haQuanto(horasDesde(lead.created_at ?? lead.last_activity_at), t)}
         </p>
       </Link>
-      <div className="px-4 pt-2 lg:p-0">
-        <Badge variant={dono === t("Sem dono") ? "error" : "info"} data-testid="radar-assignee">
-          {dono}
-        </Badge>
-        {detalheDoDono ? <p className="mt-0.5 text-[13px] text-text-subtle">{detalheDoDono}</p> : null}
-      </div>
+      <ComQuemEsta rotulo={dono} detalhe={detalheDoDono} />
       <div className="w-full px-4 pt-1 text-[13px] lg:w-auto lg:p-0">{proximoPasso}</div>
       <div className="px-4 pt-2 lg:p-0">
         <EtiquetaDoNivel risco={lead.risk as Exclude<RiskBucket, "em_dia">} />

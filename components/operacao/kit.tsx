@@ -35,7 +35,7 @@ export function CabecalhoDaTela({
           {titulo}
         </h1>
         {subtitulo ? (
-          <p className="mt-1.5 text-sm text-text-muted lg:text-lg">{subtitulo}</p>
+          <p className="mt-1.5 text-sm text-text-muted lg:text-[16px] lg:leading-[1.5]">{subtitulo}</p>
         ) : null}
       </div>
       {acoes ? (

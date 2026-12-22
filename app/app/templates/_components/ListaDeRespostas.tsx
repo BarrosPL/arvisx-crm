@@ -157,8 +157,8 @@ function ItemDeResposta({
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                className="shrink-0"
+                size="sm"
+                className="w-10 shrink-0 px-0 lg:w-8"
                 aria-label={t("Ações de {nome}").replace("{nome}", template.title)}
               >
                 <DotsThree weight="bold" />
@@ -292,7 +292,7 @@ export function ListaAgrupada({
 
   return (
     <DragDropContext onDragEnd={aoSoltar}>
-      <div className="space-y-4">
+      <div className="space-y-6">
         {secoes.map((secao, posicaoDaSecao) => {
           const chave = chaveDaSecao(secao.grupo);
           const primeiro = posicaoDaSecao === 0;
@@ -312,11 +312,12 @@ export function ListaAgrupada({
                   </span>
                 </h2>
                 {secao.grupo && podeGerirGrupos && (
-                  <div className="flex shrink-0 items-center gap-1">
+                  <div className="flex shrink-0 items-center gap-2">
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
+                      size="sm"
+                      className="w-10 px-0 lg:w-8"
                       aria-label={t("Mover grupo para cima")}
                       title={t("Mover grupo para cima")}
                       disabled={primeiro}
@@ -327,7 +328,8 @@ export function ListaAgrupada({
                     <Button
                       type="button"
                       variant="ghost"
-                      size="icon"
+                      size="sm"
+                      className="w-10 px-0 lg:w-8"
                       aria-label={t("Mover grupo para baixo")}
                       title={t("Mover grupo para baixo")}
                       disabled={ultimo}
@@ -340,7 +342,8 @@ export function ListaAgrupada({
                         <Button
                           type="button"
                           variant="ghost"
-                          size="icon"
+                          size="sm"
+                      className="w-10 px-0 lg:w-8"
                           aria-label={t("Ações do grupo {nome}").replace("{nome}", secao.grupo.name)}
                         >
                           <DotsThree weight="bold" />
