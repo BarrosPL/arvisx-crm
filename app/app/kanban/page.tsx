@@ -86,6 +86,25 @@ export default async function KanbanPickerPage({
   // Importar planilha é ESCRITA DE OPERAÇÃO, não configuração: quem atende
   // sobe a lista que recebeu. Espelha o `requireRole("agent")` da rota.
   const podeImportar = ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent;
+  // "N leads abertos" por funil (protótipo `#/funil/funis`): UMA consulta, a
+  // contagem embutida do PostgREST pela FK `crm_leads_pipeline_id_fkey` — sem
+  // uma ida ao banco por funil. Falhou? A lista abre sem o número.
+  let contagens: unknown[] | null = null;
+  try {
+    const { data } = await supabase
+      .from("crm_pipelines")
+      .select("id, abertos:crm_leads!crm_leads_pipeline_id_fkey(count)")
+      .eq("organization_id", activeOrg.orgId)
+      .eq("abertos.status", "open")
+      .eq("abertos.organization_id", activeOrg.orgId);
+    contagens = data;
+  } catch {
+    contagens = null;
+  }
+  const abertos: Record<string, number> = {};
+  for (const linha of (contagens ?? []) as unknown as Array<{ id: string; abertos: Array<{ count: number }> | null }>) {
+    abertos[linha.id] = linha.abertos?.[0]?.count ?? 0;
+  }
   const funilDoQuadro = funis.find((f) => f.is_default) ?? funis[0] ?? null;
   const voltarAoQuadro = funilDoQuadro ? `/app/pipelines/${funilDoQuadro.id}` : null;
   const idioma = user.idioma;
@@ -106,6 +125,7 @@ export default async function KanbanPickerPage({
       )}
       <FunisClient
         funis={funis}
+        abertos={contagens ? abertos : undefined}
         arquivados={arquivados}
         podeGerenciar={podeGerenciar}
         podeImportar={podeImportar}

@@ -96,6 +96,7 @@ function textoDoErro(e: unknown, t: (texto: string) => string): string {
 
 export function FunisClient({
   funis: funisDoServidor,
+  abertos,
   arquivados: arquivadosDoServidor,
   podeGerenciar,
   podeImportar,
@@ -107,6 +108,8 @@ export function FunisClient({
   /** O roteiro guiado, logo abaixo do cabeçalho, como no protótipo. */
   guia?: ReactNode;
   funis: FunilDaLista[];
+  /** Leads abertos por funil (id → quantidade); ausente quando a contagem falhou. */
+  abertos?: Record<string, number>;
   /**
    * O que foi arquivado (#979) — SEPARADO dos vivos, nunca concatenado. É
    * `funis` que alimenta a lista de trabalho e o seletor de destino da
@@ -639,6 +642,12 @@ export function FunisClient({
                       <span className="text-[13px] text-muted-foreground">
                         {funil.description ? `${funil.description} · ` : ""}
                         <span className="font-mono text-xs">/{funil.slug}</span>
+                        {abertos && (
+                          <span data-testid={`abertos-${funil.id}`}>
+                            {" · "}
+                            {abertos[funil.id] ?? 0} {t((abertos[funil.id] ?? 0) === 1 ? "lead aberto" : "leads abertos")}
+                          </span>
+                        )}
                       </span>
                     </Link>
                   )}

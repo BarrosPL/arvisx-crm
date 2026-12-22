@@ -41,11 +41,18 @@ describe("StageColumn com a cor da etapa", () => {
     expect(cabecalho.firstElementChild!.getAttribute("style")).toContain("color-mix(in srgb, #ab4aba 18%");
   });
 
-  it("com a opção desligada (o padrão), a etapa colorida continua só na bolinha", () => {
+  // Protótipo (decisão do dono, 22/12): a cor da etapa só aparece com "Cor na
+  // coluna" ligada. Desligada, nem o tom pastel nem a bolinha.
+  it("com a opção desligada (o padrão), a coluna não mostra cor nenhuma, nem a bolinha", () => {
     const { container } = montar("#ab4aba", false);
     expect(container.querySelector("[data-etapa-do-quadro]")!.getAttribute("style") ?? "").not.toContain("color-mix");
     expect(container.querySelector("[data-cabecalho-da-etapa]")!.getAttribute("style") ?? "").not.toContain("color-mix");
-    const bolinha = container.querySelector<HTMLElement>("[data-cabecalho-da-etapa] span[aria-hidden]")!;
+    expect(container.querySelector("[data-cabecalho-da-etapa] span.rounded-full")).toBeNull();
+  });
+
+  it("com a opção ligada, a bolinha mostra a cor da etapa", () => {
+    const { container } = montar("#ab4aba", true);
+    const bolinha = container.querySelector<HTMLElement>("[data-cabecalho-da-etapa] span.rounded-full")!;
     expect(bolinha.style.backgroundColor).toBe("rgb(171, 74, 186)");
   });
 

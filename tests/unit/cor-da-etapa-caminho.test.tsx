@@ -271,7 +271,8 @@ describe("③ o quadro pinta o MESMO campo que a tela gravou", () => {
     expected_duration_hours: null,
   };
 
-  /** O ponto do cabeçalho é o único `rounded-full` antes do nome da coluna. */
+  /** O ponto do cabeçalho é o único `rounded-full` antes do nome da coluna; desde
+   * 22/12 ele só existe com "Cor na coluna" ligada (protótipo). */
   function pontoDaColuna(container: HTMLElement): HTMLElement {
     const cabecalho = container.querySelector("[data-cabecalho-da-etapa]")!;
     const ponto = cabecalho.querySelector("span.rounded-full");
@@ -286,7 +287,7 @@ describe("③ o quadro pinta o MESMO campo que a tela gravou", () => {
     const linhaGravada = { ...base, color: enviadoPelaTela.color };
 
     const { container } = render(
-      <StageColumn stage={linhaGravada} leads={[]} pipelineId={PIPE} />,
+      <StageColumn stage={linhaGravada} leads={[]} pipelineId={PIPE} corNaColuna />,
     );
 
     // jsdom normaliza hex para rgb — o valor é o mesmo, conferido por conversão.
@@ -294,7 +295,7 @@ describe("③ o quadro pinta o MESMO campo que a tela gravou", () => {
   });
 
   it("sem cor (o padrão de hoje) o ponto sai NEUTRO, sem estilo inline", () => {
-    const { container } = render(<StageColumn stage={base} leads={[]} pipelineId={PIPE} />);
+    const { container } = render(<StageColumn stage={base} leads={[]} pipelineId={PIPE} corNaColuna />);
     expect(pontoDaColuna(container).style.backgroundColor).toBe("");
   });
 });
