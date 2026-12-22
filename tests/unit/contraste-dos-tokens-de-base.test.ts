@@ -112,6 +112,11 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     motivo: "anel tracejado do avatar sem dono: espaço reservado, não controle",
   },
   {
+    arquivo: "components/shell/SearchTrigger.tsx",
+    usos: 1,
+    motivo: "a tecla `Ctrl K` desenhada ao lado de \"Buscar\" no menu (`kbd`): o controle é o botão inteiro, que já tem contorno próprio",
+  },
+  {
     arquivo: "components/agenda/QuemConduz.tsx",
     usos: 1,
     motivo: "pílula ESTÁTICA de quem conduz (o botão ao lado é controle e usa `border-control`)",

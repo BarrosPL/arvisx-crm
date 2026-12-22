@@ -49,7 +49,7 @@ export function BotaoConfigurarDaArea({
             "inline-flex shrink-0 cursor-pointer items-center justify-center gap-2 rounded-sm text-[13px] font-semibold text-text transition-colors focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden",
             compacto
               ? "h-8 w-8 hover:bg-surface-elevated [&>svg]:text-text-muted"
-              : "h-8 border border-border-strong bg-surface px-3 hover:bg-surface-elevated",
+              : "h-8 border border-border-control bg-surface px-3 hover:bg-surface-elevated",
             className,
           )}
         >
