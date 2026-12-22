@@ -48,7 +48,7 @@ import { resolverResponsavelDoPainel } from "@/lib/agenda/responsavel-do-painel"
 import { useVinculoDaMarcacao } from "@/lib/agenda/vinculo-da-marcacao";
 import { Button } from "@/components/ui/button";
 import { PainelDeMarcacao } from "@/components/agenda/PainelDeMarcacao";
-import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useAgendamentos } from "@/hooks/agenda/useAgendamentos";
 import { useFechamentosDaGrade } from "@/hooks/agenda/useFechamentosDaGrade";
 import { useHorariosLivres } from "@/hooks/agenda/useHorariosLivres";
@@ -1026,7 +1026,7 @@ export function AgendaClient({
       </>
       )}
 
-      <Sheet
+      <Dialog
         open={marcando}
         onOpenChange={(aberto) => {
           setMarcando(aberto);
@@ -1080,49 +1080,33 @@ export function AgendaClient({
         }}
       >
         {/*
-          `lg:max-w-[1040px]` — o painel de marcar precisa de 980px para as três
-          colunas (contexto 280 + calendário 420 + horários 280), e cabia num
-          Sheet de 768px cortando 239px em silêncio.
-          
-          O `sm:max-w-3xl` fica para as telas menores DE PROPÓSITO: lá o painel
-          empilha os horários sob o calendário, então 768px bastam e um Sheet
-          maior só roubaria contexto da tela atrás.
+          MODAL PEQUENO SOBRE A AGENDA (fidelidade 22/12): o protótipo abre
+          "Marcar horário" num modal de 560px (`.modal`, width min(560px,100%)),
+          e é a preferência do dono para criar/configurar. Era uma gaveta de
+          1040px à direita.
+
+          Em 560px as três colunas do painel não cabem, então ele vai
+          EMPILHADO em todo breakpoint (`empilhado` em `PainelDeMarcacao`):
+          contexto, calendário e horários um sob o outro, como já era no
+          celular.
+
+          O MODAL ROLA EM TODO BREAKPOINT — é o único rolador vertical. O
+          formulário é `shrink-0` e o painel tem a altura do próprio conteúdo;
+          o `max-h` do DialogContent e o `overflow-y-auto` fazem o resto. Sem
+          `overflow-hidden` em variante nenhuma: cortaria horários e o botão
+          Confirmar em silêncio (o defeito de antes, com o Sheet).
         */}
-        {/*
-          O SHEET ROLA EM TODO BREAKPOINT — é o único rolador vertical do painel.
-
-          Era `lg:overflow-hidden`, com o painel em `lg:flex-1` dividindo a
-          altura do Sheet com o formulário acima dele. O formulário é
-          `shrink-0` e cresceu (vínculo, tipos, convidado, endereço,
-          observação): em janela larga e BAIXA ele come quase toda a altura, o
-          painel fica com uma fresta de poucos pixels, e com a janela abaixo de
-          ~560px o formulário sozinho passa da caixa — o `overflow-hidden`
-          cortava horários e o botão Confirmar EM SILÊNCIO, sem barra.
-
-          Agora o painel tem a altura do próprio conteúdo e quem rola é o Sheet.
-          A lista de horários não depende disso: ela tem teto próprio
-          (`lg:max-h` em `PainelDeMarcacao`) e rola sozinha.
-
-          ⚠️ `lg:px-3` + `overflow-x-hidden`: em `lg` o painel mede ~982px. Com
-          o `p-6` de fábrica, 1024px de janela − 1 de borda − 48 de padding − 15
-          de barra vertical clássica = 960px, e o CSS computa `overflow-x:
-          visible` como `auto` quando `overflow-y` não é `visible` — nasceria
-          barra HORIZONTAL no limiar das três colunas. Com 12px de cada lado
-          sobram 984px. O `overflow-x-hidden` é a trava para quando a barra for mais
-          larga que 15px; a régua de largura em
-          `tests/e2e/agenda-painel-cabe-na-tela.spec.ts` continua medindo o
-          painel contra o Sheet, então um transbordo real ainda reprova.
-        */}
-        <SheetContent
-          side="right"
-          className="flex w-full flex-col overflow-x-hidden overflow-y-auto sm:max-w-3xl lg:max-w-[1040px] lg:px-3"
+        <DialogContent
+          data-testid="modal-de-marcacao"
+          className="flex w-[calc(100%-2rem)] max-w-[560px] flex-col gap-4 overflow-x-hidden overflow-y-auto rounded-lg p-0"
         >
-          <SheetHeader>
-            <SheetTitle>
-              {remarcandoId ? t("Remarcar agendamento") : t("Novo agendamento")}
-            </SheetTitle>
-          </SheetHeader>
-          <div className="grid shrink-0 gap-3 rounded-lg border p-3 lg:grid-cols-2">
+          <DialogHeader className="border-b border-border px-6 pt-5 pb-4 pr-12 text-left">
+            <DialogTitle>
+              {remarcandoId ? t("Remarcar agendamento") : t("Marcar horário")}
+            </DialogTitle>
+          </DialogHeader>
+          <div className="flex flex-col gap-4 px-6 pb-6">
+          <div className="grid shrink-0 gap-3 rounded-lg border p-3">
             {!remarcandoId ? (
               <div className="lg:col-span-2">
                 <VinculoDaMarcacao
@@ -1348,8 +1332,10 @@ export function AgendaClient({
             ) : null}
           </div>
           {tipo && (
-            <div className="mt-4 shrink-0">
+            <div className="shrink-0">
               <PainelDeMarcacao
+                // Modal de 560px: o painel vai empilhado em todo breakpoint.
+                empilhado
                 // O mês que abre é o da organização, como a grade ao lado.
                 ancora={ancoraLocalDoDia(hojeNaOrganizacao)}
                 agora={new Date()}
@@ -1589,24 +1575,27 @@ export function AgendaClient({
               />
             </div>
           )}
-        </SheetContent>
-      </Sheet>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* CANCELAR pede motivo, e o motivo é OBRIGATÓRIO na rota (mínimo 3).
           Não é burocracia: é o que a equipe lê ao ver o horário vago. "Cancelado"
           sem motivo faz alguém ligar para o cliente perguntando o que houve — ou,
           pior, não ligar. */}
-      <Sheet
+      <Dialog
         open={cancelandoId !== null}
         onOpenChange={(aberto) => {
           if (!aberto) setCancelandoId(null);
         }}
       >
-        <SheetContent side="right" className="w-full sm:max-w-md">
-          <SheetHeader>
-            <SheetTitle>{t("Cancelar agendamento")}</SheetTitle>
-          </SheetHeader>
-          <div className="mt-4 space-y-3" data-testid="painel-de-cancelamento">
+        {/* Modal pequeno, como o "Cancelar agendamento" do protótipo
+            (fidelidade 22/12). Era gaveta à direita. */}
+        <DialogContent className="w-[calc(100%-2rem)] max-w-[480px]">
+          <DialogHeader className="pr-8 text-left">
+            <DialogTitle>{t("Cancelar agendamento")}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3" data-testid="painel-de-cancelamento">
             <p className="text-sm text-text-muted">
               {(() => {
                 const alvo = todos.find((a) => a.id === cancelandoId);
@@ -1623,7 +1612,7 @@ export function AgendaClient({
               className="block text-xs font-medium text-text-muted"
               htmlFor="motivo-do-cancelamento"
             >
-              {t("Por que está cancelando?")}
+              {t("Motivo do cancelamento")}
             </label>
             <textarea
               id="motivo-do-cancelamento"
@@ -1640,6 +1629,7 @@ export function AgendaClient({
               </Button>
               <Button
                 size="sm"
+                variant="destructive"
                 data-testid="confirmar-cancelamento"
                 // O mínimo de 3 é o da rota. Desabilitar aqui evita um 422 que a
                 // pessoa não tem como prever — o botão diz o que falta pelo estado.
@@ -1663,8 +1653,8 @@ export function AgendaClient({
               </Button>
             </div>
           </div>
-        </SheetContent>
-      </Sheet>
+        </DialogContent>
+      </Dialog>
 
       {modo === "agenda" && (
         <>

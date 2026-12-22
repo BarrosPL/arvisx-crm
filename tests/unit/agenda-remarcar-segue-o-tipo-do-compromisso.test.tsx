@@ -147,7 +147,7 @@ const ATENDIMENTO = {
 };
 const AULA = { ...ATENDIMENTO, id: "tipo-aula", nome: "Aula Coletiva", duracaoMin: 40, servico: true };
 
-function montar(agendamentos: Array<Record<string, unknown>>) {
+function montar(agendamentos: Array<Record<string, unknown>>, modo: "agenda" | "historico" = "historico") {
   const cliente = new QueryClient({
     defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
   });
@@ -164,6 +164,9 @@ function montar(agendamentos: Array<Record<string, unknown>>) {
         tiposIniciais={[ATENDIMENTO, AULA]}
         agendamentosIniciais={agendamentos as never}
         podeMarcar
+        // Remarcar mora no Histórico, que tem página própria desde a
+        // fidelidade ao protótipo (/app/agenda/historico).
+        modo={modo}
       />
     </QueryClientProvider>,
   );
@@ -259,7 +262,7 @@ describe("controle: remarcar um atendimento comum continua levando a duração (
  */
 describe("reservar um SERVIÇO sem cliente: o motivo aparece na tela, não no genérico (#5661)", () => {
   it("⭐ avisa ao escolher o serviço e recusa sem tocar a rede", async () => {
-    montar([]);
+    montar([], "agenda");
 
     fireEvent.click(screen.getByTestId("novo-agendamento"));
     fireEvent.click(screen.getByTestId(`tipo-${AULA.id}`));
@@ -284,7 +287,7 @@ describe("reservar um SERVIÇO sem cliente: o motivo aparece na tela, não no ge
   });
 
   it("controle: um tipo comum segue sem cliente — o bloqueio é do serviço, não da tela", async () => {
-    montar([]);
+    montar([], "agenda");
 
     fireEvent.click(screen.getByTestId("novo-agendamento"));
     fireEvent.click(screen.getByTestId("dia-2026-09-16"));

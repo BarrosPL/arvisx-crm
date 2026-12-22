@@ -35,9 +35,13 @@ function classesApos(ancora: number): string {
   return /className="([^"]+)"/.exec(FONTE.slice(ancora, ancora + 400))?.[1] ?? "";
 }
 
-/** O Sheet de marcar é o que envolve o `PainelDeMarcacao`, não o de cancelar. */
+/**
+ * O modal de marcar é o que envolve o `PainelDeMarcacao`, não o de cancelar.
+ * Fidelidade 22/12: era um Sheet de 1040px; virou o modal pequeno (560px) do
+ * protótipo, com o painel empilhado. A regra de rolagem é a mesma.
+ */
 const posPainel = FONTE.indexOf("<PainelDeMarcacao");
-const classesDoSheet = classesApos(FONTE.lastIndexOf("<SheetContent", posPainel));
+const classesDoSheet = classesApos(FONTE.lastIndexOf("<DialogContent", posPainel));
 const classesDoInvolucro = (() => {
   const i = FONTE.lastIndexOf("<div", posPainel);
   return i < 0 ? "" : (/className="([^"]+)"/.exec(FONTE.slice(i, posPainel))?.[1] ?? "");
@@ -46,11 +50,11 @@ const classesDoInvolucro = (() => {
 describe("o Confirmar da Agenda é alcançável em janela baixa", () => {
   it("CONTROLE: o Sheet e o invólucro do painel foram encontrados", () => {
     expect(posPainel).toBeGreaterThan(0);
-    expect(classesDoSheet).toMatch(/max-w-\[1040px\]/);
+    expect(classesDoSheet).toMatch(/max-w-\[560px\]/);
     expect(classesDoInvolucro.length).toBeGreaterThan(0);
   });
 
-  it("⛔ o Sheet rola na vertical em TODO breakpoint — nada de `*:overflow-hidden`", () => {
+  it("⛔ o modal rola na vertical em TODO breakpoint — nada de `*:overflow-hidden`", () => {
     expect(classesDoSheet.split(/\s+/)).toContain("overflow-y-auto");
     // Qualquer variante que desligue a rolagem vertical num breakpoint volta a
     // cortar em silêncio naquele breakpoint — foi exatamente `lg:`.
