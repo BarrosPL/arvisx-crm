@@ -356,7 +356,7 @@ export function ContactsTable({
                 do DOM, que o leitor de tela lê completo. Nada some. */}
             <TableCell className="text-muted-foreground max-md:hidden">
               {c.email ? (
-                <span className="block truncate md:max-w-56" title={c.email}>
+                <span className="block truncate md:max-w-48" title={c.email}>
                   {c.email}
                 </span>
               ) : (
