@@ -21,6 +21,7 @@ suspensa
 /app/ajuda/treinamento
 /onboarding
 /onboarding/connect-whatsapp
+/onboarding/connect-nuvemshop
 /onboarding/setup-ai
 /onboarding/funil
 /onboarding/testar

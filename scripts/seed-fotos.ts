@@ -1506,12 +1506,39 @@ async function main(): Promise<void> {
 
   // ── o onboarding (/onboarding) ── organização nova, sem onboarding concluído.
   await passo("organização com onboarding por fazer", async () => {
-    await contaAParte("fotos_onboarding", "fotos-onboarding@deskcomm.test", "Helena Prado", {
+    const orgId = await contaAParte("fotos_onboarding", "fotos-onboarding@deskcomm.test", "Helena Prado", {
       slug: "fotos-onboarding",
       legal: "Prado Molduras Ltda",
       nome: "Prado Molduras",
       onboarded: false,
     });
+    // "Ver ele atender": um atendente publicado e um ensaio JÁ GRAVADO (a
+    // pergunta e a resposta em `ai_agent_runs`, como o ensaio de verdade grava).
+    // Nenhuma IA é chamada: a linha nasce pronta. Sem credencial e sem número —
+    // o atendente só existe para a tela mostrar a conversa do último ensaio.
+    const prompt = 'Você é o atendente "Atendente IA" da empresa. Seja claro e cordial.';
+    const [a] = await q(
+      `insert into ai_agents (organization_id, name, description, kind, model, system_prompt, is_active, is_default, priority)
+       values ($1, 'Atendente IA', 'Atende os clientes da empresa.', 'mcp_agent', 'claude-sonnet-4-6', $2, true, true, 10) returning id`,
+      [orgId, prompt],
+    );
+    const [v] = await q(
+      `insert into ai_agent_versions (organization_id, agent_id, version_number, system_prompt, provider, model, credential_id, channel_session_id, status, published_at, knowledge_source_ids)
+       values ($1, $2, 1, $3, 'anthropic', 'claude-sonnet-4-6', null, null, 'published', now(), '{}') returning id`,
+      [orgId, a!.id, prompt],
+    );
+    await q(`update ai_agents set published_version_id = $2 where id = $1`, [a!.id, v!.id]);
+    await q(
+      `insert into ai_agent_runs (organization_id, agent_id, agent_version_id, status, is_dry_run, started_at, completed_at, latency_ms, input_text, output_text)
+       values ($1, $2, $3, 'completed', true, now() - interval '2 minutes', now() - interval '2 minutes', 1800, $4, $5)`,
+      [
+        orgId,
+        a!.id,
+        v!.id,
+        "Oi! Vocês fazem moldura sob medida? Quanto fica uma de 50 x 70?",
+        "Oi! Fazemos sim. O valor depende do perfil e do vidro escolhidos. Posso te mandar as opções com os preços?",
+      ],
+    );
   });
 
   // A spec acha a conversa e o funil por aqui.
