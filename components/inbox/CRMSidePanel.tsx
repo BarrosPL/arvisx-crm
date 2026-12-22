@@ -29,7 +29,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Receipt, CaretLeft, CaretRight, EnvelopeSimple, Phone, Plus, User, X } from "@/lib/ui/icons";
+import { Receipt, CaretLeft, CaretRight, EnvelopeSimple, Phone, Plus, SlidersHorizontal, User, X } from "@/lib/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { toast } from "sonner";
@@ -187,6 +187,8 @@ interface DemandaRow {
   aberta_em: string;
   origem: string;
   estado: string;
+  /** O assunto (o título do item no protótipo); nulo quando ninguém o escreveu. */
+  assunto?: string | null;
   proximo_passo: string | null;
   proximo_passo_em: string | null;
   prazo_em: string | null;
@@ -288,7 +290,7 @@ function MarcarProximoPasso({ demandaId, onPronto }: { demandaId: string; onPron
       <Button
         size="sm"
         variant="outline"
-        className="mt-1.5 h-11 text-xs lg:h-7"
+        className="max-lg:h-11"
         data-testid="marcar-proximo-passo"
         onClick={() => setAberto(true)}
       >
@@ -649,13 +651,22 @@ function LeadEmDestaque({
           podeLevar={podeLevarParaOutroFunil}
           onTrocouDeNegocio={onTrocouDeNegocio}
         />
+        {/* "Registrar venda" na linha de ações do lead, depois de "Levar para
+            outro funil" (protótipo). As vendas já registradas aparecem logo
+            abaixo, só quando existem (#5124: uma porta só para "quanto vendeu"). */}
+        <VendasDoNegocio
+          key={`venda-${ativo.id}`}
+          leadId={ativo.id}
+          titulo={ativo.title}
+          moeda={moeda.toUpperCase()}
+          somenteLeitura={!podeEditarValor}
+          aoMudar={onSalvo}
+          parte="botao"
+        />
         {novoLead}
       </div>
 
-      {/* Uma porta só para "quanto vendeu" (#5124): o bloco Vendas, com
-          "Registrar venda" em cima e as vendas embaixo. */}
-      <div className="space-y-1" data-testid="inbox-vendas">
-        <span className="block text-[13px] font-semibold text-text">{t("Vendas")}</span>
+      <div data-testid="inbox-vendas">
         <VendasDoNegocio
           leadId={ativo.id}
           titulo={ativo.title}
@@ -663,6 +674,7 @@ function LeadEmDestaque({
           somenteLeitura={!podeEditarValor}
           aoMudar={onSalvo}
           compacto
+          parte="lista"
         />
       </div>
 
@@ -1153,8 +1165,43 @@ function CamposDoFunil({
   // Só o que a pessoa mudar daqui vai viajar — o merge é do servidor.
   const [camposCarregados, setCamposCarregados] = useState(valores);
 
+  // A divisão do protótipo (`CAMPOS_BLOCO`): os campos já preenchidos à vista
+  // e os vazios recolhidos em "Campos vazios (N)". A régua é o valor CARREGADO:
+  // digitar num campo vazio não o tira do lugar enquanto a pessoa escreve.
+  const temValor = (k: string) => {
+    const v = camposCarregados[k];
+    return v !== null && v !== undefined && !(typeof v === "string" && v.trim() === "") && !(Array.isArray(v) && v.length === 0);
+  };
+  const cheios = fieldDefs.filter((fd) => temValor(fd.key));
+  const vazios = fieldDefs.filter((fd) => !temValor(fd.key));
+  const cabecalho = (
+    <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[13px] leading-tight font-semibold text-text">
+      <span>{t("Campos do lead")}</span>
+      {fieldDefs.length > 0 && (
+        <span className="text-[13px] font-medium text-text-muted">
+          {t("{n} de {total} preenchidos")
+            .replace("{n}", String(cheios.length))
+            .replace("{total}", String(fieldDefs.length))}
+        </span>
+      )}
+      {/* "Gerenciar campos" leva a Configurações › Funis, onde os campos de
+          cada funil são criados e ordenados. */}
+      <Button asChild size="sm" variant="ghost" className="ml-auto px-2 font-semibold text-text">
+        <Link href="/app/settings/tenant/pipelines">
+          <SlidersHorizontal size={14} aria-hidden />
+          {t("Gerenciar campos")}
+        </Link>
+      </Button>
+    </h3>
+  );
+
   if (fieldDefs.length === 0) {
-    return <p className="text-xs text-muted-foreground">{t("Este funil não tem campos extras.")}</p>;
+    return (
+      <div className="grid gap-2.5">
+        {cabecalho}
+        <p className="text-xs text-muted-foreground">{t("Este funil não tem campos extras.")}</p>
+      </div>
+    );
   }
 
   async function salvar() {
@@ -1172,23 +1219,43 @@ function CamposDoFunil({
   }
 
   return (
-    <div className="space-y-3">
-      <CustomFieldsEditor
-        fields={fieldDefs}
-        value={customFields}
-        onChange={setCustomFields}
-        mode="lead"
-        leadId={leadId}
-        className="gap-3 md:grid-cols-1"
-      />
-      <Button
-        size="sm"
-        className="h-11 w-full text-xs lg:h-7"
-        disabled={edit.isPending}
-        onClick={() => void salvar()}
-      >
-        {edit.isPending ? "Salvando…" : "Salvar"}
-      </Button>
+    <div className="grid gap-2.5">
+      {cabecalho}
+      {cheios.length > 0 ? (
+        <CustomFieldsEditor
+          fields={cheios}
+          value={customFields}
+          onChange={setCustomFields}
+          mode="lead"
+          leadId={leadId}
+          className="gap-3 md:grid-cols-1"
+        />
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("Nenhum campo preenchido neste lead.")}</p>
+      )}
+      {vazios.length > 0 && (
+        // O `details.campos-vazios` do protótipo: caixa tracejada, fechada.
+        <details className="rounded-[10px] border border-dashed border-border px-3.5 py-2.5">
+          <summary className="cursor-pointer text-[13px] font-semibold text-text">
+            {t("Campos vazios ({n})").replace("{n}", String(vazios.length))}
+          </summary>
+          <div className="mt-3">
+            <CustomFieldsEditor
+              fields={vazios}
+              value={customFields}
+              onChange={setCustomFields}
+              mode="lead"
+              leadId={leadId}
+              className="gap-3 md:grid-cols-1"
+            />
+          </div>
+        </details>
+      )}
+      <div className="flex justify-end">
+        <Button size="sm" className="max-lg:h-11" disabled={edit.isPending} onClick={() => void salvar()}>
+          {edit.isPending ? t("Salvando…") : t("Salvar campos")}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -1810,6 +1877,8 @@ export function CRMSidePanel({
         ) : demandas && demandas.length > 0 ? (
           <ul className="grid gap-2">
             {demandas.map((d) => {
+              const idDaLinhaDeAcoes =
+                demandas.find((x) => x.id === conversation.current_demanda_id)?.id ?? demandas[0]?.id;
               const semPasso = !d.proximo_passo;
               return (
                 <li
@@ -1823,25 +1892,55 @@ export function CRMSidePanel({
                       {t("Demanda vigente neste canal")}
                     </span>
                   )}
+                  {/* O item do protótipo: o assunto em negrito e "aberta há N h";
+                      sem assunto gravado, o estado da demanda no lugar. */}
                   <div>
-                    <b className="font-semibold">{t(ESTADO_LEGIVEL[d.estado] ?? d.estado)}</b>
+                    <b className="font-semibold">
+                      {d.assunto?.trim() ? d.assunto.trim() : t(ESTADO_LEGIVEL[d.estado] ?? d.estado)}
+                    </b>
                     <span className="text-text-muted">
                       {" · "}
-                      {t("há {tempo}").replace("{tempo}", `${horasDesde(d.aberta_em)}h`)}
+                      {t("aberta há {tempo}").replace("{tempo}", `${horasDesde(d.aberta_em)} h`)}
                     </span>
                   </div>
                   {/* O invariante 4 na frase, não só na cor: quem enxerga mal
-                      cor precisa ler a mesma informação. */}
-                  <div className={semPasso ? "font-medium text-warning-fg" : "text-text-muted"}>
-                    {d.proximo_passo === PROXIMO_PASSO_DA_MENSAGEM_NOVA
-                      ? t("Responder à nova mensagem do cliente")
-                      : (d.proximo_passo ?? t("Sem próximo passo definido"))}
-                  </div>
+                      cor precisa ler a mesma informação. A mensagem nova do
+                      cliente é o botão do protótipo, que leva ao campo de
+                      mensagem. */}
+                  {d.proximo_passo === PROXIMO_PASSO_DA_MENSAGEM_NOVA ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="justify-self-start px-0 font-semibold text-text"
+                      onClick={() =>
+                        document.querySelector<HTMLTextAreaElement>("textarea[data-composer-texto]")?.focus()
+                      }
+                    >
+                      {t("Responder à nova mensagem do cliente")}
+                    </Button>
+                  ) : (
+                    <div className="text-text-muted">
+                      {d.proximo_passo
+                        ? t("Próximo passo: {passo}").replace("{passo}", d.proximo_passo)
+                        : t("Sem próximo passo definido")}
+                    </div>
+                  )}
                   {/* A SAÍDA. Sem ela esta seção só denunciava: o atendente via o
                       vazamento e tinha de sair da tela para resolver — peça que
                       só recebe é ilha pelo invariante 1. */}
                   <div className="flex flex-wrap items-start gap-2">
                     {semPasso && !readonly ? <MarcarProximoPasso demandaId={d.id} onPronto={recarregar} /> : null}
+                    {/* "Marcar compromisso" mora na linha de ações da demanda vigente
+                        (ou da primeira), entre o próximo passo e o encerrar, como no
+                        protótipo. Leva à Agenda já com o contato e a conversa. */}
+                    {contactId && d.id === idDaLinhaDeAcoes ? (
+                      <Button asChild size="sm" variant="outline" className="justify-self-start">
+                        <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
+                          {t("Marcar compromisso")}
+                        </Link>
+                      </Button>
+                    ) : null}
                     {!readonly && <EncerrarDemanda
                       draft={desfechoDraft?.conversationId === conversation.id && desfechoDraft.contactId === contactId && desfechoDraft.demandaId === d.id ? desfechoDraft : null}
                       onAbrir={() => { if (contactId) setDesfechoDraft({ conversationId: conversation.id, contactId, demandaId: d.id, revision: d.revision, desfecho: "resolvida", salvando: false }); }}
@@ -1861,9 +1960,8 @@ export function CRMSidePanel({
             onTentarDeNovo={() => setTentativa((n) => n + 1)}
           />
         )}
-        {/* "Marcar compromisso" — no protótipo, junto das ações da demanda.
-            Leva à Agenda já com o contato e a conversa. */}
-        {contactId ? (
+        {/* Sem demanda aberta, o "Marcar compromisso" fica sozinho na seção. */}
+        {contactId && !(demandas && demandas.length > 0) ? (
           <Button asChild size="sm" variant="outline" className="justify-self-start">
             <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
               {t("Marcar compromisso")}
@@ -1999,7 +2097,9 @@ export function CRMSidePanel({
             logo depois do lead em destaque. Quem atende descobre o dado
             customizado (CPF, plano, endereço) aqui, sem ir ao quadro gravar. */}
         {!sectionsLoading && negocioAtivo ? (
-          <SecaoDoPainel id="campos-do-lead" titulo={t("Campos do lead")}>
+          // O `.dossier-sec` do protótipo: bloco logo abaixo do lead, com o
+          // título em negrito na própria linha (sem recolher).
+          <section data-secao="campos-do-lead" className="grid min-w-0 gap-2.5 border-b border-border px-5 py-3.5">
             <fieldset disabled={readonly} className="min-w-0">
               <CamposDoFunil
                 key={negocioAtivo.id}
@@ -2010,7 +2110,7 @@ export function CRMSidePanel({
                 onSalvo={recarregar}
               />
             </fieldset>
-          </SecaoDoPainel>
+          </section>
         ) : null}
       </div>
     ),

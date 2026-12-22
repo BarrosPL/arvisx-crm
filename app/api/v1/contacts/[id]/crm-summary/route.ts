@@ -99,7 +99,7 @@ const ACTIVITY_COLS = `id, type, source_module, performed_at, payload, reason, a
  * ausência dele é o próprio invariante 4, e é o que precisa saltar na tela.
  */
 const DEMANDA_COLS =
-  "id, revision, aberta_em, origem, estado, proximo_passo, proximo_passo_em, prazo_em";
+  "id, revision, aberta_em, origem, estado, assunto, proximo_passo, proximo_passo_em, prazo_em";
 
 /** Lê mais que os 3 mostrados para achar o negócio aberto mesmo quando há
  * vários fechados mais recentes (ex.: duas vendas perdidas e o serviço aberto). */

@@ -19121,6 +19121,13 @@ export const DICIONARIO: Traducoes = {
   // `tests/unit/cartao-da-passagem.test.ts`. Acrescentadas no FIM do bloco.
   "Por que a IA passou para você": { es: "Por qué la IA te pasó la conversación" },
   "A IA passou a conversa para a equipe": { es: "La IA pasó la conversación al equipo" },
+  "{n} de {total} preenchidos": { es: "{n} de {total} completados" },
+  "Gerenciar campos": { es: "Gestionar campos" },
+  "Nenhum campo preenchido neste lead.": { es: "Ningún campo completado en este lead." },
+  "Campos vazios ({n})": { es: "Campos vacíos ({n})" },
+  "Salvar campos": { es: "Guardar campos" },
+  "aberta há {tempo}": { es: "abierta hace {tempo}" },
+  "Próximo passo: {passo}": { es: "Próximo paso: {passo}" },
   "O agente deixa de usar este atendimento como exemplo.": { es: "El agente deja de usar esta atención como ejemplo." },
   "O agente passa a usar este atendimento como exemplo de resposta.": { es: "El agente pasa a usar esta atención como ejemplo de respuesta." },
   "O cliente pode ter pedido para parar de receber mensagens":

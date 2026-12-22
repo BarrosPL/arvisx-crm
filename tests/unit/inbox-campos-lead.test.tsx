@@ -130,7 +130,7 @@ describe("painel do inbox — campos do lead", () => {
     await userEvent.clear(empresa);
     await userEvent.type(empresa, "Nova Co");
     const chamadasAntes = get.mock.calls.length;
-    await userEvent.click(screen.getByRole("button", { name: "Salvar" }));
+    await userEvent.click(screen.getByRole("button", { name: "Salvar campos" }));
 
     await waitFor(() => expect(patch).toHaveBeenCalled());
     const [rota, corpo] = patch.mock.calls[0] as [string, Record<string, unknown>];

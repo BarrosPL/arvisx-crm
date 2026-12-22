@@ -1471,6 +1471,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             )}
             disabled={mode === "note" ? isDisabled : respostaBarrada}
             aria-label={t("Mensagem")}
+            data-composer-texto
           />
           {agendamentoLigado && mode === "reply" ? (
             <MensagensAgendadasBotao
