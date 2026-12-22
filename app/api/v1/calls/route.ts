@@ -41,7 +41,7 @@ import { excluirContatosPessoais } from "@/lib/contacts/excluir-pessoais";
 export const dynamic = "force-dynamic";
 
 const LIST_COLS =
-  "id, direction, status, end_reason, peer_phone, handled_by, started_at, answered_at, ended_at, duration_ms, transcript";
+  "id, direction, status, end_reason, peer_phone, handled_by, started_at, answered_at, ended_at, duration_ms, transcript, contact:contacts(name, display_name)";
 
 /**
  * Traduz o vocabulário compartilhado (status do binário WaCalls upstream +
@@ -151,6 +151,9 @@ export async function GET(req: NextRequest): Promise<Response> {
       ended_at: row.ended_at,
       duration_seconds: row.duration_ms != null ? Math.round(row.duration_ms / 1000) : null,
       transcript: row.transcript,
+      // "Quem é" (protótipo `#/chamadas`): o nome do contato ligado; sem
+      // contato, a tela cai no número (`rotuloDoContato`).
+      contact: (row as { contact?: { name: string | null; display_name: string | null } | null }).contact ?? null,
     };
   });
 
