@@ -62,6 +62,14 @@ import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
 
 export const DICIONARIO: Traducoes = {
+  "Mostrando": { es: "Mostrando" },
+  "Seções da cadência": { es: "Secciones de la cadencia" },
+  "Adicionar passo antes": { es: "Agregar paso antes" },
+  "Adicionar passo depois": { es: "Agregar paso después" },
+  "Assunto:": { es: "Asunto:" },
+  "pelo menos": { es: "al menos" },
+  "Somente leads desta empresa com e-mail disponível.": { es: "Solo leads de esta empresa con correo disponible." },
+  "Cadência": { es: "Cadencia" },
   "Ver todas as parcelas": { es: "Ver todas las cuotas" },
   "Ver só a próxima parcela": { es: "Ver solo la próxima cuota" },
   "Importação de": { es: "Importación del" },

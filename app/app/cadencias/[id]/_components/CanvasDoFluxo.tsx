@@ -1,7 +1,10 @@
 "use client";
 
 import { useState } from "react";
+import { toast } from "sonner";
 
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
@@ -14,20 +17,9 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { useT } from "@/hooks/i18n/useT";
 import type { IdDaLista, PontoDeInsercao } from "@/lib/cadencias/arvore";
 import type { ConfiguracaoDaCadencia, Passo, TipoDePasso } from "@/lib/cadencias/tipos";
-import {
-  ArrowsOutSimple,
-  CaretDown,
-  Copy,
-  Flag,
-  Lightning,
-  Minus,
-  PencilSimple,
-  Plus,
-  StopCircle,
-  Trash,
-} from "@/lib/ui/icons";
+import { CaretDown, Clock, Copy, DotsThree, PencilSimple, Plus, Trash } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
-import { ORDEM_DOS_TIPOS, VISUAL_DO_PASSO, resumirPasso } from "../../_components/visuais";
+import { ORDEM_DOS_TIPOS, VISUAL_DO_PASSO, plural } from "../../_components/visuais";
 
 interface Props {
   configuracao: ConfiguracaoDaCadencia;
@@ -44,11 +36,15 @@ interface Props {
 
 const ZOOMS = [0.5, 0.75, 0.9, 1, 1.1, 1.25];
 
+/** Traçado do logotipo do WhatsApp (o `brand("whatsapp")` do protótipo). */
+const CAMINHO_WHATSAPP =
+  "M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z";
+
 /**
- * O fluxo da cadência de cima para baixo, no formato do construtor da HubSpot:
- * gatilho no topo, um card por passo, um "+" entre cada par, e o ramo abrindo
- * duas colunas. É HTML e CSS puros — não precisa de canvas livre com setas,
- * porque numa árvore a posição de cada card já é decidida pela ordem.
+ * O fluxo da cadência como o protótipo `#/cadencias/c1`: uma coluna de cartões
+ * (gatilho, passos, fim), "Adicionar passo aqui" entre eles, o ramo abrindo
+ * Sim/Não lado a lado e "Adicionar passo" no fim. O zoom do construtor antigo
+ * ficou na fileira de cima ("Aproximar", "Afastar", "Tamanho original").
  */
 export function CanvasDoFluxo({ passos, ...props }: Props & { passos: Passo[] }) {
   const t = useT();
@@ -56,57 +52,52 @@ export function CanvasDoFluxo({ passos, ...props }: Props & { passos: Passo[] })
   const zoom = ZOOMS[zoomIdx] ?? 1;
 
   return (
-    <div className="relative flex-1 overflow-hidden">
-      <div className="absolute left-4 top-4 z-10 flex flex-col items-center gap-1">
+    <div className="flex flex-col gap-4" data-testid="canvas-cadencia">
+      <div className="flex items-center justify-end gap-1">
         <Button
-          size="icon"
-          variant="secondary"
+          size="sm" className="w-10 px-0 lg:w-8"
+          variant="ghost"
           aria-label={t("Aproximar")}
+          title={t("Aproximar")}
           onClick={() => setZoomIdx((i) => Math.min(i + 1, ZOOMS.length - 1))}
           disabled={zoomIdx === ZOOMS.length - 1}
         >
-          <Plus size={16} aria-hidden />
+          <Plus aria-hidden />
         </Button>
         <Button
-          size="icon"
-          variant="secondary"
+          size="sm" className="w-10 px-0 lg:w-8"
+          variant="ghost"
           aria-label={t("Afastar")}
+          title={t("Afastar")}
           onClick={() => setZoomIdx((i) => Math.max(i - 1, 0))}
           disabled={zoomIdx === 0}
         >
-          <Minus size={16} aria-hidden />
+          <CaretDown aria-hidden />
         </Button>
         <Button
-          size="icon"
+          size="sm"
           variant="ghost"
-          aria-label={t("Tamanho original")}
           onClick={() => setZoomIdx(3)}
+          title={`${Math.round(zoom * 100)}%`}
+          data-testid="zoom-cadencia"
         >
-          <ArrowsOutSimple size={16} aria-hidden />
+          {t("Tamanho original")}
         </Button>
-        <span className="text-xs tabular-nums text-text-muted" data-testid="zoom-cadencia">
-          {Math.round(zoom * 100)}%
-        </span>
       </div>
 
-      <div
-        className="h-full overflow-auto bg-bg bg-[radial-gradient(circle,var(--color-border)_1px,transparent_1px)] bg-[length:20px_20px]"
-        data-testid="canvas-cadencia"
-      >
-        <div
-          className="mx-auto flex w-max min-w-full flex-col items-center px-16 pb-24 pt-8"
-          style={{ zoom }}
-        >
-          <CartaoDoGatilho
-            configuracao={props.configuracao}
-            onClick={props.onAbrirConfiguracoes}
-          />
-          <ListaDePassos lista="raiz" passos={passos} {...props} />
-          {/* Terminando num ramo, cada lado já mostra o próprio fim: um terceiro
-              "fim" solto embaixo das duas colunas não pertenceria a caminho nenhum. */}
-          {passos.at(-1)?.tipo !== "ramo" && (
-            <CartaoDoFim configuracao={props.configuracao} onClick={props.onAbrirConfiguracoes} />
-          )}
+      <div className="overflow-x-auto">
+        <div className="mx-auto grid w-full max-w-[760px] gap-2" style={{ zoom }}>
+          <CartaoDoGatilho configuracao={props.configuracao} onClick={props.onAbrirConfiguracoes} />
+          <ListaDePassos lista="raiz" passos={passos} raiz {...props} />
+          <CartaoDoFim configuracao={props.configuracao} onClick={props.onAbrirConfiguracoes} />
+          <div className="flex justify-center">
+            <MenuDeInserir ponto={{ lista: "raiz", indice: passos.length }} {...props}>
+              <Button size="sm" variant="outline" data-testid="inserir-fim">
+                <Plus aria-hidden />
+                {t("Adicionar passo")}
+              </Button>
+            </MenuDeInserir>
+          </div>
         </div>
       </div>
     </div>
@@ -116,19 +107,23 @@ export function CanvasDoFluxo({ passos, ...props }: Props & { passos: Passo[] })
 function ListaDePassos({
   lista,
   passos,
+  raiz = false,
   ...props
-}: Props & { lista: IdDaLista; passos: Passo[] }) {
+}: Props & { lista: IdDaLista; passos: Passo[]; raiz?: boolean }) {
+  // Protótipo: na coluna principal, "Adicionar passo aqui" vem depois do gatilho
+  // e entre os passos; num lado do ramo, só entre os passos. Inserir antes do
+  // primeiro passo de um lado (ou depois do último) ficou no ⋯ do cartão; lado
+  // vazio mostra o "Adicionar passo aqui" para não ficar sem porta.
+  if (!raiz && passos.length === 0) {
+    return <BotaoAqui ponto={{ lista, indice: 0 }} {...props} />;
+  }
   return (
     <>
-      <Conector ponto={{ lista, indice: 0 }} {...props} />
       {passos.map((passo, i) => (
-        <div key={passo.id} className="flex flex-col items-center">
-          <CartaoDoPasso passo={passo} {...props} />
-          {passo.tipo === "ramo" ? (
-            <RamoAberto ramo={passo} {...props} />
-          ) : (
-            <Conector ponto={{ lista, indice: i + 1 }} {...props} />
-          )}
+        <div key={passo.id} className="grid gap-2">
+          {(raiz || i > 0) && <BotaoAqui ponto={{ lista, indice: i }} {...props} />}
+          <CartaoDoPasso passo={passo} lista={lista} indice={i} {...props} />
+          {passo.tipo === "ramo" && <RamoAberto ramo={passo} {...props} />}
         </div>
       ))}
     </>
@@ -138,107 +133,144 @@ function ListaDePassos({
 function RamoAberto({ ramo, ...props }: Props & { ramo: Extract<Passo, { tipo: "ramo" }> }) {
   const t = useT();
   const lados = [
-    { lado: "sim" as const, rotulo: t("Sim"), passos: ramo.sim, cor: "bg-success text-white" },
-    { lado: "nao" as const, rotulo: t("Não"), passos: ramo.nao, cor: "bg-error text-destructive-foreground" },
+    { lado: "sim" as const, rotulo: t("Sim"), passos: ramo.sim, tom: "success" as const },
+    { lado: "nao" as const, rotulo: t("Não"), passos: ramo.nao, tom: "error" as const },
   ];
   return (
-    <div className="flex flex-col items-center">
-      <div className="h-5 w-px bg-border-strong" aria-hidden />
-      <div className="grid w-max grid-cols-2 gap-8" data-testid={`ramo-${ramo.id}`}>
-        {lados.map(({ lado, rotulo, passos, cor }, i) => (
-          <div key={lado} className="relative flex flex-col items-center">
-            {/* Meia linha horizontal: as duas metades se encontram no meio do vão
-                entre as colunas, então o traço fica certo com colunas de largura
-                diferente (um lado com outro ramo dentro é mais largo). */}
-            <div
-              aria-hidden
-              className={cn(
-                "absolute top-0 h-px bg-border-strong",
-                i === 0 ? "left-1/2 -right-4" : "-left-4 right-1/2",
-              )}
-            />
-            <div className="h-4 w-px bg-border-strong" aria-hidden />
-            <span
-              className={cn("rounded-sm px-2 py-0.5 text-xs font-semibold shadow-xs", cor)}
-              data-testid={`ramo-${ramo.id}-${lado}`}
-            >
-              {rotulo}
-            </span>
-            <ListaDePassos lista={`${ramo.id}:${lado}`} passos={passos} {...props} />
-            <span className="flex items-center gap-1 rounded-full border border-border bg-surface px-2 py-0.5 text-xs text-text-muted">
-              <Flag size={12} aria-hidden /> {t("Fim deste caminho")}
-            </span>
-          </div>
-        ))}
-      </div>
+    <div className="grid grid-cols-2 items-start gap-3" data-testid={`ramo-${ramo.id}`}>
+      {lados.map(({ lado, rotulo, passos, tom }) => (
+        <div key={lado} className="grid gap-2">
+          <Badge variant={tom} className="justify-self-start" data-testid={`ramo-${ramo.id}-${lado}`}>
+            {rotulo}
+          </Badge>
+          <ListaDePassos lista={`${ramo.id}:${lado}`} passos={passos} {...props} />
+          <p className="text-[13px] text-text-muted">{t("Fim deste caminho")}</p>
+        </div>
+      ))}
     </div>
   );
 }
 
-function Conector({
+/** O menu dos tipos de passo, aberto por qualquer botão de inserir. */
+function MenuDeInserir({
   ponto,
   somenteLeitura,
   onInserir,
-}: Pick<Props, "somenteLeitura" | "onInserir"> & { ponto: PontoDeInsercao }) {
+  children,
+}: Pick<Props, "somenteLeitura" | "onInserir"> & { ponto: PontoDeInsercao; children: React.ReactElement }) {
   const t = useT();
   const [aberto, setAberto] = useState(false);
   return (
-    <div className="flex flex-col items-center">
-      <div className="h-4 w-px bg-border-strong" aria-hidden />
-      {somenteLeitura ? (
-        <div className="h-2 w-2 rounded-full bg-border-strong" aria-hidden />
-      ) : (
-        <Popover open={aberto} onOpenChange={setAberto}>
-          <PopoverTrigger asChild>
+    <Popover
+      open={aberto}
+      onOpenChange={(v) => {
+        if (v && somenteLeitura) {
+          toast(t("A cadência está no ar. Para editar os passos ou as configurações, pause primeiro."));
+          return;
+        }
+        setAberto(v);
+      }}
+    >
+      <PopoverTrigger asChild>{children}</PopoverTrigger>
+      <PopoverContent className="w-80 p-1" align="center">
+        <p className="px-2 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-text-muted">
+          {t("Adicionar passo")}
+        </p>
+        {ORDEM_DOS_TIPOS.map((tipo) => {
+          const v = VISUAL_DO_PASSO[tipo];
+          return (
             <button
+              key={tipo}
               type="button"
-              aria-label={t("Adicionar passo aqui")}
-              data-testid={`inserir-${ponto.lista}-${ponto.indice}`}
-              className="group flex h-11 w-11 items-center justify-center rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 sm:h-6 sm:w-6"
+              data-testid={`opcao-${tipo}`}
+              className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left hover:bg-accent-soft"
+              onClick={() => {
+                onInserir(ponto, tipo);
+                setAberto(false);
+              }}
             >
-              <span className="flex h-6 w-6 items-center justify-center rounded-full border border-border-control bg-surface text-text-muted shadow-xs transition group-hover:scale-110 group-hover:border-accent group-hover:text-accent">
-                <Plus size={12} weight="bold" aria-hidden />
+              <IconeDoPasso tipo={tipo} pequeno />
+              <span className="min-w-0">
+                <span className="block text-sm font-medium text-text">{t(v.rotulo)}</span>
+                <span className="block text-xs text-text-muted">{t(v.descricao)}</span>
               </span>
             </button>
-          </PopoverTrigger>
-          <PopoverContent className="w-80 p-1" align="center">
-            <p className="px-2 pb-1 pt-2 text-xs font-medium uppercase tracking-wide text-text-muted">
-              {t("Adicionar passo")}
-            </p>
-            {ORDEM_DOS_TIPOS.map((tipo) => {
-              const v = VISUAL_DO_PASSO[tipo];
-              const Icon = v.icon;
-              return (
-                <button
-                  key={tipo}
-                  type="button"
-                  data-testid={`opcao-${tipo}`}
-                  className="flex w-full items-start gap-3 rounded-md px-2 py-2 text-left hover:bg-accent-soft"
-                  onClick={() => {
-                    onInserir(ponto, tipo);
-                    setAberto(false);
-                  }}
-                >
-                  <span className={cn("mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md", v.chip)}>
-                    <Icon size={16} aria-hidden />
-                  </span>
-                  <span className="min-w-0">
-                    <span className="block text-sm font-medium text-text">{t(v.rotulo)}</span>
-                    <span className="block text-xs text-text-muted">{t(v.descricao)}</span>
-                  </span>
-                </button>
-              );
-            })}
-          </PopoverContent>
-        </Popover>
-      )}
-      <div className="h-4 w-px bg-border-strong" aria-hidden />
+          );
+        })}
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+function BotaoAqui({ ponto, ...props }: Props & { ponto: PontoDeInsercao }) {
+  const t = useT();
+  return (
+    <div className="flex justify-center">
+      <MenuDeInserir ponto={ponto} {...props}>
+        <Button size="sm" variant="ghost" data-testid={`inserir-${ponto.lista}-${ponto.indice}`}>
+          <Plus aria-hidden />
+          {t("Adicionar passo aqui")}
+        </Button>
+      </MenuDeInserir>
     </div>
   );
+}
+
+/** O quadrado de 40px do protótipo (`.kb__icon`) com o ícone do tipo. */
+function IconeDoPasso({ tipo, pequeno = false }: { tipo: TipoDePasso; pequeno?: boolean }) {
+  return (
+    <span
+      className={cn(
+        "grid shrink-0 place-items-center rounded-[10px] bg-surface-elevated text-text-muted",
+        pequeno ? "size-8" : "size-10",
+      )}
+      aria-hidden
+    >
+      {tipo === "email" ? (
+        <IconeDoMenu nome="mail" pequeno />
+      ) : tipo === "espera" ? (
+        <Clock className="size-4" />
+      ) : tipo === "ramo" ? (
+        <IconeDoMenu nome="route" pequeno />
+      ) : tipo === "tarefa" ? (
+        <IconeDoMenu nome="checks" pequeno />
+      ) : (
+        <svg viewBox="0 0 24 24" className="size-5">
+          <path fill="var(--color-canal-whatsapp)" d={CAMINHO_WHATSAPP} />
+        </svg>
+      )}
+    </span>
+  );
+}
+
+/** A linha de baixo do cartão, no texto do protótipo. */
+function resumoDoCartao(p: Passo, t: (s: string) => string): string {
+  const dias = (n: number) => `${n} ${t(plural(n, "dia útil", "dias úteis"))}`;
+  switch (p.tipo) {
+    case "email":
+      if (p.mesmaConversa) return t("Re: assunto do e-mail anterior");
+      return `${t("Assunto:")} ${p.assunto.trim() || t("Sem assunto")}`;
+    case "espera":
+      return dias(p.diasUteis);
+    case "ramo": {
+      const ate = `${t("até")} ${p.condicao.dentroDeDias} ${t(plural(p.condicao.dentroDeDias, "dia", "dias"))}`;
+      if (p.condicao.tipo === "abriu") {
+        return `${t("Abriu o e-mail anterior")} · ${t("pelo menos")} ${p.condicao.vezes} ${t(plural(p.condicao.vezes, "vez", "vezes"))} · ${ate}`;
+      }
+      if (p.condicao.tipo === "clicou") return `${t("Clicou em um link do e-mail anterior")} · ${ate}`;
+      return `${t("Respondeu o e-mail")} · ${ate}`;
+    }
+    case "whatsapp":
+      return p.mensagem.trim() || t("Mensagem ainda não escrita");
+    case "tarefa":
+      return `${p.titulo.trim() || t("Tarefa sem título")} · ${dias(p.prazoDias)}`;
+  }
 }
 
 function CartaoDoPasso({
   passo,
+  lista,
+  indice,
   numeros,
   erros,
   selecionado,
@@ -246,87 +278,99 @@ function CartaoDoPasso({
   onSelecionar,
   onDuplicar,
   onExcluir,
-}: Props & { passo: Passo }) {
+  onInserir,
+}: Props & { passo: Passo; lista: IdDaLista; indice: number }) {
   const t = useT();
   const v = VISUAL_DO_PASSO[passo.tipo];
-  const Icon = v.icon;
   const problemas = erros.get(passo.id) ?? [];
   const n = numeros.get(passo.id) ?? 0;
+  const [inserirEm, setInserirEm] = useState<PontoDeInsercao | null>(null);
+  const pausePrimeiro = () =>
+    toast(t("A cadência está no ar. Para editar os passos ou as configurações, pause primeiro."));
 
   return (
     <div
       className={cn(
-        "w-72 overflow-hidden rounded-md border border-border bg-surface shadow-sm transition-shadow hover:shadow-md",
+        "rounded-md border border-border bg-surface",
         selecionado === passo.id && "ring-2 ring-accent-500 ring-offset-2 ring-offset-bg",
         problemas.length > 0 && "border-error",
       )}
       data-testid={`passo-${passo.id}`}
     >
-      <div className={cn("flex items-center gap-2 border-b px-3 py-1.5 text-xs font-semibold", v.cabecalho)}>
-        <Icon size={14} aria-hidden />
-        <span className="min-w-0 flex-1 truncate">
-          {n}. {t(v.rotulo)}
-        </span>
-        {!somenteLeitura && (
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                className="flex items-center gap-0.5 rounded-sm px-1 underline-offset-2 hover:underline"
-                data-testid={`acoes-${passo.id}`}
-              >
-                {t("Ações")} <CaretDown size={10} aria-hidden />
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onSelect={() => onSelecionar(passo.id)}>
-                <PencilSimple size={14} aria-hidden className="mr-2" /> {t("Editar")}
-              </DropdownMenuItem>
-              <DropdownMenuItem onSelect={() => onDuplicar(passo.id)}>
-                <Copy size={14} aria-hidden className="mr-2" /> {t("Duplicar")}
-              </DropdownMenuItem>
-              <DropdownMenuSeparator />
-              <DropdownMenuItem
-                className="text-error-fg focus:text-error-fg"
-                onSelect={() => onExcluir(passo.id)}
-              >
-                <Trash size={14} aria-hidden className="mr-2" /> {t("Excluir")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        )}
-      </div>
-      <button
-        type="button"
-        onClick={() => onSelecionar(passo.id)}
-        className="block w-full px-3 py-3 text-center text-sm text-text hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent-500"
-      >
-        <span className="line-clamp-3 break-words">{comVariaveis(resumirPasso(passo, t))}</span>
-        {passo.tipo === "email" && passo.corpo.trim() && (
-          <span className="mt-1 line-clamp-2 block text-xs text-text-muted">
-            {comVariaveis(passo.corpo.replace(/\s+/g, " ").trim())}
+      <div className="flex items-center justify-between gap-2 p-5">
+        <button
+          type="button"
+          onClick={() => onSelecionar(passo.id)}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left focus-visible:outline-hidden"
+        >
+          <IconeDoPasso tipo={passo.tipo} />
+          <span className="min-w-0">
+            <b className="block text-sm font-semibold">
+              {n}. {t(v.rotulo)}
+            </b>
+            <span className="block truncate text-[13px] text-text-muted">{resumoDoCartao(passo, t)}</span>
           </span>
-        )}
-      </button>
+        </button>
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button size="sm" className="w-10 px-0 lg:w-8" variant="ghost" aria-label={t("Ações")} data-testid={`acoes-${passo.id}`}>
+              <DotsThree weight="bold" aria-hidden />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            <DropdownMenuItem onSelect={() => onSelecionar(passo.id)}>
+              <PencilSimple size={14} aria-hidden className="mr-2" /> {t("Editar")}
+            </DropdownMenuItem>
+            <DropdownMenuItem onSelect={() => (somenteLeitura ? pausePrimeiro() : onDuplicar(passo.id))}>
+              <Copy size={14} aria-hidden className="mr-2" /> {t("Duplicar")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => (somenteLeitura ? pausePrimeiro() : setInserirEm({ lista, indice }))}
+            >
+              <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar passo antes")}
+            </DropdownMenuItem>
+            <DropdownMenuItem
+              onSelect={() => (somenteLeitura ? pausePrimeiro() : setInserirEm({ lista, indice: indice + 1 }))}
+            >
+              <Plus size={14} aria-hidden className="mr-2" /> {t("Adicionar passo depois")}
+            </DropdownMenuItem>
+            <DropdownMenuSeparator />
+            <DropdownMenuItem
+              className="text-error-fg focus:text-error-fg"
+              onSelect={() => (somenteLeitura ? pausePrimeiro() : onExcluir(passo.id))}
+            >
+              <Trash size={14} aria-hidden className="mr-2" /> {t("Excluir")}
+            </DropdownMenuItem>
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
+      {inserirEm && (
+        <div className="border-t border-border px-5 py-3">
+          <p className="mb-2 text-xs font-medium uppercase tracking-wide text-text-muted">{t("Adicionar passo")}</p>
+          <div className="flex flex-wrap gap-2">
+            {ORDEM_DOS_TIPOS.map((tipo) => (
+              <Button
+                key={tipo}
+                size="sm"
+                variant="outline"
+                onClick={() => {
+                  onInserir(inserirEm, tipo);
+                  setInserirEm(null);
+                }}
+              >
+                {t(VISUAL_DO_PASSO[tipo].rotulo)}
+              </Button>
+            ))}
+            <Button size="sm" variant="ghost" onClick={() => setInserirEm(null)}>
+              {t("Cancelar")}
+            </Button>
+          </div>
+        </div>
+      )}
       {problemas.length > 0 && (
-        <p className="border-t border-error/30 bg-error-bg px-3 py-1.5 text-xs text-error-fg">
-          {t(problemas[0] ?? "")}
-        </p>
+        <p className="border-t border-error/30 bg-error-bg px-5 py-2 text-xs text-error-fg">{t(problemas[0] ?? "")}</p>
       )}
     </div>
-  );
-}
-
-/** `{{primeiro_nome}}` vira uma etiqueta — no card, o que é variável salta aos olhos. */
-function comVariaveis(texto: string) {
-  return texto.split(/(\{\{\s*[a-z_]+\s*\}\})/g).map((parte, i) =>
-    /^\{\{/.test(parte) ? (
-      <span key={i} className="rounded-sm bg-accent-soft px-1 font-mono text-[0.85em] text-accent">
-        {parte.replace(/[{}\s]/g, "")}
-      </span>
-    ) : (
-      parte
-    ),
   );
 }
 
@@ -343,22 +387,17 @@ function CartaoDoGatilho({
     <button
       type="button"
       onClick={onClick}
-      className="w-80 overflow-hidden rounded-md border border-border bg-surface text-left shadow-sm transition-shadow hover:shadow-md focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500"
+      className="rounded-md border border-dashed border-border bg-surface p-5 text-left focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500"
       data-testid="gatilho-cadencia"
     >
-      <div className="flex items-center gap-2 border-b border-border bg-surface-elevated px-3 py-1.5 text-xs font-semibold text-text">
-        <Lightning size={14} weight="fill" aria-hidden className="text-accent" />
-        {t("Gatilho de inscrição")}
-      </div>
-      <div className="p-3">
-        <div className="rounded-sm border border-dashed border-border px-3 py-2 text-center text-sm">
-          {t("Inscrição manual na aba Inscrições e atividade")}
-          {tag && <span className="mt-1 block text-xs text-text-muted">{tag}</span>}
-        </div>
-        <p className="mt-2 text-center text-xs text-text-muted">
-          {t("Somente negócios desta empresa com e-mail disponível.")}
-        </p>
-      </div>
+      <b className="block text-sm font-semibold">{t("Gatilho de inscrição")}</b>
+      <span className="block text-[13px] text-text-muted">
+        {t("Inscrição manual na aba Inscrições e atividade")}
+        {tag && ` · ${tag}`}
+      </span>
+      <span className="block text-[13px] text-text-muted">
+        {t("Somente leads desta empresa com e-mail disponível.")}
+      </span>
     </button>
   );
 }
@@ -378,22 +417,21 @@ function CartaoDoFim({
     p.descadastro && t("se descadastrar"),
     p.ganhoOuPerdido && t("o card for para ganho ou perdido"),
   ].filter(Boolean) as string[];
+  const lista =
+    motivos.length > 1 ? `${motivos.slice(0, -1).join(", ")} ${t("ou")} ${motivos.at(-1)}` : (motivos[0] ?? "");
   return (
     <button
       type="button"
       onClick={onClick}
-      className="flex w-80 items-start gap-2 rounded-md border border-border bg-surface px-3 py-2 text-left text-xs text-text-muted shadow-xs hover:shadow-sm"
+      className="rounded-md border border-dashed border-border bg-surface p-5 text-left"
       data-testid="fim-cadencia"
     >
-      <StopCircle size={16} aria-hidden className="mt-0.5 shrink-0 text-text-subtle" />
-      <span>
-        <span className="block font-semibold text-text">{t("Fim da cadência")}</span>
-        {motivos.length > 0 && (
-          <>
-            {t("Para antes se o lead")} {motivos.join(", ")}.
-          </>
-        )}
-      </span>
+      <b className="block text-sm font-semibold">{t("Fim da cadência")}</b>
+      {lista && (
+        <span className="block text-[13px] text-text-muted">
+          {t("Para antes se o lead")} {lista}
+        </span>
+      )}
     </button>
   );
 }

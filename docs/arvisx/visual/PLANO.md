@@ -2444,20 +2444,20 @@ Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `It
 | `/app/activities` ↔ `#/atividades` | igual na forma (run 51056903086, claro e escuro) |
 | `/app/products` ↔ `#/produtos` | colunas medidas no protótipo (run 51052307640); diferenças de dado (sem foto do produto no banco das fotos) |
 | `/app/imports` ↔ `#/importacoes` | igual na forma (run 51052307640) |
-| `/app/cold-call` ↔ `#/cold-call` | quase (run 51066343622, claro e escuro): nome do contato na coluna "Contatos" e busca por nome do contato ou título do negócio. Falta só o ícone de upload em "Importar planilha" (botão do Kanban, de outra frente) |
+| `/app/cold-call` ↔ `#/cold-call` | quase (run 51066343622, claro e escuro): nome do contato na coluna "Contatos" e busca por nome do contato ou título do negócio. O ícone de upload em "Importar planilha" é do botão do Kanban: pedido à frente funil-contatos (decisão do coordenador 22/12) |
 | `/app/extensions` ↔ `#/extensoes` | refeita (run 51054274676): abas da casca, busca e select do kit, Atividade recente em cartão |
 | `/app/operacao` ↔ `#/operacao` | quase (run 51061326700): cabeçalho, linha do dia, botões, contadores e tabelas na medida do protótipo; "Esperando" em 14px veio depois |
 | `/app/settings/meta-ads`, `/voip-trunk`, `/automacoes` ↔ `#/conexoes/configurar/*`, `#/automacoes/configurar/geral` | Configurar da área (run 51061326700): `CabecalhoDeConfigurar` da casca, fora da moldura, abas do registro. O conteúdo de cada uma não foi comparado item a item |
 | `/app/integrations/nuvemshop` | só o estado "não configurada" (depende de env) |
 | `/app/calls` ↔ `#/chamadas` | igual (run 51070616505, claro e escuro): "Quem é" com o nome do contato (a rota agora manda o contato). `k1` do protótipo antigo virou o modal `ec-chamada-*`, que o app já tem |
 | `/app/integracao-dados` ↔ `#/integracao-dados` | igual na forma (run 51070616505, claro e escuro): motor antes do estado com bolinha, endereço em mono, aviso do teste em largura toda com ícone, Testar em contorno, guia rápido embaixo (sem o ícone de info desde o run 51073041684). A linha laranja "Nas conversas…" aparece no ERP porque o seed não tem coluna do cliente |
-| `/app/ads/meta` ↔ `#/ads/meta` | só o estado "nenhuma conta": os números vêm da API da Meta |
+| `/app/ads/meta` ↔ `#/ads/meta` | conferido no estado vazio; números dependem da API da Meta |
 | `/app/team` | sem `md:p-6` (achado da casca) |
 | `/app/honorarios` ↔ `#/honorarios` | igual na forma (run 51073041684, claro e escuro): "Criar contrato" em modal, tabela com nome do contrato e "x de y pagas" (calculados na rota), "R$ 6.000", cartão "Parcelas — <contrato>" com "Pagar com conta" e "Adicionar parcela" em modal. A lista inteira fica em "Ver todas as parcelas" (desvio abaixo) |
 | `/app/comandas` ↔ `#/comandas` | da frente analise-admin (decisão do coordenador): não mexida aqui |
 | `/app/prospecting` | topo como o protótipo (run 51066343622); o resto passou para a frente operacao-prospeccao (dd922c0b4) |
 | `/app/imports/:id` ↔ `#/importacoes/i1` | igual na forma (run 51070616505, claro e escuro): "Importação de <data>", contadores Certas/Conflitos/Falhas, "Só conflitos", tabela Linha · Empresa · Status · Erro · De quem é (o dono passa a ser gravado na linha em conflito), "Baixar linhas com erro (.csv)" |
-| `/app/cadencias/:id` ↔ `#/cadencias/c1` | NÃO igual (run 51073041684): a foto existe agora (o seed tinha passos num formato que o construtor não lê e quebrava a tela). O app desenha o fluxo num canvas com zoom e o cabeçalho numa barra só. O protótipo pede: voltar em cima, título grande, Pausar e "Revisar e ativar" à direita, "Nome da cadência" e "A cadência está" em campos, aviso azul, abas à esquerda, passos em cartões largos com ícone e ⋯, "Adicionar passo aqui" entre eles, Sim/Não lado a lado e "Fim da cadência". Refazer o construtor (1.379 linhas) é a próxima tarefa |
+| `/app/cadencias/:id` ↔ `#/cadencias/c1` | construtor refeito como o protótipo (foto em conferência): voltar, título com Pausar e "Revisar e ativar", "Nome da cadência" e "A cadência está" em duas colunas, aviso azul, abas sublinhadas, fluxo numa coluna de 760px com cartões (ícone de 40px, "n. Tipo", resumo, ⋯), "Adicionar passo aqui", Sim/Não lado a lado, "Fim deste caminho", "Fim da cadência" tracejado e "Adicionar passo". Desvios abaixo |
 
 A régua `volta-das-subtelas-de-configuracoes` aceita o `CabecalhoDeConfigurar` nas rotas de `ROTAS_DE_CONFIGURAR_DA_AREA`.
 
@@ -2471,6 +2471,11 @@ Desvios desta passada (operacao):
 | Importação `i1`: "Mostrando 3 de 12 — baixe a lista completa." | "Mostrando N de M." | o CSV baixa só as linhas carregadas (até 500): prometer a lista completa seria falso |
 | Honorários: o cartão de parcelas mostra só a próxima | igual ao protótipo; a lista inteira (pagas e futuras) mudou de lugar para "Ver todas as parcelas (N)", que expande no próprio cartão | decisão do coordenador 22/12: protótipo vence, nenhuma função some |
 | Meta Ads (`/app/ads/meta`) | conferido no estado vazio | os números dependem da API da Meta (sem conta ligada no banco das fotos) |
+| Cadência: zoom do canvas à esquerda (+, −, ajustar, "100%") | "Aproximar" (+), "Afastar" (⌄) e "Tamanho original" na fileira acima do fluxo, como o protótipo; o percentual mudou de lugar para a dica do "Tamanho original" | função mudou de lugar |
+| Cadência: "Ações ▾" no cabeçalho colorido do cartão | ⋯ à direita do cartão com Editar, Duplicar, Excluir e, novos no menu, "Adicionar passo antes/depois" | o protótipo não tem "+" antes do primeiro passo de cada lado do ramo nem depois do último; inserir ali mudou de lugar para o ⋯ |
+| Cadência: editar o passo | painel lateral do construtor, agora em cartão fixo ao lado do fluxo | o protótipo abre um modal por tipo; o painel tem validação e prévia que não cabem no modal, então ficou ao lado (só aparece ao editar) |
+| Cadência: Pausar só aparece com a cadência ativa | Pausar e "Revisar e ativar" sempre à vista; o que não vale no estado atual fica desabilitado | o protótipo mostra os dois |
+| Cadência ativa: botões de inserir somem | "Adicionar passo aqui" aparece como no protótipo; clicar com a cadência no ar avisa "pause primeiro" e não muda nada | a regra de não editar cadência no ar continua |
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 
