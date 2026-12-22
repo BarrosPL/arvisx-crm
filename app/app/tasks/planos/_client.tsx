@@ -294,7 +294,7 @@ export function PlanosDeTarefa() {
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Planos de tarefa")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
             {t(
               "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao lead.",
             )}

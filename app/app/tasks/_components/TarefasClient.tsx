@@ -202,7 +202,7 @@ export function TarefasClient({
       <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
         <div className="min-w-[240px] flex-1">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tarefas")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
             {t(
               "O que ficou combinado, com prazo. Tarefa presa a um lead aparece na linha do tempo dele.",
             )}

@@ -259,7 +259,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
           aoMudar={(v) => setRascunho((r) => ({ ...r, ligado: v }))}
         >
           {falta ? (
-            <p className="text-xs text-warning-fg" data-testid="o-que-falta-para-ligar">
+            <p className="text-[13px] text-warning-fg" data-testid="o-que-falta-para-ligar">
               {falta === "conexao_e_numero"
                 ? t("Para ligar, escolha a conexão que envia e preencha o número que recebe os avisos.")
                 : falta === "conexao"
@@ -298,7 +298,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
       {!usaCaso ? (
         <>
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="conexao">{t("Conexão que envia os avisos")}</Label>
+            <Label htmlFor="conexao" className="text-[13px] font-semibold">{t("Conexão que envia os avisos")}</Label>
             <Select
               value={rascunho.canal}
               onValueChange={(v) => mudar({ canal: v })}
@@ -315,7 +315,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
                 ))}
               </SelectContent>
             </Select>
-            <p className="text-xs text-text-subtle">
+            <p className="text-[13px] text-text-subtle">
               {oferecidas.length === 0
                 ? t("Nenhum número conectado consegue mandar estes avisos. Conecte um WhatsApp em Conexões.")
                 : t("Só aparecem aqui os números que conseguem mandar uma mensagem a qualquer hora.")}
@@ -323,7 +323,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
           </div>
 
           <div className="flex flex-col gap-1.5">
-            <Label htmlFor="telefone">{t("Número que recebe os avisos")}</Label>
+            <Label htmlFor="telefone" className="text-[13px] font-semibold">{t("Número que recebe os avisos")}</Label>
             <Input
               id="telefone"
               inputMode="tel"
@@ -333,16 +333,16 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
               onChange={(e) => setRascunho((r) => ({ ...r, telefone: normalizarTelefoneDeAviso(e.target.value) }))}
               aria-invalid={rascunho.telefone !== "" && !telefoneOk}
             />
-            <p className="text-xs text-text-subtle">
+            <p className="text-[13px] text-text-subtle">
               {t("Comece pelo código do país. Um celular do Brasil fica assim: +55, DDD e o número.")}
             </p>
             {rascunho.telefone !== "" && !telefoneOk ? (
-              <p className="text-xs text-destructive" data-testid="telefone-invalido">
+              <p className="text-[13px] text-destructive" data-testid="telefone-invalido">
                 {t("Esse número ainda não está completo.")}
               </p>
             ) : null}
             {numeroPareceDeForaDoBrasil(rascunho.telefone, telefoneExemplo) ? (
-              <p className="text-xs text-warning-fg" data-testid="telefone-fora-do-brasil">
+              <p className="text-[13px] text-warning-fg" data-testid="telefone-fora-do-brasil">
                 {t("Esse número não começa com +55. Ele é de fora do Brasil? Se for, pode seguir; se não, comece por +55 e o DDD.")}
               </p>
             ) : null}
@@ -351,7 +351,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
       ) : null}
 
       <div className="flex flex-col gap-1.5">
-        <Label htmlFor="grupo">{t("Grupo do WhatsApp que também recebe os avisos")}</Label>
+        <Label htmlFor="grupo" className="text-[13px] font-semibold">{t("Grupo do WhatsApp que também recebe os avisos")}</Label>
         <Select
           value={rascunho.grupo}
           onValueChange={(v) => setRascunho((r) => ({ ...r, grupo: v }))}
@@ -376,7 +376,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
             ) : null}
           </SelectContent>
         </Select>
-        <p className="text-xs text-text-subtle">
+        <p className="text-[13px] text-text-subtle">
           {grupos.isError
             ? t("Não foi possível listar os grupos desta conexão agora. Confira se ela está conectada.")
             : t("Opcional. A equipe vê no grupo os mesmos avisos e o resumo das 7h, sem ninguém repassar.")}
@@ -395,13 +395,13 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
           desligado={!rascunho.ligado}
           aoMudar={(v) => setRascunho((r) => ({ ...r, lembrarAntes: v }))}
         >
-            <p className="text-xs text-text-subtle">
+            <p className="text-[13px] text-text-subtle">
               {t(
                 "Nos mesmos horários do lembrete do cliente, definidos em cada tipo de atendimento (por exemplo, 1 dia e 1 hora antes). Se a reunião for pelo Google Meet, o link vai junto.",
               )}
             </p>
             {!rascunho.ligado ? (
-              <p className="text-xs text-text-subtle">{t("Ligue os avisos de agendamento acima para usar esta opção.")}</p>
+              <p className="text-[13px] text-text-subtle">{t("Ligue os avisos de agendamento acima para usar esta opção.")}</p>
             ) : null}
         </LinhaDeInterruptor>
         <LinhaDeInterruptor
@@ -412,13 +412,13 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
           desligado={!rascunho.ligado}
           aoMudar={(v) => setRascunho((r) => ({ ...r, resumoSoComAgendamento: v }))}
         >
-            <p className="text-xs text-text-subtle">
+            <p className="text-[13px] text-text-subtle">
               {t(
                 "No dia sem nenhum horário, o resumo das 7h não sai. Se algo foi marcado, remarcado ou cancelado durante a noite, ele sai mesmo assim. Os avisos de cada horário continuam chegando.",
               )}
             </p>
             {!rascunho.ligado ? (
-              <p className="text-xs text-text-subtle">{t("Ligue os avisos de agendamento acima para usar esta opção.")}</p>
+              <p className="text-[13px] text-text-subtle">{t("Ligue os avisos de agendamento acima para usar esta opção.")}</p>
             ) : null}
         </LinhaDeInterruptor>
       </div>
@@ -430,7 +430,7 @@ function FormularioDoAviso({ estado }: { estado: EstadoDaTelaDoAvisoDeAgendament
           data-testid="confirmar-numero-de-cliente"
         >
           <p className="text-sm font-medium">{confirmarContato}</p>
-          <p className="text-xs text-text-subtle">
+          <p className="text-[13px] text-text-subtle">
             {t("Esse número passa a ser só da equipe: o que ele mandar deixa de virar atendimento.")}
           </p>
           <div className="flex gap-2">

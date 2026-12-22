@@ -95,7 +95,7 @@ export function ProposalsSettingsClient() {
             />
             {/* Vale para as duas portas: a tela Nova proposta já abre com esta
                 validade (`novo/page.tsx`) e o rascunho da IA também a usa. */}
-            <p id="proposals_valid_days_ajuda" className="text-xs text-muted-foreground">
+            <p id="proposals_valid_days_ajuda" className="text-[13px] text-muted-foreground">
               {t("Vale para toda proposta nova, feita pela equipe ou pela IA. Dá para mudar a data em cada proposta.")}
             </p>
           </div>
@@ -108,7 +108,7 @@ export function ProposalsSettingsClient() {
               onChange={(e) => setCfg({ ...cfg, default_conditions: e.target.value || null })}
               aria-describedby="proposals_conditions_ajuda"
             />
-            <p id="proposals_conditions_ajuda" className="text-xs text-muted-foreground">
+            <p id="proposals_conditions_ajuda" className="text-[13px] text-muted-foreground">
               {t("Entra em toda proposta nova em que o campo de condições ficar em branco.")}
             </p>
           </div>
@@ -117,7 +117,7 @@ export function ProposalsSettingsClient() {
               <Label htmlFor="proposals_avisar_whatsapp" className="font-semibold">
                 {t("Avisar no WhatsApp da equipe quando a IA rascunhar uma proposta")}
               </Label>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {t("Usa o número configurado em Aviso no WhatsApp. Sem ele configurado e ligado, nada é enviado.")}
               </p>
             </div>

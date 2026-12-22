@@ -853,7 +853,7 @@ export function AgendaClient({
           <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-[240px] flex-1">
               <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Histórico da agenda")}</h1>
-              <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
+              <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
                 {t("Todos os compromissos, com confirmação e resultado")}
               </p>
             </div>
@@ -864,7 +864,7 @@ export function AgendaClient({
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{tituloDaAgenda ?? t("Agenda")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
             {t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
           </p>
         </div>

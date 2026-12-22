@@ -516,7 +516,7 @@ export function ListaDeTarefas({
             {emCartoes ? (
               <>
                 {" "}
-                <span className="font-sans text-sm font-normal text-text-subtle">({grupo.tarefas.length})</span>
+                <span className="font-sans text-xs font-normal text-text-subtle">({grupo.tarefas.length})</span>
               </>
             ) : null}
           </h2>

@@ -45,7 +45,7 @@ export default async function Page() {
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-[240px] flex-1">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Lista de espera")}</h1>
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
             {t("Quando um horário abre, a vaga é oferecida a uma pessoa por vez, na ordem da fila.")}
           </p>
         </div>
