@@ -166,7 +166,9 @@ describe("o cabeçalho do onboarding segue a mesma regra do favicon", () => {
     expect(layout).toMatch(
       /iconeUrl === ICONE_DESENHADO &&\s*marcaEhADoProduto\(\{ name: marcaDoIcone\.nome, logoUrl: marcaDoIcone\.logoUrl \}\)/,
     );
-    expect(layout).toMatch(/simboloDoProduto \? \(\s*<SimboloDoProduto[^>]*decorativo/);
+    // A barra do protótipo (`.pub__top`) mostra o logotipo do produto, que
+    // também acompanha o tema; o <img> continua só para marca própria.
+    expect(layout).toMatch(/simboloDoProduto \? \(\s*<LogotipoDoProduto/);
   });
 
   it("o ícone é decorativo: o nome já está escrito ao lado", () => {

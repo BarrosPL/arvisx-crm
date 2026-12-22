@@ -6,7 +6,9 @@ import { loadOnboardingState } from "@/app/actions/onboarding/_shared";
 import { Stepper } from "./_components/Stepper";
 import { OutrasOrganizacoes } from "./_components/OutrasOrganizacoes";
 import { SkipToEnd } from "./_components/SkipToEnd";
-import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
+import { LogotipoDoProduto } from "@/components/branding/MarcaDoProduto";
+import { BotaoDoTema } from "@/components/cobranca/BotaoDoTema";
+import { traduzir } from "@/lib/i18n/dicionario";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { marcaDaInstalacao } from "@/lib/branding/instalacao";
 import { ICONE_DESENHADO, iconeDaAba } from "@/lib/branding/icone";
@@ -54,9 +56,8 @@ export default async function OnboardingLayout({ children }: { children: React.R
   }));
 
   const isDev = process.env.NODE_ENV !== "production";
-  // Ícone pequeno de REFORÇO, nunca o logotipo completo: o nome já é escrito
-  // como legenda ao lado (`marca.name`), então usar o logo inteiro aqui duplica
-  // a marca em dois formatos ao mesmo tempo. `iconeDaAba` é a mesma resolução
+  // A barra do protótipo (`.pub__top`) mostra o logotipo do produto (22px).
+  // Com marca própria vale o ícone da aba + o nome escrito. `iconeDaAba` é a mesma resolução
   // de `app/icon.tsx` — arquivo subido em Marca › ícone da aba, com fallback
   // para o ladrilho desenhado quando não há upload.
   //
@@ -73,51 +74,53 @@ export default async function OnboardingLayout({ children }: { children: React.R
 
   return (
     <IdiomaProvider locale={user.idioma}>
-      <div className="flex min-h-screen flex-col bg-background">
-        <header className="border-b border-border bg-surface">
-          <div className="mx-auto flex w-full max-w-3xl items-center justify-between px-6 py-4">
-            <div className="flex items-center gap-3">
-              {/* O nome está escrito logo abaixo — o símbolo é reforço, não legenda. */}
-              {simboloDoProduto ? (
-                <SimboloDoProduto nome={marcaDoIcone.nome} decorativo className="h-9 w-9" />
-              ) : (
-                // <img> em vez de next/image de propósito, mesmo motivo de
-                // `components/shell/Sidebar.tsx`: a URL vem de quem hospeda (banco),
-                // fora da allowlist de domínios fechada no build da imagem pré-buildada.
-                // eslint-disable-next-line @next/next/no-img-element
-                <img
-                  src={iconeUrl}
-                  alt=""
-                  aria-hidden
-                  decoding="async"
-                  className="h-9 w-9 rounded-md object-contain"
-                />
-              )}
-              <div>
-                <p className="text-xs font-medium text-text-subtle">{marcaDoIcone.nome}</p>
-                <h1 className="text-lg font-semibold tracking-tight">{activeOrg.name}</h1>
-              </div>
-            </div>
-            <div className="flex items-center gap-1">
-              {/*
-                A SAÍDA, para quem tem outra organização. Ver o cabeçalho de
-                `OutrasOrganizacoes`: sem ela, trocar de organização pelo seletor
-                do topo levava a um wizard sem porta de volta — o layout de `/app`
-                sai da árvore e leva o `TenantSwitcher` junto.
-              */}
-              <OutrasOrganizacoes
-                outras={user.organizations
-                  .filter((o) => o.organization_id !== activeOrg.orgId)
-                  .map((o) => ({ id: o.organization_id, nome: o.organization_name }))}
+      {/* `#/onboarding` do protótipo (`.pub`): barra com a marca e, à direita,
+          "Ir para outra organização", "Pular tudo (DEV)" e o tema; embaixo a
+          caixa larga com o nome da empresa, as etapas e o passo. */}
+      <div className="grid min-h-dvh grid-rows-[auto_1fr] bg-background">
+        <header className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-surface px-4 py-3.5">
+          {/* O nome da organização está na caixa — a marca aqui é só assinatura. */}
+          {simboloDoProduto ? (
+            <LogotipoDoProduto nome={marcaDoIcone.nome} className="h-[22px] w-auto" />
+          ) : (
+            <span className="flex items-center gap-2">
+              {/* <img> em vez de next/image de propósito, mesmo motivo de
+                  `components/shell/Sidebar.tsx`: a URL vem de quem hospeda (banco),
+                  fora da allowlist de domínios fechada no build da imagem pré-buildada. */}
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img
+                src={iconeUrl}
+                alt=""
+                aria-hidden
+                decoding="async"
+                className="h-[22px] w-[22px] rounded-sm object-contain"
               />
-              {isDev ? <SkipToEnd /> : null}
-            </div>
-          </div>
-          <div className="mx-auto w-full max-w-3xl px-4 pb-2">
-            <Stepper passos={passos} />
+              <span className="font-display text-base font-semibold">{marcaDoIcone.nome}</span>
+            </span>
+          )}
+          <div className="flex items-center gap-1">
+            {/*
+              A SAÍDA, para quem tem outra organização. Ver o cabeçalho de
+              `OutrasOrganizacoes`: sem ela, trocar de organização pelo seletor
+              do topo levava a um wizard sem porta de volta — o layout de `/app`
+              sai da árvore e leva o `TenantSwitcher` junto.
+            */}
+            <OutrasOrganizacoes
+              outras={user.organizations
+                .filter((o) => o.organization_id !== activeOrg.orgId)
+                .map((o) => ({ id: o.organization_id, nome: o.organization_name }))}
+            />
+            {isDev ? <SkipToEnd /> : null}
+            <BotaoDoTema rotulo={traduzir("Alternar tema", user.idioma)} />
           </div>
         </header>
-        <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">{children}</main>
+        <main id="main" className="grid place-items-center px-4 py-6">
+          <div className="grid w-full max-w-[880px] gap-4 [&>*]:min-w-0">
+            <p className="text-[13px] font-semibold text-text-muted">{activeOrg.name}</p>
+            <Stepper passos={passos} />
+            {children}
+          </div>
+        </main>
       </div>
     </IdiomaProvider>
   );

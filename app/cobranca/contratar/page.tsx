@@ -7,7 +7,8 @@ import { Button } from "@/components/ui/button";
 import { MolduraPublica } from "@/components/cobranca/MolduraPublica";
 import { exigirProvaDeMfa, orgAtivaSemPortao, requireAuth } from "@/lib/auth/server";
 import { marcaEhADoProduto } from "@/lib/branding";
-import { emailDeSuporte, marcaDaSaida } from "@/lib/branding/saida";
+import { emailDeSuporte } from "@/lib/branding/saida";
+import { marcaDaSaida } from "@/lib/branding/saida";
 import {
   CAMINHO_DA_CONTRATACAO, lerIntencaoDeContratacao, podeContinuarContratacao, primeiroPagamentoPendente,
 } from "@/lib/cobranca/contratacao";
