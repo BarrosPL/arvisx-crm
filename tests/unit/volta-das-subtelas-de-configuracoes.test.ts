@@ -32,6 +32,23 @@ import { RAIZ_DO_REPO, arquivosDeCodigo, caminhoRelativo } from "./helpers/varre
  * sai do dicionário em vez de string solta no JSX.
  */
 
+/**
+ * As rotas do "Configurar" da área, lidas do próprio arquivo da moldura
+ * (`ROTAS_DE_CONFIGURAR_DA_AREA`): importar o componente traria o React para
+ * uma régua que só lê texto.
+ */
+function rotasDeConfigurarDaArea(): string[] {
+  const fonte = fs.readFileSync(
+    path.join(RAIZ_DO_REPO, "components", "settings", "MolduraDasConfiguracoes.tsx"),
+    "utf8",
+  );
+  const bloco = /ROTAS_DE_CONFIGURAR_DA_AREA[^=]*=\s*\[([\s\S]*?)\]/.exec(fonte)?.[1] ?? "";
+  return [...bloco.matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+}
+function ehConfigurarDaArea(rota: string): boolean {
+  return rotasDeConfigurarDaArea().some((r) => rota === r || rota.startsWith(`${r}/`));
+}
+
 const COMPONENTE = path.join(RAIZ_DO_REPO, "components", "settings", "CabecalhoDaSubTela.tsx");
 /** O índice — a tela que recebe as subtelas. Ela não se aponta para si. */
 const INDICE = "app/app/settings/page.tsx";
@@ -77,6 +94,18 @@ describe("volta das subtelas de Configurações", () => {
       if (arquivo === INDICE) return false;
       if (arquivo in REDIRECIONAMENTOS) return false;
       const fonte = fs.readFileSync(path.join(RAIZ_DO_REPO, arquivo), "utf8");
+      // O "Configurar" de uma área (fora da moldura, `ROTAS_DE_CONFIGURAR_DA_AREA`)
+      // volta para a ÁREA, não para o índice: o cabeçalho dele é o
+      // `CabecalhoDeConfigurar`, com "Voltar para <Área>".
+      const rota = "/" + arquivo.replace(/^app\//, "").replace(/\/page\.tsx$/, "");
+      // Enquanto cada frente troca o seu, o da subtela segue valendo também.
+      if (
+        ehConfigurarDaArea(rota) &&
+        /import\s*\{[^}]*CabecalhoDeConfigurar[^}]*\}/.test(fonte) &&
+        /<CabecalhoDeConfigurar[\s>]/.test(fonte)
+      ) {
+        return false;
+      }
       // Import sem uso não basta: o nome tem de aparecer no JSX também.
       return !/import\s*\{[^}]*CabecalhoDaSubTela[^}]*\}/.test(fonte) || !/<CabecalhoDaSubTela[\s>]/.test(fonte);
     });

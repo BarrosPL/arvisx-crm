@@ -23,3 +23,6 @@
 /app/operacao
 /app/integracao-dados
 /app/ads/meta
+/app/settings/meta-ads
+/app/settings/voip-trunk
+/app/settings/automacoes

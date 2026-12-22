@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 
-import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -31,17 +31,22 @@ export default async function TrunkSettingsPage() {
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.admin;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <CabecalhoDaSubTela titulo={traduzir("Trunk SIP", idioma)} idioma={idioma}>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em",
-            idioma,
-          )}{" "}
-          <code>asterisk/pjsip.conf</code>{" "}
-          {traduzir("na VPS — a aplicação ainda é manual.", idioma)}
-        </p>
-      </CabecalhoDaSubTela>
+    <div className="flex h-full flex-col gap-6">
+      <CabecalhoDeConfigurar
+        titulo={traduzir("Trunk SIP (telefonia)", idioma)}
+        area={traduzir("Conexões", idioma)}
+        voltarHref="/app/connections"
+        atual="/app/settings/voip-trunk"
+        doRegistro="conexoes"
+      />
+      <p className="text-sm text-muted-foreground">
+        {traduzir(
+          "Credenciais de registro do seu provedor SIP (Asterisk/AudioSocket). Depois de salvar, aplique o bloco abaixo em",
+          idioma,
+        )}{" "}
+        <code>asterisk/pjsip.conf</code>{" "}
+        {traduzir("na VPS — a aplicação ainda é manual.", idioma)}
+      </p>
       <TrunkSettingsClient initialData={(data as TrunkSettingsRow | null) ?? null} canWrite={canWrite} />
     </div>
   );

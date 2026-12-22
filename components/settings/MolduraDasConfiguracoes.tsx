@@ -30,6 +30,9 @@ export const ROTAS_DE_CONFIGURAR_DA_AREA: readonly string[] = [
   "/app/settings/tenant/agenda",
   "/app/settings/tenant/proposals",
   "/app/settings/tenant/financeiro",
+  "/app/settings/meta-ads",
+  "/app/settings/voip-trunk",
+  "/app/settings/automacoes",
 ];
 
 export function ehConfigurarDaArea(pathname: string): boolean {
