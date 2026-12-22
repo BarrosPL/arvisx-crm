@@ -6,6 +6,7 @@ import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { lerOperacaoDaSessao } from "@/lib/operacao/ler-para-a-sessao";
 
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { OperacaoDoDiaClient } from "./_components/OperacaoDoDiaClient";
 
 export const dynamic = "force-dynamic";
@@ -30,13 +31,11 @@ export default async function OperacaoPage({ searchParams }: { searchParams: Pro
 
   const podeGerar = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
   return (
-    <div className="flex h-full flex-col gap-4 overflow-y-auto">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Operação do dia")}</h1>
-        <p className="text-sm text-text-muted">
-          {t("Quem chegou, quem espera uma pessoa, o que foi pedido e o que falhou — no fuso da empresa.")}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6 overflow-y-auto">
+      <CabecalhoDaTela
+        titulo={t("Operação do dia")}
+        subtitulo={t("Quem chegou, quem espera uma pessoa, o que foi pedido e o que falhou — no fuso da empresa.")}
+      />
       <OperacaoDoDiaClient inicial={r.operacao} hoje={r.hoje} podeGerar={podeGerar} />
     </div>
   );
