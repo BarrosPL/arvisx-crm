@@ -1,6 +1,6 @@
 "use client";
 import { CabecalhoDaTela } from "@/components/operacao/kit";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { randomId } from "@/lib/random-id";
 import { useQuery } from "@tanstack/react-query";
@@ -366,6 +366,12 @@ export function ProspectingClient() {
   const [notice, setNotice] = useState<string | null>(null);
   const [key, setKey] = useState("");
   const [selected, setSelected] = useState<string | null>(null);
+  // Link direto para uma campanha (`?campanha=<id>`): abre o cartão dela em vez
+  // da mais recente. Id que não existe cai na mais recente, como sempre.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("campanha");
+    if (id) setSelected(id);
+  }, []);
   const [niche, setNiche] = useState("");
   const [location, setLocation] = useState("");
   // Busca por ponto e raio no mapa (`area-da-busca.ts`). Desligada: a busca é pelo texto.

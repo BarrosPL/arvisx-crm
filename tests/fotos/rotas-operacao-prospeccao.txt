@@ -1,0 +1,3 @@
+# Filtro do branch fidelidade/operacao-prospeccao
+/app/prospecting
+/app/prospecting?campanha=0b5e55ed-0000-4000-8000-00000000a001
