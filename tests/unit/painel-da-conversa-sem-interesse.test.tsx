@@ -168,7 +168,7 @@ describe("painel da conversa · sem interesse", () => {
     await u.click(botao);
     expect(cenario.post).not.toHaveBeenCalled();
     const dialogo = await screen.findByRole("alertdialog");
-    expect(within(dialogo).getByText(/Só um administrador desfaz, na aba LGPD/)).toBeInTheDocument();
+    expect(within(dialogo).getByText(/Só um administrador desfaz, na seção LGPD/)).toBeInTheDocument();
     await u.click(within(dialogo).getByRole("button", { name: "Marcar sem interesse" }));
 
     await waitFor(() => expect(cenario.post).toHaveBeenCalledTimes(1));

@@ -1050,7 +1050,7 @@ export async function patchContactHandler(
         { campo: "consent.marketing" },
         ctx.requestId,
         traduzir(
-          "Este contato disse que não tem interesse. Só um administrador desfaz essa recusa, na aba LGPD da ficha do contato.",
+          "Este contato disse que não tem interesse. Só um administrador desfaz essa recusa, na seção LGPD da ficha do contato.",
           ctx.idioma ?? "pt-BR",
         ),
       );
