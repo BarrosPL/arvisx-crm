@@ -17,3 +17,6 @@
 /app/activities
 /admin/dashboard
 /admin/email
+/admin/sistema
+/app/settings/tenant/agenda
+/app/settings/tenant/proposals
