@@ -44,6 +44,7 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app/settings/atualizacao": "do dono do servidor (platform admin), não da empresa; tem gate próprio",
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
+  "/app/mais": "tela 'Mais' do celular: só lista as portas do menu, cada uma com a trava da própria tela",
 };
 
 /**

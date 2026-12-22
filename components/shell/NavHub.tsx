@@ -119,7 +119,7 @@ export function NavHub({
       <header>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir(title, locale)}</h1>
         {subtitle && (
-          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">{traduzir(subtitle, locale)}</p>
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">{traduzir(subtitle, locale)}</p>
         )}
       </header>
 
@@ -147,14 +147,15 @@ export function NavHub({
               <Card className="flex h-full items-start gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg">
                 <span
                   aria-hidden
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-surface-elevated text-text-muted"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-elevated text-text-muted"
                 >
-                  <Icon size={18} weight="regular" />
+                  <Icon size={20} weight="regular" />
                 </span>
                 <div className="min-w-0">
-                  <h3 className="text-sm font-semibold">{traduzir(item.label, locale)}</h3>
+                  {/* Protótipo `.kitem__t` (650 16px/1.25) e `.small.muted` (13px/1.5). */}
+                  <h3 className="font-display text-base leading-[1.25] font-[650]">{traduzir(item.label, locale)}</h3>
                   {descricao ? (
-                    <p className="mt-0.5 text-xs text-muted-foreground">{descricao}</p>
+                    <p className="mt-0.5 text-[13px] leading-normal text-text-subtle">{descricao}</p>
                   ) : null}
                 </div>
               </Card>

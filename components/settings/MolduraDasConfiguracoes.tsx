@@ -17,6 +17,26 @@ import { cn } from "@/lib/utils";
 import { itemAtivo, rotuloDoItem, secoesDasConfiguracoes } from "./secoes-das-configuracoes";
 
 /**
+ * As telas de "Configurar" de uma área (protótipo `#/<área>/configurar/<item>`,
+ * `AREA_CFG` em `reorg.js`) moram em `/app/settings/...` no app, mas NÃO são
+ * subtelas de Configurações: no protótipo elas têm só o topo "<Título> · <Área>
+ * › Configurar", "Voltar para <Área>" e as abas, na largura toda
+ * (`CabecalhoDeConfigurar`). A moldura fica de fora delas.
+ *
+ * Só entra aqui a tela que já desenha o próprio `CabecalhoDeConfigurar`; sem
+ * ele a tela ficaria sem título nem caminho de volta.
+ */
+export const ROTAS_DE_CONFIGURAR_DA_AREA: readonly string[] = [
+  "/app/settings/tenant/agenda",
+  "/app/settings/tenant/proposals",
+  "/app/settings/tenant/financeiro",
+];
+
+export function ehConfigurarDaArea(pathname: string): boolean {
+  return ROTAS_DE_CONFIGURAR_DA_AREA.some((r) => pathname === r || pathname.startsWith(`${r}/`));
+}
+
+/**
  * A moldura das SUBTELAS de Configurações no desenho "Órbita" (protótipo
  * `#/configuracoes/<seção>`): no computador, o título "Configurações" com a
  * empresa embaixo e "Todas as configurações" à direita; à esquerda, o menu das
@@ -58,6 +78,7 @@ export function MolduraDasConfiguracoes({
   const t = useT();
   const idioma = useIdioma();
   if (pathname === "/app/settings" || pathname === "/app/settings/") return <>{children}</>;
+  if (ehConfigurarDaArea(pathname)) return <>{children}</>;
 
   const secoes = secoesDasConfiguracoes(
     isPlatformAdmin,
