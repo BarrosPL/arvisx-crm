@@ -16079,5 +16079,14 @@
   "Comentários com a equipe": "Comments with the team",
   "O agente está publicando sem aprovação. Nas conexões em Registrando, as respostas ficam só simuladas. Comentários que ele passar para a equipe ou ocultar aparecem na Central e em Comentários › Com a equipe.": "The agent is publishing without approval. On connections in Recording mode, replies are only simulated. Comments it hands to the team or hides show up in the Center and in Comments › With the team.",
   "Pelo agente": "By the agent",
-  "Abrir comentários": "Open comments"
+  "Abrir comentários": "Open comments",
+  "Conversas com IA por mês (franquia)": "AI conversations per month (allowance)",
+  "É o que o cliente vê: quantos contatos a IA atende no ciclo. Vazio = sem limite de conversas.": "This is what the customer sees: how many contacts the AI handles in the cycle. Empty = no conversation limit.",
+  "Teto de gasto de IA por ciclo (US$)": "AI spending cap per cycle (US$)",
+  "A trava de custo da chave da plataforma, a partir de US$ 1,00. Sem teto, a IA incluída fica bloqueada. No plano anual o ciclo é o mês.": "The cost brake on the platform key, from US$ 1.00. Without a cap, the included AI is blocked. On yearly plans the cycle is the month.",
+  "Sem teto de gasto, a IA incluída neste plano fica bloqueada. Só funciona a IA de quem conectar a própria chave.": "Without a spending cap, the AI included in this plan is blocked. Only customers who connect their own key get AI.",
+  "sem teto (IA do plano bloqueada)": "no cap (plan AI blocked)",
+  "conversas sem limite": "unlimited conversations",
+  "{n} conversas": "{n} conversations",
+  "Confira os campos do plano: preço a partir de {minimo}, teste grátis de 0 a 90 dias, limites a partir de 1 e teto de IA a partir de US$ 1,00.": "Check the plan fields: price from {minimo}, free trial from 0 to 90 days, limits from 1 and AI cap from US$ 1.00."
 }
