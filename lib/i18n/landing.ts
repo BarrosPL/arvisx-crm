@@ -7,7 +7,7 @@ export const TEXTOS_LANDING = {
   "Lead criado no funil": { es: "Lead creado en el embudo" },
 
   // ── Oferta (lib/landing/links.ts) ──
-  "7 dias de teste grátis": { es: "7 días de prueba gratis" },
+  "15 dias de teste grátis": { es: "15 días de prueba gratis" },
   "Começar o teste grátis": { es: "Empezar la prueba gratis" },
   "Lançamento em breve": { es: "Lanzamiento muy pronto" },
 
@@ -171,7 +171,7 @@ export const TEXTOS_LANDING = {
   "Crie a sua conta": { es: "Crea tu cuenta" },
   "Comece o teste grátis e entre como administrador da sua empresa, com acesso completo ao que o plano oferece.": { es: "Empieza la prueba gratis y entra como administrador de tu empresa, con acceso completo a lo que ofrece el plan." },
   "Conecte o WhatsApp": { es: "Conecta WhatsApp" },
-  "Conecte o número da empresa e convide a equipe. Usuários e números de WhatsApp são ilimitados.": { es: "Conecta el número de la empresa e invita al equipo. Los usuarios y los números de WhatsApp son ilimitados." },
+  "Conecte o número da empresa e convide a equipe. Cada plano diz quantos números de WhatsApp e quantas pessoas cabem nele.": { es: "Conecta el número de la empresa e invita al equipo. Cada plan indica cuántos números de WhatsApp y cuántas personas caben en él." },
   "Comece a atender": { es: "Empieza a atender" },
   "As conversas chegam na caixa de entrada, entram no funil e ficam com o histórico completo.": { es: "Las conversaciones llegan a la bandeja de entrada, entran en el embudo y conservan el historial completo." },
 
@@ -225,7 +225,7 @@ export const TEXTOS_LANDING = {
   "Preciso saber programar?": { es: "¿Necesito saber programar?" },
   "Não. Você cria a conta, conecta o WhatsApp e começa a usar o CRM. Não exige programação.": { es: "No. Creas la cuenta, conectas WhatsApp y empiezas a usar el CRM. No hace falta programar." },
   "Existe limite de usuários ou números?": { es: "¿Hay un límite de usuarios o de números?" },
-  "Não há cobrança por usuário nem por número de WhatsApp, dentro do uso justo de uma empresa por conta.": { es: "No se cobra por usuario ni por número de WhatsApp, dentro del uso razonable de una empresa por cuenta." },
+  "Sim. Cada plano tem um limite de canais (números de WhatsApp) e de pessoas, mostrado no cartão do plano. Precisou de mais, é só trocar de plano.": { es: "Sí. Cada plan tiene un límite de canales (números de WhatsApp) y de personas, que se muestra en la tarjeta del plan. Si necesitas más, solo tienes que cambiar de plan." },
   "Como funcionam as chamadas de voz e vídeo?": { es: "¿Cómo funcionan las llamadas de voz y video?" },
   "A chamada de voz acontece pelo WhatsApp, direto do CRM. Ela usa um segundo aparelho vinculado ao número, como o WhatsApp Web. A videochamada é por link: o cliente entra pelo navegador, sem baixar app e sem criar conta.": { es: "La llamada de voz se hace por WhatsApp, directamente desde el CRM. Usa un segundo dispositivo vinculado al número, como WhatsApp Web. La videollamada es por enlace: el cliente entra desde el navegador, sin descargar ninguna app y sin crear una cuenta." },
   "Funciona com o WhatsApp comum?": { es: "¿Funciona con el WhatsApp normal?" },
@@ -266,7 +266,7 @@ export const TEXTOS_LANDING = {
   "dos agentes e das integrações": { es: "de los agentes y de las integraciones" },
   "Não é para": { es: "No es para" },
   "Conhecer o CRM ou ver o preço:": { es: "Conocer el CRM o ver el precio:" },
-  "comece o teste grátis de 7 dias": { es: "empieza la prueba gratis de 7 días" },
+  "comece o teste grátis de 15 dias": { es: "empieza la prueba gratis de 15 días" },
   ", sem precisar de reunião.": { es: ", sin necesidad de reunión." },
   "Assinar o Essencial, o Standard ou o Premium:": { es: "Contratar el Essencial, el Standard o el Premium:" },
   "não precisa de reunião. Nos planos, você configura os seus agentes.": { es: "no hace falta una reunión. En los planes, tú configuras tus agentes." },
@@ -281,21 +281,21 @@ export const TEXTOS_LANDING = {
   "Uma conversa, uma planilha ou uma tela.": { es: "Una conversación, una hoja de cálculo o una pantalla." },
   "© 2026 Arvisx. Todos os direitos reservados.": { es: "© 2026 Arvisx. Todos los derechos reservados." },
 
-  // ── Black Friday e Equipe pronta (app/page.tsx) ──
+  // ── Equipe pronta (app/page.tsx) ──
   "Agentes Arvisx": { es: "Agentes Arvisx" },
   "Precisa de um agente feito do zero para o seu processo, até fora do CRM?": { es: "¿Necesitas un agente hecho desde cero para tu proceso, incluso fuera del CRM?" },
   "são quatro agentes padrão, que você instala em minutos dentro do CRM.": { es: "son cuatro agentes estándar, que instalas en minutos dentro del CRM." },
   "são projetados do zero para o seu processo e podem trabalhar fora do CRM, nos sistemas que você já usa.": { es: "se diseñan desde cero para tu proceso y pueden trabajar fuera del CRM, en los sistemas que ya usas." },
-  "Black Friday · Equipe de IA pronta em todos os planos": { es: "Black Friday · Equipo de IA listo en todos los planes" },
+  "Equipe de IA pronta em todos os planos": { es: "Equipo de IA listo en todos los planes" },
   "Seu WhatsApp vendendo sozinho.": { es: "Tu WhatsApp vendiendo solo." },
   "Sua equipe só fecha.": { es: "Tu equipo solo cierra." },
   "A IA atende, qualifica e agenda no WhatsApp a qualquer hora. Sua equipe entra só para fechar.": { es: "La IA atiende, califica y agenda en WhatsApp a cualquier hora. Tu equipo entra solo para cerrar." },
   "Atendimento, funil, agenda e chamadas de voz e vídeo num só CRM.": { es: "Atención, embudo, agenda y llamadas de voz y video en un solo CRM." },
   "Sem cartão de crédito": { es: "Sin tarjeta de crédito" },
   "Equipe de IA pronta, incluída em todos os planos.": { es: "Equipo de IA listo, incluido en todos los planes." },
-  "Black Friday · por tempo limitado": { es: "Black Friday · por tiempo limitado" },
-  "A Equipe de IA pronta agora vem em todos os planos.": { es: "El Equipo de IA listo ahora viene en todos los planes." },
-  "Quatro agentes padrão para o dia a dia de vendas e atendimento, instalados em minutos pelo próprio CRM, sem custo a mais no plano. Quem contratar durante a promoção mantém a Equipe pronta.": { es: "Cuatro agentes estándar para el día a día de ventas y atención, instalados en minutos desde el propio CRM, sin costo extra en el plan. Quien contrate durante la promoción conserva el Equipo listo." },
+  "Incluída em todos os planos": { es: "Incluido en todos los planes" },
+  "A Equipe de IA pronta vem em todos os planos.": { es: "El Equipo de IA listo viene en todos los planes." },
+  "Quatro agentes padrão para o dia a dia de vendas e atendimento, instalados em minutos pelo próprio CRM, sem custo a mais no plano.": { es: "Cuatro agentes estándar para el día a día de ventas y atención, instalados en minutos desde el propio CRM, sin costo extra en el plan." },
   "Como a IA atende à noite": { es: "Cómo atiende la IA de noche" },
   "22h": { es: "22 h" },
   "O cliente chama no WhatsApp": { es: "El cliente escribe por WhatsApp" },
@@ -313,7 +313,7 @@ export const TEXTOS_LANDING = {
   "Retoma quem parou de responder e quem faltou ao compromisso.": { es: "Retoma a quien dejó de responder y a quien faltó a la cita." },
   "Tudo nasce em ensaio: só os telefones de teste falam com os agentes até você ativar.": { es: "Todo nace en ensayo: solo los teléfonos de prueba hablan con los agentes hasta que lo actives." },
   "Mais escolhido": { es: "Más elegido" },
-  "Black Friday: Equipe de IA pronta incluída": { es: "Black Friday: Equipo de IA listo incluido" },
+  "Equipe de IA pronta incluída": { es: "Equipo de IA listo incluido" },
 
   // ── Cartão da agenda (components/landing/CartaoDaAgenda.tsx) ──
   "Escolha o melhor horário": { es: "Elige el mejor horario" },

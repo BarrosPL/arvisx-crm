@@ -54,7 +54,7 @@ describe("/agendar — reunião com o time Arvisx sobre os Agentes Arvisx", () =
   it("assinar o Essencial, o Standard ou o Premium não precisa de reunião: nos planos, o cliente configura os seus agentes", async () => {
     await montar();
     const nao = within(screen.getByRole("heading", { level: 2, name: "Não é para" }).parentElement as HTMLElement);
-    expect(nao.getByRole("link", { name: "comece o teste grátis de 7 dias" })).toHaveAttribute("href", "/");
+    expect(nao.getByRole("link", { name: "comece o teste grátis de 15 dias" })).toHaveAttribute("href", "/");
     expect(
       nao.getByText(/não precisa de reunião\.\s+Nos planos, você configura os seus agentes\./),
     ).toBeInTheDocument();

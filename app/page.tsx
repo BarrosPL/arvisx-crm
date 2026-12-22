@@ -69,7 +69,7 @@ const TITULO = "Arvisx CRM | Seu WhatsApp vendendo sozinho. Sua equipe só fecha
 export const metadata: Metadata = {
   title: TITULO,
   description:
-    "Conversas, funil, agenda, propostas e chamadas de voz e vídeo num só lugar. Três planos, do atendimento à operação inteira com IA, todos com 7 dias de teste grátis. Agentes de IA sob medida são um serviço à parte, os Agentes Arvisx.",
+    "Conversas, funil, agenda, propostas e chamadas de voz e vídeo num só lugar. Três planos, do atendimento à operação inteira com IA, todos com 15 dias de teste grátis. Agentes de IA sob medida são um serviço à parte, os Agentes Arvisx.",
   alternates: { canonical: "https://crm.arvisx.com.br/" },
   openGraph: {
     type: "website",
@@ -206,7 +206,7 @@ export default async function HomePage() {
         <section className="hero hero-b">
           <div className="miolo">
             <div className="texto">
-              <p className="eyebrow entra">{t("Black Friday · Equipe de IA pronta em todos os planos")}</p>
+              <p className="eyebrow entra">{t("Equipe de IA pronta em todos os planos")}</p>
               <h1 className="entra" style={atraso(".08s")}>
                 {t("Seu WhatsApp vendendo sozinho.")}{" "}<em>{t("Sua equipe só fecha.")}</em>
               </h1>
@@ -304,13 +304,13 @@ export default async function HomePage() {
           </ul>
         </section>
 
-        <section className="faixa painel bf" id="black-friday">
+        <section className="faixa painel bf" id="equipe-pronta">
           <div className="miolo">
             <div className="cabeca">
-              <p className="eyebrow">{t("Black Friday · por tempo limitado")}</p>
-              <h2>{t("A Equipe de IA pronta agora vem em todos os planos.")}</h2>
+              <p className="eyebrow">{t("Incluída em todos os planos")}</p>
+              <h2>{t("A Equipe de IA pronta vem em todos os planos.")}</h2>
               <p>
-                {t("Quatro agentes padrão para o dia a dia de vendas e atendimento, instalados em minutos pelo próprio CRM, sem custo a mais no plano. Quem contratar durante a promoção mantém a Equipe pronta.")}
+                {t("Quatro agentes padrão para o dia a dia de vendas e atendimento, instalados em minutos pelo próprio CRM, sem custo a mais no plano.")}
               </p>
             </div>
             <ol className="bf-fluxo" aria-label={t("Como a IA atende à noite")}>
@@ -849,7 +849,7 @@ export default async function HomePage() {
               <article className="cartao passo">
                 <h3>{t("Conecte o WhatsApp")}</h3>
                 <p>
-                  {t("Conecte o número da empresa e convide a equipe. Usuários e números de WhatsApp são ilimitados.")}
+                  {t("Conecte o número da empresa e convide a equipe. Cada plano diz quantos números de WhatsApp e quantas pessoas cabem nele.")}
                 </p>
               </article>
               <article className="cartao passo">
@@ -902,7 +902,7 @@ export default async function HomePage() {
                       </div>
                       {!plano.inclui_agentes_arvisx ? (
                         <p className="pl-bf">
-                          <Sparkle {...ico} weight="fill" />{" "}{t("Black Friday: Equipe de IA pronta incluída")}
+                          <Sparkle {...ico} weight="fill" />{" "}{t("Equipe de IA pronta incluída")}
                         </p>
                       ) : null}
                       {plano.descricao_curta ? <p className="pl-promessa">{plano.descricao_curta}</p> : null}
@@ -1068,7 +1068,7 @@ export default async function HomePage() {
               <details>
                 <summary>{t("Existe limite de usuários ou números?")}</summary>
                 <p>
-                  {t("Não há cobrança por usuário nem por número de WhatsApp, dentro do uso justo de uma empresa por conta.")}
+                  {t("Sim. Cada plano tem um limite de canais (números de WhatsApp) e de pessoas, mostrado no cartão do plano. Precisou de mais, é só trocar de plano.")}
                 </p>
               </details>
               <details>

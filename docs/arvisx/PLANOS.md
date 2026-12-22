@@ -1,154 +1,95 @@
 # Planos do ArvisX CRM
 
-Referência para o dono e o Hermes criarem os planos à mão em **/admin/cobranca**.
+Referência do que está no ar e de como mexer nos planos em **/admin/cobranca**.
+Atualizado em 22/12/2026 (antes, este arquivo descrevia Essencial, Standard e
+Premium, que já tinham saído da vitrine).
 
-**Oferta em 2026-11-12: três planos, Essencial, Standard e Premium.** O plano
-Equipe Completa (€499,90) saiu da oferta nessa data, porque é prestação de
-serviço e não sistema: está arquivado em `cobranca_planos`, sem assinantes, e a
-página inicial não mostra o cartão dele. Os agentes de IA sob medida passaram a
-ser os **Agentes Arvisx**, um serviço à parte de qualquer plano (ver a seção
-"Agentes Arvisx (serviço à parte)").
+**Oferta no ar desde 27/11/2026: três planos, Start, Growth e Scale**, em euro,
+para o mercado de Portugal, todos mensais e com o preço **+ IVA** (o preço
+cadastrado no plano é SEM IVA). Foram criados por
+`docs/arvisx/ci/PLANOS-NOVOS-2026-11.sql`, que rodou em produção nessa data, e
+os textos foram escritos na tela de /admin/cobranca.
 
-Nenhum plano é criado por seed nem por migration. O preço e os textos vêm sempre
-do cadastro do plano; o código não tem valor nem texto de plano escrito.
+Nenhum plano é criado por seed nem por migration. O preço, os limites e os
+textos vêm sempre do cadastro do plano (`cobranca_planos`); a página inicial
+(crm.arvisx.com.br, `app/page.tsx`) lê esse cadastro, e o código não tem valor
+nem texto de plano escrito. A exceção é a oferta fixa da página
+(`lib/landing/links.ts`): "15 dias de teste grátis" e "Sem cartão de crédito".
 
-Todos mensais, em euro, cobrados pela Stripe, com o preço **+ IVA**: o preço
-cadastrado no plano é SEM IVA. O imposto é escolhido em Admin › Cobrança › Régua,
-"Imposto (IVA) na cobrança": Desligado, Stripe Tax (você vende; exige o Stripe
-Tax ativo na conta, com endereço de origem e registro do IVA) ou Managed Payments
-(a Stripe é a vendedora oficial e recolhe o IVA; taxa adicional da Stripe). Com
-imposto, as telas e a página inicial mostram "+ IVA". O Equipe Completa
-(arquivado) segue marcado "Fora do Managed Payments". O passo a passo está em
-`docs/arvisx/STRIPE-MANAGED-PAYMENTS.md`. Os planos oferecidos aparecem sozinhos na página inicial (seção Planos),
-lidos deste cadastro. A IA usa a credencial que o
-próprio cliente conecta, em todos os planos (o consumo é cobrado pelo provedor
-dele, nunca pela Arvisx). Empresas que já existem ficam em Premium sem cobrança.
-
-| | Essencial | Standard | Premium |
+| | Start | Growth | Scale |
 |---|---|---|---|
-| Preço mensal | €59,90 | €129,90 | €199,90 |
-| Máximo de números conectados | 3 | 6 | vazio (ilimitado) |
-| Máximo de pessoas | 5 | 10 | vazio (ilimitado) |
-| Telas | 13 | 40 | 85 (todas) |
-| Inclui agentes Arvisx (campo do plano) | não | não | não |
+| Preço mensal (+ IVA) | €147,90 | €247,90 | €347,90 |
+| Números conectados (canais) | até 3 | até 6 | até 12 |
+| Pessoas | até 5 | até 10 | até 25 |
+| Conversas com IA por ciclo (franquia) | 300 | 800 | 1.500 |
+| Teto de custo de IA por ciclo | US$ 12 | US$ 32 | US$ 60 |
+| Telas | todas (perfil Completa) | todas | todas |
+| Equipe de IA pronta | incluída | incluída | incluída |
+| Teste grátis | 15 dias | 15 dias | 15 dias |
+| Selo na página | | Mais escolhido | |
 
-Nenhum plano ofertado marca "Inclui os agentes de IA feitos sob medida": os
-Agentes Arvisx são contratados fora do plano.
+- Os limites valem de verdade: não há plano com canais ou pessoas ilimitados, e
+  a página não pode prometer "ilimitado" (o teste `app/page.test.tsx` cobra).
+- A IA vem incluída, dentro da franquia e do teto; usar a chave própria de IA é
+  opcional. Quando a franquia acaba, a IA do plano para até o próximo ciclo.
+- Todas as telas em todos os planos (`interface_settings = {"preset":"completa"}`):
+  o que muda de um plano para outro é número de canais, pessoas e franquia de IA.
+- Nenhum plano marca "Inclui os agentes de IA feitos sob medida": os Agentes
+  Arvisx são contratados fora do plano.
+- Sem garantia de reembolso: a página não anuncia garantia (decisão do dono em
+  22/12/2026). "Cancele quando quiser" continua.
+- A Black Friday (novembro de 2026) acabou; a Equipe de IA pronta continua em
+  todos os planos, agora sem selo de promoção.
 
-## Telas de cada plano
+## Textos de cada plano (como estão no cadastro)
 
-No formulário do plano, em "Telas liberadas no plano", abra "Personalizar áreas
-visíveis" e marque as telas abaixo (os planos de cima levam as de baixo).
-Perfil, Segurança, Notificações, App no celular, Equipe, Plano e cobrança, Ajuda
-e Guia de uso valem em todo plano e não aparecem no seletor.
+Campos do formulário em "Textos do plano": Descrição curta, Para quem é, O que
+tem (uma frase por linha), O que não tem e Como funciona. Lidos na página no ar
+em 22/12/2026. "Para quem é" e "Como funciona" abaixo são resumo; o texto exato
+está em /admin/cobranca.
 
-As listas estão escritas à mão em `tests/helpers/distribuicao-dos-planos.ts`; a conferência automática é `tests/unit/planos-distribuicao-das-telas.test.ts`
-(13 + 27 + 45 = 85; tela nova no catálogo sem degrau reprova o teste).
+### Start
 
-### Essencial — 13 telas (atender e organizar)
-
-- Atendimento: Inbox, Agenda, Respostas rápidas.
-- CRM: Funis, Etapas do funil, Contatos, Tarefas.
-- Canais: Conexões.
-- Organização: Tipos de agendamento, Aviso de agendamento, Tags, Tipos de link do contato, LGPD (obrigação legal: nunca fica de fora).
-
-### Standard — mais 27 telas (total 40)
-
-- Atendimento: Radar.
-- CRM: Empresas, Pessoas, Planos de tarefa, Importações, Lista de espera.
-- Agente de IA: Agentes, Follow-ups, Fluxos de atendimento, Conhecimento, Credenciais, Provedores, Casos, Alertas, Aviso no WhatsApp, Uso e orçamento.
-- Análise: Atividades, Painel de atendimento, Operação do dia, Relatórios do dia.
-- Organização: Distribuição de atendimento, Recursos opcionais, Automações, Follow-up por etapa, Materiais da empresa, Ouvidoria, Módulos desta empresa.
-
-### Premium — mais 45 telas (total 85, tudo)
-
-- Vender: Propostas, Produtos, Serviços, Comandas, Campanhas (CRM); Propostas, Modelos de proposta, Financeiro, Meta de vendas (Organização).
-- Prospectar: Prospecção, Cold Call, Chamadas, Cadências de e-mail (CRM); Trunk SIP, Configurar cadências (Organização).
-- IA avançada (Agente de IA): Equipe pronta, Roteadores, Memória, Skills, Propostas, Execuções.
-- Medir e gerir: Desempenho, Vendas, Faturamento, Honorários, Meta Ads, Google Ads, Evolução da IA, Audit Log, Conversas e vendas, Leads por origem (Análise); Conversões, Meta Ads (Organização).
-- Integrar e controlar: Webhooks, Nuvemshop (Canais); Amigo, Hotelaria, Hotéis (CRM); Configurar hotelaria (Organização); API Tokens, Servidor MCP externo, Extensões, Dados externos, Marca, Aparência (Organização).
-
-No Premium basta deixar o perfil **Completa** sem personalizar: todas as telas.
-
-### Por que essa divisão
-
-- O Essencial é o que se precisa para atender e acompanhar clientes. LGPD fica aqui por obrigação legal.
-- O Standard entrega a ferramenta de agentes de IA (agentes, conhecimento, follow-up, fluxo, casos, controle de custo), que o próprio cliente configura, mais o cadastro B2B e a importação de dados. O código não limita a quantidade de agentes.
-- O Premium reúne o que faz a empresa crescer e se controlar: vender em escala, prospectar, medir, integrar e a IA avançada (a Equipe de IA pronta, mais vários agentes com roteamento, memória e ações próprias). A Equipe de IA pronta são quatro agentes já escritos que o próprio cliente instala respondendo um questionário (`docs/arvisx/EQUIPE-PRONTA.md`); não é o serviço Agentes Arvisx, em que a Arvisx faz o agente sob medida. Os Agentes Arvisx (serviço à parte) são vendidos para qualquer plano; o que cada agente precisa das telas do CRM é visto na reunião.
-- Se uma tela do Standard fizer falta de verdade para o cliente, o dono ajusta a lista pelo /admin/cobranca.
-
-## Textos de cada plano (para colar em /admin/cobranca)
-
-Campos do formulário, em "Textos do plano" (migration 9803): **Descrição curta**
-(até 140), **Para quem é** (até 200), **O que tem** (uma frase por linha, até 8
-de 120), **O que não tem** (uma frase por linha, até 5 de 200) e **Como
-funciona** (até 600, aparece em destaque no card). Campo vazio não aparece. Não
-marque "Inclui os 4 agentes de IA feitos sob medida" em nenhum dos três planos.
-
-### Essencial
-
-- Descrição curta: Atender e organizar.
-- Para quem é: Quem está começando ou atende com equipe pequena e quer sair do WhatsApp solto.
+- Descrição curta: Seu WhatsApp vendendo desde o primeiro dia.
+- Para quem é (resumo): quem quer sair do improviso e reunir atendimento, vendas e IA num lugar só.
+- Como funciona (resumo): todas as telas e franquia de IA de até 300 conversas por mês.
 - O que tem:
-  - Conversas de todos os canais num lugar só
-  - Agenda
-  - Funis de vendas
-  - Contatos e tarefas
-  - Respostas rápidas
+  - Todas as telas do Arvisx liberadas
+  - IA atendendo até 300 conversas por mês
   - Até 3 canais e 5 pessoas
-- O que não tem:
-  - Não tem agentes de IA, cadastro de empresas, propostas, campanhas nem relatórios.
-  - Mude para o Standard quando quiser que a IA responda e faça follow-up por você, ou precisar de mais de 3 canais ou 5 pessoas.
 
-### Standard
+### Growth
 
-- Descrição curta: Atender e automatizar com IA.
-- Para quem é: Equipe que já atende bem e perde tempo respondendo o que se repete.
+- Descrição curta: O plano de quem já vende e quer escalar com a IA.
+- Para quem é (resumo): equipes que atendem em vários canais e querem a IA trabalhando o mês inteiro.
+- Como funciona (resumo): tudo do Start, com franquia de IA quase três vezes maior.
 - O que tem:
-  - Tudo do Essencial
-  - Agentes de IA que respondem e fazem follow-up
-  - Base de conhecimento e fluxos de atendimento
-  - Casos, alertas e controle de uso da IA
-  - Cadastro de empresas e pessoas, e importação de planilhas
-  - Distribuição de atendimento
+  - Tudo do Start
+  - Quase 3 vezes mais IA: 800 conversas por mês
   - Até 6 canais e 10 pessoas
-  - A IA usa a credencial que você conecta
-- O que não tem:
-  - Não tem propostas, produtos, campanhas em massa nem prospecção.
-  - Não tem relatórios de desempenho e financeiros nem integrações por API.
-  - Não tem as telas de configuração avançada de IA (roteamento entre agentes, memória, ações próprias).
-  - Você configura e gerencia os seus agentes; a Arvisx não cria agentes nesse plano.
-  - Mude para o Premium quando precisar vender em escala, prospectar, medir resultado, integrar outros sistemas, usar IA avançada ou passar de 6 canais ou 10 pessoas.
 
-### Premium
+### Scale
 
-- Descrição curta: Operar a empresa inteira.
-- Para quem é: Empresa que vende, acompanha números e tem equipe e canais crescendo.
+- Descrição curta: A IA no centro da sua operação.
+- Para quem é (resumo): operações com muitos canais e equipe grande, que não podem deixar cliente sem resposta.
+- Como funciona (resumo): tudo do Growth, com franquia de IA de até 1.500 conversas por mês.
 - O que tem:
-  - Tudo do Standard
-  - Propostas, produtos e comandas
-  - Campanhas, prospecção e Cold Call
-  - Desempenho, faturamento e honorários
-  - Meta Ads e conversões
-  - Equipe de IA pronta: SDR, Agendamento, Proposta e Recuperador de vendas — você responde o questionário e ativa
-  - Configuração avançada de IA: roteamento entre agentes, memória e ações próprias
-  - Integrações (API, webhooks, Nuvemshop) e marca própria
-  - Canais e pessoas ilimitados
-- O que não tem:
-  - Não tem agentes feitos sob medida pela Arvisx: esse é o serviço à parte Agentes Arvisx.
-  - Você configura e gerencia os seus agentes; a Arvisx não cria agentes nesse plano.
+  - Tudo do Growth
+  - IA atendendo até 1.500 conversas por mês
+  - Até 12 canais e 25 pessoas
 
-### Equipe Completa (arquivado em 2026-11-12, não recriar)
+## Planos que saíram da vitrine
 
-Saiu da oferta em 2026-11-12, por decisão do dono: é prestação de serviço, não
-sistema. O plano continua em `cobranca_planos`, arquivado e sem assinantes; não
-foi apagado. Custava €499,90 e prometia 4 agentes de IA sob medida. O que ele
-vendia passou a ser o serviço à parte Agentes Arvisx, sem quantidade fixa.
-
-O que ficou no código só para quem tivesse esse plano, e por isso não dispara
-mais: a lista "Equipe Completa aguardando contato" de /admin/cobranca e o e-mail
-à equipe (migration 9804), a mensagem do painel da assinatura e a frase "Ao sair
-do Equipe Completa…" na troca de plano. Ficam para uma limpeza futura.
+- **Essencial, Standard e Premium** (€59,90 · €129,90 · €199,90, de 12/11 a
+  27/11/2026): fora da vitrine desde a publicação de Start, Growth e Scale. Quem
+  ainda assina um deles continua nele. A divisão de telas por degrau desses
+  planos continua escrita em `tests/helpers/distribuicao-dos-planos.ts`
+  (conferida por `tests/unit/planos-distribuicao-das-telas.test.ts`), mas não
+  vale para os planos no ar, que liberam todas as telas.
+- **Equipe Completa** (€499,90): arquivado em 12/11/2026, sem assinantes, não
+  recriar. Era prestação de serviço; virou o serviço à parte Agentes Arvisx. O
+  que ficou no código só para ele (lista "Equipe Completa aguardando contato",
+  e-mail da migration 9804, frase "Ao sair do Equipe Completa…") não dispara mais.
 
 ## Agentes Arvisx (serviço à parte)
 
@@ -156,7 +97,7 @@ Agentes de IA desenvolvidos pela equipe Arvisx depois de entender a operação d
 cliente, conectados a essa operação: ao Arvisx CRM ou aos sistemas que ele já usa.
 
 - **Não depende do Arvisx CRM nem de plano.** Vale para quem usa o Arvisx CRM em
-  qualquer plano (inclusive o Essencial) e para quem usa outras ferramentas. Não
+  qualquer plano (inclusive o Start) e para quem usa outras ferramentas. Não
   escrever que os agentes são "integrados ao CRM".
 - **Começa por uma reunião** de 30 minutos (/agendar; o botão fica na seção
   "Agentes Arvisx" da página inicial). Depois da reunião a equipe envia a
@@ -166,7 +107,7 @@ cliente, conectados a essa operação: ao Arvisx CRM ou aos sistemas que ele já
   /admin/cobranca.
 - **Sem prometer quantidade nem funções fixas.** O nome do assistente é o do
   cliente, e o agente se apresenta como assistente virtual.
-- A IA usa a credencial do próprio cliente, como nos planos.
+- Nos Agentes Arvisx, a IA usa a credencial do próprio cliente (nos planos, a IA vem incluída com franquia).
 
 ## Quem cuida dos agentes de IA
 
@@ -178,12 +119,6 @@ Desde 25/11/2026 (Tarefa 8) o aviso também diz quem paga a IA: ela vem incluíd
 em todos os planos, com uma franquia mensal de conversas com IA, e a chave
 própria é opcional. O aviso não cita nome de plano.
 
-**Atenção na subida:** esse texto descreve os planos novos (com franquia e teto,
-`docs/arvisx/ci/PLANOS-NOVOS-2026-11.sql`). Ele e o texto novo da página inicial
-só devem ir ao ar junto com a vitrine dos planos novos, que é um passo de quem
-opera. Com os planos antigos na vitrine, "a IA vem incluída" não vale para quem
-os assina (eles não têm teto nem franquia).
-
 A reunião não depende de plano cadastrado: /agendar e o botão da seção dos
 Agentes Arvisx na página inicial funcionam mesmo sem nenhum plano em
 /admin/cobranca.
@@ -193,18 +128,19 @@ Esse aviso NÃO é texto de plano e não se cola em /admin/cobranca: é fixo, mo
 dos planos) e no comparativo dos planos (fim do teste, Assinar, Plano e cobrança).
 É só texto: nenhum plano limita a quantidade de agentes que o cliente cria.
 
-## Teste de 7 dias
+## Teste de 15 dias
 
-O teste de 7 dias é do plano que o cliente escolher: cadastre cada um dos três
-planos com `trial_dias = 7`. Não há plano de entrada separado.
+Decisão do dono em 22/12/2026: o teste grátis passa de 7 para **15 dias**, sem
+cartão de crédito e sem garantia de reembolso.
 
-## Ordem para colocar no ar
-
-1. Fechar o cadastro em /admin/cadastro, antes do deploy.
-2. Aplicar as migrations 9801 a 9804 no banco (o `init.sh` aplica pela lista
-   `deploy/arvisx/crm/migracoes-pos-baseline.txt`). Sem a 9802 no banco antes da
-   imagem nova, toda empresa fica só com o Atendimento.
-3. Subir a imagem nova.
-4. Criar os 3 planos em /admin/cobranca, com os preços, as telas e os textos acima.
-5. Testar a assinatura em modo de teste da Stripe (`docs/arvisx/STRIPE-MODO-TESTE.md`).
-6. Só então reabrir o cadastro em /admin/cadastro.
+- O prazo mora no plano (`cobranca_planos.trial_dias`), não no código. O gatilho
+  `fn_trial_na_criacao_da_org` grava `trial_ate = agora + trial_dias` quando a
+  empresa nasce, então o número vale para **contas novas**.
+- Para trocar em produção: `docs/arvisx/ci/TESTE-15-DIAS-2026-12.sql` (põe 15
+  nos planos oferecidos e no padrão do cadastro). Rode junto com o deploy do
+  texto novo da página, para a página e o cadastro dizerem o mesmo número.
+- **Quem já está em teste não muda:** o script não toca em
+  `cobranca_assinaturas`, e o `trial_ate` delas continua o de 7 dias. Para
+  estender o teste de alguém, faça à parte (Admin › Tenants › cobrança).
+- O texto da página ("15 dias de teste grátis") sai de `OFERTA.trial`, em
+  `lib/landing/links.ts`.

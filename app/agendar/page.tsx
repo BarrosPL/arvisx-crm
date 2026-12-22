@@ -131,7 +131,7 @@ export default async function AgendarPage() {
                 <ul>
                   <li>
                     <b>{t("Conhecer o CRM ou ver o preço:")}</b>{" "}
-                    <Link href="/">{t("comece o teste grátis de 7 dias")}</Link>{t(", sem precisar de reunião.")}
+                    <Link href="/">{t("comece o teste grátis de 15 dias")}</Link>{t(", sem precisar de reunião.")}
                   </li>
                   <li>
                     <b>{t("Assinar o Essencial, o Standard ou o Premium:")}</b>{" "}{t("não precisa de reunião. Nos planos, você configura os seus agentes.")}
