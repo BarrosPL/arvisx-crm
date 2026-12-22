@@ -2389,6 +2389,26 @@ Desvios desta rodada:
 | Aba "Estados e ações" em `#/ia/vix` | Não entrou: é a vitrine dos estados do painel (botões de demonstração, sem função); os mesmos estados aparecem no próprio HUD. Decisão do dono se quer a aba |
 | "Ver na tela (protótipo)" e o cartão "Fechamento" na aba Implantação | Não entraram: são cenas do protótipo; o fechamento real aparece no HUD quando a implantação termina |
 | Página do Vix nos planos | `/app/ai/vix` é página livre na trava de telas do plano (`PAGINAS_LIVRES`): quem decide é a trava do Vix. O cartão no hub segue a lista do plano (degrau Standard em `tests/helpers/distribuicao-dos-planos.ts`); planos com lista explícita precisam ganhar a tela em /admin/cobranca para o cartão aparecer |
+| Selo do modelo no cartão do agente com o nível ("Equilibrado") | O modelo real ("anthropic · claude-sonnet-4-6"): o app não tem nível de modelo |
+| Editor do agente abre no modo simples com o aviso de ajustes avançados | Abre no avançado quando o agente já tem ajuste avançado (doc 434); sem ajuste, simples como no protótipo. O aviso usa o `Aviso` da casca |
+| Novo agente com chave sempre à vista, bases, passagem e follow-up no formulário | "Quem é este agente" (Nome, Descrição, Empresa de IA, Modelo) e "As instruções dele" (Instruções, Número conectado), como no protótipo; "Chave de acesso" só quando a empresa de IA pede; bases, passagem para pessoa e follow-up ficam no editor depois de criar |
+| Agente de voz com aba RAG | Campos numéricos do RAG dentro de "Modelo" (o protótipo não tem a aba) |
+| Hub da IA sem "Aviso no WhatsApp" | O cartão continua (função que existe no app, no bloco Acompanhar) |
+| Telas com dados de exemplo (agentes, follow-ups, fluxos, uso) | O banco das fotos é neutro: listas vazias mostram o aviso do vazio; nada de exemplo do protótipo no app |
+
+Conferência por foto (1440, claro e escuro), run 51060053339 (HEAD 071ae0398) e 51062764998 (HEAD 1fb091795, hub e voz):
+
+| Tela (app ↔ protótipo) | Estado |
+|---|---|
+| `/app/ai` ↔ `#/ia` (NavHub novo da casca, `eyebrow`) | IGUAL: blocos Montar / Ensinar / Acompanhar, ordem e nomes; ícones do protótipo passam ao NavHub (`icon` do cartão) |
+| `/app/ai/agents` ↔ `#/agentes` | IGUAL: avatar colorido com a órbita quando publicado, busca em `surface-2`, filtros, cartão |
+| `/app/ai/agents/:id` ↔ `#/agentes/lia` | IGUAL: barra Publicado · editando a vN · rascunho sem publicar, operação, abas de papel; desvio do modo avançado acima |
+| `/app/ai/agents/new` ↔ `#/agentes/novo` | IGUAL (desvio da chave acima) |
+| `/app/ai/agents/<agente de voz>` ↔ `#/agentes/voz` | IGUAL: abas Geral · Modelo · Voz · Guardrails, "Agent ativo" à direita, subtítulo "Liga e atende por telefone" |
+| `/app/ai/followups` e `?aba=fila` ↔ `#/ia/followups` | IGUAL: abas no peso do protótipo, contador da Fila, vazio só com o título |
+| `/app/ai/usage` ↔ `#/ia/uso` | IGUAL: cartão do orçamento do kit com a régua de 6px em ouro |
+| `/app/ai/atendimento` ↔ `#/atendimento/fluxos` | IGUAL: "Importar", guia rápido |
+| HUD `vix-aberto` claro | Tema certo na foto com a espera de 1500 ms; o conteúdo segue o estado do banco das fotos (implantação em andamento) |
 
 Celular: aguarda o protótipo mobile (sem mudança de celular).
 
