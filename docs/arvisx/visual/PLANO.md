@@ -2427,26 +2427,32 @@ Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WC
 
 ## Progresso da fidelidade — 22/12 (operacao)
 
-Branch `fidelidade/operacao`. Casca mesclada (`origin/fidelidade/casca`, abas de 44px, `ItemDaGrade` 16/13px, avisos opacos): as variantes locais de abas e `ItemDaGrade` saíram do kit da operação. Banco das fotos ganhou automações e fontes de webhook (`scripts/seed-fotos.ts`). Fotos conferidas: runs 51044311066 e 51047439854; o último push ainda não tem foto conferida.
+Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `ItemDaGrade`, avisos opacos, tabela 14px, seta do select, interruptor 40x24): as variantes locais de abas, `ItemDaGrade`, tabela e seta saíram. Banco das fotos ganhou automações, fontes de webhook e um funil de Cold Call com 4 leads (`scripts/seed-fotos.ts`). Runs de foto conferidos: 51044311066, 51047439854, 51052307640, 51054274676 e 51056903086 (o último sem falhas).
 
 | Tela (app ↔ protótipo) | Estado |
 | --- | --- |
-| `/app/radar` ↔ `#/radar` | quase: tabela com colunas, "Com quem está", "aberta há", Assumir/Ver compromisso conferidos (run 51044311066, claro e escuro); coluna de ações fixa (14rem) sem foto |
-| `/app/templates` ↔ `#/respostas` | conferida no run 51044311066 (claro e escuro): igual na forma; diferenças só de dado |
-| `/app/connections` ↔ `#/conexoes` | abas do protótipo e Detalhes para suporte feitos; foto da casca nova pendente; oficial, social, voz e modelos não começados |
-| `/app/campaigns` (+`:id`) ↔ `#/campanhas`, `#/campanhas/c3` | lista conferida (run 51047439854, título em x=276); detalhe com voltar do protótipo e contador "Entregues"; nova e configuração com voltar do protótipo |
-| `/app/cadencias` ↔ `#/cadencias` | conferida (run 51047439854): só faltavam o aviso info opaco e o título 16px, que vieram da casca; falta a foto |
-| `/app/automacoes` ↔ `#/webhooks/automacoes` | tabela com dado (seed) conferida; colunas alinhadas ao protótipo, botões `sm` e gatilho 13px sem foto |
-| `/app/automacoes/webhooks` ↔ `#/webhooks` | seed de fontes feito; falta a foto |
-| `/app/activities` ↔ `#/atividades` | contadores `kgrid` 180px, número 22px, select 36px e abas da casca; falta a foto |
-| `/app/products` ↔ `#/produtos` | colunas medidas no protótipo e seta do select do feed; falta a foto |
-| `/app/imports` ↔ `#/importacoes` | tabela 14px (da casca) e gap 24px; falta a foto |
-| `/app/integrations/nuvemshop` ↔ `#/integracoes/nuvemshop` | texto 13px/1.5; o banco das fotos não tem a integração configurada (env), só o estado "não configurada" |
-| `/app/calls` ↔ `#/chamadas` | tabela 14px; o banco das fotos não tem chamadas (`voice_calls` exige sessão SIP), sem foto da lista |
-| `/app/extensions` ↔ `#/extensoes` | refeita: sem `p-6`, abas da casca, busca/select do kit em cada aba, admitir catálogo na aba Catálogo, Atividade recente em cartão; falta a foto |
-| `/app/team` | sem `md:p-6` (achado da casca); rota no filtro de fotos |
-| `/app/prospecting`, `/app/cold-call` (ligar), `/app/ads/meta`, `/app/integracao-dados`, `/app/comandas`, `/app/honorarios`, `/app/operacao`, subtelas `c1`, `i1`, `k1` | não começados |
+| `/app/radar` ↔ `#/radar` | igual na forma (run 51052307640, claro e escuro); coluna do próximo passo ajustada depois, sem foto nova |
+| `/app/templates` ↔ `#/respostas` | igual na forma (run 51044311066); diferenças só de dado |
+| `/app/connections` ↔ `#/conexoes` | quase: abas, aviso, detalhes e cartões conferidos (run 51052307640); respiro de 24px e ícone de funil sem foto nova. Oficial, social, voz e modelos não começados |
+| `/app/connections/nova` ↔ `#/conexoes/novo` | logotipos oficiais, Configurar da área e 780px; sem foto conferida |
+| `/app/campaigns` (+`:id`) ↔ `#/campanhas`, `#/campanhas/c3` | lista igual (run 51047439854); detalhe com voltar e contador "Entregues" |
+| `/app/cadencias` ↔ `#/cadencias` | igual na forma (run 51052307640); o ⋯ de 32px veio depois |
+| `/app/automacoes` ↔ `#/webhooks/automacoes` | igual na forma (run 51056903086): colunas, botões `sm`, linhas de 69px; falta o contador da aba "Fila" (pedido à casca) |
+| `/app/automacoes/webhooks` ↔ `#/webhooks` | igual na forma (run 51056903086): botão a 32px das abas, bolinha na etiqueta; a linha "alterado por" depende de dado |
+| `/app/activities` ↔ `#/atividades` | igual na forma (run 51056903086, claro e escuro) |
+| `/app/products` ↔ `#/produtos` | colunas medidas no protótipo (run 51052307640); diferenças de dado (sem foto do produto no banco das fotos) |
+| `/app/imports` ↔ `#/importacoes` | igual na forma (run 51052307640) |
+| `/app/cold-call` ↔ `#/cold-call` | quase (run 51056903086, claro e escuro): abas, seção, filtros e tabela nas alturas do protótipo, avatar ardósia, sem o guia abrindo sozinho. Faltam o ícone de upload em "Importar planilha" (botão do Kanban, de outra frente) e o nome do contato na coluna "Contatos" (o app mostra o título do negócio, e a busca procura nele) |
+| `/app/extensions` ↔ `#/extensoes` | refeita (run 51054274676): abas da casca, busca e select do kit, Atividade recente em cartão |
+| `/app/operacao` ↔ `#/operacao` | cabeçalho, botões, contadores e tabelas do protótipo; sem foto conferida |
+| `/app/integrations/nuvemshop` | só o estado "não configurada" (depende de env) |
+| `/app/calls` ↔ `#/chamadas` | sem foto da lista: o banco das fotos não tem `voice_calls` (exige sessão SIP) |
+| `/app/integracao-dados` ↔ `#/integracao-dados` | só o estado vazio: o banco das fotos não tem conexão externa |
+| `/app/ads/meta` ↔ `#/ads/meta` | só o estado "nenhuma conta": os números vêm da API da Meta |
+| `/app/team` | sem `md:p-6` (achado da casca) |
+| `/app/honorarios` ↔ `#/honorarios`, `/app/comandas` ↔ `#/comandas` | não começados: o protótipo pede outra estrutura (botão no topo com modal, tabela com "Parcelas" pagas e nome do contrato; comandas com filtros Abertas/Finalizadas/Canceladas e tabela). Precisam de dado que a rota de hoje não manda |
+| `/app/prospecting`, subtelas `c1`, `i1`, `k1`; Configurar de Conexões e Automações | não começados. O Configurar espera o `CabecalhoDeConfigurar` ir para a casca |
 
-Pedido à casca: contador na aba "Fila" de `AbasDaArea`.
+Pedidos à casca: contador na aba "Fila" de `AbasDaArea`; `CabecalhoDeConfigurar` em `components/shell`.
 
 Celular: aguarda protótipo mobile.
