@@ -36,7 +36,7 @@ const TabsList = React.forwardRef<
       // não centralizada como no upstream (`justify-center-safe`). Alinhada ao início
       // a primeira aba nunca fica fora do alcance da rolagem, então o defeito que o
       // upstream consertou com `safe` não existe aqui.
-      "inline-flex h-9 max-w-full items-center max-lg:h-auto justify-start gap-1 overflow-x-auto border-b border-border text-muted-foreground",
+      "inline-flex h-auto max-w-full items-center justify-start gap-1 overflow-x-auto border-b border-border text-text-subtle [scrollbar-width:none]",
       className,
     )}
     {...props}
@@ -68,7 +68,9 @@ const TabsTrigger = React.forwardRef<
       //
       // `lg:` é o mesmo corte que `components/ui/button.tsx` usa para separar
       // "quem aciona é dedo" de "quem aciona é cursor".
-      "inline-flex min-h-11 items-center justify-center rounded-sm px-3 py-1 text-[13px] font-medium whitespace-nowrap ring-offset-background transition-[background-color,color,box-shadow] duration-fast focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-50 relative data-[state=active]:font-semibold data-[state=active]:text-foreground data-[state=active]:after:absolute data-[state=active]:after:inset-x-2 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:bg-ouro lg:min-h-0",
+      // Protótipo `.tabs__tab`: 44px em qualquer tela (`--tap`), 600 14px em
+      // `ink-3`, a atual em `ink` com o fio de 2px (cantos de 2px) a 12px das bordas.
+      "relative inline-flex min-h-11 items-center justify-center gap-1.5 rounded-sm px-3 text-sm font-semibold whitespace-nowrap text-text-subtle ring-offset-background transition-[background-color,color,box-shadow] duration-fast hover:text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:outline-hidden disabled:pointer-events-none disabled:opacity-45 data-[state=active]:text-text data-[state=active]:after:absolute data-[state=active]:after:inset-x-3 data-[state=active]:after:-bottom-px data-[state=active]:after:h-0.5 data-[state=active]:after:rounded-[2px] data-[state=active]:after:bg-ouro",
       className,
     )}
     {...props}

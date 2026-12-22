@@ -8,3 +8,11 @@
 /app/settings/billing
 /app/settings/notifications
 /app/settings/atendimento
+# Peças de components/ui (contadores, item da grade, abas, tabela, aviso)
+/app/ai/proposals
+/app/campaigns
+/app/ai/followups
+/app/team
+/app/webhooks
+/app/activities
+/admin/dashboard
