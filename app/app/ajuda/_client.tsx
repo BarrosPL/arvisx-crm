@@ -71,7 +71,7 @@ export function AjudaConteudo({
             key={bloco.titulo}
             className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
           >
-            <h2 className="text-base font-semibold text-text">{t(bloco.titulo)}</h2>
+            <h2 className="font-display text-base leading-tight font-semibold text-text">{t(bloco.titulo)}</h2>
             <ul className="flex flex-col">
               {bloco.itens.map((item) => (
                 <li key={item.href}>
@@ -79,7 +79,7 @@ export function AjudaConteudo({
                     href={item.href}
                     title={t(item.detalhe)}
                     data-testid={`ajuda-${item.href.replace(/\//g, "-")}`}
-                    className="flex min-h-11 items-center gap-3 border-b border-border py-3 text-text"
+                    className="flex min-h-11 items-center gap-3 border-b border-border px-4 py-3 text-text"
                   >
                     <span
                       aria-hidden
@@ -97,7 +97,7 @@ export function AjudaConteudo({
         ))}
       </div>
 
-      <p className="text-xs text-text-muted">{t("Os blocos aparecem conforme o que está no seu menu.")}</p>
+      <p className="text-[13px] text-text-muted">{t("Os blocos aparecem conforme o que está no seu menu.")}</p>
 
       <BlocoDoPapel papel={activeOrg?.role ?? null} destinos={destinos} />
     </div>

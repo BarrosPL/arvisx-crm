@@ -263,7 +263,7 @@ export function Comandas({
                     <Badge variant={VARIANTE_DO_STATUS[c.status]}>{t(ROTULO_DO_STATUS[c.status])}</Badge>
                     {c.reversed_at ? <span className="ml-1.5 text-[13px] text-text-muted">· {t("estornada")}</span> : null}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell>
                     <Button
                       variant="secondary"
                       size="sm"

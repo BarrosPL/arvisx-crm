@@ -66,6 +66,7 @@ export function FormularioDeDestinosInternos({ listaInicial, vemDoPiso }: Props)
             id="destinos"
             data-testid="destinos-internos"
             rows={6}
+            className="min-h-0 text-sm leading-normal text-text md:text-sm"
             value={texto}
             onChange={(e) => setTexto(e.target.value)}
             placeholder={"10.1.2.7\n10.1.0.0/16"}

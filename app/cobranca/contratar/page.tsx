@@ -4,9 +4,10 @@ import { redirect } from "next/navigation";
 
 import { signOut } from "@/app/actions/auth/signOut";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { MolduraPublica } from "@/components/cobranca/MolduraPublica";
 import { exigirProvaDeMfa, orgAtivaSemPortao, requireAuth } from "@/lib/auth/server";
-import { emailDeSuporte } from "@/lib/branding/saida";
+import { marcaEhADoProduto } from "@/lib/branding";
+import { emailDeSuporte, marcaDaSaida } from "@/lib/branding/saida";
 import {
   CAMINHO_DA_CONTRATACAO, lerIntencaoDeContratacao, podeContinuarContratacao, primeiroPagamentoPendente,
 } from "@/lib/cobranca/contratacao";
@@ -43,7 +44,7 @@ export default async function ContratarPage({ searchParams }: {
   const indisponivel = async (motivo: string, codigo?: string) => {
     logger.warn("cobranca.contratar.leitura_indisponivel", { organizationId: ativa.orgId, motivo, code: codigo });
     return (
-      <Moldura t={t} idioma={user.idioma} nome={ativa.name} suporte={await emailDeSuporte()}>
+      <Moldura t={t} idioma={user.idioma} nome={ativa.name} marca={await marcaDaSaida(ativa.orgId)} suporte={await emailDeSuporte()}>
         <p role="alert">{t("Não foi possível carregar sua contratação agora. Tente de novo em instantes; seu plano está preservado.")}</p>
         <Button asChild><a href={CAMINHO_DA_CONTRATACAO}>{t("Tentar de novo")}</a></Button>
       </Moldura>
@@ -78,12 +79,12 @@ export default async function ContratarPage({ searchParams }: {
   // a cada visita: continua pelo botão ou pelo "Já paguei".
   const semCheckoutAnterior = a.checkout_url === null && a.provedor_cliente_id === null;
   return (
-    <Moldura t={t} idioma={user.idioma} nome={ativa.name} suporte={intencaoIlegivel ? await emailDeSuporte() : ""}>
-      <section aria-label={t("Plano escolhido")} className="rounded-md border p-4">
+    <Moldura t={t} idioma={user.idioma} nome={ativa.name} marca={await marcaDaSaida(ativa.orgId)} suporte={intencaoIlegivel ? await emailDeSuporte() : ""}>
+      <section aria-label={t("Plano escolhido")} className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
         <h2 className="font-semibold">{plano.nome}</h2>
         <p>{preco} / {t(plano.intervalo === "ano" ? "ano · pagamento anual de uma vez" : "mês")}</p>
       </section>
-      <p className="text-sm text-muted-foreground">{t("O acesso será liberado após a confirmação do pagamento. Depois, você poderá configurar seu ambiente.")}</p>
+      <p className="text-[13px] text-muted-foreground">{t("O acesso será liberado após a confirmação do pagamento. Depois, você poderá configurar seu ambiente.")}</p>
       <ContinuarPagamento
         temIntencao={intencao !== null}
         automatico={intencao !== null && semCheckoutAnterior && params.retomar !== "1" && params.voltou !== "1"}
@@ -95,30 +96,41 @@ export default async function ContratarPage({ searchParams }: {
   );
 }
 
-/** O cartão da contratação: cabeçalho, conteúdo, contato do suporte (quando há) e as saídas. */
-function Moldura({ t, idioma, nome, suporte, children }: {
-  t: (v: string) => string; idioma: Idioma; nome: string; suporte: string; children: ReactNode;
+/**
+ * A moldura da contratação (`#/cobranca/contratar` do protótipo): a moldura
+ * pública com o título, o passo e a empresa no subtítulo, o conteúdo, o contato
+ * do suporte (quando há) e as saídas ("Precisa de ajuda?" e "Sair").
+ */
+function Moldura({ t, idioma, nome, marca, suporte, children }: {
+  t: (v: string) => string; idioma: Idioma; nome: string; marca: { nome: string; logoUrl: string | null }; suporte: string; children: ReactNode;
 }) {
   return (
     <IdiomaProvider locale={idioma}>
-      <main className="flex min-h-screen flex-col items-center gap-8 p-4 sm:p-8">
-        <Card className="w-full max-w-xl space-y-5 p-8">
-          <p className="text-sm text-muted-foreground">{t("Conta confirmada · Pagamento · Primeiros passos")}</p>
-          <h1 className="text-2xl font-semibold">{t("Continue sua contratação")}</h1>
-          <p>{nome}</p>
+      <MolduraPublica
+        titulo={t("Continue sua contratação")}
+        sub={
+          <>
+            <span className="text-[13px]">{t("Conta confirmada · Pagamento · Primeiros passos")}</span>
+            <br />
+            {nome}
+          </>
+        }
+        marca={marca.nome}
+        ehDoProduto={marcaEhADoProduto({ name: marca.nome, logoUrl: marca.logoUrl })}
+        rotuloDoTema={t("Alternar tema")}
+      >
           {children}
           {suporte && (
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t("Precisa de ajuda?")} {t("Fale com o suporte:")}{" "}
               <a href={`mailto:${suporte}`} className="underline underline-offset-4">{suporte}</a>
             </p>
           )}
-          <div className="flex flex-wrap items-center gap-4 text-sm">
-            <Link href="/account-suspended?ajuda=1">{t("Precisa de ajuda?")}</Link>
+          <div className="flex flex-wrap items-center justify-between gap-4">
+            <Link href="/account-suspended?ajuda=1" className="text-[13px] underline underline-offset-4">{t("Precisa de ajuda?")}</Link>
             <form action={signOut}><Button variant="ghost" type="submit">{t("Sair")}</Button></form>
           </div>
-        </Card>
-      </main>
+      </MolduraPublica>
     </IdiomaProvider>
   );
 }

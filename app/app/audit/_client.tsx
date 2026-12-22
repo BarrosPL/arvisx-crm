@@ -101,7 +101,7 @@ export function AuditClient() {
   // De, Até, Ação contém e Tipo de recurso, a tabela com "Detalhes" por linha
   // (o JSON do registro numa janela) e o "Carregar mais" embaixo.
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <CabecalhoDaPagina
         titulo={t("Auditoria")}
         sub={t("Tudo que mudou, por quem e quando")}
@@ -112,7 +112,7 @@ export function AuditClient() {
           </Button>
         }
       />
-      <div className="flex flex-wrap items-end gap-2">
+      <div className="flex flex-wrap items-center gap-2">
         <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
           {t("De")}
           <input type="date" className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text" value={from} onChange={(e) => setFrom(e.target.value)} />
@@ -132,7 +132,7 @@ export function AuditClient() {
         </label>
         <select
           aria-label={t("Tipo de recurso")}
-          className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
+          className="h-9 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
           value={resourceType}
           onChange={(e) => setResourceType(e.target.value)}
         >
@@ -196,7 +196,7 @@ export function AuditClient() {
                   <TableCell className="font-mono text-xs">
                     {r.request_id ? `${r.request_id.slice(0, 8)}…` : "—"}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell>
                     <Button size="sm" variant="secondary" onClick={() => setDetalhe(r)} title={truncJson(r.metadata)}>
                       {t("Detalhes")}
                     </Button>

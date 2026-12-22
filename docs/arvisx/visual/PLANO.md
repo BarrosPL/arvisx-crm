@@ -1894,6 +1894,9 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 | Admin › LGPD: nome do tenant | Na dica do slug |
 | Comandas: faturar atendimentos em lote (marcar vários e escolher a forma) | Fica no cartão "Atendimentos sem comanda", no lugar do "Faturar" por linha |
 | Comandas: estornar a comanda finalizada | Dentro da gaveta da comanda ("Abrir"), não no menu ⋯ da linha |
+| Conta suspensa: nome da empresa que parou (quem participa de várias) | No subtítulo, embaixo de "Conta suspensa" |
+| Conta suspensa: painel completo da assinatura (Pagar agora, trocar forma, escolher plano, histórico) | Fica na seção Pagamento da caixa larga, com as ações que já existiam |
+| Contratação: contato do suporte quando a leitura falha | Linha pequena acima de "Precisa de ajuda?" / "Sair" |
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 

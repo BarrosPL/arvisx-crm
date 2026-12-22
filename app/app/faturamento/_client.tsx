@@ -208,7 +208,7 @@ export function Faturamento({
   // cabeçalho, De/Até, os cinco números, os quatro rankings em grade de 2, os
   // lançamentos do período e, por último, os leads ganhos.
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <CabecalhoDaPagina
         titulo={t("Faturamento")}
         sub={t("Quanto entrou, de que forma, e quanto cada pessoa tem a receber.")}
@@ -368,7 +368,7 @@ function BlocoDaMoeda({
         primeiro bloco: repetido em cada um, viraria ruído que ninguém lê.
       */}
       {comAviso ? (
-        <p className="text-sm text-text-muted">
+        <p className="text-[13px] text-text-muted">
           {t(
             "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.",
           )}
@@ -476,9 +476,9 @@ function Linha({
 
 function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: React.ReactNode }) {
   return (
-    <div className="grid content-start gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
+    <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
       <span className="text-xs font-medium text-text-subtle">{titulo}</span>
-      <b className="font-display text-2xl leading-[1.05] font-semibold tracking-tight tabular-nums lg:text-3xl">
+      <b className="font-display text-2xl leading-[1.05] font-semibold tracking-tight tabular-nums">
         {valor}
       </b>
       {detalhe ? <em className="text-xs font-semibold not-italic text-text-subtle">{detalhe}</em> : null}

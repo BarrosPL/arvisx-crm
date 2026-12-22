@@ -129,7 +129,7 @@ export function AuditTable({
                 <TableCell className="text-sm whitespace-nowrap">
                   {row.resource_type ? `${row.resource_type} · ${shortId(row.resource_id)}` : "—"}
                 </TableCell>
-                <TableCell className="text-right">
+                <TableCell>
                   <Button asChild variant="secondary" size="sm">
                     <Link href={`/admin/audit/${row.id}`}>{t("Ver")}</Link>
                   </Button>

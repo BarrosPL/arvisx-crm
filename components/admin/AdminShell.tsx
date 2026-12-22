@@ -5,7 +5,7 @@ import { PlatformModeBanner } from "./PlatformModeBanner";
 import { AvisoSemSmtp, SemSmtpContext } from "./AvisoSemSmtp";
 
 /** Telas que já desenham o aviso sem SMTP abaixo do título (`CabecalhoDoAdmin`). */
-const TELAS_COM_CABECALHO_DO_ADMIN = ["/admin", "/admin/dashboard", "/admin/tenants", "/admin/users", "/admin/incidents", "/admin/audit", "/admin/sistema", "/admin/modulos", "/admin/inbox", "/admin/email", "/admin/google", "/admin/meta", "/admin/microsoft", "/admin/destinos-internos", "/admin/cadastro", "/admin/lgpd"];
+const TELAS_COM_CABECALHO_DO_ADMIN = ["/admin", "/admin/dashboard", "/admin/tenants", "/admin/users", "/admin/incidents", "/admin/audit", "/admin/sistema", "/admin/modulos", "/admin/inbox", "/admin/email", "/admin/google", "/admin/meta", "/admin/microsoft", "/admin/destinos-internos", "/admin/cadastro", "/admin/lgpd", "/admin/cobranca"];
 import { AdminSidebar } from "./AdminSidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";

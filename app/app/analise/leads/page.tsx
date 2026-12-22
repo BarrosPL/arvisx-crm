@@ -130,14 +130,14 @@ export default async function LeadsPorOrigem({ searchParams }: {
                 <span className={`inline-block rounded-sm px-2 py-0.5 text-xs font-semibold ${chave === "todas" ? "bg-muted" : origens[chave]}`}>
                   {rotulos[chave]}
                 </span>
-                <strong className="mt-2 block text-[22px] font-semibold tabular-nums">{numero.format(chave === "todas" ? totalGeral : dados.totais[chave] ?? 0)}</strong>
+                <strong className="mt-2 block text-[22px] leading-tight font-semibold tabular-nums">{numero.format(chave === "todas" ? totalGeral : dados.totais[chave] ?? 0)}</strong>
               </Link>
             ))}
           </nav>
           <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-semibold">{t("Entradas no período")}</h2>
-              <span className="text-sm text-text-muted">{numero.format(total)} {t("no filtro")} · {fuso}</span>
+              <h2 className="font-display text-base leading-tight font-semibold">{t("Entradas no período")}</h2>
+              <span className="text-[13px] text-text-muted">{numero.format(total)} {t("no filtro")} · {fuso}</span>
             </div>
             {dados.leads.length ? (
               <div className="overflow-x-auto rounded-md border border-border">

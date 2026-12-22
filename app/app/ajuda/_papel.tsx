@@ -34,12 +34,12 @@ export function BlocoDoPapel({
 
   // Desenho do protótipo (`#/ajuda`): dois cartões lado a lado, cada linha com
   // o ícone em quadrado (✓ pode, ✕ não abre). O resumo do papel fica na dica.
-  const linha = "flex min-h-11 items-center gap-3 border-b border-border py-3 text-sm font-semibold";
+  const linha = "flex min-h-11 items-center gap-3 border-b border-border px-4 py-3 text-sm font-semibold";
   const quadrado = "grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted";
   return (
     <div data-testid="ajuda-do-papel" className="grid gap-4 md:grid-cols-[repeat(auto-fill,minmax(320px,365px))]">
       <section aria-labelledby="ajuda-do-papel-titulo" title={t(ajuda.resumo)} className="rounded-lg border border-border bg-surface p-5">
-        <h2 id="ajuda-do-papel-titulo" className="mb-2 text-base font-semibold text-text">
+        <h2 id="ajuda-do-papel-titulo" className="mb-2 font-display text-base leading-tight font-semibold text-text">
           {t("O que o seu papel pode fazer")}
         </h2>
         <ul className="flex flex-col">
@@ -60,7 +60,7 @@ export function BlocoDoPapel({
 
       {ajuda.limites.length > 0 && (
         <section className="rounded-lg border border-border bg-surface p-5">
-          <h2 className="mb-2 text-base font-semibold text-text">{t("O que este papel não abre")}</h2>
+          <h2 className="mb-2 font-display text-base leading-tight font-semibold text-text">{t("O que este papel não abre")}</h2>
           <ul className="flex flex-col">
             {ajuda.limites.map((item) => (
               <li key={item.href} data-testid={`ajuda-limite-${item.href.replace(/\//g, "-")}`} className={linha}>

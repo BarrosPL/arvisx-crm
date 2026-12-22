@@ -31,7 +31,7 @@ const filtros = z.object({
 const diaMs = 86_400_000;
 // `x-cv` do protótipo (`#/analise/conversas`): cartões `card--pad` com título
 // `card__title`, campos de 40px e botões secundários de 40px.
-const painel = "flex min-w-0 flex-col gap-4 rounded-md border border-border bg-surface p-5 text-text";
+const painel = "grid min-w-0 gap-4 rounded-md border border-border bg-surface p-5 text-text";
 const tituloDoPainel = "font-display text-base leading-tight font-semibold";
 const campo = "h-10 w-full min-w-[150px] rounded-md border border-border-control bg-surface px-3 text-sm text-text";
 const botaoSecundario =
@@ -138,7 +138,7 @@ export default async function ConversasEVendasPage({ searchParams }: {
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-1 pb-6">
+    <div className="flex min-h-0 flex-1 flex-col gap-6 overflow-y-auto px-1 pb-6">
       <CabecalhoDaPagina
         titulo={t("Conversas e vendas")}
         sub={t("Acompanhe da origem da conversa até o lead ganho.")}
@@ -185,7 +185,7 @@ export default async function ConversasEVendasPage({ searchParams }: {
           </section>
           <section className={painel}>
             <h2 className={tituloDoPainel}>{t("Funil da jornada de compra")}</h2>
-            <ol className="grid gap-4">
+            <ol className="contents">
               {etapas.map(({ nome, total }) => <li key={nome}>
                 <div className="flex justify-between gap-2 text-[13px]"><span>{nome}</span><span className="tabular-nums">{numero.format(total)} · {taxa(total, contatos)}</span></div>
                 <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-elevated"><div className="h-full bg-cta" style={{ width: contatos ? `${total / contatos * 100}%` : 0 }} /></div>
