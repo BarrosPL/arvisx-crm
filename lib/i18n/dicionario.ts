@@ -2603,6 +2603,7 @@ export const DICIONARIO: Traducoes = {
   "Voltar ao quadro": { es: "Volver al tablero" },
   "lead aberto": { es: "lead abierto" },
   "leads abertos": { es: "leads abiertos" },
+  "Consulta falhou": { es: "La consulta falló" },
   Pendências: { es: "Pendientes" },
   "Informe ao Meta e ao Google quem virou cliente": { es: "Informe a Meta y a Google quién se volvió cliente" },
   "Partes da configuração": { es: "Partes de la configuración" },

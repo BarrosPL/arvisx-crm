@@ -201,7 +201,7 @@ export function CompaniesListClient() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
+    <div className="flex flex-col gap-4">
       <CabecalhoDaTela
         titulo={t("Empresas")}
         subtitulo={t("Cadastro B2B com CNPJ e enriquecimento via BrasilAPI.")}
@@ -213,10 +213,16 @@ export function CompaniesListClient() {
         }
       />
 
-      <div className="relative max-w-sm">
-        <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
+      {/* A busca do protótipo (`.toolbar`): sem moldura, fundo da superfície 2. */}
+      <div className="relative w-full sm:w-[360px]">
+        <MagnifyingGlass
+          size={16}
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
+          aria-hidden
+        />
         <Input
-          className="pl-8"
+          type="search"
+          className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
           placeholder={t("Buscar por nome ou CNPJ")}
           value={searchInput}
           onChange={(e) => setSearchInput(e.target.value)}
@@ -271,7 +277,15 @@ export function CompaniesListClient() {
                         {situacaoLegivel(c.registration_status)}
                       </Badge>
                     ) : (
-                      <span className="text-text-muted">{c.enrichment_status}</span>
+                      // Sem situação da Receita: o estado da consulta em português
+                      // (o código cru, "completed", vazava na tela).
+                      <span className="text-text-muted">
+                        {c.enrichment_status === "pending" || c.enrichment_status === "processing"
+                          ? t("Consultando…")
+                          : c.enrichment_status === "failed"
+                            ? t("Consulta falhou")
+                            : "—"}
+                      </span>
                     )}
                   </TableCell>
                   <TableCell title={new Date(c.updated_at).toLocaleString()}>
