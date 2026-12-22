@@ -701,7 +701,9 @@ async function main(): Promise<void> {
           iso((dias + 10) * DIA),
           iso((i % 4) * HORA),
           iso(dias * DIA + HORA),
-          daqui((10 + i * 3) * DIA).slice(0, 10),
+          // Fechamento previsto: três negócios por dia, nos próximos dias (+1, +3, +5, +7):
+          // a página "Funil — calendário" mostra leads no mês corrente e o "+1 mais".
+          daqui((1 + Math.floor(i / 3) * 2) * DIA).slice(0, 10),
           dono,
         ],
       );
