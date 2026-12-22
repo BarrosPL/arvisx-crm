@@ -2598,6 +2598,9 @@ export const DICIONARIO: Traducoes = {
 
   "Abrir conversa": { es: "Abrir conversación" },
   "Abrir dossiê": { es: "Abrir expediente" },
+  "Ações do funil": { es: "Acciones del embudo" },
+  "Cada funil tem suas etapas, campos e motivos de perda.": { es: "Cada embudo tiene sus etapas, campos y motivos de pérdida." },
+  "Voltar ao quadro": { es: "Volver al tablero" },
   "Criar lead": { es: "Crear lead" },
   "Abra um lead para um contato neste funil.": { es: "Abra un lead para un contacto en este embudo." },
   "Mais ações do contato": { es: "Más acciones del contacto" },

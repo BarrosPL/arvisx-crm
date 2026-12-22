@@ -29,6 +29,8 @@ const mocks = vi.hoisted(() => ({
   arquivar: vi.fn(),
 }));
 
+// O "Configurar" da casca lê a sessão; aqui não é o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ({
     orgId: "org-1",
