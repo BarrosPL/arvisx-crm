@@ -348,10 +348,13 @@ describe("painel do Inbox", () => {
 });
 
 describe("ficha do contato", () => {
-  it("monta a mesma seção na Visão geral", async () => {
+  // Fidelidade (22/12/2026): na ficha, o MESMO dado no cartão "Últimas compras"
+  // do protótipo (troféu, título, "Ganho em", seta para o negócio).
+  it("monta o mesmo dado no cartão Últimas compras", async () => {
     const { ContactDetailClient } = await import("@/app/app/contacts/[id]/_client");
     comProvider(<ContactDetailClient contactId={CONTACT_ID} />);
-    await waitFor(() => expect(screen.getByTestId("ultimas-compras")).toBeTruthy());
+    expect(screen.getByTestId("ultimas-compras-da-ficha")).toBeTruthy();
+    await waitFor(() => expect(screen.getByTestId("compra-l-maceio")).toBeTruthy());
     expect(screen.getByTestId("compra-l-maceio")).toHaveTextContent("Pacote Maceió");
     expect(screen.getByTestId("compra-abrir-l-maceio")).toHaveAttribute("href", "/app/leads/l-maceio");
   });

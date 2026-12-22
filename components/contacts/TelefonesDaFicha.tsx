@@ -1,7 +1,24 @@
 "use client";
 
+import type * as React from "react";
 import { useState } from "react";
 import { Badge } from "@/components/ui/badge";
+import { ItemDaLista, ListaDoKit } from "@/components/crm-b2b/kit-da-ficha";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +29,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Check, PencilSimple, Plus, Trash } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { useAdicionarTelefone } from "@/hooks/contacts/useAdicionarTelefone";
 import { useEditarTelefone } from "@/hooks/contacts/useEditarTelefone";
@@ -274,161 +292,244 @@ export function TelefonesDaFicha({
     }
   }
 
-  function formulario(modo: Edicao["modo"]) {
-    const comRotulo = modo !== "principal";
-    return (
-      <div className="mt-2 flex w-full flex-col gap-3 rounded-md border border-border p-3">
-        {modo === "adicionar" && (
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="telefone-novo-numero">{t("Número")}</Label>
-            <Input
-              id="telefone-novo-numero"
-              type="tel"
-              autoComplete="tel"
-              value={rascunho.numero}
-              onChange={(e) => setRascunho({ ...rascunho, numero: e.target.value })}
-            />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-3">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="telefone-tipo">{t("Tipo")}</Label>
-            <SeletorDeTipo
-              id="telefone-tipo"
-              valor={rascunho.tipo}
-              onChange={(tipo) => setRascunho({ ...rascunho, tipo })}
-            />
-          </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="telefone-whatsapp">{t("WhatsApp")}</Label>
-            <SeletorDeWhatsapp
-              id="telefone-whatsapp"
-              valor={rascunho.whatsapp}
-              onChange={(whatsapp) => setRascunho({ ...rascunho, whatsapp })}
-            />
-          </div>
-        </div>
-        {comRotulo && (
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="telefone-rotulo">{t("Rótulo (opcional)")}</Label>
-            <Input
-              id="telefone-rotulo"
-              maxLength={60}
-              value={rascunho.rotulo}
-              onChange={(e) => setRascunho({ ...rascunho, rotulo: e.target.value })}
-            />
-          </div>
-        )}
-        <div className="flex flex-wrap gap-2">
-          <Button type="button" size="sm" onClick={salvar} disabled={ocupado}>
-            {t("Salvar")}
-          </Button>
-          <Button type="button" size="sm" variant="ghost" onClick={fecharEdicao} disabled={ocupado}>
-            {t("Cancelar")}
-          </Button>
-        </div>
-      </div>
-    );
+  const tituloDoModal =
+    edicao?.modo === "adicionar" ? t("Adicionar telefone") : t("Telefone");
+  const comRotulo = edicao !== null && edicao.modo !== "principal";
+
+  /** Tipo · rótulo · WhatsApp · origem: a linha de baixo do `.list__item`. */
+  function detalhes(partes: {
+    tipo: string | null | undefined;
+    rotulo: string | null | undefined;
+    whatsapp: string | null | undefined;
+    daFusao?: boolean;
+  }) {
+    const itens: React.ReactNode[] = [];
+    const tipo = textoDoTipoDoTelefone(partes.tipo, t);
+    if (tipo) itens.push(tipo);
+    if (partes.rotulo) itens.push(partes.rotulo);
+    const whatsapp = textoDoWhatsappDoTelefone(partes.whatsapp, t);
+    if (whatsapp)
+      itens.push(
+        partes.whatsapp === "sim" ? (
+          <Badge key="wa" variant="success" className="align-middle">
+            {whatsapp}
+          </Badge>
+        ) : (
+          whatsapp
+        ),
+      );
+    if (partes.daFusao) itens.push(t("Veio da junção de fichas"));
+    return itens.map((item, i) => (
+      <span key={i}>
+        {i > 0 && " · "}
+        {item}
+      </span>
+    ));
   }
 
-  const tituloDoBloco = temExtra ? t("Telefones") : t("Telefone");
-
   return (
-    <div className="md:col-span-2">
-      <dt className="text-xs uppercase text-muted-foreground">{tituloDoBloco}</dt>
-      <dd className="mt-1">
-        <ul className="flex flex-col gap-2">
-          {contato.phone_number && (
-            <li className="flex flex-wrap items-center gap-2">
-              <span>{phoneForDisplay(contato.phone_number)}</span>
-              {temExtra && <Badge variant="secondary">{t("Principal")}</Badge>}
-              {textoDoTipoDoTelefone(contato.phone_type, t) && (
-                <span className="text-xs text-muted-foreground">
-                  {textoDoTipoDoTelefone(contato.phone_type, t)}
-                </span>
-              )}
-              {textoDoWhatsappDoTelefone(contato.phone_whatsapp, t) && (
-                <span className="text-xs text-muted-foreground">
-                  {textoDoWhatsappDoTelefone(contato.phone_whatsapp, t)}
-                </span>
-              )}
-              {/* #4242, item 2: o rótulo que veio do extra promovido. */}
-              {contato.phone_label && (
-                <span className="text-xs text-muted-foreground">{contato.phone_label}</span>
-              )}
-              {podeEditar && edicao?.modo !== "principal" && (
-                <Button type="button" size="sm" variant="ghost" onClick={abrirEdicaoDoPrincipal} disabled={ocupado}>
-                  {t("Editar")}
-                </Button>
-              )}
-              {podeEditar && temExtra && (
-                <>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="outline"
-                    disabled
-                    title={t("Torne outro número principal antes de remover este.")}
-                  >
-                    {t("Remover")}
-                  </Button>
-                  <p className="w-full text-xs text-muted-foreground">
-                    {t("Torne outro número principal antes de remover este.")}
-                  </p>
-                </>
-              )}
-              {edicao?.modo === "principal" && formulario("principal")}
-            </li>
-          )}
-          {extras.map((extra) => (
-            <li key={extra.id} className="flex flex-wrap items-center gap-2">
-              <span>{phoneForDisplay(extra.phone_number)}</span>
-              {textoDoTipoDoTelefone(extra.type, t) && (
-                <span className="text-xs text-muted-foreground">
-                  {textoDoTipoDoTelefone(extra.type, t)}
-                </span>
-              )}
-              {textoDoWhatsappDoTelefone(extra.whatsapp, t) && (
-                <span className="text-xs text-muted-foreground">
-                  {textoDoWhatsappDoTelefone(extra.whatsapp, t)}
-                </span>
-              )}
-              {extra.label && <span className="text-xs text-muted-foreground">{extra.label}</span>}
-              {extra.origin === "fusao" && (
-                <span className="text-xs text-muted-foreground">{t("Veio da junção de fichas")}</span>
-              )}
-              {podeEditar && edicao?.modo !== "extra" && (
-                <>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => abrirEdicaoDoExtra(extra)} disabled={ocupado}>
-                    {t("Editar")}
-                  </Button>
-                  <Button type="button" size="sm" variant="outline" onClick={() => tornarPrincipalDoExtra(extra.id)} disabled={ocupado}>
-                    {t("Tornar principal")}
-                  </Button>
-                  <Button type="button" size="sm" variant="ghost" onClick={() => remover(extra.id)} disabled={ocupado}>
-                    {t("Remover")}
-                  </Button>
-                </>
-              )}
-              {edicao?.modo === "extra" && edicao.id === extra.id && formulario("extra")}
-            </li>
-          ))}
-        </ul>
-        {!contato.phone_number && !temExtra && <span>—</span>}
-
-        {podeEditar && edicao?.modo !== "adicionar" && (
-          <Button type="button" size="sm" variant="outline" className="mt-2" onClick={abrirAdicionar} disabled={ocupado}>
+    <CartaoDoKit
+      titulo={t("Telefones")}
+      data-testid="telefones-da-ficha"
+      acao={
+        podeEditar ? (
+          <Button type="button" variant="outline" size="sm" onClick={abrirAdicionar} disabled={ocupado}>
+            <Plus size={16} weight="bold" aria-hidden />
             {t("Adicionar telefone")}
           </Button>
-        )}
-        {edicao?.modo === "adicionar" && formulario("adicionar")}
+        ) : null
+      }
+    >
+      {!contato.phone_number && !temExtra ? (
+        <p className="text-sm text-text-subtle">—</p>
+      ) : (
+        <ListaDoKit>
+          {contato.phone_number && (
+            <ItemDaLista
+              icone="phone"
+              titulo={
+                <>
+                  <span>{phoneForDisplay(contato.phone_number)}</span>
+                  <Badge variant="info">{t("Principal")}</Badge>
+                </>
+              }
+              sub={detalhes({
+                tipo: contato.phone_type,
+                // #4242, item 2: o rótulo que veio do extra promovido.
+                rotulo: contato.phone_label,
+                whatsapp: contato.phone_whatsapp,
+              })}
+              direita={
+                podeEditar ? (
+                  <AcoesDoTelefone>
+                    <DropdownMenuItem
+                      className="min-h-11 lg:min-h-0"
+                      disabled={ocupado}
+                      onSelect={abrirEdicaoDoPrincipal}
+                    >
+                      <PencilSimple size={16} weight="bold" aria-hidden />
+                      {t("Editar")}
+                    </DropdownMenuItem>
+                    {temExtra && (
+                      <DropdownMenuItem disabled className="flex-col items-start gap-0.5">
+                        <span className="flex items-center gap-2">
+                          <Trash size={16} weight="bold" aria-hidden />
+                          {t("Remover")}
+                        </span>
+                        <span className="text-xs text-text-subtle">
+                          {t("Torne outro número principal antes de remover este.")}
+                        </span>
+                      </DropdownMenuItem>
+                    )}
+                  </AcoesDoTelefone>
+                ) : null
+              }
+            />
+          )}
+          {extras.map((extra) => (
+            <ItemDaLista
+              key={extra.id}
+              icone="phone"
+              titulo={<span>{phoneForDisplay(extra.phone_number)}</span>}
+              sub={detalhes({
+                tipo: extra.type,
+                rotulo: extra.label,
+                whatsapp: extra.whatsapp,
+                daFusao: extra.origin === "fusao",
+              })}
+              direita={
+                podeEditar ? (
+                  <AcoesDoTelefone>
+                    <DropdownMenuItem
+                      className="min-h-11 lg:min-h-0"
+                      disabled={ocupado}
+                      onSelect={() => abrirEdicaoDoExtra(extra)}
+                    >
+                      <PencilSimple size={16} weight="bold" aria-hidden />
+                      {t("Editar")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="min-h-11 lg:min-h-0"
+                      disabled={ocupado}
+                      onSelect={() => void tornarPrincipalDoExtra(extra.id)}
+                    >
+                      <Check size={16} weight="bold" aria-hidden />
+                      {t("Tornar principal")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      className="min-h-11 text-error-fg focus:text-error-fg lg:min-h-0"
+                      disabled={ocupado}
+                      onSelect={() => void remover(extra.id)}
+                    >
+                      <Trash size={16} weight="bold" aria-hidden />
+                      {t("Remover")}
+                    </DropdownMenuItem>
+                  </AcoesDoTelefone>
+                ) : null
+              }
+            />
+          ))}
+        </ListaDoKit>
+      )}
 
-        {erro && (
-          <p role="alert" className="mt-2 text-sm text-destructive">
-            {erro}
-          </p>
-        )}
-      </dd>
-    </div>
+      {erro && edicao === null && (
+        <p role="alert" className="text-sm text-error-fg">
+          {erro}
+        </p>
+      )}
+
+      {/* Adicionar e editar num modal pequeno sobre a ficha (protótipo `ct-telefone`). */}
+      <Dialog open={edicao !== null} onOpenChange={(aberto) => !aberto && fecharEdicao()}>
+        <DialogContent className="sm:max-w-[520px]">
+          <DialogHeader>
+            <DialogTitle>{tituloDoModal}</DialogTitle>
+          </DialogHeader>
+          <form
+            className="grid gap-4"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void salvar();
+            }}
+          >
+            {edicao?.modo === "adicionar" && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="telefone-novo-numero">{t("Número")}</Label>
+                <Input
+                  id="telefone-novo-numero"
+                  type="tel"
+                  autoComplete="tel"
+                  value={rascunho.numero}
+                  onChange={(e) => setRascunho({ ...rascunho, numero: e.target.value })}
+                />
+                <p className="text-xs text-text-subtle">{t("Digite o número do telefone.")}</p>
+              </div>
+            )}
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="telefone-tipo">{t("Tipo")}</Label>
+                <SeletorDeTipo
+                  id="telefone-tipo"
+                  valor={rascunho.tipo}
+                  onChange={(tipo) => setRascunho({ ...rascunho, tipo })}
+                />
+              </div>
+              <div className="grid gap-1.5">
+                <Label htmlFor="telefone-whatsapp">{t("WhatsApp")}</Label>
+                <SeletorDeWhatsapp
+                  id="telefone-whatsapp"
+                  valor={rascunho.whatsapp}
+                  onChange={(whatsapp) => setRascunho({ ...rascunho, whatsapp })}
+                />
+              </div>
+            </div>
+            {comRotulo && (
+              <div className="grid gap-1.5">
+                <Label htmlFor="telefone-rotulo">{t("Rótulo (opcional)")}</Label>
+                <Input
+                  id="telefone-rotulo"
+                  maxLength={60}
+                  value={rascunho.rotulo}
+                  onChange={(e) => setRascunho({ ...rascunho, rotulo: e.target.value })}
+                />
+              </div>
+            )}
+            {erro && (
+              <p role="alert" className="text-sm text-error-fg">
+                {erro}
+              </p>
+            )}
+            <DialogFooter>
+              <Button type="button" variant="ghost" onClick={fecharEdicao} disabled={ocupado}>
+                {t("Cancelar")}
+              </Button>
+              <Button type="submit" disabled={ocupado}>
+                {t("Salvar")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </CartaoDoKit>
+  );
+}
+
+/** O "⋯" de cada telefone (`K.more` "Ações do telefone"). */
+function AcoesDoTelefone({ children }: { children: React.ReactNode }) {
+  const t = useT();
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon"
+          aria-label={t("Ações do telefone")}
+          className="shrink-0 lg:size-8"
+        >
+          <IconeDoMenu nome="more" className="text-text-muted" />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end">{children}</DropdownMenuContent>
+    </DropdownMenu>
   );
 }

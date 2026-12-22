@@ -12,7 +12,7 @@
  *     `linksParaExibir`.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
@@ -86,9 +86,13 @@ function abrirFicha(customFields: Record<string, unknown>) {
   expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Joana");
 }
 
-/** A linha "Links" da `<dl>` — `null` quando ela não aparece. */
+/**
+ * A linha "Links" da Visão geral — `null` quando ela não aparece. (Fidelidade,
+ * 22/12/2026: o Diagnóstico e o cartão "Links" também mostram os links; esta
+ * prova é a da Visão geral.)
+ */
 function linhaDeLinks(): HTMLElement | null {
-  const dt = screen.queryByText("Links", { selector: "dt" });
+  const dt = within(screen.getByTestId("visao-geral")).queryByText("Links", { selector: "dt" });
   return dt ? (dt.parentElement as HTMLElement) : null;
 }
 
@@ -98,7 +102,7 @@ describe("a ficha do contato mostra os links", () => {
 
     const linha = linhaDeLinks();
     expect(linha).not.toBeNull();
-    const site = screen.getByRole("link", { name: "Abrir Site" });
+    const site = within(screen.getByTestId("visao-geral")).getByRole("link", { name: "Abrir Site" });
     expect(site).toHaveAttribute("href", "https://exemplo.com.br/");
     expect(site).toHaveAttribute("target", "_blank");
     expect(site).toHaveAttribute("rel", "noopener noreferrer");

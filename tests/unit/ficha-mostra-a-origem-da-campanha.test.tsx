@@ -8,6 +8,9 @@
  * `source_metadata: {}` e não olha a origem. Este arquivo renderiza a ficha com
  * os dois caminhos de entrada que gravam campanha (link do site e clique em
  * anúncio) e com o contato que não veio de campanha nenhuma.
+ *
+ * Fidelidade (22/12/2026): a linha "Origem" virou "Veio por", dentro do cartão
+ * "Origem" do protótipo. A régua é a mesma.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
@@ -113,7 +116,7 @@ describe("a ficha do contato mostra a origem da campanha", () => {
       utm_term: "exemplo",
       google_customer_id: "1234567890",
     }, "google_ads");
-    expect(valorDe("Origem")).toBe("google_ads");
+    expect(valorDe("Veio por")).toBe("google_ads");
     expect(valorDe("Campanha")).toBe("Campanha de pesquisa (301)");
     expect(valorDe("Grupo de anúncios")).toBe("502");
     expect(valorDe("Anúncio")).toBe("Anúncio A (704)");
@@ -135,7 +138,7 @@ describe("a ficha do contato mostra a origem da campanha", () => {
       "site",
     );
 
-    expect(valorDe("Origem")).toBe("instagram");
+    expect(valorDe("Veio por")).toBe("instagram");
     expect(valorDe("Campanha")).toBe("black-friday");
     expect(valorDe("Conjunto")).toBe("publico-quente");
     expect(valorDe("Anúncio")).toBe("video-01");
@@ -153,7 +156,7 @@ describe("a ficha do contato mostra a origem da campanha", () => {
   it("contato que não veio de campanha: a coluna `source`, e nenhum nível vazio", () => {
     abrirFicha({});
 
-    expect(valorDe("Origem")).toBe("whatsapp");
+    expect(valorDe("Veio por")).toBe("whatsapp");
     for (const nivel of ["Campanha", "Conjunto", "Anúncio", "Posicionamento"]) {
       expect(valorDe(nivel), nivel).toBeNull();
     }

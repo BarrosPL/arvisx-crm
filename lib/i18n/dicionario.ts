@@ -26619,6 +26619,13 @@ export const DICIONARIO: Traducoes = {
   "para tirar do arquivo.": { es: "para sacarlo del archivo." },
   "telefone": { es: "teléfono" },
   "conta de WhatsApp": { es: "cuenta de WhatsApp" },
+  // Ficha do contato (fidelidade, frente funil-contatos-ficha, 22/12/2026)
+  "cliente desde": { es: "cliente desde" },
+  "Como criar campos do contato": { es: "Cómo crear campos del contacto" },
+  "Veio por": { es: "Llegó por" },
+  "Salvo como": { es: "Guardado como" },
+  "Nenhuma compra ainda.": { es: "Ninguna compra todavía." },
+  "Ações do telefone": { es: "Acciones del teléfono" },
 };
 
 /**
