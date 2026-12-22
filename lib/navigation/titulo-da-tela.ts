@@ -25,7 +25,7 @@ function casa(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
 
-export function tituloDaTela(pathname: string): string | null {
+export function tituloDaTela(pathname: string): { label: string } | null {
   const doMenu: [string, string][] = MENU_LATERAL.flatMap((g) => g.items.map((i) => [i.href, i.label] as [string, string]));
   const doCatalogo: [string, string][] = NAV_CATALOG.map((d) => [d.href.split("?")[0]!, d.label]);
   // O item mais específico vence entre as três fontes; em empate, o protótipo.
@@ -34,5 +34,5 @@ export function tituloDaTela(pathname: string): string | null {
   for (const par of candidatos) {
     if (casa(pathname, par[0]) && (!melhor || par[0].length > melhor[0].length)) melhor = par;
   }
-  return melhor ? melhor[1] : null;
+  return melhor ? { label: melhor[1] } : null;
 }

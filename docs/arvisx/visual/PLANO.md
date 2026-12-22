@@ -64,6 +64,7 @@ Menu lateral, barra do celular, "Mais", Configurações e `components/ui` seguem
 | Configurações listava as telas de toda área | Você, Empresa e Acesso por sistemas (protótipo). Equipe, LGPD, Ouvidoria, Extensões, Automações e Setores moram no menu; as telas que o protótipo põe no "Configurar" da área ficam também em "Outras configurações", no fim do índice, até cada frente encaixar o `BotaoConfigurarDaArea` |
 | Busca do índice de Configurações | Filtra os itens pelo nome, na própria tela |
 | Bolinha de pendência em grupo fechado | Não entrou: pediria uma consulta a mais por grupo |
+| Borda de controle (botão secundário, campo) em `--c-line-strong`, 1,6:1 | Fica em `border-control` (3:1, WCAG 1.4.11, cerca `contraste-dos-tokens-de-base`): a borda do protótipo some para quem tem vista cansada |
 | Respiro do conteúdo 24px (`p-6` do `<main>`) | Igual ao `.page`: 16px no celular, 32/40px de 1024px para cima (`respiro-da-pagina`); Inbox, editor de canvas e Meta Ads saem com `tela-cheia` |
 | Celular abaixo de 768px (`md`) | Celular abaixo de 1024px (`lg`), o corte do protótipo: menu lateral só de 1024px para cima; abaixo, cabeçalho e barra de abas |
 | Cabeçalho do celular com hambúrguer, organização, busca, sino, idioma, tema e conta | `.mhead` do protótipo: título da tela, busca e orbe do Vix. A organização ("Trocar de empresa"), os avisos, o idioma, o tema, o Admin da plataforma e o Sair estão na tela "Mais"; o título vem do `<h1>` da tela, que sai da vista no celular como o `.page__head` |
@@ -2369,3 +2370,43 @@ Branch `fidelidade/operacao`. Fotos do app com o banco completo: run 50885360053
 | `/app/ads/meta`, `/app/integracao-dados`, `/app/extensions`, `/app/comandas`, `/app/honorarios`, `/app/operacao` | não começados |
 
 Celular: aguarda protótipo mobile.
+## Progresso da fidelidade — 21/12 (casca)
+
+Fotos do app pelo CI `fotos-visual` (banco neutro do infra-fotos), comparadas com o protótipo na paleta "Cinza claro".
+
+| Tela (app ↔ protótipo) | Estado |
+| --- | --- |
+| Menu lateral (todas as telas, 1440) ↔ `nav` do protótipo | IGUAL — run 50892589682: grupos, ordem, nomes, ícones de 24px, busca, sino, recolher, "Perguntar ao Vix", cartão da conta. Itens a mais vêm do dado (módulos ligados) |
+| `/app/settings` ↔ `#/configuracoes` | IGUAL — run 50892589682: título, respiro, busca que filtra, grade de 3 colunas (Você, Empresa, Acesso por sistemas). "Outras configurações" é desvio registrado |
+| Moldura das subtelas `/app/settings/*` ↔ `#/configuracoes/<seção>` | IGUAL — run 50892589682: cabeçalho, "Todas as configurações", menu das seções com a atual marcada |
+| `/app/settings/profile` ↔ `#/configuracoes/perfil` | em andamento: a moldura está igual; o conteúdo ainda é o do app. Falta a foto com "Trocar foto" (envio de arquivo), Nome e E-mail lado a lado, WhatsApp pessoal para avisos, Assinatura nas mensagens, Status de atendimento, Aparência e o rodapé Descartar / Salvar alterações |
+| `/app/settings/tenant`, `billing`, `notifications`, `atendimento` | em andamento: moldura igual (run 50892589682); conteúdo de cada uma não conferido item a item |
+| `/app/crm` (NavHub `estilo="grade"`) ↔ `#/crm` | em andamento: a peça está pronta na casca; a página ainda passa as seções antigas (troca é da frente analise-admin) |
+| Respiro da página (`respiro-da-pagina` / `tela-cheia`) ↔ `.page` | IGUAL — run 50892589682 (32/40px de 1024px para cima) |
+| Peças de área: `BotaoConfigurarDaArea`, `AbasDaArea`, `lib/navigation/areas.ts` ↔ `reorg.js` | prontas e testadas; o encaixe em cada tela é das frentes donas |
+| `components/ui` (botão, menu suspenso, campo, área de texto, cartão) ↔ `ds.css` | em andamento: botão, menu suspenso, campo, área de texto e cartão ajustados; chips, abas internas, selos, tabelas e modal não começados |
+| celular | aguarda protótipo mobile (o corte em 1024px, o cabeçalho `.mhead` e a tela "Mais" ficam no branch como estão) |
+
+
+## Progresso da fidelidade — 22/12 (casca)
+
+Fotos do app: run 51047567108 (`fotos-visual`), comparadas com o protótipo na paleta "Cinza claro".
+
+| Item | Estado |
+| --- | --- |
+| Testes da casca (`dialog-base-roda-e-tem-teto`, `branding-contraste`, `branding-regua-do-produto`) | verdes. O do diálogo só falhava no Windows (globals.css com CRLF na árvore). Os de marca falhavam porque o `::selection` tinha virado `ouro-fundo`: volta para a rampa do accent (mesmo verde), que é o par que a marca do cliente recalcula |
+| i18n `t(rotulo)` em `AbasDaArea` | já resolvido na casca (`t(daArea.rotulo)`, d88eed5ba2); o ia-vix acusava porque mesclou uma casca anterior: basta `git merge origin/fidelidade/casca` lá |
+| `Contadores` (`.stat`) | 22/28px, rótulo e nota 12px/1.5: ~102px com nota, como o protótipo |
+| `AbasDaArea` | aceita `contadores` (por `href`) e mostra o número como o `.chip__count` ("Fila 42") |
+| `ItemDaGrade` (`.kitem`) | título 650 16px/1.25; subtítulo e meta 13px. IGUAL em `/app/campaigns` (run 51047567108) no que é da peça |
+| Abas internas (`components/ui/tabs.tsx`, `.tabs__tab`) | 44px em qualquer tela, 600 14px, `ink-3` fora da vez, fio verde de 2px a 12px das bordas. Foto: `/app/team`, `/app/ai/proposals` |
+| Tabela (`.table`) | th 600 12px sem quebra, td 14px, selecionada em `ouro-fundo`. Foto: `/app/team` |
+| Modal (`.modal`) | até 520px, 20px de respiro, sem borda, título 650 18px na fonte de título, descrição em `text-muted` |
+| Chip (`.chip__count`) | número em mono 600 11px, 3px 6px |
+| Aviso (`.notice`) e fundos de status | `--color-{success,warning,error,info}-bg` opacos = `--c-*-soft` da b-cinza-verde (claro e escuro); corpo do aviso 13px. Foto: faixa "Sem SMTP configurado" em `/admin/dashboard` |
+| `CabecalhoDaPagina` | subtítulo 16px de 1024px para cima (`.page__sub`) |
+| Configurações | `/app/settings` segue IGUAL (os itens espaçados na coluna "Você" também estão assim no protótipo) |
+
+Observado nas fotos e fora da casca: `/app/campaigns`, `/app/team` e `/app/ai/proposals` somam 24px de respiro próprio por cima do da casca (título em x=300 em vez de 276): é a página que ainda tem `p-6`.
+
+Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WCAG 1.4.11) em vez do `line-strong` do protótipo.
