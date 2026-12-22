@@ -1220,6 +1220,7 @@ export function GradeDaAgenda({
   fechamentos = [],
   onAbrirAgendamento,
   interacao,
+  diasDeAtendimento,
   className,
 }: {
   visao: VisaoDaAgenda;
@@ -1252,9 +1253,24 @@ export function GradeDaAgenda({
   onAbrirAgendamento?: (id: string) => void;
   /** Ausente = grade só de leitura, como a vitrine a monta. Ver `InteracaoDaGrade`. */
   interacao?: InteracaoDaGrade;
+  /**
+   * Os dias da semana (0 = domingo) em que a empresa atende. A semana mostra só
+   * eles, como o protótipo (seg–sex). Nada some: o dia de hoje e todo dia com
+   * compromisso aparecem mesmo fora da lista. Ausente = os sete dias.
+   */
+  diasDeAtendimento?: number[];
   className?: string;
 }) {
-  const dias = visao === "dia" ? [ancora] : diasDaSemanaDe(ancora);
+  const dias =
+    visao === "dia"
+      ? [ancora]
+      : diasDaSemanaDe(ancora).filter(
+          (d) =>
+            !diasDeAtendimento ||
+            diasDeAtendimento.includes(d.getDay()) ||
+            chaveDoDia(d) === chaveDoDiaDoInstante(agora, fuso) ||
+            agendamentos.some((a) => chaveDoDiaDoInstante(new Date(a.comeca), fuso) === chaveDoDia(d)),
+        );
   const t = useT();
 
   const gradeRef = React.useRef<HTMLDivElement>(null);

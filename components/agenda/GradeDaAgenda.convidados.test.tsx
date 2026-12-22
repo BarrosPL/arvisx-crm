@@ -35,7 +35,9 @@ function agendamento(over: Partial<Agendamento> = {}): Agendamento {
     titulo: "Reunião estratégica",
     responsavelId: CAIO,
     comeca: "2026-09-16T13:00:00-03:00",
-    termina: "2026-09-16T14:00:00-03:00",
+    // 75 min: o menor card que leva a terceira linha desde a hora de 56px
+    // (fidelidade 22/12, `duracao >= 75` em GradeDaAgenda).
+    termina: "2026-09-16T14:15:00-03:00",
     origem: "ui",
     situacao: "confirmed",
     ...over,

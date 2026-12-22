@@ -93,6 +93,7 @@ export function PainelDeMarcacao({
   onConfirmar,
   onVerNaAgenda,
   empilhado = false,
+  avisaOCliente = false,
   className,
 }: {
   ancora: Date;
@@ -259,6 +260,12 @@ export function PainelDeMarcacao({
    * 980px e não cabem ali; empilhado, o painel é o mesmo de abaixo de `lg`.
    */
   empilhado?: boolean;
+  /**
+   * O tipo avisa o cliente (lembrete ligado e cliente vinculado). Só então o
+   * botão diz "Marcar e avisar", como o protótipo; senão segue "Confirmar".
+   * Quem pediu para não receber mensagens também volta a "Confirmar".
+   */
+  avisaOCliente?: boolean;
   className?: string;
 }) {
   const localeDaData = useLocaleDeData();
@@ -1243,7 +1250,9 @@ export function PainelDeMarcacao({
                   }
                 }}
               >
-                {t("Confirmar")}
+                {avisaOCliente && !(quemSeraAtendido && !quemSeraAtendido.aceitaMensagem)
+                  ? t("Marcar e avisar")
+                  : t("Confirmar")}
               </Button>
             </div>
           </div>

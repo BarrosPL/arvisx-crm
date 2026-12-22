@@ -29,7 +29,9 @@ function agendamento(over: Partial<Agendamento> = {}): Agendamento {
     titulo: "Reunião estratégica",
     responsavelId: CAIO,
     comeca: "2026-09-16T13:00:00-03:00",
-    termina: "2026-09-16T14:00:00-03:00",
+    // 75 min: o menor card que leva a terceira linha desde a hora de 56px
+    // (fidelidade 22/12, `duracao >= 75` em GradeDaAgenda).
+    termina: "2026-09-16T14:15:00-03:00",
     origem: "ui",
     situacao: "confirmed",
     ...over,
@@ -50,7 +52,7 @@ function grade(lista: Agendamento[]) {
 }
 
 describe("responsáveis adicionais no card da grade", () => {
-  it("card de 60 min com adicional mostra a linha com o nome", () => {
+  it("card de 75 min com adicional mostra a linha com o nome", () => {
     grade([agendamento({ responsaveis: [ANA] })]);
 
     const linha = screen.getByTestId("responsaveis-do-compromisso-a1");
@@ -86,7 +88,7 @@ describe("responsáveis adicionais no card da grade", () => {
     expect(card.getAttribute("aria-label")).toContain("Ana");
   });
 
-  it("adicional + convidado em 60 min: aparece só a de quem conduz", () => {
+  it("adicional + convidado em 75 min: aparece só a de quem conduz", () => {
     grade([
       agendamento({
         responsaveis: [ANA],

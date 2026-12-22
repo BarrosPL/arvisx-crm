@@ -26,7 +26,8 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { DotsThree, Plus } from "@/lib/ui/icons";
+import { Bell, DotsThree, Plus } from "@/lib/ui/icons";
+import { degrausDoLembrete, listaDeAntecedencias } from "@/lib/agenda/resumo-do-lembrete";
 import { LOCAIS_DE_ATENDIMENTO } from "@/lib/agenda/locais";
 import { CAMPO_EXIGIDO_PELO_LOCAL, type LocalDeAgendamento } from "@/lib/agenda/tipos";
 import {
@@ -1272,6 +1273,77 @@ export function TiposDeAgendamentoClient({
         ))}
       </ul>
       </div>
+      {/*
+        CARTÃO "LEMBRETES" (fidelidade 22/12). O protótipo tem um cartão só com a
+        lista de lembretes; no app o lembrete é POR TIPO (cada tipo tem os seus
+        degraus e textos), e continua sendo editado no Editar do tipo. Este
+        cartão só LÊ o que está gravado e leva ao Editar daquele tipo —
+        registrado em "Desvios da rodada de fidelidade" no PLANO.md.
+      */}
+      {!erroDeLeitura && tiposIniciais.length > 0 ? (
+        <section
+          data-testid="cartao-lembretes"
+          className="rounded-md border border-border bg-surface p-5"
+        >
+          <h3 className="font-display text-base font-[650]">{t("Lembretes")}</h3>
+          <p className="mt-1 text-[13px] text-text-muted">
+            {t("Avisar o cliente antes do compromisso, pelo WhatsApp")}
+          </p>
+          <ul className="mt-3 flex flex-col divide-y divide-border">
+            {tiposIniciais.map((tipo) => {
+              const degraus = degrausDoLembrete(tipo);
+              const textoProprio =
+                Boolean(tipo.reminder_body) || Object.keys(tipo.reminder_bodies ?? {}).length > 0;
+              return (
+                <li
+                  key={tipo.id}
+                  data-testid={`resumo-lembrete-${tipo.id}`}
+                  className="flex items-center gap-3 py-3"
+                >
+                  <span
+                    aria-hidden
+                    className="inline-flex size-10 shrink-0 items-center justify-center rounded-md bg-muted text-text-muted"
+                  >
+                    <Bell size={18} />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-semibold text-text">
+                      {tipo.name} ·{" "}
+                      {degraus.length > 0
+                        ? `${listaDeAntecedencias(degraus, t)} ${t("antes")}`
+                        : t("sem lembrete")}
+                    </p>
+                    {degraus.length > 0 ? (
+                      <p className="text-[13px] text-text-muted">
+                        {textoProprio ? t("texto próprio") : t("texto padrão")}
+                        {tipo.reminder_meta_template_id ? ` · ${t("modelo aprovado fora das 24 h")}` : null}
+                      </p>
+                    ) : null}
+                  </div>
+                  {podeEditar ? (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      data-testid={`resumo-lembrete-editar-${tipo.id}`}
+                      onClick={() => {
+                        // O Editar abre na linha do tipo, lá em cima: leva a tela até ele.
+                        setEditandoId(tipo.id);
+                        requestAnimationFrame(() =>
+                          document
+                            .querySelector(`[data-testid="tipo-${tipo.id}"]`)
+                            ?.scrollIntoView({ block: "start", behavior: "smooth" }),
+                        );
+                      }}
+                    >
+                      {degraus.length > 0 ? t("Editar") : t("Ligar lembrete")}
+                    </Button>
+                  ) : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
       {podeConfigurarGoogle && <details className="rounded-lg border border-border bg-surface p-4"><summary className="cursor-pointer font-semibold">{t("Contas e calendários Google")}</summary><div className="mt-4"><AgendasConectadas /></div></details>}
       {podeConfigurarGoogle && outlook && <details className="rounded-lg border border-border bg-surface p-4"><summary className="cursor-pointer font-semibold">{t("Contas e calendários do Outlook")}</summary><div className="mt-4"><AgendasDoOutlook configurado={outlook.configurado} /></div></details>}
       <details className="rounded-lg border border-border bg-surface p-4"><summary className="cursor-pointer font-semibold">{t("Regras gerais da agenda")}</summary><div className="mt-4 space-y-4">

@@ -1,4 +1,6 @@
 import { tituloDaAgenda } from "@/lib/agenda/apresentacao";
+import { diasDeAtendimentoDasJornadas } from "@/lib/agenda/dias-de-atendimento";
+import { degrausDoLembrete } from "@/lib/agenda/resumo-do-lembrete";
 import { traduzir } from "@/lib/i18n/dicionario";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -146,11 +148,11 @@ export async function montarAgenda(modo: "agenda" | "historico") {
   // organizações via seis tipos onde há três — e clicar no da outra org dava
   // "Tipo de agendamento não encontrado", porque a rota que marca ESCAPA a org
   // certa e não achava o tipo que esta tela ofereceu.
-  const [{ data: tipos }, { data: linhas }, { data: apresentacao }, { data: funis }, { data: habilitadosPorTipo }] = await Promise.all([
+  const [{ data: tipos }, { data: linhas }, { data: apresentacao }, { data: funis }, { data: habilitadosPorTipo }, { data: jornadas }] = await Promise.all([
     supabase
       .from("calendar_event_types")
       .select(
-        "id, name, duration_minutes, location_kind, location_details, is_active, default_owner_user_id, service_enabled, booking_mode",
+        "id, name, duration_minutes, location_kind, location_details, is_active, default_owner_user_id, service_enabled, booking_mode, reminder_enabled, reminder_minutes_before, reminder_extra_offsets_minutes",
       )
       .eq("organization_id", activeOrg.orgId)
       // Tipo que veio de sistema externo (9392) não se marca pela grade local.
@@ -194,6 +196,14 @@ export async function montarAgenda(modo: "agenda" | "historico") {
     supabase
       .from("calendar_service_professionals")
       .select("event_type_id, user_id")
+      .eq("organization_id", activeOrg.orgId),
+    // OS DIAS EM QUE A EMPRESA ATENDE (fidelidade 22/12): a semana da grade mostra
+    // só eles, como o protótipo. São os dias das jornadas da equipe
+    // (`attendant_availability.schedule.windows[].dow`); sem nenhuma janela
+    // configurada, seg–sex (`diasDeAtendimentoDasJornadas`).
+    supabase
+      .from("attendant_availability")
+      .select("schedule")
       .eq("organization_id", activeOrg.orgId),
   ]);
 
@@ -391,6 +401,7 @@ export async function montarAgenda(modo: "agenda" | "historico") {
       // e no campo dela, em qualquer aparelho. Saneada logo acima.
       escolhaDaCamada={escolhaDaCamada}
       googleConfigurado={googleConfigurado}
+      diasDeAtendimento={diasDeAtendimentoDasJornadas((jornadas ?? []).map((j) => j.schedule))}
       listaDeEsperaLigada={listaDeEsperaLigada}
       modo={modo}
       outlook={{
@@ -431,6 +442,9 @@ export async function montarAgenda(modo: "agenda" | "historico") {
         // "Presencial · Sala 2" numa tela real.
         localKind: t.location_kind ?? null,
         localDetalhes: t.location_details ?? null,
+        // Os degraus do lembrete AO CLIENTE (vazio = desligado). O "Marcar
+        // horário" só diz "Marcar e avisar" quando este tipo avisa de verdade.
+        lembreteMin: degrausDoLembrete(t),
       }))}
       agendamentosIniciais={(
         (linhas ?? []).map((a) => ({

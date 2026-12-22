@@ -71,6 +71,7 @@ export function AgendaInterativa({
   tipo,
   onEscolherTipo,
   escolhaDeTipoFora = false,
+  diasDeAtendimento,
   onMarcarEm,
   onAbrirAgendamento,
   donoId,
@@ -137,6 +138,8 @@ export function AgendaInterativa({
    * Agenda, fidelidade 22/12: o protótipo não tem barra acima da grade).
    */
   escolhaDeTipoFora?: boolean;
+  /** Repassado à grade: a semana mostra só os dias em que a empresa atende. */
+  diasDeAtendimento?: number[];
   /**
    * O clique num bloco livre da grade. OPCIONAL de propósito: quem só lê não
    * recebe esta prop, e a AUSÊNCIA dela é o que desmonta a interação inteira
@@ -737,6 +740,7 @@ export function AgendaInterativa({
         agendamentos={desenhados}
         fechamentos={fechamentos}
         onAbrirAgendamento={onAbrirAgendamento}
+        diasDeAtendimento={diasDeAtendimento}
         className="min-h-0 flex-1"
         interacao={
           tipo && onMarcarEm

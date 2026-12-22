@@ -48,7 +48,8 @@ import { resolverResponsavelDoPainel } from "@/lib/agenda/responsavel-do-painel"
 import { useVinculoDaMarcacao } from "@/lib/agenda/vinculo-da-marcacao";
 import { Button } from "@/components/ui/button";
 import { PainelDeMarcacao } from "@/components/agenda/PainelDeMarcacao";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { listaDeAntecedencias } from "@/lib/agenda/resumo-do-lembrete";
 import { useAgendamentos } from "@/hooks/agenda/useAgendamentos";
 import { useFechamentosDaGrade } from "@/hooks/agenda/useFechamentosDaGrade";
 import { useHorariosLivres } from "@/hooks/agenda/useHorariosLivres";
@@ -117,8 +118,11 @@ export function AgendaClient({
   funisComDatas,
   escolhaDaCamada,
   listaDeEsperaLigada = false,
+  diasDeAtendimento,
   modo = "agenda",
 }: {
+  /** Dias da semana (0 = domingo) em que a empresa atende; a semana mostra só eles. */
+  diasDeAtendimento?: number[];
   /**
    * "historico" é a página própria do Histórico (protótipo #/agenda/historico):
    * a mesma tela, com os mesmos painéis de remarcar e cancelar, mas sem a
@@ -172,6 +176,11 @@ export function AgendaClient({
     servico?: boolean;
     localKind: string | null;
     localDetalhes: string | null;
+    /**
+     * Os degraus do lembrete AO CLIENTE, em minutos, do mais cedo ao mais perto
+     * (`degrausDoLembrete`). Vazio ou ausente = o tipo não avisa o cliente.
+     */
+    lembreteMin?: number[];
   }>;
   /** A semana corrente, resolvida no servidor: `GET /agendamentos` não existe. */
   agendamentosIniciais: Agendamento[];
@@ -403,6 +412,19 @@ export function AgendaClient({
    * PATCH não passa pelo `book`.
    */
   const servicoSemCliente = Boolean(tipo?.servico) && !remarcandoId && !contactId;
+  /**
+   * "MARCAR E AVISAR" SÓ QUANDO AVISA DE VERDADE (fidelidade 22/12). O protótipo
+   * diz "O cliente recebe a confirmação e um lembrete no dia anterior." e o botão
+   * "Marcar e avisar". No app, o que chega ao cliente depois de marcar é o
+   * LEMBRETE do tipo (`reminder_*`), e só quando há cliente vinculado — não há
+   * envio de confirmação ao marcar. Então a frase diz o que o tipo faz, com a
+   * antecedência configurada, e some quando nada sai.
+   */
+  const degrausQueAvisam = !remarcandoId && contactId ? (tipo?.lembreteMin ?? []) : [];
+  const fraseDoAviso =
+    degrausQueAvisam.length > 0
+      ? `${degrausQueAvisam.length > 1 ? t("O cliente recebe lembretes") : t("O cliente recebe um lembrete")} ${listaDeAntecedencias(degrausQueAvisam, t)} ${t("antes do horário.")}`
+      : null;
   const fraseServicoSemCliente = t(
     "Este é um serviço: a reserva precisa de um cliente salvo. Escolha na lista ou crie o contato — um nome digitado e não salvo não conta.",
   );
@@ -1104,6 +1126,9 @@ export function AgendaClient({
             <DialogTitle>
               {remarcandoId ? t("Remarcar agendamento") : t("Marcar horário")}
             </DialogTitle>
+            {fraseDoAviso ? (
+              <DialogDescription data-testid="frase-do-aviso-ao-cliente">{fraseDoAviso}</DialogDescription>
+            ) : null}
           </DialogHeader>
           <div className="flex flex-col gap-4 px-6 pb-6">
           <div className="flex shrink-0 flex-col gap-3 rounded-lg border p-3">
@@ -1336,6 +1361,7 @@ export function AgendaClient({
               <PainelDeMarcacao
                 // Modal de 560px: o painel vai empilhado em todo breakpoint.
                 empilhado
+                avisaOCliente={degrausQueAvisam.length > 0}
                 // O mês que abre é o da organização, como a grade ao lado.
                 ancora={ancoraLocalDoDia(hojeNaOrganizacao)}
                 agora={new Date()}
@@ -1843,6 +1869,7 @@ export function AgendaClient({
             donoId={isolada}
             onEscolherTipo={escolherTipo}
             escolhaDeTipoFora
+            diasDeAtendimento={diasDeAtendimento}
             // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
             // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
             // ela é para quem só lê — uma leitura, sem bloco clicável.

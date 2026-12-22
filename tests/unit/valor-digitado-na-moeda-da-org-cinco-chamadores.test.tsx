@@ -236,6 +236,8 @@ describe("agenda — o preço padrão do serviço é lido na moeda da organizaç
       />,
     );
 
+    // Editar mora no menu "Ações do tipo" (fidelidade 22/12).
+    await usuario.click(await screen.findByRole("button", { name: "Ações do tipo" }));
     await usuario.click(await screen.findByTestId(`editar-${TIPO_ID}`));
     const preco = screen.getByTestId(`editar-preco-${TIPO_ID}`);
     await usuario.clear(preco);
