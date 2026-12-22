@@ -1372,6 +1372,19 @@ async function main(): Promise<void> {
     }
   });
 
+  // ── conexão Meta de conversões FICTÍCIA ── só para a foto de
+  // /app/settings/conversoes mostrar os cartões que dependem de conexão
+  // (identidade da Página/WhatsApp Business e regras por etapa). Sem token
+  // (`access_token_encrypted` nulo) e desligada: nada sai para a Meta.
+  await passo("conexão Meta de conversões (fictícia)", async () => {
+    await q(
+      `insert into ad_platform_connections (organization_id, platform, dataset_id, access_token_encrypted, enabled)
+       values ($1, 'meta_ads', '000000000000000', null, false)
+       on conflict (organization_id, platform) do nothing`,
+      [org],
+    );
+  });
+
   await passo("negócios ganhos no mês", async () => {
     if (!funil || !etapas[4]) throw new Error("sem funil");
     const ganhos: Array<[number, string, number, number]> = [
