@@ -100,7 +100,7 @@ function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
         ))}
       </div>
       {dias.length > 0 ? (
-        <div className="mt-1.5 flex justify-between font-mono text-[11px] font-medium text-text-subtle" aria-hidden>
+        <div className="mt-4 flex justify-between font-mono text-[11px] font-medium text-text-subtle" aria-hidden>
           <span>{dias[0]!.rotulo}</span>
           <span>{dias[dias.length - 1]!.rotulo}</span>
         </div>
@@ -336,7 +336,7 @@ function LinhaComBarra({
   fatia: number;
 }) {
   return (
-    <div className="grid grid-cols-[minmax(90px,30%)_minmax(0,1fr)_auto] items-center gap-2.5 text-sm">
+    <div className="grid grid-cols-[minmax(90px,30%)_minmax(0,1fr)_auto] items-center gap-2.5 text-[13px]">
       <span className="flex min-w-0 items-center gap-2 text-text-muted" data-forma={forma}>
         <span className="truncate">{nome}</span>
       </span>
