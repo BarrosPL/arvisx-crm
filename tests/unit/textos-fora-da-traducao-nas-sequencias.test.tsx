@@ -8,7 +8,7 @@
  *
  * Em espanhol cada um sai traduzido; em português, byte a byte como antes — com UMA exceção (#3104): no cartão, a
  * política de handoff saía como o valor cru do banco (`pause`), em inglês também na tela em português, e agora sai
- * « Pausar » nos dois idiomas. O valor gravado não muda.
+ * por extenso nos dois idiomas (« Pausa se uma pessoa assumir », a frase do protótipo). O valor gravado não muda.
  */
 import { readFileSync } from "node:fs";
 
@@ -103,18 +103,19 @@ describe("o cartão da lista", () => {
     // 2ª passada do visual: a lista virou tabela, e a data mora sob a coluna « Atualizado ».
     expect(tela).toMatch(/Actualizado/);
     expect(tela).not.toMatch(/Atualizado/);
-    expect(tela).toContain("Pausar");
+    // Fidelidade (22/12): a política sai com a frase do protótipo, « Pausa se uma pessoa assumir ».
+    expect(tela).toContain("Se pausa si una persona asume");
     expect(tela).not.toMatch(/\bpause\b/);
     expect(tela).not.toMatch(/Handoff/);
   });
 
-  it("em português: « Atualizado » e « Pausar », sem o valor cru", () => {
+  it("em português: « Atualizado » e « Pausa se uma pessoa assumir », sem o valor cru", () => {
     h.lista = [FLUXO];
     const { container } = render(noIdioma("pt-BR", <FlowsList initialData={[FLUXO]} canWrite />));
     const tela = textoDaTela(container);
     expect(tela).toContain("Handoff");
     expect(tela).toMatch(/Atualizado/);
-    expect(tela).toContain("Pausar");
+    expect(tela).toContain("Pausa se uma pessoa assumir");
     expect(tela).not.toMatch(/\bpause\b/);
   });
 });
@@ -140,7 +141,9 @@ describe("a aba « Fila » da página", () => {
   // layout: o que a tela mostra de fato é conferido na prova pela tela.
   it("passa por t(), e em espanhol vira « Cola »", () => {
     const src = readFileSync("app/app/ai/followups/_components/AbasDosFollowups.tsx", "utf8");
-    expect(src).toMatch(/<TabsTrigger value="fila">\{t\("Fila"\)\}<\/TabsTrigger>/);
+    // Fidelidade (22/12): a aba virou botão no desenho das abas da área (AbasDaArea), com o contador ao lado.
+    expect(src).toMatch(/data-testid="aba-fila"\s*>\s*\{t\("Fila"\)\}/);
+    expect(src).not.toMatch(/>\s*Fila\s*</);
     expect(traduzir("Fila", "es")).toBe("Cola");
   });
 });

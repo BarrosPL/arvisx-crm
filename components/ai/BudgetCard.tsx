@@ -209,8 +209,7 @@ export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: P
 
   return (
     <CartaoDoKit titulo={t("Orçamento mensal de IA")} acao={acoes}>
-      {/* O mês fica no título da barra ("gastos este mês"), como no protótipo. */}
-      <p className="m-0 text-[13px] text-text-muted" title={mesCorrente(tagDoIdioma)}>
+      <p className="m-0 text-[13px] text-text-muted">
         {t("valores em dólar (é a moeda em que o provedor de IA cobra)")}
       </p>
 
@@ -231,7 +230,8 @@ export function BudgetCard({ initialData, isAdmin, botaoNoCabecalho = false }: P
 
       <div className="grid gap-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-2 text-[13px]">
-          <span data-testid="gasto-do-mes">
+          {/* O protótipo diz "gastos este mês"; o nome do mês fica no title da frase. */}
+          <span data-testid="gasto-do-mes" title={`${t("Gasto de")} ${mesCorrente(tagDoIdioma)}`}>
             {fmtCents(consumed)} {t("gastos este mês")}
             {limit > 0 ? (
               <>

@@ -9,7 +9,7 @@
  * E a lista de hubs vem do disco, para um hub novo não escapar do teste.
  */
 import { readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, sep } from "node:path";
 import { cleanup, render } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -70,7 +70,9 @@ describe("todo hub filtra as portas pelas capacidades da empresa", () => {
       .map(String)
       .filter((f) => f.endsWith("page.tsx"))
       .map((f) => join("app/app", f))
-      .filter((f) => /<(NavHub|HubDasConfiguracoes|HubDaIa)\b/.test(readFileSync(f, "utf8")));
+      .filter((f) => /<(NavHub|HubDasConfiguracoes|HubDaIa)\b/.test(readFileSync(f, "utf8")))
+      // `join` usa a barra do sistema: no Windows sai `app\app\...`; as chaves de HUBS usam `/`.
+      .map((f) => f.split(sep).join("/"));
     expect(paginas.sort()).toEqual(Object.keys(HUBS).sort());
   });
 
