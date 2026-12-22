@@ -342,7 +342,7 @@ export function ContactsTable({
                 </Avatar>
                 <Link
                   href={`/app/contacts/${c.id}`}
-                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
+                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center md:whitespace-nowrap"
                 >
                   {displayName(c)}
                 </Link>
@@ -352,7 +352,7 @@ export function ContactsTable({
               {c.email ?? "—"}
             </TableCell>
             <TableCell
-              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:whitespace-nowrap ${recuoSobONome}`}
             >
               {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
             </TableCell>

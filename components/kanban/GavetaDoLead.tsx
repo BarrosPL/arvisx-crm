@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { estaAtrasada, estaEncerrada, type Tarefa } from "@/lib/tarefas/tipos";
 import type { Lead } from "@/lib/types/leads";
 import { CalendarPlus, Warning } from "@/lib/ui/icons";
@@ -168,7 +169,7 @@ export function LinhaDoTelefoneEChance({ lead }: { lead: Lead }) {
       {lead.contact_phone && (
         <a href={`tel:${lead.contact_phone}`} className="inline-flex items-center gap-1 hover:underline">
           <IconeDoMenu nome="phone" pequeno />
-          {lead.contact_phone}
+          {telefoneLegivel(lead.contact_phone)}
         </a>
       )}
       {score && (

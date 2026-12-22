@@ -529,7 +529,7 @@ export function LeadDossier({
     const nomeDoContato = lead.contact_label?.trim() || null;
     return (
       <div
-        className="mx-auto flex w-full max-w-[860px] flex-col gap-6"
+        className="flex w-full max-w-[780px] flex-col gap-6"
         data-variante="pagina"
         data-realtime-status={timeline.realtimeStatus.toLowerCase()}
         data-refetch-divergencias={timeline.seguranca.divergencias}
