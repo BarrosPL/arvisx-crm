@@ -16727,5 +16727,12 @@
   "Para mudar a ordem, arraste a coluna pela alça ou use as setas.": "To change the order, drag the column by the handle or use the arrows.",
   "Agente que atende em": "Agent serving",
   "Agente que atende nesta etapa": "Agent serving this stage",
-  "O critério da etapa vai até {teto} caracteres.": "The stage criteria allows up to {teto} characters."
+  "O critério da etapa vai até {teto} caracteres.": "The stage criteria allows up to {teto} characters.",
+  "cliente desde": "customer since",
+  "Como criar campos do contato": "How to create contact fields",
+  "Veio por": "Came from",
+  "Salvo como": "Saved as",
+  "Ações do telefone": "Phone actions",
+  "Adicionar link": "Add link",
+  "Este tipo já tem um link; salvar troca o endereço.": "This type already has a link; saving replaces the address."
 }

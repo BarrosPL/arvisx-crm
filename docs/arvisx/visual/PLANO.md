@@ -2971,3 +2971,46 @@ Branch `fidelidade/funil-etapas`. Run de fotos conferido: 51086869619 (commit b9
 Desvios confirmados pelo dono em 22/12: "Esconder encerrados" com campo vazio = desligado; "lead" no lugar de "negócio"; editor de vocabulário nasce aberto.
 
 Testes: 17 arquivos, 328 testes verdes (pasta `pipelines` + os 8 de `tests/unit` que tocam a tela); tsc limpo.
+
+## Progresso da fidelidade — 22/12 (funil-contatos-ficha)
+
+Branch `fidelidade/funil-contatos-ficha` (a partir de `fidelidade/funil-contatos`, com a casca e a `funil-contatos-b` mescladas). Tela: ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`). Peças locais em `app/app/contacts/[id]/` (`EtiquetasDaFicha`, `LinksDaFicha`, `UltimasComprasDaFicha`).
+
+| Parte (app ↔ protótipo) | Situação |
+|---|---|
+| Cabeçalho (`.detail-hero`) | "‹ Contatos", avatar de 72px na cor do contato, nome, "cidade — bairro · cliente desde", selos, etiquetas com "×" e "+ Etiqueta"; Conversar, Chamar, Editar, ⋯ |
+| Coluna esquerda | Visão geral (pares do `K.kv`), "O assistente ouviu", Campos personalizados, Roteiros, Linha do tempo |
+| Coluna direita | Carteira, Empresa da prospecção, Pessoa, Origem, Últimas compras, Acessos a sistemas externos, painéis de módulo |
+| Segunda fileira (`.ct-extra`) | Telefones, Links e Diagnóstico à esquerda; Foto do contato e LGPD à direita |
+
+#### Desvios da rodada de fidelidade (frente funil-contatos-ficha, 22/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Faixa "Abrir conversa no Inbox" no topo da ficha, com a última mensagem e o número de sem-ler | Saiu (o protótipo não a tem). O "Conversar" do cabeçalho abre a mesma conversa e leva o número de sem-ler no botão e a última mensagem como dica (`title`). Sem conversa, o "Conversar" inicia uma, como antes |
+| Subtítulo "e-mail • telefone" | "Cidade — Bairro · cliente desde dd/mm/aaaa" (só o que o cadastro tem; "cliente desde" segue a regra "Clientes pela agenda"). E-mail e telefone continuam na Visão geral |
+| "Nome · WhatsApp" sempre na Visão geral | Linha a mais que o protótipo não tem, só quando o nome do WhatsApp difere do nome |
+| Origem, níveis do anúncio, Última atividade, Criado em e Cliente desde na Visão geral | Cartão "Origem" na coluna da direita; a linha "Origem" virou "Veio por". O nome na agenda também aparece ali ("Salvo como …"), como no protótipo |
+| Telefones editáveis dentro da Visão geral (botões na linha e formulário aberto) | Visão geral só resume os números; o cartão "Telefones" tem o ⋯ de cada número (Editar, Tornar principal, Remover — no principal, desabilitado com a dica quando há extra) e "Adicionar telefone", em modal pequeno. "Principal" aparece sempre no número principal |
+| Diagnóstico como formulário aberto | Cartão em leitura (selo "Escrito pela IA", data, pares) com "Editar", que abre o MESMO formulário num modal (o protótipo usa gaveta; a regra é modal). A releitura antes do PATCH continua |
+| Links só dentro do formulário do Diagnóstico | Cartão "Links" do protótipo: um campo por tipo QUE TEM VALOR, "Abrir" (link direto ou menu quando há vários), "Salvar links" e a linha "Adicionar link", que abre um modal pequeno com os 9 tipos (decisão do dono, 22/12). Mesma gravação segura (relê e toca só o link mudado). O formulário do Diagnóstico continua com os links, como a gaveta do protótipo |
+| Etiquetas só pelo "Editar contato" | "×" em cada etiqueta do cabeçalho e "+ Etiqueta" (modal com o mesmo campo do Editar: vocabulário, busca no servidor, cor para gerente). Mesmo PATCH e mesma normalização |
+| Últimas compras: a seção do painel do Inbox, sumia sem compra | Cartão "Últimas compras" do protótipo (troféu, título, "Ganho em · valor", seta para o negócio); sem compra diz "Nenhuma compra ainda.". Os campos escolhidos pela organização vão na linha de baixo |
+| Acessos a sistemas externos dentro do bloco LGPD | Na coluna da direita, depois de Últimas compras (continua só para administrador) |
+| Pessoa antes de Empresa da prospecção | Empresa da prospecção antes de Pessoa (ordem do protótipo) |
+| Etiquetas cinza do protótipo | Continuam com a cor que a organização escolheu (dado real de Configurações › Tags; decisão do dono, 22/12) |
+| Selo "Enviada pela equipe" e rótulo "Foto do contato" ao lado da foto | Linha pequena "Enviada pela equipe" acima dos botões; avatar de 48px na cor do contato |
+| Campos personalizados só em leitura (editáveis pelo "Editar contato") | Editáveis no próprio cartão, como no protótipo (decisão do dono, 22/12), com o mesmo editor, o mesmo portão do padrão e o mesmo PATCH do "Editar contato" (que continua); salvar relê a ficha e toca só as chaves mudadas. O protótipo não desenha botão de salvar: "Salvar" e "Cancelar" aparecem só quando algo mudou. Quem só lê vê a leitura de antes. "Como criar campos do contato" fica dentro do cartão, para administrador |
+| Carteira com ícone, "Escolha o vendedor dono" e botão ao lado | Na ficha, o desenho do protótipo (prop `doKit`, só a ficha usa): frase, "Dono da carteira:" com o dono selecionado no campo e "Salvar carteira" na largura do cartão. O painel do Inbox não mudou. Dono fora da lista de membros continua no campo, com o aviso "Não conta" |
+| Pessoa e Empresa da prospecção com título `font-medium` e botão no cabeçalho | Cartões do kit, como `cardsB2b` do protótipo: frase e ação embaixo ("Ligar a uma pessoa" com ícone de link; "Transformar em empresa" com ícone de prédio). Com pessoa ligada: nome, Trocar, Desvincular, e as empresas com o selo Decisor na linha da empresa |
+| Telefone cru (`+5531955554444`) na ficha | `telefoneLegivel` (`+55 31 95555-4444`), o mesmo formato do protótipo |
+| Rótulo "Documento" do protótipo | Rótulo do país da organização (`CPF` no Brasil), como já era |
+| Links da Visão geral como siglas (IG, Site) | O endereço por extenso (`instagram.com/…`), como o protótipo: prop `porExtenso` de `ListaDeLinks`, só na ficha; o card do funil segue com as siglas; o Diagnóstico (só na ficha) também escreve o endereço |
+| Data do campo personalizado no `<input type="date">` (idioma do navegador: `01/20/2027`) | Na ficha, `CampoDeDataNoIdioma` (prop `dataNoIdioma` do `CustomFieldsEditor`, só a ficha passa): escreve e lê `dd/mm/aaaa` pela etiqueta do idioma da organização (`diaMesAno`/`lerDiaMesAno`); grava o mesmo `AAAA-MM-DD`. Sem o calendário nativo |
+| Botão de salvar dos Campos personalizados (o protótipo não desenha) | "Salvar" e "Cancelar" só quando algo mudou (aceito pelo dono, 22/12) |
+
+Banco das fotos (`scripts/seed-fotos.ts`, commit `fidel(infra-fotos)`): o 1º contato da lista ganha cidade e bairro, nome na agenda, nascimento, origem de anúncio (campanha, conjunto, anúncio, posicionamento), links, diagnóstico, um telefone fixo extra vindo de junção e uma compra ganha.
+
+Comparação foto a foto (1440, claro e escuro), o que ainda difere e por quê:
+- "Chamar" só aparece com telefonia ligada; "Escrito pela IA" e "cliente desde" só com o dado real (o banco das fotos não tem).
+- Fundo da barra lateral termina na altura da tela (~840px) em página longa: é da casca.

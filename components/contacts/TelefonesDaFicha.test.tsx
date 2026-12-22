@@ -156,7 +156,10 @@ describe("TelefonesDaFicha — 'Tornar principal' com rótulo (#4242)", () => {
     render(<TelefonesDaFicha contato={ficha(true)} podeEditar />);
     const user = userEvent.setup();
 
-    await user.click(screen.getByRole("button", { name: "Tornar principal" }));
+    // O "⋯" do extra (o 2º da lista: o principal vem antes).
+    const menus = screen.getAllByRole("button", { name: "Ações do telefone" });
+    await user.click(menus[1]!);
+    await user.click(screen.getByRole("menuitem", { name: "Tornar principal" }));
 
     expect(tornar).toHaveBeenCalledWith("p-casa");
     expect(screen.queryByRole("alert")).toBeNull();

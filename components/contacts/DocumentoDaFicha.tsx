@@ -99,8 +99,8 @@ export function DocumentoDaFicha({
 
   return (
     <div>
-      <dt className="text-xs uppercase text-muted-foreground">{rotulo}</dt>
-      <dd className="mt-1">
+      <dt className="text-xs font-semibold text-text-subtle">{rotulo}</dt>
+      <dd className="mt-0.5 text-sm">
         {!temDocumento ? (
           "—"
         ) : estado === "revelado" && valor ? (
@@ -114,7 +114,15 @@ export function DocumentoDaFicha({
           </span>
         ) : (
           <span className="flex flex-wrap items-center gap-2">
-            <span>{t("Cadastrado")}</span>
+            {/* `T('Cadastrado')` + a máscara do protótipo: o número não vem à tela. */}
+            <span className="inline-flex h-6 items-center rounded-[5px] bg-surface-elevated px-2 text-xs font-semibold text-text-muted">
+              {t("Cadastrado")}
+            </span>
+            {mascararComoCpf && (
+              <span className="font-mono text-[13px]" aria-hidden>
+                ***.***.***-**
+              </span>
+            )}
             {podeVer && estado !== "verificando" && (
               <Button
                 type="button"
@@ -130,22 +138,22 @@ export function DocumentoDaFicha({
         )}
       </dd>
       {temDocumento && estado === "verificando" && (
-        <p role="status" className="mt-0.5 text-xs text-muted-foreground">
+        <p role="status" className="mt-0.5 text-[13px] text-text-subtle">
           {t("Verificando permissão…")}
         </p>
       )}
       {temDocumento && estado === "negado" && (
-        <p role="status" className="mt-0.5 text-xs text-muted-foreground">
+        <p role="status" className="mt-0.5 text-[13px] text-text-subtle">
           {t("Você não tem permissão para ver este documento.")}
         </p>
       )}
       {temDocumento && estado === "indisponivel" && (
-        <p role="status" className="mt-0.5 text-xs text-muted-foreground">
+        <p role="status" className="mt-0.5 text-[13px] text-text-subtle">
           {t("Não foi possível mostrar agora. Tente de novo.")}
         </p>
       )}
       {temDocumento && !podeVer && (
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="mt-0.5 text-[13px] text-text-subtle">
           {t("Só gerente ou administrador vê o número.")}
         </p>
       )}

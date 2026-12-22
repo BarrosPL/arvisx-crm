@@ -28,15 +28,22 @@ export const TELA_DOS_CAMPOS_DO_CONTATO = "/app/settings/tenant/pipelines";
  *
  * Quem decide QUANDO aparece é o diálogo (papel, funil lido, nenhum campo).
  */
-export function ComoCriarCamposDoContato({ nomeDoFunil }: { nomeDoFunil: string }) {
+export function ComoCriarCamposDoContato({
+  nomeDoFunil,
+  embutido = false,
+}: {
+  nomeDoFunil: string;
+  /** Só o texto: quem monta já pôs o título (o cartão da ficha, com "Como criar campos do contato"). */
+  embutido?: boolean;
+}) {
   const t = useT();
   return (
     <div
-      className="space-y-1 rounded-md border border-dashed border-border p-3"
+      className={embutido ? "space-y-1" : "space-y-1 rounded-md border border-dashed border-border p-3"}
       data-testid="como-criar-campos-do-contato"
     >
-      <h3 className="text-sm font-medium">{t("Campos personalizados")}</h3>
-      <p className="text-xs text-muted-foreground">
+      {!embutido && <h3 className="text-sm font-medium">{t("Campos personalizados")}</h3>}
+      <p className={embutido ? "text-[13px] leading-[1.5]" : "text-xs text-muted-foreground"}>
         {t("Você pode criar campos do contato na tela Etapas do funil: no funil")}{" "}
         <strong className="font-medium text-foreground">{nomeDoFunil}</strong>
         {t(

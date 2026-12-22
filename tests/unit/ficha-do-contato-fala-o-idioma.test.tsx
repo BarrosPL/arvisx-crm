@@ -97,13 +97,15 @@ describe("a ficha do contato fala o idioma da tela", () => {
     expect(rotulos()).toContain("Correo");
     expect(rotulos()).toContain("Etiquetas");
     expect(rotulos()).not.toContain("Email");
+    expect(rotulos()).not.toContain("E-mail");
     expect(rotulos()).not.toContain("Tags");
   });
 
-  it("em português: o cartão diz Linha do tempo, e Email e Tags continuam", () => {
+  it("em português: o cartão diz Linha do tempo, e E-mail e Tags continuam", () => {
     abrirFicha("pt-BR");
     expect(screen.getByRole("heading", { level: 2, name: "Linha do tempo" })).toBeInTheDocument();
-    expect(rotulos()).toContain("Email");
+    // Fidelidade (22/12/2026): o rótulo do protótipo é "E-mail".
+    expect(rotulos()).toContain("E-mail");
     expect(rotulos()).toContain("Tags");
   });
 });

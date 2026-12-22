@@ -7,7 +7,7 @@
  * organização que esta aba nem mostra. Mandar só o diagnóstico apagaria o resto
  * em silêncio — e nenhum outro teste veria.
  */
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -44,6 +44,8 @@ function contato(custom_fields: Record<string, unknown>): Contact {
 function pintar(c: Contact, podeEditar = true) {
   getContato.mockResolvedValue({ data: c });
   render(<DiagnosticoDoContato contato={c} podeEditar={podeEditar} usuarioId={USUARIO} />);
+  // Fidelidade: o cartão é leitura; o formulário abre no modal do "Editar".
+  if (podeEditar) fireEvent.click(screen.getByRole("button", { name: "Editar" }));
 }
 
 function corpo(): Record<string, unknown> {
@@ -126,6 +128,17 @@ describe("o selo Escrito pela IA", () => {
   it("não aparece quando quem escreveu foi a equipe", () => {
     pintar(contato({ diag_resumo: "Agenda com buracos.", diag_por: `usuario:${USUARIO}` }));
     expect(screen.queryByText("Escrito pela IA")).toBeNull();
+  });
+
+  it("quem edita também vê o cartão em leitura, e o formulário só abre pelo Editar", () => {
+    getContato.mockResolvedValue({ data: contato({ segmento: "Padaria" }) });
+    render(
+      <DiagnosticoDoContato contato={contato({ segmento: "Padaria" })} podeEditar usuarioId={USUARIO} />,
+    );
+    expect(screen.getByText("Padaria")).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Salvar diagnóstico" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    expect(screen.getByRole("button", { name: "Salvar diagnóstico" })).toBeTruthy();
   });
 
   it("também aparece para quem só lê", () => {

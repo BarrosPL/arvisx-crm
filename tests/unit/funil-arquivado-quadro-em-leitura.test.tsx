@@ -12,6 +12,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import type { Pipeline, Stage } from "@/lib/kanban/types";
+// Import ESTÁTICO (o vitest sobe os `vi.mock` abaixo para antes dele): a carga
+// fria do quadro acontece na coleta do arquivo, uma vez. Com o `import()` dentro
+// do caso, o 1º caso pagava essa carga dentro do próprio prazo e estourava em
+// máquina ocupada. O que cada caso mede continua igual.
+import { KanbanBoard } from "@/components/kanban/KanbanBoard";
 
 const dossies = vi.hoisted(() => ({ abertos: 0 }));
 
@@ -117,7 +122,6 @@ const QUADRO = {
  */
 async function montarQuadro(somenteLeitura: boolean, leadInicial?: string) {
   dossies.abertos = 0;
-  const { KanbanBoard } = await import("@/components/kanban/KanbanBoard");
   const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
     <QueryClientProvider client={qc}>

@@ -26831,7 +26831,6 @@ export const DICIONARIO: Traducoes = {
   "Print anexado": { es: "Captura adjunta" },
   "O print vai junto da próxima pergunta.": { es: "La captura va junto con tu próxima pregunta." },
   "Tirar o print": { es: "Quitar la captura" },
-  "Tirar": { es: "Quitar" },
   "Não consegui ler essa imagem. Mande um print em PNG ou JPG.": { es: "No pude leer esa imagen. Envía una captura en PNG o JPG." },
   "Mandar um print": { es: "Enviar una captura" },
   "Diagnóstico completo": { es: "Diagnóstico completo" },
@@ -26954,6 +26953,16 @@ export const DICIONARIO: Traducoes = {
   "Produto": { es: "Producto" },
   "Estoque": { es: "Inventario" },
   "Importar arquivo": { es: "Importar archivo" },
+  // Ficha do contato (fidelidade, frente funil-contatos-ficha, 22/12/2026)
+  "cliente desde": { es: "cliente desde" },
+  "Como criar campos do contato": { es: "Cómo crear campos del contacto" },
+  "Veio por": { es: "Llegó por" },
+  "Salvo como": { es: "Guardado como" },
+  "Ações do telefone": { es: "Acciones del teléfono" },
+  "Adicionar link": { es: "Agregar enlace" },
+  "Este tipo já tem um link; salvar troca o endereço.": {
+    es: "Este tipo ya tiene un enlace; guardar cambia la dirección.",
+  },
 };
 
 /**

@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
-import { Badge } from "@/components/ui/badge";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { ApiError } from "@/lib/api/types";
@@ -162,9 +162,14 @@ export function AvatarDoContato({
 
   if (soFoto) {
     return (
-      <div className="relative flex h-[88px] w-[88px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-cta text-cta-foreground">
+      // `.avatar--xl` do protótipo: 72px, iniciais em 600 a 38% do diâmetro, na
+      // cor do contato (a mesma régua da lista de Contatos e do Inbox).
+      <div
+        className="relative flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-cta text-cta-foreground"
+        style={estiloDoAvatar(contactId)}
+      >
         {src === null || semArquivo ? (
-          <span className="font-display text-[1.75rem] font-semibold" aria-hidden>
+          <span className="font-display text-[27px] leading-none font-semibold" aria-hidden>
             {iniciaisDe(nome)}
           </span>
         ) : (
@@ -181,10 +186,14 @@ export function AvatarDoContato({
   }
 
   return (
-    <div className="flex items-center gap-3">
-      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+    <div className="flex flex-wrap items-center gap-3">
+      {/* `.avatar--lg` do protótipo (48px), na cor do contato. */}
+      <div
+        className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+        style={estiloDoAvatar(contactId)}
+      >
         {src === null || semArquivo ? (
-          <span className="text-sm font-semibold text-muted-foreground" aria-hidden>
+          <span className="font-display text-lg leading-none font-semibold" aria-hidden>
             {iniciaisDe(nome)}
           </span>
         ) : (
@@ -200,12 +209,10 @@ export function AvatarDoContato({
       </div>
 
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">{t("Foto do contato")}</span>
-          {/* O selo: mesma régua da coluna, como os de "Bloqueado" e "Pessoal"
-              na ficha — não some por a imagem ter sido trocada. */}
-          {manual && <Badge variant="secondary">{t("Enviada pela equipe")}</Badge>}
-        </div>
+        {/* O selo: mesma régua da coluna, como os de "Bloqueado" e "Pessoal"
+            na ficha — não some por a imagem ter sido trocada. No protótipo é a
+            linha pequena acima dos botões (o título do cartão já diz "Foto"). */}
+        {manual && <span className="text-[13px] text-text-subtle">{t("Enviada pela equipe")}</span>}
 
         {podeEditar && (
           <div className="flex flex-wrap items-center gap-2">
