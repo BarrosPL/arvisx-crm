@@ -1,0 +1,724 @@
+/**
+ * FOTOS DA 2ª PASSADA DO VISUAL (integração `integracao/visual2-vix`).
+ *
+ * Não é teste de comportamento: é a câmera. Loga como o dono da seed do e2e
+ * (`e2e-dono`, admin da organização e dono do servidor, para alcançar também
+ * `/admin`) e fotografa cada tela listada nas notas da integração, em 1440 e
+ * 390 px, no claro e no escuro. Tela sem dado é fotografada no estado que
+ * houver; tela que falha ao abrir vira uma linha em `falhas.json`, e a volta
+ * segue. Só reprova se não conseguir entrar.
+ *
+ * Saída: `fotos-passada-2/<rota>-<largura>-<tema>.png`, publicada pelo
+ * workflow `.github/workflows/fotos-visual.yml` como o artefato `fotos-passada-2`.
+ *
+ * Fora de `tests/e2e/` e com configuração própria (`playwright.fotos.config.ts`)
+ * de propósito: não entra em nenhuma parte do e2e obrigatório.
+ *
+ * FILTRO (`FOTOS_ROTAS=<arquivo>`, o workflow liga sozinho quando existe
+ * `tests/fotos/rotas-<frente>.txt`): uma linha por foto; vazias e `#` ignoradas.
+ *   /app/inbox                  → rota fixa (qualquer rota do app vale)
+ *   /app/inbox/:id              → o detalhe da lista (o 1º item) + todos os extras
+ *   /app/ai/agents/:id?aba=teste → o detalhe só com aquele extra
+ *   /app/pipelines/:id?lead     → o lead aberto por cima do funil e a página do lead
+ *   vix                         → o Vix aberto (HUD) e o modo guia
+ *   inbox-etiquetas             → popovers "+N" e "+" do cabeçalho da conversa
+ *   suspensa (ou /account-suspended) → a tela de conta suspensa, entrando com o
+ *                                 usuário da 2ª organização (suspensa) do seed
+ *   inbox-rolagem               → na conversa aberta: o fio e o painel do contato
+ *                                 em topo/meio/fim (no 390, abre a Ficha antes)
+ * Sufixos (em qualquer linha de rota, na ordem, quantos quiser):
+ *   ::rolar=<seletor>   além da foto normal, 3 fotos do contêiner com rolagem
+ *                       própria (topo, meio, fim; vertical ou horizontal, o que
+ *                       ele tiver). Seletor do Playwright (css, `role=…`, `text=…`);
+ *                       se o elemento não rola, vale o 1º descendente ou ancestral
+ *                       que rola. Arquivo: `<rota>~rolar<N>-topo|meio|fim-…png`.
+ *   ::clicar=<seletor>  clica antes do próximo `::rolar` (se não estiver visível
+ *                       nesta largura, só segue). Ex.:
+ *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=ficha-no-celular]:visible ::rolar=aside.overflow-y-auto:visible
+ *   /app/pipelines/:id ::rolar=main
+ * Sempre 1440 e 390, claro e escuro.
+ */
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+
+import { createClient } from "@supabase/supabase-js";
+
+import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
+import { lerCreds, loginComoDono } from "../e2e/helpers/login-admin";
+import type { Browser } from "@playwright/test";
+
+import { test, type Page } from "../e2e/helpers/test";
+
+const SAIDA = "fotos-passada-2";
+const LARGURAS = [1440, 390] as const;
+const TEMAS = [
+  { nome: "claro", valor: "light" },
+  { nome: "escuro", valor: "dark" },
+] as const;
+
+/** As telas das seções "Prints"/"Capturas" das notas da integração. */
+const ROTAS_FIXAS = [
+  // IA
+  "/app/ai",
+  "/app/ai/agents",
+  "/app/ai/followups",
+  "/app/ai/followups?aba=fila",
+  "/app/ai/atendimento",
+  "/app/ai/knowledge/sources",
+  "/app/ai/usage",
+  // Funil e contatos
+  "/app/pipelines",
+  "/app/kanban?lista=1",
+  "/app/contacts",
+  // Inbox
+  "/app/inbox",
+  "/app/inbox/comentarios",
+  // Agenda, propostas e tarefas
+  "/app/proposals",
+  "/app/proposals/novo",
+  "/app/tasks",
+  "/app/tasks/planos",
+  "/app/agenda",
+  "/app/agenda/avisos",
+  // Operação
+  "/app/templates",
+  "/app/radar",
+  "/app/activities",
+  "/app/webhooks",
+  "/app/webhooks?aba=automacoes",
+  "/app/campaigns",
+  "/app/campaigns/new",
+  "/app/campaigns/settings",
+  "/app/prospecting",
+  "/app/ads/meta",
+  "/app/connections",
+  "/app/calls",
+  "/app/companies",
+  "/app/people",
+  "/app/imports",
+  "/app/products",
+  "/app/extensions",
+  "/app/integracao-dados",
+  "/app/cadencias",
+  // Configurações e casca
+  "/app/settings",
+  "/app/settings/tenant",
+  "/app/settings/api-tokens",
+  "/app/settings/profile",
+  "/app/settings/billing",
+  "/app/settings/marca",
+  "/app/settings/notifications",
+  "/app/settings/tenant/financeiro",
+  "/app/settings/tenant/pipelines",
+  "/app/settings/atendimento",
+  "/app/analise",
+  "/app/crm",
+  "/app/faturamento",
+  "/app/comandas",
+  "/app/honorarios",
+  "/app/fora-do-plano",
+  "/app/lgpd/requests",
+  "/app/ajuda",
+  "/admin/dashboard",
+];
+
+/**
+ * Telas de detalhe: o primeiro link da lista que casa com o padrão. Sem item na
+ * lista, a tela de detalhe fica de fora (registrada em `falhas.json`).
+ */
+const DETALHES: Array<{
+  lista: string;
+  padrao: RegExp;
+  extras?: string[];
+  /** Tabela onde achar o 1º id pelo banco (a lista nem sempre é feita de links). */
+  tabela?: string;
+}> = [
+  {
+    lista: "/app/pipelines",
+    padrao: /^\/app\/pipelines\/[0-9a-f-]{36}$/,
+    tabela: "crm_pipelines",
+    extras: ["?visao=lista", "?visao=calendario"],
+  },
+  { lista: "/app/contacts", padrao: /^\/app\/contacts\/[0-9a-f-]{36}$/ },
+  { lista: "/app/proposals", padrao: /^\/app\/proposals\/[0-9a-f-]{36}$/, tabela: "crm_proposals" },
+  {
+    lista: "/app/ai/agents",
+    padrao: /^\/app\/ai\/agents\/[0-9a-f-]{36}$/,
+    extras: [
+      "?aba=teste",
+      "?aba=capacidades",
+      "?aba=execucoes",
+      "?aba=historico",
+      "?aba=propostas",
+    ],
+  },
+  { lista: "/app/campaigns", padrao: /^\/app\/campaigns\/[0-9a-f-]{36}$/, tabela: "campaigns" },
+  { lista: "/app/companies", padrao: /^\/app\/companies\/[0-9a-f-]{36}$/, tabela: "companies" },
+  { lista: "/app/people", padrao: /^\/app\/people\/[0-9a-f-]{36}$/, tabela: "people" },
+  { lista: "/app/imports", padrao: /^\/app\/imports\/[0-9a-f-]{36}$/, tabela: "import_batches" },
+  { lista: "/app/integracao-dados", padrao: /^\/app\/integracao-dados\/[^/?#]+$/ },
+  // A conversa da escalação, cujo contato ganha 6 etiquetas: o cabeçalho com tags.
+  { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/, tabela: "conversations" },
+];
+
+type Passo = { tipo: "rolar" | "clicar"; seletor: string };
+
+/** O que `inbox-rolagem` quer dizer: o fio e o painel do contato da conversa aberta. */
+const PASSOS_DA_ROLAGEM_DO_INBOX: Passo[] = [
+  { tipo: "rolar", seletor: '[aria-label="Mensagens da conversa"]:visible' },
+  { tipo: "clicar", seletor: "[data-testid=ficha-no-celular]:visible" },
+  { tipo: "rolar", seletor: "aside.overflow-y-auto:visible" },
+];
+
+/** As linhas do filtro (sem os sufixos `::`), ou `null` (sem filtro: tudo), e os passos de cada uma. */
+const { FILTRO, PASSOS } = ((): { FILTRO: string[] | null; PASSOS: Map<string, Passo[]> } => {
+  const passos = new Map<string, Passo[]>();
+  const arq = process.env.FOTOS_ROTAS;
+  if (!arq || !existsSync(arq)) return { FILTRO: null, PASSOS: passos };
+  const linhas: string[] = [];
+  for (const crua of readFileSync(arq, "utf8").split(/\r?\n/)) {
+    // `#` só comenta no começo da linha ou depois de espaço: seletor pode ter `#id`.
+    const [base, ...sufixos] = crua
+      .replace(/(^|\s)#.*$/, "")
+      .trim()
+      .split(/\s+::/);
+    if (!base) continue;
+    const lista = passos.get(base) ?? [];
+    for (const sufixo of sufixos) {
+      const m = /^(rolar|clicar)=(.+)$/.exec(sufixo.trim());
+      if (m) lista.push({ tipo: m[1] as Passo["tipo"], seletor: m[2]!.trim() });
+    }
+    if (lista.length) passos.set(base, lista);
+    if (base === "inbox-rolagem") {
+      if (!linhas.includes("/app/inbox/:id")) linhas.push("/app/inbox/:id");
+      passos.set("/app/inbox/:id", [
+        ...(passos.get("/app/inbox/:id") ?? []),
+        ...PASSOS_DA_ROLAGEM_DO_INBOX,
+      ]);
+    }
+    if (!linhas.includes(base)) linhas.push(base);
+  }
+  return { FILTRO: linhas, PASSOS: passos };
+})();
+
+const quer = (linha: string): boolean => FILTRO === null || FILTRO.includes(linha);
+
+/** Rotas fixas a fotografar: as do filtro que não são detalhe nem atalho. */
+function rotasFixas(): string[] {
+  if (FILTRO === null) return ROTAS_FIXAS;
+  return FILTRO.filter(
+    (l) => l.startsWith("/") && !l.includes(":id") && l !== "/account-suspended",
+  );
+}
+
+/** O que fotografar de um detalhe: base, extras e (funil) o lead. */
+function pedidoDoDetalhe(d: { lista: string; extras?: string[] }): {
+  base: boolean;
+  extras: string[];
+  lead: boolean;
+} | null {
+  const todos = { base: true, extras: d.extras ?? [], lead: d.lista === "/app/pipelines" };
+  if (FILTRO === null) return todos;
+  const prefixo = `${d.lista}/:id`;
+  const linhas = FILTRO.filter((l) => l === prefixo || l.startsWith(`${prefixo}?`));
+  if (linhas.length === 0) return null;
+  if (linhas.includes(prefixo)) return todos;
+  const extras = linhas.map((l) => l.slice(prefixo.length)).filter((e) => e !== "?lead");
+  return { base: false, extras, lead: linhas.includes(`${prefixo}?lead`) };
+}
+
+const falhas: Array<{ rota: string; largura: number; erro: string }> = [];
+
+function nomeDoArquivo(rota: string, largura: number, tema: string): string {
+  const limpa = rota
+    .replace(/^\//, "")
+    .replace(/[/?&=]+/g, "_")
+    .replace(/[^a-zA-Z0-9_.-]/g, "-");
+  return `${limpa || "raiz"}-${largura}-${tema}.png`;
+}
+
+async function assentar(page: Page): Promise<void> {
+  await page.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => undefined);
+  await page.waitForTimeout(600);
+}
+
+async function aplicarTema(page: Page, valor: string): Promise<void> {
+  await page.evaluate((v) => {
+    try {
+      window.localStorage.setItem("deskcomm-theme", v);
+    } catch {
+      /* sem storage: o atributo basta */
+    }
+    document.documentElement.setAttribute("data-theme", v);
+  }, valor);
+  await page.waitForTimeout(250);
+}
+
+async function fotografarAqui(page: Page, rotulo: string, largura: number): Promise<void> {
+  for (const tema of TEMAS) {
+    await aplicarTema(page, tema.valor);
+    await page.screenshot({
+      path: join(SAIDA, nomeDoArquivo(rotulo, largura, tema.nome)),
+      fullPage: true,
+    });
+  }
+}
+
+/**
+ * Rola o contêiner até topo, meio e fim e fotografa cada um: o `fullPage` não
+ * desce em área com rolagem própria (fio da conversa, painel, quadro do funil).
+ */
+async function rolarEFotografar(
+  page: Page,
+  rota: string,
+  largura: number,
+  seletor: string,
+  n: number,
+): Promise<void> {
+  const alvo = page.locator(seletor).first();
+  if (!(await alvo.isVisible({ timeout: 5_000 }).catch(() => false))) {
+    falhas.push({
+      rota: `${rota} ::rolar=${seletor}`,
+      largura,
+      erro: "seletor sem elemento visível",
+    });
+    return;
+  }
+  for (const posicao of ["topo", "meio", "fim"] as const) {
+    const rolou = await alvo.evaluate((el, pos) => {
+      const podeRolar = (e: Element) => {
+        const st = getComputedStyle(e);
+        const y = e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(st.overflowY);
+        const x = e.scrollWidth > e.clientWidth + 1 && /(auto|scroll)/.test(st.overflowX);
+        return y || x;
+      };
+      let s: Element | null = podeRolar(el) ? el : null;
+      if (!s) s = Array.from(el.querySelectorAll("*")).find(podeRolar) ?? null;
+      for (let p = el.parentElement; !s && p; p = p.parentElement) if (podeRolar(p)) s = p;
+      if (!s) return false;
+      const st = getComputedStyle(s);
+      const vertical = s.scrollHeight > s.clientHeight + 1 && /(auto|scroll)/.test(st.overflowY);
+      const max = vertical ? s.scrollHeight - s.clientHeight : s.scrollWidth - s.clientWidth;
+      const valor = pos === "topo" ? 0 : pos === "meio" ? Math.round(max / 2) : max;
+      if (vertical) s.scrollTop = valor;
+      else s.scrollLeft = valor;
+      return true;
+    }, posicao);
+    if (!rolou) {
+      falhas.push({
+        rota: `${rota} ::rolar=${seletor}`,
+        largura,
+        erro: "nada rola ali nesta largura",
+      });
+      return;
+    }
+    await page.waitForTimeout(700);
+    await fotografarAqui(page, `${rota}~rolar${n}-${posicao}`, largura);
+  }
+}
+
+async function fotografar(
+  page: Page,
+  rota: string,
+  largura: number,
+  chave: string = rota,
+): Promise<void> {
+  try {
+    await page.goto(rota, { timeout: 45_000 });
+    await assentar(page);
+    await fotografarAqui(page, rota, largura);
+    let n = 0;
+    for (const passo of PASSOS.get(chave) ?? []) {
+      if (passo.tipo === "clicar") {
+        const botao = page.locator(passo.seletor).first();
+        if (await botao.isVisible({ timeout: 3_000 }).catch(() => false)) {
+          await botao.click();
+          await assentar(page);
+        }
+      } else {
+        n += 1;
+        await rolarEFotografar(page, rota, largura, passo.seletor, n);
+      }
+    }
+  } catch (erro) {
+    falhas.push({ rota, largura, erro: String(erro).slice(0, 300) });
+  }
+}
+
+async function primeiroDetalhe(page: Page, lista: string, padrao: RegExp): Promise<string | null> {
+  try {
+    await page.goto(lista, { timeout: 45_000 });
+    await assentar(page);
+    const hrefs = await page.$$eval("a[href]", (as) => as.map((a) => a.getAttribute("href") ?? ""));
+    return hrefs.map((h) => h.split("#")[0]!).find((h) => padrao.test(h.split("?")[0]!)) ?? null;
+  } catch {
+    return null;
+  }
+}
+
+function banco() {
+  const cred = credenciaisSupabaseDeTeste();
+  return createClient(cred.url, cred.serviceRole, { auth: { persistSession: false } });
+}
+
+/** O que `scripts/seed-fotos.ts` registrou: a conversa completa, o funil e o lead. */
+function doSeedDasFotos(): { conversation_id?: string; pipeline_id?: string; lead_id?: string } {
+  return (lerCreds() as unknown as { fotos?: Record<string, string> }).fotos ?? {};
+}
+
+/** O 1º id da organização numa tabela (a conversa: a do contato com etiquetas). */
+async function primeiroIdNoBanco(tabela: string, orgId: string): Promise<string | null> {
+  const db = banco();
+  const fotos = doSeedDasFotos();
+  if (tabela === "conversations" && fotos.conversation_id) return fotos.conversation_id;
+  if (tabela === "crm_pipelines" && fotos.pipeline_id) return fotos.pipeline_id;
+  if (tabela === "conversations") {
+    const contato = await db
+      .from("contacts")
+      .select("id")
+      .eq("organization_id", orgId)
+      .eq("phone_number", "+5531977776666")
+      .maybeSingle();
+    const contactId = (contato.data as { id: string } | null)?.id;
+    if (contactId) {
+      const conversa = await db
+        .from("conversations")
+        .select("id")
+        .eq("organization_id", orgId)
+        .eq("contact_id", contactId)
+        .limit(1)
+        .maybeSingle();
+      const id = (conversa.data as { id: string } | null)?.id;
+      if (id) return id;
+    }
+  }
+  const linha = await db
+    .from(tabela)
+    .select("id")
+    .eq("organization_id", orgId)
+    .limit(1)
+    .maybeSingle();
+  return (linha.data as { id: string } | null)?.id ?? null;
+}
+
+/** Liga o Vix para a organização da seed e põe etiquetas na conversa da escalação. */
+async function prepararDados(): Promise<{ orgId: string | null }> {
+  const db = banco();
+  // A organização do dono vem do `.e2e-creds.json` (o seed grava `org_id`); o
+  // nome não serve de chave — outras specs criam organizações com o mesmo nome.
+  const doSeed = (lerCreds() as unknown as { org_id?: string }).org_id ?? null;
+  const porNome = doSeed
+    ? null
+    : await db
+        .from("organizations")
+        .select("id")
+        .eq("name", "E2E Test Org")
+        .order("created_at")
+        .limit(1)
+        .maybeSingle();
+  const orgId = doSeed ?? (porNome?.data as { id: string } | null)?.id ?? null;
+  if (!orgId) {
+    falhas.push({ rota: "preparo", largura: 0, erro: "organização 'E2E Test Org' não encontrada" });
+    return { orgId };
+  }
+  const anota = (passo: string, erro: { message: string } | null) => {
+    if (erro) falhas.push({ rota: `preparo: ${passo}`, largura: 0, erro: erro.message });
+  };
+  // O mesmo que `tests/e2e/assistente-painel-pela-tela.spec.ts` faz para ligar o Vix.
+  anota(
+    "VIX_PAGADOR",
+    (
+      await db.from("platform_config").upsert(
+        {
+          chave: "VIX_PAGADOR",
+          valor: "chave_plataforma",
+          eh_segredo: false,
+          semeado_do_env: false,
+        },
+        { onConflict: "chave" },
+      )
+    ).error,
+  );
+  anota(
+    "assistente_estado_da_empresa",
+    (
+      await db
+        .from("assistente_estado_da_empresa")
+        .upsert(
+          { organization_id: orgId, ligado: true, isenta: true },
+          { onConflict: "organization_id" },
+        )
+    ).error,
+  );
+  // Cabeçalho do inbox com etiquetas: 6 etiquetas no contato da escalação.
+  anota(
+    "etiquetas",
+    (
+      await db
+        .from("contacts")
+        .update({
+          tags: [
+            "VIP",
+            "Retorno",
+            "Orçamento enviado",
+            "Pós-venda",
+            "Indicação",
+            "Prioridade alta",
+          ],
+        })
+        .eq("organization_id", orgId)
+        .eq("phone_number", "+5531977776666")
+    ).error,
+  );
+  return { orgId };
+}
+
+async function abrirOVixPeloMenu(page: Page, celular: boolean): Promise<boolean> {
+  const entrada = page.getByTestId("menu-perguntar-ao-vix");
+  // A entrada só aparece quando o painel do Vix monta, e o estado da empresa
+  // chega depois da 1ª pintura: recarrega até ela existir (no máx. ~60 s).
+  for (let tentativa = 0; tentativa < 6; tentativa++) {
+    if (celular) break;
+    if (
+      await entrada
+        .first()
+        .isVisible({ timeout: 10_000 })
+        .catch(() => false)
+    )
+      break;
+    await page.reload();
+    await assentar(page);
+  }
+  if (
+    !(await entrada
+      .first()
+      .isVisible()
+      .catch(() => false))
+  ) {
+    // Celular: a entrada mora na gaveta do "Mais"/hambúrguer.
+    const mais = page
+      .getByRole("button", { name: "Mais" })
+      .or(page.getByRole("button", { name: "Abrir navegação" }));
+    await mais
+      .first()
+      .click({ timeout: 5_000 })
+      .catch(() => undefined);
+  }
+  const visivel = entrada.filter({ visible: true }).first();
+  if (!(await visivel.isVisible({ timeout: 5_000 }).catch(() => false))) return false;
+  await visivel.click();
+  return page
+    .getByTestId("vix-painel")
+    .isVisible({ timeout: 10_000 })
+    .catch(() => false);
+}
+
+async function fotografarEtiquetas(page: Page, conversa: string, largura: number): Promise<void> {
+  const popovers = [
+    { testId: "etiquetas-mais", rotulo: "inbox-etiquetas-mais" },
+    { testId: "etiquetas-adicionar", rotulo: "inbox-etiquetas-adicionar" },
+  ];
+  for (const p of popovers) {
+    try {
+      await page.goto(conversa, { timeout: 45_000 });
+      await assentar(page);
+      const botao = page.getByTestId(p.testId).filter({ visible: true }).first();
+      if (await botao.isVisible({ timeout: 8_000 }).catch(() => false)) {
+        await botao.click();
+      } else if (p.testId === "etiquetas-adicionar") {
+        // Cabeçalho estreito: o "+" some e o "Adicionar etiqueta" mora na lista do "+N".
+        const mais = page.getByTestId("etiquetas-mais").filter({ visible: true }).first();
+        if (!(await mais.isVisible({ timeout: 3_000 }).catch(() => false))) {
+          falhas.push({ rota: p.rotulo, largura, erro: "sem '+' nem '+N' visíveis" });
+          continue;
+        }
+        await mais.click();
+        await page
+          .getByTestId("etiquetas-popover")
+          .getByRole("button", { name: "Adicionar etiqueta" })
+          .first()
+          .click({ timeout: 5_000 });
+      } else {
+        falhas.push({ rota: p.rotulo, largura, erro: `sem [data-testid=${p.testId}] visível` });
+        continue;
+      }
+      await page
+        .getByTestId("etiquetas-popover")
+        .waitFor({ timeout: 5_000 })
+        .catch(() => undefined);
+      await page.waitForTimeout(300);
+      await fotografarAqui(page, p.rotulo, largura);
+    } catch (erro) {
+      falhas.push({ rota: p.rotulo, largura, erro: String(erro).slice(0, 300) });
+    }
+  }
+}
+
+/** A conta suspensa: outra sessão, com o usuário da organização suspensa do seed. */
+async function fotografarContaSuspensa(browser: Browser, largura: number): Promise<void> {
+  const creds = lerCreds() as unknown as {
+    password?: string;
+    fotos_suspensa?: { email: string };
+  };
+  if (!creds.fotos_suspensa || !creds.password) {
+    falhas.push({
+      rota: "/account-suspended",
+      largura,
+      erro: "sem fotos_suspensa no .e2e-creds.json",
+    });
+    return;
+  }
+  const contexto = await browser.newContext({
+    viewport: { width: largura, height: largura === 390 ? 844 : 900 },
+    locale: "pt-BR",
+    reducedMotion: "reduce",
+  });
+  try {
+    const page = await contexto.newPage();
+    await page.goto("/login");
+    await page.locator("#email").fill(creds.fotos_suspensa.email);
+    await page.locator("#password").fill(creds.password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
+    await page.goto("/account-suspended", { timeout: 45_000 });
+    await assentar(page);
+    await fotografarAqui(page, "/account-suspended", largura);
+  } catch (erro) {
+    falhas.push({ rota: "/account-suspended", largura, erro: String(erro).slice(0, 300) });
+  } finally {
+    await contexto.close();
+  }
+}
+
+test.describe.serial("fotos da 2ª passada", () => {
+  let orgId: string | null = null;
+
+  test.beforeAll(async () => {
+    mkdirSync(SAIDA, { recursive: true });
+    // O que o seed das fotos não conseguiu montar entra no mesmo relatório.
+    const doPreparo = join(SAIDA, "preparo-falhas.json");
+    if (existsSync(doPreparo)) {
+      try {
+        falhas.push(...(JSON.parse(readFileSync(doPreparo, "utf8")) as typeof falhas));
+      } catch {
+        /* arquivo torto: segue sem ele */
+      }
+    }
+    ({ orgId } = await prepararDados());
+  });
+
+  test.afterAll(() => {
+    writeFileSync(join(SAIDA, "falhas.json"), JSON.stringify(falhas, null, 2));
+  });
+
+  for (const largura of LARGURAS) {
+    test(`todas as telas em ${largura}px`, async ({ browser }) => {
+      test.setTimeout(55 * 60_000);
+      const contexto = await browser.newContext({
+        viewport: { width: largura, height: largura === 390 ? 844 : 900 },
+        locale: "pt-BR",
+        reducedMotion: "reduce",
+      });
+      if (orgId) {
+        // O Vix não abre sozinho com as boas-vindas no meio das fotos.
+        await contexto.addInitScript(
+          (chave) => window.localStorage.setItem(chave, "1"),
+          `vix:boas-vindas:${orgId}`,
+        );
+        // Nem o balão "Próximo passo" por cima das telas: "Depois" foi hoje
+        // (AAAA-MM-DD do aparelho, o formato de `diaDeHoje`).
+        await contexto.addInitScript((chave) => {
+          const d = new Date();
+          const dois = (n: number) => String(n).padStart(2, "0");
+          window.localStorage.setItem(
+            chave,
+            `${d.getFullYear()}-${dois(d.getMonth() + 1)}-${dois(d.getDate())}`,
+          );
+        }, `vix:convite-dispensado:${orgId}`);
+      }
+      const page = await contexto.newPage();
+      await loginComoDono(page, lerCreds());
+
+      for (const rota of rotasFixas()) await fotografar(page, rota, largura);
+
+      for (const d of DETALHES) {
+        const pedido = pedidoDoDetalhe(d);
+        if (!pedido) continue;
+        const doBanco =
+          d.tabela && orgId ? await primeiroIdNoBanco(d.tabela, orgId).catch(() => null) : null;
+        const href = doBanco
+          ? `${d.lista}/${doBanco}`
+          : await primeiroDetalhe(page, d.lista, d.padrao);
+        if (!href) {
+          falhas.push({ rota: `${d.lista} (detalhe)`, largura, erro: "lista sem item para abrir" });
+          continue;
+        }
+        const base = href.split("?")[0]!;
+        const chave = `${d.lista}/:id`;
+        if (pedido.base) await fotografar(page, base, largura, chave);
+        for (const extra of pedido.extras) {
+          await fotografar(page, `${base}${extra}`, largura, `${chave}${extra}`);
+        }
+        // Lead aberto por cima do funil (?lead=) e a página do lead.
+        if (pedido.lead) {
+          if (!pedido.base) await fotografar(page, base, largura);
+          const leadDoSeed = doSeedDasFotos().lead_id;
+          const lead = leadDoSeed
+            ? [`${base}?lead=${leadDoSeed}`]
+            : await page
+                .$$eval("a[href*='lead=']", (as) => as.map((a) => a.getAttribute("href") ?? ""))
+                .catch(() => [] as string[]);
+          const comLead = lead.find((h) => h.startsWith("/app/pipelines/"));
+          if (comLead) {
+            await fotografar(page, comLead, largura);
+            const leadId = new URL(comLead, "http://x").searchParams.get("lead");
+            if (leadId) await fotografar(page, `/app/leads/${leadId}/pagina`, largura);
+          }
+        }
+        // Cabeçalho da conversa: a lista "+N" e o "+" (Contato | Só esta conversa).
+        if (d.lista === "/app/inbox" && quer("inbox-etiquetas")) {
+          await fotografarEtiquetas(page, base, largura);
+        }
+      }
+
+      // O Vix aberto (HUD em tela cheia), pelo "Perguntar ao Vix" do menu.
+      if (quer("vix")) {
+        try {
+          await page.goto("/app/inbox", { timeout: 45_000 });
+          await assentar(page);
+          if (await abrirOVixPeloMenu(page, largura === 390)) {
+            await assentar(page);
+            await fotografarAqui(page, "vix-aberto", largura);
+            // Modo guia, quando a implantação oferece "Me leva até lá".
+            const guia = page.getByRole("button", { name: "Me leva até lá" }).first();
+            if (await guia.isVisible({ timeout: 3_000 }).catch(() => false)) {
+              await guia.click();
+              await assentar(page);
+              await fotografarAqui(page, "vix-modo-guia", largura);
+            } else {
+              falhas.push({
+                rota: "vix-modo-guia",
+                largura,
+                erro: "sem 'Me leva até lá' nesta conta",
+              });
+            }
+          } else {
+            falhas.push({
+              rota: "vix-aberto",
+              largura,
+              erro: "'Perguntar ao Vix' não abriu o painel",
+            });
+          }
+        } catch (erro) {
+          falhas.push({ rota: "vix-aberto", largura, erro: String(erro).slice(0, 300) });
+        }
+      }
+
+      await contexto.close();
+
+      if (quer("suspensa") || quer("/account-suspended")) {
+        await fotografarContaSuspensa(browser, largura);
+      }
+    });
+  }
+});

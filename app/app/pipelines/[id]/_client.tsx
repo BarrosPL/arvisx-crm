@@ -38,7 +38,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus } from "@/lib/ui/icons";
+import { CalendarBlank, Funnel, Kanban, List, Plus } from "@/lib/ui/icons";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
@@ -66,6 +66,12 @@ type Visao = "quadro" | "calendario" | "lista";
  * cai no `e` (`lib/kanban/filters.ts`): a URL é deep-link, e um parâmetro colado
  * à mão não derruba a tela.
  */
+/** O `.seg__btn` do protótipo: trilho em `surface-elevated`, marcado na superfície. */
+const SEGMENTO =
+  "inline-flex min-h-8 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors";
+const SEGMENTO_LIGADO = "bg-surface text-foreground shadow-sm";
+const SEGMENTO_DESLIGADO = "text-muted-foreground hover:text-foreground";
+
 function visaoDoParam(bruto: string | null): Visao {
   return bruto === "lista" || bruto === "calendario" ? bruto : "quadro";
 }
@@ -402,68 +408,24 @@ export function PipelinePageClient({
           passar pelo quadro.
         */}
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          {verTodosOsFunis && (
-            <Link
-              href="/app/kanban?lista=1"
-              data-testid="ir-para-todos-os-funis"
-              className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-            >
-              {t("Todos os funis")}
-            </Link>
-          )}
-          {/* A DENSIDADE DOS CARDS (issue #3461, item 2) mora AO LADO das abas
-              da visão, e só no Quadro: é a mesma família de escolha ("como eu
-              olho este funil"), mas ela não muda o que se vê — muda quanto cabe.
-              Um interruptor (`aria-pressed`) e não um par de botões: são dois
-              estados e o nome do controle é o estado que ele LIGA, que é a
-              forma que o leitor de tela anuncia sem inventar vocabulário. */}
-          {visao === "quadro" && (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-pressed={cardsCompactos}
-              title={t("Cards compactos")}
-              data-testid="densidade-do-quadro"
-              onClick={alternarDensidade}
-            >
-              {t("Compacta")}
-            </Button>
-          )}
-          {/* A COR DA ETAPA NA COLUNA: mesma família da densidade ("como eu olho
-              este funil"), mesmo molde — interruptor, só no Quadro, preferência
-              gravada no navegador. Desligado é a bolinha de sempre. */}
-          {visao === "quadro" && (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-pressed={corNaColuna}
-              title={t("Pintar a coluna com a cor da etapa")}
-              data-testid="cor-da-etapa-no-quadro"
-              onClick={alternarCorNaColuna}
-            >
-              {t("Cor na coluna")}
-            </Button>
-          )}
           {/* Funil arquivado abre só no quadro, e o quadro é leitura (#1298):
               a Lista e o Calendário têm ações de negócio, e oferecê-las num
               funil que não recebe mais escrita seria a mesma promessa falsa
-              que o "Novo negócio" apagado. Por isso as abas nem aparecem. */}
+              que o "Novo negócio" apagado. Por isso as abas nem aparecem.
+
+              2ª passada do visual: o segmento `.seg` do protótipo tem Quadro e
+              Lista, com ícone; o Calendário mora na barra de baixo, como o
+              botão "Calendário" do protótipo — a mesma visão, outro lugar. */}
           {!arquivado && (
-            // Design "Órbita": o segmento `.seg` do protótipo — trilho em
-            // `surface-elevated`, botão marcado na superfície com sombra leve.
             <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]">
               <button
                 type="button"
                 data-testid="visao-quadro"
                 aria-pressed={visao === "quadro"}
                 onClick={() => mudarVisao("quadro")}
-                className={cn(
-                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                  visao === "quadro"
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                className={cn(SEGMENTO, visao === "quadro" ? SEGMENTO_LIGADO : SEGMENTO_DESLIGADO)}
               >
+                <Kanban size={14} aria-hidden />
                 {t("Quadro")}
               </button>
               <button
@@ -471,28 +433,10 @@ export function PipelinePageClient({
                 data-testid="visao-lista"
                 aria-pressed={visao === "lista"}
                 onClick={() => mudarVisao("lista")}
-                className={cn(
-                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                  visao === "lista"
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                className={cn(SEGMENTO, visao === "lista" ? SEGMENTO_LIGADO : SEGMENTO_DESLIGADO)}
               >
+                <Funnel size={14} aria-hidden />
                 {t("Lista")}
-              </button>
-              <button
-                type="button"
-                data-testid="visao-calendario"
-                aria-pressed={visao === "calendario"}
-                onClick={() => mudarVisao("calendario")}
-                className={cn(
-                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                  visao === "calendario"
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t("Calendário")}
               </button>
             </div>
           )}
@@ -548,6 +492,80 @@ export function PipelinePageClient({
         onChange={setFilters}
         leads={data?.leads ?? []}
         settings={data?.pipeline.settings}
+        antes={
+          <>
+            {!arquivado && (
+              <Button
+                variant="outline"
+                size="sm"
+                data-testid="visao-calendario"
+                aria-pressed={visao === "calendario"}
+                onClick={() => mudarVisao("calendario")}
+              >
+                <CalendarBlank size={16} aria-hidden />
+                {t("Calendário")}
+              </Button>
+            )}
+            {/* A DENSIDADE DOS CARDS (issue #3461, item 2), só no Quadro:
+                muda quanto cabe, não o que se vê. Continua um interruptor
+                (`aria-pressed`), agora com a cara do `.switch` do protótipo —
+                trilho e bolinha, o rótulo ao lado. */}
+            {visao === "quadro" && (
+              <button
+                type="button"
+                aria-pressed={cardsCompactos}
+                title={t("Cards compactos")}
+                data-testid="densidade-do-quadro"
+                onClick={alternarDensidade}
+                className="inline-flex min-h-9 items-center gap-2 rounded-md px-1 text-sm text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              >
+                <span
+                  aria-hidden
+                  className={cn(
+                    "relative h-6 w-10 shrink-0 rounded-full border transition-colors",
+                    cardsCompactos ? "border-success bg-success" : "border-border-control bg-surface-elevated",
+                  )}
+                >
+                  <span
+                    className={cn(
+                      "absolute top-0.5 left-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow-sm transition-transform",
+                      cardsCompactos && "translate-x-4",
+                    )}
+                  />
+                </span>
+                {t("Compacta")}
+              </button>
+            )}
+            {/* A COR DA ETAPA NA COLUNA: mesma família da densidade, logo ao
+                lado dela, como no protótipo. Desligado é a bolinha de sempre. */}
+            {visao === "quadro" && (
+              <Button
+                variant="outline"
+                size="sm"
+                aria-pressed={corNaColuna}
+                title={t("Pintar a coluna com a cor da etapa")}
+                data-testid="cor-da-etapa-no-quadro"
+                onClick={alternarCorNaColuna}
+              >
+                {t("Cor na coluna")}
+              </Button>
+            )}
+          </>
+        }
+        depois={
+          verTodosOsFunis ? (
+            // O "Funis" do protótipo (botão fantasma com o ícone de lista) no
+            // fim da barra. O critério de quando aparece é o de sempre (#5769).
+            <Link
+              href="/app/kanban?lista=1"
+              data-testid="ir-para-todos-os-funis"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-text hover:bg-surface-elevated"
+            >
+              <List size={16} aria-hidden />
+              {t("Funis")}
+            </Link>
+          ) : null
+        }
       />
       {visaoEfetiva === "lista" ? (
         /**

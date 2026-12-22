@@ -93,6 +93,9 @@ test("admin configura testes, remove número, confirma abertura e volta a restri
   await expect(input).toHaveValue(phone);
   const sheet = page.getByRole("dialog", { name: "Acesso da IA no WhatsApp" });
   expect(await sheet.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  // O aviso pausa o relógio enquanto o ponteiro está sobre ele (Sonner); no
+  // layout da 2ª passada o último clique cai onde o aviso nasce no celular.
+  await page.mouse.move(1, 1);
   await expect(page.getByText("Acesso da IA atualizado.", { exact: true })).not.toBeVisible({ timeout: 10_000 });
   await page.screenshot({ path: testInfo.outputPath("pre-go-live-mobile.png"), fullPage: true });
   await page.setViewportSize({ width: 1280, height: 900 });

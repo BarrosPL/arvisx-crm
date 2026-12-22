@@ -207,7 +207,8 @@ export const KanbanCard = memo(function KanbanCard({
             : undefined
       }
       className={cn(
-        "text-sm leading-5 font-medium text-text",
+        // `.deal__name` do protótipo: 600, não 500.
+        "text-sm leading-5 font-semibold text-text",
         denso || identidade ? "line-clamp-1 h-5" : "line-clamp-2 h-10",
       )}
     >
@@ -256,7 +257,8 @@ export const KanbanCard = memo(function KanbanCard({
           data-densidade={denso ? "compacta" : "confortavel"}
           className={cn(
             "group relative overflow-hidden rounded-md border border-border bg-surface",
-            denso ? "py-1.5 pr-2 pl-2.5" : "py-2.5 pr-3 pl-3",
+            // `.deal` do protótipo: 12px de respiro em volta.
+            denso ? "py-1.5 pr-2 pl-2.5" : "py-3 pr-3 pl-3",
             // Design "Órbita": o `.deal` do protótipo — sombra leve que cresce
             // no passar do mouse junto com a borda.
             "shadow-sm transition-[border-color,box-shadow]",
@@ -385,7 +387,8 @@ export const KanbanCard = memo(function KanbanCard({
             data-testid="card-valor"
             className={cn(
               "flex items-baseline gap-1 font-display font-semibold tabular-nums",
-              denso ? "mt-0.5 h-4 text-xs leading-4" : "mt-1 h-5 text-[15px] leading-5",
+              // `.deal__value` do protótipo: 16px na fonte de título.
+              denso ? "mt-0.5 h-4 text-xs leading-4" : "mt-1 h-5 text-base leading-5",
               value || recorrente ? "text-text" : "text-text-muted",
             )}
             title={recorrente ? `${value ?? ""} + ${recorrente}`.trim() : undefined}

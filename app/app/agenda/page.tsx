@@ -24,6 +24,8 @@ import { nomeDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-co
 import { logger } from "@/lib/logger";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { moduloLigado } from "@/lib/instalacao/modulos";
 
 import type { Agendamento as AgendamentoDaTela } from "@/components/agenda/tipos";
 
@@ -102,6 +104,9 @@ export default async function AgendaPage() {
   // mostrando os espelhos (e remarcar/cancelar por ela vai ao Amigo), mas marcar
   // de novo é pela tela do Amigo, com paciente, unidade e médico escolhidos.
   const agendaNoAmigo = (await agendaAuthority(supabase, activeOrg.orgId)).provider === "amigo";
+  // A porta "Lista de espera" do cabeçalho (protótipo "Órbita") só aparece com o
+  // módulo instalado: sem ele a rota faz `notFound()`.
+  const listaDeEsperaLigada = await moduloLigado(createAdminClient(), "lista_de_espera");
 
   /**
    * O RELÓGIO É DA ORGANIZAÇÃO — decisão do dono do produto (2026-09-20, #1350):
@@ -382,6 +387,7 @@ export default async function AgendaPage() {
       // e no campo dela, em qualquer aparelho. Saneada logo acima.
       escolhaDaCamada={escolhaDaCamada}
       googleConfigurado={googleConfigurado}
+      listaDeEsperaLigada={listaDeEsperaLigada}
       outlook={{
         configurado: outlookConfigurado,
         conta: contasDoOutlook?.map((c) => c.account_email).join(", ") || null,

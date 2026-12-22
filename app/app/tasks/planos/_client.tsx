@@ -24,6 +24,12 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,7 +47,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { randomId } from "@/lib/random-id";
-import { ArrowBendUpLeft } from "@/lib/ui/icons";
+import { CaretLeft, DotsThree, Plus, Stack } from "@/lib/ui/icons";
 import { camposDeDataDoNegocio } from "@/lib/leads/campos-do-funil";
 import { LIMITES_DO_PLANO } from "@/lib/tarefas/limites-do-plano";
 import type { PassoDePlano, PlanoDeTarefas } from "@/lib/tarefas/plano";
@@ -252,21 +258,22 @@ export function PlanosDeTarefa() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 p-4 sm:p-6 lg:px-10 lg:py-8">
+      {/* Cabeçalho do protótipo: volta para Tarefas, título, frase e Novo plano. */}
       <div>
         <Link
           href="/app/tasks"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-text"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
         >
-          <ArrowBendUpLeft size={14} aria-hidden />
+          <CaretLeft size={14} weight="bold" aria-hidden />
           {t("Tarefas")}
         </Link>
       </div>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Planos de tarefa")}</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
             {t(
               "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao negócio.",
             )}
@@ -280,6 +287,7 @@ export function PlanosDeTarefa() {
             setRascunho(novoPlano());
           }}
         >
+          <Plus size={16} weight="bold" aria-hidden />
           {t("Novo plano")}
         </Button>
       </header>
@@ -324,44 +332,58 @@ export function PlanosDeTarefa() {
         </Card>
       ) : null}
 
-      {planos.map((plano) => (
-        <Card key={plano.id} className="space-y-2 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="truncate font-medium">{plano.nome}</h2>
-              {plano.descricao ? (
-                <p className="break-words text-sm text-muted-foreground">{plano.descricao}</p>
-              ) : null}
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setErro(null);
-                  setRascunho({
-                    ...plano,
-                    descricao: plano.descricao,
-                    passos: plano.passos.map((p) => ({ ...p, prazo: prazoNaTela(p) })),
-                  });
-                }}
-              >
-                {t("Editar")}
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => excluir(plano)}>
-                {t("Excluir")}
-              </Button>
-            </div>
-          </div>
-          <ol className="space-y-1 text-sm text-muted-foreground">
-            {plano.passos.map((passo) => (
-              <li key={passo.ordem}>
-                {passo.ordem}. {passo.titulo} — {resumoDoPrazo(t, prazoNaTela(passo))}
-              </li>
-            ))}
-          </ol>
-        </Card>
-      ))}
+      {/* Os planos em grade de cartões, como no protótipo: ícone, nome, descrição e
+          o menu "…" com Editar e Excluir. Os passos continuam à vista no cartão. */}
+      {planos.length > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
+          {planos.map((plano) => (
+            <Card key={plano.id} className="space-y-3 p-4">
+              <div className="flex items-start gap-3">
+                <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
+                  <Stack size={18} aria-hidden />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h2 className="break-words font-display font-semibold">{plano.nome}</h2>
+                  {plano.descricao ? (
+                    <p className="break-words text-sm text-muted-foreground">{plano.descricao}</p>
+                  ) : null}
+                </div>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button type="button" variant="ghost" size="icon" aria-label={t("Ações do plano")}>
+                      <DotsThree size={18} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuItem
+                      onSelect={() => {
+                        setErro(null);
+                        setRascunho({
+                          ...plano,
+                          descricao: plano.descricao,
+                          passos: plano.passos.map((p) => ({ ...p, prazo: prazoNaTela(p) })),
+                        });
+                      }}
+                    >
+                      {t("Editar")}
+                    </DropdownMenuItem>
+                    <DropdownMenuItem className="text-error" onSelect={() => excluir(plano)}>
+                      {t("Excluir")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </div>
+              <ol className="space-y-1 text-sm text-muted-foreground">
+                {plano.passos.map((passo) => (
+                  <li key={passo.ordem}>
+                    {passo.ordem}. {passo.titulo} — {resumoDoPrazo(t, prazoNaTela(passo))}
+                  </li>
+                ))}
+              </ol>
+            </Card>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }

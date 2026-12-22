@@ -58,7 +58,16 @@ vi.mock("@/hooks/kanban/useBoard", () => ({
     seguranca: { divergencias: 0, ultimaVerificacao: null },
   }),
 }));
-vi.mock("@/components/kanban/FilterBar", () => ({ FilterBar: () => null }));
+// O FilterBar é dublado, mas os controles da TELA que moram na barra dele
+// (Calendário, Compacta, Cor na coluna, Funis) continuam desenhados.
+vi.mock("@/components/kanban/FilterBar", () => ({
+  FilterBar: ({ antes, depois }: { antes?: import("react").ReactNode; depois?: import("react").ReactNode }) => (
+    <>
+      {antes}
+      {depois}
+    </>
+  ),
+}));
 vi.mock("@/components/kanban/NewLeadDialog", () => ({ NewLeadDialog: () => null }));
 vi.mock("@/components/kanban/BulkActionBar", () => ({ BulkActionBar: () => null }));
 vi.mock("@/components/kanban/ListaDoFunil", () => ({ ListaDoFunil: () => null }));

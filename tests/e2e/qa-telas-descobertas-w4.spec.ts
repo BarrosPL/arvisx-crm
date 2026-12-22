@@ -69,8 +69,10 @@ test.describe("QA — as telas da W4 que ninguém abria", () => {
     await page.screenshot({ path: path.join(SAIDA, "qa-tela-templates.png"), fullPage: true });
 
     // O caminho do leigo: achar o botão de criar sem saber o nome dele.
+    // Na 2ª passada o "Novo grupo" veio antes do "Nova resposta rápida" (como no
+    // protótipo): o leigo procura o botão que cria uma RESPOSTA, não um grupo.
     const criar = page
-      .getByRole("button", { name: /nov[ao]|criar|adicionar/i })
+      .getByRole("button", { name: /nov[ao] resposta|criar|adicionar/i })
       .first();
     const temBotao = (await criar.count()) > 0;
     console.info(`[QA] /app/templates · dá para criar pela tela? ${temBotao ? "SIM" : "NÃO"}`);

@@ -516,8 +516,10 @@ test("marca Meet, copia link, autoriza em atendimento humano e entrega novamente
     // Fechar não é mais `window.confirm()` (bloqueado em iframe, ignora o
     // tema) — é o `AlertDialog` da casa. O botão que abre e o que confirma
     // têm o MESMO rótulo "Fechar"; o segundo clique escopado ao
-    // `alertdialog` é o que desambigua.
-    await page.getByRole("button", { name: "Fechar", exact: true }).click();
+    // `alertdialog` é o que desambigua. Desde o cabeçalho "Órbita" o Fechar
+    // mora no ⋯ ("Fechar conversa").
+    await page.getByTestId("menu-de-acoes").click();
+    await page.getByTestId("acao-fechar").click();
     await page
       .getByRole("alertdialog")
       .getByRole("button", { name: "Fechar", exact: true })

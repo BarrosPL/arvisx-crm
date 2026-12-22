@@ -61,6 +61,7 @@ import {
   Trash,
   UsersThree,
   Warning,
+  WhatsappLogo,
 } from "@/lib/ui/icons";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
@@ -669,11 +670,18 @@ export function ConnectionsClient({
             const vivaNoTransporte = dependeDoTransporte(c);
             const podeExcluir = wahaConfigured || !vivaNoTransporte;
             return (
-              <Card key={c.id} className="flex flex-col gap-3 p-4">
+              <Card key={c.id} className="flex flex-col gap-3 rounded-md p-4">
+                {/* Topo do `.kitem` do protótipo `#/conexoes`: ícone num quadrado,
+                    nome em fonte de título e o telefone embaixo. */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <span
+                    aria-hidden
+                    className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+                  >
+                    <WhatsappLogo size={20} />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <Phone size={16} className="text-muted-foreground" aria-hidden />
                       {c.label_color && (
                         // A cor ESCOLHIDA (#5469) à vista também na lista de
                         // Conexões: o mesmo tom que o rótulo da Inbox usa. O
@@ -685,7 +693,7 @@ export function ConnectionsClient({
                           style={{ backgroundColor: c.label_color }}
                         />
                       )}
-                      <span className="truncate text-sm font-medium">{channelLabel(c, t)}</span>
+                      <span className="truncate font-display text-lg font-semibold leading-tight">{channelLabel(c, t)}</span>
                       {ehCanalOficial(c) && (
                         <Badge variant="default" className="shrink-0">
                           {t("API oficial")}
@@ -693,7 +701,7 @@ export function ConnectionsClient({
                       )}
                     </div>
                     {c.phone_number && c.display_name && (
-                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                      <p className="mt-0.5 font-mono text-sm text-text-subtle">
                         {c.phone_number}
                       </p>
                     )}
@@ -719,11 +727,13 @@ export function ConnectionsClient({
                   {pausado && <Badge variant="neutral">{t("Pausado")}</Badge>}
                 </div>
                 <DefeitoDoNumero status={c.status} motivo={c.status_reason} />
-                <p className="text-[11px] text-muted-foreground">
-                  {c.last_health_check_at
-                    ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
-                    : t("Ainda não verificado")}
-                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant={c.last_health_check_at ? "info" : "neutral"}>
+                    {c.last_health_check_at
+                      ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
+                      : t("Ainda não verificado")}
+                  </Badge>
+                </div>
                 <ChannelAiAccess channelId={c.id} />
                 {/* O celular conectado pode estar ligado a OUTRO sistema que manda um aviso
                     automático — que não deve calar a IA. A lista é POR NÚMERO e só vale para o

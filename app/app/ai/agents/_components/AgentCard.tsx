@@ -8,6 +8,7 @@ import { useT } from "@/hooks/i18n/useT";
 import type { AgentRow } from "@/hooks/ai/useAgent";
 import { AgentStatusBadge, deriveAgentStatus } from "./AgentStatusBadge";
 import { AgentRowMenu } from "./AgentRowMenu";
+import { iniciais } from "../../_components/visual";
 
 interface Props {
   agent: AgentRow;
@@ -55,59 +56,70 @@ export function modeloEmVigor(agent: AgentRow): string {
 export function AgentCard({ agent, canWrite }: Props) {
   const t = useT();
   const status = deriveAgentStatus(agent);
+  const href = `/app/ai/agents/${agent.id}`;
 
+  // Cartão de item do protótipo (`.kitem`): avatar + nome + descrição + menu;
+  // etiquetas; linha de dados com fio em cima; botão no pé.
   return (
-    <Card className="flex h-full flex-col gap-3 p-5">
-      <div className="flex items-start justify-between gap-2">
+    <Card className="flex h-full flex-col gap-3 p-4">
+      <div className="flex items-start gap-3">
+        <span
+          aria-hidden
+          className={
+            "grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-base font-semibold text-accent" +
+            (status === "published" ? " ring-2 ring-ouro ring-offset-2 ring-offset-card" : "")
+          }
+        >
+          {iniciais(agent.name)}
+        </span>
         <div className="min-w-0 flex-1">
-          <h3 className="truncate text-[15px] font-semibold" title={agent.name}>
-            {agent.name}
+          <h3 className="truncate font-display text-lg leading-tight font-semibold" title={agent.name}>
+            <Link href={href} className="hover:underline">
+              {agent.name}
+            </Link>
           </h3>
-          <p
-            className="truncate text-xs text-muted-foreground"
-            title={
-              origemDoModelo(agent) === "versao_publicada"
-                ? t("Modelo da versão publicada — é o que atende o cliente.")
-                : t("Modelo do cadastro; nenhuma versão publicada ainda.")
-            }
-          >
-            {modeloEmVigor(agent)}
-          </p>
+          {agent.description ? (
+            <p className="line-clamp-2 text-sm text-muted-foreground">{agent.description}</p>
+          ) : null}
         </div>
-        <div className="flex shrink-0 items-center gap-1">
-          {agent.channel === "comments" && (
-            <Badge variant="info" className="text-xs" data-testid="tipo-comentarios">
-              {t("Comentários")}
-            </Badge>
-          )}
-          {agent.is_default && (
-            <Badge variant="secondary" className="text-xs">
-              {t("default")}
-            </Badge>
-          )}
-          <AgentStatusBadge status={status} />
-          {canWrite && <AgentRowMenu agent={agent} />}
-        </div>
+        {canWrite && <AgentRowMenu agent={agent} />}
       </div>
-      {agent.description && (
-        <p className="line-clamp-2 text-xs text-muted-foreground">{agent.description}</p>
-      )}
-      <dl className="grid grid-cols-2 gap-2 pt-1 text-xs">
-        <div>
-          <dt className="text-muted-foreground">{t("Tipo")}</dt>
-          <dd className="font-mono">{agent.channel === "comments" ? t("comentários") : (agent.kind ?? "rag_bot")}</dd>
+      <div className="flex flex-wrap items-center gap-1.5">
+        <AgentStatusBadge status={status} />
+        <Badge
+          variant="secondary"
+          className="max-w-full truncate"
+          title={
+            origemDoModelo(agent) === "versao_publicada"
+              ? t("Modelo da versão publicada — é o que atende o cliente.")
+              : t("Modelo do cadastro; nenhuma versão publicada ainda.")
+          }
+        >
+          {modeloEmVigor(agent)}
+        </Badge>
+        {agent.channel === "comments" && (
+          <Badge variant="info" data-testid="tipo-comentarios">
+            {t("Comentários")}
+          </Badge>
+        )}
+        {agent.is_default && <Badge variant="secondary">{t("default")}</Badge>}
+      </div>
+      <dl className="flex flex-wrap gap-x-3.5 gap-y-1.5 border-t border-border pt-2.5 text-sm text-text-muted">
+        <div className="flex gap-1">
+          <dt>{t("Tipo")}</dt>
+          <dd className="font-mono text-text">
+            {agent.channel === "comments" ? t("comentários") : (agent.kind ?? "rag_bot")}
+          </dd>
         </div>
-        <div>
-          <dt className="text-muted-foreground">{t("Prioridade")}</dt>
-          <dd className="font-mono">{agent.priority ?? "—"}</dd>
+        <div className="flex gap-1">
+          <dt>{t("Prioridade")}</dt>
+          <dd className="font-mono text-text">{agent.priority ?? "—"}</dd>
         </div>
       </dl>
-      <div className="mt-auto pt-2">
-        <Link href={`/app/ai/agents/${agent.id}`}>
-          <Button variant="outline" size="sm" className="w-full">
-            {canWrite ? t("Editar") : t("Visualizar")}
-          </Button>
-        </Link>
+      <div className="mt-auto flex">
+        <Button asChild variant="outline" size="sm">
+          <Link href={href}>{canWrite ? t("Editar") : t("Visualizar")}</Link>
+        </Button>
       </div>
     </Card>
   );

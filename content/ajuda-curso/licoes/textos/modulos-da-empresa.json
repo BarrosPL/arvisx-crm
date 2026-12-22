@@ -1,0 +1,91 @@
+{
+  "id": "modulos-da-empresa",
+  "titulo": "Módulos desta empresa",
+  "tela": "/app/settings/modulos",
+  "resumo": "Os interruptores de Honorários, Comandas e Serviços para a sua empresa: desligar esconde a tela sem apagar nada, e religar devolve tudo.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo os Módulos desta empresa",
+      "objetivo": "Achar a tela e entender por que só aparecem alguns módulos.",
+      "papel": "admin",
+      "busca": [
+        "módulos desta empresa",
+        "ligar honorários",
+        "desligar comandas",
+        "ativar serviços",
+        "módulo não aparece",
+        "esconder tela que não uso"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica a tela",
+          "texto": "Abra \"Configurações\", no rodapé do menu lateral. Na parte \"Sua empresa\" está o cartão \"Módulos desta empresa\". Clique nele.",
+          "dica": "Só quem é administrador da empresa abre esta tela, porque desligar um módulo esconde a tela dele de todo mundo na empresa.",
+          "rota": "/app/settings/modulos",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Só o que a instalação tem",
+          "texto": "A tela lista Honorários, Comandas e Serviços, mas só os que a instalação do seu CRM tem. O que a instalação tem, esta empresa pode desligar. Módulo que a instalação não tem não aparece aqui.",
+          "dica": "Se aparecer \"Nenhum módulo desta lista está instalado nesta instalação.\", não há interruptor para você mexer. Quem administra o servidor do CRM é quem instala módulos.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "A Hotelaria tem tela própria",
+          "texto": "Se a instalação tem Hotelaria, ela aparece numa caixa à parte, dizendo se está \"Ligada nesta empresa.\" ou \"Desligada nesta empresa.\". Ela liga e desliga na tela da hotelaria, onde também se cadastra o hotel; o link da caixa leva até lá.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "ligar-e-desligar",
+      "titulo": "Ligar e desligar um módulo",
+      "objetivo": "Usar o interruptor de cada módulo e saber o que acontece com os dados.",
+      "papel": "admin",
+      "busca": [
+        "desligar módulo",
+        "religar módulo",
+        "perco os dados se desligar",
+        "módulo sumiu do menu"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "O interruptor",
+          "texto": "Cada módulo tem um interruptor à direita. Clique nele para ligar ou desligar. A mudança é salva na hora e aparece a mensagem \"Configuração salva.\".",
+          "rota": "/app/settings/modulos",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O que acontece ao desligar",
+          "texto": "Desligar esconde a tela e as rotas desta empresa sem apagar nada. A porta do módulo some do menu para todos da empresa.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Religar devolve tudo",
+          "texto": "Ligou de novo, tudo volta como estava: os contratos, as comandas ou os serviços cadastrados continuam lá.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Se der erro",
+          "texto": "Se aparecer \"Não foi possível salvar a configuração.\", o interruptor volta para a posição anterior e nada mudou. Tente de novo em instantes.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

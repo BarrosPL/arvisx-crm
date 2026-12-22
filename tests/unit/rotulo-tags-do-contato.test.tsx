@@ -9,6 +9,9 @@ import { CRMSidePanel } from "@/components/inbox/CRMSidePanel";
  * mesmo painel tem a seção "Tags da conversa" logo abaixo. Quem atende não sabia
  * em qual dos dois estava mexendo — relatado por quem usa. O rótulo é a única
  * coisa que distingue os dois lugares na tela.
+ *
+ * No painel do protótipo as tags do contato moram no TOPO, sob o rótulo "Tags
+ * do contato", e o botão é o "+" — cujo nome acessível diz de quem é a tag.
  */
 
 const CONTACT = "c0000000-0000-4000-8000-000000000001";
@@ -50,14 +53,17 @@ beforeEach(() => {
 });
 
 describe("painel do inbox — o botão de tags diz de quem é a tag", () => {
-  it("o botão se chama 'Tags do contato', e não só 'Tag'", async () => {
+  it("o + diz que a tag vai para o contato, e não só 'Tag'", async () => {
     render(
       <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
         <CRMSidePanel conversation={conversation} />
       </QueryClientProvider>,
     );
 
-    expect(await screen.findByRole("button", { name: "Tags do contato" })).toBeTruthy();
+    expect(await screen.findByRole("button", { name: "Adicionar tag ao contato" })).toBeTruthy();
+    expect(screen.getByText("Tags do contato")).toBeTruthy();
+    // E a seção da conversa se chama pelo dono dela.
+    expect(screen.getByRole("button", { name: "Tags da conversa" })).toBeTruthy();
     // Guarda contra a volta do rótulo ambíguo: "Tag" exato, não o prefixo.
     expect(screen.queryByRole("button", { name: "Tag" })).toBeNull();
   });

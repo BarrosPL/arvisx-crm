@@ -1,3 +1,4 @@
+import { fileURLToPath as __fup } from "node:url";
 /**
  * Semeia a empresa de demonstração do curso ("Clínica Bem Viver") numa
  * instalação FRESCA (baseline.sql + scripts/bootstrap-owner.ts): equipe, número
@@ -485,7 +486,7 @@ export function versaoDasFotos(): string {
 async function aplicarMarcaDaBancadaSePedida(org: string, atorId: string): Promise<void> {
   const arquivo = process.env.CURSO_MARCA;
   if (!arquivo) return;
-  const raiz = path.dirname(path.dirname(new URL(import.meta.url).pathname));
+  const raiz = path.dirname(path.dirname(__fup(import.meta.url)));
   const marca = lerMarca(readFileSync(path.resolve(arquivo), "utf8"));
   const cliente = clienteDaBancada(
     process.env.NEXT_PUBLIC_SUPABASE_URL,
@@ -618,7 +619,7 @@ export async function semearBase(): Promise<Contexto> {
       `excluir ${x.slug}`,
     );
   }
-  const saida = path.join(path.dirname(new URL(import.meta.url).pathname), "saida");
+  const saida = path.join(path.dirname(__fup(import.meta.url)), "saida");
   await voltarAoEstadoDeFabrica(org, saida);
   // A MARCA DA BANCADA, DEPOIS do estado de fábrica. O `CURSO_MARCA` é o MESMO
   // arquivo que monta o site (ver `curso/marca.ts`): a marca do site e a das
@@ -1134,7 +1135,7 @@ export async function semearBase(): Promise<Contexto> {
  * limpeza chamada antes de QUALQUER aula. Cada `limpar` apaga só as próprias linhas.
  */
 async function limparSementesDeModulo(ctx: Contexto) {
-  const pasta = path.join(path.dirname(new URL(import.meta.url).pathname), "semear");
+  const pasta = path.join(path.dirname(__fup(import.meta.url)), "semear");
   for (const arquivo of readdirSync(pasta).filter((f) => f.endsWith(".ts")).sort()) {
     const semente = (await import(path.join(pasta, arquivo))) as { limpar?: (c: Contexto) => Promise<void> };
     if (typeof semente.limpar === "function") await semente.limpar(ctx);
@@ -1148,7 +1149,7 @@ async function rodar() {
   if (!modulo || modulo === "inbox") return;
   if (!/^[a-z0-9-]+$/.test(modulo)) throw new Error(`módulo inválido: ${modulo}`);
   const arquivo = path.join(
-    path.dirname(new URL(import.meta.url).pathname),
+    path.dirname(__fup(import.meta.url)),
     "semear",
     `${modulo}.ts`,
   );
@@ -1161,7 +1162,7 @@ async function rodar() {
 // só roda quando chamado direto; as sementes de módulo importam os ajudantes daqui
 if (
   process.argv[1] &&
-  path.resolve(process.argv[1]) === path.resolve(new URL(import.meta.url).pathname)
+  path.resolve(process.argv[1]) === path.resolve(__fup(import.meta.url))
 ) {
   rodar().catch((e) => {
     console.error(e);

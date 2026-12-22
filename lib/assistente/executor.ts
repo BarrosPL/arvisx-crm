@@ -4,7 +4,9 @@
  * O modelo nunca decide o que pode. Ele pede uma capacidade pelo nome; este
  * arquivo confere, nesta ordem, e recusa na primeira que falhar:
  *
- *   1. o nome existe no catálogo e não é proibido;
+ *   1. o nome existe no catálogo e não é proibido, e o efeito não chega ao
+ *      cliente final da empresa (`./cliente-final.ts`; a única exceção é
+ *      publicar agente, com cartão reforçado);
  *   2. o nível é o do caminho por onde veio (ler pelo caminho de leitura,
  *      escrever pelo de proposta);
  *   3. o papel do usuário alcança o mínimo da capacidade;
@@ -23,6 +25,7 @@
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 
+import { recusadaPorAlcancarClienteFinal } from "./cliente-final";
 import { mascararResultado } from "./filtro-de-segredo";
 import { FERRAMENTAS_MCP_FORA_DO_VIX, rotaProibida } from "./proibidas";
 import {
@@ -94,6 +97,7 @@ export async function conferirCapacidade(
   if (cap.rotaDaTela && rotaProibida(cap.rotaDaTela.caminho, cap.rotaDaTela.metodo)) {
     return { ok: false, motivo: "proibida" };
   }
+  if (recusadaPorAlcancarClienteFinal(cap)) return { ok: false, motivo: "alcanca_cliente_final" };
   if (RANK_DO_PAPEL[ctx.papel] === undefined || RANK_DO_PAPEL[ctx.papel] < RANK_DO_PAPEL[cap.papelMinimo]) {
     return { ok: false, motivo: "papel_insuficiente" };
   }
@@ -135,6 +139,7 @@ export async function capacidadesOferecidas(
     if (cap.modulo && !deps.modulosLigados.includes(cap.modulo)) continue;
     if (cap.capacidadeDaEmpresa && !deps.capacidadesDaEmpresa.includes(cap.capacidadeDaEmpresa)) continue;
     if (cap.rotaDaTela && rotaProibida(cap.rotaDaTela.caminho, cap.rotaDaTela.metodo)) continue;
+    if (recusadaPorAlcancarClienteFinal(cap)) continue;
     if (cap.rotaDaTela && (await deps.foraDoPlano(ctx.orgId, cap.rotaDaTela))) continue;
     saida.push(cap);
   }

@@ -1,0 +1,169 @@
+{
+  "id": "servicos",
+  "titulo": "Serviços",
+  "tela": "/app/servicos",
+  "resumo": "O catálogo do que você vende que não é produto de prateleira: hora marcada, projeto ou plano recorrente, com preço, variações, prazo e sinal. O atendente de IA responde com estes dados.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo os Serviços",
+      "objetivo": "Achar a tela, entender para que serve e ler cada serviço da lista.",
+      "papel": "manager",
+      "busca": [
+        "catálogo de serviços",
+        "cadastrar serviço",
+        "preço de consulta",
+        "plano mensal",
+        "valor do projeto",
+        "ia responder preço do serviço",
+        "onde ficam os serviços"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica a tela",
+          "texto": "Serviços não aparece direto no menu lateral. No grupo do CRM do menu, clique em \"Ver tudo em CRM\". Na parte \"Preparar a venda\" está o cartão \"Serviços\".",
+          "dica": "O cartão só existe quando o módulo de Serviços está ligado para a sua empresa. O administrador liga e desliga em Configurações › Módulos desta empresa.",
+          "rota": "/app/servicos",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Para que serve",
+          "texto": "Aqui fica o que você vende que não é produto de prateleira: hora marcada, projeto ou plano recorrente. O atendente de IA responde ao cliente com estes preços, prazos e sinais. Enquanto não houver serviço aqui, o agente não tem preço, prazo nem sinal para responder.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O que cada linha mostra",
+          "texto": "Cada serviço mostra o nome e o código, o tipo (\"Hora marcada\", \"Projeto\" ou \"Plano recorrente\") e o preço com a forma de cobrança, como \"por sessão\" ou \"por mês\". Quando há prazo ou sinal, eles aparecem na mesma linha. Preço zero aparece como \"Grátis\".",
+          "dica": "Quando o serviço tem variações, o preço vem com \"a partir de\", e as variações aparecem logo abaixo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Os selos de aviso",
+          "texto": "O selo \"Inativo\" marca um serviço desativado. O selo \"O agente não oferece\" marca um serviço que a IA não deve oferecer por conta própria.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Quem pode mexer",
+          "texto": "Todos que abrem a tela veem a lista. Só gerente e administrador veem os botões \"Novo serviço\", \"Editar\", \"Nova variação\" e \"Desativar\".",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "cadastrar-um-servico",
+      "titulo": "Cadastrar um serviço",
+      "objetivo": "Preencher o formulário de um serviço novo com tipo, cobrança, preço, prazo e sinal.",
+      "papel": "manager",
+      "busca": [
+        "novo serviço",
+        "cobrar por sessão",
+        "cobrar por hora",
+        "valor fechado",
+        "sinal de entrada",
+        "prazo em dias úteis",
+        "instruções para o agente"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Abrir o formulário",
+          "texto": "Clique em \"Novo serviço\". Preencha \"Nome\" e \"Código\". O código é a identificação curta do serviço, de 1 a 60 caracteres.",
+          "rota": "/app/servicos",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Tipo e cobrança",
+          "texto": "Em \"Tipo\", escolha \"Hora marcada\", \"Projeto\" ou \"Plano recorrente\". Em \"Cobrança\", aparecem só as formas que combinam com o tipo: hora marcada é \"Por sessão\" ou \"Por hora\"; projeto é \"Valor fechado\" ou \"Por hora\"; plano recorrente é \"Por mês\", \"Por trimestre\" ou \"Por ano\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Preço e prazo",
+          "texto": "Em \"Preço\", escreva o valor, por exemplo 5.499,00. No tipo Projeto aparece também \"Prazo (dias úteis)\", um número inteiro de dias úteis para a entrega.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Sinal",
+          "texto": "Em \"Sinal\", escolha \"Sem sinal\", \"Percentual do preço\" ou \"Valor fixo\". Com percentual, preencha \"Sinal (%)\", de 1 a 100. Com valor fixo, preencha \"Valor do sinal\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Descrição e instruções",
+          "texto": "Em \"Descrição\", explique o serviço. Em \"Instruções para o agente\", escreva orientações para a IA conduzir a conversa; o agente não repete este texto ao cliente. Deixe marcada a caixa \"O agente pode oferecer este serviço\" se a IA pode oferecê-lo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p6",
+          "titulo": "Salvar",
+          "texto": "Clique em \"Salvar\". Aparece a mensagem \"Serviço cadastrado\" e ele entra na lista.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "variacoes-e-ajustes",
+      "titulo": "Variações, edição e desativação",
+      "objetivo": "Criar variações de um serviço, editar o que já existe e tirar um serviço de oferta sem apagar.",
+      "papel": "manager",
+      "busca": [
+        "variação de serviço",
+        "pacote de sessões",
+        "editar serviço",
+        "desativar serviço",
+        "reativar serviço",
+        "serviço com preços diferentes"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Criar uma variação",
+          "texto": "Uma variação é o mesmo serviço com nome, código e preço próprios, como um pacote maior. Na linha do serviço, clique em \"Nova variação\", preencha \"Nome da variação\", \"Código da variação\" e \"Preço da variação\" e clique em \"Adicionar variação\".",
+          "dica": "A variação segue o tipo, a cobrança e o sinal do serviço principal. Se aparecer \"Aumente o preço da variação ou reduza o sinal fixo do serviço.\", o preço ficou menor que o sinal fixo.",
+          "rota": "/app/servicos",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Editar um serviço",
+          "texto": "Clique em \"Editar\" na linha do serviço, mude o que precisar e clique em \"Salvar\". Num serviço com variações, deixe o \"Preço\" em branco para manter o preço atual.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Desativar e reativar",
+          "texto": "Clique em \"Desativar\" no serviço ou numa variação para tirá-lo de oferta sem apagar. Ele ganha o selo \"Inativo\". Para voltar, clique em \"Reativar\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Mais serviços",
+          "texto": "A lista carrega aos poucos. Se houver muitos serviços, clique em \"Ver mais serviços\" no fim da página.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

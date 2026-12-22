@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { Aviso } from "@/components/ui/aviso";
 
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
@@ -330,43 +331,22 @@ export function TestPanel({ agent, draft, published, readOnly, channelSessions }
     setMessage("");
   }
 
+  // Protótipo `#/agentes/<id>/testar`: cartão "Executar teste" (campos em duas
+  // colunas, aviso de créditos, botões) ao lado do cartão da conversa.
   return (
-    <div className="grid gap-6 lg:grid-cols-2">
-      <div className="flex flex-col gap-4">
-        <div>
-          <p className="text-xs font-medium text-muted-foreground">
-            {t("Versão alvo")}
-          </p>
-          <div className="flex items-center gap-2 text-sm">
-            <Badge variant="outline">{versionLabel}</Badge>
-            <span className="font-mono text-xs">
-              {target.provider} / {target.model}
-            </span>
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <section className="flex flex-col gap-4 rounded-lg border border-border bg-card p-5">
+        <h2 className="text-base font-semibold">{t("Executar teste")}</h2>
+        <div className="grid gap-4 sm:grid-cols-2">
+          <div className="space-y-2">
+            <p className="text-sm font-medium">{t("Versão alvo")}</p>
+            <div className="flex min-h-10 flex-wrap items-center gap-2 rounded-md border border-border-control bg-surface-elevated px-3 text-sm">
+              <Badge variant="outline">{versionLabel}</Badge>
+              <span className="font-mono text-xs">
+                {target.provider} / {target.model}
+              </span>
+            </div>
           </div>
-        </div>
-
-        <div className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3 text-xs">
-          <p className="font-medium text-amber-700 dark:text-amber-400">
-            {t("⚠ Modo teste consome créditos do provider.")}
-          </p>
-          <p className="mt-1 text-muted-foreground">
-            {t("Nenhuma mensagem é enviada via WhatsApp. O run é registrado como dry-run.")}
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <Label htmlFor="test-message">{t("Mensagem do cliente (sample)")}</Label>
-          <Textarea
-            id="test-message"
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            placeholder={t("Oi, quanto custa X?")}
-            rows={4}
-            disabled={pending || readOnly}
-          />
-        </div>
-
-        <div className="grid grid-cols-2 gap-2">
           <div className="space-y-2">
             <Label htmlFor="test-name">{t("Nome (opcional)")}</Label>
             <Input
@@ -387,43 +367,55 @@ export function TestPanel({ agent, draft, published, readOnly, channelSessions }
               disabled={pending || readOnly}
             />
           </div>
+          <div className="space-y-2">
+            <Label htmlFor="test-tags">{t("Etiquetas da conversa (simulação)")}</Label>
+            <Input
+              id="test-tags"
+              value={contactTags}
+              onChange={(e) => setContactTags(e.target.value)}
+              placeholder={t("Ex.: estetica, vip")}
+              disabled={pending || readOnly}
+            />
+            <p className="text-xs text-muted-foreground">
+              {t(
+                "Separe por vírgula. As skills com estas etiquetas entram neste teste, como entrariam numa conversa com elas.",
+              )}
+            </p>
+          </div>
+          <div className="space-y-2 sm:col-span-2">
+            <Label htmlFor="test-message">{t("Mensagem do cliente (sample)")}</Label>
+            <Textarea
+              id="test-message"
+              value={message}
+              onChange={(e) => setMessage(e.target.value)}
+              placeholder={t("Oi, quanto custa X?")}
+              rows={4}
+              disabled={pending || readOnly}
+            />
+          </div>
         </div>
 
-        <div className="space-y-2">
-          <Label htmlFor="test-tags">{t("Etiquetas da conversa (simulação)")}</Label>
-          <Input
-            id="test-tags"
-            value={contactTags}
-            onChange={(e) => setContactTags(e.target.value)}
-            placeholder={t("Ex.: estetica, vip")}
-            disabled={pending || readOnly}
-          />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Separe por vírgula. As skills com estas etiquetas entram neste teste, como entrariam numa conversa com elas.",
-            )}
-          </p>
-        </div>
+        <Aviso tipo="warning" titulo={t("⚠ Modo teste consome créditos do provider.")}>
+          {t("Nenhuma mensagem é enviada via WhatsApp. O run é registrado como dry-run.")}
+        </Aviso>
 
         <AvisoDoModoDeTeste aviso={avisoDoNumero} podeConfigurar={!readOnly} notaDoSandbox />
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button onClick={handleRun} disabled={pending || readOnly}>
             {pending ? t("Executando…") : turnos.length > 0 ? t("Enviar mensagem") : t("Executar teste")}
           </Button>
           {turnos.length > 0 ? (
-            <Button variant="outline" onClick={handleRestart} disabled={pending || readOnly}>
+            <Button variant="ghost" onClick={handleRestart} disabled={pending || readOnly}>
               {t("Recomeçar conversa")}
             </Button>
           ) : null}
         </div>
-      </div>
+      </section>
 
-      <div className="flex flex-col gap-3">
+      <section className="flex flex-col gap-3 rounded-lg border border-border bg-card p-5">
         <div className="flex items-center justify-between">
-          <p className="text-xs font-medium text-muted-foreground">
-            {t("Conversa")}
-          </p>
+          <h2 className="text-base font-semibold">{t("Conversa")}</h2>
           {turnos.length > 0 ? (
             <p className="text-xs text-muted-foreground">
               {turnos.length} {turnos.length === 1 ? t("turno") : t("turnos")}
@@ -490,7 +482,7 @@ export function TestPanel({ agent, draft, published, readOnly, channelSessions }
                     role="status"
                     key={`aviso-${i}`}
                     data-testid="teste-aviso-de-envio"
-                    className="rounded-md border border-amber-500/40 bg-amber-500/5 p-2"
+                    className="rounded-md border border-warning/30 bg-warning-bg p-2"
                   >
                     {x.message}
                   </p>
@@ -504,7 +496,7 @@ export function TestPanel({ agent, draft, published, readOnly, channelSessions }
             ) : null}
           </>
         ) : null}
-      </div>
+      </section>
     </div>
   );
 }

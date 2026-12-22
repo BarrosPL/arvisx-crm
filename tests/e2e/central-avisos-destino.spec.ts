@@ -211,6 +211,8 @@ test("devolver ao automático: qualquer atendente devolve a conversa do colega, 
     await login(page, "agent");
     await page.goto(`/app/inbox/${conversa}`);
     const devolvida = page.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
+    // Desde o cabeçalho "Órbita" (uma faixa de 64px) o devolver mora no ⋯.
+    await page.getByTestId("menu-de-acoes").click();
     await page.getByTestId("devolver-ao-automatico").click();
     expect((await devolvida).status()).toBe(200);
     await expect.poll(estado).toMatchObject({ assigned_to_user_id: null, assignee_kind: "ai", bot_silenced_until: null });

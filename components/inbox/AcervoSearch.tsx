@@ -10,6 +10,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 
 /**
  * "Perguntar ao acervo" — o operador faz na tela a MESMA pergunta que a IA faria.
@@ -98,29 +99,39 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
 
   return (
     <div className="space-y-3" data-testid="inbox-acervo">
+      {/* O `search` + "Perguntar" do protótipo: a lupa dentro do campo e o
+          botão embaixo, à esquerda. */}
       <form
-        className="flex gap-2"
+        className="grid gap-2.5"
         onSubmit={(e) => {
           e.preventDefault();
           void perguntar();
         }}
       >
-        <Input
-          value={pergunta}
-          onChange={(e) => setPergunta(e.target.value)}
-          placeholder={t("Pergunte ao acervo…")}
-          aria-label={t("Perguntar ao acervo")}
-          data-testid="acervo-pergunta"
-          className="h-8 text-xs"
-        />
+        <div className="relative">
+          <MagnifyingGlass
+            size={14}
+            aria-hidden
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
+          />
+          <Input
+            value={pergunta}
+            onChange={(e) => setPergunta(e.target.value)}
+            placeholder={t("Pergunte ao acervo…")}
+            aria-label={t("Perguntar ao acervo")}
+            data-testid="acervo-pergunta"
+            className="h-10 pl-8"
+          />
+        </div>
         <Button
           type="submit"
           size="sm"
-          variant="secondary"
+          variant="outline"
+          className="justify-self-start"
           disabled={!pronta || carregando}
           data-testid="acervo-buscar"
         >
-          {carregando ? t("Buscando…") : t("Buscar")}
+          {carregando ? t("Buscando…") : t("Perguntar")}
         </Button>
       </form>
 
@@ -195,11 +206,6 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
         </div>
       )}
 
-      {!carregando && !resultado && !erro && (
-        <p className="text-xs text-muted-foreground" data-testid="acervo-dica">
-          {t("A mesma busca que a IA faz — com a mesma origem de cada trecho.")}
-        </p>
-      )}
     </div>
   );
 }

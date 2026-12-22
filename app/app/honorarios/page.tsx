@@ -34,8 +34,8 @@ export default async function Page() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Honorários")}</h1>
-        <p className="text-sm text-text-muted">
-          {t("O modelo de cobrança de cada caso e o calendário de parcelas.")}
+        <p className="mt-1.5 text-sm text-text-muted lg:text-lg">
+          {t("Contratos com valor fixo e êxito")}
         </p>
       </div>
       <Honorarios podeGerenciar={ROLE_RANK[org.role] >= ROLE_RANK.manager} />

@@ -1,0 +1,182 @@
+{
+  "id": "cadencias",
+  "titulo": "Cadências de e-mail",
+  "tela": "/app/cadencias",
+  "resumo": "Sequências de e-mails que saem sozinhas para os negócios que você inscreve, com espera entre um e outro, janela de horário e link de descadastro em todo e-mail.",
+  "licoes": [
+    {
+      "id": "conhecendo-as-cadencias",
+      "titulo": "Conhecendo as cadências",
+      "objetivo": "Entender o que é uma cadência, quem vê a tela e o que a lista mostra.",
+      "papel": "manager",
+      "busca": [
+        "cadências de e-mail",
+        "sequência de e-mails",
+        "e-mail automático para lead",
+        "prospecção por e-mail",
+        "follow-up por e-mail",
+        "onde ficam as cadências"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Para que serve",
+          "texto": "Uma cadência é uma sequência de e-mails para um grupo de negócios, por exemplo a primeira abordagem de um segmento que você prospecta. Você monta os passos uma vez (enviar e-mail, aguardar alguns dias úteis, enviar outro) e inscreve os negócios. O CRM envia cada passo no tempo certo.",
+          "rota": "/app/cadencias",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Quem vê",
+          "texto": "As cadências são um recurso opcional. A tela fica no hub de CRM e aparece para gerentes e administradores, só depois que o administrador liga as cadências nesta empresa em Configurações › Configurar cadências.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "A lista de cadências",
+          "texto": "Cada cartão mostra o nome da cadência, o segmento (a tag) que ela atende e quando foi editada. Clique no cartão para abrir o construtor. O envio usa o e-mail da instalação; respostas e devoluções ainda precisam ser acompanhadas pela equipe.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "criar-uma-cadencia",
+      "titulo": "Criar e montar uma cadência",
+      "objetivo": "Criar uma cadência, montar os passos no fluxo e ajustar a janela de envio.",
+      "papel": "manager",
+      "busca": [
+        "criar cadência",
+        "nova cadência",
+        "montar passos da cadência",
+        "janela de envio de e-mail",
+        "aguardar dias úteis",
+        "ramificação se abriu o e-mail",
+        "limite de e-mails por dia"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Nova cadência",
+          "texto": "Clique em \"Nova cadência\". Dê um \"Nome\" e, se quiser, o \"Segmento (tag)\" que ela atende. Depois clique em \"Criar e montar os passos\": o construtor abre na aba \"Fluxo\".",
+          "rota": "/app/cadencias",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Adicionar passos",
+          "texto": "No fluxo, clique em \"Adicionar passo\" e escolha o tipo: \"Enviar e-mail\", \"Aguardar\" (alguns dias úteis; sábados, domingos e feriados não contam), \"Ramificação se/então\" ou \"Criar tarefa\" (uma tarefa com prazo para o dono do negócio). Clique num passo para editar no painel ao lado.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Escrever o e-mail",
+          "texto": "No passo de e-mail, preencha o \"Assunto\" e a \"Mensagem\". Use \"Inserir:\" para colocar variáveis do lead, como o primeiro nome. A \"Prévia com um lead de exemplo\" mostra como fica. O link de descadastro entra automaticamente no fim de todo e-mail. A partir do segundo e-mail você pode ligar \"Responder na mesma conversa\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Configurações da cadência",
+          "texto": "Na aba \"Configurações\", escolha a \"Janela de envio\": os dias da semana, o horário de e até, e o \"Fuso horário\". Ajuste também o \"Limite desta cadência a cada 24 horas\". O teto da instalação também vale. A cadência para sozinha quando o card vai para ganho ou perdido e quando o destinatário se descadastra.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Ativar",
+          "texto": "Clique em \"Revisar e ativar\". Se faltar algo, a tela avisa, por exemplo quando não há nenhum e-mail ou quando a janela de envio está incompleta, e marca em vermelho os passos com problema. Ativada, a cadência mostra \"ATIVA\" no alto.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "inscrever-e-acompanhar",
+      "titulo": "Inscrever negócios e acompanhar",
+      "objetivo": "Colocar negócios na cadência, ver o que já saiu e tirar alguém da sequência.",
+      "papel": "manager",
+      "busca": [
+        "inscrever negócio na cadência",
+        "colocar lead na cadência",
+        "tirar lead da cadência",
+        "e-mails enviados da cadência",
+        "aberturas de e-mail",
+        "histórico da inscrição"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "A inscrição é manual",
+          "texto": "Abra a cadência e vá à aba \"Inscrições e atividade\". Clique em \"Inscrever negócio\", busque pelo título e clique em \"Inscrever\". Só entram negócios desta empresa com e-mail disponível. A cadência precisa estar ativa para aceitar novas inscrições, e tags não inscrevem ninguém automaticamente.",
+          "rota": "/app/cadencias",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O que a lista mostra",
+          "texto": "Cada inscrição mostra o negócio, o estado, o próximo passo, quantos e-mails foram enviados e as aberturas. Aberturas só são contadas quando o destinatário autorizou o rastreio, e podem incluir aberturas automáticas do provedor de e-mail. Clique em \"Ver histórico\" para ver cada evento da inscrição.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Tirar da cadência",
+          "texto": "Se a pessoa respondeu ou não deve mais receber, clique em \"Retirar\" na linha dela. A cadência não detecta respostas nem devoluções sozinha: essa retirada é feita pela equipe.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Pausar a cadência",
+          "texto": "Para editar os passos ou as configurações de uma cadência ativa, clique em \"Pausar\" primeiro. Pausada, nenhum e-mail novo sai até você ativar de novo.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-das-cadencias",
+      "titulo": "Dúvidas comuns",
+      "objetivo": "Saber o que as cadências ainda não fazem e como ligar ou desligar o recurso.",
+      "papel": "admin",
+      "busca": [
+        "ligar cadências",
+        "desligar cadências",
+        "cadência não aparece",
+        "não consigo ativar a cadência",
+        "cadência com whatsapp",
+        "ramo de clique ou resposta"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Ligar ou desligar as cadências",
+          "texto": "Quem liga é o administrador, em Configurações › Configurar cadências, na chave \"Usar cadências nesta empresa\". Desligar preserva as cadências e inscrições e impede novos envios; os links de descadastro continuam funcionando. Depois de ligar, o botão \"Abrir cadências\" leva à lista.",
+          "rota": "/app/settings/cadencias",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Por que a cadência não ativa",
+          "texto": "A ramificação que funciona hoje é a de abertura (\"Abriu o e-mail anterior\"). Ramos de clique ou de resposta e passos de WhatsApp ainda não têm execução: se a cadência tiver algum deles, a tela pede para retirá-los antes de ativar.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Descadastro",
+          "texto": "Todo e-mail leva o link de descadastro. Quando o destinatário se descadastra, todas as cadências desse contato nesta empresa param.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

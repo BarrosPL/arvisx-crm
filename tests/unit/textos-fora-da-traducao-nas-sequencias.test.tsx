@@ -95,23 +95,25 @@ describe("excluir fluxo", () => {
 });
 
 describe("o cartão da lista", () => {
-  it("em espanhol: « Transferencia », « Actualizado el » e a política por extenso — sem `pause` cru", () => {
+  it("em espanhol: « Transferencia », « Actualizado » e a política por extenso — sem `pause` cru", () => {
     h.lista = [FLUXO];
     const { container } = render(noIdioma("es", <FlowsList initialData={[FLUXO]} canWrite />));
     const tela = textoDaTela(container);
     expect(screen.getByText("Transferencia")).toBeTruthy();
-    expect(tela).toMatch(/Actualizado el/);
+    // 2ª passada do visual: a lista virou tabela, e a data mora sob a coluna « Atualizado ».
+    expect(tela).toMatch(/Actualizado/);
+    expect(tela).not.toMatch(/Atualizado/);
     expect(tela).toContain("Pausar");
     expect(tela).not.toMatch(/\bpause\b/);
     expect(tela).not.toMatch(/Handoff/);
   });
 
-  it("em português: « Atualizado em » e « Pausar », sem o valor cru", () => {
+  it("em português: « Atualizado » e « Pausar », sem o valor cru", () => {
     h.lista = [FLUXO];
     const { container } = render(noIdioma("pt-BR", <FlowsList initialData={[FLUXO]} canWrite />));
     const tela = textoDaTela(container);
     expect(tela).toContain("Handoff");
-    expect(tela).toMatch(/Atualizado em/);
+    expect(tela).toMatch(/Atualizado/);
     expect(tela).toContain("Pausar");
     expect(tela).not.toMatch(/\bpause\b/);
   });
@@ -137,7 +139,7 @@ describe("a aba « Fila » da página", () => {
   // renderizá-la aqui pediria dublê do banco inteiro. O caso fecha o defeito da #3104 (a aba fora de t()), não o
   // layout: o que a tela mostra de fato é conferido na prova pela tela.
   it("passa por t(), e em espanhol vira « Cola »", () => {
-    const src = readFileSync("app/app/ai/followups/page.tsx", "utf8");
+    const src = readFileSync("app/app/ai/followups/_components/AbasDosFollowups.tsx", "utf8");
     expect(src).toMatch(/<TabsTrigger value="fila">\{t\("Fila"\)\}<\/TabsTrigger>/);
     expect(traduzir("Fila", "es")).toBe("Cola");
   });

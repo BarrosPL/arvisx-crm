@@ -91,6 +91,8 @@ const modeloDeMensagemCriar = capacidade({
   descricao:
     "Propõe guardar uma resposta pronta (modelo de mensagem) com `titulo`, `mensagem` e, se quiser, um `atalho` para digitar no atendimento. É só texto guardado: NENHUMA mensagem é enviada a ninguém. Por padrão é pessoal da pessoa; `compartilhado: true` deixa para a equipe toda e exige gerente. Nada é criado até o usuário confirmar no cartão.",
   nivel: "escrever",
+  // Uma resposta pronta de até 4096 caracteres cabe aqui; o teto padrão do turno a cortaria.
+  saidaMaxima: 1500,
   papelMinimo: "agent",
   rotaDaTela: { caminho: "/api/v1/message-templates", metodo: "POST" },
   entrada: entradaDoModelo,
@@ -269,6 +271,8 @@ const conhecimentoCriarPerguntas = capacidade({
   descricao:
     "Propõe criar um MATERIAL de perguntas e respostas para os agentes consultarem (o botão Novo material, tipo Perguntas e respostas, da tela Conhecimento). `nome` é o nome do material; `itens` são de 1 a 8 pares com a pergunta que o cliente faria e a resposta exata que o agente deve dar. Use SÓ o que a pessoa disse ou confirmou na conversa: nunca copie texto de mensagens de clientes, de negócios ou de qualquer leitura, e não invente preço, prazo ou política. Nada é gravado até o usuário confirmar no cartão, que mostra todas as respostas. Só gerente. A indexação depende de uma chave de IA da empresa; o resultado diz se ela está habilitada.",
   nivel: "escrever",
+  // Até 8 pares de pergunta e resposta (até 1000 caracteres cada) no mesmo passo.
+  saidaMaxima: 2500,
   papelMinimo: "manager",
   rotaDaTela: { caminho: "/api/v1/ai/knowledge/sources", metodo: "POST" },
   entrada: entradaDoConhecimento,

@@ -116,8 +116,35 @@ Do construtor (aprovadas depois, mesmas travas do cartão): `etapa_criar` e `mod
 
 **Avisos do painel** (`lib/assistente/avisos.ts`, campo `avisos` de `GET /api/v1/assistente/estado`, só gerente e administrador): contagem de canais desconectados e de regras de automação cuja última execução em 24 h falhou. Uma linha discreta no painel, dispensável; não abre o painel nem entra na conversa sozinha.
 
-Nenhuma capacidade de nível sensível existe na Fase 1. O mecanismo (cartão reforçado, palavra digitada) está implementado e é testado com capacidades de teste.
+Nenhuma capacidade de nível sensível existia na Fase 1. A primeira é `agente_publicar` (onda 1, abaixo).
+
+## 4b. Onda 1 (21/12/2026): o Vix configura o CRM
+
+Mesmas travas das escritas acima: só com o módulo de escritas ligado, o modelo só propõe, o cartão mostra o que muda (antes e depois quando altera) e a execução é no clique, pelo MESMO código da tela (a regra que morava na rota foi para uma função compartilhada, que a rota e o Vix chamam).
+
+| Capacidade | Nível | Papel | Plano (rota) | Teste | Executa por |
+|---|---|---|---|---|---|
+| `agenda_tipo_criar` | escrever | manager | `/api/v1/agenda/tipos` POST | `tests/unit/assistente-agenda.test.ts` | `criarTipoDeAgendamento` (`lib/agenda/tipos-de-agendamento.ts`) |
+| `agenda_tipo_editar` | escrever | manager | `/api/v1/agenda/tipos` PATCH | idem | `alterarTipoDeAgendamento` (mesmo arquivo) |
+| `agenda_horarios_definir` | escrever | agent (outra pessoa: manager) | `/api/v1/attendants/availability` PATCH | idem | `gravarDisponibilidade` (`lib/routing/gravar-disponibilidade.ts`) |
+| `agenda_dia_fechar` | escrever | agent (outra pessoa: manager) | `/api/v1/agenda/excecoes` POST | idem | `criarExcecaoDaAgenda` (`lib/agenda/excecoes.ts`) |
+| `agenda_prazos_alterar` | escrever | manager | `/api/v1/agenda/configuracao` PATCH | idem | `gravarPrazosDaAgenda` (`lib/agenda/prazos.ts`) |
+| `funil_criar` | escrever | manager | `/api/v1/pipelines` POST | `tests/unit/assistente-configuracao.test.ts` | `criarFunil` (`lib/pipelines/operacoes-do-funil.ts`) |
+| `funil_alterar` | escrever | manager | `/api/v1/pipelines/[id]` PATCH | idem | `alterarFunil` (mesmo arquivo); só nome e ordem |
+| `etapa_alterar` | escrever | manager | `/api/v1/pipelines/[id]/stages/[stage_id]` PATCH | idem | `atualizarEtapa` (`lib/leads/stage-operations.ts`); só nome e ordem |
+| `resposta_rapida_editar` | escrever | agent (a da equipe: manager) | `/api/v1/message-templates/[id]` PATCH | idem | `alterarTemplate` (`lib/templates/alterar-template.ts`); sem mídia |
+| `etiqueta_criar` | escrever | manager | `/api/v1/tags/vocabulario` POST | idem | `operarVocabularioDeTags` (`lib/tags/operar-vocabulario.ts`), ação `definir_cor` |
+| `etiqueta_renomear` | escrever | manager | `/api/v1/tags/vocabulario` POST | idem | mesmo, ação `renomear` (troca nas linhas e nas regras numa transação, sem disparar automação) |
+| `agente_publicar` | **sensível** | admin | `/api/v1/ai/agents/[id]/publish` POST | `tests/unit/assistente-agente-publicar.test.ts` | `publicarVersaoDoAgente` (`lib/ai/agents/publicar-pela-tela.ts`) |
+
+Fora de propósito: nenhuma marca, remarca ou cancela compromisso; o lembrete ao cliente de um tipo de agendamento não é tocado (ligar lembrete é ligar mensagem ao cliente); arquivar funil, etapa ou etiqueta, juntar etiquetas e trocar o funil padrão seguem só pela tela.
+
+`agente_publicar` é a única exceção à regra da seção 5: o cartão diz que o agente vai responder clientes reais nos canais ligados, mostra o canal e exige a palavra digitada.
+
+**Custo (onda 1).** O prompt vai em duas partes: a fixa (regras, tom, o que é só pela tela) com ponto de cache de 1 h, e a variável (nome, tela, implantação, cadastro, cartões) depois dela, com o ponto da cauda de 5 min. Cada passo tem teto de 500 tokens de saída; a capacidade que precisa de mais declara `saidaMaxima` (`conhecimento_criar_perguntas`, `modelo_de_mensagem_criar`, `resposta_rapida_editar`, `equipe_pronta_instalar`). A voz já era sob demanda (chave do painel, desligada por padrão). O modelo não mudou.
 
 ## 5. O que o Vix nunca faz
+
+**Nada cujo efeito chegue ao cliente final** (decisão do dono, 21/12/2026): mandar ou responder mensagem, responder lead ou comentário, marcar, remarcar, confirmar ou cancelar agendamento, enviar proposta, disparar campanha, cadência ou follow-up. A trava é de código (`lib/assistente/cliente-final.ts`, aplicada no executor antes de qualquer cartão, por nome de ferramenta, por rota da tela e por declaração), e a cerca `tests/unit/assistente-cliente-final.test.ts` confere o catálogo inteiro. A recusa volta ao modelo com a orientação de configurar um agente de IA do plano. Única exceção, pelo nome e só com cartão reforçado: `agente_publicar`.
 
 Lista em `lib/assistente/proibidas.ts`, aplicada em código pelo executor e conferida pela cerca: nenhuma capacidade pode apontar para `/api/v1/admin`, `/api/v1/tenants`, `/api/v1/cobranca`, `/api/v1/lgpd`, `/api/v1/modulos`, `/api/v1/voip`, `/api/v1/channels/official`, `/api/v1/settings/security`, `/api/v1/mcp`, nem escrever em `/api/v1/ai/credentials` ou `/api/v1/team`. As ferramentas MCP de envio a cliente final, de passagem para humano e de LGPD são recusadas pelo nome, mesmo que alguém as declare.

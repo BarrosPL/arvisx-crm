@@ -1,0 +1,91 @@
+{
+  "id": "leads-por-origem",
+  "titulo": "Leads por origem",
+  "tela": "/app/analise/leads",
+  "resumo": "A lista de cada contato novo do período, com a origem registrada, a campanha e o anúncio de onde ele veio.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo Leads por origem",
+      "objetivo": "Ver quem chegou no período e de onde cada pessoa veio.",
+      "papel": "manager",
+      "busca": [
+        "leads por origem",
+        "de onde veio o lead",
+        "quantos leads chegaram",
+        "lista de leads novos",
+        "leads da meta",
+        "leads do google",
+        "qual campanha trouxe o cliente"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e quem vê",
+          "texto": "A tela fica em Análise › Leads por origem. Só gerente e administrador abrem. Ela começa no mês atual e mostra uma linha por contato novo do período, mesmo que ele ainda não tenha negócio aberto.",
+          "rota": "/app/analise/leads",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Os cartões por origem",
+          "texto": "No topo ficam cinco cartões com a contagem do período: \"Todos os leads\", \"Meta Ads\", \"Google Ads\", \"Outras origens\" e \"Sem rastreio\". Clique num cartão para a lista mostrar só os contatos daquela origem. O cartão escolhido fica com uma borda em volta.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "A lista de entradas",
+          "texto": "Em \"Entradas no período\", cada linha mostra o \"Lead\" (o nome do contato), a \"Origem\", a \"Campanha / anúncio\" e a data e hora da \"Entrada\". Campanha, conjunto e anúncio só aparecem quando foram registrados na chegada do contato.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Abrir a ficha do contato",
+          "texto": "Clique no nome do lead para abrir a ficha dele e ver as conversas e os negócios. A lista mostra 25 contatos por página; use \"Anterior\" e \"Próxima\" no rodapé para ver os outros.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "filtrar-e-entender",
+      "titulo": "Mudar o período e entender o rastreio",
+      "objetivo": "Ver outro período e descobrir por que alguns contatos ficam sem origem.",
+      "papel": "manager",
+      "busca": [
+        "leads sem rastreio",
+        "mudar período dos leads",
+        "lead sem origem",
+        "por que não aparece a campanha",
+        "leads do mês passado"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolher as datas",
+          "texto": "Preencha \"De\" e \"Até\" e clique em \"Aplicar período\". O cartão de origem que estava escolhido continua valendo para o período novo.",
+          "rota": "/app/analise/leads",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O que é \"Sem rastreio\"",
+          "texto": "Um contato fica \"Sem rastreio\" quando chegou sem nenhuma marca de anúncio ou de link. Isso é comum em quem manda mensagem direto, sem clicar num anúncio. O rodapé da tela tem um link para a configuração de conversões e links rastreáveis, que ajuda a diminuir esses casos.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Ver o que esses leads geraram",
+          "texto": "Para saber quantos desses contatos viraram negócio e venda, clique em \"Ver conversas e vendas\", no canto de cima.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

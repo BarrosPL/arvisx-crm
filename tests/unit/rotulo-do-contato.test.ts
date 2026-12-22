@@ -157,6 +157,13 @@ describe("a sétima cópia não nasce", () => {
    * último caso), para não sobrar autorização em nome de código que sumiu.
    */
   const LEITURAS_LEGITIMAS: ReadonlyArray<{ arquivo: string; trecho: string; motivo: string }> = [
+    // ── Vix, onda 1: publicar o agente ──────────────────────────────────────
+    {
+      arquivo: "lib/assistente/capacidades/publicacao.ts",
+      trecho: 'nome: s.display_name || s.phone_number || "WhatsApp"',
+      motivo:
+        "rótulo do CANAL (channel_sessions) em que o agente vai atender, no resumo que o Vix mostra antes de publicar — não é nome de contato",
+    },
     // ── prospecção (PR #963): nenhuma destas é nome de CONTATO ──────────────
     {
       arquivo: "components/connections/CanalBotClient.tsx",

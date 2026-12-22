@@ -290,6 +290,70 @@ export const alterarSchema = z.object(camposDoTipo).partial().extend({
 
 export const desativarSchema = z.object({ id: z.string().uuid() });
 
+/** O teto do slug, o mesmo de sempre desta rota (a coluna não tem CHECK de tamanho). */
+const SLUG_MAX = 60;
+
+/**
+ * O slug sai do NOME, e é estável depois de criado.
+ *
+ * A ferramenta MCP aceita `event_type_slug`, então o slug é endereço público: se
+ * ele mudasse ao renomear o tipo, todo playbook e toda automação que o citam
+ * parariam de achar — em silêncio, porque a busca por slug devolve "não existe"
+ * e não "mudou de nome". Por isso o PATCH nunca o toca.
+ */
+export function slugDoNomeDoTipo(nome: string): string {
+  return (
+    nome
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "")
+      .slice(0, SLUG_MAX) || "tipo"
+  );
+}
+
+export type TipoQueOcupaSlug = { slug: string; name: string; is_active: boolean };
+
+/**
+ * O SLUG DE UM TIPO NOVO — o nome pode voltar, o endereço antigo não.
+ *
+ * O índice único `(organization_id, slug)` não olha `is_active`, então o tipo
+ * desativado continua ocupando o slug que nasceu do nome dele. Antes, criar
+ * "Consulta" depois de desativar a "Consulta" antiga dava 409 "Já existe um tipo
+ * com o nome..." — falso para quem lê a lista, e sem saída: quem quer trocar a
+ * presencial por uma online desativa a velha e cria a nova com o mesmo nome.
+ *
+ * A regra:
+ *  - existe tipo ATIVO cujo nome visível dá o mesmo slug → recusa: aí sim há
+ *    dois iguais na tela de marcar;
+ *  - o slug está ocupado só por desativado(s), ou por um ativo que foi
+ *    RENOMEADO (o slug ficou, o nome saiu) → o novo ganha `-2`, `-3`...
+ *
+ * O slug ocupado NUNCA muda: ele é endereço de playbook e de MCP, e reapontá-lo
+ * para o tipo novo mudaria em silêncio o que uma automação antiga marca. Quem
+ * resolve por slug faz comparação exata (`idDoTipoPorSlug`), então o sufixo não
+ * pede nada a ninguém.
+ */
+export function escolherSlugDoTipo(
+  nome: string,
+  existentes: ReadonlyArray<TipoQueOcupaSlug>,
+): { ok: true; slug: string } | { ok: false; nomeAtivo: string } {
+  const base = slugDoNomeDoTipo(nome);
+  const ativoComOMesmoNome = existentes.find(
+    (e) => e.is_active && slugDoNomeDoTipo(e.name) === base,
+  );
+  if (ativoComOMesmoNome) return { ok: false, nomeAtivo: ativoComOMesmoNome.name };
+
+  const ocupados = new Set(existentes.map((e) => e.slug));
+  if (!ocupados.has(base)) return { ok: true, slug: base };
+  for (let n = 2; ; n++) {
+    const sufixo = `-${n}`;
+    const candidato = base.slice(0, SLUG_MAX - sufixo.length) + sufixo;
+    if (!ocupados.has(candidato)) return { ok: true, slug: candidato };
+  }
+}
+
 export type AtorDoTipoDeAgendamento = {
   organizationId: string;
   actor: Actor;
@@ -300,10 +364,107 @@ export type AtorDoTipoDeAgendamento = {
 
 export type RecusaDoTipoDeAgendamento = {
   ok: false;
-  code: "validation_failed" | "not_found" | "internal_error";
-  status: 404 | 422 | 500;
+  code: "validation_failed" | "not_found" | "internal_error" | "conflict";
+  status: 404 | 409 | 422 | 500;
   message: string;
 };
+
+/** O que a criação recebe: os campos do tipo e, só nela, o serviço em rascunho. */
+export const criarSchema = z.object(camposDoTipo);
+export const criarComRascunhoSchema = criarSchema.extend({ service_draft: z.boolean().optional() });
+
+/**
+ * Quantas vezes a criação reescolhe o slug quando outro pedido ganha a corrida
+ * (23505 entre a leitura e o INSERT). Cada volta relê a organização, então a
+ * segunda já enxerga o tipo que acabou de nascer.
+ */
+const TENTATIVAS_DE_SLUG = 5;
+
+/**
+ * CRIAR um tipo de agendamento — a regra do `POST /api/v1/agenda/tipos`, aqui
+ * para a rota e o Vix (`agenda_tipo_criar`) gravarem do MESMO jeito: confere o
+ * canal e o modelo do lembrete, escolhe o slug (`escolherSlugDoTipo`, com
+ * sufixo -2/-3 e nova leitura no 23505), grava e audita.
+ */
+export async function criarTipoDeAgendamento(
+  admin: SupabaseClient,
+  ator: AtorDoTipoDeAgendamento,
+  entrada: z.infer<typeof criarComRascunhoSchema>,
+): Promise<{ ok: true; data: { id: string; slug: string } } | RecusaDoTipoDeAgendamento> {
+  const t = ator.t ?? ((texto: string) => texto);
+  const { organizationId, actor, apiTokenId } = ator;
+  const recusaDoCanal = await recusaDoCanalDoLembrete(admin, organizationId, entrada, t);
+  if (recusaDoCanal) return recusaDoCanal;
+  const recusaDoModelo = await recusaDoModeloDoLembrete(admin, organizationId, entrada, t);
+  if (recusaDoModelo) return recusaDoModelo;
+
+  const { service_draft, ...fields } = entrada;
+
+  // O slug é escolhido contra o que a organização JÁ tem, desativados
+  // inclusive (o índice único não olha `is_active`). Ver `escolherSlugDoTipo`.
+  let data: { id: string; slug: string } | null = null;
+  for (let tentativa = 0; tentativa < TENTATIVAS_DE_SLUG && !data; tentativa++) {
+    const existentes = await admin
+      .from("calendar_event_types")
+      .select("slug, name, is_active")
+      .eq("organization_id", organizationId);
+    if (existentes.error) {
+      return { ok: false, code: "internal_error", status: 500, message: existentes.error.message };
+    }
+    const escolha = escolherSlugDoTipo(entrada.name, (existentes.data ?? []) as TipoQueOcupaSlug[]);
+    if (!escolha.ok) {
+      return {
+        ok: false,
+        code: "conflict",
+        status: 409,
+        message: t(
+          'Já existe um tipo ativo chamado "{nome}". Escolha outro nome, ou desative o que já existe e crie de novo.',
+        ).replace("{nome}", escolha.nomeAtivo),
+      };
+    }
+
+    const criado = await admin
+      .from("calendar_event_types")
+      .insert({
+        ...fields,
+        ...(service_draft ? { service_enabled: true, is_active: false, default_owner_user_id: null } : {}),
+        organization_id: organizationId,
+        slug: escolha.slug,
+      })
+      .select("id, slug")
+      .single();
+    if (criado.error) {
+      // 23505 aqui é a corrida: outro pedido gravou o mesmo slug entre a
+      // leitura e o INSERT. Relê e escolhe de novo, em vez de recusar.
+      if (criado.error.code === "23505") continue;
+      return { ok: false, code: "internal_error", status: 500, message: criado.error.message };
+    }
+    data = criado.data as { id: string; slug: string };
+  }
+  if (!data) {
+    return {
+      ok: false,
+      code: "conflict",
+      status: 409,
+      message: t("Não foi possível criar o tipo agora. Tente de novo em instantes."),
+    };
+  }
+
+  await audit({
+    actorUserId: actor.type === "user" ? actor.id : null,
+    actorApiTokenId: apiTokenId ?? null,
+    action: "agenda.tipo_criado",
+    organizationId,
+    resourceType: "calendar_event_types",
+    resourceId: data.id,
+    metadata: {
+      nome: entrada.name,
+      categoria: entrada.category,
+      duracao: entrada.duration_minutes,
+    },
+  });
+  return { ok: true, data };
+}
 
 type CanalDoLembrete = { reminder_channel_session_id?: string | null };
 

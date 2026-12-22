@@ -7,6 +7,7 @@
  * todos, e os links dela para lições são recortados na própria página.
  */
 import type { Treinamento } from "./conteudo";
+import { regexDoSinonimo, termosDaConsulta, type TermoDaBusca } from "./sinonimos";
 
 export const RAIZ_DO_TREINAMENTO = "/app/ajuda/treinamento";
 
@@ -122,46 +123,119 @@ function trecho(entrada: EntradaDeBusca, termos: string[]): string {
 }
 
 /**
- * Todos os termos precisam aparecer (em qualquer campo). A nota soma o peso
- * do campo por termo encontrado; o título inteiro igual à busca vai ao topo.
+ * A tela do curso que corresponde à rota em que a pessoa está: a de endereço
+ * mais longo que é a rota ou um prefixo dela ("/app/ai/agents/<id>" cai em
+ * "/app/ai/agents"). Query e âncora da rota não contam. Sem nenhuma, null.
  */
-export function buscar(
+export function telaDaRota(rota: string | null | undefined, telas: Iterable<string>): string | null {
+  if (!rota) return null;
+  const limpa = rota.split(/[?#]/)[0]!.replace(/\/+$/, "");
+  let melhor: string | null = null;
+  for (const tela of telas) {
+    if ((limpa === tela || limpa.startsWith(`${tela}/`)) && (!melhor || tela.length > melhor.length)) melhor = tela;
+  }
+  return melhor;
+}
+
+/**
+ * Bônus de ordenação de quem é da tela atual: vale um pouco mais que um termo casado
+ * no título (5), e menos que o título igual à busca (+8 e +20). Só reordena: quem não
+ * casou com os termos continua fora.
+ */
+export const BONUS_DA_TELA_ATUAL = 6;
+
+export interface OpcoesDaBusca {
+  /** A rota em que a pessoa está (o Vix manda; a caixa de busca do curso não). */
+  telaAtual?: string | null;
+}
+
+/** Sinônimo casa com um pouco menos de peso que a palavra digitada: o que a pessoa escreveu vem primeiro. */
+const PESO_DO_SINONIMO = 0.8;
+
+interface TermoCompilado {
+  texto: string;
+  alternativas: RegExp[];
+}
+
+const compilar = (t: TermoDaBusca): TermoCompilado => ({
+  texto: t.texto,
+  alternativas: t.alternativas.map(regexDoSinonimo),
+});
+
+export interface ResultadoComNota extends ResultadoDaBusca {
+  nota: number;
+}
+
+/**
+ * Como `buscar`, com a nota de cada resultado. Aceita a consulta em texto ou
+ * já quebrada em termos (o Vix tira palavras de ligação antes).
+ */
+export function buscarComNota(
   indice: readonly EntradaDeBusca[],
-  consulta: string,
+  consulta: string | readonly TermoDaBusca[],
   limite = 60,
-): ResultadoDaBusca[] {
-  const termos = normalizar(consulta).split(/\s+/).filter((t) => t.length >= 2);
+  opcoes: OpcoesDaBusca = {},
+): ResultadoComNota[] {
+  const termosDaBusca = typeof consulta === "string" ? termosDaConsulta(consulta) : consulta;
+  const termos = termosDaBusca.map(compilar);
   if (!termos.length) return [];
-  const frase = normalizar(consulta).trim();
+  const frase = typeof consulta === "string" ? normalizar(consulta).trim() : termos.map((t) => t.texto).join(" ");
+  const telaBonus = opcoes.telaAtual
+    ? telaDaRota(opcoes.telaAtual, new Set(indice.map((e) => e.tela).filter((t): t is string => !!t)))
+    : null;
   const pontuados: { entrada: EntradaDeBusca; nota: number }[] = [];
   for (const entrada of indice) {
     const campos = entrada.campos.map(([t, peso]) => [normalizar(t), peso] as const);
     let nota = 0;
     let todos = true;
     for (const termo of termos) {
-      const pesos = campos.filter(([t]) => t.includes(termo)).map(([, peso]) => peso);
-      if (!pesos.length) {
+      let melhor = 0;
+      for (const [t, peso] of campos) {
+        if (t.includes(termo.texto)) melhor = Math.max(melhor, peso);
+        else if (peso * PESO_DO_SINONIMO > melhor && termo.alternativas.some((re) => re.test(t))) {
+          melhor = peso * PESO_DO_SINONIMO;
+        }
+      }
+      if (melhor === 0) {
         todos = false;
         break;
       }
-      nota += Math.max(...pesos);
+      nota += melhor;
     }
     if (!todos) continue;
     const titulo = normalizar(entrada.titulo);
     if (titulo === frase) nota += 20;
     else if (titulo.includes(frase)) nota += 8;
+    if (telaBonus && entrada.tela === telaBonus) nota += BONUS_DA_TELA_ATUAL;
     pontuados.push({ entrada, nota });
   }
+  const textos = termos.map((t) => t.texto);
   return pontuados
     .sort((a, b) => b.nota - a.nota)
     .slice(0, limite)
-    .map(({ entrada }) => ({
+    .map(({ entrada, nota }) => ({
       tipo: entrada.tipo,
       titulo: entrada.titulo,
       caminho: entrada.caminho,
       href: entrada.href,
       ...(entrada.tela ? { tela: entrada.tela } : {}),
       ...(entrada.ids ? { ids: entrada.ids } : {}),
-      trecho: trecho(entrada, termos),
+      trecho: trecho(entrada, textos),
+      nota,
     }));
+}
+
+/**
+ * Todos os termos precisam aparecer (em qualquer campo). Um termo com
+ * sinônimos (`sinonimos.ts`) casa com qualquer um deles. A nota soma o peso
+ * do campo por termo encontrado; o título inteiro igual à busca vai ao topo;
+ * com `telaAtual`, as lições da tela em que a pessoa está ganham um bônus.
+ */
+export function buscar(
+  indice: readonly EntradaDeBusca[],
+  consulta: string | readonly TermoDaBusca[],
+  limite = 60,
+  opcoes: OpcoesDaBusca = {},
+): ResultadoDaBusca[] {
+  return buscarComNota(indice, consulta, limite, opcoes).map(({ nota: _nota, ...r }) => r);
 }

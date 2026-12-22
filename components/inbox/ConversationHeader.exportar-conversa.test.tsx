@@ -37,6 +37,9 @@ const estado = vi.hoisted(() => ({
   },
 }));
 
+// As etiquetas ao lado do nome têm teste próprio (`EtiquetasNoCabecalho.test.tsx`)
+// e gravam por `useMutation`: aqui, sem QueryClientProvider, elas saem.
+vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => estado.auth,
   usePermission: () => true,
@@ -76,7 +79,7 @@ vi.mock("@/hooks/ai/useAutomaticoAtivo", () => ({
 vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
   useEnderecoDaResposta: () => ({ data: undefined }),
 }));
-vi.mock("@/components/kanban/OwnerBadge", () => ({ OwnerBadge: () => null }));
+vi.mock("@/components/kanban/OwnerBadge", async (original) => ({ ...(await original<Record<string, unknown>>()), OwnerBadge: () => null }));
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));

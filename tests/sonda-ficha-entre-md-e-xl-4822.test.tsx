@@ -283,9 +283,10 @@ describe("gaveta da ficha — a porta da faixa do meio abre a MESMA ficha (#4822
     montar();
     const porta = await screen.findByTestId("acao-abrir-ficha");
     expect(porta, "o cabeçalho da conversa está sem a porta da ficha").toBeTruthy();
-    // Nome acessível é o rótulo visível: quem procura "Ficha" acha pelo leitor
-    // de tela também. A guia diz de QUE ficha se trata (a do contato).
-    expect(porta.textContent?.trim()).toBe("Ficha");
+    // Desde a passada 2 do visual a porta é a própria identidade do contato
+    // (`.chat__who` do protótipo): avatar + nome. O nome acessível começa pelo
+    // gesto ("Ver dados de", só para leitor de tela) e contém o texto visível.
+    expect(porta.textContent?.trim().startsWith("Ver dados de")).toBe(true);
     expect(porta.getAttribute("title")?.trim(), "a porta está sem guia").toBeTruthy();
   });
 

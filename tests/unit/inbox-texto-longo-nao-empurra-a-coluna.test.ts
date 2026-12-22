@@ -18,7 +18,7 @@
  *      de "Memória do contato" com uma URL de 200 caracteres largar a coluna.
  *
  *   2. **GRID**: a coluna do CRM é uma trilha FIXA
- *      (`xl:grid-cols-[272px_1fr_296px]`, 320px no 2xl), e o `<aside>` do
+ *      (`xl:grid-cols-[320px_1fr_300px]`, 340px a partir de 1360), e o `<aside>` do
  *      painel tem `overflow-y-auto`: o fato sem quebra abria rolagem
  *      horizontal DENTRO do painel, não na página. O `min-w-0` no wrapper da
  *      coluna é defesa uniforme com a coluna da conversa (`f7b1ef4`), não a

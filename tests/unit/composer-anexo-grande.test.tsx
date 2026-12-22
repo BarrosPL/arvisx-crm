@@ -7,7 +7,7 @@
  * falha. O caso mede a TELA: sem diálogo de anexo, sem upload, com a frase do
  * dicionário no aviso.
  */
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -74,8 +74,9 @@ describe("Composer: anexo acima de 50 MB", () => {
     escolher(arquivoDe(51 * MB));
 
     expect(h.erro).toHaveBeenCalledWith("O arquivo excede o limite de 50 MB.");
-    // Sem prévia: o botão "Enviar" só existe no diálogo de anexo, e ele NÃO abriu.
-    expect(screen.queryByRole("button", { name: /^enviar$/i })).not.toBeInTheDocument();
+    // Sem prévia: o diálogo do anexo (com o seu "Enviar") NÃO abriu. O Enviar
+    // da caixa do compositor existe sempre, desabilitado com o campo vazio.
+    expect(screen.queryByRole("heading", { name: "Enviar anexo" })).not.toBeInTheDocument();
     expect(uploadMock).not.toHaveBeenCalled();
   });
 
@@ -84,7 +85,10 @@ describe("Composer: anexo acima de 50 MB", () => {
     escolher(arquivoDe(MAX_MEDIA_BYTES));
 
     expect(h.erro).not.toHaveBeenCalled();
-    expect(await screen.findByRole("button", { name: /^enviar$/i })).toBeInTheDocument();
+    const previa = (await screen.findByRole("heading", { name: "Enviar anexo" })).closest(
+      '[role="dialog"]',
+    ) as HTMLElement;
+    expect(within(previa).getByRole("button", { name: /^enviar$/i })).toBeInTheDocument();
   });
 
   it("um vídeo de 40 MB não é recusado — o teto de 16 MB do WhatsApp é do ENVIO", async () => {
@@ -92,6 +96,9 @@ describe("Composer: anexo acima de 50 MB", () => {
     escolher(arquivoDe(40 * MB));
 
     expect(h.erro).not.toHaveBeenCalled();
-    expect(await screen.findByRole("button", { name: /^enviar$/i })).toBeInTheDocument();
+    const previa = (await screen.findByRole("heading", { name: "Enviar anexo" })).closest(
+      '[role="dialog"]',
+    ) as HTMLElement;
+    expect(within(previa).getByRole("button", { name: /^enviar$/i })).toBeInTheDocument();
   });
 });

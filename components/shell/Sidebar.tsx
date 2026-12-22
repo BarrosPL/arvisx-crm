@@ -38,6 +38,7 @@ import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { useTelaLarga } from "@/lib/ui/tela-larga";
 import { PainelDoModuloProvider } from "@/components/modulo/PainelDoModulo";
 import { ContaNoRodapeDoMenu, ControlesDoAltoDoMenu } from "@/components/shell/ControlesDoMenu";
+import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 /**
  * Design "Órbita" (etapa 1b): os grupos começam como no protótipo — abertos só
@@ -546,6 +547,8 @@ export function SidebarContent({
         <AtalhosExternos collapsed={collapsed} onNavigate={onNavigate} />
       </nav>
       <div className={cn("p-2 nav-grupo", classeDoGrupo(GRUPO_NO_RODAPE))}>
+        {/* Protótipo "Órbita": o atalho do Vix abre o pé do menu. */}
+        <PerguntarAoVix collapsed={collapsed} aoAbrir={onNavigate} />
         {rodape && (
           <Link
             href={rodape.href}

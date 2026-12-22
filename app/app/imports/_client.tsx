@@ -1,5 +1,6 @@
 "use client";
 
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
@@ -159,12 +160,10 @@ export function ImportsListClient() {
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Importações")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("CSV ou XLSX com empresa, CNPJ, pessoa, cargo, telefone e e-mail.")}
-        </p>
-      </div>
+      <CabecalhoDaTela
+        titulo={t("Importações")}
+        subtitulo={t("Empresas, pessoas e contatos em lote (CSV/XLSX)")}
+      />
 
       <Card className="flex flex-wrap items-end gap-3 p-4">
         <div className="grid gap-1.5">

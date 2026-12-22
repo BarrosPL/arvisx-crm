@@ -356,7 +356,8 @@ test.describe("inbox em tempo real", () => {
     // O sinal de que a conversa abriu é o cabeçalho dela; esperar navegação aqui
     // seria esperar por algo que o app nunca faz.
     await expect(
-      page.getByRole("heading", { level: 2, name: fila.contact_name }),
+      // O nome é título no cabeçalho e no painel do contato (2ª passada): o 1º é o cabeçalho.
+      page.getByRole("heading", { level: 2, name: fila.contact_name }).first(),
     ).toBeVisible({ timeout: 20_000 });
 
     // Deixa a tela ASSENTAR antes de escrever. Sem isto o refetch inicial

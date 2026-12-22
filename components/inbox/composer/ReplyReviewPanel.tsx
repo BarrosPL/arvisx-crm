@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { useT } from "@/hooks/i18n/useT";
 import { chaveDosRascunhos, useRascunhoAssistido } from "@/hooks/inbox/useRascunhoAssistido";
 import { motivoDoVeto } from "@/lib/agent-engine/agent/sugestao-de-resposta";
+import { Sparkle } from "@/lib/ui/icons";
 export function ReplyReviewPanel({
   conversationId,
   disabled,
@@ -41,18 +42,9 @@ export function ReplyReviewPanel({
   // versão nenhuma. O aviso não diz que ESTE texto é a reescrita: o rascunho
   // grava só `impediments[0]`, e a barrada pode ter sido outra mensagem.
   const barrada = draft?.status === "pending" && draft.original_body?.trim() ? motivo : null;
-  async function generate() {
-    setNotice(null);
-    setBusy(true);
-    try {
-      await apiClient.post(`/api/v1/conversations/${conversationId}/draft-reply`, {});
-      await qc.invalidateQueries({ queryKey: key });
-    } catch (e) {
-      showApiError(e);
-    } finally {
-      setBusy(false);
-    }
-  }
+  // O "Sugerir resposta" (gerar de novo) não mora mais aqui: no design
+  // "Órbita" ele é o botão de texto da linha Responder | Nota interna
+  // (`DraftReplyButton`), visível com ou sem este bloco — um botão só.
   async function decide(action: "approve" | "reject") {
     if (!draft) return;
     setBusy(true);
@@ -100,121 +92,127 @@ export function ReplyReviewPanel({
     stale: "Sugestão obsoleta: a conversa mudou",
     failed: "Não foi possível concluir a sugestão ou o envio",
   };
+  // Design "Órbita": o `.composer__suggest` do protótipo — caixa ouro com o ✧,
+  // o texto da sugestão no meio e as decisões à direita.
+  const pendente = draft?.status === "pending";
   return (
     <section
-      className="mb-3 space-y-2 rounded-md border bg-muted/30 p-3"
+      className="mb-2 flex flex-wrap items-start gap-x-2.5 gap-y-2 rounded-[10px] border border-ouro-linha bg-ouro-fundo px-3 py-2.5 text-[13px]"
       aria-label={t("Assistência do agente")}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm font-medium">
-          {t(draft ? (statuses[draft.status] ?? "Assistência do agente") : "Assistência do agente")}
-        </p>
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled || busy}
-          onClick={generate}
-        >
-          {t(busy ? "Preparando…" : "Sugerir resposta")}
-        </Button>
-      </div>
-      {draft && (
-        <>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Aprovar envia somente este texto. Não altera dados, agenda ou a autonomia do agente.",
-            )}
-          </p>
-          {barrada?.causa && (
-            <p className="text-xs text-muted-foreground">
-              {t(
-                "Uma versão anterior desta sugestão foi barrada: {causa}. Confira antes de enviar.",
-              ).replace("{causa}", t(barrada.causa))}
-            </p>
-          )}
-          {body && (
-            <Textarea
-              aria-label={t("Resposta sugerida")}
-              value={body}
-              onChange={(e) => setEdits({ ...edits, [draft.id]: e.target.value })}
-              disabled={disabled || busy || draft.status !== "pending"}
-              rows={3}
-            />
-          )}
-          {draft.proposals.length > 0 && (
-            <details className="text-xs">
-              <summary>{t("Ações propostas: precisam de autorização separada")}</summary>
-              <p>{t("Abra a ação correspondente no CRM ou na agenda para confirmar.")}</p>
-              <ul>
-                {draft.proposals.map((p, i) => (
-                  <li key={i}>{p.tool}</li>
-                ))}
-              </ul>
-            </details>
-          )}
-          {draft.status === "pending" && (
+      <Sparkle size={16} className="mt-0.5 shrink-0 text-ouro-texto" aria-hidden />
+      <div className="min-w-0 flex-1 space-y-1.5">
+        <p className="text-xs text-text-muted">
+          <span>{t("Assistência do agente")}</span>
+          {draft && (
             <>
+              {" · "}
+              <span>{t(statuses[draft.status] ?? "Assistência do agente")}</span>
+            </>
+          )}
+        </p>
+        {draft && (
+          <>
+            {body && (
+              <Textarea
+                aria-label={t("Resposta sugerida")}
+                value={body}
+                onChange={(e) => setEdits({ ...edits, [draft.id]: e.target.value })}
+                disabled={disabled || busy || !pendente}
+                rows={3}
+                className="border-ouro-linha bg-surface"
+              />
+            )}
+            <p className="text-xs text-text-muted">
+              {t(
+                "Aprovar envia somente este texto. Não altera dados, agenda ou a autonomia do agente.",
+              )}
+            </p>
+            {barrada?.causa && (
+              <p className="text-xs text-text-muted">
+                {t(
+                  "Uma versão anterior desta sugestão foi barrada: {causa}. Confira antes de enviar.",
+                ).replace("{causa}", t(barrada.causa))}
+              </p>
+            )}
+            {draft.proposals.length > 0 && (
+              <details className="text-xs">
+                <summary>{t("Ações propostas: precisam de autorização separada")}</summary>
+                <p>{t("Abra a ação correspondente no CRM ou na agenda para confirmar.")}</p>
+                <ul>
+                  {draft.proposals.map((p, i) => (
+                    <li key={i}>{p.tool}</li>
+                  ))}
+                </ul>
+              </details>
+            )}
+            {pendente && (
               <Input
                 aria-label={t("Feedback para a próxima sugestão")}
                 placeholder={t("Feedback para a próxima sugestão")}
                 value={feedback}
                 onChange={(e) => setFeedback(e.target.value)}
                 maxLength={1000}
+                className="border-ouro-linha bg-surface"
               />
-              <div className="flex gap-2">
-                <Button
-                  type="button"
-                  size="sm"
-                  disabled={disabled || busy || !body.trim()}
-                  onClick={() => decide("approve")}
-                >
-                  {t("Aprovar e enviar")}
-                </Button>
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  disabled={disabled || busy}
-                  onClick={() => decide("reject")}
-                >
-                  {t("Rejeitar")}
-                </Button>
-              </div>
-            </>
-          )}
-          {draft.status === "failed" && (
-            <div className="space-y-0.5">
-              {/* O TIPO antes da frase (issue #2975): uma frase solta obriga a
-                  procurar o assunto no meio do texto, e é o tipo que responde
-                  "isto é sobre o contato, o texto, o número ou o anexo?". */}
-              {motivo?.tipo && (
-                <p className="text-[10px] tracking-wide text-muted-foreground uppercase">
-                  {t(motivo.tipo)}
+            )}
+            {draft.status === "failed" && (
+              <div className="space-y-0.5">
+                {/* O TIPO antes da frase (issue #2975): uma frase solta obriga a
+                    procurar o assunto no meio do texto, e é o tipo que responde
+                    "isto é sobre o contato, o texto, o número ou o anexo?". */}
+                {motivo?.tipo && (
+                  <p className="text-[10px] tracking-wide text-text-muted uppercase">
+                    {t(motivo.tipo)}
+                  </p>
+                )}
+                <p className="text-xs">
+                  {motivo
+                    ? t(motivo.texto)
+                    : t("Confira a configuração do agente e tente gerar novamente.")}
                 </p>
-              )}
-              <p className="text-xs">
-                {motivo
-                  ? t(motivo.texto)
-                  : t("Confira a configuração do agente e tente gerar novamente.")}
-              </p>
-            </div>
-          )}
-        </>
-      )}
-      {/*
-        O aviso de ERRO continua inline, amarrado ao rascunho que ele explica:
-        "sua edição foi preservada" só faz sentido ao lado do texto preservado —
-        como toast, ele chegaria depois, sem o bloco à vista para conferir.
+              </div>
+            )}
+          </>
+        )}
+        {/*
+          O aviso de ERRO continua inline, amarrado ao rascunho que ele explica:
+          "sua edição foi preservada" só faz sentido ao lado do texto preservado —
+          como toast, ele chegaria depois, sem o bloco à vista para conferir.
 
-        A confirmação de sucesso NÃO passa por aqui: ela é toast (ver `decide`),
-        porque quando a sugestão sai da tela (enviada ou descartada) este bloco
-        sai junto, e o aviso inline sairia com ele.
-      */}
-      {draft && notice && notice.draftId === draft.id && (
-        <p role="status" className="text-xs">
-          {notice.message}
-        </p>
+          A confirmação de sucesso NÃO passa por aqui: ela é toast (ver `decide`),
+          porque quando a sugestão sai da tela (enviada ou descartada) este bloco
+          sai junto, e o aviso inline sairia com ele.
+        */}
+        {draft && notice && notice.draftId === draft.id && (
+          <p role="status" className="text-xs">
+            {notice.message}
+          </p>
+        )}
+      </div>
+      {pendente && (
+        <div className="flex shrink-0 gap-2 max-sm:w-full max-sm:justify-end">
+          {/* O `btn--gold` do protótipo: ouro sobre ouro, com a linha marcando o botão. */}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
+            disabled={disabled || busy || !body.trim()}
+            onClick={() => decide("approve")}
+          >
+            {t("Aprovar e enviar")}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            disabled={disabled || busy}
+            onClick={() => decide("reject")}
+          >
+            {t("Rejeitar")}
+          </Button>
+        </div>
       )}
     </section>
   );

@@ -230,7 +230,12 @@ export function ListaDoFunil({ pipelineId, pipeline: funil, stages, filtros = SE
                       {l.title}
                     </button>
                   </td>
-                  <td className="px-4 py-3 text-muted-foreground">{nomeDaEtapa(l.stage_id)}</td>
+                  {/* A etapa na etiqueta (`.tag`) do protótipo. */}
+                  <td className="px-4 py-3">
+                    <span className="inline-flex rounded-sm bg-surface-elevated px-2 py-0.5 text-xs font-semibold whitespace-nowrap text-text">
+                      {nomeDaEtapa(l.stage_id)}
+                    </span>
+                  </td>
                   {/* #5825 — descrição cortada em duas linhas, texto inteiro no
                       `title`. Negócio sem descrição deixa a célula vazia: nada
                       de placeholder, a linha é a de hoje. */}

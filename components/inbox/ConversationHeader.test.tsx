@@ -1,6 +1,6 @@
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ConversationHeader } from "./ConversationHeader";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
@@ -20,7 +20,12 @@ const startCall = vi.hoisted(() => vi.fn());
 const claimMutate = vi.hoisted(() => vi.fn());
 const resposta = vi.hoisted(() => ({ endereco: undefined as EnderecoDaResposta | undefined }));
 const iaComDonoMutate = vi.hoisted(() => vi.fn());
+const reabrirMutate = vi.hoisted(() => vi.fn());
+const automatico = vi.hoisted(() => ({ noAr: false }));
 
+// As etiquetas ao lado do nome têm teste próprio (`EtiquetasNoCabecalho.test.tsx`)
+// e gravam por `useMutation`: aqui, sem QueryClientProvider, elas saem.
+vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => ({ user: { id: "u1", support: null } }),
 }));
@@ -32,7 +37,7 @@ vi.mock("@/hooks/inbox/useReleaseConversation", () => ({
 }));
 vi.mock("@/hooks/inbox/useCloseConversation", () => ({
   useCloseConversation: () => ({ mutate: closeMutate, isPending: false }),
-  useReopenConversation: () => ({ mutate: vi.fn(), isPending: false }),
+  useReopenConversation: () => ({ mutate: reabrirMutate, isPending: false }),
   useArchiveConversation: () => ({ mutate: arquivarMutate, isPending: false }),
 }));
 vi.mock("@/hooks/inbox/useResumeAiAttendance", () => ({
@@ -53,9 +58,9 @@ vi.mock("@/hooks/contacts/usePersonalContact", () => ({
   useUnmarkPersonalContact: () => ({ mutate: vi.fn(), isPending: false }),
 }));
 vi.mock("@/hooks/ai/useAutomaticoAtivo", () => ({
-  useAutomaticoAtivo: () => ({ data: false }),
+  useAutomaticoAtivo: () => ({ data: automatico.noAr }),
 }));
-vi.mock("@/components/kanban/OwnerBadge", () => ({ OwnerBadge: () => null }));
+vi.mock("@/components/kanban/OwnerBadge", async (original) => ({ ...(await original<Record<string, unknown>>()), OwnerBadge: () => null }));
 // O número da resposta (Spec 31, B2) lê react-query; este arquivo não monta
 // `QueryClientProvider`. Sem resposta, o aviso "a resposta sai por" não aparece.
 vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
@@ -211,8 +216,12 @@ describe("ConversationHeader — 'Assumir' é a saída da trava (#3012)", () => 
     const user = userEvent.setup();
     render(<ConversationHeader conversation={conversa("open")} />);
 
-    const botao = screen.getByRole("button", { name: "Assumir" });
-    await user.click(botao);
+    // Desde o protótipo "Órbita" o Assumir mora no ⋯ (e na faixa de estado
+    // quando o automático conduz) — continua existindo, e é o mesmo gesto.
+    const menu = await abrirOMenu();
+    const item = within(menu).getByRole("menuitem", { name: "Assumir conversa" });
+    expect(item).toHaveAttribute("data-testid", "acao-assumir");
+    await user.click(item);
 
     expect(claimMutate).toHaveBeenCalledWith({
       conversation_id: "conv-1",
@@ -220,12 +229,48 @@ describe("ConversationHeader — 'Assumir' é a saída da trava (#3012)", () => 
     });
   });
 
-  it("continua visível com a conversa já assumida por OUTRO atendente", () => {
+  it("continua alcançável com a conversa já assumida por OUTRO atendente", async () => {
     const atual = conversa("open");
     atual.assigned_to_user_id = "u2";
     render(<ConversationHeader conversation={atual} />);
 
-    expect(screen.getByRole("button", { name: "Assumir" })).toBeInTheDocument();
+    const menu = await abrirOMenu();
+    expect(within(menu).getByRole("menuitem", { name: "Assumir conversa" })).toBeInTheDocument();
+  });
+});
+
+describe("ConversationHeader — a faixa de estado leva a ação principal (protótipo Órbita)", () => {
+  afterEach(() => {
+    automatico.noAr = false;
+  });
+
+  it("o automático conduzindo: a faixa diz quem responde e o 'Assumir conversa' assume", async () => {
+    automatico.noAr = true;
+    const user = userEvent.setup();
+    render(<ConversationHeader conversation={conversa("open")} />);
+
+    const faixa = screen.getByTestId("faixa-de-estado");
+    expect(faixa).toHaveAttribute("data-estado", "automatico");
+    expect(faixa).toHaveTextContent("O atendimento automático está respondendo");
+    await user.click(within(faixa).getByRole("button", { name: "Assumir conversa" }));
+    expect(claimMutate).toHaveBeenCalledWith({ conversation_id: "conv-1", expected_assignee: null });
+  });
+
+  it("sem automático e sem dono: a faixa é de espera e não promete o automático", () => {
+    render(<ConversationHeader conversation={conversa("open")} />);
+    const faixa = screen.getByTestId("faixa-de-estado");
+    expect(faixa).toHaveAttribute("data-estado", "esperando");
+    expect(faixa).toHaveTextContent(/Esperando alguém da equipe/);
+    expect(within(faixa).queryByText(/automático está respondendo/)).toBeNull();
+  });
+
+  it("encerrada: a faixa oferece 'Reabrir conversa', que reabre", async () => {
+    const user = userEvent.setup();
+    render(<ConversationHeader conversation={conversa("closed")} />);
+    const faixa = screen.getByTestId("faixa-de-estado");
+    expect(faixa).toHaveAttribute("data-estado", "encerrada");
+    await user.click(within(faixa).getByRole("button", { name: "Reabrir conversa" }));
+    expect(reabrirMutate).toHaveBeenCalled();
   });
 });
 
@@ -275,7 +320,8 @@ describe("ConversationHeader — Fechar e Arquivar por AlertDialog", () => {
     const user = userEvent.setup();
     render(<ConversationHeader conversation={conversa("open")} />);
 
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirOMenu();
+    fireEvent.click(screen.getByTestId("acao-fechar"));
 
     const dialogo = await screen.findByRole("alertdialog");
     expect(within(dialogo).getByText("Fechar esta conversa?")).toBeTruthy();
@@ -285,7 +331,8 @@ describe("ConversationHeader — Fechar e Arquivar por AlertDialog", () => {
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
     expect(closeMutate).not.toHaveBeenCalled();
 
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirOMenu();
+    fireEvent.click(screen.getByTestId("acao-fechar"));
     const dialogo2 = await screen.findByRole("alertdialog");
     await user.click(within(dialogo2).getByRole("button", { name: "Fechar" }));
 
@@ -338,18 +385,22 @@ describe("ConversationHeader — Fechar e Arquivar por AlertDialog", () => {
 });
 
 describe("ConversationHeader — busca dentro da conversa (#1793)", () => {
-  it("o botão só existe com quem o atenda, e só abre a busca — nenhuma ação de atendimento", async () => {
-    const user = userEvent.setup();
+  it("o item só existe com quem o atenda, e só abre a busca — nenhuma ação de atendimento", async () => {
     const { rerender } = render(<ConversationHeader conversation={conversa("open")} />);
-    expect(screen.queryByRole("button", { name: "Buscar nesta conversa" })).toBeNull();
+    let menu = await abrirOMenu();
+    expect(within(menu).queryByTestId("buscar-na-conversa")).toBeNull();
+    fireEvent.keyDown(menu, { key: "Escape" });
+    await waitFor(() => expect(screen.queryByTestId("menu-de-acoes-conteudo")).toBeNull());
 
     const buscar = vi.fn();
     rerender(
       <ConversationHeader conversation={conversa("open")} onBuscar={buscar} buscaAberta={false} />,
     );
-    const botao = screen.getByRole("button", { name: "Buscar nesta conversa" });
-    expect(botao).toHaveAttribute("aria-expanded", "false");
-    await user.click(botao);
+    // Desde o protótipo "Órbita" a busca é item do ⋯, como no `convMenu`.
+    menu = await abrirOMenu();
+    const item = within(menu).getByRole("menuitem", { name: "Buscar nesta conversa" });
+    expect(item).toHaveAttribute("aria-expanded", "false");
+    fireEvent.click(item);
     expect(buscar).toHaveBeenCalledOnce();
     expect(closeMutate).not.toHaveBeenCalled();
     expect(arquivarMutate).not.toHaveBeenCalled();
@@ -392,7 +443,8 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     const user = userEvent.setup();
     render(<ConversationHeader conversation={comTrava(true)} />);
 
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirOMenu();
+    fireEvent.click(screen.getByTestId("acao-fechar"));
     const dialogo = await screen.findByRole("alertdialog");
 
     expect(within(dialogo).getByTestId("escolha-ao-fechar")).toBeTruthy();
@@ -412,7 +464,8 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     const user = userEvent.setup();
     render(<ConversationHeader conversation={comTrava(true)} />);
 
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirOMenu();
+    fireEvent.click(screen.getByTestId("acao-fechar"));
     const dialogo = await screen.findByRole("alertdialog");
 
     await user.click(within(dialogo).getByTestId("fechar-manter-com-a-equipe"));
@@ -432,13 +485,15 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     const user = userEvent.setup();
     render(<ConversationHeader conversation={comTrava(true)} />);
 
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirOMenu();
+    fireEvent.click(screen.getByTestId("acao-fechar"));
     const dialogo = await screen.findByRole("alertdialog");
     await user.click(within(dialogo).getByTestId("fechar-manter-com-a-equipe"));
     await user.click(within(dialogo).getByRole("button", { name: "Cancelar" }));
     await waitFor(() => expect(screen.queryByRole("alertdialog")).toBeNull());
 
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirOMenu();
+    fireEvent.click(screen.getByTestId("acao-fechar"));
     const dialogo2 = await screen.findByRole("alertdialog");
     expect(within(dialogo2).getByTestId("fechar-devolver-ao-automatico")).toBeChecked();
     expect(closeMutate).not.toHaveBeenCalled();
@@ -448,7 +503,8 @@ describe("ConversationHeader — fechar conversa de contato com a equipe (#3313)
     const user = userEvent.setup();
     render(<ConversationHeader conversation={comTrava(false)} />);
 
-    await user.click(screen.getByRole("button", { name: "Fechar" }));
+    await abrirOMenu();
+    fireEvent.click(screen.getByTestId("acao-fechar"));
     const dialogo = await screen.findByRole("alertdialog");
 
     expect(within(dialogo).queryByTestId("escolha-ao-fechar")).toBeNull();

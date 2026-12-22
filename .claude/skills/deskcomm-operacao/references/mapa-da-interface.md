@@ -76,7 +76,7 @@ Hub: "Ver tudo em IA" → `/app/ai`
 | Casos | Agente de IA → Casos `/app/ai/cases` | Os atendimentos que o agente conduziu, do início ao desfecho. | atendente ou acima | Mostra quantos casos esperam uma pessoa. |
 | Alertas | Agente de IA → Hub "Ver tudo em IA" → Alertas `/app/ai/inbox` | O que a IA encontrou e precisa de uma decisão sua. | todos |  |
 | Aviso no WhatsApp | Agente de IA → Hub "Ver tudo em IA" → Aviso no WhatsApp `/app/ai/cases/avisos` | Receber no WhatsApp quando o assistente abrir um caso. | administrador |  |
-| Propostas | Agente de IA → Hub "Ver tudo em IA" → Propostas `/app/ai/proposals` | Melhorias que a IA sugere para si mesma, esperando sua decisão. | todos |  |
+| Sugestões da IA | Agente de IA → Hub "Ver tudo em IA" → Sugestões da IA `/app/ai/proposals` | Próximos passos que a IA sugere para cada negócio, esperando sua decisão. | todos |  |
 | Execuções | Agente de IA → Hub "Ver tudo em IA" → Execuções `/app/ai/runs` | O que a IA fez — e, quando falhou, o que aconteceu e o que fazer. | gerente ou acima |  |
 | Uso e orçamento | Agente de IA → Hub "Ver tudo em IA" → Uso e orçamento `/app/ai/usage` | Quanto a IA consumiu e qual é o teto de gasto do mês. | gerente ou acima |  |
 

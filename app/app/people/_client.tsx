@@ -1,5 +1,6 @@
 "use client";
 
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { MagnifyingGlass, Plus, UserCircle } from "@/lib/ui/icons";
@@ -190,18 +191,16 @@ export function PeopleListClient() {
 
   return (
     <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Pessoas")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Decisores e contatos — telefones ficam em Contatos.")}
-          </p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-2 size-4" />
-          {t("Nova pessoa")}
-        </Button>
-      </div>
+      <CabecalhoDaTela
+        titulo={t("Pessoas")}
+        subtitulo={t("Decisores e contatos — telefones ficam em Contatos.")}
+        acoes={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="size-4" />
+            {t("Nova pessoa")}
+          </Button>
+        }
+      />
 
       <div className="relative max-w-sm">
         <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />

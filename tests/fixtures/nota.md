@@ -30,3 +30,11 @@ Os cantos mudaram de propósito: o `Badge` base passou de `rounded-md ... px-2`
 para `rounded-full ... px-2.5`, e o `Button` base de `rounded-md` para
 `rounded-full`. A referência foi atualizada só nessas classes das etiquetas e
 dos botões; estrutura, ordem, textos e atributos seguem os de antes dos grupos.
+
+## Regerada na 2ª passada do visual "Órbita" (21/12/2026)
+
+A lista plana mudou de propósito para ficar igual ao protótipo `#/respostas`:
+as respostas viram linhas de um cartão só (`.list__item`), com "/atalho ·
+Título", as etiquetas à direita e as ações Editar/Excluir no menu "⋯"
+("Ações de <título>"). A referência foi regerada do componente novo; ordem,
+textos, ids de arrastar e a régua de quem pode mover seguem os de antes.

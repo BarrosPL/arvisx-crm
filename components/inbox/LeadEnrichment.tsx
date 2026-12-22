@@ -8,6 +8,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { AuditoriaDoSite } from "@/components/prospecting/AuditoriaDoSite";
 import { safePublicLink, type ProspectEnrichment } from "@/lib/prospecting/schema";
 
+import { SecaoDoPainel } from "./SecaoDoPainel";
+
 function BusinessLink({ value, label }: { value: string | null; label?: string }) {
   const href = safePublicLink(value);
   if (!href) return null;
@@ -41,10 +43,10 @@ export function LeadEnrichment({
   const locale = useLocaleDeData();
   const collected = data ? new Date(data.collected_at) : null;
   return (
-    <section data-testid="inbox-enrichment" className="min-w-0 rounded-lg border p-3 text-xs">
-      <h3 className="font-semibold">{t("Sobre a empresa")}</h3>
+    <SecaoDoPainel id="perfil-enriquecido" testId="inbox-enrichment" titulo={t("Sobre a empresa")}>
+      <div className="min-w-0 text-xs">
       {error ? (
-        <div className="mt-2 space-y-2">
+        <div className="space-y-2">
           <p className="text-muted-foreground">
             {t("Não foi possível carregar o enriquecimento.")}
           </p>
@@ -53,13 +55,13 @@ export function LeadEnrichment({
           </Button>
         </div>
       ) : loading ? (
-        <Skeleton className="mt-2 h-20 w-full" />
+        <Skeleton className="h-20 w-full" />
       ) : !data ? (
-        <p className="mt-2 text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {t("Sem dados de enriquecimento para este contato.")}
         </p>
       ) : (
-        <div className="mt-3 space-y-3">
+        <div className="space-y-3">
           <div>
             <p className="font-medium break-words">{data.name}</p>
             {data.category && <p className="mt-1 text-muted-foreground">{data.category}</p>}
@@ -141,6 +143,7 @@ export function LeadEnrichment({
           </div>
         </div>
       )}
-    </section>
+      </div>
+    </SecaoDoPainel>
   );
 }

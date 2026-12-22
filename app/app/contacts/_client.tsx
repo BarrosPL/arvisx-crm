@@ -3,7 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
 import { useT } from "@/hooks/i18n/useT";
-import { Plus, DownloadSimple, MagnifyingGlass, UploadSimple, UsersThree, ArrowsClockwise, Tag } from "@/lib/ui/icons";
+import { Plus, DotsThree, MagnifyingGlass, UploadSimple, UsersThree, ArrowsClockwise, Tag } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -299,10 +299,12 @@ export function ContactsListClient() {
           */}
           {podeExportar && (
             <DropdownMenu>
+              {/* 2ª passada do visual: o "⋯" do protótipo, logo antes de
+                  "Novo contato". O nome do botão continua "Exportar" (rótulo
+                  acessível e dica), e o menu é o mesmo. */}
               <DropdownMenuTrigger asChild>
-                <Button variant="outline">
-                  <DownloadSimple size={16} weight="bold" aria-hidden />
-                  <span>{t("Exportar")}</span>
+                <Button variant="ghost" size="icon" aria-label={t("Exportar")} title={t("Exportar")}>
+                  <DotsThree size={20} weight="bold" aria-hidden />
                 </Button>
               </DropdownMenuTrigger>
               <DropdownMenuContent align="end">
@@ -322,11 +324,13 @@ export function ContactsListClient() {
         </div>
       </header>
 
-      <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-surface p-2">
-        <div className="relative w-full sm:w-72">
+      {/* A barra de filtros do protótipo (`.toolbar`): sem moldura, a busca
+          com fundo da superfície 2 e "Limpar filtros" no fim da linha. */}
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="relative w-full sm:w-[360px]">
           <MagnifyingGlass
             size={16}
-            className="absolute left-2 top-1/2 -translate-y-1/2 text-muted-foreground"
+            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
             aria-hidden
           />
           <Input
@@ -334,7 +338,7 @@ export function ContactsListClient() {
             placeholder={t("Buscar por nome, email ou telefone…")}
             value={searchInput}
             onChange={(e) => setSearchInput(e.target.value)}
-            className="h-9 w-full pl-8"
+            className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
           />
         </div>
 
@@ -457,6 +461,7 @@ export function ContactsListClient() {
           <Button
             variant="ghost"
             size="sm"
+            className="ml-auto"
             onClick={() => {
               setSearchInput("");
               setSearch("");

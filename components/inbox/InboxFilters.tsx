@@ -1,7 +1,8 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { CaretDown, CaretLeft, CaretRight, DotsThree, Funnel, MagnifyingGlass } from "@/lib/ui/icons";
+import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -262,9 +263,22 @@ interface Props {
    * = o padrão, que é a faixa de hoje.
    */
   abasIniciais?: AbaDaPessoa[];
+  /**
+   * O seletor "Ordem:" da Fila, desenhado por quem monta a barra (a ordem é
+   * estado do `InboxLayout`, que é quem pede a lista). Ele entra na linha de
+   * controles abaixo das abas, à esquerda das setas e do "…" — o
+   * `INBOX_X.listCtl` do protótipo aprovado. Ausente = a linha só tem as setas.
+   */
+  controleDaOrdem?: ReactNode;
 }
 
-export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasIniciais }: Props) {
+export function InboxFilters({
+  value,
+  onChange,
+  filas: filasDaOrganizacao,
+  abasIniciais,
+  controleDaOrdem,
+}: Props) {
   const t = useT();
   const [abasDaPessoa, setAbasDaPessoa] = useState<AbaDaPessoa[]>(() => abasIniciais ?? abasPadrao());
   const [organizandoAbas, setOrganizandoAbas] = useState(false);
@@ -283,40 +297,35 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
    */
   const [filtrosAbertos, setFiltrosAbertos] = useState(false);
   const filtrosAtivos = contarFiltrosAtivos(value);
+  /**
+   * O lado da gaveta de filtros: de baixo no celular (#5465), da direita no
+   * computador — o "drawer" de "Filtrar conversas" do protótipo. Decidido no
+   * clique, e não por media query no render: a gaveta nasce fechada, então
+   * servidor e cliente desenham o mesmo HTML.
+   */
+  const [ladoDaGaveta, setLadoDaGaveta] = useState<"bottom" | "right">("bottom");
   const tabsListRef = useRef<HTMLDivElement>(null);
-  const [moreTabs, setMoreTabs] = useState({ left: false, right: false });
-  const updateMoreTabs = useCallback(() => {
-    const list = tabsListRef.current;
-    if (!list) return;
-    const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
-    const next = { left: list.scrollLeft > 1, right: list.scrollLeft < maxScroll - 1 };
-    setMoreTabs((previous) =>
-      previous.left === next.left && previous.right === next.right ? previous : next,
-    );
-  }, []);
   useEffect(() => {
     const list = tabsListRef.current;
     if (!list) return;
     const centerSelectedTab = () => {
+      // As abas moram numa linha só que rola de lado (protótipo `.qtabs`).
       // Deixar a aba só na borda esconde as vizinhas. Centralizar mostra o
       // contexto dos dois lados, salvo nas extremidades naturais da faixa.
       const selected = list.querySelector<HTMLElement>('[role="tab"][data-state="active"]');
-      if (selected) {
-        const selectedCenter =
-          selected.getBoundingClientRect().left - list.getBoundingClientRect().left +
-          list.scrollLeft + selected.offsetWidth / 2;
-        const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
-        list.scrollLeft = Math.max(0, Math.min(maxScroll, selectedCenter - list.clientWidth / 2));
-      }
-      updateMoreTabs();
+      if (!selected) return;
+      const selectedCenter =
+        selected.getBoundingClientRect().left - list.getBoundingClientRect().left +
+        list.scrollLeft + selected.offsetWidth / 2;
+      const maxScroll = Math.max(0, list.scrollWidth - list.clientWidth);
+      list.scrollLeft = Math.max(0, Math.min(maxScroll, selectedCenter - list.clientWidth / 2));
     };
     centerSelectedTab();
     if (typeof ResizeObserver === "undefined") return;
     const observer = new ResizeObserver(centerSelectedTab);
     observer.observe(list);
-    list.querySelectorAll<HTMLElement>('[role="tab"]').forEach((tab) => observer.observe(tab));
     return () => observer.disconnect();
-  }, [value.tab, updateMoreTabs]);
+  }, [value.tab]);
   /**
    * O campo escuta o valor de FORA — e só ele.
    *
@@ -448,6 +457,11 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     const next = tabs[tabs.indexOf(value.tab) + direction];
     if (next) onChange(comAba(value, next));
   };
+  // As setas da linha de controles (protótipo `INBOX_X.listCtl`) ficam sempre
+  // à vista; na ponta da faixa elas desligam em vez de sumir.
+  const posicaoDaAba = tabs.indexOf(value.tab);
+  const temAbaAnterior = posicaoDaAba > 0;
+  const temProximaAba = posicaoDaAba !== -1 && posicaoDaAba < tabs.length - 1;
   /**
    * As abas cujo número PAROU no teto de cem linhas (#4451).
    *
@@ -673,7 +687,10 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
   const seletoresDeFiltro = (
     <>
       {(showChannelSwitch || mostrarSeletorDeTag || mostrarSeletorDeAtendente) && (
-        <div className="flex gap-2">
+        // Na gaveta, um controle por linha (o "Filtrar conversas" do
+        // protótipo): a largura toda deixa o nome do número, da etiqueta e do
+        // atendente legíveis, em vez de três cápsulas truncadas lado a lado.
+        <div className="grid gap-2">
           {showChannelSwitch && (
             <Select
               value={value.channel_session_id ?? "all"}
@@ -683,7 +700,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             >
               <SelectTrigger
                 className={cn(
-                  "h-8 min-w-0 flex-1 rounded-full border-transparent bg-surface-elevated px-3 text-xs shadow-none",
+                  "h-10 w-full min-w-0 rounded-md border-transparent bg-surface-elevated px-3 text-sm shadow-none",
                   value.channel_session_id != null && "border-accent bg-accent-soft text-accent",
                 )}
                 aria-label={t("Filtrar por número de WhatsApp")}
@@ -739,7 +756,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                 <button
                   type="button"
                   className={cn(
-                    "h-8 min-w-0 flex-1 truncate rounded-full border border-transparent bg-surface-elevated px-3 text-left text-xs shadow-none",
+                    "h-10 w-full min-w-0 truncate rounded-md border border-transparent bg-surface-elevated px-3 text-left text-sm shadow-none",
                     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                     etiquetas.length > 0 && "border-accent bg-accent-soft text-accent",
                   )}
@@ -880,7 +897,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
           desenha os filhos do item escolhido. Sem cor, nada muda: o ponto só
           existe quando a fila declarou uma. */}
       {mostrarSeletorDeFila && (
-        <div className="flex gap-2">
+        <div className="grid gap-2">
           <Select
             value={value.sector_id ?? "todas"}
             onValueChange={(v) =>
@@ -890,7 +907,7 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
             <SelectTrigger
               data-testid="filtro-de-fila"
               className={cn(
-                "h-8 min-w-0 flex-1 rounded-full border-transparent bg-surface-elevated px-3 text-xs shadow-none",
+                "h-10 w-full min-w-0 rounded-md border-transparent bg-surface-elevated px-3 text-sm shadow-none",
                 value.sector_id != null && "border-accent bg-accent-soft text-accent",
               )}
               aria-label={t("Filtrar por fila")}
@@ -918,215 +935,159 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
     </>
   );
 
+  /** Os dois interruptores da gaveta (Só não lidas / Grupos), lado a lado. */
+  const classeDoInterruptor = (ligado: boolean | undefined) =>
+    cn(
+      "h-10 flex-1 rounded-md border px-3 text-sm font-semibold transition-colors",
+      "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
+      ligado
+        ? "border-cta bg-cta text-cta-foreground"
+        : "border-border-control bg-surface text-text hover:bg-surface-elevated",
+    );
+
   return (
-    <div className="border-b border-border bg-background">
-      <div className="space-y-2 px-3 pt-2 pb-2 md:pt-3">
-        {/* A raiz da gaveta do celular (#5465) envolve o bloco para o gatilho
-            («Filtros», na linha da busca) e o conteúdo (abaixo) dividirem o
-            mesmo estado. Ela não desenha nada no DOM. */}
-        <Sheet open={filtrosAbertos} onOpenChange={setFiltrosAbertos}>
-          <div className="flex items-center gap-2">
-            <div className="relative min-w-0 flex-1">
-              <MagnifyingGlass
-                size={15}
-                weight="regular"
-                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle"
-                aria-hidden
-              />
-              {/* "texto das mensagens", e não "última mensagem": desde a #1355 a
-                  busca alcança o CORPO de qualquer mensagem da conversa (índice
-                  trigram em `messages.body`, migration 9643) e devolve o trecho
-                  casado na linha. O que continua fora: anexo e áudio transcrito —
-                  o placeholder promete o que o backend faz, nem mais nem menos. */}
-              <Input
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-                placeholder={t("Buscar por nome, telefone ou texto das mensagens…")}
-                className="h-9 rounded-full border-transparent bg-surface-elevated pl-9 shadow-none focus-visible:border-border focus-visible:bg-background"
-                aria-label={t("Buscar conversas")}
-              />
-            </div>
-            {/* No computador os dois chips ficam na linha da busca; no celular
-                eles moram na gaveta (abaixo), porque a linha passa a dividir o
-                espaço com o botão "Filtros" (#5465). */}
-            <div className="hidden shrink-0 items-center gap-2 md:flex">
-            {/* Botão pressionável em vez de Switch: o filtro vive na mesma linha
-                da busca, e o Switch com rótulo pedia uma linha inteira só para
-                si numa coluna de 280px. */}
+    // O desenho do `convList` do protótipo aprovado, de cima para baixo: a
+    // linha da busca (com "Não lidos" e o botão de filtros), as abas
+    // sublinhadas numa linha só e a linha de controles (ordem da fila, setas
+    // e "…"). O cabeçalho "Conversas" e o respiro em volta são do
+    // `InboxLayout`, que monta o `.inbox__listhead` inteiro.
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-3">
+      {/* A raiz da gaveta (#5465) envolve a linha para o gatilho e o conteúdo
+          dividirem o mesmo estado. Ela não desenha nada no DOM. */}
+      <Sheet open={filtrosAbertos} onOpenChange={setFiltrosAbertos}>
+        <div className="flex items-center gap-1.5">
+          <div className="relative min-w-0 flex-1">
+            <MagnifyingGlass
+              size={16}
+              weight="regular"
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-subtle"
+              aria-hidden
+            />
+            {/* "texto das mensagens", e não "última mensagem": desde a #1355 a
+                busca alcança o CORPO de qualquer mensagem da conversa (índice
+                trigram em `messages.body`, migration 9643) e devolve o trecho
+                casado na linha. O que continua fora: anexo e áudio transcrito —
+                o placeholder promete o que o backend faz, nem mais nem menos.
+                O `.search` do protótipo: 40px, fundo rebaixado, sem borda. */}
+            <Input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t("Buscar por nome, telefone ou texto das mensagens…")}
+              className="h-11 rounded-md border-transparent bg-surface-elevated pl-9 shadow-none hover:border-border-strong focus-visible:border-border focus-visible:bg-surface lg:h-10"
+              aria-label={t("Buscar conversas")}
+            />
+          </div>
+          {/* Botão pressionável, como o `.btn--sm` do protótipo: pressionado,
+              vira o botão principal (a tinta escura). */}
+          <Button
+            type="button"
+            size="sm"
+            variant={value.onlyUnread ? "primary" : "secondary"}
+            aria-pressed={value.onlyUnread}
+            onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
+            className="shrink-0 px-3 text-[13px] aria-pressed:border-cta aria-pressed:bg-cta aria-pressed:text-cta-foreground"
+          >
+            {t("Não lidos")}
+          </Button>
+          {/* A PORTA DA GAVETA (#5465) — no protótipo, o ícone de filtro com
+              "Mais filtros: grupos, número, etiqueta, atendente". Grupos,
+              número, etiquetas, atendente e fila moram lá dentro. O número é o
+              que impede a porta cega: com filtros ligados e escondidos, a lista
+              vazia parecia defeito. É o `SheetTrigger`: ele dá `aria-haspopup`,
+              `aria-expanded` e `aria-controls`, e é para ele que o foco volta. */}
+          <SheetTrigger asChild>
+            <Button
+              type="button"
+              size="icon"
+              variant="secondary"
+              data-testid="abrir-filtros"
+              title={t("Filtros")}
+              onClick={() =>
+                setLadoDaGaveta(
+                  typeof window !== "undefined" && window.matchMedia?.("(min-width: 768px)").matches
+                    ? "right"
+                    : "bottom",
+                )
+              }
+              className={cn(
+                "relative shrink-0 lg:h-8 lg:w-8",
+                filtrosAtivos > 0 && "border-cta bg-cta text-cta-foreground hover:bg-cta-hover",
+              )}
+            >
+              <Funnel size={16} aria-hidden />
+              <span className="sr-only">{t("Filtros")}</span>
+              {filtrosAtivos > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-error px-1 text-[10px] font-bold tabular-nums text-on-status">
+                  {filtrosAtivos}
+                </span>
+              )}
+            </Button>
+          </SheetTrigger>
+        </div>
+
+        {/* A GAVETA DE FILTROS (#5465) — o `Sheet` do repo (Radix Dialog), e não
+            um painel feito à mão: é ele que dá Esc para fechar, foco preso
+            dentro enquanto aberta, foco de volta ao botão ao fechar e
+            `role="dialog"` com nome. Os controles são os MESMOS (mesmo `value`,
+            mesmo `onChange`): fechada, a gaveta não existe na árvore. */}
+        <SheetContent
+          side={ladoDaGaveta}
+          data-testid="gaveta-de-filtros"
+          aria-describedby={undefined}
+          className={cn(
+            "space-y-3 overflow-y-auto px-4 pt-4",
+            ladoDaGaveta === "bottom"
+              ? "max-h-[85dvh] rounded-t-2xl pb-[calc(env(safe-area-inset-bottom)+1rem)]"
+              : "w-[min(24rem,90vw)] pb-4",
+          )}
+        >
+          <SheetTitle className="flex h-11 items-center text-base">{t("Filtros")}</SheetTitle>
+          <div className="flex gap-2">
             <button
               type="button"
               aria-pressed={value.onlyUnread}
               onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
-              className={cn(
-                "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
-                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                value.onlyUnread
-                  ? "border-accent bg-accent text-accent-foreground"
-                  : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
-              )}
+              className={classeDoInterruptor(value.onlyUnread)}
             >
               {t("Não lidos")}
             </button>
-            {/* MESMO PADRÃO do botão acima: filtro auxiliar pressionável, na
-                mesma linha. "Grupos" manda `is_group=true` na listagem — sem ele
-                a aba mostra tudo, individual e grupo misturados, como hoje. */}
+            {/* "Grupos" manda `is_group=true` na listagem — sem ele a aba
+                mostra tudo, individual e grupo misturados. */}
             <button
               type="button"
               aria-pressed={value.onlyGroups ?? false}
               onClick={() => onChange({ ...value, onlyGroups: !value.onlyGroups })}
-              className={cn(
-                "h-9 shrink-0 rounded-full border px-3 text-xs font-medium transition-colors",
-                "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                value.onlyGroups
-                  ? "border-accent bg-accent text-accent-foreground"
-                  : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
-              )}
+              className={classeDoInterruptor(value.onlyGroups)}
             >
               {t("Grupos")}
             </button>
-            </div>
-            {/* A PORTA DA GAVETA (#5465). O número é o que impede a porta cega:
-                com três filtros ligados e escondidos, a lista vazia parecia
-                defeito. É o `SheetTrigger` da gaveta: ele dá `aria-haspopup`,
-                `aria-expanded` e `aria-controls`, e é para ele que o foco volta
-                quando a gaveta fecha (sem gatilho registrado, o Radix devolve o
-                foco ao `body`). */}
-            <SheetTrigger asChild>
-              <button
-                type="button"
-                data-testid="abrir-filtros"
-                className={cn(
-                  "flex h-9 shrink-0 items-center gap-1 rounded-full border px-3 text-xs font-medium transition-colors md:hidden",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                  filtrosAtivos > 0
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
-                )}
-              >
-                <Funnel size={14} aria-hidden />
-                {t("Filtros")}
-                {filtrosAtivos > 0 && (
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-accent-foreground/20 px-1 text-[10px] font-semibold tabular-nums">
-                    {filtrosAtivos}
-                  </span>
-                )}
-              </button>
-            </SheetTrigger>
           </div>
+          {temSeletoresDeFiltro && seletoresDeFiltro}
+        </SheetContent>
+      </Sheet>
 
-          {/* OS SELETORES NO COMPUTADOR — o bloco estático de sempre, logo abaixo
-              da busca. No celular eles moram na gaveta (abaixo, `Sheet`). */}
-          {temSeletoresDeFiltro && <div className="space-y-2 max-md:hidden">{seletoresDeFiltro}</div>}
-
-          {/* A GAVETA DO CELULAR (#5465) — o `Sheet` do repo (Radix Dialog), e não
-              um painel feito à mão: é ele que dá Esc para fechar, foco preso
-              dentro enquanto aberta, foco de volta ao botão "Filtros" ao fechar e
-              `role="dialog"` com nome. A primeira versão era um `div` fixo, e
-              medido no celular o Esc não fechava e o 7º Tab saía para a lista.
-
-              Os controles são os MESMOS (`seletoresDeFiltro`, mesmo `value`, mesmo
-              `onChange`): fechada, a gaveta não existe na árvore, e aberta o resto
-              da tela fica `aria-hidden` — uma instância visível de cada controle. */}
-          <SheetContent
-            side="bottom"
-            data-testid="gaveta-de-filtros"
-            aria-describedby={undefined}
-            className="max-h-[85dvh] space-y-2 overflow-y-auto rounded-t-2xl px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] md:hidden"
-          >
-            <SheetTitle className="flex h-11 items-center text-sm">{t("Filtros")}</SheetTitle>
-            <div className="flex gap-2">
-              <button
-                type="button"
-                aria-pressed={value.onlyUnread}
-                onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
-                className={cn(
-                  "h-9 flex-1 rounded-full border px-3 text-xs font-medium transition-colors",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                  value.onlyUnread
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
-                )}
-              >
-                {t("Não lidos")}
-              </button>
-              <button
-                type="button"
-                aria-pressed={value.onlyGroups ?? false}
-                onClick={() => onChange({ ...value, onlyGroups: !value.onlyGroups })}
-                className={cn(
-                  "h-9 flex-1 rounded-full border px-3 text-xs font-medium transition-colors",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                  value.onlyGroups
-                    ? "border-accent bg-accent text-accent-foreground"
-                    : "border-border bg-transparent text-text-muted hover:bg-surface-elevated",
-                )}
-              >
-                {t("Grupos")}
-              </button>
-            </div>
-            {seletoresDeFiltro}
-          </SheetContent>
-        </Sheet>
-      </div>
-
-      {/* As setas aparecem só quando há abas fora da área visível; a faixa e o
-          sublinhado continuam com a altura compacta do Inbox.
-
-          `flex-wrap` + `gap-x-1` (#2745) — A FAIXA QUEBRA EM VEZ DE ESCONDER.
-          Medido em browser real, com o CSS do produto compilado e a fonte
-          verdadeira (`tests/sonda-abas-inbox-1280.test.tsx`), as seis abas
-          somam 358px de rótulo+contagem e 378px com o gap de 4px; a coluna da
-          lista vale de 240 (mínimo do arraste, `LIMITES_LISTA`) a 520px, e o
-          padrão da faixa `xl` — a janela de 1280px da issue — é 272px. Sem
-          quebra, o `overflow-x-auto` rolava 191px na coluna de 272 e 13px na
-          de 450: "Fechadas" cortada e "Arquivadas" escondida atrás da seta,
-          que era exatamente o corte medido. Agora, na mesma medição: 2 linhas
-          (68px) em 272, 1 linha (30px) em 450, e as seis dentro da coluna em
-          toda a faixa — rolagem zero.
-
-          `shrink-0` + `whitespace-nowrap` seguem valendo: rótulo não encolhe
-          nem parte no meio. O `gap-x-1` só aperta onde não há folga (com
-          `justify-between` a sobra continua distribuída, então a faixa larga
-          não muda de figura) — e é o que leva 272px de 3 linhas para 2. A
-          seta de rolagem fica sendo o que sempre foi: reserva para o caso em
-          que UMA aba sozinha não cabe (zoom alto, coluna arrastada no mínimo).
+      {/* AS ABAS NUMA LINHA SÓ (protótipo `.qtabs`): sublinhadas, rolando de
+          lado quando não cabem, com a faixa encostada nas bordas da coluna
+          (`-mx-4 px-4`) e o fio de baixo de ponta a ponta. Fechadas, Arquivadas
+          e Pessoal seguem na mesma faixa, depois de Todas — alcançáveis rolando
+          ou pelas setas da linha de controles logo abaixo (o `listCtl` do
+          protótipo). Antes (#2745) a faixa quebrava em duas linhas; o
+          desenho aprovado é uma linha, e as setas são o caminho de teclado e
+          de mouse que a quebra fazia.
 
           Só o LAYOUT mudou: `value.tab`, `onChange`, `visibleInboxTabs` e
-          `countFor` estão byte a byte como estavam — a aba continua o mesmo
-          filtro com o mesmo rótulo, e "Automático" continua "Automático". */}
-      <Tabs
-        value={value.tab}
-        onValueChange={(v) => onChange(comAba(value, v as InboxTab))}
-        className="px-3"
-      >
-        <div className="flex items-center gap-1">
-          {moreTabs.left ? (
-            <button
-              type="button"
-              onClick={() => moveTab(-1)}
-              aria-label={t("Aba anterior")}
-              className="flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
-            >
-              <CaretLeft size={13} aria-hidden />
-            </button>
-          ) : (
-            <span className="w-4 shrink-0 max-md:hidden" aria-hidden />
-          )}
+          `countFor` estão byte a byte como estavam. */}
+      <Tabs value={value.tab} onValueChange={(v) => onChange(comAba(value, v as InboxTab))}>
+        <div className="-mx-4 flex items-center gap-1 border-b border-border px-4">
           <TabsList
             ref={tabsListRef}
-            onScroll={updateMoreTabs}
-            /* CELULAR (#5465): quatro abas numa linha só, sem rolagem. As de
-               histórico continuam na árvore (o `max-md:hidden` do gatilho é
-               CSS, não `slice`) porque elas são o mesmo filtro e o mesmo
-               contador — quem as alcança no telefone é o menu único ao lado.
-
-               Largura NATURAL, e não colunas iguais: medido a 320 px, quatro
-               colunas iguais davam 46 px a cada aba, e "Automático" (54 px de
-               rótulo, mais o selo) cortava em «Autom…» enquanto "Fila" sobrava.
-               Com `justify-between` cada aba ocupa o que o rótulo pede e a
-               sobra vira espaço entre elas. `flex-nowrap` vence o `flex-wrap`
-               abaixo do `md`; do `md` para cima nada mudou. */
-            className="h-auto min-w-0 flex-1 flex-wrap justify-between gap-x-1 gap-y-2 rounded-none bg-transparent p-0 [scrollbar-width:none] max-md:flex-nowrap max-md:gap-x-0.5 max-md:overflow-visible"
+            /* CELULAR (#5465): quatro abas de trabalho na linha, sem rolagem; as
+               de histórico continuam na árvore (o `max-md:hidden` do gatilho é
+               CSS, não `slice`) e quem as alcança é o menu único ao lado.
+               Largura NATURAL com `justify-between` no celular: cada aba ocupa o
+               que o rótulo pede. */
+            className="h-auto min-w-0 flex-1 justify-start gap-0.5 overflow-x-auto rounded-none bg-transparent p-0 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-md:justify-between max-md:overflow-visible"
           >
             {tabs.map((tab) => {
               const meta = INBOX_TABS.find((t) => t.value === tab)!;
@@ -1139,23 +1100,27 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
                   key={tab}
                   value={tab}
                   className={cn(
-                    "shrink-0 gap-1 rounded-none border-b-2 border-transparent px-0 pb-2 pt-1 text-xs font-medium text-text-muted data-[state=active]:border-accent data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none",
+                    // O `.qtabs__tab`: 40px de altura, 10px de lado, 13px em
+                    // peso 600, cinza; a ativa em tinta com o fio de 2px da cor
+                    // de destaque da paleta (`ouro`).
+                    "h-auto min-h-10 shrink-0 gap-1.5 whitespace-nowrap rounded-none border-0 border-b-2 border-transparent px-2.5 text-[13px] font-semibold text-text-subtle shadow-none",
+                    "hover:text-text data-[state=active]:border-ouro data-[state=active]:bg-transparent data-[state=active]:text-text data-[state=active]:shadow-none",
+                    "focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-ring focus-visible:ring-0",
                     // `max-md:shrink` + `min-w-0`: se a tela for estreita
                     // demais até para a largura natural, o rótulo corta com
                     // «…» em vez de empurrar a linha para fora da tela.
-                    "max-md:min-w-0 max-md:shrink max-md:gap-0.5 max-md:text-[11px] max-md:whitespace-nowrap",
+                    "max-md:min-h-11 max-md:min-w-0 max-md:shrink max-md:gap-1 max-md:px-1.5 max-md:text-xs",
                     foraDaLinha && "max-md:hidden",
                   )}
                 >
                   <span className="max-md:truncate">{t(meta.label)}</span>
                   {depoisDeMontar && typeof count === "number" && count > 0 && (
                     <span
-                      /* Selo, e não número solto (#5465): com o contador em
-                         `text-[11px]` ao lado do rótulo, a linha lia como
-                         "Automático12" — o mesmo peso visual do nome da aba.
-                         O selo separa os dois sem mudar o texto. */
+                      /* O `.chip__count` do protótipo: número em fonte mono
+                         dentro de uma cápsula rebaixada (#5465 já separava o
+                         contador do rótulo pelo selo). */
                       data-testid="contador-da-aba"
-                      className="inline-flex h-4 min-w-4 items-center justify-center rounded-full bg-surface-elevated px-1 text-[10px] font-semibold tabular-nums text-text-subtle"
+                      className="inline-flex items-center justify-center rounded-full bg-surface-elevated px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold tabular-nums text-text-muted"
                       title={
                         truncada
                           ? t("Mais de 99: esta aba conta o histórico inteiro")
@@ -1172,87 +1137,6 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
               );
             })}
           </TabsList>
-          {moreTabs.right ? (
-            <button
-              type="button"
-              onClick={() => moveTab(1)}
-              aria-label={t("Próxima aba")}
-              className="flex w-4 shrink-0 items-center justify-center text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:hidden"
-            >
-              <CaretRight size={13} aria-hidden />
-            </button>
-          ) : (
-            <span className="w-4 shrink-0 max-md:hidden" aria-hidden />
-          )}
-          {/* O MENU DAS ABAS (#3313): as ocultas e a porta para organizar.
-              Só no computador — no celular quem faz o papel dele é o menu
-              único logo abaixo (#5465).
-              Fica FORA do `TabsList` — dentro dele seria um item a mais num
-              `tablist`, que o leitor de tela anunciaria como aba.
-
-              Três caras, um botão só:
-                - a aba aberta está oculta → o nome dela, marcado como ativa;
-                - há ocultas → "Mais";
-                - nenhuma oculta → só os três pontos (a porta para organizar). */}
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <button
-                type="button"
-                data-testid="menu-das-abas"
-                aria-label={nomeDoMenuDasAbas}
-                title={ocultas.length === 0 ? t("Personalizar abas") : undefined}
-                data-state-aba={ativaOculta ? "active" : undefined}
-                className={cn(
-                  "flex shrink-0 items-center gap-1 self-start rounded-none border-b-2 border-transparent pb-2 pt-1 text-xs font-medium text-text-muted hover:text-text focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring max-md:hidden",
-                  ativaOculta && "border-accent text-text",
-                )}
-              >
-                {ativaOculta ? (
-                  <>
-                    {rotuloDaAba(value.tab)}
-                    {depoisDeMontar && typeof contadorDaAtiva === "number" && contadorDaAtiva > 0 && (
-                      <span className="text-[11px] tabular-nums text-text-subtle">{contadorDaAtiva}</span>
-                    )}
-                    <CaretDown size={11} aria-hidden />
-                  </>
-                ) : ocultas.length > 0 ? (
-                  <>
-                    {t("Mais")}
-                    <CaretDown size={11} aria-hidden />
-                  </>
-                ) : (
-                  <DotsThree size={14} weight="bold" aria-hidden />
-                )}
-              </button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end" className="w-52">
-              {ocultas.length > 0 && (
-                <>
-                  <DropdownMenuLabel className="text-xs">{t("Abas ocultas")}</DropdownMenuLabel>
-                  <DropdownMenuRadioGroup
-                    value={ativaOculta ? value.tab : ""}
-                    onValueChange={(v) => onChange(comAba(value, v as InboxTab))}
-                  >
-                    {ocultas.map((tab) => {
-                      const count = countFor[tab];
-                      return (
-                        <DropdownMenuRadioItem key={tab} value={tab} className="text-xs">
-                          <span className="flex-1">{rotuloDaAba(tab)}</span>
-                          {depoisDeMontar && typeof count === "number" && count > 0 && (
-                            <span className="text-[11px] tabular-nums text-text-subtle">{count}</span>
-                          )}
-                        </DropdownMenuRadioItem>
-                      );
-                    })}
-                  </DropdownMenuRadioGroup>
-                  <DropdownMenuSeparator />
-                </>
-              )}
-              <DropdownMenuItem className="text-xs" onSelect={() => setOrganizandoAbas(true)}>
-                {t("Personalizar abas…")}
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
           {/* O MENU ÚNICO DO CELULAR (#5465) — situação + abas ocultas +
               "Personalizar abas…", num gatilho só.
 
@@ -1349,6 +1233,113 @@ export function InboxFilters({ value, onChange, filas: filasDaOrganizacao, abasI
           </DropdownMenu>
         </div>
       </Tabs>
+
+      {/* A LINHA DE CONTROLES (protótipo `INBOX_X.listCtl`): à esquerda a ordem
+          da fila (quando a aba a tem), à direita as setas que andam de aba em
+          aba e o "…" das abas ocultas e de "Personalizar abas…" (#3313). No
+          celular as setas e o "…" não existem — lá quem faz o papel deles é o
+          menu único na linha das abas —, e a linha só aparece com a ordem. */}
+      <div
+        data-testid="controles-da-lista"
+        className={cn("-mt-1 flex min-w-0 items-center justify-between gap-2", !controleDaOrdem && "max-md:hidden")}
+      >
+        <div className="min-w-0">{controleDaOrdem}</div>
+        <div className="flex shrink-0 items-center gap-0.5 max-md:hidden">
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => moveTab(-1)}
+            disabled={!temAbaAnterior}
+            aria-label={t("Aba anterior")}
+            title={t("Aba anterior")}
+            className="lg:h-8 lg:w-8"
+          >
+            <CaretLeft size={16} aria-hidden />
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={() => moveTab(1)}
+            disabled={!temProximaAba}
+            aria-label={t("Próxima aba")}
+            title={t("Próxima aba")}
+            className="lg:h-8 lg:w-8"
+          >
+            <CaretRight size={16} aria-hidden />
+          </Button>
+          {/* O MENU DAS ABAS (#3313): as ocultas e a porta para organizar.
+              Fora do `TabsList` — dentro dele seria um item a mais num
+              `tablist`, que o leitor de tela anunciaria como aba.
+
+              Três caras, um botão só:
+                - a aba aberta está oculta → o nome dela, marcado como ativa;
+                - há ocultas → "Mais";
+                - nenhuma oculta → só os três pontos (a porta para organizar). */}
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button
+                type="button"
+                variant="ghost"
+                size={ativaOculta || ocultas.length > 0 ? "sm" : "icon"}
+                data-testid="menu-das-abas"
+                aria-label={nomeDoMenuDasAbas}
+                title={ocultas.length === 0 ? t("Personalizar abas") : undefined}
+                data-state-aba={ativaOculta ? "active" : undefined}
+                className={cn(
+                  ativaOculta || ocultas.length > 0 ? "gap-1 px-2" : "lg:h-8 lg:w-8",
+                  ativaOculta && "text-text underline decoration-ouro decoration-2 underline-offset-[6px]",
+                )}
+              >
+                {ativaOculta ? (
+                  <>
+                    {rotuloDaAba(value.tab)}
+                    {depoisDeMontar && typeof contadorDaAtiva === "number" && contadorDaAtiva > 0 && (
+                      <span className="font-mono text-[11px] tabular-nums text-text-subtle">{contadorDaAtiva}</span>
+                    )}
+                    <CaretDown size={12} aria-hidden />
+                  </>
+                ) : ocultas.length > 0 ? (
+                  <>
+                    {t("Mais")}
+                    <CaretDown size={12} aria-hidden />
+                  </>
+                ) : (
+                  <DotsThree size={18} weight="bold" aria-hidden />
+                )}
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-52">
+              {ocultas.length > 0 && (
+                <>
+                  <DropdownMenuLabel className="text-xs">{t("Abas ocultas")}</DropdownMenuLabel>
+                  <DropdownMenuRadioGroup
+                    value={ativaOculta ? value.tab : ""}
+                    onValueChange={(v) => onChange(comAba(value, v as InboxTab))}
+                  >
+                    {ocultas.map((tab) => {
+                      const count = countFor[tab];
+                      return (
+                        <DropdownMenuRadioItem key={tab} value={tab} className="text-xs">
+                          <span className="flex-1">{rotuloDaAba(tab)}</span>
+                          {depoisDeMontar && typeof count === "number" && count > 0 && (
+                            <span className="text-[11px] tabular-nums text-text-subtle">{count}</span>
+                          )}
+                        </DropdownMenuRadioItem>
+                      );
+                    })}
+                  </DropdownMenuRadioGroup>
+                  <DropdownMenuSeparator />
+                </>
+              )}
+              <DropdownMenuItem className="text-xs" onSelect={() => setOrganizandoAbas(true)}>
+                {t("Personalizar abas…")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </div>
       <DialogoDasAbas
         aberto={organizandoAbas}
         onAbertoChange={setOrganizandoAbas}

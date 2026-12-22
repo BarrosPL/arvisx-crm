@@ -37,14 +37,22 @@ import {
 import type { Contact } from "@/lib/types/contacts";
 import { PencilSimple as Pencil, Plus } from "@/lib/ui/icons";
 
+import { SecaoDoPainel } from "./SecaoDoPainel";
+
 interface Props {
   contactId: string;
   usuarioId: string;
   /** Atendente ou acima, fora do suporte só-leitura e com o contato não anonimizado. */
   podeEditar: boolean;
+  /**
+   * No painel da conversa o bloco é uma seção recolhível (`SecaoDoPainel`),
+   * com o título e o lápis na faixa da seção, como no protótipo. O dossiê do
+   * funil continua com o cabeçalho próprio (padrão).
+   */
+  noPainel?: boolean;
 }
 
-export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar }: Props) {
+export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar, noPainel = false }: Props) {
   const t = useT();
   const { data, isLoading } = useContact(contactId);
   const atualizar = useUpdateContact(contactId);
@@ -96,25 +104,21 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar }: Props) 
     }
   }
 
-  return (
-    <section data-testid="inbox-anotacoes" className="min-w-0">
-      <div className="flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-text">{t("Anotações do cliente")}</h3>
-        {podeEscrever && !editando && anotacao && (
-          <button
-            type="button"
-            onClick={abrir}
-            title={t("Editar anotação")}
-            aria-label={t("Editar anotação")}
-            data-testid="editar-anotacao"
-            className="rounded-md p-1 text-text-muted hover:bg-surface-elevated hover:text-text"
-          >
-            <Pencil className="size-3.5" />
-          </button>
-        )}
-      </div>
+  const lapis =
+    podeEscrever && !editando && anotacao ? (
+      <button
+        type="button"
+        onClick={abrir}
+        title={t("Editar anotação")}
+        aria-label={t("Editar anotação")}
+        data-testid="editar-anotacao"
+        className="inline-flex min-h-6 min-w-6 items-center justify-center rounded-md p-1 text-text-muted hover:bg-surface-elevated hover:text-text"
+      >
+        <Pencil className="size-3.5" />
+      </button>
+    ) : null;
 
-      {isLoading ? (
+  const corpo = isLoading ? (
         <Skeleton className="mt-2 h-14 w-full" />
       ) : editando ? (
         <div className="mt-2 space-y-2">
@@ -163,7 +167,23 @@ export function AnotacoesDoCliente({ contactId, usuarioId, podeEditar }: Props) 
         </Button>
       ) : (
         <p className="mt-2 text-xs text-text-muted">{t("Nenhuma anotação sobre este cliente.")}</p>
-      )}
+      );
+
+  if (noPainel) {
+    return (
+      <SecaoDoPainel id="anotacoes" testId="inbox-anotacoes" titulo={t("Anotações do cliente")} acao={lapis}>
+        <div className="min-w-0 [&>*:first-child]:mt-0">{corpo}</div>
+      </SecaoDoPainel>
+    );
+  }
+
+  return (
+    <section data-testid="inbox-anotacoes" className="min-w-0">
+      <div className="flex items-center justify-between gap-2">
+        <h3 className="text-xs font-semibold text-text">{t("Anotações do cliente")}</h3>
+        {lapis}
+      </div>
+      {corpo}
     </section>
   );
 }

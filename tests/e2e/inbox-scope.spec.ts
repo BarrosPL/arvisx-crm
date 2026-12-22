@@ -527,7 +527,13 @@ for (const origem of ["contato", "negocio"] as const) {
         await page.waitForURL(
           (url) => url.pathname === "/app/inbox" && url.searchParams.get("id") === conversaId,
         );
-        await expect(page.getByRole("heading", { name: nome, exact: true })).toBeVisible();
+        // O nome é título duas vezes desde a 2ª passada do inbox: no cabeçalho da
+        // conversa e na identidade do painel do contato. A prova é a do cabeçalho
+        // (o primeiro na ordem do documento); o painel tem a dele.
+        await expect(page.getByRole("heading", { name: nome, exact: true }).first()).toBeVisible();
+        await expect(
+          page.getByTestId("inbox-identidade-do-contato").getByRole("heading", { name: nome, exact: true }),
+        ).toBeVisible();
         await expect(page.getByTestId("canal-da-conversa")).toHaveText(
           `Canal ${quantidadeDeCanais} da prova`,
         );

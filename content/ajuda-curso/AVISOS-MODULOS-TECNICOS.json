@@ -23,5 +23,393 @@
    "meta-ads-conexao--trocar-ou-desconectar--p4",
    "meta-ads-conexao--trocar-ou-desconectar--p5"
   ]
+ },
+ "conversas-e-vendas": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "conversas-e-vendas--conhecendo-a-tela--p1",
+   "conversas-e-vendas--conhecendo-a-tela--p2",
+   "conversas-e-vendas--conhecendo-a-tela--p3",
+   "conversas-e-vendas--conhecendo-a-tela--p4",
+   "conversas-e-vendas--conhecendo-a-tela--p5",
+   "conversas-e-vendas--filtrar-e-baixar--p1",
+   "conversas-e-vendas--filtrar-e-baixar--p2",
+   "conversas-e-vendas--filtrar-e-baixar--p3",
+   "conversas-e-vendas--filtrar-e-baixar--p4",
+   "conversas-e-vendas--duvidas-comuns--p1",
+   "conversas-e-vendas--duvidas-comuns--p2",
+   "conversas-e-vendas--duvidas-comuns--p3"
+  ]
+ },
+ "leads-por-origem": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "leads-por-origem--conhecendo-a-tela--p1",
+   "leads-por-origem--conhecendo-a-tela--p2",
+   "leads-por-origem--conhecendo-a-tela--p3",
+   "leads-por-origem--conhecendo-a-tela--p4",
+   "leads-por-origem--filtrar-e-entender--p1",
+   "leads-por-origem--filtrar-e-entender--p2",
+   "leads-por-origem--filtrar-e-entender--p3"
+  ]
+ },
+ "vendas": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "vendas--conhecendo-a-tela--p1",
+   "vendas--conhecendo-a-tela--p2",
+   "vendas--conhecendo-a-tela--p3",
+   "vendas--conhecendo-a-tela--p4",
+   "vendas--filtrar-as-vendas--p1",
+   "vendas--filtrar-as-vendas--p2",
+   "vendas--filtrar-as-vendas--p3",
+   "vendas--rankings-e-lista--p1",
+   "vendas--rankings-e-lista--p2",
+   "vendas--rankings-e-lista--p3"
+  ]
+ },
+ "faturamento": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "faturamento--conhecendo-a-tela--p1",
+   "faturamento--conhecendo-a-tela--p2",
+   "faturamento--conhecendo-a-tela--p3",
+   "faturamento--conhecendo-a-tela--p4",
+   "faturamento--lancamentos--p1",
+   "faturamento--lancamentos--p2",
+   "faturamento--lancamentos--p3",
+   "faturamento--lancamentos--p4",
+   "faturamento--duvidas-comuns--p1",
+   "faturamento--duvidas-comuns--p2",
+   "faturamento--duvidas-comuns--p3"
+  ]
+ },
+ "painel-de-atendimento": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "painel-de-atendimento--conhecendo-o-painel--p1",
+   "painel-de-atendimento--conhecendo-o-painel--p2",
+   "painel-de-atendimento--conhecendo-o-painel--p3",
+   "painel-de-atendimento--conhecendo-o-painel--p4",
+   "painel-de-atendimento--usar-no-dia-a-dia--p1",
+   "painel-de-atendimento--usar-no-dia-a-dia--p2",
+   "painel-de-atendimento--usar-no-dia-a-dia--p3",
+   "painel-de-atendimento--usar-no-dia-a-dia--p4"
+  ]
+ },
+ "operacao-do-dia": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "operacao-do-dia--conhecendo-a-tela--p1",
+   "operacao-do-dia--conhecendo-a-tela--p2",
+   "operacao-do-dia--conhecendo-a-tela--p3",
+   "operacao-do-dia--conhecendo-a-tela--p4",
+   "operacao-do-dia--conhecendo-a-tela--p5",
+   "operacao-do-dia--ver-outro-dia--p1",
+   "operacao-do-dia--ver-outro-dia--p2",
+   "operacao-do-dia--ver-outro-dia--p3",
+   "operacao-do-dia--configurar--p1",
+   "operacao-do-dia--configurar--p2",
+   "operacao-do-dia--configurar--p3",
+   "operacao-do-dia--configurar--p4"
+  ]
+ },
+ "auditoria": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "auditoria--conhecendo-a-tela--p1",
+   "auditoria--conhecendo-a-tela--p2",
+   "auditoria--conhecendo-a-tela--p3",
+   "auditoria--conhecendo-a-tela--p4",
+   "auditoria--filtrar-e-exportar--p1",
+   "auditoria--filtrar-e-exportar--p2",
+   "auditoria--filtrar-e-exportar--p3",
+   "auditoria--filtrar-e-exportar--p4"
+  ]
+ },
+ "evolucao-da-ia": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "evolucao-da-ia--conhecendo-a-tela--p1",
+   "evolucao-da-ia--conhecendo-a-tela--p2",
+   "evolucao-da-ia--conhecendo-a-tela--p3",
+   "evolucao-da-ia--conhecendo-a-tela--p4",
+   "evolucao-da-ia--resultado-e-travas--p1",
+   "evolucao-da-ia--resultado-e-travas--p2",
+   "evolucao-da-ia--resultado-e-travas--p3",
+   "evolucao-da-ia--resultado-e-travas--p4"
+  ]
+ },
+ "aparencia": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "aparencia--conhecendo-a-tela--p1",
+   "aparencia--conhecendo-a-tela--p2",
+   "aparencia--conhecendo-a-tela--p3",
+   "aparencia--conhecendo-a-tela--p4",
+   "aparencia--experimentar-e-aplicar--p1",
+   "aparencia--experimentar-e-aplicar--p2",
+   "aparencia--experimentar-e-aplicar--p3",
+   "aparencia--experimentar-e-aplicar--p4",
+   "aparencia--personalizar--p1",
+   "aparencia--personalizar--p2",
+   "aparencia--personalizar--p3",
+   "aparencia--personalizar--p4",
+   "aparencia--personalizar--p5",
+   "aparencia--duvidas-comuns--p1",
+   "aparencia--duvidas-comuns--p2",
+   "aparencia--duvidas-comuns--p3"
+  ]
+ },
+ "tipos-de-link-do-contato": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "tipos-de-link-do-contato--conhecendo-a-tela--p1",
+   "tipos-de-link-do-contato--conhecendo-a-tela--p2",
+   "tipos-de-link-do-contato--conhecendo-a-tela--p3",
+   "tipos-de-link-do-contato--escolher-os-tipos--p1",
+   "tipos-de-link-do-contato--escolher-os-tipos--p2",
+   "tipos-de-link-do-contato--escolher-os-tipos--p3",
+   "tipos-de-link-do-contato--duvidas-comuns--p1",
+   "tipos-de-link-do-contato--duvidas-comuns--p2",
+   "tipos-de-link-do-contato--duvidas-comuns--p3"
+  ]
+ },
+ "materiais-da-empresa": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "materiais-da-empresa--conhecendo-a-tela--p1",
+   "materiais-da-empresa--conhecendo-a-tela--p2",
+   "materiais-da-empresa--conhecendo-a-tela--p3",
+   "materiais-da-empresa--conhecendo-a-tela--p4",
+   "materiais-da-empresa--cadastrar-um-material--p1",
+   "materiais-da-empresa--cadastrar-um-material--p2",
+   "materiais-da-empresa--cadastrar-um-material--p3",
+   "materiais-da-empresa--cadastrar-um-material--p4",
+   "materiais-da-empresa--cadastrar-um-material--p5",
+   "materiais-da-empresa--duvidas-comuns--p1",
+   "materiais-da-empresa--duvidas-comuns--p2",
+   "materiais-da-empresa--duvidas-comuns--p3"
+  ]
+ },
+ "modulos-da-empresa": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "modulos-da-empresa--conhecendo-a-tela--p1",
+   "modulos-da-empresa--conhecendo-a-tela--p2",
+   "modulos-da-empresa--conhecendo-a-tela--p3",
+   "modulos-da-empresa--ligar-e-desligar--p1",
+   "modulos-da-empresa--ligar-e-desligar--p2",
+   "modulos-da-empresa--ligar-e-desligar--p3",
+   "modulos-da-empresa--ligar-e-desligar--p4"
+  ]
+ },
+ "servicos": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "servicos--conhecendo-a-tela--p1",
+   "servicos--conhecendo-a-tela--p2",
+   "servicos--conhecendo-a-tela--p3",
+   "servicos--conhecendo-a-tela--p4",
+   "servicos--conhecendo-a-tela--p5",
+   "servicos--cadastrar-um-servico--p1",
+   "servicos--cadastrar-um-servico--p2",
+   "servicos--cadastrar-um-servico--p3",
+   "servicos--cadastrar-um-servico--p4",
+   "servicos--cadastrar-um-servico--p5",
+   "servicos--cadastrar-um-servico--p6",
+   "servicos--variacoes-e-ajustes--p1",
+   "servicos--variacoes-e-ajustes--p2",
+   "servicos--variacoes-e-ajustes--p3",
+   "servicos--variacoes-e-ajustes--p4"
+  ]
+ },
+ "honorarios": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "honorarios--conhecendo-honorarios--p1",
+   "honorarios--conhecendo-honorarios--p2",
+   "honorarios--conhecendo-honorarios--p3",
+   "honorarios--conhecendo-honorarios--p4",
+   "honorarios--criar-contrato--p1",
+   "honorarios--criar-contrato--p2",
+   "honorarios--criar-contrato--p3",
+   "honorarios--criar-contrato--p4",
+   "honorarios--parcelas-e-pagamento--p1",
+   "honorarios--parcelas-e-pagamento--p2",
+   "honorarios--parcelas-e-pagamento--p3",
+   "honorarios--parcelas-e-pagamento--p4"
+  ]
+ },
+ "hotelaria": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "hotelaria--conhecendo-o-painel-do-dia--p1",
+   "hotelaria--conhecendo-o-painel-do-dia--p2",
+   "hotelaria--conhecendo-o-painel-do-dia--p3",
+   "hotelaria--conhecendo-o-painel-do-dia--p4",
+   "hotelaria--conhecendo-o-painel-do-dia--p5",
+   "hotelaria--cadastrar-um-hotel--p1",
+   "hotelaria--cadastrar-um-hotel--p2",
+   "hotelaria--cadastrar-um-hotel--p3",
+   "hotelaria--cadastrar-um-hotel--p4",
+   "hotelaria--cadastrar-um-hotel--p5",
+   "hotelaria--funil-e-jornada-do-hotel--p1",
+   "hotelaria--funil-e-jornada-do-hotel--p2",
+   "hotelaria--funil-e-jornada-do-hotel--p3",
+   "hotelaria--funil-e-jornada-do-hotel--p4"
+  ]
+ },
+ "ouvidoria": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "ouvidoria--conhecendo-a-ouvidoria--p1",
+   "ouvidoria--conhecendo-a-ouvidoria--p2",
+   "ouvidoria--conhecendo-a-ouvidoria--p3",
+   "ouvidoria--conhecendo-a-ouvidoria--p4",
+   "ouvidoria--como-chega-pelo-whatsapp--p1",
+   "ouvidoria--como-chega-pelo-whatsapp--p2",
+   "ouvidoria--como-chega-pelo-whatsapp--p3",
+   "ouvidoria--como-chega-pelo-whatsapp--p4",
+   "ouvidoria--tratar-uma-manifestacao--p1",
+   "ouvidoria--tratar-uma-manifestacao--p2",
+   "ouvidoria--tratar-uma-manifestacao--p3",
+   "ouvidoria--tratar-uma-manifestacao--p4"
+  ]
+ },
+ "cold-call": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "cold-call--montar-o-cold-call--p1",
+   "cold-call--montar-o-cold-call--p2",
+   "cold-call--montar-o-cold-call--p3",
+   "cold-call--montar-o-cold-call--p4",
+   "cold-call--montar-o-cold-call--p5",
+   "cold-call--ligar-um-lead-por-vez--p1",
+   "cold-call--ligar-um-lead-por-vez--p2",
+   "cold-call--ligar-um-lead-por-vez--p3",
+   "cold-call--ligar-um-lead-por-vez--p4",
+   "cold-call--ligar-um-lead-por-vez--p5",
+   "cold-call--duvidas-do-cold-call--p1",
+   "cold-call--duvidas-do-cold-call--p2",
+   "cold-call--duvidas-do-cold-call--p3",
+   "cold-call--duvidas-do-cold-call--p4"
+  ]
+ },
+ "integracao-amigo": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "integracao-amigo--conhecendo-a-integracao-amigo--p1",
+   "integracao-amigo--conhecendo-a-integracao-amigo--p2",
+   "integracao-amigo--conhecendo-a-integracao-amigo--p3",
+   "integracao-amigo--conhecendo-a-integracao-amigo--p4",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p1",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p2",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p3",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p4",
+   "integracao-amigo--conectar-a-clinica-no-amigo--p5",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p1",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p2",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p3",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p4",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p5",
+   "integracao-amigo--pacientes-e-consultas-no-amigo--p6"
+  ]
+ },
+ "google-ads": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "google-ads--resultados-no-crm--p1",
+   "google-ads--resultados-no-crm--p2",
+   "google-ads--resultados-no-crm--p3",
+   "google-ads--resultados-no-crm--p4",
+   "google-ads--desempenho-no-google--p1",
+   "google-ads--desempenho-no-google--p2",
+   "google-ads--desempenho-no-google--p3",
+   "google-ads--desempenho-no-google--p4",
+   "google-ads--desempenho-no-google--p5"
+  ]
+ },
+ "equipe-pronta": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "equipe-pronta--conhecendo-a-equipe-pronta--p1",
+   "equipe-pronta--conhecendo-a-equipe-pronta--p2",
+   "equipe-pronta--conhecendo-a-equipe-pronta--p3",
+   "equipe-pronta--conhecendo-a-equipe-pronta--p4",
+   "equipe-pronta--responder-o-questionario--p1",
+   "equipe-pronta--responder-o-questionario--p2",
+   "equipe-pronta--responder-o-questionario--p3",
+   "equipe-pronta--responder-o-questionario--p4",
+   "equipe-pronta--responder-o-questionario--p5",
+   "equipe-pronta--instalar-testar-e-ativar--p1",
+   "equipe-pronta--instalar-testar-e-ativar--p2",
+   "equipe-pronta--instalar-testar-e-ativar--p3",
+   "equipe-pronta--instalar-testar-e-ativar--p4",
+   "equipe-pronta--instalar-testar-e-ativar--p5",
+   "equipe-pronta--duvidas-da-equipe-pronta--p1",
+   "equipe-pronta--duvidas-da-equipe-pronta--p2",
+   "equipe-pronta--duvidas-da-equipe-pronta--p3",
+   "equipe-pronta--duvidas-da-equipe-pronta--p4"
+  ]
+ },
+ "cadencias": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "cadencias--conhecendo-as-cadencias--p1",
+   "cadencias--conhecendo-as-cadencias--p2",
+   "cadencias--conhecendo-as-cadencias--p3",
+   "cadencias--criar-uma-cadencia--p1",
+   "cadencias--criar-uma-cadencia--p2",
+   "cadencias--criar-uma-cadencia--p3",
+   "cadencias--criar-uma-cadencia--p4",
+   "cadencias--criar-uma-cadencia--p5",
+   "cadencias--inscrever-e-acompanhar--p1",
+   "cadencias--inscrever-e-acompanhar--p2",
+   "cadencias--inscrever-e-acompanhar--p3",
+   "cadencias--inscrever-e-acompanhar--p4",
+   "cadencias--duvidas-das-cadencias--p1",
+   "cadencias--duvidas-das-cadencias--p2",
+   "cadencias--duvidas-das-cadencias--p3"
+  ]
+ },
+ "configurar-cadencias": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "configurar-cadencias--ligar-as-cadencias--p1",
+   "configurar-cadencias--ligar-as-cadencias--p2",
+   "configurar-cadencias--ligar-as-cadencias--p3",
+   "configurar-cadencias--desligar-as-cadencias--p1",
+   "configurar-cadencias--desligar-as-cadencias--p2",
+   "configurar-cadencias--desligar-as-cadencias--p3"
+  ]
+ },
+ "followup-por-etapa": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p1",
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p2",
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p3",
+   "followup-por-etapa--conhecendo-o-followup-por-etapa--p4",
+   "followup-por-etapa--ajustar-os-prazos--p1",
+   "followup-por-etapa--ajustar-os-prazos--p2",
+   "followup-por-etapa--ajustar-os-prazos--p3",
+   "followup-por-etapa--ajustar-os-prazos--p4"
+  ]
+ },
+ "lista-de-espera": {
+  "aviso_cliente": "Este passo ainda não tem foto. Siga o texto: os nomes de menus, botões e campos citados são os que aparecem na tela do seu CRM.",
+  "passos": [
+   "lista-de-espera--conhecendo-a-lista-de-espera--p1",
+   "lista-de-espera--conhecendo-a-lista-de-espera--p2",
+   "lista-de-espera--conhecendo-a-lista-de-espera--p3",
+   "lista-de-espera--configurar-os-prazos--p1",
+   "lista-de-espera--configurar-os-prazos--p2",
+   "lista-de-espera--configurar-os-prazos--p3",
+   "lista-de-espera--usar-a-fila--p1",
+   "lista-de-espera--usar-a-fila--p2",
+   "lista-de-espera--usar-a-fila--p3",
+   "lista-de-espera--usar-a-fila--p4"
+  ]
  }
 }

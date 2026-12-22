@@ -12,7 +12,7 @@ import type * as RequireRole from "@/lib/auth/require-role";
  * A BARRA DE ETAPAS NO PAINEL DA CONVERSA.
  *
  * A mesma barra do dossiê do quadro (`barra-de-etapas.test.tsx` mede a barra em
- * si) aparece no painel do Inbox, acima do seletor "Etapa do funil". Quem atende
+ * si) aparecia no painel do Inbox, acima do seletor de etapa (hoje "Mover para"). Quem atende
  * vê onde o negócio está no funil e há quantos dias, sem sair da conversa.
  *
  *  1. **A rota manda a entrada na etapa.** Sem `stage_changed_at` no `select`, a
@@ -179,43 +179,52 @@ beforeEach(() => {
 });
 
 /*
- * No painel da conversa a barra rolável de etapas SAIU — ela repetia
- * a escolha do seletor "Etapa do funil" e poluía a coluna estreita do Inbox. O
- * seletor basta (ganho e perda continuam nele, com o motivo da perda). No
- * dossiê do quadro a barra segue: `barra-de-etapas.test.tsx`.
+ * No painel da conversa a barra rolável e CLICÁVEL de etapas SAIU — ela
+ * repetia a escolha do seletor e poluía a coluna estreita do Inbox. O que fica
+ * é o do protótipo aprovado (`contactPanel`): a faixa "etapa N de M", só de
+ * leitura, e o seletor "Mover para" (ganho e perda continuam nele, com o motivo
+ * da perda). No dossiê do quadro a barra clicável segue:
+ * `barra-de-etapas.test.tsx`.
  */
 describe("painel da conversa — só o seletor de etapa", () => {
-  it("sem barra de etapas; o seletor 'Etapa do funil' está no lugar", async () => {
+  it("sem barra clicável de etapas; o seletor 'Mover para' está no lugar", async () => {
     servir({ stage_id: "s-b", etapas_do_funil: ETAPAS, stage_changed_at: TRES_DIAS_E_POUCO });
     renderPainel();
 
-    expect(await screen.findByRole("combobox", { name: "Etapa do funil" })).toBeInTheDocument();
+    expect(await screen.findByRole("combobox", { name: "Mover para" })).toBeInTheDocument();
     expect(screen.queryByRole("navigation", { name: "Etapas do funil" })).not.toBeInTheDocument();
+    // A faixa do protótipo só mostra: nenhum botão dentro dela.
+    const faixa = screen.getByTestId("inbox-barra-de-etapas");
+    expect(faixa.querySelectorAll("button")).toHaveLength(0);
   });
 
-  it("os dias na etapa atual, que só a barra mostrava, ficam ao lado do rótulo", async () => {
+  it("os dias na etapa atual ficam ao lado do valor previsto, com o rótulo do protótipo", async () => {
     servir({ stage_id: "s-b", etapas_do_funil: ETAPAS, stage_changed_at: TRES_DIAS_E_POUCO });
     renderPainel();
 
-    expect((await screen.findByTestId("inbox-dias-na-etapa")).textContent).toBe("3 dias");
-    // O rótulo do seletor continua sendo só "Etapa do funil" (o nome acessível não muda).
-    expect(screen.getByRole("combobox", { name: "Etapa do funil" })).toBeInTheDocument();
+    const dias = await screen.findByTestId("inbox-dias-na-etapa");
+    expect(dias.textContent).toBe("3");
+    expect(dias.parentElement).toHaveTextContent("Dias na etapa atual");
+    // O seletor continua com o nome acessível do rótulo visível.
+    expect(screen.getByRole("combobox", { name: "Mover para" })).toBeInTheDocument();
   });
 
   it("resposta antiga, sem a data de entrada na etapa, não inventa dias", async () => {
     servir({ stage_id: "s-b", etapas_do_funil: ETAPAS, stage_changed_at: null, created_at: null });
     renderPainel();
 
-    await screen.findByRole("combobox", { name: "Etapa do funil" });
+    await screen.findByRole("combobox", { name: "Mover para" });
     expect(screen.queryByTestId("inbox-dias-na-etapa")).not.toBeInTheDocument();
   });
 
-  it("o valor do negócio vem DEPOIS de tudo que é do funil", async () => {
+  it("a ordem do protótipo: valor e dias, depois a etapa, depois o Abrir no funil", async () => {
     servir({ stage_id: "s-b", etapas_do_funil: ETAPAS, stage_changed_at: TRES_DIAS_E_POUCO });
     renderPainel();
 
-    const abrir = await screen.findByTestId("inbox-abrir-no-funil");
     const valor = await screen.findByTestId("inbox-valor-do-negocio");
-    expect(abrir.compareDocumentPosition(valor) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    const etapa = screen.getByTestId("inbox-etapa-do-negocio");
+    const abrir = await screen.findByTestId("inbox-abrir-no-funil");
+    expect(valor.compareDocumentPosition(etapa) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(etapa.compareDocumentPosition(abrir) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 });

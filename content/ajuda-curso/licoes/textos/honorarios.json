@@ -1,0 +1,145 @@
+{
+  "id": "honorarios",
+  "titulo": "Honorários",
+  "tela": "/app/honorarios",
+  "resumo": "O contrato de cobrança de cada caso (fixo, êxito ou misto) e o calendário de parcelas, com o pagamento lançado no caixa.",
+  "licoes": [
+    {
+      "id": "conhecendo-honorarios",
+      "titulo": "Conhecendo a tela de Honorários",
+      "objetivo": "Saber quem vê a tela, o que a lista de contratos mostra e o que cada pessoa pode fazer nela.",
+      "papel": "agent",
+      "busca": [
+        "honorários",
+        "contrato de honorários",
+        "onde vejo os honorários",
+        "cobrança do caso",
+        "parcelas do cliente",
+        "honorários não aparece no menu"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Quando a tela aparece",
+          "texto": "Honorários é um módulo opcional. A tela só aparece no menu, dentro de Análise, quando o módulo está instalado no seu CRM e ligado para a sua empresa. Se ele estiver desligado, a tela some do menu para todos.",
+          "dica": "Quem administra a empresa liga ou desliga o módulo em \"Módulos desta empresa\", nas Configurações.",
+          "rota": "/app/honorarios",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "A lista de contratos",
+          "texto": "O quadro \"Contratos\" lista cada contrato com o modelo de cobrança (\"Fixo\", \"Êxito\" ou \"Misto\"), o valor combinado e a data em que foi criado. No modelo misto aparecem os dois valores juntos, por exemplo um valor fixo mais um percentual \"de êxito\". Enquanto não houver nenhum, aparece \"Nenhum contrato ainda.\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Abrir as parcelas de um contrato",
+          "texto": "Clique em uma linha da lista para abrir, logo abaixo, o quadro \"Parcelas\" daquele contrato. Cada parcela mostra o número, o vencimento, o valor e se está \"pendente\" ou \"pago\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Quem pode mudar o quê",
+          "texto": "Todo mundo que tem acesso à tela consegue consultar contratos e parcelas. Criar contrato, adicionar parcela e registrar pagamento é só para gerente e administrador: para os outros perfis, os formulários e o botão \"Pagar\" nem aparecem.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "criar-contrato",
+      "titulo": "Criar um contrato de honorários",
+      "objetivo": "Cadastrar o modelo de cobrança de um caso: valor fixo, percentual de êxito ou os dois.",
+      "papel": "manager",
+      "busca": [
+        "criar contrato de honorários",
+        "honorários de êxito",
+        "cobrar percentual do resultado",
+        "valor fixo do caso",
+        "repasse ao advogado",
+        "contrato misto"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolha o modelo",
+          "texto": "No formulário do topo da tela, escolha o \"Modelo\": \"Fixo\" para um valor combinado, \"Êxito\" para um percentual sobre o resultado, ou \"Misto\" para os dois juntos. Os campos abaixo mudam conforme o modelo escolhido.",
+          "rota": "/app/honorarios",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Preencha os valores",
+          "texto": "No modelo fixo, preencha \"Valor fixo\". No êxito, preencha \"% de êxito\". No misto, preencha os dois. O botão \"Criar contrato\" só fica liberado quando o valor exigido pelo modelo é maior que zero.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Campos opcionais",
+          "texto": "\"Repasse ao advogado (%)\" guarda o percentual combinado de repasse, de 0 a 100. \"ID do lead (opcional)\" liga o contrato a um negócio do CRM, colando o identificador dele. Os dois podem ficar em branco.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Salvar",
+          "texto": "Clique em \"Criar contrato\". O contrato entra na lista e já fica selecionado, com o quadro \"Parcelas\" aberto para você montar o calendário de pagamento.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "parcelas-e-pagamento",
+      "titulo": "Parcelas e pagamento",
+      "objetivo": "Montar o calendário de parcelas de um contrato e registrar quando cada uma é paga.",
+      "papel": "manager",
+      "busca": [
+        "adicionar parcela",
+        "marcar parcela como paga",
+        "registrar pagamento de honorários",
+        "calendário de parcelas",
+        "parcela entra no caixa",
+        "conta para receber o pagamento"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Adicionar uma parcela",
+          "texto": "Com o contrato selecionado, use o formulário do quadro \"Parcelas\": \"Número\" (já vem com o próximo da sequência), \"Vencimento\" e \"Valor\". Clique em \"Adicionar parcela\". Repita para cada parcela do calendário.",
+          "dica": "O valor é digitado na moeda da sua empresa.",
+          "rota": "/app/honorarios",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Escolha a conta que recebe",
+          "texto": "Antes de registrar um pagamento, escolha em \"Conta para receber o pagamento\" onde o dinheiro entrou. A lista traz as contas cadastradas no Financeiro da empresa. Sem conta escolhida, o botão \"Pagar\" fica apagado.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Registrar o pagamento",
+          "texto": "Na linha da parcela \"pendente\", clique em \"Pagar\". A parcela passa a \"pago\" e o sistema lança uma entrada no caixa da empresa, na conta escolhida, com o valor da parcela.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Clique duplo não paga duas vezes",
+          "texto": "Se você clicar duas vezes ou a internet cair no meio, o sistema não lança o mesmo pagamento em dobro no caixa. Uma parcela que já está paga é recusada com o aviso \"Esta parcela já está paga.\".",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

@@ -515,8 +515,8 @@
           "hash": "28b5b12598b47ac7"
         },
         {
-          "nome": "criarSchema",
-          "origem": "local",
+          "nome": "criarExcecaoSchema",
+          "origem": "@/lib/agenda/excecoes",
           "hash": "0d1d3d541d84f23f"
         }
       ],
@@ -591,7 +591,7 @@
         },
         {
           "nome": "criarComRascunhoSchema",
-          "origem": "local",
+          "origem": "@/lib/agenda/tipos-de-agendamento",
           "hash": "8fba77b82a7329bc"
         },
         {
@@ -1459,11 +1459,6 @@
     },
     "/api/v1/message-templates/[id]": {
       "corpo": [
-        {
-          "nome": "snapshotDeMidiasSchema",
-          "origem": "@/lib/schemas/templates",
-          "hash": "d166583c6fa373c5"
-        },
         {
           "nome": "updateTemplateSchema",
           "origem": "@/lib/schemas/templates",

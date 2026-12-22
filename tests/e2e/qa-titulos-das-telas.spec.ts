@@ -47,7 +47,7 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ["/app/metrics", "Desempenho"],
   ["/app/radar", "Radar"],
   ["/app/audit", "Auditoria"],
-  ["/app/ai", "Agente de IA"],
+  ["/app/ai", "Inteligência artificial"],
   ["/app/analise", "Análise"],
   ["/app/products", "Produtos"],
   ["/app/connections", "Conexões"],

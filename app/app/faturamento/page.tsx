@@ -44,8 +44,8 @@ export default async function Page() {
     <div className="flex min-h-0 flex-1 flex-col gap-4">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Faturamento")}</h1>
-        <p className="text-sm text-text-muted">
-          {t("Quanto entrou, de que forma, e quanto cada pessoa tem a receber.")}
+        <p className="mt-1.5 text-sm text-text-muted lg:text-lg">
+          {t("Entradas, saídas e rankings do período")}
         </p>
       </div>
       <Faturamento podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent} moedaDaOrg={moedaDaOrg} />

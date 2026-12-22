@@ -1,4 +1,5 @@
 "use client";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState, type FormEvent } from "react";
 
@@ -139,15 +140,11 @@ export function CallsClient() {
 
   return (
     <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Chamadas")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Histórico de ligações (voz por IA) com transcrição.")}
-          </p>
-        </div>
-        <DialerDialog />
-      </header>
+      <CabecalhoDaTela
+        titulo={t("Chamadas")}
+        subtitulo={t("Histórico de ligações (voz por IA) com transcrição.")}
+        acoes={<DialerDialog />}
+      />
 
       <Card className="overflow-hidden">
         {isLoading ? (

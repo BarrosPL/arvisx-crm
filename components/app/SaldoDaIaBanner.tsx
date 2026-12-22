@@ -37,10 +37,10 @@ export function SaldoDaIaBanner() {
     <div
       role="alert"
       className={cn(
-        "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2 text-sm backdrop-blur",
+        "flex flex-wrap items-center justify-between gap-x-3 gap-y-1 border-b px-4 py-2 text-sm",
         atendimento
-          ? "border-red-300 bg-red-100/95 text-red-950 dark:border-red-800/60 dark:bg-red-950/80 dark:text-red-50"
-          : "border-amber-300 bg-amber-100/95 text-amber-950 dark:border-amber-800/60 dark:bg-amber-950/80 dark:text-amber-50",
+          ? "border-error-fg/30 bg-error-bg text-error-fg"
+          : "border-warning-fg/30 bg-warning-bg text-warning-fg",
       )}
     >
       <div className="flex min-w-0 items-start gap-2">
@@ -59,7 +59,7 @@ export function SaldoDaIaBanner() {
       {podeAbrirProvedores && (
         <Link
           href="/app/ai/providers"
-          className="rounded-md border border-current px-3 py-1 font-medium hover:bg-black/5 dark:hover:bg-white/10"
+          className="rounded-sm border border-border-control bg-surface px-3 py-1 font-medium text-text hover:bg-surface-elevated max-md:inline-flex max-md:min-h-11 max-md:items-center"
         >
           {t("Ver provedores de IA")}
         </Link>

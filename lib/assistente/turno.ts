@@ -18,10 +18,32 @@
  * recebe recusa, e o laço para no passo seguinte) e, no stream, uma cauda
  * retida para o filtro de segredo alcançar uma chave que chegue em pedaços.
  *
- * Falha do provedor: sem queda para outro pagador e sem nova tentativa; o erro
+ * Custo (onda 1 das melhorias do Vix, 21/12/2026):
+ *   - CACHE DE PROMPT: o prompt chega em duas partes (`PromptDoVix`). A FIXA
+ *     (regras, tom, o que é só pela tela) vem primeiro, com o ponto de cache de
+ *     1 h no fim: na Anthropic as ferramentas vêm antes do system, então o ponto
+ *     cobre ferramentas + parte fixa, iguais entre pessoas do mesmo papel e
+ *     plano. A parte VARIÁVEL (nome, tela, implantação, cartões) vem depois,
+ *     sem ponto. Com mais de um passo, o ponto de 5 min no nível do pedido põe
+ *     a cauda da conversa no cache: o passo 2 relê o passo 1 a 10% do preço.
+ *     Outros provedores ignoram a marcação;
+ *   - TETO DE SAÍDA por passo (`tetoDeSaida`): 500 tokens, ou o que a
+ *     ferramenta oferecida mais pesada declarar para preencher a entrada dela.
+ *
+ para outro pagador e sem nova tentativa; o erro
  * encerra o turno com o motivo classificado. Nada de mensagem técnica sai daqui.
  */
-import { stepCountIs, streamText, tool, type LanguageModel, type ModelMessage, type ToolSet } from "ai";
+import {
+  stepCountIs,
+  streamText,
+  tool,
+  type LanguageModel,
+  type ModelMessage,
+  type SystemModelMessage,
+  type ToolSet,
+} from "ai";
+
+import { ORIENTACAO_AO_MODELO_SOBRE_CLIENTE_FINAL } from "./cliente-final";
 
 import { embrulharComoDado } from "./dado-nao-confiavel";
 import { capacidadesOferecidas, executarLeitura, proporEscrita, type DependenciasDoExecutor } from "./executor";
@@ -41,11 +63,35 @@ export interface CartaoDoTurno {
   expiraEm: string;
 }
 
+/** O prompt do Vix em duas partes: a fixa (cacheada) e a que muda a cada pessoa ou mensagem. */
+export interface PromptDoVix {
+  fixo: string;
+  variavel: string;
+}
+
+/** O teto de saída padrão por passo: uma resposta curta, como o prompt pede. */
+export const TETO_DE_SAIDA_PADRAO = 500;
+
+/** O teto do turno: o padrão, ou o maior que uma ferramenta oferecida precisa para preencher a entrada. */
+export function tetoDeSaida(oferecidas: readonly { saidaMaxima?: number }[]): number {
+  return Math.max(TETO_DE_SAIDA_PADRAO, ...oferecidas.map((c) => c.saidaMaxima ?? 0));
+}
+
+const CACHE_DO_PREFIXO = { anthropic: { cacheControl: { type: "ephemeral", ttl: "1h" } } } as const;
+const CACHE_DA_CAUDA = { anthropic: { cacheControl: { type: "ephemeral", ttl: "5m" } } } as const;
+
+/** O system como vai ao provedor: a parte fixa com o ponto de cache; a variável depois, sem ponto. */
+export function systemDoTurno(p: PromptDoVix): SystemModelMessage[] {
+  const partes: SystemModelMessage[] = [{ role: "system", content: p.fixo, providerOptions: CACHE_DO_PREFIXO }];
+  if (p.variavel.trim() !== "") partes.push({ role: "system", content: p.variavel });
+  return partes;
+}
+
 export interface EntradaDoTurno {
   ctx: ContextoDoAssistente;
   conversaId: string;
   modo: Modo;
-  system: string;
+  system: PromptDoVix;
   /** O histórico curto e, por último, a mensagem nova do usuário. */
   mensagens: ModelMessage[];
   provedor: ProvedorPronto;
@@ -72,10 +118,18 @@ export interface ResultadoDoTurno {
   /** O texto inteiro da resposta, já mascarado. Vazio quando falhou antes de escrever. */
   texto: string;
   cartoes: CartaoDoTurno[];
-  uso: { entrada: number; saida: number };
+  uso: UsoDoTurno;
   chamadasDeFerramenta: number;
   /** Presente quando o provedor falhou. */
   falha?: MotivoDeIndisponibilidade;
+}
+
+/** Tokens do turno. A entrada INCLUI o que foi lido ou gravado no cache. */
+export interface UsoDoTurno {
+  entrada: number;
+  saida: number;
+  cacheLeitura?: number;
+  cacheEscrita?: number;
 }
 
 /** Emite o texto mascarado, segurando a cauda. */
@@ -135,10 +189,25 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
               e.aoApontarTela?.({ nome: d.nome, abrir: d.abrir, ...(typeof d.botao === "string" ? { botao: d.botao } : {}) });
             }
           }
-          return embrulharComoDado(cap.nome, r.ok ? r.dados : { recusado: true, motivo: r.motivo });
+          return embrulharComoDado(
+            cap.nome,
+            r.ok
+              ? r.dados
+              : {
+                  recusado: true,
+                  motivo: r.motivo,
+                  ...(r.motivo === "alcanca_cliente_final" ? { orientacao: ORIENTACAO_AO_MODELO_SOBRE_CLIENTE_FINAL } : {}),
+                },
+          );
         }
         const r = await proporEscrita(cap.nome, args, e.conversaId, e.ctx, e.deps);
-        if (!r.ok) return embrulharComoDado(cap.nome, { recusado: true, motivo: r.motivo });
+        if (!r.ok) {
+          return embrulharComoDado(cap.nome, {
+            recusado: true,
+            motivo: r.motivo,
+            ...(r.motivo === "alcanca_cliente_final" ? { orientacao: ORIENTACAO_AO_MODELO_SOBRE_CLIENTE_FINAL } : {}),
+          });
+        }
         const cartao: CartaoDoTurno = {
           acaoId: r.acaoId,
           capacidade: cap.nome,
@@ -158,14 +227,17 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
 
   const tentar = async (
     model: LanguageModel,
-  ): Promise<{ ok: true; uso: { entrada: number; saida: number } } | { ok: false; erro: unknown }> => {
+  ): Promise<{ ok: true; uso: UsoDoTurno } | { ok: false; erro: unknown }> => {
     let erroDoStream: unknown = null;
     try {
       const resposta = streamText({
         model,
-        system: e.system,
+        system: systemDoTurno(e.system),
         messages: e.mensagens,
         tools: ferramentas,
+        maxOutputTokens: tetoDeSaida(oferecidas),
+        // A cauda da conversa no cache: só vale com mais de um passo (o limite de ferramentas é sempre ≥ 1).
+        providerOptions: CACHE_DA_CAUDA,
         // Um passo a mais que o limite: o modelo recebe a recusa e ainda fecha a resposta.
         stopWhen: stepCountIs(e.ferramentasPorTurno + 2),
         onError: ({ error }) => {
@@ -175,7 +247,15 @@ export async function rodarTurno(e: EntradaDoTurno): Promise<ResultadoDoTurno> {
       for await (const delta of resposta.textStream) emissor.receber(delta);
       if (erroDoStream) return { ok: false, erro: erroDoStream };
       const uso = await resposta.totalUsage;
-      return { ok: true, uso: { entrada: uso.inputTokens ?? 0, saida: uso.outputTokens ?? 0 } };
+      return {
+        ok: true,
+        uso: {
+          entrada: uso.inputTokens ?? 0,
+          saida: uso.outputTokens ?? 0,
+          cacheLeitura: uso.inputTokenDetails?.cacheReadTokens ?? 0,
+          cacheEscrita: uso.inputTokenDetails?.cacheWriteTokens ?? 0,
+        },
+      };
     } catch (erro) {
       return { ok: false, erro: erroDoStream ?? erro };
     }

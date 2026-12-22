@@ -1,0 +1,161 @@
+{
+  "id": "hotelaria",
+  "titulo": "Hotelaria",
+  "tela": "/app/hotelaria",
+  "resumo": "O painel do dia de cada hotel (quem chega, quem está hospedado e quem sai) e o cadastro dos hotéis que mandam as reservas para o CRM.",
+  "licoes": [
+    {
+      "id": "conhecendo-o-painel-do-dia",
+      "titulo": "Conhecendo o painel do dia",
+      "objetivo": "Entender quem vê a Hotelaria e o que cada cartão do painel mostra.",
+      "papel": "agent",
+      "busca": [
+        "hotelaria",
+        "quem chega hoje",
+        "hóspedes de hoje",
+        "check-in e check-out do dia",
+        "painel do hotel",
+        "reservas do hotel",
+        "hotelaria não aparece no menu"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Quando a tela aparece",
+          "texto": "Hotelaria é um módulo opcional. Ela só aparece quando o módulo está instalado no seu CRM e quem administra a empresa marcou \"Usar a hotelaria nesta empresa\", na tela Hotelaria das Configurações. O painel do dia é para atendentes, gerentes e administradores.",
+          "dica": "Desligar a hotelaria esconde tudo e não apaga nada.",
+          "rota": "/app/hotelaria",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Os cartões do dia",
+          "texto": "O painel mostra \"Chegam hoje\", \"Hospedados agora\", \"Saem hoje\" e \"Próximos 7 dias\", cada um com a quantidade entre parênteses. O dia é contado no fuso de cada hotel. Cada reserva mostra o hóspede, o hotel, o quarto (quando veio) e as datas de chegada e saída.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Ir direto para o hóspede",
+          "texto": "Em cada reserva há um atalho: \"Abrir conversa\", quando o hóspede já tem conversa, ou \"Abrir contato\", quando ainda não tem. Assim você atende sem procurar o nome na Inbox.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Reservas sem telefone nem e-mail",
+          "texto": "O cartão \"Sem telefone nem e-mail\" junta as reservas que chegaram sem nenhum contato. Elas não recebem as mensagens automáticas da estadia: peça o contato ao hotel.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Satisfação e conexões",
+          "texto": "\"Satisfação (30 dias)\" mostra a nota média de cada hotel (numa escala até 5) e quantas respostas houve, ou \"sem respostas\". \"Conexões\" diz se cada hotel está \"Recebendo\" reservas, se \"Nunca recebeu\" ou se está \"Com falha\" há algumas tentativas.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "cadastrar-um-hotel",
+      "titulo": "Cadastrar um hotel",
+      "objetivo": "Criar o hotel no CRM e ligar o sistema de reservas dele, para as reservas chegarem sozinhas.",
+      "papel": "manager",
+      "busca": [
+        "cadastrar hotel",
+        "ligar o sistema do hotel",
+        "receber reservas no crm",
+        "segredo do hotel",
+        "integrar sistema de reservas",
+        "endereço que o sistema do hotel chama"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Abrir a lista de hotéis",
+          "texto": "No painel da Hotelaria, clique em \"Hotéis\" no canto de cima. O botão e a lista de hotéis são só para gerente e administrador. Na lista, clique em \"Cadastrar hotel\".",
+          "rota": "/app/hotelaria",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Dados do hotel",
+          "texto": "Preencha \"Nome do hotel\", o \"Fuso horário\" (o horário da cidade do hotel, como America/Sao_Paulo) e, se quiser, o \"Número de WhatsApp do hotel\": é por ele que saem as mensagens prontas da estadia, e dá para escolher depois. Clique em \"Cadastrar\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Guarde o segredo",
+          "texto": "Depois de cadastrar, a tela mostra o \"Endereço que o sistema do hotel chama\" e um segredo. Copie o segredo na hora: ele não aparece de novo. Cole o endereço e o segredo no sistema do hotel, ou numa ferramenta como n8n ou Make.",
+          "dica": "Perdeu o segredo? Na aba \"Conexão\" do hotel, use \"Gerar novo segredo\". O antigo para de funcionar na hora, e as reservas são recusadas até você colar o novo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Ensine o formato das reservas",
+          "texto": "Na aba \"Tradutor\", clique em \"Capturar uma reserva de exemplo\" e faça o sistema do hotel mandar uma reserva. Depois indique onde está cada informação e o que cada status do sistema do hotel quer dizer. Use \"Pré-visualizar\" para conferir e \"Salvar tradutor\" para gravar.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Acompanhe o que chegou",
+          "texto": "Na aba \"Conexão\", o quadro \"Últimos recebimentos\" mostra cada entrega com a origem e o estado: \"Processado\", \"Repetido\", \"Desatualizado\" ou \"Recusado\".",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "funil-e-jornada-do-hotel",
+      "titulo": "Funil e mensagens da estadia",
+      "objetivo": "Fazer cada reserva virar um negócio no funil e preparar as mensagens automáticas da hospedagem.",
+      "papel": "manager",
+      "busca": [
+        "funil de hospedagem",
+        "reserva vira negócio",
+        "mensagem de boas-vindas ao hóspede",
+        "pedir avaliação ao hóspede",
+        "automações da estadia",
+        "mensagem na véspera da chegada"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolha o funil das reservas",
+          "texto": "Abra o hotel e vá à aba \"Funil e jornada\". Sem funil, a reserva não vira negócio. Use \"Criar funil Hospedagem\" para um funil pronto, ou \"Escolher um funil existente\" e diga em que etapa fica a reserva em cada status. Clique em \"Confirmar funil\".",
+          "rota": "/app/hotelaria",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Crie as automações prontas",
+          "texto": "Em \"Automações prontas da estadia\", clique em \"Criar automações prontas (desligadas)\". Elas cobrem a confirmação da reserva, a véspera da chegada, as boas-vindas no check-in, a nota no check-out, o pedido de avaliação, e transformam nota baixa em tarefa.",
+          "dica": "Escolha antes o número de WhatsApp do hotel na aba \"Dados\". Sem ele, as automações não são criadas.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Revise e ligue",
+          "texto": "Todas nascem desligadas. Clique em \"Abrir as automações\", revise o texto de cada uma e ligue as que quiser usar.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Link de avaliação",
+          "texto": "Na aba \"Dados\", preencha o \"Link de avaliação\": é onde o hóspede satisfeito deixa a avaliação pública, como Google, TripAdvisor ou Booking. Ali também ficam os horários de \"Check-in a partir de\" e \"Check-out até\". Clique em \"Salvar\".",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

@@ -173,14 +173,16 @@ test.describe("navegação agrupada", () => {
     await sidebar(page).getByRole("link", { name: "Ver tudo em IA" }).click();
     await page.waitForURL(/\/app\/ai$/);
 
-    // O hub organiza por jornada, não numa grade solta.
-    await expect(page.getByRole("heading", { name: "Montar o agente" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Ensinar o agente" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Acompanhar o agente" })).toBeVisible();
+    // O hub organiza por jornada, não numa grade solta. Desde a 2ª passada do
+    // visual (protótipo `#/ia`) as seções se chamam só Montar, Ensinar e Acompanhar.
+    await expect(page.getByRole("heading", { name: "Montar", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Ensinar", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Acompanhar", exact: true })).toBeVisible();
 
     await page.screenshot({ path: path.join(EVIDENCE, "nav-hub-ia.png"), fullPage: true });
 
-    await page.getByRole("link", { name: /Conhecimento/ }).click();
+    // No hub da 2ª passada o cartão do Conhecimento se chama como no protótipo.
+    await page.getByRole("link", { name: "O que o agente sabe", exact: true }).click();
     await page.waitForURL(/knowledge\/sources/);
   });
 
@@ -366,7 +368,10 @@ test.describe("navegação agrupada", () => {
     );
     await page.goto("/app/inbox");
     await page.getByRole("tab", { name: /^Todas/ }).click();
+    // O seletor de atendente mora na gaveta "Filtros" (desenho aprovado).
+    await page.getByTestId("abrir-filtros").click();
     await expect(page.getByLabel("Filtrar por atendente")).toBeVisible();
+    await page.keyboard.press("Escape");
     const resposta = await equipeRecebida;
     expect(resposta.ok()).toBe(true);
     const { data: equipe } = (await resposta.json()) as {
@@ -410,7 +415,7 @@ test.describe("navegação agrupada", () => {
       data: { por_profissional: Array<{ attendant_user_id: string | null }> };
     };
     await expect(
-      page.getByRole("heading", { name: "Comissão por pessoa", exact: true }),
+      page.getByRole("heading", { name: "Comissão", exact: true }),
     ).toBeVisible();
     // O período pode estar vazio. Nomes de responsáveis só são comprovados
     // aqui quando o relatório real tem essa linha; o unitário cobre os demais.

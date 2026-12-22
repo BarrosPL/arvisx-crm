@@ -126,6 +126,12 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     usos: 1,
     motivo: "selo tracejado que marca a atividade no painel do inbox, sem interação",
   },
+  {
+    arquivo: "components/inbox/EtiquetasNoCabecalho.tsx",
+    usos: 2,
+    motivo:
+      "contorno tracejado da etiqueta que vale só para esta conversa (no cabeçalho e na lista do menu): marca o alcance, o alvo de clique é o botão em volta",
+  },
 ];
 
 const RAZAO_DECORATIVA = {

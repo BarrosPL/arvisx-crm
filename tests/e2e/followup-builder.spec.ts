@@ -123,7 +123,7 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
 
-    const card = page.locator("li", { hasText: flowName });
+    const card = page.locator("tr", { hasText: flowName });
     await expect(card).toBeVisible();
     await expect(card.getByText("Rascunho", { exact: true })).toBeVisible();
     await page.screenshot({
@@ -143,10 +143,10 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
     await criar.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(criar).not.toBeVisible();
 
-    const original = page.locator("li", { hasText: flowName });
+    const original = page.locator("tr", { hasText: flowName });
     await original.getByTestId("duplicate-followup-flow").click();
 
-    const copia = page.locator("li", { hasText: `${flowName} (cópia)` });
+    const copia = page.locator("tr", { hasText: `${flowName} (cópia)` });
     await expect(copia).toBeVisible();
     await expect(copia.getByText("Rascunho", { exact: true })).toBeVisible();
 
@@ -157,7 +157,7 @@ test.describe("followup flows — lista + criação (Task 6.1)", () => {
     await campo.fill(`${flowName} renomeado`);
     await rename.getByRole("button", { name: "Salvar" }).click();
     await expect(rename).not.toBeVisible();
-    await expect(page.locator("li", { hasText: `${flowName} renomeado` })).toBeVisible();
+    await expect(page.locator("tr", { hasText: `${flowName} renomeado` })).toBeVisible();
   });
 
   test("viewer não vê o botão de criar fluxo (RBAC)", async ({ page }) => {
@@ -246,7 +246,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
 
-    const card = page.locator("li", { hasText: flowName });
+    const card = page.locator("tr", { hasText: flowName });
     await expect(card).toBeVisible();
     await card.getByRole("link").click();
 
@@ -272,7 +272,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/[0-9a-f-]+$/);
     await expect(page.locator(".react-flow")).toBeVisible();
 
@@ -326,7 +326,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/[0-9a-f-]+$/);
     await expect(page.locator(".react-flow")).toBeVisible();
 
@@ -398,7 +398,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/[0-9a-f-]+$/);
     await expect(page.locator(".react-flow")).toBeVisible();
 
@@ -452,7 +452,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/([0-9a-f-]+)$/);
     const flowUrl = page.url();
     await expect(page.locator(".react-flow")).toBeVisible();
@@ -587,7 +587,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/[0-9a-f-]+$/);
     await expect(page.locator(".react-flow")).toBeVisible();
 
@@ -721,7 +721,7 @@ test.describe("followup flow builder — editor de condição de aresta / ai_cla
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/[0-9a-f-]+$/);
     await expect(page.locator(".react-flow")).toBeVisible();
 

@@ -442,7 +442,9 @@ describe("editar e desativar pela tela (#2833)", () => {
     montarTela();
     await waitFor(() => expect(screen.getByText("Saudação")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar resposta rápida" }));
+    // A edição mora no menu "⋯" da linha (2ª passada do visual, protótipo `#/respostas`).
+    fireEvent.keyDown(screen.getByRole("button", { name: "Ações de Saudação" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Editar resposta rápida/ }));
     fireEvent.change(screen.getByLabelText("Mensagem"), {
       target: { value: "Olá {{nome}}, seu pedido saiu para entrega." },
     });
@@ -467,7 +469,9 @@ describe("editar e desativar pela tela (#2833)", () => {
     // Controle: antes do interruptor, a resposta está na barra.
     expect(recursosDaBarra(await listar())).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar resposta rápida" }));
+    // A edição mora no menu "⋯" da linha (2ª passada do visual, protótipo `#/respostas`).
+    fireEvent.keyDown(screen.getByRole("button", { name: "Ações de Saudação" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Editar resposta rápida/ }));
     fireEvent.click(screen.getByRole("switch", { name: "Mostrar na barra do Inbox" }));
     fireEvent.click(screen.getByRole("button", { name: /^salvar$/i }));
 

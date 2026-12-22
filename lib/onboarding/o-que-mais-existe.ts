@@ -120,14 +120,16 @@ const CURADORIA: {
   {
     href: "/app/ai/proposals",
     comoChamar: "As ideias dele",
-    porQue: "Com o tempo ele sugere as próprias melhorias — e você decide se entram.",
-    // `apply-proposal.ts`: nada auto-aplica. O clique de aplicar é o gate humano,
-    // e o que ele faz é criar uma versão NOVA do agente — a publicada não muda
-    // até o ponteiro virar.
+    // A tela é a das SUGESTÕES DE PRÓXIMO PASSO por negócio
+    // (`/api/v1/leads/proposals`, `app/app/ai/proposals/page.tsx`). Este texto
+    // descrevia as melhorias do próprio agente, que moram em outra tela (a aba
+    // Desempenho do agente, "Melhorias sugeridas"): o tour prometia uma coisa e
+    // abria outra.
+    porQue: "Ele sugere o próximo passo de cada negócio, e você decide se a equipe segue.",
     comoFunciona: [
-      "Ele acompanha os próprios atendimentos e percebe o que poderia ir melhor",
-      "Escreve a sugestão aqui, em português, e espera",
-      "Nada muda sozinho: só entra em vigor quando VOCÊ aprovar",
+      "Enquanto atende, ele anota qual deveria ser o próximo passo de cada negócio",
+      "As sugestões de todos os negócios esperam aqui, numa lista só",
+      "Nada acontece sozinho: você aprova ou ignora, e a decisão fica registrada",
     ],
   },
 ];

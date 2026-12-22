@@ -19,6 +19,9 @@ export {
   NavigationArrow,
   SunHorizon,
   WarningCircle,
+  // Órbita (2ª passada): o "sliders" do protótipo (filtros e ajustes);
+  // o SlidersHorizontal já vem mais abaixo (painel do contato no Inbox).
+  Sliders,
   // navigation (inbox icon = Tray in Phosphor)
   Tray as Inbox,
   ListChecks,
@@ -205,4 +208,8 @@ export {
   ArrowUp,
   Lightning,
   RocketLaunch,
+  // painel do contato no Inbox (protótipo): "Personalizar lateral" e a
+  // linha "Carteira" da seção Contato.
+  SlidersHorizontal,
+  User,
 } from "@phosphor-icons/react/dist/ssr";

@@ -5,6 +5,8 @@
  * `traduzir()`. Nenhuma carrega detalhe técnico; o motivo real vai para o log e
  * para a auditoria.
  */
+import { FRASE_DA_RECUSA_POR_CLIENTE_FINAL } from "./cliente-final";
+
 export const FRASES = {
   segredo:
     "Isso parece uma chave, senha ou código, e não deve ser colado aqui. Eu não li nem guardei o que você enviou. Para cadastrar uma chave de IA, use a tela de Credenciais. Se o que você colou era uma chave verdadeira, o mais seguro é revogá-la no site do provedor e criar outra.",
@@ -26,4 +28,5 @@ export const FRASES_DA_CONFIRMACAO = {
   lote: "Esta ação alteraria registros demais de uma vez. Peça ao assistente para dividir em partes menores.",
   palavra: "Para confirmar esta ação, digite a palavra confirmar.",
   falhou: "Não consegui concluir esta ação. Nada foi alterado.",
+  clienteFinal: FRASE_DA_RECUSA_POR_CLIENTE_FINAL,
 } as const;

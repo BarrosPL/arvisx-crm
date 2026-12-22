@@ -1,4 +1,6 @@
 import Link from "next/link";
+import { CaretLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
@@ -38,20 +40,23 @@ export default async function ComentariosLayout({ children }: { children: ReactN
 
   return (
     <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Comentários", idioma)}</h1>
-          <p className="text-sm text-muted-foreground">
-            {traduzir(
-              "O que as pessoas comentaram nas publicações do Instagram e da página do Facebook, e o que já foi respondido em público e em privado.",
-              idioma,
-            )}
-          </p>
-        </div>
-        <Link className="text-sm text-primary underline underline-offset-4" href="/app/inbox">
+      {/* Protótipo `#/comentarios`: "Voltar ao Inbox" é a volta acima do título. */}
+      <div>
+        <Link
+          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
+          href="/app/inbox"
+        >
+          <CaretLeft size={14} aria-hidden />
           {traduzir("Voltar ao Inbox", idioma)}
         </Link>
-      </header>
+      </div>
+      <CabecalhoDaTela
+        titulo={traduzir("Comentários", idioma)}
+        subtitulo={traduzir(
+          "O que as pessoas comentaram nas publicações do Instagram e da página do Facebook, e o que já foi respondido em público e em privado.",
+          idioma,
+        )}
+      />
       <AbasDosComentarios />
       {children}
     </div>

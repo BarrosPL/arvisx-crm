@@ -11,7 +11,6 @@
  */
 import { z } from "zod";
 
-import { buscar, indiceDeBusca } from "@/lib/ajuda/treinamento/busca";
 import { treinamento } from "@/lib/ajuda/treinamento/conteudo";
 import { roleAtLeast } from "@/lib/auth/types";
 import { listarConexoesCaidas } from "@/lib/channels/health";
@@ -23,6 +22,7 @@ import { botoesDaTela, procurarBotao } from "../alvos";
 import { montarLinhas, type LinhaCanalBruta } from "@/lib/metrics/canais";
 import { createAdminClient } from "@/lib/supabase/admin";
 
+import { buscarNaAjuda, indiceDoTreinamento } from "../ajuda-da-pergunta";
 import { capacidade, type Capacidade } from "../tipos";
 
 export const TESTE_DAS_PROPRIAS = "tests/invariants/assistente-proprias-isolamento.test.ts";
@@ -36,66 +36,12 @@ const semAcento = (s: string): string =>
     .toLowerCase()
     .trim();
 
-/** Palavras de ligação: a busca da ajuda exige TODOS os termos, e elas nunca estão nos títulos. */
-const PALAVRAS_DE_LIGACAO = new Set(
-  "a o as os um uma uns umas de da do das dos em no na nos nas por pelo pela para pra com sem que e ou eu me meu minha meus minhas seu sua como qual quais onde quando quero preciso posso fazer faco faço ter tenho tem vou ser esta está sao são isso isto mais muito aqui la lá".split(
-    " ",
-  ),
-);
-
-function combinacoes<T>(itens: readonly T[], tamanho: number): T[][] {
-  if (tamanho === 0) return [[]];
-  if (itens.length < tamanho) return [];
-  const [primeiro, ...resto] = itens as [T, ...T[]];
-  return [...combinacoes(resto, tamanho - 1).map((c) => [primeiro, ...c]), ...combinacoes(resto, tamanho)];
-}
-
-/**
- * A busca da ajuda exige todos os termos. Uma pergunta inteira ("como eu conecto
- * o WhatsApp da minha empresa") nunca casa, e o Vix responderia "a ajuda não
- * trouxe nada". Tenta a consulta como veio; sem resultado, tira as palavras de
- * ligação; sem resultado, junta o que cada palavra-chave achou, ordenado por
- * quantas palavras casaram.
- */
-function buscarNaAjuda(indice: ReturnType<typeof indiceDeBusca>, consulta: string, limite: number) {
-  const direto = buscar(indice, consulta, limite);
-  if (direto.length > 0) return direto;
-  const chaves = semAcento(consulta)
-    .split(/[^a-z0-9]+/)
-    .filter((w) => w.length >= 3 && !PALAVRAS_DE_LIGACAO.has(w))
-    // Radical: "conecto" e "conectar" são a mesma busca.
-    .map((w) => (w.length >= 7 ? w.slice(0, 6) : w));
-  if (chaves.length === 0) return [];
-  const sem = buscar(indice, chaves.join(" "), limite);
-  if (sem.length > 0) return sem;
-  // Tira uma palavra por vez (a mais genérica costuma ser a que atrapalha), do maior grupo para o menor.
-  for (let tamanho = chaves.length - 1; tamanho >= 2; tamanho--) {
-    const achados = new Map<string, ReturnType<typeof buscar>[number]>();
-    for (const grupo of combinacoes(chaves, tamanho)) {
-      for (const r of buscar(indice, grupo.join(" "), limite)) if (!achados.has(r.href)) achados.set(r.href, r);
-    }
-    if (achados.size > 0) return [...achados.values()].slice(0, limite);
-  }
-  const pontos = new Map<string, { r: ReturnType<typeof buscar>[number]; n: number; melhor: number }>();
-  for (const w of chaves) {
-    buscar(indice, w, 20).forEach((r, posicao) => {
-      const atual = pontos.get(r.href);
-      if (atual) {
-        atual.n += 1;
-        atual.melhor = Math.min(atual.melhor, posicao);
-      } else pontos.set(r.href, { r, n: 1, melhor: posicao });
-    });
-  }
-  return [...pontos.values()]
-    .sort((a, b) => b.n - a.n || a.melhor - b.melhor)
-    .slice(0, limite)
-    .map((x) => x.r);
-}
-
 // ───────────────────────────── ajuda ─────────────────────────────
 
-const MAXIMO_DE_LICOES = 3;
-const MAXIMO_DE_PASSOS = 8;
+// Pior caso medido no conteúdo de hoje (nenhuma lição passa de 8 passos): ~17 mil caracteres
+// (~4,5 mil tokens) com 4 lições, contra ~13 mil com 3. O teto de 12 passos só vale para lição futura.
+export const MAXIMO_DE_LICOES = 4;
+export const MAXIMO_DE_PASSOS = 12;
 const MAXIMO_DO_TEXTO_DO_PASSO = 700;
 
 /** Dúvida de uso: busca no treinamento do produto (`content/ajuda-curso/`). */
@@ -110,9 +56,9 @@ const ajudaBuscar = capacidade({
   temInverso: "nao_se_aplica",
   teste: "lib/assistente/capacidades/proprias.test.ts",
   origem: { tipo: "propria" },
-  executar: async ({ consulta }) => {
+  executar: async ({ consulta }, ctx) => {
     const dados = treinamento();
-    const achados = buscarNaAjuda(indiceDeBusca(dados), consulta, 12);
+    const achados = buscarNaAjuda(indiceDoTreinamento(), consulta, 16, { telaAtual: ctx.telaAtual ?? null });
     const vistas = new Set<string>();
     const licoes: unknown[] = [];
     const historias: { titulo: string; resumo: string }[] = [];

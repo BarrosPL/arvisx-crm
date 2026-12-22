@@ -103,6 +103,26 @@
   --color-ouro-fundo: #e7f5ee;
   --color-ouro-linha: #bde2cf;
   --color-on-status: #ffffff;
+
+  /* Órbita (2ª passada): cor do avatar do contato (`.avatar` com `--_c` no
+     protótipo). Uma cor por contato, escolhida pelo ID em
+     `lib/ui/cor-do-avatar.ts`; letra sempre `--color-avatar-fg`. As doze são
+     escuras o bastante para o branco passar AA em 13px semibold, nos dois temas,
+     por isso não mudam com o tema. Uso: `style={{ background: "var(--color-avatar-3)" }}`.
+     Fora do `@theme` de propósito: não há utilitário `bg-avatar-*`. */
+  --color-avatar-fg: #ffffff;
+  --color-avatar-1: #b14e3a;
+  --color-avatar-2: #3f6e9c;
+  --color-avatar-3: #8e4f8b;
+  --color-avatar-4: #2f6b5e;
+  --color-avatar-5: #7a5a2e;
+  --color-avatar-6: #6a5a9e;
+  --color-avatar-7: #2e7e86;
+  --color-avatar-8: #9b6b1e;
+  --color-avatar-9: #4f6286;
+  --color-avatar-10: #a8475b;
+  --color-avatar-11: #3d7f5a;
+  --color-avatar-12: #3b5ba9;
   --color-sidebar: #ffffff;
   --color-sidebar-fg: #474c54;
   --color-sidebar-muted: #5e636b;
@@ -2123,33 +2143,6 @@ html {
   animation: vix-hud-entra 300ms ease-out both;
 }
 
-/* O botão do Vix com o painel fechado: o orbe numa pílula na cor do botão
-   principal do CRM, que se abre ao passar o mouse. */
-.vix-lancador {
-  background: var(--vix-h);
-  border: 1px solid var(--vix-h);
-  color: var(--vix-sobre-h);
-  box-shadow: 0 10px 24px -10px rgb(14 32 35 / 0.55);
-}
-.vix-lancador-rotulo {
-  max-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  transition:
-    max-width 250ms ease,
-    padding 250ms ease;
-}
-.vix-lancador:hover .vix-lancador-rotulo,
-.vix-lancador:focus-visible .vix-lancador-rotulo,
-.vix-lancador[data-rotulo-fixo="sim"] .vix-lancador-rotulo {
-  max-width: 180px;
-  padding: 0 14px 0 6px;
-}
-.vix-lancador-aviso {
-  background: var(--vix-ambar);
-  border: 2px solid var(--vix-h);
-  animation: vix-hud-pisca 1.6s ease-in-out infinite;
-}
 .vix-balao[data-tom="aviso"] {
   border-color: color-mix(in srgb, var(--vix-ambar) 60%, transparent);
 }
@@ -2509,11 +2502,7 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .vix-hud-ponto,
-  .vix-lancador-aviso,
   .vix-hud-entra {
     animation: none;
-  }
-  .vix-lancador-rotulo {
-    transition: none;
   }
 }

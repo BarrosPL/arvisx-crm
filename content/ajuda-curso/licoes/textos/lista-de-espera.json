@@ -1,0 +1,129 @@
+{
+  "id": "lista-de-espera",
+  "titulo": "Lista de espera",
+  "tela": "/app/agenda/lista-de-espera",
+  "resumo": "Quem aceitou ser avisado quando abrir um horário. Quando um compromisso é desmarcado, o CRM oferece a vaga a uma pessoa por vez, na ordem da fila.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-lista-de-espera",
+      "titulo": "Conhecendo a lista de espera",
+      "objetivo": "Entender como a vaga que abre é oferecida e quem pode usar a tela.",
+      "papel": "agent",
+      "busca": [
+        "lista de espera",
+        "fila de encaixe",
+        "avisar quando abrir horário",
+        "encaixe na agenda",
+        "vaga que abriu",
+        "cliente quer um horário que está cheio"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Para que serve",
+          "texto": "Quando alguém desmarca, abre um horário na agenda. A lista de espera guarda quem pediu para ser avisado nesse caso. O CRM segura o horário e manda a oferta para uma pessoa por vez, na ordem da fila. Se ela não responder no prazo, a vaga passa para a próxima.",
+          "rota": "/app/agenda/lista-de-espera",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Onde fica e quem vê",
+          "texto": "A lista de espera fica no hub de CRM. Ela é um recurso opcional: só aparece quando o administrador da instalação disponibiliza o módulo. Gerentes e administradores escolhem os prazos e ligam o recurso; atendentes inscrevem pessoas e registram a resposta à oferta.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "A mensagem da oferta",
+          "texto": "A oferta sai pelo WhatsApp da conversa com a pessoa e diz o dia, a hora, o atendimento e até quando ela tem para responder SIM. Se a mensagem não puder sair, por exemplo porque a pessoa está fora da janela de envio do canal, a vaga não fica presa: ela vai para o próximo da fila.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "configurar-os-prazos",
+      "titulo": "Configurar os prazos e ligar",
+      "objetivo": "Escolher os três prazos da oferta e ligar a lista de espera na organização.",
+      "papel": "manager",
+      "busca": [
+        "ligar lista de espera",
+        "prazo da oferta",
+        "folga antes do horário",
+        "prazo mínimo para oferecer",
+        "configurar lista de espera",
+        "quanto tempo a pessoa tem para responder"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Prazos desta organização",
+          "texto": "No quadro \"Prazos desta organização\" ficam três campos, em minutos. Não há valor padrão: a lista de espera só liga depois de você escolher os três.",
+          "rota": "/app/agenda/lista-de-espera",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O que cada prazo quer dizer",
+          "texto": "\"Prazo máximo da oferta (minutos)\" é o tempo máximo que a pessoa tem para responder. \"Folga antes do horário (minutos)\" é o intervalo entre o fim do prazo e o começo do horário, para dar tempo de passar a outra pessoa. \"Prazo mínimo para oferecer (minutos)\": se sobrar menos tempo que isso, a vaga nem é oferecida. O mínimo não pode passar do máximo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Ligar e salvar",
+          "texto": "Ligue \"Ligar a lista de espera nesta organização\" e clique em \"Salvar\". A chave só fica disponível com os três prazos preenchidos. Depois de ligada, a tela mostra o quadro de inscrição e a fila.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "usar-a-fila",
+      "titulo": "Inscrever e responder ofertas",
+      "objetivo": "Colocar uma pessoa na fila, registrar se ela aceitou ou recusou e tirar da fila.",
+      "papel": "agent",
+      "busca": [
+        "inscrever na lista de espera",
+        "colocar cliente na fila",
+        "cliente aceitou o encaixe",
+        "cliente recusou a vaga",
+        "tirar da fila de espera",
+        "oferta até"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Inscrever na lista",
+          "texto": "No quadro \"Inscrever na lista\", digite o nome ou o telefone em \"Contato\" e escolha a pessoa. Em \"Atendimento\", escolha o tipo de atendimento que ela quer. Marque \"A pessoa aceitou ser avisada quando abrir uma vaga\" e clique em \"Inscrever\". Sem essa confirmação o botão não libera.",
+          "rota": "/app/agenda/lista-de-espera",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "A fila",
+          "texto": "Em \"Fila\" aparece cada pessoa inscrita com o atendimento. Quem está com uma vaga oferecida mostra \"Oferta até\" e o horário limite para responder.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Registrar a resposta",
+          "texto": "Quando a pessoa responder à oferta, clique em \"Aceitou\" para confirmar o horário na agenda, ou em \"Recusou\" para passar a vaga à próxima pessoa da fila. Se o prazo da oferta já venceu ou a vaga não está mais disponível, a tela avisa.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Tirar da fila",
+          "texto": "Se a pessoa não quer mais esperar, clique em \"Tirar da fila\". Ela sai da lista e não recebe mais ofertas.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

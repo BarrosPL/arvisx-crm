@@ -4,6 +4,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { DropdownMenuItem } from "@/components/ui/dropdown-menu";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   Dialog,
   DialogContent,
@@ -41,6 +42,14 @@ interface Props {
    * quando não tem — inclusive dentro do menu.
    */
   comoItemDeMenu?: boolean;
+  /**
+   * Ícone com dica no cabeçalho da conversa (design "Órbita", `.tip` do
+   * protótipo): só a câmera, com "Videochamada" como nome acessível e dica.
+   * Some no celular — lá o item mora no ⋯ (`comoItemDeMenu`).
+   */
+  comoIcone?: boolean;
+  /** Classe extra do item de menu (ex.: `md:hidden` quando o ícone já está à vista). */
+  className?: string;
 }
 
 /**
@@ -97,6 +106,8 @@ export function VideoCallButton({
   bloqueio,
   encerrada = false,
   comoItemDeMenu = false,
+  comoIcone = false,
+  className,
 }: Props) {
   const t = useT();
   const servidor = useMemo(() => servidorDeVideo(), []);
@@ -107,10 +118,13 @@ export function VideoCallButton({
 
   // Reavaliada a cada render, como o selo de janela faz: a régua é uma conta
   // sobre `last_inbound_at`, não estado guardado (cabeçalho de lib/channels/janela.ts).
-  const janela = estadoDaJanela(provider, lastInboundAt, new Date());
-  const janelaFechada = janela.tipo === "fechada";
+  //
+  // Só com o diálogo ABERTO: o ícone agora fica à vista no cabeçalho, e a conta
+  // não tem o que decidir enquanto ninguém pediu uma sala.
+  const janela = aberto ? estadoDaJanela(provider, lastInboundAt, new Date()) : null;
+  const janelaFechada = janela?.tipo === "fechada";
   // O MESMO texto do composer, inclusive o da rede sem modelo aprovado.
-  const motivoJanela = motivoDaJanelaFechada(janela, provider, t);
+  const motivoJanela = janela ? motivoDaJanelaFechada(janela, provider, t) : null;
   const envioLiberado = !bloqueio && !janelaFechada && !encerrada;
 
   // Sala nova a cada abertura: fechar e reabrir é OUTRA chamada, e o link da
@@ -129,7 +143,11 @@ export function VideoCallButton({
     <>
       {comoItemDeMenu ? (
         <DropdownMenuItem
-          data-testid="btn-videochamada"
+          // No menu o testid é outro: no computador o ícone está à vista e o
+          // item fica escondido por CSS, e dois `btn-videochamada` no DOM
+          // fariam o e2e achar dois botões.
+          data-testid="btn-videochamada-menu"
+          className={className}
           // GUIA CURTA (#3003): "Vídeo" não diz que o link vai pelo CHAT — e é
           // ele que o cliente recebe, não uma chamada que toca sozinha.
           title={t("Abre uma sala de vídeo e manda o link dela pelo chat desta conversa.")}
@@ -141,8 +159,30 @@ export function VideoCallButton({
           }}
         >
           <VideoCamera size={16} weight="bold" aria-hidden className="mr-2" />
-          {t("Vídeo")}
+          {t("Videochamada")}
         </DropdownMenuItem>
+      ) : comoIcone ? (
+        // `max-md:hidden` no invólucro: o display do botão e o do invólucro não
+        // disputam a mesma propriedade.
+        <span className="inline-flex max-md:hidden">
+          <TooltipProvider delayDuration={200}>
+            <Tooltip>
+              <TooltipTrigger asChild>
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => abrir(true)}
+                  aria-label={t("Videochamada")}
+                  title={t("Abre uma sala de vídeo e manda o link dela pelo chat desta conversa.")}
+                  data-testid="btn-videochamada"
+                >
+                  <VideoCamera size={20} aria-hidden />
+                </Button>
+              </TooltipTrigger>
+              <TooltipContent side="bottom">{t("Videochamada")}</TooltipContent>
+            </Tooltip>
+          </TooltipProvider>
+        </span>
       ) : (
         <Button
           variant="outline"

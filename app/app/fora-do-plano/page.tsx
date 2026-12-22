@@ -9,6 +9,7 @@ import { DESTINO_DA_EQUIPE_PRONTA } from "@/lib/ai/equipe-pronta/constantes";
 import { destinoDaPagina } from "@/lib/cobranca/rotas-do-plano";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { NAV_CATALOG } from "@/lib/navigation/catalogo";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 
 export const dynamic = "force-dynamic";
 
@@ -35,10 +36,24 @@ export default async function ForaDoPlanoPage() {
   const administra = !!org && (roleAtLeast(org.role, "admin") || (user.is_platform_admin && !user.support));
 
   return (
-    <div className="flex h-full items-start justify-center p-6">
-      <Card className="w-full max-w-xl space-y-4 p-6" role="status" data-testid="fora-do-plano">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Isso não está no seu plano")}</h1>
-        <p className="text-sm text-muted-foreground">
+    // Desenho "Órbita": o título fica acima do cartão, como `.page__title`, e o
+    // cartão centraliza ícone, explicação e botões (protótipo `#/fora-do-plano`).
+    <div className="flex h-full flex-col items-start gap-6 p-6">
+      <h1 className="font-display text-3xl leading-[1.05] font-semibold tracking-tight lg:text-4xl">
+        {t("Isso não está no seu plano")}
+      </h1>
+      <Card
+        className="flex w-full max-w-xl flex-col items-center gap-4 p-8 text-center"
+        role="status"
+        data-testid="fora-do-plano"
+      >
+        <span
+          aria-hidden
+          className="grid size-11 place-items-center rounded-full border border-ouro-linha bg-ouro-fundo text-ouro-texto"
+        >
+          <MagnifyingGlass size={20} />
+        </span>
+        <p className="max-w-md text-sm text-text-muted">
           {tela
             ? t("A tela {tela} não faz parte do plano da sua empresa.").replace("{tela}", t(tela.label))
             : t("Esta tela não faz parte do plano da sua empresa.")}{" "}
@@ -52,7 +67,7 @@ export default async function ForaDoPlanoPage() {
           </p>
         ) : null}
         {administra ? (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap justify-center gap-2">
             <Button asChild>
               <Link href="/app/settings/billing">{t("Ver planos e assinatura")}</Link>
             </Button>
@@ -61,7 +76,7 @@ export default async function ForaDoPlanoPage() {
             </Button>
           </div>
         ) : (
-          <div className="space-y-3">
+          <div className="flex flex-col items-center gap-3">
             <p className="text-sm">{t("Peça a quem administra a empresa para mudar o plano.")}</p>
             <Button asChild variant="outline">
               <Link href="/app">{t("Voltar ao início")}</Link>

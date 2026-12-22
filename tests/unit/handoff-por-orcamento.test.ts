@@ -607,9 +607,16 @@ describe("os textos do orçamento nomeiam botões que existem", () => {
    * também) ganhou suas próprias chamadas `t(...)` antes do texto visível, e
    * pegar a primeira ocorrência passou a capturar o tooltip em vez do rótulo.
    */
+  function fimDoControle(bloco: string): number {
+    const fins = ["</Button>", "</DropdownMenuItem>"].map((f) => bloco.indexOf(f)).filter((i) => i !== -1);
+    return fins.length === 0 ? -1 : Math.min(...fins);
+  }
+
   function rotuloDoBotaoDeVolta(): string {
     const bloco = fonteCabecalho.slice(fonteCabecalho.indexOf('data-testid="devolver-ao-automatico"'));
-    const fechamento = bloco.indexOf("</Button>");
+    // O botão pode ser um <Button> ou, desde a 2ª passada do visual do inbox, um
+    // item do menu "⋯" do cabeçalho (<DropdownMenuItem>): fecha no que vier antes.
+    const fechamento = fimDoControle(bloco);
     const corpoDoBotao = fechamento === -1 ? bloco : bloco.slice(0, fechamento);
     const ocorrencias = [...corpoDoBotao.matchAll(/t\("([^"]+)"\)/g)];
     const ultima = ocorrencias[ocorrencias.length - 1];
@@ -647,7 +654,7 @@ describe("os textos do orçamento nomeiam botões que existem", () => {
     );
     expect(renomeado).not.toBe(fonteCabecalho);
     const blocoRenomeado = renomeado.slice(renomeado.indexOf('data-testid="devolver-ao-automatico"'));
-    const fechamentoRenomeado = blocoRenomeado.indexOf("</Button>");
+    const fechamentoRenomeado = fimDoControle(blocoRenomeado);
     const corpoRenomeado =
       fechamentoRenomeado === -1 ? blocoRenomeado : blocoRenomeado.slice(0, fechamentoRenomeado);
     const ocorrenciasRenomeadas = [...corpoRenomeado.matchAll(/t\("([^"]+)"\)/g)];

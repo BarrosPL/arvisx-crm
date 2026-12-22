@@ -178,7 +178,7 @@ export function ImportarRespostasDialog() {
         className="w-full sm:w-auto"
         data-testid="importar-respostas"
       >
-        <UploadSimple aria-hidden /> {t("Importar")}
+        <UploadSimple aria-hidden /> {t("Importar respostas rápidas")}
       </Button>
       <Dialog
         open={aberto}

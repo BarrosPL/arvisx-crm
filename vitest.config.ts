@@ -39,6 +39,9 @@ export default defineConfig({
       "tests/invariants/**",
       "tests/mysql/**",
       "tests/journeys/**",
+      // A câmera da 2ª passada do visual: Playwright com configuração própria
+      // (`playwright.fotos.config.ts`, workflow `fotos-visual.yml`).
+      "tests/fotos/**",
       // Bancada opcional: usa node:test, PostgreSQL próprio e Playwright com
       // configuração dedicada. Não depende do ambiente da suíte do produto.
       "experiments/extensoes/**",

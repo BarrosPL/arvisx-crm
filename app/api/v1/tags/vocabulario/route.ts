@@ -37,10 +37,10 @@ import type { NextRequest } from "next/server";
 
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { ok, fail } from "@/lib/api/wrappers";
-import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { mfaEmDivida } from "@/lib/auth/server";
 import { requireSupportWrite } from "@/lib/impersonate/support";
+import { operarVocabularioDeTags } from "@/lib/tags/operar-vocabulario";
 import { vocabularioDeTagsSchema, type LinhaDeVocabulario } from "@/lib/schemas/tags";
 import { createClient } from "@/lib/supabase/server";
 
@@ -121,60 +121,14 @@ export async function POST(req: NextRequest): Promise<Response> {
       details: parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
     });
   }
-  const { acao, tag, destino, cor } = parsed.data;
-
-  const db = await createClient();
-  // #2855 — com a tela paginada, o destino da junção é digitado, não escolhido
-  // numa lista. A função só recusa destino vazio: um nome que não existe faria
-  // "juntar" virar um renomear sem aviso. A conferência é no vocabulário INTEIRO
-  // (curado + em uso + regras), pela mesma leitura paginada da tela.
-  // ponytail: lê só os 200 primeiros nomes que CONTÊM o destino; acima disso uma
-  // etiqueta existente pode ser recusada (falha fechada, sem perda de dado).
-  if (acao === "juntar" && destino) {
-    const { data: achadas, error: erroDaBusca } = await db.rpc("fn_vocabulario_de_tags_pagina", {
-      p_org: auth.org.orgId,
-      p_busca: destino.trim(),
-      p_offset: 0,
-      p_limit: 200,
-    });
-    const pagina = tagsPageResultSchema.safeParse(achadas);
-    if (erroDaBusca || !pagina.success)
-      return fail("internal_error", "Não foi possível concluir a operação.", 500, { requestId });
-    const chave = destino.trim().toLowerCase();
-    if (!pagina.data.items.some((linha) => linha.tag.trim().toLowerCase() === chave))
-      return fail("destino_inexistente", "A etiqueta de destino não existe nesta organização.", 422, { requestId });
-  }
-
-  // Uma chamada só. Renomear a etiqueta e trocar o nome nas regras `add_tag` e
-  // `remove_tag` acontece na MESMA transação — é isto que impede o estado que a issue
-  // descreve: contato renomeado com o agente ainda escrevendo o nome antigo.
-  // `p_cor` vai sempre (nulo fora do `definir_cor`): a assinatura da função tem
-  // o parâmetro com `default null`, e mandar o campo explícito evita depender de
-  // como o PostgREST resolve chamadas com argumento faltando.
-  const { data, error } = await db.rpc("fn_vocabulario_de_tags_operar", {
-    p_org: auth.org.orgId,
-    p_acao: acao,
-    p_tag: tag,
-    p_destino: destino ?? null,
-    p_cor: cor ?? null,
-  });
-  if (error) {
-    if (error.code === "42501")
-      return fail("forbidden", "Esta sessão não pode mudar as etiquetas da organização.", 403, { requestId });
-    if (error.code === "22023")
-      return fail("validation_failed", "Confira a etiqueta, o novo nome e a cor.", 422, { requestId });
-    return fail("internal_error", "Não foi possível concluir a operação.", 500, { requestId });
-  }
-
-  const resultado = (data ?? {}) as Record<string, unknown>;
-  void audit({
-    action: "tag_vocabulary.changed",
-    actorUserId: auth.user.id,
-    organizationId: auth.org.orgId,
-    resourceType: "organization",
-    resourceId: auth.org.orgId,
-    requestId,
-    metadata: { acao, tag, destino: destino ?? null, cor: cor ?? null, ...resultado },
-  });
-  return ok(resultado, { requestId });
+  // A escrita (conferência do destino da junção, a função do banco numa
+  // transação, auditoria) mora em `lib/tags/operar-vocabulario.ts`: o Vix
+  // (`etiqueta_criar`, `etiqueta_renomear`) grava pelo MESMO caminho.
+  const r = await operarVocabularioDeTags(
+    await createClient(),
+    { organizationId: auth.org.orgId, userId: auth.user.id, requestId },
+    parsed.data,
+  );
+  if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
+  return ok(r.data, { requestId });
 }

@@ -1,0 +1,146 @@
+{
+  "id": "conversas-e-vendas",
+  "titulo": "Conversas e vendas",
+  "tela": "/app/analise/conversas",
+  "resumo": "O caminho de quem chegou até o negócio ganho: de onde vieram as conversas novas, quantos contatos viraram negócio e quanto foi vendido no período.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo Conversas e vendas",
+      "objetivo": "Entender os quatro quadros da tela e de onde sai cada número.",
+      "papel": "manager",
+      "busca": [
+        "conversas e vendas",
+        "de onde vêm os clientes",
+        "origem das conversas",
+        "quantas conversas novas",
+        "funil da jornada de compra",
+        "relatório de conversas",
+        "conversas que viraram venda"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica e quem vê",
+          "texto": "A tela fica em Análise › Conversas e vendas. Ela mostra a empresa inteira, por isso só gerente e administrador abrem. Quando a tela abre, o período já vem no mês atual, do dia 1 até hoje.",
+          "rota": "/app/analise/conversas",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Visão geral das conversas",
+          "texto": "O quadro \"Visão geral das conversas\" mostra o total de \"Conversas novas\" do período e quanto isso mudou \"em relação ao período anterior\" (um período do mesmo tamanho, logo antes). A barra embaixo separa as \"Rastreadas\", que têm origem registrada, das \"Não rastreadas\". Conversas de grupo não entram na conta.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Origem das conversas",
+          "texto": "O quadro \"Origem das conversas\" divide as conversas em quatro origens: \"Meta Ads\", \"Google Ads\", \"Outras origens\" e \"Não rastreada\". O gráfico mostra uma barra por dia, com as cores de cada origem. Passe o mouse sobre um dia para ver os números dele.",
+          "dica": "A origem vem do contato: anúncio da Meta, anúncio do Google ou outro link marcado. Contato que chegou sem marca nenhuma fica em \"Não rastreada\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Funil da jornada de compra",
+          "texto": "O quadro \"Funil da jornada de compra\" conta pessoas, não conversas. Ele mostra quantos \"Contatos com conversa nova\" houve, quantos deles têm um negócio (\"Contatos com negócio\") e quantos ganharam negócio no período (\"Contatos com negócio ganho\"). Ao lado de cada linha aparece a porcentagem em relação ao primeiro número.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "O quadro Vendas",
+          "texto": "O quadro \"Vendas\" mostra o \"Total de vendas\", a \"Conversão de contatos\" e o \"Valor vendido\" na moeda da empresa, com um gráfico de vendas por dia. Ele soma as vendas registradas desses contatos e os negócios ganhos que não têm venda registrada.",
+          "dica": "Esse valor é o que foi vendido, não o dinheiro que já entrou no caixa. O texto no rodapé da tela lembra isso.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "filtrar-e-baixar",
+      "titulo": "Filtrar o período e baixar a planilha",
+      "objetivo": "Escolher as datas e a origem que você quer ver e levar os números para uma planilha.",
+      "papel": "manager",
+      "busca": [
+        "mudar o período do relatório",
+        "filtrar por origem",
+        "ver só meta ads",
+        "baixar csv",
+        "exportar relatório de conversas",
+        "relatório do mês passado"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Escolher as datas",
+          "texto": "No topo, preencha \"De\" e \"Até\" com o primeiro e o último dia que você quer ver. Depois clique em \"Aplicar\". O período pode ter até cerca de 400 dias; se as datas não fizerem sentido, a tela avisa \"Período inválido. Exibindo o mês atual.\"",
+          "rota": "/app/analise/conversas",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Ver uma origem só",
+          "texto": "No campo \"Origem\", troque \"Todas as origens\" por \"Meta Ads\", \"Google Ads\", \"Outras origens\" ou \"Não rastreada\" e clique em \"Aplicar\". Todos os quadros passam a contar só as conversas daquela origem.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Baixar a planilha",
+          "texto": "Clique em \"Baixar CSV\" para salvar os números do filtro atual numa planilha. Cada linha é um dia e uma origem, com conversas, contatos, contatos com negócio, contatos com negócio ganho, vendas e valor vendido. O arquivo abre no Excel ou no Google Planilhas.",
+          "dica": "O valor vendido vai em centavos na planilha, para não haver erro de arredondamento.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Ir para outras telas",
+          "texto": "No canto de cima há dois atalhos: \"Ver negócios em risco\" abre o Radar, e \"Ver leads por origem\" abre a lista de cada contato novo com a origem dele.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-comuns",
+      "titulo": "Dúvidas comuns",
+      "objetivo": "Entender por que um número parece diferente do que você esperava.",
+      "papel": "manager",
+      "busca": [
+        "muitas conversas não rastreadas",
+        "venda sem valor",
+        "valor vendido diferente",
+        "venda em outra moeda",
+        "por que o número não bate"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Muitas conversas \"Não rastreadas\"",
+          "texto": "Conversa não rastreada é a de um contato que chegou sem marca de anúncio ou de link. Para saber de onde vêm mais pessoas, use links rastreáveis e ligue a conta de anúncios em Configurações › Conversões.",
+          "rota": "/app/analise/conversas",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Vendas que não entram no valor",
+          "texto": "Venda sem valor preenchido conta no total de vendas, mas não no valor vendido. Venda em outra moeda também conta no total, mas fica fora da soma. Quando isso acontece, o quadro \"Vendas\" mostra um aviso com a quantidade.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O horário usado nas datas",
+          "texto": "Os dias seguem o fuso da empresa, mostrado no rodapé da tela (\"Fuso:\"). Assim, todas as pessoas da equipe veem os mesmos números, mesmo em cidades diferentes.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

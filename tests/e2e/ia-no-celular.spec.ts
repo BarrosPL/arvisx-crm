@@ -365,7 +365,9 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
       await operacao.evaluate((el) => el.scrollWidth - el.clientWidth),
       "o seletor de operação empurra a caixa para o lado",
     ).toBeLessThanOrEqual(1);
-    const seletor = operacao.getByRole("combobox", { name: "Modo de operação" });
+    // 2ª passada do visual: o modo virou cartões de escolha (rádio); o cartão
+    // inteiro é o alvo de toque.
+    const seletor = operacao.locator("label").filter({ has: page.getByRole("radio", { name: /^Assistido/ }) });
     const s = await medir(seletor);
     expect(s.height, "altura do seletor").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     expect(s.right, "o seletor passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
@@ -380,8 +382,8 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
   });
 
   await test.step("3. execuções em cartão", async () => {
-    // Execuções mora dentro da aba Desempenho, numa região própria.
-    await page.getByRole("tab", { name: "Desempenho" }).tap();
+    // Execuções tem aba própria (2ª passada do visual), numa região própria.
+    await page.getByRole("tab", { name: "Execuções" }).tap();
     const painel = page.getByRole("region", { name: "Execuções" });
     const linhas = painel.locator("tbody tr");
     await expect(linhas).toHaveCount(2, { timeout: 30_000 });

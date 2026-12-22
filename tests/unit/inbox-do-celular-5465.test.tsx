@@ -113,24 +113,22 @@ describe("faixa de abas — uma linha no celular (#5465)", () => {
   it("abaixo do `md` a faixa é UMA linha de largura natural, sem rolagem", () => {
     comQuery(<InboxFilters value={VALUE} onChange={() => {}} />);
     const classes = faixa().className.split(/\s+/);
-    // O que faz a linha ser UMA: `flex-nowrap`. `flex-wrap` sozinho (o desenho
-    // do computador) quebrava sete abas em duas linhas em 390px.
-    expect(classes, "a faixa voltou a quebrar no celular: as abas descem para duas linhas").toContain(
-      "max-md:flex-nowrap",
-    );
+    // O que faz a linha ser UMA: nenhuma quebra. `flex-wrap` (o desenho antigo
+    // do computador) quebrava sete abas em duas linhas em 390px; o desenho
+    // aprovado é uma linha só também no computador.
+    expect(classes, "a faixa voltou a quebrar: as abas descem para duas linhas").not.toContain("flex-wrap");
     // Colunas IGUAIS foram medidas a 320 px: 46 px por aba, «Autom…» cortado
     // enquanto "Fila" sobrava. Largura natural dá a cada aba o que o rótulo pede.
     expect(classes, "colunas iguais de volta: «Automático» corta a 320 px").not.toContain("max-md:grid-cols-4");
     for (const aba of screen.getAllByRole("tab")) {
       expect(aba.className.split(/\s+/)).not.toContain("max-md:w-full");
     }
-    // Sem rolagem: foi a tentativa do #2745 e escondia "Arquivadas" atrás da seta.
-    expect(classes).not.toContain("max-md:overflow-x-auto");
-    // O computador não mudou: a coluna da lista ainda quebra em vez de esconder.
-    expect(classes, "`flex-wrap` sumiu do desktop: o #2745 volta a cortar abas em 1280px").toContain(
-      "flex-wrap",
-    );
-    expect(classes).toContain("gap-x-1");
+    // Sem rolagem no celular: foi a tentativa do #2745 e escondia "Arquivadas"
+    // atrás da seta. As de histórico vão para o menu único.
+    expect(classes, "a faixa voltou a rolar no celular").toContain("max-md:overflow-visible");
+    // No computador a faixa rola de lado, com as setas sempre à vista
+    // (`inbox-abas-da-faixa-cabem.test.tsx` cobre as setas).
+    expect(classes).toContain("overflow-x-auto");
   });
 
   it("quatro abas na linha, três na gaveta de situação — e as sete continuam na árvore", () => {
@@ -175,7 +173,9 @@ describe("faixa de abas — uma linha no celular (#5465)", () => {
     expect(classes, "o contador voltou a ser texto solto: a aba lê como 'Automático12'").toContain(
       "rounded-full",
     );
-    expect(classes).toContain("text-[10px]");
+    // O `.chip__count` do protótipo: número em fonte mono, 11px.
+    expect(classes).toContain("font-mono");
+    expect(classes).toContain("text-[11px]");
     // O texto não mudou — quem conta continua contando a mesma coisa.
     expect(contador.textContent).toBe("12");
   });
@@ -212,9 +212,13 @@ describe("um menu só na linha do celular (#5465)", () => {
     ).toEqual(["menu-de-situacao"]);
     const unico = screen.getByTestId("menu-de-situacao");
     expect(unico).toHaveAccessibleName("Situação e abas");
-    // Só no celular: no computador o menu do #3313 segue onde estava.
+    // Só no celular: no computador o menu do #3313 segue na linha de
+    // controles, que no celular some (as setas e o "…" moram lá).
     expect(unico.className.split(/\s+/)).toContain("md:hidden");
-    expect(screen.getByTestId("menu-das-abas").className.split(/\s+/)).toContain("max-md:hidden");
+    expect(
+      screen.getByTestId("menu-das-abas").closest('[class~="max-md:hidden"]'),
+      "o menu do #3313 apareceu no celular: dois «⋯» de novo",
+    ).not.toBeNull();
   });
 
   it("o menu único leva ao histórico E à personalização das abas", async () => {
@@ -320,7 +324,7 @@ describe("gaveta de filtros (#5465)", () => {
     expect(gatilho.textContent).toContain("3");
     // Ligado, o botão se pinta: com filtro escondido e lista curta, sem isto o
     // operador conclui que a lista está quebrada.
-    expect(gatilho.className).toContain("bg-accent");
+    expect(gatilho.className).toContain("bg-cta");
   });
 
   it("a busca continua no topo, fora da gaveta", async () => {
