@@ -22,6 +22,20 @@
  *   /app/pipelines/:id?lead     → o lead aberto por cima do funil e a página do lead
  *   vix                         → o Vix aberto (HUD) e o modo guia
  *   inbox-etiquetas             → popovers "+N" e "+" do cabeçalho da conversa
+ *   suspensa (ou /account-suspended) → a tela de conta suspensa, entrando com o
+ *                                 usuário da 2ª organização (suspensa) do seed
+ *   inbox-rolagem               → na conversa aberta: o fio e o painel do contato
+ *                                 em topo/meio/fim (no 390, abre a Ficha antes)
+ * Sufixos (em qualquer linha de rota, na ordem, quantos quiser):
+ *   ::rolar=<seletor>   além da foto normal, 3 fotos do contêiner com rolagem
+ *                       própria (topo, meio, fim; vertical ou horizontal, o que
+ *                       ele tiver). Seletor do Playwright (css, `role=…`, `text=…`);
+ *                       se o elemento não rola, vale o 1º descendente ou ancestral
+ *                       que rola. Arquivo: `<rota>~rolar<N>-topo|meio|fim-…png`.
+ *   ::clicar=<seletor>  clica antes do próximo `::rolar` (se não estiver visível
+ *                       nesta largura, só segue). Ex.:
+ *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=ficha-no-celular]:visible ::rolar=aside.overflow-y-auto:visible
+ *   /app/pipelines/:id ::rolar=main
  * Sempre 1440 e 390, claro e escuro.
  */
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -31,6 +45,8 @@ import { createClient } from "@supabase/supabase-js";
 
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoDono } from "../e2e/helpers/login-admin";
+import type { Browser } from "@playwright/test";
+
 import { test, type Page } from "../e2e/helpers/test";
 
 const SAIDA = "fotos-passada-2";
@@ -145,14 +161,44 @@ const DETALHES: Array<{
   { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/, tabela: "conversations" },
 ];
 
-/** As linhas do filtro, ou `null` (sem filtro: tudo). */
-const FILTRO: string[] | null = (() => {
+type Passo = { tipo: "rolar" | "clicar"; seletor: string };
+
+/** O que `inbox-rolagem` quer dizer: o fio e o painel do contato da conversa aberta. */
+const PASSOS_DA_ROLAGEM_DO_INBOX: Passo[] = [
+  { tipo: "rolar", seletor: '[aria-label="Mensagens da conversa"]:visible' },
+  { tipo: "clicar", seletor: "[data-testid=ficha-no-celular]:visible" },
+  { tipo: "rolar", seletor: "aside.overflow-y-auto:visible" },
+];
+
+/** As linhas do filtro (sem os sufixos `::`), ou `null` (sem filtro: tudo), e os passos de cada uma. */
+const { FILTRO, PASSOS } = ((): { FILTRO: string[] | null; PASSOS: Map<string, Passo[]> } => {
+  const passos = new Map<string, Passo[]>();
   const arq = process.env.FOTOS_ROTAS;
-  if (!arq || !existsSync(arq)) return null;
-  return readFileSync(arq, "utf8")
-    .split(/\r?\n/)
-    .map((l) => l.replace(/#.*$/, "").trim())
-    .filter(Boolean);
+  if (!arq || !existsSync(arq)) return { FILTRO: null, PASSOS: passos };
+  const linhas: string[] = [];
+  for (const crua of readFileSync(arq, "utf8").split(/\r?\n/)) {
+    // `#` só comenta no começo da linha ou depois de espaço: seletor pode ter `#id`.
+    const [base, ...sufixos] = crua
+      .replace(/(^|\s)#.*$/, "")
+      .trim()
+      .split(/\s+::/);
+    if (!base) continue;
+    const lista = passos.get(base) ?? [];
+    for (const sufixo of sufixos) {
+      const m = /^(rolar|clicar)=(.+)$/.exec(sufixo.trim());
+      if (m) lista.push({ tipo: m[1] as Passo["tipo"], seletor: m[2]!.trim() });
+    }
+    if (lista.length) passos.set(base, lista);
+    if (base === "inbox-rolagem") {
+      if (!linhas.includes("/app/inbox/:id")) linhas.push("/app/inbox/:id");
+      passos.set("/app/inbox/:id", [
+        ...(passos.get("/app/inbox/:id") ?? []),
+        ...PASSOS_DA_ROLAGEM_DO_INBOX,
+      ]);
+    }
+    if (!linhas.includes(base)) linhas.push(base);
+  }
+  return { FILTRO: linhas, PASSOS: passos };
 })();
 
 const quer = (linha: string): boolean => FILTRO === null || FILTRO.includes(linha);
@@ -160,7 +206,9 @@ const quer = (linha: string): boolean => FILTRO === null || FILTRO.includes(linh
 /** Rotas fixas a fotografar: as do filtro que não são detalhe nem atalho. */
 function rotasFixas(): string[] {
   if (FILTRO === null) return ROTAS_FIXAS;
-  return FILTRO.filter((l) => l.startsWith("/") && !l.includes(":id"));
+  return FILTRO.filter(
+    (l) => l.startsWith("/") && !l.includes(":id") && l !== "/account-suspended",
+  );
 }
 
 /** O que fotografar de um detalhe: base, extras e (funil) o lead. */
@@ -216,11 +264,82 @@ async function fotografarAqui(page: Page, rotulo: string, largura: number): Prom
   }
 }
 
-async function fotografar(page: Page, rota: string, largura: number): Promise<void> {
+/**
+ * Rola o contêiner até topo, meio e fim e fotografa cada um: o `fullPage` não
+ * desce em área com rolagem própria (fio da conversa, painel, quadro do funil).
+ */
+async function rolarEFotografar(
+  page: Page,
+  rota: string,
+  largura: number,
+  seletor: string,
+  n: number,
+): Promise<void> {
+  const alvo = page.locator(seletor).first();
+  if (!(await alvo.isVisible({ timeout: 5_000 }).catch(() => false))) {
+    falhas.push({
+      rota: `${rota} ::rolar=${seletor}`,
+      largura,
+      erro: "seletor sem elemento visível",
+    });
+    return;
+  }
+  for (const posicao of ["topo", "meio", "fim"] as const) {
+    const rolou = await alvo.evaluate((el, pos) => {
+      const podeRolar = (e: Element) => {
+        const st = getComputedStyle(e);
+        const y = e.scrollHeight > e.clientHeight + 1 && /(auto|scroll)/.test(st.overflowY);
+        const x = e.scrollWidth > e.clientWidth + 1 && /(auto|scroll)/.test(st.overflowX);
+        return y || x;
+      };
+      let s: Element | null = podeRolar(el) ? el : null;
+      if (!s) s = Array.from(el.querySelectorAll("*")).find(podeRolar) ?? null;
+      for (let p = el.parentElement; !s && p; p = p.parentElement) if (podeRolar(p)) s = p;
+      if (!s) return false;
+      const st = getComputedStyle(s);
+      const vertical = s.scrollHeight > s.clientHeight + 1 && /(auto|scroll)/.test(st.overflowY);
+      const max = vertical ? s.scrollHeight - s.clientHeight : s.scrollWidth - s.clientWidth;
+      const valor = pos === "topo" ? 0 : pos === "meio" ? Math.round(max / 2) : max;
+      if (vertical) s.scrollTop = valor;
+      else s.scrollLeft = valor;
+      return true;
+    }, posicao);
+    if (!rolou) {
+      falhas.push({
+        rota: `${rota} ::rolar=${seletor}`,
+        largura,
+        erro: "nada rola ali nesta largura",
+      });
+      return;
+    }
+    await page.waitForTimeout(700);
+    await fotografarAqui(page, `${rota}~rolar${n}-${posicao}`, largura);
+  }
+}
+
+async function fotografar(
+  page: Page,
+  rota: string,
+  largura: number,
+  chave: string = rota,
+): Promise<void> {
   try {
     await page.goto(rota, { timeout: 45_000 });
     await assentar(page);
     await fotografarAqui(page, rota, largura);
+    let n = 0;
+    for (const passo of PASSOS.get(chave) ?? []) {
+      if (passo.tipo === "clicar") {
+        const botao = page.locator(passo.seletor).first();
+        if (await botao.isVisible({ timeout: 3_000 }).catch(() => false)) {
+          await botao.click();
+          await assentar(page);
+        }
+      } else {
+        n += 1;
+        await rolarEFotografar(page, rota, largura, passo.seletor, n);
+      }
+    }
   } catch (erro) {
     falhas.push({ rota, largura, erro: String(erro).slice(0, 300) });
   }
@@ -435,6 +554,42 @@ async function fotografarEtiquetas(page: Page, conversa: string, largura: number
   }
 }
 
+/** A conta suspensa: outra sessão, com o usuário da organização suspensa do seed. */
+async function fotografarContaSuspensa(browser: Browser, largura: number): Promise<void> {
+  const creds = lerCreds() as unknown as {
+    password?: string;
+    fotos_suspensa?: { email: string };
+  };
+  if (!creds.fotos_suspensa || !creds.password) {
+    falhas.push({
+      rota: "/account-suspended",
+      largura,
+      erro: "sem fotos_suspensa no .e2e-creds.json",
+    });
+    return;
+  }
+  const contexto = await browser.newContext({
+    viewport: { width: largura, height: largura === 390 ? 844 : 900 },
+    locale: "pt-BR",
+    reducedMotion: "reduce",
+  });
+  try {
+    const page = await contexto.newPage();
+    await page.goto("/login");
+    await page.locator("#email").fill(creds.fotos_suspensa.email);
+    await page.locator("#password").fill(creds.password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
+    await page.goto("/account-suspended", { timeout: 45_000 });
+    await assentar(page);
+    await fotografarAqui(page, "/account-suspended", largura);
+  } catch (erro) {
+    falhas.push({ rota: "/account-suspended", largura, erro: String(erro).slice(0, 300) });
+  } finally {
+    await contexto.close();
+  }
+}
+
 test.describe.serial("fotos da 2ª passada", () => {
   let orgId: string | null = null;
 
@@ -499,8 +654,11 @@ test.describe.serial("fotos da 2ª passada", () => {
           continue;
         }
         const base = href.split("?")[0]!;
-        if (pedido.base) await fotografar(page, base, largura);
-        for (const extra of pedido.extras) await fotografar(page, `${base}${extra}`, largura);
+        const chave = `${d.lista}/:id`;
+        if (pedido.base) await fotografar(page, base, largura, chave);
+        for (const extra of pedido.extras) {
+          await fotografar(page, `${base}${extra}`, largura, `${chave}${extra}`);
+        }
         // Lead aberto por cima do funil (?lead=) e a página do lead.
         if (pedido.lead) {
           if (!pedido.base) await fotografar(page, base, largura);
@@ -557,6 +715,10 @@ test.describe.serial("fotos da 2ª passada", () => {
       }
 
       await contexto.close();
+
+      if (quer("suspensa") || quer("/account-suspended")) {
+        await fotografarContaSuspensa(browser, largura);
+      }
     });
   }
 });
