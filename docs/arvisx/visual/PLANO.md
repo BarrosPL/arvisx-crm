@@ -110,7 +110,7 @@ Respostas rápidas, Radar, Conexões, Campanhas, Cadências, Webhooks/Automaçõ
 | Cold Call: coluna "Contatos" mostrava o título do negócio | Mostra o nome do contato, como o protótipo; a busca procura no nome do contato E no título do negócio (decisão do dono, 22/12) |
 | Cold Call: guia "Como deixar o Cold Call funcionando" abria sozinho na primeira visita | Abre pela aba "Como configurar", como no protótipo (a marca "visto" do navegador segue gravada ao fechar) (22/12) |
 | Novo canal: ícones de traço (WhatsApp, Instagram) e sem Configurar | Logotipos oficiais (WhatsApp em verde da marca, Instagram em gradiente), "Configurar" da área no cabeçalho e largura de 780px (22/12) |
-| Prospecção | Pendente: a tela (3.500 linhas) ainda não foi reconstruída como o protótipo (Configurar busca em cartão, Voz e vocabulário em 2 colunas, Pausa da IA recolhível) |
+| Prospecção | Topo refeito como o protótipo: "Configurar busca" em cartão sempre aberto (chave em meia largura, "Salvar chave" pequeno), Voz e vocabulário em 2 colunas, Pausa da IA recolhível, "1. Encontrar empresas" em largura toda com abas sublinhadas, "Suas campanhas" em cartão com o vazio dentro, etapas 2 e 3 empilhadas. Conferir pela foto o miolo (2. Preparar / 3. Acompanhar) |
 
 ## Etapa 1 — fundação (feita)
 

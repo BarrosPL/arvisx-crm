@@ -5,6 +5,7 @@ import Link from "next/link";
 import { randomId } from "@/lib/random-id";
 import { useQuery } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
+import { MagnifyingGlass } from "@/lib/ui/icons";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -364,7 +365,6 @@ export function ProspectingClient() {
   const [agenteDoAviso, setAgenteDoAviso] = useState<{ id: string; aviso: string } | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [key, setKey] = useState("");
-  const [settings, setSettings] = useState(false);
   const [selected, setSelected] = useState<string | null>(null);
   const [niche, setNiche] = useState("");
   const [location, setLocation] = useState("");
@@ -1072,13 +1072,6 @@ export function ProspectingClient() {
       <CabecalhoDaTela
         titulo={t("Prospecção")}
         subtitulo={t("Encontre empresas, aborde aos poucos e acompanhe quem avança na conversa.")}
-        acoes={
-          // O protótipo mostra "Configurar busca" como cartão sempre aberto; aqui
-          // ele continua atrás deste botão (desvio registrado no PLANO.md).
-          <Button variant="outline" onClick={() => setSettings((s) => !s)}>
-            {t("Configurar busca")}
-          </Button>
-        }
       />
       {(error || query.error) && (
         <div
@@ -1115,39 +1108,46 @@ export function ProspectingClient() {
         </div>
       )}
       {!data && !query.error && <p role="status">{t("Carregando campanhas…")}</p>}
-      {(settings || data?.configured === false) && (
+      {/* Protótipo `#/prospeccao`: "Configurar busca" é cartão sempre aberto. */}
+      {data && (
         <Card className="p-5">
+          <h2 className="mb-3 text-base font-bold">{t("Configurar busca")}</h2>
           <form
-            className="flex flex-col gap-3 sm:flex-row sm:items-end"
+            className="flex flex-col gap-3"
             onSubmit={async (e) => {
               e.preventDefault();
               if (
                 await perform({ action: "configure", api_key: key }, t("Chave de busca salva."))
               ) {
                 setKey("");
-                setSettings(false);
               }
             }}
           >
-            <div className="flex-1">
-              <Label htmlFor="prospecting-key">{t("Chave da Apify")}</Label>
-              <Input
-                id="prospecting-key"
-                type="password"
-                autoComplete="off"
-                value={key}
-                onChange={(e) => setKey(e.target.value)}
-                required
-                minLength={10}
-                className="mt-2"
-              />
-              <p className="mt-2 text-xs text-muted-foreground">
-                {t("A chave fica cifrada no servidor. Cada busca tem seu próprio limite de gasto.")}
-              </p>
+            <div className="grid gap-4 lg:grid-cols-2">
+              <div>
+                <Label htmlFor="prospecting-key">{t("Chave da Apify")}</Label>
+                <Input
+                  id="prospecting-key"
+                  type="password"
+                  autoComplete="off"
+                  value={key}
+                  onChange={(e) => setKey(e.target.value)}
+                  // Chave já salva: os pontos dizem que ela existe, sem mostrá-la.
+                  placeholder={data.configured ? "••••••••••••••••••" : undefined}
+                  required
+                  minLength={10}
+                  className="mt-2"
+                />
+                <p className="mt-2 text-[13px] text-muted-foreground">
+                  {t("A chave fica cifrada no servidor. Cada busca tem seu próprio limite de gasto.")}
+                </p>
+              </div>
             </div>
-            <Button disabled={busy || !key} type="submit">
-              {t("Salvar chave")}
-            </Button>
+            <div>
+              <Button variant="outline" size="sm" disabled={busy || !key} type="submit">
+                {t("Salvar chave")}
+              </Button>
+            </div>
           </form>
         </Card>
       )}
@@ -1164,16 +1164,8 @@ export function ProspectingClient() {
       */}
       {data && (
         <Card className="p-5">
-          <details open={!personalizacaoInicial?.vendedor_nome}>
-          <summary className="cursor-pointer list-none">
-            <h2 className="inline text-lg font-semibold">{t("Voz e vocabulário")}</h2>
-            <span className="ml-2 text-sm text-muted-foreground">
-              {personalizacaoInicial?.vendedor_nome
-                ? `${t("Voz:")} ${personalizacaoInicial.vendedor_nome}`
-                : t("Sem voz definida")}
-            </span>
-          </summary>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <h2 className="text-base font-bold">{t("Voz e vocabulário")}</h2>
+          <p className="mt-3 text-[13px] text-muted-foreground">
             {t("A voz assina as mensagens; o vocabulário traduz o nicho para a dor dele. Vale para todas as campanhas.")}
           </p>
           <form
@@ -1212,7 +1204,7 @@ export function ProspectingClient() {
               }
             }}
           >
-            <div className="grid gap-4 lg:grid-cols-3">
+            <div className="grid gap-4 lg:grid-cols-2">
               <div>
                 <Label htmlFor="prospecting-vendedor-nome">{t("Seu nome")}</Label>
                 <Input
@@ -1243,7 +1235,6 @@ export function ProspectingClient() {
                   className="mt-1"
                 />
               </div>
-            </div>
             <div>
               <Label htmlFor="prospecting-vocabulario">{t("Vocabulário por nicho")}</Label>
               <Textarea
@@ -1257,11 +1248,11 @@ export function ProspectingClient() {
                 placeholder={t("Um por linha — termo: valor")}
               />
             </div>
-            <Button disabled={busy} type="submit">
+            </div>
+            <Button variant="outline" size="sm" disabled={busy} type="submit">
               {t("Salvar personalização")}
             </Button>
           </form>
-          </details>
         </Card>
       )}
       {/*
@@ -1275,8 +1266,11 @@ export function ProspectingClient() {
       */}
       {data && (
         <Card className="p-5">
-          <h2 className="text-lg font-semibold">{t("Pausa da IA na prospecção")}</h2>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <details>
+          <summary className="cursor-pointer text-[13px] font-semibold">
+            {t("Pausa da IA na prospecção")}
+          </summary>
+          <p className="mt-3 text-[13px] text-muted-foreground">
             {t(
               "Vale só na conversa que nasceu de uma campanha e só até o lead responder pela primeira vez. Depois da primeira resposta, cada mensagem que você mandar pelo celular pausa a IA como sempre.",
             )}
@@ -1325,20 +1319,22 @@ export function ProspectingClient() {
                 </p>
               </div>
             </div>
-            <Button disabled={busy} type="submit">
+            <Button variant="outline" size="sm" disabled={busy} type="submit">
               {t("Salvar pausa da IA")}
             </Button>
           </form>
+          </details>
         </Card>
       )}
-      <div className="grid gap-6 lg:grid-cols-[320px_1fr]">
-        <aside className="flex flex-col gap-5">
+      <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-6">
           <Card className="p-5">
-            <h2 className="text-lg font-semibold">{t("1. Encontrar empresas")}</h2>
+            <h2 className="text-base font-bold">{t("1. Encontrar empresas")}</h2>
+            <p className="mt-3 text-[13px] text-muted-foreground">{t("Como trazer as empresas")}</p>
             <div
               role="tablist"
               aria-label={t("Como trazer as empresas")}
-              className="mt-3 flex gap-1 rounded-lg bg-muted p-1 text-sm"
+              className="mt-3 flex gap-1 border-b border-border text-sm"
             >
               {(
                 [
@@ -1354,7 +1350,7 @@ export function ProspectingClient() {
                   aria-selected={aba === id}
                   aria-controls={`prospecting-painel-${id}`}
                   onClick={() => setAba(id)}
-                  className={`flex-1 rounded-md px-2 py-1.5 ${aba === id ? "bg-background font-medium shadow-sm" : "text-muted-foreground"}`}
+                  className={`-mb-px border-b-2 px-3 py-2.5 ${aba === id ? "border-accent font-semibold text-text" : "border-transparent text-muted-foreground"}`}
                 >
                   {rotulo}
                 </button>
@@ -1399,6 +1395,7 @@ export function ProspectingClient() {
                 }
               }}
             >
+              <div className="grid gap-4 lg:grid-cols-2">
               <div>
                 <Label htmlFor="prospecting-niche">{t("Público ou segmento")}</Label>
                 <Input
@@ -1424,6 +1421,7 @@ export function ProspectingClient() {
                   required
                   className="mt-1"
                 />
+              </div>
               </div>
               {data?.aceita_area ? (
                 <div className="space-y-2">
@@ -1557,10 +1555,10 @@ export function ProspectingClient() {
                 )}
               </p>
               <Button
-                className="w-full"
                 type="submit"
                 disabled={busy || !data?.configured || (usarMapa && !!data?.aceita_area && !centro)}
               >
+                <MagnifyingGlass aria-hidden />
                 {busy ? t("Aguarde…") : t("Buscar empresas")}
               </Button>
             </form>
@@ -1709,9 +1707,9 @@ export function ProspectingClient() {
             </form>
             )}
           </Card>
-          <section>
+          <section className="rounded-md border border-border bg-surface p-5 text-text">
             <div className="mb-3 flex items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">
+              <h2 className="text-base font-bold">
                 {verArquivadas ? t("Campanhas arquivadas") : t("Suas campanhas")}
               </h2>
               {/* #4359: o arquivamento só é seguro se houver caminho de volta para
@@ -1783,19 +1781,20 @@ export function ProspectingClient() {
                 );
               })}
             </div>
+            {/* Protótipo: o vazio mora dentro de "Suas campanhas". */}
+            {!campaign && (
+              <div className="flex flex-col items-center justify-center gap-3 px-8 py-12 text-center">
+                <h3 className="text-lg font-semibold">{t("Sua próxima conversa começa aqui")}</h3>
+                <p className="max-w-md text-sm text-muted-foreground">
+                  {t(
+                    "Escolha um segmento e uma região. Depois da pesquisa, defina como a IA deve abordar e o que precisa confirmar para qualificar.",
+                  )}
+                </p>
+              </div>
+            )}
           </section>
-        </aside>
-        <div className="min-w-0 space-y-5">
-          {!campaign && (
-            <Card className="flex min-h-80 flex-col items-center justify-center gap-3 p-8 text-center">
-              <h2 className="text-xl font-semibold">{t("Sua próxima conversa começa aqui")}</h2>
-              <p className="max-w-md text-sm text-muted-foreground">
-                {t(
-                  "Escolha um segmento e uma região. Depois da pesquisa, defina como a IA deve abordar e o que precisa confirmar para qualificar.",
-                )}
-              </p>
-            </Card>
-          )}
+        </div>
+        <div className="min-w-0 space-y-6">
           {campaign && (
             <>
               <Card className="@container p-5">
