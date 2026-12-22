@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { ArrowClockwise, DotsThree, PencilSimple, Sparkle, Trash, X } from "@phosphor-icons/react";
 
-import { CONFIGURAR_PROPOSTAS, CabecalhoDeConfigurar } from "@/components/area/ConfigurarDaArea";
+import { CONFIGURAR_PROPOSTAS } from "@/components/area/ConfigurarDaArea";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import { Aviso } from "@/components/ui/aviso";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

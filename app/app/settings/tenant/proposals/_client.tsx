@@ -11,7 +11,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
-import { CONFIGURAR_PROPOSTAS, CabecalhoDeConfigurar } from "@/components/area/ConfigurarDaArea";
+import { CONFIGURAR_PROPOSTAS } from "@/components/area/ConfigurarDaArea";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 
 interface Config { enabled: boolean; default_valid_days: number; default_conditions: string | null; avisar_no_whatsapp?: boolean }

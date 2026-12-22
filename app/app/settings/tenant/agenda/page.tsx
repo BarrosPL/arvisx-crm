@@ -1,4 +1,5 @@
-import { CONFIGURAR_AGENDA, CabecalhoDeConfigurar } from "@/components/area/ConfigurarDaArea";
+import { CONFIGURAR_AGENDA } from "@/components/area/ConfigurarDaArea";
+import { CabecalhoDeConfigurar } from "@/components/shell/CabecalhoDeConfigurar";
 import { tituloDaAgenda } from "@/lib/agenda/apresentacao";
 import { redirect } from "next/navigation";
 
