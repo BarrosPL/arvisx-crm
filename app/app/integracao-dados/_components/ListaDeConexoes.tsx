@@ -18,6 +18,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Badge } from "@/components/ui/badge";
+import { BolinhaDaEtiqueta } from "@/components/ui/kit-do-prototipo";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -32,6 +33,7 @@ import { PencilSimple, Plus, PlugsConnected, Trash } from "@/lib/ui/icons";
 
 import { FormularioDeConexao } from "./FormularioDeConexao";
 import { AvisoDoTeste } from "./AvisoDoTeste";
+import { ComoCriarAcesso } from "./ComoCriarAcesso";
 
 interface Props {
   initialData: ConexaoExternaRow[];
@@ -41,25 +43,45 @@ interface Props {
 function EstadoDaConexao({ conexao }: { conexao: ConexaoExternaRow }) {
   const t = useT();
   if (!conexao.enabled) {
-    return <Badge variant="secondary">{t("Desativada")}</Badge>;
+    return (
+      <Badge variant="neutral">
+        <BolinhaDaEtiqueta />
+        {t("Desativada")}
+      </Badge>
+    );
   }
   if (conexao.last_test_ok === true) {
-    return <Badge variant="success">{t("Conectada")}</Badge>;
+    return (
+      <Badge variant="success">
+        <BolinhaDaEtiqueta />
+        {t("Conectada")}
+      </Badge>
+    );
   }
   if (conexao.last_test_ok === false) {
-    return <Badge variant="error">{t("Falha no último teste")}</Badge>;
+    return (
+      <Badge variant="error">
+        <BolinhaDaEtiqueta />
+        {t("Falha no último teste")}
+      </Badge>
+    );
   }
-  return <Badge variant="outline">{t("Não testada")}</Badge>;
+  return (
+    <Badge variant="neutral">
+      <BolinhaDaEtiqueta />
+      {t("Não testada")}
+    </Badge>
+  );
 }
 
 function ResumoDasFontes({ conexao, canWrite }: { conexao: ConexaoExternaRow; canWrite: boolean }) {
   const t = useT();
   if (conexao.source_mode === "all") {
-    return <p className="text-xs text-muted-foreground">{t("Tudo liberado")}</p>;
+    return <p className="text-[13px] text-muted-foreground">{t("Tudo liberado")}</p>;
   }
   if (conexao.sources_count === 0) {
     return (
-      <p className="text-xs text-amber-700 dark:text-amber-400">
+      <p className="text-[13px] text-muted-foreground">
         {t("O assistente ainda não enxerga nada deste banco.")}{" "}
         {canWrite && (
           <Link href={`/app/integracao-dados/${conexao.id}?fontes=1`} className="underline">
@@ -70,7 +92,7 @@ function ResumoDasFontes({ conexao, canWrite }: { conexao: ConexaoExternaRow; ca
     );
   }
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="text-[13px] text-muted-foreground">
       {conexao.sources_count === 1 ? t("1 tabela liberada") : `${conexao.sources_count} ${t("tabelas liberadas")}`}
     </p>
   );
@@ -175,28 +197,30 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
 
       <div className="flex flex-col gap-3">
         {conexoes.map((conexao) => (
-          <Card key={conexao.id} className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="min-w-0 space-y-1">
+          // Protótipo `#/integracao-dados`: nome, motor e estado; o endereço em
+          // mono; o resumo das fontes; o aviso do teste em largura toda embaixo.
+          <Card key={conexao.id} className="flex flex-col gap-3 p-5">
+           <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+            <div className="min-w-0 space-y-2">
               <div className="flex items-center gap-2">
                 <Link
                   href={`/app/integracao-dados/${conexao.id}`}
-                  className="truncate font-medium hover:underline"
+                  className="truncate font-semibold hover:underline"
                 >
                   {conexao.label}
                 </Link>
+                <Badge variant="neutral">{conexao.db_type === "mysql" ? "MySQL" : "PostgreSQL"}</Badge>
                 <EstadoDaConexao conexao={conexao} />
-                <Badge variant="outline">{conexao.db_type === "mysql" ? "MySQL" : "PostgreSQL"}</Badge>
               </div>
-              <p className="truncate text-sm text-muted-foreground">
-                {conexao.host}:{conexao.port}/{conexao.database_name} · {conexao.username}
+              <p className="truncate font-mono text-[13px] text-muted-foreground">
+                {conexao.host}:{conexao.port}/{conexao.database_name}
               </p>
               {conexao.last_test_ok === false && conexao.last_test_error && (
-                <p className="truncate text-xs text-destructive">{conexao.last_test_error}</p>
+                <p className="truncate text-[13px] text-destructive">{conexao.last_test_error}</p>
               )}
-              <AvisoDoTeste aviso={conexao.last_test_aviso} />
               <ResumoDasFontes conexao={conexao} canWrite={canWrite} />
               {!conexao.customer_key_column && (
-                <p className="text-xs text-amber-700 dark:text-amber-400">
+                <p className="max-w-3xl text-[13px] text-amber-700 dark:text-amber-400">
                   {t(
                     "Nas conversas, o assistente consulta este banco sem limitar ao cliente que está falando. Escolha, em Editar, a coluna que identifica o cliente.",
                   )}
@@ -209,7 +233,7 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
                 <Link href={`/app/integracao-dados/${conexao.id}`}>{t("Explorar")}</Link>
               </Button>
               <Button
-                variant="ghost"
+                variant="outline"
                 size="sm"
                 disabled={testando === conexao.id}
                 onClick={() => testar(conexao)}
@@ -232,9 +256,14 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
                 </>
               )}
             </div>
+           </div>
+            <AvisoDoTeste aviso={conexao.last_test_aviso} />
           </Card>
         ))}
       </div>
+
+      {/* O guia do protótipo fica embaixo da lista; o passo a passo é de MySQL. */}
+      {conexoes.some((c) => c.db_type === "mysql") && <ComoCriarAcesso motor="mysql" />}
 
       {formAberto && <FormularioDeConexao open onOpenChange={setFormAberto} conexao={emEdicao} />}
 
