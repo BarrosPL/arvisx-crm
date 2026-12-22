@@ -2439,26 +2439,37 @@ Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `It
 | `/app/connections/nova` ↔ `#/conexoes/novo` | logotipos oficiais, Configurar da área e 780px; sem foto conferida |
 | `/app/campaigns` (+`:id`) ↔ `#/campanhas`, `#/campanhas/c3` | lista igual (run 51047439854); detalhe com voltar e contador "Entregues" |
 | `/app/cadencias` ↔ `#/cadencias` | igual na forma (run 51052307640); o ⋯ de 32px veio depois |
-| `/app/automacoes` ↔ `#/webhooks/automacoes` | igual na forma (run 51056903086): colunas, botões `sm`, linhas de 69px; falta o contador da aba "Fila" (pedido à casca) |
+| `/app/automacoes` ↔ `#/webhooks/automacoes` | igual na forma (run 51056903086): colunas, botões `sm`, linhas de 69px; contador da aba "Fila" vindo da fila de follow-ups (run 51066343622) |
 | `/app/automacoes/webhooks` ↔ `#/webhooks` | igual na forma (run 51056903086): botão a 32px das abas, bolinha na etiqueta; a linha "alterado por" depende de dado |
 | `/app/activities` ↔ `#/atividades` | igual na forma (run 51056903086, claro e escuro) |
 | `/app/products` ↔ `#/produtos` | colunas medidas no protótipo (run 51052307640); diferenças de dado (sem foto do produto no banco das fotos) |
 | `/app/imports` ↔ `#/importacoes` | igual na forma (run 51052307640) |
-| `/app/cold-call` ↔ `#/cold-call` | quase (run 51056903086, claro e escuro): abas, seção, filtros e tabela nas alturas do protótipo, avatar ardósia, sem o guia abrindo sozinho. Faltam o ícone de upload em "Importar planilha" (botão do Kanban, de outra frente) e o nome do contato na coluna "Contatos" (o app mostra o título do negócio, e a busca procura nele) |
+| `/app/cold-call` ↔ `#/cold-call` | quase (run 51066343622, claro e escuro): nome do contato na coluna "Contatos" e busca por nome do contato ou título do negócio. Falta só o ícone de upload em "Importar planilha" (botão do Kanban, de outra frente) |
 | `/app/extensions` ↔ `#/extensoes` | refeita (run 51054274676): abas da casca, busca e select do kit, Atividade recente em cartão |
 | `/app/operacao` ↔ `#/operacao` | quase (run 51061326700): cabeçalho, linha do dia, botões, contadores e tabelas na medida do protótipo; "Esperando" em 14px veio depois |
 | `/app/settings/meta-ads`, `/voip-trunk`, `/automacoes` ↔ `#/conexoes/configurar/*`, `#/automacoes/configurar/geral` | Configurar da área (run 51061326700): `CabecalhoDeConfigurar` da casca, fora da moldura, abas do registro. O conteúdo de cada uma não foi comparado item a item |
 | `/app/integrations/nuvemshop` | só o estado "não configurada" (depende de env) |
-| `/app/calls` ↔ `#/chamadas` | sem foto da lista: o banco das fotos não tem `voice_calls` (exige sessão SIP) |
-| `/app/integracao-dados` ↔ `#/integracao-dados` | só o estado vazio: o banco das fotos não tem conexão externa |
+| `/app/calls` ↔ `#/chamadas` | igual na forma (run 51066343622, seed com 5 chamadas); "Quem é" passa a mostrar o nome do contato (a rota agora manda o contato; conferir no run seguinte). `k1` do protótipo antigo virou o modal `ec-chamada-*`, que o app já tem |
+| `/app/integracao-dados` ↔ `#/integracao-dados` | refeita pelo run 51066343622 (seed com 2 conexões): motor antes do estado com bolinha, endereço em mono, aviso do teste em largura toda com ícone, Testar em contorno, guia rápido embaixo. Conferir no run seguinte |
 | `/app/ads/meta` ↔ `#/ads/meta` | só o estado "nenhuma conta": os números vêm da API da Meta |
 | `/app/team` | sem `md:p-6` (achado da casca) |
-| `/app/honorarios` ↔ `#/honorarios`, `/app/comandas` ↔ `#/comandas` | não começados: o protótipo pede outra estrutura (botão no topo com modal, tabela com "Parcelas" pagas e nome do contrato; comandas com filtros Abertas/Finalizadas/Canceladas e tabela). Precisam de dado que a rota de hoje não manda |
-| `/app/prospecting`, subtelas `c1`, `i1`, `k1` | não começados |
+| `/app/honorarios` ↔ `#/honorarios` | quase igual (run 51066343622, claro e escuro): "Criar contrato" em modal, tabela com nome do contrato e "x de y pagas" (calculados na rota), cartão "Parcelas — <contrato>" com "Pagar com conta" em modal e "Adicionar parcela" em modal. Depois do run: valores sem ",00" e sem fundo na linha escolhida. O app lista todas as parcelas (o protótipo mostra só a próxima) |
+| `/app/comandas` ↔ `#/comandas` | da frente analise-admin (decisão do coordenador): não mexida aqui |
+| `/app/prospecting` | topo como o protótipo (run 51066343622); o resto passou para a frente operacao-prospeccao (dd922c0b4) |
+| `/app/imports/:id` ↔ `#/importacoes/i1` | refeito: "Importação de <data>", contadores Certas/Conflitos/Falhas, "Só conflitos", tabela Linha · Empresa · Status · Erro · De quem é (o dono passa a ser gravado na linha em conflito), "Baixar linhas com erro (.csv)". Foto no run seguinte |
+| `/app/cadencias/:id` ↔ `#/cadencias/c1` | o construtor já tem cabeçalho, nome, estado, aviso e abas do protótipo; a foto entrou agora (linha no `DETALHES` de `passada-2.spec.ts`) |
 
-Pedido à casca: contador na aba "Fila" de `AbasDaArea`. A régua `volta-das-subtelas-de-configuracoes` aceita o `CabecalhoDeConfigurar` nas rotas de `ROTAS_DE_CONFIGURAR_DA_AREA`.
+A régua `volta-das-subtelas-de-configuracoes` aceita o `CabecalhoDeConfigurar` nas rotas de `ROTAS_DE_CONFIGURAR_DA_AREA`.
 
 Celular: aguarda protótipo mobile.
+
+Desvios desta passada (operacao):
+
+| Antes (protótipo) | Agora (app) | Por quê |
+|---|---|---|
+| Integração de dados: o protótipo não mostra o usuário do banco na linha do endereço | o usuário saiu da linha e continua em Editar | o protótipo mostra só host:porta/banco |
+| Importação `i1`: "Mostrando 3 de 12 — baixe a lista completa." | "Mostrando N de M." | o CSV baixa só as linhas carregadas (até 500): prometer a lista completa seria falso |
+| Honorários: o cartão de parcelas mostra só a próxima | todas as parcelas, pagas com etiqueta "Pago" | pagar e conferir o que já foi pago fica na mesma tela; nenhuma função some |
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 
