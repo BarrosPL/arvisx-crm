@@ -27,3 +27,4 @@
 /app/settings/voip-trunk
 /app/settings/automacoes
 /app/imports/:id
+/app/cadencias/:id
