@@ -1200,6 +1200,48 @@ async function main(): Promise<void> {
     }
   });
 
+  // Cold call: o funil marcado em `settings.cold_call` (o mesmo que o botão
+  // "Criar funil de cold call" cria) e quatro leads na fila, para a foto de
+  // `/app/cold-call` (protótipo `#/cold-call`) não ficar no estado sem funil.
+  await passo("cold call", async () => {
+    const etapasDoColdCall = [
+      ["Na fila", "na-fila", false, false],
+      ["Não atendeu", "nao-atendeu", false, false],
+      ["Caixa postal", "caixa-postal", false, false],
+      ["Follow-up", "follow-up", false, false],
+      ["Reunião pedida", "reuniao-pedida", false, false],
+      ["Ganho", "ganho", true, false],
+      ["Perdido", "perdido", false, true],
+    ] as const;
+    const [p] = await q(
+      `insert into crm_pipelines (organization_id, name, slug, is_default, position, settings)
+       values ($1, 'Cold Call', 'fotos-cold-call', false, 900, $2) returning id`,
+      [org, JSON.stringify({ cold_call: { ativo: true, roteiro: "Apresente-se, confirme se fala com a pessoa certa e pergunte se pode tomar dois minutos." } })],
+    );
+    const ids: Record<string, string> = {};
+    for (const [i, [nome, slug, ganho, perdido]] of etapasDoColdCall.entries()) {
+      const [s] = await q(
+        `insert into crm_stages (organization_id, pipeline_id, name, slug, position, is_won, is_lost) values ($1, $2, $3, $4, $5, $6, $7) returning id`,
+        [org, p!.id, nome, slug, (i + 1) * 1000, ganho, perdido],
+      );
+      ids[slug] = s!.id;
+    }
+    const fila: Array<[number, string, string]> = [
+      [2, "na-fila", "Ligação de apresentação"],
+      [3, "nao-atendeu", "Ligação de apresentação"],
+      [4, "reuniao-pedida", "Ligação de apresentação"],
+      [5, "caixa-postal", "Ligação de apresentação"],
+    ];
+    for (const [i, [c, etapa, titulo]] of fila.entries()) {
+      if (!contatos[c]) continue;
+      await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, owner_user_id, position_in_stage, created_at, created_by_user_id)
+         values ($1, $2, $3, $4, $5, 'open', $6, $7, $8, $9)`,
+        [org, p!.id, ids[etapa], contatos[c], titulo, dono, 1000 + i * 10, iso((i + 1) * DIA), dono],
+      );
+    }
+  });
+
   // Fontes de webhook: a grade de `/app/automacoes/webhooks` (protótipo `#/webhooks`).
   await passo("fontes de webhook", async () => {
     if (!funil || !etapas[0]) throw new Error("sem funil");
