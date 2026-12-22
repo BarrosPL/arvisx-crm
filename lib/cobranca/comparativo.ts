@@ -67,6 +67,8 @@ export const BLOCO_DA_TELA: Readonly<Partial<Record<NavDestinationId, BlocoId>>>
   "/app/ouvidoria": "atender",
   // Automatizar com IA
   "/app/ai/agents": "automatizar",
+  // A página do Vix (Standard em diante, como a lista de agentes).
+  "/app/ai/vix": "automatizar",
   "/app/ai/followups": "automatizar",
   "/app/ai/atendimento": "automatizar",
   "/app/ai/knowledge/sources": "automatizar",
