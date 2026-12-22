@@ -167,7 +167,7 @@ function TabelaDeConversas({
               <td className="px-4 py-3 tabular-nums">
                 {l.ultima_atividade_em ? horaCurtaNoFuso(l.ultima_atividade_em, fuso) : nr}
               </td>
-              <td className={`px-3 py-2 text-xs tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-red-500" : ""}`}>
+              <td className={`px-4 py-3 tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-red-500" : ""}`}>
                 {espera !== null ? duracaoCurta(espera) : "—"}
               </td>
               <td className="px-4 py-3">

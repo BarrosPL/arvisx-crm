@@ -2444,16 +2444,17 @@ Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `It
 | `/app/imports` ↔ `#/importacoes` | igual na forma (run 51052307640) |
 | `/app/cold-call` ↔ `#/cold-call` | quase (run 51056903086, claro e escuro): abas, seção, filtros e tabela nas alturas do protótipo, avatar ardósia, sem o guia abrindo sozinho. Faltam o ícone de upload em "Importar planilha" (botão do Kanban, de outra frente) e o nome do contato na coluna "Contatos" (o app mostra o título do negócio, e a busca procura nele) |
 | `/app/extensions` ↔ `#/extensoes` | refeita (run 51054274676): abas da casca, busca e select do kit, Atividade recente em cartão |
-| `/app/operacao` ↔ `#/operacao` | cabeçalho, botões, contadores e tabelas do protótipo; sem foto conferida |
+| `/app/operacao` ↔ `#/operacao` | quase (run 51061326700): cabeçalho, linha do dia, botões, contadores e tabelas na medida do protótipo; "Esperando" em 14px veio depois |
+| `/app/settings/meta-ads`, `/voip-trunk`, `/automacoes` ↔ `#/conexoes/configurar/*`, `#/automacoes/configurar/geral` | Configurar da área (run 51061326700): `CabecalhoDeConfigurar` da casca, fora da moldura, abas do registro. O conteúdo de cada uma não foi comparado item a item |
 | `/app/integrations/nuvemshop` | só o estado "não configurada" (depende de env) |
 | `/app/calls` ↔ `#/chamadas` | sem foto da lista: o banco das fotos não tem `voice_calls` (exige sessão SIP) |
 | `/app/integracao-dados` ↔ `#/integracao-dados` | só o estado vazio: o banco das fotos não tem conexão externa |
 | `/app/ads/meta` ↔ `#/ads/meta` | só o estado "nenhuma conta": os números vêm da API da Meta |
 | `/app/team` | sem `md:p-6` (achado da casca) |
 | `/app/honorarios` ↔ `#/honorarios`, `/app/comandas` ↔ `#/comandas` | não começados: o protótipo pede outra estrutura (botão no topo com modal, tabela com "Parcelas" pagas e nome do contrato; comandas com filtros Abertas/Finalizadas/Canceladas e tabela). Precisam de dado que a rota de hoje não manda |
-| `/app/prospecting`, subtelas `c1`, `i1`, `k1`; Configurar de Conexões e Automações | não começados. O Configurar espera o `CabecalhoDeConfigurar` ir para a casca |
+| `/app/prospecting`, subtelas `c1`, `i1`, `k1` | não começados |
 
-Pedidos à casca: contador na aba "Fila" de `AbasDaArea`; `CabecalhoDeConfigurar` em `components/shell`.
+Pedido à casca: contador na aba "Fila" de `AbasDaArea`. A régua `volta-das-subtelas-de-configuracoes` aceita o `CabecalhoDeConfigurar` nas rotas de `ROTAS_DE_CONFIGURAR_DA_AREA`.
 
 Celular: aguarda protótipo mobile.
 
