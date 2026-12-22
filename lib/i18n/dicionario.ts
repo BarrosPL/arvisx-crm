@@ -3701,6 +3701,7 @@ export const DICIONARIO: Traducoes = {
   "Buscar funis": { es: "Buscar embudos" },
   "Nenhum funil corresponde à busca.": { es: "Ningún embudo coincide con la búsqueda." },
   "Filtrar por status": { es: "Filtrar por estado" },
+  "Filtrar por severidade": { es: "Filtrar por gravedad" },
   Status: { es: "Estado" },
   status: { es: "estado" },
   Todos: { es: "Todos" },
@@ -19165,8 +19166,8 @@ export const DICIONARIO: Traducoes = {
   hora: { es: "hora" },
   "Abra a conversa: o cartão no fim do fio diz por que a IA passou, o que ela já tentou e se o cliente foi avisado.":
     { es: "Abre la conversación: la tarjeta al final del hilo dice por qué la IA la pasó, qué ya intentó y si el cliente fue avisado." },
-  "Limiar de 0,7 e janela de 24h. Quem atende em `visibility_mode='own'` vê só as conversas dele.":
-    { es: "Umbral de 0,7 y ventana de 24h. Quien atiende en `visibility_mode='own'` ve solo sus conversaciones." },
+  "Conta a mensagem quase igual (semelhança de 0,7) em até 24h. Quem vê só as próprias conversas tem aqui só os números delas.":
+    { es: "Cuenta el mensaje casi igual (similitud de 0,7) en hasta 24h. Quien ve solo sus propias conversaciones tiene aquí solo los números de ellas." },
   // ─── issue #924 — a origem de quem chega pelo site ───
   // app/app/settings/conversoes/page.tsx (a explicação do link) e
   // app/app/contacts/_client.tsx (o filtro de origem que passou a ter "Site").

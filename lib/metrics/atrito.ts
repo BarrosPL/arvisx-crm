@@ -288,7 +288,7 @@ export function montarPares(
           // A régua viaja com o número (doutrina §3.4 regra 4), e junto vai a
           // ressalva de escopo: `fn_atrito_metrics` é SECURITY INVOKER, então
           // dois papéis veem números diferentes de boa-fé.
-          nota: `${cliente.repeticao_pos_passagem} ${t("de")} ${cliente.passagens_medidas} ${t("passagens em que o cliente voltou a falar: ele teve de repetir o que já tinha dito.")} ${t("Limiar de 0,7 e janela de 24h. Quem atende em `visibility_mode='own'` vê só as conversas dele.")}`,
+          nota: `${cliente.repeticao_pos_passagem} ${t("de")} ${cliente.passagens_medidas} ${t("passagens em que o cliente voltou a falar: ele teve de repetir o que já tinha dito.")} ${t("Conta a mensagem quase igual (semelhança de 0,7) em até 24h. Quem vê só as próprias conversas tem aqui só os números delas.")}`,
         },
         // O agente respondeu — e a pessoa teve de perguntar de novo. É o dano
         // direto da automação: responder não é resolver.

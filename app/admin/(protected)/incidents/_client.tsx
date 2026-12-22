@@ -19,6 +19,7 @@ import {
   type IncidentSeverity,
 } from "@/hooks/useAdminIncidents";
 import { useT } from "@/hooks/i18n/useT";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 const STATUS_OPTIONS: { value: IncidentStatus; label: string }[] = [
   { value: "open", label: "Abertos" },
@@ -46,27 +47,24 @@ export function IncidentsClient() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Incidentes")}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {isLoading
-              ? t("Carregando...")
-              : `${total} ${total !== 1 ? t("incidentes") : t("incidente")}${hasNextPage ? "+" : ""}`}
-          </p>
-        </div>
-      </div>
+      <CabecalhoDoAdmin
+        titulo={t("Incidentes")}
+        sub={
+          isLoading
+            ? t("Carregando...")
+            : `${total} ${total !== 1 ? t("incidentes") : t("incidente")}${hasNextPage ? "+" : ""}`
+        }
+      />
 
       {/* Filters */}
-      <div className="flex flex-wrap gap-3">
+      <div className="flex flex-wrap items-center gap-2">
         <Select
           value={filters.status ?? "open"}
           onValueChange={(v) =>
             setFilters((f) => ({ ...f, status: v as IncidentStatus }))
           }
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger className="w-auto gap-3" aria-label={t("Filtrar por status")}>
             <SelectValue placeholder={t("Status")} />
           </SelectTrigger>
           <SelectContent>
@@ -87,7 +85,7 @@ export function IncidentsClient() {
             }))
           }
         >
-          <SelectTrigger className="w-[160px]">
+          <SelectTrigger className="w-auto gap-3" aria-label={t("Filtrar por severidade")}>
             <SelectValue placeholder={t("Severidade")} />
           </SelectTrigger>
           <SelectContent>
@@ -100,15 +98,15 @@ export function IncidentsClient() {
           </SelectContent>
         </Select>
 
-        {(filters.severity ?? filters.tenant_id) && (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setFilters((f) => ({ status: f.status }))}
-          >
-            {t("Limpar filtros")}
-          </Button>
-        )}
+        {/* No protótipo "Limpar filtros" fica sempre à direita da barra. */}
+        <Button
+          variant="ghost"
+          size="sm"
+          className="ml-auto"
+          onClick={() => setFilters({})}
+        >
+          {t("Limpar filtros")}
+        </Button>
       </div>
 
       {/* Table */}

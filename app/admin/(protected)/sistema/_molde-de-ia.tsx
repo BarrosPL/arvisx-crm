@@ -76,20 +76,20 @@ export function FormularioDoMoldeDeIa({
   return (
     <Card id="molde-de-ia" data-testid="molde-de-ia">
       <CardHeader>
-        <CardTitle>{t("IA das empresas novas")}</CardTitle>
+        <CardTitle className="font-display text-base leading-tight font-semibold">{t("IA das empresas novas")}</CardTitle>
         <CardDescription>
           {t(
             "Toda empresa criada daqui em diante nasce com a mesma escolha de modelo por função da empresa que você escolher aqui. As empresas que já existem não mudam.",
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-2.5">
         <div className="flex flex-wrap items-start justify-between gap-4 rounded-lg border p-4">
           <div className="min-w-0 flex-1 space-y-1">
-            <Label htmlFor="molde-de-ia-empresa" className="text-base">
+            <Label htmlFor="molde-de-ia-empresa" className="text-sm font-semibold">
               {t("Copiar a IA de")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t(
                 "Copia o modelo de cada função e o modelo padrão, sempre usando a chave de IA desta instalação. Chaves, Jev, agentes e base de conhecimento nunca são copiados.",
               )}

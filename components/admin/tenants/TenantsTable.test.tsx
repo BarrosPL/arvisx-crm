@@ -178,7 +178,7 @@ describe("tenant redigido", () => {
       }),
     );
 
-    expect(screen.getByRole("link", { name: "Ver" })).toHaveAttribute(
+    expect(screen.getByRole("link", { name: "Apagada" })).toHaveAttribute(
       "href",
       "/admin/tenants/44444444-4444-4444-8444-444444444444",
     );

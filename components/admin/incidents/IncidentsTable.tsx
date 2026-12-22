@@ -19,15 +19,16 @@ import {
 import { Warning } from "@/lib/ui/icons";
 import type { AdminIncidentRow, IncidentSeverity, IncidentStatus } from "@/hooks/useAdminIncidents";
 import { useT } from "@/hooks/i18n/useT";
+import { CAIXA_DA_TABELA } from "@/components/admin/kit-do-admin";
 
 // ---------------------------------------------------------------------------
 // Badge helpers
 // ---------------------------------------------------------------------------
 
-const SEVERITY_VARIANTS: Record<IncidentSeverity, "error" | "warning" | "info"> = {
+const SEVERITY_VARIANTS: Record<IncidentSeverity, "error" | "warning" | "neutral"> = {
   critical: "error",
   warning: "warning",
-  info: "info",
+  info: "neutral",
 };
 
 const SEVERITY_LABELS: Record<IncidentSeverity, string> = {
@@ -38,7 +39,7 @@ const SEVERITY_LABELS: Record<IncidentSeverity, string> = {
 
 const STATUS_VARIANTS: Record<IncidentStatus, "neutral" | "info" | "success"> = {
   open: "neutral",
-  acknowledged: "info",
+  acknowledged: "neutral",
   resolved: "success",
 };
 
@@ -82,8 +83,8 @@ function relativeDate(iso: string, locale: Locale): string {
 export function IncidentsTableSkeleton() {
   const t = useT();
   return (
-    <div className="rounded-md border">
-      <Table>
+    <div className={CAIXA_DA_TABELA}>
+      <Table className="text-sm">
         <TableHeader>
           <TableRow>
             <TableHead className="w-[140px]">{t("Quando")}</TableHead>
@@ -143,8 +144,8 @@ export function IncidentsTable({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border">
-        <Table>
+      <div className={CAIXA_DA_TABELA}>
+        <Table className="text-sm">
           <TableHeader>
             <TableRow>
               <TableHead className="w-[140px]">{t("Quando")}</TableHead>
@@ -158,10 +159,10 @@ export function IncidentsTable({
           <TableBody>
             {data.map((row) => (
               <TableRow key={row.id}>
-                <TableCell className="text-xs text-muted-foreground whitespace-nowrap">
+                <TableCell className="whitespace-nowrap text-sm">
                   {relativeDate(row.created_at, localeDaData)}
                 </TableCell>
-                <TableCell className="font-mono text-xs">{row.type}</TableCell>
+                <TableCell className="font-mono text-sm">{row.type}</TableCell>
                 <TableCell>
                   {row.tenant_name ? (
                     <span className="text-sm font-medium">{row.tenant_name}</span>
@@ -176,12 +177,9 @@ export function IncidentsTable({
                   <StatusBadge status={row.status as IncidentStatus} />
                 </TableCell>
                 <TableCell>
-                  <Link
-                    href={`/admin/incidents/${row.id}`}
-                    className="text-xs font-medium text-accent hover:underline"
-                  >
-                    {t("Ver")}
-                  </Link>
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link href={`/admin/incidents/${row.id}`}>{t("Ver")}</Link>
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}
@@ -192,7 +190,7 @@ export function IncidentsTable({
       {hasNextPage && (
         <div className="flex justify-center">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={onLoadMore}
             disabled={isFetchingNextPage}

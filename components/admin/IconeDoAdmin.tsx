@@ -34,7 +34,7 @@ export function IconeDoAdmin({
       strokeWidth={1.75}
       strokeLinecap="round"
       strokeLinejoin="round"
-      dangerouslySetInnerHTML={{ __html: ICONES_DO_ADMIN[nome] ?? ICONES_DO_ADMIN.info }}
+      dangerouslySetInnerHTML={{ __html: ICONES_DO_ADMIN[nome] ?? ICONES_DO_ADMIN.info ?? "" }}
     />
   );
 }

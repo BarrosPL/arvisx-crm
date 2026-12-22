@@ -23,6 +23,7 @@ import { detectarServidor } from "@/lib/recursos-opcionais/estado";
 import { FormularioDeComportamento, FormularioDeModulos } from "./_form";
 import { FormularioDeModulosPorEmpresa } from "./_modulos-por-empresa";
 import { FormularioDoMoldeDeIa } from "./_molde-de-ia";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 export const metadata = { title: "Recursos opcionais" };
 
@@ -148,14 +149,14 @@ export default async function Page({
 
   return (
     <div className="space-y-8">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Recursos opcionais", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
+      <div className="space-y-6">
+        <CabecalhoDoAdmin
+          titulo={traduzir("Recursos opcionais", idioma)}
+          sub={traduzir(
             "Tudo o que se liga e desliga nesta instalação, num lugar só. Vale para todas as empresas hospedadas aqui, e o que cada empresa usa pode ser ajustado abaixo.",
             idioma,
           )}
-        </p>
+        />
       </div>
 
       <section className="space-y-3" aria-labelledby="bloco-modulos">
@@ -224,7 +225,7 @@ export default async function Page({
           <h2 id="bloco-servidor" className="text-lg font-semibold">
             {traduzir("Depende do servidor", idioma)}
           </h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {traduzir(
               "Só leitura. Estes dependem de credencial ou do arquivo de ambiente do servidor. Nenhum valor de segredo aparece aqui.",
               idioma,

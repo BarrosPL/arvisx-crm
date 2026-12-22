@@ -31,7 +31,7 @@ function KPICard({
       )}
     >
       <span className="text-xs font-medium text-text-subtle">{label}</span>
-      <b className="font-display text-2xl leading-[1.05] font-semibold tracking-tight tabular-nums">{value}</b>
+      <b className="font-display text-[1.375rem] leading-[1.05] lg:text-[1.75rem] font-semibold tracking-tight tabular-nums">{value}</b>
       <span className="text-xs font-medium text-text-subtle">{subtitle}</span>
     </div>
   );
@@ -40,7 +40,7 @@ function KPICard({
 export function KPICards({ kpis }: { kpis: DashboardKPIs }) {
   const t = useT();
   return (
-    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5">
+    <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5 lg:gap-4">
       <KPICard label={t("Tenants Ativos")} value={kpis.tenants_active} subtitle={t("organizações ativas")} />
       <KPICard
         label={t("Pendentes >10min")}

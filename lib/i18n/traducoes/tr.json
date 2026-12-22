@@ -5095,7 +5095,7 @@
   "Ligue pelo menos uma ação depois do gatilho.": "Tetikleyiciden sonra en az bir eylem bağlayın.",
   "Ligue por jornada de trabalho. O agente só consegue fazer o que estiver ligado aqui — e o que estiver ligado, ele fará sozinho durante o atendimento.": "Yolculuk bazında açın. Asistan yalnızca burada açık olanı yapabilir — ve açık olanı görüşme sırasında kendi başına yapar.",
   "Lima (Peru)": "Lima (Peru)",
-  "Limiar de 0,7 e janela de 24h. Quem atende em `visibility_mode='own'` vê só as conversas dele.": "Eşik 0,7 ve 24 saatlik aralık. `visibility_mode='own'` ile görüşen kişi yalnızca kendi konuşmalarını görür.",
+  "Conta a mensagem quase igual (semelhança de 0,7) em até 24h. Quem vê só as próprias conversas tem aqui só os números delas.": "Neredeyse aynı mesajı (0,7 benzerlik) 24 saat içinde sayar. Yalnızca kendi konuşmalarını görenler burada yalnızca onların sayılarını görür.",
   "Limiar de sentimento": "Duygu eşiği",
   "Limiar de sentimento salvo — vale a partir do próximo clima classificado.": "Duygu eşiği kaydedildi — bir sonraki sınıflandırılan ruh halinden itibaren geçerli.",
   "Limitado (rate limit)": "Sınırlı (rate limit)",

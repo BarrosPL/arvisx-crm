@@ -3,6 +3,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Plus } from "@/lib/ui/icons";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 import { TenantsFilters } from "@/components/admin/tenants/TenantsFilters";
 import {
   TenantsTable,
@@ -23,21 +24,18 @@ export function TenantsClient() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tenants")}</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {isLoading ? t("Carregando...") : `${total} tenant${total !== 1 ? "s" : ""}${hasNextPage ? "+" : ""}`}
-          </p>
-        </div>
-        <Button asChild size="sm" className="shrink-0">
-          <Link href="/admin/tenants/new">
-            <Plus size={16} aria-hidden />
-            {t("Novo tenant")}
-          </Link>
-        </Button>
-      </div>
+      <CabecalhoDoAdmin
+        titulo={t("Tenants")}
+        sub={isLoading ? t("Carregando...") : `${total} tenant${total !== 1 ? "s" : ""}${hasNextPage ? "+" : ""}`}
+        acoes={
+          <Button asChild className="shrink-0">
+            <Link href="/admin/tenants/new">
+              <Plus size={16} aria-hidden />
+              {t("Novo tenant")}
+            </Link>
+          </Button>
+        }
+      />
 
       {/* Filters */}
       <TenantsFilters filters={filters} onChange={setFilters} />

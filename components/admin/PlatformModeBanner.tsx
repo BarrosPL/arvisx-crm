@@ -41,7 +41,7 @@ import { useT } from "@/hooks/i18n/useT";
  * que é anti-pattern nº 5.
  */
 const BOTAO_DA_TARJA =
-  "inline-flex h-7 items-center justify-center gap-1.5 rounded-sm border border-[rgba(247,231,191,0.35)] bg-transparent px-2.5 font-sans text-xs font-semibold normal-case tracking-normal text-[#F7E7BF] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7E7BF]";
+  "inline-flex h-8 items-center justify-center gap-1.5 rounded-sm border border-[rgba(247,231,191,0.35)] bg-transparent px-3 font-sans text-[13px] font-semibold normal-case tracking-normal text-[#F7E7BF] hover:bg-white/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F7E7BF]";
 
 export function PlatformModeBanner() {
   const t = useT();
@@ -54,7 +54,7 @@ export function PlatformModeBanner() {
           <span className="hidden sm:inline">{t("— operação cross-tenant")}</span>
         </span>
         <span className="ml-auto flex gap-1.5">
-          <ThemeToggle className={cn(BOTAO_DA_TARJA, "w-7 px-0 lg:h-7 lg:w-7 hover:text-[#F7E7BF]")} />
+          <ThemeToggle className={cn(BOTAO_DA_TARJA, "w-8 px-0 lg:h-8 lg:w-8 hover:text-[#F7E7BF]")} />
           <Link href="/app" className={BOTAO_DA_TARJA}>
             {t("Sair pra app pessoal")}
           </Link>

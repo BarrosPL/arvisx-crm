@@ -91,7 +91,7 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
               className="px-2.5 pt-3.5 pb-1.5 font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-sidebar-muted uppercase"
             >
               <p>{t(grupo.label)}</p>
-              <div className="-mx-2.5 mt-1.5 grid gap-px">
+              <div className="grid">
                 {itens.map((item) => {
                   const ativo = pathname === item.href || pathname.startsWith(item.href + "/");
                   return (
