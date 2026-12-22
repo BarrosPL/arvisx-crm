@@ -35,6 +35,7 @@
   --color-bg: #eff0f2;
   --color-surface: #ffffff;
   --color-surface-elevated: #e7e9ec;
+  --color-surface-3: #dde0e4; /* protótipo `--c-surface-3` (trilho do interruptor desligado) */
   --color-overlay: rgba(15, 18, 22, 0.36);
 
   /* Text (light) */
@@ -144,18 +145,19 @@
   --color-neutral-900: #1a1d21;
   --color-neutral-950: #0f1113;
 
-  /* States (light) */
+  /* States (light). Os fundos `-bg` são opacos, como o `--c-*-soft` da
+     paleta b-cinza-verde do protótipo (translúcido ficava acinzentado no fundo cinza). */
   --color-success: #1b7650;
-  --color-success-bg: rgba(27, 118, 80, 0.12);
+  --color-success-bg: #eaf6ef;
   --color-success-fg: #14593c;
   --color-warning: #9a5e0c;
-  --color-warning-bg: rgba(154, 94, 12, 0.12);
+  --color-warning-bg: #fdf4e6;
   --color-warning-fg: #6f4409;
   --color-error: #b42f2f;
-  --color-error-bg: rgba(180, 47, 47, 0.1);
+  --color-error-bg: #fcedeb;
   --color-error-fg: #8a2222;
   --color-info: #2860c0;
-  --color-info-bg: rgba(40, 96, 192, 0.1);
+  --color-info-bg: #edf2fc;
   --color-info-fg: #1d4790;
 
   /* Spacing (4-base) */
@@ -360,6 +362,7 @@
   --color-bg: #eff0f2;
   --color-surface: #ffffff;
   --color-surface-elevated: #e7e9ec;
+  --color-surface-3: #dde0e4;
   --color-overlay: rgba(15, 18, 22, 0.36);
   --color-text: #1a1d21;
   --color-text-muted: #474c54;
@@ -429,16 +432,16 @@
   --color-neutral-900: #1a1d21;
   --color-neutral-950: #0f1113;
   --color-success: #1b7650;
-  --color-success-bg: rgba(27, 118, 80, 0.12);
+  --color-success-bg: #eaf6ef;
   --color-success-fg: #14593c;
   --color-warning: #9a5e0c;
-  --color-warning-bg: rgba(154, 94, 12, 0.12);
+  --color-warning-bg: #fdf4e6;
   --color-warning-fg: #6f4409;
   --color-error: #b42f2f;
-  --color-error-bg: rgba(180, 47, 47, 0.1);
+  --color-error-bg: #fcedeb;
   --color-error-fg: #8a2222;
   --color-info: #2860c0;
-  --color-info-bg: rgba(40, 96, 192, 0.1);
+  --color-info-bg: #edf2fc;
   --color-info-fg: #1d4790;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
@@ -485,6 +488,7 @@
   --color-bg: #121315;
   --color-surface: #1a1b1e;
   --color-surface-elevated: #212327;
+  --color-surface-3: #2a2c31;
   --color-overlay: rgba(0, 0, 0, 0.62);
 
   /* Text (dark) */
@@ -571,16 +575,16 @@
 
   /* States (dark) */
   --color-success: #4fa877;
-  --color-success-bg: rgba(79, 168, 119, 0.18);
+  --color-success-bg: #112319;
   --color-success-fg: #8fd4a8;
   --color-warning: #e0a14a;
-  --color-warning-bg: rgba(224, 161, 74, 0.18);
+  --color-warning-bg: #251b0e;
   --color-warning-fg: #f0c27b;
   --color-error: #e07070;
-  --color-error-bg: rgba(224, 112, 112, 0.18);
+  --color-error-bg: #2a1513;
   --color-error-fg: #f0a0a0;
   --color-info: #4ea8ff;
-  --color-info-bg: rgba(78, 168, 255, 0.18);
+  --color-info-bg: #131c33;
   --color-info-fg: #8ec8ff;
 
   /* Shadows — heavier in dark */
@@ -654,6 +658,7 @@
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
   --color-surface-elevated: var(--color-surface-elevated);
+  --color-surface-3: var(--color-surface-3);
   --color-overlay: var(--color-overlay);
 
   --color-text: var(--color-text);
@@ -830,6 +835,31 @@
   padding-bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px));
 }
 
+/* ---- O respiro da página (protótipo `.page`) --------------------------------
+   16px em volta abaixo de 1024px; de `lg` para cima 32px em cima e 40px dos
+   lados e embaixo (`.page { padding: 32px 40px 40px }`). O `<main>` da casca
+   usa `respiro-da-pagina`; a tela que ocupa tudo (Inbox, editor de canvas,
+   Meta Ads) usa `tela-cheia`, que cancela exatamente esse respiro. */
+html {
+  --respiro-da-pagina-topo: 16px;
+  --respiro-da-pagina-lado: 16px;
+  --respiro-da-pagina-fim: max(var(--space-6), env(safe-area-inset-bottom, 0px));
+}
+@media (width >= 64rem) {
+  html {
+    --respiro-da-pagina-topo: 32px;
+    --respiro-da-pagina-lado: 40px;
+    --respiro-da-pagina-fim: max(40px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@utility respiro-da-pagina {
+  padding: var(--respiro-da-pagina-topo) var(--respiro-da-pagina-lado) var(--respiro-da-pagina-fim);
+}
+@utility tela-cheia {
+  margin: calc(var(--respiro-da-pagina-topo) * -1) calc(var(--respiro-da-pagina-lado) * -1)
+    calc(var(--respiro-da-pagina-fim) * -1);
+}
+
 /* ---- Alvo de 44px SEM mexer no desenho -------------------------------------
    Para o controle cujo tamanho visível é parte do desenho e não pode crescer.
 
@@ -975,10 +1005,11 @@
       "Helvetica Neue",
       Arial,
       sans-serif;
-    font-feature-settings:
-      "rlig" 1,
-      "calt" 1,
-      "ss01" 1;
+    /* Protótipo (`ds.css`, body): 400 14px/1.5 na Onest, sem conjunto
+       estilístico alternativo (o `ss01` trocava o desenho de letras da Onest). */
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-feature-settings: "tnum" 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -991,7 +1022,9 @@
   h2,
   h3 {
     font-family: var(--font-familjen), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 650;
     letter-spacing: -0.015em;
+    line-height: 1.15;
   }
 
   code,
@@ -1005,6 +1038,9 @@
   }
 
   ::selection {
+    /* Protótipo: `::selection { background: var(--c-gold-soft) }` (verde
+       claro). Fica na rampa do accent, do mesmo verde, porque a marca do
+       cliente (white-label) recalcula este par: `ouro-fundo` não segue a marca. */
     background-color: var(--color-accent-200);
     color: var(--color-accent-950);
   }
@@ -1777,13 +1813,29 @@ html {
   --folha-vao: 0px;
   /* A altura do cabeçalho do celular (`TopBar`, `h-14`). No computador não há
      barra no topo (etapa 1b: os controles moram na coluna do menu), então ela
-     vale zero de `md` para cima. Telas que se dimensionam por `100dvh` descontam
+     vale zero de `lg` (1024px, o corte do protótipo) para cima. Telas que se dimensionam por `100dvh` descontam
      esta variável, e não um `3.5rem` literal. */
   --altura-do-topo: 3.5rem;
 }
-@media (width >= 48rem) {
+@media (width >= 64rem) {
   html {
     --altura-do-topo: 0px;
+  }
+}
+/* No celular o título da tela mora no cabeçalho (`TopBar`, o `.mhead` do
+   protótipo): o `<h1>` que ele emprestou sai da vista, como o `.page__head`
+   do protótipo abaixo de 1024px, e continua para o leitor de tela. */
+@media (width < 64rem) {
+  [data-casca="conteudo"] main h1[data-titulo-no-topo] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
   }
 }
 .folha-topo {
@@ -1792,15 +1844,18 @@ html {
   backdrop-filter: blur(10px);
 }
 
-/* O título de página na folha: 30px, como no desenho. As telas escrevem
-   `text-2xl` (24px) no `<h1>`; de `lg` para cima a folha sobe um degrau da
-   régua (24 → 30) aqui, num lugar só, em vez de tela por tela. O `:where()`
+/* O título de página: 36px, como o `.page__title` do protótipo. As telas
+   escrevem `text-2xl` (24px) no `<h1>`; de `lg` para cima ele vira o título do
+   protótipo aqui, num lugar só, em vez de tela por tela. O `:where()`
    mantém a regra restrita a quem já usa o tamanho de título de página — `<h1>`
    de painel lateral (`text-xl`, `text-sm`) fica como está. */
 @media (width >= 64rem) {
   .folha main h1:where(.text-2xl) {
-    font-size: 30px;
-    line-height: 1.1;
+    /* Protótipo `.page__title`: 650 36px/1.05 Familjen, -0.03em. */
+    font-size: 36px;
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
   }
 }
 
@@ -2505,4 +2560,39 @@ html {
   .vix-hud-entra {
     animation: none;
   }
+}
+
+/* =====================================================================
+   Rodada de fidelidade (casca): o orbe do "Perguntar ao Vix" no pé do menu,
+   igual ao `.orbe` do protótipo (`assets/app.css` + paleta b-cinza-verde).
+   ===================================================================== */
+.orbe { position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
+.orbe__core { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, var(--color-ouro) 55%, var(--color-ouro-texto)); box-shadow: 0 0 12px color-mix(in srgb, var(--color-ouro) 60%, transparent); }
+.orbe::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 1.5px solid var(--color-ouro); border-left-color: transparent; transform: rotateX(62deg) rotate(0); animation: orbe-anel 5s linear infinite; }
+.orbe::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-ouro) 55%, transparent); border-top-color: transparent; transform: rotate(40deg); animation: orbe-anel 8s linear infinite reverse; }
+@keyframes orbe-anel { to { transform: rotate(340deg); } }
+@media (prefers-reduced-motion: reduce) { .orbe::before, .orbe::after { animation: none; } }
+
+/* =====================================================================
+   Rodada de fidelidade (casca): o `<select>` nativo com a seta do
+   protótipo (`.select` do ds.css: sem a seta do navegador, chevron de 16px
+   a 12px da borda, 36px de respiro à direita). Fora de `@layer` de
+   propósito: o respiro precisa vencer o `px-*` de quem monta o campo, senão
+   o texto passa por baixo da seta. Lista (`multiple`/`size`) fica nativa.
+   ===================================================================== */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235E636B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+[data-theme="dark"] select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238E939B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+select:not([multiple]):not([size]):disabled {
+  cursor: not-allowed;
 }

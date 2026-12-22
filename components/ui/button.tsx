@@ -54,8 +54,8 @@ const buttonVariants = cva(
     "transition-[background-color,border-color,color,box-shadow]",
     "duration-fast ease-out",
     "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg",
-    "disabled:pointer-events-none disabled:opacity-50",
-    "[&_svg]:pointer-events-none [&_svg]:size-4 [&_svg]:shrink-0",
+    "disabled:pointer-events-none disabled:opacity-45",
+    "[&_svg]:pointer-events-none [&_svg]:size-5 [&_svg]:shrink-0",
     "active:translate-y-px",
   ].join(" "),
   {
@@ -64,15 +64,15 @@ const buttonVariants = cva(
         // ArvisX, design "Folha": a ação principal é a TINTA escura (`--color-cta`),
         // que numa instalação com cor própria vira o accent calculado (ver
         // `cssDaMarca`). O ouro (`--color-brand`) fica só onde há agente de IA.
-        primary: "bg-cta text-cta-foreground hover:bg-cta-hover shadow-xs",
-        default: "bg-cta text-cta-foreground hover:bg-cta-hover shadow-xs",
+        primary: "border border-cta bg-cta text-cta-foreground hover:border-cta-hover hover:bg-cta-hover shadow-xs",
+        default: "border border-cta bg-cta text-cta-foreground hover:border-cta-hover hover:bg-cta-hover shadow-xs",
         secondary:
-          "bg-surface text-text border border-border-control shadow-xs hover:bg-surface-elevated hover:border-accent-300",
+          "bg-surface text-text border border-border-control hover:bg-surface-elevated",
         outline:
-          "bg-transparent text-text border border-border-control hover:bg-surface-elevated hover:border-accent-300 " +
+          "bg-surface text-text border border-border-control hover:bg-surface-elevated " +
           LIGADO,
-        ghost: "bg-transparent text-text-muted hover:bg-surface-elevated hover:text-text",
-        destructive: "bg-error text-destructive-foreground hover:brightness-95 shadow-xs",
+        ghost: "bg-transparent text-text hover:bg-surface-elevated",
+        destructive: "border border-error bg-error text-on-status hover:brightness-108",
         link: "bg-transparent text-text underline underline-offset-4 decoration-border-strong decoration-1 hover:text-accent hover:decoration-accent h-auto p-0",
       },
       // Alturas de toque: abaixo de `lg` (mesmo corte que o resto da casca
@@ -82,10 +82,10 @@ const buttonVariants = cva(
       // globalmente pro app inteiro em telas grandes infla a densidade sem
       // necessidade nenhuma. `lg` já nascia com 44px e não precisou mudar.
       size: {
-        sm: "h-11 px-2.5 text-xs lg:h-8",
-        default: "h-11 px-3.5 text-[13px] lg:h-10",
-        md: "h-11 px-3.5 text-[13px] lg:h-10",
-        lg: "h-12 px-[18px] text-sm",
+        sm: "h-10 px-3 text-[13px] lg:h-8",
+        default: "h-11 px-4 text-sm lg:h-10",
+        md: "h-11 px-4 text-sm lg:h-10",
+        lg: "h-12 rounded-md px-6 text-base",
         icon: "h-11 w-11 lg:h-10 lg:w-10",
       },
     },

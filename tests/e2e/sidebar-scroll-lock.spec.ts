@@ -63,16 +63,14 @@ test("desktop: menus e diálogo preservam a posição da barra lateral", async (
   );
 });
 
-test("celular: a gaveta abre sem rolagem horizontal", async ({ page }) => {
+test("celular: a tela Mais abre sem rolagem horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await loginComoDono(page, lerCreds());
   await page.goto("/app/settings");
   await semEstouro(page);
-  await page.getByRole("button", { name: "Abrir navegação", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("navigation", { name: "Navegação rápida" }).getByRole("link", { name: /Mais/ }).click();
+  await page.waitForURL(/\/app\/mais/);
   await semEstouro(page);
   mkdirSync(evidencia, { recursive: true });
   await page.screenshot({ path: join(evidencia, "celular-navegacao.png") });
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
 });

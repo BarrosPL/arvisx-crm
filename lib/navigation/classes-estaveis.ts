@@ -37,6 +37,8 @@ export const CLASSES_DE_GRUPO: Readonly<Record<NavGroupId, string>> = Object.fre
   // O grupo GERADO "Módulos" (Spec 33, F4): só aparece no menu quando a organização tem módulo
   // conectado ativo, e então leva a mesma convenção dos outros grupos.
   modulos: "nav-grupo-modulos",
+  // Grupo do menu do protótipo (rodada de fidelidade): Automações, Webhooks e Follow-ups.
+  automacoes: "nav-grupo-automacoes",
 });
 
 const PREFIXO_DO_ITEM = "nav-item-";

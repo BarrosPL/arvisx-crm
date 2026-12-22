@@ -193,10 +193,10 @@ test("C1 + C2: o dono cadastra, e um viewer de outra organização vê e abre o 
   await page.screenshot({ path: path.join(EVIDENCIA, "3-menu-recolhido-inicial.png") });
   await ctx.close();
 
-  // ── No celular: a gaveta tem o item, e o clique abre o popup ───────────────
+  // ── No celular: a tela Mais tem o item, e o clique abre o popup ───────────
   const celular = await contextoDoViewer(browser, { viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true });
-  await celular.page.getByRole("button", { name: "Abrir navegação" }).click();
-  const naGaveta = celular.page.getByRole("dialog").locator("[data-atalho-externo]");
+  await celular.page.goto("/app/mais");
+  const naGaveta = celular.page.locator("main [data-atalho-externo]");
   await expect(naGaveta).toHaveText("Central de ajuda");
   await naGaveta.scrollIntoViewIfNeeded();
   await celular.page.screenshot({ path: path.join(EVIDENCIA, "4-gaveta-celular.png") });

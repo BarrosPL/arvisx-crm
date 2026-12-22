@@ -62,7 +62,9 @@ const DialogContent = React.forwardRef<
           // `ds-modal` animam a mesma propriedade `translate` e terminam no
           // mesmo `-50% -50%`, então o modal nunca sai do centro — o porquê
           // inteiro está no bloco do modal em `app/globals.css`.
-          "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto border bg-surface p-6 shadow-xl sm:rounded-lg",
+          // Protótipo `.modal`: até 520px, cantos de 14px, respiro de 20px, sem
+          // borda (só a sombra `--sh-3`).
+          "ds-modal fixed top-[50%] left-[50%] z-50 grid max-h-[calc(100dvh-2rem)] w-full max-w-[520px] translate-x-[-50%] translate-y-[-50%] gap-4 overflow-y-auto bg-surface p-5 shadow-xl sm:rounded-lg",
           className,
         )}
         {...props}
@@ -113,7 +115,8 @@ const DialogTitle = React.forwardRef<
     // modal ainda alarga até caber a palavra inteira, e o texto sai cortado.
     // `leading-tight` porque, quebrando, `leading-none` encosta as linhas.
     className={cn(
-      "text-lg leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]",
+      // Protótipo `.modal__title`: 650 18px/1.25 na fonte de título.
+      "font-display text-lg leading-[1.25] font-[650] [overflow-wrap:anywhere]",
       className,
     )}
     {...props}
@@ -127,7 +130,7 @@ const DialogDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <DialogPrimitive.Description
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("text-sm text-text-muted", className)}
     {...props}
   />
 ));

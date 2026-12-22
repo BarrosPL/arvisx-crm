@@ -12,6 +12,7 @@ vi.mock("next/navigation", () => ({ usePathname: () => caminho.atual }));
 import { MolduraDasConfiguracoes } from "@/components/settings/MolduraDasConfiguracoes";
 import { itemAtivo, rotuloDoItem, secoesDasConfiguracoes } from "@/components/settings/secoes-das-configuracoes";
 import { MODULOS_OPCIONAIS } from "@/lib/instalacao/modulos";
+import { hrefsDoMenuLateral } from "@/lib/navigation/menu-lateral";
 import { hubSections } from "@/lib/navigation/registry";
 
 afterEach(cleanup);
@@ -19,17 +20,28 @@ afterEach(cleanup);
 const args = [false, "admin", undefined, [...MODULOS_OPCIONAIS], []] as const;
 
 describe("secoesDasConfiguracoes", () => {
-  it("abre com Você e Empresa, e Organização é a primeira da Empresa", () => {
+  it("segue o protótipo: Você, Empresa e Acesso por sistemas, nesta ordem", () => {
     const secoes = secoesDasConfiguracoes(...args);
-    expect(secoes.slice(0, 2).map((s) => s.titulo)).toEqual(["Você", "Empresa"]);
+    expect(secoes.slice(0, 3).map((s) => s.titulo)).toEqual(["Você", "Empresa", "Acesso por sistemas"]);
+    expect(secoes[0]!.itens.map((i) => i.label)).toEqual(["Meu perfil", "Segurança", "Notificações", "App no celular"]);
     expect(secoes[1]!.itens[0]!.href).toBe("/app/settings/tenant");
     expect(rotuloDoItem(secoes[0]!.itens[0]!)).toBe("Meu perfil");
+    expect(secoes[2]!.itens.map((i) => i.label)).toEqual(["API Tokens", "Servidor MCP externo"]);
   });
 
-  it("não perde nem acrescenta porta em relação ao registro", () => {
+  it("nenhuma porta do registro some: ou está nas Configurações ou no menu lateral", () => {
     const doRegistro = hubSections("organizacao", ...args).flatMap((s) => s.items.map((i) => i.href));
-    const mostradas = secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href));
-    expect([...mostradas].sort()).toEqual([...doRegistro].sort());
+    const mostradas = new Set(secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href)));
+    const noMenu = new Set(hrefsDoMenuLateral());
+    expect(doRegistro.filter((h) => !mostradas.has(h) && !noMenu.has(h))).toEqual([]);
+    for (const h of mostradas) expect(doRegistro).toContain(h);
+  });
+
+  it("Atualização do sistema só quando a tela deixa entrar", () => {
+    const hrefs = (a: boolean) =>
+      secoesDasConfiguracoes(...args, false, a).flatMap((s) => s.itens.map((i) => i.href));
+    expect(hrefs(false)).not.toContain("/app/settings/atualizacao");
+    expect(hrefs(true)).toContain("/app/settings/atualizacao");
   });
 
   it("Organizações clientes só para a agência, no fim da Empresa", () => {
@@ -60,7 +72,7 @@ describe("MolduraDasConfiguracoes", () => {
   };
 
   it("na subtela, mostra o menu das seções com a atual marcada", () => {
-    caminho.atual = "/app/settings/tenant/financeiro";
+    caminho.atual = "/app/settings/profile";
     render(
       <MolduraDasConfiguracoes {...props}>
         <p>conteúdo</p>
@@ -68,7 +80,7 @@ describe("MolduraDasConfiguracoes", () => {
     );
     const menu = screen.getByTestId("menu-das-configuracoes");
     const atual = within(menu).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
-    expect(atual.map((a) => a.getAttribute("href"))).toEqual(["/app/settings/tenant/financeiro"]);
+    expect(atual.map((a) => a.getAttribute("href"))).toEqual(["/app/settings/profile"]);
     expect(screen.getByRole("link", { name: /Todas as configurações/ }).getAttribute("href")).toBe("/app/settings");
     expect(screen.getByText("conteúdo")).toBeTruthy();
   });
@@ -82,5 +94,33 @@ describe("MolduraDasConfiguracoes", () => {
     );
     expect(screen.queryByTestId("moldura-das-configuracoes")).toBeNull();
     expect(screen.getByText("índice")).toBeTruthy();
+  });
+  it("nas telas de Configurar da área (agenda, propostas, financeiro), não desenha moldura", () => {
+    for (const rota of [
+      "/app/settings/tenant/agenda",
+      "/app/settings/tenant/proposals",
+      "/app/settings/tenant/proposals/modelos",
+      "/app/settings/tenant/financeiro",
+    ]) {
+      caminho.atual = rota;
+      const { unmount } = render(
+        <MolduraDasConfiguracoes {...props}>
+          <p>configurar</p>
+        </MolduraDasConfiguracoes>,
+      );
+      expect(screen.queryByTestId("moldura-das-configuracoes"), rota).toBeNull();
+      expect(screen.getByText("configurar")).toBeTruthy();
+      unmount();
+    }
+  });
+
+  it("subtela de Configurações com nome parecido continua com moldura", () => {
+    caminho.atual = "/app/settings/tenant/agenda-extra";
+    render(
+      <MolduraDasConfiguracoes {...props}>
+        <p>outra</p>
+      </MolduraDasConfiguracoes>,
+    );
+    expect(screen.getByTestId("moldura-das-configuracoes")).toBeTruthy();
   });
 });

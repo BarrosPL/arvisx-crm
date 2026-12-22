@@ -1,5 +1,6 @@
 import type { Role } from "@/lib/auth/types";
 import { PAPEL_MINIMO_DA_CENTRAL } from "@/lib/ai/inbox-destino";
+import type { CAMINHOS_DOS_ICONES } from "@/lib/ui/icones-do-prototipo";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 
@@ -30,7 +31,9 @@ export type NavGroupId =
   | "canais"
   | "analise"
   | "organizacao"
-  | "modulos";
+  | "modulos"
+  /** Grupo do MENU LATERAL do protótipo (`menu-lateral.ts`); nenhuma entrada do catálogo o usa. */
+  | "automacoes";
 
 export interface NavGroup {
   id: NavGroupId;
@@ -44,6 +47,8 @@ export interface NavGroup {
   hub?: { href: string; label: string };
 }
 
+export type IconeDoPrototipo = keyof typeof CAMINHOS_DOS_ICONES;
+
 export interface NavMetadata {
   agenciaOnly?: boolean;
   href: string;
@@ -51,6 +56,11 @@ export interface NavMetadata {
   /** Aparece no card do hub e é texto buscável no ⌘K. Nunca vazio. */
   description: string;
   icon: string;
+  /**
+   * O desenho do protótipo (`assets/icons.js`) para o cartão do hub, quando o
+   * Phosphor do `icon` não é o mesmo ícone. Ausente, o hub usa o `icon`.
+   */
+  iconeDoPrototipo?: IconeDoPrototipo;
   group: NavGroupId;
   /** Obrigatória em grupo com hub — é o agrupamento por jornada dentro dele. */
   section?: string;
@@ -180,6 +190,7 @@ export const NAV_CATALOG = [
     label: "Prospecção",
     description: "Busque empresas e conduza abordagens graduais com IA.",
     icon: "Funnel",
+    iconeDoPrototipo: "target",
     group: "crm",
     minRole: "admin",
     section: "O dia a dia da venda",
@@ -263,6 +274,7 @@ export const NAV_CATALOG = [
     label: "Funis",
     description: "Seus funis de venda — clique em um para abrir o quadro de clientes.",
     icon: "Kanban",
+    iconeDoPrototipo: "funil",
     group: "crm",
     section: "O dia a dia da venda",
     sidebar: true,
@@ -275,6 +287,7 @@ export const NAV_CATALOG = [
     label: "Campanhas",
     description: "Fale com uma lista de contatos que você escolhe, no ritmo do número.",
     icon: "Megaphone",
+    iconeDoPrototipo: "megaphone",
     group: "crm",
     section: "O dia a dia da venda",
     // SÓ NO HUB, como as demais telas de preparação: o quinto item do sidebar do
@@ -286,6 +299,7 @@ export const NAV_CATALOG = [
     label: "Contatos",
     description: "As pessoas do outro lado da conversa e seu histórico.",
     icon: "Users",
+    iconeDoPrototipo: "contatos",
     group: "crm",
     section: "O dia a dia da venda",
     sidebar: true,
@@ -295,6 +309,7 @@ export const NAV_CATALOG = [
     label: "Empresas",
     description: "Cadastro B2B — razão social, CNPJ e decisores.",
     icon: "Buildings",
+    iconeDoPrototipo: "building",
     group: "crm",
     section: "O dia a dia da venda",
     // SEM sidebar: o CRM já tem Funis/Contatos/Tarefas no menu diário; este trio
@@ -308,6 +323,7 @@ export const NAV_CATALOG = [
     label: "Pessoas",
     description: "Decisores e contatos ligados a empresas, com vários telefones.",
     icon: "UserCircle",
+    iconeDoPrototipo: "users",
     group: "crm",
     section: "O dia a dia da venda",
     minRole: "viewer",
@@ -324,6 +340,7 @@ export const NAV_CATALOG = [
     label: "Tarefas",
     description: "O que ficou combinado, com prazo — e o que já venceu sem ninguém fazer.",
     icon: "ListChecks",
+    iconeDoPrototipo: "checks",
     group: "crm",
     section: "O dia a dia da venda",
     sidebar: true,
@@ -391,6 +408,7 @@ export const NAV_CATALOG = [
     label: "Chamadas",
     description: "Histórico de ligações (voz por IA) com transcrição.",
     icon: "Phone",
+    iconeDoPrototipo: "phone",
     group: "crm",
     section: "O dia a dia da venda",
     minRole: "manager",
@@ -402,6 +420,7 @@ export const NAV_CATALOG = [
     label: "Cold Call",
     description: "Ligue para uma lista de leads, um por vez, com roteiro e resultado de cada ligação.",
     icon: "Phone",
+    iconeDoPrototipo: "headset",
     // No CRM, e não em Atendimento: porta de módulo mora em grupo com hub ("Ver tudo em CRM"),
     // que é o que dá a ela um caminho sem depender de quem personalizou o menu.
     group: "crm",
@@ -428,6 +447,7 @@ export const NAV_CATALOG = [
     label: "Produtos",
     description: "O catálogo da loja, com o preço que o atendente de IA responde.",
     icon: "Storefront",
+    iconeDoPrototipo: "box",
     group: "crm",
     section: "Preparar a venda",
     // SEM `sidebar`: mora atrás de "Ver tudo em CRM".
@@ -461,6 +481,7 @@ export const NAV_CATALOG = [
     label: "Importações",
     description: "Lotes CSV/XLSX de empresas, pessoas e telefones.",
     icon: "FileText",
+    iconeDoPrototipo: "upload",
     group: "crm",
     section: "Preparar a venda",
     // agent, não manager: desde o #4902 o atendente importa para a própria
@@ -475,6 +496,7 @@ export const NAV_CATALOG = [
     label: "Propostas",
     description: "Rascunhe, revise e envie propostas comerciais — do orçamento ao aceite.",
     icon: "FileText",
+    iconeDoPrototipo: "propostas",
     group: "crm",
     section: "Fechar a venda",
     capacidade: "propostas",
@@ -554,6 +576,7 @@ export const NAV_CATALOG = [
     label: "Comandas",
     description: "O que foi feito, por quem, e quanto o cliente paga.",
     icon: "Receipt",
+    iconeDoPrototipo: "receipt",
     group: "crm",
     section: "O dia a dia da venda",
     // ⚠️ FORA do sidebar, e isto foi MEDIDO, não escolhido por gosto. Com
@@ -837,7 +860,7 @@ export const NAV_CATALOG = [
     href: "/app/ai/runs",
     label: "Execuções",
     description: "O que a IA fez — e, quando falhou, o que aconteceu e o que fazer.",
-    icon: "ListChecks",
+    icon: "Pulse",
     group: "ia",
     section: "Acompanhar o agente",
     minRole: "manager",
@@ -848,7 +871,7 @@ export const NAV_CATALOG = [
     href: "/app/ai/usage",
     label: "Uso e orçamento",
     description: "Quanto a IA consumiu e qual é o teto de gasto do mês.",
-    icon: "Gauge",
+    icon: "Wallet",
     group: "ia",
     section: "Acompanhar o agente",
     minRole: "manager",
@@ -948,7 +971,7 @@ export const NAV_CATALOG = [
     href: "/app/faturamento",
     label: "Faturamento",
     description: "Quanto entrou, de que forma, e quanto cada pessoa tem a receber.",
-    icon: "ChartBar",
+    icon: "Money",
     group: "analise",
     section: "Dinheiro",
     minRole: "viewer",
@@ -963,6 +986,7 @@ export const NAV_CATALOG = [
     label: "Cadências de e-mail",
     description: "Sequências de e-mail por negócio, com descadastro.",
     icon: "PaperPlaneTilt",
+    iconeDoPrototipo: "mail",
     group: "crm",
     section: "O dia a dia da venda",
     minRole: "manager",
@@ -987,6 +1011,7 @@ export const NAV_CATALOG = [
     label: "Hotelaria",
     description: "O painel do dia: quem chega, quem está hospedado e quem sai em cada hotel.",
     icon: "Buildings",
+    iconeDoPrototipo: "key",
     group: "crm",
     section: "O dia a dia da venda",
     minRole: "agent",
@@ -1034,7 +1059,7 @@ export const NAV_CATALOG = [
     href: "/app/honorarios",
     label: "Honorários",
     description: "O modelo de cobrança de cada caso e o calendário de parcelas.",
-    icon: "ChartBar",
+    icon: "Wallet",
     group: "analise",
     section: "Dinheiro",
     minRole: "viewer",
@@ -1054,7 +1079,7 @@ export const NAV_CATALOG = [
     href: "/app/vendas",
     label: "Vendas",
     description: "Quanto você vendeu, o ticket médio e a conversão, com o gráfico do período.",
-    icon: "CurrencyDollar",
+    icon: "Money",
     group: "analise",
     section: "Os números do período",
     minRole: "viewer",
@@ -1063,7 +1088,8 @@ export const NAV_CATALOG = [
     href: "/app/analise/conversas",
     label: "Conversas e vendas",
     description: "Origem das conversas, funil de compra e negócios ganhos.",
-    icon: "ChartBar",
+    icon: "ChatCircle",
+    iconeDoPrototipo: "inbox",
     group: "analise",
     section: "Os números do período",
     minRole: "manager",
@@ -1072,7 +1098,7 @@ export const NAV_CATALOG = [
     href: "/app/analise/leads",
     label: "Leads por origem",
     description: "Veja quem chegou e a origem registrada de cada contato.",
-    icon: "ChartBar",
+    icon: "Users",
     group: "analise",
     section: "Os números do período",
     minRole: "manager",
@@ -1081,7 +1107,7 @@ export const NAV_CATALOG = [
     href: "/app/metrics",
     label: "Desempenho",
     description: "Atrito, funil e desempenho por atendente.",
-    icon: "ChartBar",
+    icon: "Trophy",
     group: "analise",
     section: "Os números do período",
     sidebar: true,
@@ -1120,6 +1146,7 @@ export const NAV_CATALOG = [
     label: "Meta Ads",
     description: "Quanto custou cada resultado das campanhas que trazem gente para cá.",
     icon: "Megaphone",
+    iconeDoPrototipo: "megaphone",
     group: "analise",
     section: "Os números do período",
     // `manager`, e não o `viewer` de Desempenho: aqui não há recorte por
@@ -1133,6 +1160,7 @@ export const NAV_CATALOG = [
     label: "Google Ads",
     description: "Resultados dos negócios atribuídos ao Google Ads e desempenho da conta de anúncios.",
     icon: "Megaphone",
+    iconeDoPrototipo: "megaphone",
     group: "analise",
     section: "Os números do período",
     minRole: "manager",
@@ -1158,7 +1186,8 @@ export const NAV_CATALOG = [
     href: "/app/painel",
     label: "Painel de atendimento",
     description: "Quem espera resposta, quem está em atendimento e quem foi atendido hoje, por número.",
-    icon: "ListChecks",
+    icon: "ChatCircle",
+    iconeDoPrototipo: "inbox",
     group: "analise",
     section: "Os números do período",
     // Módulo opcional da instalação, desligado por padrão (#3403).
@@ -1173,7 +1202,7 @@ export const NAV_CATALOG = [
     href: "/app/operacao",
     label: "Operação do dia",
     description: "Quem chegou, quem espera uma pessoa, o que foi pedido e o que falhou hoje.",
-    icon: "ClipboardText",
+    icon: "List",
     group: "analise",
     section: "Os números do período",
   },
@@ -1194,7 +1223,7 @@ export const NAV_CATALOG = [
     href: "/app/ai/evolution",
     label: "Evolução da IA",
     description: "Se o agente está melhorando, onde ele erra e o que falta ensinar.",
-    icon: "ChartLineUp",
+    icon: "Star",
     group: "analise",
     section: "O histórico que se consulta",
     minRole: "manager",
@@ -1203,7 +1232,7 @@ export const NAV_CATALOG = [
     href: "/app/audit",
     label: "Auditoria",
     description: "Quem fez o quê, quando — o histórico que não se apaga.",
-    icon: "ClockCounterClockwise",
+    icon: "ShieldCheck",
     group: "analise",
     section: "O histórico que se consulta",
     minRole: "manager",

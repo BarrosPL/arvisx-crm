@@ -174,6 +174,13 @@ body:has([data-marca-org][data-aparencia]) [data-casca-lugar="lateral"] {
   padding: var(--aparencia-menu-recuo-y) 0 var(--aparencia-menu-recuo-y) var(--aparencia-menu-recuo-x);
 }
 
+/* A coluna do menu (fundo e divisa de fábrica até o fim da página) some
+ com template: quem desenha o menu é o painel flutuante. */
+body:has([data-marca-org][data-aparencia]) [data-casca="menu-coluna"] {
+  background: transparent;
+  box-shadow: inset -1px 0 0 var(--aparencia-menu-divisa);
+}
+
 body:has([data-marca-org][data-aparencia]) [data-casca="menu-painel"] {
   background: var(--aparencia-menu-fundo);
   border: var(--aparencia-menu-contorno);
