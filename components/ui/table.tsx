@@ -106,8 +106,8 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      // Protótipo `.table th`: 600 12px em `ink-3`, 10px 16px, sem quebra.
-      "px-4 py-2.5 text-left align-middle text-xs font-semibold whitespace-nowrap text-text-subtle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      // Protótipo `.table th`: 600 12px/1.5 em `ink-3`, 10px 16px, sem quebra (39px com a borda).
+      "px-4 py-2.5 text-left align-middle text-xs leading-[1.5] font-semibold whitespace-nowrap text-text-subtle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}
@@ -122,8 +122,8 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      // Protótipo `.table td`: 12px 16px, 14px.
-      "px-4 py-3 align-middle text-sm [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      // Protótipo `.table td`: 12px 16px, 14px/1.5 (linha de 46px com a borda).
+      "px-4 py-3 align-middle text-sm leading-[1.5] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}

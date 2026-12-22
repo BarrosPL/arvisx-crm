@@ -63,6 +63,22 @@ type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>
 
 export const DICIONARIO: Traducoes = {
   "Abrir o Vix, seu assistente": { es: "Abrir a Vix, tu asistente" },
+  // Hub do CRM (protótipo `#/crm`): a linha curta de cada cartão.
+  "Negócios por etapa": { es: "Negocios por etapa" },
+  "Módulo B2B": { es: "Módulo B2B" },
+  "Decisores": { es: "Decisores" },
+  "Sequências automáticas": { es: "Secuencias automáticas" },
+  "Só administradores": { es: "Solo administradores" },
+  "Ligações registradas": { es: "Llamadas registradas" },
+  "Discador": { es: "Marcador" },
+  "CSV/XLSX": { es: "CSV/XLSX" },
+  "Consumo por cliente": { es: "Consumo por cliente" },
+  "Painel do dia e hotéis": { es: "Panel del día y hoteles" },
+  "{n} pessoa": { es: "{n} persona" },
+  "{n} pessoas": { es: "{n} personas" },
+  "{n} em aberto": { es: "{n} abiertas" },
+  "{n} para hoje": { es: "{n} para hoy" },
+  "{n} enviando": { es: "{n} enviando" },
   "WhatsApp oficial (API)": { es: "WhatsApp oficial (API)" },
   "Modelos do WhatsApp oficial": { es: "Plantillas de WhatsApp oficial" },
   "Regras do WhatsApp": { es: "Reglas de WhatsApp" },
@@ -26587,6 +26603,22 @@ export const DICIONARIO: Traducoes = {
   "Combinar etiquetas": { es: "Combinar etiquetas" },
   "Ações de": { es: "Acciones de" },
   "Buscar por nome, e-mail ou telefone…": { es: "Buscar por nombre, e-mail o teléfono…" },
+  // Fidelidade 22/12 (funil-contatos-b): Empresas, Pessoas, Duplicados e Funil arquivado.
+  "1 conversa": { es: "1 conversación" },
+  "1 lead": { es: "1 lead" },
+  "Capital social": { es: "Capital social" },
+  "Este funil está arquivado": { es: "Este embudo está archivado" },
+  "Funil arquivado · somente leitura": { es: "Embudo archivado · solo lectura" },
+  "Ir para Funis": { es: "Ir a Embudos" },
+  "Lead sem título": { es: "Lead sin título" },
+  "Nenhum lead neste funil.": { es: "Ningún lead en este embudo." },
+  "Não consegui carregar este funil": { es: "No pude cargar este embudo" },
+  "Origens possíveis da ficha: Manual, Site (landing page), Importado (CSV), Agenda do celular, Anúncio da Meta, Anúncio do Google, Site, Google Meu Negócio, Outro.": { es: "Orígenes posibles de la ficha: Manual, Sitio (landing page), Importado (CSV), Agenda del celular, Anuncio de Meta, Anuncio de Google, Sitio, Perfil de Google, Otro." },
+  "Verifique a conexão.": { es: "Verifica la conexión." },
+  "Você pode olhar os leads, mas não mover nem criar.": { es: "Puedes ver los leads, pero no moverlos ni crearlos." },
+  "para tirar do arquivo.": { es: "para sacarlo del archivo." },
+  "telefone": { es: "teléfono" },
+  "conta de WhatsApp": { es: "cuenta de WhatsApp" },
 };
 
 /**

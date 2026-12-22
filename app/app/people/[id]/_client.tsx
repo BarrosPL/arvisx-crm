@@ -1,12 +1,18 @@
 "use client";
 
-import { CaretLeft } from "@/lib/ui/icons";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { LinkIcon, PencilSimple, Plus, Trash } from "@/lib/ui/icons";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import {
+  ItemDaLista,
+  ListaDoKit,
+  MaisAcoesDoKit,
+  VoltarPara,
+} from "@/components/crm-b2b/kit-da-ficha";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { BuscarEEscolher, mensagemDeErro, type Opcao } from "@/components/crm-b2b/BuscarEEscolher";
 import { CamposDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
 import { EditarVinculo, type VinculoEmEdicao } from "@/components/crm-b2b/EditarVinculo";
@@ -15,7 +21,7 @@ import { JuntarEmailAoContato } from "@/components/crm-b2b/JuntarEmailAoContato"
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { ROLE_RANK } from "@/lib/auth/types";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { telefoneOuEmail } from "@/components/crm-b2b/telefone-ou-email";
 
 function opcaoDeEmpresa(linha: Record<string, unknown>): Opcao {
@@ -34,8 +40,8 @@ function opcaoDeContato(linha: Record<string, unknown>): Opcao {
     titulo:
       (linha.display_name as string) ||
       (linha.name as string) ||
-      (telefone ? phoneForDisplay(telefone) : email || "—"),
-    detalhe: [telefone ? phoneForDisplay(telefone) : null, email].filter(Boolean).join(" · ") || null,
+      (telefone ? telefoneLegivel(telefone) : email || "—"),
+    detalhe: [telefone ? telefoneLegivel(telefone) : null, email].filter(Boolean).join(" · ") || null,
   };
 }
 
@@ -163,18 +169,21 @@ export function PersonDetailClient({ id }: { id: string }) {
     .map((l) => (l.companies as { id: string } | null)?.id)
     .filter((x): x is string => Boolean(x));
 
+  const candidatosAoEmail = data.contacts
+    .filter((ct) => !ct.email && ct.phone_number)
+    .map((ct) => ({ id: ct.id as string, rotulo: telefoneLegivel(ct.phone_number as string) }));
+
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <Link
-          href="/app/people"
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Pessoas")}
-        </Link>
-      </div>
-      <CabecalhoDaTela titulo={data.person.full_name as string} />
+    // Fidelidade (`#/pessoas/p1`): "‹ Pessoas", "Pessoa · e-mail", Empresas
+    // (cada vínculo com o "⋯" e "Adicionar a uma empresa" embaixo) e Telefones e
+    // e-mails (Desvincular na linha; Vincular contato, Criar contato e Juntar ao
+    // contato embaixo).
+    <div className="flex flex-col gap-6">
+      <VoltarPara href="/app/people" rotulo={t("Pessoas")} />
+      <CabecalhoDaPagina
+        titulo={data.person.full_name as string}
+        sub={[t("Pessoa"), (data.person.email as string | null) || null].filter(Boolean).join(" · ")}
+      />
 
       {erroDaLista ? (
         <p className="text-sm text-destructive" role="alert">
@@ -183,147 +192,150 @@ export function PersonDetailClient({ id }: { id: string }) {
       ) : null}
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="space-y-2 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-medium">{t("Empresas")}</h2>
-            {podeLigarEmpresa ? (
-              <Button size="sm" variant="outline" onClick={() => setEmpresaAberto(true)}>
-                {t("Adicionar a uma empresa")}
-              </Button>
-            ) : null}
-          </div>
+        <CartaoDoKit titulo={t("Empresas")}>
           {data.companies.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("Sem vínculo empresarial.")}</p>
+            <p className="text-sm text-text-muted">{t("Sem vínculo empresarial.")}</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ListaDoKit>
               {data.companies.map((l) => {
                 const co = l.companies as {
                   id: string;
                   trade_name?: string;
                   legal_name?: string;
                 } | null;
-                return (
-                  <li
-                    key={l.id as string}
-                    className="flex items-start justify-between gap-2 border-b pb-2"
-                  >
-                    <div>
-                      {co ? (
-                        <Link href={`/app/companies/${co.id}`} className="font-medium hover:underline">
-                          {co.trade_name || co.legal_name || co.id}
-                        </Link>
-                      ) : (
-                        "—"
-                      )}
-                      <div className="flex flex-wrap items-center gap-2 text-muted-foreground">
-                        {(l.job_title as string) || ""}
-                        {l.is_decision_maker ? (
-                          <Badge variant="secondary">{t("Decisor")}</Badge>
-                        ) : null}
-                      </div>
-                    </div>
-                    <div className="flex gap-1">
-                      {podeLigarContato ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`${t("Editar vínculo")}: ${co?.trade_name || co?.legal_name || ""}`}
-                          onClick={() =>
+                const nome = co?.trade_name || co?.legal_name || "";
+                const itens = [
+                  ...(podeLigarContato
+                    ? [
+                        {
+                          rotulo: t("Editar vínculo"),
+                          icone: <PencilSimple className="size-4" aria-hidden />,
+                          aoEscolher: () =>
                             setEmEdicao({
                               id: l.id as string,
-                              nome: co?.trade_name || co?.legal_name || "",
+                              nome,
                               job_title: (l.job_title as string | null) ?? null,
                               is_decision_maker: Boolean(l.is_decision_maker),
-                            })
-                          }
-                        >
-                          {t("Editar")}
-                        </Button>
-                      ) : null}
-                      {podeDesligarEmpresa ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => void desligarEmpresa(l.id as string)}
-                        >
-                          {t("Remover")}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </li>
+                            }),
+                        },
+                      ]
+                    : []),
+                  ...(podeDesligarEmpresa
+                    ? [
+                        {
+                          rotulo: t("Remover"),
+                          icone: <Trash className="size-4" aria-hidden />,
+                          perigo: true,
+                          aoEscolher: () => void desligarEmpresa(l.id as string),
+                        },
+                      ]
+                    : []),
+                ];
+                return (
+                  <ItemDaLista
+                    key={l.id as string}
+                    icone="building"
+                    titulo={
+                      <>
+                        {co ? (
+                          <Link href={`/app/companies/${co.id}`} className="underline underline-offset-2">
+                            {nome || co.id}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                        {l.is_decision_maker ? (
+                          <Badge className="border-transparent bg-ouro-fundo text-ouro-texto">
+                            {t("Decisor")}
+                          </Badge>
+                        ) : null}
+                      </>
+                    }
+                    sub={(l.job_title as string) || undefined}
+                    direita={
+                      itens.length > 0 ? (
+                        <MaisAcoesDoKit rotulo={`${t("Ações de")} ${nome}`} itens={itens} />
+                      ) : null
+                    }
+                  />
                 );
               })}
-            </ul>
+            </ListaDoKit>
           )}
-        </Card>
+          {podeLigarEmpresa ? (
+            <Button size="sm" variant="outline" onClick={() => setEmpresaAberto(true)}>
+              <Plus className="size-5" aria-hidden />
+              {t("Adicionar a uma empresa")}
+            </Button>
+          ) : null}
+        </CartaoDoKit>
 
-        <Card className="space-y-2 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-medium">{t("Telefones e e-mails")}</h2>
-            {podeLigarContato ? (
+        <CartaoDoKit titulo={t("Telefones e e-mails")}>
+          {data.contacts.length === 0 && !emailDaFicha ? (
+            <p className="text-sm text-text-muted">{t("Nenhum contato vinculado.")}</p>
+          ) : (
+            <ListaDoKit>
+              {data.contacts.map((ct) => (
+                <ItemDaLista
+                  key={ct.id as string}
+                  titulo={
+                    <Link href={`/app/contacts/${ct.id}`} className="underline underline-offset-2">
+                      {ct.phone_number
+                        ? telefoneLegivel(ct.phone_number as string)
+                        : (ct.email as string) || "—"}
+                    </Link>
+                  }
+                  // Como o protótipo: o e-mail do contato embaixo do telefone; sem
+                  // e-mail, a origem ("da ficha da pessoa").
+                  sub={
+                    ct.phone_number && ct.email ? (ct.email as string) : t("da ficha da pessoa")
+                  }
+                  direita={
+                    podeLigarContato ? (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void desligarContato(ct.id as string)}
+                      >
+                        {t("Desvincular")}
+                      </Button>
+                    ) : null
+                  }
+                />
+              ))}
+              {/* O e-mail da ficha que ainda não é contato: sem link. */}
+              {emailDaFicha ? (
+                <ItemDaLista titulo={emailDaFicha} sub={t("da ficha da pessoa")} />
+              ) : null}
+            </ListaDoKit>
+          )}
+          {podeLigarContato ? (
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" onClick={() => setContatoAberto(true)}>
+                <LinkIcon className="size-5" aria-hidden />
                 {t("Vincular contato")}
               </Button>
-            ) : null}
-          </div>
-          {data.contacts.length === 0 && !emailDaFicha ? (
-            <p className="text-sm text-muted-foreground">{t("Nenhum contato vinculado.")}</p>
-          ) : (
-            <ul className="space-y-2 text-sm">
-              {emailDaFicha ? (
-                <li className="flex items-center justify-between gap-2 border-b pb-2">
-                  <div>
-                    <span className="font-mono">{emailDaFicha}</span>
-                    <div className="text-xs text-muted-foreground">{t("da ficha da pessoa")}</div>
-                  </div>
-                  {podeLigarContato ? (
-                    <JuntarEmailAoContato
-                      email={emailDaFicha}
-                      candidatos={data.contacts
-                        .filter((ct) => !ct.email && ct.phone_number)
-                        .map((ct) => ({
-                          id: ct.id as string,
-                          rotulo: phoneForDisplay(ct.phone_number as string),
-                        }))}
-                      onFeito={() => void load()}
-                      onErro={setErroDaLista}
-                      onCriarContato={() => setNovoContato({ telefone: "", email: emailDaFicha })}
-                    />
-                  ) : null}
-                </li>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => setNovoContato({ telefone: "", email: emailDaFicha ?? "" })}
+              >
+                <Plus className="size-5" aria-hidden />
+                {t("Criar contato")}
+              </Button>
+              {emailDaFicha && candidatosAoEmail.length > 0 ? (
+                <JuntarEmailAoContato
+                  variante="outline"
+                  email={emailDaFicha}
+                  candidatos={candidatosAoEmail}
+                  onFeito={() => void load()}
+                  onErro={setErroDaLista}
+                  onCriarContato={() => setNovoContato({ telefone: "", email: emailDaFicha })}
+                />
               ) : null}
-              {data.contacts.map((ct) => (
-                <li
-                  key={ct.id as string}
-                  className="flex items-center justify-between gap-2 border-b pb-2 last:border-0"
-                >
-                  <div>
-                    <Link href={`/app/contacts/${ct.id}`} className="font-mono hover:underline">
-                      {(ct.phone_number as string) || (ct.email as string) || "—"}
-                    </Link>
-                    {ct.phone_number && ct.email ? (
-                      <Link
-                        href={`/app/contacts/${ct.id}`}
-                        className="block text-xs text-muted-foreground hover:underline"
-                      >
-                        {ct.email as string}
-                      </Link>
-                    ) : null}
-                  </div>
-                  {podeLigarContato ? (
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      onClick={() => void desligarContato(ct.id as string)}
-                    >
-                      {t("Desvincular")}
-                    </Button>
-                  ) : null}
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
+            </div>
+          ) : null}
+        </CartaoDoKit>
       </div>
 
       <BuscarEEscolher

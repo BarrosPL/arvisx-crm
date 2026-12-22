@@ -1,4 +1,6 @@
 "use client";
+
+import Link from "next/link";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 
@@ -46,7 +48,6 @@ import { roleAtLeast } from "@/lib/auth/types";
 import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
 import { type ModoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { useActiveOrg, usePermission } from "@/hooks/auth/AuthProvider";
-import { MergeDialog } from "@/components/contacts/MergeDialog";
 import { EmptyContacts } from "@/components/empty";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 
@@ -96,7 +97,6 @@ export function ContactsListClient() {
   const [importOpen, setImportOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [importEtiquetasOpen, setImportEtiquetasOpen] = useState(false);
-  const [duplicadosOpen, setDuplicadosOpen] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchInput), 250);
@@ -278,7 +278,9 @@ export function ContactsListClient() {
             descobre olhando a lista, e a barra lateral não precisa crescer para
             um trabalho que se faz de vez em quando.
           */}
-          <Button variant="outline" data-testid="duplicados-abrir" onClick={() => setDuplicadosOpen(true)}>
+          {/* Fidelidade: o protótipo abre a PÁGINA `#/contatos/duplicados`. */}
+          <Button asChild variant="outline" data-testid="duplicados-abrir">
+            <Link href="/app/contacts/duplicados">
             <UsersThree size={16} weight="bold" aria-hidden />
             <span>{t("Duplicados")}</span>
             {/* `chip__count` do protótipo: os grupos que a varredura acha. */}
@@ -287,6 +289,7 @@ export function ContactsListClient() {
                 {nDuplicados}
               </span>
             )}
+            </Link>
           </Button>
           <Button variant="outline" onClick={() => setImportOpen(true)}>
             <UploadSimple size={16} weight="bold" aria-hidden />
@@ -606,7 +609,6 @@ export function ContactsListClient() {
       <ImportContactsDialog open={importOpen} onOpenChange={setImportOpen} />
       <SyncPhoneContactsDialog open={syncOpen} onOpenChange={setSyncOpen} />
       <ImportWhatsAppLabelsDialog open={importEtiquetasOpen} onOpenChange={setImportEtiquetasOpen} />
-      <MergeDialog open={duplicadosOpen} onOpenChange={setDuplicadosOpen} />
     </div>
   );
 }

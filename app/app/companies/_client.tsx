@@ -1,10 +1,12 @@
 "use client";
 
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { BuscaDoKit } from "@/components/ui/kit-do-prototipo";
+import { VazioDoKit, useDataCurta } from "@/components/crm-b2b/kit-da-ficha";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Buildings, CheckCircle, MagnifyingGlass, Plus } from "@/lib/ui/icons";
+import { CheckCircle, Plus } from "@/lib/ui/icons";
 import { FormPessoaComContato } from "@/components/crm-b2b/FormPessoaComContato";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -49,6 +51,7 @@ interface CompanyRow {
 
 export function CompaniesListClient() {
   const t = useT();
+  const dataCurta = useDataCurta();
   const router = useRouter();
   const [rows, setRows] = useState<CompanyRow[]>([]);
   const [loading, setLoading] = useState(true);
@@ -200,36 +203,33 @@ export function CompaniesListClient() {
     else void load();
   }
 
+  const novaEmpresa = (
+    <Button onClick={() => setCreateOpen(true)}>
+      <Plus className="size-4" />
+      {t("Nova empresa")}
+    </Button>
+  );
+
   return (
-    <div className="flex flex-col gap-4">
-      <CabecalhoDaTela
+    // Fidelidade (`#/empresas`): `.page` com 24px entre os blocos, cabeçalho,
+    // a busca do kit e a tabela em cartão; vazio = `APP.empty` com "Nova empresa".
+    <div className="flex flex-col gap-6">
+      <CabecalhoDaPagina
         titulo={t("Empresas")}
-        subtitulo={t("Cadastro B2B com CNPJ e enriquecimento via BrasilAPI.")}
-        acoes={
-          <Button onClick={() => setCreateOpen(true)}>
-            <Plus className="size-4" />
-            {t("Nova empresa")}
-          </Button>
-        }
+        sub={t("Cadastro B2B com CNPJ e enriquecimento via BrasilAPI.")}
+        acoes={novaEmpresa}
       />
 
-      {/* A busca do protótipo (`.toolbar`): sem moldura, fundo da superfície 2. */}
-      <div className="relative w-full sm:w-[360px]">
-        <MagnifyingGlass
-          size={16}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
-          placeholder={t("Buscar por nome ou CNPJ")}
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          autoComplete="new-password"
-        />
-      </div>
+      <BuscaDoKit rotulo={t("Buscar por nome ou CNPJ")} valor={searchInput} aoMudar={setSearchInput} />
 
+      {!loading && rows.length === 0 ? (
+        <VazioDoKit
+          titulo={search ? t("Nada encontrado.") : t("Nenhuma empresa ainda.")}
+          acao={
+            <Button onClick={() => setCreateOpen(true)}>{t("Nova empresa")}</Button>
+          }
+        />
+      ) : (
       <Card className="overflow-hidden">
         <Table>
           <TableHeader>
@@ -248,13 +248,6 @@ export function CompaniesListClient() {
                   {t("Carregando…")}
                 </TableCell>
               </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  <Buildings className="mx-auto mb-2 size-8 opacity-40" />
-                  {t("Nenhuma empresa ainda.")}
-                </TableCell>
-              </TableRow>
             ) : (
               rows.map((c) => (
                 <TableRow key={c.id}>
@@ -267,8 +260,8 @@ export function CompaniesListClient() {
                   <TableCell>
                     {[c.city, c.state].filter(Boolean).join("/") || "—"}
                   </TableCell>
-                  {/* Fidelidade: a situação na etiqueta do protótipo (Ativa em
-                      verde, as demais da Receita em vermelho) e a data curta. */}
+                  {/* A situação na etiqueta do protótipo (Ativa em verde, as
+                      demais da Receita em vermelho). */}
                   <TableCell>
                     {c.registration_status ? (
                       <Badge
@@ -289,10 +282,7 @@ export function CompaniesListClient() {
                     )}
                   </TableCell>
                   <TableCell title={new Date(c.updated_at).toLocaleString()}>
-                    {new Date(c.updated_at).toLocaleDateString(undefined, {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {dataCurta(c.updated_at)}
                   </TableCell>
                 </TableRow>
               ))
@@ -300,6 +290,7 @@ export function CompaniesListClient() {
           </TableBody>
         </Table>
       </Card>
+      )}
 
       <Dialog
         open={createOpen}
@@ -347,14 +338,6 @@ export function CompaniesListClient() {
           </DialogHeader>
           <div className="grid max-h-[60vh] gap-3 overflow-y-auto py-2 pr-1">
             <div className="grid gap-1.5">
-              <Label>{t("Razão social")}</Label>
-              <Input value={legalName} onChange={(e) => setLegalName(e.target.value)} />
-            </div>
-            <div className="grid gap-1.5">
-              <Label>{t("Nome fantasia")}</Label>
-              <Input value={tradeName} onChange={(e) => setTradeName(e.target.value)} />
-            </div>
-            <div className="grid gap-1.5">
               <Label>CNPJ</Label>
               <div className="flex gap-2">
                 <Input
@@ -372,6 +355,14 @@ export function CompaniesListClient() {
                   {consulting ? t("Consultando…") : t("Consultar CNPJ")}
                 </Button>
               </div>
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t("Razão social")}</Label>
+              <Input value={legalName} onChange={(e) => setLegalName(e.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label>{t("Nome fantasia")}</Label>
+              <Input value={tradeName} onChange={(e) => setTradeName(e.target.value)} />
             </div>
             <div className="grid gap-3 sm:grid-cols-2">
               <div className="grid gap-1.5">

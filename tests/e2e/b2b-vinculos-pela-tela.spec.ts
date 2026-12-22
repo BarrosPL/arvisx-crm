@@ -204,7 +204,8 @@ test("módulo ligado: liga contato e empresa pela ficha da pessoa e desfaz pela 
 
   // 2b. O e-mail que só existia na ficha da pessoa vai para o contato do
   //     telefone: vira clicável e o banco grava no contato.
-  await expect(page.getByText("da ficha da pessoa")).toBeVisible();
+  // Aparece no telefone sem e-mail (como o protótipo) e no e-mail da ficha.
+  await expect(page.getByText("da ficha da pessoa").first()).toBeVisible();
   await page.getByRole("button", { name: "Juntar ao contato" }).click();
   await expect(page.getByRole("link", { name: EMAIL_DA_FICHA })).toBeVisible({ timeout: ESPERA });
   await expect(page.getByText("da ficha da pessoa")).toHaveCount(0);
@@ -252,7 +253,9 @@ test("módulo ligado: liga contato e empresa pela ficha da pessoa e desfaz pela 
   // O nome aparece duas vezes: no cartão das pessoas e no grupo dos telefones.
   await expect(page.getByRole("link", { name: PESSOA }).first()).toBeVisible({ timeout: ESPERA });
   await page.screenshot({ path: `${EVIDENCIA}/6-empresa-com-pessoa.png`, fullPage: true });
-  await page.getByRole("button", { name: "Remover" }).click();
+  // Fidelidade (22/12/2026): "Remover" fica no "⋯" da linha da pessoa.
+  await page.getByRole("button", { name: `Ações de ${PESSOA}` }).click();
+  await page.getByRole("menuitem", { name: "Remover" }).click();
   await expect(page.getByText("Nenhuma pessoa vinculada.")).toBeVisible({ timeout: ESPERA });
 
   const depois = await db.from("company_people").select("id").eq("person_id", pessoaId);
@@ -289,7 +292,9 @@ test("cadastro manual: pessoa nova pela empresa, editar decisor e contato novo p
   pessoaNovaId = (criada.data as { id: string }).id;
 
   // 2. Esqueceu o decisor: "Editar" corrige sem remover e ligar de novo.
-  await page.getByRole("button", { name: `Editar vínculo: ${PESSOA_NOVA}` }).click();
+  // Fidelidade (22/12/2026): "Editar vínculo" fica no "⋯" da linha da pessoa.
+  await page.getByRole("button", { name: `Ações de ${PESSOA_NOVA}` }).click();
+  await page.getByRole("menuitem", { name: "Editar vínculo" }).click();
   const edicao = page.getByRole("dialog");
   await expect(edicao.getByLabel("Cargo")).toHaveValue("Gerente comercial");
   await edicao.getByRole("switch").click();
