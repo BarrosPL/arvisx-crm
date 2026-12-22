@@ -16363,5 +16363,20 @@
   "lead": "lead",
   "Abrir o Vix, seu assistente": "Open Vix, your assistant",
   "atrasado": "overdue",
-  "para outra etapa": "to another stage"
+  "para outra etapa": "to another stage",
+  "1 conversa": "1 conversation",
+  "1 lead": "1 lead",
+  "Capital social": "Share capital",
+  "Este funil está arquivado": "This pipeline is archived",
+  "Funil arquivado · somente leitura": "Archived pipeline · read-only",
+  "Ir para Funis": "Go to Pipelines",
+  "Lead sem título": "Untitled lead",
+  "Nenhum lead neste funil.": "No leads in this pipeline.",
+  "Não consegui carregar este funil": "Couldn't load this pipeline",
+  "Origens possíveis da ficha: Manual, Site (landing page), Importado (CSV), Agenda do celular, Anúncio da Meta, Anúncio do Google, Site, Google Meu Negócio, Outro.": "Possible record sources: Manual, Website (landing page), Imported (CSV), Phone contacts, Meta ad, Google ad, Website, Google Business Profile, Other.",
+  "Verifique a conexão.": "Check your connection.",
+  "Você pode olhar os leads, mas não mover nem criar.": "You can view the leads, but not move or create them.",
+  "para tirar do arquivo.": "to unarchive it.",
+  "telefone": "phone",
+  "conta de WhatsApp": "WhatsApp account"
 }

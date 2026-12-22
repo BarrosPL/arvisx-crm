@@ -33,7 +33,10 @@ export function JuntarEmailAoContato({
   onFeito,
   onCriarContato,
   onErro,
+  variante = "ghost",
 }: {
+  /** "outline" na fileira de botões da ficha da pessoa (protótipo `#/pessoas/p1`). */
+  variante?: "ghost" | "outline";
   email: string;
   candidatos: ContatoSemEmail[];
   onFeito: () => void;
@@ -64,7 +67,7 @@ export function JuntarEmailAoContato({
 
   if (candidatos.length === 0) {
     return (
-      <Button size="sm" variant="ghost" onClick={onCriarContato}>
+      <Button size="sm" variant={variante} onClick={onCriarContato}>
         {t("Criar contato")}
       </Button>
     );
@@ -74,7 +77,7 @@ export function JuntarEmailAoContato({
     <>
       <Button
         size="sm"
-        variant="ghost"
+        variant={variante}
         disabled={salvando}
         onClick={() =>
           candidatos.length === 1 ? void juntar(candidatos[0]!.id) : setEscolhendo(true)

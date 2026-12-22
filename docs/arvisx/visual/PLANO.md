@@ -2444,3 +2444,33 @@ Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 | Antes (protótipo) | Agora (app) | Por quê |
 | --- | --- | --- |
 | Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
+
+## Progresso da fidelidade — 22/12 (funil-contatos-b)
+
+Branch `fidelidade/funil-contatos-b` (a partir de `fidelidade/funil-contatos`, com a casca até `ca5430d15`). Telas: Empresas, Pessoas, Contatos duplicados e Funil arquivado. Fotos: run `51074654461` (e o run do último push). Peças novas do kit em `components/crm-b2b/kit-da-ficha.tsx` (`VoltarPara`, `ItemDaLista`, `ParesDoKit`, `MaisAcoesDoKit`, `VazioDoKit`, `useDataCurta`).
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| Empresas (`/app/companies` ↔ `#/empresas`) | IGUAL (foto claro e escuro 1440): cabeçalho, busca do kit, tabela (linha 49px como o protótipo), selo Ativa/Baixada, "hoje/ontem/dd/mm"; vazio = arte da órbita com "Nova empresa". Diálogo Nova empresa com CNPJ primeiro |
+| Ficha da empresa (`/app/companies/:id` ↔ `#/empresas/e1`) | IGUAL (claro e escuro): "‹ Empresas", Enriquecer CNPJ/Editar/Excluir, Dados cadastrais, Enriquecimento (Atividade, Abertura, Capital social do banco), Pessoas/decisores com ⋯, Telefones e e-mails |
+| Pessoas (`/app/people` ↔ `#/pessoas`) | IGUAL: mesma estrutura da lista de Empresas |
+| Ficha da pessoa (`/app/people/:id` ↔ `#/pessoas/p1`) | IGUAL (claro e escuro): Empresas com ⋯ e "Adicionar a uma empresa"; Telefones e e-mails com Desvincular, Vincular contato, Criar contato, Juntar ao contato |
+| Contatos duplicados (`/app/contacts/duplicados` ↔ `#/contatos/duplicados`) | Página nova (antes diálogo). Foto conferida: grupos por motivo com cartões de rádio, Juntar; "Parecidos — confira" com a comparação lado a lado. Ajustado depois da foto: telefone legível e colunas iguais |
+| Funil arquivado (`/app/pipelines/:id` arquivado ↔ `#/funil/arquivado`) | Página nova de leitura. Foto conferida: "‹ Funis", título, "Funil arquivado · somente leitura", aviso, tabela Lead/Etapa/Valor/Última atividade (linha de texto simples 46px). Ajustado depois da foto: botão Configurar |
+| Celular (390) | Aguarda protótipo mobile |
+
+#### Desvios da rodada de fidelidade (frente funil-contatos-b, 22/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Duplicados num diálogo sobre Contatos | Página própria `/app/contacts/duplicados`; o botão "Duplicados (N)" de Contatos é link. Função inteira mantida: escolher quem fica, Juntar com confirmação, "Não são a mesma empresa", teto da varredura, aviso da sugestão por nome desligada |
+| Parágrafo "não há como desfazer" no cartão do grupo | Só na confirmação do Juntar (que nomeia quem fica e quem é absorvido) — o cartão do protótipo não tem o parágrafo |
+| Comparação de fichas em lista | Tabela do protótipo (também no "Juntar com outra ficha" da ficha). O rádio "quem fica" vai no cabeçalho da coluna (o protótipo não tem escolha ali; a função existe no app) |
+| Funil arquivado abria o quadro em leitura | Abre a página de leitura do protótipo (mesma leitura do quadro; nada grava). Tirar do arquivo continua em Funis |
+| Editar vínculo / Remover como botões na linha | No "⋯" da linha (Empresa e Pessoa) |
+| Telefones da empresa agrupados por pessoa | Lista plana como o protótipo; ícone de telefone/e-mail em todos (o app não sabe qual número é WhatsApp) |
+| Estado do enriquecimento (consultando/falhou) em bloco separado | Linha dentro do cartão Enriquecimento; CEP no fim do Endereço |
+| "Juntar ao contato" ao lado do e-mail | Na fileira de botões do cartão Telefones e e-mails (só aparece quando há e-mail da ficha e contato para recebê-lo) |
+| Menu lateral "Funis" aceso no funil arquivado | Não acende (regra do menu é da casca) — pendente |
+
+Banco das fotos (`scripts/seed-fotos.ts`, commit `fidel(infra-fotos)`): empresas com situação, porte, CNAE, endereço, abertura e capital; pessoas com e-mail, decisor e contato; par de duplicados (mesmo celular sem o nono dígito) e par de nome parecido (liga `settings.crm.duplicados_por_nome`); funil "Funil antigo" arquivado com 2 leads. A passada 2 ganhou a linha `funil-arquivado`.

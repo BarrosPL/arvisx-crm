@@ -1,12 +1,21 @@
 "use client";
 
-import { CaretLeft } from "@/lib/ui/icons";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { PencilSimple, Plus, Trash } from "@/lib/ui/icons";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import {
+  ItemDaLista,
+  ListaDoKit,
+  MaisAcoesDoKit,
+  ParesDoKit,
+  VoltarPara,
+} from "@/components/crm-b2b/kit-da-ficha";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import {
   Dialog,
   DialogContent,
@@ -229,230 +238,274 @@ export function CompanyDetailClient({ id }: Props) {
   }
 
   const c = data.company;
+  const nomeDaEmpresa = (c.trade_name as string) || (c.legal_name as string) || t("Empresa");
+
+  // "Av. Cândido de Abreu, 470 — Centro Cívico, Curitiba/PR", como o protótipo.
+  const rua = [c.street, c.number].filter(Boolean).join(", ");
+  const cidade = [c.city, c.state].filter(Boolean).join("/");
+  const lugar = [c.district, cidade].filter(Boolean).join(", ");
+  const endereco = [rua, lugar].filter(Boolean).join(" — ");
+  const cep = c.zip_code ? `CEP ${c.zip_code as string}` : "";
+
+  const abertura = c.opened_at
+    ? new Date(`${c.opened_at as string}T12:00:00`).toLocaleDateString(undefined, {
+        month: "2-digit",
+        year: "numeric",
+      })
+    : "—";
+  const capital =
+    typeof c.share_capital === "number" || typeof c.share_capital === "string"
+      ? Number(c.share_capital).toLocaleString("pt-BR", {
+          style: "currency",
+          currency: "BRL",
+          maximumFractionDigits: 0,
+        })
+      : "—";
+  const situacao = c.registration_status as string | null;
+
+  // Telefones e e-mails: um item por telefone ou e-mail, com o dono embaixo.
+  const itensDeContato: Array<{
+    chave: string;
+    icone: "phone" | "mail";
+    texto: string;
+    href: string;
+    dono: string;
+  }> = [];
+  for (const p of data.people) {
+    const person = p.people as { id: string; full_name: string; email?: string } | null;
+    if (!person) continue;
+    const dela = data.contacts.filter((ct) => ct.person_id === person.id);
+    for (const ct of dela) {
+      if (ct.phone_number)
+        itensDeContato.push({
+          chave: `${ct.id as string}-tel`,
+          icone: "phone",
+          texto: telefoneLegivel(ct.phone_number as string),
+          href: `/app/contacts/${ct.id as string}`,
+          dono: person.full_name,
+        });
+      if (ct.email)
+        itensDeContato.push({
+          chave: `${ct.id as string}-mail`,
+          icone: "mail",
+          texto: ct.email as string,
+          href: `/app/contacts/${ct.id as string}`,
+          dono: person.full_name,
+        });
+    }
+    // O e-mail que está só na ficha da pessoa (ainda não é contato): leva à
+    // ficha dela, onde "Juntar ao contato" o passa para o telefone.
+    if (
+      person.email &&
+      !dela.some((ct) => String(ct.email ?? "").toLowerCase() === person.email!.toLowerCase())
+    )
+      itensDeContato.push({
+        chave: `${person.id}-ficha`,
+        icone: "mail",
+        texto: person.email,
+        href: `/app/people/${person.id}`,
+        dono: person.full_name,
+      });
+  }
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <Link
-          href="/app/companies"
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Empresas")}
-        </Link>
-      </div>
-      <CabecalhoDaTela
-        titulo={(c.trade_name as string) || (c.legal_name as string) || t("Empresa")}
-        subtitulo={<span className="font-mono">{(c.cnpj as string) || "—"}</span>}
+    // Fidelidade (`#/empresas/e1`): "‹ Empresas", cabeçalho com "Empresa ·
+    // razão social · CNPJ" e as três ações; Dados cadastrais e Enriquecimento
+    // lado a lado; Pessoas / decisores (cada vínculo com o "⋯") e Telefones e
+    // e-mails lado a lado.
+    <div className="flex flex-col gap-6">
+      <VoltarPara href="/app/companies" rotulo={t("Empresas")} />
+      <CabecalhoDaPagina
+        titulo={nomeDaEmpresa}
+        sub={[t("Empresa"), c.legal_name as string | null, c.cnpj as string | null]
+          .filter(Boolean)
+          .join(" · ")}
         acoes={
           <>
-          <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
-            {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
-          </Button>
-          {podeEditar ? (
-            <Button variant="outline" onClick={abrirEdicao}>
-              {t("Editar empresa")}
+            <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
+              <IconeDoMenu nome="sparkle" />
+              {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
             </Button>
-          ) : null}
-          {podeExcluir ? (
-            <Button
-              variant="destructive"
-              onClick={() => {
-                setDeleteError(null);
-                setDeleteOpen(true);
-              }}
-            >
-              {t("Excluir empresa")}
-            </Button>
-          ) : null}
+            {podeEditar ? (
+              <Button variant="outline" onClick={abrirEdicao}>
+                <PencilSimple className="size-5" aria-hidden />
+                {t("Editar empresa")}
+              </Button>
+            ) : null}
+            {podeExcluir ? (
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setDeleteError(null);
+                  setDeleteOpen(true);
+                }}
+              >
+                <Trash className="size-5" aria-hidden />
+                {t("Excluir empresa")}
+              </Button>
+            ) : null}
           </>
         }
       />
 
       <div className="grid gap-4 md:grid-cols-2">
-        <Card className="space-y-2 p-4">
-          <h2 className="font-medium">{t("Dados cadastrais")}</h2>
-          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
-            <dt className="text-muted-foreground">{t("Razão social")}</dt>
-            <dd>{(c.legal_name as string) || "—"}</dd>
-            <dt className="text-muted-foreground">{t("Situação")}</dt>
-            <dd>{(c.registration_status as string) || "—"}</dd>
-            <dt className="text-muted-foreground">{t("Porte")}</dt>
-            <dd>{(c.company_size as string) || "—"}</dd>
-            <dt className="text-muted-foreground">CNAE</dt>
-            <dd>
-              {[c.main_cnae_code, c.main_cnae_description].filter(Boolean).join(" — ") || "—"}
-            </dd>
-            <dt className="text-muted-foreground">{t("Endereço")}</dt>
-            <dd>
-              {[c.street, c.number, c.district, c.city, c.state, c.zip_code]
-                .filter(Boolean)
-                .join(", ") || "—"}
-            </dd>
-            <dt className="text-muted-foreground">{t("Enriquecimento")}</dt>
-            <dd>
-              {(c.enrichment_status as string) || "—"}
-              {c.enrichment_error ? ` — ${c.enrichment_error}` : ""}
-            </dd>
-          </dl>
-        </Card>
+        <CartaoDoKit titulo={t("Dados cadastrais")}>
+          <ParesDoKit
+            pares={[
+              [t("Razão social"), (c.legal_name as string) || "—"],
+              [
+                t("Situação"),
+                situacao ? (
+                  <Badge variant={situacao.toUpperCase() === "ATIVA" ? "success" : "error"}>
+                    {situacao.charAt(0).toUpperCase() + situacao.slice(1).toLowerCase()}
+                  </Badge>
+                ) : (
+                  "—"
+                ),
+              ],
+              [t("Porte"), (c.company_size as string) || "—"],
+              [t("Endereço"), [endereco, cep].filter(Boolean).join(" · ") || "—"],
+            ]}
+          />
+        </CartaoDoKit>
+        <CartaoDoKit titulo={t("Enriquecimento")}>
+          <ParesDoKit
+            pares={[
+              [
+                t("Atividade"),
+                <span key="cnae" title={(c.main_cnae_code as string) || undefined}>
+                  {(c.main_cnae_description as string) || (c.main_cnae_code as string) || "—"}
+                </span>,
+              ],
+              [t("Abertura"), abertura],
+              [t("Capital social"), capital],
+            ]}
+          />
+          {/* O estado da consulta à Receita, só quando ela não terminou bem. */}
+          {c.enrichment_status === "pending" || c.enrichment_status === "processing" ? (
+            <p className="text-[13px] text-text-subtle" role="status">
+              {t("Consultando…")}
+            </p>
+          ) : c.enrichment_status === "failed" ? (
+            <p className="text-[13px] text-error-fg" role="status">
+              {t("Consulta falhou")}
+              {c.enrichment_error ? `: ${c.enrichment_error as string}` : ""}
+            </p>
+          ) : null}
+        </CartaoDoKit>
+      </div>
 
-        <Card className="space-y-2 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="font-medium">{t("Pessoas / decisores")}</h2>
-            {/* Piso `agent` para ADICIONAR (migration 9370); remover o vínculo segue `manager`. */}
-            {podeEditarVinculo ? (
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" onClick={() => setContatoAberto(true)}>
-                  {t("Adicionar pessoa com contato")}
-                </Button>
-                <Button size="sm" variant="outline" onClick={() => setPessoaAberto(true)}>
-                  {t("Adicionar pessoa")}
-                </Button>
-              </div>
-            ) : null}
-          </div>
+      <div className="grid gap-4 md:grid-cols-2">
+        <CartaoDoKit titulo={t("Pessoas / decisores")}>
           {erroDasPessoas ? (
             <p className="text-sm text-destructive" role="alert">
               {erroDasPessoas}
             </p>
           ) : null}
           {data.people.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("Nenhuma pessoa vinculada.")}</p>
+            <p className="text-sm text-text-muted">{t("Nenhuma pessoa vinculada.")}</p>
           ) : (
-            <ul className="space-y-2 text-sm">
+            <ListaDoKit>
               {data.people.map((p) => {
                 const person = p.people as { id: string; full_name: string; email?: string } | null;
-                return (
-                  <li key={p.id as string} className="flex justify-between gap-2 border-b pb-2">
-                    {person ? (
-                      <div>
-                        <Link
-                          className="font-medium hover:underline"
-                          href={`/app/people/${person.id}`}
-                        >
-                          {person.full_name}
-                        </Link>
-                      </div>
-                    ) : (
-                      "—"
-                    )}
-                    <div className="flex flex-wrap items-center justify-end gap-2 text-muted-foreground">
-                      {(p.job_title as string) || ""}
-                      {p.is_decision_maker ? (
-                        <Badge variant="secondary">{t("Decisor")}</Badge>
-                      ) : null}
-                      {podeEditarVinculo ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          aria-label={`${t("Editar vínculo")}: ${person?.full_name ?? ""}`}
-                          onClick={() =>
+                const nome = person?.full_name ?? "";
+                const itens = [
+                  ...(podeEditarVinculo
+                    ? [
+                        {
+                          rotulo: t("Editar vínculo"),
+                          icone: <PencilSimple className="size-4" aria-hidden />,
+                          aoEscolher: () =>
                             setEmEdicao({
                               id: p.id as string,
-                              nome: person?.full_name ?? "",
+                              nome,
                               job_title: (p.job_title as string | null) ?? null,
                               is_decision_maker: Boolean(p.is_decision_maker),
-                            })
-                          }
-                        >
-                          {t("Editar")}
-                        </Button>
-                      ) : null}
-                      {podeExcluir ? (
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          onClick={() => void desligarPessoa(p.id as string)}
-                        >
-                          {t("Remover")}
-                        </Button>
-                      ) : null}
-                    </div>
-                  </li>
+                            }),
+                        },
+                      ]
+                    : []),
+                  ...(podeExcluir
+                    ? [
+                        {
+                          rotulo: t("Remover"),
+                          icone: <Trash className="size-4" aria-hidden />,
+                          perigo: true,
+                          aoEscolher: () => void desligarPessoa(p.id as string),
+                        },
+                      ]
+                    : []),
+                ];
+                return (
+                  <ItemDaLista
+                    key={p.id as string}
+                    icone="user"
+                    titulo={
+                      <>
+                        {person ? (
+                          <Link className="underline underline-offset-2" href={`/app/people/${person.id}`}>
+                            {person.full_name}
+                          </Link>
+                        ) : (
+                          "—"
+                        )}
+                        {p.is_decision_maker ? (
+                          <Badge className="border-transparent bg-ouro-fundo text-ouro-texto">
+                            {t("Decisor")}
+                          </Badge>
+                        ) : null}
+                      </>
+                    }
+                    sub={(p.job_title as string) || undefined}
+                    direita={
+                      itens.length > 0 ? (
+                        <MaisAcoesDoKit rotulo={`${t("Ações de")} ${nome}`} itens={itens} />
+                      ) : null
+                    }
+                  />
                 );
               })}
-            </ul>
+            </ListaDoKit>
           )}
-        </Card>
+          {/* Piso `agent` para ADICIONAR (migration 9370); remover o vínculo segue `manager`. */}
+          {podeEditarVinculo ? (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setPessoaAberto(true)}>
+                <Plus className="size-5" aria-hidden />
+                {t("Adicionar pessoa")}
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => setContatoAberto(true)}>
+                <Plus className="size-5" aria-hidden />
+                {t("Adicionar pessoa com contato")}
+              </Button>
+            </div>
+          ) : null}
+        </CartaoDoKit>
 
-        {/* Telefones e e-mails AGRUPADOS por pessoa: antes era uma lista solta,
-            e não dava para saber de quem era cada número (issue #3198). */}
-        <Card className="space-y-2 p-4 md:col-span-2">
-          <h2 className="font-medium">{t("Telefones e e-mails")}</h2>
-          {data.people.length === 0 ? (
-            <p className="text-sm text-muted-foreground">
+        {/* Telefones e e-mails das pessoas da empresa, cada um com o dono
+            embaixo (issue #3198: dava para não saber de quem era o número). */}
+        <CartaoDoKit titulo={t("Telefones e e-mails")}>
+          {itensDeContato.length === 0 ? (
+            <p className="text-sm text-text-muted">
               {t("Nenhum telefone ligado às pessoas desta empresa.")}
             </p>
           ) : (
-            <ul className="grid gap-3 text-sm sm:grid-cols-2">
-              {data.people.map((p) => {
-                const person = p.people as { id: string; full_name: string; email?: string } | null;
-                if (!person) return null;
-                const dela = data.contacts.filter((ct) => ct.person_id === person.id);
-                const emailDaFicha =
-                  person.email &&
-                  !dela.some(
-                    (ct) => String(ct.email ?? "").toLowerCase() === person.email!.toLowerCase(),
-                  )
-                    ? person.email
-                    : null;
-                return (
-                  <li
-                    key={p.id as string}
-                    className="space-y-1 rounded-md border px-3 py-2"
-                    aria-label={`${t("Telefones e e-mails")}: ${person.full_name}`}
-                  >
-                    <div className="flex flex-wrap items-baseline gap-2">
-                      <Link href={`/app/people/${person.id}`} className="font-medium hover:underline">
-                        {person.full_name}
-                      </Link>
-                      {p.job_title ? (
-                        <span className="text-xs text-muted-foreground">{p.job_title as string}</span>
-                      ) : null}
-                    </div>
-                    {dela.length === 0 && !emailDaFicha ? (
-                      <p className="text-muted-foreground">{t("Sem telefone nem e-mail.")}</p>
-                    ) : (
-                      <ul className="space-y-1">
-                        {dela.map((ct) => (
-                          <li key={ct.id as string}>
-                            <Link href={`/app/contacts/${ct.id}`} className="font-mono hover:underline">
-                              {(ct.phone_number as string) || (ct.email as string) || "—"}
-                            </Link>
-                            {ct.phone_number && ct.email ? (
-                              <Link
-                                href={`/app/contacts/${ct.id}`}
-                                className="ml-2 text-muted-foreground hover:underline"
-                              >
-                                {ct.email as string}
-                              </Link>
-                            ) : null}
-                          </li>
-                        ))}
-                        {emailDaFicha ? (
-                          // Ainda não é contato: leva à ficha da pessoa, onde
-                          // "Juntar ao contato" o passa para o telefone dela.
-                          <li>
-                            <Link
-                              href={`/app/people/${person.id}`}
-                              className="font-mono hover:underline"
-                            >
-                              {emailDaFicha}
-                            </Link>
-                            <span className="ml-2 text-xs text-muted-foreground">
-                              {t("da ficha da pessoa")}
-                            </span>
-                          </li>
-                        ) : null}
-                      </ul>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
+            <ListaDoKit>
+              {itensDeContato.map((it) => (
+                <ItemDaLista
+                  key={it.chave}
+                  icone={it.icone}
+                  titulo={
+                    <Link href={it.href} className="hover:underline">
+                      {it.texto}
+                    </Link>
+                  }
+                  sub={`${it.dono} · ${t("da ficha da pessoa")}`}
+                />
+              ))}
+            </ListaDoKit>
           )}
-        </Card>
+        </CartaoDoKit>
       </div>
 
       <BuscarEEscolher
