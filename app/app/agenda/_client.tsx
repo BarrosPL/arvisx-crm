@@ -1714,6 +1714,38 @@ export function AgendaClient({
               )}
             </section>
           )}
+          {/* "HORÁRIOS LIVRES DE" — o protótipo não tem barra acima da grade;
+              a escolha do tipo que pinta os blocos livres mora aqui na coluna,
+              logo abaixo de Pessoas (desvio registrado no PLANO.md). */}
+          {tiposIniciais.length > 1 && (
+            <section
+              data-testid="tipo-da-grade"
+              className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5"
+            >
+              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle">
+                {t("Horários livres de")}
+              </h2>
+              <div className="flex flex-wrap gap-1.5">
+                {tiposIniciais.map((opcao) => (
+                  <button
+                    key={opcao.id}
+                    type="button"
+                    data-testid={`tipo-da-grade-${opcao.id}`}
+                    aria-pressed={opcao.id === tipoSelecionado?.id}
+                    onClick={() => escolherTipo(opcao.id)}
+                    className={cn(
+                      "rounded-full border px-2.5 py-0.5 text-xs transition-colors duration-fast",
+                      opcao.id === tipoSelecionado?.id
+                        ? "border-transparent bg-accent text-accent-foreground"
+                        : "border-border text-text-muted hover:border-border-strong hover:text-text",
+                    )}
+                  >
+                    {opcao.nome}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
           <CartaoDaConexaoGoogle
             configurado={googleConfigurado}
             falta={faltaNoGoogle}
@@ -1810,6 +1842,7 @@ export function AgendaClient({
             // com a Ana isolada, os blocos "livres" são os da jornada dela.
             donoId={isolada}
             onEscolherTipo={escolherTipo}
+            escolhaDeTipoFora
             // SEGUNDA PORTA: o clique num bloco livre da grade. Sem `onMarcarEm`, a
             // `AgendaInterativa` não monta a interação, e a grade volta a ser o que
             // ela é para quem só lê — uma leitura, sem bloco clicável.
