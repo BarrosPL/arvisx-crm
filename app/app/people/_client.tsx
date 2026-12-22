@@ -1,9 +1,11 @@
 "use client";
 
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { BuscaDoKit } from "@/components/ui/kit-do-prototipo";
+import { VazioDoKit, useDataCurta } from "@/components/crm-b2b/kit-da-ficha";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { MagnifyingGlass, Plus, UserCircle } from "@/lib/ui/icons";
+import { Plus } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -127,6 +129,7 @@ interface PersonRow {
 
 export function PeopleListClient() {
   const t = useT();
+  const dataCurta = useDataCurta();
   const [rows, setRows] = useState<PersonRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
@@ -190,10 +193,12 @@ export function PeopleListClient() {
   }
 
   return (
-    <div className="flex flex-col gap-4">
-      <CabecalhoDaTela
+    // Fidelidade (`#/pessoas`): 24px entre os blocos, a busca do kit, a tabela
+    // Nome · E-mail · Atualizado; vazio = `APP.empty` com "Nova pessoa".
+    <div className="flex flex-col gap-6">
+      <CabecalhoDaPagina
         titulo={t("Pessoas")}
-        subtitulo={t("Decisores e contatos — telefones ficam em Contatos.")}
+        sub={t("Decisores e contatos — telefones ficam em Contatos.")}
         acoes={
           <Button onClick={() => setCreateOpen(true)}>
             <Plus className="size-4" />
@@ -202,23 +207,14 @@ export function PeopleListClient() {
         }
       />
 
-      {/* A busca do protótipo (`.toolbar`): sem moldura, fundo da superfície 2. */}
-      <div className="relative w-full sm:w-[360px]">
-        <MagnifyingGlass
-          size={16}
-          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted"
-          aria-hidden
-        />
-        <Input
-          type="search"
-          className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={t("Buscar por nome ou e-mail")}
-          autoComplete="new-password"
-        />
-      </div>
+      <BuscaDoKit rotulo={t("Buscar por nome ou e-mail")} valor={searchInput} aoMudar={setSearchInput} />
 
+      {!loading && rows.length === 0 ? (
+        <VazioDoKit
+          titulo={search ? t("Nada encontrado.") : t("Nenhuma pessoa ainda.")}
+          acao={<Button onClick={() => setCreateOpen(true)}>{t("Nova pessoa")}</Button>}
+        />
+      ) : (
       <Card className="overflow-hidden">
         <Table>
           <TableHeader>
@@ -233,13 +229,6 @@ export function PeopleListClient() {
               <TableRow>
                 <TableCell colSpan={3}>{t("Carregando…")}</TableCell>
               </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
-                  <UserCircle className="mx-auto mb-2 size-8 opacity-40" />
-                  {t("Nenhuma pessoa ainda.")}
-                </TableCell>
-              </TableRow>
             ) : (
               rows.map((p) => (
                 <TableRow key={p.id}>
@@ -252,10 +241,7 @@ export function PeopleListClient() {
                     {(p.emails ?? (p.email ? [p.email] : [])).join(" · ") || "—"}
                   </TableCell>
                   <TableCell title={new Date(p.updated_at).toLocaleString()}>
-                    {new Date(p.updated_at).toLocaleDateString(undefined, {
-                      day: "2-digit",
-                      month: "2-digit",
-                    })}
+                    {dataCurta(p.updated_at)}
                   </TableCell>
                 </TableRow>
               ))
@@ -263,6 +249,7 @@ export function PeopleListClient() {
           </TableBody>
         </Table>
       </Card>
+      )}
 
       <Dialog
         open={createOpen}

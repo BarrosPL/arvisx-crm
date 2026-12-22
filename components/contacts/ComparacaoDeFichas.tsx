@@ -16,7 +16,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { normalizarLink, TIPOS_DE_LINK } from "@/lib/leads/links-de-contato";
 import { ORIGEM_AGENDA_DO_CELULAR } from "@/lib/leads/origem-do-contato";
@@ -103,7 +103,7 @@ function linhasDaComparacao(
 ): Linha[] {
   const porFicha = (f: FichaParaComparar): Record<string, Item[]> => {
     const telefone = unicos([
-      f.phone_number ? phoneForDisplay(f.phone_number) : null,
+      f.phone_number ? telefoneLegivel(f.phone_number) : null,
       ...f.prospeccao.telefones,
     ]);
     const email = unicos([f.email, ...f.prospeccao.emails]);
@@ -217,68 +217,85 @@ export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Pr
   const fichas = q.data.data.contatos;
   if (fichas.length !== 2) return null;
   const [fa, fb] = fichas as [FichaParaComparar, FichaParaComparar];
-  const nomes: [string, string] = [rotuloDoContato(fa, t), rotuloDoContato(fb, t)];
   const linhas = linhasDaComparacao([fa, fb], t, localeDaData);
   const escolhivel = Boolean(onEscolherPrincipal);
   const grupoDoRadio = `principal-comparacao-${fa.id}-${fb.id}`;
+  // Sem escolha feita, a 1ª coluna é a que fica (como o protótipo).
+  const quemFica = principalId ?? fa.id;
 
+  // Fidelidade (`comparacao()` do protótipo, em Contatos duplicados e em
+  // "Juntar com outra ficha"): tabela com o rótulo na 1ª coluna, "Este fica" e
+  // "Será absorvido por quem fica" no cabeçalho, e "igual nas duas" na coluna
+  // de quem é absorvido quando o valor é o mesmo. A escolha de quem fica (rádio)
+  // mora no cabeçalho de cada coluna.
   return (
-    <div
-      className="grid grid-cols-1 gap-x-3 gap-y-1 sm:grid-cols-[8.5rem_minmax(0,1fr)_minmax(0,1fr)]"
-      data-testid="comparacao-de-fichas"
-    >
-      <div className="hidden sm:block" />
-      {[fa, fb].map((f, i) => {
-        const escolhida = principalId === f.id;
-        return (
-          <div key={f.id} className="min-w-0 border-b border-border pb-2">
-            {escolhivel ? (
-              <label className="flex cursor-pointer items-start gap-2">
-                <input
-                  type="radio"
-                  name={grupoDoRadio}
-                  className="mt-1"
-                  checked={escolhida}
-                  onChange={() => onEscolherPrincipal?.(f.id)}
-                  aria-label={t("Manter este cadastro")}
-                />
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{nomes[i]}</span>
-                  <span className="block text-xs font-medium text-primary">
-                    {escolhida ? t("Este fica") : ""}
-                  </span>
-                </span>
-              </label>
-            ) : (
-              <span className="block truncate font-medium">{nomes[i]}</span>
-            )}
-          </div>
-        );
-      })}
-
-      {linhas.map((linha) => {
-        const igual = ehIgual(linha.celulas[0], linha.celulas[1]);
-        return (
-          <div key={linha.rotulo} className="contents">
-            <div className="pt-2 text-xs text-muted-foreground">
-              {linha.rotulo}
-              {igual ? <span className="block normal-case">{t("igual nas duas")}</span> : null}
-            </div>
-            {linha.celulas.map((celula, i) => (
-              <div
-                key={i}
-                className={`min-w-0 rounded-md px-2 py-1.5 text-sm ${igual ? "bg-muted/60" : ""}`}
-              >
-                {/* Em tela estreita o valor perde a coluna: o nome da ficha volta na frente. */}
-                <span className="mb-0.5 block truncate text-xs text-muted-foreground sm:hidden">
-                  {nomes[i]}
-                </span>
-                <Valores itens={celula} />
-              </div>
-            ))}
-          </div>
-        );
-      })}
+    <div className="grid gap-4" data-testid="comparacao-de-fichas">
+      <div className="overflow-x-auto rounded-[10px] border border-border bg-surface">
+        <table className="w-full table-fixed border-collapse text-sm leading-[1.5]">
+          <thead>
+            <tr className="border-b border-border">
+              <th scope="col" className="px-4 py-2.5" />
+              {[fa, fb].map((f) => {
+                const fica = quemFica === f.id;
+                const rotulo = fica ? t("Este fica") : t("Será absorvido por quem fica");
+                return (
+                  <th
+                    key={f.id}
+                    scope="col"
+                    className="px-4 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-text-subtle"
+                  >
+                    {escolhivel ? (
+                      <label className="inline-flex cursor-pointer items-center gap-2">
+                        <input
+                          type="radio"
+                          name={grupoDoRadio}
+                          checked={fica}
+                          onChange={() => onEscolherPrincipal?.(f.id)}
+                          aria-label={t("Manter este cadastro")}
+                          className="accent-cta"
+                        />
+                        {rotulo}
+                      </label>
+                    ) : (
+                      rotulo
+                    )}
+                  </th>
+                );
+              })}
+            </tr>
+          </thead>
+          <tbody>
+            {linhas.map((linha) => {
+              const igual = ehIgual(linha.celulas[0], linha.celulas[1]);
+              return (
+                <tr key={linha.rotulo} className="border-b border-border last:border-0">
+                  <th
+                    scope="row"
+                    className="px-4 py-2.5 text-left text-xs font-semibold text-text-subtle"
+                  >
+                    {linha.rotulo}
+                  </th>
+                  <td className="min-w-0 px-4 py-3 align-middle">
+                    <Valores itens={linha.celulas[0]} />
+                  </td>
+                  <td className="min-w-0 px-4 py-3 align-middle">
+                    {igual ? (
+                      <span className="text-[13px] text-text-subtle">{t("igual nas duas")}</span>
+                    ) : (
+                      <Valores itens={linha.celulas[1]} />
+                    )}
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+      <p className="text-[13px] text-text-subtle">
+        {t(
+          "Origens possíveis da ficha: Manual, Site (landing page), Importado (CSV), Agenda do celular, Anúncio da Meta, Anúncio do Google, Site, Google Meu Negócio, Outro.",
+        )}
+      </p>
     </div>
   );
 }

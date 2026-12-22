@@ -28,7 +28,6 @@ vi.mock("@/components/channels/SeletorDeCanalParaConversa", () => ({
 vi.mock("@/components/contacts/EditContactDialog", () => ({ EditContactDialog: () => null }));
 vi.mock("@/components/contacts/NewContactDialog", () => ({ NewContactDialog: () => null }));
 vi.mock("@/components/contacts/ImportContactsDialog", () => ({ ImportContactsDialog: () => null }));
-vi.mock("@/components/contacts/MergeDialog", () => ({ MergeDialog: () => null }));
 vi.mock("@/hooks/contacts/useContactDuplicates", () => ({
   useContactDuplicates: () => ({ data: undefined }),
 }));

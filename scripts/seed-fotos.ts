@@ -1247,6 +1247,114 @@ async function main(): Promise<void> {
     }
   });
 
+  // ── funil-contatos-b (fidelidade 22/12/2026) ── o que as telas de Empresas,
+  // Pessoas, Contatos duplicados e Funil arquivado do protótipo mostram e o
+  // banco das fotos não tinha. Idempotente: cada parte confere antes de gravar.
+  await passo("empresas com cadastro e enriquecimento (funil-contatos-b)", async () => {
+    const dados: Array<[string, string, string, string, string, string, string, string]> = [
+      // [razão social, situação, rua, número, bairro, CEP, abertura, capital]
+      ["Aroeira Serviços Integrados Ltda", "ATIVA", "Rua Augusta", "1200", "Consolação", "01304-001", "2011-03-01", "800000"],
+      ["Jatobá Comércio de Equipamentos Ltda", "ATIVA", "Av. Afonso Pena", "3500", "Funcionários", "30130-009", "2015-08-12", "350000"],
+      ["Cedro Engenharia Ltda", "BAIXADA", "Rua XV de Novembro", "700", "Centro", "80020-310", "2008-05-20", "120000"],
+      ["Delta Distribuidora S.A.", "ATIVA", "Av. Boa Viagem", "2100", "Boa Viagem", "51020-000", "2004-11-02", "2500000"],
+    ];
+    for (const [razao, situacao, rua, numero, bairro, cep, abertura, capital] of dados) {
+      await q(
+        `update companies set registration_status = $3, company_size = 'Empresa de pequeno porte',
+                main_cnae_code = '4120-4/00', main_cnae_description = 'Construção de edifícios',
+                street = $4, number = $5, district = $6, zip_code = $7, opened_at = $8::date, share_capital = $9::numeric
+          where organization_id = $1 and legal_name = $2 and registration_status is null`,
+        [org, razao, situacao, rua, numero, bairro, cep, abertura, capital],
+      );
+    }
+  });
+
+  await passo("pessoas com e-mail, decisor e contato (funil-contatos-b)", async () => {
+    const pessoas: Array<[string, string, boolean, string | null]> = [
+      // [nome, e-mail, decisor, telefone do contato ligado]
+      ["Celina Rangel", "celina.rangel@aroeira.com.br", false, "+5511987650201"],
+      ["Ricardo Pimentel", "ricardo.pimentel@aroeira.com.br", true, "+5511987650202"],
+      ["Odete Barreto", "odete.barreto@jatoba.com.br", true, null],
+    ];
+    for (const [nome, email, decisor, telefone] of pessoas) {
+      const [p] = await q(`select id from people where organization_id = $1 and full_name = $2 limit 1`, [org, nome]);
+      if (!p) continue;
+      await q(`update people set email = $3 where organization_id = $1 and id = $2 and email is null`, [org, p.id, email]);
+      if (decisor) {
+        await q(`update company_people set is_decision_maker = true where organization_id = $1 and person_id = $2`, [org, p.id]);
+      }
+      if (!telefone) continue;
+      const ja = await q(`select id from contacts where organization_id = $1 and phone_number = $2`, [org, telefone]);
+      if (ja.length) continue;
+      await q(
+        `insert into contacts (organization_id, name, display_name, email, phone_number, person_id, source, created_by_user_id)
+         values ($1, $2, $2, $3, $4, $5, 'manual', $6)`,
+        [org, nome, nome === "Celina Rangel" ? email : null, telefone, p.id, dono],
+      );
+    }
+  });
+
+  await passo("contatos duplicados (funil-contatos-b)", async () => {
+    // Forte: o mesmo celular sem o nono dígito (grafia que o WhatsApp entrega).
+    // Parecido: nome com as mesmas palavras, telefones diferentes.
+    const novos: Array<[string, string]> = [
+      ["Iolanda S.", "+553187650103"],
+      ["Construtora Horizonte", "+5511987650301"],
+      ["Horizonte Construtora Ltda", "+5511987650302"],
+    ];
+    for (const [nome, telefone] of novos) {
+      const ja = await q(`select id from contacts where organization_id = $1 and phone_number = $2`, [org, telefone]);
+      if (ja.length) continue;
+      await q(
+        `insert into contacts (organization_id, name, display_name, phone_number, source, created_by_user_id)
+         values ($1, $2, $2, $3, 'manual', $4)`,
+        [org, nome, telefone, dono],
+      );
+    }
+    await q(
+      `update organizations set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{crm}',
+              coalesce(settings -> 'crm', '{}'::jsonb) || '{"duplicados_por_nome": true}'::jsonb) where id = $1`,
+      [org],
+    );
+  });
+
+  await passo("funil arquivado (funil-contatos-b)", async () => {
+    // Só pula quando o funil já tem os leads (um preparo que parou no meio refaz).
+    const ja = await q(
+      `select p.id from crm_pipelines p where p.organization_id = $1 and p.slug = 'fotos-arquivado'
+         and exists (select 1 from crm_leads l where l.pipeline_id = p.id)`,
+      [org],
+    );
+    if (ja.length) return;
+    await q(`delete from crm_pipelines where organization_id = $1 and slug = 'fotos-arquivado'`, [org]);
+    const [p] = await q(
+      `insert into crm_pipelines (organization_id, name, slug, is_default, position, is_archived)
+       values ($1, 'Funil antigo', 'fotos-arquivado', false, 90, true) returning id`,
+      [org],
+    );
+    const ids: string[] = [];
+    for (const [i, [nome, slug]] of ([["Contato", "contato"], ["Proposta", "proposta"]] as const).entries()) {
+      const [st] = await q(
+        `insert into crm_stages (organization_id, pipeline_id, name, slug, position, color) values ($1, $2, $3, $4, $5, '#4a5568') returning id`,
+        [org, p!.id, nome, slug, (i + 1) * 1000],
+      );
+      ids.push(st!.id);
+    }
+    const leads: Array<[string, number, "open" | "lost", number, number]> = [
+      ["Reforma da fachada", 1, "open", 18_000, 40],
+      ["Manutenção anual", 0, "lost", 6_500, 75],
+    ];
+    for (const [i, [titulo, etapa, status, reais, dias]] of leads.entries()) {
+      await q(
+        `insert into crm_leads (organization_id, pipeline_id, stage_id, title, status, lost_reason, closed_at, value_cents, currency,
+                                position_in_stage, created_at, last_activity_at, created_by_user_id)
+         values ($1, $2, $3, $4, $5, case when $5 = 'lost' then 'price' end,
+                 case when $5 = 'lost' then $8::timestamptz end, $6, 'BRL', $7, $8, $8, $9)`,
+        [org, p!.id, ids[etapa], titulo, status, reais * 100, 1000 + i * 10, iso(dias * DIA), dono],
+      );
+    }
+  });
+
   await passo("importações", async () => {
     const lotes: Array<[string, string, string, number, number, number]> = [
       ["clientes-2026.csv", "contacts", "completed", 120, 116, 4],

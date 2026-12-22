@@ -1,6 +1,13 @@
 "use client";
 /**
- * MergeDialog — juntar contatos duplicados, pela tela.
+ * ContatosDuplicados — juntar contatos duplicados, pela tela.
+ *
+ * Fidelidade (22/12/2026): era o diálogo `MergeDialog` aberto por cima de
+ * Contatos; o protótipo aprovado (`#/contatos/duplicados`) é uma PÁGINA com
+ * "‹ Contatos", um cartão por grupo ("Agrupados por: …", os cadastros em
+ * cartões de rádio, "Juntar") e o cartão "Parecidos — confira". A função é a
+ * mesma, inteira: escolher quem fica, juntar com confirmação nomeada, dispensar
+ * o parecido (gestor), o teto da varredura e a sugestão por nome desligada.
  *
  * Este arquivo era andaime morto: ele lia `merge_queue` (uma tabela que nunca
  * teve produtor), o botão de ação nascia `disabled` e o texto mandava o operador
@@ -43,17 +50,15 @@ import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import { useActiveOrg } from "@/hooks/auth/AuthProvider";
 import { roleAtLeast } from "@/lib/auth/types";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Aviso } from "@/components/ui/aviso";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import { VoltarPara } from "@/components/crm-b2b/kit-da-ficha";
+import { useCompararFichas } from "@/hooks/contacts/useCompararFichas";
 import { Skeleton } from "@/components/ui/skeleton";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import {
   useContactDuplicates,
@@ -70,17 +75,13 @@ import {
   avisarResultadoDaJuncao,
 } from "@/components/contacts/ConfirmarJuncao";
 
-interface Props {
-  open: boolean;
-  onOpenChange: (v: boolean) => void;
-}
-
+// "Agrupados por: telefone", como o protótipo.
 const ROTULO_DO_MOTIVO: Record<MotivoDeDuplicidade, string> = {
-  telefone: "mesmo telefone",
-  email: "mesmo e-mail",
+  telefone: "telefone",
+  email: "e-mail",
   telefone_em_conflito: "telefone que o WhatsApp deixou em conflito",
-  cpf: "mesmo CPF",
-  whatsapp: "mesma conta de WhatsApp",
+  cpf: "CPF",
+  whatsapp: "conta de WhatsApp",
   nome_parecido: "nome parecido",
 };
 
@@ -118,56 +119,67 @@ function GrupoDeDuplicados({
     }
   }
 
-  return (
-    <div className="rounded-lg border border-border bg-surface p-3">
-      <p className="mb-2 text-xs text-muted-foreground">
-        {t("Agrupados por")}: {grupo.motivos.map((m) => t(ROTULO_DO_MOTIVO[m])).join(", ")}
-      </p>
+  // "5 conversas, 1 lead": a comparação lida para o par (grupo de dois).
+  const par = grupo.contatos.length === 2
+    ? ([grupo.contatos[0]!.id, grupo.contatos[1]!.id] as [string, string])
+    : null;
+  const contagens = useCompararFichas(par).data?.data.contatos ?? [];
+  const contagemDe = (id: string): string | null => {
+    const f = contagens.find((x) => x.id === id);
+    if (!f) return null;
+    const partes = [f.conversas === 1 ? t("1 conversa") : `${f.conversas} ${t("conversas")}`];
+    if (f.negocios > 0) partes.push(f.negocios === 1 ? t("1 lead") : `${f.negocios} ${t("leads")}`);
+    return partes.join(", ");
+  };
 
-      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-        {grupo.contatos.map((c) => (
-          <label
-            key={c.id}
-            className={`flex cursor-pointer items-start gap-2 rounded-md border p-3 text-sm ${
-              c.id === principal ? "border-primary bg-primary/5" : "border-border bg-card"
-            }`}
-          >
-            <input
-              type="radio"
-              name={`principal-${grupo.chave}`}
-              className="mt-1"
-              checked={c.id === principal}
-              onChange={() => setPrincipal(c.id)}
-              aria-label={t("Manter este cadastro")}
-            />
-            <span className="min-w-0">
-              <span className="block truncate font-medium">{rotuloDoContato(c, t)}</span>
-              <span className="block truncate text-muted-foreground">{c.email ?? "—"}</span>
-              <span className="block truncate text-muted-foreground">
-                {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
+  return (
+    <CartaoDoKit
+      titulo={`${t("Agrupados por")}: ${grupo.motivos.map((m) => t(ROTULO_DO_MOTIVO[m])).join(", ")}`}
+    >
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {grupo.contatos.map((c) => {
+          const fica = c.id === principal;
+          const sub = [
+            c.phone_number ? telefoneLegivel(c.phone_number) : c.email,
+            contagemDe(c.id),
+          ]
+            .filter(Boolean)
+            .join(" · ");
+          return (
+            <label
+              key={c.id}
+              className={`flex cursor-pointer items-start gap-2.5 rounded-[10px] border p-3 leading-[1.5] ${
+                fica
+                  ? "border-cta bg-[color-mix(in_srgb,var(--color-cta)_6%,var(--color-surface))]"
+                  : "border-border"
+              }`}
+            >
+              <input
+                type="radio"
+                name={`principal-${grupo.chave}`}
+                className="mt-[3px] accent-cta"
+                checked={fica}
+                onChange={() => setPrincipal(c.id)}
+                aria-label={t("Manter este cadastro")}
+              />
+              <span className="min-w-0">
+                <b className="block truncate">{rotuloDoContato(c, t)}</b>
+                {sub ? <span className="block text-[13px] text-text-subtle">{sub}</span> : null}
+                {fica ? (
+                  <Badge variant="success">{t("Este fica")}</Badge>
+                ) : (
+                  <Badge className="border-transparent bg-surface-elevated text-text-muted">
+                    {t("Será absorvido por quem fica")}
+                  </Badge>
+                )}
               </span>
-              {c.id === principal ? (
-                <span className="mt-1 block text-xs font-medium text-primary">
-                  {t("Este fica")}
-                </span>
-              ) : (
-                <span className="mt-1 block text-xs text-muted-foreground">
-                  {t("Será absorvido por quem fica")}
-                </span>
-              )}
-            </span>
-          </label>
-        ))}
+            </label>
+          );
+        })}
       </div>
 
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "Conversas, mensagens, negócios e histórico passam para quem fica. O cadastro antigo não é apagado — vira registro de fusão. Não há como desfazer.",
-          )}
-        </p>
+      <div className="flex">
         <Button
-          size="sm"
           onClick={() => setConfirmando(true)}
           disabled={merge.isPending || secundarios.length === 0}
         >
@@ -183,7 +195,7 @@ function GrupoDeDuplicados({
         pendente={merge.isPending}
         onConfirmar={() => void juntar()}
       />
-    </div>
+    </CartaoDoKit>
   );
 }
 
@@ -244,10 +256,16 @@ function GrupoParecido({
   }
 
   return (
-    <div className="space-y-3 rounded-lg border border-border bg-surface p-3">
-      <p className="text-xs text-muted-foreground">
+    <div className="grid gap-4">
+      <div className="text-[13px]">
         {t("Agrupados por")}: {t(ROTULO_DO_MOTIVO.nome_parecido)}
-      </p>
+        {primeiro && segundo ? (
+          <>
+            {" · "}
+            <b>{rotuloDoContato(primeiro, t)}</b> {t("e")} <b>{rotuloDoContato(segundo, t)}</b>
+          </>
+        ) : null}
+      </div>
 
       <ComparacaoDeFichas
         ids={[idA, idB]}
@@ -256,21 +274,16 @@ function GrupoParecido({
       />
 
       {podeJuntar ? (
-        <div className="flex flex-wrap items-center justify-end gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Button onClick={() => setConfirmando(true)} disabled={merge.isPending || !secundario}>
+            {merge.isPending ? t("Juntando…") : t("Juntar")}
+          </Button>
           <Button
-            size="sm"
             variant="ghost"
             onClick={() => void naoSaoAMesma()}
             disabled={dispensar.isPending}
           >
             {t("Não são a mesma empresa")}
-          </Button>
-          <Button
-            size="sm"
-            onClick={() => setConfirmando(true)}
-            disabled={merge.isPending || !secundario}
-          >
-            {merge.isPending ? t("Juntando…") : t("Juntar")}
           </Button>
           <ConfirmarJuncao
             aberto={confirmando}
@@ -286,9 +299,9 @@ function GrupoParecido({
   );
 }
 
-export function MergeDialog({ open, onOpenChange }: Props) {
+export function ContatosDuplicados() {
   const t = useT();
-  const q = useContactDuplicates(open);
+  const q = useContactDuplicates(true);
   // Juntar e "não são a mesma empresa" são de gestor (o piso de POST /contacts/merge).
   const podeJuntar = roleAtLeast(useActiveOrg()?.role, "manager");
   const grupos = q.data?.data ?? [];
@@ -296,92 +309,76 @@ export function MergeDialog({ open, onOpenChange }: Props) {
   const parecidos = grupos.filter((g) => g.motivos.includes("nome_parecido"));
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[85vh] max-w-3xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("Contatos duplicados")}</DialogTitle>
-          <DialogDescription>
-            {t(
-              "A mesma pessoa cadastrada duas vezes. Escolha qual cadastro fica; o outro é absorvido sem perder histórico.",
-            )}
-          </DialogDescription>
-        </DialogHeader>
-
-        {q.isLoading ? (
-          <Skeleton className="h-40 w-full" />
-        ) : fortes.length === 0 && parecidos.length === 0 ? (
-          <p className="py-6 text-center text-sm text-muted-foreground">
-            {t("Nenhum contato duplicado encontrado.")}
-          </p>
-        ) : (
-          <div className="space-y-3">
-            {fortes.map((grupo) => (
-              <GrupoDeDuplicados
-                key={grupo.chave}
-                grupo={grupo}
-                onFundido={() => void q.refetch()}
-              />
-            ))}
-
-            {parecidos.length > 0 ? (
-              <section
-                data-testid="parecidos-confira"
-                className="space-y-3 border-t border-border pt-4"
-              >
-                <div>
-                  <h3 className="text-sm font-semibold">{t("Parecidos — confira")}</h3>
-                  <p className="text-xs text-muted-foreground">
-                    {t(
-                      "Fichas com nome parecido. Confira os dados lado a lado antes de juntar: pode ser só uma empresa com nome semelhante.",
-                    )}
-                  </p>
-                </div>
-                {parecidos.map((grupo) => (
-                  <GrupoParecido
-                    key={grupo.chave}
-                    grupo={grupo}
-                    onFundido={() => void q.refetch()}
-                    podeJuntar={podeJuntar}
-                  />
-                ))}
-              </section>
-            ) : null}
-          </div>
+    <div className="flex flex-col gap-6" data-testid="contatos-duplicados">
+      <VoltarPara href="/app/contacts" rotulo={t("Contatos")} />
+      <CabecalhoDaPagina
+        titulo={t("Contatos duplicados")}
+        sub={t(
+          "A mesma pessoa cadastrada duas vezes. Escolha qual cadastro fica; o outro é absorvido sem perder histórico.",
         )}
+      />
 
-        {/*
-          O teto da varredura tem VOZ. Sem esta linha, uma base grande mostraria
-          os grupos da primeira leva e o silêncio leria como "acabou" — a mesma
-          classe de falha de um instrumento que devolve zero quando está cego.
-        */}
-        {q.data?.meta?.varreu_tudo === false ? (
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Mostrando os duplicados entre os contatos mais antigos. Junte estes e reabra para ver os próximos.",
-            )}
-          </p>
-        ) : null}
+      {q.isLoading ? (
+        <Skeleton className="h-40 w-full" />
+      ) : fortes.length === 0 && parecidos.length === 0 ? (
+        <Aviso>{t("Nenhum contato duplicado encontrado.")}</Aviso>
+      ) : (
+        <>
+          {fortes.map((grupo) => (
+            <GrupoDeDuplicados
+              key={grupo.chave}
+              grupo={grupo}
+              onFundido={() => void q.refetch()}
+            />
+          ))}
 
-        {/*
-          A OPÇÃO DESLIGADA TAMBÉM TEM VOZ (#4138). A seção "Parecidos — confira"
-          simplesmente não vem quando a empresa não ligou a sugestão por nome — e
-          quem já a viu antes procuraria o motivo. Quem lê "desligada" sabe onde
-          ligar; quem lê nada conclui que a base está limpa.
-        */}
-        {q.data?.meta?.sugestao_por_nome === false ? (
-          <p className="text-xs text-muted-foreground" data-testid="sugestao-por-nome-desligada">
-            {t(
-              "A sugestão por nome está desligada. Para ver a seção \"Parecidos — confira\", ligue a opção em Configurações › Atendimento.",
-            )}
-          </p>
-        ) : null}
+          {parecidos.length > 0 ? (
+            <CartaoDoKit
+              titulo={t("Parecidos — confira")}
+              subtitulo={t(
+                "Fichas com nome parecido. Confira os dados lado a lado antes de juntar: pode ser só uma empresa com nome semelhante.",
+              )}
+              data-testid="parecidos-confira"
+            >
+              {parecidos.map((grupo) => (
+                <GrupoParecido
+                  key={grupo.chave}
+                  grupo={grupo}
+                  onFundido={() => void q.refetch()}
+                  podeJuntar={podeJuntar}
+                />
+              ))}
+            </CartaoDoKit>
+          ) : null}
+        </>
+      )}
 
-        <DialogFooter>
-          <Button variant="ghost" onClick={() => onOpenChange(false)}>
-            {t("Fechar")}
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+      {/*
+        O teto da varredura tem VOZ. Sem esta linha, uma base grande mostraria
+        os grupos da primeira leva e o silêncio leria como "acabou" — a mesma
+        classe de falha de um instrumento que devolve zero quando está cego.
+      */}
+      {q.data?.meta?.varreu_tudo === false ? (
+        <p className="text-[13px] text-text-subtle">
+          {t(
+            "Mostrando os duplicados entre os contatos mais antigos. Junte estes e reabra para ver os próximos.",
+          )}
+        </p>
+      ) : null}
+
+      {/*
+        A OPÇÃO DESLIGADA TAMBÉM TEM VOZ (#4138). A seção "Parecidos — confira"
+        simplesmente não vem quando a empresa não ligou a sugestão por nome — e
+        quem já a viu antes procuraria o motivo. Quem lê "desligada" sabe onde
+        ligar; quem lê nada conclui que a base está limpa.
+      */}
+      {q.data?.meta?.sugestao_por_nome === false ? (
+        <p className="text-[13px] text-text-subtle" data-testid="sugestao-por-nome-desligada">
+          {t(
+            "A sugestão por nome está desligada. Para ver a seção \"Parecidos — confira\", ligue a opção em Configurações › Atendimento.",
+          )}
+        </p>
+      ) : null}
+    </div>
   );
 }

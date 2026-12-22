@@ -54,7 +54,6 @@ vi.mock("@/hooks/contacts/useContactList", () => ({
 }));
 vi.mock("@/components/contacts/NewContactDialog", () => ({ NewContactDialog: () => null }));
 vi.mock("@/components/contacts/ImportContactsDialog", () => ({ ImportContactsDialog: () => null }));
-vi.mock("@/components/contacts/MergeDialog", () => ({ MergeDialog: () => null }));
 vi.mock("@/hooks/pipelines/usePipelines", () => ({
   useCriarFunil: () => ({ isPending: false, mutate: vi.fn() }),
   useEditarFunil: () => ({ isPending: false, mutate: vi.fn() }),

@@ -14,6 +14,12 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Pipeline, Stage } from "@/lib/kanban/types";
+// Import ESTÁTICO (o vitest sobe os `vi.mock` abaixo para antes dele): a carga fria do módulo
+// da página — centenas de arquivos — acontece na coleta do arquivo, uma vez.
+// Com o `import()` dentro de cada `it`, o 1º caso pagava essa carga dentro do
+// próprio prazo de 15 s e estourava em máquina ocupada (o 2º, que esperava a
+// mesma promessa, caía junto). O que cada caso mede continua igual.
+import { PipelinePageClient } from "@/app/app/pipelines/[id]/_client";
 
 /** O que o dublê do quadro registrou — é assim que se mede a prop, não a cor. */
 const visto = vi.hoisted(() => ({
@@ -94,18 +100,16 @@ const ETAPAS = [
   { id: "e-1", name: "Prospecção", position: 0, is_won: false, is_lost: false },
 ] as unknown as Stage[];
 
-function montarPagina() {
-  return import("@/app/app/pipelines/[id]/_client").then(({ PipelinePageClient }) =>
-    render(
-      <PipelinePageClient
-        pipelineId="p-1"
-        initialName="Comercial 2025"
-        role="admin"
-        funis={[]}
-        funilInicial={FUNIL_LEVE}
-        etapasIniciais={ETAPAS}
-      />,
-    ),
+async function montarPagina() {
+  return render(
+    <PipelinePageClient
+      pipelineId="p-1"
+      initialName="Comercial 2025"
+      role="admin"
+      funis={[]}
+      funilInicial={FUNIL_LEVE}
+      etapasIniciais={ETAPAS}
+    />,
   );
 }
 
