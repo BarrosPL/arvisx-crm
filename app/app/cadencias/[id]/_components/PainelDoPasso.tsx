@@ -51,7 +51,7 @@ export function PainelDoPasso(props: Props) {
 
   return (
     <aside
-      className="flex w-full max-w-[440px] shrink-0 flex-col border-l border-border bg-surface"
+      className="sticky top-4 flex max-h-[calc(100dvh-6rem)] w-full max-w-[440px] shrink-0 flex-col overflow-hidden rounded-md border border-border bg-surface"
       data-testid="painel-do-passo"
     >
       <header className={cn("flex items-center gap-2 border-b px-4 py-3", v.cabecalho)}>

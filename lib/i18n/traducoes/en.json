@@ -16346,5 +16346,14 @@
   "Usar agente existente": "Use existing agent",
   "Etiquetas, base legal e arquivo": "Tags, legal basis and file",
   "Avaliações": "Reviews",
-  "sem WhatsApp": "no WhatsApp"
+  "sem WhatsApp": "no WhatsApp",
+  "Ver todas as parcelas": "See all installments",
+  "Ver só a próxima parcela": "See only the next installment",
+  "Seções da cadência": "Cadence sections",
+  "Adicionar passo antes": "Add step before",
+  "Adicionar passo depois": "Add step after",
+  "Assunto:": "Subject:",
+  "pelo menos": "at least",
+  "Somente leads desta empresa com e-mail disponível.": "Only leads from this company with an available email.",
+  "Cadência": "Cadence"
 }

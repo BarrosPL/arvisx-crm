@@ -26,11 +26,11 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
-import { MOEDA_PADRAO, formatCents, parseReaisToCents } from "@/lib/money";
+import { MOEDA_PADRAO, parseReaisToCents } from "@/lib/money";
 import { randomId } from "@/lib/random-id";
 import { Plus } from "@/lib/ui/icons";
 
-import { CLASSE_DO_CONTROLE } from "./_controle";
+import { CLASSE_DO_CONTROLE, valorSemCentavosZerados } from "./_controle";
 
 type Parcela = {
   id: string;
@@ -59,6 +59,9 @@ export function Parcelas({
   const tagDoIdioma = useTagDeIdioma();
   const qc = useQueryClient();
   const [adicionando, setAdicionando] = useState(false);
+  // Protótipo `#/honorarios`: o cartão mostra só a próxima parcela a pagar. As
+  // demais (pagas e futuras) mudaram de lugar para "Ver todas as parcelas".
+  const [todas, setTodas] = useState(false);
   const [pagando, setPagando] = useState<Parcela | null>(null);
 
   const parcelas = useQuery({
@@ -124,6 +127,9 @@ export function Parcelas({
   });
 
   const lista = parcelas.data ?? [];
+  const proxima = lista.find((p) => p.status !== "pago") ?? null;
+  // Tudo pago: não há "próxima", e o cartão mostra a lista inteira.
+  const visiveis = todas || !proxima ? lista : [proxima];
   const total = lista.length;
   const proximoNumero = lista.reduce((max, p) => Math.max(max, p.numero), 0) + 1;
   const diaMes = (iso: string) =>
@@ -149,12 +155,12 @@ export function Parcelas({
               </TableRow>
             </TableHeader>
             <TableBody>
-              {lista.map((p) => (
+              {visiveis.map((p) => (
                 <TableRow key={p.id} data-testid={`parcela-${p.id}`}>
                   <TableCell className="tabular-nums">
                     {p.numero}/{Math.max(total, p.numero)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatCents(p.valor_cents, p.currency)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{valorSemCentavosZerados(p.valor_cents, p.currency)}</TableCell>
                   <TableCell className="tabular-nums">{diaMes(p.vencimento)}</TableCell>
                   <TableCell>
                     {p.status === "pago" ? (
@@ -180,6 +186,17 @@ export function Parcelas({
           </Table>
         </div>
       )}
+
+      {proxima && lista.length > 1 ? (
+        <button
+          type="button"
+          onClick={() => setTodas((v) => !v)}
+          className="self-start text-[13px] font-semibold text-text underline underline-offset-2"
+          data-testid="ver-todas-as-parcelas"
+        >
+          {todas ? t("Ver só a próxima parcela") : `${t("Ver todas as parcelas")} (${lista.length})`}
+        </button>
+      ) : null}
 
       {podeGerenciar ? (
         <Button
