@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { skipWhatsapp, markWhatsappConfigured } from "@/app/actions/onboarding/skipWhatsapp";
 import { CanalOficialClient } from "@/components/connections/CanalOficialClient";
 import { CanalParceiroClient } from "@/components/connections/CanalParceiroClient";
+import { BotaoVoltar } from "../_components/Voltar";
 
 interface Props {
   wahaConfigured: boolean;
@@ -134,7 +135,7 @@ function Escolha({
     <label
       data-testid={`forma-${valor}`}
       data-marcada={marcada ? "sim" : "nao"}
-      className={`flex cursor-pointer items-start gap-3 rounded-md border p-3 transition-colors ${
+      className={`flex cursor-pointer items-start gap-3 rounded-md border p-3.5 transition-colors ${
         marcada ? "border-cta bg-cta-leve" : "border-border hover:bg-muted/40"
       }`}
     >
@@ -148,8 +149,8 @@ function Escolha({
         aria-label={titulo}
       />
       <span className="space-y-1">
-        <span className="block text-[13px] font-medium">{titulo}</span>
-        <span className="block text-xs text-muted-foreground">{corpo}</span>
+        <span className="block text-sm font-semibold">{titulo}</span>
+        <span className="block text-[13px] text-muted-foreground">{corpo}</span>
       </span>
     </label>
   );
@@ -159,14 +160,9 @@ function Escolha({
 function VoltarParaEscolha({ onVoltar }: { onVoltar: () => void }) {
   const t = useT();
   return (
-    <button
-      type="button"
-      data-testid="voltar-para-escolha"
-      onClick={onVoltar}
-      className="text-xs text-muted-foreground underline underline-offset-4 hover:text-foreground"
-    >
-      ← {t("Escolher outra forma")}
-    </button>
+    <Button type="button" variant="ghost" size="sm" data-testid="voltar-para-escolha" onClick={onVoltar}>
+      {t("Escolher outra forma")}
+    </Button>
   );
 }
 
@@ -182,10 +178,12 @@ function Saidas({ status, sessionName }: { status: Status; sessionName: string }
   const t = useT();
   const [pending, startTransition] = useTransition();
   return (
-    <div className="flex flex-wrap gap-2 pt-2">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <BotaoVoltar atual="connect-whatsapp" />
+      <span className="flex flex-wrap gap-2">
       <Button
         type="button"
-        variant="outline"
+        variant="secondary"
         disabled={pending}
         onClick={() =>
           startTransition(async () => {
@@ -219,6 +217,7 @@ function Saidas({ status, sessionName }: { status: Status; sessionName: string }
       >
         {t("Conectei em outro lugar")}
       </Button>
+      </span>
     </div>
   );
 }
@@ -356,38 +355,48 @@ export function ConnectWhatsappClient({
 
   // A PERGUNTA. Enquanto ninguém respondeu, nada é criado e nada é pedido —
   // é o único estado em que esta tela não tem efeito colateral nenhum.
+  // Protótipo: a pergunta fica sempre em cima (com a forma marcada) e, abaixo,
+  // o cartão do caminho escolhido; as saídas ficam fora dos cartões.
+  const pergunta = (
+    <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+      <fieldset className="space-y-3">
+        <legend className="font-display text-base leading-tight font-semibold">{t("Como você já usa esse número?")}</legend>
+        <p className="text-[13px] text-muted-foreground">
+          {t(
+            "Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar do outro, é o primeiro.",
+          )}
+        </p>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Escolha
+            valor="qr"
+            atual={forma}
+            titulo={t("Uso o WhatsApp no celular")}
+            corpo={t(
+              "Conecte com QR Code ou digite um código de pareamento no WhatsApp do celular.",
+            )}
+            onEscolher={setForma}
+          />
+          <Escolha
+            valor="oficial"
+            atual={forma}
+            titulo={t("Tenho conta oficial na Meta")}
+            corpo={t("Você cadastrou o número na Meta e tem as credenciais em mãos. Não usa o celular para conectar.")}
+            onEscolher={setForma}
+          />
+          {/* A terceira forma (um provedor parceiro) saiu da escolha em 12/11/2026,
+              por decisão do dono. O ramo `forma === "parceiro"` abaixo continua,
+              sem nenhum botão que leve a ele. */}
+        </div>
+      </fieldset>
+    </section>
+  );
+
+  // A PERGUNTA. Enquanto ninguém respondeu, nada é criado e nada é pedido —
+  // é o único estado em que esta tela não tem efeito colateral nenhum.
   if (forma === null) {
     return (
-      <div className="space-y-4 rounded-lg border bg-background p-6">
-        <fieldset className="space-y-3">
-          <legend className="text-[13px] font-medium">{t("Como você já usa esse número?")}</legend>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Existe mais de um jeito de ter WhatsApp para empresa, e cada um conecta de um jeito. Se você nunca ouviu falar do outro, é o primeiro.",
-            )}
-          </p>
-          <div className="grid gap-2">
-            <Escolha
-              valor="qr"
-              atual={forma}
-              titulo={t("Uso o WhatsApp no celular")}
-              corpo={t(
-                "Conecte com QR Code ou digite um código de pareamento no WhatsApp do celular.",
-              )}
-              onEscolher={setForma}
-            />
-            <Escolha
-              valor="oficial"
-              atual={forma}
-              titulo={t("Tenho conta oficial na Meta")}
-              corpo={t("Você cadastrou o número na Meta e tem as credenciais em mãos. Não usa o celular para conectar.")}
-              onEscolher={setForma}
-            />
-            {/* A terceira forma (um provedor parceiro) saiu da escolha em 12/11/2026,
-                por decisão do dono. O ramo `forma === "parceiro"` abaixo continua,
-                sem nenhum botão que leve a ele. */}
-          </div>
-        </fieldset>
+      <div className="grid gap-4 [&>*]:min-w-0">
+        {pergunta}
         <Saidas status={status} sessionName={info.session ?? ""} />
       </div>
     );
@@ -395,8 +404,12 @@ export function ConnectWhatsappClient({
 
   if (forma === "oficial" || forma === "parceiro") {
     return (
-      <div className="space-y-4 rounded-lg border bg-background p-6">
-        <VoltarParaEscolha onVoltar={() => setForma(null)} />
+      <div className="grid gap-4 [&>*]:min-w-0">
+      {pergunta}
+      <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
+        <div className="flex justify-end">
+          <VoltarParaEscolha onVoltar={() => setForma(null)} />
+        </div>
 
         {forma === "oficial" && !oficialPodeReceber && (
           <div className="rounded-md border border-warning/30 bg-warning-bg p-4 text-[13px] text-warning-fg">
@@ -415,15 +428,21 @@ export function ConnectWhatsappClient({
             aqui criaria uma segunda cópia de um formulário que valida credencial
             contra o outro lado ANTES de gravar — e duas cópias divergem. */}
         {forma === "oficial" ? <CanalOficialClient /> : <CanalParceiroClient />}
-
-        <Saidas status={status} sessionName={info.session ?? ""} />
+      </section>
+      <Saidas status={status} sessionName={info.session ?? ""} />
       </div>
     );
   }
 
   return (
-    <div className="space-y-4 rounded-lg border bg-background p-6">
-      <VoltarParaEscolha onVoltar={() => setForma(null)} />
+    <div className="grid gap-4 [&>*]:min-w-0">
+    {pergunta}
+    <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
+      {!wahaConfigured && (
+        <div className="flex justify-end">
+          <VoltarParaEscolha onVoltar={() => setForma(null)} />
+        </div>
+      )}
       {!wahaConfigured && (
         <div className="rounded-md border border-warning/30 bg-warning-bg p-4 text-[13px] text-warning-fg">
           <p className="font-medium">{t("O WhatsApp desta instalação ainda não subiu.")}</p>
@@ -440,7 +459,7 @@ export function ConnectWhatsappClient({
       )}
 
       {wahaConfigured && (
-        <div className="rounded-md border bg-muted/40 p-4">
+        <div>
           {/*
             O que estava aqui: "Sessão: org_f3d61bc0" e "Status: INIT".
             O primeiro é um identificador que o produto deriva do id interno da
@@ -450,8 +469,13 @@ export function ConnectWhatsappClient({
             em "INIT", sem código, sem erro e sem próximo passo. A pessoa olha
             uma palavra que não significa nada e não sabe se espera ou desiste.
           */}
-          <p className="text-[13px] font-medium">{rotuloDoEstado(busy ? "STARTING" : status, t)}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{explicacaoDoEstado(busy ? "STARTING" : status, t)}</p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <p className="text-sm font-bold">{rotuloDoEstado(busy ? "STARTING" : status, t)}</p>
+              <p className="text-[13px] text-muted-foreground">{explicacaoDoEstado(busy ? "STARTING" : status, t)}</p>
+            </div>
+            <VoltarParaEscolha onVoltar={() => setForma(null)} />
+          </div>
 
           {/*
             O CÓDIGO EM SI. `showQr` já existia calculado (e o `qrTick` já era
@@ -471,7 +495,7 @@ export function ConnectWhatsappClient({
             <PairingOptions key={info.channel_session_id} sessionId={info.channel_session_id} telefoneExemplo={telefoneExemplo} qr={
             <div className="mt-3 flex flex-col items-center gap-2">
               {qrFailed ? (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   {t(
                     "Não consegui carregar o código agora. Ele deve reaparecer sozinho em instantes — se não aparecer, gere outro abaixo.",
                   )}
@@ -502,7 +526,7 @@ export function ConnectWhatsappClient({
               <p className="text-[13px] text-destructive">
                 {t("O código expirou antes de alguém escanear. É normal — ele vale só alguns minutos.")}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {t("Deixe o WhatsApp já aberto em")} <strong>{t("Aparelhos conectados")}</strong>{" "}
                 {t("antes de gerar o próximo, que aí dá tempo de sobra.")}
               </p>
@@ -520,7 +544,7 @@ export function ConnectWhatsappClient({
                 )}
               </p>
               {info.error && (
-                <p className="text-xs text-muted-foreground">
+                <p className="text-[13px] text-muted-foreground">
                   {t("Detalhe técnico:")} <code className="break-all">{info.error}</code>
                 </p>
               )}
@@ -532,7 +556,8 @@ export function ConnectWhatsappClient({
         </div>
       )}
 
-      <Saidas status={status} sessionName={info.session ?? ""} />
+    </section>
+    <Saidas status={status} sessionName={info.session ?? ""} />
     </div>
   );
 }

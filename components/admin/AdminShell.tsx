@@ -85,7 +85,6 @@ export function AdminShell({
     setMobileNavOpen(false);
   }
 
-  const t2 = t;
   return (
     <TooltipProvider>
       <SemSmtpContext.Provider value={semSmtp}>
@@ -99,7 +98,7 @@ export function AdminShell({
           <AdminSidebar userEmail={userEmail} modulosLigados={modulosLigados} />
           <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
             <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 p-0 lg:hidden">
-              <SheetTitle className="sr-only">{t2("Menu de navegação")}</SheetTitle>
+              <SheetTitle className="sr-only">{t("Menu de navegação")}</SheetTitle>
               <AdminSidebar userEmail={userEmail} variant="mobile" modulosLigados={modulosLigados} />
             </SheetContent>
           </Sheet>
@@ -112,11 +111,11 @@ export function AdminShell({
                 size="icon"
                 className="shrink-0"
                 onClick={() => setMobileNavOpen(true)}
-                aria-label={t2("Abrir menu de navegação")}
+                aria-label={t("Abrir menu de navegação")}
               >
                 <List size={20} aria-hidden />
               </Button>
-              <span className="text-sm font-semibold tracking-tight">{t2("Admin Plataforma")}</span>
+              <span className="text-sm font-semibold tracking-tight">{t("Admin Plataforma")}</span>
             </div>
             <main className="respiro-da-pagina flex-1 overflow-x-hidden">
               {/* Telas ainda sem `CabecalhoDoAdmin`: o aviso fica no alto do conteúdo. */}

@@ -11,6 +11,7 @@ import { salvarChaveDaIa } from "@/app/actions/onboarding/chaveDaIa";
 import { opcoesDeProvedor } from "@/lib/ai/opcoes-de-provedor";
 import { PROVEDOR_POR_ASSINATURA, PROVEDORES } from "@/lib/ai/pontos/provedores";
 import { explicacaoParaQuemInstala } from "@/lib/instalacao/explicacao-da-falha";
+import { Check } from "@/lib/ui/icons";
 
 /**
  * "O CÉREBRO DELE" — a chave, medida e testada onde ela passa a importar.
@@ -103,17 +104,17 @@ export function InteligenciaDele({ inicial }: { inicial: EstadoDaChave }) {
 
   if (!temChave) {
     return (
-      <section className="space-y-3 rounded-lg border border-warning/30 bg-warning-bg p-5">
-        <div>
-          <h3 className="text-[13px] font-medium">{t("Ele ainda não tem cérebro")}</h3>
-          <p className="mt-1 text-[13px] text-muted-foreground">
+      <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+        <div className="flex flex-col gap-3">
+          <h3 className="font-display text-base leading-tight font-semibold">{t("Ele ainda não tem cérebro")}</h3>
+          <p className="text-[13px] text-muted-foreground">
             {t(
               "Seu funcionário pensa com a inteligência artificial que você contratar. A instalação não trouxe nenhuma chave — cole a sua aqui e ele já nasce funcionando.",
             )}
           </p>
         </div>
 
-        <div className="grid gap-3 sm:grid-cols-[minmax(0,180px)_1fr]">
+        <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
             <Label htmlFor="provedor_da_ia">{t("Qual você contratou")}</Label>
             <select
@@ -132,6 +133,16 @@ export function InteligenciaDele({ inicial }: { inicial: EstadoDaChave }) {
                 </option>
               ))}
             </select>
+            {/*
+              A escolha vale para a EMPRESA, não só para este atendente — e quem lê
+              a tela precisa saber disso antes de escolher, não depois. É a mesma
+              decisão que o passo grava em `organizations.settings.llm`.
+            */}
+            <p className="text-[13px] text-muted-foreground">
+              {t(
+                "Esta escolha passa a valer para a empresa inteira: é esta inteligência que atende seus clientes.",
+              )}
+            </p>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="api_key_da_ia">{t("A chave")}</Label>
@@ -143,19 +154,11 @@ export function InteligenciaDele({ inicial }: { inicial: EstadoDaChave }) {
               placeholder={t("Cole aqui a chave que a empresa de IA te deu")}
               autoComplete="off"
             />
+            <p className="text-[13px] text-muted-foreground">
+              {t("Ela é guardada cifrada — nem nós conseguimos lê-la depois.")}
+            </p>
           </div>
         </div>
-
-        {/*
-          A escolha vale para a EMPRESA, não só para este atendente — e quem lê
-          a tela precisa saber disso antes de escolher, não depois. É a mesma
-          decisão que o passo grava em `organizations.settings.llm`.
-        */}
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "Esta escolha passa a valer para a empresa inteira: é esta inteligência que atende seus clientes.",
-          )}
-        </p>
 
         <div className="flex items-center gap-3">
           <Button
@@ -202,25 +205,24 @@ export function InteligenciaDele({ inicial }: { inicial: EstadoDaChave }) {
           >
             {salvando ? t("Guardando...") : t("Guardar a chave")}
           </Button>
-          <span className="text-xs text-muted-foreground">
-            {t("Ela é guardada cifrada — nem nós conseguimos lê-la depois.")}
-          </span>
         </div>
       </section>
     );
   }
 
   return (
-    <section className="space-y-1 rounded-lg border bg-background p-5">
-      <h3 className="text-[13px] font-medium">
+    <section className="flex items-start gap-3 rounded-md border border-success/30 bg-success-bg px-3.5 py-3 text-[13px]">
+      <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+      <div>
+      <h3 className="font-semibold">
         {t("O cérebro dele:")} {chave.rotulo}
         {chave.final ? (
-          <span className="ml-1 font-normal text-muted-foreground">
-            ({t("final")} {chave.final})
+          <span>
+            {" · "}{t("final")} {chave.final}
           </span>
         ) : null}
       </h3>
-      <p className="text-[13px] text-muted-foreground">
+      <p>
         {prova?.estado === "conferindo" && t("Conferindo se a chave tem crédito…")}
         {prova?.estado === "ok" && t("Testei agora: a chave respondeu e tem crédito.")}
         {prova?.estado === "problema" && (
@@ -237,6 +239,7 @@ export function InteligenciaDele({ inicial }: { inicial: EstadoDaChave }) {
           )}
         {prova === null && t("Pronta para uso.")}
       </p>
+      </div>
     </section>
   );
 }

@@ -13177,6 +13177,7 @@ export const DICIONARIO: Traducoes = {
   },
   "Adicione ao menos um email.": { es: "Agrega al menos un correo." },
   "Máximo 20 emails por convite.": { es: "Máximo 20 correos por invitación." },
+  "Um por linha. Máximo 20 emails por convite.": { es: "Uno por línea. Máximo 20 correos por invitación." },
   "convite(s) enviado(s)": { es: "invitación(es) enviada(s)" },
   "falha(s).": { es: "falla(s)." },
   "Enviando…": { es: "Enviando…" },

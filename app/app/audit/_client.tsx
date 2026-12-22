@@ -51,13 +51,17 @@ function truncJson(v: unknown, max = 80): string {
 }
 
 /** O "Tipo de recurso" do protótipo: Todos, Lead, Contato, Agente e Conexão. */
-const TIPOS_DE_RECURSO: Array<[string, string]> = [
-  ["", "Todos"],
-  ["crm_lead", "Lead"],
-  ["contact", "Contato"],
-  ["ai_agent", "Agente"],
-  ["channel_session", "Conexão"],
-];
+// Os rótulos passam por t() literal, um por linha (a cerca do i18n reprova
+// t() sobre variável).
+function tiposDeRecurso(t: (s: string) => string): Array<[string, string]> {
+  return [
+    ["", t("Todos")],
+    ["crm_lead", t("Lead")],
+    ["contact", t("Contato")],
+    ["ai_agent", t("Agente")],
+    ["channel_session", t("Conexão")],
+  ];
+}
 
 type Registro = NonNullable<ReturnType<typeof useAuditQuery>["data"]>["pages"][number]["data"][number];
 
@@ -136,9 +140,9 @@ export function AuditClient() {
           value={resourceType}
           onChange={(e) => setResourceType(e.target.value)}
         >
-          {TIPOS_DE_RECURSO.map(([valor, rotulo]) => (
+          {tiposDeRecurso(t).map(([valor, rotulo]) => (
             <option key={valor} value={valor}>
-              {t(rotulo)}
+              {rotulo}
             </option>
           ))}
         </select>

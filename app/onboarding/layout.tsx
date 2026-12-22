@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { exigirProvaDeMfa, requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { loadOnboardingState } from "@/app/actions/onboarding/_shared";
 import { Stepper } from "./_components/Stepper";
+import { PassosDoOnboarding, SoNosPassos } from "./_components/Voltar";
 import { OutrasOrganizacoes } from "./_components/OutrasOrganizacoes";
 import { SkipToEnd } from "./_components/SkipToEnd";
 import { LogotipoDoProduto } from "@/components/branding/MarcaDoProduto";
@@ -116,9 +117,11 @@ export default async function OnboardingLayout({ children }: { children: React.R
         </header>
         <main id="main" className="grid place-items-center px-4 py-6">
           <div className="grid w-full max-w-[880px] gap-4 [&>*]:min-w-0">
-            <p className="text-[13px] font-semibold text-text-muted">{activeOrg.name}</p>
-            <Stepper passos={passos} />
-            {children}
+            <SoNosPassos>
+              <p className="text-[13px] font-semibold text-text-muted">{activeOrg.name}</p>
+              <Stepper passos={passos} />
+            </SoNosPassos>
+            <PassosDoOnboarding segmentos={passos.map((p) => p.segmento)}>{children}</PassosDoOnboarding>
           </div>
         </main>
       </div>

@@ -18,6 +18,7 @@ import {
 import { sendOnboardingInvites } from "@/app/actions/onboarding/sendOnboardingInvites";
 import { ROLES, type Role } from "@/lib/schemas/team";
 import { ROTULO_DO_PAPEL } from "@/lib/auth/types";
+import { BotaoVoltar } from "../_components/Voltar";
 
 export function InviteTeamForm({ iaNoPlano = true }: { iaNoPlano?: boolean } = {}) {
   const t = useT();
@@ -69,16 +70,18 @@ export function InviteTeamForm({ iaNoPlano = true }: { iaNoPlano?: boolean } = {
   };
 
   return (
-    <div className="space-y-4 rounded-lg border bg-background p-6">
-      <div className="space-y-2">
+    <div className="grid gap-4 [&>*]:min-w-0">
+    <section className="grid gap-4 rounded-md border border-border bg-surface p-5 sm:grid-cols-2">
+      <div className="space-y-2 sm:col-span-2">
         <Label htmlFor="emails">{t(iaNoPlano ? "E-mail de quem vai trabalhar com ele" : "E-mail de quem vai atender com você")}</Label>
         <Textarea
           id="emails"
           value={emailsRaw}
           onChange={(e) => setEmailsRaw(e.target.value)}
-          rows={6}
+          rows={4}
           placeholder={"alice@empresa.com\nbob@empresa.com"}
         />
+        <p className="text-[13px] text-muted-foreground">{t("Um por linha. Máximo 20 emails por convite.")}</p>
       </div>
 
       <div className="space-y-2">
@@ -101,9 +104,10 @@ export function InviteTeamForm({ iaNoPlano = true }: { iaNoPlano?: boolean } = {
           </SelectContent>
         </Select>
       </div>
+    </section>
 
       {undelivered.length > 0 && (
-        <div className="space-y-3 rounded-md border border-warning/30 bg-warning-bg p-4">
+        <div className="space-y-3 rounded-md border border-warning/30 bg-warning-bg p-4 text-[13px]">
           <p className="text-[13px] font-medium">
             {t(
               "Esta instalação não envia e-mail. Os convites estão prontos — copie o link de cada pessoa e mande por onde você já fala com ela:",
@@ -140,13 +144,16 @@ export function InviteTeamForm({ iaNoPlano = true }: { iaNoPlano?: boolean } = {
         </div>
       )}
 
-      <div className="flex flex-wrap justify-between gap-2 pt-2">
-        <Button type="button" variant="ghost" disabled={pending} onClick={() => submit(true)}>
-          {t("Pular por enquanto")}
-        </Button>
-        <Button type="button" disabled={pending} onClick={() => submit(false)}>
-          {pending ? t("Enviando...") : t("Enviar convites")}
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <BotaoVoltar atual="invite-team" />
+        <span className="flex flex-wrap gap-2">
+          <Button type="button" variant="secondary" disabled={pending} onClick={() => submit(true)}>
+            {t("Pular por enquanto")}
+          </Button>
+          <Button type="button" disabled={pending} onClick={() => submit(false)}>
+            {pending ? t("Enviando...") : t("Enviar convites")}
+          </Button>
+        </span>
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ import {
   markNuvemshopConfigured,
 } from "@/app/actions/onboarding/skipWhatsapp";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
+import { BotaoVoltar } from "../_components/Voltar";
 
 export function ConnectNuvemshopClient() {
   const t = useT();
@@ -23,7 +24,8 @@ export function ConnectNuvemshopClient() {
   const marca = useMarcaDaInstalacao();
 
   return (
-    <div className="space-y-4 rounded-lg border bg-background p-6">
+    <div className="grid gap-4 [&>*]:min-w-0">
+    <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
       <p className="text-[13px]">
         {t("Ao clicar em")} <strong>{t("Conectar")}</strong> {t("você será redirecionado para autorizar o")}{" "}
         {marca.name} {t("na sua conta Nuvemshop.")}
@@ -54,21 +56,37 @@ export function ConnectNuvemshopClient() {
         </Button>
         <Button
           type="button"
-          variant="outline"
+          variant="secondary"
           disabled={pending}
           onClick={() => startTransition(() => void markNuvemshopConfigured())}
         >
           {t("Já conectei")}
         </Button>
+      </div>
+    </section>
+    {/* Linha de navegação do protótipo. "Continuar" segue sem marcar a loja
+        como conectada (é o mesmo efeito de pular: a conexão de verdade é
+        marcada pelo "Já conectei" ou pela volta da autorização). */}
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <BotaoVoltar atual="connect-nuvemshop" />
+      <span className="flex flex-wrap gap-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           disabled={pending}
           onClick={() => startTransition(() => void skipNuvemshop())}
         >
           {t("Pular por enquanto")}
         </Button>
-      </div>
+        <Button
+          type="button"
+          disabled={pending}
+          onClick={() => startTransition(() => void skipNuvemshop())}
+        >
+          {t("Continuar")}
+        </Button>
+      </span>
+    </div>
     </div>
   );
 }

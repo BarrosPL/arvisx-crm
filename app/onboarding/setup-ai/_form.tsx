@@ -13,6 +13,7 @@ import type { EstadoDoItem, ItemDaColuna, OndeLigar } from "@/lib/ai/guardrails/
 import type { PromptTemplate } from "@/lib/schemas/onboarding";
 import { cn } from "@/lib/utils";
 import { PROVEDOR_POR_ID } from "@/lib/ai/pontos/provedores";
+import { BotaoVoltar } from "../_components/Voltar";
 
 /**
  * O jeito de falar, não o "estilo de prompt".
@@ -158,7 +159,8 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
         });
       }}
     >
-      <div className="space-y-5 rounded-lg border bg-background p-6">
+      <section className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
+        <div className="grid gap-4 sm:grid-cols-2">
         <div className="space-y-2">
           <Label htmlFor="name">{t("Como ele vai se chamar")}</Label>
           <Input
@@ -170,19 +172,20 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
             maxLength={80}
             required
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t("É o nome que aparece para o seu time. O cliente vê só a conversa.")}
           </p>
         </div>
+        </div>
 
         <fieldset className="space-y-2">
-          <legend className="text-[13px] font-medium">{t("O jeito dele falar")}</legend>
+          <legend className="mb-2 text-sm font-medium">{t("O jeito dele falar")}</legend>
           <div className="grid gap-2">
             {JEITOS.map((j) => (
               <label
                 key={j.id}
                 className={cn(
-                  "flex cursor-pointer items-start gap-3 rounded-md border p-3 transition-colors",
+                  "flex cursor-pointer items-start gap-2.5 rounded-md border p-3 transition-colors",
                   jeito === j.id ? "border-cta bg-cta-leve" : "hover:bg-muted/40",
                 )}
               >
@@ -192,11 +195,11 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
                   value={j.id}
                   checked={jeito === j.id}
                   onChange={() => setJeito(j.id)}
-                  className="mt-1"
+                  className="mt-1 accent-cta"
                 />
                 <span>
-                  <span className="block text-[13px] font-medium">{t(j.titulo)}</span>
-                  <span className="block text-xs text-muted-foreground">{t(j.desc)}</span>
+                  <span className="block text-sm font-semibold">{t(j.titulo)}</span>
+                  <span className="block text-[13px] text-muted-foreground">{t(j.desc)}</span>
                 </span>
               </label>
             ))}
@@ -218,13 +221,12 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
               t("Sempre chame o cliente pelo primeiro nome.")
             }
           />
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t(
               "O que vale para qualquer atendimento aqui. Pode deixar em branco agora e escrever depois — ele aprende com você ao longo do tempo.",
             )}
           </p>
         </div>
-      </div>
 
       {/*
         Nada aqui pede configuração: é o que ele JÁ vem sabendo. O passo
@@ -233,17 +235,17 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
         exatamente essa.
       */}
       <div className="grid gap-3 sm:grid-cols-2">
-        <section className="rounded-lg border bg-background p-4">
-          <h3 className="text-[13px] font-medium">{t("O que ele já sabe fazer")}</h3>
-          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+        <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+          <h3 className="font-display text-base leading-tight font-semibold">{t("O que ele já sabe fazer")}</h3>
+          <ul className="space-y-1 text-[13px]">
             {capacidades.map((c) => (
               <li key={c}>· {c}</li>
             ))}
           </ul>
         </section>
-        <section className="rounded-lg border bg-background p-4">
-          <h3 className="text-[13px] font-medium">{t("O que ele nunca faz")}</h3>
-          <ul className="mt-2 space-y-1 text-xs text-muted-foreground">
+        <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+          <h3 className="font-display text-base leading-tight font-semibold">{t("O que ele nunca faz")}</h3>
+          <ul className="space-y-1 text-[13px]">
             {conferencias.map((c) => (
               <li key={c.nome} data-estado={c.estado ?? "sempre"}>
                 · {c.frase}
@@ -251,11 +253,12 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
               </li>
             ))}
           </ul>
-          <p className="mt-2 text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t("Essas conferências rodam antes de cada mensagem sair. As que dependem de um interruptor aparecem com o estado desta empresa e o caminho para ligar; as demais rodam sempre.")}
           </p>
         </section>
       </div>
+      </section>
 
       {regrasNaoSalvas && (
         <div
@@ -267,7 +270,7 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
             {t("não foram gravadas. Copie o que você escreveu antes de sair — e salve de novo em")}{" "}
             <strong>{t("IA › Memória")}</strong>.
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t("Erro do banco de dados:")} <code className="break-all">{regrasNaoSalvas}</code>
           </p>
         </div>
@@ -376,7 +379,7 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
               "não consegui ler os números de WhatsApp desta instalação, então não dá pra dizer em qual número ele atenderia — e rascunho não responde mensagem.",
             )}
           </p>
-          <p className="text-xs text-muted-foreground">
+          <p className="text-[13px] text-muted-foreground">
             {t("Erro do banco de dados:")} <code className="break-all">{naoPublicado}</code>
           </p>
           <p className="text-[13px]">
@@ -398,18 +401,21 @@ export function SetupAiForm({ capacidades, conferencias }: Props) {
         </div>
       )}
 
-      <div className="flex flex-wrap justify-between gap-2">
-        <Button
-          type="button"
-          variant="ghost"
-          disabled={pending}
-          onClick={() => startTransition(() => void skipAi())}
-        >
-          {t("Pular")}
-        </Button>
-        <Button type="submit" disabled={pending}>
-          {pending ? t("Criando...") : t("Criar e continuar")}
-        </Button>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <BotaoVoltar atual="setup-ai" />
+        <span className="flex flex-wrap gap-2">
+          <Button
+            type="button"
+            variant="secondary"
+            disabled={pending}
+            onClick={() => startTransition(() => void skipAi())}
+          >
+            {t("Pular")}
+          </Button>
+          <Button type="submit" disabled={pending}>
+            {pending ? t("Criando...") : t("Criar e continuar")}
+          </Button>
+        </span>
       </div>
     </form>
   );

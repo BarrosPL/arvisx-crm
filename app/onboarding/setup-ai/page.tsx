@@ -82,10 +82,10 @@ export default async function SetupAiPage() {
   const conferencias = itens.map((item, i) => ({ ...item, frase: frases[i] ?? item.frase }));
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-4 [&>*]:min-w-0">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">{traduzir("Treine seu funcionário", idioma)}</h2>
-        <p className="text-[13px] text-muted-foreground">
+        <h2 className="font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.025em]">{traduzir("Treine seu funcionário", idioma)}</h2>
+        <p className="mt-1.5 text-text-muted">
           {traduzir("Quem ele é, como fala e o que pode prometer. Dá para mudar tudo depois.", idioma)}
         </p>
       </header>

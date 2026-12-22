@@ -38,10 +38,10 @@ export default async function TestarPage() {
     .maybeSingle();
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-4 [&>*]:min-w-0">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">{traduzir("Veja ele atender", idioma)}</h2>
-        <p className="text-[13px] text-muted-foreground">
+        <h2 className="font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.025em]">{traduzir("Veja ele atender", idioma)}</h2>
+        <p className="mt-1.5 text-text-muted">
           {traduzir(
             "Escreva como se fosse um cliente. Nada é enviado pelo WhatsApp — é só um ensaio, entre você e ele.",
             idioma,

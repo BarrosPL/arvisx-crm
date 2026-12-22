@@ -1898,6 +1898,14 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 | Conta suspensa: painel completo da assinatura (Pagar agora, trocar forma, escolher plano, histórico) | Fica na seção Pagamento da caixa larga, com as ações que já existiam |
 | Contratação: contato do suporte quando a leitura falha | Linha pequena acima de "Precisa de ajuda?" / "Sair" |
 | Contratação: o protótipo junta CPF/CNPJ, "Retomar pagamento" e "Já paguei" numa tela só | O app mostra o que vale para o estado: sem cliente no provedor, CPF/CNPJ e "Continuar para pagamento"; com fatura já gerada, "Retomar pagamento" (link da fatura) e "Já paguei". Os botões ocupam a largura toda, como no protótipo |
+| Onboarding, telefone: o protótipo mostra a pergunta e o QR ao mesmo tempo | A pergunta "Como você já usa esse número?" fica sempre em cima; o cartão do caminho só abre depois da escolha (nada é criado antes de a pessoa responder). "Escolher outra forma" fica no cartão do caminho. A nota de canais em modo de teste fica acima, em letra pequena |
+| Onboarding, loja: o protótipo tem "Continuar" na linha de baixo | "Continuar" segue sem marcar a loja como conectada (o mesmo efeito de pular); a conexão é marcada por "Já conectei" ou pela volta da autorização |
+| Onboarding, treinar: com a chave já guardada | O cartão "Ele ainda não tem cérebro" (provedor + chave) só aparece sem chave; com chave aparece o aviso verde "O cérebro dele: … · final …" com o resultado do teste de crédito |
+| Onboarding, funil: os avisos de origem do quadro | A frase "Seu funcionário montou este quadro…" (ou a do plano sem IA) é a 1ª linha do cartão; o aviso de quando a IA não respondeu fica acima do cartão. "O que veio na instalação" só aparece quando a instalação trouxe um quadro |
+| Onboarding, ensaio: a conversa de exemplo do protótipo | Os balões só aparecem depois de mandar uma mensagem (a do cliente e a resposta de verdade); sem agente ou em rascunho, o cartão de aviso fica no lugar do ensaio |
+| Onboarding, equipe: o aviso "Esta instalação ainda não envia e-mail" | Fica acima do cartão quando a instalação não envia e-mail; os links para copiar aparecem num aviso depois do envio |
+| Onboarding, "Tudo pronto!": um "Como funciona" no fim do cartão | Cada peça de "O que mais tem aqui" tem o seu "Como funciona" (os passos de cada uma); o ícone de cada peça é o do menu. A linha de plano sem IA fica abaixo da frase |
+| Onboarding: "Voltar" | Construído: fantasma à esquerda da linha de baixo, a partir do 2º passo, levando ao passo visível anterior (pula o que a instalação não oferece) |
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 
