@@ -111,6 +111,7 @@ export function ContatoDoNegocio({
           pipelineId={pipelineId}
           leadId={leadId ?? null}
           onDesvinculado={() => setVinculo(null)}
+          onTrocado={(id) => setVinculo(id)}
         />
       ) : (
         <SemContato
@@ -301,11 +302,13 @@ function ContatoVinculado({
   pipelineId,
   leadId,
   onDesvinculado,
+  onTrocado,
 }: {
   contactId: string;
   pipelineId: string;
   leadId: string | null;
   onDesvinculado: () => void;
+  onTrocado: (contactId: string) => void;
 }) {
   const t = useT();
   const { data, isLoading, isError } = useContact(contactId);
@@ -343,7 +346,12 @@ function ContatoVinculado({
           </TabsContent>
         </Tabs>
       )}
-      <RodapeDoVinculo pipelineId={pipelineId} leadId={leadId} onDesvinculado={onDesvinculado} />
+      <RodapeDoVinculo
+        pipelineId={pipelineId}
+        leadId={leadId}
+        onDesvinculado={onDesvinculado}
+        onTrocado={onTrocado}
+      />
     </>
   );
 }
@@ -364,13 +372,18 @@ function RodapeDoVinculo({
   pipelineId,
   leadId,
   onDesvinculado,
+  onTrocado,
 }: {
   pipelineId: string;
   leadId: string | null;
   onDesvinculado: () => void;
+  onTrocado: (contactId: string) => void;
 }) {
   const t = useT();
   const [erro, setErro] = useState<string | null>(null);
+  // "Trocar contato" (protótipo): o MESMO seletor e o MESMO PATCH de `contact_id`
+  // do "Vincular contato" — trocar é vincular outro por cima, sem função nova.
+  const [trocando, setTrocando] = useState(false);
   const editar = useEditLead(pipelineId);
   if (!leadId) return null;
 
@@ -389,17 +402,39 @@ function RodapeDoVinculo({
   }
 
   return (
-    <div className="mt-1 space-y-1">
-      <Button
-        type="button"
-        size="sm"
-        variant="ghost"
-        className="px-2 text-[13px] hover:text-destructive"
-        disabled={editar.isPending}
-        onClick={desvincular}
-      >
-        {t("Desvincular contato")}
-      </Button>
+    <div className="mt-2 space-y-2">
+      <div className="flex flex-wrap items-center gap-2">
+        <Button
+          type="button"
+          size="sm"
+          variant="outline"
+          data-testid="trocar-contato"
+          aria-expanded={trocando}
+          onClick={() => setTrocando((v) => !v)}
+        >
+          {t("Trocar contato")}
+        </Button>
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          className="px-2 text-[13px] hover:text-destructive"
+          disabled={editar.isPending}
+          onClick={desvincular}
+        >
+          {t("Desvincular contato")}
+        </Button>
+      </div>
+      {trocando && (
+        <SeletorDeVinculo
+          leadId={leadId}
+          pipelineId={pipelineId}
+          onVinculado={(id) => {
+            setTrocando(false);
+            onTrocado(id);
+          }}
+        />
+      )}
       {erro && <MensagemDeErro texto={erro} />}
     </div>
   );

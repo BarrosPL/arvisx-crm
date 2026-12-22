@@ -402,8 +402,8 @@ export function ContactsTable({
                 )}
               </div>
             </TableCell>
-            <TableCell className="max-md:p-0">
-              <div className="flex items-center justify-end gap-0.5">
+            <TableCell className="max-md:p-0 md:pr-5">
+              <div className="flex items-center justify-end gap-2">
                 {c.conversa ? (
                   // A conversa é o botão com contorno do protótipo; editar e
                   // excluir seguem fantasmas ao lado.

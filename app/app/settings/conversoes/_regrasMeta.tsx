@@ -31,6 +31,7 @@ import {
   type EventoDaMeta,
   type RegraDeConversaoMeta,
 } from "@/lib/conversoes/regras-meta";
+import { AjudaDaChave } from "./_ajudaDaChave";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -171,11 +172,11 @@ export function RegrasDeConversaoMeta({
           <p className="text-[13px] text-text-muted" data-testid="etapas-meta-enviando">
             {ligadas} {t("de")} {etapas.length} {t("etapas enviando")}
           </p>
-          <p className="mt-1 max-w-2xl text-xs text-muted-foreground">
+          <AjudaDaChave recolhida rotulo={t("Saiba mais")}>
             {t(
               "Além da venda, a Meta pode saber de quem recebeu orçamento ou agendou. Cada etapa ligada envia o seu evento uma vez por negócio, quando ele entra ali, e o anúncio aprende antes de a venda fechar.",
             )}
-          </p>
+          </AjudaDaChave>
         </div>
 
         <div className="overflow-hidden rounded-md border border-border">
@@ -296,11 +297,11 @@ export function RegrasDeConversaoMeta({
           </ul>
         </div>
 
-        <p className="text-xs text-muted-foreground">
+        <AjudaDaChave recolhida rotulo={t("Saiba mais")}>
           {t(
             "Os eventos só saem quando o negócio muda de etapa — pela equipe, pela IA ou por automação — e só para quem veio de anúncio da Meta. Saem sem valor: o valor vai na compra. Movimentos anteriores a ligar a regra não são enviados.",
           )}
-        </p>
+        </AjudaDaChave>
         <div>
           <Button type="button" variant="outline" size="sm" onClick={usarRecomendado}>
             {t("Usar o recomendado")}

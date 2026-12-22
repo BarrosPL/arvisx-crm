@@ -12,3 +12,4 @@
 /app/settings/metas
 /app/settings/conversoes
 /app/kanban?lista=1 ::clicar=[data-testid=arquivados-abrir]:visible ::rolar=main
+/app/contacts/:id ::clicar=[aria-label="Mais ações do contato"]:visible ::clicar=[data-testid=juntar-com-outra-ficha]:visible ::rolar=[role=dialog]:visible
