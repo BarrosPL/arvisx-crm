@@ -1,7 +1,7 @@
 "use client";
 
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
 import {
   Select,
   SelectContent,
@@ -22,6 +22,7 @@ import {
   type RecusaDoModelo,
 } from "@/lib/leads/atalhos-do-card";
 import { Plus, Trash } from "@/lib/ui/icons";
+import { CampoDoForm, SecaoDoForm } from "./_form";
 
 /**
  * O CADASTRO DOS ATALHOS DO CARD (issue #3487) — Configurações › Funis.
@@ -126,75 +127,94 @@ export function EditorDeAtalhos({
   }
 
   return (
-    <div className="space-y-2" data-testid="editor-de-atalhos">
-      <Label className="text-xs">{t("Atalhos do card")}</Label>
-      <p className="text-xs text-muted-foreground">
-        {t(
-          "Botões no card do negócio que abrem outro sistema com o dado do cliente já preenchido. Aceitam tel:, http:// e https://. Marcadores: {{telefone}}, {{nome}}, {{primeiro_nome}}, {{email}} e {{documento}}; campos personalizados entram como {{chave}}, {{lead.chave}} ou {{contact.chave}}.",
-        )}
-      </p>
-
+    <SecaoDoForm
+      data-testid="editor-de-atalhos"
+      titulo={t("Atalhos do card")}
+      subtitulo={t("O limite é de seis atalhos por funil.")}
+    >
+      <div className="grid gap-2.5">
       {valor.map((atalho, i) => {
         const recusa = motivoDaRecusaDoModelo(atalho.url);
+        const ehTel = esquemaDoModelo(atalho.url) === "tel:";
         return (
-          <div
-            key={`atalho-${i}`}
-            className="grid gap-2 rounded-md border border-border p-2 lg:grid-cols-[1fr_9rem_2fr_auto]"
-            data-testid={`atalho-${i}`}
-          >
-            <Input
-              aria-label={`${t("Rótulo do atalho")} ${i + 1}`}
-              placeholder={t("Rótulo (Ligar)")}
-              maxLength={TAMANHO_MAXIMO_DO_ROTULO}
-              value={atalho.rotulo}
-              disabled={!podeEditar}
-              onChange={(e) => trocar(i, { rotulo: e.target.value })}
-            />
-            <Select
-              value={atalho.icone}
-              disabled={!podeEditar}
-              onValueChange={(icone) => trocar(i, { icone: icone as IconeDeAtalho })}
+          <div key={`atalho-${i}`} className="grid gap-4 md:grid-cols-2" data-testid={`atalho-${i}`}>
+            <CampoDoForm rotulo={t("Rótulo do atalho")} htmlFor={`atalho-rotulo-${i}`}>
+              <Input
+                id={`atalho-rotulo-${i}`}
+                aria-label={`${t("Rótulo do atalho")} ${i + 1}`}
+                placeholder={t("Rótulo (Ligar)")}
+                maxLength={TAMANHO_MAXIMO_DO_ROTULO}
+                value={atalho.rotulo}
+                disabled={!podeEditar}
+                onChange={(e) => trocar(i, { rotulo: e.target.value })}
+              />
+            </CampoDoForm>
+            <CampoDoForm rotulo={t("Ícone do atalho")}>
+              <Select
+                value={atalho.icone}
+                disabled={!podeEditar}
+                onValueChange={(icone) => trocar(i, { icone: icone as IconeDeAtalho })}
+              >
+                <SelectTrigger aria-label={`${t("Ícone do atalho")} ${i + 1}`}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  {ICONES_DE_ATALHO.map((icone) => (
+                    <SelectItem key={icone} value={icone}>
+                      {rotuloDoIcone(icone, t)}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </CampoDoForm>
+            <CampoDoForm
+              rotulo={t("Endereço do atalho")}
+              htmlFor={`atalho-url-${i}`}
+              dica={
+                recusa !== null ? (
+                  <span className="text-error-fg" role="status">
+                    {fraseDaRecusa(recusa, t)}
+                  </span>
+                ) : (
+                  t("Comece com tel:, http:// ou https://.")
+                )
+              }
             >
-              <SelectTrigger aria-label={`${t("Ícone do atalho")} ${i + 1}`}>
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {ICONES_DE_ATALHO.map((icone) => (
-                  <SelectItem key={icone} value={icone}>
-                    {rotuloDoIcone(icone, t)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Input
-              aria-label={`${t("Endereço do atalho")} ${i + 1}`}
-              placeholder={t("tel:{{telefone}} ou https://…?cliente={{erp_id}}")}
-              value={atalho.url}
-              disabled={!podeEditar}
-              aria-invalid={recusa !== null}
-              onChange={(e) => trocar(i, { url: e.target.value })}
-            />
+              {/* Os marcadores aceitos ficam na dica do campo (ao passar o
+                  mouse): {{telefone}}, {{nome}}, {{primeiro_nome}}, {{email}},
+                  {{documento}} e os campos personalizados como {{chave}}. */}
+              <Input
+                id={`atalho-url-${i}`}
+                aria-label={`${t("Endereço do atalho")} ${i + 1}`}
+                placeholder={t("tel:{{telefone}} ou https://…?cliente={{erp_id}}")}
+                title={t(
+                  "Botões no card do negócio que abrem outro sistema com o dado do cliente já preenchido. Aceitam tel:, http:// e https://. Marcadores: {{telefone}}, {{nome}}, {{primeiro_nome}}, {{email}} e {{documento}}; campos personalizados entram como {{chave}}, {{lead.chave}} ou {{contact.chave}}.",
+                )}
+                className="font-mono"
+                spellCheck={false}
+                value={atalho.url}
+                disabled={!podeEditar}
+                aria-invalid={recusa !== null}
+                onChange={(e) => trocar(i, { url: e.target.value })}
+              />
+            </CampoDoForm>
             {/*
               A FORMA do telefone (2ª fatia da #3487) só faz sentido em `tel:`.
               Num `https://…?fone={{telefone}}` o número é DADO, não alvo de
               discagem, e tirar o `55` ali gravaria no ERP um telefone que não
-              é o do contato. Por isso o campo aparece condicionado ao esquema
-              do modelo, e não como coluna fixa de toda linha.
-
-              O padrão é `completo` (o E.164 de sempre): a linha que já estava
-              gravada continua discando como antes até alguém escolher.
+              é o do contato. O padrão é `completo` (o E.164 de sempre).
             */}
-            {esquemaDoModelo(atalho.url) === "tel:" && (
-              <div className="flex flex-wrap items-center gap-2 lg:col-span-4">
+            {ehTel ? (
+              <CampoDoForm
+                rotulo={t("Discagem do atalho")}
+                dica={t("Sem o código do país é o que o PABX costuma discar: DDD + número.")}
+              >
                 <Select
                   value={atalho.discagem ?? "completo"}
                   disabled={!podeEditar}
                   onValueChange={(modo) => trocar(i, { discagem: modo as ModoDeDiscagem })}
                 >
-                  <SelectTrigger
-                    aria-label={`${t("Discagem do atalho")} ${i + 1}`}
-                    className="w-64 text-xs"
-                  >
+                  <SelectTrigger aria-label={`${t("Discagem do atalho")} ${i + 1}`}>
                     <SelectValue />
                   </SelectTrigger>
                   <SelectContent>
@@ -202,43 +222,38 @@ export function EditorDeAtalhos({
                     <SelectItem value="sem_pais">{t("Sem o código do país (DDD + número)")}</SelectItem>
                   </SelectContent>
                 </Select>
-                <span className="text-xs text-muted-foreground">
-                  {t("Sem o código do país é o que o PABX costuma discar: DDD + número.")}
-                </span>
-              </div>
-            )}
-            <button
-              type="button"
-              aria-label={`${t("Remover atalho")} ${atalho.rotulo || i + 1}`}
-              className="justify-self-start rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/10 disabled:opacity-50"
-              disabled={!podeEditar}
-              onClick={() => onChange(valor.filter((_, j) => j !== i))}
-            >
-              <Trash size={12} weight="regular" aria-hidden />
-            </button>
-            {recusa !== null && (
-              <p className="text-xs text-destructive lg:col-span-4" role="status">
-                {fraseDaRecusa(recusa, t)}
-              </p>
-            )}
+              </CampoDoForm>
+            ) : null}
+            <div className={ehTel ? "md:col-span-2" : "grid content-end"}>
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                aria-label={`${t("Remover atalho")} ${atalho.rotulo || i + 1}`}
+                disabled={!podeEditar}
+                onClick={() => onChange(valor.filter((_, j) => j !== i))}
+              >
+                <Trash size={16} aria-hidden />
+                {t("Remover atalho")}
+              </Button>
+            </div>
           </div>
         );
       })}
+      </div>
 
-      <button
-        type="button"
-        className="inline-flex items-center gap-1 rounded-md border border-border px-2 py-1 text-xs hover:bg-accent/10 disabled:opacity-50"
-        disabled={!podeEditar || cheio}
-        onClick={() => onChange([...valor, { rotulo: "", icone: "link", url: "" }])}
-      >
-        <Plus size={12} weight="regular" aria-hidden />
-        {t("Adicionar atalho")}
-      </button>
-      {cheio && (
-        <p className="text-xs text-muted-foreground">
-          {t("O limite é de seis atalhos por funil.")}
-        </p>
-      )}
-    </div>
+      <div className="flex items-center gap-2">
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={!podeEditar || cheio}
+          onClick={() => onChange([...valor, { rotulo: "", icone: "link", url: "" }])}
+        >
+          <Plus size={16} aria-hidden />
+          {t("Adicionar atalho")}
+        </Button>
+      </div>
+    </SecaoDoForm>
   );
 }

@@ -15,6 +15,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
@@ -79,7 +80,6 @@ function ExportarFunisButton() {
       size="sm"
       disabled={exportar.isPending}
       onClick={() => exportar.mutate()}
-      className="w-full sm:w-auto"
       data-testid="exportar-funis"
     >
       <DownloadSimple aria-hidden />
@@ -168,7 +168,6 @@ function ImportarFunisDialog() {
         variant="outline"
         size="sm"
         onClick={() => setAberto(true)}
-        className="w-full sm:w-auto"
         data-testid="importar-funis"
       >
         <UploadSimple aria-hidden /> {t("Importar funis")}
@@ -255,10 +254,14 @@ function ImportarFunisDialog() {
 
 /** Os dois botões, lado a lado no topo de Configurações › Funis. */
 export function BlueprintDeFunis() {
+  const t = useT();
+  // `K.card('Exportar e importar funis', …)` do protótipo: o cartão do fim da tela.
   return (
-    <div className="flex flex-col gap-2 sm:flex-row" data-testid="blueprint-de-funis">
-      <ExportarFunisButton />
-      <ImportarFunisDialog />
-    </div>
+    <CartaoDoKit titulo={t("Exportar e importar funis")} data-testid="blueprint-de-funis">
+      <div className="flex flex-wrap items-center gap-2">
+        <ExportarFunisButton />
+        <ImportarFunisDialog />
+      </div>
+    </CartaoDoKit>
   );
 }

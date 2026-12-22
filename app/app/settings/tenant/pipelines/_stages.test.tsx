@@ -33,7 +33,6 @@ import {
   destinosPossiveis,
   papelDaEtapa,
   patchDePapel,
-  ROTULO,
   vizinhoAoMover,
 } from "./_stages";
 
@@ -168,13 +167,13 @@ describe("destinosPossiveis — para onde os negócios podem ir", () => {
 });
 
 describe("contagemDeNegocios — a tela recompõe a frase, então pluraliza", () => {
-  it("um negócio não vira «1 negócios»", () => {
-    expect(contagemDeNegocios(1)).toBe("1 negócio");
+  it("um lead não vira «1 leads»", () => {
+    expect(contagemDeNegocios(1)).toBe("1 lead");
   });
 
   it("zero e muitos ficam no plural", () => {
-    expect(contagemDeNegocios(0)).toBe("0 negócios");
-    expect(contagemDeNegocios(38)).toBe("38 negócios");
+    expect(contagemDeNegocios(0)).toBe("0 leads");
+    expect(contagemDeNegocios(38)).toBe("38 leads");
   });
 });
 
@@ -192,41 +191,46 @@ describe("vizinhoAoMover — a coluna da esquerda depois do passo", () => {
   });
 });
 
+/** Toca na etapa para abri-la em «Etapa selecionada» (protótipo). */
+async function selecionar(user: ReturnType<typeof userEvent.setup>, id: string) {
+  const fixa = { e3: "etapa-ganho", e4: "etapa-perdido" } as Record<string, string>;
+  await user.click(screen.getByTestId(fixa[id] ?? `etapa-${id}`));
+  return screen.findByTestId(`etapa-selecionada-${id}`);
+}
+
 describe("StagesSection — a linha se explica sozinha", () => {
   /**
-   * ⭐ ACHADO DA AVALIAÇÃO DE EXPERIÊNCIA, não do brief. Sem cabeçalho, a linha
-   * mostra um campo de texto sem rótulo, duas setas sem legenda e um seletor
-   * dizendo «Nada especial» sobre coisa nenhuma — e a pergunta do gate ("ela
-   * entende o que é a etapa de fechamento?") vira um chute. O rótulo do seletor
-   * foi escrito para ser lido SOB este cabeçalho.
+   * ⭐ ACHADO DA AVALIAÇÃO DE EXPERIÊNCIA. Sem rótulo, a linha mostra um campo
+   * sem nome e uma alça muda. Na lista curta do protótipo cada controle diz o
+   * que é (para quem usa leitor de tela, com o NOME da etapa), e o papel da
+   * coluna tem o rótulo dele em «Etapa selecionada».
    */
-  it("cada controle tem rótulo NOS DOIS layouts — cabeçalho no desktop, na linha no celular", async () => {
+  it("cada controle da linha tem rótulo, e o papel aparece com nome na etapa selecionada", async () => {
+    const user = userEvent.setup();
     montar();
     await screen.findByTestId("nome-e1");
 
-    // Desktop: o cabeçalho de colunas.
-    const cabecalho = within(screen.getByTestId("etapas-cabecalho"));
-    for (const texto of [ROTULO.nome, ROTULO.ordem, ROTULO.papel]) {
-      expect(cabecalho.getByText(texto)).toBeInTheDocument();
-    }
-
-    // ⭐ Celular: a linha EMPILHA e o cabeçalho não alinha com nada — os mesmos
-    // rótulos precisam viajar dentro da linha. Sem isto, o defeito que o
-    // cabeçalho consertou fica intacto num viewport inteiro, e `aria-label` não
-    // cobre: é invisível para quem enxerga.
     const linha = within(screen.getByTestId("etapa-e1"));
-    expect(linha.getByText(ROTULO.nome)).toBeInTheDocument();
-    expect(linha.getByText(ROTULO.ordem)).toBeInTheDocument();
-    expect(linha.getByText(ROTULO.papel)).toBeInTheDocument();
+    expect(linha.getByLabelText("Nome da etapa 1")).toBeInTheDocument();
+    expect(linha.getByLabelText("Dias para alerta de parado")).toBeInTheDocument();
+    expect(screen.getByTestId("arrastar-e1")).toHaveAccessibleName(
+      /Carrinho abandonado, posição 1 de 2/,
+    );
+    expect(screen.getByTestId("arquivar-e1")).toHaveAccessibleName("Arquivar «Carrinho abandonado»");
 
-    // E o seletor mostra o rótulo que só faz sentido debaixo deles.
-    expect(screen.getByTestId("papel-e3")).toHaveTextContent("Aqui o cliente fecha");
-    expect(screen.getByTestId("papel-e1")).toHaveTextContent("Nada especial");
+    // Ganho e Perdido ficam na linha fixa do fim, com o nome de cada um.
+    expect(screen.getByTestId("etapa-ganho")).toHaveTextContent("Pago");
+    expect(screen.getByTestId("etapa-perdido")).toHaveTextContent("Cancelado");
+
+    expect(screen.getByTestId("papel-e1")).toHaveTextContent("Normal");
+    await selecionar(user, "e3");
+    expect(screen.getByTestId("papel-e3")).toHaveTextContent("De fechamento (ganho)");
+    expect(screen.getByText("Papel da etapa")).toBeInTheDocument();
   });
 });
 
 describe("StagesSection — renomear, criar e reordenar", () => {
-  it("renomear salva ao CONFIRMAR, nunca a cada tecla", async () => {
+  it("renomear na lista NÃO grava a cada tecla; grava no «Salvar etapas»", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
@@ -234,10 +238,11 @@ describe("StagesSection — renomear, criar e reordenar", () => {
 
     await user.clear(campo);
     await user.type(campo, "Primeira consulta");
-    // Cinco letras digitadas, zero PATCH: um por tecla gravaria "P", "Pr", "Pri"…
+    await user.tab();
+    // Letras digitadas e foco fora: zero PATCH. Um por tecla gravaria "P", "Pr"…
     expect(apiClient.patch).not.toHaveBeenCalled();
 
-    await user.tab();
+    await user.click(screen.getByTestId("salvar-etapas"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
       `/api/v1/pipelines/${PIPE}/stages/e1`,
@@ -245,24 +250,48 @@ describe("StagesSection — renomear, criar e reordenar", () => {
     ]);
   });
 
-  it("sair do campo sem mudar nada não manda pedido nenhum", async () => {
+  it("«Salvar etapas» sem mudar nada não manda pedido nenhum", async () => {
+    const user = userEvent.setup();
+    montar();
+    await screen.findByTestId("nome-e1");
+    await user.click(screen.getByTestId("salvar-etapas"));
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(apiClient.post).not.toHaveBeenCalled();
+  });
+
+  it("os dias da linha vão em horas, no PATCH da etapa", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
+    montar();
+    await user.type(await screen.findByTestId("dias-e1"), "3");
+    await user.click(screen.getByTestId("salvar-etapas"));
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ expected_duration_hours: 72 });
+  });
+
+  it("«Descartar» da lista desfaz o rascunho e não grava", async () => {
     const user = userEvent.setup();
     montar();
     const campo = await screen.findByTestId("nome-e1");
-    await user.click(campo);
-    await user.tab();
+    await user.clear(campo);
+    await user.type(campo, "Outro nome");
+    await user.click(screen.getByTestId("descartar-etapas"));
+    expect(screen.getByTestId("nome-e1")).toHaveValue("Carrinho abandonado");
     expect(apiClient.patch).not.toHaveBeenCalled();
   });
 
-  it("acrescentar etapa manda o nome para o fim do funil e relê", async () => {
+  it("«Nova etapa» na lista manda o nome para o fim do funil no «Salvar etapas» e relê", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.post).mockResolvedValue({ data: { etapas: [] } });
     montar();
     await screen.findByTestId("nome-e1");
 
     await user.click(screen.getByTestId("nova-etapa"));
-    await user.type(screen.getByTestId("nova-etapa-nome"), "Retorno");
-    await user.click(screen.getByTestId("nova-etapa-criar"));
+    const nova = screen.getByTestId("nova-etapa-nome");
+    await user.clear(nova);
+    await user.type(nova, "Retorno");
+    expect(apiClient.post).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("salvar-etapas"));
 
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.post).mock.calls[0]).toEqual([
@@ -273,35 +302,70 @@ describe("StagesSection — renomear, criar e reordenar", () => {
     await waitFor(() => expect(leiturasDoFunil()).toHaveLength(2));
   });
 
-  it("subir uma coluna manda a VIZINHA DA ESQUERDA, não um número de posição", async () => {
+  it("«Acrescentar etapa ao fim» manda o nome para o fim do funil e relê", async () => {
     const user = userEvent.setup();
+    vi.mocked(apiClient.post).mockResolvedValue({ data: { etapas: [] } });
+    montar();
+    await screen.findByTestId("nome-e1");
+
+    await user.click(screen.getByTestId("acrescentar-etapa"));
+    await user.type(await screen.findByTestId("nova-etapa-dialogo"), "Retorno");
+    await user.click(screen.getByTestId("nova-etapa-criar"));
+
+    await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(apiClient.post).mock.calls[0]).toEqual([
+      `/api/v1/pipelines/${PIPE}/stages`,
+      { name: "Retorno" },
+    ]);
+    await waitFor(() => expect(leiturasDoFunil()).toHaveLength(2));
+  });
+
+  it("mover uma coluna para trás manda a VIZINHA DA ESQUERDA, não um número de posição", async () => {
+    const user = userEvent.setup();
+    const tres: EtapaDoFunil[] = [
+      ETAPAS[0]!,
+      ETAPAS[1]!,
+      { id: "e5", name: "Conferência", is_won: false, is_lost: false },
+      ETAPAS[2]!,
+      ETAPAS[3]!,
+    ];
+    vi.mocked(apiClient.get).mockResolvedValue({ data: estado({}, tres) });
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
     await screen.findByTestId("nome-e1");
 
-    await user.click(screen.getByTestId("subir-e3"));
+    await selecionar(user, "e5");
+    await user.click(screen.getByTestId("subir-e5"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ depois_de: "e1" });
   });
 
-  it("a primeira coluna não sobe e a última não desce", async () => {
+  it("a primeira coluna não vai para trás e a última não vai para frente", async () => {
+    const user = userEvent.setup();
     montar();
     await screen.findByTestId("nome-e1");
     expect(screen.getByTestId("subir-e1")).toBeDisabled();
-    expect(screen.getByTestId("descer-e4")).toBeDisabled();
     expect(screen.getByTestId("descer-e1")).toBeEnabled();
+    await selecionar(user, "e2");
+    expect(screen.getByTestId("descer-e2")).toBeDisabled();
   });
 });
 
 describe("StagesSection — a marcação de fechamento", () => {
+  async function marcarComoFechamento(user: ReturnType<typeof userEvent.setup>, id: string) {
+    await selecionar(user, id);
+    await user.click(screen.getByTestId(`papel-${id}`));
+    await user.click(await screen.findByRole("option", { name: "De fechamento (ganho)" }));
+    await user.click(screen.getByTestId(`salvar-etapa-${id}`));
+  }
+
   it("avisa CITANDO A ETAPA que perde a marcação, e não envia antes de confirmar", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
     await screen.findByTestId("nome-e1");
 
-    await user.click(screen.getByTestId("papel-e2"));
-    await user.click(await screen.findByRole("option", { name: "Aqui o cliente fecha" }));
+    await marcarComoFechamento(user, "e2");
 
     const aviso = await screen.findByTestId("confirmar-papel-e2");
     // O nome, não um aviso genérico: «Pago» é a coluna que vai deixar de fechar.
@@ -319,11 +383,10 @@ describe("StagesSection — a marcação de fechamento", () => {
     montar();
     await screen.findByTestId("nome-e1");
 
-    await user.click(screen.getByTestId("papel-e2"));
-    await user.click(await screen.findByRole("option", { name: "Aqui o cliente fecha" }));
+    await marcarComoFechamento(user, "e2");
     await user.click(within(await screen.findByTestId("confirmar-papel-e2")).getByText("Cancelar"));
 
-    expect(screen.queryByTestId("confirmar-papel-e2")).not.toBeInTheDocument();
+    await waitFor(() => expect(screen.queryByTestId("confirmar-papel-e2")).not.toBeInTheDocument());
     expect(apiClient.patch).not.toHaveBeenCalled();
   });
 
@@ -338,8 +401,7 @@ describe("StagesSection — a marcação de fechamento", () => {
     montar();
     await screen.findByTestId("nome-e2");
 
-    await user.click(screen.getByTestId("papel-e2"));
-    await user.click(await screen.findByRole("option", { name: "Aqui o cliente fecha" }));
+    await marcarComoFechamento(user, "e2");
 
     // Nada a desmarcar: um aviso aqui seria falso ("desmarca «undefined»").
     expect(screen.queryByTestId("confirmar-papel-e2")).not.toBeInTheDocument();
@@ -360,16 +422,18 @@ describe("StagesSection — a marcação de fechamento", () => {
     montar();
     await screen.findByTestId("nome-e1");
 
+    await selecionar(user, "e3");
     await user.click(screen.getByTestId("papel-e3"));
-    await user.click(await screen.findByRole("option", { name: "Nada especial" }));
+    await user.click(await screen.findByRole("option", { name: "Normal" }));
+    await user.click(screen.getByTestId("salvar-etapa-e3"));
 
     expect(await screen.findByTestId("etapa-erro-e3")).toHaveTextContent(
       "a marcação se muda, não se apaga",
     );
-    // O seletor volta a dizer o que o BANCO tem — deixá-lo em «nenhuma» faria a
+    // O seletor volta a dizer o que o BANCO tem — deixá-lo em «Normal» faria a
     // tela afirmar um estado que não existe.
     await waitFor(() =>
-      expect(screen.getByTestId("papel-e3")).toHaveTextContent("Aqui o cliente fecha"),
+      expect(screen.getByTestId("papel-e3")).toHaveTextContent("De fechamento (ganho)"),
     );
     // E releu o servidor: reenviar sobre um funil que mudou é o que o 409 pede
     // para evitar.
@@ -388,10 +452,12 @@ describe("StagesSection — a marcação de fechamento", () => {
       new ApiError(422, "unprocessable_entity", undefined, "r", "Já existe uma etapa chamada «Cancelado» neste funil. Escolha outro nome."),
     );
     montar();
-    const campo = await screen.findByTestId("nome-e3");
+    await screen.findByTestId("nome-e1");
+    await selecionar(user, "e3");
+    const campo = screen.getByTestId("nome-selecionada-e3");
     await user.clear(campo);
     await user.type(campo, "Cancelado");
-    await user.tab();
+    await user.click(screen.getByTestId("salvar-etapa-e3"));
 
     const aviso = await screen.findByTestId("etapa-erro-e3");
     expect(aviso).toHaveTextContent("Escolha outro nome");
@@ -399,10 +465,13 @@ describe("StagesSection — a marcação de fechamento", () => {
   });
 
   it("etapa que representa um passo do assistente oferece o caminho para desfazer o vínculo", async () => {
+    const user = userEvent.setup();
     vi.mocked(apiClient.get).mockResolvedValue({ data: estado({ won: "e3" }) });
     montar();
+    await screen.findByTestId("nome-e1");
+    await selecionar(user, "e3");
     const linha = await screen.findByTestId("passo-de-e3");
-    expect(linha).toHaveTextContent("O assistente usa esta etapa para «Ganho».");
+    expect(linha).toHaveTextContent("O assistente usa esta etapa para ganho.");
     expect(within(linha).getByRole("link")).toHaveAttribute("href", `#mapeamento-${PIPE}`);
   });
 });
@@ -414,7 +483,7 @@ describe("StagesSection — arquivar", () => {
     await screen.findByTestId("nome-e1");
 
     await user.click(screen.getByTestId("arquivar-e1"));
-    // Nada foi enviado só por clicar em «Arquivar»: uma coluna some do quadro
+    // Nada foi enviado só por clicar na lixeira: uma coluna some do quadro
     // sem tela para desfazer.
     expect(apiClient.delete).not.toHaveBeenCalled();
     const painel = await screen.findByTestId("arquivar-painel-e1");
@@ -431,7 +500,18 @@ describe("StagesSection — arquivar", () => {
     );
   });
 
-  it("com negócios: pergunta o destino com a CONTAGEM do servidor e não deixa arquivar sem ele", async () => {
+  it("o «Arquivar» da etapa selecionada abre a MESMA confirmação", async () => {
+    const user = userEvent.setup();
+    montar();
+    await screen.findByTestId("nome-e1");
+    await user.click(screen.getByTestId("arquivar-selecionada-e1"));
+    expect(await screen.findByTestId("arquivar-painel-e1")).toHaveTextContent(
+      "A coluna sai do quadro",
+    );
+    expect(apiClient.delete).not.toHaveBeenCalled();
+  });
+
+  it("com leads: pergunta o destino com a CONTAGEM do servidor e não deixa arquivar sem ele", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.delete).mockRejectedValueOnce(
       new ApiError(
@@ -449,13 +529,13 @@ describe("StagesSection — arquivar", () => {
     await user.click(screen.getByTestId("arquivar-confirmar-e1"));
 
     expect(await screen.findByTestId("arquivar-pergunta-e1")).toHaveTextContent(
-      "38 negócios estão nesta etapa. Para onde eles vão?",
+      "38 leads estão nesta etapa. Para onde eles vão?",
     );
     // ⭐ Sem destino escolhido, arquivar NÃO é oferecido: perder o rastro de 38
-    // negócios não pode ser um clique de distância.
+    // leads não pode ser um clique de distância.
     expect(screen.getByTestId("arquivar-confirmar-e1")).toBeDisabled();
 
-    // ⭐ E o destino nunca inclui fechamento nem perda: mandar os negócios para
+    // ⭐ E o destino nunca inclui fechamento nem perda: mandar os leads para
     // «Pago» os daria por vendidos, com data de fechamento.
     expect(await opcoesNaTela(user, "destino-e1")).toEqual(["Aguardando pagamento"]);
     await user.click(await screen.findByRole("option", { name: "Aguardando pagamento" }));
@@ -470,7 +550,7 @@ describe("StagesSection — arquivar", () => {
     );
   });
 
-  it("com negócios e SEM destino possível: diz o beco em vez de oferecer um seletor vazio", async () => {
+  it("com leads e SEM destino possível: diz o beco em vez de oferecer um seletor vazio", async () => {
     const user = userEvent.setup();
     const soDesfecho: EtapaDoFunil[] = [ETAPAS[0]!, ETAPAS[2]!, ETAPAS[3]!];
     vi.mocked(apiClient.get).mockResolvedValue({ data: estado({}, soDesfecho) });
@@ -491,17 +571,13 @@ describe("StagesSection — arquivar", () => {
   });
 
   /**
-   * ⚠️ A ETAPA DE FECHAMENTO TEM NEGÓCIOS NA FIXTURE, E ISSO É O TESTE.
-   *
-   * Com `negocios: 0` este caso passava mesmo com a regra removida — a tela não
-   * perguntava destino porque não havia negócio nenhum, não porque a etapa é a
-   * de fechamento. Teste confundido: verde pelo motivo errado. «Pago» com 12
-   * negócios fechados é o estado NORMAL de um funil em uso, e é aí que a
-   * diferença aparece: sem a regra, a tela engole a explicação do servidor e
-   * oferece mover 12 negócios fechados para outra coluna — operação que a API
-   * recusaria de novo, deixando o usuário num laço sem explicação.
+   * ⚠️ A ETAPA DE FECHAMENTO TEM LEADS NA FIXTURE, E ISSO É O TESTE: com
+   * `negocios: 0` o caso passaria mesmo sem a regra. «Pago» com 12 leads
+   * fechados é o estado NORMAL de um funil em uso, e é aí que a diferença
+   * aparece: sem a regra, a tela engole a explicação do servidor e oferece
+   * mover 12 leads fechados para outra coluna.
    */
-  it("arquivar a etapa de fechamento COM negócios: explica, e não pergunta destino nenhum", async () => {
+  it("arquivar a etapa de fechamento COM leads: explica, e não pergunta destino nenhum", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.delete).mockRejectedValue(
       new ApiError(
@@ -515,7 +591,8 @@ describe("StagesSection — arquivar", () => {
     montar();
     await screen.findByTestId("nome-e1");
 
-    await user.click(screen.getByTestId("arquivar-e3"));
+    await selecionar(user, "e3");
+    await user.click(screen.getByTestId("arquivar-selecionada-e3"));
     await user.click(screen.getByTestId("arquivar-confirmar-e3"));
 
     expect(await screen.findByTestId("arquivar-erro-e3")).toHaveTextContent(
@@ -526,11 +603,9 @@ describe("StagesSection — arquivar", () => {
   });
 
   /**
-   * ⭐ A SEGUNDA IRREVERSIBILIDADE. `validarArquivamento` recusa arquivar a etapa
-   * de ganho/perda mas NÃO olha `agent_stage_hint`, e o DELETE não limpa o hint:
-   * `resolveDestinoDoAgente` procura o alvo com `!is_archived`, então arquivar
-   * desliga o passo do assistente em silêncio. A tela avisava sobre a coluna não
-   * voltar e não dizia nada sobre isto.
+   * ⭐ A SEGUNDA IRREVERSIBILIDADE. `validarArquivamento` NÃO olha
+   * `agent_stage_hint`, e o DELETE não limpa o hint: arquivar desliga o passo
+   * do assistente em silêncio. A confirmação tem de dizer isso.
    */
   it("⭐ avisa que arquivar desliga o passo do assistente — citando o passo", async () => {
     const user = userEvent.setup();
@@ -540,7 +615,7 @@ describe("StagesSection — arquivar", () => {
 
     await user.click(screen.getByTestId("arquivar-e2"));
     const aviso = await screen.findByTestId("arquivar-perde-passo-e2");
-    expect(aviso).toHaveTextContent("assistente usa para «Em negociação»");
+    expect(aviso).toHaveTextContent("assistente usa para em negociação");
     expect(aviso).toHaveTextContent("para de mover o card nesse passo");
     expect(within(aviso).getByRole("link")).toHaveAttribute("href", `#mapeamento-${PIPE}`);
   });
@@ -554,7 +629,7 @@ describe("StagesSection — arquivar", () => {
     expect(screen.queryByTestId("arquivar-perde-passo-e1")).not.toBeInTheDocument();
   });
 
-  it("com UM negócio a frase não vira «1 negócios estão»", async () => {
+  it("com UM lead a frase não vira «1 leads estão»", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.delete).mockRejectedValue(
       new ApiError(422, "unprocessable_entity", { negocios: 1, precisa_destino: true }, "r", "…tem 1 negócio…"),
@@ -565,17 +640,15 @@ describe("StagesSection — arquivar", () => {
     await user.click(screen.getByTestId("arquivar-e1"));
     await user.click(screen.getByTestId("arquivar-confirmar-e1"));
     const pergunta = await screen.findByTestId("arquivar-pergunta-e1");
-    expect(pergunta).toHaveTextContent("1 negócio está nesta etapa. Para onde ele vai?");
-    expect(pergunta).not.toHaveTextContent("1 negócios");
+    expect(pergunta).toHaveTextContent("1 lead está nesta etapa. Para onde ele vai?");
+    expect(pergunta).not.toHaveTextContent("1 leads");
   });
 
   /**
-   * ⭐ A tela reage ao que o SERVIDOR disse, não ao que ela deduz. Uma recusa
-   * NOVA sobre etapa comum com negócios (aqui: um 409 de concorrência) tem de
-   * chegar ao usuário inteira — a versão anterior a trocava por "para onde eles
-   * vão?" e o motivo real só aparecia um passo depois.
+   * ⭐ A tela reage ao que o SERVIDOR disse, não ao que ela deduz: uma recusa
+   * que não pede destino chega inteira, mesmo com leads na etapa.
    */
-  it("recusa que NÃO pede destino chega inteira, mesmo com negócios na etapa", async () => {
+  it("recusa que NÃO pede destino chega inteira, mesmo com leads na etapa", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.delete).mockRejectedValue(
       new ApiError(
@@ -624,13 +697,16 @@ describe("StagesSection — a etapa que avisa na Central (migration 0440)", () =
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const chave = await screen.findByTestId("avisar-e2");
+    await screen.findByTestId("nome-e1");
+    await selecionar(user, "e2");
+    const chave = screen.getByTestId("avisar-e2");
     expect(chave).toHaveAttribute("aria-checked", "false");
-    // Rótulo com o NOME da etapa: num funil de doze colunas, "Avisar" sozinho
-    // não diz qual chave é qual para quem usa leitor de tela.
+    // Rótulo com o NOME da etapa: "Avisar" sozinho não diz de qual coluna é.
     expect(chave).toHaveAccessibleName(/«Aguardando pagamento»/);
 
     await user.click(chave);
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("salvar-etapa-e2"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![0]).toContain(`/stages/e2`);
     expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ avisar_na_central: true });
@@ -643,11 +719,13 @@ describe("StagesSection — a etapa que avisa na Central (migration 0440)", () =
     });
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const chave = await screen.findByTestId("avisar-e2");
+    expect(await screen.findByTestId("avisar-e1")).toHaveAttribute("aria-checked", "false");
+    await selecionar(user, "e2");
+    const chave = screen.getByTestId("avisar-e2");
     expect(chave).toHaveAttribute("aria-checked", "true");
-    expect(screen.getByTestId("avisar-e1")).toHaveAttribute("aria-checked", "false");
 
     await user.click(chave);
+    await user.click(screen.getByTestId("salvar-etapa-e2"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ avisar_na_central: false });
   });
@@ -669,11 +747,14 @@ describe("StagesSection — o agente que atende em cada etapa (A15)", () => {
     servidor();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const seletor = await screen.findByTestId("agente-e2");
+    await screen.findByTestId("nome-e1");
+    await selecionar(user, "e2");
+    const seletor = screen.getByTestId("agente-e2");
     expect(seletor).toHaveTextContent("O roteador decide");
 
     await user.click(seletor);
     await user.click(await screen.findByRole("option", { name: "Curadoria" }));
+    await user.click(screen.getByTestId("salvar-etapa-e2"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![0]).toContain("/stages/e2");
     expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ agent_id: "ag-curadoria" });
@@ -684,131 +765,134 @@ describe("StagesSection — o agente que atende em cada etapa (A15)", () => {
     servidor(ETAPAS.map((e) => (e.id === "e2" ? { ...e, agent_id: "ag-acompanhamento" } : e)));
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const seletor = await screen.findByTestId("agente-e2");
-    expect(seletor).toHaveTextContent("Acompanhamento");
-    expect(screen.getByTestId("agente-e1")).toHaveTextContent("O roteador decide");
+    expect(await screen.findByTestId("agente-e1")).toHaveTextContent("O roteador decide");
+    await selecionar(user, "e2");
+    await waitFor(() => expect(screen.getByTestId("agente-e2")).toHaveTextContent("Acompanhamento"));
 
-    await user.click(seletor);
+    await user.click(screen.getByTestId("agente-e2"));
     await user.click(await screen.findByRole("option", { name: "O roteador decide" }));
+    await user.click(screen.getByTestId("salvar-etapa-e2"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ agent_id: null });
   });
 });
 
-describe("StagesSection — a janela de esfriando, em dias e horas (#1532)", () => {
+describe("StagesSection — a janela de esfriando, em dias ou horas (#1532)", () => {
   /** A primeira etapa, já com uma janela gravada (ou sem nenhuma). */
   function comJanela(horas: number | null) {
     const etapas = ETAPAS.map((e) => (e.id === "e1" ? { ...e, expected_duration_hours: horas } : e));
     vi.mocked(apiClient.get).mockResolvedValue({ data: estado({}, etapas) });
   }
 
-  it("2 dias e 6 horas vão como 54 horas, num PATCH só — passar de um campo ao outro não grava", async () => {
+  it("2 dias vão como 48 horas, num PATCH só, no «Salvar etapa»", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     comJanela(null);
     montar();
-    const dias = await screen.findByTestId("janela-dias-e1");
+    const campo = await screen.findByTestId("janela-e1");
 
-    await user.click(dias);
-    await user.type(dias, "2");
+    await user.type(campo, "2");
     await user.tab();
-    // O foco foi para as horas do MESMO par: gravar aqui mandaria 48 h, um valor que ninguém digitou.
-    expect(screen.getByTestId("janela-horas-e1")).toHaveFocus();
+    // Sair do campo não grava: o PATCH sai inteiro no «Salvar etapa».
     expect(apiClient.patch).not.toHaveBeenCalled();
-
-    await user.type(screen.getByTestId("janela-horas-e1"), "6");
-    await user.tab();
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
       `/api/v1/pipelines/${PIPE}/stages/e1`,
-      { expected_duration_hours: 54 },
+      { expected_duration_hours: 48 },
     ]);
   });
 
-  it("esvaziar os dois campos de uma janela gravada manda null — a etapa volta ao padrão", async () => {
+  it("em horas, 54 vai como 54", async () => {
+    const user = userEvent.setup();
+    vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
+    comJanela(null);
+    montar();
+    const campo = await screen.findByTestId("janela-e1");
+    await user.click(screen.getByTestId("janela-unidade-e1"));
+    await user.click(await screen.findByRole("option", { name: "horas" }));
+    await user.type(campo, "54");
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
+    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ expected_duration_hours: 54 });
+  });
+
+  it("esvaziar a janela gravada manda null — a etapa volta ao padrão", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     comJanela(48);
     montar();
-    const dias = await screen.findByTestId("janela-dias-e1");
-    expect(dias).toHaveValue(2);
+    const campo = await screen.findByTestId("janela-e1");
+    expect(campo).toHaveValue("2");
 
-    await user.clear(dias);
-    await user.tab();
-    await user.clear(screen.getByTestId("janela-horas-e1"));
-    await user.tab();
+    await user.clear(campo);
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ expected_duration_hours: null });
   });
 
   it.each([
-    ["0 dias e 0 horas", "0", "0"],
-    ["366 dias", "366", ""],
-  ])("%s fica fora da régua: não grava e avisa", async (_rotulo, d, h) => {
+    ["0 dias", "0"],
+    ["366 dias", "366"],
+  ])("%s fica fora da régua: não grava e avisa", async (_rotulo, d) => {
     const user = userEvent.setup();
     comJanela(null);
     montar();
-    const dias = await screen.findByTestId("janela-dias-e1");
-
-    await user.type(dias, d);
-    await user.tab();
-    if (h) await user.type(screen.getByTestId("janela-horas-e1"), h);
-    await user.tab();
+    await user.type(await screen.findByTestId("janela-e1"), d);
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
     await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
     expect(apiClient.patch).not.toHaveBeenCalled();
-    expect(screen.getByTestId("janela-dias-e1")).toHaveValue(null);
   });
 
-  it("Escape desfaz o rascunho e não grava", async () => {
+  it("«Descartar» desfaz o rascunho e não grava", async () => {
     const user = userEvent.setup();
     comJanela(48);
     montar();
-    const dias = await screen.findByTestId("janela-dias-e1");
+    const campo = await screen.findByTestId("janela-e1");
 
-    await user.clear(dias);
-    await user.type(dias, "5");
-    await user.keyboard("{Escape}");
+    await user.clear(campo);
+    await user.type(campo, "5");
+    await user.click(screen.getByTestId("descartar-etapa-e1"));
     expect(apiClient.patch).not.toHaveBeenCalled();
-    expect(screen.getByTestId("janela-dias-e1")).toHaveValue(2);
+    expect(screen.getByTestId("janela-e1")).toHaveValue("2");
   });
 });
 
-describe("StagesSection — Escape descarta o rascunho do nome e da chance (#2164)", () => {
-  it("no nome: Escape desfaz o rascunho e NÃO manda PATCH", async () => {
+describe("StagesSection — «Descartar» desfaz o rascunho do nome e da chance (#2164)", () => {
+  it("no nome: «Descartar» desfaz o rascunho e NÃO manda PATCH", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const campo = await screen.findByTestId("nome-e1");
+    const campo = await screen.findByTestId("nome-selecionada-e1");
 
     await user.clear(campo);
     await user.type(campo, "Carrinho abandonadoX");
-    await user.keyboard("{Escape}");
-    // O blur que o Escape dispara roda ANTES do setState do rascunho: sem a
-    // marca `descartando`, o confirmar grava "Carrinho abandonadoX".
+    await user.click(screen.getByTestId("descartar-etapa-e1"));
     expect(apiClient.patch).not.toHaveBeenCalled();
-    expect(screen.getByTestId("nome-e1")).toHaveValue("Carrinho abandonado");
+    expect(screen.getByTestId("nome-selecionada-e1")).toHaveValue("Carrinho abandonado");
   });
 
-  it("na chance: Escape desfaz o rascunho e NÃO manda PATCH", async () => {
+  it("na chance: «Descartar» desfaz o rascunho e NÃO manda PATCH", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
     const campo = await screen.findByTestId("probabilidade-e1");
 
     await user.type(campo, "40");
-    await user.keyboard("{Escape}");
+    await user.click(screen.getByTestId("descartar-etapa-e1"));
     expect(apiClient.patch).not.toHaveBeenCalled();
-    expect(screen.getByTestId("probabilidade-e1")).toHaveValue(null);
+    expect(screen.getByTestId("probabilidade-e1")).toHaveValue("");
   });
 
-  it("controle: sem Escape, Enter no nome segue gravando", async () => {
+  it("controle: «Salvar etapa» grava o nome", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const campo = await screen.findByTestId("nome-e1");
+    const campo = await screen.findByTestId("nome-selecionada-e1");
 
     await user.clear(campo);
-    await user.type(campo, "Primeira consulta{Enter}");
+    await user.type(campo, "Primeira consulta");
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
       `/api/v1/pipelines/${PIPE}/stages/e1`,
@@ -816,19 +900,26 @@ describe("StagesSection — Escape descarta o rascunho do nome e da chance (#216
     ]);
   });
 
-  it("controle: sem Escape, sair do campo da chance segue gravando", async () => {
+  it("controle: «Salvar etapa» grava a chance", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const campo = await screen.findByTestId("probabilidade-e1");
-
-    await user.type(campo, "40");
-    await user.tab();
+    await user.type(await screen.findByTestId("probabilidade-e1"), "40");
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
       `/api/v1/pipelines/${PIPE}/stages/e1`,
       { win_probability: 40 },
     ]);
+  });
+
+  it("chance fora de 0 a 100 é recusada na tela", async () => {
+    const user = userEvent.setup();
+    montar();
+    await user.type(await screen.findByTestId("probabilidade-e1"), "140");
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
+    expect(toast.error).toHaveBeenCalledWith("A chance de fechamento vai de 0 a 100.");
+    expect(apiClient.patch).not.toHaveBeenCalled();
   });
 
   it("apagar a chance gravada manda null (#2999: só funciona se a leitura trouxer o valor)", async () => {
@@ -838,10 +929,10 @@ describe("StagesSection — Escape descarta o rascunho do nome e da chance (#216
     vi.mocked(apiClient.get).mockResolvedValue({ data: estado({}, etapas) });
     montar();
     const campo = await screen.findByTestId("probabilidade-e1");
-    expect(campo).toHaveValue(40);
+    expect(campo).toHaveValue("40");
 
     await user.clear(campo);
-    await user.tab();
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
       `/api/v1/pipelines/${PIPE}/stages/e1`,
@@ -934,29 +1025,33 @@ describe("taxa histórica por etapa — a contagem ao lado do campo (#1753)", ()
     montarTaxa();
     const linha = await screen.findByTestId("taxa-e1");
     expect(linha).toHaveTextContent(
-      "20 negócios encerrados passaram por esta etapa; 8 foram ganhos (40%).",
+      "20 leads encerrados passaram por esta etapa; 8 foram ganhos (40%).",
     );
     expect(linha).toHaveTextContent("Período: de 03/10/2025 a 03/10/2026");
     // A etapa certa: a de Proposta (e2) tem a conta DELA, não esta.
-    expect(screen.getByTestId("taxa-e2")).toHaveTextContent("7 negócios");
-    expect(screen.getByTestId("taxa-e2")).not.toHaveTextContent("20 negócios");
+    await selecionar(userEvent.setup(), "e2");
+    expect(screen.getByTestId("taxa-e2")).toHaveTextContent("7 leads");
+    expect(screen.getByTestId("taxa-e2")).not.toHaveTextContent("20 leads");
   });
 
   it("abaixo da amostra a contagem fica e o convite some", async () => {
     montarTaxa();
+    expect(await screen.findByTestId("usar-taxa-e1")).toBeInTheDocument();
+    await selecionar(userEvent.setup(), "e2");
     const linha = await screen.findByTestId("taxa-e2");
     expect(linha).toHaveTextContent(
-      "7 negócios encerrados passaram por esta etapa; 3 foram ganhos (43%). Poucos casos para sugerir.",
+      "7 leads encerrados passaram por esta etapa; 3 foram ganhos (43%). Poucos casos para sugerir.",
     );
     expect(screen.queryByTestId("usar-taxa-e2")).not.toBeInTheDocument();
-    expect(screen.getByTestId("usar-taxa-e1")).toBeInTheDocument();
   });
 
   it("etapa sem histórico diz «sem dados», nunca 0%", async () => {
     montarTaxa();
+    await screen.findByTestId("taxa-e1");
+    await selecionar(userEvent.setup(), "e5");
     const semDados = await screen.findByTestId("taxa-e5");
     expect(semDados).toHaveTextContent(
-      "Sem dados no período — nenhum negócio encerrado passou por esta etapa.",
+      "Sem dados no período — nenhum lead encerrado passou por esta etapa.",
     );
     expect(semDados).not.toHaveTextContent("0%");
     expect(screen.queryByTestId("usar-taxa-e5")).not.toBeInTheDocument();
@@ -978,24 +1073,27 @@ describe("taxa histórica por etapa — a contagem ao lado do campo (#1753)", ()
     montarTaxa();
     const linha = await screen.findByTestId("tempo-etapa-e1");
     expect(linha).toHaveTextContent(
-      "2 negócios nesta etapa agora — mediana de 216 h desde a entrada (stage_changed_at).",
+      "2 leads nesta etapa agora — mediana de 216 h desde a entrada (stage_changed_at).",
     );
+    // E nada disso muda a taxa histórica da mesma etapa.
+    expect(screen.getByTestId("taxa-e1")).toHaveTextContent("20 leads encerrados passaram");
+    const user = userEvent.setup();
     // Etapa vazia: sem frase, e nunca «0 h».
+    await selecionar(user, "e2");
     expect(screen.queryByTestId("tempo-etapa-e2")).not.toBeInTheDocument();
     // Ganho/perda não esperam: a coluna não segura trabalho em curso.
+    await selecionar(user, "e3");
     expect(screen.queryByTestId("tempo-etapa-e3")).not.toBeInTheDocument();
-    // E nada disso muda a taxa histórica da mesma etapa.
-    expect(screen.getByTestId("taxa-e1")).toHaveTextContent("20 negócios encerrados passaram");
   });
 
   /**
    * O bloco bateu o teto de leitura: a frase avisa que é amostra — com a frase
    * DELE, sem «período», porque esta medida não tem janela.
    */
-  it("bloco truncado avisa que cobre só parte dos negócios abertos, sem falar em período", async () => {
+  it("bloco truncado avisa que cobre só parte dos leads abertos, sem falar em período", async () => {
     montarTaxa({ ...RESPOSTA, tempo_na_etapa: { ...RESPOSTA.tempo_na_etapa, truncado: true } });
     const linha = await screen.findByTestId("tempo-etapa-e1");
-    expect(linha).toHaveTextContent("Amostra limitada: este número cobre só parte dos negócios abertos do funil.");
+    expect(linha).toHaveTextContent("Amostra limitada: este número cobre só parte dos leads abertos do funil.");
     expect(linha).not.toHaveTextContent("período");
   });
 
@@ -1015,7 +1113,10 @@ describe("taxa histórica por etapa — a contagem ao lado do campo (#1753)", ()
   it("ganho e perda não recebem sugestão: lá a chance vale 100 e 0 na regra", async () => {
     montarTaxa();
     await screen.findByTestId("taxa-e1");
+    const user = userEvent.setup();
+    await selecionar(user, "e3");
     expect(screen.queryByTestId("taxa-e3")).not.toBeInTheDocument();
+    await selecionar(user, "e4");
     expect(screen.queryByTestId("taxa-e4")).not.toBeInTheDocument();
   });
 
@@ -1028,7 +1129,11 @@ describe("taxa histórica por etapa — a contagem ao lado do campo (#1753)", ()
     await screen.findByTestId("taxa-e1");
     expect(apiClient.patch).not.toHaveBeenCalled();
 
+    // Aceitar põe o número no campo da chance; grava no «Salvar etapa», como digitar.
     await user.click(await screen.findByTestId("usar-taxa-e1"));
+    expect(screen.getByTestId("probabilidade-e1")).toHaveValue("40");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("salvar-etapa-e1"));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
       `/api/v1/pipelines/${PIPE}/stages/e1`,
@@ -1060,6 +1165,7 @@ describe("StagesSection — os fluxos armados na etapa, só leitura (#3603)", ()
     const linha = await screen.findByTestId("fluxos-de-e1");
     expect(linha).toHaveTextContent("Retomada da proposta");
     // `[]` é afirmação: «não há nenhum». É diferente do campo ausente (abaixo).
+    await selecionar(userEvent.setup(), "e2");
     expect(screen.getByTestId("fluxos-de-e2")).toHaveTextContent(
       "Nenhum fluxo de follow-up armado nesta etapa.",
     );
@@ -1081,9 +1187,13 @@ describe("StagesSection — os fluxos armados na etapa, só leitura (#3603)", ()
     montar();
 
     const linha = await screen.findByTestId("fluxos-de-e1");
-    expect(linha).toHaveTextContent(
-      "Retomada da proposta (não dispara: nenhum agente com follow-up ligado arma este fluxo), Lembrete fixo.",
-    );
+    // A lista do protótipo: um item por fluxo, e o aviso SÓ no que está parado.
+    const itens = within(linha).getAllByRole("listitem");
+    expect(itens).toHaveLength(2);
+    expect(itens[0]).toHaveTextContent("Retomada da proposta");
+    expect(itens[0]).toHaveTextContent("não dispara: nenhum agente com follow-up ligado arma este fluxo");
+    expect(itens[1]).toHaveTextContent("Lembrete fixo");
+    expect(itens[1]).not.toHaveTextContent("não dispara");
   });
 
   /**
@@ -1122,6 +1232,7 @@ describe("StagesSection — os fluxos armados na etapa, só leitura (#3603)", ()
 
     await screen.findByTestId("nome-e1");
     expect(screen.queryByTestId("fluxos-de-e1")).not.toBeInTheDocument();
+    await selecionar(userEvent.setup(), "e2");
     expect(screen.queryByTestId("fluxos-de-e2")).not.toBeInTheDocument();
   });
 });
@@ -1129,11 +1240,10 @@ describe("StagesSection — os fluxos armados na etapa, só leitura (#3603)", ()
 /**
  * #4836 — O CRITÉRIO DA ETAPA, na tela.
  *
- * O agente já lia `crm_stages.description` e não havia onde escrevê-lo: todo
- * funil criado pela tela ficava com `null` em todas as etapas. O que se mede
- * aqui é o que nasce DESTE lado — o campo aparece com o texto gravado, o blur
- * manda o texto aparado, vazio manda `null`, e o teto é recusado na TELA com a
- * mesma régua da API (sem depender de um 422 para descobrir).
+ * O agente já lia `crm_stages.description` e não havia onde escrevê-lo. O que
+ * se mede aqui é o que nasce DESTE lado — o campo aparece com o texto gravado,
+ * o «Salvar etapa» manda o texto aparado, vazio manda `null`, e o teto é
+ * recusado na TELA com a mesma régua da API (sem depender de um 422).
  */
 describe("StagesSection — o critério da etapa (#4836)", () => {
   it("o campo aparece por etapa, com o rótulo, a ajuda e o texto já gravado", async () => {
@@ -1147,24 +1257,28 @@ describe("StagesSection — o critério da etapa (#4836)", () => {
     await screen.findByTestId("criterio-e1");
 
     expect(screen.getByTestId("criterio-e1")).toHaveValue("Entra aqui quando o carrinho fica 24 h parado.");
-    expect(screen.getByTestId("criterio-e2")).toHaveValue("");
-    // O rótulo e a ajuda moram na LINHA de cada etapa (o campo é por etapa, não
-    // um cabeçalho de coluna) — por isso a asserção é dentro da linha.
-    const linha = within(screen.getByTestId("etapa-e1"));
-    expect(linha.getByText(ROTULO.criterio)).toBeInTheDocument();
+    // O rótulo e a ajuda moram NA etapa selecionada (o campo é por etapa).
+    const etapa = within(screen.getByTestId("etapa-selecionada-e1"));
+    expect(etapa.getByText("Critério da etapa")).toBeInTheDocument();
     expect(
-      linha.getByText("O assistente lê este texto para decidir quando mover o negócio para esta etapa."),
+      etapa.getByText("O assistente lê este texto para decidir quando mover o lead para esta etapa."),
     ).toBeInTheDocument();
+
+    await selecionar(userEvent.setup(), "e2");
+    expect(screen.getByTestId("criterio-e2")).toHaveValue("");
   });
 
-  it("digitar e sair do campo → PATCH com o texto APARADO", async () => {
+  it("digitar e salvar → PATCH com o texto APARADO", async () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    await screen.findByTestId("criterio-e2");
+    await screen.findByTestId("nome-e1");
+    await selecionar(user, "e2");
 
     await user.type(screen.getByTestId("criterio-e2"), "  Entra aqui quando o cliente aprova.  ");
     await user.tab();
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    await user.click(screen.getByTestId("salvar-etapa-e2"));
 
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![0]).toContain("/stages/e2");
@@ -1185,7 +1299,7 @@ describe("StagesSection — o critério da etapa (#4836)", () => {
     const campo = await screen.findByTestId("criterio-e2");
 
     await user.clear(campo);
-    await user.tab();
+    await user.click(screen.getByTestId("salvar-etapa-e2"));
 
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]![1]).toEqual({ description: null });
@@ -1195,27 +1309,28 @@ describe("StagesSection — o critério da etapa (#4836)", () => {
     const user = userEvent.setup();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
-    const campo = await screen.findByTestId("criterio-e2");
+    await screen.findByTestId("nome-e1");
+    await selecionar(user, "e2");
+    const campo = screen.getByTestId("criterio-e2");
 
     // 501 caracteres: um a mais que o teto da constante compartilhada.
     await user.click(campo);
     await user.paste("x".repeat(501));
-    await user.tab();
+    await user.click(screen.getByTestId("salvar-etapa-e2"));
 
     expect(apiClient.patch).not.toHaveBeenCalled();
     expect(toast.error).toHaveBeenCalledWith("O critério da etapa vai até 500 caracteres.");
-    // O rascunho volta ao que o banco tem — a tela não guarda o texto recusado.
-    expect(campo).toHaveValue("");
-    expect(screen.getByTestId("criterio-contagem-e2")).toHaveTextContent("0/500");
   });
 
-  it("o contador mostra o que falta e passa a marcar o excesso", async () => {
+  it("o contador aparece só no excesso, e marca quanto passou", async () => {
     const user = userEvent.setup();
     montar();
-    const campo = await screen.findByTestId("criterio-e2");
+    await screen.findByTestId("nome-e1");
+    await selecionar(user, "e2");
+    const campo = screen.getByTestId("criterio-e2");
 
     await user.type(campo, "abc");
-    expect(screen.getByTestId("criterio-contagem-e2")).toHaveTextContent("3/500");
+    expect(screen.queryByTestId("criterio-contagem-e2")).not.toBeInTheDocument();
 
     await user.clear(campo);
     await user.click(campo);
@@ -1223,4 +1338,3 @@ describe("StagesSection — o critério da etapa (#4836)", () => {
     expect(screen.getByTestId("criterio-contagem-e2")).toHaveTextContent("520/500");
   });
 });
-

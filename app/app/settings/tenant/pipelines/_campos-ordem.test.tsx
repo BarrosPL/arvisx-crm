@@ -78,11 +78,10 @@ const FUNIL: PipelineRow = {
 
 /** Abre o editor do funil — é onde os campos moram. */
 function abrirEditor(): void {
-  for (const botao of screen.queryAllByRole("button", {
-    name: /Editar vocabulário e campos deste funil/i,
-  })) {
-    fireEvent.click(botao);
-  }
+  // Só o «Editar vocabulário…» do editor RECOLHIDO (o da seção Campos do lead
+  // apenas leva até o vocabulário). Pelo seletor, e não por `ByRole`: com 100+
+  // campos calcular o nome de cada nó passa de 15 s.
+  for (const botao of document.querySelectorAll<HTMLElement>('[data-testid^="abrir-editor-"][aria-expanded="false"]')) fireEvent.click(botao);
 }
 
 /** As chaves dos campos NA ORDEM DA TELA (o `aria-label` é posicional). */
@@ -170,7 +169,7 @@ describe("o editor do funil reordena os campos (#4043)", () => {
     render(<PipelinesClient pipelines={[FUNIL]} podeEditarConfig />);
     abrirEditor();
 
-    fireEvent.click(screen.getByRole("button", { name: /Adicionar campo/i }));
+    fireEvent.click(screen.getByRole("button", { name: /^Novo campo$/ }));
     await salvar();
 
     await vi.waitFor(() => expect(updatePipelineConfig).toHaveBeenCalledTimes(1));

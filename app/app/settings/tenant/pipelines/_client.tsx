@@ -3,14 +3,33 @@
 import { useT } from "@/hooks/i18n/useT";
 import { useTaxasDasEtapas } from "@/hooks/pipelines/useWinRates";
 import Link from "next/link";
-import { useCallback, useEffect, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  useTransition,
+  type MutableRefObject,
+  type ReactNode,
+} from "react";
 import { DragDropContext, Draggable, Droppable, type DropResult } from "@hello-pangea/dnd";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Aviso } from "@/components/ui/aviso";
+import { BuscaDoKit } from "@/components/ui/kit-do-prototipo";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Select,
   SelectContent,
@@ -67,12 +86,14 @@ import {
   type OperadorDeMostra,
 } from "@/lib/schemas/mostrar-quando";
 import { irAoDesafioDeMfa } from "@/lib/auth/ir-ao-desafio-de-mfa";
-import { CaretDown, CaretUp, DragHandle, Plus, Trash } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, DragHandle, List, PencilSimple, Plus, Trash } from "@/lib/ui/icons";
+import { useCriarFunil } from "@/hooks/pipelines/usePipelines";
 import { entradaDoInboxDeclarada } from "@/lib/leads/entrada-do-inbox";
 import { funisQueCasam } from "@/lib/pipelines/filtrar-funis";
 import { RolagemDeChegada, type Chegada } from "@/lib/ui/rolagem-de-chegada";
-import { AgentMappingSection, ancoraDoMapeamento } from "./_mapping";
+import { AgentMappingSection, ancoraDoMapeamento, mensagemDeErro } from "./_mapping";
 import { StagesSection, ancoraDasEtapas } from "./_stages";
+import { CampoDoForm, ChaveEmLinha, ComSufixo, RodapeDoForm, SecaoDoForm } from "./_form";
 import { CategoriasDePerda } from "./_categorias-de-perda";
 
 export interface PipelineRow {
@@ -421,6 +442,7 @@ export function PipelinesClient({
   etapas = {},
   podeEditarConfig,
   comandaDisponivel = false,
+  rodape,
 }: {
   pipelines: PipelineRow[];
   /**
@@ -437,27 +459,36 @@ export function PipelinesClient({
    * fechada); a página sempre manda.
    */
   comandaDisponivel?: boolean;
+  /**
+   * O fim da tela — no protótipo, o cartão «Exportar e importar funis» (#1995).
+   * Aparece também sem funil nenhum: quem não tem funil é quem mais precisa importar.
+   */
+  rodape?: ReactNode;
 }) {
   const t = useT();
   /**
-   * ⚠️ UM FUNIL ABERTO POR VEZ (#4083) — o estado mora na LISTA, não no card.
+   * ⚠️ UM FUNIL POR VEZ (#4083) — agora pelo SELETOR do topo (protótipo
+   * `#/funil/configurar/etapas`, 22/12), não mais pela sanfona.
    *
-   * Com ~10 funis a tela virava um rolo: cada card traz todas as etapas editáveis
-   * e o mapeamento do assistente abertos ao mesmo tempo. O pedido veio da
-   * comunidade, e o modelo citado é o próprio botão desta tela («Editar
-   * vocabulário e campos deste funil»), que já abre e fecha.
-   *
-   * Aberto-por-vez é um invariante da LISTA, e é por isso que `abertoId` não
-   * pode viver dentro do card: dois `useState` independentes não se recolhem.
-   *
-   * COM UM SÓ FUNIL ele nasce aberto: não há com o que competir, e a tela fica
-   * exatamente como era antes desta mudança. Quem quiser recolher, recolhe — o
-   * clique no cabeçalho continua fechando.
+   * O pedido da comunidade continua atendido: com ~10 funis a tela não vira um
+   * rolo, porque só o funil escolhido aparece. O estado mora na LISTA: um valor
+   * só, então dois funis nunca ficam à vista juntos. A tela nasce no funil
+   * padrão (ou no primeiro). Trocar de funil só ESCONDE o anterior — o rascunho
+   * não salvo dele continua lá quando a pessoa volta.
    */
-  const [funilAberto, setFunilAberto] = useState<string | null>(() =>
-    pipelines.length === 1 ? (pipelines[0]?.id ?? null) : null,
+  const [funilAberto, setFunilAberto] = useState<string | null>(
+    () => (pipelines.find((p) => p.is_default) ?? pipelines[0])?.id ?? null,
   );
   const [busca, setBusca] = useState("");
+  // A caixa mora no cartão do funil à vista; quando a busca troca o funil, ela
+  // remonta no outro cartão — e quem estava digitando continua com o foco.
+  const digitouEm = useRef(0);
+  // "Vocabulário", "Campos do lead" e "Motivos de perda" pedem o editor do funil
+  // escolhido aberto, na seção certa. O número muda a cada pedido.
+  const [pedidoDoEditor, setPedidoDoEditor] = useState<{ n: number; secao: SecaoDoEditor } | null>(
+    null,
+  );
+  const [novoFunil, setNovoFunil] = useState(false);
   // As etapas que a busca enxerga são as VIVAS (a arquivada não recebe card), e
   // as da ÚLTIMA leitura do editor de cada funil: criar, renomear ou arquivar
   // aqui relê o editor, e a busca não pode ficar com os nomes de quando a página
@@ -486,18 +517,28 @@ export function PipelinesClient({
     })),
     busca,
   );
+  /**
+   * A BUSCA LEVA AO FUNIL QUE ELA ACHA (#4593). Com o seletor, "esconder os que
+   * não casam" é tirá-los do seletor — e, se o funil à vista é um deles, a tela
+   * passa para o primeiro que casa. Sem nenhum, fica o aviso e o funil de antes.
+   */
+  const funilAVista =
+    visiveis !== null && visiveis.size > 0 && funilAberto !== null && !visiveis.has(funilAberto)
+      ? (pipelines.find((p) => visiveis.has(p.id))?.id ?? funilAberto)
+      : funilAberto;
   const [chegada, setChegada] = useState<ChegadaAoFunil | null>(null);
   /**
-   * A ÂNCORA ABRE O FUNIL QUE ELA APONTA.
+   * A ÂNCORA ESCOLHE O FUNIL QUE ELA APONTA.
    *
    * `#etapas-<id>` e `#mapeamento-<id>` são os destinos do «Mudar isso» da etapa
-   * e do mapeamento, e o hash sobrevive a recarregar a página. Recolhido, o alvo
-   * existe no DOM mas está `hidden` — o navegador não rola até ele e a pessoa cai
-   * no topo, sem entender por que o link não levou a lugar nenhum.
+   * e do mapeamento, e o hash sobrevive a recarregar a página. Com outro funil
+   * no seletor, o alvo existe no DOM mas está `hidden` — o navegador não rola
+   * até ele e a pessoa cai no topo, sem entender por que o link não levou a
+   * lugar nenhum.
    *
    * ⚠️ SÓ NA MONTAGEM. O hash fica na URL depois do clique, e salvar o funil
    * revalida a rota e entrega `pipelines` novo: com a lista nas dependências, o
-   * funil que a pessoa abriu depois recolhia sozinho e o do hash velho voltava.
+   * funil que a pessoa escolheu depois voltava sozinho para o do hash velho.
    */
   useEffect(() => {
     const alvo = pipelines.find(
@@ -510,44 +551,127 @@ export function PipelinesClient({
     setChegada({ pipelineId: alvo.id, ancora: window.location.hash.slice(1), scrollY: window.scrollY });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- ver ⚠️ acima: é leitura de chegada.
   }, []);
+
+  function escolherFunil(id: string) {
+    // Quem trocou de funil assumiu a tela: a chegada não rola mais.
+    setChegada(null);
+    setFunilAberto(id);
+  }
+
+  // O diálogo só MONTA aberto: `useCriarFunil` lê o roteador, e a tela
+  // fechada não precisa dele.
+  const dialogoDoNovoFunil = novoFunil ? (
+    <NovoFunilDialogo
+      idsAntes={pipelines.map((p) => p.id)}
+      aoFechar={() => setNovoFunil(false)}
+      aoCriar={(id) => {
+        setNovoFunil(false);
+        escolherFunil(id);
+      }}
+    />
+  ) : null;
+
   if (pipelines.length === 0) {
-    // ⚠️ NÃO PROMETA UM CAMINHO QUE NÃO EXISTE — nem NEGUE um que existe. Este
-    // texto dizia que criar funil "é feito por quem instalou o sistema, direto
-    // no banco", e isso ficou falso quando a lista de Funis (`/app/kanban`)
-    // ganhou o botão "Novo funil" (POST /api/v1/pipelines, que já cria as
-    // etapas iniciais). Mandar o dono procurar quem instalou, quando o botão
-    // está a um clique, é o mesmo beco sem saída de antes, no sentido inverso.
-    // O link NÃO cita o rótulo do botão: com zero funil vivo a lista mostra
-    // "Criar meu primeiro funil", não "Novo funil".
+    // ⚠️ NÃO PROMETA UM CAMINHO QUE NÃO EXISTE — nem NEGUE um que existe. Criar
+    // funil existe (o «Novo funil» da lista de Funis, POST /api/v1/pipelines,
+    // que já cria as etapas iniciais), e o link leva até lá. O link NÃO cita o
+    // rótulo do botão: com zero funil vivo a lista mostra "Criar meu primeiro
+    // funil", não "Novo funil".
     return (
-      <Card className="p-6 text-sm leading-relaxed text-muted-foreground" data-testid="sem-funil-configuracao">
-        {t("Você ainda não tem nenhum funil. Enquanto for assim, o agente atende normalmente, mas não tem para onde levar o card de ninguém — não há etapas para onde mover.")}{" "}
-        <Link href="/app/kanban" className="font-medium text-foreground underline underline-offset-2" data-testid="link-criar-funil">
-          {t("Crie o primeiro na tela Funis")}
-        </Link>
-        {t(": ele já nasce com etapas, e depois aparece aqui para você escolher a etapa de cada passo.")}
-      </Card>
+      <div className="flex flex-col gap-4">
+        <Card className="p-6 text-sm leading-relaxed text-muted-foreground" data-testid="sem-funil-configuracao">
+          {t("Você ainda não tem nenhum funil. Enquanto for assim, o agente atende normalmente, mas não tem para onde levar o card de ninguém — não há etapas para onde mover.")}{" "}
+          <Link href="/app/kanban" className="font-medium text-foreground underline underline-offset-2" data-testid="link-criar-funil">
+            {t("Crie o primeiro na tela Funis")}
+          </Link>
+          {t(": ele já nasce com etapas, e depois aparece aqui para você escolher a etapa de cada passo.")}
+        </Card>
+        {rodape}
+      </div>
     );
   }
-  return (
-    <div className="flex flex-col gap-4">
-      {/* A BUSCA SÓ APARECE COM MAIS DE UM FUNIL (#4593): com um só não há o
-          que procurar, e a tela fica como era antes — a mesma régua do funil
-          que nasce aberto. */}
-      {pipelines.length > 1 && (
-        <Input
-          placeholder={t("Buscar por nome ou etapa…")}
-          value={busca}
-          onChange={(e) => setBusca(e.target.value)}
-          className="w-full sm:w-64"
-          aria-label={t("Buscar funis")}
+
+  const opcoesDoSeletor = pipelines.filter(
+    (p) => visiveis === null || visiveis.size === 0 || visiveis.has(p.id) || p.id === funilAVista,
+  );
+  const buscaDosFunis = (
+    <div className="flex flex-col gap-3">
+      {/* `K.toolbar` + `K.search` do protótipo: «Buscar por nome ou etapa…»,
+          que escolhe no seletor o funil que casa (#4593). */}
+      <div className="flex flex-wrap items-center gap-2">
+        <BuscaQueSegueOFoco
+          rotulo={t("Buscar por nome ou etapa…")}
+          valor={busca}
+          aoMudar={(v) => {
+            digitouEm.current = Date.now();
+            setBusca(v);
+          }}
+          digitouEm={digitouEm}
         />
-      )}
+      </div>
       {visiveis?.size === 0 && (
-        <Card className="p-8 text-center text-sm text-muted-foreground">
+        <Card className="p-8 text-center text-sm text-muted-foreground" data-testid="busca-sem-funil">
           {t("Nenhum funil corresponde à busca.")}
         </Card>
       )}
+    </div>
+  );
+
+  return (
+    <div className="flex flex-col gap-4">
+      {dialogoDoNovoFunil}
+      {/* Barra do protótipo: o seletor do funil, Novo funil, Vocabulário e
+          Campos do lead. */}
+      <div className="flex flex-wrap items-center gap-2" data-testid="barra-das-etapas">
+        <Select value={funilAVista ?? undefined} onValueChange={escolherFunil}>
+          <SelectTrigger className="w-auto min-w-52" aria-label={t("Funil")} data-testid="seletor-do-funil">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {opcoesDoSeletor.map((p) => (
+              <SelectItem key={p.id} value={p.id} data-testid={`opcao-funil-${p.id}`}>
+                {p.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          data-testid="novo-funil"
+          onClick={() => {
+            setNovoFunil(true);
+          }}
+        >
+          <Plus size={16} aria-hidden />
+          {t("Novo funil")}
+        </Button>
+        {podeEditarConfig && (
+          <>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="abrir-vocabulario"
+              onClick={() => setPedidoDoEditor((p) => ({ n: (p?.n ?? 0) + 1, secao: "vocabulario" }))}
+            >
+              <PencilSimple size={16} aria-hidden />
+              {t("Vocabulário")}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid="abrir-campos-do-lead"
+              onClick={() => setPedidoDoEditor((p) => ({ n: (p?.n ?? 0) + 1, secao: "campos" }))}
+            >
+              <List size={16} aria-hidden />
+              {t("Campos do lead")}
+            </Button>
+          </>
+        )}
+      </div>
       {pipelines.map((p) => (
         <CardDoFunil
           key={p.id}
@@ -556,20 +680,26 @@ export function PipelinesClient({
           podeEditarConfig={podeEditarConfig}
           comandaDisponivel={comandaDisponivel}
           ehFunilPadrao={p.id === (pipelines.find((x) => x.is_default) ?? pipelines[0])?.id}
-          aberto={funilAberto === p.id}
-          aoAlternar={() => {
-            // Quem mexeu no acordeão assumiu a tela: a chegada não rola mais.
-            setChegada(null);
-            setFunilAberto((aberto) => (aberto === p.id ? null : p.id));
-          }}
-          oculto={visiveis !== null && !visiveis.has(p.id)}
+          aberto={funilAVista === p.id}
           aoLerEtapas={aoLerEtapas}
+          entre={funilAVista === p.id ? buscaDosFunis : null}
+          pedidoDoEditor={funilAVista === p.id ? pedidoDoEditor : null}
+          aoPedirMotivos={
+            podeEditarConfig
+              ? () => setPedidoDoEditor((x) => ({ n: (x?.n ?? 0) + 1, secao: "motivos" }))
+              : undefined
+          }
         />
       ))}
+      {rodape}
       {chegada && <RolagemDoFunil {...chegada} aoTerminar={() => setChegada(null)} />}
     </div>
   );
 }
+
+/** As seções do editor do funil que os botões do topo abrem. */
+type SecaoDoEditor = "vocabulario" | "campos" | "motivos";
+const ancoraDaSecao = (pipelineId: string, secao: SecaoDoEditor) => `${secao}-${pipelineId}`;
 
 type ChegadaAoFunil = Chegada & { pipelineId: string };
 
@@ -578,9 +708,8 @@ type ChegadaAoFunil = Chegada & { pipelineId: string };
  *
  * As duas seções só põem o `id` no DOM depois da leitura do funil, e o mapeamento
  * ainda um render depois dela (o rascunho nasce num efeito). A taxa de cada etapa
- * vem em outra leitura e empurra o mapeamento para baixo: medido, 309 px em 1440
- * com cinco etapas. Rolar antes dela deixa a seção longe do topo, em parte das
- * rodadas — por isso a espera é a leitura das taxas DESTE funil.
+ * vem em outra leitura e empurra o mapeamento para baixo — por isso a espera é a
+ * leitura das taxas DESTE funil.
  */
 function RolagemDoFunil({
   pipelineId,
@@ -591,7 +720,109 @@ function RolagemDoFunil({
 }
 
 /**
- * O CARD DE UM FUNIL — e o editor dele SÓ MONTA QUANDO EXPANDIDO (issue #3176).
+ * A busca do protótipo (`K.search`) que devolve o foco: ela remonta no cartão
+ * do funil que a busca escolheu, e quem digitou há pouco segue digitando.
+ */
+function BuscaQueSegueOFoco({
+  rotulo,
+  valor,
+  aoMudar,
+  digitouEm,
+}: {
+  rotulo: string;
+  valor: string;
+  aoMudar: (valor: string) => void;
+  digitouEm: MutableRefObject<number>;
+}) {
+  const raiz = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (Date.now() - digitouEm.current > 1000) return;
+    const caixa = raiz.current?.querySelector("input");
+    if (!caixa) return;
+    caixa.focus();
+    caixa.setSelectionRange?.(caixa.value.length, caixa.value.length);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- só na montagem.
+  }, []);
+  return (
+    <div ref={raiz} className="w-full max-w-[360px]">
+      <BuscaDoKit rotulo={rotulo} valor={valor} aoMudar={aoMudar} />
+    </div>
+  );
+}
+
+/** «Novo funil» (protótipo `novo-funil`): nome e Criar funil, sem sair da tela. */
+function NovoFunilDialogo({
+  idsAntes,
+  aoFechar,
+  aoCriar,
+}: {
+  idsAntes: string[];
+  aoFechar: () => void;
+  aoCriar: (id: string) => void;
+}) {
+  const t = useT();
+  const criarFunil = useCriarFunil();
+  const [nome, setNome] = useState("");
+  const [erro, setErro] = useState<string | null>(null);
+
+  function confirmar() {
+    const limpo = nome.trim();
+    if (!limpo || criarFunil.isPending) return;
+    setErro(null);
+    const antes = new Set(idsAntes);
+    criarFunil.mutate(limpo, {
+      onSuccess: (r) => {
+        toast.success(t("Funil criado"));
+        // O funil novo vem no corpo; o hook relê a página (`router.refresh`)
+        // e ele entra no seletor já escolhido.
+        const criado = r.data.pipelines.find((p) => !antes.has(p.id));
+        if (criado) aoCriar(criado.id);
+        else aoFechar();
+      },
+      onError: (e) => setErro(mensagemDeErro(e, t)),
+    });
+  }
+
+  return (
+    <Dialog open onOpenChange={(aberto) => !aberto && aoFechar()}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("Novo funil")}</DialogTitle>
+        </DialogHeader>
+        <CampoDoForm rotulo={t("Nome do funil")} htmlFor="nome-do-novo-funil">
+          <Input
+            id="nome-do-novo-funil"
+            autoFocus
+            value={nome}
+            maxLength={80}
+            data-testid="nome-do-novo-funil"
+            onChange={(e) => setNome(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") confirmar();
+            }}
+          />
+        </CampoDoForm>
+        {erro ? <Aviso tipo="warning">{erro}</Aviso> : null}
+        <DialogFooter className="gap-2">
+          <Button type="button" variant="outline" onClick={aoFechar}>
+            {t("Cancelar")}
+          </Button>
+          <Button
+            type="button"
+            data-testid="criar-novo-funil"
+            disabled={criarFunil.isPending || nome.trim().length === 0}
+            onClick={confirmar}
+          >
+            {t("Criar funil")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+/**
+ * O FUNIL ESCOLHIDO — e o editor dele SÓ MONTA QUANDO ELE É ESCOLHIDO (#3176).
  *
  * ─── O defeito, medido ────────────────────────────────────────────────────
  *
@@ -601,11 +832,10 @@ function RolagemDoFunil({
  * autor da issue mediu o `Runtime.evaluate` da página passando de 45 s sem
  * resposta, logo depois de carregar.
  *
- * O que muda aqui: o corpo do card (etapas e mapeamento, que o gestor abre a
- * tela para ver) continua visível, e o EDITOR do funil — que é onde as listas
- * longas moram — passa a montar sob demanda, um funil por vez. A contagem de
- * nós do DOM da tela inteira, com o caso de controle da issue, está na
- * evidência do PR: recolhido × expandido.
+ * O que vale aqui: as etapas e o mapeamento (que o gestor abre a tela para ver)
+ * montam para todo funil, escondidos; o EDITOR do funil — onde as listas longas
+ * moram — monta só quando o funil é escolhido no seletor, um por vez, e fica
+ * montado: esconder não pode apagar rascunho não salvo.
  */
 function CardDoFunil({
   pipeline,
@@ -614,25 +844,25 @@ function CardDoFunil({
   comandaDisponivel,
   ehFunilPadrao,
   aberto,
-  aoAlternar,
-  oculto = false,
   aoLerEtapas,
+  entre,
+  pedidoDoEditor,
+  aoPedirMotivos,
 }: {
   pipeline: PipelineRow;
   etapas: EtapaDoFunil[];
   podeEditarConfig: boolean;
   comandaDisponivel: boolean;
   ehFunilPadrao: boolean;
-  /** Recolhido ou aberto — o estado é da LISTA (`PipelinesClient`), um por vez. */
+  /** É o funil do seletor — o estado é da LISTA (`PipelinesClient`), um por vez. */
   aberto: boolean;
-  aoAlternar: () => void;
-  /**
-   * Fora da busca da lista (#4593). O card SÓ SE ESCONDE, não desmonta: o
-   * editor guarda rascunho não salvo, e a busca não pode apagá-lo em silêncio.
-   */
-  oculto?: boolean;
   /** Repassa à lista os nomes que o editor de etapas leu (a busca usa, #4593). */
   aoLerEtapas?: (pipelineId: string, nomes: readonly string[], lidasEm: number) => void;
+  /** A busca dos funis, que no protótipo mora entre a lista e o cartão das etapas. */
+  entre?: ReactNode;
+  /** Muda quando "Vocabulário"/"Campos do lead"/"Motivos de perda" pedem o editor. */
+  pedidoDoEditor?: { n: number; secao: SecaoDoEditor } | null;
+  aoPedirMotivos?: () => void;
 }) {
   const t = useT();
   const pipelineId = pipeline.id;
@@ -640,103 +870,102 @@ function CardDoFunil({
     (nomes: readonly string[], lidasEm: number) => aoLerEtapas?.(pipelineId, nomes, lidasEm),
     [aoLerEtapas, pipelineId],
   );
-  const [editorAberto, setEditorAberto] = useState(false);
-  // Monta na primeira vez que abre e fica montado: recolher só ESCONDE. Desmontar
-  // apagaria em silêncio o que foi editado e ainda não salvo.
-  const [editorMontado, setEditorMontado] = useState(false);
+  // O editor nasce ABERTO (protótipo) quando o funil é escolhido; «Recolher» o
+  // esconde sem desmontar — desmontar apagaria em silêncio o que não foi salvo.
+  const [editorAberto, setEditorAberto] = useState(true);
+  // «Descartar» do editor: remontar com o que está gravado é o jeito de não
+  // esquecer nenhum dos ~20 rascunhos dele.
+  const [versaoDoEditor, setVersaoDoEditor] = useState(0);
+  const [editorMontado, setEditorMontado] = useState(aberto);
+  useEffect(() => {
+    if (aberto) setEditorMontado(true);
+  }, [aberto]);
+  const pedido = pedidoDoEditor?.n ?? 0;
+  const secaoPedida = pedidoDoEditor?.secao ?? null;
+  useEffect(() => {
+    if (pedido === 0 || !secaoPedida) return;
+    setEditorMontado(true);
+    setEditorAberto(true);
+    requestAnimationFrame(() =>
+      document
+        .getElementById(ancoraDaSecao(pipelineId, secaoPedida))
+        ?.scrollIntoView({ block: "start", behavior: "smooth" }),
+    );
+  }, [pedido, secaoPedida, pipelineId]);
   const idDoCorpo = `corpo-do-funil-${pipeline.id}`;
   return (
-    <Card className="space-y-6 p-6" hidden={oculto} data-testid={`card-do-funil-${pipeline.id}`}>
-      {/* ─── O FUNIL RECOLHIDO, E O NOME É O BOTÃO (#4083) ──────────────────
-          O pedido da comunidade foi literal: com ~10 funis a tela vira um rolo
-          e cada um deveria vir FECHADO, abrindo um por vez. O modelo citado é o
-          botão «Editar vocabulário e campos deste funil» logo abaixo — mesmo
-          idioma de abrir/fechar desta tela: `aria-expanded` no controle,
-          `CaretDown` girando e o corpo escondido com `hidden` (não desmontado:
-          recolher não pode apagar rascunho de etapa em edição).
-
-          O `<button>` fica DENTRO do `<h2>` (não o contrário): o título
-          continua sendo título para o leitor de tela, o clique pega a faixa
-          inteira do nome, e o nome acessível do botão é o próprio nome do funil
-          — sem string nova para traduzir. Enter e Espaço vêm do elemento nativo.
-
-          `hidden` no atributo, num wrapper SEM classe de display: `display:flex`
-          de uma classe Tailwind venceria o `[hidden]` e o corpo continuaria à
-          vista. O respiro entre etapas e mapeamento fica no `gap` do filho. */}
-      <header className="flex flex-col gap-1">
-        <h2 className="text-base font-semibold">
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            className="h-auto justify-start gap-2 whitespace-normal px-0 text-left text-base font-semibold hover:bg-transparent"
-            aria-expanded={aberto}
-            aria-controls={idDoCorpo}
-            data-testid={`abrir-funil-${pipeline.id}`}
-            onClick={aoAlternar}
-          >
-            {pipeline.name}
-            <CaretDown
-              size={14}
-              aria-hidden
-              className={aberto ? "rotate-180 transition-transform" : "transition-transform"}
-            />
-          </Button>
-        </h2>
-        <p className="text-xs text-muted-foreground">/{pipeline.slug}</p>
-      </header>
-      <div id={idDoCorpo} hidden={!aberto} data-testid={idDoCorpo}>
-        <div className="flex flex-col gap-6">
-          {/* As ETAPAS vêm primeiro, e a ordem é a do raciocínio de quem
-              configura: primeiro o quadro existe do jeito da sua operação,
-              depois se decide o que o assistente faz com ele. Invertido, a
-              primeira coisa que o dono da clínica vê é um mapeamento sobre
-              colunas de e-commerce que ele nem sabia que dava para trocar. */}
-          <StagesSection
-            pipelineId={pipeline.id}
-            ancoraMapeamento={ancoraDoMapeamento(pipeline.id)}
-            aoLerEtapas={aoLerEtapasDoFunil}
-          />
-          <div className="border-t border-border pt-6">
-            <AgentMappingSection pipelineId={pipeline.id} ancoraEtapas={ancoraDasEtapas(pipeline.id)} />
-          </div>
-        </div>
-      </div>
-      {podeEditarConfig && (
-        <div className="space-y-4 border-t border-border pt-6">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            aria-expanded={editorAberto}
-            data-testid={`abrir-editor-${pipeline.id}`}
-            onClick={() => {
-              setEditorMontado(true);
-              setEditorAberto((aberto) => !aberto);
-            }}
-          >
-            <CaretDown
-              size={14}
-              aria-hidden
-              className={editorAberto ? "mr-1 rotate-180" : "mr-1"}
-            />
-            {editorAberto
-              ? t("Recolher")
-              : t("Editar vocabulário e campos deste funil")}
-          </Button>
-          {editorMontado && (
-            <div hidden={!editorAberto} data-testid={`area-do-editor-${pipeline.id}`}>
-              <PipelineEditor
-                pipeline={pipeline}
-                etapas={etapas}
-                comandaDisponivel={comandaDisponivel}
-                ehFunilPadrao={ehFunilPadrao}
+    // `hidden` no atributo, num wrapper SEM classe de display: `display:flex`
+    // de uma classe Tailwind venceria o `[hidden]` e o funil escondido
+    // continuaria à vista. O respiro entre os cartões fica no filho.
+    <div hidden={!aberto} id={idDoCorpo} data-testid={`card-do-funil-${pipeline.id}`}>
+      <div hidden={!aberto} className="flex flex-col gap-4" data-testid={idDoCorpo}>
+        {/* O nome do funil está no seletor do topo (protótipo): aqui ele fica
+            só para o leitor de tela, como título da região. */}
+        <h2 className="sr-only">{pipeline.name}</h2>
+        <StagesSection
+          pipelineId={pipeline.id}
+          ancoraMapeamento={ancoraDoMapeamento(pipeline.id)}
+          aoLerEtapas={aoLerEtapasDoFunil}
+          entre={entre}
+          aoPedirMotivos={aoPedirMotivos}
+        />
+        <AgentMappingSection pipelineId={pipeline.id} ancoraEtapas={ancoraDasEtapas(pipeline.id)} />
+        {podeEditarConfig && (
+          <div className="rounded-md border border-border bg-surface" data-testid={`cartao-do-editor-${pipeline.id}`}>
+            {editorMontado && editorAberto ? null : (
+              <SecaoDoForm
+                titulo={t("Vocabulário e campos")}
+                subtitulo={t(
+                  "Como este funil chama o card nas telas (o lead). Ex.: numa loja, o lead pode se chamar Pedido.",
+                )}
+                acaoAbaixo
+                acao={
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    aria-expanded={false}
+                    data-testid={`abrir-editor-${pipeline.id}`}
+                    onClick={() => {
+                      setEditorMontado(true);
+                      setEditorAberto(true);
+                    }}
+                  >
+                    {t("Editar vocabulário e campos deste funil")}
+                  </Button>
+                }
               />
-            </div>
-          )}
-        </div>
-      )}
-    </Card>
+            )}
+            {editorMontado && (
+              <div hidden={!editorAberto} data-testid={`area-do-editor-${pipeline.id}`}>
+                <PipelineEditor
+                  key={versaoDoEditor}
+                  pipeline={pipeline}
+                  etapas={etapas}
+                  comandaDisponivel={comandaDisponivel}
+                  ehFunilPadrao={ehFunilPadrao}
+                  aoDescartar={() => setVersaoDoEditor((v) => v + 1)}
+                  recolher={
+                    editorAberto ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      aria-expanded={editorAberto}
+                      data-testid={`abrir-editor-${pipeline.id}`}
+                      onClick={() => setEditorAberto(false)}
+                    >
+                      {t("Recolher")}
+                    </Button>
+                    ) : null
+                  }
+                />
+              </div>
+            )}
+          </div>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -991,8 +1220,14 @@ function PipelineEditor({
   etapas,
   comandaDisponivel,
   ehFunilPadrao,
+  recolher,
+  aoDescartar,
 }: {
   pipeline: PipelineRow;
+  /** O «Recolher» do cabeçalho da seção (protótipo), que esconde o editor. */
+  recolher?: ReactNode;
+  /** «Descartar»: quem monta o editor o remonta com o que está gravado. */
+  aoDescartar?: () => void;
   etapas: EtapaDoFunil[];
   comandaDisponivel: boolean;
   /**
@@ -1358,53 +1593,56 @@ function PipelineEditor({
     : "";
 
   return (
-    <div className="space-y-4" data-testid={`editor-${pipeline.id}`}>
-      <h3 className="text-sm font-semibold">{t("Vocabulário e campos")}</h3>
-      <p className="text-xs text-muted-foreground">
-        {t("Como este funil chama o card nas telas (o Negócio). Ex.: numa loja, o Negócio pode se chamar Pedido.")}
-      </p>
+    <form
+      data-testid={`editor-${pipeline.id}`}
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault();
+        handleSave();
+      }}
+      onReset={(e) => {
+        e.preventDefault();
+        aoDescartar?.();
+      }}
+    >
+      <SecaoDoForm
+        id={ancoraDaSecao(pipeline.id, "vocabulario")}
+        className="scroll-mt-20"
+        titulo={t("Vocabulário e campos")}
+        subtitulo={t(
+          "Como este funil chama o card nas telas (o lead). Ex.: numa loja, o lead pode se chamar Pedido.",
+        )}
+        acao={recolher}
+        acaoAbaixo
+      >
+        <div className="grid gap-4 md:grid-cols-2">
+          <CampoDoForm rotulo={t("Contato")} htmlFor={`voc-contato-${pipeline.id}`}>
+            <Input id={`voc-contato-${pipeline.id}`} value={lead} onChange={(e) => setLead(e.target.value)} />
+          </CampoDoForm>
+          <CampoDoForm rotulo={t("Lead")} htmlFor={`voc-lead-${pipeline.id}`}>
+            <Input id={`voc-lead-${pipeline.id}`} value={deal} onChange={(e) => setDeal(e.target.value)} />
+          </CampoDoForm>
+          <CampoDoForm rotulo={t("Ganho")} htmlFor={`voc-ganho-${pipeline.id}`}>
+            <Input id={`voc-ganho-${pipeline.id}`} value={won} onChange={(e) => setWon(e.target.value)} />
+          </CampoDoForm>
+          <CampoDoForm rotulo={t("Perdido")} htmlFor={`voc-perdido-${pipeline.id}`}>
+            <Input id={`voc-perdido-${pipeline.id}`} value={lost} onChange={(e) => setLost(e.target.value)} />
+          </CampoDoForm>
+        </div>
+      </SecaoDoForm>
 
-      <div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-        <div className="space-y-1">
-          <Label className="text-xs">{t("Contato")}</Label>
-          <Input value={lead} onChange={(e) => setLead(e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs">{t("Negócio")}</Label>
-          <Input value={deal} onChange={(e) => setDeal(e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs">{t("Ganho")}</Label>
-          <Input value={won} onChange={(e) => setWon(e.target.value)} />
-        </div>
-        <div className="space-y-1">
-          <Label className="text-xs">{t("Perdido")}</Label>
-          <Input value={lost} onChange={(e) => setLost(e.target.value)} />
-        </div>
-      </div>
-
-      <CategoriasDePerda
-        categorias={categoriasDoFunil}
-        emUso={usoDasCategorias}
-        aoMudar={setCategoriasDoFunil}
-        aoRenomear={(de, para) =>
-          // Renomear a categoria carrega os motivos: sem isto o `categoria`
-          // gravado apontaria para um nome que não existe mais na lista, e o
-          // relatório agruparia num rótulo que ninguém consegue mais escolher.
-          setCategorias((atual) =>
-            Object.fromEntries(
-              Object.entries(atual).map(([motivo, categoria]) => [
-                motivo,
-                categoria === de ? para : categoria,
-              ]),
-            ),
-          )
-        }
-      />
-
-      <div className="space-y-1">
-        <Label className="text-xs">{t("Motivos de perda (separados por vírgula)")}</Label>
-        <Input
+      <SecaoDoForm
+        id={ancoraDaSecao(pipeline.id, "motivos")}
+        className="scroll-mt-20"
+        titulo={t("Motivos de ganho e de perda")}
+      >
+      <div className="grid gap-1.5">
+        <Label className="text-[13px] font-semibold" htmlFor={`motivos-perda-${pipeline.id}`}>
+          {t("Motivos de perda (separados por vírgula)")}
+        </Label>
+        <Textarea
+          id={`motivos-perda-${pipeline.id}`}
+          rows={3}
           aria-label={t("Motivos de perda")}
           value={reasonsText}
           onChange={(e) => aoEditarMotivosDePerda(e.target.value)}
@@ -1464,90 +1702,52 @@ function PipelineEditor({
         })}
       </div>
 
-      <div className="space-y-1">
-        <Label className="text-xs">{t("Motivos de ganho (separados por vírgula)")}</Label>
-        <Input value={wonReasonsText} onChange={(e) => setWonReasonsText(e.target.value)} />
-        <p className="text-xs text-muted-foreground">
+      <div className="grid gap-1.5">
+        <Label className="text-[13px] font-semibold" htmlFor={`motivos-ganho-${pipeline.id}`}>
+          {t("Motivos de ganho (separados por vírgula)")}
+        </Label>
+        <Textarea
+          id={`motivos-ganho-${pipeline.id}`}
+          rows={3}
+          value={wonReasonsText}
+          onChange={(e) => setWonReasonsText(e.target.value)}
+        />
+        <p className="text-[13px] text-text-subtle">
           {t(
             "Sem motivos cadastrados o motivo de ganho é texto livre. Com a lista, só o que está nela é aceito.",
           )}
         </p>
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={wonRequired}
-            onChange={(e) => setWonRequired(e.target.checked)}
-          />
-          {t("Exigir motivo de ganho ao fechar como ganho")}
-        </label>
       </div>
+      <ChaveEmLinha rotulo={t("Exigir motivo de ganho ao fechar como ganho")}>
+        <Switch
+          checked={wonRequired}
+          onCheckedChange={setWonRequired}
+          aria-label={t("Exigir motivo de ganho ao fechar como ganho")}
+        />
+      </ChaveEmLinha>
+      </SecaoDoForm>
 
-      <div className="space-y-1">
-        <label className="flex items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={retomaComoNovo}
-            onChange={(e) => setRetomaComoNovo(e.target.checked)}
-          />
-          {t("Negócio encerrado que volta abre um negócio novo")}
-        </label>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "Desligado, arrastar um negócio perdido ou ganho para uma etapa aberta reabre o mesmo negócio. Ligado, o encerrado fica como está e o quadro oferece criar uma nova tentativa com o mesmo contato.",
-          )}
-        </p>
-      </div>
+      <CategoriasDePerda
+        categorias={categoriasDoFunil}
+        emUso={usoDasCategorias}
+        aoMudar={setCategoriasDoFunil}
+        aoRenomear={(de, para) =>
+          // Renomear a categoria carrega os motivos: sem isto o `categoria`
+          // gravado apontaria para um nome que não existe mais na lista, e o
+          // relatório agruparia num rótulo que ninguém consegue mais escolher.
+          setCategorias((atual) =>
+            Object.fromEntries(
+              Object.entries(atual).map(([motivo, categoria]) => [
+                motivo,
+                categoria === de ? para : categoria,
+              ]),
+            ),
+          )
+        }
+      />
 
-      {/* ─── A REABERTURA DO PERDIDO RECENTE (#4076) ───────────────────────
-          Quando o contato volta a escrever e o último negócio dele foi perdido
-          MINUTOS antes, o nascimento do card criava um negócio novo vazio e o
-          histórico comercial (descrição, campos, motivo da perda) ficava no
-          card perdido. O autor da issue mediu 5 de 7 perdas virando card
-          vazio em até 85 minutos, quase sempre por uma despedida.
-
-          A opção é POR FUNIL e vem DESLIGADA: quem não ligar continua com o
-          card novo de hoje. Dentro da janela, a conversa REABRE O MESMO card
-          (mesmo id, status de volta a aberto, histórico intacto) — nada é
-          copiado, nada é fundido. Fora da janela, segue como hoje: reabrir um
-          perdido de meses atrás esconderia a rotatividade do funil.
-
-          SÓ NO FUNIL QUE O MOTOR LÊ: a mensagem nasce no funil de entrada
-          (`funilDeEntrada`), então num funil secundário a escolha seria salva e
-          nunca usada — o mesmo motivo do bloco de `entrada_do_inbox` abaixo. A
-          escolha de retomada (`novo_negocio`) vence esta: ela é a decisão do
-          funil sobre "encerrado que volta", e as duas não podem valer juntas. */}
-      {(pipeline.is_default === true || pipeline.is_client_pipeline === true) && (
-        <div className="space-y-1">
-          <label className="flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
-              checked={reabrePerdido}
-              onChange={(e) => setReabrePerdido(e.target.checked)}
-            />
-            {t("Reabrir o negócio perdido quando o contato volta a escrever")}
-          </label>
-          <label className="flex flex-wrap items-center gap-2 text-xs">
-            {t("Reabrir o negócio perdido há menos de")}
-            <Input
-              type="number"
-              min={DIAS_MINIMO_PARA_REABRIR}
-              max={DIAS_MAXIMO_PARA_REABRIR}
-              aria-label={t("Dias para reabrir o negócio perdido")}
-              className="h-8 w-20 text-xs"
-              disabled={!reabrePerdido}
-              value={diasParaReabrir}
-              onChange={(e) => setDiasParaReabrir(e.target.value)}
-            />
-            {t("dias")}
-          </label>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Ligado, a mensagem de quem tem um negócio perdido dentro dessa janela reabre o MESMO card, com descrição, campos e motivo da perda intactos — nada é copiado nem fundido. Fora da janela, ou desligado, a conversa abre um negócio novo como hoje.",
-            )}
-          </p>
-        </div>
-      )}
-
+      <SecaoDoForm titulo={t("Regras do funil")}>
+        <div className="grid gap-4 md:grid-cols-2">
       {/* ─── A ENTRADA DAS CONVERSAS DO INBOX (#3011) ─────────────────────
           O ajuste existia só no BANCO: a etapa declarada já valia, o fallback
           já era provado — e ninguém conseguia ligar, porque nenhum ponto da
@@ -1568,8 +1768,8 @@ function PipelineEditor({
           `pipelines[0]` sem padrão, e o servidor ali devolve
           `sem_funil_de_entrada`. */}
       {(pipeline.is_default === true || pipeline.is_client_pipeline === true) && (
-      <div className="space-y-1">
-        <Label className="text-xs">{t("Novas conversas do Inbox entram em…")}</Label>
+      <div className="grid content-start gap-1.5">
+        <Label className="text-[13px] font-semibold">{t("Novas conversas do Inbox entram em…")}</Label>
         <Select
           value={entradaLigada && entradaEtapaId ? entradaEtapaId : ENTRADA_DO_INBOX_PADRAO}
           onValueChange={(valor) => {
@@ -1585,7 +1785,7 @@ function PipelineEditor({
         >
           <SelectTrigger
             aria-label={t("Etapa de entrada das conversas do Inbox")}
-            className="h-8 w-72 text-xs"
+            className="w-full"
           >
             <SelectValue />
           </SelectTrigger>
@@ -1607,7 +1807,7 @@ function PipelineEditor({
             ))}
           </SelectContent>
         </Select>
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-text-subtle">
           {t(
             "A conversa nova do Inbox vira card nesta etapa. Sem escolha, ela nasce na primeira etapa do funil — o comportamento de sempre.",
           )}
@@ -1617,7 +1817,7 @@ function PipelineEditor({
             já decide isso (e loga `logger.warn`); o que faltava era quem
             configurou FICAR SABENDO. */}
         {escolhaPerdida && (
-          <p role="alert" className="text-xs font-medium text-amber-600 dark:text-amber-400">
+          <p role="alert" className="text-[13px] font-medium text-warning-fg">
             {etapaDeclarada === null
               ? t(
                   "Nenhuma etapa escolhida: as conversas novas estão entrando na primeira etapa do funil.",
@@ -1629,82 +1829,107 @@ function PipelineEditor({
         )}
       </div>
       )}
-
-      {/* ─── O RECORTE DE ENCERRADOS ANTIGOS (#2995) ──────────────────────
-          O quadro traz TODO negócio não arquivado — ganhos e perdas de meses
-          atrás inclusive — e num funil com histórico longo ele fica ilegível.
-          A opção é POR FUNIL e vem DESLIGADA: quem não ligar continua vendo
-          exatamente o que via. O corte é por DATA DE ENCERRAMENTO, e não por
-          status: negócio aberto nunca sai (por antigo que seja) e encerrado sem
-          data de encerramento fica — a data não existe, e inventá-la tiraria do
-          quadro um negócio que ninguém sabe quando fechou. Vale só para o que a
-          TELA mostra: nenhum negócio é apagado ou arquivado. */}
-      <div className="space-y-1">
-        <label className="flex flex-wrap items-center gap-2 text-xs">
-          <input
-            type="checkbox"
-            checked={ocultarEncerrados}
-            onChange={(e) => setOcultarEncerrados(e.target.checked)}
+      {(pipeline.is_default === true || pipeline.is_client_pipeline === true) && (
+        <div className="grid content-start gap-4">
+          {/* ─── A REABERTURA DO PERDIDO RECENTE (#4076) ─────────────────────
+              Quando o contato volta a escrever e o último lead dele foi perdido
+              minutos antes, a conversa REABRE O MESMO card (mesmo id, histórico
+              intacto) dentro da janela — nada é copiado, nada é fundido. Fora
+              da janela, ou desligado, abre um lead novo como hoje. Vem
+              DESLIGADA, e só no funil que o motor lê (`funilDeEntrada`). A
+              escolha de retomada (`novo_negocio`) vence esta. */}
+          <ChaveEmLinha rotulo={t("Reabrir o lead perdido quando o contato volta a escrever")}>
+            <Switch
+              checked={reabrePerdido}
+              onCheckedChange={setReabrePerdido}
+              aria-label={t("Reabrir o lead perdido quando o contato volta a escrever")}
+            />
+          </ChaveEmLinha>
+        </div>
+      )}
+      {(pipeline.is_default === true || pipeline.is_client_pipeline === true) && (
+        <CampoDoForm
+          rotulo={t("Reabrir o lead perdido há menos de")}
+          htmlFor={`dias-reabrir-${pipeline.id}`}
+          dica={t("Dias para reabrir o lead perdido")}
+        >
+          <ComSufixo sufixo={t("dias")}>
+            <Input
+              id={`dias-reabrir-${pipeline.id}`}
+              type="number"
+              min={DIAS_MINIMO_PARA_REABRIR}
+              max={DIAS_MAXIMO_PARA_REABRIR}
+              aria-label={t("Dias para reabrir o lead perdido")}
+              disabled={!reabrePerdido}
+              value={diasParaReabrir}
+              onChange={(e) => setDiasParaReabrir(e.target.value)}
+            />
+          </ComSufixo>
+        </CampoDoForm>
+      )}
+      <div className="grid content-start">
+        {/* Desligado, arrastar um lead perdido ou ganho para uma etapa aberta
+            reabre o mesmo lead. Ligado, o encerrado fica como está e o quadro
+            oferece criar uma nova tentativa com o mesmo contato. */}
+        <ChaveEmLinha rotulo={t("Lead encerrado que volta abre um lead novo")}>
+          <Switch
+            checked={retomaComoNovo}
+            onCheckedChange={setRetomaComoNovo}
+            aria-label={t("Lead encerrado que volta abre um lead novo")}
           />
-          {t("Esconder do quadro os negócios encerrados há mais de")}
+        </ChaveEmLinha>
+      </div>
+      {/* ─── O RECORTE DE ENCERRADOS ANTIGOS (#2995) ──────────────────────
+          Por funil, DESLIGADO de saída: o campo vazio é "não esconder". O
+          corte é por DATA DE ENCERRAMENTO: lead aberto nunca sai, e encerrado
+          sem data de encerramento fica. Nada é apagado ou arquivado — vale só
+          para o que o quadro mostra. */}
+      <CampoDoForm
+        rotulo={t("Esconder do quadro os leads encerrados há mais de")}
+        htmlFor={`dias-encerrados-${pipeline.id}`}
+        dica={t("Dias de encerrado para esconder do quadro")}
+      >
+        <ComSufixo sufixo={t("dias")}>
           <Input
+            id={`dias-encerrados-${pipeline.id}`}
             type="number"
             min={DIAS_MINIMO_DO_RECORTE}
             max={DIAS_MAXIMO_DO_RECORTE}
             aria-label={t("Dias de encerrado para esconder do quadro")}
-            className="h-8 w-20 text-xs"
-            disabled={!ocultarEncerrados}
-            value={diasDosEncerrados}
-            onChange={(e) => setDiasDosEncerrados(e.target.value)}
+            value={ocultarEncerrados ? diasDosEncerrados : ""}
+            onChange={(e) => {
+              setOcultarEncerrados(e.target.value.trim() !== "");
+              setDiasDosEncerrados(e.target.value);
+            }}
           />
-          {t("dias")}
-        </label>
-        <p className="text-xs text-muted-foreground">
-          {t(
-            "Negócios abertos nunca são escondidos, e negócios encerrados sem data de encerramento ficam no quadro. Nada é apagado ou arquivado: desligar a opção traz todos de volta.",
-          )}
-        </p>
-      </div>
-
+        </ComSufixo>
+      </CampoDoForm>
       {/* ─── A COMANDA DO GANHO (#1477) ───────────────────────────────
-          Porta do consumidor de `lead.won`. Desligada por padrão, pela régua
-          de `docs/doctrine/extensoes.md`: quem não ativar continua com a
-          operação inteira, e em loja com checkout o valor do negócio não é
-          conta a receber. Sem o módulo `financeiro` instalado (#1907) não
-          há comanda, e o interruptor some; o valor salvo no funil fica como
-          está, e o consumidor também confere o módulo. */}
+          Desligada por padrão: loja com checkout, infoproduto e imobiliária
+          não vivem de conta a receber. Ligada, o arrasto para a etapa de ganho
+          e o botão Ganhar abrem uma comanda com o valor e o contato do lead.
+          Sem o módulo `financeiro` (#1907) o interruptor some. */}
       {comandaDisponivel && (
-        <div className="space-y-1">
-          <label className="flex items-center gap-2 text-xs">
-            <input
-              type="checkbox"
+        <div className="grid content-start">
+          <ChaveEmLinha rotulo={t("Abrir comanda ao ganhar um lead neste funil")}>
+            <Switch
               checked={comandaNoGanho}
-              onChange={(e) => setComandaNoGanho(e.target.checked)}
+              onCheckedChange={setComandaNoGanho}
+              aria-label={t("Abrir comanda ao ganhar um lead neste funil")}
             />
-            {t("Abrir comanda ao ganhar um negócio neste funil")}
-          </label>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Desligado, ganhar não mexe no financeiro: loja com checkout, infoproduto e imobiliária não vivem de conta a receber. Ligado, o arrasto para a etapa de ganho e o botão Ganhar abrem uma comanda com o valor e o contato do negócio.",
-            )}
-          </p>
+          </ChaveEmLinha>
         </div>
       )}
+        </div>
+      </SecaoDoForm>
 
-      {/* ─── OS ATALHOS DO CARD (#3487) ───────────────────────────────
-          Botões que abrem outro sistema com o dado do cliente: `tel:` para o
-          softphone do PABX (o caso que o telefone como texto não resolve), e
-          `https://…?cliente={{erp_id}}` para o app de pedidos. A configuração
-          mora no `settings` do funil, como os motivos de perda e os campos —
-          nada de tabela nova. O esquema é validado ao salvar (`refine` no
-          `pipelineConfigPatchSchema`) e de novo ao renderizar no card. */}
-      <EditorDeAtalhos valor={atalhos} onChange={setAtalhos} />
-
+      <SecaoDoForm
+        id={ancoraDaSecao(pipeline.id, "campos")}
+        className="scroll-mt-20"
+        titulo={t("Campos do lead neste funil")}
+        subtitulo={t("Aparecem no dossiê do lead. No follow-up, você escolhe em qual campo gravar a resposta.")}
+      >
       <div className="space-y-2">
-        <Label className="text-xs">{t("Campos do lead neste funil")}</Label>
-        <p className="text-xs text-muted-foreground">
-          {t("Aparecem no dossiê do negócio. No follow-up, você escolhe em qual campo gravar a resposta.")}
-        </p>
         {/* ─── A ORDEM DOS CAMPOS (#4043) ──────────────────────────────────
             A ordem que o card, o dossiê e o formulário de novo negócio mostram É
             a ordem deste array, e `handleSave` regrava a lista inteira: mudar a
@@ -2280,30 +2505,63 @@ function PipelineEditor({
             )}
           </Droppable>
         </DragDropContext>
-        {/* A cota é do NEGÓCIO (issue #3111): o campo do contato não esconde o botão. */}
-        {fields.filter((f) => escopoDoCampo(f) === "negocio").length < MAX_CAMPOS_DO_NEGOCIO && (
+        {/* Protótipo: «Editar vocabulário e campos deste funil» e «Novo campo»
+            lado a lado. O primeiro leva à seção do vocabulário (o editor é este
+            mesmo formulário); o segundo é o «Adicionar campo» de antes.
+            A cota é do NEGÓCIO (issue #3111): o campo do contato não esconde o botão. */}
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             type="button"
             variant="outline"
             size="sm"
-            onClick={() =>
-              setFields([
-                ...fields,
-                { key: `campo_${fields.length + 1}`, label: t("Novo campo"), type: "text" },
-              ])
-            }
+            data-testid={`editar-vocabulario-${pipeline.id}`}
+            onClick={() => {
+              const secao = document.getElementById(ancoraDaSecao(pipeline.id, "vocabulario"));
+              secao?.scrollIntoView?.({ behavior: "smooth", block: "start" });
+              document.getElementById(`voc-contato-${pipeline.id}`)?.focus({ preventScroll: true });
+            }}
           >
-            <Plus size={14} aria-hidden className="mr-1" /> {t("Adicionar campo")}
+            <PencilSimple size={14} aria-hidden className="mr-1" />{" "}
+            {t("Editar vocabulário e campos deste funil")}
           </Button>
-        )}
+          {fields.filter((f) => escopoDoCampo(f) === "negocio").length < MAX_CAMPOS_DO_NEGOCIO && (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              data-testid={`novo-campo-${pipeline.id}`}
+              onClick={() =>
+                setFields([
+                  ...fields,
+                  { key: `campo_${fields.length + 1}`, label: t("Novo campo"), type: "text" },
+                ])
+              }
+            >
+              <Plus size={14} aria-hidden className="mr-1" /> {t("Novo campo")}
+            </Button>
+          )}
+        </div>
       </div>
+      </SecaoDoForm>
 
-      <div className="flex sm:justify-end">
-        <Button onClick={handleSave} disabled={isPending} className="w-full sm:w-auto">
+      {/* ─── OS ATALHOS DO CARD (#3487) ───────────────────────────────
+          Botões que abrem outro sistema com o dado do cliente: `tel:` para o
+          softphone do PABX (o caso que o telefone como texto não resolve), e
+          `https://…?cliente={{erp_id}}` para o app de pedidos. A configuração
+          mora no `settings` do funil, como os motivos de perda e os campos —
+          nada de tabela nova. O esquema é validado ao salvar (`refine` no
+          `pipelineConfigPatchSchema`) e de novo ao renderizar no card. */}
+      <EditorDeAtalhos valor={atalhos} onChange={setAtalhos} />
+
+      <RodapeDoForm>
+        <Button type="reset" variant="outline" disabled={isPending}>
+          {t("Descartar")}
+        </Button>
+        <Button type="submit" disabled={isPending}>
           {isPending ? t("Salvando…") : t("Salvar vocabulário e campos")}
         </Button>
-      </div>
-    </div>
+      </RodapeDoForm>
+    </form>
   );
 }
 

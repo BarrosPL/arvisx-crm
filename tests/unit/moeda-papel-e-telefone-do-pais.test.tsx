@@ -155,9 +155,12 @@ describe("1. o campo de moeda segue a moeda da organização", () => {
       vocabulary: {},
       settings: { fields: [{ key: "orcamento", label: "Orçamento", type: "currency" }] },
     } as unknown as PipelineRow;
-    // O editor do funil monta sob demanda (#3176): abre-se pelo botão, como quem configura.
-    const abrirEditor = () =>
-      fireEvent.click(screen.getByRole("button", { name: "Editar vocabulário e campos deste funil" }));
+    // O editor do funil monta sob demanda (#3176): com o seletor do topo
+    // (protótipo), ele nasce aberto no funil à vista; o botão só existe recolhido.
+    const abrirEditor = () => {
+      const botao = screen.queryByRole("button", { name: "Editar vocabulário e campos deste funil" });
+      if (botao) fireEvent.click(botao);
+    };
     const { unmount } = render(<PipelinesClient pipelines={[funil]} podeEditarConfig />);
     abrirEditor();
     expect(screen.getAllByText("Moeda (EUR)").length).toBeGreaterThan(0);
