@@ -1481,7 +1481,9 @@ async function main(): Promise<void> {
 
   // ── a contratação em aberto (/cobranca/contratar) ── organização que assinou
   // um plano e ainda não pagou a entrada: suspensa por cobrança, com a
-  // assinatura esperando o primeiro pagamento e sem checkout anterior.
+  // assinatura esperando o primeiro pagamento. O cliente já existe no provedor
+  // (id fictício, nada é chamado no GET): a tela mostra "Retomar pagamento" e
+  // "Já paguei", o estado do protótipo.
   await passo("organização com contratação em aberto", async () => {
     const orgId = await contaAParte("fotos_contratar", "fotos-contratar@deskcomm.test", "Otávio Lins", {
       slug: "fotos-contratar",
@@ -1495,8 +1497,8 @@ async function main(): Promise<void> {
       [],
     );
     await q(
-      `insert into cobranca_assinaturas (organization_id, plano_id, estado, pagamento_inicial_pendente)
-       values ($1, $2, 'trial', true)`,
+      `insert into cobranca_assinaturas (organization_id, plano_id, estado, pagamento_inicial_pendente, provedor, provedor_cliente_id)
+       values ($1, $2, 'trial', true, 'asaas', 'cus_fotos_contratar')`,
       [orgId, plano!.id],
     );
     await q(`select public.fn_suspender_organizacao($1, 'cobranca', 'Aguardando o primeiro pagamento', $2)`, [orgId, dono]);
