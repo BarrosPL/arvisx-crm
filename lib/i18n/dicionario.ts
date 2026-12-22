@@ -26626,6 +26626,10 @@ export const DICIONARIO: Traducoes = {
   "Salvo como": { es: "Guardado como" },
   "Nenhuma compra ainda.": { es: "Ninguna compra todavía." },
   "Ações do telefone": { es: "Acciones del teléfono" },
+  "Adicionar link": { es: "Agregar enlace" },
+  "Este tipo já tem um link; salvar troca o endereço.": {
+    es: "Este tipo ya tiene un enlace; guardar cambia la dirección.",
+  },
 };
 
 /**

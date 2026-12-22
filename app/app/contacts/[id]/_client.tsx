@@ -60,10 +60,9 @@ import { TimelineView } from "@/components/contacts/TimelineView";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
 import { JuntarComOutraFicha } from "@/components/contacts/JuntarComOutraFicha";
 import { CartaoDaCarteira } from "@/components/contacts/CartaoDaCarteira";
-import { CamposPersonalizadosDaFicha } from "@/components/contacts/CamposPersonalizadosDaFicha";
-import { ComoCriarCamposDoContato } from "@/components/contacts/ComoCriarCamposDoContato";
 import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { EtiquetasDaFicha } from "./EtiquetasDaFicha";
+import { CamposDaFicha } from "./CamposDaFicha";
 import { LinksDaFicha } from "./LinksDaFicha";
 import { UltimasComprasDaFicha } from "./UltimasComprasDaFicha";
 import { AnonymizeDialog } from "@/components/contacts/AnonymizeDialog";
@@ -675,28 +674,24 @@ export function ContactDetailClient({
             ordem do funil; vazio não aparece e sem nenhum preenchido a seção some.
             Sem campo criado, quem pode criar vê onde (#4744).
           */}
-          <CamposPersonalizadosDaFicha
+          {/*
+            Fidelidade (22/12/2026): editáveis no próprio cartão, como no
+            protótipo, com a MESMA gravação do "Editar contato" (que continua).
+            Quem só lê vê a leitura de #5256; sem campo criado, o administrador
+            vê onde criar (#4744).
+          */}
+          <CamposDaFicha
+            key={`campos-${contact.updated_at}`}
+            contato={contact}
             campos={camposDoContato}
-            valores={contact.custom_fields}
             moeda={activeOrg?.currency ?? MOEDA_PADRAO}
+            podeEditar={podeEditarAFicha}
+            nomeDoFunilParaCriar={
+              roleAtLeast(activeOrg?.role, "admin") && pipelineQuery.data?.pipeline
+                ? pipelineQuery.data.pipeline.name
+                : null
+            }
           />
-          {camposDoContato.length === 0 &&
-            roleAtLeast(activeOrg?.role, "admin") &&
-            pipelineQuery.data?.pipeline && (
-              <CartaoDoKit titulo={t("Campos personalizados")}>
-                <details>
-                  <summary className="cursor-pointer text-[13px] font-semibold">
-                    {t("Como criar campos do contato")}
-                  </summary>
-                  <div className="mt-2">
-                    <ComoCriarCamposDoContato
-                      embutido
-                      nomeDoFunil={pipelineQuery.data.pipeline.name}
-                    />
-                  </div>
-                </details>
-              </CartaoDoKit>
-            )}
           <RoteirosDoContato contactId={contactId} />
           <CartaoDoKit titulo={t("Linha do tempo")}>
             <TimelineView contactId={contactId} />
@@ -705,7 +700,7 @@ export function ContactDetailClient({
         <div className="grid min-w-0 content-start gap-4">
           {/* CARTEIRA DO CLIENTE (#2591): só de `agent` para cima (piso do GET). */}
           {activeOrg && ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent && (
-            <CartaoDaCarteira contactId={contactId} />
+            <CartaoDaCarteira contactId={contactId} doKit />
           )}
           {/* Módulo "Empresas e pessoas" (issue #3198): desligado, nada é montado. */}
           {b2b && !contact.is_anonymized && (
@@ -808,7 +803,6 @@ export function ContactDetailClient({
           <LinksDaFicha
             key={`links-${contact.updated_at}`}
             contato={contact}
-            tiposDaOrganizacao={tiposDeLink}
             podeEditar={podeEditarDiagnostico(contact, user, activeOrg?.role)}
           />
           {/* Os dados da EMPRESA que a prospecção usa, lidos e gravados só pelo

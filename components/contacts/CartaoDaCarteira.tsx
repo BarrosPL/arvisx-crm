@@ -4,6 +4,7 @@ import { useEffect, useId, useState } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
@@ -23,6 +24,13 @@ interface Props {
    * a segunda régua de permissão que o #3746 pagou para ter uma só.
    */
   compacto?: boolean;
+  /**
+   * O DESENHO DA FICHA DO CONTATO (protótipo `#/contatos/c1`, rodada de
+   * fidelidade de 22/12/2026): `K.card("Carteira")` com a frase, o campo "Dono
+   * da carteira:" e "Salvar carteira" embaixo. Só a ficha passa esta prop; o
+   * painel do Inbox segue como era. Dado, permissão e gravação são os MESMOS.
+   */
+  doKit?: boolean;
 }
 
 /**
@@ -52,7 +60,7 @@ interface Props {
  * lista que preenche o seletor). Duas razões: uma fonte de nomes só, e a lista
  * já está em cache quando o seletor abre.
  */
-export function CartaoDaCarteira({ contactId, compacto = false }: Props) {
+export function CartaoDaCarteira({ contactId, compacto = false, doKit = false }: Props) {
   const t = useT();
   const carteira = useCarteiraDoContato(contactId, true);
   // A capacidade vem do SERVIDOR (#3746): é a mesma régua que o PATCH aplica.
@@ -86,6 +94,73 @@ export function CartaoDaCarteira({ contactId, compacto = false }: Props) {
 
   // Erro de leitura não é "sem dono": afirmar ausência sem ter lido seria mentir.
   if (carteira.isError) return null;
+
+  if (doKit) {
+    return (
+      <CartaoDoKit titulo={t("Carteira")} data-testid="carteira-do-contato">
+        <p className="text-[13px] leading-[1.5] text-text-subtle">
+          {t("O vendedor dono deste cliente. Sem dono, o atendimento segue o fluxo de sempre.")}
+        </p>
+        {!carteira.data ? (
+          <Skeleton className="h-9 w-full" />
+        ) : podeMudar ? (
+          <>
+            <div className="grid gap-1.5">
+              <Label htmlFor={idDoSeletor}>{t("Dono da carteira:")}</Label>
+              <select
+                id={idDoSeletor}
+                className="h-11 w-full rounded-md border border-border-control bg-surface px-3 text-sm lg:h-10"
+                value={selecionado}
+                data-testid="carteira-seletor"
+                onChange={(e) => setSelecionado(e.target.value)}
+              >
+                <option value="__sem_dono__">{t("Sem vendedor dono")}</option>
+                {/* Dono que não está na lista de membros: o nome não some do campo. */}
+                {donoAtual && !membroDoDono && (
+                  <option value={donoAtual}>{t("Membro da equipe")}</option>
+                )}
+                {(membros.data ?? []).map((m) => (
+                  <option key={m.user_id} value={m.user_id}>
+                    {rotuloDoMembro(m, t)}
+                  </option>
+                ))}
+              </select>
+              {donoAtual && !conta && (
+                <Badge variant="warning" className="justify-self-start" data-testid="carteira-dono-inativo">
+                  {t("Não conta: saiu da equipe ou só lê")}
+                </Badge>
+              )}
+            </div>
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              disabled={!mudou || definir.isPending}
+              data-testid="carteira-salvar"
+              onClick={() => definir.mutate(selecionadoLimpo)}
+            >
+              {definir.isPending ? t("Salvando...") : t("Salvar carteira")}
+            </Button>
+          </>
+        ) : donoAtual ? (
+          <div className="flex flex-wrap items-center gap-2" data-testid="carteira-dono">
+            <span className="text-sm">
+              {t("Dono da carteira:")} <strong>{nomeDoDono ?? t("Membro da equipe")}</strong>
+            </span>
+            {!conta && (
+              <Badge variant="warning" data-testid="carteira-dono-inativo">
+                {t("Não conta: saiu da equipe ou só lê")}
+              </Badge>
+            )}
+          </div>
+        ) : (
+          <p className="text-sm text-text-subtle" data-testid="carteira-vazio">
+            {t("Sem vendedor dono. O atendimento segue o fluxo de sempre.")}
+          </p>
+        )}
+      </CartaoDoKit>
+    );
+  }
 
   return (
     <Card className={compacto ? "p-2" : "p-5"} data-testid="carteira-do-contato">

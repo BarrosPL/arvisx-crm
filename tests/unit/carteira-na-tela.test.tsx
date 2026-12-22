@@ -218,3 +218,46 @@ describe("a régua dos estados (função pura) não é reescrita na tela", () =>
     expect(faixaDaCarteiraAparece("dono_inativo")).toBe(false);
   });
 });
+
+/**
+ * Fidelidade (22/12/2026): a ficha usa o desenho do protótipo (`doKit`). O
+ * desenho muda; o que se vê e o que se grava, não.
+ */
+describe("(d) o desenho da ficha (doKit) guarda as mesmas regras", () => {
+  it("quem pode mudar vê o dono SELECIONADO no campo, e salvar chama a mesma porta", async () => {
+    deps.carteira.mockReturnValue({ isLoading: false, data: COM_ANA });
+    const u = userEvent.setup();
+    render(<CartaoDaCarteira contactId="c1" doKit />);
+    const seletor = screen.getByTestId("carteira-seletor") as HTMLSelectElement;
+    expect(seletor.value).toBe("u-a");
+    expect(seletor.selectedOptions[0]?.textContent).toContain("Ana Vendas");
+    await u.selectOptions(seletor, "u-b");
+    await u.click(screen.getByTestId("carteira-salvar"));
+    expect(deps.mutate).toHaveBeenCalledWith("u-b");
+  });
+
+  it("sem poder de mudar: o NOME do dono, sem campo nem botão", () => {
+    deps.carteira.mockReturnValue({ isLoading: false, data: SEM_PODER });
+    render(<CartaoDaCarteira contactId="c1" doKit />);
+    expect(screen.getByTestId("carteira-dono").textContent).toContain("Ana Vendas");
+    expect(screen.queryByTestId("carteira-seletor")).toBeNull();
+    expect(screen.queryByTestId("carteira-salvar")).toBeNull();
+  });
+
+  it("dono fora da lista de membros não some do campo", () => {
+    deps.membros.mockReturnValue({ data: [BRUNO], isLoading: false });
+    deps.carteira.mockReturnValue({
+      isLoading: false,
+      data: { ...COM_ANA, qualificado: false },
+    });
+    render(<CartaoDaCarteira contactId="c1" doKit />);
+    expect((screen.getByTestId("carteira-seletor") as HTMLSelectElement).value).toBe("u-a");
+    expect(screen.getByTestId("carteira-dono-inativo")).toBeInTheDocument();
+  });
+
+  it("erro ao ler a carteira não vira \"sem dono\"", () => {
+    deps.carteira.mockReturnValue({ isLoading: false, isError: true, data: undefined });
+    const { container } = render(<CartaoDaCarteira contactId="c1" doKit />);
+    expect(container.innerHTML).toBe("");
+  });
+});

@@ -2496,22 +2496,21 @@ Branch `fidelidade/funil-contatos-ficha` (a partir de `fidelidade/funil-contatos
 | Origem, níveis do anúncio, Última atividade, Criado em e Cliente desde na Visão geral | Cartão "Origem" na coluna da direita; a linha "Origem" virou "Veio por". O nome na agenda também aparece ali ("Salvo como …"), como no protótipo |
 | Telefones editáveis dentro da Visão geral (botões na linha e formulário aberto) | Visão geral só resume os números; o cartão "Telefones" tem o ⋯ de cada número (Editar, Tornar principal, Remover — no principal, desabilitado com a dica quando há extra) e "Adicionar telefone", em modal pequeno. "Principal" aparece sempre no número principal |
 | Diagnóstico como formulário aberto | Cartão em leitura (selo "Escrito pela IA", data, pares) com "Editar", que abre o MESMO formulário num modal (o protótipo usa gaveta; a regra é modal). A releitura antes do PATCH continua |
-| Links só dentro do formulário do Diagnóstico | Cartão "Links" do protótipo: um campo por tipo (os que a organização mostra + os que já têm valor), "Abrir" (link direto ou menu quando há vários) e "Salvar links", com a mesma gravação segura (relê e toca só o link mudado). O formulário do Diagnóstico continua com os links, como a gaveta do protótipo |
+| Links só dentro do formulário do Diagnóstico | Cartão "Links" do protótipo: um campo por tipo QUE TEM VALOR, "Abrir" (link direto ou menu quando há vários), "Salvar links" e a linha "Adicionar link", que abre um modal pequeno com os 9 tipos (decisão do dono, 22/12). Mesma gravação segura (relê e toca só o link mudado). O formulário do Diagnóstico continua com os links, como a gaveta do protótipo |
 | Etiquetas só pelo "Editar contato" | "×" em cada etiqueta do cabeçalho e "+ Etiqueta" (modal com o mesmo campo do Editar: vocabulário, busca no servidor, cor para gerente). Mesmo PATCH e mesma normalização |
 | Últimas compras: a seção do painel do Inbox, sumia sem compra | Cartão "Últimas compras" do protótipo (troféu, título, "Ganho em · valor", seta para o negócio); sem compra diz "Nenhuma compra ainda.". Os campos escolhidos pela organização vão na linha de baixo |
 | Acessos a sistemas externos dentro do bloco LGPD | Na coluna da direita, depois de Últimas compras (continua só para administrador) |
 | Pessoa antes de Empresa da prospecção | Empresa da prospecção antes de Pessoa (ordem do protótipo) |
-| Etiquetas cinza do protótipo | Continuam com a cor que a organização escolheu (dado real de Configurações › Tags) |
+| Etiquetas cinza do protótipo | Continuam com a cor que a organização escolheu (dado real de Configurações › Tags; decisão do dono, 22/12) |
 | Selo "Enviada pela equipe" e rótulo "Foto do contato" ao lado da foto | Linha pequena "Enviada pela equipe" acima dos botões; avatar de 48px na cor do contato |
-
-Pendente, depende do dono: os Campos personalizados do protótipo são editáveis no próprio cartão (selects, data, chips) e não têm botão de salvar; no app eles continuam em leitura e se editam pelo "Editar contato". Sem campo criado, quem é administrador vê o cartão com "Como criar campos do contato".
-
-Banco das fotos (`scripts/seed-fotos.ts`, commit `fidel(infra-fotos)`): o 1º contato da lista ganha cidade e bairro, nome na agenda, nascimento, origem de anúncio (campanha, conjunto, anúncio, posicionamento), links, diagnóstico, um telefone fixo extra vindo de junção e uma compra ganha.
+| Campos personalizados só em leitura (editáveis pelo "Editar contato") | Editáveis no próprio cartão, como no protótipo (decisão do dono, 22/12), com o mesmo editor, o mesmo portão do padrão e o mesmo PATCH do "Editar contato" (que continua); salvar relê a ficha e toca só as chaves mudadas. O protótipo não desenha botão de salvar: "Salvar" e "Cancelar" aparecem só quando algo mudou. Quem só lê vê a leitura de antes. "Como criar campos do contato" fica dentro do cartão, para administrador |
+| Carteira com ícone, "Escolha o vendedor dono" e botão ao lado | Na ficha, o desenho do protótipo (prop `doKit`, só a ficha usa): frase, "Dono da carteira:" com o dono selecionado no campo e "Salvar carteira" na largura do cartão. O painel do Inbox não mudou. Dono fora da lista de membros continua no campo, com o aviso "Não conta" |
+| Pessoa e Empresa da prospecção com título `font-medium` e botão no cabeçalho | Cartões do kit, como `cardsB2b` do protótipo: frase e ação embaixo ("Ligar a uma pessoa" com ícone de link; "Transformar em empresa" com ícone de prédio). Com pessoa ligada: nome, Trocar, Desvincular, e as empresas com o selo Decisor na linha da empresa |
 | Telefone cru (`+5531955554444`) na ficha | `telefoneLegivel` (`+55 31 95555-4444`), o mesmo formato do protótipo |
 | Rótulo "Documento" do protótipo | Rótulo do país da organização (`CPF` no Brasil), como já era |
 
-Comparação foto a foto (run `51102475917`, 1440, claro e escuro), o que ainda difere e por quê:
-- Cartão "Links" mostra os 9 tipos quando a organização não escolheu quais mostrar (o protótipo mostra 2). A escolha existe em Configurações; esconder o resto tiraria o jeito de preencher.
+Banco das fotos (`scripts/seed-fotos.ts`, commit `fidel(infra-fotos)`): o 1º contato da lista ganha cidade e bairro, nome na agenda, nascimento, origem de anúncio (campanha, conjunto, anúncio, posicionamento), links, diagnóstico, um telefone fixo extra vindo de junção e uma compra ganha.
+
+Comparação foto a foto (1440, claro e escuro), o que ainda difere e por quê:
 - "Chamar" só aparece com telefonia ligada; "Escrito pela IA" e "cliente desde" só com o dado real (o banco das fotos não tem).
-- Carteira e Pessoa (`components/contacts/CartaoDaCarteira`, `components/crm-b2b`) mantêm o desenho próprio: ícone e "Escolha o vendedor dono" na Carteira; botão "Ligar a uma pessoa" no cabeçalho do cartão.
 - Fundo da barra lateral termina na altura da tela (~840px) em página longa: é da casca.
