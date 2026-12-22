@@ -20857,6 +20857,7 @@ export const DICIONARIO: Traducoes = {
   "Inscrever": { es: "Inscribir" },
   "Ninguém na fila.": { es: "Nadie en la fila." },
   "Oferta até": { es: "Oferta hasta" },
+  "Contato: busque por Nome ou telefone.": { es: "Contacto: busca por nombre o teléfono." },
   "Aceitou": { es: "Aceptó" },
   "Recusou": { es: "Rechazó" },
   "O modelo de cobrança de cada caso e o calendário de parcelas.": {

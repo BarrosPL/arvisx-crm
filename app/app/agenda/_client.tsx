@@ -1106,7 +1106,7 @@ export function AgendaClient({
             </DialogTitle>
           </DialogHeader>
           <div className="flex flex-col gap-4 px-6 pb-6">
-          <div className="grid shrink-0 gap-3 rounded-lg border p-3">
+          <div className="flex shrink-0 flex-col gap-3 rounded-lg border p-3">
             {!remarcandoId ? (
               <div className="lg:col-span-2">
                 <VinculoDaMarcacao

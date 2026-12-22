@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
@@ -69,32 +70,58 @@ function Prazos({ config }: { config: Config | null }) {
     onError: (erro) => showApiError(erro),
   });
 
+  // "Descartar" do protótipo (`K.form`): volta ao que está salvo.
+  function descartar() {
+    setAtiva(config?.ativa ?? false);
+    setPrazos({
+      prazo_maximo_minutos: config ? String(config.prazo_maximo_minutos) : "",
+      margem_antes_minutos: config ? String(config.margem_antes_minutos) : "",
+      prazo_minimo_minutos: config ? String(config.prazo_minimo_minutos) : "",
+    });
+  }
+
+  // `K.form` do protótipo: cartão com a seção (título 20px, explicação, campos
+  // em duas colunas, o interruptor numa linha inteira) e o rodapé com
+  // Descartar e Salvar à direita.
   return (
-    <section className="max-w-xl space-y-3 rounded-lg border border-border p-4">
-      <h2 className="text-sm font-semibold">{t("Prazos desta organização")}</h2>
-      <p className="text-sm text-text-muted">
-        {t("Não há valor padrão. A lista de espera só liga depois de você escolher os três.")}
-      </p>
-      {CAMPOS_DE_PRAZO.map((campo) => (
-        <div key={campo} className="space-y-1">
-          <Label htmlFor={campo}>{rotulos[campo]}</Label>
-          <Input
-            id={campo}
-            type="number"
-            min={0}
-            max={1440}
-            value={prazos[campo]}
-            onChange={(e) => setPrazos({ ...prazos, [campo]: e.target.value })}
-          />
+    <section className="overflow-hidden rounded-md border border-border bg-surface">
+      <div className="grid gap-4 p-5">
+        <div className="grid gap-1">
+          <h2 className="font-display text-xl leading-[1.2] font-[650]">{t("Prazos desta organização")}</h2>
+          <p className="text-sm text-text-subtle">
+            {t("Não há valor padrão. A lista de espera só liga depois de você escolher os três.")}
+          </p>
         </div>
-      ))}
-      <div className="flex items-center gap-2">
-        <Switch id="lista_de_espera_ativa" checked={ativa} onCheckedChange={setAtiva} disabled={faltaPrazo} />
-        <Label htmlFor="lista_de_espera_ativa">{t("Ligar a lista de espera nesta organização")}</Label>
+        <div className="grid gap-4 md:grid-cols-2">
+          {CAMPOS_DE_PRAZO.map((campo) => (
+            <div key={campo} className="grid gap-1.5">
+              <Label htmlFor={campo}>{rotulos[campo]}</Label>
+              <Input
+                id={campo}
+                type="number"
+                min={0}
+                max={1440}
+                value={prazos[campo]}
+                onChange={(e) => setPrazos({ ...prazos, [campo]: e.target.value })}
+              />
+            </div>
+          ))}
+          <div className="flex items-center justify-between gap-3 md:col-span-2">
+            <Label htmlFor="lista_de_espera_ativa" className="font-semibold">
+              {t("Ligar a lista de espera nesta organização")}
+            </Label>
+            <Switch id="lista_de_espera_ativa" checked={ativa} onCheckedChange={setAtiva} disabled={faltaPrazo} />
+          </div>
+        </div>
       </div>
-      <Button onClick={() => salvar.mutate()} disabled={faltaPrazo || salvar.isPending}>
-        {salvar.isPending ? t("Salvando…") : t("Salvar")}
-      </Button>
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3">
+        <Button variant="outline" onClick={descartar} disabled={salvar.isPending}>
+          {t("Descartar")}
+        </Button>
+        <Button onClick={() => salvar.mutate()} disabled={faltaPrazo || salvar.isPending}>
+          {salvar.isPending ? t("Salvando…") : t("Salvar")}
+        </Button>
+      </div>
     </section>
   );
 }
@@ -135,9 +162,9 @@ function NovaInscricao() {
   });
 
   return (
-    <section className="max-w-xl space-y-3 rounded-lg border border-border p-4">
-      <h2 className="text-sm font-semibold">{t("Inscrever na lista")}</h2>
-      <div className="space-y-1">
+    <CartaoDoKit titulo={t("Inscrever na lista")}>
+      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid content-start gap-1.5">
         <Label htmlFor="espera_busca">{t("Contato")}</Label>
         <Input id="espera_busca" value={busca} onChange={(e) => setBusca(e.target.value)} placeholder={t("Nome ou telefone")} />
         {(contatos ?? []).length > 0 ? (
@@ -156,7 +183,7 @@ function NovaInscricao() {
           </select>
         ) : null}
       </div>
-      <div className="space-y-1">
+      <div className="grid content-start gap-1.5">
         <Label htmlFor="espera_tipo">{t("Atendimento")}</Label>
         <select
           id="espera_tipo"
@@ -170,6 +197,8 @@ function NovaInscricao() {
           ))}
         </select>
       </div>
+      </div>
+      <p className="-mt-2 text-sm text-text-subtle">{t("Contato: busque por Nome ou telefone.")}</p>
       <div className="flex items-start gap-2">
         <input
           id="espera_consentimento"
@@ -180,13 +209,15 @@ function NovaInscricao() {
         />
         <Label htmlFor="espera_consentimento">{t("A pessoa aceitou ser avisada quando abrir uma vaga")}</Label>
       </div>
+      <div>
       <Button
         onClick={() => inscrever.mutate()}
         disabled={!contatoId || !tipoId || !consentimento || inscrever.isPending}
       >
         {t("Inscrever")}
       </Button>
-    </section>
+      </div>
+    </CartaoDoKit>
   );
 }
 
@@ -215,25 +246,33 @@ export function ListaDeEspera({ podeConfigurar, podeOperar }: { podeConfigurar: 
       {data.config?.ativa ? (
         <>
           {podeOperar ? <NovaInscricao /> : null}
-          <section className="space-y-2">
-            <h2 className="text-sm font-semibold">{t("Fila")}</h2>
+          <CartaoDoKit titulo={t("Fila")}>
             {data.fila.length === 0 ? (
-              <p className="text-sm text-text-muted">{t("Ninguém na fila.")}</p>
+              <p className="text-sm text-text-subtle">{t("Ninguém na fila.")}</p>
             ) : (
-              <ul className="divide-y divide-border rounded-lg border border-border">
+              <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-xs font-semibold text-text-subtle">
+                    <th scope="col" className="py-2 pr-3 font-semibold">{t("Contato")}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{t("Atendimento")}</th>
+                    <th scope="col" className="py-2 pr-3 font-semibold">{t("Oferta até")}</th>
+                    <th scope="col" className="py-2"><span className="sr-only">{t("Ações")}</span></th>
+                  </tr>
+                </thead>
+                <tbody>
                 {data.fila.map((inscricao) => (
-                  <li key={inscricao.id} className="flex flex-wrap items-center justify-between gap-2 p-3">
-                    <div className="min-w-0">
-                      <p className="truncate text-sm font-medium">{inscricao.contato ?? t("Contato")}</p>
-                      <p className="text-sm text-text-muted">
-                        {inscricao.servico ?? t("Atendimento")}
-                        {inscricao.status === "offered" && inscricao.oferta_expira_em
-                          ? ` · ${t("Oferta até")} ${new Date(inscricao.oferta_expira_em).toLocaleTimeString(tagDoIdioma, { hour: "2-digit", minute: "2-digit" })}`
-                          : ""}
-                      </p>
-                    </div>
+                  <tr key={inscricao.id} className="border-b border-border last:border-b-0">
+                    <td className="py-3 pr-3 font-medium">{inscricao.contato ?? t("Contato")}</td>
+                    <td className="py-3 pr-3">{inscricao.servico ?? t("Atendimento")}</td>
+                    <td className="py-3 pr-3 font-mono">
+                      {inscricao.status === "offered" && inscricao.oferta_expira_em
+                        ? new Date(inscricao.oferta_expira_em).toLocaleTimeString(tagDoIdioma, { hour: "2-digit", minute: "2-digit" })
+                        : "—"}
+                    </td>
+                    <td className="py-3">
                     {podeOperar ? (
-                      <div className="flex flex-wrap gap-2">
+                      <div className="flex flex-wrap justify-end gap-2">
                         {inscricao.status === "offered" ? (
                           <>
                             <Button size="sm" onClick={() => responder.mutate({ id: inscricao.id, acao: "aceitar" })}>
@@ -249,11 +288,14 @@ export function ListaDeEspera({ podeConfigurar, podeOperar }: { podeConfigurar: 
                         </Button>
                       </div>
                     ) : null}
-                  </li>
+                    </td>
+                  </tr>
                 ))}
-              </ul>
+                </tbody>
+              </table>
+              </div>
             )}
-          </section>
+          </CartaoDoKit>
         </>
       ) : null}
     </div>

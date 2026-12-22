@@ -978,7 +978,9 @@ function ColunaDeDia({
           {format(dia, "d")}
         </span>
         <span className="truncate text-xs font-semibold tracking-[.04em] text-text-subtle uppercase">
-          {format(dia, "EEE", { locale: localeDaData }).replace(".", "")}
+          {/* Três letras, como o protótipo ("SEX", "SEG"): o locale da data pode
+              devolver o nome inteiro ("terça"), que não cabe na coluna. */}
+          {format(dia, "EEE", { locale: localeDaData }).replace(".", "").slice(0, 3)}
           {ehHoje ? ` · ${t("hoje")}` : ""}
         </span>
       </div>
