@@ -565,6 +565,14 @@ const OUTRAS_CONTAS: Record<string, string> = {
   "/account-suspended": "fotos_suspensa",
   "/cobranca/contratar": "fotos_contratar",
   "/onboarding": "fotos_onboarding",
+  // Os passos seguintes do roteiro, abertos direto pela rota (sem o roteiro
+  // guiado ligado, cada passo abre mesmo com os anteriores por fazer).
+  "/onboarding/connect-whatsapp": "fotos_onboarding",
+  "/onboarding/setup-ai": "fotos_onboarding",
+  "/onboarding/funil": "fotos_onboarding",
+  "/onboarding/testar": "fotos_onboarding",
+  "/onboarding/invite-team": "fotos_onboarding",
+  "/onboarding/done": "fotos_onboarding",
 };
 
 /** Fotografa `rota` numa sessão própria, entrando com a conta do seed da `chave`. */

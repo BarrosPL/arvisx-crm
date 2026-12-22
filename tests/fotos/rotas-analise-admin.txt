@@ -20,6 +20,12 @@ suspensa
 /app/ajuda
 /app/ajuda/treinamento
 /onboarding
+/onboarding/connect-whatsapp
+/onboarding/setup-ai
+/onboarding/funil
+/onboarding/testar
+/onboarding/invite-team
+/onboarding/done
 # Admin
 /admin
 /admin/tenants
