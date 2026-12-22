@@ -14,4 +14,4 @@
 /app/settings/tenant/agenda
 /app/agenda/historico
 /app/agenda ::clicar=[data-testid=novo-agendamento]:visible ::rolar=[data-testid=modal-de-marcacao]
-/app/agenda ::clicar=[data-testid^=agendamento-]:visible ::rolar=[data-testid=detalhe-do-compromisso]
+/app/agenda?view=week ::clicar=[data-testid^=agendamento-]:visible ::rolar=[data-testid=detalhe-do-compromisso]
