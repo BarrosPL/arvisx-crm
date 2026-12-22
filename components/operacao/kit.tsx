@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/button";
 import { CaretLeft } from "@/lib/ui/icons";
 
 import { cn } from "@/lib/utils";
-import { ItemDaGrade as ItemDaGradeDaCasca } from "@/components/ui/item-da-grade";
 
 /** `.page__head`: título e subtítulo à esquerda, ações à direita, alinhadas embaixo. */
 export function CabecalhoDaTela({
@@ -54,42 +53,11 @@ export function CabecalhoDaTela({
 
 export { CartaoDaTela } from "@/components/ui/cartao-da-tela";
 export { Contadores, type Contador } from "@/components/ui/contadores";
-export { GradeDeItens } from "@/components/ui/item-da-grade";
-
-/**
- * `.kitem` com a régua do protótipo (areas.css + kit.js): título `650 var(--t-lg)/1.25`
- * = 16px, subtítulo `small muted` e metadados `small` = 13px. Variante LOCAL por
- * cima do `ItemDaGrade` da casca (que usa 18px e 14px) até a casca acertar o
- * componente; pedido feito em 22/12.
- */
-export function ItemDaGrade({
-  className,
-  ...props
-}: React.ComponentProps<typeof ItemDaGradeDaCasca>) {
-  return (
-    <ItemDaGradeDaCasca
-      className={cn(
-        "[&_.font-display]:text-base [&_.font-display]:font-[650] [&_.font-display]:leading-[1.25] [&_.font-display+p]:text-[13px] [&>div.border-t]:text-[13px]",
-        className,
-      )}
-      {...props}
-    />
-  );
-}
+export { GradeDeItens, ItemDaGrade } from "@/components/ui/item-da-grade";
 
 // K.card, a busca do kit e a bolinha da etiqueta: promovidos pela casca para
 // `components/ui/kit-do-prototipo.tsx` (idênticos); reexportados aqui.
 export { BolinhaDaEtiqueta, BuscaDoKit, CartaoDoKit } from "@/components/ui/kit-do-prototipo";
-
-/**
- * `.tabs` / `.tabs__tab` do protótipo (ds.css): aba de 44px, `padding: 0 12px`,
- * 14px em peso 600, cinza fora da vez e filete dourado recuado 12px. Variante
- * LOCAL por cima do `TabsList`/`TabsTrigger` de `components/ui/tabs` até a casca
- * levar a régua para o componente (pedido feito à casca em 22/12).
- */
-export const LISTA_DE_ABAS_DO_PROTOTIPO = "h-auto max-w-full flex-wrap justify-start gap-1 lg:h-auto";
-export const ABA_DO_PROTOTIPO =
-  "min-h-11 px-3 text-sm font-semibold text-text-subtle hover:text-foreground lg:min-h-11 data-[state=active]:after:inset-x-3";
 
 /**
  * O "voltar" do `K.page({ back })` do protótipo: botão fantasma pequeno
