@@ -65,7 +65,6 @@ export const DICIONARIO: Traducoes = {
   "Abrir o Vix, seu assistente": { es: "Abrir a Vix, tu asistente" },
   // Hub do CRM (protótipo `#/crm`): a linha curta de cada cartão.
   "Leads por etapa": { es: "Leads por etapa" },
-  "Funil": { es: "Embudo" },
   "Módulo B2B": { es: "Módulo B2B" },
   "Decisores": { es: "Decisores" },
   "Sequências automáticas": { es: "Secuencias automáticas" },
