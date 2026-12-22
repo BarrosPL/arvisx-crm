@@ -2418,24 +2418,24 @@ Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WC
 
 ## Progresso da fidelidade — 22/12 (analise-admin)
 
-Branch `fidelidade/analise-admin`, com a casca `fdf29f0db4` mesclada (aviso opaco, subtítulo 16px). Fotos conferidas: run 51045268073 (HEAD 9009bf786e) e 51047820726 (HEAD da45aaacd0), claro e escuro, 1440. **celular: aguarda protótipo mobile.**
+Branch `fidelidade/analise-admin`, casca `e099d7943` mesclada (NavHub e Switch). Fotos: run 51056821259 (HEAD 5fa53f974) e 51061242942 (HEAD 8600b9e3f), claro e escuro, 1440. **Celular: aguarda protótipo mobile.**
 
 | Tela (app ↔ protótipo) | Status |
 |---|---|
-| /admin (Dashboard) ↔ #/admin | quase igual na foto: KPIs sem ícone, borda de aviso; ajuste da altura do cartão (grade esticada) depois da foto; seed sem alerta, a lista "Alertas ativos" só aparece vazia |
-| /admin/tenants ↔ #/admin/tenants | igual na foto (51045268073) menos: slug quebrava (corrigido depois, `whitespace-nowrap`) e fundo do aviso (casca, já mesclado) |
-| /admin/users ↔ #/admin/usuarios | igual na foto menos: tenant quebrava em duas linhas (corrigido depois) e altura dos filtros (36px, corrigido depois) |
-| /admin/incidents ↔ #/admin/incidentes | foto com estado vazio: vazio trocado pela arte do protótipo e filtros a 36px depois da foto |
-| /admin/audit ↔ #/admin/auditoria | foto conferida: recurso quebrava (corrigido), datas a 40px (corrigido) |
-| /admin/inbox ↔ #/admin/inbox | foto 51047820726: busca esticada (corrigido depois), cartão vazio agora estica à altura da lista |
-| /admin/email, google, meta, microsoft ↔ #/admin/email, google, meta, microsoft | foto 51047820726: estrutura igual (largura estreita, campos em pares no e-mail, aviso abaixo do título); campos do serviço externo refeitos (etiqueta em pílula, divisória, Salvar secundário) depois da foto |
-| /admin/sistema, modulos ↔ #/admin/sistema, modulos | refeitos, foto do run 51045268073 ainda não comparada |
-| /admin/cobranca | 404 no banco das fotos (módulo de cobrança desligado no seed) — decisão da infra |
-| /admin/destinos-internos, cadastro, lgpd | não começado |
-| /app/metrics ↔ #/desempenho | nota sem texto técnico (feito) |
-| telas do app (audit, ajuda, faturamento, crm, análise, leads, fora do plano, lgpd, conversas, painel, contratar, onboarding, notificações, conta suspensa) | como em 21/12: não conferidas com foto nesta rodada |
-
-Nenhuma tela marcada IGUAL: as correções feitas depois da última foto ainda precisam do run do HEAD final.
+| /admin/destinos-internos ↔ #/admin/destinos | IGUAL (51056821259); a caixa "vem do arquivo" e "Lista salva." são estados |
+| /admin/cadastro ↔ #/admin/cadastro | IGUAL (51056821259); aviso de troca de modo e pedidos são estados que o seed não tem |
+| /admin/lgpd ↔ #/admin/lgpd | IGUAL (51056821259) no estado vazio; seed sem pedidos |
+| /admin/cobranca ↔ #/admin/cobranca | IGUAL (51061242942): aviso SMTP abaixo do título; faixa de teste e Equipe Completa são estados |
+| /admin/sistema ↔ #/admin/sistema | IGUAL (51061242942) com o Switch 40x24 da casca |
+| /app/analise ↔ #/analise | IGUAL na estrutura e medidas (51061242942); ícones de Meta Ads e Conversas vêm do registro do menu (casca) |
+| /app/crm ↔ #/crm | pendente da casca: ordem e frases vêm do registro do menu; o protótipo mostra contagens ("186 pessoas") |
+| /app/painel ↔ #/painel | IGUAL (51061242942) |
+| /app/analise/conversas, leads, metrics, comandas, fora-do-plano, lgpd/requests | IGUAL (51056821259); ajustes finos de leads e comandas conferidos no 51061242942 |
+| /app/audit, faturamento, ajuda | IGUAL (51061242942): espaço de 24px, KPI 24px, coluna de ação sem alinhar à direita, itens da Ajuda com recuo |
+| /account-suspended ↔ #/conta-suspensa | IGUAL na estrutura (51061242942): moldura pública larga, motivo em cartão, Pagamento, LGPD, saídas; o seed mostra o estado "sem pagamento pendente" |
+| /cobranca/contratar ↔ #/cobranca/contratar | pendente da infra: o seed não tem contratação em aberto e a foto cai no /app; a tela já usa a moldura pública |
+| /onboarding | pendente da infra: a org do seed já concluiu o onboarding |
+| Notificações (#/notificacoes) | é /app/ai/inbox, da frente ia-vix |
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 
