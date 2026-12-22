@@ -1435,6 +1435,72 @@ async function main(): Promise<void> {
     fs.writeFileSync(CREDS, JSON.stringify(atual, null, 2));
   });
 
+  // Uma conta à parte (usuário admin + organização própria) para as telas que
+  // dependem de um estado que a organização principal não pode ter. Grava o
+  // e-mail no .e2e-creds.json na `chave` que a spec lê (OUTRAS_CONTAS).
+  async function contaAParte(
+    chave: string,
+    email: string,
+    nomeDaPessoa: string,
+    org: { slug: string; legal: string; nome: string; onboarded: boolean },
+  ): Promise<string> {
+    const senha = (JSON.parse(fs.readFileSync(CREDS, "utf8")) as { password?: string }).password;
+    if (!senha) throw new Error("sem password no .e2e-creds.json");
+    const { data: criado, error } = await admin.auth.admin.createUser({
+      email,
+      password: senha,
+      email_confirm: true,
+      user_metadata: { full_name: nomeDaPessoa },
+    });
+    if (error || !criado?.user) throw new Error(`usuário de ${chave}: ${error?.message}`);
+    const [o] = await q(
+      `insert into organizations (slug, legal_name, display_name, timezone, locale, onboarded_at)
+       values ($1, $2, $3, 'America/Sao_Paulo', 'pt-BR', case when $4 then now() else null end) returning id`,
+      [org.slug, org.legal, org.nome, org.onboarded],
+    );
+    await q(
+      `insert into user_organizations (user_id, organization_id, role, accepted_at) values ($1, $2, 'admin', now())`,
+      [criado.user.id, o!.id],
+    );
+    const atual = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
+    atual[chave] = { email, org_id: o!.id };
+    fs.writeFileSync(CREDS, JSON.stringify(atual, null, 2));
+    return o!.id;
+  }
+
+  // ── a contratação em aberto (/cobranca/contratar) ── organização que assinou
+  // um plano e ainda não pagou a entrada: suspensa por cobrança, com a
+  // assinatura esperando o primeiro pagamento e sem checkout anterior.
+  await passo("organização com contratação em aberto", async () => {
+    const orgId = await contaAParte("fotos_contratar", "fotos-contratar@deskcomm.test", "Otávio Lins", {
+      slug: "fotos-contratar",
+      legal: "Ribeira Estofados Ltda",
+      nome: "Ribeira Estofados",
+      onboarded: true,
+    });
+    const [plano] = await q(
+      `insert into cobranca_planos (nome, preco_cents, moeda, intervalo, trial_dias)
+       values ('Essencial', 24900, 'BRL', 'mes', 0) returning id`,
+      [],
+    );
+    await q(
+      `insert into cobranca_assinaturas (organization_id, plano_id, estado, pagamento_inicial_pendente)
+       values ($1, $2, 'trial', true)`,
+      [orgId, plano!.id],
+    );
+    await q(`select public.fn_suspender_organizacao($1, 'cobranca', 'Aguardando o primeiro pagamento', $2)`, [orgId, dono]);
+  });
+
+  // ── o onboarding (/onboarding) ── organização nova, sem onboarding concluído.
+  await passo("organização com onboarding por fazer", async () => {
+    await contaAParte("fotos_onboarding", "fotos-onboarding@deskcomm.test", "Helena Prado", {
+      slug: "fotos-onboarding",
+      legal: "Prado Molduras Ltda",
+      nome: "Prado Molduras",
+      onboarded: false,
+    });
+  });
+
   // A spec acha a conversa e o funil por aqui.
   await passo("registro no .e2e-creds.json", async () => {
     const atual = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
