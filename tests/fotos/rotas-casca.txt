@@ -20,3 +20,4 @@
 /admin/sistema
 /app/settings/tenant/agenda
 /app/settings/tenant/proposals
+/app/analise
