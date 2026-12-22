@@ -26,6 +26,9 @@
  *                                 usuário da 2ª organização (suspensa) do seed
  *   inbox-rolagem               → na conversa aberta: o fio e o painel do contato
  *                                 em topo/meio/fim (no 390, abre a Ficha antes)
+ *   carregando:/app/inbox       → o `loading.tsx` da rota: entra por outra tela,
+ *                                 segura a resposta da navegação e fotografa o
+ *                                 esqueleto. Arquivo: `carregando_app_inbox-…png`
  * Sufixos (em qualquer linha de rota, na ordem, quantos quiser):
  *   ::rolar=<seletor>   além da foto normal, 3 fotos do contêiner com rolagem
  *                       própria (topo, meio, fim; vertical ou horizontal, o que
@@ -261,6 +264,50 @@ async function fotografarAqui(page: Page, rotulo: string, largura: number): Prom
       path: join(SAIDA, nomeDoArquivo(rotulo, largura, tema.nome)),
       fullPage: true,
     });
+  }
+}
+
+/**
+ * O ESTADO "CARREGANDO" de uma rota (o `loading.tsx` dela). Uma navegação
+ * direta já chega pronta do servidor; o esqueleto só aparece na navegação pelo
+ * app. Então a foto entra por outra tela, segura a resposta RSC da rota (as
+ * de pré-carga passam, porque são elas que trazem o `loading.tsx`), clica no
+ * link da rota e fotografa enquanto o esqueleto está na tela.
+ */
+async function fotografarCarregando(page: Page, rota: string, largura: number): Promise<void> {
+  const caminho = rota.split("?")[0]!;
+  let soltar: () => void = () => undefined;
+  const segura = new Promise<void>((r) => {
+    soltar = r;
+  });
+  const ehDaRota = (url: URL) => url.pathname === caminho && url.searchParams.has("_rsc");
+  const segurar = async (route: import("@playwright/test").Route) => {
+    const cabecalhos = route.request().headers();
+    if (cabecalhos["next-router-prefetch"] || cabecalhos["next-router-segment-prefetch"]) {
+      await route.continue().catch(() => undefined);
+      return;
+    }
+    await segura;
+    await route.continue().catch(() => undefined);
+  };
+  try {
+    await page.route(ehDaRota, segurar);
+    await page.goto("/app/agenda", { timeout: 45_000 });
+    await assentar(page);
+    const link = page.locator(`a[href="${rota}"]:visible`).first();
+    if (!(await link.isVisible({ timeout: 5_000 }).catch(() => false))) {
+      falhas.push({ rota: `carregando:${rota}`, largura, erro: "sem link visível para a rota" });
+      return;
+    }
+    await link.click();
+    await page.locator('[aria-busy="true"] [data-esqueleto]').first().waitFor({ timeout: 10_000 });
+    await page.waitForTimeout(300);
+    await fotografarAqui(page, `carregando${rota}`, largura);
+  } catch (erro) {
+    falhas.push({ rota: `carregando:${rota}`, largura, erro: String(erro).slice(0, 300) });
+  } finally {
+    soltar();
+    await page.unroute(ehDaRota, segurar).catch(() => undefined);
   }
 }
 
@@ -640,6 +687,13 @@ test.describe.serial("fotos da 2ª passada", () => {
       await loginComoDono(page, lerCreds());
 
       for (const rota of rotasFixas()) await fotografar(page, rota, largura);
+
+      // Os esqueletos pedidos no filtro (`carregando:<rota>`).
+      for (const linha of FILTRO ?? []) {
+        if (linha.startsWith("carregando:")) {
+          await fotografarCarregando(page, linha.slice("carregando:".length), largura);
+        }
+      }
 
       for (const d of DETALHES) {
         const pedido = pedidoDoDetalhe(d);
