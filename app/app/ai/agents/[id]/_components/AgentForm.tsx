@@ -838,7 +838,15 @@ export function AgentForm(props: Props) {
             {t("para poder publicar.")}
           </>
         ) : (
-          t("Escolha o número para poder publicar. Sem ele, o rascunho salva mas não atende.")
+          <>
+            {t("Escolha o número para poder publicar. Sem ele, o rascunho salva mas não atende.")}{" "}
+            <Link
+              href="/app/connections"
+              className="font-medium text-foreground underline underline-offset-4"
+            >
+              {t("Ver conexões")}
+            </Link>
+          </>
         )}
       </p>
     ) : null;
@@ -1445,6 +1453,8 @@ export function AgentForm(props: Props) {
                   ) : null}
                 </SelectContent>
               </Select>
+              {/* O número não trava o rascunho (#0239): a linha diz isso e leva às Conexões. */}
+              {avisoSemNumero}
               <AvisoDoModoDeTeste aviso={avisoDoCanal} podeConfigurar={!readOnly} />
             </div>
           </section>

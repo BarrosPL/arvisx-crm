@@ -110,16 +110,25 @@ test.describe("contatos em cartão no celular", () => {
     // 3. Alvos de toque: o nome leva à ficha; as ações são quadrados de 44 px.
     const nomeDaAna = linhaDaAna.getByRole("link", { name: ANA });
     expect((await medir(nomeDaAna)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
-    for (const rotulo of [
-      `Iniciar conversa com ${ANA} no Inbox`,
-      `Editar contato ${ANA}`,
-      `Excluir contato ${ANA}`,
-    ]) {
+    // Rodada de fidelidade: Editar e Excluir moram no "⋯" da linha ("Ações de
+    // <nome>"), como no protótipo. O alvo de toque é o "⋯", e as duas ações
+    // continuam alcançáveis no celular por ele.
+    for (const rotulo of [`Iniciar conversa com ${ANA} no Inbox`, `Ações de ${ANA}`]) {
       const r = await medir(linhaDaAna.getByRole("button", { name: rotulo }));
       expect(r.height, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(r.width, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(r.right, rotulo).toBeLessThanOrEqual(375);
     }
+    await linhaDaAna.getByRole("button", { name: `Ações de ${ANA}` }).tap();
+    for (const rotulo of [`Editar contato ${ANA}`, `Excluir contato ${ANA}`]) {
+      const item = page.getByRole("menuitem", { name: rotulo });
+      await expect(item, rotulo).toBeVisible();
+      const r = await medir(item);
+      expect(r.right, rotulo).toBeLessThanOrEqual(390);
+      expect(r.left, rotulo).toBeGreaterThanOrEqual(0);
+    }
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("menu")).toHaveCount(0);
 
     const caixaDaAna = linhaDaAna.getByRole("checkbox");
     const toque = await caixaDaAna.evaluate((el) => {
@@ -159,10 +168,10 @@ test.describe("contatos em cartão no celular", () => {
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("thead")).toBeVisible();
     await expect(todos).toBeHidden();
-    // Os botões de ação voltam ao tamanho de sempre no computador (40 px do size=icon,
+    // O botão de ações volta ao tamanho de sempre no computador (40 px do size=icon,
     // a altura do `.btn` do design "Órbita").
-    const editarNoComputador = await medir(linhaDaAna.getByRole("button", { name: `Editar contato ${ANA}` }));
-    expect(editarNoComputador.height).toBe(40);
+    const acoesNoComputador = await medir(linhaDaAna.getByRole("button", { name: `Ações de ${ANA}` }));
+    expect(acoesNoComputador.height).toBe(40);
     await page.screenshot({ path: path.join(EVIDENCIA, "03-computador-tabela.png") });
 
     await page.setViewportSize({ width: 390, height: 844 });

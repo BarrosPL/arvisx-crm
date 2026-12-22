@@ -257,6 +257,8 @@ test("uma extensão de duas portas: a tela diz quais são, e cada botão leva à
   // Caminho COPIADO da spec irmã, passo a passo, depois de quatro rodadas vermelhas.
   // Cada `expect` daqui é um passo confirmado antes do seguinte — é o que transforma
   // "o cartão não apareceu" em "a admissão não confirmou", que são investigações diferentes.
+  // Protótipo `#/extensoes`: o envio do catálogo mora na aba "Catálogo" (a tela abre em "Instaladas").
+  await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
   await expect(page.getByTestId("extension-catalog-admission")).toBeVisible({ timeout: 30_000 });
   await page.getByTestId("extension-catalog-file").setInputFiles(b.arquivoDoCatalogo);
   await expect(page.getByTestId("extension-catalog-submit")).toBeVisible();

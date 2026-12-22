@@ -126,7 +126,8 @@ test("agent abre contexto, volta ainda aberto, resolve e reabre; RLS e menu ocul
   await page.goBack(); await abrirGruposDaCentral(page); await expect(row(page, "Contato para conferir")).toBeVisible();
   await row(page, "Negócio própria").getByRole("link", { name: "Abrir negócio" }).click();
   await expect(page).toHaveURL(new RegExp(`/app/pipelines/[^?]+\\?lead=${leads[0]}`));
-  await expect(page.getByRole("dialog").getByText("Negócio Avisos 0", { exact: true }).first()).toBeVisible();
+  // A gaveta do lead (protótipo) escreve o título do negócio junto da data: "Negócio Avisos 0 · desde …".
+  await expect(page.getByRole("dialog").getByText(/^Negócio Avisos 0( ·|$)/).first()).toBeVisible();
   await page.goBack(); await abrirGruposDaCentral(page); await expect(row(page, "Negócio própria")).toBeVisible();
   // Mudança de política vem do banco, sem implementar cópia no catálogo.
   const changed = await db.from("organizations").update({ settings: { visibility_mode: "own" } }).eq("id", orgs[0]); if (changed.error) throw changed.error;

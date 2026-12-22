@@ -190,8 +190,8 @@ test("gerente sobe, recusa não-imagem, reordena e remove fotos pela tela", asyn
   await conferirFotos(page, 1);
   const capa1 = await medirImagem(capa(page));
   expect(capa1.natural, "a capa não baixou — URL assinada do bucket privado falhou").toBe(LADO);
-  expect(Math.round(capa1.w)).toBe(40); // h-10 w-10
-  expect(Math.round(capa1.h)).toBe(40);
+  expect(Math.round(capa1.w)).toBe(36); // size-9: a miniatura da linha do protótipo
+  expect(Math.round(capa1.h)).toBe(36);
 
   expect(await subir(page, "azul.png", pngSolido([0x1d, 0x4e, 0xd8]))).toBe(200);
   await conferirFotos(page, 2);

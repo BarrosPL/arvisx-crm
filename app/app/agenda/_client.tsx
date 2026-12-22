@@ -1121,6 +1121,13 @@ export function AgendaClient({
         <DialogContent
           data-testid="modal-de-marcacao"
           className="flex w-[calc(100%-2rem)] max-w-[560px] flex-col gap-4 overflow-x-hidden overflow-y-auto rounded-lg p-0"
+          // O foco entra no MODAL, e não no primeiro campo: o primeiro campo é
+          // "Quem será atendido", cuja lista abre no foco e cobria os tipos de
+          // agendamento logo abaixo assim que o modal abria.
+          onOpenAutoFocus={(e) => {
+            e.preventDefault();
+            (e.currentTarget as HTMLElement).focus();
+          }}
         >
           <DialogHeader className="border-b border-border px-6 pt-5 pb-4 pr-12 text-left">
             <DialogTitle>

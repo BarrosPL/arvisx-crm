@@ -127,8 +127,10 @@ async function captura(page: Page, nome: string): Promise<void> {
  * Ancorar no nome + no botão pega o cartão inteiro.
  */
 function grupoDoRun(page: Page, dialogo: Locator): Locator {
+  // Fidelidade: cada grupo é um cartão (`<section>`) com o título
+  // "Agrupados por: …", os cadastros e o botão Juntar.
   return dialogo
-    .locator("div")
+    .locator("section")
     .filter({ hasText: NOME_PRINCIPAL })
     .filter({ has: page.getByRole("button", { name: /^juntar$/i }) })
     .last();

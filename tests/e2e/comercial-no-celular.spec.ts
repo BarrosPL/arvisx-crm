@@ -225,13 +225,22 @@ test.describe("vendas e dinheiro no celular", () => {
     expect((await medir(responsaveis)).height, "link de responsáveis").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     await foto("01-conexoes");
 
-    // 2. Webhooks: as quatro abas na tela, nenhuma rolando escondida.
+    // 2. Webhooks: as abas da área Automações (protótipo `#/automacoes`:
+    // Automações · Webhooks · Leads recebidos · Atividade · Follow-ups · Fila).
+    // Desde a fidelidade ao protótipo as abas internas de Webhooks subiram para
+    // a faixa da área, e seis não cabem em 390px: a faixa ROLA de lado (é o
+    // padrão do protótipo). O que este passo cobra é que NENHUMA fique
+    // inalcançável: cada aba, levada à vista, cabe na tela inteira e recebe o
+    // toque na borda de cima.
     await page.goto("/app/webhooks");
-    const fila = page.getByRole("tablist").first();
-    await expect(fila.getByRole("tab")).toHaveCount(4, { timeout: 30_000 });
-    expect(await fila.evaluate((el) => el.scrollWidth - el.clientWidth), "a fila de abas rola por dentro").toBeLessThanOrEqual(1);
-    for (const aba of await fila.getByRole("tab").all()) {
+    const fila = page.getByTestId("abas-da-area-automacoes");
+    // As quatro de Webhooks sempre; as duas de Follow-ups seguem a permissão.
+    await expect(fila.getByRole("link", { name: /^Atividade/ })).toBeAttached({ timeout: 30_000 });
+    expect(await fila.getByRole("link").count(), "abas da área Automações").toBeGreaterThanOrEqual(4);
+    for (const aba of await fila.getByRole("link").all()) {
       const nome = (await aba.textContent()) ?? "aba";
+      await aba.scrollIntoViewIfNeeded();
+      expect((await medir(aba)).height, `${nome}: altura da aba`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       await dentroDaTela(aba, nome);
       // A borda de cima recebe o toque: a fila não recorta a aba de 44px.
       //

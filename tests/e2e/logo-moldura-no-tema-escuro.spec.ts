@@ -76,6 +76,7 @@ import * as zlib from "node:zlib";
 
 import { esperarARevelacaoNasCargas, test, expect, type Page, type Locator } from "./helpers/test";
 
+import { escolherTemaPelaTela } from "./helpers/menu-da-conta";
 import { generateTotp, msUntilNextTotpWindow } from "./utils/totp";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
@@ -247,28 +248,8 @@ async function temaDaPagina(page: Page): Promise<string | null> {
   return page.evaluate(() => document.documentElement.getAttribute("data-theme"));
 }
 
-/**
- * Troca o tema CLICANDO no controle que a pessoa clica.
- *
- * `ThemeToggle` cicla claro → escuro → sistema → claro. O laço clica até o
- * `data-theme` do `<html>` ser o pedido, com teto: um controle que parou de
- * funcionar tem de reprovar aqui, não consumir o timeout do caso.
- */
-async function escolherTemaPelaTela(page: Page, alvo: "dark" | "light"): Promise<void> {
-  const botao = page.getByRole("button", { name: /^Tema:/ });
-  await expect(botao, "o controle de tema não está na tela").toBeVisible({ timeout: 15_000 });
-  for (let i = 0; i < 4; i++) {
-    if ((await temaDaPagina(page)) === alvo) return;
-    await botao.click();
-    // O `setTheme` escreve o atributo no mesmo tick do clique; a espera curta é
-    // para o repaint, não para a lógica.
-    await page.waitForTimeout(150);
-  }
-  throw new Error(
-    `o controle de tema não chegou em "${alvo}" em 4 cliques ` +
-      `(data-theme=${await temaDaPagina(page)})`,
-  );
-}
+// Troca o tema CLICANDO no controle que a pessoa clica: desde a rodada de
+// fidelidade, o "Alternar tema" do menu da conta (`helpers/menu-da-conta.ts`).
 
 type Escopo = "instalacao" | "organizacao";
 

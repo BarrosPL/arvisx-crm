@@ -337,14 +337,19 @@ function LinhaDoPrototipo({
         encerrada && "opacity-60",
       )}
     >
-      <input
-        type="checkbox"
-        checked={encerrada}
-        aria-label={encerrada ? t("Reabrir a tarefa") : t("Marcar como concluída")}
-        disabled={ocupada || !podeEditar}
-        onChange={() => comBloqueio(() => aoAlternarConcluida(tarefa))}
-        className="size-[18px] shrink-0 cursor-pointer accent-[var(--color-accent)] disabled:cursor-default"
-      />
+      {/* O desenho é a caixa de 18px do protótipo; o ALVO de toque é o rótulo em
+          volta, com 44px (o dedo erra por ~20px), e a margem negativa devolve o
+          espaço para a linha não mudar de tamanho. */}
+      <label className="-m-[13px] flex shrink-0 cursor-pointer items-center justify-center p-[13px]">
+        <input
+          type="checkbox"
+          checked={encerrada}
+          aria-label={encerrada ? t("Reabrir a tarefa") : t("Marcar como concluída")}
+          disabled={ocupada || !podeEditar}
+          onChange={() => comBloqueio(() => aoAlternarConcluida(tarefa))}
+          className="size-[18px] shrink-0 cursor-pointer accent-[var(--color-accent)] disabled:cursor-default"
+        />
+      </label>
       <div className="min-w-0 flex-1">
         <div className="flex min-w-0 items-center gap-1.5">
           <p

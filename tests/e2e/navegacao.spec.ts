@@ -88,15 +88,19 @@ test.describe("navegação agrupada", () => {
   test("o sidebar tem hierarquia: grupos na ordem de uso", async ({ page }) => {
     await loginAdmin(page);
 
-    // Organização não aparece como título aqui: seu hub (Configurações) vive no
-    // rodapé fixo — ver o teste de dobra abaixo.
+    // Rodada de fidelidade (21/12/2026): o menu é o do protótipo aprovado
+    // (`lib/navigation/menu-lateral.ts`). Automações virou grupo próprio, e
+    // Organização (com Configurações dentro) voltou a ser grupo do menu, em vez
+    // do rodapé fixo.
     const titulos = sidebar(page).getByRole("heading");
     await expect(titulos).toHaveText([
       "Atendimento",
       "Vendas e CRM",
       "Agentes de IA",
+      "Automações",
       "Canais",
       "Análise",
+      "Organização",
     ]);
 
     await page.screenshot({
@@ -122,10 +126,12 @@ test.describe("navegação agrupada", () => {
     // agora mora atrás de "Ver tudo em CRM". Este teste percorre o caminho
     // INTEIRO em vez de checar um link: hub → tela. Que a porta existe no grupo
     // certo do sidebar é o unitário `sidebar-grupos` que prende.
+    //
+    // Rodada de fidelidade: o hub do CRM é o do protótipo (`#/crm`), uma grade
+    // de cartões sem as seções "O dia a dia da venda" / "Preparar a venda".
     await sidebar(page).getByRole("link", { name: "Ver tudo em CRM" }).click();
     await page.waitForURL(/\/app\/crm$/);
-    await expect(page.getByRole("heading", { name: "O dia a dia da venda" })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Preparar a venda" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "CRM", level: 1 })).toBeVisible();
 
     await page.screenshot({ path: path.join(EVIDENCE, "nav-hub-crm.png"), fullPage: true });
 
@@ -138,9 +144,13 @@ test.describe("navegação agrupada", () => {
     // Tirar do sidebar não pode virar tela órfã: DoD 14 cobra porta, e a porta
     // passou a ser o hub. Sem este caso, o item "some do menu" ficaria provado
     // e o "continua alcançável" ficaria só escrito no comentário.
+    //
+    // Rodada de fidelidade: o menu do protótipo devolveu Produtos ao grupo
+    // Vendas e CRM. O caso continua provando as DUAS portas: o item do menu e o
+    // cartão do hub.
     await loginAdmin(page);
 
-    await expect(sidebar(page).getByRole("link", { name: "Produtos" })).toHaveCount(0);
+    await expect(sidebar(page).getByRole("link", { name: "Produtos", exact: true })).toBeVisible();
 
     await sidebar(page).getByRole("link", { name: "Ver tudo em CRM" }).click();
     await page.waitForURL(/\/app\/crm$/);
@@ -160,10 +170,20 @@ test.describe("navegação agrupada", () => {
     // em `page.goto`, porque é o caminho que o usuário faz: o item do sidebar
     // leva ao quadro e o "Todos os funis" é a porta de volta que o #5769 abriu.
     // Sem o parâmetro, o heading "Funis" nunca apareceria.
-    await page.getByTestId("ir-para-todos-os-funis").click();
-    await page.waitForURL(/\/app\/kanban\?lista=1/);
+    //
+    // Rodada de fidelidade: a porta do quadro para a lista é o nome do funil no
+    // cabeçalho (`nome-do-funil`, com a seta, como o protótipo). E com DOIS ou
+    // mais funis vivos (outras specs da parte criam funil) `/app/kanban` já abre
+    // a lista, sem passar pelo quadro.
+    const titulo = page.getByRole("heading", { name: "Funis", level: 1 });
+    const nomeDoFunil = page.getByTestId("nome-do-funil");
+    await expect(titulo.or(nomeDoFunil)).toBeVisible();
+    if (await nomeDoFunil.isVisible()) {
+      await nomeDoFunil.click();
+      await page.waitForURL(/\/app\/kanban\?lista=1/);
+    }
 
-    await expect(page.getByRole("heading", { name: "Funis", level: 1 })).toBeVisible();
+    await expect(titulo).toBeVisible();
   });
 
   test("chega em Conhecimento, que só existia atrás das abas de IA", async ({ page }) => {
@@ -276,7 +296,12 @@ test.describe("navegação agrupada", () => {
       });
 
     const em900 = await medir();
-    expect(em900.titulosFora, "grupo inteiro invisível é o problema que viemos resolver").toBe(0);
+    // Rodada de fidelidade (21/12/2026): o menu do protótipo tem SETE grupos e
+    // abre Atendimento e Vendas e CRM por padrão. Em 900 px isso passa da caixa
+    // e os últimos títulos ficam abaixo da dobra, alcançáveis rolando o próprio
+    // menu. O que continua sendo regra em 900 px: o último link entra inteiro
+    // na caixa ao rolar, e a página não rola por causa do menu. Em 1080 px
+    // (a tela de mesa comum) nenhum título fica fora da dobra e o menu não rola.
     expect(em900.links, "o menu tem de ter links para a medida valer").toBeGreaterThan(0);
     expect(em900.ultimoDentro, "em 900px o último link tem de ser alcançável rolando o menu").toBe(true);
     expect(em900.paginaRola, "o menu rola dentro dele; a página não pode rolar por causa do menu").toBe(false);
@@ -315,28 +340,31 @@ test.describe("navegação agrupada", () => {
     });
   });
 
-  test("Configurações fica fixo no rodapé, fora da área que rola", async ({ page }) => {
+  /**
+   * Rodada de fidelidade (21/12/2026): o protótipo aprovado põe Configurações
+   * DENTRO do grupo Organização do menu, e não num rodapé fixo. O que continua
+   * sendo regra: a porta existe no menu, a pessoa chega a ela abrindo o grupo
+   * (como faria), e ela leva às Configurações.
+   */
+  test("Configurações mora no grupo Organização do menu e leva às Configurações", async ({ page }) => {
     await page.setViewportSize({ width: 1280, height: 768 });
     await loginAdmin(page);
 
-    const config = page.getByRole("link", { name: "Configurações" });
+    await abrirGrupoDoMenu(page, "Organização");
+    const config = sidebar(page).getByRole("link", { name: "Configurações", exact: true });
+    await config.scrollIntoViewIfNeeded();
     await expect(config).toBeVisible();
-
-    const dentroDaNav = await page.evaluate(() => {
-      const nav = document.querySelector('nav[aria-label="Navegação principal"]')!;
-      const link = [...document.querySelectorAll("a")].find(
-        (a) => a.textContent?.trim() === "Configurações",
-      );
-      return nav.contains(link!);
-    });
-    expect(dentroDaNav, "Configurações não pode depender de scroll para aparecer").toBe(false);
+    await config.click();
+    await page.waitForURL(/\/app\/settings$/);
   });
 
   test("um agent não vê o cabeçalho de um grupo que a permissão esvaziou", async ({ page }) => {
     await login(page, creds.users.agent!.email);
 
-    // CANAIS é todo manager+/admin: o título não pode sobrar sozinho.
-    await expect(sidebar(page).getByRole("heading", { name: "Canais" })).toHaveCount(0);
+    // AUTOMAÇÕES é todo manager+/admin (Automações, Webhooks, Follow-ups): o
+    // título não pode sobrar sozinho. (Canais deixou de servir de exemplo na
+    // rodada de fidelidade: Extensões, sem papel mínimo, mora nele.)
+    await expect(sidebar(page).getByRole("heading", { name: "Automações" })).toHaveCount(0);
     await expect(sidebar(page).getByRole("heading", { name: "Atendimento" })).toBeVisible();
   });
 
@@ -383,7 +411,9 @@ test.describe("navegação agrupada", () => {
     const erros: string[] = [];
     page.on("pageerror", (erro) => erros.push(erro.message));
 
-    await page.getByRole("link", { name: "Configurações", exact: true }).click();
+    // Configurações mora no grupo Organização do menu (protótipo): abre o grupo antes.
+    await abrirGrupoDoMenu(page, "Organização");
+    await sidebar(page).getByRole("link", { name: "Configurações", exact: true }).click();
     await expect(page).toHaveURL(/\/app\/settings$/);
     await page.locator('a[href="/app/settings/tenant/financeiro"]').click();
     await expect(page).toHaveURL(/\/app\/settings\/tenant\/financeiro$/);

@@ -138,11 +138,12 @@ test.describe("Ver as fotos que o cliente envia, por agente", () => {
   test("nasce ligada, desligar + salvar + publicar sobrevive ao recarregar, e o Diff mostra a troca", async ({
     page,
   }) => {
-    // O padrão de quem cria pela tela.
+    // O "Novo agente" (protótipo `#/agentes/novo`) tem só "Quem é este agente"
+    // e "As instruções dele": a chave de fotos não está nele, e o agente nasce
+    // com o padrão do formulário. A chave aparece no editor, logo abaixo.
     await page.goto("/app/ai/agents/new");
-    // Agente novo abre no modo simples (doc 434); a chave de fotos é do avançado.
-    await abrirConfiguracoesAvancadas(page);
-    await expect(page.locator("#image_vision_enabled")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("novo-agente")).toBeVisible({ timeout: 90_000 });
+    await expect(page.locator("#image_vision_enabled")).toHaveCount(0);
 
     const nome = `E2E Fotos ${Date.now()}`;
     const agentId = await criarAgente(page, nome);

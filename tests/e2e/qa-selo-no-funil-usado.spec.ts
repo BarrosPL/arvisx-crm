@@ -73,14 +73,37 @@ test.describe("QA — o selo de autoria com o funil já vivido", () => {
                      order by s2.position desc limit 1);
     `);
 
+    // Rodada de fidelidade: a tela de Etapas mostra UM funil por vez (seletor
+    // "Funil") e o selo aparece no detalhe da etapa ESCOLHIDA, não em cada linha.
+    // Então o caso abre o funil da etapa que o assistente mexeu, escolhe primeiro
+    // uma etapa mexida por pessoa (não pode haver selo) e depois a do assistente.
+    const [etapaDoAgente, funilDoAgente] = sql(`
+      select s.id || '|' || s.pipeline_id from crm_stages s
+        join crm_pipelines p on p.id=s.pipeline_id join organizations o on o.id=p.organization_id
+       where o.slug='e2e-test-org' and s.is_archived=false and s.last_change_actor_kind='ai'
+       order by s.last_change_at desc limit 1;
+    `)
+      .trim()
+      .split("|");
+
     await login(page);
     await page.goto(`${APP_URL}/app/settings/tenant/pipelines`);
     await page.waitForLoadState("networkidle");
+    await page.getByTestId("seletor-do-funil").click();
+    await page.getByTestId(`opcao-funil-${funilDoAgente}`).click();
+    const linhaDoAgente = page.getByTestId(`etapa-${etapaDoAgente}`);
+    await expect(linhaDoAgente).toBeVisible();
 
     const doAgente = page.locator('[data-autoria="ai"]');
     const doHumano = page.locator('[data-autoria="user"]');
-    const nAgente = await doAgente.count();
+    const linhaDePessoa = page
+      .locator(`li[data-testid^="etapa-"]:not([data-testid="etapa-${etapaDoAgente}"])`)
+      .first();
+    await linhaDePessoa.click();
     const nHumano = await doHumano.count();
+    await linhaDoAgente.click();
+    await expect(doAgente.first()).toBeVisible();
+    const nAgente = await doAgente.count();
 
     console.info(`[QA] selos na tela → assistente: ${nAgente} · você/time: ${nHumano}`);
     console.info(

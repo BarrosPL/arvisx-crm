@@ -356,10 +356,14 @@ test.describe("Lote 12 — #941 radar sem funil arquivado e #907 o nome escolhid
     await page.waitForLoadState("networkidle").catch(() => {});
 
     const corpo = await page.locator("main").innerText();
-    registra(`#941 · radar contém "Risco Ativo ${S}" = ${corpo.includes(`Risco Ativo ${S}`)}`);
-    registra(`#941 · radar contém "Risco Arquivado ${S}" = ${corpo.includes(`Risco Arquivado ${S}`)}`);
-    expect(corpo).toContain(`Risco Ativo ${S}`);
-    expect(corpo, "lead de funil ARQUIVADO não entra no radar").not.toContain(`Risco Arquivado ${S}`);
+    // Rodada de fidelidade: a linha do radar mostra o CONTATO (protótipo), e o
+    // título do lead só quando não há contato. Os dois leads deste caso são do
+    // MESMO contato, um no funil ativo e outro no arquivado: exatamente UMA linha
+    // com o nome dele prova que o do arquivado ficou de fora.
+    const linhasDoContato = page.getByTestId("radar-item").filter({ hasText: `Maria Escolhida ${S}` });
+    const quantas = await linhasDoContato.count();
+    registra(`#941 · linhas do radar com o contato dos dois leads = ${quantas}`);
+    await expect(linhasDoContato, "só o lead do funil ATIVO entra no radar").toHaveCount(1);
 
     // #907: o nome ESCOLHIDO vence o nome do perfil do WhatsApp.
     registra(`#907 radar · "Maria Escolhida" presente = ${corpo.includes(`Maria Escolhida ${S}`)} · "Ze do Pix" presente = ${corpo.includes(`Ze do Pix ${S}`)}`);

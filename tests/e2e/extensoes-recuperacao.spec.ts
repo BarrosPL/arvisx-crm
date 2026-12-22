@@ -12,6 +12,8 @@ import {
   iniciarCatalogoInterrompido,
   type CatalogoInterrompido,
 } from "./fixtures/catalogo-interrompido";
+import { trocarIdiomaPelaTela } from "./helpers/idioma";
+import { escolherTemaPelaTela } from "./helpers/menu-da-conta";
 
 // Estas jornadas esperam, em quase toda asserção, DUAS idas reais ao servidor: a
 // mutação e a recarga da lista que a tela faz antes de anunciar o resultado. Medido
@@ -128,6 +130,8 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     await page.goto("/app/extensions");
     await trocarOrganizacao(page, atores!.organizacaoA);
     await page.goto("/app/extensions");
+    // Protótipo `#/extensoes`: o envio do catálogo mora na aba "Catálogo" (a tela abre em "Instaladas").
+    await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
     await expect(page.getByTestId("extension-catalog-admission")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("extension-catalog-file").setInputFiles(catalogo!.catalogo);
     await page.getByTestId("extension-catalog-submit").click();
@@ -147,21 +151,13 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     if (error) throw new Error(error.message);
     catalogId = data.id as string;
 
-    const theme = page.getByRole("button", { name: /^Tema:/ });
-    for (let attempt = 0; attempt < 3; attempt += 1) {
-      if ((await theme.getAttribute("aria-label"))?.includes("Tema: dark")) break;
-      await theme.click();
-    }
-    await expect(theme).toHaveAttribute("aria-label", /Tema: dark/);
+    // No computador o tema é o item "Alternar tema" do menu da conta (protótipo "Órbita").
     // O produto marca o tema no atributo (lib/theme.tsx: setAttribute("data-theme")), não em classe.
+    await escolherTemaPelaTela(page, "dark");
     await expect(page.locator("html")).toHaveAttribute("data-theme", "dark");
     await capturar(page, testInfo, "recuperacao-dark.png");
 
-    await page.getByTestId("seletor-de-idioma").click();
-    const reloadEs = page.waitForEvent("load");
-    await page.getByTestId("idioma-es").click();
-    await reloadEs;
-    await expect(page.getByTestId("seletor-de-idioma")).toHaveText("ES");
+    await trocarIdiomaPelaTela(page, "es");
     await expect(page.getByRole("heading", { name: "Extensiones", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
     await expect(page.getByText("Texto disponible en portugués.").first()).toBeVisible();
@@ -170,11 +166,7 @@ test("recupera preparação em HTTP real e mantém tema, idioma e fallback legí
     ).toBeVisible();
     await capturar(page, testInfo, "recuperacao-es-fallback.png");
 
-    await page.getByTestId("seletor-de-idioma").click();
-    const reloadPt = page.waitForEvent("load");
-    await page.getByTestId("idioma-pt-BR").click();
-    await reloadPt;
-    await expect(page.getByTestId("seletor-de-idioma")).toHaveText("PT");
+    await trocarIdiomaPelaTela(page, "pt-BR");
     await expect(page.getByRole("heading", { name: "Extensões", exact: true })).toBeVisible();
     await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
   });

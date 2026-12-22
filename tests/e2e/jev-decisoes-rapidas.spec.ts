@@ -44,7 +44,6 @@ import {
   mensagensMedidas,
 } from "./helpers/jev";
 import { lerCreds, loginComoAdmin, type CredsE2E } from "./helpers/login-admin";
-import { abrirConfiguracoesAvancadas } from "./helpers/editor-do-agente";
 
 const BASE_DO_JEV = process.env.JEV_API_BASE_URL ?? "";
 /** A chave que o dublê aceita. Não é segredo: só vale para ele. */
@@ -257,8 +256,9 @@ test.describe("Jev — decisões rápidas, pela tela", () => {
       await seletorSemOJev(page);
 
       await page.goto("/app/ai/agents/new");
-      // Agente novo abre no modo simples (doc 434); o provedor é do avançado.
-      await abrirConfiguracoesAvancadas(page);
+      // Protótipo `#/agentes/novo`: a página de criação mostra a "Empresa de IA" logo
+      // em "Quem é este agente", sem modo avançado para abrir.
+      await expect(page.getByRole("heading", { name: "Novo agente", level: 1 })).toBeVisible({ timeout: 90_000 });
       await page.locator("#provider").click();
       await seletorSemOJev(page);
     });

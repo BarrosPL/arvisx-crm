@@ -47,6 +47,12 @@ async function login(page: Page, email: string): Promise<void> {
   await page.waitForURL(/\/app(\/|$)/);
 }
 
+/** Abre o seletor "Funil" e devolve a opção com o nome pedido. */
+async function opcaoDoFunil(page: Page, nome: string) {
+  await page.getByTestId("seletor-do-funil").click();
+  return page.getByRole("option", { name: nome, exact: true });
+}
+
 async function importar(page: Page, arquivo: string): Promise<void> {
   await page.getByTestId("importar-funis").click();
   const dialogo = page.getByRole("dialog");
@@ -91,9 +97,12 @@ test("exporta, aplica e reaplica o blueprint de funis sem duplicar", async ({ pa
     .getByRole("button", { name: "Fechar", exact: true })
     .click();
 
-  const cabecalho = page.getByRole("button", { name: NOME, exact: true });
-  await expect(cabecalho).toBeVisible();
-  const id = (await cabecalho.getAttribute("data-testid"))!.replace(/^abrir-funil-/, "");
+  // Rodada de fidelidade: a tela mostra um funil por vez, escolhido no seletor
+  // "Funil" (protótipo), e não mais a lista de cabeçalhos que abriam cada um.
+  const opcao = await opcaoDoFunil(page, NOME);
+  await expect(opcao).toBeVisible();
+  const id = (await opcao.getAttribute("data-testid"))!.replace(/^opcao-funil-/, "");
+  await page.keyboard.press("Escape");
 
   try {
     // ─── Reaplicar o MESMO arquivo ──────────────────────────────────────
@@ -109,7 +118,9 @@ test("exporta, aplica e reaplica o blueprint de funis sem duplicar", async ({ pa
       .click();
 
     await page.reload();
-    await expect(page.getByRole("button", { name: new RegExp(`^${NOME}`) })).toHaveCount(1);
+    await page.getByTestId("seletor-do-funil").click();
+    await expect(page.getByRole("option", { name: new RegExp(`^${NOME}`) })).toHaveCount(1);
+    await page.keyboard.press("Escape");
   } finally {
     // Devolve a organização como estava: o funil criado sai da lista.
     const res = await page.request.delete(`/api/v1/pipelines/${id}`);

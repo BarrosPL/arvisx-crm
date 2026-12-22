@@ -101,8 +101,11 @@ test("o crítico antigo abre a lista; entre iguais, o mais recente vem antes", a
     "Informativo de hoje",
   ]);
 
-  // A frase que explica a ordem: visível, legível e só na fila aberta.
+  // A frase que explica a ordem: visível e legível. Desde a rodada de
+  // fidelidade ela é a linha de baixo do título da página (protótipo), uma vez
+  // só na tela.
   const frase = page.getByText("Os mais graves primeiro; entre iguais, os mais recentes.");
+  await expect(frase).toHaveCount(1);
   await expect(frase).toBeVisible();
   const medida = await frase.evaluate((el) => {
     const r = el.getBoundingClientRect();
@@ -117,5 +120,4 @@ test("o crítico antigo abre a lista; entre iguais, o mais recente vem antes", a
 
   await page.getByRole("tab", { name: "Resolvidos" }).click();
   await expect(page.getByText("Nenhum aviso resolvido")).toBeVisible();
-  await expect(frase).toHaveCount(0);
 });

@@ -186,7 +186,9 @@ test("[P0] o dono gera o link de pagamento pelo card do tenant (Asaas) e a empre
     await entrar(pB, adminB.email);
     await pB.goto("/app/settings/billing");
     await expect(pB.getByText(/1ª cobrança agendada/)).toBeVisible();
-    await expect(pB.getByRole("link", { name: "Pagar agora" })).toHaveAttribute("href", link);
+    // A faixa do teste grátis (protótipo `#/estados`) também tem um "Pagar agora", que leva
+    // ao painel do plano; o link do Asaas é o do painel, dentro da moldura das configurações.
+    await expect(pB.getByTestId("moldura-das-configuracoes").getByRole("link", { name: "Pagar agora" })).toHaveAttribute("href", link);
     await expect(pB.getByRole("button", { name: "Assinar", exact: true })).toHaveCount(0);
     await pB.screenshot({ path: `${EVIDENCIA}/empresa-ve-o-mesmo-link.png`, fullPage: true });
     // O "Assinar" da empresa, se ela o chamasse, converge no mesmo link, sem 2ª assinatura.

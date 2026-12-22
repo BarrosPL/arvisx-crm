@@ -21,7 +21,9 @@ export function AvisoSemSmtp() {
   return (
     <Aviso tipo="warning" role="status" aria-label={t("Aviso: sem SMTP na instalação")} titulo={t("Sem SMTP configurado")}>
       {t("Convites, recuperação de senha e avisos por e-mail não saem por SMTP até configurá-lo aqui.")}{" "}
-      <Link href="/admin/email" className="underline underline-offset-2">
+      {/* Alvo de toque de pelo menos 24px (regra da tela do admin no celular):
+          o link no meio do texto, sem altura própria, media ~20px. */}
+      <Link href="/admin/email" className="inline-flex min-h-6 items-center underline underline-offset-2">
         {t("Configurar em /admin/email")}
       </Link>
     </Aviso>

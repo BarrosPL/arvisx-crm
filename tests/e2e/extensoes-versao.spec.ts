@@ -169,6 +169,8 @@ test("atualiza, desfaz com o catálogo fora do ar, remove e reinstala sem decidi
     await trocarOrganizacao(page, atores!.organizacaoA);
     await page.goto("/app/extensions");
     await esperarGestao(page);
+    // Protótipo `#/extensoes`: o envio do catálogo mora na aba "Catálogo" (a tela abre em "Instaladas").
+    await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
     await expect(page.getByTestId("extension-catalog-admission")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("extension-catalog-file").setInputFiles(catalogo!.catalogo);
     await page.getByTestId("extension-catalog-submit").click();

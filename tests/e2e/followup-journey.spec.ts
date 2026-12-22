@@ -340,7 +340,7 @@ test.describe("followup — jornada completa (Task 8.3)", () => {
 
     await page.getByTestId("publish-button").click();
     await expect(page.getByText("Fluxo publicado.")).toBeVisible();
-    await expect(page.locator('[aria-label="status: Ativo"]')).toBeVisible();
+    await expect(page.locator('[aria-label="status: Publicado"]')).toBeVisible();
     await page.screenshot({ path: path.join(ARTIFACTS_DIR, "followup-8.3-01-flow-published.png"), fullPage: true });
 
     // A partir daqui o pointer é `status='active'` com `trigger_config.kind=

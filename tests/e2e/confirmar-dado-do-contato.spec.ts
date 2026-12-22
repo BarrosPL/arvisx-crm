@@ -131,14 +131,16 @@ test.describe("o dado que o cliente disse espera confirmação", () => {
     // ("pode anotar meu email: X"), então o localizador casava com a citação da
     // proposta. Falso verde — e só apareceu ao OLHAR a screenshot, que mostrava
     // o campo EMAIL vazio enquanto o teste dizia verde.
+    // Rodada de fidelidade: a ficha não tem mais cabeçalho com os dados; o
+    // e-mail mora no cartão "Visão geral", e é ali que ele é procurado.
     await expect(
-      page.locator("header").getByText(email),
+      page.getByTestId("visao-geral").getByText(email),
       "o e-mail confirmado tem de aparecer na FICHA, não só na citação",
     ).toBeVisible({ timeout: 20_000 });
 
     // E veio do banco, não do estado da tela.
     await page.reload();
-    await expect(page.locator("header").getByText(email)).toBeVisible({ timeout: 20_000 });
+    await expect(page.getByTestId("visao-geral").getByText(email)).toBeVisible({ timeout: 20_000 });
 
     await page.screenshot({ path: "evidence/spec-17/proposta-confirmada.png", fullPage: true });
   });

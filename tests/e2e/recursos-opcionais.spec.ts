@@ -131,6 +131,8 @@ test("liga um módulo, a tela diz onde ele aparece, e a porta está lá no CRM",
   await loginComoDono(page, lerCreds());
 
   const PORTA = "Empresas";
+  // O cartão do hub do CRM que leva à porta do módulo (ver o passo do hub).
+  const portaNoHub = page.getByRole("main").locator('a[href="/app/companies"]');
   const chave = page.getByRole("switch", { name: "Empresas e pessoas (venda para empresas)" });
 
   await test.step("a tela diz onde o módulo vai aparecer ANTES de ligar", async () => {
@@ -204,9 +206,13 @@ test("liga um módulo, a tela diz onde ele aparece, e a porta está lá no CRM",
     // 2. Com `exact: true`, o `link` deixa de casar: o nome acessível do card do hub é o título
     //    MAIS a descrição ("Empresas Cadastro B2B — razão social, CNPJ e decisores."). O que tem
     //    nome exato é o `heading` de nível 3 dentro dele, como o snapshot da falha mostrou.
-    await expect(
-      page.getByRole("heading", { level: 3, name: PORTA, exact: true }),
-    ).toBeVisible();
+    //
+    // 3. Rodada de fidelidade (21/12/2026): o hub virou a grade de cartões do protótipo, e o
+    //    cartão não tem mais `heading` — é um link "Empresas Módulo B2B". A âncora passa a ser o
+    //    DESTINO do cartão (`a[href="/app/companies"]` dentro do `main`), que não casa com
+    //    "Prospecção" nem com nenhum outro cartão, e o nome do cartão começando por "Empresas".
+    await expect(portaNoHub).toBeVisible();
+    await expect(portaNoHub).toHaveAccessibleName(/^Empresas(\s|$)/);
 
     // E a rota abre de verdade — o gate do layout (`notFound()` com o módulo
     // desligado) não a está barrando.
@@ -226,6 +232,6 @@ test("liga um módulo, a tela diz onde ele aparece, e a porta está lá no CRM",
     // A mesma âncora do passo positivo, para os dois lados usarem a mesma régua. O `Received: 1`
     // da rodada anterior era o card "Prospecção" casando por substring — foi ele que me fez
     // perseguir três hipóteses erradas sobre revalidação e corrida de estado.
-    await expect(page.getByRole("heading", { level: 3, name: PORTA, exact: true })).toHaveCount(0);
+    await expect(portaNoHub).toHaveCount(0);
   });
 });

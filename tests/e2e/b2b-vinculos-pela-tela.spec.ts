@@ -58,6 +58,14 @@ const TELEFONE = `+55169${Date.now().toString().slice(-8)}`;
 const PESSOA_NOVA = `Carlos Novo ${sufixo}`;
 const DIGITOS_NOVOS = (Number(Date.now().toString().slice(-8)) + 1).toString().padStart(8, "0");
 const TELEFONE_NOVO = `+55169${DIGITOS_NOVOS}`;
+/**
+ * O número como a tela o mostra: desde a rodada de fidelidade o telefone sai
+ * legível ("+55 16 97127-5567"), então o nome do link casa pelos dígitos, com
+ * qualquer separação entre eles.
+ */
+function numeroNaTela(numero: string): RegExp {
+  return new RegExp(`^\\+?${numero.replace(/\D/g, "").split("").join("\\D*")}$`);
+}
 const EMAIL_NOVO = `carlos.${sufixo}@exemplo.test`;
 
 let creds: CredsE2E;
@@ -200,7 +208,7 @@ test("módulo ligado: liga contato e empresa pela ficha da pessoa e desfaz pela 
   await dialogoContato.getByRole("button", { name: new RegExp(CONTATO) }).click();
   await dialogoContato.getByRole("button", { name: "Vincular", exact: true }).click();
   await expect(dialogoContato).toHaveCount(0);
-  await expect(page.getByRole("link", { name: TELEFONE })).toBeVisible({ timeout: ESPERA });
+  await expect(page.getByRole("link", { name: numeroNaTela(TELEFONE) })).toBeVisible({ timeout: ESPERA });
 
   // 2b. O e-mail que só existia na ficha da pessoa vai para o contato do
   //     telefone: vira clicável e o banco grava no contato.
@@ -325,7 +333,7 @@ test("cadastro manual: pessoa nova pela empresa, editar decisor e contato novo p
   await novo.getByRole("button", { name: "Criar contato", exact: true }).click();
   await expect(novo).toHaveCount(0);
 
-  await expect(page.getByRole("link", { name: TELEFONE_NOVO })).toBeVisible({ timeout: ESPERA });
+  await expect(page.getByRole("link", { name: numeroNaTela(TELEFONE_NOVO) })).toBeVisible({ timeout: ESPERA });
   await expect(page.getByText(EMAIL_NOVO, { exact: true })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCIA}/10b-pessoa-telefone-e-email.png`, fullPage: true });
 
@@ -340,7 +348,7 @@ test("cadastro manual: pessoa nova pela empresa, editar decisor e contato novo p
   // 4. Ficha da empresa: o número e o e-mail aparecem no grupo da pessoa.
   await page.goto(`/app/companies/${empresaId}`);
   const grupo = page.getByRole("listitem", { name: `Telefones e e-mails: ${PESSOA_NOVA}` });
-  await expect(grupo.getByRole("link", { name: TELEFONE_NOVO })).toBeVisible({ timeout: ESPERA });
+  await expect(grupo.getByRole("link", { name: numeroNaTela(TELEFONE_NOVO) })).toBeVisible({ timeout: ESPERA });
   await expect(grupo.getByText(EMAIL_NOVO)).toBeVisible();
   await page.screenshot({ path: `${EVIDENCIA}/10c-empresa-agrupada-por-pessoa.png`, fullPage: true });
 });

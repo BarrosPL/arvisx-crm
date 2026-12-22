@@ -260,6 +260,7 @@ function ContaNoMenu() {
             type="button"
             aria-label={t("Menu do usuário")}
             title={t("Menu do usuário")}
+            data-testid="menu-da-conta"
             className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-sm text-text hover:bg-surface-elevated"
           >
             <IconeDoMenu nome="more" pequeno />
@@ -290,7 +291,7 @@ function ContaNoMenu() {
             <IconeDoMenu nome="building" />
             {t("Trocar de empresa")}
           </DropdownMenuItem>
-          <DropdownMenuItem className={item} onSelect={alternarTema} suppressHydrationWarning>
+          <DropdownMenuItem className={item} onSelect={alternarTema} data-testid="alternar-tema" suppressHydrationWarning>
             <IconeDoMenu nome="moon" />
             {t("Alternar tema")}
           </DropdownMenuItem>

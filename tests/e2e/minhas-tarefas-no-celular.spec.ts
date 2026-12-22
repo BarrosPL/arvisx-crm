@@ -68,11 +68,9 @@ async function limparFixtures(): Promise<void> {
     .like("title", `${PREFIXO} %`);
 }
 
-/** A linha da tarefa: o ancestral mais próximo com a classe `group` (ver `ListaDeTarefas.tsx`). */
+/** A linha da tarefa: o `<li>` da linha do protótipo (ver `LinhaDoPrototipo` em `ListaDeTarefas.tsx`). */
 function linha(page: Page, titulo: string): Locator {
-  return page
-    .getByText(titulo, { exact: true })
-    .locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' group ')][1]");
+  return page.getByText(titulo, { exact: true }).locator("xpath=ancestor::li[1]");
 }
 
 async function altura(alvo: Locator): Promise<number> {
@@ -161,20 +159,25 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
       ];
       return {
         desenho: r.width,
-        acertos: pontos.map(([x, y]) => document.elementFromPoint(x, y)?.closest("button") === el),
+        // O alvo é a própria caixa ou o rótulo de 44px que a envolve.
+        acertos: pontos.map(([x, y]) => {
+          const alvo = document.elementFromPoint(x, y);
+          return alvo === el || (alvo?.closest("label")?.contains(el) ?? false);
+        }),
       };
     });
     expect(alcance.desenho, "o desenho da caixa continua pequeno").toBeLessThan(24);
     expect(alcance.acertos, "a 20px do centro, o toque ainda cai na caixa").toEqual([true, true, true, true]);
 
-    const lapis = minha.getByRole("button", { name: "Editar a tarefa" });
-    const medidaDoLapis = await lapis.evaluate((el) => {
+    // Editar mora no menu "⋯" da linha (protótipo); o botão do menu é o alvo.
+    const acoes = minha.getByRole("button", { name: "Ações da tarefa" });
+    const medidaDoLapis = await acoes.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return { w: r.width, h: r.height, opacidade: Number(getComputedStyle(el.parentElement!).opacity) };
     });
     expect(medidaDoLapis.w).toBeGreaterThanOrEqual(44);
     expect(medidaDoLapis.h).toBeGreaterThanOrEqual(44);
-    expect(medidaDoLapis.opacidade, "sem hover, o lápis precisa estar à vista").toBeGreaterThan(0.9);
+    expect(medidaDoLapis.opacidade, "sem hover, o menu da linha precisa estar à vista").toBeGreaterThan(0.9);
 
     const sobra = await page.evaluate(
       () => document.body.scrollWidth - document.documentElement.clientWidth,

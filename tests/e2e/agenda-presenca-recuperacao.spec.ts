@@ -480,11 +480,16 @@ test.describe("datas do compromisso seguem idioma e fuso próprios", () => {
     for (const locale of ["pt-BR", "es"] as const) {
       if (locale === "es") {
         await page.keyboard.press("Escape");
+        // Desde a fidelidade ao protótipo o idioma mora no menu da conta, no pé
+        // da barra lateral ("Menu do usuário" › "Idioma: …").
+        await page.getByRole("button", { name: "Menu do usuário", exact: true }).click();
         await page.getByTestId("seletor-de-idioma").click();
         const reload = page.waitForEvent("load");
         await page.getByTestId("idioma-es").click();
         await reload;
-        await expect(page.getByTestId("seletor-de-idioma")).toHaveText("ES");
+        await page.getByRole("button", { name: "Menú del usuario", exact: true }).click();
+        await expect(page.getByTestId("seletor-de-idioma")).toContainText("Español");
+        await page.keyboard.press("Escape");
         await detail(page, id, "Consulta atravessa meia-noite");
         await expect(page.getByTestId("compromisso-horario")).toHaveText(
           "29 ago 2026, 23:30 – 30 ago 2026, 0:30",

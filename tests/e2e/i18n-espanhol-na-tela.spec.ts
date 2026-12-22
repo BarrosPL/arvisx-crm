@@ -47,6 +47,7 @@ import { test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { DICIONARIO } from "../../lib/i18n/dicionario";
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
+import { abrirMenuDaConta, clicarNoIdioma, esperarIdiomaNoSeletor, idiomaEmVigor } from "./helpers/menu-da-conta";
 
 const creds = lerCreds();
 const EVIDENCIA = path.join(process.cwd(), "evidence", "i18n-es");
@@ -150,9 +151,10 @@ async function textosVisiveis(page: Page): Promise<string[]> {
  * O botão mostra o código em vigor ("PT"/"ES"), então ele é a própria sonda.
  */
 async function porIdiomaEm(page: Page, codigo: "pt-BR" | "es" | "en"): Promise<void> {
-  const curto = codigo === "es" ? "ES" : codigo === "en" ? "EN" : "PT";
-  const botao = page.getByTestId("seletor-de-idioma");
-  if ((await botao.innerText()).trim() === curto) return;
+  // Rodada de fidelidade: no computador o seletor mora no menu da conta
+  // ("Idioma: <nome>"), não mais no botão "PT"/"ES" do topo. A sonda continua
+  // sendo o próprio controle (`idiomaEmVigor`, `helpers/menu-da-conta.ts`).
+  if ((await idiomaEmVigor(page)) === codigo) return;
 
   // Carimba o documento ATUAL. O seletor grava e recarrega a página (o porquê
   // está no comentário dele), e a recarga cria um documento novo — o carimbo
@@ -164,15 +166,14 @@ async function porIdiomaEm(page: Page, codigo: "pt-BR" | "es" | "en"): Promise<v
   await page.evaluate(() => {
     (window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca = true;
   });
-  await botao.click();
-  await page.getByTestId(`idioma-${codigo}`).click();
+  await clicarNoIdioma(page, codigo);
   await page.waitForFunction(
     () => !(window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca,
     undefined,
     { timeout: PRAZO },
   );
   await page.waitForLoadState("networkidle", { timeout: PRAZO });
-  await expect(botao, `o seletor não passou a mostrar ${curto} depois da troca`).toHaveText(curto);
+  await esperarIdiomaNoSeletor(page, codigo, `o seletor não passou a mostrar ${codigo} depois da troca`);
 }
 
 /**
@@ -450,9 +451,14 @@ test.describe("o idioma escolhido chega à tela", () => {
     // `rotulosDeInterface` filtra pelas CHAVES do dicionário, que são o
     // português: o inglês sai dessa conta. A sonda do inglês é o texto cru, e
     // "Idioma" só existe no `aria-label` do seletor, nunca num nó de texto.
-    expect(emIngles).toContain("Settings");
+    // Rodada de fidelidade: "Configurações" mora no grupo Organização do menu,
+    // que começa fechado no Inbox; o título do grupo é o que fica à vista.
+    expect(emIngles).toContain("Organization");
     expect(emIngles).toContain("Contacts");
-    await expect(page.getByTestId("seletor-de-idioma")).toHaveAttribute("aria-label", /^Language:/);
+    // O item do idioma no menu da conta se rotula no idioma em vigor ("Language: English").
+    await abrirMenuDaConta(page);
+    await expect(page.getByRole("menu").getByTestId("seletor-de-idioma")).toHaveText(/^Language:/);
+    await page.keyboard.press("Escape");
 
     await page.goto("/app/settings/profile");
     await page.waitForLoadState("networkidle", { timeout: PRAZO });

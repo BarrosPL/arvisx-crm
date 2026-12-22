@@ -138,11 +138,9 @@ export function AgentInboxList({ canResolve, podeDisparar = false }: { canResolv
         </div>
       ) : (
         <>
-        {tab === "open" ? (
-          <p className="-mb-2 text-xs text-muted-foreground">
-            {t("Os mais graves primeiro; entre iguais, os mais recentes.")}
-          </p>
-        ) : null}
+        {/* A frase da ordem ("Os mais graves primeiro…") é a linha de baixo do
+            título da página, como no protótipo (`app/app/ai/inbox/page.tsx`).
+            Repeti-la aqui escrevia a mesma frase duas vezes na tela. */}
         <ul className="divide-y divide-border rounded-lg border border-border">
           {itens.map((item) =>
             item.grupo ? (

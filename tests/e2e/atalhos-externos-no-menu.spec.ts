@@ -35,6 +35,7 @@ import { createClient } from "@supabase/supabase-js";
 
 import { esperarARevelacaoNasCargas, test, expect, type Browser, type Page } from "./helpers/test";
 import { lerCreds, loginComoDono } from "./helpers/login-admin";
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 import { afirmarDonoDoServidor } from "./utils/precondicao";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 
@@ -221,19 +222,18 @@ test("C7 (com 3 atalhos a 1280×900): o rodapé fixo segue inteiro e os atalhos 
     const nav = document.querySelector('nav[aria-label="Navegação principal"]')!;
     const fixo = nav.nextElementSibling as HTMLElement;
     const r = fixo.getBoundingClientRect();
-    return {
-      dentro: r.top >= 0 && r.bottom <= window.innerHeight + 1,
-      links: [...fixo.querySelectorAll("a")].map((a) => {
-        const b = a.getBoundingClientRect();
-        return { texto: a.textContent?.trim(), visivel: b.top >= 0 && b.bottom <= window.innerHeight + 1 && b.height > 0 };
-      }),
-    };
+    return { dentro: r.top >= 0 && r.bottom <= window.innerHeight + 1 };
   });
   expect(rodape.dentro, "o rodapé fixo inteiro na janela").toBe(true);
-  // ArvisX: a "Ajuda" do Deskcomm fica fora do menu do cliente (`lib/navigation/catalogo.ts`); o rodapé
-  // fixo leva Configurações e o "Guia de uso".
-  for (const nome of ["Configurações", "Guia de uso"]) {
-    expect(rodape.links.find((l) => l.texto?.startsWith(nome))?.visivel, `${nome} visível no rodapé fixo`).toBe(true);
+  // Rodada de fidelidade (21/12/2026): no menu do protótipo, Configurações e
+  // "Ajuda e treinamento" moram no grupo Organização, DENTRO da <nav>, e não
+  // mais no rodapé fixo. Com 3 atalhos a nav rola: as duas portas continuam
+  // alcançáveis abrindo o grupo e rolando, como a pessoa faria.
+  await abrirGrupoDoMenu(page, "Organização");
+  for (const href of ["/app/settings", "/app/ajuda"]) {
+    const porta = navegacao(page).locator(`a[href="${href}"]`).first();
+    await porta.scrollIntoViewIfNeeded();
+    await expect(porta, `${href} alcançável no menu`).toBeInViewport();
   }
 
   // Os 3 atalhos são alcançáveis rolando a <nav>.

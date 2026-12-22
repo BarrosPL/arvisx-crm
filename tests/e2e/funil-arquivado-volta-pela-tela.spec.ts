@@ -346,6 +346,8 @@ test("arquivar pela tela cai na gaveta na mesma hora, e de lá o funil se exclui
   await expect(linhaViva(page, DESCARTAVEL)).toBeVisible();
 
   // ── 1. ARQUIVAR ────────────────────────────────────────────────────────────
+  // Rodada de fidelidade: "Arquivar" mora no menu ⋯ da linha ("Ações do funil").
+  await page.getByTestId(`acoes-${alvo}`).click();
   await page.getByTestId(`arquivar-${alvo}`).click();
   await expect(page.getByTestId(`arquivar-painel-${alvo}`)).toBeVisible();
   await page.getByTestId(`arquivar-confirmar-${alvo}`).click();

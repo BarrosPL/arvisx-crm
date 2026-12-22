@@ -552,7 +552,7 @@ test.describe("followup flow builder — canvas visual (Task 6.2)", () => {
     await page.reload();
     await page.waitForURL(flowUrl);
     await expect(page.locator(".react-flow")).toBeVisible();
-    await expect(page.locator('[aria-label="status: Ativo"]')).toBeVisible();
+    await expect(page.locator('[aria-label="status: Publicado"]')).toBeVisible();
     await expect(page.locator(".react-flow__node")).toHaveCount(4);
     await expect(page.locator(".react-flow__edge")).toHaveCount(3);
     await expect(page.locator(`[data-testid="node-card-${waitId}"]`)).toContainText("10 min");
@@ -854,7 +854,7 @@ test.describe("followup flow builder — editor de condição de aresta / ai_cla
     // with all-`always` edges failed above.
     await page.getByTestId("publish-button").click();
     await expect(page.getByText("Fluxo publicado.")).toBeVisible();
-    await expect(page.locator('[aria-label="status: Ativo"]')).toBeVisible();
+    await expect(page.locator('[aria-label="status: Publicado"]')).toBeVisible();
     await expect(page.locator(`[data-testid="node-error-${classifyId}"]`)).toHaveCount(0);
 
     // 8. Prove the wire labels reflect each condition — the acceptance screenshot.

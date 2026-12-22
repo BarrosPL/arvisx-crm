@@ -213,13 +213,14 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     await expect(dialogo).toHaveCount(0);
 
     // ── #944: Funil · Etapa e o desfecho pelas PALAVRAS FIXAS ─────────────
-    // A lista dos negócios do contato é a "Leads recentes", na seção "Lead em
-    // destaque" do painel do contato (protótipo).
-    await abrirSecaoDoBloco(page, "leads");
-    const secao = page.locator('[data-testid="inbox-campos-lead"]');
+    // A lista dos negócios do contato é a "Leads recentes", que mora na seção
+    // "Últimas compras e pedidos" do painel do contato (protótipo; rodada de
+    // fidelidade — antes ficava em "Lead em destaque").
+    await abrirSecaoDoBloco(page, "compras");
+    const secao = page.locator('[data-testid="inbox-compras"]');
     await expect(secao.getByText("Leads recentes")).toBeVisible();
     const texto = await secao.innerText();
-    registra(`#944 · seção "Lead em destaque" = ${JSON.stringify(texto)}`);
+    registra(`#944 · seção "Últimas compras e pedidos" = ${JSON.stringify(texto)}`);
 
     expect(texto, "o lead do funil ARQUIVADO não pode aparecer").not.toContain(`Fantasma ${SUFIXO}`);
     expect(texto).toContain(`Funil de Vendas Consultivas B2B Enterprise ${SUFIXO} · Proposta enviada ao comitê`);

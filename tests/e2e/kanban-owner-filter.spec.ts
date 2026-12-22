@@ -60,8 +60,8 @@ test("filtro por responsável reflete na URL e esconde leads com dono", async ({
   const unowned = page.getByRole("heading", { name: "Pedido E2E sem responsavel" });
   await expect(owned).toBeVisible();
   await expect(unowned).toBeVisible();
-  // A badge de ausência de dono está presente em ao menos um card.
-  await expect(page.getByText("Sem responsável").first()).toBeVisible();
+  // Rodada de fidelidade: o responsável saiu do cartão (fica na gaveta do lead,
+  // como o protótipo); quem separa os dois cards aqui é só o filtro.
 
   // Abre o filtro de responsável e escolhe "Sem responsável".
   await page.getByRole("button", { name: /^Responsável:/ }).click();

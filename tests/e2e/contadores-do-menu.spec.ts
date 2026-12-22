@@ -185,6 +185,35 @@ async function folgaDoMenu(page: Page): Promise<number> {
   });
 }
 
+/**
+ * Rodada de fidelidade (21/12/2026): "Casos" saiu do menu lateral, como no
+ * protótipo, e mora na faixa de abas da área Agentes de IA
+ * (`AbasDaArea area="agentes"`). O número de casos esperando uma pessoa foi
+ * junto: é a contagem ao lado do rótulo da aba (`contagem-da-aba`), como o
+ * "Fila 42" do protótipo.
+ */
+const abasDaIa = (page: Page) => page.getByTestId("abas-da-area-agentes");
+const abaDeCasos = (page: Page) => abasDaIa(page).locator('a[href="/app/ai/cases"]');
+
+/** A mesma medida do selo do menu, na aba: dentro do item, sem quebrar a linha. */
+async function medirSeloNaAba(page: Page) {
+  return page.evaluate(() => {
+    const faixa = document.querySelector('[data-testid="abas-da-area-agentes"]')!;
+    const link = faixa.querySelector('a[href="/app/ai/cases"]')!;
+    const selo = link.querySelector('[data-testid="contagem-da-aba"]')!;
+    const outro = faixa.querySelector('a[href="/app/ai/agents"]')!;
+    const l = link.getBoundingClientRect();
+    const s = selo.getBoundingClientRect();
+    const o = outro.getBoundingClientRect();
+    return {
+      dentro: s.left >= l.left && s.right <= l.right + 0.5 && s.top >= l.top && s.bottom <= l.bottom + 0.5,
+      alturaDoItem: Math.round(l.height),
+      alturaDoVizinho: Math.round(o.height),
+      fundo: getComputedStyle(selo).backgroundColor,
+    };
+  });
+}
+
 /** Medida por ferramenta: o selo dentro do item, sem quebrar a linha. */
 async function medirSelo(page: Page, href: string, testId: string, vizinho: string) {
   return page.evaluate(
@@ -228,7 +257,8 @@ test.describe("contadores do menu", () => {
     // Antes do caso: o número (se houver) é o da lista.
     await abrirCasos(page, false);
     const antes = await casosEsperandoNaTela(page);
-    const seloDeCasos = itemDoMenu(page, "/app/ai/cases").getByTestId("contador-de-casos");
+    // Fidelidade: o número mora na aba "Casos" da faixa da IA (ver `abaDeCasos`).
+    const seloDeCasos = abaDeCasos(page).getByTestId("contagem-da-aba");
     if (antes === 0) await expect(seloDeCasos, "zero não desenha nada").toHaveCount(0);
     else await expect(seloDeCasos).toHaveText(String(antes), { timeout: ESPERA });
 
@@ -240,8 +270,8 @@ test.describe("contadores do menu", () => {
     expect(comOCaso, "o caso semeado entra na lista como esperando uma pessoa").toBe(antes + 1);
     await expect(seloDeCasos).toHaveText(String(comOCaso), { timeout: ESPERA });
 
-    const m = await medirSelo(page, "/app/ai/cases", "contador-de-casos", "/app/ai/agents");
-    expect(m.dentro, "o selo precisa morar dentro do item de Casos").toBe(true);
+    const m = await medirSeloNaAba(page);
+    expect(m.dentro, "o selo precisa morar dentro da aba de Casos").toBe(true);
     expect(m.alturaDoItem, "o selo não pode quebrar a linha do item").toBe(m.alturaDoVizinho);
     expect(m.fundo, "o selo precisa ter fundo próprio para ser lido").not.toBe("rgba(0, 0, 0, 0)");
     await captura(page, "01-casos-com-contador");

@@ -432,7 +432,9 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
     await page.getByRole("tab", { name: "Fila" }).tap();
     const linha = page.getByTestId("queue-row").filter({ hasText: NOME_DO_CONTATO });
     await expect(linha).toBeVisible({ timeout: 30_000 });
-    await provaOCartao(page.getByRole("tabpanel", { name: "Fila" }).locator("table"), "fila");
+    // A Fila é sub-tela da faixa de abas da área Automações (protótipo), sem
+    // `tabpanel`: a tabela é a que carrega as linhas da fila.
+    await provaOCartao(page.locator("table").filter({ has: page.getByTestId("queue-row") }), "fila");
     const r = await medir(linha);
     expect(r.right, "o cartão da fila passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
     const cancelar = await medir(linha.getByTestId("cancelar-item-da-fila"));

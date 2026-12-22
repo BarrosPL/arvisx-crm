@@ -46,6 +46,7 @@ import * as path from "node:path";
 
 import { expect, test, type Page } from "./helpers/test";
 
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 import { generateTotp, msUntilNextTotpWindow } from "./utils/totp";
 
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
@@ -203,7 +204,15 @@ test.describe("chamada de voz — o estado em que toda instalação começa", ()
     // pode mudar; o endereço é o contrato. Um spec que casa rótulo reprova
     // quando alguém renomeia "Configurações", e isso não é o defeito que ele
     // existe para pegar.
-    const porta = page.locator('a[href="/app/settings"]').first();
+    //
+    // Rodada de fidelidade (21/12/2026): no menu do protótipo, Configurações
+    // mora no grupo Organização, que começa fechado fora das telas dele — a
+    // pessoa abre o grupo pelo título, como faria.
+    await abrirGrupoDoMenu(page, "Organização");
+    const porta = page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .locator('a[href="/app/settings"]')
+      .first();
     await expect(porta, "não há porta para Configurações na navegação").toBeVisible();
     await porta.click();
     await page.waitForURL(/\/app\/settings(\/)?$/);

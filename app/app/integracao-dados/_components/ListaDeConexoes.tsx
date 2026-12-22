@@ -199,7 +199,7 @@ export function ListaDeConexoes({ initialData, canWrite }: Props) {
         {conexoes.map((conexao) => (
           // Protótipo `#/integracao-dados`: nome, motor e estado; o endereço em
           // mono; o resumo das fontes; o aviso do teste em largura toda embaixo.
-          <Card key={conexao.id} className="flex flex-col gap-3 p-5">
+          <Card key={conexao.id} className="flex flex-col gap-3 p-5" data-testid="cartao-da-conexao">
            <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
             <div className="min-w-0 space-y-2">
               <div className="flex items-center gap-2">

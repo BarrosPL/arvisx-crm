@@ -172,8 +172,12 @@ export async function irParaASemanaSeguinte(page: Page): Promise<string[]> {
   // descrever o servidor desde que a página passa a resolver o fuso de quem
   // olha (#1350) — a mensagem envelheceria acusando a coisa errada.
   const semanaDoNavegador = await domingoDoRelogio(page);
+  // A semana mostra só os dias de atendimento (protótipo: seg–sex), então o
+  // primeiro dia desenhado não é mais o domingo: conta "dentro da semana".
+  const sabadoDoNavegador = somarDias(semanaDoNavegador, DIAS_POR_SEMANA - 1);
+  const primeiroAntes = antes[0] ?? "";
   const suspeita =
-    (antes[0] ?? "") === semanaDoNavegador
+    primeiroAntes >= semanaDoNavegador && primeiroAntes <= sabadoDoNavegador
       ? "a tela pintou a semana do próprio navegador → suspeite da hidratação (a leitura " +
         "ou o clique chegaram antes de o React assumir)"
       : "a tela pintou uma semana que NÃO é a do relógio do navegador → suspeite do fuso: " +
@@ -192,11 +196,26 @@ export async function irParaASemanaSeguinte(page: Page): Promise<string[]> {
     .not.toBe(antes[0] ?? "");
 
   const depois = await diasDesenhados(page);
+  // A semana desenha só os dias de atendimento da empresa (protótipo: seg–sex),
+  // mais hoje e todo dia com compromisso — nunca mais de sete, nunca nenhum, e
+  // todos dentro da MESMA semana de sete dias.
+  expect(depois.length, "a semana desenhada não tem dia nenhum").toBeGreaterThan(0);
   expect(
     depois.length,
-    "a semana desenhada não tem sete dias — o recorte da grade mudou de forma",
-  ).toBe(DIAS_POR_SEMANA);
+    "a semana desenhada tem mais de sete dias — o recorte da grade mudou de forma",
+  ).toBeLessThanOrEqual(DIAS_POR_SEMANA);
+  expect(
+    depois[depois.length - 1]! <= somarDias(depois[0]!, DIAS_POR_SEMANA - 1),
+    `os dias desenhados não cabem numa semana: ${depois.join(", ")}`,
+  ).toBe(true);
   return depois;
+}
+
+/** `yyyy-MM-dd` + n dias, sem relógio nem fuso (aritmética de calendário em UTC). */
+function somarDias(chave: string, n: number): string {
+  const [a, m, d] = chave.split("-").map(Number);
+  const data = new Date(Date.UTC(a!, m! - 1, d! + n));
+  return data.toISOString().slice(0, 10);
 }
 
 /**

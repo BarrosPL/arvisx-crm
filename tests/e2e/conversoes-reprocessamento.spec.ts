@@ -73,8 +73,13 @@ test("conversões: instalação sem credenciais explica a ausência e permite re
     });
     if (d) throw d;
     await page.goto("/app/settings/conversoes");
-    await expect(page.getByRole("heading", { name: "Conversões", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conversões", exact: true, level: 1 })).toBeVisible();
+    // Protótipo `#/funil/configurar/conversoes`: dentro de Configuração, uma segunda fileira
+    // de abas (Meta, Google Ads, Quem chegou pelo site, Pendências).
+    const partes = page.getByRole("navigation", { name: "Partes da configuração" });
+    await partes.getByRole("link", { name: "Google Ads", exact: true }).click();
     await expect(page.getByTestId("google-ads-nao-configurado")).toBeVisible();
+    await partes.getByRole("link", { name: "Pendências", exact: true }).click();
     await expect(page.getByText(/Aceite da API não confirma atribuição/)).toBeVisible();
     const linha = page.getByRole("row").filter({ hasText: titulo });
     await expect(linha.getByRole("cell", { name: "Google Ads", exact: true })).toBeVisible();
@@ -179,7 +184,7 @@ test("regras de etapa da Meta: sem conexão direta, aparecem quando a venda sai 
       .eq("id", org);
     if (e1) throw e1;
     await page.goto("/app/settings/conversoes");
-    await expect(page.getByRole("heading", { name: "Conversões", exact: true })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Conversões", exact: true, level: 1 })).toBeVisible();
     await expect(titulo).toHaveCount(0);
 
     // Chave ligada: o evento de etapa sai pelo canal, e quem opera precisa ver
@@ -231,7 +236,8 @@ test("captura Google: configure pela tela, recarregue e leve wbraid ao link do W
   const click = `teste-${randomUUID()}`;
   let site: ReturnType<typeof createServer> | undefined;
   try {
-    await page.goto("/app/settings/conversoes");
+    // A captura do Google mora na aba "Google Ads" da configuração (protótipo).
+    await page.goto("/app/settings/conversoes?sub=google");
     const form = page.getByTestId("captura-google");
     await form.getByLabel("Para qual WhatsApp mandar", { exact: true }).fill("+5511999999999");
     await form
