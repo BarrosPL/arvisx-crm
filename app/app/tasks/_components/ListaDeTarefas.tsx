@@ -507,7 +507,7 @@ export function ListaDeTarefas({
               // Protótipo: o título do cartão ("Atrasadas (1)") é sempre na cor
               // do texto, inclusive o das atrasadas.
               emCartoes
-                ? "px-4 pt-4 pb-1 font-display text-lg leading-[1.2] font-[650] text-text"
+                ? "px-4 pt-4 pb-1 font-display text-[15px] leading-[1.3] font-[650] text-text"
                 : "mb-1 px-3 text-xs font-semibold",
               !emCartoes && (grupo.faixa === "atrasada" ? "text-destructive" : "text-muted-foreground"),
             )}

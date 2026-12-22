@@ -382,13 +382,13 @@ export function PlanosDeTarefa() {
       {planos.length > 0 ? (
         <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
           {planos.map((plano) => (
-            <Card key={plano.id} className="flex items-center gap-3 p-4">
+            <Card key={plano.id} className="flex items-start gap-3 p-4">
               <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
                 <Stack size={18} aria-hidden />
               </span>
               <div className="min-w-0 flex-1">
-                <h2 className="break-words font-semibold">{plano.nome}</h2>
-                <p className="break-words text-sm text-muted-foreground">{resumoDoPlano(t, plano)}</p>
+                <h2 className="break-words font-display text-[15px] leading-[1.35] font-[650]">{plano.nome}</h2>
+                <p className="break-words text-[13px] leading-[1.45] text-text-subtle">{resumoDoPlano(t, plano)}</p>
               </div>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
