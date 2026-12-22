@@ -88,6 +88,19 @@ export interface ItemDoMenu {
    * não é ele mesmo um destino (ex.: o atalho "Setores e distribuição").
    */
   decidePor?: string;
+  /**
+   * Outros começos de endereço que também acendem o item, quando a tela mora
+   * fora do `href` dele (ex.: o quadro de um funil, inclusive arquivado, é
+   * `/app/pipelines/<id>`, e quem acende é "Funis").
+   */
+  tambemEm?: readonly string[];
+}
+
+/** O item acende na tela atual? Devolve o tamanho do trecho que casou (0 = não). */
+export function casaComOItem(item: Pick<ItemDoMenu, "href" | "tambemEm">, pathname: string): number {
+  return [item.href, ...(item.tambemEm ?? [])]
+    .filter((h) => pathname === h || pathname.startsWith(h + "/"))
+    .reduce((maior, h) => Math.max(maior, h.length), 0);
 }
 
 export interface GrupoDoMenu {
@@ -118,7 +131,7 @@ export const MENU_LATERAL: readonly GrupoDoMenu[] = [
   {
     group: G("crm", "Vendas e CRM", { href: "/app/crm", label: "Ver tudo em CRM" }),
     items: [
-      { href: "/app/kanban", label: "Funis", icone: "funil" },
+      { href: "/app/kanban", label: "Funis", icone: "funil", tambemEm: ["/app/pipelines"] },
       { href: "/app/contacts", label: "Contatos", icone: "contatos" },
       { href: "/app/companies", label: "Empresas", icone: "building" },
       { href: "/app/people", label: "Pessoas", icone: "user" },

@@ -20,7 +20,7 @@ import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { useAtalhosDoMenu } from "@/lib/branding/atalhos-contexto";
 import { hostDoAtalho } from "@/lib/branding/atalhos-do-menu";
-import { menuLateral } from "@/lib/navigation/menu-lateral";
+import { casaComOItem, menuLateral } from "@/lib/navigation/menu-lateral";
 import { useMostrarItemDosComentarios } from "@/hooks/comentarios/useMostrarItemDosComentarios";
 import {
   CLASSE_DO_ITEM_ATIVO,
@@ -145,9 +145,10 @@ export function SidebarContent({
   );
   /** O item marcado é o de endereço mais longo que contém a tela atual (como `navMatch` do protótipo). */
   const hrefAtivo = grupos
-    .flatMap((g) => g.items.map((i) => i.href))
-    .filter((href) => pathname === href || pathname.startsWith(href + "/"))
-    .sort((a, b) => b.length - a.length)[0];
+    .flatMap((g) => g.items)
+    .map((item) => ({ href: item.href, casou: casaComOItem(item, pathname) }))
+    .filter((c) => c.casou > 0)
+    .sort((a, b) => b.casou - a.casou)[0]?.href;
 
   /**
    * Grupo aberto ou fechado é preferência POR NAVEGADOR, não por conta. Sem nada
