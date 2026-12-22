@@ -202,7 +202,9 @@ function acaoDe(input: {
   return { tipo: "avisa_quem_atende", donoNome: quem.donoNome };
 }
 
-const TITULO_PADRAO = "Por que a IA passou para você";
+// O título do `.handoff` do protótipo ("A Lia passou a conversa para a equipe"),
+// com "a IA" no lugar do nome: a passagem não grava qual agente a fez.
+const TITULO_PADRAO = "A IA passou a conversa para a equipe";
 const TITULO_OPT_OUT = "O cliente pode ter pedido para parar de receber mensagens";
 
 /**

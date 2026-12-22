@@ -384,6 +384,25 @@ async function main(): Promise<void> {
     }
   });
 
+  // Cidade e bairro do endereço (migration 9041): o subtítulo "Cidade — Bairro"
+  // sob o nome no painel da conversa. Um contato sem bairro mostra só a cidade.
+  await passo("endereço dos contatos", async () => {
+    const enderecos: Array<[string, string | null]> = [
+      ["Belo Horizonte", "Savassi"],
+      ["Contagem", null],
+      ["Belo Horizonte", "Funcionários"],
+    ];
+    for (const [i, [cidade, bairro]] of enderecos.entries()) {
+      if (!contatos[i]) continue;
+      await q(`update contacts set city = $3, district = $4 where organization_id = $1 and id = $2`, [
+        org,
+        contatos[i],
+        cidade,
+        bairro,
+      ]);
+    }
+  });
+
   // Contatos que os seeds do e2e criaram com nome técnico ("Escalação E2E"…)
   // também aparecem nas listas: ganham nome de gente.
   await passo("nomes dos contatos do e2e", async () => {

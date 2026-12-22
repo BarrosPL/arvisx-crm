@@ -2209,11 +2209,14 @@ export function CRMSidePanel({
                   {displayName}
                 </h2>
               )}
-              {/* O subtítulo do protótipo: a cidade do endereço do contato.
-                  Sem cidade salva, nada. */}
+              {/* O subtítulo do protótipo: "Cidade — Bairro", do endereço do
+                  contato (`contacts.city`/`district`, migration 9041). Sem
+                  bairro, só a cidade; sem cidade salva, nada. */}
               {summaryContactId === contactId && dadosDoContato?.cidade ? (
                 <p className="text-[13px] text-text-muted" data-testid="inbox-cidade-do-contato">
-                  {dadosDoContato.cidade}
+                  {dadosDoContato.bairro?.trim()
+                    ? `${dadosDoContato.cidade} — ${dadosDoContato.bairro.trim()}`
+                    : dadosDoContato.cidade}
                 </p>
               ) : null}
               {/*

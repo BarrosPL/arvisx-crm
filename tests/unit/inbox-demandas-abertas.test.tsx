@@ -238,6 +238,23 @@ describe("painel do inbox — demandas abertas", () => {
     const posicao = leads.compareDocumentPosition(secao);
     expect(posicao & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
+
+  it("o subtítulo sob o nome é 'Cidade — Bairro' (protótipo); sem bairro, só a cidade", async () => {
+    get.mockResolvedValue({
+      data: { ...RESPOSTA, contato: { email: null, cidade: "Belo Horizonte", bairro: "Savassi" } },
+    });
+    const { unmount } = renderPainel();
+    expect(await screen.findByTestId("inbox-cidade-do-contato")).toHaveTextContent(
+      "Belo Horizonte — Savassi",
+    );
+    unmount();
+
+    get.mockResolvedValue({
+      data: { ...RESPOSTA, contato: { email: null, cidade: "Contagem", bairro: null } },
+    });
+    renderPainel();
+    expect((await screen.findByTestId("inbox-cidade-do-contato")).textContent).toBe("Contagem");
+  });
 });
 
 // A seção de tarefas do painel (#4630) aparece em toda conversa com contato e tem

@@ -25,6 +25,8 @@ interface Proximo {
   iniciaEm: string;
   terminaEm: string;
   situacao: string;
+  /** Nulo na ocupação vinda do Google ("Ocupado"), que não é deste contato. */
+  contatoId?: string | null;
 }
 
 const SITUACOES_ENCERRADAS = new Set(["cancelado", "cancelada", "faltou", "nao_compareceu", "concluido", "concluida"]);
@@ -42,11 +44,13 @@ export function AgendaDoContato({ contactId, conversationId }: { contactId: stri
     queryFn: async (): Promise<Proximo[]> => {
       const qs = new URLSearchParams({ contact_id: contactId, de: recorte.de, ate: recorte.ate, limite: "20" });
       const r = await apiClient.get<{ data: Proximo[] }>(`/api/v1/agenda/agendamentos?${qs.toString()}`);
-      return r.data ?? [];
+      return Array.isArray(r.data) ? r.data : [];
     },
   });
+  // A rota soma à resposta a ocupação do Google (bloco anônimo, sem contato)
+  // quando há recorte de datas: ela não é horário deste contato.
   const proximo = (q.data ?? [])
-    .filter((a) => !SITUACOES_ENCERRADAS.has(a.situacao))
+    .filter((a) => a.contatoId === contactId && !SITUACOES_ENCERRADAS.has(a.situacao))
     .sort((a, b) => a.iniciaEm.localeCompare(b.iniciaEm))[0];
   const hora = (iso: string) =>
     new Intl.DateTimeFormat(locale.code ?? "pt-BR", { hour: "2-digit", minute: "2-digit" }).format(new Date(iso));

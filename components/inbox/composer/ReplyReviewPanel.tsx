@@ -108,7 +108,17 @@ export function ReplyReviewPanel({
   // com "Sugestão da IA:" em negrito, a frase do que aprovar faz e, à direita,
   // Usar · Aprovar e enviar · Rejeitar.
   const pendente = draft?.status === "pending";
-  const feedbackDaRejeicao = [motivos.map((m) => t(m)).join(", "), comentario.trim()]
+  // Um literal por chip: a cerca do espanhol cobra chave por chave.
+  const rotuloDoMotivo: Record<(typeof MOTIVOS_DA_REJEICAO)[number], string> = {
+    Tom: t("Tom"),
+    "Informação errada": t("Informação errada"),
+    "Cedo demais": t("Cedo demais"),
+    "Faltou contexto": t("Faltou contexto"),
+  };
+  const feedbackDaRejeicao = [
+    motivos.map((m) => rotuloDoMotivo[m as (typeof MOTIVOS_DA_REJEICAO)[number]] ?? m).join(", "),
+    comentario.trim(),
+  ]
     .filter(Boolean)
     .join(" — ");
   return (
@@ -244,7 +254,7 @@ export function ReplyReviewPanel({
                       setMotivos((atual) => (atual.includes(m) ? atual.filter((x) => x !== m) : [...atual, m]))
                     }
                   >
-                    {t(m)}
+                    {rotuloDoMotivo[m]}
                   </Chip>
                 ))}
               </div>

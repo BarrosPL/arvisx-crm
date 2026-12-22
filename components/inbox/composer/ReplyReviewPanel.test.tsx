@@ -221,7 +221,7 @@ describe("o painel diz QUAL veto barrou a sugestão (issue #2975)", () => {
       draft({ status: "pending", original_body: "Oi", error_code: "messaging_window_closed" }),
     ]);
 
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     const aviso = screen.getByText(REESCRITA);
     expect(aviso.textContent).toMatch(/janela de 24 horas/);
     expect(screen.queryByText(GENERICA)).toBeNull();
@@ -248,7 +248,7 @@ describe("a sugestão que veio depois de uma versão barrada avisa no painel (do
   it("CONTROLE: pendente sem código não mostra aviso nenhum", async () => {
     montar([draft({ status: "pending", original_body: "Oi", error_code: null })]);
 
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(screen.queryByText(REESCRITA)).toBeNull();
   });
 
@@ -262,7 +262,7 @@ describe("a sugestão que veio depois de uma versão barrada avisa no painel (do
       }),
     ]);
 
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(screen.queryByText(REESCRITA)).toBeNull();
   });
 
@@ -282,7 +282,7 @@ describe("a sugestão que veio depois de uma versão barrada avisa no painel (do
       }),
     ]);
 
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(screen.queryByText(REESCRITA)).toBeNull();
     expect(screen.queryByText(/ação que a prévia não reconhece/)).toBeNull();
   });
@@ -290,7 +290,7 @@ describe("a sugestão que veio depois de uma versão barrada avisa no painel (do
   it("CONTROLE: código desconhecido em pendente não inventa motivo", async () => {
     montar([draft({ status: "pending", original_body: "Oi", error_code: "veto_novo_sem_par" })]);
 
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(screen.queryByText(REESCRITA)).toBeNull();
   });
 });

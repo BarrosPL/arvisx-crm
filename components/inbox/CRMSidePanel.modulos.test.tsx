@@ -49,6 +49,8 @@ const LATERAL_DE_HOJE = [
   "leads",
   "demandas",
   "tarefas",
+  // A agenda do contato (o próximo horário) vem logo depois das tarefas.
+  "agenda",
   "followup",
   "anuncio",
   "memoria",
@@ -62,6 +64,8 @@ const LATERAL_DE_HOJE = [
   // capacidade ligada) vêm depois da atividade; o acervo fecha a lateral.
   "anotacoes",
   "hospedagem",
+  // As ofertas (propostas do contato) fecham a lista antes do acervo.
+  "ofertas",
   "acervo",
 ];
 

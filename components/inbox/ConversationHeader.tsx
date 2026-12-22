@@ -42,7 +42,7 @@ import {
   ArrowsClockwise,
   ArrowBendUpRight,
   CheckCircle,
-  Hourglass,
+  HandPalm,
   Sparkle,
   Phone,
   Kanban,
@@ -1057,6 +1057,11 @@ export function ConversationHeader({
                 <DropdownMenuItem
                   data-testid="acao-exemplo-ia"
                   aria-pressed={exemploMarcado}
+                  title={
+                    exemploMarcado
+                      ? t("O agente deixa de usar este atendimento como exemplo.")
+                      : t("O agente passa a usar este atendimento como exemplo de resposta.")
+                  }
                   onSelect={() => alternarExemplo(conversation.id, !exemploMarcado)}
                 >
                   <Sparkle size={16} weight={exemploMarcado ? "fill" : "regular"} aria-hidden className="mr-2" />
@@ -1247,7 +1252,7 @@ export function ConversationHeader({
           data-estado="esperando"
           className="flex flex-wrap items-center gap-3 border-b border-error-fg/25 bg-error-bg px-4 py-2.5 text-[13px]"
         >
-          <Hourglass size={20} aria-hidden className="shrink-0" />
+          {/* O `hand` do `.chat__state--espera` do protótipo. */}<HandPalm size={20} aria-hidden className="shrink-0" />
           <div className="min-w-[200px] flex-1">
             <strong className="block text-sm font-semibold">
               {haQuantoEspera

@@ -19120,6 +19120,9 @@ export const DICIONARIO: Traducoes = {
   // como variável — o gate de i18n só enxerga literal, então quem os cobra é
   // `tests/unit/cartao-da-passagem.test.ts`. Acrescentadas no FIM do bloco.
   "Por que a IA passou para você": { es: "Por qué la IA te pasó la conversación" },
+  "A IA passou a conversa para a equipe": { es: "La IA pasó la conversación al equipo" },
+  "O agente deixa de usar este atendimento como exemplo.": { es: "El agente deja de usar esta atención como ejemplo." },
+  "O agente passa a usar este atendimento como exemplo de resposta.": { es: "El agente pasa a usar esta atención como ejemplo de respuesta." },
   "O cliente pode ter pedido para parar de receber mensagens":
     { es: "El cliente puede haber pedido dejar de recibir mensajes" },
   "Este contato foi anonimizado a pedido dele. O contexto desta passagem foi apagado.":
