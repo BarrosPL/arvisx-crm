@@ -164,52 +164,25 @@ describe("#5825 · o card do funil mostra descrição e fechamento previsto", ()
     expect(descricao).toHaveAttribute("title", longa);
   });
 
-  it("⭐ FECHAMENTO PREVISTO — na linha de baixo, entre o responsável e o tempo", () => {
+  it("o fechamento previsto sai da face do cartão (o protótipo não o mostra; fica na gaveta e na página do lead)", () => {
     const cartao = montar();
-    const rodape = within(cartao).getByTestId("rodape-do-card");
 
-    const data = within(rodape).getByTestId("card-fechamento");
-    // dd/mm/aaaa — a MESMA régua da data da Lista, no idioma de quem lê.
-    expect(data).toHaveTextContent("08/12/2026");
-    expect(within(rodape).getByText(/Marcos/)).toBeInTheDocument();
-    // Entre os dois: depois do dono e antes do tempo na etapa.
-    const dono = within(rodape).getByText(/Marcos/);
-    expect(dono.compareDocumentPosition(data) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    const tempo = within(rodape).getByText("5d");
-    expect(data.compareDocumentPosition(tempo) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(within(cartao).queryByTestId("card-fechamento")).toBeNull();
   });
 
-  it("o rótulo do prazo nomeia o dado (não é uma data solta)", () => {
-    const cartao = montar();
-    const data = within(cartao).getByTestId("card-fechamento");
-
-    expect(data.getAttribute("title") ?? data.getAttribute("aria-label")).toContain(
-      "Fechamento previsto",
-    );
-  });
-
-  it("⭐ SEM descrição e SEM data: o card é o de hoje, sem linha nova nenhuma", () => {
+  it("⭐ SEM descrição: o card não ganha linha nova nenhuma", () => {
     const cartao = montar({ ...LEAD, description: null, expected_close_date: null } as Lead);
 
     expect(within(cartao).queryByTestId("card-descricao")).toBeNull();
-    expect(within(cartao).queryByTestId("card-fechamento")).toBeNull();
     // O resto da face continua igual.
     expect(within(cartao).getByTestId("card-valor")).toHaveTextContent("1");
-    const rodape = within(cartao).getByTestId("rodape-do-card");
-    expect(within(rodape).getByText(/Marcos/)).toBeInTheDocument();
-    expect(within(rodape).getByText("5d")).toBeInTheDocument();
+    expect(within(cartao).getByTestId("rodape-do-card")).toBeInTheDocument();
   });
 
   it("descrição em branco (só espaços) não vira linha vazia", () => {
     const cartao = montar({ ...LEAD, description: "   " } as Lead);
 
     expect(within(cartao).queryByTestId("card-descricao")).toBeNull();
-  });
-
-  it("data ilegível não é inventada: nada é renderizado", () => {
-    const cartao = montar({ ...LEAD, expected_close_date: "sem-data" } as Lead);
-
-    expect(within(cartao).queryByTestId("card-fechamento")).toBeNull();
   });
 
   it("no compacto a descrição cabe em UMA linha, ainda com o texto inteiro no title", () => {
@@ -257,13 +230,4 @@ describe("#5825 · o card do funil mostra descrição e fechamento previsto", ()
     expect(within(cartao).getByTestId("etapa-fora-da-coluna")).toHaveTextContent("Fechamento");
   });
 
-  it("em espanhol o rótulo do prazo é traduzido", () => {
-    idioma.atual = "es";
-    const cartao = montar();
-    const data = within(cartao).getByTestId("card-fechamento");
-
-    expect(data.getAttribute("title") ?? data.getAttribute("aria-label")).toContain(
-      "Cierre previsto",
-    );
-  });
 });

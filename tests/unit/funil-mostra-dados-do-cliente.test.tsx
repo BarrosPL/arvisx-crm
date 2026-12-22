@@ -389,8 +389,10 @@ describe("a fiação — quem usa a regra a chama", () => {
     expect(rota).toMatch(/leads:\s*leadsComMarcadores\.leads/);
   });
 
-  it("o card e o dossiê renderizam os componentes novos", () => {
-    expect(fonte("components/kanban/KanbanCard.tsx")).toMatch(/<ContatoNoCard\s+lead=\{lead\}/);
+  it("o dossiê renderiza o contato; o cartão não (fidelidade ao protótipo)", () => {
+    // O cartão do protótipo não traz telefone, e-mail nem redes: esses dados
+    // moram na gaveta/página do lead (registrado no PLANO.md).
+    expect(fonte("components/kanban/KanbanCard.tsx")).not.toMatch(/<ContatoNoCard/);
     expect(fonte("components/kanban/LeadDossier.tsx")).toMatch(
       /<ContatoDoNegocio\s+contactId=\{lead\.contact_id\}\s+pipelineId=\{pipelineId\}/,
     );

@@ -365,8 +365,8 @@ export function formatCents(cents: number, moeda: string): string {
  * casas) as duas réguas coincidem, e por isso o defeito só aparece em moeda sem
  * centavos.
  *
- * `semCentavos` é o formato do card e do dossiê do funil, que nunca mostraram
- * centavos; o total da coluna mostra.
+ * `semCentavos` é o formato do card, do dossiê e do total da coluna do funil
+ * (o `.col__sum` do protótipo também não mostra centavos).
  */
 export function formatValorDoNegocio(
   valueCents: number,
