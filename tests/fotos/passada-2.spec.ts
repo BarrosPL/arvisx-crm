@@ -156,6 +156,7 @@ const DETALHES: Array<{
   { lista: "/app/companies", padrao: /^\/app\/companies\/[0-9a-f-]{36}$/, tabela: "companies" },
   { lista: "/app/people", padrao: /^\/app\/people\/[0-9a-f-]{36}$/, tabela: "people" },
   { lista: "/app/imports", padrao: /^\/app\/imports\/[0-9a-f-]{36}$/, tabela: "import_batches" },
+  { lista: "/app/cadencias", padrao: /^/app/cadencias/[0-9a-f-]{36}$/, tabela: "email_cadences" },
   { lista: "/app/integracao-dados", padrao: /^\/app\/integracao-dados\/[^/?#]+$/ },
   // A conversa da escalação, cujo contato ganha 6 etiquetas: o cabeçalho com tags.
   { lista: "/app/inbox", padrao: /^\/app\/inbox\/[0-9a-f-]{36}$/, tabela: "conversations" },
