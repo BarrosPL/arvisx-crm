@@ -13,9 +13,12 @@ import { desmarcarConversaMencionada } from "@/lib/notifications/mencao-na-lista
 import { mesmoDiaDaLista, rotuloDoDiaDaLista } from "@/lib/inbox/dias-da-lista";
 
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
-import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
+
+import { cn } from "@/lib/utils";
 
 import { ConversationListItem } from "./ConversationListItem";
+import type { InboxTab } from "./InboxFilters";
+import { VazioDaAba } from "./VazioDaAba";
 import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
@@ -58,11 +61,18 @@ interface Props {
    */
   onToqueLongoSelecao?: (id: string) => void;
   /**
-   * Quem a rota `usable-for-rag` aceita (atendente para cima, ou admin de
-   * plataforma fora do suporte). Sem isto a linha mostra o selo e não o
-   * controle: o leitor veria um botão que só devolve 403.
+   * OBSOLETO na rodada de fidelidade (21/12/2026): marcar como exemplo para a
+   * IA saiu da linha e virou item do "…" do cabeçalho da conversa, como no
+   * protótipo. A linha só mostra o selo. Fica para não quebrar quem passa.
    */
   podeMarcarExemplo?: boolean;
+  /**
+   * A aba aberta: decide o vazio do protótipo ("Ninguém esperando na fila",
+   * "Nada em Arquivadas"…). Sem ela, o vazio genérico de antes.
+   */
+  aba?: InboxTab;
+  /** "Ver todas as conversas" do vazio: leva à aba Todas. */
+  onVerTodas?: () => void;
   podeAgirNaLinha?: (id: string) => boolean;
   /** Botão direito na linha. Ver `ConversationListItem`. */
   onMarcarLeitura?: (id: string, naoLida: boolean) => void;
@@ -87,7 +97,8 @@ export function ConversationList({
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
   onToqueLongoSelecao,
-  podeMarcarExemplo = false,
+  aba,
+  onVerTodas,
   podeAgirNaLinha,
   onMarcarLeitura,
   modoSelecao = false,
@@ -136,7 +147,6 @@ export function ConversationList({
    * derrubaria todos com "No QueryClient set". Mesma razão do `automaticoDaOrg`
    * logo acima.
    */
-  const { alternar: alternarExemplo } = useMarcarComoExemplo();
 
   // Sem filtro de cliente: TODO filtro é parâmetro do schema e roda no banco.
   // `clientFilter` era o mecanismo que permitia um filtro existir fora do contrato
@@ -268,8 +278,8 @@ export function ConversationList({
   const filtrosAtivos = filtrosAuxiliaresAtivos(filters);
   if (items.length === 0 && filtrosAtivos.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <EmptyInbox />
+      <div className={cn("flex h-full justify-center", aba ? "items-start" : "items-center p-6")}>
+        {aba ? <VazioDaAba aba={aba} onVerTodas={onVerTodas} /> : <EmptyInbox />}
       </div>
     );
   }
@@ -428,7 +438,6 @@ export function ConversationList({
                 automaticoDaOrg={automaticoDaOrg.data}
                 selecionado={selecionados?.has(c.id)}
                 onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
-                onAlternarExemplo={podeAgir && podeMarcarExemplo ? alternarExemplo : undefined}
                 onMarcarLeitura={podeAgir ? onMarcarLeitura : undefined}
                 onToqueLongo={podeAgir ? onToqueLongoSelecao : undefined}
                 // "Selecionar várias" liga o modo sem marcar nada: o toque já
@@ -439,16 +448,23 @@ export function ConversationList({
             </Fragment>
           );
         })}
-        {q.hasNextPage && (
+        {(q.hasNextPage || items.length > 0) && (
           // O fim da lista do protótipo: um botão discreto, centrado, com 12px
-          // de respiro — "Carregar mais conversas".
+          // de respiro — "Carregar mais conversas". Sempre no fim da lista,
+          // como no protótipo; sem mais páginas ele fica desligado.
           <div className="flex justify-center p-3">
             <Button
               size="sm"
               variant="ghost"
-              className="text-text"
-              onClick={() => q.fetchNextPage()}
-              disabled={q.isFetchingNextPage}
+              // Sem mais páginas o botão fica com a cara do protótipo e só
+              // não faz nada (`aria-disabled`): o `disabled` apagava o texto.
+              className="font-semibold text-text aria-disabled:cursor-default"
+              data-testid="carregar-mais-conversas"
+              onClick={() => {
+                if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+              }}
+              aria-disabled={q.isFetchingNextPage || !q.hasNextPage}
+              title={q.hasNextPage ? undefined : t("Todas as conversas desta aba já estão na lista.")}
             >
               {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais conversas")}
             </Button>

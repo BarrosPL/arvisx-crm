@@ -387,6 +387,25 @@ async function main(): Promise<void> {
     }
   });
 
+  // Cidade e bairro do endereço (migration 9041): o subtítulo "Cidade — Bairro"
+  // sob o nome no painel da conversa. Um contato sem bairro mostra só a cidade.
+  await passo("endereço dos contatos", async () => {
+    const enderecos: Array<[string, string | null]> = [
+      ["Belo Horizonte", "Savassi"],
+      ["Contagem", null],
+      ["Belo Horizonte", "Funcionários"],
+    ];
+    for (const [i, [cidade, bairro]] of enderecos.entries()) {
+      if (!contatos[i]) continue;
+      await q(`update contacts set city = $3, district = $4 where organization_id = $1 and id = $2`, [
+        org,
+        contatos[i],
+        cidade,
+        bairro,
+      ]);
+    }
+  });
+
   // Contatos que os seeds do e2e criaram com nome técnico ("Escalação E2E"…)
   // também aparecem nas listas: ganham nome de gente.
   await passo("nomes dos contatos do e2e", async () => {
@@ -1445,6 +1464,81 @@ async function main(): Promise<void> {
   });
 
   // A spec acha a conversa e o funil por aqui.
+  // A tela de Comentários (Instagram e Facebook) só mostra comentário guardado
+  // por uma conexão direta em modo "Registrando". Uma conexão de cada rede e
+  // alguns comentários recentes, para a foto não sair só com o vazio.
+  await passo("comentários do Instagram e do Facebook", async () => {
+    const jaTem = await q<{ n: number }>(
+      `select count(*)::int as n from social_comments where organization_id = $1`,
+      [org],
+    );
+    if ((jaTem[0]?.n ?? 0) > 0) return;
+    const conexoes: Array<{ rede: "instagram" | "facebook"; nome: string; usuario: string }> = [
+      { rede: "instagram", nome: "Instagram da loja", usuario: "solar.comercio" },
+      { rede: "facebook", nome: "Página da loja", usuario: "solar.comercio" },
+    ];
+    const comentarios: Record<string, Array<[string, string, string, number, string]>> = {
+      instagram: [
+        ["carla.menezes", "Carla Menezes", "Tem pronta entrega do kit de 6 placas?", 12, "novo"],
+        ["rodrigo.f", "Rodrigo Fontes", "Qual o valor com instalação em Contagem?", 47, "novo"],
+        ["ju.prado", "Juliana Prado", "Amei o resultado! Vocês atendem BH?", 180, "respondido"],
+      ],
+      facebook: [
+        ["marcos.lima", "Marcos Lima", "Fazem orçamento pelo WhatsApp?", 25, "novo"],
+        ["ana.beatriz", "Ana Beatriz", "Parcelam em quantas vezes?", 300, "sem_acao"],
+      ],
+    };
+    const numero = () => String(Math.floor(1e15 + Math.random() * 9e15));
+    for (const c of conexoes) {
+      const linha = await q(
+        `insert into channel_sessions
+           (organization_id, provider, meta_social_account_id, meta_social_page_id,
+            meta_social_token_encrypted, webhook_secret_encrypted, webhook_path_token,
+            display_name, status, metadata)
+         values ($1, 'meta_social', $2, $3, extensions.gen_random_bytes(32), extensions.gen_random_bytes(32),
+                 encode(extensions.gen_random_bytes(24), 'hex'), $4, 'WORKING', $5::jsonb)
+         returning id`,
+        [
+          org,
+          numero(),
+          numero(),
+          c.nome,
+          JSON.stringify({
+            social_platform: c.rede,
+            meta_page_name: c.nome,
+            comentarios_modo: "registrar",
+            ...(c.rede === "instagram" ? { instagram_username: c.usuario } : {}),
+          }),
+        ],
+      );
+      const canal = linha[0]?.id;
+      if (!canal) continue;
+      const midia = numero();
+      for (const [usuario, nome, texto, minutos, estado] of comentarios[c.rede] ?? []) {
+        await q(
+          `insert into social_comments
+             (organization_id, channel_session_id, comment_id, media_id, media_product_type, rede,
+              author_id, author_username, author_name, text, commented_at, estado)
+           values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, now() - make_interval(mins => $11::int), $12)`,
+          [
+            org,
+            canal,
+            numero(),
+            midia,
+            c.rede === "instagram" ? "REELS" : "FEED",
+            c.rede,
+            numero(),
+            usuario,
+            nome,
+            texto,
+            minutos,
+            estado,
+          ],
+        );
+      }
+    }
+  });
+
   await passo("registro no .e2e-creds.json", async () => {
     const atual = JSON.parse(fs.readFileSync(CREDS, "utf8")) as Creds;
     atual.fotos = {

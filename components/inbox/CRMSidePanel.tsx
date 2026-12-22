@@ -3,6 +3,8 @@
 import { BotaoMarcarSemInteresse } from "@/components/contacts/BotaoMarcarSemInteresse";
 import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { CartaoDaCarteira } from "@/components/contacts/CartaoDaCarteira";
+import { AgendaDoContato } from "@/components/inbox/AgendaDoContato";
+import { Switch } from "@/components/ui/switch";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { AcervoSearch } from "./AcervoSearch";
 import { LeadEnrichment } from "./LeadEnrichment";
@@ -27,7 +29,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Receipt, CaretLeft, CaretRight, Phone, Plus, User, X } from "@/lib/ui/icons";
+import { Receipt, CaretLeft, CaretRight, EnvelopeSimple, Phone, Plus, SlidersHorizontal, User, X } from "@/lib/ui/icons";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { toast } from "sonner";
@@ -40,7 +42,9 @@ import { lerCampoDeMoeda, semAMoeda, valorDoCampoDeMoeda } from "@/lib/leads/cam
 import { MOEDA_PADRAO, formatValorDoNegocio, simboloDaMoeda } from "@/lib/money";
 import { ConversationTagsEditor } from "./ConversationTagsEditor";
 import { ContactTagsEditor } from "./ContactTagsEditor";
+import { useUpdateContact } from "@/hooks/contacts/useUpdateContact";
 import { ChecklistDoCard } from "./ChecklistDoCard";
+import { TagsDoLead } from "./TagsDoLead";
 import { TarefasDaDemanda } from "./TarefasDaDemanda";
 import { FollowupDoContato } from "./FollowupDoContato";
 import { DialogoDosModulos } from "./DialogoDosModulos";
@@ -118,7 +122,7 @@ interface LeadRow {
   field_defs: CustomFieldDef[];
   funil_nome: string | null;
   etapa_nome: string | null;
-  /** Etiquetas do NEGÓCIO (`crm_leads.tags`) — só leitura aqui; ver `EtiquetasDoNegocio`. */
+  /** Etiquetas do NEGÓCIO (`crm_leads.tags`) — editáveis na seção `TagsDoLead`. */
   tags?: string[] | null;
   stage_id?: string;
   /** As etapas ativas do funil, na ordem do quadro (rota crm-summary). */
@@ -184,6 +188,8 @@ interface DemandaRow {
   aberta_em: string;
   origem: string;
   estado: string;
+  /** O assunto (o título do item no protótipo); nulo quando ninguém o escreveu. */
+  assunto?: string | null;
   proximo_passo: string | null;
   proximo_passo_em: string | null;
   prazo_em: string | null;
@@ -285,7 +291,7 @@ function MarcarProximoPasso({ demandaId, onPronto }: { demandaId: string; onPron
       <Button
         size="sm"
         variant="outline"
-        className="mt-1.5 h-11 text-xs lg:h-7"
+        className="max-lg:h-11"
         data-testid="marcar-proximo-passo"
         onClick={() => setAberto(true)}
       >
@@ -387,8 +393,7 @@ function SemLista({
  *
  * Título e valor já têm casa no dossiê. Quem atende descobre o dado
  * customizado (CPF, plano, endereço) aqui — e tinha de ir no Kanban gravar.
- * As tags do negócio aparecem aqui só para LER (`EtiquetasDoNegocio`); editar
- * continua no dossiê.
+ * As tags do negócio ficam na seção "Tags do lead" (`TagsDoLead`).
  */
 /**
  * O banco guarda `open`/`won`/`lost`; a tela mostrava a palavra crua (#943).
@@ -442,6 +447,67 @@ function iniciaisDoNome(nome: string): string {
   return `${primeira}${ultima}`.toUpperCase();
 }
 
+/**
+ * "LEADS RECENTES" — a lista do protótipo dentro de "Últimas compras e pedidos"
+ * (título à esquerda, valor à direita). Tocar num lead o põe em destaque (a
+ * escolha que antes morava no bloco do lead). Funil, etapa e status (#943)
+ * seguem na dica e no texto para leitor de tela: dois leads de mesmo título
+ * continuam distinguíveis.
+ */
+function LeadsRecentes({
+  leads,
+  ativoId,
+  onSelecionar,
+  moedaDaOrg,
+}: {
+  leads: LeadRow[];
+  ativoId: string | null;
+  onSelecionar: (id: string) => void;
+  moedaDaOrg: string;
+}) {
+  const t = useT();
+  const ativo = leads.find((l) => l.id === ativoId)?.id ?? leads[0]?.id;
+  return (
+    <div className="grid gap-1.5">
+      <h3 className="font-sans text-xs font-semibold text-text">{t("Leads recentes")}</h3>
+      <ul className="grid gap-0.5 text-xs">
+        {leads.map((l) => {
+          const onde = `${ondeEstaOLead(l)} · ${t(STATUS_DO_LEAD[l.status] ?? l.status)}`;
+          const recorrente = rotuloDaRecorrencia(l.recurring_value_cents, l.recurring_period, l.currency ?? "BRL", {
+            sufixo: t("/mês"),
+          });
+          return (
+            <li key={l.id}>
+              <button
+                type="button"
+                data-testid={`inbox-lead-${l.id}`}
+                aria-pressed={l.id === ativo}
+                title={onde}
+                onClick={() => onSelecionar(l.id)}
+                className={cn(
+                  "flex w-full min-w-0 items-baseline justify-between gap-2 rounded-sm py-0.5 text-left hover:bg-surface-elevated",
+                  l.id === ativo && "font-semibold",
+                )}
+              >
+                <span className="min-w-0 truncate">{l.title}</span>
+                <span className="sr-only">{onde}</span>
+                <span className="shrink-0 tabular-nums text-text-muted">
+                  {formatMoney(l.value_cents, l.currency ?? moedaDaOrg)}
+                  {recorrente && (
+                    <span className="ml-1" data-testid={`inbox-lead-recorrente-${l.id}`}>
+                      + {recorrente}
+                    </span>
+                  )}
+                </span>
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </div>
+  );
+}
+
 /** "Funil · Etapa" — sem isto dois leads de mesmo título ficam idênticos (#943). */
 function ondeEstaOLead(l: LeadRow): string {
   return [l.funil_nome, l.etapa_nome].filter(Boolean).join(" · ");
@@ -467,29 +533,6 @@ function ondeEstaOLead(l: LeadRow): string {
  * spec de tela com `getBoundingClientRect`.
  */
 const CLASSES_DE_ONDE_ESTA = "line-clamp-2 text-muted-foreground";
-
-/**
- * As tags do NEGÓCIO, só leitura, junto de funil e etapa.
- *
- * O painel mostrava as tags do contato e as da conversa, e as do negócio não
- * apareciam em lugar nenhum da conversa: quem atendia procurava a etiqueta que
- * uma automação ou um fluxo de acompanhamento lê (a condição de etiqueta lê
- * `crm_leads.tags`) e concluía que ela não existia. Sem editor aqui de
- * propósito: três editores de tag no mesmo painel confundem mais do que
- * ajudam, e o do negócio já existe no dossiê.
- */
-function EtiquetasDoNegocio({ tags }: { tags: string[] | null | undefined }) {
-  const t = useT();
-  if (!tags || tags.length === 0) return null;
-  return (
-    <div data-testid="inbox-lead-tags" className="flex flex-wrap items-center gap-1 pt-0.5">
-      <span className="text-xs text-muted-foreground">{t("Tags do lead")}:</span>
-      {tags.map((tag) => (
-        <ChipDeEtiqueta key={tag} tag={tag} className="h-4 px-1.5 text-[10px]" />
-      ))}
-    </div>
-  );
-}
 
 /**
  * O LEAD EM DESTAQUE — a seção "Lead em destaque" do protótipo aprovado
@@ -518,7 +561,6 @@ function EtiquetasDoNegocio({ tags }: { tags: string[] | null | undefined }) {
 function LeadEmDestaque({
   leads,
   selecionadoId,
-  onSelecionar,
   onSalvo,
   podeLevarParaOutroFunil,
   podeEditarValor,
@@ -528,7 +570,8 @@ function LeadEmDestaque({
 }: {
   leads: LeadRow[];
   selecionadoId: string | null;
-  onSelecionar: (id: string) => void;
+  /** A escolha do lead em destaque mora em "Leads recentes" (seção de compras). */
+  onSelecionar?: (id: string) => void;
   onSalvo: () => void;
   /** Mesmo portão do Kanban (`pipeline.move_card`) — ver `LevarParaOutroFunil`. */
   podeLevarParaOutroFunil: boolean;
@@ -593,8 +636,6 @@ function LeadEmDestaque({
         <p className={cn(CLASSES_DE_ONDE_ESTA, "text-xs")} title={ondeEstaOLead(ativo)}>
           {ondeEstaOLead(ativo)} · {status(ativo)}
         </p>
-        {/* As tags do negócio junto do funil e da etapa, como antes. */}
-        <EtiquetasDoNegocio tags={ativo.tags} />
       </div>
 
       <ValorDoNegocio
@@ -646,13 +687,22 @@ function LeadEmDestaque({
           podeLevar={podeLevarParaOutroFunil}
           onTrocouDeNegocio={onTrocouDeNegocio}
         />
+        {/* "Registrar venda" na linha de ações do lead, depois de "Levar para
+            outro funil" (protótipo). As vendas já registradas aparecem logo
+            abaixo, só quando existem (#5124: uma porta só para "quanto vendeu"). */}
+        <VendasDoNegocio
+          key={`venda-${ativo.id}`}
+          leadId={ativo.id}
+          titulo={ativo.title}
+          moeda={moeda.toUpperCase()}
+          somenteLeitura={!podeEditarValor}
+          aoMudar={onSalvo}
+          parte="botao"
+        />
         {novoLead}
       </div>
 
-      {/* Uma porta só para "quanto vendeu" (#5124): o bloco Vendas, com
-          "Registrar venda" em cima e as vendas embaixo. */}
-      <div className="space-y-1" data-testid="inbox-vendas">
-        <span className="block text-[13px] font-semibold text-text">{t("Vendas")}</span>
+      <div data-testid="inbox-vendas">
         <VendasDoNegocio
           leadId={ativo.id}
           titulo={ativo.title}
@@ -660,50 +710,10 @@ function LeadEmDestaque({
           somenteLeitura={!podeEditarValor}
           aoMudar={onSalvo}
           compacto
+          parte="lista"
         />
       </div>
 
-      {/* VÁRIOS NEGÓCIOS DO CONTATO: a escolha de qual fica em destaque. O
-          protótipo lista os leads em "Últimas compras e pedidos"; aqui a lista
-          escolhe, então mora junto do destaque que ela troca. */}
-      {leads.length > 1 && (
-        <div className="grid gap-1.5">
-          <h3 className="text-[13px] font-semibold text-text">{t("Leads recentes")}</h3>
-          <ul className="grid gap-1">
-            {leads.map((l) => {
-              const marcado = l.id === ativo.id;
-              return (
-                <li key={l.id}>
-                  <button
-                    type="button"
-                    data-testid={`inbox-lead-${l.id}`}
-                    aria-pressed={marcado}
-                    onClick={() => onSelecionar(l.id)}
-                    className={cn(
-                      "w-full rounded-md border p-2 text-left text-xs",
-                      marcado ? "border-accent bg-accent/10" : "border-border",
-                    )}
-                  >
-                    <div className="truncate font-medium">{l.title}</div>
-                    <div className={CLASSES_DE_ONDE_ESTA} title={ondeEstaOLead(l)}>
-                      {ondeEstaOLead(l)}
-                    </div>
-                    <EtiquetasDoNegocio tags={l.tags} />
-                    <div className="text-muted-foreground">
-                      {status(l)} · {formatMoney(l.value_cents, l.currency)}
-                      {recorrenteDoNegocio(l) && (
-                        <span className="ml-1" data-testid={`inbox-lead-recorrente-${l.id}`}>
-                          + {recorrenteDoNegocio(l)}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
-      )}
     </div>
   );
 }
@@ -1150,8 +1160,48 @@ function CamposDoFunil({
   // Só o que a pessoa mudar daqui vai viajar — o merge é do servidor.
   const [camposCarregados, setCamposCarregados] = useState(valores);
 
+  // A divisão do protótipo (`CAMPOS_BLOCO`): os campos já preenchidos à vista
+  // e os vazios recolhidos em "Campos vazios (N)". A régua é o valor CARREGADO:
+  // digitar num campo vazio não o tira do lugar enquanto a pessoa escreve.
+  const temValor = (k: string) => {
+    const v = camposCarregados[k];
+    return v !== null && v !== undefined && !(typeof v === "string" && v.trim() === "") && !(Array.isArray(v) && v.length === 0);
+  };
+  const cheios = fieldDefs.filter((fd) => temValor(fd.key));
+  const vazios = fieldDefs.filter((fd) => !temValor(fd.key));
+  const cabecalho = (
+    <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 font-sans text-[13px] leading-tight font-semibold text-text">
+      <span>{t("Campos do lead")}</span>
+      {/* Protótipo: a contagem à direita do título e o "Gerenciar campos" na
+          linha de baixo, também à direita. */}
+      {fieldDefs.length > 0 && (
+        <>
+          <span className="ml-auto text-[13px] font-medium text-text-muted">
+            {t("{n} de {total} preenchidos")
+              .replace("{n}", String(cheios.length))
+              .replace("{total}", String(fieldDefs.length))}
+          </span>
+          <span className="basis-full" aria-hidden />
+        </>
+      )}
+      {/* "Gerenciar campos" leva a Configurações › Funis, onde os campos de
+          cada funil são criados e ordenados. */}
+      <Button asChild size="sm" variant="ghost" className="ml-auto px-2 font-semibold text-text">
+        <Link href="/app/settings/tenant/pipelines">
+          <SlidersHorizontal size={14} aria-hidden />
+          {t("Gerenciar campos")}
+        </Link>
+      </Button>
+    </h3>
+  );
+
   if (fieldDefs.length === 0) {
-    return <p className="text-xs text-muted-foreground">{t("Este funil não tem campos extras.")}</p>;
+    return (
+      <div className="grid gap-2.5">
+        {cabecalho}
+        <p className="text-xs text-muted-foreground">{t("Este funil não tem campos extras.")}</p>
+      </div>
+    );
   }
 
   async function salvar() {
@@ -1169,23 +1219,43 @@ function CamposDoFunil({
   }
 
   return (
-    <div className="space-y-3">
-      <CustomFieldsEditor
-        fields={fieldDefs}
-        value={customFields}
-        onChange={setCustomFields}
-        mode="lead"
-        leadId={leadId}
-        className="gap-3 md:grid-cols-1"
-      />
-      <Button
-        size="sm"
-        className="h-11 w-full text-xs lg:h-7"
-        disabled={edit.isPending}
-        onClick={() => void salvar()}
-      >
-        {edit.isPending ? "Salvando…" : "Salvar"}
-      </Button>
+    <div className="grid gap-2.5">
+      {cabecalho}
+      {cheios.length > 0 ? (
+        <CustomFieldsEditor
+          fields={cheios}
+          value={customFields}
+          onChange={setCustomFields}
+          mode="lead"
+          leadId={leadId}
+          className="gap-3 md:grid-cols-1"
+        />
+      ) : (
+        <p className="text-xs text-muted-foreground">{t("Nenhum campo preenchido neste lead.")}</p>
+      )}
+      {vazios.length > 0 && (
+        // O `details.campos-vazios` do protótipo: caixa tracejada, fechada.
+        <details className="rounded-[10px] border border-dashed border-border px-3.5 py-2.5">
+          <summary className="cursor-pointer text-[13px] font-semibold text-text">
+            {t("Campos vazios ({n})").replace("{n}", String(vazios.length))}
+          </summary>
+          <div className="mt-3">
+            <CustomFieldsEditor
+              fields={vazios}
+              value={customFields}
+              onChange={setCustomFields}
+              mode="lead"
+              leadId={leadId}
+              className="gap-3 md:grid-cols-1"
+            />
+          </div>
+        </details>
+      )}
+      <div className="flex justify-end">
+        <Button size="sm" className="max-lg:h-11" disabled={edit.isPending} onClick={() => void salvar()}>
+          {edit.isPending ? t("Salvando…") : t("Salvar campos")}
+        </Button>
+      </div>
     </div>
   );
 }
@@ -1300,6 +1370,14 @@ export function CRMSidePanel({
   // lida (ou a leitura falhou): nesse estado o botão NÃO aparece, para não oferecer
   // gravar uma recusa por cima de outra que a tela não conseguiu ver.
   const [recusaDeOfertas, setRecusaDeOfertas] = useState<SituacaoDaRecusaDeOfertas | undefined>(undefined);
+  // E-mail e cidade/bairro do contato (`crm-summary`): o subtítulo sob o nome e
+  // a linha de e-mail da seção Contato, como no protótipo. Sem dado, o lugar
+  // fica vazio — nada é inventado.
+  const [dadosDoContato, setDadosDoContato] = useState<{
+    email: string | null;
+    cidade: string | null;
+    bairro: string | null;
+  } | null>(null);
   const [summaryContactId, setSummaryContactId] = useState<string | null>(null);
   /**
    * O TERCEIRO ESTADO. Antes existiam dois — carregando e "tem N itens" — e a
@@ -1408,6 +1486,7 @@ export function CRMSidePanel({
             anuncio_de_origem?: AnuncioDeOrigem | null;
             anuncio_mais_recente?: AnuncioMaisRecente | null;
             recusa_de_ofertas?: SituacaoDaRecusaDeOfertas;
+            contato?: { email: string | null; cidade: string | null; bairro: string | null };
           };
         }>(`/api/v1/contacts/${contactId}/crm-summary`, { signal: controller.signal });
         if (controller.signal.aborted) return;
@@ -1439,6 +1518,7 @@ export function CRMSidePanel({
         setFatos(r.data.fatos ?? []); setHistorico(r.data.historico ?? []);
         setAnuncios({ origem: r.data.anuncio_de_origem ?? null, recente: r.data.anuncio_mais_recente ?? null });
         setRecusaDeOfertas(r.data.recusa_de_ofertas);
+        setDadosDoContato(r.data.contato ?? null);
       } catch {
         if (controller.signal.aborted) return;
         // ─── RELEITURA DO MESMO CONTATO QUE FALHOU: MANTÉM E AVISA (#4508) ──
@@ -1467,6 +1547,7 @@ export function CRMSidePanel({
         setFatos([]); setHistorico([]);
         setAnuncios({ origem: null, recente: null });
         setRecusaDeOfertas(undefined);
+        setDadosDoContato(null);
       }
     }
 
@@ -1648,7 +1729,7 @@ export function CRMSidePanel({
       ))}
     </ul>
   ) : (
-    <SemLista vazio="Sem pedidos." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
+    <SemLista vazio="Nenhuma compra ainda." erro={erro} onTentarDeNovo={() => setTentativa((n) => n + 1)} />
   );
 
   // O "+ Novo lead" do protótipo, na seção do lead. O rótulo continua "Novo
@@ -1664,7 +1745,7 @@ export function CRMSidePanel({
       onClick={() => setLeadDialogOpen(true)}
     >
       <Plus size={14} weight="regular" aria-hidden />
-      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo negócio")}
+      {leadDialogOpen && defaultPipeline.isLoading ? t("Carregando…") : t("Novo lead")}
     </Button>
   );
 
@@ -1682,9 +1763,9 @@ export function CRMSidePanel({
           ) : null
         }
       >
-        {/* O `kv` do protótipo: ícone de 18 px e o dado ao lado. O e-mail do
-            protótipo não aparece: o resumo da conversa não traz e-mail do
-            contato, e a linha não é inventada. */}
+        {/* O `kv` do protótipo: ícone de 18 px e o dado ao lado — telefone,
+            e-mail (do `crm-summary`; sem e-mail salvo, a linha não aparece) e a
+            carteira. */}
         <div className="grid min-w-0 grid-cols-[22px_1fr] items-center gap-x-2.5 gap-y-2 text-[13px]">
           {contact?.phone_number && (
             <>
@@ -1692,6 +1773,18 @@ export function CRMSidePanel({
               <span className="tabular-nums wrap-anywhere">{phoneForDisplay(contact.phone_number)}</span>
             </>
           )}
+          {summaryContactId === contactId && dadosDoContato?.email ? (
+            <>
+              <EnvelopeSimple size={18} className="text-text-muted" aria-hidden />
+              <a
+                href={`mailto:${dadosDoContato.email}`}
+                className="min-w-0 text-inherit wrap-anywhere no-underline hover:underline"
+                data-testid="inbox-email-do-contato"
+              >
+                {dadosDoContato.email}
+              </a>
+            </>
+          ) : null}
           {carteiraNoContato && visivel("carteira") && carteira ? (
             <div data-modulo="carteira" className="contents">
               <User size={18} className="self-start text-text-muted" aria-hidden />
@@ -1706,25 +1799,6 @@ export function CRMSidePanel({
           configurado no funil, nada aparece.
         */}
         <AtalhosDoNegocio atalhos={negocioAtivo?.atalhos} lead={negocioAtivo} contactId={contactId} />
-        {/*
-          "MARCAR SEM INTERESSE" (decisão D3): o "não" que chegou por áudio, ligação ou
-          outra conversa, marcado sem sair do Inbox. O mesmo componente da ficha (o
-          texto da confirmação não diverge). Só com a recusa LIDA e ausente: com
-          recusa de qualquer origem, ou sem conseguir ler, o botão não aparece.
-          Depois de marcar, o painel relê o resumo (o negócio foi para Perdido).
-        */}
-        {contactId && !readonly && podeMarcarSemInteresse && !contact?.is_anonymized &&
-          summaryContactId === contactId && !erro && recusaDeOfertas === null && (
-            <div className="flex flex-wrap gap-2">
-              <BotaoMarcarSemInteresse contactId={contactId} compacto onMarcado={recarregar} />
-            </div>
-          )}
-        {/* A recusa marcada mora no mesmo lugar do botão que a marca. */}
-        {summaryContactId === contactId && recusaDeOfertas === "sem_interesse" && (
-          <div>
-            <Badge variant="secondary">{t("Sem interesse em ofertas")}</Badge>
-          </div>
-        )}
       </SecaoDoPainel>
     ),
 
@@ -1803,6 +1877,8 @@ export function CRMSidePanel({
         ) : demandas && demandas.length > 0 ? (
           <ul className="grid gap-2">
             {demandas.map((d) => {
+              const idDaLinhaDeAcoes =
+                demandas.find((x) => x.id === conversation.current_demanda_id)?.id ?? demandas[0]?.id;
               const semPasso = !d.proximo_passo;
               return (
                 <li
@@ -1816,25 +1892,55 @@ export function CRMSidePanel({
                       {t("Demanda vigente neste canal")}
                     </span>
                   )}
+                  {/* O item do protótipo: o assunto em negrito e "aberta há N h";
+                      sem assunto gravado, o estado da demanda no lugar. */}
                   <div>
-                    <b className="font-semibold">{t(ESTADO_LEGIVEL[d.estado] ?? d.estado)}</b>
+                    <b className="font-semibold">
+                      {d.assunto?.trim() ? d.assunto.trim() : t(ESTADO_LEGIVEL[d.estado] ?? d.estado)}
+                    </b>
                     <span className="text-text-muted">
                       {" · "}
-                      {t("há {tempo}").replace("{tempo}", `${horasDesde(d.aberta_em)}h`)}
+                      {t("aberta há {tempo}").replace("{tempo}", `${horasDesde(d.aberta_em)} h`)}
                     </span>
                   </div>
                   {/* O invariante 4 na frase, não só na cor: quem enxerga mal
-                      cor precisa ler a mesma informação. */}
-                  <div className={semPasso ? "font-medium text-warning-fg" : "text-text-muted"}>
-                    {d.proximo_passo === PROXIMO_PASSO_DA_MENSAGEM_NOVA
-                      ? t("Responder à nova mensagem do cliente")
-                      : (d.proximo_passo ?? t("Sem próximo passo definido"))}
-                  </div>
+                      cor precisa ler a mesma informação. A mensagem nova do
+                      cliente é o botão do protótipo, que leva ao campo de
+                      mensagem. */}
+                  {d.proximo_passo === PROXIMO_PASSO_DA_MENSAGEM_NOVA ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="justify-self-start px-0 font-semibold text-text"
+                      onClick={() =>
+                        document.querySelector<HTMLTextAreaElement>("textarea[data-composer-texto]")?.focus()
+                      }
+                    >
+                      {t("Responder à nova mensagem do cliente")}
+                    </Button>
+                  ) : (
+                    <div className="text-text-muted">
+                      {d.proximo_passo
+                        ? t("Próximo passo: {passo}").replace("{passo}", d.proximo_passo)
+                        : t("Sem próximo passo definido")}
+                    </div>
+                  )}
                   {/* A SAÍDA. Sem ela esta seção só denunciava: o atendente via o
                       vazamento e tinha de sair da tela para resolver — peça que
                       só recebe é ilha pelo invariante 1. */}
                   <div className="flex flex-wrap items-start gap-2">
                     {semPasso && !readonly ? <MarcarProximoPasso demandaId={d.id} onPronto={recarregar} /> : null}
+                    {/* "Marcar compromisso" mora na linha de ações da demanda vigente
+                        (ou da primeira), entre o próximo passo e o encerrar, como no
+                        protótipo. Leva à Agenda já com o contato e a conversa. */}
+                    {contactId && d.id === idDaLinhaDeAcoes ? (
+                      <Button asChild size="sm" variant="outline" className="justify-self-start">
+                        <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
+                          {t("Marcar compromisso")}
+                        </Link>
+                      </Button>
+                    ) : null}
                     {!readonly && <EncerrarDemanda
                       draft={desfechoDraft?.conversationId === conversation.id && desfechoDraft.contactId === contactId && desfechoDraft.demandaId === d.id ? desfechoDraft : null}
                       onAbrir={() => { if (contactId) setDesfechoDraft({ conversationId: conversation.id, contactId, demandaId: d.id, revision: d.revision, desfecho: "resolvida", salvando: false }); }}
@@ -1854,9 +1960,8 @@ export function CRMSidePanel({
             onTentarDeNovo={() => setTentativa((n) => n + 1)}
           />
         )}
-        {/* "Marcar compromisso" — no protótipo, junto das ações da demanda.
-            Leva à Agenda já com o contato e a conversa. */}
-        {contactId ? (
+        {/* Sem demanda aberta, o "Marcar compromisso" fica sozinho na seção. */}
+        {contactId && !(demandas && demandas.length > 0) ? (
           <Button asChild size="sm" variant="outline" className="justify-self-start">
             <Link href={`/app/agenda?contato=${contactId}&conversa=${conversation.id}`}>
               {t("Marcar compromisso")}
@@ -1872,11 +1977,6 @@ export function CRMSidePanel({
        (`current_demanda_id` continua apontando depois de "Encerrar demanda"). */
     tarefas: (
       <>
-        {/* O CHECKLIST DO CARD (#4717, FASE 1): o plano aplicado como lista
-            única do negócio, com estado, autor e progresso. Vem ANTES da lista
-            de tarefas porque é a visão do atendimento inteiro — a tarefa é o
-            item dela. A seção se auto-oculta quando nenhum plano foi aplicado. */}
-        <ChecklistDoCard leadId={negocioAtivoId} podeEditar={podeCriarTarefa} />
         <TarefasDaDemanda
           demandaId={demandas?.find((d) => d.id === conversation.current_demanda_id)?.id ?? null}
           contactId={contactId}
@@ -1992,7 +2092,9 @@ export function CRMSidePanel({
             logo depois do lead em destaque. Quem atende descobre o dado
             customizado (CPF, plano, endereço) aqui, sem ir ao quadro gravar. */}
         {!sectionsLoading && negocioAtivo ? (
-          <SecaoDoPainel id="campos-do-lead" titulo={t("Campos do lead")}>
+          // O `.dossier-sec` do protótipo: bloco logo abaixo do lead, com o
+          // título em negrito na própria linha (sem recolher).
+          <section data-secao="campos-do-lead" className="grid min-w-0 gap-2.5 border-b border-border px-5 py-3.5">
             <fieldset disabled={readonly} className="min-w-0">
               <CamposDoFunil
                 key={negocioAtivo.id}
@@ -2003,7 +2105,7 @@ export function CRMSidePanel({
                 onSalvo={recarregar}
               />
             </fieldset>
-          </SecaoDoPainel>
+          </section>
         ) : null}
       </div>
     ),
@@ -2018,12 +2120,64 @@ export function CRMSidePanel({
         {contactId && !contact?.is_anonymized ? <UltimasComprasDoContato contactId={contactId} /> : null}
         {pedidosNasCompras && visivel("pedidos") ? (
           <div data-modulo="pedidos" data-testid="inbox-pedidos" className="grid gap-2">
-            <h3 className="text-xs font-semibold text-text">{t("Pedidos recentes")}</h3>
+            <h3 className="font-sans text-xs font-semibold text-text">{t("Pedidos recentes")}</h3>
             {listaDePedidos}
           </div>
         ) : null}
+        {/* "Leads recentes" do protótipo: tocar num lead o põe em destaque. */}
+        {!sectionsLoading && leads && leads.length > 0 ? (
+          <LeadsRecentes
+            leads={leads}
+            ativoId={leadAtivoId}
+            onSelecionar={setLeadAtivoId}
+            moedaDaOrg={activeOrg?.currency ?? MOEDA_PADRAO}
+          />
+        ) : null}
       </SecaoDoPainel>
     ),
+
+    /*
+      OFERTAS — a seção do protótipo (`sideSec('ofertas')`): o interruptor "Sem
+      interesse em ofertas" com a dica "Fica fora de campanhas e ofertas.".
+      Rodada de fidelidade: o "Marcar sem interesse" (decisão D3) saiu da seção
+      Contato e veio para cá; ligar o interruptor abre a MESMA confirmação e
+      grava pela MESMA porta. Só com a recusa LIDA: com recusa registrada, o
+      interruptor aparece ligado e travado (só um administrador desfaz, na aba
+      LGPD); sem conseguir ler, a seção não afirma nada.
+    */
+    ofertas:
+      contactId && !contact?.is_anonymized && summaryContactId === contactId && !erro &&
+      recusaDeOfertas !== undefined ? (
+        <SecaoDoPainel id="ofertas" testId="inbox-ofertas" titulo={t("Ofertas")}>
+          <div className="flex items-start justify-between gap-3">
+            <div className="min-w-0">
+              <p className="text-[13px] font-medium">{t("Sem interesse em ofertas")}</p>
+              <p className="text-xs text-text-muted">{t("Fica fora de campanhas e ofertas.")}</p>
+            </div>
+            {recusaDeOfertas === null && !readonly && podeMarcarSemInteresse ? (
+              <BotaoMarcarSemInteresse contactId={contactId} comoInterruptor onMarcado={recarregar} />
+            ) : (
+              <Switch
+                checked={recusaDeOfertas !== null}
+                disabled
+                aria-label={t("Sem interesse em ofertas")}
+                data-testid={recusaDeOfertas !== null ? "sem-interesse-registrado" : undefined}
+                title={
+                  recusaDeOfertas !== null
+                    ? t("Só um administrador desfaz, na aba LGPD.")
+                    : undefined
+                }
+              />
+            )}
+          </div>
+        </SecaoDoPainel>
+      ) : null,
+
+    /* AGENDA — o próximo horário com este contato e o "Marcar" (protótipo). */
+    agenda:
+      contactId && !contact?.is_anonymized && conversation?.id ? (
+        <AgendaDoContato contactId={contactId} conversationId={conversation.id} />
+      ) : null,
 
     /* HOSPEDAGEM (módulo opcional Hotelaria, T7): a estadia do contato. O bloco
        some sozinho sem a capacidade `hotelaria`. */
@@ -2044,6 +2198,18 @@ export function CRMSidePanel({
        (activity-vocabulary), nunca o tipo cru: a tela e o banco divergiram
        justamente por manter duas listas. Marcador por ator, forma e não cor
        (§5). */
+    /* "TAGS DO LEAD" e "CHECKLIST DO CARD" (protótipo, depois da atividade):
+       as tags de `crm_leads` do lead em destaque e o plano aplicado a ele
+       (#4717). Sem plano, o checklist mostra o vazio do protótipo. */
+    "tags-do-lead": (
+      <TagsDoLead
+        leadId={sectionsLoading ? null : negocioAtivoId}
+        tags={leads?.find((l) => l.id === negocioAtivoId)?.tags}
+        podeEditar={podeEditarValor && !readonly}
+        onSalvo={recarregar}
+      />
+    ),
+    checklist: <ChecklistDoCard leadId={negocioAtivoId} podeEditar={podeCriarTarefa} />,
     atividade: (
       <SecaoDoPainel id="atividade" testId="inbox-atividade" titulo={t("Atividade")}>
         {sectionsLoading ? (
@@ -2159,9 +2325,18 @@ export function CRMSidePanel({
                   {displayName}
                 </h2>
               )}
+              {/* O subtítulo do protótipo: "Cidade — Bairro", do endereço do
+                  contato (`contacts.city`/`district`, migration 9041). Sem
+                  bairro, só a cidade; sem cidade salva, nada. */}
+              {summaryContactId === contactId && dadosDoContato?.cidade ? (
+                <p className="text-[13px] text-text-muted" data-testid="inbox-cidade-do-contato">
+                  {dadosDoContato.bairro?.trim()
+                    ? `${dadosDoContato.cidade} — ${dadosDoContato.bairro.trim()}`
+                    : dadosDoContato.cidade}
+                </p>
+              ) : null}
               {/*
-                O subtítulo do protótipo é a cidade, que o CRM não guarda no
-                resumo da conversa — não é inventada. Ficam aqui os selos do
+                Ficam aqui os selos do
                 contato. O TIPO DO CONTATO (issue 3005, fatia 1) é lido da
                 COLUNA (`contacts.contact_type`, migration 0763), nunca da
                 etiqueta `fornecedor`: remover a tag não pode apagar o que o
@@ -2181,7 +2356,12 @@ export function CRMSidePanel({
               <span className="text-[13px] text-text-muted">{t("Tags do contato")}</span>
               <div className="flex flex-wrap items-center justify-center gap-1">
                 {!tagEditorOpen &&
-                  tags.map((tag) => <ChipDeEtiqueta key={tag} tag={tag} className="h-5 px-1.5 text-[11px]" />)}
+                  (readonly || !contactId ? (
+                    tags.map((tag) => <ChipDeEtiqueta key={tag} tag={tag} className="h-5 px-1.5 text-[11px]" />)
+                  ) : (
+                    // O chip com o "x" do protótipo: tirar a etiqueta sem abrir o editor.
+                    <TagsDoContatoComX contactId={contactId} tags={tags} />
+                  ))}
                 <Button
                   type="button"
                   size="sm"
@@ -2265,5 +2445,32 @@ export function CRMSidePanel({
         />
       )}
     </aside>
+  );
+}
+
+/**
+ * AS TAGS DO CONTATO NO TOPO DO PAINEL, com o "x" de cada chip (protótipo
+ * `#/inbox/c/v1`). Tirar grava pela MESMA porta do editor (`useUpdateContact`,
+ * `contacts.tags`); pôr continua no "+".
+ */
+function TagsDoContatoComX({ contactId, tags }: { contactId: string; tags: string[] }) {
+  const t = useT();
+  const atualizar = useUpdateContact(contactId);
+  return (
+    <>
+      {tags.map((tag) => (
+        <ChipDeEtiqueta key={tag} tag={tag} className="h-5 gap-1 px-1.5 text-[11px]">
+          <button
+            type="button"
+            onClick={() => atualizar.mutate({ tags: tags.filter((v) => v !== tag) })}
+            disabled={atualizar.isPending}
+            aria-label={`${t("Remover tag")} ${tag}`}
+            className="rounded-sm hover:text-destructive"
+          >
+            <X size={10} weight="bold" aria-hidden />
+          </button>
+        </ChipDeEtiqueta>
+      ))}
+    </>
   );
 }

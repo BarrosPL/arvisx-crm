@@ -4,6 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { ConversationHeader } from "./ConversationHeader";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 
+// O "Usar como exemplo para a IA" mora no "…" do cabeçalho (rodada de fidelidade).
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
+  useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
+}));
+// O ícone de ligar do cabeçalho lê a voz da organização; sem voz, ele é um `tel:`.
+vi.mock("@/hooks/voice/useVoiceSessionStatus", () => ({
+  useVoiceSessionStatus: () => ({ data: undefined }),
+}));
+
 /**
  * PARIDADE E GUIA DA BARRA DE AÇÕES DO CABEÇALHO (#3003).
  *

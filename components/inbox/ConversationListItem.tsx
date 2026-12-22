@@ -16,6 +16,7 @@ import { BolinhaDoResponsavel, DiscoDoResponsavel } from "@/components/inbox/Bol
 import {
   comandoDaConversa,
   esperaDaConversa,
+  rotuloCurtoDaEspera,
   rotuloDaEspera,
   ROTULO_DO_COMANDO,
   STATUS_ENCERRADOS,
@@ -47,11 +48,10 @@ interface Props {
   /** Posição 1-based na fila (G5-03). Presente só na visão Fila. */
   queuePosition?: number;
   /**
-   * Mostrar POR ONDE a conversa entrou.
-   *
-   * Só com mais de um número conectado. Com um só, o rótulo seria a mesma
-   * palavra em toda linha da lista — ruído que ensina o olho a ignorar a área
-   * onde vivem os avisos que importam (bloqueado, tags).
+   * OBSOLETO na rodada de fidelidade (21/12/2026): o protótipo escreve "Entrou
+   * por <canal>" em TODA linha, então o chip F1 do canal aparece sempre que a
+   * conversa tem canal, com um número conectado ou com vários. A prop fica só
+   * para não quebrar quem ainda a passa; ela não esconde mais nada.
    */
   mostrarCanal?: boolean;
   /**
@@ -227,7 +227,6 @@ export function ConversationListItem({
   onSelect,
   ocultarPrevia = false,
   queuePosition,
-  mostrarCanal,
   nomeDoResponsavelDoNegocio: nomeDoResponsavelDoNegocioProp,
   mostrarAutomatico = true,
   automaticoDaOrg,
@@ -695,7 +694,7 @@ export function ConversationListItem({
         {/* `.conv__meta`: a pílula de quem está no comando, há quanto tempo o
             cliente espera, a posição na fila, o selo de exemplo e, encostado à
             direita, o número de não lidas. */}
-        <div className="mt-[3px] flex min-w-0 flex-wrap items-center gap-x-1.5 gap-y-1">
+        <div className="mt-[3px] flex min-w-0 items-center gap-1.5" data-testid="meta-da-conversa">
           <span
             data-testid="quem-atende"
             data-quem={STATUS_ENCERRADOS.has(conversation.status) ? "encerrada" : comando.quem}
@@ -719,13 +718,20 @@ export function ConversationListItem({
             <span className="truncate">{pilula.texto}</span>
           </span>
           {mostrarEspera && (
-            <span className="text-xs font-semibold text-error">
-              {waitingLabel(conversation, t, localeDaData)}
+            // O `.conv__wait` do protótipo: na linha da pílula, quebrando em
+            // duas linhas curtas quando falta largura ("aguardando / 18 min").
+            <span
+              // Como no protótipo: quebra em duas linhas curtas quando falta
+              // largura ("aguardando / 18 min"), em vez de empurrar o contador.
+              className="min-w-0 text-xs leading-tight font-semibold text-error"
+              title={waitingLabel(conversation, t, localeDaData)}
+            >
+              {rotuloCurtoDaEspera(esperaDaConversa(conversation), new Date(), t)}
             </span>
           )}
           {naFila && (
             <span
-              className="text-xs text-text-muted"
+              className="min-w-0 text-xs leading-tight text-text-muted"
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
             >
               {queuePosition}º {t("na fila")}
@@ -739,10 +745,12 @@ export function ConversationListItem({
               variant="outline"
               data-testid="selo-exemplo-ia"
               title={t("Exemplo para a IA")}
-              className="h-[18px] gap-1 border-ouro-linha bg-ouro-fundo px-1.5 text-[10px] font-normal text-ouro-texto"
+              className="h-[18px] shrink-0 gap-1 border-ouro-linha bg-ouro-fundo px-1.5 text-[10px] font-normal text-ouro-texto"
             >
-              <Sparkle size={10} weight="fill" aria-hidden />
-              {t("Exemplo para a IA")}
+              {/* Só a estrela, como o `.tag--gold` do protótipo; o nome fica para
+                  o leitor de tela e para o passar do mouse. */}
+              <Sparkle size={12} weight="fill" aria-hidden />
+              <span className="sr-only">{t("Exemplo para a IA")}</span>
             </Badge>
           )}
           {unread > 0 && (
@@ -786,10 +794,9 @@ export function ConversationListItem({
           </span>
           {/* #2383/#5469: a cor vem do ID do canal (`RotuloDoCanal`, a mesma
               por canal em toda tela); o chip trunca com reticências até ~60% da
-              linha e o `title` devolve "Entrou por …" inteiro. Só com mais de
-              um número conectado (`mostrarCanal`): com um só, seria a mesma
-              palavra em toda linha. */}
-          {mostrarCanal && rotuloCanal && (
+              linha e o `title` devolve "Entrou por …" inteiro. Em toda linha,
+              como o "Entrou por" do protótipo. */}
+          {rotuloCanal && (
             <RotuloDoCanal
               canalId={conversation.channel_session_id}
               nome={rotuloCanal}

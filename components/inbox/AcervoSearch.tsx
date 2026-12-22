@@ -105,14 +105,20 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
         className="grid gap-2.5"
         onSubmit={(e) => {
           e.preventDefault();
+          // Como no protótipo, o botão fica aceso: sem pergunta que valha a
+          // chamada, o clique leva ao campo em vez de enviar.
+          if (!pronta) {
+            e.currentTarget.querySelector<HTMLInputElement>("[data-testid=acervo-pergunta]")?.focus();
+            return;
+          }
           void perguntar();
         }}
       >
         <div className="relative">
           <MagnifyingGlass
-            size={14}
+            size={16}
             aria-hidden
-            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-muted"
+            className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
           />
           <Input
             value={pergunta}
@@ -120,7 +126,9 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
             placeholder={t("Pergunte ao acervo…")}
             aria-label={t("Perguntar ao acervo")}
             data-testid="acervo-pergunta"
-            className="h-10 pl-8"
+            // O `.search` do protótipo: fundo cinza, sem borda (a mesma régua do
+            // `BuscaDoKit`).
+            className="h-10 rounded-sm border-transparent bg-surface-elevated pl-[38px] placeholder:text-text-subtle hover:border-border-strong"
           />
         </div>
         <Button
@@ -128,7 +136,7 @@ export function AcervoSearch({ podeAbrirFonte = false }: { podeAbrirFonte?: bool
           size="sm"
           variant="outline"
           className="justify-self-start"
-          disabled={!pronta || carregando}
+          disabled={carregando}
           data-testid="acervo-buscar"
         >
           {carregando ? t("Buscando…") : t("Perguntar")}

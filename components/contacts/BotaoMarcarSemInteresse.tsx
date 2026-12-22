@@ -12,6 +12,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
 import { useMarcarSemInteresse } from "@/hooks/contacts/useSemInteresse";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
@@ -30,6 +31,7 @@ export function BotaoMarcarSemInteresse({
   compacto = false,
   className,
   onMarcado,
+  comoInterruptor = false,
 }: {
   contactId: string;
   /** O tamanho dos botões do painel da conversa. */
@@ -37,12 +39,27 @@ export function BotaoMarcarSemInteresse({
   className?: string;
   /** Chamado depois de gravar: o painel da conversa relê os negócios. */
   onMarcado?: () => void;
+  /**
+   * O gatilho vira o interruptor "Sem interesse em ofertas" da seção Ofertas do
+   * painel da conversa (protótipo `sideSec('ofertas')`). Ligar abre a MESMA
+   * confirmação; a gravação é a mesma.
+   */
+  comoInterruptor?: boolean;
 }) {
   const t = useT();
   const marcar = useMarcarSemInteresse(contactId);
   return (
     <AlertDialog>
       <AlertDialogTrigger asChild>
+        {comoInterruptor ? (
+          <Switch
+            checked={false}
+            disabled={marcar.isPending}
+            aria-label={t("Sem interesse em ofertas")}
+            data-testid="marcar-sem-interesse"
+            className={className}
+          />
+        ) : (
         <Button
           variant="outline"
           size={compacto ? "sm" : "default"}
@@ -52,6 +69,7 @@ export function BotaoMarcarSemInteresse({
         >
           <span>{t("Marcar sem interesse")}</span>
         </Button>
+        )}
       </AlertDialogTrigger>
       <AlertDialogContent>
         <AlertDialogHeader>

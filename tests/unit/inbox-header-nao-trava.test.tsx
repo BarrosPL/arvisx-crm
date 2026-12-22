@@ -4,6 +4,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { ConversationHeader } from "@/components/inbox/ConversationHeader";
 
+// O "Usar como exemplo para a IA" mora no "…" do cabeçalho (rodada de fidelidade).
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
+  useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
+}));
+// O ícone de ligar do cabeçalho lê a voz da organização; sem voz, ele é um `tel:`.
+vi.mock("@/hooks/voice/useVoiceSessionStatus", () => ({
+  useVoiceSessionStatus: () => ({ data: undefined }),
+}));
+
 /**
  * CATRACA: o header do inbox não pode voltar a travar a largura da tela.
  *
@@ -196,8 +205,9 @@ describe("header do inbox — não trava a largura da tela", () => {
 
   it("a sublinha (responsável · telefone) é UMA linha que não quebra", () => {
     renderHeader();
-    const telefone = screen.getByText(/5511999|\+55/);
-    const linha = telefone.parentElement as HTMLElement;
+    // O telefone aparece também na faixa "A resposta sai por"; a sublinha é a
+    // linha do `comando-da-conversa`.
+    const linha = screen.getByTestId("comando-da-conversa").parentElement as HTMLElement;
     expect(linha.className.split(/\s+/), "a sublinha voltou a quebrar").toContain("whitespace-nowrap");
     expect(linha.className).toContain("min-w-0");
   });

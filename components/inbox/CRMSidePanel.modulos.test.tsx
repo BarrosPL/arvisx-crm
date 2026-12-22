@@ -49,6 +49,8 @@ const LATERAL_DE_HOJE = [
   "leads",
   "demandas",
   "tarefas",
+  // A agenda do contato (o próximo horário) vem logo depois das tarefas.
+  "agenda",
   "followup",
   "anuncio",
   "memoria",
@@ -60,8 +62,13 @@ const LATERAL_DE_HOJE = [
   "atividade",
   // O bloco de notas da equipe e a estadia (hotelaria, T7: só desenha com a
   // capacidade ligada) vêm depois da atividade; o acervo fecha a lateral.
+  // As tags do lead vêm antes das anotações e o checklist logo depois.
+  "tags-do-lead",
   "anotacoes",
+  "checklist",
   "hospedagem",
+  // As ofertas (propostas do contato) fecham a lista antes do acervo.
+  "ofertas",
   "acervo",
 ];
 

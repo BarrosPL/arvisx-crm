@@ -258,22 +258,17 @@ describe("botão Excluir nota alcançável por teclado (#4562)", () => {
     expect(botao).not.toHaveAttribute("tabindex", "-1");
   });
 
-  it("com o foco ele fica visível: o teclado revela o que o hover revelava", async () => {
+  it("fica sempre à vista, como a lixeira da nota no protótipo (rodada de fidelidade)", async () => {
     const user = userEvent.setup();
     montarComExcluir();
     await user.tab();
     const botao = screen.getByRole("button", { name: "Excluir nota" });
 
     const classes = botao.className.split(/\s+/);
-    // Sem `opacity-0` cru: em tela de toque, onde hover não existe, o botão
-    // precisa estar à vista — antes ele nunca aparecia no celular.
-    expect(classes, "voltou a esconder o botão no toque").not.toContain("opacity-0");
-    // Esconde só onde EXISTE hover, e o hover do grupo revela: para quem usa
-    // mouse a aparição continua sendo a mesma de hoje.
-    expect(classes).toContain("[@media(hover:hover)]:opacity-0");
-    expect(classes).toContain("[@media(hover:hover)]:group-hover:opacity-100");
-    // Teclado: o foco revela. Sem isto o Tab pousa num botão invisível.
-    expect(classes, "o foco do teclado não revela o botão").toContain("focus-visible:opacity-100");
+    // Nenhuma forma de esconder: nem `opacity-0` cru (sumia no toque) nem a
+    // variante só-com-hover de antes. O protótipo mostra a lixeira sempre.
+    expect(classes, "voltou a esconder o botão").not.toContain("opacity-0");
+    expect(classes).not.toContain("[@media(hover:hover)]:opacity-0");
   });
 
   it("do teclado o botão também age: Enter exclui a nota", async () => {

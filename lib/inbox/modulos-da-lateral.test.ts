@@ -47,6 +47,8 @@ const LATERAL_DE_HOJE = [
   "leads",
   "demandas",
   "tarefas",
+  // A agenda do contato vem logo depois das tarefas.
+  "agenda",
   "followup",
   "anuncio",
   "memoria",
@@ -56,10 +58,14 @@ const LATERAL_DE_HOJE = [
   "compras",
   "pedidos",
   "atividade",
-  // O que o protótipo não tem vem depois da atividade: as anotações da
-  // equipe e a estadia do contato (hotelaria, T7: só com a capacidade).
+  // Depois da atividade, na ordem do protótipo: as tags do lead, as anotações
+  // da equipe, o checklist do card, a estadia do contato (hotelaria, T7: só
+  // com a capacidade) e as ofertas.
+  "tags-do-lead",
   "anotacoes",
+  "checklist",
   "hospedagem",
+  "ofertas",
   "acervo",
 ];
 
@@ -306,10 +312,12 @@ describe("#5212 item 3 — os dois ids antigos de etiqueta viram um módulo", ()
 });
 
 describe("Hotelaria T7 — bloco de módulo opcional na lateral", () => {
-  it("`hospedagem` vem logo depois das anotações, antes do acervo", () => {
+  it("`hospedagem` vem depois das anotações e do checklist, antes das ofertas e do acervo", () => {
     const i = MODULOS_DA_LATERAL.indexOf("anotacoes");
-    expect(MODULOS_DA_LATERAL[i + 1]).toBe("hospedagem");
-    expect(MODULOS_DA_LATERAL[i + 2]).toBe("acervo");
+    expect(MODULOS_DA_LATERAL[i + 1]).toBe("checklist");
+    expect(MODULOS_DA_LATERAL[i + 2]).toBe("hospedagem");
+    expect(MODULOS_DA_LATERAL[i + 3]).toBe("ofertas");
+    expect(MODULOS_DA_LATERAL[i + 4]).toBe("acervo");
   });
 
   it("sem a capacidade `hotelaria`, o diálogo não oferece o bloco; com ela, oferece no lugar de sempre", () => {

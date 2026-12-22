@@ -1167,7 +1167,14 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             mantém o computador intacto. */}
         {mode === "reply" && sugestao && (
           <div className="max-md:group-data-[teclado-aberto]/conversa:hidden">
-            <ReplyReviewPanel conversationId={conversationId} disabled={isDisabled} />
+            <ReplyReviewPanel
+              conversationId={conversationId}
+              disabled={isDisabled}
+              onUsar={(texto) => {
+                setText(texto);
+                taRef.current?.focus();
+              }}
+            />
           </div>
         )}
         <TemplateMenu
@@ -1464,6 +1471,7 @@ export const Composer = forwardRef<ComposerHandle, Props>(function Composer(
             )}
             disabled={mode === "note" ? isDisabled : respostaBarrada}
             aria-label={t("Mensagem")}
+            data-composer-texto
           />
           {agendamentoLigado && mode === "reply" ? (
             <MensagensAgendadasBotao

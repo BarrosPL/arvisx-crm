@@ -171,7 +171,7 @@ test.describe("comentários do Instagram", () => {
   test("modo de registro: responder em público e em privado, ocultar e ignorar ficam como simulados", async ({ page }) => {
     await loginAdmin(page);
     await page.goto(`/app/inbox/comentarios?canal=${canal}`);
-    await expect(page.getByRole("heading", { level: 1, name: "Comentários" })).toBeVisible();
+    await expect(page.getByRole("heading", { level: 1, name: "Comentários do Instagram e do Facebook" })).toBeVisible();
 
     const primeiro = cartao(page, TEXTO_1);
     await expect(primeiro).toBeVisible();

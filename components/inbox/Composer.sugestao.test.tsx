@@ -24,7 +24,7 @@
  * irrelevantes do compositor são placeholders.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { ComponentProps } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -146,9 +146,9 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     comRascunhos([rascunho({ status: "pending" })]);
     renderComposer();
 
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(bloco()).toBeTruthy();
-    expect(screen.getByLabelText("Resposta sugerida")).toHaveValue("Oi, tudo bem?");
+    expect(screen.getByTestId("texto-sugerido")).toHaveTextContent("Oi, tudo bem?");
     expect(screen.getByRole("button", { name: "Aprovar e enviar" })).toBeTruthy();
     expect(screen.getByRole("button", { name: "Rejeitar" })).toBeTruthy();
     // Um só: o do bloco — o ícone do compositor saiu de cena.
@@ -196,7 +196,7 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
 
     await userEvent.click(screen.getByText("Responder"));
     // Voltando para resposta, com um rascunho no servidor, o bloco aparece.
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
     expect(bloco()).toBeTruthy();
   });
 
@@ -229,8 +229,8 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     await waitFor(() =>
       expect(deps.post).toHaveBeenCalledWith("/api/v1/conversations/conv-1/draft-reply", {}),
     );
-    expect(await screen.findByText("Sugestão para revisar")).toBeTruthy();
-    expect(screen.getByLabelText("Resposta sugerida")).toHaveValue("Sugestão do agente");
+    expect(await screen.findByText("Resposta sugerida")).toBeTruthy();
+    expect(screen.getByTestId("texto-sugerido")).toHaveTextContent("Sugestão do agente");
     expect(botoesDeSugerir()).toHaveLength(1);
   });
 
@@ -239,10 +239,13 @@ describe("a faixa da assistência só existe com rascunho (issue #3027)", () => 
     deps.post.mockResolvedValue({ data: {} });
     renderComposer();
 
-    await screen.findByText("Sugestão para revisar");
+    await screen.findByText("Resposta sugerida");
     // O servidor passa a responder com a sugestão DESCARTADA, como no fluxo real.
     comRascunhos([rascunho({ status: "dismissed" })]);
     await userEvent.click(screen.getByRole("button", { name: "Rejeitar" }));
+    // O protótipo pede o motivo num modal ("Rejeitar sugestão"); sem chip nem
+    // comentário, o feedback vai vazio.
+    await userEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Rejeitar" }));
 
     await waitFor(() =>
       expect(deps.toastSuccess).toHaveBeenCalledWith(

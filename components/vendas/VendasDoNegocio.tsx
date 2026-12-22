@@ -23,7 +23,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { useApagarVenda, useVendasDoNegocio } from "@/hooks/vendas/useVendasRegistradas";
 import { formatCents } from "@/lib/money";
-import { Plus, Trash } from "@/lib/ui/icons";
+import { Money, Plus, Trash } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
 import { RegistrarVendaDialog } from "./RegistrarVendaDialog";
@@ -38,6 +38,12 @@ interface Props {
   aoMudar?: () => void;
   /** Coluna estreita do Inbox: textos e botão menores. */
   compacto?: boolean;
+  /**
+   * O painel da conversa divide o bloco (protótipo): o botão "Registrar venda"
+   * mora na linha de ações do lead (`botao`) e a lista só aparece quando há
+   * venda (`lista`). `tudo` é o bloco inteiro, como no negócio do funil.
+   */
+  parte?: "tudo" | "botao" | "lista";
 }
 
 export function VendasDoNegocio({
@@ -47,6 +53,7 @@ export function VendasDoNegocio({
   somenteLeitura = false,
   aoMudar,
   compacto = false,
+  parte = "tudo",
 }: Props) {
   const t = useT();
   const tagDeIdioma = useTagDeIdioma();
@@ -58,10 +65,37 @@ export function VendasDoNegocio({
   const dia = new Intl.DateTimeFormat(tagDeIdioma, { dateStyle: "short", timeZone: "UTC" });
   const total = lista.reduce((soma, v) => soma + (v.currency === moeda ? v.valor_cents : 0), 0);
   const texto = compacto ? "text-xs" : "text-sm";
+  const dialogo = aberto && (
+    <RegistrarVendaDialog
+      open
+      onOpenChange={setAberto}
+      leadId={leadId}
+      titulo={titulo}
+      moeda={moeda}
+      aoRegistrar={aoMudar}
+    />
+  );
+
+  if (parte === "botao") {
+    if (somenteLeitura) return null;
+    // O `b("Registrar venda", { ic: "money" })` do protótipo, ao lado de
+    // "Levar para outro funil".
+    return (
+      <>
+        <Button type="button" size="sm" variant="outline" onClick={() => setAberto(true)} data-testid="abrir-registrar-venda">
+          <Money className="mr-1 size-4" aria-hidden />
+          {t("Registrar venda")}
+        </Button>
+        {dialogo}
+      </>
+    );
+  }
+  // Só a lista: sem venda (ou ainda carregando), nada ocupa a coluna.
+  if (parte === "lista" && (isLoading || (!isError && lista.length === 0))) return null;
 
   return (
     <div className="flex flex-col gap-2" data-testid="vendas-do-negocio">
-      {!somenteLeitura && (
+      {!somenteLeitura && parte === "tudo" && (
         <Button
           type="button"
           size="sm"
@@ -126,16 +160,7 @@ export function VendasDoNegocio({
         </>
       )}
 
-      {aberto && (
-        <RegistrarVendaDialog
-          open
-          onOpenChange={setAberto}
-          leadId={leadId}
-          titulo={titulo}
-          moeda={moeda}
-          aoRegistrar={aoMudar}
-        />
-      )}
+      {dialogo}
     </div>
   );
 }

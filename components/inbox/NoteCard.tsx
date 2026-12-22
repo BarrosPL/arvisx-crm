@@ -118,14 +118,13 @@ export function NoteCard({ note, onDelete }: Props) {
         <span aria-hidden>·</span>
         <span>{t("Nota interna · só o time vê")}</span>
         {onDelete && (
-          // Visível por padrão (toque e leitor de tela), escondido SÓ onde
-          // existe hover, revelado pelo hover do grupo e pelo foco do
-          // teclado — o mesmo contrato do botão de opções da mensagem em
-          // `MessageBubble.tsx` (#4562). 24px de alvo, no mínimo.
+          // Sempre à vista, como a lixeira da `.msg--note` do protótipo
+          // (rodada de fidelidade; antes só aparecia no hover onde há mouse).
+          // 24px de alvo, no mínimo.
           <button
             type="button"
             onClick={onDelete}
-            className="inline-grid h-6 w-6 place-items-center rounded-md text-text-subtle opacity-100 transition-opacity hover:text-destructive [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:group-hover:opacity-100 focus-visible:opacity-100 focus-visible:outline-2 focus-visible:outline-offset-1"
+            className="inline-grid h-6 w-6 place-items-center rounded-md text-text-subtle transition-colors hover:text-destructive focus-visible:outline-2 focus-visible:outline-offset-1"
             aria-label={t("Excluir nota")}
           >
             <Trash size={14} weight="bold" />

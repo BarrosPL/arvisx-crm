@@ -265,7 +265,51 @@ Mudanças de lugar (nenhuma função saiu):
 
 O que o protótipo mostra e ainda não está igual:
 
-- Ícone "Abrir lead" (funil) no cabeçalho: o cabeçalho não tem o negócio aberto em mãos (ele vem do `crm-summary`, lido só pelo painel, que já mede mais de 1 s). Fica no painel ("Abrir no funil") até existir uma leitura leve do negócio aberto.
+- ~~Ícone "Abrir lead" (funil) no cabeçalho: o cabeçalho não tem o negócio aberto em mãos (ele vem do `crm-summary`, lido só pelo painel, que já mede mais de 1 s). Fica no painel ("Abrir no funil") até existir uma leitura leve do negócio aberto.~~ → resolvido na fidelidade (o ícone leva a `/app/contacts/<id>/lead-aberto`, que acha o negócio aberto só no clique).
+
+#### Decisão aprovada: cabeçalho F1 da conversa (16/12/2026)
+
+Aprovado pelo Lucas em 16/12/2026: "no cabeçalho, chip do canal ao lado de 'Aberta' e na sublinha responsável · telefone. Ações (Assumir/Reabrir/Transferir/Fechar) saem do cabeçalho para o '…' e a faixa de estado; cabeçalho de altura fixa em todos os estados." O resto do cabeçalho segue o `#/inbox/c/v1`: etiquetas ao lado do nome, ícones ligar, vídeo, agenda, funil (Abrir lead) e "…"; a faixa "A resposta sai por" logo abaixo.
+
+#### Desvios da rodada de fidelidade (Conversas, 21/12/2026)
+
+Nenhuma função saiu; mudaram de lugar para o ponto mais próximo que o protótipo sugere:
+
+| Função | Antes | Agora |
+|---|---|---|
+| Chip do canal ("Entrou por") | linha do nome; na lista, só com mais de um canal | cabeçalho: ao lado do selo "Aberta" (F1); lista: sempre à vista no cartão |
+| Selo do motivo do atendimento humano / "IA com o dono" | sublinha do cabeçalho | faixa de estado logo abaixo do cabeçalho (mesmos `data-testid`) |
+| Usar como exemplo para a IA | botão na linha da lista | menu "…" da conversa (como no `convMenu` do protótipo); a lista mostra só a estrela |
+| Marcar como não lida | menu de contexto/lote da lista | também no "…" da conversa |
+| Atalhos de teclado | tecla `?` | também no "…" da conversa |
+| Faixa "A resposta sai por" | só com mais de um número | sempre que há número de resposta |
+| "Marcar sem interesse" e o selo "Sem interesse em ofertas" | botão e selo na seção Contato | seção nova "Ofertas": interruptor "Sem interesse em ofertas" com a dica "Fica fora de campanhas e ofertas." (a mesma confirmação; com recusa registrada fica ligado e travado) |
+| Dono da carteira no painel | "Dono da carteira: <nome>" / "Sem vendedor dono. O atendimento segue o fluxo de sempre." | "Carteira: <nome>" + "Trocar" / "Carteira: sem dono" (a ficha do contato continua com o texto longo) |
+| Sugestão da IA (rascunho assistido) | campo editável dentro do bloco + campo de feedback | o texto com "Sugestão da IA:", botão "Usar" (leva ao campo de mensagem, onde se edita) e o feedback no modal "Rejeitar sugestão" (chips do que estava errado + comentário) |
+| Dica do ícone de ligar | — | "Ligar para o contato" (a chave "Ligar" do dicionário já quer dizer "ativar") |
+| Aprovar e enviar / Rejeitar da sugestão | à direita do texto (espremia a sugestão numa coluna estreita) | debaixo do texto; à direita fica só o "Usar", como no `.composer__suggest` |
+| Comentários: título e "Atualizar" | "Comentários" + frase longa; "Atualizar" no cartão de filtros | "Comentários do Instagram e do Facebook" (o protótipo só tem Instagram; a tela lista os dois) + "Responda em público ou leve para o privado"; "Atualizar" no canto do título |
+| Chip do canal no cabeçalho com a coluna estreita | sempre à vista (empurrava o nome para 2 letras) | sai abaixo de 34rem de cabeçalho (painel do contato aberto); o canal segue em "A resposta sai por" e no cartão da lista |
+| Lixeira da nota interna | só no hover onde há mouse | sempre à vista, como na `.msg--note` |
+| Configurar da lista de conversas | menu local (`ConfigurarConversas`) | o `BotaoConfigurarDaArea` da casca (`area="inbox"`), mesmos itens |
+| Comentários: filtros | cartão com rótulos "Conexão"/"Estado" | barra sem cartão: os dois seletores, "Só desta publicação" (ligado quando a lista está presa a uma publicação) e "Mostrar todas as publicações" à direita; as abas Para aprovar/Todos/Com a equipe continuam (o protótipo não as tem) |
+| Registrar venda (22/12) | bloco "Vendas" com botão largo e "Nenhuma venda registrada neste negócio." | botão "Registrar venda" (ícone de dinheiro) na linha Abrir no funil · Levar para outro funil · Novo negócio; as vendas registradas aparecem logo abaixo só quando existem |
+| Campos do lead (22/12) | seção recolhível com todos os campos e "Salvar" largo | bloco do protótipo (`CAMPOS_BLOCO`): título em negrito, "N de M preenchidos", "Gerenciar campos" (leva a Configurações › Funis), campos preenchidos à vista, "Campos vazios (N)" recolhidos, "Salvar campos" à direita |
+| Demandas abertas (22/12) | "<Estado> · há Nh"; próximo passo solto; "Marcar compromisso" no fim da seção | "<Assunto> · aberta há N h" (sem assunto, o estado), "Próximo passo: …", "Responder à nova mensagem do cliente" como botão que leva ao campo de mensagem; "Marcar compromisso" na linha de ações da demanda vigente, entre "Marcar próximo passo" e "Encerrar demanda" (as ações continuam por demanda) |
+| Anotações do cliente no painel (22/12) | botão largo "+ Adicionar anotação" que abre a edição; lápis no título | a anotação à vista com o lápis ao lado; embaixo, o campo e "Adicionar anotação", que acrescenta uma linha ao fim do mesmo texto (o dossiê do funil continua como era) |
+| Cartão da passagem (22/12) | "Por que a IA passou para você", ícone de robô; resumo depois das últimas palavras | "A IA passou a conversa para a equipe" (a passagem não grava o nome do agente), ícone da mão, ordem do protótipo. O motivo continua numa linha logo abaixo do título: a faixa do app mostra o motivo do silêncio, não o da passagem |
+| Usar como exemplo para a IA (22/12) | item do "…" sem dica | com dica curta (`title`), como os outros itens do menu |
+| Lista vazia (22/12) | "Sem conversas por aqui" em toda aba | o `empty()` do protótipo: arte da órbita, "Ninguém esperando na fila" / "Nada em <aba>", a frase de cada aba e "Ver todas as conversas" (some para quem não tem a aba Todas) |
+| Leads recentes (22/12, função que mudou de lugar) | lista de cartões dentro de "Lead em destaque" (título, funil · etapa, tags, status e valor) | a lista do protótipo dentro de "Últimas compras e pedidos": título e valor; tocar num lead continua escolhendo o lead em destaque (#943), com funil, etapa e status na dica e no texto do leitor de tela |
+| Tags do lead (22/12) | só leitura, "Tags do lead:" no pé do lead em destaque | seção própria do protótipo depois da Atividade: chip com "×" e "Adicionar tag", gravando em `crm_leads.tags` (o PATCH do lead que já existia, `tags_adicionar`/`tags_remover`) |
+| Checklist do card (22/12) | dentro de "Tarefas desta demanda"; sumia sem plano aplicado | seção própria depois de Anotações, como no protótipo; sem plano aplicado mostra o vazio com o botão "Planos de tarefa" (a ação mais próxima: é lá que o plano é montado) |
+| Botão de criar lead no painel (22/12) | "Novo negócio" | "Novo lead", como o protótipo (o título do diálogo é da frente funil-contatos) |
+| "Perguntar" do acervo (22/12) | apagado com o campo vazio | aceso, como no protótipo; com o campo vazio, o clique leva o foco ao campo e não envia |
+| Cartão de comentário (22/12) | conexão · data em cima, @usuário, a linha "Publicação: TIPO · id" e quatro botões de contorno | avatar com iniciais, nome (ou @usuário), "Publicação: TIPO · há X · conexão" (a data inteira na dica), Responder e Responder em privado com ícone, Ocultar e Ignorar sem contorno; "Publicação: TIPO" no cabeçalho é o próprio atalho "Só desta publicação" (o protótipo não tem botão por cartão); avatar na cor do protótipo (avatar 3) e cartão com 20px de respiro |
+
+Progresso (21/12, fim do dia): desktop 1440 conferido contra o protótipo com o banco completo das fotos (lista, conversa, painel, comentários). **Celular: aguarda protótipo mobile** — o que já mudou no celular nesta rodada fica; a troca do corte md→lg (InboxLayout, ConversationHeader, ConversationList, Composer, InboxFilters `matchMedia(768)`, porta "Ficha" de 768–1279) espera o protótipo exclusivo de celular.
+
+Construídos (o protótipo mostra, o app não tinha): ícones ligar (voz pelo navegador quando pareada, senão `tel:`), vídeo (desligado com aviso quando a instalação não tem servidor de vídeo) e Abrir lead no cabeçalho; "Carregar mais conversas" sempre no fim da lista; linha de e-mail e cidade sob o nome no painel (lidos de `contacts` pelo `crm-summary`); seção "Agenda" (próximo horário do contato pela rota da Agenda + "Marcar"); seção "Ofertas"; "Ver todas" na linha das respostas rápidas mesmo sem resposta cadastrada.
 - Medida em 1280 com o painel aberto: o nome tem piso de 48px e as etiquetas cedem antes de ele ficar abaixo de ~130px (`EtiquetasNoCabecalho`); a prova é de browser (o jsdom não mede).
 
 ### Etapa 3 — Funil (83 funções)
@@ -2411,6 +2455,19 @@ Conferência por foto (1440, claro e escuro), run 51060053339 (HEAD 071ae0398) e
 | HUD `vix-aberto` claro | Tema certo na foto com a espera de 1500 ms; o conteúdo segue o estado do banco das fotos (implantação em andamento) |
 
 Celular: aguarda o protótipo mobile (sem mudança de celular).
+## Progresso da fidelidade — 21/12 (inbox)
+
+Branch `fidelidade/inbox`. As fotos são do workflow `fotos-visual`, tiradas com o banco completo da infra-fotos.
+
+| Tela (app ↔ protótipo) | Estado | Run conferido / o que falta |
+| `/app/inbox` ↔ `#/inbox` (lista, 1440) | IGUAL | run 50889658288. Fica de diferente só o rodapé F1 do cartão (responsável + chip do canal), que foi aprovado, no lugar de "Entrou por…". |
+| `/app/inbox/<id>` ↔ `#/inbox/c/v1` (cabeçalho, faixas, composer, 1440) | IGUAL | run 50889658288. As faixas, a sugestão com "Usar", os chips de respostas rápidas (com grupos) e a nota com a lixeira foram conferidos. |
+| Conversa: cartão de passagem, imagem e áudio no meio do fio | em andamento | As fotos com o fio rolado (`inbox-rolagem`, run disparado em 63f67eb9cc) ainda não foram conferidas. |
+| Painel do contato (topo até o Lead em destaque, 1440) | IGUAL | run 50889658288. |
+| Painel do contato (Demandas para baixo: Agenda, Ofertas, Atividade…) | em andamento | Falta conferir as fotos do painel rolado (`inbox-rolagem`). |
+| `/app/inbox/comentarios` ↔ `#/comentarios` (1440) | em andamento | Cabeçalho, "Atualizar" e filtros estão iguais (run 50882742463). Falta conferir o cartão de comentário: o banco das fotos não tem comentários. |
+| Estados: sem conversa, vazia, carregando | não começado | — |
+| Celular (390) | aguarda protótipo mobile | O que já mudou no celular nesta rodada fica. A troca md→lg foi desfeita e espera o protótipo. |
 
 ## Progresso da fidelidade — 21/12 (casca)
 
@@ -2460,3 +2517,24 @@ Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
 | Antes (protótipo) | Agora (app) | Por quê |
 | --- | --- | --- |
 | Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
+
+## Progresso da fidelidade — 22/12 (inbox)
+
+Branch `fidelidade/inbox`. As fotos vêm do workflow `fotos-visual`, com o banco completo da infra-fotos, a 1440, no claro e no escuro. Cada uma foi conferida lado a lado com a foto do protótipo (`app-cores.html?p=b-cinza-verde`).
+
+| Tela (app ↔ protótipo) | Estado | Run conferido / o que falta |
+|---|---|---|
+| `/app/inbox` ↔ `#/inbox` (lista) | IGUAL | run 50889658288 (21/12). O rodapé F1 do cartão é um desvio aprovado. |
+| `/app/inbox/<id>` ↔ `#/inbox/c/v1` (cabeçalho, faixas, composer) | IGUAL | run 50889658288. |
+| Fio rolado (passagem, imagem, áudio, notas) | IGUAL | run 51055895426, claro e escuro. O cartão de passagem segue a ordem do protótipo. A linha do motivo continua, porque o e2e `passagem-com-contexto` a exige. O selo fixo do dia ("HOJE") passa por cima do topo do cartão enquanto se rola, que é o comportamento do selo fixo. |
+| Painel do contato (topo até o Lead em destaque) | IGUAL | run 50889658288. |
+| Painel rolado (Demandas → Acervo) | IGUAL | run 51067278257, claro e escuro: o interruptor de Ofertas aparece (casca 164bc375a) e o Perguntar fica aceso. O checklist mostra o vazio porque o lead fotografado não tem plano aplicado. Antes: em andamento. run 51055895426: Demandas, Agenda, Memória, Atividade, Ofertas e Acervo batem nos dois temas. Este push corrige quatro pontos que o run mostrou: a fonte dos títulos "Campos do lead" e "Pedidos recentes", a contagem dos campos à direita, o "Adicionar anotação" aceso como no protótipo, e as seções novas "Tags do lead" e "Checklist do card". "Leads recentes" foi para dentro de compras. Falta a foto do próximo run. |
+| Lista vazia (Arquivadas, Pessoal) ↔ `empty()` do protótipo | em andamento | run 51055895426: arte, título, frase e botão iguais. O bloco estava centrado na altura; agora fica no alto, com a largura de texto do protótipo. Falta a foto do próximo run. |
+| `/app/inbox/comentarios` ↔ `#/comentarios` | IGUAL (cartão) | run 51067278257, claro e escuro. O selo "Novo" passou a ser azul (info), como no protótipo; a foto dessa mudança vem no próximo run. Antes: em andamento. Cabeçalho e filtros iguais. O seed das fotos ganhou conexões do Instagram e do Facebook, com 5 comentários, e o run 51060845086 já mostra os cartões. O cartão foi refeito como no protótipo: avatar, nome, "Ao vivo", a linha "Publicação · há X" e os botões com ícone. A conexão continua na mesma linha, e o id da publicação fica na dica do "Só desta publicação". Falta a foto do próximo run. |
+| Estado "carregando" ↔ `skeleton("inbox")` | conferido por medidas do código contra o skeleton("inbox"), sem foto do app (motivo registrado) | `app/app/inbox/loading.tsx` segue o esqueleto do protótipo: título, barra de 40px e 7 linhas (círculo de 40px e linhas de 60% e 77%), com o espaçamento do `.sk-page`. O `fotos-visual` não fotografa o estado de carregamento, então a comparação com foto do app ainda não foi feita. | Captura nova em `tests/fotos/passada-2.spec.ts` (`carregando:/app/inbox`, commit fidel(infra-fotos)). Run 51071113563: segurar o pedido de navegação não mostra o esqueleto. O roteador fica na tela anterior (a Agenda), com a barra de progresso no alto. Motivo provável: o layout `/app` é dinâmico, então a pré-carga para no segmento `/` e não traz o `loading.tsx` da inbox. A foto da falha está no artefato (`carregando-falhou_app_inbox-*`). A captura continua no spec, mas a linha saiu de `rotas-inbox.txt` para a run não ficar com uma falha permanente. Decisão: não deixar o app lento de propósito.
+| Celular (390) | aguarda protótipo mobile | — |
+
+Pendências com outras frentes:
+
+- Título do diálogo "Novo lead" (`NewLeadDialog`): com a funil-contatos.
+- Interruptor desligado: a casca resolveu na e099d7943, mesclada aqui.

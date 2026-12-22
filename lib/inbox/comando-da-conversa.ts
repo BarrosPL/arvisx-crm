@@ -608,3 +608,34 @@ export function rotuloDaEspera(
     ...(locale ? { locale } : {}),
   })}`;
 }
+
+/**
+ * A ESPERA NA LINHA DA LISTA, no formato curto do protótipo (`.conv__wait`):
+ * "aguardando 18 min", "aguardando 2 h", "aguardando 3 d". A régua é a mesma
+ * de `rotuloDaEspera` (o `desde` vem de `esperaDaConversa`); muda só a escrita,
+ * que precisa caber na linha de meta do cartão sem quebrar em três linhas.
+ */
+export function rotuloCurtoDaEspera(
+  desde: string | null,
+  agora: Date,
+  t: (texto: string) => string = (texto) => texto,
+): string {
+  if (!desde) return t("aguardando");
+  return `${t("aguardando")} ${duracaoCurtaDaEspera(desde, agora, t)}`;
+}
+
+/** "18 min", "2 h", "3 d" (ou "agora") — a duração curta do protótipo. */
+export function duracaoCurtaDaEspera(
+  desde: string,
+  agora: Date,
+  t: (texto: string) => string = (texto) => texto,
+): string {
+  const minutos = Math.max(0, Math.floor((agora.getTime() - new Date(desde).getTime()) / 60000));
+  return minutos < 1
+    ? t("agora")
+    : minutos < 60
+      ? `${minutos} min`
+      : minutos < 60 * 24
+        ? `${Math.floor(minutos / 60)} h`
+        : `${Math.floor(minutos / (60 * 24))} d`;
+}

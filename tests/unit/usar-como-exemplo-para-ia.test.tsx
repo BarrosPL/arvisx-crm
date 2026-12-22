@@ -24,8 +24,7 @@
  * de verdade: mockar a linha deixaria de fora justamente o fio que estava
  * faltando.
  */
-import { render, screen, waitFor } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
+import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -59,6 +58,7 @@ vi.mock("@/hooks/ai/useAutomaticoAtivo", () => ({
 
 const { ConversationList } = await import("@/components/inbox/ConversationList");
 const { ConversationListItem } = await import("@/components/inbox/ConversationListItem");
+const { useMarcarComoExemplo } = await import("@/hooks/inbox/useMarcarComoExemplo");
 
 const ROTA = `/api/v1/conversations/${conversaDeExemplo.conversation.id}/usable-for-rag`;
 
@@ -116,30 +116,40 @@ beforeEach(() => {
   vi.clearAllMocks();
 });
 
+/**
+ * Na rodada de fidelidade (21/12/2026) o controle saiu da linha da lista e virou
+ * item do "…" do cabeçalho da conversa, como no protótipo. O item chama o MESMO
+ * `useMarcarComoExemplo`; é ele que tem de chegar na rota.
+ */
+function montarHook() {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  });
+  return renderHook(() => useMarcarComoExemplo(), {
+    wrapper: ({ children }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>,
+  });
+}
+
 describe("o clique chega na rota usable-for-rag (#3006)", () => {
   it("marcar envia POST .../usable-for-rag com enabled true", async () => {
-    const user = userEvent.setup();
-    montarLista(comExemplo(false));
-
-    await user.click(screen.getByRole("button", { name: ROTULO_MARCAR }));
+    const { result } = montarHook();
+    act(() => result.current.alternar(conversaDeExemplo.conversation.id, true));
 
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
     expect(apiClient.post).toHaveBeenCalledWith(ROTA, { enabled: true });
   });
 
   it("desmarcar envia POST .../usable-for-rag com enabled false", async () => {
-    const user = userEvent.setup();
-    montarLista(comExemplo(true));
-
-    await user.click(screen.getByRole("button", { name: ROTULO_DESMARCAR }));
+    const { result } = montarHook();
+    act(() => result.current.alternar(conversaDeExemplo.conversation.id, false));
 
     await waitFor(() => expect(apiClient.post).toHaveBeenCalledTimes(1));
     expect(apiClient.post).toHaveBeenCalledWith(ROTA, { enabled: false });
   });
 
-  it("CONTROLE: sem clique, nenhuma chamada sai — o botão não dispara sozinho", async () => {
+  it("CONTROLE: a lista não monta mais o botão (ele mora no … do cabeçalho) e nada sai sozinho", async () => {
     montarLista(comExemplo(false));
-    expect(screen.getByRole("button", { name: ROTULO_MARCAR })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: ROTULO_MARCAR })).toBeNull();
     expect(apiClient.post).not.toHaveBeenCalled();
   });
 });

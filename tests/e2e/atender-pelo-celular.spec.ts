@@ -307,14 +307,14 @@ test.describe("atender pelo celular", () => {
 
     await page.getByRole("button", { name: "Ficha", exact: true }).tap();
     const ficha = page.getByRole("dialog");
-    await expect(ficha.getByRole("button", { name: "Novo negócio", exact: true })).toBeVisible({ timeout: 20_000 });
+    await expect(ficha.getByRole("button", { name: "Novo lead", exact: true })).toBeVisible({ timeout: 20_000 });
     // O "+" das tags do contato (topo do painel, protótipo): aberto, vira "Fechar".
     await ficha.getByRole("button", { name: "Adicionar tag ao contato", exact: true }).tap();
     await expect(ficha.getByPlaceholder("Nova tag…").first()).toBeVisible();
 
     const alvos = [
       { nome: "Fechar tags do contato", local: ficha.getByRole("button", { name: "Fechar tags do contato", exact: true }), largura: true },
-      { nome: "Novo negócio", local: ficha.getByRole("button", { name: "Novo negócio", exact: true }), largura: false },
+      { nome: "Novo lead", local: ficha.getByRole("button", { name: "Novo lead", exact: true }), largura: false },
       { nome: "Ver contato", local: ficha.getByRole("link", { name: "Ver contato" }), largura: false },
       { nome: "Adicionar tag", local: ficha.getByRole("button", { name: "Adicionar tag", exact: true }), largura: true },
       { nome: "Nova tag…", local: ficha.getByPlaceholder("Nova tag…"), largura: false },

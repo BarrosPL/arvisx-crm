@@ -38,7 +38,8 @@ import { ChatThread } from "./ChatThread";
 import { Composer, type ComposerHandle, type RascunhoDoComposer } from "./Composer";
 import { ConversationHeader } from "./ConversationHeader";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
-import { ConfigurarConversas, NovaConversaNoCabecalho } from "./CabecalhoDaLista";
+import { NovaConversaNoCabecalho } from "./CabecalhoDaLista";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { AtalhoDosComentarios } from "./AtalhoDosComentarios";
 import { RetentionNotice } from "./RetentionNotice";
 import { CRMSidePanel } from "./CRMSidePanel";
@@ -1260,7 +1261,9 @@ function InboxNoEscopo({
               {t("Conversas")}
             </h1>
             <div className="flex shrink-0 items-center gap-1 max-md:ml-auto">
-              <ConfigurarConversas />
+              {/* O "Configurar" da área (protótipo `cfgButton`, só o ícone na
+                  lista): o MESMO botão da casca em todas as áreas. */}
+              <BotaoConfigurarDaArea area="inbox" compacto />
               <AtalhoDosComentarios />
               {podeAgirEmLote && (
                 <Button
@@ -1354,6 +1357,20 @@ function InboxNoEscopo({
             onVisibleChange={handleVisibleChange}
             podeAgirNaLinha={podeAgir}
             onLimparFiltros={limparFiltrosAuxiliares}
+            aba={tab}
+            onVerTodas={
+              // A régua da aba Todas de `visibleInboxTabs` (InboxFilters): o
+              // atendente sem escopo amplo não tem a aba, então o vazio não
+              // oferece o botão.
+              activeOrg &&
+              !(
+                activeOrg.role === "agent" &&
+                activeOrg.visibility_mode !== "all" &&
+                activeOrg.visibility_mode !== "own_and_sector"
+              )
+                ? () => setFilterValue({ ...filterValue, tab: "all" })
+                : undefined
+            }
             selecionados={selecao.selecionados}
             onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
             // Toque longo no cartão (#5589): entra no modo seleção já marcando
@@ -1495,6 +1512,8 @@ function InboxNoEscopo({
               botaoBuscaRef={botaoBuscaRef}
               onAbrirFicha={abrirFicha}
               fichaAberta={fichaAberta}
+              onMarcarNaoLida={podeAgirEmLote ? (id) => marcarLeitura(id, true) : undefined}
+              onAtalhos={() => setHelpOpen(true)}
             />
             {buscaAberta && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">

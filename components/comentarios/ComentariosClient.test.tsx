@@ -95,7 +95,10 @@ it("lista o comentário com a conexão, o autor, o texto inteiro, a publicação
   expect(within(cartao).getByText("@cliente.exemplo")).toBeInTheDocument();
   expect(within(cartao).getByTestId("texto-do-comentario")).toHaveTextContent("Quanto custa?");
   expect(within(cartao).getByText(/instagram · @loja/)).toBeInTheDocument();
-  expect(within(cartao).getByText(/REELS · 1790/)).toBeInTheDocument();
+  // Rodada de fidelidade: o tipo da publicação vai na linha do cabeçalho, como no
+  // protótipo; o id dela fica na dica do "Só desta publicação".
+  expect(within(cartao).getByText(/Publicação: REELS/)).toBeInTheDocument();
+  expect(within(cartao).getByRole("button", { name: "Só desta publicação" })).toHaveAttribute("title", expect.stringMatching(/1790/));
   expect(within(cartao).getByTestId("estado-do-comentario")).toHaveTextContent("Novo");
   expect(h.get).toHaveBeenCalledWith("/api/v1/social-comments?limite=30");
 });

@@ -42,14 +42,19 @@ import {
   ArrowsClockwise,
   ArrowBendUpRight,
   CheckCircle,
-  Hourglass,
+  HandPalm,
   Sparkle,
+  Phone,
+  Kanban,
+  EnvelopeSimple,
+  Keyboard,
 } from "@/lib/ui/icons";
+import { useVoiceCall } from "@/components/voice/VoiceCallContext";
+import { useVoiceSessionStatus } from "@/hooks/voice/useVoiceSessionStatus";
+import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { formatDistanceStrict } from "date-fns";
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { NovaTarefaDaConversa } from "@/components/inbox/NovaTarefaDaConversa";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
@@ -71,7 +76,12 @@ import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
 import { BolinhaDoResponsavel } from "@/components/inbox/BolinhaDoResponsavel";
 import { EtiquetasNoCabecalho } from "@/components/inbox/EtiquetasNoCabecalho";
 import { FaixaDaCarteira } from "@/components/inbox/FaixaDaCarteira";
-import { comandoDaConversa, esperaDaConversa, ROTULO_DO_MOTIVO } from "@/lib/inbox/comando-da-conversa";
+import {
+  comandoDaConversa,
+  duracaoCurtaDaEspera,
+  esperaDaConversa,
+  ROTULO_DO_MOTIVO,
+} from "@/lib/inbox/comando-da-conversa";
 import { ReassignDialog } from "@/components/inbox/ReassignDialog";
 import { SnoozeButton } from "@/components/inbox/SnoozeButton";
 import { DialogoDeConvite, ParticipantesDaConversa } from "@/components/inbox/ParticipantesDaConversa";
@@ -109,6 +119,10 @@ interface Props {
   onAbrirFicha?: (porta: HTMLElement) => void;
   /** Se a gaveta está aberta — vira o `aria-expanded` da porta. */
   fichaAberta?: boolean;
+  /** "Marcar como não lida" do ⋯ (protótipo `convMenu`): o mesmo gesto do menu da linha. */
+  onMarcarNaoLida?: (id: string) => void;
+  /** "Atalhos de teclado" do ⋯: abre a mesma ajuda do atalho "?". */
+  onAtalhos?: () => void;
 }
 
 /**
@@ -172,6 +186,92 @@ function IconeComDica({ dica, className, children }: { dica: string; className?:
   );
 }
 
+/**
+ * LIGAR (o telefone do `.chat__head` do protótipo). Com voz pareada na
+ * organização, a chamada sai pelo navegador (`startCall`, o mesmo gesto do
+ * "Chamar" do ⋯); sem voz, o `tel:` do telefone da ficha, que o computador
+ * entrega ao discador do sistema. Sem telefone na ficha, o ícone fica à vista e
+ * desligado, com a dica dizendo por quê.
+ */
+function IconeLigar({ contactId, telefone }: { contactId: string; telefone: string | null }) {
+  const t = useT();
+  const { data: voz } = useVoiceSessionStatus();
+  const vozPronta = Boolean(voz?.configured && voz.paired && telefone);
+  const dica = telefone ? t("Ligar para o contato") : t("Este contato não tem telefone salvo.");
+  return (
+    <IconeComDica dica={dica} className="max-md:hidden">
+      {vozPronta ? (
+        <BotaoLigarPeloNavegador contactId={contactId} />
+      ) : telefone ? (
+        <Button asChild size="icon" variant="ghost" data-testid="acao-ligar">
+          <a
+            href={`tel:+${telefone.replace(/\D/g, "")}`}
+            aria-label={t("Ligar para o contato")}
+            title={t("Liga para o telefone deste contato pelo aparelho.")}
+          >
+            <Phone size={20} aria-hidden />
+          </a>
+        </Button>
+      ) : (
+        <Button
+          size="icon"
+          variant="ghost"
+          aria-label={t("Ligar para o contato")}
+          title={t("Este contato não tem telefone salvo.")}
+          data-testid="acao-ligar"
+          aria-disabled
+          className="opacity-50"
+        >
+          <Phone size={20} aria-hidden />
+        </Button>
+      )}
+    </IconeComDica>
+  );
+}
+
+/** Só existe com voz pareada: é aí que o `VoiceCallProvider` responde por ela. */
+function BotaoLigarPeloNavegador({ contactId, ...resto }: { contactId: string }) {
+  const t = useT();
+  const { call, startCall } = useVoiceCall();
+  const emLigacao = !!call && call.status !== "ended";
+  return (
+    <Button
+      {...resto}
+      size="icon"
+      variant="ghost"
+      aria-label={t("Ligar para o contato")}
+      data-testid="acao-ligar"
+      disabled={emLigacao}
+      title={t("Liga para o telefone deste contato pelo navegador.")}
+      onClick={() => void startCall(contactId)}
+    >
+      <Phone size={20} aria-hidden />
+    </Button>
+  );
+}
+
+/**
+ * ABRIR LEAD (o funil do `.chat__head`): link para `/app/contacts/[id]/lead-aberto`,
+ * que resolve no clique o negócio aberto do contato e leva ao quadro dele (sem
+ * negócio aberto, à ficha). O cabeçalho não lê o negócio a cada conversa.
+ */
+function IconeAbrirLead({ contactId }: { contactId: string }) {
+  const t = useT();
+  return (
+    <IconeComDica dica={t("Abrir lead")} className="max-md:hidden">
+      <Button asChild size="icon" variant="ghost" data-testid="acao-abrir-lead">
+        <Link
+          href={`/app/contacts/${contactId}/lead-aberto`}
+          aria-label={t("Abrir lead")}
+          title={t("Abre o negócio aberto deste contato no funil.")}
+        >
+          <Kanban size={20} aria-hidden />
+        </Link>
+      </Button>
+    </IconeComDica>
+  );
+}
+
 export function ConversationHeader({
   conversation,
   onAbrirConversa,
@@ -180,8 +280,12 @@ export function ConversationHeader({
   botaoBuscaRef,
   onAbrirFicha,
   fichaAberta,
+  onMarcarNaoLida,
+  onAtalhos,
 }: Props) {
   const t = useT();
+  const { alternar: alternarExemplo } = useMarcarComoExemplo();
+  const exemploMarcado = Boolean(conversation.usable_for_rag);
   const { user, activeOrg } = useAuth();
   const claim = useClaimConversation();
   const release = useReleaseConversation();
@@ -319,6 +423,11 @@ export function ConversationHeader({
   // leitura-só, porque a ordem dos hooks não pode mudar entre renderizações.
   const enderecoDaResposta = useEnderecoDaResposta(conversation.id, conversation.last_inbound_at ?? null);
   const endereco = enderecoDaResposta.data?.data ?? null;
+  // A rota já escolhe entre o número da última recebida e o principal; sem a
+  // resposta dela (carregando ou erro), o principal da ficha.
+  const numeroDaResposta = conversation.is_group
+    ? null
+    : (endereco?.phone_number ?? conversation.contacts?.phone_number ?? null);
 
   /**
    * QUEM MANDA, uma pergunta com uma resposta.
@@ -435,12 +544,12 @@ export function ConversationHeader({
    *                         conversa também espera uma pessoa).
    *   humano/encerrada    → sem faixa: quem atende está no selo da identidade.
    */
-  const localeDaData = useLocaleDeData();
   const iaConduz = !encerrada && comando.quem === "automatico";
   const esperandoEquipe = !encerrada && (comando.quem === "aguardando" || comando.quem === "ninguem");
   const desdeEspera = esperaDaConversa(conversation);
   const haQuantoEspera = desdeEspera
-    ? formatDistanceStrict(new Date(desdeEspera), new Date(), { locale: localeDaData })
+    ? // O formato curto do protótipo ("há 18 min"), o mesmo da lista.
+      duracaoCurtaDaEspera(desdeEspera, new Date(), t)
     : null;
   /** A guia de "Assumir": desde a 0173 assumir também para o automático. */
   const guiaAssumir = t("Você passa a responder esta conversa e o atendimento automático para aqui.");
@@ -586,23 +695,14 @@ export function ConversationHeader({
             linhaRef={linhaDoNomeRef}
             nomeRef={nomeRef}
           />
-          {rotuloCanal && (
-            <RotuloDoCanal
-              canalId={conversation.channel_session_id}
-              nome={rotuloCanal}
-              title={`${t("Entrou por")} ${rotuloCanal}`}
-              testid="canal-da-conversa"
-              className="h-5 min-w-0 max-w-[40%] shrink-[3] rounded-[5px] px-[7px] text-[11.5px] font-semibold"
-            />
-          )}
         </span>
         {/* Linha 2 (12px): QUEM ATENDE · telefone. O responsável na bolinha
             "F1"; o automático no mesmo tamanho, com o robô; ninguém = a pessoa
             com "+". O motivo do silêncio e o modo "IA com o dono" vêm no fim:
             o `badge-atendimento-humano` é contrato de `escalacao-ciclo.spec.ts`. */}
-        <span className="mt-1 flex h-5 min-w-0 items-center gap-2 text-xs whitespace-nowrap text-text-subtle">
+        <span className="mt-1 flex h-5 min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-subtle">
           <span
-            className="flex min-w-0 max-w-[12rem] shrink-0 items-center gap-[5px]"
+            className="flex min-w-0 max-w-[12rem] shrink items-center gap-[5px]"
             data-testid="comando-da-conversa"
             title={comando.quem === "automatico" ? `${t("Responsável")}: ${t("Automático")}` : undefined}
           >
@@ -625,19 +725,12 @@ export function ConversationHeader({
           {phone && (
             <>
               <span aria-hidden className="text-border-strong">·</span>
-              <span className="shrink-0 tabular-nums">{phone}</span>
+              {/* O telefone com o ícone do canal, como no `.chat__head` do protótipo. */}
+              <span aria-hidden className="inline-flex shrink-0">
+                <ChannelLogo channel={conversation.channel_sessions} size={13} />
+              </span>
+              <span className="min-w-0 truncate tabular-nums">{phone}</span>
             </>
-          )}
-          {motivo !== null && !esperandoEquipe && (
-            <Badge variant="outline" className="block h-4 min-w-0 shrink truncate px-1.5 text-[10px] leading-[14px] max-md:hidden"
-              title={t(ROTULO_DO_MOTIVO[motivo])} data-testid="badge-atendimento-humano">
-              {t(ROTULO_DO_MOTIVO[motivo])}
-            </Badge>
-          )}
-          {podeModoIaComDono && modoLigado && motivo === null && (
-            <Badge variant="outline" className="h-4 min-w-0 truncate px-1.5 text-[10px] max-md:hidden" data-testid="badge-ia-com-o-dono">
-              {t("IA com o dono")}
-            </Badge>
           )}
         </span>
       </span>
@@ -673,7 +766,7 @@ export function ConversationHeader({
           trunca com reticências e à direita só há ícones de largura fixa. A
           altura é a mesma em todos os estados — a ação principal de cada estado
           mora na faixa de estado logo abaixo, não aqui. */}
-      <div data-testid="cabecalho-da-conversa" className="flex h-16 items-center gap-2.5 overflow-hidden border-b border-border bg-surface pr-2 pl-1 md:pl-3 lg:pr-4 lg:pl-5">
+      <div data-testid="cabecalho-da-conversa" className="@container flex h-16 items-center gap-2.5 overflow-hidden border-b border-border bg-surface pr-2 pl-1 md:pl-3 lg:pr-4 lg:pl-5">
         {/* QUEM É: avatar, nome (a porta "Ver dados de …"), etiquetas e a
             sublinha com quem atende e o telefone. Ver `identidade`. */}
         {identidade}
@@ -689,6 +782,21 @@ export function ConversationHeader({
           >
             {t(STATUS_LABEL[status] ?? status)}
           </Badge>
+          {/* O CANAL ao lado do selo "Aberta" (cabeçalho F1, aprovado em 16/12):
+              o chip sólido do número por onde a conversa entrou (#2383, a cor
+              do canal #5469). */}
+          {rotuloCanal && (
+            <RotuloDoCanal
+              canalId={conversation.channel_session_id}
+              nome={rotuloCanal}
+              title={`${t("Entrou por")} ${rotuloCanal}`}
+              testid="canal-da-conversa"
+              // Coluna estreita (painel do contato aberto): o chip sai para o
+              // nome caber; o canal segue na faixa "A resposta sai por" e no
+              // cartão da lista.
+              className="mr-1 h-5 min-w-0 max-w-[180px] shrink rounded-[5px] px-[7px] text-[11.5px] font-semibold max-md:hidden @max-[34rem]:hidden"
+            />
+          )}
           {/* QUEM MAIS ESTÁ AQUI (#2542): só a presença, e só quando há alguém. */}
           <ParticipantesDaConversa
             conversationId={conversation.id}
@@ -696,9 +804,14 @@ export function ConversationHeader({
             atendenteId={user.id}
             modo="presenca"
           />
-          {/* Vídeo: sem JITSI_SERVER_URL o componente devolve `null` e o ícone
-              não existe — a tela não promete o que a instalação não tem. No
-              celular o ícone sai e o item mora no ⋯, como no protótipo. */}
+          {/* LIGAR (protótipo `.chat__head`): a chamada pelo navegador quando a
+              org pareou voz; senão o `tel:` do telefone da ficha. */}
+          {!conversation.is_group && c?.id && (
+            <IconeLigar contactId={c.id} telefone={c.phone_number ?? null} />
+          )}
+          {/* Vídeo: sem servidor de vídeo configurado o ícone fica à vista,
+              desligado, com a dica de que a instalação não tem sala de vídeo.
+              No celular o ícone sai e o item mora no ⋯, como no protótipo. */}
           <VideoCallButton
             conversationId={conversation.id}
             provider={conversation.channel_sessions?.provider ?? null}
@@ -717,6 +830,9 @@ export function ConversationHeader({
               </Button>
             </IconeComDica>
           )}
+          {/* ABRIR LEAD (o funil do protótipo): o negócio aberto deste contato
+              no quadro; sem negócio, a ficha do contato (aba de negócios). */}
+          {!conversation.is_group && c?.id && <IconeAbrirLead contactId={c.id} />}
           {/* ─── O MENU ⋯ (#3003 + protótipo `convMenu`) ─────────────────────
               A ordem é a do protótipo: ler/abrir (buscar, contato, tarefa,
               reserva), atender (assumir, pausar, liberar, devolver, IA com o
@@ -935,6 +1051,29 @@ export function ConversationHeader({
               {!conversation.is_group && c?.id && (
                 <DialButton contactId={c.id} hasPhone={!!c.phone_number} comoItemDeMenu />
               )}
+              {/* EXEMPLO PARA A IA (#3006): no protótipo é item deste menu; o
+                  controle da linha da lista saiu (rodada de fidelidade). */}
+              {podeCriarTarefa && (
+                <DropdownMenuItem
+                  data-testid="acao-exemplo-ia"
+                  aria-pressed={exemploMarcado}
+                  title={
+                    exemploMarcado
+                      ? t("O agente deixa de usar este atendimento como exemplo.")
+                      : t("O agente passa a usar este atendimento como exemplo de resposta.")
+                  }
+                  onSelect={() => alternarExemplo(conversation.id, !exemploMarcado)}
+                >
+                  <Sparkle size={16} weight={exemploMarcado ? "fill" : "regular"} aria-hidden className="mr-2" />
+                  {exemploMarcado ? t("Deixar de usar como exemplo") : t("Usar como exemplo para a IA")}
+                </DropdownMenuItem>
+              )}
+              {onMarcarNaoLida && (
+                <DropdownMenuItem data-testid="acao-marcar-nao-lida" onSelect={() => onMarcarNaoLida(conversation.id)}>
+                  <EnvelopeSimple size={16} aria-hidden className="mr-2" />
+                  {t("Marcar como não lida")}
+                </DropdownMenuItem>
+              )}
               {/* PESSOAL (spec 21, etapa 15): o `data-testid` é contrato do e2e
                   `contato-pessoal-sai-da-operacao.spec.ts`. */}
               {podeMarcarPessoal && c?.id && !ehPessoal && (
@@ -973,6 +1112,12 @@ export function ConversationHeader({
                     <DownloadSimple size={16} aria-hidden />
                     {t("Exportar conversa")}
                   </a>
+                </DropdownMenuItem>
+              )}
+              {onAtalhos && (
+                <DropdownMenuItem data-testid="acao-atalhos" onSelect={onAtalhos}>
+                  <Keyboard size={16} aria-hidden className="mr-2" />
+                  {t("Atalhos de teclado")}
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
@@ -1029,18 +1174,19 @@ export function ConversationHeader({
           o cabeçalho de 64px fica. Tudo `max-md:` — no computador encolher a
           janela não é teclado. */}
       <div data-testid="faixas-da-conversa" className="flex flex-col max-md:group-data-[teclado-aberto]/conversa:hidden">
-      {/* Contato com telefone extra: por qual número a resposta sai (`.chat__via`).
-          Sem extra, nada muda na tela. O `title` guarda o número inteiro para
-          quando a linha corta (#4242, item 3). */}
-      {endereco?.has_extras && c?.phone_number && endereco.follows_last_inbound && endereco.phone_number && (
+      {/* POR QUAL NÚMERO A RESPOSTA SAI (`.chat__via` do protótipo), SEMPRE à
+          vista quando há número: com telefone extra na ficha, o da última
+          mensagem recebida (Spec 31, B2); sem extra, o principal. O `title`
+          guarda o número inteiro para quando a linha corta (#4242, item 3). */}
+      {numeroDaResposta && (
         <p
           className="flex min-w-0 items-center gap-1.5 border-b border-border px-4 py-1.5 text-[13px] text-text-muted"
           data-testid="resposta-sai-por"
-          title={`${t("A resposta sai por:")} ${phoneForDisplay(endereco.phone_number)}`}
+          title={`${t("A resposta sai por:")} ${phoneForDisplay(numeroDaResposta)}`}
         >
           <ChannelLogo channel={conversation.channel_sessions} size={14} />
           <span className="min-w-0 truncate">
-            {t("A resposta sai por:")} <b className="font-semibold text-foreground tabular-nums">{phoneForDisplay(endereco.phone_number)}</b>
+            {t("A resposta sai por:")} <b className="font-semibold text-foreground tabular-nums">{phoneForDisplay(numeroDaResposta)}</b>
           </span>
         </p>
       )}
@@ -1106,7 +1252,7 @@ export function ConversationHeader({
           data-estado="esperando"
           className="flex flex-wrap items-center gap-3 border-b border-error-fg/25 bg-error-bg px-4 py-2.5 text-[13px]"
         >
-          <Hourglass size={20} aria-hidden className="shrink-0" />
+          {/* O `hand` do `.chat__state--espera` do protótipo. */}<HandPalm size={20} aria-hidden className="shrink-0" />
           <div className="min-w-[200px] flex-1">
             <strong className="block text-sm font-semibold">
               {haQuantoEspera
@@ -1123,6 +1269,28 @@ export function ConversationHeader({
               t("Ninguém da equipe assumiu esta conversa ainda.")
             )}
           </div>
+        </div>
+      )}
+      {/* COM ALGUÉM DA EQUIPE: o motivo do silêncio do automático e o modo "IA
+          com o dono" moram na faixa de estado (o cabeçalho F1 aprovado em 16/12
+          tem só quem atende e o telefone na sublinha). Os `data-testid` são os
+          de sempre (contrato de `escalacao-ciclo.spec.ts`). */}
+      {!encerrada && !iaConduz && !esperandoEquipe && (motivo !== null || (podeModoIaComDono && modoLigado)) && (
+        <div
+          role="status"
+          data-testid="faixa-de-estado"
+          data-estado="com-a-equipe"
+          className="flex min-w-0 flex-wrap items-center gap-2 border-b border-border bg-surface-elevated px-4 py-1.5 text-[13px] text-text-muted"
+        >
+          {motivo !== null ? (
+            <span className="min-w-0 truncate" data-testid="badge-atendimento-humano" title={t(ROTULO_DO_MOTIVO[motivo])}>
+              {t(ROTULO_DO_MOTIVO[motivo])}
+            </span>
+          ) : (
+            <span className="min-w-0 truncate" data-testid="badge-ia-com-o-dono">
+              {t("IA com o dono")}
+            </span>
+          )}
         </div>
       )}
       </div>

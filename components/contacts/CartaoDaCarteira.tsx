@@ -116,7 +116,8 @@ export function CartaoDaCarteira({ contactId, compacto = false }: Props) {
               data-testid="carteira-dono"
             >
               <span className={compacto ? "text-xs" : "text-sm"}>
-                {t("Dono da carteira:")}{" "}
+                {/* No painel da conversa a linha é a do protótipo: "Carteira: <nome>". */}
+                {compacto ? t("Carteira:") : t("Dono da carteira:")}{" "}
                 <strong>{nomeDoDono ?? t("Membro da equipe")}</strong>
               </span>
               {!conta && (
@@ -130,7 +131,9 @@ export function CartaoDaCarteira({ contactId, compacto = false }: Props) {
               className={compacto ? "text-xs text-muted-foreground" : "mt-3 text-sm text-muted-foreground"}
               data-testid="carteira-vazio"
             >
-              {t("Sem vendedor dono. O atendimento segue o fluxo de sempre.")}
+              {compacto
+                ? t("Carteira: sem dono")
+                : t("Sem vendedor dono. O atendimento segue o fluxo de sempre.")}
             </p>
           )}
 

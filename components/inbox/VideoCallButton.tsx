@@ -137,7 +137,34 @@ export function VideoCallButton({
     setAberto(vaiAbrir);
   };
 
-  if (!servidor) return null;
+  // Sem servidor de vídeo, o ÍCONE do cabeçalho continua no lugar do protótipo,
+  // desligado e dizendo por quê; botão de texto e item de menu não nascem.
+  if (!servidor) {
+    if (!comoIcone) return null;
+    const semSala = t("Videochamada não configurada nesta instalação.");
+    return (
+      <span className="inline-flex max-md:hidden">
+        <TooltipProvider delayDuration={200}>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <Button
+                size="icon"
+                variant="ghost"
+                aria-label={t("Videochamada")}
+                aria-disabled
+                title={semSala}
+                className="opacity-50"
+                data-testid="btn-videochamada-indisponivel"
+              >
+                <VideoCamera size={20} aria-hidden />
+              </Button>
+            </TooltipTrigger>
+            <TooltipContent side="bottom">{semSala}</TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      </span>
+    );
+  }
 
   return (
     <>
