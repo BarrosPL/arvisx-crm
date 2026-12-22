@@ -2513,6 +2513,8 @@ Frente própria para o miolo de `/app/prospecting`, a partir de `origin/fidelida
 - "3. Acompanhar": Filtrar e Ordenar à esquerda e a fileira de botões na mesma linha (quebra para a linha de baixo só quando não cabe).
 - Fotos das janelas: passo `::abrir=<seletor>` no spec das fotos (clica, fotografa, fecha com Esc), usado em `rotas-operacao-prospeccao.txt` para o menu ⋯, Baixar lista, Adicionar empresas, Editar ritmo, a gaveta da empresa, o menu do Filtrar, Editar instrução, Usar lista em outra campanha e Excluir desmarcadas.
 
+- Fotos: run 51153311422 (1440 e 390, claro e escuro), sem falhas; nove janelas fotografadas abertas. Comparadas lado a lado com `#/prospeccao` do protótipo em 1440: etapas 1, 2 e 3, o construtor e o cartão da campanha batem, com os desvios da tabela acima. Seletores no fundo do cartão (`bg-card`), como o protótipo.
+
 Decisões do dono (respondidas em 22/12):
 1. "Motivo do primeiro contato": construir como o protótipo, com efeito real. Feito: `motivo_do_contato` na `config` (sem migration), editável também com a campanha pausada (`edit_briefing`, "nenhum" tira o motivo), e lido pela instrução da primeira mensagem (`entradasDaAbordagem`) e pelo contexto das respostas (`prospectingConversationContext`).
 2. Filtro: manter a cara do protótipo sem perder a soma. Feito: menu com marcas, várias escolhas, contagem no botão.
