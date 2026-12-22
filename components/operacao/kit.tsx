@@ -13,6 +13,10 @@
  * das props) e trocá-lo mudaria o desenho.
  */
 import * as React from "react";
+import Link from "next/link";
+
+import { Button } from "@/components/ui/button";
+import { CaretLeft } from "@/lib/ui/icons";
 
 import { cn } from "@/lib/utils";
 import { ItemDaGrade as ItemDaGradeDaCasca } from "@/components/ui/item-da-grade";
@@ -86,3 +90,20 @@ export { BolinhaDaEtiqueta, BuscaDoKit, CartaoDoKit } from "@/components/ui/kit-
 export const LISTA_DE_ABAS_DO_PROTOTIPO = "h-auto max-w-full flex-wrap justify-start gap-1 lg:h-auto";
 export const ABA_DO_PROTOTIPO =
   "min-h-11 px-3 text-sm font-semibold text-text-subtle hover:text-foreground lg:min-h-11 data-[state=active]:after:inset-x-3";
+
+/**
+ * O "voltar" do `K.page({ back })` do protótipo: botão fantasma pequeno
+ * (`btn btn--ghost btn--sm`) com a seta de 20px e o nome da tela de origem.
+ */
+export function VoltarPara({ href, rotulo }: { href: string; rotulo: React.ReactNode }) {
+  return (
+    <div>
+      <Button asChild variant="ghost" size="sm" className="gap-1.5 [&_svg]:size-5">
+        <Link href={href}>
+          <CaretLeft aria-hidden />
+          {rotulo}
+        </Link>
+      </Button>
+    </div>
+  );
+}

@@ -1170,6 +1170,36 @@ async function main(): Promise<void> {
     }
   });
 
+  // Frente operação (22/12): a tabela de `/app/automacoes` (protótipo
+  // `#/webhooks/automacoes`) só aparece com regras; sem elas a foto mostra o vazio.
+  await passo("automações", async () => {
+    const regras: Array<[string, string, boolean, Array<{ type: string; config: Record<string, unknown> }>]> = [
+      ["Boas-vindas a quem chega pelo formulário", "lead.created", true, [
+        { type: "send_whatsapp_message", config: { text: "Olá! Recebemos seu contato." } },
+        { type: "add_tag", config: { tag: "formulario" } },
+      ]],
+      ["Negócio ganho vira tarefa de pós-venda", "lead.won", true, [
+        { type: "create_task", config: { title: "Ligar para o cliente" } },
+        { type: "add_tag", config: { tag: "cliente" } },
+        { type: "notify_team", config: { text: "Negócio ganho" } },
+      ]],
+      ["Mensagem não entregue avisa a equipe", "message.failed", false, [
+        { type: "notify_team", config: { text: "Mensagem não entregue" } },
+      ]],
+      ["Lead parado lembra o responsável", "lead.stage_stale", false, [
+        { type: "create_task", config: { title: "Retomar o contato" } },
+        { type: "notify_team", config: { text: "Lead parado" } },
+      ]],
+    ];
+    for (const [nome, gatilho, ativa, acoes] of regras) {
+      await q(
+        `insert into automation_rules (organization_id, name, trigger_event, actions, is_active, created_by_user_id)
+         values ($1, $2, $3, $4, $5, $6)`,
+        [org, nome, gatilho, JSON.stringify(acoes), ativa, dono],
+      );
+    }
+  });
+
   await passo("empresas e pessoas", async () => {
     const empresas: Array<[string, string, string, string]> = [
       ["Aroeira Serviços Integrados Ltda", "Aroeira Serviços", "São Paulo", "SP"],

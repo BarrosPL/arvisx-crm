@@ -18,7 +18,8 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
-import { Plus, Trash, PencilSimple, FlowArrow } from "@/lib/ui/icons";
+import { Plus, Trash, PencilSimple } from "@/lib/ui/icons";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { SeloDeAutoria } from "@/components/operacao/SeloDeAutoria";
 import {
   useAutomationRules,
@@ -105,7 +106,7 @@ export function RulesTab() {
                 (não botão) para não colidir com quem procura "Nova automação". */}
             <Button asChild variant="outline">
               <Link href={DESIGNER_NOVA}>
-                <FlowArrow /> {t("Montar no designer")}
+                <IconeDoMenu nome="route" /> {t("Montar no designer")}
               </Link>
             </Button>
           </div>
@@ -120,7 +121,7 @@ export function RulesTab() {
       <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
         <Button asChild variant="outline" className="w-full sm:w-auto">
           <Link href={DESIGNER_NOVA}>
-            <FlowArrow /> {t("Montar no designer")}
+            <IconeDoMenu nome="route" /> {t("Montar no designer")}
           </Link>
         </Button>
         <Button onClick={openCreate} className="w-full sm:w-auto">
@@ -174,7 +175,7 @@ export function RulesTab() {
               />
               <Button asChild variant="ghost" size="icon">
                 <Link href={`/app/webhooks/automacoes/${r.id}`} aria-label={t("Abrir no designer")} title={t("Abrir no designer")}>
-                  <FlowArrow />
+                  <IconeDoMenu nome="route" />
                 </Link>
               </Button>
               <Button

@@ -17,9 +17,7 @@
  * voltar ao rascunho — e isso só vale enquanto nada saiu. O RITMO é a exceção, e
  * ele se edita na própria tela de detalhe, com a campanha em pé.
  */
-import Link from "next/link";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
-import { CaretLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -314,15 +312,7 @@ export function EditarCampanha({ id }: { id: string }) {
 
   return (
     <div className="mx-auto max-w-[860px] space-y-6">
-      <div>
-        <Link
-          href={`/app/campaigns/${id}`}
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Voltar para a campanha")}
-        </Link>
-      </div>
+      <VoltarPara href={`/app/campaigns/${id}`} rotulo={t("Voltar para a campanha")} />
       <CabecalhoDaTela
         titulo={t("Editar campanha")}
         subtitulo={t("Enquanto é rascunho, tudo muda. Depois de preparada, só o ritmo.")}

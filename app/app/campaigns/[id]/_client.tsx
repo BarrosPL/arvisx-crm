@@ -38,7 +38,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CabecalhoDaTela, CartaoDoKit as CartaoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaTela, CartaoDoKit as CartaoDaTela, VoltarPara } from "@/components/operacao/kit";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -60,7 +60,7 @@ import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSes
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
-import { CaretLeft, DotsThree, PaperPlaneTilt, PencilSimple } from "@/lib/ui/icons";
+import { DotsThree, PaperPlaneTilt, PencilSimple } from "@/lib/ui/icons";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
 import { oQueSegura } from "@/lib/campanhas/o-que-segura";
@@ -152,15 +152,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
 
   return (
     <div className="space-y-6">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
-      </div>
+      <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
 
       <CabecalhoDaTela
         titulo={c.name}
@@ -312,7 +304,14 @@ export function DetalheDaCampanha({ id }: { id: string }) {
       <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5 lg:gap-4">
         <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} />
         <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? null} />
-        <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? null} />
+        {/* O filtro "Entregues" não tem chip no protótipo: mora no próprio contador. */}
+        <Numero
+          titulo={t("Entregues")}
+          valor={m?.contagem.entregues ?? null}
+          aoClicar={() => setFiltroDeStatus(filtroDeStatus === "delivered" ? "" : "delivered")}
+          ativo={filtroDeStatus === "delivered"}
+          rotuloDoClique={t("Mostrar só as entregues na lista")}
+        />
         <Numero
           titulo={t("Responderam")}
           valor={m?.contagem.responderam ?? null}
@@ -338,7 +337,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         // e a linha pequena de quem ainda falta.
         <section className="grid gap-2" aria-label={t("Progresso")}>
           <div className="flex items-baseline justify-between text-[13px]">
-            <h2>{t("Progresso do envio")}</h2>
+            <h2 className="font-sans text-[13px] font-normal">{t("Progresso do envio")}</h2>
             <b className="font-semibold tabular-nums">{progresso}%</b>
           </div>
           <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
@@ -397,7 +396,6 @@ export function DetalheDaCampanha({ id }: { id: string }) {
             ["", t("Todos")],
             ["pending", t("Ainda não enviadas")],
             ["sent", t("Enviadas")],
-            ["delivered", t("Entregues")],
             ["read", t("Lidas")],
             ["replied", t("Responderam")],
             ["skipped", t("Fora da lista")],
@@ -904,16 +902,45 @@ function numero(valor: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function Numero({ titulo, valor, nota }: { titulo: string; valor: number | null; nota?: string }) {
-  return (
-    <div className="grid content-start gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
+function Numero({
+  titulo,
+  valor,
+  nota,
+  aoClicar,
+  ativo,
+  rotuloDoClique,
+}: {
+  titulo: string;
+  valor: number | null;
+  nota?: string;
+  aoClicar?: () => void;
+  ativo?: boolean;
+  rotuloDoClique?: string;
+}) {
+  const conteudo = (
+    <>
       <p className="text-xs font-medium text-text-subtle">{titulo}</p>
       <p className="font-display text-2xl font-[650] leading-[1.05] tracking-tight tabular-nums lg:text-3xl">
         {valor ?? "—"}
       </p>
       {nota ? <em className="text-xs font-semibold not-italic text-success-fg">{nota}</em> : null}
-    </div>
+    </>
   );
+  const classe = "grid gap-1 rounded-md border bg-surface px-4 py-3.5 text-left";
+  if (aoClicar) {
+    return (
+      <button
+        type="button"
+        onClick={aoClicar}
+        aria-pressed={ativo}
+        title={rotuloDoClique}
+        className={`${classe} ${ativo ? "border-text" : "border-border hover:border-border-strong"}`}
+      >
+        {conteudo}
+      </button>
+    );
+  }
+  return <div className={`${classe} border-border`}>{conteudo}</div>;
 }
 
 /** A data que importa para o estado (a mesma régua da lista de campanhas). */

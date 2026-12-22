@@ -1,9 +1,7 @@
 "use client";
 
-import { CaretLeft } from "@/lib/ui/icons";
-import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
 import { useCallback, useEffect, useState } from "react";
-import Link from "next/link";
 import { Card } from "@/components/ui/card";
 import {
   Table,
@@ -39,15 +37,7 @@ export function ImportDetailClient({ id }: { id: string }) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div>
-        <Link
-          href="/app/imports"
-          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
-        >
-          <CaretLeft size={14} aria-hidden />
-          {t("Importações")}
-        </Link>
-      </div>
+      <VoltarPara href="/app/imports" rotulo={t("Importações")} />
       <CabecalhoDaTela
         titulo={batch.filename as string}
         subtitulo={

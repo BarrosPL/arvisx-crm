@@ -2467,6 +2467,7 @@ export const DICIONARIO: Traducoes = {
   "Consulte os responsáveis em Atendimento.": { es: "Consulta los responsables en Atención." },
   "Detalhes para suporte": { es: "Detalles para soporte" },
   "Copiar detalhes": { es: "Copiar detalles" },
+  "Mostrar só as entregues na lista": { es: "Mostrar solo las entregadas en la lista" },
   "sessão": { es: "sesión" },
   "estado": { es: "estado" },
   "último evento": { es: "último evento" },
@@ -9014,8 +9015,8 @@ export const DICIONARIO: Traducoes = {
   "Quando entrar um contato novo (webhook)": { es: "Cuando entre un contacto nuevo (webhook)" },
   "Quando um lead mudar de etapa": { es: "Cuando un lead cambie de etapa" },
   // #1528 — os quatro gatilhos de encerramento/reabertura/atribuição.
-  "Quando um negócio for ganho": { es: "Cuando un negocio se cierre como ganado" },
-  "Quando um negócio for perdido": { es: "Cuando un negocio se cierre como perdido" },
+  "Quando um lead for ganho": { es: "Cuando un negocio se cierre como ganado" },
+  "Quando um lead for perdido": { es: "Cuando un negocio se cierre como perdido" },
   "Quando um lead encerrado for reaberto": { es: "Cuando se reabra un lead cerrado" },
   "Quando o responsável do lead mudar": { es: "Cuando cambie el responsable del lead" },
   "Neste gatilho esta ação não roda: atribuir responsável ou mover o lead dispararia a automação de novo, sem fim. Abra a automação e tire a ação.": {

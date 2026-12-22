@@ -3660,8 +3660,8 @@
   "Tag adicionada": "Tag added",
   "Quando entrar um contato novo (webhook)": "When a new contact comes in (webhook)",
   "Quando um lead mudar de etapa": "When a lead changes stage",
-  "Quando um negócio for ganho": "When a deal is won",
-  "Quando um negócio for perdido": "When a deal is lost",
+  "Quando um lead for ganho": "When a deal is won",
+  "Quando um lead for perdido": "When a deal is lost",
   "Quando um lead encerrado for reaberto": "When a closed lead is reopened",
   "Quando o responsável do lead mudar": "When the lead owner changes",
   "Neste gatilho esta ação não roda: atribuir responsável ou mover o lead dispararia a automação de novo, sem fim. Abra a automação e tire a ação.": "With this trigger this action doesn't run: assigning an owner or moving the lead would fire the automation again, endlessly. Open the automation and remove the action.",
@@ -16316,5 +16316,6 @@
   "Abrir o Vix, seu assistente": "Open Vix, your assistant",
   "sessão": "session",
   "estado": "state",
-  "último evento": "last event"
+  "último evento": "last event",
+  "Mostrar só as entregues na lista": "Show only the delivered ones in the list"
 }
