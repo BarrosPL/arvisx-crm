@@ -34,7 +34,7 @@ export default async function AvisoDeAgendamentoPage() {
   return (
     // Protótipo `#/agenda/configurar/avisos`: o topo "Aviso de agendamento ·
     // Agenda › Configurar", voltar e as abas Tipos | Aviso.
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       <CabecalhoDoAviso titulo={traduzir("Aviso de agendamento", idioma)} />
       <AvisoDeAgendamento />
     </div>

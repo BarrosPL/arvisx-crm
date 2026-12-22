@@ -130,7 +130,7 @@ export default async function TiposDeAgendamentoPage() {
   const identidades = await rotulosDosResponsaveisDaAgenda((pessoas ?? []).map((p) => String(p.user_id)), t);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Protótipo `#/agenda/configurar/tipos`: topo de Configurar da Agenda
           (título, "Agenda › Configurar", voltar e as abas Tipos | Aviso). */}
       <CabecalhoDeConfigurar
