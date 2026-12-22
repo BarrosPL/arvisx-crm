@@ -1569,6 +1569,38 @@ async function main(): Promise<void> {
        where not exists (select 1 from contact_phones where organization_id = $1 and contact_id = $2)`,
       [org, c],
     );
+    // Dois campos do CONTATO no funil padrão (escopo `contato`): o cartão
+    // "Campos personalizados" do protótipo, editável na ficha.
+    if (funil) {
+      await q(
+        `update crm_pipelines set settings = jsonb_set(coalesce(settings, '{}'::jsonb), '{fields}',
+                coalesce(settings -> 'fields', '[]'::jsonb) || $3::jsonb)
+          where organization_id = $1 and id = $2`,
+        [
+          org,
+          funil,
+          JSON.stringify([
+            {
+              key: "canal_preferido",
+              label: "Canal preferido",
+              type: "select",
+              escopo: "contato",
+              options: [
+                { value: "whatsapp", label: "WhatsApp" },
+                { value: "telefone", label: "Telefone" },
+                { value: "email", label: "E-mail" },
+              ],
+            },
+            { key: "proxima_reposicao", label: "Próxima reposição", type: "date", escopo: "contato" },
+          ]),
+        ],
+      );
+      await q(
+        `update contacts set custom_fields = coalesce(custom_fields, '{}'::jsonb) || $3::jsonb
+          where organization_id = $1 and id = $2`,
+        [org, c, JSON.stringify({ canal_preferido: "whatsapp", proxima_reposicao: "2027-01-20" })],
+      );
+    }
     if (funil && etapas[4]) {
       await q(
         `insert into crm_leads (organization_id, pipeline_id, stage_id, contact_id, title, status, value_cents, currency, owner_user_id,
