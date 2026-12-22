@@ -13,3 +13,4 @@
 /app/agenda/lista-de-espera
 /app/settings/tenant/agenda
 /app/agenda/historico
+/app/agenda ::clicar=[data-testid=novo-agendamento]:visible ::rolar=[data-testid=modal-de-marcacao]
