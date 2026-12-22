@@ -194,10 +194,11 @@ export function AgentEditor({ agentId, initialData, readOnly = false }: Props) {
           {agent.name}
         </h1>
         <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
-          {agent.is_default ? `${t("Agent default")} · ` : ""}
           {voz
-            ? t("liga e atende por telefone")
-            : `${t("Criado em")} ${new Date(agent.created_at).toLocaleDateString(tagDoIdioma)}`}
+            ? agent.is_default
+              ? `${t("Agent default")} · ${t("liga e atende por telefone")}`
+              : t("Liga e atende por telefone")
+            : `${agent.is_default ? `${t("Agent default")} · ` : ""}${t("Criado em")} ${new Date(agent.created_at).toLocaleDateString(tagDoIdioma)}`}
         </p>
       </div>
 

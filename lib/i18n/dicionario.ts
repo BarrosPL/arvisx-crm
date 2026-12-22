@@ -3815,6 +3815,7 @@ export const DICIONARIO: Traducoes = {
   "(padrão da organização)": { es: "(predeterminado de la organización)" },
   "Empresa de IA": { es: "Empresa de IA" },
   "liga e atende por telefone": { es: "llama y atiende por teléfono" },
+  "Liga e atende por telefone": { es: "Llama y atiende por teléfono" },
   "Até 20.000 caracteres": { es: "Hasta 20.000 caracteres" },
   "sem publicar": { es: "sin publicar" },
   "Sem versão": { es: "Sin versión" },

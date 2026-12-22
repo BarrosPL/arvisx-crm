@@ -156,7 +156,7 @@ export function HubDaIa({
       subtitle={traduzir("Monte, ensine e acompanhe seus agentes. Os cartões seguem seu papel e os módulos ligados.", locale)}
       secoes={secoes.map(({ secao, cartoes }) => ({
         section: secao,
-        items: cartoes.map((c) => ({ ...c.destino, label: c.nome, description: c.descricao })),
+        items: cartoes.map((c) => ({ ...c.destino, icon: c.icon, label: c.nome, description: c.descricao })),
       }))}
     />
   );
