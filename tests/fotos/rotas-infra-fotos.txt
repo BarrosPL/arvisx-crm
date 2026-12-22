@@ -27,3 +27,8 @@ vix
 /app/agenda/lista-de-espera
 /admin/dashboard
 /admin/modulos
+inbox-rolagem
+/app/pipelines/:id ::rolar=main
+/app/faturamento
+/app/comandas
+suspensa
