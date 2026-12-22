@@ -22,6 +22,8 @@
  *   /app/pipelines/:id?lead     → o lead aberto por cima do funil e a página do lead
  *   vix                         → o Vix aberto (HUD) e o modo guia
  *   inbox-etiquetas             → popovers "+N" e "+" do cabeçalho da conversa
+ *   suspensa (ou /account-suspended) → a tela de conta suspensa, entrando com o
+ *                                 usuário da 2ª organização (suspensa) do seed
  *   inbox-rolagem               → na conversa aberta: o fio e o painel do contato
  *                                 em topo/meio/fim (no 390, abre a Ficha antes)
  * Sufixos (em qualquer linha de rota, na ordem, quantos quiser):
@@ -32,7 +34,7 @@
  *                       que rola. Arquivo: `<rota>~rolar<N>-topo|meio|fim-…png`.
  *   ::clicar=<seletor>  clica antes do próximo `::rolar` (se não estiver visível
  *                       nesta largura, só segue). Ex.:
- *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=ficha-no-celular]:visible ::rolar=aside:visible
+ *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=ficha-no-celular]:visible ::rolar=aside.overflow-y-auto:visible
  *   /app/pipelines/:id ::rolar=main
  * Sempre 1440 e 390, claro e escuro.
  */
@@ -43,6 +45,8 @@ import { createClient } from "@supabase/supabase-js";
 
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoDono } from "../e2e/helpers/login-admin";
+import type { Browser } from "@playwright/test";
+
 import { test, type Page } from "../e2e/helpers/test";
 
 const SAIDA = "fotos-passada-2";
@@ -163,7 +167,7 @@ type Passo = { tipo: "rolar" | "clicar"; seletor: string };
 const PASSOS_DA_ROLAGEM_DO_INBOX: Passo[] = [
   { tipo: "rolar", seletor: '[aria-label="Mensagens da conversa"]:visible' },
   { tipo: "clicar", seletor: "[data-testid=ficha-no-celular]:visible" },
-  { tipo: "rolar", seletor: "aside:visible" },
+  { tipo: "rolar", seletor: "aside.overflow-y-auto:visible" },
 ];
 
 /** As linhas do filtro (sem os sufixos `::`), ou `null` (sem filtro: tudo), e os passos de cada uma. */
@@ -202,7 +206,9 @@ const quer = (linha: string): boolean => FILTRO === null || FILTRO.includes(linh
 /** Rotas fixas a fotografar: as do filtro que não são detalhe nem atalho. */
 function rotasFixas(): string[] {
   if (FILTRO === null) return ROTAS_FIXAS;
-  return FILTRO.filter((l) => l.startsWith("/") && !l.includes(":id"));
+  return FILTRO.filter(
+    (l) => l.startsWith("/") && !l.includes(":id") && l !== "/account-suspended",
+  );
 }
 
 /** O que fotografar de um detalhe: base, extras e (funil) o lead. */
@@ -548,6 +554,42 @@ async function fotografarEtiquetas(page: Page, conversa: string, largura: number
   }
 }
 
+/** A conta suspensa: outra sessão, com o usuário da organização suspensa do seed. */
+async function fotografarContaSuspensa(browser: Browser, largura: number): Promise<void> {
+  const creds = lerCreds() as unknown as {
+    password?: string;
+    fotos_suspensa?: { email: string };
+  };
+  if (!creds.fotos_suspensa || !creds.password) {
+    falhas.push({
+      rota: "/account-suspended",
+      largura,
+      erro: "sem fotos_suspensa no .e2e-creds.json",
+    });
+    return;
+  }
+  const contexto = await browser.newContext({
+    viewport: { width: largura, height: largura === 390 ? 844 : 900 },
+    locale: "pt-BR",
+    reducedMotion: "reduce",
+  });
+  try {
+    const page = await contexto.newPage();
+    await page.goto("/login");
+    await page.locator("#email").fill(creds.fotos_suspensa.email);
+    await page.locator("#password").fill(creds.password);
+    await page.getByRole("button", { name: "Entrar", exact: true }).click();
+    await page.waitForURL((u) => !u.pathname.startsWith("/login"), { timeout: 30_000 });
+    await page.goto("/account-suspended", { timeout: 45_000 });
+    await assentar(page);
+    await fotografarAqui(page, "/account-suspended", largura);
+  } catch (erro) {
+    falhas.push({ rota: "/account-suspended", largura, erro: String(erro).slice(0, 300) });
+  } finally {
+    await contexto.close();
+  }
+}
+
 test.describe.serial("fotos da 2ª passada", () => {
   let orgId: string | null = null;
 
@@ -673,6 +715,10 @@ test.describe.serial("fotos da 2ª passada", () => {
       }
 
       await contexto.close();
+
+      if (quer("suspensa") || quer("/account-suspended")) {
+        await fotografarContaSuspensa(browser, largura);
+      }
     });
   }
 });
