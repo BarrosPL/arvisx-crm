@@ -2429,4 +2429,8 @@ Fotos do app: run 51047567108 (`fotos-visual`), comparadas com o protótipo na p
 
 Observado nas fotos e fora da casca: `/app/campaigns`, `/app/team` e `/app/ai/proposals` somam 24px de respiro próprio por cima do da casca (título em x=300 em vez de 276): é a página que ainda tem `p-6`.
 
-Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WCAG 1.4.11) em vez do `line-strong` do protótipo.
+Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
+
+| Antes (protótipo) | Agora (app) | Por quê |
+| --- | --- | --- |
+| Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
