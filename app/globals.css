@@ -2568,3 +2568,27 @@ html {
 .orbe::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-ouro) 55%, transparent); border-top-color: transparent; transform: rotate(40deg); animation: orbe-anel 8s linear infinite reverse; }
 @keyframes orbe-anel { to { transform: rotate(340deg); } }
 @media (prefers-reduced-motion: reduce) { .orbe::before, .orbe::after { animation: none; } }
+
+/* =====================================================================
+   Rodada de fidelidade (casca): o `<select>` nativo com a seta do
+   protótipo (`.select` do ds.css: sem a seta do navegador, chevron de 16px
+   a 12px da borda, 36px de respiro à direita). Fora de `@layer` de
+   propósito: o respiro precisa vencer o `px-*` de quem monta o campo, senão
+   o texto passa por baixo da seta. Lista (`multiple`/`size`) fica nativa.
+   ===================================================================== */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235E636B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+[data-theme="dark"] select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238E939B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+select:not([multiple]):not([size]):disabled {
+  cursor: not-allowed;
+}
