@@ -19,6 +19,7 @@ import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { Aviso } from "@/components/ui/aviso";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -32,7 +33,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { TokenCounter } from "@/lib/ui/TokenCounter";
-import { Info } from "@/lib/ui/icons";
+import { CaretLeft, Info } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import Link from "next/link";
 
@@ -1156,16 +1157,28 @@ export function AgentForm(props: Props) {
 
   const disabled = readOnly || saving || publishing;
 
-  // Status badge
+  // Linha de estado do protótipo (`#/agentes/<id>`): "● Publicado", "editando a vN"
+  // em texto apagado e, havendo rascunho, "Rascunho vN sem publicar" em amarelo.
+  const pontoDoEstado = <span aria-hidden className="size-1.5 rounded-full bg-current" />;
   const statusBadge = (() => {
     if (!isEdit) return <Badge variant="secondary">{t("Novo")}</Badge>;
     const pubN = props.published?.version_number;
     const draftN = props.draft?.version_number;
     if (pubN && draftN) {
       return (
-        <Badge variant="secondary">
-          {t("Publicado")} v{pubN} + {t("Rascunho")} v{draftN}
-        </Badge>
+        <>
+          <Badge variant="success">
+            {pontoDoEstado}
+            {t("Publicado")}
+          </Badge>
+          <span className="text-sm text-text-muted">
+            {t("editando a v")}
+            {draftN}
+          </span>
+          <Badge variant="warning">
+            {t("Rascunho")} v{draftN} {t("sem publicar")}
+          </Badge>
+        </>
       );
     }
     if (pubN) {
@@ -1174,22 +1187,30 @@ export function AgentForm(props: Props) {
       // que acha ter perdido. Ele continua no Histórico.
       const obsoleta = props.draftObsoleto?.version_number;
       return (
-        <Badge
-          variant="default"
-          title={
-            obsoleta
-              ? `${t("O rascunho v")}${obsoleta}${t(" é anterior a esta versão e foi superado por ela — ele continua no Histórico.")}`
-              : undefined
-          }
-        >
-          {t("Publicado")} v{pubN}
-          {obsoleta ? ` ${t("(rascunho v")}${obsoleta}${t(" superado)")}` : ""}
-        </Badge>
+        <>
+          <Badge
+            variant="success"
+            title={
+              obsoleta
+                ? `${t("O rascunho v")}${obsoleta}${t(" é anterior a esta versão e foi superado por ela — ele continua no Histórico.")}`
+                : undefined
+            }
+          >
+            {pontoDoEstado}
+            {t("Publicado")}
+          </Badge>
+          <span className="text-sm text-text-muted">
+            {t("editando a v")}
+            {pubN}
+            {obsoleta ? ` ${t("(rascunho v")}${obsoleta}${t(" superado)")}` : ""}
+          </span>
+        </>
       );
     }
     if (draftN)
       return (
-        <Badge variant="outline">
+        <Badge variant="info">
+          {pontoDoEstado}
           {t("Rascunho")} v{draftN}
         </Badge>
       );
@@ -1198,10 +1219,16 @@ export function AgentForm(props: Props) {
     // autor de achar que o prompt sumiu — e de salvar por cima achando que não.
     if (props.base) {
       return (
-        <Badge variant="outline">
-          {t("Pausado")} {t("· editando a v")}
-          {props.base.version_number}
-        </Badge>
+        <>
+          <Badge variant="neutral">
+            {pontoDoEstado}
+            {t("Pausado")}
+          </Badge>
+          <span className="text-sm text-text-muted">
+            {t("editando a v")}
+            {props.base.version_number}
+          </span>
+        </>
       );
     }
     return <Badge variant="outline">{t("Sem versão")}</Badge>;
@@ -1240,6 +1267,9 @@ export function AgentForm(props: Props) {
     </div>
   );
 
+  // O "Novo agente" só mostra o erro de um campo depois da primeira tentativa de
+  // criar: o protótipo abre o formulário limpo, sem vermelho.
+  const [tentouCriar, setTentouCriar] = React.useState(false);
   const naPagina = props.mode === "edit" && props.cabecalhoNaPagina === true;
   // Os lugares do cabeçalho da página só existem depois de montar (portal).
   const [alvos, setAlvos] = React.useState<{ estado: HTMLElement; acoes: HTMLElement } | null>(null);
@@ -1249,6 +1279,173 @@ export function AgentForm(props: Props) {
     const acoes = document.getElementById("agente-acoes");
     if (estado && acoes) setAlvos({ estado, acoes });
   }, [naPagina]);
+
+  // Protótipo `#/agentes/novo`: voltar, "Novo agente" e UM cartão estreito com
+  // duas seções ("Quem é este agente" e "As instruções dele") e o pé com
+  // Descartar + Criar agente. O resto (bases, passar para uma pessoa, follow-up…)
+  // fica com o valor padrão do formulário e aparece no editor depois de criar.
+  if (props.mode === "create") {
+    const provedoresDaLista = PROVEDORES.filter(
+      (p) => (props.provedoresOferecidos ?? SEM_A_ASSINATURA).includes(p.id) || p.id === form.provider,
+    );
+    const mostrarErros = tentouCriar;
+    return (
+      <div className="flex w-full max-w-[780px] flex-col gap-6" data-testid="novo-agente">
+        <Link
+          href="/app/ai/agents"
+          className="inline-flex min-h-8 items-center gap-1.5 self-start rounded-md px-2 text-sm font-medium hover:bg-surface-elevated"
+        >
+          <CaretLeft size={14} aria-hidden /> {t("Agentes")}
+        </Link>
+        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Novo agente")}</h1>
+        <form
+          noValidate
+          className="overflow-hidden rounded-md border border-border bg-surface"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setTentouCriar(true);
+            if (isValid) void handleSave();
+          }}
+        >
+          <section className="grid gap-4 p-5">
+            <h2 className="font-display text-xl leading-[1.2] font-[650]">{t("Quem é este agente")}</h2>
+            <div className="grid gap-1.5">
+              <Label htmlFor="name">{t("Nome")}</Label>
+              <Input
+                id="name"
+                value={form.name}
+                onChange={(e) => mudarNome(e.target.value)}
+                disabled={disabled}
+                maxLength={120}
+                className="h-10"
+                aria-invalid={(mostrarErros && !!validation.name) || !!erroDoServidorNoNome}
+                aria-describedby={erroDoServidorNoNome ? ID_DO_ERRO_DO_NOME : undefined}
+              />
+              {mostrarErros && validation.name ? (
+                <p className="text-xs text-destructive">{validation.name}</p>
+              ) : null}
+              {erroDoNome}
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="agent-description">{t("Descrição")}</Label>
+              <Textarea
+                id="agent-description"
+                value={form.description}
+                onChange={(e) => patch({ description: e.target.value })}
+                disabled={disabled}
+                rows={4}
+                maxLength={2000}
+              />
+            </div>
+            <div className="grid items-start gap-4 sm:grid-cols-2">
+              <div className="grid gap-1.5">
+                <Label htmlFor="provider">{t("Empresa de IA")}</Label>
+                <Select
+                  value={form.provider}
+                  onValueChange={(v) => changeProvider(v as Provider)}
+                  disabled={disabled}
+                >
+                  <SelectTrigger id="provider" className="h-10">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {provedoresDaLista.map((p) => (
+                      <SelectItem key={p.id} value={p.id}>
+                        {p.rotulo}
+                        {p.id === props.provedorPadrao ? ` ${t("(padrão da organização)")}` : ""}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="grid gap-1.5">
+                <ModelPicker
+                  provider={form.provider}
+                  value={form.model}
+                  onChange={(modelId) => patch({ model: modelId })}
+                  disabled={disabled}
+                  id="model"
+                />
+                {mostrarErros && validation.model ? (
+                  <p className="text-xs text-destructive">{validation.model}</p>
+                ) : null}
+              </div>
+            </div>
+            {/* A chave de acesso não está no protótipo: só aparece quando a
+                escolha automática não serve (desvio registrado no PLANO). */}
+            {validation.credential_id ? (
+              <div className="grid gap-1.5">
+                <CredentialPicker
+                  provider={form.provider}
+                  credentials={props.credentials}
+                  value={form.credential_id}
+                  onChange={(id) => patch({ credential_id: id })}
+                  disabled={disabled}
+                  id="credential_id"
+                  instalacaoTemChave={(props.provedoresDaInstalacao ?? []).includes(form.provider)}
+                />
+                {mostrarErros ? <p className="text-xs text-destructive">{validation.credential_id}</p> : null}
+              </div>
+            ) : null}
+          </section>
+          <section className="grid gap-4 border-t border-border p-5">
+            <h2 className="font-display text-xl leading-[1.2] font-[650]">{t("As instruções dele")}</h2>
+            <div className="grid gap-1.5">
+              <Label htmlFor="agent-prompt">{t("Instruções")}</Label>
+              {/* Sem `maxLength` de propósito (#3951): ver `cartaoDoPrompt`. */}
+              <Textarea
+                id="agent-prompt"
+                value={form.system_prompt}
+                onChange={(e) => patch({ system_prompt: e.target.value })}
+                disabled={disabled}
+                rows={6}
+                aria-invalid={mostrarErros && !!validation.system_prompt}
+              />
+              {mostrarErros && validation.system_prompt ? (
+                <p className="text-xs text-destructive">{validation.system_prompt}</p>
+              ) : (
+                <p className="text-sm text-text-subtle">{t("Até 20.000 caracteres")}</p>
+              )}
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor="channel_session_id">{t("Número conectado")}</Label>
+              <Select
+                value={form.channel_session_id || undefined}
+                onValueChange={(v) => patch({ channel_session_id: v })}
+                disabled={disabled}
+              >
+                <SelectTrigger id="channel_session_id" className="h-10">
+                  <SelectValue placeholder={t("Selecione um número")} />
+                </SelectTrigger>
+                <SelectContent>
+                  {props.channelSessions.map((session) => (
+                    <SelectItem key={session.id} value={session.id}>
+                      {session.display_name}
+                      {session.phone_number ? ` · ${session.phone_number}` : ""}
+                    </SelectItem>
+                  ))}
+                  {props.channelSessions.length === 0 ? (
+                    <SelectItem value="__none__" disabled>
+                      {t("Nenhum número conectado")}
+                    </SelectItem>
+                  ) : null}
+                </SelectContent>
+              </Select>
+              <AvisoDoModoDeTeste aviso={avisoDoCanal} podeConfigurar={!readOnly} />
+            </div>
+          </section>
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3">
+            <Button type="button" variant="outline" onClick={handleReset} disabled={disabled}>
+              {t("Descartar")}
+            </Button>
+            <Button type="submit" disabled={disabled}>
+              {saving ? t("Salvando…") : t("Criar agente")}
+            </Button>
+          </div>
+        </form>
+      </div>
+    );
+  }
 
   return (
     <div className="flex flex-col gap-4">
@@ -1298,7 +1495,14 @@ export function AgentForm(props: Props) {
           data-testid={ID_DO_MOTIVO_DO_PUBLICAR}
           role="status"
           aria-live="polite"
-          className="-mt-2 text-xs text-muted-foreground"
+          // "Sem rascunho" é o estado de repouso do editor: o protótipo não mostra
+          // frase nenhuma ali. Fica para o leitor de tela (o botão continua
+          // descrito por ela); os outros motivos seguem visíveis.
+          className={
+            publishBlockReason === t("Sem rascunho para publicar.")
+              ? "sr-only"
+              : "-mt-2 text-xs text-muted-foreground"
+          }
         >
           {publishBlockReason}
         </p>
@@ -1415,8 +1619,9 @@ export function AgentForm(props: Props) {
 
       {papel === "conversa" ? (
         <div className="flex flex-col gap-4">
-          <div className="flex items-center justify-between rounded-md border p-3">
-            <span className="text-sm font-medium">
+          {/* Protótipo: a troca de modo é um cartão (20px de respiro, título em negrito). */}
+          <Card className="flex flex-wrap items-center justify-between gap-3 p-5">
+            <span className="text-sm font-semibold">
               {modoAvancado ? t("Configuração avançada") : t("Configuração simples")}
             </span>
             <Button
@@ -1426,17 +1631,14 @@ export function AgentForm(props: Props) {
             >
               {modoAvancado ? t("Usar modo simples") : t("Abrir configurações avançadas")}
             </Button>
-          </div>
+          </Card>
           {!modoAvancado ? (
             <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
               {temAjusteAvancado ? (
-                <div
-                  className="col-span-full rounded-md border border-warning/30 p-3 text-sm"
-                  role="status"
-                >
+                <Aviso tipo="warning" role="status" className="col-span-full">
                   {t("Este agente tem ajustes avançados.")}{" "}
                   {t("Abra as configurações avançadas para conferir.")}
-                </div>
+                </Aviso>
               ) : null}
               {/* Erro num campo que o modo simples não mostra desliga o "Salvar"
                   sem motivo visível — então o motivo aparece aqui, com a porta. */}

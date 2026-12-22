@@ -258,6 +258,8 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
           vêm do formulário (o estado é dele) pelos lugares `#agente-estado` e
           `#agente-acoes`. */}
       <CabecalhoDaPagina
+        // Protótipo: voltar, título e linha de estado com o respiro da página (24px).
+        className="gap-6"
         antes={
           <Link
             href="/app/ai/agents"

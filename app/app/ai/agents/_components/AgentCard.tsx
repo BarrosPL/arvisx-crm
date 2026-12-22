@@ -9,6 +9,7 @@ import type { AgentRow } from "@/hooks/ai/useAgent";
 import { AgentStatusBadge, deriveAgentStatus } from "./AgentStatusBadge";
 import { AgentRowMenu } from "./AgentRowMenu";
 import { iniciais } from "../../_components/visual";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { formatDistanceToNowStrict } from "date-fns";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { Phone } from "@/lib/ui/icons";
@@ -81,14 +82,21 @@ export function AgentCard({ agent, canWrite, numeros }: Props) {
             <Phone size={18} />
           </span>
         ) : (
+          // `.avatar--lg` do protótipo: bolinha de 48px na cor do agente (sai do ID,
+          // como a do contato), letra branca; no ar, a órbita (`.avatar--orbit`).
           <span
             aria-hidden
-            className={
-              "grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft font-display text-base font-semibold text-accent" +
-              (status === "published" ? " ring-2 ring-ouro ring-offset-2 ring-offset-card" : "")
-            }
+            data-testid="avatar-do-agente"
+            className="relative grid size-12 shrink-0 place-items-center rounded-full bg-surface-elevated font-display text-lg font-semibold text-text"
+            style={estiloDoAvatar(agent.id)}
           >
             {iniciais(agent.name)}
+            {status === "published" ? (
+              <>
+                <span className="pointer-events-none absolute -inset-[5px] rotate-[-20deg] rounded-full border-[1.5px] border-ouro border-b-[color-mix(in_srgb,var(--color-ouro)_35%,transparent)] border-l-transparent motion-safe:animate-[orbe-anel_6s_linear_infinite]" />
+                <span className="pointer-events-none absolute -top-1 left-1/2 -ml-[3px] size-1.5 origin-[3px_28px] rounded-full bg-ouro shadow-[0_0_0_2px_var(--color-card)] motion-safe:animate-[spin_3s_linear_infinite]" />
+              </>
+            ) : null}
           </span>
         )}
         <div className="min-w-0 flex-1">

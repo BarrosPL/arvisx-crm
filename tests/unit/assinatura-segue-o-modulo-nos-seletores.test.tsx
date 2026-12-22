@@ -48,8 +48,7 @@ async function opcoesDoEditor(provedoresOferecidos?: readonly string[]) {
     </QueryClientProvider>,
   );
   const user = userEvent.setup();
-  // Agente novo abre no modo simples (doc 434): o campo medido aqui é do avançado.
-  await user.click(screen.getAllByRole("button", { name: "Abrir configurações avançadas" })[0]!);
+  // O "Novo agente" (protótipo `#/agentes/novo`) já mostra a "Empresa de IA".
   await user.click(container.querySelector("#provider") as HTMLElement);
   const lista = await screen.findByRole("listbox");
   return within(lista)
