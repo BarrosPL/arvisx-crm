@@ -2434,3 +2434,5 @@ Observado nas fotos e fora da casca: `/app/campaigns`, `/app/team` e `/app/ai/pr
 Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WCAG 1.4.11) em vez do `line-strong` do protótipo.
 
 Fotos (22/12): run 51051484254 (antes: 51049377843). Conferidas a 1440: `/app/ai/vix` e as abas Implantação e Resumo do dia (claro e escuro), o HUD aberto no escuro (3 anéis, "Simulador: …", rodapé de atalhos) e `/app/ai/proposals` e `/app/team` sem o respiro de 24px a mais (título em x=276). A foto "vix-aberto" no CLARO sai com os cartões ainda escuros e o texto apagado: a página abre no escuro guardado da foto anterior e a troca de tema tem só 250 ms antes da foto, no meio da transição e da entrada do HUD (pedido à infra das fotos: esperar mais na troca de tema do HUD). A página Vix no CI não tem conversas com o Vix (estado vazio).
+
+Mudança na infra das fotos (22/12, ia-vix): `tests/fotos/passada-2.spec.ts` espera 1500 ms (em vez de 250) depois de trocar o tema nas fotos `vix-aberto` e `vix-modo-guia`; as outras fotos seguem com 250 ms.
