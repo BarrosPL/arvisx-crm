@@ -163,7 +163,7 @@ export function ContactDetailClient({
 
   if (q.isLoading) {
     return (
-      <div className="space-y-4 p-6">
+      <div className="space-y-4">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-32 w-full" />
       </div>
@@ -172,7 +172,7 @@ export function ContactDetailClient({
 
   if (q.isError || !q.data) {
     return (
-      <div className="p-6">
+      <div>
         <Card className="p-6 text-center text-sm text-error-fg">
           {t("Erro ao carregar contato.")}
         </Card>
@@ -239,7 +239,7 @@ export function ContactDetailClient({
   );
 
   return (
-    <div className="space-y-4 p-6">
+    <div className="space-y-4">
       {contact.is_anonymized && (
         <div
           role="alert"

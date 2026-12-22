@@ -352,7 +352,7 @@ export function ContactsTable({
               {c.email ?? "—"}
             </TableCell>
             <TableCell
-              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:min-w-28 ${recuoSobONome}`}
+              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:min-w-32 ${recuoSobONome}`}
             >
               {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
             </TableCell>
