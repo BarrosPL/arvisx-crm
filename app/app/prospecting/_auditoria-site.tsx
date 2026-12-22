@@ -1,17 +1,17 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Aviso } from "@/components/ui/aviso";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-import { Skeleton } from "@/components/ui/skeleton";
+  Sheet,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from "@/components/ui/sheet";
 import { useT } from "@/hooks/i18n/useT";
 import { AuditoriaDoSite } from "@/components/prospecting/AuditoriaDoSite";
 import { descreverProblema, type ClasseDeSite } from "@/lib/prospecting/site-classify";
@@ -23,7 +23,7 @@ import {
   type OfertaDaCampanha,
   type Pontuacao,
 } from "@/lib/prospecting/estrategia-site";
-import type { CampaignConfig, Prospect } from "@/lib/prospecting/schema";
+import { safePublicLink, type CampaignConfig, type Prospect } from "@/lib/prospecting/schema";
 import { previaAprovadaDoAgente, previaValida } from "@/lib/prospecting/previa";
 
 /** Classes que `vereditoPuro` resolve sem rede: não há verificação a datar. */
@@ -37,9 +37,11 @@ export interface PreviaDaAbordagem {
 }
 
 /**
- * Célula de auditoria da fila de prospecção: resumo de uma linha + modal.
- * A apresentação completa é `AuditoriaDoSite` (compartilhada com o inbox);
- * aqui moram só o resumo, o modal e os botões que falam com a rota.
+ * Célula de auditoria da fila de prospecção, como o protótipo (`#/prospeccao`):
+ * o botão "Score N" abre a gaveta "Detalhes da empresa" (`prosp-auditoria`).
+ * A gaveta junta a ficha da empresa (que antes ocupava as colunas da tabela),
+ * a auditoria (`AuditoriaDoSite`, compartilhada com o inbox) e os botões que
+ * falam com a rota: Reanalisar site, Prévia da abordagem e Aprovar prévia.
  */
 export function AuditoriaDoCandidato({
   candidateId,
@@ -102,113 +104,47 @@ export function AuditoriaDoCandidato({
     setAprovadaAgora(false);
     setAberto(true);
   }
-  // O bloco da PRÉVIA vem primeiro no diálogo: é o que o operador abre "Ver detalhes"
-  // para conferir. A auditoria do site vem depois, como apoio.
-  const blocoDaPrevia = (
-    <section aria-label={t("Prévia da abordagem")} className="space-y-2">
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={disabled || gerando || !temAgente}
-          onClick={() => {
-            setGerando(true);
-            setErroDaPrevia(null);
-            void onPrevia(candidateId)
-              .then(setPrevia)
-              .catch((erro: unknown) =>
-                // A2: o erro da prévia mora AQUI, na própria janela — subir
-                // para o aviso geral da página tirava do operador o contexto
-                // (de qual empresa falhou) e deixava o aviso preso ao trocar
-                // de campanha.
-                setErroDaPrevia(
-                  erro instanceof Error ? erro.message : t("Não foi possível gerar a prévia."),
-                ),
-              )
-              .finally(() => setGerando(false));
-          }}
-        >
-          {gerando ? t("Gerando prévia…") : t("Prévia da abordagem")}
-        </Button>
-      </div>
-      <p className="text-xs text-muted-foreground">
-        {peloAgente
-          ? t("Esta campanha escreve pelo prompt do agente: a auditoria do site não entra na mensagem.")
-          : t("Esta campanha escreve pela estratégia do site: o ângulo vem da auditoria abaixo.")}
-      </p>
-      {!temAgente && (
-        <p className="text-xs text-muted-foreground">
-          {t("Escolha o agente na etapa 2 para ver a prévia.")}
-        </p>
-      )}
-      {erroDaPrevia && (
-        <p
-          role="alert"
-          className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
-        >
-          {erroDaPrevia}
-        </p>
-      )}
-      {previa && (
-        <div ref={previaRef} className="rounded-md border p-3 text-xs leading-relaxed">
-          <p className="whitespace-pre-wrap">{previa.mensagem}</p>
-          {jaAprovada || aprovadaAgora ? (
-            <p className="mt-3 font-medium text-green-700">{t("Prévia aprovada por uma pessoa")}</p>
-          ) : podeAprovar ? (
-            <Button
-              type="button"
-              className="mt-3"
-              size="sm"
-              disabled={disabled || aprovando}
-              onClick={() => {
-                setAprovando(true);
-                void onAprovar(candidateId, config)
-                  .then((ok) => setAprovadaAgora(ok))
-                  .catch((erro: unknown) => setErroDaPrevia(erro instanceof Error ? erro.message : t("Não foi possível aprovar a prévia.")))
-                  .finally(() => setAprovando(false));
-              }}
-            >
-              {aprovando ? t("Aprovando…") : t("Aprovar prévia")}
-            </Button>
-          ) : null}
-        </div>
-      )}
-    </section>
-  );
-  if (!site) {
-    return (
-      <div className="space-y-2">
-        <p className="text-xs text-muted-foreground">{t("A verificar")}</p>
-        <Skeleton className="h-4 w-32" />
-        {/* Pelo prompt do agente a prévia não depende da auditoria: o detalhe abre já. */}
-        {peloAgente && (
-          <>
-            <Button type="button" variant="outline" size="sm" onClick={abrir}>
-              {t("Ver detalhes")}
-            </Button>
-            <Dialog open={aberto} onOpenChange={setAberto}>
-              <DialogContent>
-                <DialogHeader>
-                  <DialogTitle>{t("Detalhes da empresa")}</DialogTitle>
-                  <DialogDescription>{data.name}</DialogDescription>
-                </DialogHeader>
-                {blocoDaPrevia}
-              </DialogContent>
-            </Dialog>
-          </>
-        )}
-      </div>
-    );
-  }
   const temInstagram = /instagram/i.test((data.socials ?? []).join(","));
-  const score = pontuarCandidato(data.rating, data.reviews, site.classe, ofertas[0] ?? "site", site.provisorio ?? false, t);
-  // Resumo de UMA linha: classe + até 2 problemas. O motivo do score acompanha
+  const score = site
+    ? pontuarCandidato(data.rating, data.reviews, site.classe, ofertas[0] ?? "site", site.provisorio ?? false, t)
+    : null;
+  // Veredito de UMA linha: classe + até 2 problemas. O motivo do score acompanha
   // só quando diz algo além do veredito (senão "sem site próprio" repete).
-  const rotulo = rotuloDaClasse(site.classe, t);
-  const veredito = [rotulo, ...site.problemas.slice(0, 2).map((p) => descreverProblema(p, t))].join(" · ");
-  const mostraMotivo = score.motivo !== rotulo && score.motivo.toLowerCase() !== rotulo.toLowerCase();
-  const auditoria = (
+  const rotulo = site ? rotuloDaClasse(site.classe, t) : "";
+  const veredito = site
+    ? [rotulo, ...site.problemas.slice(0, 2).map((p) => descreverProblema(p, t))].join(" · ")
+    : "";
+  const mostraMotivo =
+    !!score && score.motivo !== rotulo && score.motivo.toLowerCase() !== rotulo.toLowerCase();
+  // Sem veredito do site a prévia só sai pelo prompt do agente: pela estratégia
+  // do site ela depende da auditoria.
+  const temPrevia = !!site || peloAgente;
+  const aprovada = jaAprovada || aprovadaAgora;
+  const linkDoSite = safePublicLink(data.website);
+  const ficha: Array<[string, ReactNode]> = [
+    [t("Categoria"), data.category],
+    [t("Telefone"), data.phone ?? t("Sem telefone")],
+    [
+      t("WhatsApp"),
+      data.phone && data.whatsapp?.existe === true
+        ? t("Tem WhatsApp")
+        : data.phone && data.whatsapp?.existe === false
+          ? t("Sem WhatsApp")
+          : null,
+    ],
+    [t("Endereço"), data.address],
+    [
+      t("Site"),
+      linkDoSite ? (
+        <a className="underline" href={linkDoSite} target="_blank" rel="noreferrer">
+          {t("Site da empresa")}
+        </a>
+      ) : null,
+    ],
+    [t("Avaliações"), `${data.rating ?? "—"} ★ · ${data.reviews ?? 0} ${t("avaliações")}`],
+    [t("E-mails"), data.emails.length ? data.emails.join(", ") : null],
+  ];
+  const auditoria = site ? (
     <AuditoriaDoSite
       // Só tem data o veredito que veio da REDE. O derivado (sem site) leva o
       // instante da leitura, e o gravado de sem-site/agregador é `vereditoPuro`
@@ -224,53 +160,134 @@ export function AuditoriaDoCandidato({
       sobrescritaVocabulario={sobrescritaVocabulario}
       fontes={{ website: data.website, mapsUrl: data.maps_url, finalUrl: site.final_url }}
     />
-  );
+  ) : null;
+  function gerarPrevia() {
+    setGerando(true);
+    setErroDaPrevia(null);
+    void onPrevia(candidateId)
+      .then(setPrevia)
+      .catch((erro: unknown) =>
+        // A2: o erro da prévia mora AQUI, na própria gaveta — subir para o aviso
+        // geral da página tirava do operador o contexto (de qual empresa falhou)
+        // e deixava o aviso preso ao trocar de campanha.
+        setErroDaPrevia(erro instanceof Error ? erro.message : t("Não foi possível gerar a prévia.")),
+      )
+      .finally(() => setGerando(false));
+  }
+  function aprovar() {
+    setAprovando(true);
+    void onAprovar(candidateId, config)
+      .then((ok) => setAprovadaAgora(ok))
+      .catch((erro: unknown) =>
+        setErroDaPrevia(erro instanceof Error ? erro.message : t("Não foi possível aprovar a prévia.")),
+      )
+      .finally(() => setAprovando(false));
+  }
   return (
-    <div className="space-y-1">
-      <div className="flex flex-wrap items-center gap-2">
-        <Badge variant="outline">
-          {t("Prioridade")} {score.valor}
-        </Badge>
-        {mostraMotivo && (
-          <span className="text-xs text-muted-foreground" title={score.motivo}>
-            {score.motivo}
-          </span>
-        )}
-      </div>
-      <p className="truncate text-xs" title={veredito}>
-        {veredito}
-      </p>
-      <Button type="button" variant="outline" size="sm" onClick={abrir}>
-        {t("Ver detalhes")}
+    <>
+      <Button type="button" variant="outline" size="sm" onClick={abrir} title={veredito || undefined}>
+        {score ? `${t("Score")} ${score.valor}` : t("A verificar")}
       </Button>
-      <Dialog open={aberto} onOpenChange={setAberto}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{t("Detalhes da empresa")}</DialogTitle>
-            <DialogDescription>{data.name}</DialogDescription>
-          </DialogHeader>
-          {blocoDaPrevia}
-          {/* Aberta pela estratégia do site (é dela que sai o ângulo); recolhida quando
-              a campanha escreve pelo prompt do agente. */}
-          <details open={!peloAgente} className="rounded-md border p-3">
-            <summary className="cursor-pointer text-sm font-medium">
-              {t("Auditoria do site")}
-            </summary>
-            <div className="mt-3 space-y-4 text-sm leading-relaxed">{auditoria}</div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                disabled={disabled}
-                onClick={() => void onReanalisar(candidateId)}
-              >
-                {t("Reanalisar site")}
-              </Button>
+      <Sheet open={aberto} onOpenChange={setAberto}>
+        <SheetContent className="flex w-full flex-col gap-4 overflow-y-auto sm:max-w-xl">
+          <SheetHeader>
+            <SheetTitle>{t("Detalhes da empresa")}</SheetTitle>
+            <SheetDescription>{data.name}</SheetDescription>
+          </SheetHeader>
+          <dl className="grid grid-cols-[minmax(0,10rem)_1fr] gap-x-3 gap-y-2 text-[13px]">
+            {ficha
+              .filter(([, valor]) => valor !== null && valor !== undefined && valor !== "")
+              .map(([nome, valor]) => (
+                <div key={nome} className="contents">
+                  <dt className="text-muted-foreground">{nome}</dt>
+                  <dd className="break-words">{valor}</dd>
+                </div>
+              ))}
+          </dl>
+          {site ? (
+            <div data-testid="resumo-da-auditoria" className="space-y-1 text-[13px]">
+              {score ? (
+                <Badge variant="neutral">
+                  {t("Prioridade")} {score.valor}
+                </Badge>
+              ) : null}
+              {mostraMotivo && <p className="text-muted-foreground">{score?.motivo}</p>}
+              <p>{veredito}</p>
             </div>
-          </details>
-        </DialogContent>
-      </Dialog>
-    </div>
+          ) : (
+            <Badge variant="neutral">{t("A verificar")}</Badge>
+          )}
+          {auditoria ? (
+            // Aberta pela estratégia do site (é dela que sai o ângulo); recolhida
+            // quando a campanha escreve pelo prompt do agente.
+            <details open={!peloAgente} className="rounded-md border border-border p-3">
+              <summary className="cursor-pointer text-[13px] font-semibold">
+                {t("Auditoria do site")}
+              </summary>
+              <div className="mt-3 space-y-4 text-sm leading-relaxed">{auditoria}</div>
+            </details>
+          ) : null}
+          {temPrevia ? (
+            <section aria-label={t("Prévia da abordagem")} className="grid gap-3">
+              <Aviso tipo="info">
+                {peloAgente
+                  ? t("Esta campanha escreve pelo prompt do agente: a auditoria do site não entra na mensagem.")
+                  : t("Esta campanha escreve pela estratégia do site: o ângulo vem da auditoria abaixo.")}
+              </Aviso>
+              <div className="flex flex-wrap gap-2">
+                {site ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    disabled={disabled}
+                    onClick={() => void onReanalisar(candidateId)}
+                  >
+                    {t("Reanalisar site")}
+                  </Button>
+                ) : null}
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  disabled={disabled || gerando || !temAgente}
+                  onClick={gerarPrevia}
+                >
+                  {gerando ? t("Gerando prévia…") : t("Prévia da abordagem")}
+                </Button>
+                {previa && podeAprovar && !aprovada ? (
+                  <Button type="button" size="sm" disabled={disabled || aprovando} onClick={aprovar}>
+                    {aprovando ? t("Aprovando…") : t("Aprovar prévia")}
+                  </Button>
+                ) : null}
+              </div>
+              {!temAgente && (
+                <p className="text-[13px] text-muted-foreground">
+                  {t("Escolha o agente na etapa 2 para ver a prévia.")}
+                </p>
+              )}
+              {erroDaPrevia && (
+                <p
+                  role="alert"
+                  className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-xs text-destructive"
+                >
+                  {erroDaPrevia}
+                </p>
+              )}
+              {previa && (
+                <div ref={previaRef} className="rounded-md border p-3 text-xs leading-relaxed">
+                  <p className="whitespace-pre-wrap">{previa.mensagem}</p>
+                  {aprovada ? (
+                    <Badge variant="success" className="mt-3">
+                      {t("Prévia aprovada por uma pessoa")}
+                    </Badge>
+                  ) : null}
+                </div>
+              )}
+            </section>
+          ) : null}
+        </SheetContent>
+      </Sheet>
+    </>
   );
 }

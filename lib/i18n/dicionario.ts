@@ -26566,6 +26566,24 @@ export const DICIONARIO: Traducoes = {
   "Produto": { es: "Producto" },
   "Estoque": { es: "Inventario" },
   "Importar arquivo": { es: "Importar archivo" },
+  // Prospecção (fidelidade 22/12, operacao-prospeccao).
+  "dom": { es: "dom" },
+  "seg": { es: "lun" },
+  "ter": { es: "mar" },
+  "qua": { es: "mié" },
+  "qui": { es: "jue" },
+  "sex": { es: "vie" },
+  "sáb": { es: "sáb" },
+  "{primeiro} a {ultimo}": { es: "{primeiro} a {ultimo}" },
+  "{inicio}h às {fim}h": { es: "de {inicio}h a {fim}h" },
+  "site": { es: "sitio web" },
+  "WhatsApp verificado": { es: "WhatsApp verificado" },
+  "Campanha aberta": { es: "Campaña abierta" },
+  "Vale desde a primeira abordagem. Limite de 1 a 50 por dia e intervalo de 5 a 1440 minutos.": { es: "Vale desde el primer contacto. Límite de 1 a 50 por día e intervalo de 5 a 1440 minutos." },
+  "Usar agente existente": { es: "Usar agente existente" },
+  "Etiquetas, base legal e arquivo": { es: "Etiquetas, base legal y archivo" },
+  "Avaliações": { es: "Reseñas" },
+  "sem WhatsApp": { es: "sin WhatsApp" },
 };
 
 /**

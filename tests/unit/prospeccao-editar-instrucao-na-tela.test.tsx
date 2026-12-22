@@ -2,6 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import "@testing-library/jest-dom/vitest";
+import userEvent from "@testing-library/user-event";
 
 /**
  * EDITAR A INSTRUÇÃO E OS CRITÉRIOS PELA TELA — issue #4570.
@@ -81,7 +82,19 @@ function abrir(status: "paused" | "running") {
   );
 }
 
-const botaoEditar = () => screen.queryByRole("button", { name: "Editar instrução e critérios" });
+/** Protótipo: "Editar instrução e critérios" é item do menu ⋯ da campanha. */
+async function abrirMenu() {
+  const user = userEvent.setup({ delay: null });
+  await user.click(await screen.findByRole("button", { name: "Ações da campanha" }));
+  return screen.findByRole("menuitem", { name: "Editar instrução e critérios" });
+}
+
+/** Abre a janela de edição pelo item do menu. */
+async function abrirEdicao() {
+  const user = userEvent.setup({ delay: null });
+  await user.click(await abrirMenu());
+  await screen.findByRole("dialog");
+}
 
 beforeEach(() => {
   vi.clearAllMocks();
@@ -90,23 +103,23 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("o botão só existe com a campanha pausada", () => {
-  it("pausada: 'Editar instrução e critérios' aparece ao lado de 'Editar ritmo'", async () => {
+  it("pausada: 'Editar instrução e critérios' fica ativo no menu, junto de 'Editar ritmo'", async () => {
     abrir("paused");
-    expect(await screen.findByRole("button", { name: "Editar ritmo" })).toBeInTheDocument();
-    expect(botaoEditar()).toBeInTheDocument();
+    expect(await screen.findByRole("button", { name: "Editar ritmo" })).toBeEnabled();
+    expect(await abrirMenu()).not.toHaveAttribute("aria-disabled");
   });
 
-  it("rodando: a tela não oferece editar o texto — só pausar", async () => {
+  it("rodando: a tela não deixa editar o texto — só pausar", async () => {
     abrir("running");
-    expect(await screen.findByRole("button", { name: "Pausar abordagens" })).toBeInTheDocument();
-    expect(botaoEditar()).toBeNull();
+    expect(await screen.findByRole("button", { name: "Pausar abordagens" })).toBeEnabled();
+    expect(await abrirMenu()).toHaveAttribute("aria-disabled", "true");
   });
 });
 
 describe("o formulário nasce com o texto gravado e só salva depois de confirmar", () => {
   it("mostra instrução e critérios atuais, e não chama a API no primeiro clique", async () => {
     abrir("paused");
-    fireEvent.click(await screen.findByRole("button", { name: "Editar instrução e critérios" }));
+    await abrirEdicao();
     expect(screen.getByDisplayValue(INSTRUCAO)).toBeInTheDocument();
     expect(screen.getByDisplayValue(CRITERIO)).toBeInTheDocument();
     // Doc 358 › 1A: a tela diz a quem o texto novo vale — e a quem não vale.
@@ -124,7 +137,7 @@ describe("o formulário nasce com o texto gravado e só salva depois de confirma
 
   it("confirmar envia edit_briefing com o texto novo", async () => {
     abrir("paused");
-    fireEvent.click(await screen.findByRole("button", { name: "Editar instrução e critérios" }));
+    await abrirEdicao();
     fireEvent.change(screen.getByDisplayValue(INSTRUCAO), {
       target: { value: "Ofereça a auditoria do site e proponha uma conversa de 15 minutos." },
     });
@@ -149,7 +162,7 @@ describe("o formulário nasce com o texto gravado e só salva depois de confirma
   // pausada. Se o `false` não chegasse na API, o interruptor seria só estado de tela.
   it("desligar a ficha digital no formulário manda `usar_ficha_digital: false`", async () => {
     abrir("paused");
-    fireEvent.click(await screen.findByRole("button", { name: "Editar instrução e critérios" }));
+    await abrirEdicao();
     fireEvent.click(screen.getByRole("checkbox", { name: /Usar a ficha digital/ }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar instrução e critérios" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar alteração" }));
@@ -168,7 +181,7 @@ describe("o formulário nasce com o texto gravado e só salva depois de confirma
   // os dois casos acima são o controle de que salvar o texto não manda a fonte.
   it("trocar a fonte para o prompt do agente manda `fonte_da_abordagem: 'agente'`", async () => {
     abrir("paused");
-    fireEvent.click(await screen.findByRole("button", { name: "Editar instrução e critérios" }));
+    await abrirEdicao();
     fireEvent.click(screen.getByRole("radio", { name: /Prompt do agente/ }));
     fireEvent.click(screen.getByRole("button", { name: "Salvar instrução e critérios" }));
     fireEvent.click(screen.getByRole("button", { name: "Confirmar alteração" }));
@@ -186,14 +199,14 @@ describe("o formulário nasce com o texto gravado e só salva depois de confirma
 
   it("texto abaixo do piso não deixa salvar — o servidor recusaria com 422", async () => {
     abrir("paused");
-    fireEvent.click(await screen.findByRole("button", { name: "Editar instrução e critérios" }));
+    await abrirEdicao();
     fireEvent.change(screen.getByDisplayValue(INSTRUCAO), { target: { value: "ok" } });
     expect(screen.getByRole("button", { name: "Salvar instrução e critérios" })).toBeDisabled();
   });
 
   it("cancelar fecha o formulário sem chamar a API", async () => {
     abrir("paused");
-    fireEvent.click(await screen.findByRole("button", { name: "Editar instrução e critérios" }));
+    await abrirEdicao();
     fireEvent.click(screen.getByRole("button", { name: "Cancelar" }));
     expect(screen.queryByDisplayValue(INSTRUCAO)).toBeNull();
     expect(api.post).not.toHaveBeenCalled();
