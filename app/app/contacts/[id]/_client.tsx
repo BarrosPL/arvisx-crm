@@ -72,7 +72,7 @@ import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
 import { RoteirosDoContato } from "@/components/contacts/RoteirosDoContato";
 import { nomeDoContato, rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
 import { ORIGEM_AGENDA_DO_CELULAR, origemDoContato } from "@/lib/leads/origem-do-contato";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { TelefonesDaFicha, textoDoTipoDoTelefone } from "@/components/contacts/TelefonesDaFicha";
 import { DocumentoDaFicha } from "@/components/contacts/DocumentoDaFicha";
 import { PAIS_PADRAO, perfilDoPais } from "@/lib/legal/perfil-do-pais";
@@ -273,7 +273,7 @@ export function ContactDetailClient({
     principal: boolean,
   ) =>
     [
-      phoneForDisplay(numero),
+      telefoneLegivel(numero),
       textoDoTipoDoTelefone(tipo, t),
       whatsapp === "sim" ? "WhatsApp" : null,
       principal ? t("Principal") : null,

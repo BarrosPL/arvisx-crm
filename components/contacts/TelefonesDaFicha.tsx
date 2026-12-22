@@ -37,7 +37,7 @@ import { useEditarTelefonePrincipal } from "@/hooks/contacts/useEditarTelefonePr
 import { useRemoverTelefone } from "@/hooks/contacts/useRemoverTelefone";
 import { useTornarTelefonePrincipal } from "@/hooks/contacts/useTornarTelefonePrincipal";
 import { ApiError } from "@/lib/api/types";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import type {
   Contact,
   TelefoneExtra,
@@ -349,7 +349,7 @@ export function TelefonesDaFicha({
               icone="phone"
               titulo={
                 <>
-                  <span>{phoneForDisplay(contato.phone_number)}</span>
+                  <span>{telefoneLegivel(contato.phone_number)}</span>
                   <Badge variant="info">{t("Principal")}</Badge>
                 </>
               }
@@ -390,7 +390,7 @@ export function TelefonesDaFicha({
             <ItemDaLista
               key={extra.id}
               icone="phone"
-              titulo={<span>{phoneForDisplay(extra.phone_number)}</span>}
+              titulo={<span>{telefoneLegivel(extra.phone_number)}</span>}
               sub={detalhes({
                 tipo: extra.type,
                 rotulo: extra.label,
