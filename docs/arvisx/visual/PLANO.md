@@ -2433,8 +2433,8 @@ Branch `fidelidade/analise-admin`, casca `e099d7943` mesclada (NavHub e Switch).
 | /app/analise/conversas, leads, metrics, comandas, fora-do-plano, lgpd/requests | IGUAL (51056821259); ajustes finos de leads e comandas conferidos no 51061242942 |
 | /app/audit, faturamento, ajuda | IGUAL (51061242942): espaço de 24px, KPI 24px, coluna de ação sem alinhar à direita, itens da Ajuda com recuo |
 | /account-suspended ↔ #/conta-suspensa | IGUAL na estrutura (51061242942): moldura pública larga, motivo em cartão, Pagamento, LGPD, saídas; o seed mostra o estado "sem pagamento pendente" |
-| /cobranca/contratar ↔ #/cobranca/contratar | pendente da infra: o seed não tem contratação em aberto e a foto cai no /app; a tela já usa a moldura pública |
-| /onboarding | pendente da infra: a org do seed já concluiu o onboarding |
+| /cobranca/contratar ↔ #/cobranca/contratar | IGUAL na estrutura (51063861871, conta `fotos_contratar`): moldura, título, passo e empresa, cartão do plano, textos, "Precisa de ajuda?"/"Sair". O banco das fotos não tem `COBRANCA_PROVEDOR`, então aparece "A cobrança ainda não está disponível" no lugar do CPF/CNPJ e dos botões |
+| /onboarding ↔ #/onboarding | fotografada (51063861871, conta `fotos_onboarding`): é o roteiro guiado atual; o protótipo marca a tela como "wizard antigo, só com o Vix desligado". Não refeito nesta rodada |
 | Notificações (#/notificacoes) | é /app/ai/inbox, da frente ia-vix |
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
