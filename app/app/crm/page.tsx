@@ -7,6 +7,12 @@ import type { ExtensionGuideView } from "@/lib/extensions/view";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { modulosLigados } from "@/lib/instalacao/modulos";
 import { capacidadesDaOrganizacao } from "@/lib/organizacao/capacidades";
+import { hubSections } from "@/lib/navigation/registry";
+import {
+  ORDEM_DO_HUB_DO_CRM,
+  ordenarPeloPrototipo,
+  resumosDoHubDoCrm,
+} from "@/lib/navigation/resumos-do-hub-do-crm";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 export const dynamic = "force-dynamic";
@@ -55,6 +61,22 @@ export default async function CrmHubPage() {
     ? await capacidadesDaOrganizacao(createAdminClient(), activeOrg.orgId)
     : [];
 
+  const modulos = await modulosLigados(createAdminClient(), activeOrg?.orgId);
+  // Protótipo `#/crm`: uma grade só, na ordem do protótipo, e cada cartão com a
+  // linha curta dele (contagem real onde há o que contar).
+  const itensNaOrdemDoPrototipo = ordenarPeloPrototipo(
+    hubSections(
+      "crm",
+      user.is_platform_admin && !user.support,
+      activeOrg?.role ?? null,
+      activeOrg?.interface_settings,
+      modulos,
+      capacidadesLigadas,
+    ).flatMap((s) => s.items),
+    ORDEM_DO_HUB_DO_CRM,
+  );
+  const resumos = await resumosDoHubDoCrm(createAdminClient(), activeOrg?.orgId, idioma);
+
   return (
     <NavHub
       group="crm"
@@ -63,7 +85,7 @@ export default async function CrmHubPage() {
       isPlatformAdmin={user.is_platform_admin && !user.support}
       role={activeOrg?.role ?? null}
       interfaceSettings={activeOrg?.interface_settings}
-      modulosLigados={await modulosLigados(createAdminClient(), activeOrg?.orgId)}
+      modulosLigados={modulos}
       title={traduzir("CRM", idioma)}
       subtitle={traduzir(
         "Tudo de vendas e relacionamento, conforme seu plano e papel.",
@@ -72,6 +94,8 @@ export default async function CrmHubPage() {
       locale={idioma}
       extensionGuides={extensionGuides}
       extensionsUnavailable={extensionsUnavailable}
+      secoes={[{ section: "", items: itensNaOrdemDoPrototipo }]}
+      resumos={resumos}
     />
   );
 }
