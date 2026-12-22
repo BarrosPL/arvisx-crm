@@ -2340,6 +2340,15 @@ Só o que o protótipo não mostra no mesmo lugar; nenhuma função saiu.
 | Configurar › Propostas / Modelos | Telas em Configurações | Mesmas URLs, com o topo do protótipo ("Propostas › Configurar", Voltar, abas); o menu Configurar da área leva a elas |
 | Tarefas | Visões escondidas no celular | Continuam escondidas abaixo de `md` (calendário e quadro não cabem em 390px); o celular mostra a lista |
 | Planos de tarefa | Passos por extenso no cartão; editor no meio da página | Cartão com o resumo do protótipo ("N passos · de D+a a D+b"); editor na gaveta "Plano de tarefa"; descrição e passos no Editar |
+| Agenda (22/12) | Novo agendamento em gaveta | Modal pequeno (560px) sobre a Agenda, "Marcar horário"; o formulário fica numa coluna |
+| Agenda (22/12) | Escolha "Horários livres de" (tipo) numa barra acima da grade | Cartão "Horários livres de" na coluna da esquerda, abaixo de Pessoas (o protótipo não tem a barra) |
+| Agenda (22/12) | Detalhe do compromisso em gaveta | Modal sobre a grade (como o `e3`); o conteúdo é o mesmo |
+| Agenda (22/12) | Cancelar compromisso em gaveta | Modal "Cancelar agendamento" com "Motivo do cancelamento" |
+| Tarefas (22/12) | Descrição da tarefa visível na linha; Editar e Apagar como ícones | Descrição no título (dica ao passar o mouse); Concluir/Reabrir, Editar e Apagar no menu "⋯" (Apagar pede confirmação) |
+| Tipos de agendamento (22/12) | Configurar, Editar e Desativar como botões na linha; categoria e local na linha | Menu "⋯" da linha (Reativar segue à vista, como no protótipo); categoria e local no Editar |
+| Tipos de agendamento (22/12) | Título da tela = título da agenda ("Agendamentos") | "Tipos de agendamento · Agenda › Configurar" com as abas Tipos / Aviso; o título da agenda continua em Regras gerais |
+| Aviso de agendamento (22/12) | "Usar o mesmo número" como interruptor; frase da noite solta abaixo do cartão | Caixa de marcar em "Quem recebe"; a frase da noite entra no aviso azul do topo, junto da frase do que chega |
+| Nova proposta (22/12) | Quadro "Como funciona" no topo | Saiu (o protótipo não tem); a dica "A proposta será vinculada ao lead e ao contato correspondente." diz a quem ela fica ligada |
 
 Progresso da frente agenda-propostas (21/12/2026, 17:45): celular: aguarda protótipo mobile. Os itens de celular da Agenda (fileira de dias + lista do dia) e o Novo agendamento em modal seguem PENDENTES.
 
@@ -2362,6 +2371,24 @@ Branch `fidelidade/agenda-propostas`. Fotos do app conferidas no run 50891638767
 | `/app/tasks/planos` ↔ `#/tarefas/planos` | Em andamento. Resumo e gaveta feitos; foto não conferida |
 | `/app/agenda/avisos`, detalhe `#/agenda/e/e3`, `#/agendar`, tipos (`#/configuracoes/tipos-agendamento`) | Não começado nesta rodada |
 | Escuro e 390 de todas as telas | Não conferido; celular aguarda protótipo mobile |
+
+## Progresso da fidelidade — 22/12 (agenda-propostas)
+
+Branch `fidelidade/agenda-propostas`. Casca mesclada (96319ba7b2): `Contadores` da casca no lugar da variante local, Dialog 520px. Fotos: run 51045946753 conferido (claro, 1440); o run do HEAD do fim do dia está no relatório. Celular: aguarda protótipo mobile.
+
+| Tela (app ↔ protótipo) | Estado |
+|---|---|
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL (run 50891638767) |
+| `/app/agenda` ↔ `#/agenda` | Grade como o protótipo (hora 56px, cabeçalho do dia com número grande, hoje em ouro, cartão do evento com a barra e "início–fim · nome"). Novo agendamento em modal (run 51045946753) |
+| Detalhe `#/agenda/e/e3` | Modal sobre a grade; falta conferir a foto |
+| `/app/agenda/lista-de-espera` | Coluna de 880px, formulário com Descartar, inscrição em duas colunas, fila em tabela |
+| `/app/agenda/avisos` ↔ `#/agenda/configurar/avisos` | Topo de Configurar com abas, aviso azul, seções Quem recebe / Opções, teste e últimos avisos em cartões |
+| `/app/settings/tenant/agenda` ↔ `#/agenda/configurar/tipos` | Topo de Configurar, tabela com situação e menu ⋯. Pendente: a moldura de Configurações em volta (pedido à casca); o cartão "Lembretes" do protótipo é por tipo no app (fica no Editar) |
+| `/app/proposals` | Contadores da casca (~102px), valores sem centavos |
+| `/app/proposals/:id`, `/novo`, Configurar | Itens sem centavos, tabela como o protótipo; Nova proposta com os textos "Lead" |
+| `/app/tasks`, `/app/tasks/planos` | Linha da tarefa como o protótipo, menu ⋯; cartão do plano no tamanho certo |
+| `#/agendar` | O protótipo não desenha a rota (fica em branco); o Novo agendamento é o modal |
+| Escuro e 390 | Escuro: conferir no run final; celular aguarda protótipo mobile |
 
 ## Progresso da fidelidade — 21/12 (casca)
 
