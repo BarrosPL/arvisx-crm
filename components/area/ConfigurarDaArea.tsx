@@ -77,22 +77,22 @@ export function CabecalhoDeConfigurar({
     <div className="flex flex-col gap-4">
       <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
         <div className="min-w-[240px] flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t(titulo)}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{titulo}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground lg:text-lg">
-            {t(area)} › {t("Configurar")}
+            {area} › {t("Configurar")}
           </p>
         </div>
         <Button asChild variant="ghost">
           <Link href={voltarHref}>
             <CaretLeft size={16} aria-hidden />
             <span>
-              {t("Voltar para")} {t(area)}
+              {t("Voltar para")} {area}
             </span>
           </Link>
         </Button>
       </header>
       {visiveis.length > 1 ? (
-        <nav aria-label={`${t("Configurações de")} ${t(area)}`} className="flex gap-1 overflow-x-auto border-b border-border">
+        <nav aria-label={`${t("Configurações de")} ${area}`} className="flex gap-1 overflow-x-auto border-b border-border">
           {visiveis.map((item) => {
             const ativo = item.href === atual;
             return (

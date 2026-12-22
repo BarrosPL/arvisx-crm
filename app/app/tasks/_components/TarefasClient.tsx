@@ -302,17 +302,15 @@ export function TarefasClient({
           chips e o seletor mexem no MESMO filtro. */}
       <div className="flex flex-wrap items-center gap-2">
         <div role="group" aria-label={t("Responsável")} className="flex flex-wrap items-center gap-2">
-          {(
-            [
-              ["todos", "Todos"],
-              ["eu", "Minhas"],
-              ["ninguem", "Sem responsável"],
-            ] as const
-          ).map(([valor, rotulo]) => (
-            <Chip key={valor} ligado={responsavel === valor} onClick={() => mudarResponsavel(valor)}>
-              {t(rotulo)}
-            </Chip>
-          ))}
+          <Chip ligado={responsavel === "todos"} onClick={() => mudarResponsavel("todos")}>
+            {t("Todos")}
+          </Chip>
+          <Chip ligado={responsavel === "eu"} onClick={() => mudarResponsavel("eu")}>
+            {t("Minhas")}
+          </Chip>
+          <Chip ligado={responsavel === "ninguem"} onClick={() => mudarResponsavel("ninguem")}>
+            {t("Sem responsável")}
+          </Chip>
         </div>
         <Select value={responsavel} onValueChange={(v) => mudarResponsavel(v as FiltroDeResponsavel)}>
           <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[180px] text-sm lg:h-9" data-testid="tarefas-filtro-responsavel">

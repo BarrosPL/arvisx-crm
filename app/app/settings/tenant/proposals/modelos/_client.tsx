@@ -141,8 +141,8 @@ export function ModelosDeProposta() {
     return (
       <div className="w-full space-y-4 lg:space-y-6">
       <CabecalhoDeConfigurar
-        titulo="Modelos de proposta"
-        area="Propostas"
+        titulo={t("Modelos de proposta")}
+        area={t("Propostas")}
         voltarHref="/app/proposals"
         itens={CONFIGURAR_PROPOSTAS}
         atual="/app/settings/tenant/proposals/modelos"
@@ -185,8 +185,8 @@ export function ModelosDeProposta() {
   return (
     <div className="w-full space-y-4 lg:space-y-6">
       <CabecalhoDeConfigurar
-        titulo="Modelos de proposta"
-        area="Propostas"
+        titulo={t("Modelos de proposta")}
+        area={t("Propostas")}
         voltarHref="/app/proposals"
         itens={CONFIGURAR_PROPOSTAS}
         atual="/app/settings/tenant/proposals/modelos"

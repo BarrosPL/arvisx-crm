@@ -16659,6 +16659,8 @@ export const DICIONARIO: Traducoes = {
   "Reabrir a tarefa": { es: "Reabrir la tarea" },
   "Editar a tarefa": { es: "Editar la tarea" },
   "Apagar a tarefa": { es: "Eliminar la tarea" },
+  "Ações da tarefa": { es: "Acciones de la tarea" },
+  "Apagar tarefa?": { es: "¿Eliminar la tarea?" },
   "O que precisa ser feito": { es: "Qué hay que hacer" },
   "Ex.: ligar de volta para fechar a proposta": { es: "Ej.: llamar de vuelta para cerrar la propuesta" },
   "O que você vai querer lembrar quando chegar a hora": {

@@ -14,6 +14,7 @@ import { Chip } from "@/components/ui/chip";
 import { Contadores, type Contador } from "@/components/ui/contadores";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
@@ -144,6 +145,7 @@ function semAcento(s: string): string {
 
 export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   const t = useT();
+  const tagDeIdioma = useTagDeIdioma();
   const statusLabels: Record<ProposalStatus, string> = {
     rascunho: t("Rascunho"),
     enviando: t("Enviando"),
@@ -186,7 +188,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   const hoje = new Date();
   const numeros = numerosDoTopo(propostas, hoje);
   const amanha = diaISO(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1));
-  const nomeDoMes = new Intl.DateTimeFormat("pt-BR", { month: "long" }).format(hoje);
+  const nomeDoMes = new Intl.DateTimeFormat(tagDeIdioma, { month: "long" }).format(hoje);
 
   const visiveis = useMemo(() => {
     const termo = semAcento(busca.trim());

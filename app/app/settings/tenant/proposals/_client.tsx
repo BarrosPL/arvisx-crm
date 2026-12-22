@@ -67,8 +67,8 @@ export function ProposalsSettingsClient() {
   return (
     <div className="w-full space-y-4 lg:space-y-6">
       <CabecalhoDeConfigurar
-        titulo="Propostas"
-        area="Propostas"
+        titulo={t("Propostas")}
+        area={t("Propostas")}
         voltarHref="/app/proposals"
         itens={CONFIGURAR_PROPOSTAS}
         atual="/app/settings/tenant/proposals"
