@@ -11,5 +11,4 @@
 /app/settings/tenant/pipelines
 /app/settings/metas
 /app/settings/conversoes
-/app/contacts ::clicar=[data-testid=duplicados-abrir]:visible ::rolar=[role=dialog]
 /app/kanban?lista=1 ::clicar=[data-testid=arquivados-abrir]:visible ::rolar=main

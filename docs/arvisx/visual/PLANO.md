@@ -2379,19 +2379,22 @@ Branch `fidelidade/funil-contatos`. Último run de fotos conferido: 50889719466 
 | Celular (390) | celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos) |
 ## Progresso da fidelidade — 22/12 (funil-contatos)
 
-Branch `fidelidade/funil-contatos`. Testes quebrados conhecidos atualizados para o visual novo (moeda e papel continuam cobertos). Casca mesclada até `e099d7943`. Casca mesclada até `ee4f19cb1`. Fotos: runs `51058312653` e `51061022372`.
+Branch `fidelidade/funil-contatos`, casca mesclada até `ee4f19cb1`. Fotos conferidas: runs `51058312653`, `51061022372` e `51067916354`. Empresas, Pessoas, Duplicados e Arquivado passaram para a frente funil-contatos-b em 22/12.
 
 | Tela (app ↔ protótipo) | Situação |
 |---|---|
-| Funil, cabeçalho/barra/cartão (`/app/pipelines/:id` ↔ `#/funil`) | Em andamento: cartão sem faixa vazia, ícone Mover do protótipo, filtros com seta; falta conferir a foto nova (claro e escuro) |
-| Gaveta do lead (`?lead=` ↔ `#/funil/n/d1`) | Feito sem foto conferida: "Lead" + lápis, contato, valor, etapa, Próximo passo com Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil/Dossiê completo/⋯, telefone e Chance, sugestão da IA, Histórico, Perdido/Ganho |
-| Página do lead (`/app/leads/:id/pagina` ↔ `#/funil/dossie/d1`) | Feito sem foto conferida: "‹ Funil", "Dossiê do lead", Configurar/Marcar como perdido/Ganho, cartão com avatar, valor, Etapa e Responsável, Chance, Editar campos, atalhos; seções numa coluna |
-| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Foto conferida (claro), quase igual: "‹ Voltar ao quadro", subtítulo, Configurar, Funis arquivados (N), Importar planilha, Novo funil; setas, nome sublinhado, descrição · /slug, ações no ⋯. Falta "N leads abertos" (a lista não lê contagem) |
-| Contatos (`/app/contacts` ↔ `#/contatos`) | Feito sem foto conferida: versão final do protótipo (Customer 360, Tag: todas, Duplicados com selo, telefone legível) |
-| Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Feito sem foto conferida: sem abas, "‹ Contatos", foto grande, Conversar/Chamar/Editar/⋯, cartões na ordem do protótipo |
-| Lista, Calendário, Configurar etapas, Arquivado, Duplicados | Não começado |
-| Configurar da área (etapas, metas, conversões) | Topo feito e fotografado (`CabecalhoDeConfigurar`, fora da moldura): título, "Funis › Configurar", Voltar para Funis, abas. O corpo de cada tela ainda não foi comparado ao protótipo |
-| Celular (390) | Aguarda protótipo mobile |
+| Funil (`/app/pipelines/:id` ↔ `#/funil`) | Quase igual: cartão sem faixa vazia, ícone Mover, filtros com seta e bolinha da etapa só com "Cor na coluna". Falta conferir a foto nova |
+| Gaveta do lead (`?lead=` ↔ `#/funil/n/d1`) | Quase igual na foto clara; o telefone legível entrou depois dela |
+| Dossiê do lead (`/app/leads/:id/pagina` ↔ `#/funil/dossie/d1`) | Estrutura igual; o subtítulo com o nome do contato e a coluna à esquerda entraram depois da foto. O corpo das seções ainda é o do app |
+| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Quase igual, claro e escuro: "N leads abertos" no ar. A faixa do Roteiro guiado depende do estado do guia |
+| Contatos (`/app/contacts` ↔ `#/contatos`) | Quase igual; nome e telefone sem quebra entraram depois da foto |
+| Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Sem abas, com a barra do protótipo; a foto não foi comparada célula por célula |
+| Meta de vendas (`/app/settings/metas` ↔ `#/funil/configurar/metas`) | Quase igual na foto clara: dois números, indicador em rádios, Descartar/Salvar no rodapé, tabela "Metas deste mês" (vazia no banco das fotos) |
+| Conversões (`/app/settings/conversoes` ↔ `#/funil/configurar/conversoes`) | Abas Meta/Google Ads/Quem chegou pelo site/Pendências feitas, falta foto. O corpo de cada cartão (Descartar/Salvar em rodapé, "Outros envios à Meta") ainda é o do app |
+| Etapas do funil (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`) | Pendente. O protótipo é outra tela: seletor de funil, lista de etapas com dias, Ganho/Perdido, "Etapa selecionada". Um rascunho do seletor quebrou 19 testes da sanfona (#4083) e da busca (#4593) e foi guardado fora do branch |
+| Lista (`?visao=lista`) | Colunas do protótipo, falta foto |
+| Calendário (`?visao=calendario` ↔ `#/funil/calendario`) | Pendente. O protótipo é uma página própria ("Funil — calendário", "Fechamento previsto" como campo padrão, Mês/Semana); o app pede campo de data personalizado |
+| Celular (390) | Aguarda o protótipo mobile |
 
 ## Progresso da fidelidade — 21/12 (casca)
 
