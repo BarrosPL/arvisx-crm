@@ -1897,6 +1897,7 @@ Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo
 | Conta suspensa: nome da empresa que parou (quem participa de várias) | No subtítulo, embaixo de "Conta suspensa" |
 | Conta suspensa: painel completo da assinatura (Pagar agora, trocar forma, escolher plano, histórico) | Fica na seção Pagamento da caixa larga, com as ações que já existiam |
 | Contratação: contato do suporte quando a leitura falha | Linha pequena acima de "Precisa de ajuda?" / "Sair" |
+| Contratação: o protótipo junta CPF/CNPJ, "Retomar pagamento" e "Já paguei" numa tela só | O app mostra o que vale para o estado: sem cliente no provedor, CPF/CNPJ e "Continuar para pagamento"; com fatura já gerada, "Retomar pagamento" (link da fatura) e "Já paguei". Os botões ocupam a largura toda, como no protótipo |
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 
@@ -2361,7 +2362,7 @@ Branch `fidelidade/analise-admin`. Fotos do app: run 50891251355 (HEAD 52791bed3
 | /app/metrics ↔ #/desempenho | em andamento: estrutura igual no run 50891251355; sobra o texto técnico `visibility_mode="own"` na nota de "Clientes que repetiram depois da passagem" |
 | /app/ajuda ↔ #/ajuda | em andamento: perto de igual, falta conferir com dado |
 | /app/faturamento ↔ #/faturamento | em andamento: dado da infra chegou (ccdfd15d7b), falta conferir |
-| /app/crm ↔ #/crm | em andamento: falta conferir com dado |
+| /app/crm ↔ #/crm | casca `164bc375a` mesclada (51070301198): contagens e ícones batem; pendente da casca: "Funis"/"Negócios por etapa" no lugar de "Funil"/"Leads por etapa" e a ordem dos atalhos depois da 2ª linha |
 | /app/analise ↔ #/analise | em andamento: falta conferir com dado |
 | /app/analise/leads ↔ #/analise/leads | em andamento: falta conferir com dado |
 | /app/fora-do-plano ↔ #/fora-do-plano | em andamento: falta conferir com dado |
@@ -2427,14 +2428,14 @@ Branch `fidelidade/analise-admin`, casca `e099d7943` mesclada (NavHub e Switch).
 | /admin/lgpd ↔ #/admin/lgpd | IGUAL (51056821259) no estado vazio; seed sem pedidos |
 | /admin/cobranca ↔ #/admin/cobranca | IGUAL (51061242942): aviso SMTP abaixo do título; faixa de teste e Equipe Completa são estados |
 | /admin/sistema ↔ #/admin/sistema | IGUAL (51061242942) com o Switch 40x24 da casca |
-| /app/analise ↔ #/analise | IGUAL na estrutura e medidas (51061242942); ícones de Meta Ads e Conversas vêm do registro do menu (casca) |
-| /app/crm ↔ #/crm | pendente da casca: ordem e frases vêm do registro do menu; o protótipo mostra contagens ("186 pessoas") |
+| /app/analise ↔ #/analise | IGUAL na estrutura e medidas (51061242942); Meta Ads e Conversas já com o ícone do protótipo; o de Google Ads ainda não (casca) |
+| /app/crm ↔ #/crm | casca `164bc375a` mesclada (51070301198): contagens e ícones batem; pendente da casca: "Funis"/"Negócios por etapa" no lugar de "Funil"/"Leads por etapa" e a ordem dos atalhos depois da 2ª linha |
 | /app/painel ↔ #/painel | IGUAL (51061242942) |
 | /app/analise/conversas, leads, metrics, comandas, fora-do-plano, lgpd/requests | IGUAL (51056821259); ajustes finos de leads e comandas conferidos no 51061242942 |
 | /app/audit, faturamento, ajuda | IGUAL (51061242942): espaço de 24px, KPI 24px, coluna de ação sem alinhar à direita, itens da Ajuda com recuo |
 | /account-suspended ↔ #/conta-suspensa | IGUAL na estrutura (51061242942): moldura pública larga, motivo em cartão, Pagamento, LGPD, saídas; o seed mostra o estado "sem pagamento pendente" |
-| /cobranca/contratar ↔ #/cobranca/contratar | IGUAL na estrutura (51063861871, conta `fotos_contratar`): moldura, título, passo e empresa, cartão do plano, textos, "Precisa de ajuda?"/"Sair". O banco das fotos não tem `COBRANCA_PROVEDOR`, então aparece "A cobrança ainda não está disponível" no lugar do CPF/CNPJ e dos botões |
-| /onboarding ↔ #/onboarding | fotografada (51063861871, conta `fotos_onboarding`): é o roteiro guiado atual; o protótipo marca a tela como "wizard antigo, só com o Vix desligado". Não refeito nesta rodada |
+| /cobranca/contratar ↔ #/cobranca/contratar | IGUAL na estrutura (51072344117, conta `fotos_contratar` com provedor asaas e cliente criado): moldura, plano, textos, botões e saídas; a combinação de botões segue o estado (ver desvio) |
+| /onboarding ↔ #/onboarding | IGUAL (51070301198, conta `fotos_onboarding`): moldura pública, empresa, etapas em linha (`.ksteps`), boas-vindas 28px, "já está de pé" em lista com ícone, formulário em cartão e "Continuar" fora dele. "Ir para outra organização" só aparece para quem tem outra; "Pular tudo (DEV)" só fora de produção. Os outros passos do roteiro ficam na moldura nova, com o conteúdo de antes |
 | Notificações (#/notificacoes) | é /app/ai/inbox, da frente ia-vix |
 
 Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
