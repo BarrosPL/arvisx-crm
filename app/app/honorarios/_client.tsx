@@ -24,11 +24,9 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { formatCents } from "@/lib/money";
 import { Plus } from "@/lib/ui/icons";
-import { cn } from "@/lib/utils";
 
-import { CLASSE_DO_CONTROLE } from "./_controle";
+import { CLASSE_DO_CONTROLE as CLASSE, valorSemCentavosZerados } from "./_controle";
 import { Parcelas } from "./_parcelas";
 
 type Modelo = "fixo" | "exito" | "misto";
@@ -149,7 +147,7 @@ export function Honorarios({
               {lista.map((c) => (
                 <TableRow
                   key={c.id}
-                  className={cn("cursor-pointer", selecionado === c.id && "bg-surface-elevated")}
+                  className="cursor-pointer"
                   onClick={() => setSelecionado(c.id)}
                   aria-selected={selecionado === c.id}
                   data-testid={`contrato-${c.id}`}
@@ -157,7 +155,7 @@ export function Honorarios({
                   <TableCell>{nomeDoContrato(c, t)}</TableCell>
                   <TableCell>{rotuloDoModelo(c.modelo, t)}</TableCell>
                   <TableCell className="text-right tabular-nums">
-                    {c.valor_fixo_cents != null ? formatCents(c.valor_fixo_cents, "BRL") : "—"}
+                    {c.valor_fixo_cents != null ? valorSemCentavosZerados(c.valor_fixo_cents, "BRL") : "—"}
                   </TableCell>
                   <TableCell className="tabular-nums">
                     {c.percentual_exito != null ? `${c.percentual_exito}%` : "—"}
@@ -247,7 +245,7 @@ function ModalDeContrato({
               value={modelo}
               data-testid="contrato-modelo"
               onChange={(e) => setModelo(e.target.value as Modelo)}
-              className={CLASSE_DO_CONTROLE}
+              className={CLASSE}
             >
               <option value="fixo">{t("Fixo")}</option>
               <option value="exito">{t("Êxito")}</option>

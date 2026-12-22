@@ -26,11 +26,11 @@ import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
-import { MOEDA_PADRAO, formatCents, parseReaisToCents } from "@/lib/money";
+import { MOEDA_PADRAO, parseReaisToCents } from "@/lib/money";
 import { randomId } from "@/lib/random-id";
 import { Plus } from "@/lib/ui/icons";
 
-import { CLASSE_DO_CONTROLE } from "./_controle";
+import { CLASSE_DO_CONTROLE, valorSemCentavosZerados } from "./_controle";
 
 type Parcela = {
   id: string;
@@ -154,7 +154,7 @@ export function Parcelas({
                   <TableCell className="tabular-nums">
                     {p.numero}/{Math.max(total, p.numero)}
                   </TableCell>
-                  <TableCell className="text-right tabular-nums">{formatCents(p.valor_cents, p.currency)}</TableCell>
+                  <TableCell className="text-right tabular-nums">{valorSemCentavosZerados(p.valor_cents, p.currency)}</TableCell>
                   <TableCell className="tabular-nums">{diaMes(p.vencimento)}</TableCell>
                   <TableCell>
                     {p.status === "pago" ? (
