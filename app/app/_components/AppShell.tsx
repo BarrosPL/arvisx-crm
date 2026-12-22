@@ -76,7 +76,16 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
     */
     <div data-casca="raiz" className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full overflow-x-clip bg-background">
       <BarraDeProgressoNavegacao />
-      <div className="hidden lg:block">
+      {/*
+        A coluna da barra tem a altura TODA da casca (item de flex esticado);
+        o `<aside>` dentro dela é sticky e mede uma tela. Com o fundo só no
+        aside, numa página longa a cor do menu acabava na altura da janela e
+        abaixo dela aparecia o fundo da página — no protótipo a coluna do
+        menu desce até o fim. Fundo e divisa descem pela coluna (a divisa é
+        sombra interna, para não somar 1px à largura de 236); a Aparência
+        (`data-casca="menu-coluna"`, `aparencia.css`) a deixa transparente.
+      */}
+      <div data-casca="menu-coluna" className="hidden bg-sidebar shadow-[inset_-1px_0_0_var(--color-sidebar-border)] lg:block">
         <Sidebar collapsed={sidebarCollapsed} />
       </div>
       {/*
