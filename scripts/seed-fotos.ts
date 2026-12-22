@@ -1259,6 +1259,69 @@ async function main(): Promise<void> {
     }
   });
 
+  // Chamadas (voz SIP): a lista de `/app/calls` (protótipo `#/chamadas`). Só o
+  // banco das fotos: a linha nasce como o histórico de uma ligação já encerrada.
+  await passo("chamadas", async () => {
+    const chamadas: Array<[number | null, string, "outbound" | "inbound", string, string | null, string, number | null, number]> = [
+      [0, "+5511987650101", "outbound", "ended", "user_ended", "ai", 252_000, 2 * HORA],
+      [null, "+554130309988", "inbound", "ended", "timeout", "ai", null, 6 * HORA],
+      [2, "+5531987650103", "outbound", "ended", "busy", "ai", 0, DIA + 3 * HORA],
+      [3, "+5541987650104", "inbound", "ended", "user_ended", "human", 167_000, DIA + 9 * HORA],
+      [4, "+5551987650105", "outbound", "ended", "failed", "ai", null, 2 * DIA + 4 * HORA],
+    ];
+    for (const [c, tel, direcao, status, motivo, quem, duracao, atras] of chamadas) {
+      const atendida = motivo === "user_ended";
+      await q(
+        `insert into voice_calls (organization_id, provider, direction, status, end_reason, peer_phone, contact_id, handled_by, started_at, answered_at, ended_at, duration_ms, created_by)
+         values ($1, 'sip', $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
+        [
+          org,
+          direcao,
+          status,
+          motivo,
+          tel,
+          c === null ? null : (contatos[c] ?? null),
+          quem,
+          iso(atras),
+          atendida ? iso(atras - 5_000) : null,
+          iso(atras - (duracao ?? 0) - 5_000),
+          duracao,
+          dono,
+        ],
+      );
+    }
+  });
+
+  // Conexões com banco externo: a lista de `/app/integracao-dados` (protótipo
+  // `#/integracao-dados`). A senha é lixo cifrado de propósito: a tela não a lê,
+  // e "Testar" no banco das fotos não alcança host nenhum.
+  await passo("conexões de dados externos", async () => {
+    const lixo = (n: number) => Buffer.alloc(n, 7);
+    await q(
+      `insert into external_db_connections (organization_id, label, host, port, database_name, username, password_encrypted, password_iv, password_tag, ssl_mode, db_type, source_mode, sources, last_tested_at, last_test_ok, last_test_aviso, created_by)
+       values ($1, 'ERP Marcenaria', 'erp.casalume.local', 5432, 'producao', 'crm_leitura', $2, $3, $4, 'require', 'postgres', 'list', $5::jsonb, $6, true, $7, $8)`,
+      [
+        org,
+        lixo(32),
+        lixo(12),
+        lixo(16),
+        JSON.stringify([
+          { schema: "public", tabela: "pedidos", colunas: null, descricao: "" },
+          { schema: "public", tabela: "clientes", colunas: null, descricao: "" },
+          { schema: "public", tabela: "produtos", colunas: null, descricao: "" },
+        ]),
+        iso(3 * HORA),
+        "Este usuário lê o banco inteiro. Libere só as tabelas e views que o assistente deve ver.",
+        dono,
+      ],
+    );
+    await q(
+      `insert into external_db_connections (organization_id, label, host, port, database_name, username, password_encrypted, password_iv, password_tag, ssl_mode, db_type, source_mode, sources, created_by)
+       values ($1, 'WordPress do site', 'db.casalume.com.br', 3306, 'wp_site', 'crm_leitura', $2, $3, $4, 'require', 'mysql', 'list', '[]'::jsonb, $5)`,
+      [org, lixo(32), lixo(12), lixo(16), dono],
+    );
+  });
+
   await passo("empresas e pessoas", async () => {
     const empresas: Array<[string, string, string, string]> = [
       ["Aroeira Serviços Integrados Ltda", "Aroeira Serviços", "São Paulo", "SP"],
