@@ -266,11 +266,11 @@ test("[P0] Equipe de IA pronta: Premium instala pelo questionário; Standard nã
     contextos.push(ctxB);
     const pB = await ctxB.newPage();
     pB.setDefaultTimeout(30_000);
-    await test.step("Standard: a tela é a de fora do plano, e diz em que plano a equipe está", async () => {
+    await test.step("Standard: a tela é a de fora do plano, e diz o que é a equipe sem nomear plano", async () => {
       await entrar(pB, b.admin.email);
       await pB.goto(TELA);
       await expect(pB.getByTestId("fora-do-plano")).toBeVisible();
-      await expect(pB.getByTestId("fora-do-plano-equipe-pronta")).toContainText("Premium");
+      await expect(pB.getByTestId("fora-do-plano-equipe-pronta")).toContainText("Equipe de IA pronta");
       await expect(pB.getByTestId("ep-questionario")).toHaveCount(0);
       await foto(pB, "04-standard-fora-do-plano");
 

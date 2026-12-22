@@ -51,14 +51,14 @@ describe("/agendar — reunião com o time Arvisx sobre os Agentes Arvisx", () =
     expect(tudo).not.toMatch(/\d+\s?%|em \d+ dias|garanti/i);
   });
 
-  it("assinar o Essencial, o Standard ou o Premium não precisa de reunião: nos planos, o cliente configura os seus agentes", async () => {
+  it("assinar um plano não precisa de reunião: nos planos, o cliente configura os seus agentes", async () => {
     await montar();
     const nao = within(screen.getByRole("heading", { level: 2, name: "Não é para" }).parentElement as HTMLElement);
     expect(nao.getByRole("link", { name: "comece o teste grátis de 15 dias" })).toHaveAttribute("href", "/");
     expect(
       nao.getByText(/não precisa de reunião\.\s+Nos planos, você configura os seus agentes\./),
     ).toBeInTheDocument();
-    expect(nao.getByText("Assinar o Essencial, o Standard ou o Premium:")).toBeInTheDocument();
+    expect(nao.getByText("Assinar um plano:")).toBeInTheDocument();
   });
 
   it("sem a confirmação, a agenda do Google não carrega", async () => {

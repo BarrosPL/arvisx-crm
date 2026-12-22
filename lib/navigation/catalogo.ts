@@ -640,9 +640,9 @@ export const NAV_CATALOG = [
   {
     // Equipe de IA pronta (ArvisX, migration 9808): SDR, Agendamento, Proposta e
     // Recuperador de vendas, instalados a partir de um questionário. É do plano
-    // que libera esta tela — o Premium, que é o perfil "completa" sem lista; o
-    // Essencial e o Standard usam lista explícita e não a recebem
-    // (`tests/helpers/distribuicao-dos-planos.ts`).
+    // que libera esta tela: o perfil "completa" sem lista a recebe; um plano com
+    // lista explícita só a recebe se a lista a marcar (quem decide é o cadastro
+    // do plano, em /admin/cobranca).
     //
     // SEM `sidebar`: o menu lateral de IA é fixo em três portas; esta mora no
     // hub de IA, na busca e no atalho da lista de agentes.

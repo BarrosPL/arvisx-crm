@@ -3215,7 +3215,7 @@ export const DICIONARIO: Traducoes = {
   "Estados Unidos, costa leste (Nova York)": { es: "Estados Unidos, costa este (Nueva York)" },
   // Equipe pronta — a tela (questionário, revisão, painel) e os atalhos.
   "Os agentes da Equipe de IA pronta estão pausados: o plano atual da empresa não inclui a equipe. Nada foi apagado, e eles voltam a atender quando o plano incluir.": { es: "Los agentes del Equipo de IA listo están en pausa: el plan actual de la empresa no incluye el equipo. No se borró nada, y vuelven a atender cuando el plan lo incluya." },
-  "A Equipe de IA pronta está no plano Premium: SDR, Agendamento, Proposta e Recuperador de vendas — você responde o questionário e ativa.": { es: "El Equipo de IA listo está en el plan Premium: SDR, Agenda, Propuesta y Recuperador de ventas — respondes el cuestionario y lo activas." },
+  "A Equipe de IA pronta traz SDR, Agendamento, Proposta e Recuperador de vendas — você responde o questionário e ativa. Ela vem nos planos que incluem esta tela.": { es: "El Equipo de IA listo trae SDR, Agenda, Propuesta y Recuperador de ventas — respondes el cuestionario y lo activas. Viene en los planes que incluyen esta pantalla." },
   "A agenda, o funil e a base de conhecimento entram no texto depois de instalar: é a instalação que os cria.": { es: "La agenda, el embudo y la base de conocimiento entran en el texto después de instalar: es la instalación la que los crea." },
   "A empresa envia proposta": { es: "La empresa envía propuesta" },
   "A empresa não agenda": { es: "La empresa no agenda" },
@@ -6896,8 +6896,8 @@ export const DICIONARIO: Traducoes = {
     es: "Este aviso se cierra solo cuando Jev vuelva a medir.",
   },
   // O cartão do Jev em IA › Provedores (`app/app/ai/providers/_components/CartaoDoJev.tsx`).
-  "Enquanto isso, o atendimento usa a chave que veio na instalação.": {
-    es: "Mientras tanto, la atención usa la clave que vino con la instalación.",
+  "O atendimento usa a IA que já vem com o sistema. Usar uma chave própria é opcional.": {
+    es: "La atención usa la IA que ya viene con el sistema. Usar una clave propia es opcional.",
   },
   "Não consegui carregar o cartão agora.": {
     es: "No pude cargar la tarjeta ahora.",
@@ -11767,7 +11767,7 @@ export const DICIONARIO: Traducoes = {
 
   // ─── Onboarding: invite-team ───
   "Quem trabalha com ele": { es: "Quién trabaja con él" },
-  // Onboarding do plano sem agentes de IA (ArvisX: o Essencial): o roteiro fala da
+  // Onboarding do plano sem agentes de IA (quando o cadastro do plano tira as telas de IA): o roteiro fala da
   // empresa, da equipe e do atendimento, sem "funcionário".
   "Seu funil": { es: "Tu embudo" },
   "Sua equipe": { es: "Tu equipo" },
@@ -11785,8 +11785,7 @@ export const DICIONARIO: Traducoes = {
   "E-mail de quem vai atender com você": { es: "Correo de quien va a atender contigo" },
   "Sua empresa está pronta: conecte, atenda e acompanhe tudo pelo Inbox.": { es: "Tu empresa está lista: conecta, atiende y sigue todo desde el Inbox." },
   "Sua empresa já pode começar. O que ficou para depois continua te esperando.": { es: "Tu empresa ya puede empezar. Lo que quedó para después te sigue esperando." },
-  "Agentes de IA estão nos planos Standard e Premium.": { es: "Los agentes de IA están en los planes Standard y Premium." },
-  "Os agentes de IA estão no Standard e no Premium.": { es: "Los agentes de IA están en el Standard y en el Premium." },
+  "Os agentes de IA não estão no plano da sua empresa.": { es: "Los agentes de IA no están en el plan de tu empresa." },
   "É aqui que as conversas chegam, para você e a equipe atenderem.": { es: "Aquí llegan las conversaciones, para que tú y el equipo atiendan." },
   "A conversa aparece aqui, para você ou alguém da equipe responder": { es: "La conversación aparece aquí, para que tú o alguien del equipo responda" },
   "O histórico fica guardado na conversa, para quem atender depois": { es: "El historial queda guardado en la conversación, para quien atienda después" },

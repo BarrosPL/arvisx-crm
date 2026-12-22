@@ -13,14 +13,17 @@ export const tenantCreationFields = {
     .regex(/^[a-z0-9-]+$/, "Apenas letras minúsculas, números e hífens"),
   legal_name: z.string().max(255).optional(),
   cnpj: z.string().max(18).optional(),
-  plan: z.enum(["standard", "pro", "enterprise"]),
   /** Spec da cobrança §9: com a chave `cobranca` ligada, o plano de cobrança (ausente = isenta). */
   plano_id: z.string().uuid().optional(),
   owner_interface_settings: interfaceSettingsSchema.optional(),
   owner_email: z.string().trim().email(),
 };
 export const createTenantSchema = z
-  .object({ ...tenantCreationFields, plan: tenantCreationFields.plan.default("standard") })
+  // O rótulo legado `plan` (standard/pro/enterprise) saiu em 22/12/2026: nada
+  // decidia por ele, só uma tela o mostrava. Quem ainda o mandar tem a chave
+  // descartada aqui (o Zod tira chave desconhecida), e `settings.plan` deixa de
+  // nascer. O que já está gravado continua lá e segue aparecendo como rótulo antigo.
+  .object(tenantCreationFields)
   .refine(
     (v) => !v.owner_interface_settings || interfaceTemDestino(v.owner_interface_settings, "admin"),
     { message: "Selecione ao menos uma área de trabalho.", path: ["owner_interface_settings"] },

@@ -23,7 +23,7 @@
  * vitrine, "a IA vem incluída" não é verdade para quem os assina.
  *
  * Histórico: até 12/11/2026 o serviço sob medida era o plano Equipe Completa,
- * que saiu da oferta. Até 25/11/2026 o aviso dizia que o Essencial não tinha IA
+ * que saiu da oferta. Até 25/11/2026 o aviso dizia que o plano de entrada não tinha IA
  * e que o consumo era sempre cobrado pelo provedor do cliente. Não prometer
  * quantidade de agentes nem funções fixas.
  *

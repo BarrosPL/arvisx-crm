@@ -268,7 +268,7 @@ export const TEXTOS_LANDING = {
   "Conhecer o CRM ou ver o preço:": { es: "Conocer el CRM o ver el precio:" },
   "comece o teste grátis de 15 dias": { es: "empieza la prueba gratis de 15 días" },
   ", sem precisar de reunião.": { es: ", sin necesidad de reunión." },
-  "Assinar o Essencial, o Standard ou o Premium:": { es: "Contratar el Essencial, el Standard o el Premium:" },
+  "Assinar um plano:": { es: "Contratar un plan:" },
   "não precisa de reunião. Nos planos, você configura os seus agentes.": { es: "no hace falta una reunión. En los planes, tú configuras tus agentes." },
   "Suporte e dúvidas de uso:": { es: "Soporte y dudas de uso:" },
   "escreva para": { es: "escribe a" },

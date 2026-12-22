@@ -24,7 +24,7 @@ export function JaEstaPronto({
   retrato: RetratoDaInstalacao;
   idioma: Idioma;
   /**
-   * O plano da empresa inclui os agentes de IA? Sem IA (ArvisX: o Essencial) a
+   * O plano da empresa inclui os agentes de IA? Sem IA (quando o cadastro do plano tira as telas de IA) a
    * linha da chave de IA some — cobrar "falta a chave" de quem não pode usá-la
    * seria o wizard pedindo o que o plano não entrega.
    */

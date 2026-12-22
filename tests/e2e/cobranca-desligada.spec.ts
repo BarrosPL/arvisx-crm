@@ -76,7 +76,9 @@ test("sem a chave, nada da cobrança aparece e o que existia segue igual", async
     expect((await page.goto("/admin/cobranca"))?.status()).toBe(404);
 
     await page.goto("/admin/tenants/new");
-    await expect(page.getByRole("combobox", { name: "Plano" })).toBeVisible();
+    // O rótulo antigo standard/pro/enterprise saiu em 22/12/2026: desligada, não há escolha de plano.
+    await expect(page.getByLabel("Nome de exibição", { exact: false }).first()).toBeVisible();
+    await expect(page.getByRole("combobox", { name: "Plano" })).toHaveCount(0);
     await expect(page.getByRole("combobox", { name: "Plano de cobrança" })).toHaveCount(0);
     await page.screenshot({ path: `${EVIDENCIA}/desligada-novo-tenant.png`, fullPage: true });
 

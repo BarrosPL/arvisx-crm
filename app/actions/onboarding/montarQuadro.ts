@@ -102,7 +102,7 @@ export async function dadosDoPasso(orgId: string, negocio: string): Promise<Dado
     oQueFaz = "";
   }
 
-  // Plano sem IA (ArvisX: o Essencial): o quadro sai DIRETO do pacote, pelo
+  // Plano sem IA (quando o cadastro do plano tira as telas de IA): o quadro sai DIRETO do pacote, pelo
   // que a pessoa contou do negócio. Nenhuma chamada de IA, e nenhum "não
   // consegui pedir uma sugestão" — não houve tentativa para falhar.
   if (!(await iaNoPlanoDaOrg(orgId))) {

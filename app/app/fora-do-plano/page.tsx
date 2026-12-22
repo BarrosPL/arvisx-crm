@@ -47,7 +47,7 @@ export default async function ForaDoPlanoPage() {
         {destino === DESTINO_DA_EQUIPE_PRONTA ? (
           <p className="text-sm" data-testid="fora-do-plano-equipe-pronta">
             {t(
-              "A Equipe de IA pronta está no plano Premium: SDR, Agendamento, Proposta e Recuperador de vendas — você responde o questionário e ativa.",
+              "A Equipe de IA pronta traz SDR, Agendamento, Proposta e Recuperador de vendas — você responde o questionário e ativa. Ela vem nos planos que incluem esta tela.",
             )}
           </p>
         ) : null}

@@ -222,7 +222,7 @@ describe("as actions de IA do onboarding têm trava de servidor", () => {
     const r = await createDefaultAgent(formulario({ name: "Bia", prompt_template: "ecommerce_friendly" }));
 
     expect(r).toEqual({ ok: false, error: "fora_do_plano", mensagem: MENSAGEM_IA_FORA_DO_PLANO });
-    expect(MENSAGEM_IA_FORA_DO_PLANO).toBe("Os agentes de IA estão no Standard e no Premium.");
+    expect(MENSAGEM_IA_FORA_DO_PLANO).toBe("Os agentes de IA não estão no plano da sua empresa.");
     expect(cena.escritas).toEqual([]);
     // Nem leitura: a recusa vem antes de abrir qualquer tabela.
     expect(cena.tabelas).toEqual([]);
@@ -244,7 +244,7 @@ describe("as actions de IA do onboarding têm trava de servidor", () => {
     cena.leitura = ESSENCIAL;
     const r = await salvarChaveDaIa(formulario({ provider: IDS_DE_PROVEDOR[0], api_key: "sk-chave-inteira-123" }));
 
-    expect(r).toEqual({ ok: false, erro: "Os agentes de IA estão no Standard e no Premium." });
+    expect(r).toEqual({ ok: false, erro: "Os agentes de IA não estão no plano da sua empresa." });
     expect(guardarCredencial).not.toHaveBeenCalled();
     expect(definirPadrao).not.toHaveBeenCalled();
     expect(cena.escritas).toEqual([]);
@@ -358,7 +358,7 @@ describe("os textos do Essencial não falam de funcionário", () => {
     expect(texto).not.toMatch(/treinad|chave|rascunho/i);
 
     const plano = container.querySelector("[data-ia-fora-do-plano] a")!;
-    expect(plano.textContent).toBe("Agentes de IA estão nos planos Standard e Premium.");
+    expect(plano.textContent).toBe("Os agentes de IA não estão no plano da sua empresa.");
     expect(plano.getAttribute("href")).toBe("/app/settings/billing");
 
     // O tour só aponta para telas que o plano tem: nenhuma de IA.
@@ -386,7 +386,7 @@ describe("os textos do Essencial não falam de funcionário", () => {
 
     expect(texto).toContain("Seu funcionário está montado. Daqui em diante é só acompanhar.");
     expect(container.querySelector("[data-ia-fora-do-plano]")).toBeNull();
-    expect(texto).not.toContain("Agentes de IA estão nos planos Standard e Premium.");
+    expect(texto).not.toContain("Os agentes de IA não estão no plano da sua empresa.");
     expect([...container.querySelectorAll("li a")].map((a) => a.getAttribute("href"))).toContain(
       "/app/ai/followups",
     );

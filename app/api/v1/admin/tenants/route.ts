@@ -110,9 +110,10 @@ export async function POST(req: NextRequest) {
 
   const admin = createAdminClient();
   // Spec da cobrança §2.1/§9 (D-2): com a cobrança ligada, o dono escolhe um
-  // plano de cobrança (ou nenhum: isenta) e o rótulo antigo `settings.plan`
-  // deixa de ser gravado. Desligada, tudo segue como antes, e `plano_id` é
-  // recusado aqui, com nome (a função SQL também o recusa).
+  // plano de cobrança (ou nenhum: isenta). Desligada, `plano_id` é recusado
+  // aqui, com nome (a função SQL também o recusa). O rótulo antigo
+  // `settings.plan` não é mais gravado em nenhum dos dois modos (22/12/2026):
+  // o schema já o descarta, e sem a chave `plan` no pedido a função não o cria.
   const cobrancaLigada = await moduloLigado(admin, "cobranca");
   if (parsed.data.plano_id !== undefined) {
     const plano = cobrancaLigada ? await lerPlano(admin, parsed.data.plano_id) : null;
@@ -133,8 +134,7 @@ export async function POST(req: NextRequest) {
       requestId,
     });
   }
-  const normalizado = { ...parsed.data, owner_email: parsed.data.owner_email.trim().toLowerCase() };
-  const request = cobrancaLigada ? { ...normalizado, plan: undefined } : normalizado;
+  const request = { ...parsed.data, owner_email: parsed.data.owner_email.trim().toLowerCase() };
   const { data: org, error } = await admin.rpc("fn_create_tenant_with_owner", {
     p_actor: adminCtx.user.id,
     p_key: key,
@@ -179,7 +179,6 @@ export async function POST(req: NextRequest) {
       metadata: {
         slug: org.slug,
         display_name: org.display_name,
-        plan: request.plan ?? null,
         plano_id: request.plano_id ?? null,
         creator_role: "admin",
       },

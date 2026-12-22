@@ -21,7 +21,7 @@ import "./agendar.css";
  * Arvisx CRM nem de plano (os agentes se conectam à operação do cliente, no CRM
  * ou em outros sistemas) e não tem preço público. Página pública de marketing, aberta pela
  * landing (`app/page.tsx`): o "Agendar reunião com o time Arvisx" da seção
- * `#agentes`. Assinar um plano (Essencial, Standard ou Premium) não passa por aqui.
+ * `#agentes`. Assinar um plano do CRM não passa por aqui.
  * Visual do protótipo aprovado
  * (docs/arvisx/prototipo/landing/agendar.html); o portão e a agenda do Google
  * ficam em `CartaoDaAgenda`, o endereço da agenda em `lib/landing/links.ts`.
@@ -134,7 +134,7 @@ export default async function AgendarPage() {
                     <Link href="/">{t("comece o teste grátis de 15 dias")}</Link>{t(", sem precisar de reunião.")}
                   </li>
                   <li>
-                    <b>{t("Assinar o Essencial, o Standard ou o Premium:")}</b>{" "}{t("não precisa de reunião. Nos planos, você configura os seus agentes.")}
+                    <b>{t("Assinar um plano:")}</b>{" "}{t("não precisa de reunião. Nos planos, você configura os seus agentes.")}
                   </li>
                   <li>
                     <b>{t("Suporte e dúvidas de uso:")}</b>{" "}{t("escreva para")}{" "}
