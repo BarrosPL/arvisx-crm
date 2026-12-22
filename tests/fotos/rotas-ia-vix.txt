@@ -20,3 +20,6 @@
 /app/ai/equipe-pronta
 /app/ai/evolution
 vix
+/app/ai/vix
+/app/ai/vix?aba=missao
+/app/ai/vix?aba=resumo

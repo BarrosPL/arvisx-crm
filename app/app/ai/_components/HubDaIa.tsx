@@ -25,6 +25,8 @@ type Secao = (typeof SECOES)[number];
 const DESENHO: Record<string, { secao: Secao; nome: string; ordem: number }> = {
   "/app/ai/agents": { secao: "Montar", nome: "Agentes", ordem: 0 },
   "/app/ai/equipe-pronta": { secao: "Montar", nome: "Equipe pronta", ordem: 1 },
+  // O cartão do Vix vem logo depois da Equipe pronta (protótipo, `completo-final.js`).
+  "/app/ai/vix": { secao: "Montar", nome: "Vix", ordem: 1.5 },
   "/app/ai/routers": { secao: "Montar", nome: "Roteadores", ordem: 2 },
   "/app/ai/followups": { secao: "Montar", nome: "Follow-ups", ordem: 3 },
   "/app/ai/atendimento": { secao: "Montar", nome: "Fluxos de atendimento", ordem: 4 },
@@ -80,7 +82,7 @@ export function secoesDoHubDaIa(
         href: d.href,
         nome: desenho?.nome ?? d.label,
         // No protótipo só o cartão do Vix tem subtítulo.
-        descricao: "",
+        descricao: d.href === "/app/ai/vix" ? d.description : "",
         icon: d.icon,
         destino: d,
         ordem: desenho?.ordem ?? 100,

@@ -1338,13 +1338,13 @@ Progresso: telas conferidas em 1440. **celular: aguarda protótipo mobile** (nad
 | "Editar limite" dentro do cartão do orçamento | No cabeçalho de Uso de IA (o mesmo diálogo); o cartão mostra "US$ X gastos este mês · limite US$ Y" e o percentual à direita; o mês do gasto ficou no `title` da frase |
 | Indicadores de uso em cartões | Sem caixa, com fio em cima; filtros sem rótulo visível (o nome fica para o leitor de tela) e datas com "De"/"Até" |
 | HUD do Vix sem os cartões da conta | "Seu teste" (assinatura em teste: dias restantes e fim, "Ver planos"), "O que posso pedir" (4 assuntos com perguntas ao Vix, de qualquer nicho), "Saúde do sistema", "Agentes" (com o gráfico das conversas que um agente assumiu nos 7 dias) e "Últimos pedidos ao Vix" (abre a conversa). Lidos de `GET /api/v1/assistente/painel`; cartão sem dado não aparece. Teste, saúde e agentes de gerente em diante |
-| — | Saúde do sistema: o anel do protótipo "WhatsApp" virou "Canais" (conta todos os canais, não só WhatsApp); o anel "Agenda" não entrou (o app não tem um estado de saúde da agenda). A linha do agente mostra "Atualizado: dd/mm" em vez da hora do último teste no simulador (o app não guarda essa hora) |
+| — | Saúde do sistema: o anel do protótipo "WhatsApp" virou "Canais" (conta todos os canais, não só WhatsApp). ~~o anel "Agenda" não entrou; a linha do agente mostra "Atualizado: dd/mm"~~ → resolvido na fidelidade (22/12): anel "Agenda" (tipos de agendamento ativos + contas do Google Agenda; conta com problema ou nenhum tipo ativo = aviso) e "Simulador: hoje, 14:32" (última prévia do agente, `ai_agent_runs.is_dry_run`) |
 | Modo de operação em dois cartões de rádio | Seletor "Automático: responder com as regras do agente" / "Assistido: revisar antes de enviar" com "Pausar automático" à direita, como no protótipo; grava na hora (mesmo PATCH) |
 | Papéis do agente em pílulas dentro de um cartão com título | Faixa de abas com fio embaixo da atual, sem cartão, como no protótipo |
 | Aba "Melhorias sugeridas" no agente | "Propostas", como no protótipo; a seção dentro dela continua "Melhorias sugeridas", e no menu "Propostas" segue só o orçamento |
 | Cabeçalhos de Skills, Memória, Roteadores, Credenciais, Casos, Propostas da IA, Central de avisos, Evolução e Equipe pronta com o texto antigo | Título e frase do protótipo (`CabecalhoDaPagina`); nas telas da área Agentes, "Configurar" no topo. A frase longa de Credenciais (provedores aceitos, chave nunca reaparece) saiu do cabeçalho: o protótipo só tem "Chaves das empresas de IA e de voz" |
 | Abas e "Configurar" próprios da frente | Componentes da casca: `AbasDaArea` (áreas agentes e atendimento) e `BotaoConfigurarDaArea` (agentes e automações) |
-| — | Rodapé do HUD ("Mandar um print", "Diagnóstico completo", "Central de ajuda") não entrou: o app não tem essas funções no Vix |
+| — | ~~Rodapé do HUD ("Mandar um print", "Diagnóstico completo", "Central de ajuda") não entrou~~ → resolvido na fidelidade (22/12): "Mandar um print" anexa uma imagem (escolhida ou colada com Ctrl+V) à próxima pergunta, que vai ao modelo só naquele turno e não é gravada; "Diagnóstico completo" pede ao Vix o diagnóstico da conta (as leituras de diagnóstico que ele já tem); "Central de ajuda" abre `/app/ajuda`; "Esc fecha" volta ao CRM |
 
 ### Etapa 18 — Configurações (165 funções)
 
@@ -2368,3 +2368,24 @@ Branch `fidelidade/ia-vix`. Só o desktop (1440) foi conferido. **celular: aguar
 | Skills, Memória, Roteadores, Credenciais, Provedores, Casos, Execuções ↔ `#/agentes/*` | em andamento: título e frase do protótipo, Configurar e abas da área feitos; falta a foto |
 | Propostas da IA, Central de avisos, Evolução, Equipe pronta ↔ `#/ia/*` | em andamento: título e frase do protótipo feitos; falta a foto |
 | Vix aberto e modo guia ↔ `vix-hud` | em andamento: cartões Saúde do sistema e Agentes com dado real no run 50891654855 (claro e escuro); "O que posso pedir" fica abaixo da implantação, fora da área visível; falta "Seu teste" com assinatura em teste e o cabeçalho/rodapé do desenho |
+
+## Progresso da fidelidade — 22/12 (ia-vix)
+
+Construído o que a 2ª rodada tinha deixado de fora (regra "construir o que falta"):
+
+| Elemento do protótipo | Agora no app | Função ligada |
+|---|---|---|
+| Anel "Agenda" da Saúde do sistema (HUD) | terceiro anel, valor em %, legenda "Em ordem" / "N aviso(s)" / "Nenhum ainda" | `saudeDaAgenda` em `lib/assistente/painel-do-hud.ts`: tipos de agendamento ativos + contas do Google Agenda (`calendar_connections.status`) |
+| "Simulador: hoje, 14:32" na linha do agente (HUD) | hora da última prévia do agente; "ainda não testado" sem prévia | `ai_agent_runs` com `is_dry_run = true` (o teste do editor) |
+| Rodapé do HUD: Mandar um print · Diagnóstico completo · Central de ajuda · Esc fecha | linha de atalhos abaixo do campo (tela larga) | print: campo `imagem` em `POST /api/v1/assistente/mensagens` (PNG/JPEG/WebP, ~2 MB, reduzido no navegador a 1600 px), junto da última fala, sem gravar; diagnóstico: pergunta ao Vix; ajuda: `/app/ajuda` |
+| Página `#/ia/vix` | `/app/ai/vix`, cartão "Vix" no hub de IA logo depois de Equipe pronta, com o subtítulo | abas Conversas anteriores (abre a conversa no HUD), Implantação (a trilha do Vix; Me leva até lá / Faz comigo / Faz pra mim abrem o HUD no passo) e Resumo do dia (números, por onde começar, perguntas, "Mostrar o resumo de manhã"). "Abrir o Vix" abre o HUD. `abrirOVix(pedido)` em `components/assistente/presenca.ts` |
+
+Desvios desta rodada:
+
+| Antes (protótipo) | Agora |
+|---|---|
+| Aba "Estados e ações" em `#/ia/vix` | Não entrou: é a vitrine dos estados do painel (botões de demonstração, sem função); os mesmos estados aparecem no próprio HUD. Decisão do dono se quer a aba |
+| "Ver na tela (protótipo)" e o cartão "Fechamento" na aba Implantação | Não entraram: são cenas do protótipo; o fechamento real aparece no HUD quando a implantação termina |
+| Página do Vix nos planos | `/app/ai/vix` é página livre na trava de telas do plano (`PAGINAS_LIVRES`): quem decide é a trava do Vix. O cartão no hub segue a lista do plano (degrau Standard em `tests/helpers/distribuicao-dos-planos.ts`); planos com lista explícita precisam ganhar a tela em /admin/cobranca para o cartão aparecer |
+
+Celular: aguarda o protótipo mobile (sem mudança de celular).

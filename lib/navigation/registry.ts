@@ -47,6 +47,7 @@ import {
   Users,
   UsersThree,
   WebhooksLogo,
+  Sparkle,
   Money,
   Trophy,
   Wallet,
@@ -122,6 +123,7 @@ const ICONS = {
   Users,
   UsersThree,
   WebhooksLogo,
+  Sparkle,
 };
 export interface NavDestination extends Omit<NavMetadata, "icon"> {
   icon: PhosphorIcon;

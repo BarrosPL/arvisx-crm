@@ -17,9 +17,16 @@ export interface PainelDoHud {
   saude: {
     canais: { conectados: number; total: number };
     agentes: { no_ar: number; total: number };
+    /**
+     * A agenda: os tipos de agendamento ativos (um item, "a agenda marca") e as
+     * contas do Google Agenda ligadas. Aviso = conta do Google com problema, ou
+     * nenhum tipo ativo quando há conta ligada. Sem tipo e sem conta: `total` 0.
+     */
+    agenda: { em_ordem: number; total: number; avisos: number };
   } | null;
   agentes: {
-    lista: Array<{ id: string; nome: string; no_ar: boolean; atualizado_em: string }>;
+    /** `testado_em`: a última prévia no simulador (`ai_agent_runs.is_dry_run`), ou null se nunca testado. */
+    lista: Array<{ id: string; nome: string; no_ar: boolean; atualizado_em: string; testado_em: string | null }>;
     /** Conversas que um agente assumiu, por dia, dos 7 últimos dias (o último é hoje). */
     por_dia: number[];
   } | null;
@@ -29,19 +36,21 @@ export interface PainelDoHud {
 const DIA = 86_400_000;
 
 async function lerTeste(db: SupabaseClient, orgId: string, agora: Date): Promise<PainelDoHud["teste"]> {
+  // Só a assinatura da organização: o Vix não lê a tabela de planos (cerca de
+  // `tests/unit/assistente-nao-se-mistura-com-o-plano.test.ts`). O tamanho do
+  // teste sai do próprio período: da criação da assinatura até o fim do teste.
   const { data, error } = await db
     .from("cobranca_assinaturas")
-    // O plano vem junto, pela chave da assinatura: uma consulta só, presa à organização.
-    .select("estado, trial_ate, plano:cobranca_planos!cobranca_assinaturas_plano_id_fkey(trial_dias)")
+    .select("estado, trial_ate, created_at")
     .eq("organization_id", orgId)
     .maybeSingle();
   if (error) throw error;
   if (!data || data.estado !== "trial" || !data.trial_ate) return null;
   const fim = new Date(data.trial_ate);
   const restantes = Math.max(0, Math.ceil((fim.getTime() - agora.getTime()) / DIA));
-  const plano = (Array.isArray(data.plano) ? data.plano[0] : data.plano) as { trial_dias?: number } | null | undefined;
-  const totais = typeof plano?.trial_dias === "number" && plano.trial_dias > 0 ? plano.trial_dias : null;
-  return { dias_restantes: restantes, dias_totais: totais, termina_em: data.trial_ate };
+  const inicio = data.created_at ? new Date(data.created_at as string).getTime() : NaN;
+  const totais = Number.isFinite(inicio) ? Math.round((fim.getTime() - inicio) / DIA) : 0;
+  return { dias_restantes: restantes, dias_totais: totais > 0 ? totais : null, termina_em: data.trial_ate };
 }
 
 async function lerSaudeEAgentes(
@@ -51,7 +60,7 @@ async function lerSaudeEAgentes(
 ): Promise<{ saude: PainelDoHud["saude"]; agentes: PainelDoHud["agentes"] }> {
   const desde = new Date(agora.getTime() - 6 * DIA);
   desde.setHours(0, 0, 0, 0);
-  const [canais, agentes, conversas] = await Promise.all([
+  const [canais, agentes, conversas, tipos, contasDoGoogle] = await Promise.all([
     db.from("channel_sessions").select("status").eq("organization_id", orgId).is("archived_at", null),
     db
       .from("ai_agents")
@@ -66,6 +75,8 @@ async function lerSaudeEAgentes(
       .not("active_ai_agent_id", "is", null)
       .gte("created_at", desde.toISOString())
       .limit(5000),
+    db.from("calendar_event_types").select("id", { count: "exact", head: true }).eq("organization_id", orgId).eq("is_active", true),
+    db.from("calendar_connections").select("status").eq("organization_id", orgId).neq("status", "disconnected"),
   ]);
   if (canais.error) throw canais.error;
   if (agentes.error) throw agentes.error;
@@ -74,7 +85,29 @@ async function lerSaudeEAgentes(
     nome: a.name as string,
     no_ar: estadoDoAgente(a) === "no_ar",
     atualizado_em: a.updated_at as string,
+    testado_em: null as string | null,
   }));
+  const mostrados = lista.slice(0, 3);
+  if (mostrados.length > 0) {
+    // A última prévia de cada agente mostrado: as mais recentes primeiro, a primeira de cada um vale.
+    const testes = await db
+      .from("ai_agent_runs")
+      .select("agent_id, started_at")
+      .eq("organization_id", orgId)
+      .eq("is_dry_run", true)
+      .in(
+        "agent_id",
+        mostrados.map((a) => a.id),
+      )
+      .order("started_at", { ascending: false })
+      .limit(60);
+    if (!testes.error) {
+      for (const r of testes.data ?? []) {
+        const a = mostrados.find((x) => x.id === r.agent_id);
+        if (a && a.testado_em === null) a.testado_em = r.started_at as string;
+      }
+    }
+  }
   const por_dia = Array.from({ length: 7 }, () => 0);
   if (!conversas.error) {
     for (const c of conversas.data ?? []) {
@@ -89,9 +122,27 @@ async function lerSaudeEAgentes(
     saude: {
       canais: { conectados: linhas.filter((c) => c.status === "WORKING").length, total: linhas.length },
       agentes: { no_ar: lista.filter((a) => a.no_ar).length, total: lista.length },
+      agenda: saudeDaAgenda(tipos.error ? 0 : (tipos.count ?? 0), contasDoGoogle.error ? [] : (contasDoGoogle.data ?? []).map((c) => c.status as string)),
     },
-    agentes: lista.length > 0 ? { lista: lista.slice(0, 3), por_dia: conversas.error ? [] : por_dia } : null,
+    agentes: lista.length > 0 ? { lista: mostrados, por_dia: conversas.error ? [] : por_dia } : null,
   };
+}
+
+/** Conta do Google que está ligando ou sincronizando bem. O resto (token vencido, permissão faltando, erro) é aviso. */
+const CONTA_EM_ORDEM = new Set(["healthy", "connecting"]);
+
+/**
+ * A saúde da agenda, pura: um item por conta do Google ligada mais um item
+ * "a agenda marca" (há tipo de agendamento ativo). Quem não usa a agenda
+ * (nenhum tipo, nenhuma conta) fica com total 0 e o anel não acusa nada.
+ */
+export function saudeDaAgenda(tiposAtivos: number, statusDasContas: readonly string[]): { em_ordem: number; total: number; avisos: number } {
+  const contasEmOrdem = statusDasContas.filter((s) => CONTA_EM_ORDEM.has(s)).length;
+  const contasComProblema = statusDasContas.length - contasEmOrdem;
+  if (tiposAtivos === 0 && statusDasContas.length === 0) return { em_ordem: 0, total: 0, avisos: 0 };
+  const tiposEmOrdem = tiposAtivos > 0 ? 1 : 0;
+  const avisos = contasComProblema + (tiposAtivos > 0 ? 0 : 1);
+  return { em_ordem: contasEmOrdem + tiposEmOrdem, total: statusDasContas.length + 1, avisos };
 }
 
 async function lerPedidos(db: SupabaseClient, orgId: string, userId: string): Promise<PainelDoHud["pedidos"]> {

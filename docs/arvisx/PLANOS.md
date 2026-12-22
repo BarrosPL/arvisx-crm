@@ -29,7 +29,7 @@ dele, nunca pela Arvisx). Empresas que já existem ficam em Premium sem cobranç
 | Preço mensal | €59,90 | €129,90 | €199,90 |
 | Máximo de números conectados | 3 | 6 | vazio (ilimitado) |
 | Máximo de pessoas | 5 | 10 | vazio (ilimitado) |
-| Telas | 13 | 40 | 85 (todas) |
+| Telas | 13 | 41 | 86 (todas) |
 | Inclui agentes Arvisx (campo do plano) | não | não | não |
 
 Nenhum plano ofertado marca "Inclui os agentes de IA feitos sob medida": os
@@ -43,7 +43,7 @@ Perfil, Segurança, Notificações, App no celular, Equipe, Plano e cobrança, A
 e Guia de uso valem em todo plano e não aparecem no seletor.
 
 As listas estão escritas à mão em `tests/helpers/distribuicao-dos-planos.ts`; a conferência automática é `tests/unit/planos-distribuicao-das-telas.test.ts`
-(13 + 27 + 45 = 85; tela nova no catálogo sem degrau reprova o teste).
+(13 + 28 + 45 = 86; tela nova no catálogo sem degrau reprova o teste).
 
 ### Essencial — 13 telas (atender e organizar)
 
@@ -52,15 +52,15 @@ As listas estão escritas à mão em `tests/helpers/distribuicao-dos-planos.ts`;
 - Canais: Conexões.
 - Organização: Tipos de agendamento, Aviso de agendamento, Tags, Tipos de link do contato, LGPD (obrigação legal: nunca fica de fora).
 
-### Standard — mais 27 telas (total 40)
+### Standard — mais 28 telas (total 41)
 
 - Atendimento: Radar.
 - CRM: Empresas, Pessoas, Planos de tarefa, Importações, Lista de espera.
-- Agente de IA: Agentes, Follow-ups, Fluxos de atendimento, Conhecimento, Credenciais, Provedores, Casos, Alertas, Aviso no WhatsApp, Uso e orçamento.
+- Agente de IA: Agentes, Follow-ups, Fluxos de atendimento, Conhecimento, Credenciais, Provedores, Casos, Alertas, Aviso no WhatsApp, Uso e orçamento, Vix (a página do assistente; a página em si abre em todo plano, quem decide é a trava do Vix).
 - Análise: Atividades, Painel de atendimento, Operação do dia, Relatórios do dia.
 - Organização: Distribuição de atendimento, Recursos opcionais, Automações, Follow-up por etapa, Materiais da empresa, Ouvidoria, Módulos desta empresa.
 
-### Premium — mais 45 telas (total 85, tudo)
+### Premium — mais 45 telas (total 86, tudo)
 
 - Vender: Propostas, Produtos, Serviços, Comandas, Campanhas (CRM); Propostas, Modelos de proposta, Financeiro, Meta de vendas (Organização).
 - Prospectar: Prospecção, Cold Call, Chamadas, Cadências de e-mail (CRM); Trunk SIP, Configurar cadências (Organização).

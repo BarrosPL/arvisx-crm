@@ -35,6 +35,15 @@ function diaMes(iso: string, tag: string): string {
   return new Date(iso).toLocaleDateString(tag, { day: "2-digit", month: "2-digit" });
 }
 
+/** "hoje, 14:32", "ontem, 18:05" ou "20/12, 09:10": quando o agente foi testado no simulador. */
+export function quandoFoiTestado(iso: string, tag: string, t: (s: string) => string, agora: Date = new Date()): string {
+  const d = new Date(iso);
+  const hora = d.toLocaleTimeString(tag, { hour: "2-digit", minute: "2-digit" });
+  const inicioDeHoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate()).getTime();
+  const dia = d.getTime() >= inicioDeHoje ? t("hoje") : d.getTime() >= inicioDeHoje - 86_400_000 ? t("ontem") : diaMes(iso, tag);
+  return `${dia}, ${hora}`;
+}
+
 export function CartaoSeuTeste({ teste }: { teste: NonNullable<PainelDoHud["teste"]> }) {
   const t = useT();
   const tag = useTagDeIdioma();
@@ -160,12 +169,12 @@ function Anel({ valor, total, rotulo, legenda, alerta }: { valor: string; total:
 
 export function CartaoSaude({ saude }: { saude: NonNullable<PainelDoHud["saude"]> }) {
   const t = useT();
-  const { canais, agentes } = saude;
+  const { canais, agentes, agenda } = saude;
   const canaisFora = canais.total - canais.conectados;
   return (
     <section className="p-4" data-testid="vix-cartao-saude" aria-label={t("Saúde do sistema")}>
       <Cabeca icone={<Heartbeat size={14} />} titulo={t("Saúde do sistema")} meta={t("agora")} />
-      <div className="mt-3 grid grid-cols-2 gap-2">
+      <div className="mt-3 grid grid-cols-3 gap-1.5">
         <Anel
           valor={canais.total === 0 ? "0" : `${Math.round((canais.conectados / canais.total) * 100)}`}
           total={canais.total === 0 ? 0 : canais.conectados / canais.total}
@@ -180,6 +189,23 @@ export function CartaoSaude({ saude }: { saude: NonNullable<PainelDoHud["saude"]
           legenda={agentes.total === 0 ? t("Nenhum ainda") : t("Ativos")}
           alerta={agentes.total > 0 && agentes.no_ar < agentes.total}
         />
+        {agenda && (
+          <Anel
+            valor={agenda.total === 0 ? "0" : `${Math.round((agenda.em_ordem / agenda.total) * 100)}`}
+            total={agenda.total === 0 ? 0 : agenda.em_ordem / agenda.total}
+            rotulo={t("Agenda")}
+            legenda={
+              agenda.total === 0
+                ? t("Nenhum ainda")
+                : agenda.avisos === 0
+                  ? t("Em ordem")
+                  : agenda.avisos === 1
+                    ? t("1 aviso")
+                    : t("{n} avisos").replace("{n}", String(agenda.avisos))
+            }
+            alerta={agenda.avisos > 0}
+          />
+        )}
       </div>
     </section>
   );
@@ -203,8 +229,8 @@ export function CartaoAgentes({ agentes }: { agentes: NonNullable<PainelDoHud["a
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-[13px] font-medium text-[var(--vix-forte)]">{a.nome}</span>
-                <span className="vix-hud-apagado block truncate text-[11.5px]">
-                  {t("Atualizado")}: {diaMes(a.atualizado_em, tag)}
+                <span className="vix-hud-apagado block truncate text-[11.5px]" data-testid="vix-agente-testado">
+                  {t("Simulador")}: {a.testado_em ? quandoFoiTestado(a.testado_em, tag, t) : t("ainda não testado")}
                 </span>
               </span>
               <span

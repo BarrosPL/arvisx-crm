@@ -39,6 +39,7 @@ export const STANDARD_A_MAIS = [
   "/app/ai/inbox", // Agente de IA › Alertas
   "/app/ai/cases/avisos", // Agente de IA › Aviso no WhatsApp
   "/app/ai/usage", // Agente de IA › Uso e orçamento
+  "/app/ai/vix", // Agente de IA › Vix (a página do assistente; a página em si é livre, a trava é a do Vix)
   "/app/activities", // Análise › Atividades
   "/app/settings/atendimento", // Organização › Distribuição de atendimento
   "/app/settings/recursos", // Organização › Recursos opcionais

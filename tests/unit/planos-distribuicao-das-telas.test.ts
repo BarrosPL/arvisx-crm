@@ -37,11 +37,11 @@ const SELETOR = permitidos(false, "admin").filter((d) => !essencial(d, "admin"))
 
 describe("a distribuição bate com o seletor de telas", () => {
   // As telas do upstream (merge deskcomm 1141) entraram nos degraus pelo critério de docs/arvisx/PLANOS.md.
-  it("13 + 27 + 45 = 85, o tamanho do seletor", () => {
+  it("13 + 28 + 45 = 86, o tamanho do seletor", () => {
     expect(ESSENCIAL).toHaveLength(13);
-    expect(STANDARD_A_MAIS).toHaveLength(27);
+    expect(STANDARD_A_MAIS).toHaveLength(28);
     expect(PREMIUM_A_MAIS).toHaveLength(45);
-    expect(SELETOR).toHaveLength(85);
+    expect(SELETOR).toHaveLength(86);
   });
 
   it("nenhuma tela em dois degraus", () => {

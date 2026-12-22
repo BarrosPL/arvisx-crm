@@ -1,0 +1,300 @@
+"use client";
+
+/**
+ * As abas da página Vix (protótipo `#/ia/vix`): Conversas anteriores,
+ * Implantação e Resumo do dia. Os dados vêm das rotas que o próprio painel do
+ * Vix já usa (`/api/v1/assistente/conversas`, `/estado`, `/resumo`); cada
+ * ação abre o Vix com o pedido certo (`abrirOVix`). Nada aqui grava.
+ */
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { TrilhaDaImplantacao } from "@/components/assistente/MissaoDoVix";
+import { chaveDoResumoDesligado, gruposDoHistorico, type ConversaDaLista } from "@/components/assistente/PainelDoVix";
+import { escreverFoco, escreverNumero, saudacaoDaHora } from "@/components/assistente/ResumoDoDia";
+import { abrirOVix } from "@/components/assistente/presenca";
+import type { ImplantacaoDoPainel } from "@/components/assistente/contexto";
+import { useT } from "@/hooks/i18n/useT";
+import type { ResumoDoDia } from "@/lib/assistente/resumo-do-dia";
+import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
+import { CaretRight, ChatCircleText, Plus, Sparkle } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
+
+type Aba = "conversas" | "missao" | "resumo";
+
+function cabecalhos(): Record<string, string> {
+  const aba = orgDaAba();
+  return aba?.orgId ? { [HEADER_ORG_DA_ABA]: aba.orgId } : {};
+}
+
+async function lerDados<T>(rota: string): Promise<T | null> {
+  const r = await fetch(rota, { headers: cabecalhos() }).catch(() => null);
+  if (!r?.ok) return null;
+  return ((await r.json().catch(() => null)) as { data?: T } | null)?.data ?? null;
+}
+
+export function AbrirOVix() {
+  const t = useT();
+  return (
+    <Button type="button" onClick={() => abrirOVix()} data-testid="vix-pagina-abrir">
+      <Sparkle size={16} aria-hidden /> {t("Abrir o Vix")}
+    </Button>
+  );
+}
+
+const ABAS: ReadonlyArray<{ aba: Aba; rotulo: string; href: string }> = [
+  { aba: "conversas", rotulo: "Conversas anteriores", href: "/app/ai/vix" },
+  { aba: "missao", rotulo: "Implantação", href: "/app/ai/vix?aba=missao" },
+  { aba: "resumo", rotulo: "Resumo do dia", href: "/app/ai/vix?aba=resumo" },
+];
+
+export function VixClient({ aba }: { aba: Aba }) {
+  const t = useT();
+  return (
+    <div className="flex flex-col gap-6">
+      <nav aria-label={t("Vix")} className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
+        {ABAS.map((a) => (
+          <Link
+            key={a.aba}
+            href={a.href}
+            prefetch={false}
+            aria-current={a.aba === aba ? "page" : undefined}
+            className={cn(
+              "relative inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap no-underline transition-colors",
+              a.aba === aba
+                ? "text-text after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-[2px] after:bg-ouro"
+                : "text-text-subtle hover:text-text",
+            )}
+          >
+            {t(a.rotulo)}
+          </Link>
+        ))}
+      </nav>
+      {aba === "conversas" ? <ConversasAnteriores /> : aba === "missao" ? <Implantacao /> : <Resumo />}
+    </div>
+  );
+}
+
+function Carregando() {
+  const t = useT();
+  return <p className="text-sm text-text-subtle">{t("Carregando...")}</p>;
+}
+
+function ConversasAnteriores() {
+  const t = useT();
+  const [conversas, setConversas] = useState<ConversaDaLista[] | null | "erro">(null);
+  useEffect(() => {
+    let vivo = true;
+    void lerDados<{ conversas?: ConversaDaLista[] }>("/api/v1/assistente/conversas").then((d) => {
+      if (vivo) setConversas(d ? (d.conversas ?? []) : "erro");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const quando = (iso: string) => {
+    const d = new Date(iso);
+    const hoje = new Date();
+    return d.toDateString() === hoje.toDateString()
+      ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" })
+      : d.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" });
+  };
+  return (
+    <CartaoDoKit titulo={t("Conversas anteriores")} data-testid="vix-pagina-conversas">
+      {conversas === null ? (
+        <Carregando />
+      ) : conversas === "erro" ? (
+        <p role="alert" className="text-sm text-error-fg">
+          {t("Não consegui carregar as conversas. Tente de novo em instantes.")}
+        </p>
+      ) : conversas.length === 0 ? (
+        <p className="text-sm text-text-subtle">{t("Nenhuma conversa com o Vix ainda.")}</p>
+      ) : (
+        <div className="grid gap-1">
+          {gruposDoHistorico(conversas, t).map((g) => (
+            <div key={g.rotulo}>
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-subtle">{g.rotulo}</p>
+              <ul className="divide-y divide-border">
+                {g.conversas.map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => abrirOVix({ tipo: "conversa", id: c.id })}
+                      className="flex w-full items-center gap-3 py-3 text-left hover:text-accent"
+                    >
+                      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-subtle" aria-hidden>
+                        <Sparkle size={16} />
+                      </span>
+                      <span className="min-w-0">
+                        <b className="block truncate text-sm font-semibold">{c.titulo?.trim() || t("Conversa sem título")}</b>
+                        <span className="block text-[13px] text-text-subtle">{quando(c.updated_at)}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
+        </div>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="secondary" size="sm" onClick={() => abrirOVix({ tipo: "nova" })}>
+          <Plus size={14} aria-hidden /> {t("Nova conversa")}
+        </Button>
+        <Button type="button" variant="secondary" size="sm" onClick={() => abrirOVix()}>
+          {t("Voltar para a conversa")}
+        </Button>
+      </div>
+    </CartaoDoKit>
+  );
+}
+
+function Implantacao() {
+  const t = useT();
+  const [implantacao, setImplantacao] = useState<ImplantacaoDoPainel | null | "sem">(null);
+  useEffect(() => {
+    let vivo = true;
+    void lerDados<{ ligado?: boolean; implantacao?: ImplantacaoDoPainel | null }>("/api/v1/assistente/estado").then((d) => {
+      if (vivo) setImplantacao(d?.implantacao ?? "sem");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  return (
+    <CartaoDoKit
+      titulo={
+        <span className="flex items-center gap-3">
+          <span aria-hidden className="size-5 rounded-full bg-[radial-gradient(circle_at_35%_30%,var(--color-success),var(--color-cta))]" />
+          {t("Andamento da implantação")}
+        </span>
+      }
+      data-testid="vix-pagina-implantacao"
+    >
+      {implantacao === null ? (
+        <Carregando />
+      ) : implantacao === "sem" ? (
+        <p className="text-sm text-text-subtle">{t("A implantação é conduzida por quem administra a empresa.")}</p>
+      ) : implantacao.completa ? (
+        <p className="text-sm">{t("Implantação concluída. O seu CRM está pronto.")}</p>
+      ) : (
+        <div className="vix-hud -mx-3">
+          <TrilhaDaImplantacao
+            implantacao={implantacao}
+            aoIr={(passo) => abrirOVix({ tipo: "passo", passo, modo: "ir" })}
+            aoFazerComigo={(passo) => abrirOVix({ tipo: "passo", passo, modo: "comigo" })}
+            aoFazerPraMim={(passo, pedido) => abrirOVix({ tipo: "passo", passo, modo: "pra-mim", pedido })}
+          />
+        </div>
+      )}
+    </CartaoDoKit>
+  );
+}
+
+function Resumo() {
+  const t = useT();
+  const router = useRouter();
+  const [resumo, setResumo] = useState<ResumoDoDia | null | "sem">(null);
+  const [mostrarDeManha, setMostrarDeManha] = useState(true);
+  useEffect(() => {
+    let vivo = true;
+    try {
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- preferência guardada no navegador, lida uma vez
+      setMostrarDeManha(window.localStorage.getItem(chaveDoResumoDesligado(orgDaAba()?.orgId)) !== "1");
+    } catch {
+      /* sem armazenamento: fica ligado */
+    }
+    void lerDados<(ResumoDoDia & { ligado: boolean }) | { ligado: false }>("/api/v1/assistente/resumo").then((d) => {
+      if (vivo) setResumo(d && d.ligado && "numeros" in d ? d : "sem");
+    });
+    return () => {
+      vivo = false;
+    };
+  }, []);
+  const alternar = (ligar: boolean) => {
+    setMostrarDeManha(ligar);
+    try {
+      const chave = chaveDoResumoDesligado(orgDaAba()?.orgId);
+      if (ligar) window.localStorage.removeItem(chave);
+      else window.localStorage.setItem(chave, "1");
+    } catch {
+      /* sem armazenamento: vale só nesta visita */
+    }
+  };
+  if (resumo === null) return <CartaoDoKit><Carregando /></CartaoDoKit>;
+  if (resumo === "sem") {
+    return (
+      <CartaoDoKit>
+        <p className="text-sm text-text-subtle">{t("Não consegui carregar o resumo agora. Tente de novo em instantes.")}</p>
+      </CartaoDoKit>
+    );
+  }
+  const foco = resumo.foco ? escreverFoco(resumo.foco, t) : null;
+  const perguntas =
+    resumo.papel === "atendente"
+      ? [t("O que preciso responder primeiro?"), t("Quais retornos eu marquei para hoje?")]
+      : [t("O que aconteceu desde ontem?"), t("Como foi a semana comparada à passada?")];
+  const maiuscula = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  return (
+    <CartaoDoKit titulo={saudacaoDaHora(new Date(), t)} data-testid="vix-pagina-resumo">
+      <div className="flex flex-wrap gap-4">
+        {resumo.numeros.map((n) => {
+          const e = escreverNumero(n, t);
+          return (
+            <Link
+              key={n.chave}
+              href={n.href}
+              className={cn(
+                "grid min-w-[167px] gap-1 rounded-md border border-border bg-surface px-4 py-3.5 no-underline hover:border-border-strong",
+                n.alerta && "border-l-2 border-l-warning",
+              )}
+            >
+              <span className="text-xs font-medium text-text-subtle">{maiuscula(e.rotulo)}</span>
+              <b className="font-display text-2xl font-semibold leading-[1.05] tracking-tight tabular-nums">{e.valor}</b>
+            </Link>
+          );
+        })}
+      </div>
+      <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-subtle">{t("Por onde começar")}</p>
+      {foco && resumo.foco ? (
+        <ul className="divide-y divide-border border-b border-border">
+          <li>
+            <button
+              type="button"
+              onClick={() => resumo.foco && router.push(resumo.foco.href)}
+              className="flex w-full items-center gap-3 py-3 text-left hover:text-accent"
+            >
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-subtle" aria-hidden>
+                <ChatCircleText size={16} />
+              </span>
+              <span className="min-w-0 flex-1 text-sm font-semibold">{foco.texto}</span>
+              <CaretRight size={16} aria-hidden className="shrink-0 text-text-subtle" />
+            </button>
+          </li>
+        </ul>
+      ) : (
+        <p className="text-sm text-text-subtle">{t("Nada urgente agora. Bom trabalho!")}</p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        {perguntas.map((p) => (
+          <button
+            key={p}
+            type="button"
+            onClick={() => abrirOVix({ tipo: "pergunta", texto: p })}
+            className="inline-flex min-h-8 items-center rounded-full border border-border-strong px-3 text-[13px] hover:bg-surface-elevated"
+          >
+            {p}
+          </button>
+        ))}
+      </div>
+      <label className="flex items-center justify-between gap-4 text-sm font-semibold">
+        {t("Mostrar o resumo de manhã")}
+        <Switch checked={mostrarDeManha} onCheckedChange={alternar} data-testid="vix-pagina-resumo-manha" />
+      </label>
+    </CartaoDoKit>
+  );
+}

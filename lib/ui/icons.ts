@@ -222,4 +222,6 @@ export {
   Wallet,
   Star,
   Pulse,
+  // Vix: "Diagnóstico completo" no rodapé do HUD.
+  Stethoscope,
 } from "@phosphor-icons/react/dist/ssr";
