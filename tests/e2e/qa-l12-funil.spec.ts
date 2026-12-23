@@ -566,7 +566,8 @@ test.describe("Lote 12 — #911 no TOQUE (sem hover)", () => {
       await card.getByTestId("card-mover").click();
       const folha = page.getByTestId("folha-mover");
       await expect(folha).toBeVisible();
-      await expect(folha.getByText("para…")).toBeVisible();
+      // O título da folha (a descrição repete o texto só para leitor de tela).
+      await expect(folha.getByRole("heading", { name: /para…$/ })).toBeVisible();
       await expect(folha.getByRole("menuitem", { name: "Entrada", exact: true })).toBeDisabled();
       for (const nome of ["Contato", "Perdido"]) {
         const r = await page.getByRole("menuitem", { name: nome, exact: true }).evaluate((el) => {

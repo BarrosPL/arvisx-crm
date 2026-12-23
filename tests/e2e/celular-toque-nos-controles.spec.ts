@@ -179,6 +179,8 @@ test.describe("no celular, com o dedo", () => {
     // conta, a organização, o idioma e o tema moram nela, e não mais no topo.
     await page.locator("nav[data-barra-inferior]").getByRole("link", { name: /Mais/ }).tap();
     await page.waitForURL(/\/app\/mais/);
+    // A URL troca antes de a tela desenhar as linhas: mede depois da primeira.
+    await expect(page.locator("main li > a[href]").first()).toBeVisible({ timeout: 15_000 });
     const linhas = await alturas(page, "main li > a[href], main li > button");
     expect(linhas.length, "a tela Mais abriu sem linhas").toBeGreaterThan(0);
     for (const { texto, h } of linhas) expect(h, `linha da tela Mais "${texto}"`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);

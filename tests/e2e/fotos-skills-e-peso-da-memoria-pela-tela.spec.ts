@@ -202,8 +202,12 @@ test.describe("Ver as fotos que o cliente envia, por agente", () => {
       await page.reload();
       // A 375 px a fila de abas pode transbordar. Ir à última aba e voltar prova
       // que a PRIMEIRA aba continua alcançável (centralizada, ela ficava em
-      // left = -80 px, fora da rolagem — components/ui/tabs.tsx).
-      await page.getByRole("tab", { name: "Propostas" }).click();
+      // left = -80 px, fora da rolagem — components/ui/tabs.tsx). No celular a
+      // fila é o segmentado do protótipo: a última aba (Propostas) mora no "…"
+      // (Mais abas), e Configuração fica no segmentado.
+      await page.getByTestId("agente-mais-abas").click();
+      await page.getByTestId("agente-mais-abas-folha").getByText("Propostas", { exact: true }).click();
+      await expect(page.getByRole("tab", { name: "Propostas", includeHidden: true })).toHaveAttribute("aria-selected", "true");
       const abaConfig = page.getByRole("tab", { name: "Configuração" });
       await abaConfig.click({ timeout: 15_000 });
       await expect(abaConfig).toHaveAttribute("aria-selected", "true");

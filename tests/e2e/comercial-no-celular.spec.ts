@@ -220,7 +220,18 @@ test.describe("vendas e dinheiro no celular", () => {
     await expect(conectar).toBeVisible({ timeout: 30_000 });
     await semRolagemNoMain(page, "Conexões");
     await dentroDaTela(conectar, "Conectar novo WhatsApp");
-    await dentroDaTela(page.getByRole("button", { name: "Agendar pausa" }), "Agendar pausa");
+    // No celular (protótipo `mobile-novo`, `#/conexoes`) os lotes e a janela de
+    // manutenção moram em "Mais ações (n)": o botão cabe na tela e leva ao
+    // "Agendar pausa", que abre a mesma janela do computador.
+    const maisAcoes = page.getByTestId("conexoes-mais-acoes");
+    await dentroDaTela(maisAcoes, "Mais ações das Conexões");
+    expect((await medir(maisAcoes)).height, "Mais ações: altura").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    await maisAcoes.tap();
+    const agendar = page.getByRole("dialog").getByText("Agendar pausa", { exact: true });
+    await expect(agendar).toBeVisible();
+    await dentroDaTela(agendar, "Agendar pausa");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     const responsaveis = page.getByRole("link", { name: "Configurar responsáveis por número" });
     expect((await medir(responsaveis)).height, "link de responsáveis").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     await foto("01-conexoes");

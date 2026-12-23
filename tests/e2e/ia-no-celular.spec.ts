@@ -382,7 +382,11 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
 
   await test.step("3. execuções em cartão", async () => {
     // Execuções tem aba própria (2ª passada do visual), numa região própria.
-    await page.getByRole("tab", { name: "Execuções" }).tap();
+    // No celular (protótipo `#/agentes/<id>`) o segmentado mostra Configuração,
+    // Teste e Capacidades; Execuções mora no "…" (Mais abas), que troca para a
+    // MESMA aba.
+    await page.getByTestId("agente-mais-abas").tap();
+    await page.getByTestId("agente-mais-abas-folha").getByText("Execuções", { exact: true }).tap();
     const painel = page.getByRole("region", { name: "Execuções" });
     const linhas = painel.locator("tbody tr");
     await expect(linhas).toHaveCount(2, { timeout: 30_000 });
