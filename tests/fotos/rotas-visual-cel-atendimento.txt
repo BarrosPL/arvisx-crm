@@ -2,7 +2,7 @@
 /app/mais
 /app/kanban
 /app/inbox
-/app/inbox/:id
+/app/inbox/:id ::abrir=[data-testid=menu-de-acoes]:visible
 inbox-rolagem
 /app/inbox?filter=archived
 /app/inbox/comentarios
