@@ -93,6 +93,22 @@ describe("a barra de abas do celular", () => {
     estado.caminho = "/app/inbox";
   });
 
+  it("Empresas e Pessoas acendem a aba Contatos (como em `/app/contacts`), não o Mais", () => {
+    estado.role = "admin";
+    for (const caminho of ["/app/contacts", "/app/companies", "/app/companies/emp-1", "/app/people", "/app/people/p-1"]) {
+      estado.caminho = caminho;
+      const { unmount } = montar();
+      expect(screen.getByRole("link", { name: /Contatos/ }).getAttribute("aria-current"), caminho).toBe("page");
+      expect(screen.getByRole("link", { name: /Mais/ }).getAttribute("aria-current"), caminho).toBeNull();
+      unmount();
+    }
+    // E uma tela fora das quatro abas continua acendendo o Mais.
+    estado.caminho = "/app/proposals";
+    montar();
+    expect(screen.getByRole("link", { name: /Mais/ }).getAttribute("aria-current")).toBe("page");
+    estado.caminho = "/app/inbox";
+  });
+
   it("o contador de Conversas é o selo com número no canto do ícone, como no protótipo", () => {
     estado.role = "admin";
     montar();

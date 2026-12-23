@@ -57,13 +57,23 @@ export const BARRA_INFERIOR: PecaDoRodape = {
  * aparece se a pessoa alcança o destino (mesma régua do menu lateral); a quinta,
  * "Mais", é sempre a última.
  */
-const ABAS: ReadonlyArray<{ href: string; label: string; icone: NomeDoIcone; contador?: "fila" }> =
-  [
-    { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila" },
-    { href: "/app/kanban", label: "Funil", icone: "funil" },
-    { href: "/app/agenda", label: "Agenda", icone: "agenda" },
-    { href: "/app/contacts", label: "Contatos", icone: "contatos" },
-  ];
+const ABAS: ReadonlyArray<{
+  href: string;
+  label: string;
+  icone: NomeDoIcone;
+  contador?: "fila";
+  /**
+   * Telas irmãs que acendem a mesma aba. Empresas e Pessoas são abas da área
+   * Contatos (o seletor no topo de Contatos leva a elas), então a aba acesa é
+   * Contatos, e não "Mais".
+   */
+  irmas?: readonly string[];
+}> = [
+  { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila" },
+  { href: "/app/kanban", label: "Funil", icone: "funil" },
+  { href: "/app/agenda", label: "Agenda", icone: "agenda" },
+  { href: "/app/contacts", label: "Contatos", icone: "contatos", irmas: ["/app/companies", "/app/people"] },
+];
 
 /** A tela "Mais" do celular (protótipo `#/mais`). */
 const HREF_DO_MAIS = "/app/mais";
@@ -105,8 +115,9 @@ export function BarraInferior() {
     ).map((d) => d.href),
   );
   const abas = ABAS.filter((a) => visiveis.has(a.href));
-  const naAba = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
-  const emAlgumaAba = abas.some((a) => naAba(a.href));
+  const naRota = (href: string) => pathname === href || pathname.startsWith(`${href}/`);
+  const naAba = (aba: (typeof ABAS)[number]) => naRota(aba.href) || (aba.irmas ?? []).some(naRota);
+  const emAlgumaAba = abas.some(naAba);
 
   return (
     <nav
@@ -119,7 +130,7 @@ export function BarraInferior() {
     >
       <ul className="grid h-16 grid-cols-5">
         {abas.map((aba) => {
-          const aqui = naAba(aba.href);
+          const aqui = naAba(aba);
           return (
             <li key={aba.href} className="flex min-w-0">
               <Link
