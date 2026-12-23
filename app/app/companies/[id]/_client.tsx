@@ -32,6 +32,9 @@ import { AdicionarPessoaComContato } from "@/components/crm-b2b/AdicionarPessoaC
 import { EditarVinculo, type VinculoEmEdicao } from "@/components/crm-b2b/EditarVinculo";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
+import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
 import { ROLE_RANK } from "@/lib/auth/types";
 
 interface Props {
@@ -101,6 +104,10 @@ export function CompanyDetailClient({ id }: Props) {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // Celular (protótipo `mobile-novo`, `#/empresas/e1`): Enriquecer e Editar em
+  // coluna, e o Excluir no "⋯" do cabeçalho da casca.
+  const celular = useTelaDeCelular();
+  const [folhaMais, setFolhaMais] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pessoaAberto, setPessoaAberto] = useState(false);
@@ -321,7 +328,7 @@ export function CompanyDetailClient({ id }: Props) {
           .filter(Boolean)
           .join(" · ")}
         acoes={
-          <>
+          celular ? undefined : <>
             <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
               <IconeDoMenu nome="sparkle" />
               {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
@@ -347,6 +354,44 @@ export function CompanyDetailClient({ id }: Props) {
           </>
         }
       />
+      {celular && (
+        <div className="-mt-3 grid gap-2">
+          <Button variant="outline" className="w-full" onClick={() => void enrich()} disabled={enriching}>
+            {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
+          </Button>
+          {podeEditar ? (
+            <Button variant="outline" className="w-full" onClick={abrirEdicao}>
+              {t("Editar empresa")}
+            </Button>
+          ) : null}
+          {podeExcluir ? (
+            <>
+              <AcoesDoTopo>
+                <button
+                  type="button"
+                  className={CLASSE_DO_BOTAO_DO_TOPO}
+                  aria-label={t("Mais ações da empresa")}
+                  onClick={() => setFolhaMais(true)}
+                >
+                  <IconeDoMenu nome="more" />
+                </button>
+              </AcoesDoTopo>
+              <Folha aberta={folhaMais} aoMudar={setFolhaMais} titulo={nomeDaEmpresa}>
+                <OpcaoDaFolha
+                  perigo
+                  icone={<IconeDoMenu nome="trash" />}
+                  rotulo={t("Excluir empresa")}
+                  aoTocar={() => {
+                    setFolhaMais(false);
+                    setDeleteError(null);
+                    setDeleteOpen(true);
+                  }}
+                />
+              </Folha>
+            </>
+          ) : null}
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <CartaoDoKit titulo={t("Dados cadastrais")}>

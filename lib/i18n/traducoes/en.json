@@ -16789,5 +16789,9 @@
   "A mesma pessoa cadastrada duas vezes": "The same person registered twice",
   "Aplicar filtros": "Apply filters",
   "Combinar": "Combine",
-  "1 selecionado": "1 selected"
+  "1 selecionado": "1 selected",
+  "Anonimizar (LGPD)": "Anonymize (LGPD)",
+  "Cadastro por CNPJ, com dados da BrasilAPI.": "Registration by CNPJ, with data from BrasilAPI.",
+  "Cadastro por CNPJ, com dados da BrasilAPI": "Registration by CNPJ, with data from BrasilAPI",
+  "Mais ações da empresa": "More company actions"
 }

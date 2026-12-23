@@ -36,6 +36,8 @@ function situacaoLegivel(bruto: string): string {
   return s.charAt(0).toUpperCase() + s.slice(1);
 }
 import { useT } from "@/hooks/i18n/useT";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { ListaDoCadastroNoCelular } from "@/components/crm-celular/ListaDoCadastroNoCelular";
 
 interface CompanyRow {
   id: string;
@@ -53,6 +55,7 @@ export function CompaniesListClient() {
   const t = useT();
   const dataCurta = useDataCurta();
   const router = useRouter();
+  const celular = useTelaDeCelular();
   const [rows, setRows] = useState<CompanyRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -214,9 +217,57 @@ export function CompaniesListClient() {
     // Fidelidade (`#/empresas`): `.page` com 24px entre os blocos, cabeçalho,
     // a busca do kit e a tabela em cartão; vazio = `APP.empty` com "Nova empresa".
     <div className="flex flex-col gap-6">
+      {celular ? (
+        <ListaDoCadastroNoCelular
+          titulo={t("Empresas")}
+          sub={t("Cadastro por CNPJ, com dados da BrasilAPI")}
+          atual="empresas"
+          rotuloDaBusca={t("Buscar por nome ou CNPJ")}
+          busca={searchInput}
+          aoBuscar={setSearchInput}
+          carregando={loading}
+          icone="building"
+          vazio={
+            <VazioDoKit
+              titulo={search ? t("Nada encontrado.") : t("Nenhuma empresa ainda.")}
+              acao={<Button onClick={() => setCreateOpen(true)}>{t("Nova empresa")}</Button>}
+            />
+          }
+          itens={rows.map((c) => ({
+            id: c.id,
+            href: `/app/companies/${c.id}`,
+            titulo: c.trade_name || c.legal_name || "—",
+            linha: c.legal_name || undefined,
+            rodape: (
+              <>
+                {[c.city, c.state].filter(Boolean).join("/") && (
+                  <span>{[c.city, c.state].filter(Boolean).join("/")}</span>
+                )}
+                {c.registration_status ? (
+                  <Badge
+                    variant={c.registration_status.toUpperCase() === "ATIVA" ? "success" : "warning"}
+                  >
+                    {situacaoLegivel(c.registration_status)}
+                  </Badge>
+                ) : c.enrichment_status === "pending" || c.enrichment_status === "processing" ? (
+                  <span>{t("Consultando…")}</span>
+                ) : c.enrichment_status === "failed" ? (
+                  <span>{t("Consulta falhou")}</span>
+                ) : null}
+                <span>
+                  {t("Atualizado")} {dataCurta(c.updated_at)}
+                </span>
+              </>
+            ),
+          }))}
+          rotuloDoNovo={t("Nova empresa")}
+          aoNovo={() => setCreateOpen(true)}
+        />
+      ) : (
+      <>
       <CabecalhoDaPagina
         titulo={t("Empresas")}
-        sub={t("Cadastro B2B com CNPJ e enriquecimento via BrasilAPI.")}
+        sub={t("Cadastro por CNPJ, com dados da BrasilAPI.")}
         acoes={novaEmpresa}
       />
 
@@ -290,6 +341,8 @@ export function CompaniesListClient() {
           </TableBody>
         </Table>
       </Card>
+      )}
+      </>
       )}
 
       <Dialog

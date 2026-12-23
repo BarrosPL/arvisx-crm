@@ -27018,6 +27018,10 @@ export const DICIONARIO: Traducoes = {
   "Aplicar filtros": { es: "Aplicar filtros" },
   "Combinar": { es: "Combinar" },
   "1 selecionado": { es: "1 seleccionado" },
+  "Anonimizar (LGPD)": { es: "Anonimizar (LGPD)" },
+  "Cadastro por CNPJ, com dados da BrasilAPI.": { es: "Registro por CNPJ, con datos de BrasilAPI." },
+  "Cadastro por CNPJ, com dados da BrasilAPI": { es: "Registro por CNPJ, con datos de BrasilAPI" },
+  "Mais ações da empresa": { es: "Más acciones de la empresa" },
 };
 
 /**
