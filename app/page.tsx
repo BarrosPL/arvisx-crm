@@ -445,9 +445,9 @@ export default async function HomePage() {
                 <p>{t("Capturas reais do Arvisx CRM. Passe os cards ou escolha uma tela.")}</p>
               </div>
               <div className="car-tabs" role="tablist" aria-label={t("Telas do CRM")}>
-                {[...SLIDES.map((s) => s.aba), ABA_DAS_CHAMADAS].map((aba, i) => (
+                {[...SLIDES.map((s) => s.aba), ABA_DAS_CHAMADAS].map((aba) => t(aba)).map((aba, i) => (
                   <button key={aba} type="button" role="tab" data-i={i} aria-selected={i === 0 ? "true" : "false"}>
-                    {t(aba)}
+                    {aba}
                   </button>
                 ))}
               </div>
@@ -462,8 +462,8 @@ export default async function HomePage() {
                         <h3>{t(s.titulo)}</h3>
                         <p>{t(s.texto)}</p>
                         <ul>
-                          {s.itens.map((item) => (
-                            <li key={item}>{t(item)}</li>
+                          {s.itens.map((item) => t(item)).map((item) => (
+                            <li key={item}>{item}</li>
                           ))}
                         </ul>
                       </div>
@@ -518,9 +518,9 @@ export default async function HomePage() {
                                 <span className="det">
                                   <span className="p">{t(c.texto)}</span>
                                   <span className="ul">
-                                    {c.itens.map((item) => (
+                                    {c.itens.map((item) => t(item)).map((item) => (
                                       <span key={item} className="li">
-                                        {t(item)}
+                                        {item}
                                       </span>
                                     ))}
                                   </span>
@@ -891,10 +891,10 @@ export default async function HomePage() {
             <div className="v2-todos">
               <b>{t("Em todos os planos")}</b>
               <ul>
-                {EM_TODOS_OS_PLANOS.map((item) => (
+                {EM_TODOS_OS_PLANOS.map((item) => t(item)).map((item) => (
                   <li key={item}>
                     <Check {...negrito} />
-                    <span>{t(item)}</span>
+                    <span>{item}</span>
                   </li>
                 ))}
               </ul>
