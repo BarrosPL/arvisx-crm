@@ -265,7 +265,7 @@ describe("GET /auth/confirm", () => {
       pistas: { acceptLanguage: null },
     });
     expect(vi.mocked(aplicarConvite)).not.toHaveBeenCalled();
-    expect(destino(res)).toBe("/onboarding/welcome");
+    expect(destino(res)).toBe("/onboarding");
   });
 
   it("⭐ quem aceitou os Termos no cadastro entra direto no CRM, sem o formulário de boas-vindas", async () => {
@@ -361,7 +361,7 @@ describe("GET /auth/confirm", () => {
 
     expect(res.headers.get("location")).toBeNull();
     expect(res.status).toBe(200);
-    expect(await destinoDaPonte(res)).toBe("/onboarding/welcome");
+    expect(await destinoDaPonte(res)).toBe("/onboarding");
   });
 
   it("GET com code de recuperação: a tela da senha nova também sai pela ponte", async () => {

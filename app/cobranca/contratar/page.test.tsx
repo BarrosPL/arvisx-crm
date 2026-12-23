@@ -110,7 +110,7 @@ describe("primeira experiência de pagamento", () => {
     h.first = false; await expect(montar()).rejects.toThrow("REDIRECT:/account-suspended");
   });
   it("org operante vai aos primeiros passos sem criar outro pagamento", async () => {
-    h.status = "active"; h.paid = true; await expect(montar()).rejects.toThrow("REDIRECT:/onboarding/welcome");
+    h.status = "active"; h.paid = true; await expect(montar()).rejects.toThrow(/REDIRECT:\/onboarding$/);
     expect(h.continuation).not.toHaveBeenCalled();
   });
 });

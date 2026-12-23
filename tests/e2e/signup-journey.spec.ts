@@ -64,7 +64,8 @@ test("criar conta: signup → e-mail de confirmação → onboarding → re-logi
   // O nome é o da marca do produto (`DEFAULT_APP_NAME`, que virou "ArvisX CRM" em
   // dd2e7fe9d): o ambiente do e2e não define APP_NAME nem grava marca no banco.
   await expect(page.getByText(`Boas-vindas ao ${DEFAULT_APP_NAME}`)).toBeVisible();
-  await expect(page.getByText("Loja E2E Signup")).toBeVisible();
+  // O nome da loja no cabeçalho (o anunciador de rota do Next repete o título).
+  await expect(page.getByRole("heading", { name: "Loja E2E Signup" })).toBeVisible();
 
   // 5. Sai (limpa sessão) e entra de novo com as credenciais criadas
   await context.clearCookies();
