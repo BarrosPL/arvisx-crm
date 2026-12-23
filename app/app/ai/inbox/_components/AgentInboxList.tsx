@@ -33,9 +33,9 @@ const SEVERITY_VARIANT: Record<AgentInboxSeverity, "info" | "warning" | "error">
 
 /** As abas Abertos / Resolvidos no celular: pílulas de largura toda (`.mseg` do protótipo). */
 const LISTA_DE_ABAS_NO_CELULAR =
-  "max-lg:grid max-lg:h-auto max-lg:w-full max-lg:grid-cols-2 max-lg:gap-2 max-lg:bg-transparent max-lg:p-0";
+  "max-lg:grid max-lg:h-auto max-lg:w-full max-lg:grid-cols-2 max-lg:gap-2 max-lg:border-b-0 max-lg:bg-transparent max-lg:p-0";
 const ABA_NO_CELULAR =
-  "max-lg:h-10 max-lg:rounded-full max-lg:border max-lg:border-border max-lg:bg-surface max-lg:font-semibold max-lg:data-[state=active]:border-foreground max-lg:data-[state=active]:bg-foreground max-lg:data-[state=active]:text-background";
+  "max-lg:h-10 max-lg:rounded-full max-lg:border max-lg:border-border max-lg:bg-surface max-lg:font-semibold max-lg:data-[state=active]:border-foreground max-lg:data-[state=active]:bg-foreground max-lg:data-[state=active]:text-background max-lg:data-[state=active]:after:hidden";
 
 /**
  * `podeDisparar`: quem pode disparar o que a automação segurou no modo assistido
