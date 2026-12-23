@@ -504,7 +504,7 @@ export function DetalheDoCompromisso({
         {a && podeEditar && a.status !== "cancelled" ? (
           <div
             data-testid="rodape-do-compromisso"
-            className="-mx-5 -mb-5 flex flex-col gap-3 border-t border-border px-5 py-4"
+            className="-mx-5 -mb-5 flex flex-col gap-3 border-t border-border px-5 py-4 max-lg:-mx-4 max-lg:-mb-4 max-lg:px-4"
           >
             {cancelando ? (
               <label className="block text-sm">
