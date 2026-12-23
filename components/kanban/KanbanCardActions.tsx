@@ -42,8 +42,14 @@ import { RetomarComoNovoNegocioDialog } from "./RetomarComoNovoNegocioDialog";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
+import type { EtapaDaBarra } from "@/lib/kanban/barra-de-etapas";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
-import { etapasParaMover } from "@/lib/kanban/ordem-das-etapas";
+import { etapasParaMover, ordenarEtapasDoFunil } from "@/lib/kanban/ordem-das-etapas";
+import { useQueryClient } from "@tanstack/react-query";
+import { chaveDoQuadro } from "@/hooks/kanban/useBoard";
+import type { BoardData } from "@/lib/kanban/types";
+import { Folha, GrupoDaFolha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { IconeDoCelular } from "@/components/crm-celular/icones";
 
 interface KanbanCardActionsProps {
   lead: Lead;
@@ -69,6 +75,13 @@ interface KanbanCardActionsProps {
   dossieHref?: string;
   /** Gaveta: a etapa onde "Retomar como novo" recomeça o negócio encerrado. */
   etapaDeRetomada?: string | null;
+  /**
+   * O cartão do funil no celular (protótipo `mobile-novo`): no lugar do menu,
+   * duas folhas de baixo — "⋯" abre as ações do lead (título = nome) e o ícone
+   * "Mover" abre "Mover {nome} para…", com as etapas e a contagem de cada uma e,
+   * no grupo "Encerrar", Ganho e Perdido. Só vale com `forma="menu"`.
+   */
+  celular?: boolean;
 }
 
 export function KanbanCardActions({
@@ -81,8 +94,13 @@ export function KanbanCardActions({
   dossieHref,
   etapaDeRetomada,
   rotuloDoResponsavel,
+  celular = false,
 }: KanbanCardActionsProps) {
   const t = useT();
+  const qc = useQueryClient();
+  const [folhaAcoes, setFolhaAcoes] = useState(false);
+  const [folhaMover, setFolhaMover] = useState(false);
+  const [folhaResponsavel, setFolhaResponsavel] = useState(false);
   const [retomarOpen, setRetomarOpen] = useState(false);
   const [loseOpen, setLoseOpen] = useState(false);
   const [winOpen, setWinOpen] = useState(false);
@@ -330,7 +348,184 @@ export function KanbanCardActions({
       {forma === "desfecho" && botoesDoDesfecho}
       {forma === "pagina" && botoesDaPagina}
       {forma === "responsavel" && seletorDoResponsavel}
-      {forma === "menu" && (
+      {forma === "menu" && celular && (
+        <>
+          <button
+            type="button"
+            aria-label={t("Ações do negócio")}
+            onClick={() => setFolhaAcoes(true)}
+            className="relative z-[1] grid size-10 place-items-center rounded-full text-text-subtle active:bg-surface-elevated before:absolute before:-inset-1 before:content-['']"
+          >
+            <IconeDoMenu nome="more" pequeno />
+          </button>
+          {onMoverPara && (etapas?.length ?? 0) > 1 && (
+            <button
+              type="button"
+              data-testid="card-mover"
+              aria-label={`${t("Mover")} ${lead.title} ${t("para outra etapa")}`}
+              onClick={() => setFolhaMover(true)}
+              className="relative grid size-10 place-items-center rounded-full text-text-subtle active:bg-surface-elevated before:absolute before:-inset-1 before:content-['']"
+            >
+              <IconeDoCelular nome="move" tamanho={16} />
+            </button>
+          )}
+          <Folha aberta={folhaAcoes} aoMudar={setFolhaAcoes} titulo={lead.contact_name ?? lead.title}>
+            <div role="menu" aria-label={t("Ações do negócio")}>
+              {onAbrirDossie && (
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="file" />}
+                  rotulo={t("Abrir dossiê")}
+                  aoTocar={() => {
+                    setFolhaAcoes(false);
+                    onAbrirDossie();
+                  }}
+                />
+              )}
+              <OpcaoDaFolha
+                icone={<IconeDoCelular nome="edit" />}
+                rotulo={t("Editar")}
+                aoTocar={() => {
+                  setFolhaAcoes(false);
+                  setEditOpen(true);
+                }}
+              />
+              {canAssign && (
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="user" />}
+                  rotulo={t("Responsável")}
+                  aoTocar={() => {
+                    setFolhaAcoes(false);
+                    setFolhaResponsavel(true);
+                  }}
+                />
+              )}
+              <OpcaoDaFolha
+                icone={<IconeDoMenu nome="trophy" />}
+                rotulo={t("Marcar como ganho")}
+                desabilitada={winMutation.isPending}
+                aoTocar={() => {
+                  setFolhaAcoes(false);
+                  marcarComoGanho();
+                }}
+              />
+              <OpcaoDaFolha
+                icone={<IconeDoCelular nome="x" />}
+                rotulo={t("Marcar como perdido")}
+                aoTocar={() => {
+                  setFolhaAcoes(false);
+                  setLoseOpen(true);
+                }}
+              />
+              {podeRegistrarVenda && (
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="money" />}
+                  rotulo={t("Registrar venda")}
+                  testid="card-registrar-venda"
+                  aoTocar={() => {
+                    setFolhaAcoes(false);
+                    setVendaOpen(true);
+                  }}
+                />
+              )}
+              {canAssign && (
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="route" />}
+                  rotulo={t("Levar para outro funil")}
+                  aoTocar={() => {
+                    setFolhaAcoes(false);
+                    setMoveOpen(true);
+                  }}
+                />
+              )}
+              {lead.conversa && (
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="inbox" />}
+                  rotulo={t("Abrir conversa no Inbox")}
+                  href={`/app/inbox?id=${lead.conversa.id}`}
+                />
+              )}
+              {canAssign && (
+                <OpcaoDaFolha
+                  icone={<IconeDoCelular nome="trash" />}
+                  rotulo={t("Excluir")}
+                  perigo
+                  desabilitada={bulk.isPending}
+                  aoTocar={() => {
+                    setFolhaAcoes(false);
+                    setDeleteOpen(true);
+                  }}
+                />
+              )}
+            </div>
+          </Folha>
+          {canAssign && (
+            <Folha aberta={folhaResponsavel} aoMudar={setFolhaResponsavel} titulo={t("Responsável pelo lead")}>
+              <GrupoDaFolha>{t("Quem cuida")}</GrupoDaFolha>
+              <div role="menu" aria-label={t("Responsável pelo lead")}>
+                {(members ?? []).map((m) => (
+                  <OpcaoDaFolha
+                    key={m.user_id}
+                    icone={<IconeDoMenu nome="user" />}
+                    rotulo={rotuloDoMembro(m, t)}
+                    atual={m.user_id === lead.owner_user_id}
+                    desabilitada={editMutation.isPending}
+                    aoTocar={() => {
+                      reassignToUser(m.user_id);
+                      setFolhaResponsavel(false);
+                    }}
+                  />
+                ))}
+                {(agents ?? []).map((a) => (
+                  <OpcaoDaFolha
+                    key={a.agent_id}
+                    icone={<IconeDoMenu nome="agentes" />}
+                    rotulo={a.name}
+                    detalhe={t("agente de IA")}
+                    atual={a.agent_id === lead.owner_agent_id}
+                    desabilitada={editMutation.isPending}
+                    aoTocar={() => {
+                      reassignToAgent(a.agent_id);
+                      setFolhaResponsavel(false);
+                    }}
+                  />
+                ))}
+                <OpcaoDaFolha
+                  icone={<IconeDoCelular nome="x" />}
+                  rotulo={t("Sem responsável")}
+                  atual={lead.owner_user_id === null && lead.owner_agent_id === null}
+                  desabilitada={editMutation.isPending}
+                  aoTocar={() => {
+                    clearOwner();
+                    setFolhaResponsavel(false);
+                  }}
+                />
+              </div>
+            </Folha>
+          )}
+          {onMoverPara && (
+            <FolhaMover
+              aberta={folhaMover}
+              aoMudar={setFolhaMover}
+              lead={lead}
+              etapas={etapas ?? []}
+              leadsDoFunil={qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId))?.leads ?? []}
+              aoMover={(stageId) => {
+                setFolhaMover(false);
+                onMoverPara(lead, stageId);
+              }}
+              aoGanhar={() => {
+                setFolhaMover(false);
+                marcarComoGanho();
+              }}
+              aoPerder={() => {
+                setFolhaMover(false);
+                setLoseOpen(true);
+              }}
+            />
+          )}
+        </>
+      )}
+      {forma === "menu" && !celular && (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button
@@ -564,5 +759,144 @@ export function KanbanCardActions({
         />
       )}
     </span>
+  );
+}
+
+/**
+ * "Mover {nome} para…" (folha do protótipo de celular): as etapas abertas do
+ * funil, cada uma com quantos leads tem; a atual marcada e sem toque. No grupo
+ * "Encerrar", Ganho e Perdido. Quando o funil tem etapa de ganho (ou de perda),
+ * o toque MOVE para ela, pelo mesmo caminho do "Mover para…" do computador
+ * (campos obrigatórios, motivo da perda); sem essa etapa, abre o ganho e a
+ * perda do próprio lead.
+ */
+export function FolhaMover({
+  aberta,
+  aoMudar,
+  lead,
+  etapas,
+  leadsDoFunil,
+  aoMover,
+  aoGanhar,
+  aoPerder,
+}: {
+  aberta: boolean;
+  aoMudar: (v: boolean) => void;
+  lead: Lead;
+  etapas: Stage[];
+  leadsDoFunil: Lead[];
+  aoMover: (stageId: string) => void;
+  /** Sem etapa de ganho/perda no funil: quem chama decide; sem ele, a opção some. */
+  aoGanhar?: () => void;
+  aoPerder?: () => void;
+}) {
+  const t = useT();
+  const vivas = ordenarEtapasDoFunil(etapas).filter((e) => !e.is_archived);
+  const abertas = vivas.filter((e) => !e.is_won && !e.is_lost);
+  const ganho = vivas.find((e) => e.is_won && e.id !== lead.stage_id);
+  const perda = vivas.find((e) => e.is_lost && e.id !== lead.stage_id);
+  const quantos = (id: string) => leadsDoFunil.filter((l) => l.stage_id === id).length;
+  const nome = (lead.contact_name ?? lead.title).split(" ")[0] ?? "";
+  return (
+    <Folha
+      aberta={aberta}
+      aoMudar={aoMudar}
+      titulo={t("Mover {nome} para…").replace("{nome}", () => nome)}
+      testid="folha-mover"
+    >
+      <div role="menu" aria-label={t("Mover para…")}>
+        {abertas.map((e) => {
+          const atual = e.id === lead.stage_id;
+          const n = quantos(e.id);
+          const contagem = `${n} ${n === 1 ? t("lead") : t("leads")}`;
+          return (
+            <OpcaoDaFolha
+              key={e.id}
+              icone={atual ? <IconeDoCelular nome="check" /> : <IconeDoMenu nome="funil" />}
+              rotulo={e.name}
+              ariaLabel={e.name}
+              detalhe={atual ? `${t("Etapa atual")} · ${contagem}` : contagem}
+              atual={atual}
+              aoTocar={() => aoMover(e.id)}
+            />
+          );
+        })}
+      </div>
+      {(ganho || aoGanhar || perda || aoPerder) && <GrupoDaFolha>{t("Encerrar")}</GrupoDaFolha>}
+      <div role="menu" aria-label={t("Encerrar")}>
+        {(ganho || aoGanhar) && (
+        <OpcaoDaFolha
+          icone={<IconeDoMenu nome="trophy" />}
+          rotulo={t("Ganho")}
+          aoTocar={() => (ganho ? aoMover(ganho.id) : aoGanhar?.())}
+        />
+        )}
+        {(perda || aoPerder) && (
+        <OpcaoDaFolha
+          icone={<IconeDoCelular nome="x" />}
+          rotulo={t("Perdido")}
+          perigo
+          aoTocar={() => (perda ? aoMover(perda.id) : aoPerder?.())}
+        />
+        )}
+      </div>
+    </Folha>
+  );
+}
+
+/**
+ * "Mover etapa" da página do lead no celular (protótipo `mobile-novo`): o
+ * botão embaixo da barra de etapas abre a MESMA folha "Mover {nome} para…" do
+ * cartão. A troca passa pelo `onMudarEtapa` da tela, que já cuida do motivo de
+ * perda e dos campos obrigatórios.
+ */
+export function MoverEtapaNoCelular({
+  lead,
+  etapas,
+  pipelineId,
+  onMudarEtapa,
+}: {
+  lead: Lead;
+  /** As etapas da barra do dossiê, já na ordem do funil. */
+  etapas: EtapaDaBarra[];
+  pipelineId: string;
+  onMudarEtapa: (stageId: string) => void;
+}) {
+  const t = useT();
+  const qc = useQueryClient();
+  const [aberta, setAberta] = useState(false);
+  const quadro = qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId));
+  // A folha pede a etapa inteira; com o quadro em cache vêm as do quadro, e sem
+  // ele as da barra, na ordem em que chegaram (a barra já não traz arquivadas).
+  const etapasDaFolha: Stage[] = etapas.map(
+    (e, i) =>
+      quadro?.stages.find((s) => s.id === e.id) ??
+      ({ ...e, position: i, is_archived: false, is_won: !!e.is_won, is_lost: !!e.is_lost } as Stage),
+  );
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAberta(true)}
+        data-testid="mover-etapa-no-celular"
+        className="inline-flex h-10 w-fit items-center gap-2 rounded-[10px] border border-border-control bg-surface px-3.5 text-sm font-semibold text-text active:bg-surface-elevated"
+      >
+        <IconeDoCelular nome="move" tamanho={18} />
+        {t("Mover etapa")}
+      </button>
+      <FolhaMover
+        aberta={aberta}
+        aoMudar={setAberta}
+        lead={lead}
+        etapas={etapasDaFolha}
+        leadsDoFunil={quadro?.leads ?? []}
+        aoMover={(stageId) => {
+          setAberta(false);
+          onMudarEtapa(stageId);
+        }}
+        // Sem etapa de ganho/perda no funil, Ganho/Perdido saem desta folha:
+        // o desfecho mora nos botões Perdido/Ganho do pé da mesma tela.
+      />
+    </>
   );
 }

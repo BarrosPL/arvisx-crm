@@ -66,6 +66,15 @@ interface StageColumnProps {
    * navegador). Desligado, a cor fica só na bolinha do cabeçalho, como sempre foi.
    */
   corNaColuna?: boolean;
+  /**
+   * No celular o quadro mostra UMA etapa por vez (protótipo `mobile-novo`): a
+   * coluna ocupa a largura toda, sem o cabeçalho próprio (quem diz a etapa é a
+   * `NavegacaoDasEtapas`), e as outras etapas ficam montadas mas escondidas.
+   * `undefined` = computador, desenho de sempre.
+   */
+  noCelular?: "ativa" | "oculta";
+  /** Modo de seleção ligado na página (as caixas aparecem antes da 1ª marca). */
+  emSelecao?: boolean;
 }
 
 export function StageColumn({
@@ -89,6 +98,8 @@ export function StageColumn({
   denso = false,
   somenteLeitura = false,
   corNaColuna = false,
+  noCelular,
+  emSelecao = false,
 }: StageColumnProps) {
   const t = useT();
   // O TOTAL É POR MOEDA (#1531). Antes ele somava todos os `value_cents` e
@@ -211,9 +222,13 @@ export function StageColumn({
       */
       // Design "Órbita": a coluna do protótipo (`.col`) — fundo `surface-2`
       // opaco, sem contorno próprio, cantos largos.
-      className="flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80 lg:w-[262px]"
+      className={
+        noCelular
+          ? cn("w-full flex-col", noCelular === "oculta" ? "hidden" : "flex")
+          : "flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80 lg:w-[262px]"
+      }
       // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel e a bolinha aparece.
-      style={corNaColuna ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
+      style={corNaColuna && !noCelular ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
       data-etapa-do-quadro={stage.id}
     >
       {/* Cabeçalho e total PRESOS no alto do quadro enquanto os cards rolam: com
@@ -228,6 +243,7 @@ export function StageColumn({
           lados), o contorno de cima cobre exatamente a borda da coluna e viaja
           junto com o cabeçalho preso. */}
       <div
+        hidden={noCelular !== undefined}
         className="sticky top-0 z-10 -mx-px -mt-px rounded-t-lg border-x border-t border-transparent bg-surface-elevated"
         style={corNaColuna ? bordaDaColuna(stage.color) : undefined}
         data-cabecalho-da-etapa
@@ -325,7 +341,8 @@ export function StageColumn({
             ref={provided.innerRef}
             {...provided.droppableProps}
             className={cn(
-              "flex flex-1 flex-col gap-2 p-2 transition-colors",
+              "flex flex-1 flex-col gap-2 transition-colors",
+              noCelular ? "px-0 pt-1 pb-2" : "p-2",
               snapshot.isDraggingOver && "bg-accent/5",
             )}
           >
@@ -347,20 +364,37 @@ export function StageColumn({
               onMoverPara={onMoverPara}
               denso={denso}
               somenteLeitura={somenteLeitura}
+              celular={noCelular !== undefined}
+              emSelecao={emSelecao}
             />
             {provided.placeholder}
             {escondidos > 0 && (
               <button
                 type="button"
                 onClick={() => setLimite((n) => n + passo)}
-                className="rounded-md border border-dashed border-border py-1.5 text-xs font-medium text-text-muted hover:bg-surface hover:text-text"
+                className={
+                  noCelular
+                    ? "mx-auto my-3 inline-flex min-h-10 items-center rounded-md border border-border-control bg-surface px-4 text-sm font-semibold text-text"
+                    : "rounded-md border border-dashed border-border py-1.5 text-xs font-medium text-text-muted hover:bg-surface hover:text-text"
+                }
                 data-testid="mostrar-mais-da-coluna"
                 title={`${mostrados.length} / ${leads.length}`}
               >
                 {t("Mostrar mais")} {Math.min(passo, escondidos)}
               </button>
             )}
-            {leads.length === 0 && !snapshot.isDraggingOver && (
+            {leads.length === 0 && noCelular && (
+              // No celular não se arrasta: o vazio é o `emptyBox` do protótipo.
+              <div className="grid justify-items-center gap-1 rounded-[12px] border border-dashed border-border px-6 py-8 text-center">
+                <b className="text-[15px] font-semibold text-text">
+                  {t("Nenhum lead em")} {stage.name}
+                </b>
+                <p className="text-[13px] text-text-subtle">
+                  {t("Quando um lead chegar a esta etapa, ele aparece aqui.")}
+                </p>
+              </div>
+            )}
+            {leads.length === 0 && !snapshot.isDraggingOver && !noCelular && (
               // O `.deal--ghost` do protótipo: um cartão tracejado com o convite.
               <div className="grid h-20 place-items-center rounded-md border border-dashed border-border text-[13px] text-text-muted">
                 {t("Arraste um lead para cá")}

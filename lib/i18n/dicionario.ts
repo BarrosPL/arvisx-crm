@@ -26999,6 +26999,25 @@ export const DICIONARIO: Traducoes = {
   "Pela auditoria de cada empresa": { es: "Por la auditoría de cada empresa" },
   "filtros": { es: "filtros" },
   "Site sem WhatsApp": { es: "Sitio sin WhatsApp" },
+  "Buscar por título": { es: "Buscar por título" },
+  "Etapa anterior": { es: "Etapa anterior" },
+  "Próxima etapa": { es: "Etapa siguiente" },
+  "Etapa atual": { es: "Etapa actual" },
+  "Exibição": { es: "Visualización" },
+  "Filtrar leads": { es: "Filtrar leads" },
+  "Filtros: meus, atrasados, com IA, tag, responsável, status": { es: "Filtros: míos, atrasados, con IA, etiqueta, responsable, estado" },
+  "Leads em": { es: "Leads en" },
+  "Mostrando:": { es: "Mostrando:" },
+  "Mover {nome} para…": { es: "Mover {nome} a…" },
+  "Nenhum lead com este filtro.": { es: "Ningún lead con este filtro." },
+  "Nenhum lead em": { es: "Ningún lead en" },
+  "Quando um lead chegar a esta etapa, ele aparece aqui.": { es: "Cuando un lead llegue a esta etapa, aparecerá aquí." },
+  "Quem cuida": { es: "Quién lo atiende" },
+  "Renomear etapa": { es: "Renombrar etapa" },
+  "Responsável pelo lead": { es: "Responsable del lead" },
+  "Também dá para tocar e segurar um cartão": { es: "También puedes mantener presionada una tarjeta" },
+  "Visualização": { es: "Vista" },
+  "agente de IA": { es: "agente de IA" },
   // Celular: casca e atendimento (protótipo mobile-novo, 23/12).
   "Página do Vix": { es: "Página de Vix" },
   "Conversas anteriores, implantação e resumo do dia": { es: "Conversaciones anteriores, implementación y resumen del día" },
@@ -27010,6 +27029,7 @@ export const DICIONARIO: Traducoes = {
   "Precisa de você": { es: "Te necesita" },
   "Conversa marcada como lida": { es: "Conversación marcada como leída" },
   "Ações da conversa": { es: "Acciones de la conversación" },
+  "Mover etapa": { es: "Mover etapa" },
 };
 
 /**

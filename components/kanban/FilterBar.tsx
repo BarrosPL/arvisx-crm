@@ -55,6 +55,13 @@ interface FilterBarProps {
   /** Entre a etiqueta e o responsável: o "Selecionar" do protótipo. */
   meio?: ReactNode;
   depois?: ReactNode;
+  /**
+   * Dentro da folha "Filtrar leads" do celular (protótipo `mobile-novo`,
+   * `filtros-funil`): os filtros quebram linha em vez de rolar de lado, a
+   * busca sai (no celular ela tem a folha "Buscar" própria) e "Limpar filtros"
+   * mora no rodapé da folha.
+   */
+  emFolha?: boolean;
 }
 
 /** O `.chip` do protótipo: pílula, contorno fino; ligado vira tinta cheia. */
@@ -71,7 +78,16 @@ const STATUS_OPTIONS: Array<{ value: NonNullable<LeadFilters["status"]>; label: 
   { value: "lost", label: "Perdidos" },
 ];
 
-export function FilterBar({ filters, onChange, leads, settings, antes, meio, depois }: FilterBarProps) {
+export function FilterBar({
+  filters,
+  onChange,
+  leads,
+  settings,
+  antes,
+  meio,
+  depois,
+  emFolha = false,
+}: FilterBarProps) {
   const t = useT();
   const user = useUser();
   const { data: members } = useAssignableMembers(true);
@@ -235,7 +251,14 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
     // protótipo a barra mora direto na página.
     <div className="flex flex-col gap-3" data-testid="barra-do-funil">
       {/* No celular a barra é UMA linha que rola de lado, como no protótipo. */}
-      <div className="flex items-center gap-2 max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:[&>*]:shrink-0 lg:flex-wrap">
+      <div
+        className={cn(
+          "flex items-center gap-2",
+          emFolha
+            ? "order-2 flex-wrap px-3"
+            : "max-lg:-mx-4 max-lg:overflow-x-auto max-lg:px-4 max-lg:[&>*]:shrink-0 lg:flex-wrap",
+        )}
+      >
         {antes}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -375,22 +398,24 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
 
 
         {/* Sempre à vista, como no protótipo (o `.fbar` termina em "Limpar filtros"). */}
-        <Button
-          variant="ghost"
-          size="sm"
-          onClick={() => {
-            setSearchInput("");
-            onChange({ status: "open" });
-          }}
-        >
-          {t("Limpar filtros")}
-        </Button>
+        {!emFolha && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setSearchInput("");
+              onChange({ status: "open" });
+            }}
+          >
+            {t("Limpar filtros")}
+          </Button>
+        )}
         {depois}
       </div>
-      <div className="flex flex-wrap items-center gap-2">
+      <div className={cn("flex flex-wrap items-center gap-2", emFolha && "order-1 px-3")}>
         {/* A busca do protótipo (`.search`): lupa à esquerda, fundo da
             superfície 2, sem contorno até o passar do mouse. */}
-        <div className="relative min-w-[200px] flex-1">
+        <div className={cn("relative min-w-[200px] flex-1", emFolha && "hidden")}>
           <MagnifyingGlass
             size={16}
             aria-hidden
@@ -407,7 +432,12 @@ export function FilterBar({ filters, onChange, leads, settings, antes, meio, dep
         {/* Os chips do protótipo (`.chips-row`): Meus, Atrasados (com o número),
             Com IA e Mais filtros (motivo e categoria da perda). */}
         <div
-          className="flex items-center gap-2 max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 lg:flex-wrap"
+          className={cn(
+            "flex items-center gap-2",
+            emFolha
+              ? "flex-wrap"
+              : "max-lg:-mx-4 max-lg:w-[calc(100%+2rem)] max-lg:overflow-x-auto max-lg:px-4 lg:flex-wrap",
+          )}
           role="group"
           aria-label={t("Filtros")}
         >
