@@ -222,7 +222,7 @@ describe("holofote", () => {
 describe("o passo do modelo pronto (protótipo Vix › Implantação)", () => {
   const comModelo = (): ImplantacaoDoPainel => {
     const base = implantacao(0);
-    return { ...base, total: base.total + 1, passos: [{ passo: "pacote", situacao: "pendente" }, ...base.passos] };
+    return { ...base, total: base.total + 1, passos: [{ passo: "pacote", situacao: "pendente" }, ...(base.passos ?? [])] };
   };
 
   it("vem primeiro, e a equipe de IA e o funil aparecem como 'Vem no modelo'", () => {
