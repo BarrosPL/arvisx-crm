@@ -9774,6 +9774,9 @@ export const DICIONARIO: Traducoes = {
   "Espelho da conta": { es: "Espejo de la cuenta" },
   "template(s)": { es: "plantilla(s)" },
   modelo: { es: "plantilla" },
+  "O Vix cria e ajusta configurações aqui dentro. Ele não manda mensagem ao cliente.": {
+    es: "Vix crea y ajusta configuraciones aquí dentro. No envía mensajes al cliente.",
+  },
   modelos: { es: "plantillas" },
   "Nenhum modelo ainda": { es: "Aún no hay plantillas" },
   "Só modelos aprovados podem ser enviados fora da janela de 24 horas.": {
