@@ -229,8 +229,10 @@ export function ListaDeLancamentos({
         <p className="px-5 pb-4 text-sm text-text-muted">{t("Nenhum lançamento no período.")}</p>
       ) : (
         <div className="overflow-x-auto border-t border-border">
-          <table className="w-full text-sm">
-            <thead className="bg-surface-elevated">
+          {/* Abaixo de `lg` (o corte da casca) a linha vira cartão: descrição em
+              cima, valor/situação e as ações (44px cada) embaixo, sem rolar de lado. */}
+          <table className="w-full text-sm max-lg:block">
+            <thead className="bg-surface-elevated max-lg:hidden">
               <tr>
                 <th className={th}>{t("Descrição")}</th>
                 <th className={`${th} text-right`}>{t("Valor")}</th>
@@ -238,10 +240,14 @@ export function ListaDeLancamentos({
                 <th className={th}><span className="sr-only">{t("Ações")}</span></th>
               </tr>
             </thead>
-            <tbody>
+            <tbody className="max-lg:block">
               {lancamentos.map((l) => (
-                <tr key={l.id} title={l.entry_date} className="border-t border-border">
-                  <td className="px-4 py-3">
+                <tr
+                  key={l.id}
+                  title={l.entry_date}
+                  className="border-t border-border max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:py-2"
+                >
+                  <td className="px-4 py-3 max-lg:basis-full max-lg:pb-1">
                     {l.description ?? "—"}
                     {l.origin !== "manual" ? (
                       <Badge variant="info" className="ml-2 align-middle">{t("de comanda")}</Badge>
@@ -258,7 +264,7 @@ export function ListaDeLancamentos({
                       <Badge variant="warning">{t("A pagar")}</Badge>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap">
+                  <td className="px-4 py-3 text-right whitespace-nowrap max-lg:ml-auto">
                     {podeLancar && l.status === "pending" ? (
                       <div className="inline-flex items-center gap-2">
                         <Button size="sm" variant="secondary" onClick={() => onPagar(l.id)} data-testid={`pagar-${l.id}`}>
