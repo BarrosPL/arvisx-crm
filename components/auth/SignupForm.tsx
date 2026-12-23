@@ -26,6 +26,7 @@ import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-esp
 import type { PlanoDoCadastro } from "@/lib/cobranca/cadastro";
 import { formatCents } from "@/lib/money";
 import { usePlanoEscolhido } from "@/components/auth/EscolhaDoPlano";
+import type { NegocioDoCadastro } from "@/lib/onboarding/negocio-do-cadastro";
 
 /**
  * Convite em curso: a conta está sendo criada para ACEITAR um convite, não para
@@ -37,14 +38,14 @@ import { usePlanoEscolhido } from "@/components/auth/EscolhaDoPlano";
  * As opções de "Qual é o seu negócio?" (protótipo de entrada, 22/12/2026). Os ids
  * são os segmentos dos Modelos prontos (PR #102); "outro" é quem não tem modelo.
  */
-const NEGOCIOS = [
+const NEGOCIOS: readonly { id: NegocioDoCadastro; rotulo: string }[] = [
   { id: "imigracao", rotulo: "Imigração e vistos" },
   { id: "estetica", rotulo: "Clínica de estética" },
   { id: "imobiliaria", rotulo: "Imobiliária" },
   { id: "advocacia", rotulo: "Advocacia" },
   { id: "outro", rotulo: "Outro" },
-] as const;
-type IdDoNegocio = (typeof NEGOCIOS)[number]["id"];
+];
+type IdDoNegocio = NegocioDoCadastro;
 
 export interface ConviteDoSignup {
   token: string;
@@ -129,6 +130,8 @@ export function SignupForm({
           ...values,
           aceite_termos: values.aceite_termos,
           continuar_pagamento: planoSelecionado?.trial_dias === 0,
+          // Opcional: sem resposta, o passo do onboarding pergunta (uma vez só).
+          ...(negocio ? { negocio } : {}),
         };
     // O idioma desta tela e o fuso do navegador: a empresa nasce com eles
     // quando o e-mail for confirmado (`lib/auth/perfil-da-empresa-nova.ts`).
@@ -302,10 +305,10 @@ export function SignupForm({
         depois do nome da empresa, no protótipo de entrada (direção D). A resposta
         vai sugerir o Modelo pronto nos primeiros passos, que é a frente do PR #102
         (os ids são os segmentos dele: imigracao, estetica, imobiliaria, advocacia).
-        ⚠️ AINDA SÓ VISUAL: a escolha fica no estado desta tela e NÃO vai para o
-        `signUp` (o schema `signupSchema` não a conhece). Ligar é tarefa da junção
-        com o #102 — campo opcional no schema e no `user_metadata`, lido pelos
-        primeiros passos. Opcional de propósito: não trava o cadastro.
+        A escolha vai no `signUp` (campo opcional `negocio` do `signupSchema`),
+        fica no `user_metadata` e o passo "Qual é o seu negócio?" dos Primeiros
+        passos a lê para não perguntar de novo (`lib/onboarding/negocio-do-cadastro.ts`).
+        Opcional de propósito: não trava o cadastro.
         Não aparece no cadastro por convite (a empresa já existe).
       */}
       {!convite && (

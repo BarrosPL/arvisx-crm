@@ -11683,6 +11683,7 @@ export const DICIONARIO: Traducoes = {
   "e a": { es: "y la" },
   "Política de Privacidade": { es: "Política de Privacidad" },
   "Continuar": { es: "Continuar" },
+  "Preparando os próximos passos…": { es: "Preparando los próximos pasos…" },
   "Aceite os termos para continuar.": { es: "Acepta los términos para continuar." },
 
   // ─── Onboarding: connect-whatsapp ───
