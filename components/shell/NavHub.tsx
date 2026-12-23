@@ -1,4 +1,5 @@
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
+import { SecaoRecolhivelNoCelular } from "@/components/area/SecaoRecolhivelNoCelular";
 import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
 import type { InterfaceSettings } from "@/lib/navigation/interface";
 import Link from "next/link";
@@ -208,17 +209,18 @@ export function NavHub({
             </section>
           );
         }
+        // Celular (regra 624): a seção é um cartão recolhível, aberto de início
+        // (ilha client só para o recolher; o desktop segue com o mesmo título).
         return (
-          <section
+          <SecaoRecolhivelNoCelular
             key={section}
-            aria-labelledby={tituloId}
+            tituloId={tituloId}
+            titulo={traduzir(section, locale)}
             className="space-y-4 rounded-lg border border-border bg-surface p-5 max-lg:space-y-3 max-lg:rounded-2xl max-lg:p-4"
+            classeDoTitulo="text-base font-semibold text-text"
           >
-            <h2 id={tituloId} className="text-base font-semibold text-text">
-              {traduzir(section, locale)}
-            </h2>
             <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4", LISTA_NO_CELULAR)}>{cartoes}</div>
-          </section>
+          </SecaoRecolhivelNoCelular>
         );
       })}
 
