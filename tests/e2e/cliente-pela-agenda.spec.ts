@@ -282,8 +282,14 @@ test("ligar 'Clientes pela agenda' transforma quem tem horário marcado em clien
   // um `<div hidden>` e só depois substitui o esqueleto. `toContainText` não
   // exige visibilidade, e passou com a tela ainda mostrando o esqueleto (a
   // evidência capturada era o esqueleto, com o botão já no DOM).
-  const botaoDeClientes = page.locator('[data-testid^="clientes-"]').first();
-  await expect(botaoDeClientes).toBeVisible({ timeout: 60_000 });
+  // Rodada de fidelidade: as ações da linha moram no "⋯" do funil (protótipo),
+  // então "Funil de clientes" é um item do menu, que abre a cada consulta.
+  const menuDoFunil = page.locator('[data-testid^="acoes-"]').first();
+  await expect(menuDoFunil).toBeVisible({ timeout: 60_000 });
+  const idDoFunil = (await menuDoFunil.getAttribute("data-testid"))!.replace(/^acoes-/, "");
+  await menuDoFunil.click();
+  const botaoDeClientes = page.getByTestId(`clientes-${idDoFunil}`);
+  await expect(botaoDeClientes).toBeVisible();
   await expect(botaoDeClientes).toContainText("Funil de clientes");
   await expect(page.getByTestId("funis-rodape-clientes")).toBeVisible();
   await expect(page.getByTestId("funis-rodape-clientes")).toContainText(
@@ -294,18 +300,21 @@ test("ligar 'Clientes pela agenda' transforma quem tem horário marcado em clien
   // O selo "Clientes" sumia ao recarregar porque /app/kanban não selecionava
   // `is_client_pipeline`: só o corpo do PATCH trazia a coluna. Sem recarregar,
   // tirar a coluna do select da página continuaria verde.
-  const idDoFunil = (await botaoDeClientes.getAttribute("data-testid"))!.replace(/^clientes-/, "");
   const marcouOFunil = page.waitForResponse(
     (r) => r.url().includes(`/api/v1/pipelines/${idDoFunil}`) && r.request().method() === "PATCH",
   );
   await botaoDeClientes.click();
   expect((await marcouOFunil).ok(), "marcar o funil de clientes foi recusado").toBe(true);
+  await page.getByTestId(`acoes-${idDoFunil}`).click();
   await expect(page.getByTestId(`clientes-${idDoFunil}`)).toContainText("Deixar de ser funil de clientes");
+  await page.keyboard.press("Escape");
 
   await page.reload();
-  const botaoRecarregado = page.getByTestId(`clientes-${idDoFunil}`);
-  await expect(botaoRecarregado).toBeVisible({ timeout: 60_000 });
-  await expect(botaoRecarregado).toContainText("Deixar de ser funil de clientes");
+  const menuRecarregado = page.getByTestId(`acoes-${idDoFunil}`);
+  await expect(menuRecarregado).toBeVisible({ timeout: 60_000 });
+  await menuRecarregado.click();
+  await expect(page.getByTestId(`clientes-${idDoFunil}`)).toContainText("Deixar de ser funil de clientes");
+  await page.keyboard.press("Escape");
   await expect(page.getByTestId(`abrir-${idDoFunil}`).getByText("Clientes", { exact: true })).toBeVisible();
   await evidencia(page, info, "7-funis-com-funil-de-clientes");
 });
