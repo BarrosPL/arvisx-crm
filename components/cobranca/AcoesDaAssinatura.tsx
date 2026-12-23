@@ -302,6 +302,9 @@ export function AcoesDaAssinatura(p: PropsDasAcoes) {
     opcoesNoMaisDoCelular.push({ chave: "adiantar", rotulo: t("Adiantar a próxima mensalidade"), aoEscolher: () => abrirEmNovaAba(link) });
   }
   if (noMaisDoCelular.has("ja_paguei")) {
+    // `jaPaguei` lê a ref `montado` só no toque (é o mesmo handler do botão
+    // "Já paguei"); o compilador não acompanha a função guardada na lista.
+    // eslint-disable-next-line react-hooks/refs
     opcoesNoMaisDoCelular.push({ chave: "ja_paguei", rotulo: t("Já paguei"), desabilitada: ocupado, aoEscolher: jaPaguei });
   }
   if (linkDoAjuste && noMaisDoCelular.has("ajuste")) {

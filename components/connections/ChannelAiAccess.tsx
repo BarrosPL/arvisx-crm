@@ -2,7 +2,7 @@
 
 import { Sparkle } from "@/lib/ui/icons";
 import { redeSocial } from "@/lib/channels/social/catalog";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -79,7 +79,9 @@ export function ChannelAiAccess({
   // Aberto de fora (a opção da folha): relê, como o clique do botão faz.
   // O botão já relê no próprio clique; a marca evita a segunda leitura.
   const refetchRef = useRef(query.refetch);
-  refetchRef.current = query.refetch;
+  useLayoutEffect(() => {
+    refetchRef.current = query.refetch;
+  });
   const abertoPeloBotao = useRef(false);
   useEffect(() => {
     if (!controlado || !aberto) return;

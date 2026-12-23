@@ -28,6 +28,13 @@ const FUNIL = "55555555-5555-4555-8555-555555555555";
 
 const acoes = vi.hoisted(() => ({ salvar: vi.fn(), publicar: vi.fn(), criar: vi.fn() }));
 
+// O editor do COMPUTADOR: no celular (jsdom sem `matchMedia` responde "estreita")
+// Descartar e Salvar rascunho moram no "…" da barra da sub-tela. Este arquivo
+// prova os botões da página, então a tela é larga.
+vi.mock("@/lib/ui/tela-larga", async (original) => ({
+  ...(await original<typeof import("@/lib/ui/tela-larga")>()),
+  useTelaLarga: () => true,
+}));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ push: vi.fn(), refresh: vi.fn(), replace: vi.fn() }),
   usePathname: () => `/app/ai/agents/${AGENTE}`,

@@ -1291,8 +1291,12 @@ export function AgentForm(props: Props) {
   const podeSalvar = isEdit && dirty && !disabled && isValid;
   const descartarRef = React.useRef(handleReset);
   const salvarRef = React.useRef(handleSave);
-  descartarRef.current = handleReset;
-  salvarRef.current = handleSave;
+  // A versão mais nova das duas funções, gravada fora do render (regra
+  // react-hooks/refs); o efeito de layout roda antes do efeito que publica.
+  React.useLayoutEffect(() => {
+    descartarRef.current = handleReset;
+    salvarRef.current = handleSave;
+  });
   React.useEffect(() => {
     if (!noCelular) return publicarAcoesDoAgente(null);
     publicarAcoesDoAgente({
