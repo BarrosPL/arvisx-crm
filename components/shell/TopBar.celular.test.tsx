@@ -31,7 +31,8 @@ vi.mock("./OrganizationTransitionProvider", () => ({
   useOrganizationTransition: () => ({ begin: vi.fn(), cancel: vi.fn() }),
 }));
 vi.mock("@/app/actions/shell/setActiveOrg", () => ({ setActiveOrg: vi.fn() }));
-vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => "/app/contacts" }));
+const rota = vi.hoisted(() => ({ caminho: "/app/contacts" }));
+vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn() }), usePathname: () => rota.caminho }));
 vi.mock("@/components/assistente/presenca", () => ({ abrirOVix: vi.fn(), useVixPresente: () => true }));
 vi.mock("@/lib/i18n/IdiomaProvider", () => ({
   useIdioma: () => "pt",
@@ -118,5 +119,25 @@ describe("o cabeçalho do celular (mhead do protótipo)", () => {
     expect(screen.queryByTestId("tenant-switcher")).toBeNull();
     expect(screen.queryByTestId("alerts-bell")).toBeNull();
     expect(screen.queryByTestId("menu-lateral")).toBeNull();
+  });
+
+  it("tela de topo aberta pelo Mais tem o voltar para o Mais; as abas e as sub-telas não", () => {
+    for (const caminho of ["/app/cadencias", "/app/products", "/app/calls", "/app/comandas", "/app/honorarios"]) {
+      rota.caminho = caminho;
+      const { unmount } = render(<TopBar />);
+      const voltar = screen.getByTestId("voltar-para-o-mais");
+      expect(voltar.getAttribute("href"), caminho).toBe("/app/mais");
+      expect(voltar.getAttribute("aria-label")).toBe("Voltar para Mais");
+      // Os botões da tela e a busca continuam no topo.
+      expect(screen.getByTestId("topo-busca")).toBeTruthy();
+      unmount();
+    }
+    for (const caminho of ["/app/contacts", "/app/inbox", "/app/companies", "/app/mais", "/app/products/abc"]) {
+      rota.caminho = caminho;
+      const { unmount } = render(<TopBar />);
+      expect(screen.queryByTestId("voltar-para-o-mais"), caminho).toBeNull();
+      unmount();
+    }
+    rota.caminho = "/app/contacts";
   });
 });

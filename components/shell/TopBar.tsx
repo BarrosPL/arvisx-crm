@@ -1,14 +1,17 @@
 "use client";
+import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { abrirOVix, useVixPresente } from "@/components/assistente/presenca";
 import { useT } from "@/hooks/i18n/useT";
+import { HREF_DO_MAIS, ehTelaDeTopoDoMais } from "@/lib/navigation/tela-de-topo-do-mais";
 import { tituloDaTela } from "@/lib/navigation/titulo-da-tela";
 import { useTelaLarga } from "@/lib/ui/tela-larga";
 import { cn } from "@/lib/utils";
 
-import { ALVO_DAS_ACOES_DO_TOPO, OrbeDoVix } from "./AcoesDoTopo";
+import { ALVO_DAS_ACOES_DO_TOPO, CLASSE_DO_BOTAO_DO_TOPO, OrbeDoVix } from "./AcoesDoTopo";
+import { IconeDoMenu } from "./IconeDoMenu";
 import { ALVO_DA_BARRA_DA_SUBTELA } from "./BarraDaSubtela";
 
 import { AvisoDePropostaEmDestaque } from "./AvisoDePropostaEmDestaque";
@@ -106,6 +109,10 @@ export function TopBar() {
   const titulo = useTituloDaTela(comControles);
   const rolou = useRolou(comControles);
   const vix = useVixPresente();
+  // Tela de topo aberta pelo "Mais" (Cadências, Produtos, Chamadas…): o voltar
+  // para o Mais à esquerda do título, como no protótipo (`MX.page({ back: '#/mais' })`).
+  // Os botões da tela e a busca continuam no lugar: nenhuma função sai do topo.
+  const voltarAoMais = ehTelaDeTopoDoMais(usePathname());
   return (
     <header
       className="folha-topo sticky top-[var(--faixas-de-cima,0px)] z-20 flex h-14 items-center gap-0 pt-1.5 pr-2 pl-4 transition-shadow duration-[220ms] data-rolou:shadow-[0_1px_0_var(--color-border)] lg:hidden"
@@ -115,6 +122,16 @@ export function TopBar() {
       {/* A barra da sub-tela (`BarraDaSubtela`) entra aqui e, com ela, o resto
           do cabeçalho some (regra em `app/globals.css`). */}
       <div className="contents" data-barra-da-subtela="" id={ALVO_DA_BARRA_DA_SUBTELA} />
+      {voltarAoMais ? (
+        <Link
+          href={HREF_DO_MAIS}
+          aria-label={t("Voltar para Mais")}
+          className={cn(CLASSE_DO_BOTAO_DO_TOPO, "-ml-3 h-11 w-11 before:hidden")}
+          data-testid="voltar-para-o-mais"
+        >
+          <IconeDoMenu nome="left" className="size-[22px]" />
+        </Link>
+      ) : null}
       <div
         className={cn(
           "min-w-0 flex-1 truncate font-display leading-[1.05] font-[650] tracking-[-0.025em] text-text transition-[font-size] duration-[220ms] ease-[cubic-bezier(.2,.8,.2,1)]",
