@@ -61,6 +61,9 @@ export function RodapeDoForm({ children, className }: { children: ReactNode; cla
     <div
       className={cn(
         "flex flex-wrap items-center justify-end gap-2 border-t border-border px-5 py-3",
+        // Celular (protótipo mobile-novo): o par Descartar/Salvar em duas colunas
+        // iguais, de largura toda, no fim do cartão. Um botão só fica como está.
+        "max-lg:px-4 max-lg:[&:has(>:nth-child(2))]:grid max-lg:[&:has(>:nth-child(2))]:grid-cols-2 max-lg:[&>*]:min-w-0",
         className,
       )}
     >
