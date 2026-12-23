@@ -6,6 +6,12 @@ import { ArrowClockwise, CaretLeft, Check, Copy, DownloadSimple, Eye, PaperPlane
 import { toast } from "sonner";
 
 import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { ConfigurarNaFolha } from "@/components/crm-celular/ConfigurarNaFolha";
+import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { cn } from "@/lib/utils";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { copyToClipboard } from "@/lib/clipboard";
@@ -213,6 +219,9 @@ export function ProposalEditorClient({
   // Salvar prazo/itens muda o documento (prazo e investimento): o canvas recarrega.
   const [versaoDoDocumento, setVersaoDoDocumento] = useState(0);
   const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  // Celular (protótipo `mobile-novo`): o "…" do cabeçalho e a barra de envio embaixo.
+  const celular = useTelaDeCelular();
+  const [folhaDaProposta, setFolhaDaProposta] = useState(false);
   // `null` = ainda não sabe (ou a leitura falhou): aí a tela não afirma nada.
   const [whatsAppConectado, setWhatsAppConectado] = useState<boolean | null>(null);
   const abortController = useRef<AbortController | null>(null);
@@ -646,7 +655,85 @@ export function ProposalEditorClient({
   }
 
   return (
-    <div className="w-full space-y-4 lg:space-y-6">
+    <div className={cn("w-full space-y-4 lg:space-y-6", celular && proposta.status === "rascunho" && "pb-32")}>
+      {celular && (
+        <>
+          {/* CELULAR (protótipo `mobile-novo`, `#/propostas/p6`): PDF, Copiar
+              link, Marcar aceita/recusada e Configurar no "…" do cabeçalho. */}
+          <AcoesDoTopo>
+            <button
+              type="button"
+              className={CLASSE_DO_BOTAO_DO_TOPO}
+              aria-label={t("Mais ações da proposta")}
+              data-testid="proposta-mais-no-celular"
+              onClick={() => setFolhaDaProposta(true)}
+            >
+              <IconeDoMenu nome="more" className="size-[22px]" />
+            </button>
+          </AcoesDoTopo>
+          <Folha aberta={folhaDaProposta} aoMudar={setFolhaDaProposta} titulo={t("Proposta")} testid="folha-proposta-mais">
+            <OpcaoDaFolha
+              icone={<IconeDoMenu nome="download" />}
+              rotulo={t("PDF")}
+              desabilitada={gerandoPrevia}
+              aoTocar={() => {
+                setFolhaDaProposta(false);
+                void baixarPdf();
+              }}
+            />
+            <OpcaoDaFolha
+              icone={<IconeDoMenu nome="link" />}
+              rotulo={t("Copiar link")}
+              aoTocar={() => {
+                setFolhaDaProposta(false);
+                void copiarLink();
+              }}
+            />
+            {proposta.status === "enviada" && (
+              <>
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="check" />}
+                  rotulo={t("Marcar como aceita")}
+                  desabilitada={!podeEditar}
+                  aoTocar={() => {
+                    setFolhaDaProposta(false);
+                    void decidir("aceita");
+                  }}
+                />
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="x" />}
+                  rotulo={t("Marcar como recusada")}
+                  desabilitada={!podeEditar}
+                  aoTocar={() => {
+                    setFolhaDaProposta(false);
+                    const motivo = prompt(t("Motivo da recusa (opcional):")) ?? undefined;
+                    void decidir("recusada", motivo);
+                  }}
+                />
+              </>
+            )}
+            <ConfigurarNaFolha area="propostas" />
+          </Folha>
+          {proposta.status === "rascunho" && (
+            <div
+              data-testid="barra-da-proposta-no-celular"
+              className="fixed inset-x-0 z-30 flex flex-col gap-2 border-t border-border bg-bg px-4 pt-3 pb-3"
+              style={{ bottom: "max(var(--rodape-ocupado, 0px), env(safe-area-inset-bottom, 0px))" }}
+            >
+              {podeAprovarParaOAgente && (
+                <Button onClick={aprovar} disabled={salvando || !proposta.template_slug} variant="outline">
+                  <Sparkle size={16} aria-hidden />
+                  {t("Aprovar e deixar o agente enviar")}
+                </Button>
+              )}
+              <Button onClick={enviar} disabled={!podeRevisar || salvando || !proposta.template_slug}>
+                <PaperPlaneTilt size={16} aria-hidden />
+                {t("Enviar ao cliente")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
       {/* Cabeçalho do protótipo: volta para a lista, título grande e o número. */}
       <div className="space-y-3">
         <Link
@@ -669,6 +756,7 @@ export function ProposalEditorClient({
               </p>
             ) : null}
           </div>
+          {!celular && (
           <div className="flex flex-wrap items-center gap-2">
             <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
             <Button variant="outline" onClick={() => void baixarPdf()} disabled={gerandoPrevia}>
@@ -680,6 +768,7 @@ export function ProposalEditorClient({
               {t("Copiar link")}
             </Button>
           </div>
+          )}
         </header>
       </div>
 
@@ -811,8 +900,8 @@ export function ProposalEditorClient({
 
       {/* `.table` do protótipo: cabeçalho no fundo do cartão, 12px/600 cinza. */}
       <div className="overflow-x-auto rounded-md border border-border bg-surface">
-        <table className="w-full text-sm">
-          <thead className="[&_th]:px-4 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-text-subtle">
+        <table className="w-full text-sm max-lg:block">
+          <thead className="max-lg:hidden [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-text-subtle">
             <tr className="border-b border-border">
               <th scope="col" className="text-left">{t("Descrição")}</th>
               <th scope="col" className="text-right">{t("Qtd")}</th>
@@ -821,14 +910,14 @@ export function ProposalEditorClient({
               <th scope="col" className="text-right">{t("Subtotal")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y max-lg:block">
             {proposta.itens.map((it, idx) => {
               const subtotal = it.preco_unitario_cents === null
                 ? null
                 : Math.round(it.quantidade * it.preco_unitario_cents) - it.desconto_cents;
               return (
-                <tr key={it.id ?? idx}>
-                  <td className="p-3">
+                <tr key={it.id ?? idx} className="max-lg:grid max-lg:grid-cols-3 max-lg:gap-x-2 max-lg:gap-y-1 max-lg:p-3 [&>td]:max-lg:block [&>td]:max-lg:p-0">
+                  <td className="p-3 max-lg:col-span-3 max-lg:pb-1">
                     <input
                       className="w-full border rounded-md px-2 py-1 text-sm disabled:bg-muted"
                       value={it.descricao}
@@ -838,6 +927,7 @@ export function ProposalEditorClient({
                     />
                   </td>
                   <td className="p-3">
+                    {celular && <span className="mb-1 block text-xs text-text-subtle">{t("Qtd")}</span>}
                     <input
                       type="number"
                       className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
@@ -849,6 +939,7 @@ export function ProposalEditorClient({
                     />
                   </td>
                   <td className="p-3">
+                    {celular && <span className="mb-1 block text-xs text-text-subtle">{t("Preço unit.")}</span>}
                     <input
                       type="number"
                       className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
@@ -866,6 +957,7 @@ export function ProposalEditorClient({
                     />
                   </td>
                   <td className="p-3">
+                    {celular && <span className="mb-1 block text-xs text-text-subtle">{t("Desconto")}</span>}
                     <input
                       type="number"
                       className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
@@ -878,7 +970,8 @@ export function ProposalEditorClient({
                       step="0.01"
                     />
                   </td>
-                  <td className="p-3 text-right font-medium tabular-nums">
+                  <td className="p-3 text-right font-medium tabular-nums max-lg:col-span-3 max-lg:pt-1 max-lg:text-left">
+                    {celular && <span className="mr-1 font-normal text-text-subtle">{t("Subtotal")}</span>}
                     {subtotal === null ? t("A definir") : formatCents(Math.max(0, subtotal), proposta.moeda)}
                   </td>
                 </tr>
@@ -969,7 +1062,7 @@ export function ProposalEditorClient({
       </div>
 
       {/* "Situação": a etiqueta, o valor e tudo que decide o destino da proposta. */}
-      <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 lg:sticky lg:top-6" aria-label={t("Situação")}>
+      <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 max-lg:order-first lg:sticky lg:top-6" aria-label={t("Situação")}>
         <h2 className="font-display text-lg font-semibold">{t("Situação")}</h2>
         <div className="flex items-center justify-between gap-3">
           {proposta.status === "enviada" && proposta.mensagem?.status === "read" ? (
@@ -1023,6 +1116,8 @@ export function ProposalEditorClient({
       <div className="flex flex-col gap-2">
       {proposta.status === "rascunho" && (
         <div className="contents">
+          {!celular && (
+          <>
           <Button onClick={enviar} disabled={!podeRevisar || salvando || !proposta.template_slug} className="flex-1">
             <PaperPlaneTilt size={16} aria-hidden />
             {t("Enviar ao cliente")}
@@ -1032,6 +1127,8 @@ export function ProposalEditorClient({
               <Sparkle size={16} aria-hidden />
               {t("Aprovar e deixar o agente enviar")}
             </Button>
+          )}
+          </>
           )}
           <div className="order-last flex flex-col">
           <AlertDialog>
@@ -1066,6 +1163,8 @@ export function ProposalEditorClient({
       </div>
       {proposta.status === "enviada" && (
         <div className="contents">
+          {!celular && (
+          <>
           <Button variant="outline" onClick={() => decidir("aceita")} disabled={!podeEditar}>
             <Check size={16} aria-hidden />
             {t("Marcar como aceita")}
@@ -1081,6 +1180,8 @@ export function ProposalEditorClient({
             <X size={16} aria-hidden />
             {t("Marcar como recusada")}
           </Button>
+          </>
+          )}
           <Button
             variant="outline"
             disabled={!podeRevisar}

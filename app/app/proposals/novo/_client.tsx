@@ -7,6 +7,8 @@ import { CaretLeft } from "@phosphor-icons/react";
 import { Loader2 } from "lucide-react";
 
 import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { ConfigurarNoTopo } from "@/components/crm-celular/ConfigurarNoTopo";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import {
@@ -180,8 +182,9 @@ export function NewProposalClient({
     await criar();
   }
 
+  const celular = useTelaDeCelular();
   return (
-    <div className="w-full max-w-[680px] space-y-6">
+    <div className="w-full max-w-[680px] space-y-6 max-lg:pb-24">
       {/* Cabeçalho do protótipo: volta à lista e o título grande da página. */}
       <div className="space-y-3">
         <Button variant="ghost" size="sm" asChild>
@@ -194,7 +197,11 @@ export function NewProposalClient({
           <h1 className="min-w-[240px] flex-1 font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
             {t("Nova Proposta Comercial")}
           </h1>
-          <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
+          <div className="max-lg:hidden">
+            <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
+          </div>
+          {/* Celular: a mesma porta, como engrenagem no cabeçalho da casca. */}
+          {celular && <ConfigurarNoTopo area="propostas" />}
         </header>
       </div>
 
@@ -333,7 +340,9 @@ export function NewProposalClient({
             </div>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-end gap-2 border-t px-5 py-3">
+          {/* Celular (protótipo `mobile-novo`, `#/propostas/nova`): a barra de
+              baixo fixa, os dois botões do mesmo tamanho na zona do polegar. */}
+          <CardFooter className="flex items-center justify-end gap-2 border-t px-5 py-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[max(var(--rodape-ocupado,0px),env(safe-area-inset-bottom,0px))] max-lg:z-30 max-lg:bg-bg max-lg:px-4 max-lg:[&>*]:flex-1">
             <Button variant="outline" type="button" asChild disabled={criando}>
               <Link href="/app/proposals">{t("Descartar")}</Link>
             </Button>
