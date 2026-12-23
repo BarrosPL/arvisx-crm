@@ -1,5 +1,6 @@
 "use client";
 import Link from "next/link";
+import { MenuDaLinhaNoCelular } from "@/components/area/MenuDaLinhaNoCelular";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
@@ -254,9 +255,58 @@ export function ModelosDeProposta() {
                   )}
                 </td>
                 <td className="px-4 py-2 text-right">
+                  {/* Celular (regra 621): as MESMAS ações do menu numa folha de baixo. */}
+                  <MenuDaLinhaNoCelular
+                    titulo={m.nome}
+                    opcoes={[
+                      m.origem === "plataforma"
+                        ? {
+                            chave: "personalizar",
+                            rotulo: t("Personalizar"),
+                            icone: <PencilSimple size={20} aria-hidden />,
+                            desabilitada: ocupado,
+                            aoEscolher: () =>
+                              void acao(async () => {
+                                await apiClient.post("/api/v1/settings/proposal-templates", { acao: "personalizar", base_slug: m.slug });
+                                router.push(`/app/settings/tenant/proposals/modelos/${m.slug}`);
+                              }),
+                          }
+                        : {
+                            chave: "editar",
+                            rotulo: t("Editar"),
+                            icone: <PencilSimple size={20} aria-hidden />,
+                            href: `/app/settings/tenant/proposals/modelos/${m.slug}`,
+                          },
+                      ...(m.origem === "plataforma" || m.origem === "personalizado"
+                        ? [{
+                            chave: "usar",
+                            rotulo: m.oculto ? t("Usar") : t("Não usar"),
+                            icone: <X size={20} aria-hidden />,
+                            desabilitada: ocupado,
+                            aoEscolher: () =>
+                              void acao(() =>
+                                apiClient.post("/api/v1/settings/proposal-templates", {
+                                  acao: m.oculto ? "mostrar" : "ocultar",
+                                  slug: m.slug,
+                                }),
+                              ),
+                          }]
+                        : []),
+                      ...(m.origem !== "plataforma"
+                        ? [{
+                            chave: "remover",
+                            rotulo: m.origem === "personalizado" ? t("Voltar ao modelo da plataforma") : t("Remover"),
+                            icone: m.origem === "personalizado" ? <ArrowClockwise size={20} aria-hidden /> : <Trash size={20} aria-hidden />,
+                            perigo: m.origem !== "personalizado",
+                            desabilitada: ocupado,
+                            aoEscolher: () => confirmarERemover(m),
+                          }]
+                        : []),
+                    ]}
+                  />
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button type="button" size="icon" variant="ghost" disabled={ocupado} aria-label={`${t("Ações")} ${m.nome}`}>
+                      <Button type="button" size="icon" variant="ghost" disabled={ocupado} aria-label={`${t("Ações")} ${m.nome}`} className="max-lg:hidden">
                         <DotsThree size={20} weight="bold" aria-hidden />
                       </Button>
                     </DropdownMenuTrigger>

@@ -9,6 +9,9 @@ import { ImportarLeads } from "./_components/ImportarLeads";
 import { TransferirNegocios } from "./_transferir-negocios";
 import { EmptyPipeline } from "@/components/empty";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { MaisAcoesDoTopo } from "@/components/area/FolhaDeOpcoes";
+import { MenuDaLinhaNoCelular } from "@/components/area/MenuDaLinhaNoCelular";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -40,6 +43,7 @@ import {
   PencilSimple,
   Plus,
   Trash,
+  UploadSimple,
 } from "@/lib/ui/icons";
 import { useArquivarFunil, useCriarFunil, useEditarFunil } from "@/hooks/pipelines/usePipelines";
 
@@ -170,6 +174,8 @@ export function FunisClient({
   const [arquivando, setArquivando] = useState<{ id: string; erro: string | null } | null>(null);
   const [excluindo, setExcluindo] = useState<{ id: string; erro: string | null } | null>(null);
   const [arquivoAberto, setArquivoAberto] = useState(false);
+  // O "…" do topo do celular abre o MESMO diálogo de importar planilha.
+  const [importarAberto, setImportarAberto] = useState(false);
   const [erro, setErro] = useState<{ id: string | null; texto: string } | null>(null);
 
   const ocupado = criar.isPending || editar.isPending || arquivar.isPending;
@@ -515,14 +521,36 @@ export function FunisClient({
         <div className="min-w-0">{cabecalho}</div>
         <div className="flex flex-wrap items-center gap-2">
           <BotaoConfigurarDaArea area="funil" />
-          {botaoDosArquivados}
+          {/* Celular (protótipo `#/funil/funis`): Funis arquivados (N) e Importar
+              planilha no "…" do topo (as MESMAS funções); Novo funil no rodapé fixo. */}
+          <span className="contents max-lg:hidden">{botaoDosArquivados}</span>
           {/* A porta da importação fica AQUI, e não numa tela própria: é desta
               lista que se escolhe o funil, e a planilha precisa de um destino. */}
-          {podeImportar ? <ImportarLeads funis={funis} /> : null}
+          {podeImportar ? (
+            <ImportarLeads
+              funis={funis}
+              aberto={importarAberto}
+              aoMudarAberto={setImportarAberto}
+              classeDoGatilho="max-lg:hidden"
+            />
+          ) : null}
+          <MaisAcoesDoTopo
+            testId="mais-acoes-dos-funis"
+            opcoes={[
+              ...(podeGerenciar && arquivados.length > 0
+                ? [{ chave: "arquivados", rotulo: `${t("Funis arquivados")} (${arquivados.length})`, icone: <Archive size={20} aria-hidden />, aoEscolher: () => setArquivoAberto(true) }]
+                : []),
+              ...(podeImportar
+                ? [{ chave: "importar", rotulo: t("Importar planilha"), icone: <UploadSimple size={20} aria-hidden />, aoEscolher: () => setImportarAberto(true) }]
+                : []),
+            ]}
+          />
           {podeGerenciar && novo === null ? (
-            <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
-              <Plus size={16} className="mr-2" aria-hidden /> {t("Novo funil")}
-            </Button>
+            <AcaoPrincipalNoCelular testId="rodape-dos-funis">
+              <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
+                <Plus size={16} className="mr-2" aria-hidden /> {t("Novo funil")}
+              </Button>
+            </AcaoPrincipalNoCelular>
           ) : null}
         </div>
       </header>
@@ -669,7 +697,7 @@ export function FunisClient({
                       <Button
                         variant="ghost"
                         size="icon"
-                        className="self-end sm:self-auto"
+                        className="self-end sm:self-auto max-lg:hidden"
                         aria-label={`${t("Ações do funil")} «${funil.name}»`}
                         data-testid={`acoes-${funil.id}`}
                         disabled={ocupado}
@@ -719,6 +747,39 @@ export function FunisClient({
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
+                )}
+                {/* Celular (regra 621): as mesmas ações da linha numa folha. */}
+                {podeGerenciar && !renomeandoAqui && (
+                  <MenuDaLinhaNoCelular
+                    testId={`acoes-no-celular-${funil.id}`}
+                    titulo={funil.name}
+                    className="self-end sm:self-auto"
+                    opcoes={[
+                      { chave: "renomear", rotulo: t("Renomear"), icone: <PencilSimple size={20} aria-hidden />, desabilitada: ocupado, aoEscolher: () => setRenomeando({ id: funil.id, nome: funil.name }) },
+                      ...(!funil.is_default
+                        ? [{ chave: "padrao", rotulo: t("Tornar padrão"), icone: <Check size={20} aria-hidden />, desabilitada: ocupado, aoEscolher: () => aplicar(funil.id, { is_default: true }) }]
+                        : []),
+                      ...(clientesLigado
+                        ? [{
+                            chave: "clientes",
+                            rotulo: funil.is_client_pipeline ? t("Deixar de ser funil de clientes") : t("Funil de clientes"),
+                            icone: <Check size={20} aria-hidden />,
+                            desabilitada: ocupado,
+                            aoEscolher: () => aplicar(funil.id, { is_client_pipeline: !funil.is_client_pipeline }),
+                          }]
+                        : []),
+                      {
+                        chave: "arquivar",
+                        rotulo: t("Arquivar funil"),
+                        icone: <Archive size={20} aria-hidden />,
+                        desabilitada: ocupado,
+                        aoEscolher: () => {
+                          setErro(null);
+                          setArquivando({ id: funil.id, erro: null });
+                        },
+                      },
+                    ]}
+                  />
                 )}
               </div>
 

@@ -45,6 +45,8 @@ import { DeleteFollowupFlowButton } from "../../_components/DeleteFollowupFlowBu
 import { NomeCanvas } from "@/components/visual/NomeCanvas";
 import { TriggerConfigControl } from "./TriggerConfigControl";
 import { MaisAcoesDoCanvas, useDesktopDoCanvas } from "@/components/visual/MaisAcoesDoCanvas";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { BotaoEstiloConexao } from "@/components/visual/BotaoEstiloConexao";
 import type { EstiloConexao } from "@/lib/visual/estilo-conexao";
 
@@ -209,6 +211,10 @@ export function PublishBar({
 
   return (
     <div className="flex w-full flex-col items-start gap-2 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+      {/* Celular, fluxo de atendimento: barra da sub-tela com voltar e o nome. */}
+      {deRoteiro ? (
+        <BarraDaSubtela voltar={{ href: "/app/ai/atendimento", rotulo: t("Fluxos de atendimento") }} titulo={flow.name} />
+      ) : null}
       <div className="flex max-w-full min-w-0 flex-wrap items-center gap-1">
         <NomeDoFollowup key={flow.name} flowId={flowId} nome={flow.name} voltarPara={deRoteiro ? "/app/ai/atendimento" : "/app/ai/followups"} />
         <FlowStatusBadge status={flow.status} />
@@ -221,16 +227,27 @@ export function PublishBar({
 
       <div className="flex max-w-full flex-wrap items-center gap-2 py-1">
         {desktop && opcoesDoFluxo}
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          className="bg-surface shadow-xs"
-          disabled={!dirty || busy}
-          onClick={onSave}
-        >
-          {save.isPending ? t("Salvando…") : t("Salvar")}
-        </Button>
+        {(() => {
+          const salvar = (
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="bg-surface shadow-xs"
+              disabled={!dirty || busy}
+              onClick={onSave}
+            >
+              {save.isPending ? t("Salvando…") : t("Salvar")}
+            </Button>
+          );
+          // Celular, fluxo de atendimento (protótipo `#/atendimento/fluxos/<id>`):
+          // o MESMO Salvar desce para o rodapé fixo.
+          return deRoteiro ? (
+            <AcaoPrincipalNoCelular testId="rodape-do-fluxo-de-atendimento">{salvar}</AcaoPrincipalNoCelular>
+          ) : (
+            salvar
+          );
+        })()}
         <Button type="button" size="sm" disabled={busy} onClick={onPublish} data-testid="publish-button">
           {publish.isPending ? t("Publicando…") : t("Publicar")}
         </Button>

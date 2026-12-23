@@ -45,7 +45,8 @@ import {
 } from "@/hooks/inbox/useMessageTemplates";
 import { secoesDeRespostas } from "@/lib/templates/grupos";
 import { TemplateFormDialog } from "./TemplateFormDialog";
-import { ExportarRespostasButton, ImportarRespostasDialog } from "./BlueprintDeRespostas";
+import { ExportarRespostasButton, ImportarRespostasDialog, useExportarRespostas } from "./BlueprintDeRespostas";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { ListaDeRespostas, chaveDaSecao } from "./ListaDeRespostas";
 import { BuscaDoKit, CabecalhoDaTela } from "@/components/operacao/kit";
 import { lerRespostaRapidaGravada } from "@/lib/inbox/resposta-rapida";
@@ -118,6 +119,9 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
   const [grupoEmEdicao, setGrupoEmEdicao] = React.useState<{ id: string | null; nome: string } | null>(
     null,
   );
+  // O "…" da barra do celular abre o MESMO diálogo de importar e chama a MESMA exportação.
+  const [importarAberto, setImportarAberto] = React.useState(false);
+  const exportar = useExportarRespostas();
   // Deep link: `/app/templates?modelo=<id>` abre aquele modelo. É o link que a
   // integração devolve ("use o modelo X") e que a tela não tinha — sem ele, quem
   // recebe a mensagem cai na lista e tem de caçar de qual texto se falava.
@@ -331,9 +335,33 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
   // 2ª passada do visual: o cabeçalho segue o protótipo `#/respostas` —
   // título e subtítulo à esquerda; Exportar, Importar respostas rápidas, Novo
   // grupo e, por último, a ação principal Nova resposta rápida.
+  // Celular (protótipo `#/inbox/configurar/respostas`): barra da sub-tela com
+  // voltar e o "…" com Exportar, Importar respostas rápidas e Novo grupo (as
+  // MESMAS funções dos botões do cabeçalho, que somem abaixo de `lg`); Nova
+  // resposta rápida no rodapé fixo.
   const cabecalho = (
-    <CabecalhoDaTela
+    <>
+    <BarraDaSubtela
+      voltar={{ href: "/app/inbox", rotulo: t("Conversas") }}
       titulo={t("Respostas rápidas")}
+      menu={
+        canShare ? (
+          <>
+            <ItemDoMenuDaSubtela icone="download" disabled={exportar.isPending} onClick={() => exportar.mutate()}>
+              {t("Exportar")}
+            </ItemDoMenuDaSubtela>
+            <ItemDoMenuDaSubtela icone="upload" onClick={() => setImportarAberto(true)}>
+              {t("Importar respostas rápidas")}
+            </ItemDoMenuDaSubtela>
+            <ItemDoMenuDaSubtela icone="plus" onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}>
+              {t("Novo grupo")}
+            </ItemDoMenuDaSubtela>
+          </>
+        ) : undefined
+      }
+    />
+    <CabecalhoDaTela
+      titulo={<span className="max-lg:sr-only">{t("Respostas rápidas")}</span>}
       subtitulo={t("Scripts salvos para responder mais rápido; pessoais ou compartilhados com a equipe.")}
       acoes={
         <>
@@ -341,8 +369,12 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
               As duas rotas pedem `manager+` — o mesmo `canShare` do grupo. */}
           {canShare && (
             <>
-              <ExportarRespostasButton />
-              <ImportarRespostasDialog />
+              <ExportarRespostasButton className="max-lg:hidden" />
+              <ImportarRespostasDialog
+                aberto={importarAberto}
+                aoMudarAberto={setImportarAberto}
+                classeDoGatilho="max-lg:hidden"
+              />
             </>
           )}
           {/* Só `manager+` cria grupo: é estrutura da organização, e a policy
@@ -352,7 +384,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
               type="button"
               variant="outline"
               onClick={() => setGrupoEmEdicao({ id: null, nome: "" })}
-              className="w-full sm:w-auto"
+              className="w-full sm:w-auto max-lg:hidden"
             >
               <Plus /> {t("Novo grupo")}
             </Button>
@@ -365,6 +397,7 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
         </>
       }
     />
+    </>
   );
 
   if (isLoading) {

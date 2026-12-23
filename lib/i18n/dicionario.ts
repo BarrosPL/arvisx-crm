@@ -27002,6 +27002,10 @@ export const DICIONARIO: Traducoes = {
   // Celular: casca e atendimento (protótipo mobile-novo, 23/12).
   "Precisa de você": { es: "Te necesita" },
   "Conversa marcada como lida": { es: "Conversación marcada como leída" },
+  // Celular: últimas sobras, parte A (protótipo mobile-novo, 23/12).
+  "Juntar em outra": { es: "Unir con otra" },
+  "Arquivar funil": { es: "Archivar embudo" },
+  "Serviço e horários": { es: "Servicio y horarios" },
 };
 
 /**

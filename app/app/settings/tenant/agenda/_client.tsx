@@ -20,6 +20,7 @@ import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
+import { MenuDaLinhaNoCelular } from "@/components/area/MenuDaLinhaNoCelular";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -976,9 +977,44 @@ export function TiposDeAgendamentoClient({
                       {t("Reativar")}
                     </Button>
                   ) : null}
+                  {/* Celular (protótipo `#/agenda/configurar/tipos`, regra 621): Editar,
+                      Serviço e horários (o mesmo "Configurar" do menu) e Desativar numa folha. */}
+                  <MenuDaLinhaNoCelular
+                    titulo={tipo.name}
+                    opcoes={[
+                      {
+                        chave: "editar",
+                        rotulo: editandoId === tipo.id ? t("Fechar") : t("Editar"),
+                        aoEscolher: () => setEditandoId(editandoId === tipo.id ? null : tipo.id),
+                      },
+                      ...(tipo.is_active || tipo.service_enabled
+                        ? [{
+                            chave: "servico",
+                            rotulo: t("Serviço e horários"),
+                            aoEscolher: () => {
+                              setServicoId(tipo.id);
+                              window.scrollTo({ top: 0, behavior: "smooth" });
+                            },
+                          }]
+                        : []),
+                      ...(tipo.is_active
+                        ? [{
+                            chave: "desativar",
+                            rotulo: t("Desativar"),
+                            perigo: true,
+                            desabilitada: salvando,
+                            aoEscolher: () =>
+                              void comErro(
+                                () => apiClient.delete("/api/v1/agenda/tipos", { id: tipo.id }),
+                                "Tipo desativado.",
+                              ),
+                          }]
+                        : []),
+                    ]}
+                  />
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
-                      <Button type="button" variant="ghost" size="icon" className="lg:size-8" aria-label={t("Ações do tipo")}>
+                      <Button type="button" variant="ghost" size="icon" className="lg:size-8 max-lg:hidden" aria-label={t("Ações do tipo")}>
                         <DotsThree size={16} weight="bold" aria-hidden />
                       </Button>
                     </DropdownMenuTrigger>
