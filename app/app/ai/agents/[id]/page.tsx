@@ -269,6 +269,8 @@ export default async function AgentEditorPage({ params }: { params: Promise<{ id
           </Link>
         }
         titulo={agent.name}
+        // Celular (protótipo `#/agentes/<id>`): barra da sub-tela com voltar e o nome.
+        voltar={{ href: "/app/ai/agents", rotulo: traduzir("Agentes", user.idioma) }}
         sub={agent.description || undefined}
         acoes={<div id="agente-acoes" className="contents" />}
         depois={<div id="agente-estado" className="flex flex-wrap items-center gap-2" />}
