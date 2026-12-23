@@ -32,7 +32,7 @@ import { ScoreSlot } from "./ScoreSlot";
  * O que a gaveta do protótipo não mostra (contato, dados do negócio, vendas,
  * tarefas, propostas, anotações) mora no "Dossiê completo" (registrado no PLANO.md).
  */
-export function CabecalhoDaGaveta({ lead }: { lead: Lead }) {
+export function CabecalhoDaGaveta({ lead, centralizado = false }: { lead: Lead; centralizado?: boolean }) {
   const t = useT();
   const tag = useTagDeIdioma();
   const nome = lead.contact_label?.trim() || lead.title;
@@ -42,6 +42,25 @@ export function CabecalhoDaGaveta({ lead }: { lead: Lead }) {
   const sub = [nome !== lead.title ? lead.title : null, desde ? `${t("desde")} ${desde}` : null]
     .filter(Boolean)
     .join(" · ");
+  // No celular (protótipo `mobile-novo`, página do lead) a foto vem centrada,
+  // com o nome grande embaixo e o "título · desde" numa linha só.
+  if (centralizado) {
+    return (
+      <div className="flex flex-col items-center gap-1 text-center" data-testid="gaveta-contato">
+        <FotoDoContato
+          contactId={lead.contact_id ?? null}
+          temFoto={lead.contact_has_avatar === true}
+          nome={nome}
+          tamanho="pagina"
+          ia={lead.owner_kind === "ai"}
+        />
+        <div className="max-w-full font-display text-2xl leading-tight font-semibold tracking-tight text-text">
+          {nome}
+        </div>
+        {sub && <div className="max-w-full text-sm text-text-muted">{sub}</div>}
+      </div>
+    );
+  }
   return (
     <div className="flex items-center gap-3" data-testid="gaveta-contato">
       <FotoDoContato

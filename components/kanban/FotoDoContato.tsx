@@ -45,8 +45,9 @@ interface Props {
   /** Negócio conduzido por agente de IA: o anel `.avatar--orbit` do protótipo. */
   ia?: boolean;
   /** `grande` = o `.avatar--lg` (48px) da gaveta do lead; `medio` = o
-   *  `.avatar--sm` (40px) do cartão do funil no celular. */
-  tamanho?: "normal" | "medio" | "grande";
+   *  `.avatar--sm` (40px) do cartão do funil no celular; `pagina` = o
+   *  `.avatar--xl` (72px) do topo da página do lead no celular. */
+  tamanho?: "normal" | "medio" | "grande" | "pagina";
 }
 
 function iniciaisDe(nome: string): string {
@@ -72,7 +73,9 @@ export function FotoDoContato({
 }: Props) {
   const [falhou, setFalhou] = useState(false);
   const tamanho =
-    medida === "grande"
+    medida === "pagina"
+      ? "h-[72px] w-[72px] text-2xl font-display"
+      : medida === "grande"
       ? "h-12 w-12 text-lg font-display"
       : medida === "medio"
         ? "h-10 w-10 text-sm font-semibold"

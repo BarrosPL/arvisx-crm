@@ -769,7 +769,7 @@ export function KanbanCardActions({
  * (campos obrigatórios, motivo da perda); sem essa etapa, abre o ganho e a
  * perda do próprio lead.
  */
-function FolhaMover({
+export function FolhaMover({
   aberta,
   aoMudar,
   lead,
@@ -785,8 +785,9 @@ function FolhaMover({
   etapas: Stage[];
   leadsDoFunil: Lead[];
   aoMover: (stageId: string) => void;
-  aoGanhar: () => void;
-  aoPerder: () => void;
+  /** Sem etapa de ganho/perda no funil: quem chama decide; sem ele, a opção some. */
+  aoGanhar?: () => void;
+  aoPerder?: () => void;
 }) {
   const t = useT();
   const vivas = ordenarEtapasDoFunil(etapas).filter((e) => !e.is_archived);
@@ -820,20 +821,72 @@ function FolhaMover({
           );
         })}
       </div>
-      <GrupoDaFolha>{t("Encerrar")}</GrupoDaFolha>
+      {(ganho || aoGanhar || perda || aoPerder) && <GrupoDaFolha>{t("Encerrar")}</GrupoDaFolha>}
       <div role="menu" aria-label={t("Encerrar")}>
+        {(ganho || aoGanhar) && (
         <OpcaoDaFolha
           icone={<IconeDoMenu nome="trophy" />}
           rotulo={t("Ganho")}
-          aoTocar={() => (ganho ? aoMover(ganho.id) : aoGanhar())}
+          aoTocar={() => (ganho ? aoMover(ganho.id) : aoGanhar?.())}
         />
+        )}
+        {(perda || aoPerder) && (
         <OpcaoDaFolha
           icone={<IconeDoCelular nome="x" />}
           rotulo={t("Perdido")}
           perigo
-          aoTocar={() => (perda ? aoMover(perda.id) : aoPerder())}
+          aoTocar={() => (perda ? aoMover(perda.id) : aoPerder?.())}
         />
+        )}
       </div>
     </Folha>
+  );
+}
+
+/**
+ * "Mover etapa" da página do lead no celular (protótipo `mobile-novo`): o
+ * botão embaixo da barra de etapas abre a MESMA folha "Mover {nome} para…" do
+ * cartão. A troca passa pelo `onMudarEtapa` da tela, que já cuida do motivo de
+ * perda e dos campos obrigatórios.
+ */
+export function MoverEtapaNoCelular({
+  lead,
+  etapas,
+  pipelineId,
+  onMudarEtapa,
+}: {
+  lead: Lead;
+  etapas: Stage[];
+  pipelineId: string;
+  onMudarEtapa: (stageId: string) => void;
+}) {
+  const t = useT();
+  const qc = useQueryClient();
+  const [aberta, setAberta] = useState(false);
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAberta(true)}
+        data-testid="mover-etapa-no-celular"
+        className="inline-flex h-10 w-fit items-center gap-2 rounded-[10px] border border-border-control bg-surface px-3.5 text-sm font-semibold text-text active:bg-surface-elevated"
+      >
+        <IconeDoCelular nome="move" tamanho={18} />
+        {t("Mover etapa")}
+      </button>
+      <FolhaMover
+        aberta={aberta}
+        aoMudar={setAberta}
+        lead={lead}
+        etapas={etapas}
+        leadsDoFunil={qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId))?.leads ?? []}
+        aoMover={(stageId) => {
+          setAberta(false);
+          onMudarEtapa(stageId);
+        }}
+        // Sem etapa de ganho/perda no funil, Ganho/Perdido saem desta folha:
+        // o desfecho mora nos botões Perdido/Ganho do pé da mesma tela.
+      />
+    </>
   );
 }

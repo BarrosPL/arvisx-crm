@@ -17,7 +17,9 @@ import { EditLeadDialog } from "./EditLeadDialog";
 import { FotoDoContato } from "./FotoDoContato";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
-import { KanbanCardActions } from "./KanbanCardActions";
+import { KanbanCardActions, MoverEtapaNoCelular } from "./KanbanCardActions";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { cn } from "@/lib/utils";
 import {
   AcoesRapidasDaGaveta,
   CabecalhoDaGaveta,
@@ -223,6 +225,7 @@ export function LeadDossier({
   // num mesmo tique mediria a altura de antes, com os campos ainda escondidos.
   const [pedidoDeRolagem, setPedidoDeRolagem] = useState(0);
   const [editando, setEditando] = useState(false);
+  const celular = useTelaDeCelular();
   useEffect(() => {
     if (pedidoDeRolagem === 0) return;
     campos.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -669,7 +672,13 @@ export function LeadDossier({
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 p-0 sm:max-w-[480px]"
+        className={
+          celular
+            ? // No celular a gaveta ocupa a tela (a página do lead do protótipo
+              // `mobile-novo`): o "voltar" do topo fecha, e o X da gaveta sai.
+              "flex w-full max-w-none flex-col gap-0 p-0 sm:max-w-none [&>button.absolute]:hidden"
+            : "flex w-full flex-col gap-0 p-0 sm:max-w-[480px]"
+        }
         // Observável pelo mesmo motivo do board: "a assinatura morreu" e "nada
         // aconteceu" têm a mesma aparência, que é silêncio.
         data-realtime-status={timeline.realtimeStatus.toLowerCase()}
@@ -680,8 +689,29 @@ export function LeadDossier({
       >
         {/* `.drawer__head`: título, lápis e o fechar (o X da gaveta fica em
             `top-4 right-4`; o lápis para antes dele). */}
-        <SheetHeader className="flex-row items-center gap-3 space-y-0 border-b border-border py-4 pr-14 pl-5">
-          <SheetTitle className="min-w-0 flex-1 font-display text-lg leading-[1.2]">{t("Lead")}</SheetTitle>
+        <SheetHeader
+          className={
+            celular
+              ? "flex-row items-center gap-1 space-y-0 px-2 py-2"
+              : "flex-row items-center gap-3 space-y-0 border-b border-border py-4 pr-14 pl-5"
+          }
+        >
+          {celular && (
+            <button
+              type="button"
+              onClick={() => onOpenChange(false)}
+              aria-label={t("Voltar")}
+              className="inline-grid h-11 w-11 place-items-center rounded-full text-text active:bg-surface-elevated"
+            >
+              <IconeDoMenu nome="left" />
+            </button>
+          )}
+          <SheetTitle
+            className={celular ? "sr-only" : "min-w-0 flex-1 font-display text-lg leading-[1.2]"}
+          >
+            {t("Lead")}
+          </SheetTitle>
+          {celular && <span className="flex-1" />}
           <button
             type="button"
             onClick={() => setEditando(true)}
@@ -692,8 +722,20 @@ export function LeadDossier({
           </button>
         </SheetHeader>
 
-        <div className="flex flex-1 flex-col gap-5 overflow-y-auto p-5" data-testid="gaveta-do-lead">
-          <CabecalhoDaGaveta lead={lead} />
+        <div
+          className={cn(
+            "flex flex-1 flex-col overflow-y-auto",
+            celular ? "gap-3 px-4 pt-1 pb-6" : "gap-5 p-5",
+          )}
+          data-testid="gaveta-do-lead"
+        >
+          <CabecalhoDaGaveta lead={lead} centralizado={celular} />
+          <div
+            className={cn(
+              "flex flex-col",
+              celular ? "gap-3 rounded-[16px] border border-border bg-surface p-4" : "contents",
+            )}
+          >
           <div className="flex flex-col gap-1">
             <Sobretitulo>{t("Valor estimado")}</Sobretitulo>
             <p
@@ -718,6 +760,15 @@ export function LeadDossier({
               />
             </div>
           )}
+          {celular && etapas && podeMoverCard && onMudarEtapa && (
+            <MoverEtapaNoCelular
+              lead={lead}
+              etapas={etapas}
+              pipelineId={pipelineId}
+              onMudarEtapa={onMudarEtapa}
+            />
+          )}
+          </div>
           <ProximoPassoDaGaveta
             leadId={lead.id}
             aberto={emFoco}
