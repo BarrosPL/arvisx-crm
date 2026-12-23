@@ -24,6 +24,7 @@ import { lerPlanoPeloPool } from "@/lib/cobranca/plano-no-motor";
 
 import type { PacoteDeRamo } from "../esquema";
 import type { ModoDaInstalacao, Peca } from "../vocabulario";
+import { comAjustes, type AjustesDoPedido } from "./ajustes";
 import { APLICADORES, TELA_DA_PECA, type ContextoDaPeca } from "./aplicadores";
 import { lerFoto } from "./foto";
 import { itensDoPacote } from "./itens";
@@ -75,6 +76,12 @@ export interface PedidoDeInstalacao {
   modo: ModoDaInstalacao;
   respostas: Record<string, string>;
   decisoes: Record<string, Decisao>;
+  /**
+   * "Ajustar antes de instalar": atalho e texto de respostas rápidas trocados
+   * pela pessoa antes do clique. O que ela mudou conta como dela (ver
+   * `./ajustes.ts`).
+   */
+  ajustes?: AjustesDoPedido;
 }
 
 export type ResultadoDaInstalacao =
@@ -148,10 +155,13 @@ async function abrirInstalacao(
 export async function instalarPacote(
   pool: pg.Pool,
   ctx: ContextoDoMotor,
-  pacote: PacoteDeRamo,
+  pacoteDoModelo: PacoteDeRamo,
   pedido: PedidoDeInstalacao,
   portas: PortasDoMotor = {},
 ): Promise<ResultadoDaInstalacao> {
+  // Com ajustes, a prévia e os conflitos são os do texto da pessoa (atalho novo
+  // que coincide com um da empresa também pergunta, D3).
+  const { pacote, hashDoModelo } = comAjustes(pacoteDoModelo, pedido.ajustes);
   const client = await pool.connect();
   try {
     const previa = await previaDoPacote(client, ctx.orgId, pacote);
@@ -182,7 +192,11 @@ export async function instalarPacote(
           }
           if (portas.falharNaPeca === peca) throw new Error(`falha forçada na peça ${peca}`);
           const ctxDaPeca: ContextoDaPeca = { orgId: ctx.orgId, userId: ctx.userId, pacote, respostas, decisoes: pedido.decisoes, registro };
-          const out = await aplicar(client, ctxDaPeca);
+          const out = (await aplicar(client, ctxDaPeca)).map((g) => {
+            // Item ajustado antes de instalar: registrado com o hash do modelo, então já nasce "editado pela empresa".
+            const doModelo = hashDoModelo.get(chaveDoRegistro(g.peca, g.chave));
+            return doModelo && g.hash ? { ...g, hash: doModelo } : g;
+          });
           for (const g of out) await gravarItem(client, ctx.orgId, instalacao.id, pacote.versao, g);
           return out;
         });

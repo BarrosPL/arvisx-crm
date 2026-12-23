@@ -22,7 +22,9 @@ import { ApiError } from "@/lib/api/types";
 import { PERGUNTAS_GERAIS } from "@/lib/pacotes-de-ramo";
 import { EXPLICACAO_DA_DECISAO, MODOS, ROTULO_DA_DECISAO, ROTULO_DA_PECA } from "@/lib/pacotes-de-ramo/rotulos";
 import type { Peca } from "@/lib/pacotes-de-ramo/vocabulario";
+import type { AjustesDoPedido } from "@/lib/pacotes-de-ramo/motor/ajustes";
 import { randomId } from "@/lib/random-id";
+import { AjustarAntes } from "./AjustarAntes";
 import { BASE_DA_API, BASE_DA_TELA, type ItemDaPrevia } from "./dados";
 import { Migalhas, ModalPequeno, Opcao } from "./partes";
 import { pecasDoModelo } from "./pecas";
@@ -44,7 +46,12 @@ function conflitosAbertos(previa: ItemDaPrevia[], decisoes: Record<string, Decis
   });
 }
 
-export function InstalarModelo({ ramo }: { ramo: string }) {
+/**
+ * `depoisDeInstalar`: quem usa a tela fora de Configurar (o passo "Qual é o seu
+ * negócio?" dos Primeiros passos) decide para onde a pessoa vai depois do clique.
+ * Ausente = "O que foi instalado", como sempre.
+ */
+export function InstalarModelo({ ramo, depoisDeInstalar }: { ramo: string; depoisDeInstalar?: () => Promise<void> }) {
   const t = useT();
   const router = useRouter();
   const inicial = useSearchParams().get("modo");
@@ -55,9 +62,18 @@ export function InstalarModelo({ ramo }: { ramo: string }) {
   const [resolvendo, setResolvendo] = useState<ItemDaPrevia | null>(null);
   const [escolha, setEscolha] = useState<Decisao>("usar_existente");
   const [instalando, setInstalando] = useState(false);
+  const [ajustes, setAjustes] = useState<AjustesDoPedido>({});
+  const [ajustando, setAjustando] = useState(false);
+  // Conflitos que só aparecem com os ajustes (atalho trocado que coincide com um
+  // da empresa): a prévia da tela é a do modelo, então vêm da recusa 409.
+  const [doAjuste, setDoAjuste] = useState<ItemDaPrevia[]>([]);
   const [chave] = useState(() => randomId());
 
-  const abertos = useMemo(() => (detalhe ? conflitosAbertos(detalhe.previa.itens, decisoes) : []), [detalhe, decisoes]);
+  const abertos = useMemo(() => {
+    if (!detalhe) return [];
+    const extras = new Map(doAjuste.map((c) => [c.decisao, c]));
+    return conflitosAbertos([...detalhe.previa.itens.filter((i) => !extras.has(i.decisao)), ...extras.values()], decisoes);
+  }, [detalhe, decisoes, doAjuste]);
   const semResposta = abertos.filter((c) => !decisoes[c.decisao]);
 
   if (!detalhe) {
@@ -91,12 +107,17 @@ export function InstalarModelo({ ramo }: { ramo: string }) {
     try {
       await apiClient.post(
         `${BASE_DA_API}/${encodeURIComponent(p.id)}/instalar`,
-        { modo, respostas: Object.fromEntries(Object.entries(respostas).filter(([, v]) => v.trim())), decisoes },
+        { modo, respostas: Object.fromEntries(Object.entries(respostas).filter(([, v]) => v.trim())), decisoes, ajustes },
         { idempotencyKey: chave, timeoutMs: 120_000 },
       );
-      router.push(`${BASE_DA_TELA}/${p.id}/instalado`);
+      if (depoisDeInstalar) await depoisDeInstalar();
+      else router.push(`${BASE_DA_TELA}/${p.id}/instalado`);
     } catch (e) {
-      if (e instanceof ApiError && e.code === "modelo_conflitos_sem_resposta") recarregar();
+      if (e instanceof ApiError && e.code === "modelo_conflitos_sem_resposta") {
+        const lista: unknown = e.details;
+        if (Array.isArray(lista)) setDoAjuste((lista as ItemDaPrevia[]).filter((c) => c.decisao in ajustes));
+        recarregar();
+      }
       showApiError(e);
     } finally {
       setInstalando(false);
@@ -199,15 +220,28 @@ export function InstalarModelo({ ramo }: { ramo: string }) {
               <b>{t("Fica para você:")}</b>{" "}
               {t("os serviços que vocês oferecem, preços, duração de cada atendimento, os nomes da equipe e ligar o número oficial. O modelo não traz nada disso pronto.")}
             </span>
+            {Object.keys(ajustes).length > 0 ? (
+              <span className="text-xs text-text-muted">
+                {t("{n} resposta(s) ajustada(s) por você antes de instalar.").replace("{n}", String(Object.keys(ajustes).length))}
+              </span>
+            ) : null}
+            {p.respostasRapidas.length > 0 && detalhe.pode.instalar ? (
+              <div className="mt-1 flex justify-end">
+                <Button size="sm" variant="secondary" onClick={() => setAjustando(true)}>
+                  {t("Ajustar antes")}
+                </Button>
+              </div>
+            ) : null}
           </div>
         ) : null}
       </div>
     );
 
   return (
-    <div className="grid w-full lg:grid-cols-[minmax(0,1fr)_380px]">
-      <main className="mx-auto grid w-full max-w-4xl gap-4 px-4 pb-10 pt-2 sm:px-6">
-        <Migalhas trilha={[{ nome: p.nome, href: `${BASE_DA_TELA}/${p.id}` }, { nome: t("Instalação") }]} />
+    <div className={`grid w-full ${depoisDeInstalar ? "" : "lg:grid-cols-[minmax(0,1fr)_380px]"}`}>
+      <main className={`mx-auto grid w-full max-w-4xl gap-4 pb-10 pt-2 ${depoisDeInstalar ? "" : "px-4 sm:px-6"}`}>
+        {/* Nos Primeiros passos o CRM ainda não abriu: as migalhas levariam para fora do passo. */}
+        {depoisDeInstalar ? null : <Migalhas trilha={[{ nome: p.nome, href: `${BASE_DA_TELA}/${p.id}` }, { nome: t("Instalação") }]} />}
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">{t("Instalando: {nome}").replace("{nome}", p.nome)}</h1>
           <p className="text-text-muted">{t("Cada parte é instalada sozinha. Se uma parar, as outras continuam, e dá para retomar de onde parou.")}</p>
@@ -272,7 +306,10 @@ export function InstalarModelo({ ramo }: { ramo: string }) {
         </div>
       </main>
 
-      <aside className="grid content-start gap-3 border-t border-border bg-surface p-4 lg:border-l lg:border-t-0" aria-label={t("Vix")}>
+      <aside
+        className={`grid content-start gap-3 border-t border-border bg-surface p-4 ${depoisDeInstalar ? "rounded-lg border" : "lg:border-l lg:border-t-0"}`}
+        aria-label={t("Vix")}
+      >
         <div>
           <b>{t("Vix")}</b>
           <div className="text-xs text-text-muted">{t("Instalando o modelo com você")}</div>
@@ -292,12 +329,22 @@ export function InstalarModelo({ ramo }: { ramo: string }) {
         ) : (
           <p className="text-sm text-text-muted">{t("Só quem administra a empresa instala um modelo.")}</p>
         )}
-        {detalhe.previa.instalacao && !registro.some((r) => r.situacao === "falhou") ? (
+        {detalhe.previa.instalacao && !registro.some((r) => r.situacao === "falhou") && !depoisDeInstalar ? (
           <Button asChild variant="secondary">
             <Link href={`${BASE_DA_TELA}/${p.id}/instalado`}>{t("Ver o que foi instalado")}</Link>
           </Button>
         ) : null}
       </aside>
+
+      {ajustando ? (
+        <AjustarAntes
+          aberto={ajustando}
+          aoFechar={() => setAjustando(false)}
+          modelo={p}
+          ajustes={ajustes}
+          aoSalvar={(k, a) => setAjustes((atual) => ({ ...atual, [`respostas:${k}`]: a }))}
+        />
+      ) : null}
 
       <ModalPequeno
         aberto={resolvendo !== null}

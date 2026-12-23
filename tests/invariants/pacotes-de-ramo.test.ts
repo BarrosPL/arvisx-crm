@@ -295,6 +295,50 @@ describe("⭐ versão nova só oferecida (D6)", () => {
   });
 });
 
+describe("ajustar antes de instalar", () => {
+  const v2: PacoteDeRamo = {
+    ...PACOTE_IMIGRACAO,
+    versao: 2,
+    respostasRapidas: PACOTE_IMIGRACAO.respostasRapidas.map((r) => (r.chave === "taxas" ? { ...r, texto: `${r.texto} (texto novo)` } : r)),
+  };
+
+  it("instala o texto da pessoa, e o item já nasce dela: a versão nova não toca e desfazer pede confirmação", async () => {
+    const { org, ctx } = await novaOrganizacao();
+    const r = await instalarPacote(
+      pool,
+      ctx,
+      { ...PACOTE_IMIGRACAO, versao: 1 },
+      { ...PEDIDO, ajustes: { "respostas:taxas": { atalho: "/valores", texto: "Texto da empresa" } } },
+      PORTAS,
+    );
+    expect(r).toMatchObject({ tipo: "instalado", estado: "concluido" });
+    const inst = await lerInstalacaoViva(pool, org, "imigracao");
+    const itens = await lerItens(pool, org, inst!.id);
+    const taxas = itens.get("respostas:taxas")!;
+    const linha = await pool.query("select shortcut, body from message_templates where organization_id=$1 and id=$2", [org, taxas.alvo_id]);
+    expect(linha.rows[0]).toEqual({ shortcut: "/valores", body: "Texto da empresa" });
+
+    const dif = await diferencaDaVersao(pool, org, v2);
+    expect(dif!.itens).toEqual([expect.objectContaining({ chave: "taxas", mudanca: "editado" })]);
+    await aplicarAtualizacao(pool, ctx, v2, { decisoes: {} }, PORTAS);
+    const depois = await pool.query("select body from message_templates where id=$1", [taxas.alvo_id]);
+    expect(depois.rows[0].body).toBe("Texto da empresa");
+
+    expect((await desfazerItem(pool, org, v2, taxas.id)).tipo).toBe("editado");
+  });
+
+  it("atalho ajustado que coincide com um da empresa pergunta, como todo nome repetido (D3)", async () => {
+    const { org, ctx } = await novaOrganizacao();
+    await pool.query("insert into message_templates (organization_id, title, body, shortcut) values ($1, 'Valores', 'Meu texto', '/valores')", [org]);
+    const antes = await retrato(org);
+    const r = await instalarPacote(pool, ctx, PACOTE_IMIGRACAO, { ...PEDIDO, ajustes: { "respostas:taxas": { atalho: "/valores", texto: "Outro texto" } } }, PORTAS);
+    expect(r.tipo).toBe("conflitos");
+    if (r.tipo !== "conflitos") return;
+    expect(r.conflitos.map((c) => c.decisao)).toEqual(["respostas:taxas"]);
+    expect(await retrato(org)).toEqual(antes);
+  });
+});
+
 describe("transação por peça", () => {
   it("a peça que falha não deixa linha; as outras instalam; retomar completa", async () => {
     const { org, ctx } = await novaOrganizacao();
