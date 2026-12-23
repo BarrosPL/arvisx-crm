@@ -346,9 +346,11 @@ function LinhaDaDemanda({
   return (
     <li data-testid="radar-demanda" className={GRADE_DA_LINHA}>
       <div className="min-w-0 flex-1 px-4 pt-3 lg:p-0 lg:py-3">
+        {/* No celular o nome é o alvo do toque: 44px de altura sem mexer no
+            desenho (o padding de 12px some no fluxo pela margem negativa). */}
         <Link
           href={destinoDaDemandaSemPasso(demanda)}
-          className="block truncate font-semibold hover:underline"
+          className="block truncate font-semibold hover:underline max-lg:-my-3 max-lg:py-3"
           data-testid="radar-sem-passo-link"
         >
           {demanda.contact_name ?? t("Contato sem nome")}
