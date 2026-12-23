@@ -56,7 +56,6 @@ import {
 import { ResumoDoFunil } from "@/components/kanban/ResumoDoFunil";
 import { TopoDoFunilNoCelular } from "@/components/kanban/celular/TopoDoFunilNoCelular";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
-import { FunilArquivadoNoCelular } from "@/components/kanban/celular/FunilArquivadoNoCelular";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
@@ -377,22 +376,6 @@ export function PipelinePageClient({
         {nomeAtual}
       </p>
     );
-
-  // No celular o funil arquivado é a página de leitura do protótipo
-  // `mobile-novo` (`#/funil/arquivado`): aviso, lista dos leads e Configurar.
-  if (celular && arquivado) {
-    return (
-      <FunilArquivadoNoCelular
-        nome={(data?.pipeline ?? funilInicial).name}
-        leads={data?.leads ?? []}
-        etapas={data?.stages ?? etapasIniciais}
-        carregando={isLoading || !data}
-        erro={error ? formatError(error, t) : null}
-        pipelineId={pipelineId}
-        hrefDoNegocio={hrefDoNegocio}
-      />
-    );
-  }
 
   return (
     // #5469: a cor de cada número nasce UMA vez por tela e desce por contexto
