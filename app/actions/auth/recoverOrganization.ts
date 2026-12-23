@@ -214,5 +214,6 @@ export async function recoverOrganization(name: string, planoId?: string): Promi
   }
 
   revalidatePath("/app");
-  redirect("/onboarding/welcome");
+  // O roteador escolhe o primeiro passo ("Qual é o seu negócio?").
+  redirect("/onboarding");
 }
