@@ -1,7 +1,7 @@
 "use client";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { formatDistanceToNowStrict } from "date-fns";
 
@@ -31,11 +31,30 @@ const SEVERITY_VARIANT: Record<AgentInboxSeverity, "info" | "warning" | "error">
   critical: "error",
 };
 
+/** As abas Abertos / Resolvidos no celular: pílulas de largura toda (`.mseg` do protótipo). */
+const LISTA_DE_ABAS_NO_CELULAR =
+  "max-lg:grid max-lg:h-auto max-lg:w-full max-lg:grid-cols-2 max-lg:gap-2 max-lg:bg-transparent max-lg:p-0";
+const ABA_NO_CELULAR =
+  "max-lg:h-10 max-lg:rounded-full max-lg:border max-lg:border-border max-lg:bg-surface max-lg:font-semibold max-lg:data-[state=active]:border-foreground max-lg:data-[state=active]:bg-foreground max-lg:data-[state=active]:text-background";
+
 /**
  * `podeDisparar`: quem pode disparar o que a automação segurou no modo assistido
  * (doc 301 = B) — `manager`, a régua da rota `runs/[runId]/disparar`.
  */
-export function AgentInboxList({ canResolve, podeDisparar = false }: { canResolve: boolean; podeDisparar?: boolean }) {
+export function AgentInboxList({
+  canResolve,
+  podeDisparar = false,
+  acaoDoTopoNoCelular,
+}: {
+  canResolve: boolean;
+  podeDisparar?: boolean;
+  /**
+   * Um botão a mais na coluna de ações do topo, só no celular (protótipo
+   * `mobile-novo`, `#/avisos`: "Lembrete de caso parado" logo abaixo de
+   * "Marcar todos resolvidos").
+   */
+  acaoDoTopoNoCelular?: ReactNode;
+}) {
   const t = useT();
   const [tab, setTab] = useState<"open" | "resolved">("open");
   const { data: cachedData, error, isLoading, isError, refetch, isFetching, podeConsultar } = useAgentInbox(tab);
@@ -84,19 +103,22 @@ export function AgentInboxList({ canResolve, podeDisparar = false }: { canResolv
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* No celular (`#/avisos` do protótipo `mobile-novo`): o par de abas em
+          pílulas de largura toda e, embaixo, as ações em coluna de largura toda. */}
+      <div className="flex flex-wrap items-center justify-between gap-2 max-lg:flex-col max-lg:items-stretch">
         <Tabs value={tab} onValueChange={(v) => setTab(v as "open" | "resolved")}>
-          <TabsList>
-            <TabsTrigger value="open">
+          <TabsList className={LISTA_DE_ABAS_NO_CELULAR}>
+            <TabsTrigger value="open" className={ABA_NO_CELULAR}>
               {t("Abertos")}{data ? ` (${data.open_count})` : ""}
             </TabsTrigger>
-            <TabsTrigger value="resolved">{t("Resolvidos")}</TabsTrigger>
+            <TabsTrigger value="resolved" className={ABA_NO_CELULAR}>{t("Resolvidos")}</TabsTrigger>
           </TabsList>
         </Tabs>
         {canResolve && tab === "open" && data && data.items.length > 0 ? (
           <Button
             size="sm"
             variant="outline"
+            className="max-lg:h-10 max-lg:w-full"
             disabled={resolveAll.isPending}
             onClick={() => resolveAll.mutate()}
           >
@@ -104,6 +126,7 @@ export function AgentInboxList({ canResolve, podeDisparar = false }: { canResolv
             {t("Marcar todos resolvidos")}
           </Button>
         ) : null}
+        {acaoDoTopoNoCelular}
       </div>
 
       {isError ? (
@@ -141,7 +164,7 @@ export function AgentInboxList({ canResolve, podeDisparar = false }: { canResolv
         {/* A frase da ordem ("Os mais graves primeiro…") é a linha de baixo do
             título da página, como no protótipo (`app/app/ai/inbox/page.tsx`).
             Repeti-la aqui escrevia a mesma frase duas vezes na tela. */}
-        <ul className="divide-y divide-border rounded-lg border border-border">
+        <ul className="divide-y divide-border rounded-lg border border-border max-lg:rounded-[16px] max-lg:bg-surface">
           {itens.map((item) =>
             item.grupo ? (
               <InboxGrupo
