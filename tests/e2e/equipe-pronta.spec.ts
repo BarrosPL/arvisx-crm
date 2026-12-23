@@ -199,9 +199,9 @@ test("[P0] Equipe de IA pronta: Premium instala pelo questionário; Standard nã
       await expect(page.locator('[data-testid^="ep-pendente-"]')).toHaveCount(0);
       // O ramo escolhido no primeiro passo pré-preenche este: as perguntas de
       // qualificação e as situações de chamar uma pessoa já vêm sugeridas.
-      await expect(page.locator("#ep-qualificacao-perguntas")).toHaveValue(/Sobre qual área do direito é o seu assunto/);
-      await expect(page.locator("#ep-qualificacao-perguntas")).toHaveValue(/Você já tem advogado cuidando deste assunto\?/);
-      await expect(page.locator("#ep-humano-situacoes")).toHaveValue(/A pessoa pede opinião sobre o caso ou orientação jurídica/);
+      await expect(page.locator("#ep-qualificacao-perguntas")).toHaveValue(/Sobre que área é o seu assunto\?/);
+      await expect(page.locator("#ep-qualificacao-perguntas")).toHaveValue(/Já tem advogado neste assunto\?/);
+      await expect(page.locator("#ep-humano-situacoes")).toHaveValue(/Pedido de opinião sobre o caso/);
     });
 
     await test.step("os passos opcionais passam com os padrões, e o último pede o telefone de teste", async () => {
@@ -225,8 +225,8 @@ test("[P0] Equipe de IA pronta: Premium instala pelo questionário; Standard nã
       await expect(texto).toContainText("Bia");
       // O pacote do ramo entra no fim do texto do agente, com as regras duras.
       await expect(texto).toContainText("### Regras do ramo desta empresa");
-      await expect(texto).toContainText("Nunca prometa resultado, chance de ganhar nem prazo de decisão de um caso.");
-      await expect(texto).toContainText("Sobre qual área do direito é o seu assunto");
+      await expect(texto).toContainText("- Sem promessa de resultado.");
+      await expect(texto).toContainText("Sobre que área é o seu assunto?");
       await foto(page, "02-revisao");
     });
 

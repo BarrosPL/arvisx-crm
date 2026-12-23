@@ -11777,5 +11777,14 @@
   "Para nada do que foi prometido ao cliente ficar só na memória.": "Müşteriye verilen hiçbir söz yalnızca akılda kalmasın diye.",
   "Você anota o que ficou combinado, com prazo": "Kararlaştırılanı son tarihiyle birlikte not edersiniz",
   "A tarefa fica na lista até alguém concluir": "Görev, biri tamamlayana kadar listede kalır",
-  "O que venceu sem ninguém fazer aparece para você cobrar": "Süresi geçip yapılmayanlar, takip etmeniz için görünür"
+  "O que venceu sem ninguém fazer aparece para você cobrar": "Süresi geçip yapılmayanlar, takip etmeniz için görünür",
+  "Conversas com IA por mês (franquia)": "Aylık yapay zekâ konuşması (kota)",
+  "É o que o cliente vê: quantos contatos a IA atende no ciclo. Vazio = sem limite de conversas.": "Müşterinin gördüğü budur: yapay zekânın dönem içinde kaç kişiyle ilgilendiği. Boş = konuşma sınırı yok.",
+  "Teto de gasto de IA por ciclo (US$)": "Dönem başına yapay zekâ harcama tavanı (US$)",
+  "A trava de custo da chave da plataforma, a partir de US$ 1,00. Sem teto, a IA incluída fica bloqueada. No plano anual o ciclo é o mês.": "Platform anahtarının maliyet freni, en az US$ 1,00. Tavan yoksa dahil olan yapay zekâ engellenir. Yıllık planda dönem aydır.",
+  "Sem teto de gasto, a IA incluída neste plano fica bloqueada. Só funciona a IA de quem conectar a própria chave.": "Harcama tavanı olmadan bu plana dahil yapay zekâ engellenir. Yalnızca kendi anahtarını bağlayanların yapay zekâsı çalışır.",
+  "sem teto (IA do plano bloqueada)": "tavan yok (plan yapay zekâsı engelli)",
+  "conversas sem limite": "sınırsız konuşma",
+  "{n} conversas": "{n} konuşma",
+  "Confira os campos do plano: preço a partir de {minimo}, teste grátis de 0 a 90 dias, limites a partir de 1 e teto de IA a partir de US$ 1,00.": "Plan alanlarını kontrol edin: fiyat {minimo} tutarından başlar, ücretsiz deneme 0 ile 90 gün arasındadır, sınırlar en az 1 ve yapay zekâ tavanı en az US$ 1,00'dır."
 }

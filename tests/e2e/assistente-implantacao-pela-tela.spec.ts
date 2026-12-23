@@ -87,6 +87,13 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
       await db.from("assistente_estado_da_empresa").upsert({ organization_id: orgId, ligado: true, isenta: true }, { onConflict: "organization_id" }),
       "liberar o Vix",
     );
+    // Um modelo pronto já instalado (primeiro passo da implantação, 22/12/2026): a trilha
+    // segue daqui como antes, com o agente na vez. O passo do modelo por fazer é provado
+    // em `components/assistente/MissaoDoVix.etapa3.test.tsx`.
+    falhou(
+      await db.from("pacote_instalacoes").insert({ organization_id: orgId, pacote_id: "estetica", versao: 1, estado: "concluido", modo: "tela" }),
+      "modelo pronto instalado",
+    );
 
     await entrar(page, email);
 
@@ -96,13 +103,15 @@ test("vix: conduz a implantação pela tela, fecha uma vez e passa ao resumo do 
     const painel = page.getByTestId("vix-painel");
     await expect(painel).toBeVisible({ timeout: 30_000 });
     const trilha = painel.getByTestId("vix-progresso");
-    await expect(trilha).toContainText("Implantação 0 de 5");
+    await expect(trilha).toContainText("Implantação 1 de 6");
     const passos = trilha.getByTestId("vix-passos");
     await expect(passos.locator('li[data-estado="atual"]')).toContainText("Criar o primeiro agente");
     await expect(passos.locator('li[data-passo="equipe"]')).toContainText("Opcional");
-    // O mapa da implantação (Etapa 3): as cinco estações, a atual marcada AGORA.
+    // O mapa da implantação (Etapa 3): as seis estações (o modelo pronto, já feito, e as
+    // cinco de antes), a atual marcada AGORA.
     const mapa = passos.getByRole("list", { name: "Mapa da implantação" });
-    await expect(mapa.getByRole("listitem")).toHaveCount(5);
+    await expect(mapa.getByRole("listitem")).toHaveCount(6);
+    await expect(mapa.locator('li[data-passo="pacote"]')).toHaveAttribute("data-estado", "feito");
     await expect(mapa.locator('li[data-estado="atual"]')).toContainText("AGORA");
     await page.screenshot({ path: `${EVIDENCIA}/1-trilha.png`, fullPage: true });
 

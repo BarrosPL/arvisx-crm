@@ -23,7 +23,7 @@
  * (`lib/assistente/implantacao.ts`), e quem decide quando mostrar é o painel.
  */
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 
 import type { Icon } from "@phosphor-icons/react";
 
@@ -42,6 +42,7 @@ import {
   NavigationArrow,
   Robot,
   RocketLaunch,
+  Stack,
   SunHorizon,
   UsersThree,
   WarningCircle,
@@ -50,6 +51,7 @@ import {
 } from "@/lib/ui/icons";
 import { useT } from "@/hooks/i18n/useT";
 import { passoEhOpcional, ROTULO_CURTO_DO_PASSO, type PassoDaImplantacao } from "@/lib/assistente/passos";
+import { SEGMENTOS_COM_MODELO } from "@/lib/pacotes-de-ramo/segmentos";
 import { cn } from "@/lib/utils";
 
 import { proximoPasso, type ImplantacaoDoPainel } from "./contexto";
@@ -59,6 +61,7 @@ const ctxDa = (i: ImplantacaoDoPainel): ContextoDaMissao => ({ equipePronta: i.e
 
 /** O ícone de cada estação do mapa (e dos opcionais). */
 const ICONE_DO_PASSO: Record<PassoDaImplantacao, Icon> = {
+  pacote: Stack,
   agente: Robot,
   funil: Kanban,
   canal: WhatsappLogo,
@@ -79,6 +82,61 @@ const ACESA_MS = 1200;
 export function passosRecemFeitos(antes: readonly string[] | null, agora: readonly string[]): string[] {
   if (!antes) return [];
   return agora.filter((p) => !antes.includes(p));
+}
+
+/** Os segmentos com modelo pronto, para os botões do passo "Usar um modelo pronto". */
+const SEGMENTOS = SEGMENTOS_COM_MODELO;
+const TELA_DOS_MODELOS = "/app/settings/tenant/modelos-prontos";
+
+/** Passos que o modelo pronto traz junto (protótipo: "Vem no modelo"). */
+const VEM_NO_MODELO: readonly PassoDaImplantacao[] = ["agente", "funil"];
+
+/**
+ * O passo "Usar um modelo pronto" na trilha (protótipo "Vix › Implantação"):
+ * "Qual destes é o seu negócio?" com um botão por segmento e "Outro". Os três
+ * modos são telas: Me leva até lá abre a lista dos Modelos prontos; Faz comigo e
+ * Faz pra mim abrem o instalador do segmento escolhido, no modo certo. Com
+ * "Outro", não há modelo: Faz comigo e Faz pra mim seguem pela conversa, a
+ * partir do passo da equipe de IA (o Vix monta pelo que a pessoa contar).
+ */
+function ModosDoModeloPronto({
+  aoIr,
+  aoFazerComigo,
+}: {
+  aoIr: (passo: PassoDaImplantacao) => void;
+  aoFazerComigo: (passo: PassoDaImplantacao) => void;
+}) {
+  const t = useT();
+  const router = useRouter();
+  const [segmento, setSegmento] = useState<string | null>(SEGMENTOS[0]?.id ?? null);
+  const instalar = (modo: "vix_comigo" | "vix_pra_mim") =>
+    segmento ? router.push(`${TELA_DOS_MODELOS}/${encodeURIComponent(segmento)}/instalar?modo=${modo}`) : aoFazerComigo("agente");
+  return (
+    <span className="mt-2 flex flex-col gap-2" data-testid="vix-modelo-pronto">
+      <span className="flex flex-wrap gap-1.5">
+        <button type="button" className="vix-hud-primario vix-trilha-botao" onClick={() => aoIr("pacote")}>
+          <NavigationArrow size={13} aria-hidden /> {t("Me leva até lá")}
+        </button>
+        <button type="button" className="vix-hud-secundario vix-trilha-botao" onClick={() => instalar("vix_comigo")}>
+          <ChatCircleText size={13} aria-hidden /> {t("Faz comigo")}
+        </button>
+        <button type="button" className="vix-faz-pra-mim vix-trilha-botao" onClick={() => instalar("vix_pra_mim")}>
+          <MagicWand size={13} weight="fill" aria-hidden /> {t("Faz pra mim")}
+        </button>
+      </span>
+      <span className="text-[12.5px] text-[var(--vix-texto)]">{t("Qual destes é o seu negócio? Te mostro o que vem antes de instalar.")}</span>
+      <span className="flex flex-wrap gap-1.5">
+        {SEGMENTOS.map((s) => (
+          <button key={s.id} type="button" className="vix-sugestao" aria-pressed={segmento === s.id} onClick={() => setSegmento(s.id)}>
+            {segmento === s.id ? <Check size={12} weight="bold" aria-hidden /> : null} {s.nome}
+          </button>
+        ))}
+        <button type="button" className="vix-sugestao" aria-pressed={segmento === null} onClick={() => setSegmento(null)}>
+          {segmento === null ? <Check size={12} weight="bold" aria-hidden /> : null} {t("Outro")}
+        </button>
+      </span>
+    </span>
+  );
 }
 
 /** A trilha da missão, dentro do painel: o mapa de estações da implantação. */
@@ -106,6 +164,8 @@ export function TrilhaDaImplantacao({
   const obrigatorios = passos.filter((p) => !passoEhOpcional(p.passo));
   const opcionais = passos.filter((p) => passoEhOpcional(p.passo));
   const ctx = ctxDa(implantacao);
+  // Com o modelo pronto por fazer, a equipe de IA e o funil vêm junto com ele.
+  const modeloPendente = passos.some((p) => p.passo === "pacote" && p.situacao === "pendente");
 
   // A estação que acabou de ficar pronta acende uma vez (a releitura do estado é quem avisa).
   const feitosAgora = passos.filter((p) => p.situacao === "feito").map((p) => p.passo);
@@ -178,6 +238,7 @@ export function TrilhaDaImplantacao({
               const atual = p.passo === proximo;
               const m = missaoDoPasso(p.passo, ctx, t);
               const Icone = ICONE_DO_PASSO[p.passo];
+              const vemNoModelo = !feito && modeloPendente && VEM_NO_MODELO.includes(p.passo);
               return (
                 <li
                   key={p.passo}
@@ -190,8 +251,11 @@ export function TrilhaDaImplantacao({
                   </span>
                   <span className="min-w-0">
                     <span className="vix-estacao-nome">{t(ROTULO_CURTO_DO_PASSO[p.passo])}</span>
-                    <small className="vix-hud-apagado block text-[12px]">{feito ? t("Feito") : m.descricao}</small>
-                    {atual && (
+                    <small className="vix-hud-apagado block text-[12px]">
+                      {feito ? t("Feito") : vemNoModelo ? t("Feito junto com o modelo pronto") : m.descricao}
+                    </small>
+                    {atual && p.passo === "pacote" && <ModosDoModeloPronto aoIr={aoIr} aoFazerComigo={aoFazerComigo} />}
+                    {atual && p.passo !== "pacote" && (
                       <span className="mt-2 flex flex-wrap gap-1.5">
                         <button type="button" className="vix-hud-primario vix-trilha-botao" onClick={() => aoIr(p.passo)}>
                           <NavigationArrow size={13} aria-hidden /> {t("Me leva até lá")}
@@ -249,7 +313,7 @@ export function TrilhaDaImplantacao({
                       </span>
                     )}
                   </span>
-                  <span className="vix-estacao-estado">{feito ? t("FEITO") : atual ? t("AGORA") : m.tempo}</span>
+                  <span className="vix-estacao-estado">{feito ? t("FEITO") : atual ? t("AGORA") : vemNoModelo ? t("Vem no modelo") : m.tempo}</span>
                 </li>
               );
             })}

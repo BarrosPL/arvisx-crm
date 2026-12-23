@@ -77,6 +77,24 @@ describe("PATCH /api/v1/admin/cobranca/planos/[id]", () => {
     expect(updates()).toEqual([]);
   });
 
+  it("⭐ teto e franquia de IA mudam mesmo com assinante (como max_assentos/max_canais): sem conferir assinantes, auditado", async () => {
+    m.assinantes = 3;
+    const res = await PATCH(...pedido({ teto_ia_usd_cents: 6000, franquia_conversas_ia: 1500, max_assentos: 10 }));
+    expect(res.status).toBe(200);
+    expect(consultouAssinantes()).toBe(false);
+    expect(argumentos(updates()[0]!, "update")?.[0]).toMatchObject({ teto_ia_usd_cents: 6000, franquia_conversas_ia: 1500 });
+    expect(h.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: "cobranca.plano_salvo", metadata: expect.objectContaining({ teto_ia_usd_cents: 6000, franquia_conversas_ia: 1500 }) }),
+    );
+  });
+
+  it("tirar o teto (null) grava null; teto abaixo de US$ 1 ou franquia 0 → 400", async () => {
+    expect((await PATCH(...pedido({ teto_ia_usd_cents: null }))).status).toBe(200);
+    expect(argumentos(updates()[0]!, "update")?.[0]).toMatchObject({ teto_ia_usd_cents: null });
+    expect((await PATCH(...pedido({ teto_ia_usd_cents: 99 }))).status).toBe(400);
+    expect((await PATCH(...pedido({ franquia_conversas_ia: 0 }))).status).toBe(400);
+  });
+
   it("mudar o intervalo com assinante também trava", async () => {
     m.assinantes = 1;
     expect((await PATCH(...pedido({ intervalo: "ano" }))).status).toBe(409);

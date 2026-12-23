@@ -156,7 +156,10 @@ test.describe("J1 — onboarding do dono numa instalação fresca", () => {
     expect(before.onboarded_at).toBeNull();
     await login(page);
     await page.waitForURL(/\/onboarding/, { timeout: 20_000 });
-    await expect(page).toHaveURL(/\/onboarding\/welcome/);
+    // Primeiro passo: "Qual é o seu negócio?" (Modelos prontos). Pular segue o onboarding de sempre.
+    await expect(page).toHaveURL(/\/onboarding\/modelo/, { timeout: 20_000 });
+    await page.getByRole("button", { name: "Pular, monto do zero" }).click();
+    await expect(page).toHaveURL(/\/onboarding\/welcome/, { timeout: 20_000 });
     await snap(page, "j1.1-welcome");
   });
 

@@ -93,7 +93,7 @@ describe("recoverOrganization", () => {
     const { recoverOrganization } = await import("./recoverOrganization");
 
     await expect(recoverOrganization("Clínica Boa Vista")).rejects.toThrow(
-      "NEXT_REDIRECT:/onboarding/welcome",
+      /NEXT_REDIRECT:\/onboarding$/,
     );
     expect(ensureTenantForUser).toHaveBeenCalledTimes(1);
 
@@ -170,7 +170,7 @@ describe("recoverOrganization", () => {
 
   it("⭐ a confirmação do e-mail viaja até o provisionamento, que confere de novo", async () => {
     const { recoverOrganization } = await import("./recoverOrganization");
-    await expect(recoverOrganization("Clínica Boa Vista")).rejects.toThrow("NEXT_REDIRECT:/onboarding/welcome");
+    await expect(recoverOrganization("Clínica Boa Vista")).rejects.toThrow(/NEXT_REDIRECT:\/onboarding$/);
     const [usuario] = vi.mocked(ensureTenantForUser).mock.calls[0]!;
     expect(usuario.email_confirmed_at).toBe(USUARIO.email_confirmed_at);
   });
@@ -216,7 +216,7 @@ describe("recoverOrganization", () => {
     comUsuario({ org_name: "Velho", cobranca_plan_id: "44444444-4444-4444-8444-444444444444" });
     const { recoverOrganization } = await import("./recoverOrganization");
 
-    await expect(recoverOrganization("Clínica Boa Vista", PLANO)).rejects.toThrow("NEXT_REDIRECT:/onboarding/welcome");
+    await expect(recoverOrganization("Clínica Boa Vista", PLANO)).rejects.toThrow(/NEXT_REDIRECT:\/onboarding$/);
     expect(vi.mocked(ensureTenantForUser).mock.calls[0]![0].user_metadata).toMatchObject({
       org_name: "Clínica Boa Vista", cobranca_plan_id: PLANO,
     });
@@ -338,7 +338,7 @@ describe("recoverOrganization — instalação que só aceita convidados", () =>
     // `next/navigation` transforma isso em throw — é como os demais casos
     // verdes deste arquivo distinguem "saiu pela porta" de "seguiu adiante".
     await expect(recoverOrganization("Plata Iphones")).rejects.toThrow(
-      "NEXT_REDIRECT:/onboarding/welcome",
+      /NEXT_REDIRECT:\/onboarding$/,
     );
 
     expect(ensureTenantForUser).toHaveBeenCalled();
@@ -422,7 +422,7 @@ describe("recoverOrganization — instalação com aprovação", () => {
     const { recoverOrganization } = await import("./recoverOrganization");
 
     await expect(recoverOrganization("Clínica Boa Vista")).rejects.toThrow(
-      "NEXT_REDIRECT:/onboarding/welcome",
+      /NEXT_REDIRECT:\/onboarding$/,
     );
     expect(ensureTenantForUser).toHaveBeenCalledTimes(1);
     expect(createRegistrationRequest).not.toHaveBeenCalled();

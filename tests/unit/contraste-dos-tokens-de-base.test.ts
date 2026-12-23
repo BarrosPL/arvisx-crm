@@ -147,6 +147,11 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     usos: 1,
     motivo: "moldura do `fieldset` Indicador (protótipo): agrupa as opções; cada opção é um controle com borda própria",
   },
+  {
+    arquivo: "components/modelos-prontos/ListaDeModelos.tsx",
+    usos: 1,
+    motivo: "cartão tracejado de 'Próximos segmentos' (ainda sem modelo): aviso estático, não é clicável",
+  },
 ];
 
 const RAZAO_DECORATIVA = {

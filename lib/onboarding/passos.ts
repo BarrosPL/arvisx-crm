@@ -63,6 +63,17 @@ function foiPulado(valor: { skipped?: boolean } | undefined): boolean {
 
 export const PASSOS: readonly PassoDoOnboarding[] = [
   {
+    // Modelos prontos (decisão de 22/12/2026): o primeiro passo oferece começar
+    // com o funcionamento do segmento já configurado. É opcional: pular segue o
+    // onboarding como sempre foi. Quem já passou das boas-vindas antes de este
+    // passo existir não volta a ele (conta como resolvido, e no resumo como pulado).
+    segmento: "modelo",
+    rotulo: "Qual é o seu negócio?",
+    existe: () => true,
+    cumprido: (s) => marcado(s.modelo) || marcado(s.welcome),
+    pulado: (s) => foiPulado(s.modelo),
+  },
+  {
     segmento: "welcome",
     rotulo: "Seu negócio",
     existe: () => true,
@@ -165,7 +176,11 @@ export function resumoDoOnboarding(
   state: OnboardingState,
   ctx: ContextoDoPasso,
 ): ItemDoResumo[] {
-  return passosVisiveis(ctx).map((p) => ({
+  // O modelo pronto só entra no resumo quando foi instalado: pular é a escolha
+  // comum (o onboarding de sempre) e não é "algo que ficou para depois".
+  return passosVisiveis(ctx)
+    .filter((p) => p.segmento !== "modelo" || state.modelo?.instalado === true)
+    .map((p) => ({
     segmento: p.segmento,
     rotulo: rotuloDoPasso(p, ctx),
     feito: p.cumprido(state) && !p.pulado(state),

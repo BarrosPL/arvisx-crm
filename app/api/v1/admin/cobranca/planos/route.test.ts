@@ -88,6 +88,20 @@ describe("POST /api/v1/admin/cobranca/planos", () => {
     );
   });
 
+  it("⭐ IA do plano (migration 9825): teto e franquia são gravados e entram na auditoria; null = sem teto", async () => {
+    const ia = { ...CORPO, intervalo: "ano", teto_ia_usd_cents: 3200, franquia_conversas_ia: 800 };
+    expect((await POST(pedido(ia))).status).toBe(201);
+    expect(argumentos(h.banco.cadeias[0]!, "insert")?.[0]).toEqual({ ...ia, updated_by: h.ator });
+    expect(h.audit).toHaveBeenCalledWith(
+      expect.objectContaining({ metadata: expect.objectContaining({ teto_ia_usd_cents: 3200, franquia_conversas_ia: 800 }) }),
+    );
+    vi.clearAllMocks();
+    h.banco = bancoFalso(() => resposta);
+    const semTeto = { ...CORPO, teto_ia_usd_cents: null, franquia_conversas_ia: null };
+    expect((await POST(pedido(semTeto))).status).toBe(201);
+    expect(argumentos(h.banco.cadeias[0]!, "insert")?.[0]).toEqual({ ...semTeto, updated_by: h.ator });
+  });
+
   it("chave desligada → 404, e o banco nem é tocado", async () => {
     h.ligada = false;
     expect((await POST(pedido(CORPO))).status).toBe(404);
@@ -107,6 +121,8 @@ describe("POST /api/v1/admin/cobranca/planos", () => {
     ["teste grátis acima de 90 dias", { ...CORPO, trial_dias: 91 }],
     ["intervalo fora do vocabulário", { ...CORPO, intervalo: "semana" }],
     ["teto de IA abaixo de US$ 1", { ...CORPO, teto_ia_usd_cents: 99 }],
+    ["franquia de conversas zero (CHECK >= 1)", { ...CORPO, franquia_conversas_ia: 0 }],
+    ["franquia de conversas fracionária", { ...CORPO, franquia_conversas_ia: 10.5 }],
     ["moeda fora do vocabulário (BRL, USD, EUR)", { ...CORPO, moeda: "JPY" }],
     ["nome em branco", { ...CORPO, nome: "  " }],
   ])("%s → 400, nada gravado", async (_caso, corpo) => {

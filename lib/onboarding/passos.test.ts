@@ -40,6 +40,7 @@ describe("passos visíveis", () => {
 
   it("a ordem é a mesma nos dois casos, menos o passo que não existe", () => {
     expect(passosVisiveis(SEM_LOJA).map((p) => p.segmento)).toEqual([
+      "modelo",
       "welcome",
       "connect-whatsapp",
       "setup-ai",
@@ -58,7 +59,17 @@ describe("passos visíveis", () => {
 
 describe("próximo passo", () => {
   it("começa no primeiro", () => {
-    expect(proximoPasso(VAZIO, SEM_LOJA)?.segmento).toBe("welcome");
+    expect(proximoPasso(VAZIO, SEM_LOJA)?.segmento).toBe("modelo");
+  });
+
+  it("o modelo pronto escolhido ou pulado leva às boas-vindas", () => {
+    expect(proximoPasso({ modelo: { ramo: "imigracao", instalado: true } }, SEM_LOJA)?.segmento).toBe("welcome");
+    expect(proximoPasso({ modelo: { skipped: true } }, SEM_LOJA)?.segmento).toBe("welcome");
+  });
+
+  it("quem passou das boas-vindas antes de o passo do modelo existir não volta a ele", () => {
+    const s: OnboardingState = { welcome: { accepted_at: "x", timezone: "America/Sao_Paulo", display_name: "N" } };
+    expect(proximoPasso(s, SEM_LOJA)?.segmento).toBe("connect-whatsapp");
   });
 
   it("pula o passo que não existe, em vez de travar nele", () => {
@@ -94,6 +105,15 @@ describe("próximo passo", () => {
 });
 
 describe("resumo final", () => {
+  it("o modelo pronto só aparece no resumo quando foi instalado (pular não é pendência)", () => {
+    expect(resumoDoOnboarding({ modelo: { skipped: true } }, SEM_LOJA).map((i) => i.segmento)).not.toContain("modelo");
+    expect(resumoDoOnboarding({ modelo: { ramo: "imigracao", instalado: true } }, SEM_LOJA)[0]).toMatchObject({
+      segmento: "modelo",
+      feito: true,
+      pulado: false,
+    });
+  });
+
   it("NÃO lista o passo que a instalação nunca ofereceu", () => {
     // O defeito original: a tela final acusava "Loja Nuvemshop (pulado)".
     const resumo = resumoDoOnboarding(VAZIO, SEM_LOJA);
@@ -139,6 +159,7 @@ describe("plano sem agentes de IA", () => {
 
   it("⭐ os passos de IA não existem: nem treinar, nem ver ele atender", () => {
     expect(passosVisiveis(SEM_IA).map((p) => p.segmento)).toEqual([
+      "modelo",
       "welcome",
       "connect-whatsapp",
       "funil",
@@ -146,6 +167,7 @@ describe("plano sem agentes de IA", () => {
     ]);
     // A loja é decisão da INSTALAÇÃO, e continua valendo no plano sem IA.
     expect(passosVisiveis(SEM_IA_COM_LOJA).map((p) => p.segmento)).toEqual([
+      "modelo",
       "welcome",
       "connect-whatsapp",
       "connect-nuvemshop",
@@ -154,9 +176,10 @@ describe("plano sem agentes de IA", () => {
     ]);
   });
 
-  it("controle: com IA no plano a lista é a de sempre, com os sete passos na ordem", () => {
+  it("controle: com IA no plano a lista é a de sempre, com os oito passos na ordem", () => {
     expect(passosVisiveis(COM_LOJA).map((p) => p.segmento)).toEqual(PASSOS.map((p) => p.segmento));
     expect(passosVisiveis(COM_LOJA).map((p) => p.segmento)).toEqual([
+      "modelo",
       "welcome",
       "connect-whatsapp",
       "connect-nuvemshop",

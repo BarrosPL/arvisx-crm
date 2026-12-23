@@ -308,5 +308,6 @@ export async function GET(request: NextRequest) {
     requestId,
   });
 
-  return await paraTelaAutenticada("/onboarding/welcome");
+  // "/onboarding": o roteador escolhe o primeiro passo ("Qual é o seu negócio?").
+  return await paraTelaAutenticada("/onboarding");
 }

@@ -31,6 +31,8 @@ export interface PlanoDaTela {
   max_assentos: number | null;
   max_canais: number | null;
   teto_ia_usd_cents: number | null;
+  /** Migration 9825: conversas com IA por ciclo. `null` = sem franquia. */
+  franquia_conversas_ia: number | null;
   padrao_no_cadastro: boolean;
   /** false = só o dono atribui (plano negociado): a empresa não o vê nem o escolhe. */
   oferecido_ao_cliente: boolean;
@@ -57,6 +59,10 @@ interface Campos {
   trial_dias: string;
   max_assentos: string;
   max_canais: string;
+  /** Conversas com IA por ciclo; vazio = sem franquia. */
+  franquia_conversas_ia: string;
+  /** Teto de IA em dólares ("12,50"); vazio = sem teto (a IA do plano fica bloqueada). */
+  teto_ia_usd: string;
   /** As telas do plano, no formato do `InterfaceEditor` (só `preset` e `destinos`). */
   telas: InterfaceSettings;
   descricao_curta: string;
@@ -70,7 +76,7 @@ interface Campos {
   fora_do_managed_payments: boolean;
 }
 
-const VAZIO: Campos = { nome: "", preco: "", moeda: "BRL", intervalo: "mes", trial_dias: "15", max_assentos: "", max_canais: "", telas: INTERFACE_COMPLETA,
+const VAZIO: Campos = { nome: "", preco: "", moeda: "BRL", intervalo: "mes", trial_dias: "15", max_assentos: "", max_canais: "", franquia_conversas_ia: "", teto_ia_usd: "", telas: INTERFACE_COMPLETA,
   descricao_curta: "", para_quem: "", destaques: "", limites: "", como_funciona: "", inclui_agentes_arvisx: false, fora_do_managed_payments: false };
 
 /** A resposta de POST /api/v1/admin/cobranca/planos/sincronizar: o resultado por plano. */
@@ -88,10 +94,11 @@ function telasDoPlano(raw: unknown): InterfaceSettings {
   return destinos ? { preset, destinos } : { preset };
 }
 const AVISO_DE_CAMPOS =
-  "Confira os campos do plano: preço a partir de {minimo}, teste grátis de 0 a 90 dias e limites a partir de 1.";
+  "Confira os campos do plano: preço a partir de {minimo}, teste grátis de 0 a 90 dias, limites a partir de 1 e teto de IA a partir de US$ 1,00.";
 
 const centavos = (v: string) => Math.round(Number(v.replace(",", ".")) * 100);
 const inteiroOuNulo = (v: string) => (v.trim() === "" ? null : Number(v));
+const centavosOuNulo = (v: string) => (v.trim() === "" ? null : centavos(v.trim()));
 const decimal = (cents: number) => (cents / 100).toFixed(2).replace(".", ",");
 /** Vazio = sem texto (null), nunca string vazia: o banco recusa. */
 const textoOuNulo = (v: string) => (v.trim() === "" ? null : v.trim());
@@ -103,9 +110,10 @@ const frases = (v: string) => {
 
 /**
  * O corpo que as rotas de plano recebem. Campo de limite vazio = sem limite (null).
- * Sem `teto_ia_usd_cents` (ArvisX, etapa 3): o cliente usa a própria credencial de
- * IA e os planos novos não têm teto. A coluna fica no banco; criar deixa o default
- * (sem teto) e editar não a toca.
+ * O teto de IA é a exceção que a tela avisa: vazio = sem teto, e plano sem teto
+ * BLOQUEIA a IA incluída (`decidirTetoDoPlano`, docs/arvisx/IA-POR-PLANO.md). Quem
+ * usa a própria chave de IA não é afetado. Teto e franquia vão sempre no corpo:
+ * na edição, voltam do que estava gravado (`camposDe`).
  */
 function corpoDoPlano(c: Campos) {
   return {
@@ -116,6 +124,8 @@ function corpoDoPlano(c: Campos) {
     trial_dias: Number(c.trial_dias),
     max_assentos: inteiroOuNulo(c.max_assentos),
     max_canais: inteiroOuNulo(c.max_canais),
+    franquia_conversas_ia: inteiroOuNulo(c.franquia_conversas_ia),
+    teto_ia_usd_cents: centavosOuNulo(c.teto_ia_usd),
     interface_settings: telasDoPlano(c.telas),
     descricao_curta: textoOuNulo(c.descricao_curta),
     para_quem: textoOuNulo(c.para_quem),
@@ -136,6 +146,8 @@ function camposDe(p: PlanoDaTela): Campos {
     trial_dias: String(p.trial_dias),
     max_assentos: p.max_assentos === null ? "" : String(p.max_assentos),
     max_canais: p.max_canais === null ? "" : String(p.max_canais),
+    franquia_conversas_ia: p.franquia_conversas_ia === null ? "" : String(p.franquia_conversas_ia),
+    teto_ia_usd: p.teto_ia_usd_cents === null ? "" : decimal(p.teto_ia_usd_cents),
     telas: telasDoPlano(p.interface_settings),
     descricao_curta: p.descricao_curta ?? "",
     para_quem: p.para_quem ?? "",
@@ -287,6 +299,28 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
           </div>
         </div>
         <p className="text-xs text-muted-foreground">{t("Deixe um limite vazio para não limitar.")}</p>
+        <fieldset className="space-y-3 rounded-md border p-4">
+          <legend className="px-1 text-sm font-medium">{t("IA incluída no plano")}</legend>
+          <div className="space-y-1">
+            <Label htmlFor="plano-franquia-ia">{t("Conversas com IA por mês (franquia)")}</Label>
+            <Input id="plano-franquia-ia" inputMode="numeric" aria-describedby="plano-franquia-ia-dica" {...campo("franquia_conversas_ia")} />
+            <p id="plano-franquia-ia-dica" className="text-xs text-muted-foreground">
+              {t("É o que o cliente vê: quantos contatos a IA atende no ciclo. Vazio = sem limite de conversas.")}
+            </p>
+          </div>
+          <div className="space-y-1">
+            <Label htmlFor="plano-teto-ia">{t("Teto de gasto de IA por ciclo (US$)")}</Label>
+            <Input id="plano-teto-ia" inputMode="decimal" aria-describedby="plano-teto-ia-dica" {...campo("teto_ia_usd")} />
+            <p id="plano-teto-ia-dica" className="text-xs text-muted-foreground">
+              {t("A trava de custo da chave da plataforma, a partir de US$ 1,00. Sem teto, a IA incluída fica bloqueada. No plano anual o ciclo é o mês.")}
+            </p>
+          </div>
+          {campos.teto_ia_usd.trim() === "" && (
+            <p role="status" className="rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-xs dark:border-amber-500/30 dark:bg-amber-950/20">
+              {t("Sem teto de gasto, a IA incluída neste plano fica bloqueada. Só funciona a IA de quem conectar a própria chave.")}
+            </p>
+          )}
+        </fieldset>
         <div className="space-y-1">
           <p className="text-sm font-medium">{t("Telas liberadas no plano")}</p>
           <p className="text-xs text-muted-foreground">
@@ -438,8 +472,16 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
                   </p>
                   <p className="text-muted-foreground">
                     {t("Pessoas")}: {limite(p.max_assentos)} · {t("Números conectados")}: {limite(p.max_canais)}
-                    {/* Teto de IA só de plano antigo: os novos não têm (sem campo no formulário). */}
-                    {p.teto_ia_usd_cents !== null && <> · {t("IA")}: {usd.format(p.teto_ia_usd_cents / 100)}</>}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {t("IA")}:{" "}
+                    {p.teto_ia_usd_cents === null
+                      ? t("sem teto (IA do plano bloqueada)")
+                      : `${usd.format(p.teto_ia_usd_cents / 100)} · ${
+                          p.franquia_conversas_ia === null
+                            ? t("conversas sem limite")
+                            : t("{n} conversas").replace("{n}", String(p.franquia_conversas_ia))
+                        }`}
                   </p>
                   <p className="text-muted-foreground">
                     {t("Telas")}: {resumoDasTelas(p.interface_settings, t)}

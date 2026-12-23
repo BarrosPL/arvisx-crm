@@ -88,7 +88,7 @@ export function ContinuarPagamento(p: Props) {
         return;
       }
       if (data.estado === "ativa" && data.org_operante) {
-        router.replace("/onboarding/welcome");
+        router.replace("/onboarding");
         router.refresh();
         return;
       }
