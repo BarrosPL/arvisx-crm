@@ -15,6 +15,7 @@
 import * as React from "react";
 import Link from "next/link";
 
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { Button } from "@/components/ui/button";
 import { CaretLeft } from "@/lib/ui/icons";
 
@@ -25,17 +26,25 @@ export function CabecalhoDaTela({
   titulo,
   subtitulo,
   acoes,
+  voltar,
   className,
 }: {
   titulo: React.ReactNode;
   subtitulo?: React.ReactNode;
   acoes?: React.ReactNode;
+  /**
+   * Sub-tela no celular: com `voltar`, abaixo de `lg` o cabeçalho da casca vira
+   * a barra da sub-tela (voltar à esquerda, o título no meio) e o título grande
+   * fica só para leitor de tela. No computador nada muda.
+   */
+  voltar?: { href: string; rotulo?: string };
   className?: string;
 }) {
   return (
     <header className={cn("flex flex-wrap items-end gap-4", className)}>
+      {voltar ? <BarraDaSubtela voltar={voltar} titulo={titulo} /> : null}
       <div className="min-w-0 flex-1 sm:min-w-[240px]">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+        <h1 className={cn("text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]", voltar && "max-lg:sr-only")}>
           {titulo}
         </h1>
         {subtitulo ? (

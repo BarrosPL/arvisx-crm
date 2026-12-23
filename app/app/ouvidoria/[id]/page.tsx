@@ -13,6 +13,7 @@ import type { Idioma } from "@/lib/i18n/idiomas";
 import { acessoDaOuvidoria } from "@/lib/ouvidoria/acesso";
 import type { CanalDaOuvidoria, StatusDaOuvidoria } from "@/lib/ouvidoria/registro";
 import { proximosStatus } from "@/lib/ouvidoria/transicao";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 
 import { MudarStatus } from "./_status";
 
@@ -89,7 +90,8 @@ export default async function ManifestacaoDaOuvidoriaPage({
   if (!resultado.ok) {
     return (
       <main className="flex h-full flex-col gap-4 md:p-6">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Ouvidoria")}</h1>
+        <BarraDaSubtela voltar={{ href: "/app/ouvidoria", rotulo: t("Voltar para a lista") }} titulo={t("Ouvidoria")} />
+        <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Ouvidoria")}</h1>
         <p className="text-sm text-muted-foreground">
           {resultado.error === "not_found"
             ? t("Manifestação não encontrada.")
@@ -107,12 +109,15 @@ export default async function ManifestacaoDaOuvidoriaPage({
 
   return (
     <main className="flex h-full flex-col gap-6 md:p-6">
+      {/* Celular (protótipo `#/ouvidoria/o1`): barra da sub-tela com "Ouvidoria" no
+          meio e voltar para a lista; embaixo, uma linha só "Protocolo OUV-…". */}
+      <BarraDaSubtela voltar={{ href: "/app/ouvidoria", rotulo: t("Voltar para a lista") }} titulo={t("Ouvidoria")} />
       <header className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0">
-          <p className="text-xs text-muted-foreground">{t("Protocolo")}</p>
-          <h1 className="font-mono text-xl font-semibold tracking-tight">{m.protocolo}</h1>
+        <div className="min-w-0 max-lg:flex max-lg:items-baseline max-lg:gap-1">
+          <p className="text-xs text-muted-foreground max-lg:text-sm max-lg:text-text-muted">{t("Protocolo")}</p>
+          <h1 className="font-mono text-xl font-semibold tracking-tight max-lg:font-sans max-lg:text-sm max-lg:font-normal max-lg:tracking-normal max-lg:text-text-muted">{m.protocolo}</h1>
         </div>
-        <Button asChild variant="ghost" size="sm" className="text-xs">
+        <Button asChild variant="ghost" size="sm" className="text-xs max-lg:hidden">
           <Link href="/app/ouvidoria">{t("Voltar para a lista")}</Link>
         </Button>
       </header>

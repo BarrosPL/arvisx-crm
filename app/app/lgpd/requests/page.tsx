@@ -26,6 +26,7 @@ export default async function LgpdRequestsPage() {
     <div className="flex h-full flex-col gap-6">
       <CabecalhoDaPagina
         titulo={t("Solicitações LGPD")}
+        voltar={{ href: "/app/mais", rotulo: t("Mais") }}
         sub={t("Anonimizações e solicitações de dados de titulares. Apenas admins.")}
       />
       <RequestsTable />
