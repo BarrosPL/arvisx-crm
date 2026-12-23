@@ -1963,6 +1963,10 @@ export const AUDIT_ACTIONS = [
   "pacote.item_desfeito",
   "pacote.desfeito",
   "pacote.atualizado",
+  // "Qual é o seu negócio?", o primeiro passo dos Primeiros passos: escolheu e
+  // instalou um modelo pronto, ou pulou (montar do zero / outro tipo de negócio).
+  "onboarding.modelo_instalado",
+  "onboarding.modelo_pulado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

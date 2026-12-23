@@ -38,6 +38,15 @@ export function onboardingGuiadoLigado(
 /** O passo que é feito ANTES de entrar no CRM: o nome, o ramo e o aceite dos termos. */
 export const SEGMENTO_DAS_BOAS_VINDAS = "welcome";
 
+/**
+ * "Qual é o seu negócio?" (Modelos prontos): também é feito antes de entrar no
+ * CRM, e antes das boas-vindas. Não é missão do guia.
+ */
+export const SEGMENTO_DO_MODELO = "modelo";
+
+/** Os passos do wizard que vêm antes do CRM, na ordem. */
+const ANTES_DO_CRM: readonly string[] = [SEGMENTO_DO_MODELO, SEGMENTO_DAS_BOAS_VINDAS];
+
 /** Para onde o roteador manda quem não tem tela de missão para onde voltar. */
 export const TELA_DE_ENTRADA = "/app/inbox";
 
@@ -68,7 +77,7 @@ export const TELA_DA_MISSAO: Readonly<Record<string, TelaDaMissao>> = {
 
 /** As missões do guia: os passos do roteiro menos as boas-vindas. */
 function passosDoGuia(ctx: ContextoDoPasso): PassoDoOnboarding[] {
-  return passosVisiveis(ctx).filter((p) => p.segmento !== SEGMENTO_DAS_BOAS_VINDAS);
+  return passosVisiveis(ctx).filter((p) => !ANTES_DO_CRM.includes(p.segmento));
 }
 
 /** As boas-vindas já foram aceitas? Sem elas ninguém entra no CRM. */
@@ -86,7 +95,7 @@ export function missaoAtual(
 ): PassoDoOnboarding | null {
   if (!boasVindasFeitas(state)) return null;
   const proximo = proximoPasso(state, ctx);
-  return proximo && proximo.segmento !== SEGMENTO_DAS_BOAS_VINDAS ? proximo : null;
+  return proximo && !ANTES_DO_CRM.includes(proximo.segmento) ? proximo : null;
 }
 
 export type EstadoDaMissao = "feita" | "pulada" | "atual" | "espera";
@@ -126,7 +135,10 @@ export function missoesDoGuia(state: OnboardingState, ctx: ContextoDoPasso): Mis
  * que ela acabou de fazer.
  */
 export function destinoDoRoteador(state: OnboardingState, ctx: ContextoDoPasso): string {
-  if (!boasVindasFeitas(state)) return `/onboarding/${SEGMENTO_DAS_BOAS_VINDAS}`;
+  if (!boasVindasFeitas(state)) {
+    const antes = passosVisiveis(ctx).find((p) => ANTES_DO_CRM.includes(p.segmento) && !p.cumprido(state));
+    return `/onboarding/${antes?.segmento ?? SEGMENTO_DAS_BOAS_VINDAS}`;
+  }
   const missoes = passosDoGuia(ctx);
   const atual = missaoAtual(state, ctx);
   const indice = atual ? missoes.indexOf(atual) : missoes.length;
