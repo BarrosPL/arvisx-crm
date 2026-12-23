@@ -86,6 +86,11 @@ const TELAS = ["/app/inbox", "/app/kanban?lista=1", "/app/contacts", "/app/metri
  */
 const DADO_DO_TENANT = new Set([
   "Entregue", // crm_stages.name, do seed de e2e
+  // crm_stages.name do funil padrão semeado na organização (baseline,
+  // `fn_seed_default_pipeline_for_org`: "Pago -> won"). O Desempenho do
+  // protótipo mostra o funil por etapa com o nome que o tenant cadastrou
+  // (MetricsClient, `s.stage_name`), visto no trace do run 51190004620.
+  "Pago",
 ]);
 
 const CHAVES_QUE_MUDAM = new Set(

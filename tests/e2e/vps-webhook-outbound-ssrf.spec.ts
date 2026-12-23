@@ -22,6 +22,7 @@ import * as path from "node:path";
 
 import { test, expect, type Page, type Locator } from "./helpers/test";
 import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
+import { irParaAbaDaArea } from "./helpers/abas-da-area";
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 
 const APP_URL = `http://localhost:${process.env.E2E_PORT ?? "3001"}`;
@@ -104,9 +105,14 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
     try {
       // --- fonte inbound (para gerar o lead que dispara a regra) ---
       await login(page, creds.users.manager!.email);
-      await abrirGrupoDoMenu(page, "Canais");
-      await page.getByRole("link", { name: "Webhooks" }).click();
-      await page.waitForURL(/\/app\/webhooks/);
+      // Webhooks mora no grupo Automações do menu (protótipo) e abre a tela na
+      // área Automações (`/app/automacoes/webhooks`).
+      await abrirGrupoDoMenu(page, "Automações");
+      await page
+        .getByRole("navigation", { name: "Navegação principal" })
+        .getByRole("link", { name: "Webhooks", exact: true })
+        .click();
+      await page.waitForURL(/\/app\/(automacoes\/)?webhooks/);
       await page.getByRole("button", { name: /Nova fonte|Criar primeira fonte/ }).click();
       await page.locator("#src-name").fill(SOURCE_NAME);
       const dialog = page.getByRole("dialog");
@@ -124,7 +130,7 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
       await page.keyboard.press("Escape");
 
       // --- automação: gatilho lead novo → ação "Avisar outro sistema (webhook)" ---
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Automações");
       await page.getByRole("button", { name: /Nova automação|Criar primeira automação/ }).click();
       const ruleSheet = page.getByRole("dialog");
       await ruleSheet.locator("#rule-name").fill(RULE_NAME);
@@ -182,7 +188,7 @@ test.describe("J6.8 — anti-SSRF do outbound call_webhook (real, ponta a ponta)
       await drenar();
 
       // --- aba Atividade: a run aparece e NÃO é Sucesso (ação outbound barrada) ---
-      await page.getByRole("tab", { name: "Atividade" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Atividade");
       const runTitle = page.getByText(RULE_NAME, { exact: true }).first();
       const runCard = cardOf(runTitle);
       let appeared = false;

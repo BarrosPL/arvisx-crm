@@ -850,7 +850,8 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     await page.getByLabel("Detalhes").fill(`Criada pelo guia ${catalogo!.pacote.title}`);
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
-    const linha = page.locator("div.group", {
+    // A linha da tarefa é um <li> da lista (protótipo `#/tarefas`).
+    const linha = page.getByRole("listitem").filter({
       has: page.getByText(taskTitle, { exact: true }),
     });
     await linha.getByRole("checkbox", { name: "Marcar como concluída" }).click();

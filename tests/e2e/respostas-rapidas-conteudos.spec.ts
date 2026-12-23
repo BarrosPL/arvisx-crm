@@ -176,7 +176,10 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
   }
   async function cadastrar(titulo: string, texto: string, imagens: number, audio: boolean): Promise<Modelo> {
     await navegar("/app/templates");
-    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).click();
+    // Com a lista vazia a tela tem DOIS "Nova resposta rápida" (o do cabeçalho
+    // e o do estado vazio, como no protótipo `#/respostas`); os dois abrem o
+    // mesmo diálogo. O primeiro é o do cabeçalho, que existe sempre.
+    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).first().click();
     const dialogo = page.getByRole("dialog");
     await dialogo.getByLabel("Título", { exact: true }).fill(titulo);
     await dialogo.getByLabel("Mensagem", { exact: true }).fill(texto);

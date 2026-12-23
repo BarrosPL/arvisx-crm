@@ -350,11 +350,22 @@ test("cadastro manual: pessoa nova pela empresa, editar decisor e contato novo p
     { phone_number: TELEFONE_NOVO, email: EMAIL_NOVO, name: PESSOA_NOVA, organization_id: orgId },
   ]);
 
-  // 4. Ficha da empresa: o número e o e-mail aparecem no grupo da pessoa.
+  // 4. Ficha da empresa: o número e o e-mail aparecem, cada um com o dono
+  // embaixo. No desenho do protótipo o cartão "Telefones e e-mails" é uma lista
+  // com um item por telefone ou e-mail (e não um grupo por pessoa); o que se
+  // prova continua igual: os dois são DESTA pessoa, escritos no item.
   await page.goto(`/app/companies/${empresaId}`);
-  const grupo = page.getByRole("listitem", { name: `Telefones e e-mails: ${PESSOA_NOVA}` });
-  await expect(grupo.getByRole("link", { name: numeroNaTela(TELEFONE_NOVO) })).toBeVisible({ timeout: ESPERA });
-  await expect(grupo.getByText(EMAIL_NOVO)).toBeVisible();
+  const donoNaTela = `${PESSOA_NOVA} · da ficha da pessoa`;
+  const itemDoTelefone = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: numeroNaTela(TELEFONE_NOVO) }) });
+  await expect(itemDoTelefone).toBeVisible({ timeout: ESPERA });
+  await expect(itemDoTelefone).toContainText(donoNaTela);
+  const itemDoEmail = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: EMAIL_NOVO, exact: true }) });
+  await expect(itemDoEmail).toBeVisible();
+  await expect(itemDoEmail).toContainText(donoNaTela);
   await page.screenshot({ path: `${EVIDENCIA}/10c-empresa-agrupada-por-pessoa.png`, fullPage: true });
 });
 

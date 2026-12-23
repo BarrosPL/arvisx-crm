@@ -154,7 +154,9 @@ test.describe("navegação agrupada", () => {
 
     await sidebar(page).getByRole("link", { name: "Ver tudo em CRM" }).click();
     await page.waitForURL(/\/app\/crm$/);
-    await page.getByRole("link", { name: /Produtos/ }).click();
+    // O cartão do HUB, não o item do menu (que tem o mesmo nome e já foi
+    // provado acima): o clique fica dentro da coluna do conteúdo.
+    await page.locator('[data-casca="conteudo"]').getByRole("link", { name: /Produtos/ }).click();
     await page.waitForURL(/\/app\/products/);
   });
 
