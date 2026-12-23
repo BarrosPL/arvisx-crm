@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { format } from "date-fns";
 import { CaretLeft } from "@/lib/ui/icons";
@@ -257,8 +258,10 @@ export function LgpdRequestAdminDetail({ id }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Celular: barra da sub-tela (voltar para LGPD + o número), protótipo `#/admin/lgpd/<id>`. */}
+      <BarraDaSubtela voltar={{ href: "/admin/lgpd", rotulo: t("LGPD Cross-tenant") }} titulo={`#${shortId}`} />
       {/* Back nav */}
-      <div>
+      <div className="max-lg:hidden">
         <Button
           variant="ghost"
           size="sm"
@@ -275,7 +278,7 @@ export function LgpdRequestAdminDetail({ id }: Props) {
       {/* Header */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold tracking-tight font-mono">#{shortId}</h1>
+          <h1 className="text-xl font-semibold tracking-tight font-mono max-lg:sr-only">#{shortId}</h1>
           <Badge variant={STATUS_VARIANT[request.status] ?? "secondary"}>{statusLabel}</Badge>
           <Badge variant="outline">{typeLabel}</Badge>
           {request.emergency && <Badge variant="destructive">{t("Urgente")}</Badge>}

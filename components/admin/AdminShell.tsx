@@ -6,6 +6,7 @@ import { AvisoSemSmtp, SemSmtpContext } from "./AvisoSemSmtp";
 
 /** Telas que já desenham o aviso sem SMTP abaixo do título (`CabecalhoDoAdmin`). */
 const TELAS_COM_CABECALHO_DO_ADMIN = ["/admin", "/admin/dashboard", "/admin/tenants", "/admin/users", "/admin/incidents", "/admin/audit", "/admin/sistema", "/admin/modulos", "/admin/inbox", "/admin/email", "/admin/google", "/admin/meta", "/admin/microsoft", "/admin/destinos-internos", "/admin/cadastro", "/admin/lgpd", "/admin/cobranca"];
+import { ALVO_DA_BARRA_DA_SUBTELA } from "@/components/shell/BarraDaSubtela";
 import { AdminSidebar } from "./AdminSidebar";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
@@ -104,7 +105,14 @@ export function AdminShell({
           </Sheet>
           <div className="flex min-w-0 flex-1 flex-col">
             <PlatformModeBanner />
-            <div className="flex h-12 items-center gap-2 border-b border-border bg-surface px-3 lg:hidden">
+            {/* `data-casca="topo"` + o alvo: as telas de detalhe do admin põem aqui a
+                barra da sub-tela do celular (voltar + título), como no app
+                (`BarraDaSubtela`); a regra de `app/globals.css` esconde o menu e o
+                nome enquanto ela está presente. Só abaixo de `lg`. */}
+            <div
+              data-casca="topo"
+              className="flex h-12 items-center gap-2 border-b border-border bg-surface px-3 lg:hidden"
+            >
               <Button
                 type="button"
                 variant="ghost"
@@ -116,6 +124,7 @@ export function AdminShell({
                 <List size={20} aria-hidden />
               </Button>
               <span className="text-sm font-semibold tracking-tight">{t("Admin Plataforma")}</span>
+              <div className="contents" data-barra-da-subtela="" id={ALVO_DA_BARRA_DA_SUBTELA} />
             </div>
             <main className="respiro-da-pagina flex-1 overflow-x-hidden">
               {/* Telas ainda sem `CabecalhoDoAdmin`: o aviso fica no alto do conteúdo. */}
