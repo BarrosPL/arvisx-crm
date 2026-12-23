@@ -50,6 +50,14 @@ import { type ModoDeEtiqueta } from "@/lib/inbox/marcador-da-conversa";
 import { useActiveOrg, usePermission } from "@/hooks/auth/AuthProvider";
 import { EmptyContacts } from "@/components/empty";
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO, PontoDoBotao } from "@/components/shell/AcoesDoTopo";
+import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { Folha, GrupoDaFolha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { IconeDoCelular } from "@/components/crm-celular/icones";
+import { SegmentoDosContatos } from "@/components/crm-celular/SegmentoDosContatos";
+import { cn } from "@/lib/utils";
 
 const SOURCE_OPTIONS = [
   { value: undefined, label: "Todas as origens" },
@@ -97,6 +105,11 @@ export function ContactsListClient() {
   const [importOpen, setImportOpen] = useState(false);
   const [syncOpen, setSyncOpen] = useState(false);
   const [importEtiquetasOpen, setImportEtiquetasOpen] = useState(false);
+  // O desenho do celular (protótipo `mobile-novo`, `#/contatos`): só abaixo de
+  // `lg`; no computador e nos testes de unidade, a tela de sempre.
+  const celular = useTelaDeCelular();
+  const [folhaDoCelular, setFolhaDoCelular] = useState<null | "mais" | "filtros">(null);
+  const [modoSelecao, setModoSelecao] = useState(false);
 
   useEffect(() => {
     const timer = setTimeout(() => setSearch(searchInput), 250);
@@ -250,6 +263,383 @@ export function ContactsListClient() {
     }
   }, [selecao.selecionados, t]);
 
+  const dialogos = (
+    <>
+      <NewContactDialog open={createOpen} onOpenChange={setCreateOpen} />
+      <ImportContactsDialog open={importOpen} onOpenChange={setImportOpen} />
+      <SyncPhoneContactsDialog open={syncOpen} onOpenChange={setSyncOpen} />
+      <ImportWhatsAppLabelsDialog open={importEtiquetasOpen} onOpenChange={setImportEtiquetasOpen} />
+    </>
+  );
+
+  const limparFiltros = () => {
+    setSearchInput("");
+    setSearch("");
+    setTags([]);
+    setOpcoesDaSelecao([]);
+    setTagMode(undefined);
+    setSource(undefined);
+    setSoPessoais(false);
+  };
+
+  if (celular) {
+    const filtroLigado =
+      tags.length > 0 || tagMode === "ou" || soPessoais || source !== undefined || limit !== 25;
+    const fecharFolha = (aberta: boolean) => {
+      if (!aberta) setFolhaDoCelular(null);
+    };
+    const sairDaSelecao = () => {
+      selecao.limpar();
+      setModoSelecao(false);
+    };
+    const idsVisiveis = allContacts.map((c) => c.id);
+    const todosMarcados =
+      idsVisiveis.length > 0 && idsVisiveis.every((id) => selecao.selecionados.has(id));
+    const ROTULO_DO_CAMPO = "text-[14px] font-medium text-text-muted";
+    const SELECT_DA_FOLHA =
+      "h-12 w-full rounded-[12px] border border-border-control bg-surface px-3.5 text-base text-text";
+    return (
+      <div className="flex flex-col gap-3.5" data-testid="contatos-no-celular">
+        <header className="-mt-1">
+          {/* O título vai para o cabeçalho da casca (o primeiro <h1>). */}
+          <h1 className="text-2xl font-semibold tracking-tight">{t("Contatos")}</h1>
+          <p className="text-[14px] text-text-muted">{t("Busque, filtre e gerencie contatos")}</p>
+          <AcoesDoTopo>
+            {podeAgirEmLote && (
+              <button
+                type="button"
+                className={CLASSE_DO_BOTAO_DO_TOPO}
+                aria-label={t("Selecionar contatos")}
+                aria-pressed={modoSelecao}
+                data-testid="selecionar-contatos-no-celular"
+                onClick={() => (modoSelecao ? sairDaSelecao() : setModoSelecao(true))}
+              >
+                <IconeDoMenu nome="checks" />
+              </button>
+            )}
+            <button
+              type="button"
+              className={CLASSE_DO_BOTAO_DO_TOPO}
+              aria-label={t("Mais ações de contatos")}
+              data-testid="contatos-mais-acoes"
+              onClick={() => setFolhaDoCelular("mais")}
+            >
+              <IconeDoMenu nome="more" />
+            </button>
+          </AcoesDoTopo>
+        </header>
+
+        <SegmentoDosContatos atual="contatos" />
+
+        <div className="flex items-center gap-1.5">
+          <label className="flex h-12 min-w-0 flex-1 items-center gap-2.5 rounded-[12px] bg-surface-elevated px-3.5 text-text-subtle">
+            <IconeDoMenu nome="search" />
+            <input
+              type="search"
+              value={searchInput}
+              onChange={(e) => setSearchInput(e.target.value)}
+              placeholder={t("Buscar por nome, email ou telefone…")}
+              aria-label={t("Buscar por nome, email ou telefone…")}
+              className="min-w-0 flex-1 bg-transparent text-base text-text outline-hidden placeholder:text-text-subtle"
+            />
+          </label>
+          <button
+            type="button"
+            className={CLASSE_DO_BOTAO_DO_TOPO}
+            aria-label={t("Filtrar contatos")}
+            data-testid="filtrar-contatos-no-celular"
+            onClick={() => setFolhaDoCelular("filtros")}
+          >
+            <IconeDoCelular nome="filter" />
+            {filtroLigado && <PontoDoBotao />}
+          </button>
+        </div>
+
+        {q.isLoading ? (
+          <div className="flex flex-col gap-2.5" aria-label={t("Carregando contatos")}>
+            {[1, 2, 3, 4, 5].map((i) => (
+              <Skeleton key={i} className="h-[120px] w-full rounded-[16px]" />
+            ))}
+          </div>
+        ) : q.isError ? (
+          <Card className="p-6 text-center">
+            <p className="text-sm text-error-fg">{t("Erro ao carregar contatos.")}</p>
+            <Button size="sm" variant="outline" className="mt-2" onClick={() => q.refetch()}>
+              {t("Tentar novamente")}
+            </Button>
+          </Card>
+        ) : allContacts.length === 0 ? (
+          <Card className="p-2">
+            <EmptyContacts />
+          </Card>
+        ) : (
+          <>
+            <ContactsTable
+              celular
+              modoSelecao={modoSelecao && podeAgirEmLote}
+              contacts={allContacts}
+              orderBy={orderBy}
+              orderDir={orderDir}
+              onSort={handleSort}
+              selecionados={podeAgirEmLote ? selecao.selecionados : undefined}
+              onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
+            />
+            <div className="flex items-center gap-3">
+              {q.hasNextPage && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => q.fetchNextPage()}
+                  disabled={q.isFetchingNextPage}
+                >
+                  {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
+                </Button>
+              )}
+              <p className="text-[14px] text-text-muted">
+                {allContacts.length} {allContacts.length === 1 ? t("contato") : t("contatos")}
+                {q.hasNextPage ? ` ${t("carregados — há mais resultados")}` : ""}
+              </p>
+            </div>
+          </>
+        )}
+
+        {/* Espaço para a barra de lote não cobrir o último cartão. */}
+        {modoSelecao && <div aria-hidden className="h-28" />}
+
+        {podeAgirEmLote && modoSelecao && (
+          <BarraDeContatosEmLote
+            celular
+            quantidade={selecao.quantidade}
+            pendente={lote.isPending}
+            todosMarcados={todosMarcados}
+            onAlternarTodos={() =>
+              todosMarcados ? selecao.limpar() : selecao.selecionarTodos(idsVisiveis)
+            }
+            onAdicionarEtiqueta={(tag) => rodarLote({ action: "tag", op: "add", tag })}
+            onRemoverEtiqueta={(tag) => rodarLote({ action: "tag", op: "remove", tag })}
+            onMudarResponsavel={
+              podeMudarResponsavel
+                ? (donoUserId) =>
+                    rodarLote({ action: "carteira", dono_user_id: donoUserId, origem: "manual" })
+                : undefined
+            }
+            onPreencherCampo={(chave, valor) => rodarLote({ action: "custom-field", chave, valor })}
+            onSalvarNaAgenda={podeExportar ? () => void salvarNaAgendaDoCelular() : undefined}
+            onLimpar={sairDaSelecao}
+          />
+        )}
+
+        {!modoSelecao && (
+          <BotaoFlutuante
+            rotulo={t("Novo contato")}
+            onClick={() => setCreateOpen(true)}
+            data-testid="novo-contato-no-celular"
+          />
+        )}
+
+        <Folha aberta={folhaDoCelular === "mais"} aoMudar={fecharFolha} titulo={t("Contatos")}>
+          <OpcaoDaFolha
+            icone={<IconeDoMenu nome="users" />}
+            rotulo={
+              typeof nDuplicados === "number" && nDuplicados > 0
+                ? `${t("Duplicados")} (${nDuplicados})`
+                : t("Duplicados")
+            }
+            detalhe={t("A mesma pessoa cadastrada duas vezes")}
+            href="/app/contacts/duplicados"
+            testid="duplicados-abrir"
+          />
+          <OpcaoDaFolha
+            icone={<IconeDoMenu nome="upload" />}
+            rotulo={t("Importar CSV")}
+            aoTocar={() => {
+              setFolhaDoCelular(null);
+              setImportOpen(true);
+            }}
+          />
+          <OpcaoDaFolha
+            icone={<IconeDoMenu nome="mobile" />}
+            rotulo={t("Sincronizar agenda")}
+            detalhe={t("Agenda do celular")}
+            aoTocar={() => {
+              setFolhaDoCelular(null);
+              setSyncOpen(true);
+            }}
+          />
+          <OpcaoDaFolha
+            icone={<IconeDoMenu nome="tag" />}
+            rotulo={t("Importar etiquetas do WhatsApp")}
+            aoTocar={() => {
+              setFolhaDoCelular(null);
+              setImportEtiquetasOpen(true);
+            }}
+          />
+          {podeExportar && (
+            <>
+              <GrupoDaFolha>{t("Exportar")}</GrupoDaFolha>
+              <OpcaoDaFolha
+                icone={<IconeDoMenu nome="download" />}
+                rotulo={t("Exportar CSV")}
+                aoTocar={() => {
+                  setFolhaDoCelular(null);
+                  exportar("csv");
+                }}
+              />
+              <OpcaoDaFolha
+                icone={<IconeDoMenu nome="download" />}
+                rotulo={t("Exportar vCard")}
+                aoTocar={() => {
+                  setFolhaDoCelular(null);
+                  exportar("vcf");
+                }}
+              />
+            </>
+          )}
+        </Folha>
+
+        <Folha
+          aberta={folhaDoCelular === "filtros"}
+          aoMudar={fecharFolha}
+          titulo={t("Filtrar contatos")}
+          testid="folha-filtrar-contatos"
+          rodape={
+            <>
+              <Button variant="outline" onClick={limparFiltros}>
+                {t("Limpar filtros")}
+              </Button>
+              <Button variant="primary" onClick={() => setFolhaDoCelular(null)}>
+                {t("Aplicar filtros")}
+              </Button>
+            </>
+          }
+        >
+          <div className="grid gap-4 px-3 pb-2">
+            <div className="grid gap-1.5">
+              <span className={ROTULO_DO_CAMPO}>{t("Etiquetas")}</span>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <button
+                    type="button"
+                    disabled={tagOptions.length === 0}
+                    className={cn(SELECT_DA_FOLHA, "flex items-center justify-between text-left disabled:opacity-60")}
+                  >
+                    <span className="truncate">
+                      {tags.length === 0
+                        ? `${t("Tag")}: ${t("todas")}`
+                        : tags.length === 1
+                          ? `${t("Tag")}: ${tags[0]}`
+                          : `${t("Tag")}: ${tags[0]} +${tags.length - 1}`}
+                    </span>
+                    <CaretDown size={16} aria-hidden />
+                  </button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-[var(--radix-dropdown-menu-trigger-width)]">
+                  <DropdownMenuItem
+                    onClick={() => {
+                      setTags([]);
+                      setOpcoesDaSelecao([]);
+                    }}
+                  >
+                    {t("Todas")}
+                  </DropdownMenuItem>
+                  <DropdownMenuSeparator />
+                  {tagOptions.map((tagOption) => (
+                    <DropdownMenuCheckboxItem
+                      key={tagOption}
+                      className="min-h-11"
+                      checked={tags.includes(tagOption)}
+                      onCheckedChange={() => {
+                        const proximas = tags.includes(tagOption)
+                          ? tags.filter((et) => et !== tagOption)
+                          : [...tags, tagOption];
+                        setTags(proximas);
+                        setOpcoesDaSelecao(proximas.length > 0 ? tagsDosContatos : []);
+                      }}
+                      onSelect={(e) => e.preventDefault()}
+                    >
+                      <PontoDaEtiqueta tag={tagOption} className="mr-2" />
+                      {tagOption}
+                    </DropdownMenuCheckboxItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+            <div className="grid gap-1.5">
+              <span className={ROTULO_DO_CAMPO}>{t("Combinar")}</span>
+              <div
+                role="radiogroup"
+                aria-label={t("Combinar etiquetas")}
+                className="grid grid-cols-2 gap-0.5 rounded-[12px] bg-surface-elevated p-[3px]"
+              >
+                {(["e", "ou"] as const).map((modo) => {
+                  const ligado = modo === "ou" ? tagMode === "ou" : tagMode !== "ou";
+                  return (
+                    <button
+                      key={modo}
+                      type="button"
+                      role="radio"
+                      aria-checked={ligado}
+                      onClick={() => setTagMode(modo === "ou" ? "ou" : undefined)}
+                      className={cn(
+                        "min-h-10 rounded-[9px] text-[14.5px] font-semibold",
+                        ligado ? "bg-surface text-text shadow-sm" : "text-text-muted",
+                      )}
+                    >
+                      {modo === "ou" ? t("Qualquer uma (OU)") : t("Todas (E)")}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+            <label className="flex min-h-12 items-center gap-3 rounded-[12px] border border-border px-3.5 text-base text-text">
+              <input
+                type="checkbox"
+                data-testid="filtro-pessoais"
+                checked={soPessoais}
+                onChange={(e) => setSoPessoais(e.target.checked)}
+                className="h-5 w-5 accent-accent"
+              />
+              {t("Pessoais")}
+            </label>
+            <label className="grid gap-1.5">
+              <span className={ROTULO_DO_CAMPO}>{t("Itens por página")}</span>
+              <select
+                value={limit}
+                onChange={(e) => setLimit(Number(e.target.value))}
+                className={SELECT_DA_FOLHA}
+              >
+                {PAGE_SIZE_OPTIONS.map((n) => (
+                  <option key={n} value={n}>
+                    {n} {t("por página")}
+                  </option>
+                ))}
+              </select>
+            </label>
+            {/* A Origem mora no "⋯" do computador; no celular o protótipo não a
+                mostra, e ela fica aqui com os outros filtros para não sumir. */}
+            <label className="grid gap-1.5">
+              <span className={ROTULO_DO_CAMPO}>{t("Origem")}</span>
+              <select
+                value={source ?? ""}
+                onChange={(e) => setSource(e.target.value || undefined)}
+                className={SELECT_DA_FOLHA}
+              >
+                {SOURCE_OPTIONS.map((o) => (
+                  <option key={o.label} value={o.value ?? ""}>
+                    {t(o.label)}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+        </Folha>
+
+        {dialogos}
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4">
       <header className="flex flex-wrap items-center justify-between gap-3 sm:gap-4 lg:flex-nowrap">
@@ -257,7 +647,7 @@ export function ContactsListClient() {
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Contatos")}</h1>
           {/* O subtítulo da versão final do protótipo (`completo-nucleo.js`). */}
           <p className="mt-1 text-base text-text-muted">
-            {t("Customer 360 — busque, filtre e gerencie contatos.")}
+            {t("Busque, filtre e gerencie contatos.")}
           </p>
         </div>
         {/*
@@ -605,10 +995,7 @@ export function ContactsListClient() {
         </>
       )}
 
-      <NewContactDialog open={createOpen} onOpenChange={setCreateOpen} />
-      <ImportContactsDialog open={importOpen} onOpenChange={setImportOpen} />
-      <SyncPhoneContactsDialog open={syncOpen} onOpenChange={setSyncOpen} />
-      <ImportWhatsAppLabelsDialog open={importEtiquetasOpen} onOpenChange={setImportEtiquetasOpen} />
+      {dialogos}
     </div>
   );
 }

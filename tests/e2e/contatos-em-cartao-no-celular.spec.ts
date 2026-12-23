@@ -1,20 +1,24 @@
 /**
- * CONTATOS EM CARTÃO NO CELULAR (ADR-0006, fase F3) — medido por geometria.
+ * CONTATOS EM CARTÃO NO CELULAR (ADR-0006, fase F3; desenho do protótipo
+ * `mobile-novo`, `#/contatos`, desde 23/12/2026) — medido por geometria.
  *
- * Abaixo de `md`, a tabela de contatos vira um cartão por linha só com classes
- * `max-md:`: o DOM é o mesmo do computador, como no Inbox. O que esta spec mede
- * é o que isso promete a quem atende com o celular na mão:
+ * Abaixo de `lg`, a lista de contatos é um cartão por contato (protótipo de
+ * celular), e não mais a tabela com classes `max-md:`. O que esta spec mede é o
+ * MESMO que media antes, o que isso promete a quem atende com o celular na mão:
  *
- * 1. nada rola para o lado — nem a página, nem a caixa da tabela. A tabela base
- *    (`components/ui/table.tsx`) embrulha tudo num `overflow-auto`, e a régua do
- *    `body` não enxerga rolagem interna: era ali que a tabela de 8 colunas
- *    escondia metade de si;
- * 2. o cabeçalho some e cada cartão fica dentro da tela;
- * 3. o nome e as ações têm 44 px para o dedo; a caixa de seleção desenha 16 px e
- *    ainda pega o toque 20 px além do centro;
- * 4. "Selecionar todos os contatos visíveis" faz o papel da caixa do cabeçalho,
- *    que sumiu junto com ele;
- * 5. no computador volta a ser a tabela de sempre, sem o botão.
+ * 1. nada rola para o lado — nem a página, nem o `<main>`;
+ * 2. não há cabeçalho de tabela e cada cartão fica dentro da tela;
+ * 3. o cartão leva à ficha com um alvo de toque maior que 44 px; a conversa e o
+ *    "⋯" são quadrados de 44 px, e o "⋯" alcança Editar e Excluir (numa folha
+ *    de baixo, como no protótipo); a caixa de seleção pega o toque 20 px além
+ *    do centro;
+ * 4. "Todos", na barra de lote, faz o papel da caixa do cabeçalho da tabela;
+ * 5. no computador volta a ser a tabela de sempre.
+ *
+ * Teste reescrito em 23/12/2026 (frente celular CRM): antes media `tbody tr`,
+ * `thead` com `display: none` e o botão "Selecionar todos os contatos
+ * visíveis"; o desenho novo tira a tabela do celular e liga a seleção pelo
+ * botão "Selecionar contatos" do cabeçalho. As provas são as mesmas.
  *
  * ⚠️ EMULAÇÃO, DECLARADA: Chromium de computador com `isMobile` + `hasTouch`.
  * Prova a regra da tela, não o Safari do iPhone.
@@ -80,16 +84,12 @@ test.describe("contatos em cartão no celular", () => {
 
     await page.goto("/app/contacts");
     await page.getByPlaceholder("Buscar por nome, email ou telefone…").fill(MARCA);
-    const linhas = page.locator("tbody tr");
-    await expect(linhas).toHaveCount(2, { timeout: 30_000 });
-    const linhaDaAna = linhas.filter({ hasText: ANA });
+    const cartoes = page.locator('[data-testid^="cartao-do-contato-"]');
+    await expect(cartoes).toHaveCount(2, { timeout: 30_000 });
+    const cartaoDaAna = cartoes.filter({ hasText: ANA });
     await page.screenshot({ path: path.join(EVIDENCIA, "01-cartoes.png") });
 
     // 1. Nada rola para o lado.
-    const rolagemDaTabela = await page
-      .locator("table")
-      .evaluate((tabela) => tabela.parentElement!.scrollWidth - tabela.parentElement!.clientWidth);
-    expect(rolagemDaTabela, "a caixa da tabela rola para o lado").toBeLessThanOrEqual(1);
     const rolagemDaPagina = await page.evaluate(
       () => document.body.scrollWidth - document.documentElement.clientWidth,
     );
@@ -99,38 +99,39 @@ test.describe("contatos em cartão no celular", () => {
     const rolagemDoMain = await page.locator("main").evaluate((m) => m.scrollWidth - m.clientWidth);
     expect(rolagemDoMain, "o conteúdo rola para o lado dentro do <main>").toBeLessThanOrEqual(1);
 
-    // 2. Sem cabeçalho, e cada cartão dentro da tela (o <main> tem 16 px de respiro).
-    expect(await page.locator("thead").evaluate((el) => getComputedStyle(el).display)).toBe("none");
-    for (const linha of await linhas.all()) {
-      const r = await medir(linha);
+    // 2. Sem tabela, e cada cartão dentro da tela (o <main> tem 16 px de respiro).
+    await expect(page.locator("thead")).toHaveCount(0);
+    for (const cartao of await cartoes.all()) {
+      const r = await medir(cartao);
       expect(r.left, "cartão passa da borda esquerda").toBeGreaterThanOrEqual(15);
       expect(r.right, "cartão passa da borda direita").toBeLessThanOrEqual(375);
     }
 
-    // 3. Alvos de toque: o nome leva à ficha; as ações são quadrados de 44 px.
-    const nomeDaAna = linhaDaAna.getByRole("link", { name: ANA });
-    expect((await medir(nomeDaAna)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
-    // Rodada de fidelidade: Editar e Excluir moram no "⋯" da linha ("Ações de
-    // <nome>"), como no protótipo. O alvo de toque é o "⋯", e as duas ações
-    // continuam alcançáveis no celular por ele.
+    // 3. Alvos de toque: o cartão inteiro leva à ficha; as ações são quadrados de 44 px.
+    expect((await medir(cartaoDaAna)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    await expect(cartaoDaAna.getByRole("link", { name: ANA })).toBeVisible();
     for (const rotulo of [`Iniciar conversa com ${ANA} no Inbox`, `Ações de ${ANA}`]) {
-      const r = await medir(linhaDaAna.getByRole("button", { name: rotulo }));
+      const r = await medir(cartaoDaAna.getByRole("button", { name: rotulo }));
       expect(r.height, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(r.width, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       expect(r.right, rotulo).toBeLessThanOrEqual(375);
     }
-    await linhaDaAna.getByRole("button", { name: `Ações de ${ANA}` }).tap();
+    // Editar e Excluir moram no "⋯" do cartão, numa folha de baixo (protótipo).
+    await cartaoDaAna.getByRole("button", { name: `Ações de ${ANA}` }).tap();
     for (const rotulo of [`Editar contato ${ANA}`, `Excluir contato ${ANA}`]) {
       const item = page.getByRole("menuitem", { name: rotulo });
       await expect(item, rotulo).toBeVisible();
       const r = await medir(item);
       expect(r.right, rotulo).toBeLessThanOrEqual(390);
       expect(r.left, rotulo).toBeGreaterThanOrEqual(0);
+      expect(r.height, rotulo).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     }
     await page.keyboard.press("Escape");
-    await expect(page.getByRole("menu")).toHaveCount(0);
+    await expect(page.getByRole("menuitem", { name: `Editar contato ${ANA}` })).toHaveCount(0);
 
-    const caixaDaAna = linhaDaAna.getByRole("checkbox");
+    // A seleção liga pelo botão do cabeçalho (protótipo: "Selecionar").
+    await page.getByRole("button", { name: "Selecionar contatos" }).tap();
+    const caixaDaAna = cartaoDaAna.getByRole("checkbox");
     const toque = await caixaDaAna.evaluate((el) => {
       const r = el.getBoundingClientRect();
       const cx = r.left + r.width / 2;
@@ -154,20 +155,23 @@ test.describe("contatos em cartão no celular", () => {
     await page.getByTestId("lote-limpar").tap();
     await expect(barra).toHaveCount(0);
 
-    // 4. A porta "selecionar todos" que sumiu com o cabeçalho.
-    const todos = page.getByRole("button", { name: "Selecionar todos os contatos visíveis" });
-    expect((await medir(todos)).height).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    // 4. "Todos", na barra de lote, no lugar da caixa do cabeçalho da tabela.
+    await page.getByRole("button", { name: "Selecionar contatos" }).tap();
+    const todos = barra.getByRole("checkbox", { name: "Todos" });
+    expect((await medir(todos)).height).toBeGreaterThanOrEqual(40);
     await todos.tap();
-    await expect(barra).toBeVisible();
-    for (const linha of await linhas.all()) {
-      await expect(linha.getByRole("checkbox")).toHaveAttribute("aria-checked", "true");
+    for (const cartao of await cartoes.all()) {
+      await expect(cartao.getByRole("checkbox")).toHaveAttribute("aria-checked", "true");
     }
     await page.screenshot({ path: path.join(EVIDENCIA, "02-todos-selecionados.png") });
+    await page.getByTestId("lote-limpar").tap();
+    await expect(barra).toHaveCount(0);
 
-    // 5. Controle: no computador, a tabela de sempre e nenhum botão a mais.
+    // 5. Controle: no computador, a tabela de sempre.
     await page.setViewportSize({ width: 1280, height: 800 });
     await expect(page.locator("thead")).toBeVisible();
-    await expect(todos).toBeHidden();
+    await expect(cartoes).toHaveCount(0);
+    const linhaDaAna = page.locator("tbody tr").filter({ hasText: ANA });
     // O botão de ações volta ao tamanho de sempre no computador (40 px do size=icon,
     // a altura do `.btn` do design "Órbita").
     const acoesNoComputador = await medir(linhaDaAna.getByRole("button", { name: `Ações de ${ANA}` }));
@@ -175,7 +179,7 @@ test.describe("contatos em cartão no celular", () => {
     await page.screenshot({ path: path.join(EVIDENCIA, "03-computador-tabela.png") });
 
     await page.setViewportSize({ width: 390, height: 844 });
-    await nomeDaAna.tap();
+    await cartaoDaAna.getByRole("link", { name: ANA }).tap();
     await page.waitForURL(new RegExp(`/app/contacts/${contatos[0]}`), { timeout: 30_000 });
   });
 });

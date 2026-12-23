@@ -27008,6 +27008,16 @@ export const DICIONARIO: Traducoes = {
   "Sair da conta?": { es: "¿Salir de la cuenta?" },
   "Você volta para a tela de entrada. As conversas continuam com a equipe e com a IA.": { es: "Vuelves a la pantalla de inicio de sesión. Las conversaciones siguen con el equipo y con la IA." },
   "Mover etapa": { es: "Mover etapa" },
+  "Busque, filtre e gerencie contatos.": { es: "Busca, filtra y gestiona contactos." },
+  "Busque, filtre e gerencie contatos": { es: "Busca, filtra y gestiona contactos" },
+  "Contatos, empresas e pessoas": { es: "Contactos, empresas y personas" },
+  "Selecionar contatos": { es: "Seleccionar contactos" },
+  "Filtrar contatos": { es: "Filtrar contactos" },
+  "Carregando contatos": { es: "Cargando contactos" },
+  "A mesma pessoa cadastrada duas vezes": { es: "La misma persona registrada dos veces" },
+  "Aplicar filtros": { es: "Aplicar filtros" },
+  "Combinar": { es: "Combinar" },
+  "1 selecionado": { es: "1 seleccionado" },
 };
 
 /**
