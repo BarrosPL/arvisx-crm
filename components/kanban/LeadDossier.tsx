@@ -20,6 +20,9 @@ import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea"
 import { KanbanCardActions, MoverEtapaNoCelular } from "./KanbanCardActions";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { cn } from "@/lib/utils";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useDestinosVisiveis } from "@/components/shell/areas-visiveis";
+import { CONFIGURAR_DA_AREA, itensVisiveis } from "@/lib/navigation/areas";
 import {
   AcoesRapidasDaGaveta,
   CabecalhoDaGaveta,
@@ -225,6 +228,8 @@ export function LeadDossier({
   // num mesmo tique mediria a altura de antes, com os campos ainda escondidos.
   const [pedidoDeRolagem, setPedidoDeRolagem] = useState(0);
   const [editando, setEditando] = useState(false);
+  /** Celular: onde o "⋯" (Mais ações do lead) entra, no topo da página do lead. */
+  const [alvoDoMenuDoLead, setAlvoDoMenuDoLead] = useState<HTMLElement | null>(null);
   const celular = useTelaDeCelular();
   useEffect(() => {
     if (pedidoDeRolagem === 0) return;
@@ -532,7 +537,7 @@ export function LeadDossier({
     const nomeDoContato = lead.contact_label?.trim() || null;
     return (
       <div
-        className="flex w-full max-w-[780px] flex-col gap-6"
+        className={cn("flex w-full max-w-[780px] flex-col", celular ? "gap-4 pb-24" : "gap-6")}
         data-variante="pagina"
         data-realtime-status={timeline.realtimeStatus.toLowerCase()}
         data-refetch-divergencias={timeline.seguranca.divergencias}
@@ -541,7 +546,7 @@ export function LeadDossier({
           <Link
             href={voltarHref ?? "#"}
             data-testid="negocio-voltar"
-            className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-text hover:underline"
+            className="max-lg:hidden inline-flex w-fit items-center gap-1.5 text-sm font-medium text-text hover:underline"
           >
             <IconeDoMenu nome="left" pequeno />
             {t("Funil")}
@@ -549,7 +554,7 @@ export function LeadDossier({
           <div className="flex flex-wrap items-end justify-between gap-3">
             <div className="min-w-0">
               <h1
-                className="font-display text-[2.25rem] leading-[1.05] font-semibold tracking-tight"
+                className="font-display text-[2.25rem] leading-[1.05] font-semibold tracking-tight max-lg:sr-only"
                 data-testid="negocio-titulo"
               >
                 {t("Dossiê do lead")}
@@ -558,10 +563,28 @@ export function LeadDossier({
                 {[nomeDoContato ?? lead.title, stageName].filter(Boolean).join(" · ")}
               </p>
             </div>
+            {celular ? (
+              <>
+                <BarraDoDossieNoCelular voltarHref={voltarHref ?? "/app/kanban"} />
+                {/* Marcar como perdido e Ganho presos embaixo (protótipo
+                    `mobile-novo`, `#/funil/dossie/d1`), por cima da barra de abas. */}
+                {podeMoverCard && (lead.status ?? "open") === "open" && (
+                <div
+                  className="fixed inset-x-0 z-30 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 [&_button]:w-full"
+                  // Logo acima da barra de abas (a mesma régua do botão flutuante).
+                  style={{ bottom: "max(var(--rodape-ocupado, 0px), env(safe-area-inset-bottom, 0px))" }}
+                  data-testid="desfecho-do-dossie-no-celular"
+                >
+                  <KanbanCardActions forma="pagina" lead={lead} pipelineId={pipelineId} />
+                </div>
+                )}
+              </>
+            ) : (
             <div className="flex flex-wrap gap-2">
               <BotaoConfigurarDaArea area="funil" className="h-10" />
               <KanbanCardActions forma="pagina" lead={lead} pipelineId={pipelineId} />
             </div>
+            )}
           </div>
         </header>
 
@@ -591,8 +614,8 @@ export function LeadDossier({
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
+          <div className={cn("grid gap-4", celular ? "grid-cols-2 gap-3" : "grid-cols-1 sm:grid-cols-2")}>
+            <div className="flex min-w-0 flex-col gap-1.5">
               <p className="text-[13px] font-medium">{t("Etapa do funil")}</p>
               {etapas && onMudarEtapa ? (
                 <EtapaNoDossie
@@ -642,11 +665,16 @@ export function LeadDossier({
         </section>
 
         <section
-          className="flex flex-col rounded-lg border border-border bg-surface px-5 pb-5 shadow-sm"
+          className={
+            celular
+              ? // No celular cada seção é um cartão (protótipo `mobile-novo`).
+                "flex flex-col gap-2.5 [&>*]:rounded-[16px] [&>*]:border [&>*]:border-border [&>*]:bg-surface [&>*]:px-4 [&>*]:py-3"
+              : "flex flex-col rounded-lg border border-border bg-surface px-5 pb-5 shadow-sm"
+          }
           data-testid="negocio-colunas"
         >
           {/* As anotações do cliente ficam no topo (#5713); depois a ordem do protótipo. */}
-          {anotacoesDoCliente && <div className="pt-5">{anotacoesDoCliente}</div>}
+          {anotacoesDoCliente && <div className={celular ? undefined : "pt-5"}>{anotacoesDoCliente}</div>}
           {conversa}
           {numeros}
           {contato}
@@ -720,6 +748,7 @@ export function LeadDossier({
           >
             <PencilSimple size={20} aria-hidden />
           </button>
+          {celular && <span ref={setAlvoDoMenuDoLead} className="contents" />}
         </SheetHeader>
 
         <div
@@ -782,6 +811,11 @@ export function LeadDossier({
             pipelineId={pipelineId}
             dossieHref={expandirHref}
             etapaDeRetomada={etapaDeRetomada}
+            alvoDoMenuNoTopo={celular ? alvoDoMenuDoLead : null}
+            aoAbrirCampos={() => {
+              abrir("dados-do-negocio");
+              setPedidoDeRolagem((n) => n + 1);
+            }}
           />
           <LinhaDoTelefoneEChance lead={lead} />
           <SugestaoDaIaNaGaveta lead={lead} pipelineId={pipelineId} />
@@ -801,5 +835,34 @@ export function LeadDossier({
         )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * A barra da sub-tela do "Dossiê do lead" no celular (protótipo `mobile-novo`,
+ * `#/funil/dossie/d1`): voltar ao funil, o título no meio e o "⋯" com os mesmos
+ * itens do botão "Configurar" do computador. Só montada no celular.
+ */
+function BarraDoDossieNoCelular({ voltarHref }: { voltarHref: string }) {
+  const t = useT();
+  const { visiveis, doCatalogo } = useDestinosVisiveis();
+  const itens = itensVisiveis(CONFIGURAR_DA_AREA.funil.itens, visiveis, doCatalogo);
+  return (
+    <BarraDaSubtela
+      voltar={{ href: voltarHref, rotulo: t("Funil") }}
+      titulo={t("Dossiê do lead")}
+      tituloDoMenu={t("Configurar")}
+      menu={
+        itens.length > 0 ? (
+          <>
+            {itens.map((item) => (
+              <ItemDoMenuDaSubtela key={item.slug} icone="config" href={item.href}>
+                {t(item.label)}
+              </ItemDoMenuDaSubtela>
+            ))}
+          </>
+        ) : undefined
+      }
+    />
   );
 }

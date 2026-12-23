@@ -85,6 +85,9 @@ import { useTiposDeLink } from "@/hooks/leads/useTiposDeLink";
 import { MOEDA_PADRAO } from "@/lib/money";
 import { DiagnosticoDoContato } from "@/components/contacts/DiagnosticoDoContato";
 import { podeEditarDiagnostico } from "@/lib/contacts/diagnostico-do-contato";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useCartoesRecolhiveis } from "@/components/crm-celular/useCartoesRecolhiveis";
 
 interface Props {
   contactId: string;
@@ -125,6 +128,11 @@ export function ContactDetailClient({
     "desbloquear" | "pessoal" | "sempre-humano" | "sem-interesse" | null
   >(null);
   const [juntarOpen, setJuntarOpen] = useState(false);
+  // O desenho do celular (protótipo `mobile-novo`, `#/contatos/c1`): topo com
+  // Editar e "⋯" (folha "Mais ações do contato"), foto centrada, as três ações
+  // rápidas e os cartões recolhíveis. Só abaixo de `lg`.
+  const celular = useTelaDeCelular();
+  const corpoDaFicha = useCartoesRecolhiveis(celular && Boolean(q.data), ["visao-geral"]);
   // Desfazer o descadastro é o override da regra W-02 — só admin, e auditado.
   // O hook fica ANTES dos early returns: chamá-lo depois mudaria a ordem dos
   // hooks entre renderizações e o React reprova.
@@ -312,6 +320,175 @@ export function ContactDetailClient({
         </div>
       )}
 
+      {celular && (
+        <>
+          {/* Barra da sub-tela da casca: voltar, nome no meio e o "⋯" com as
+              mesmas ações do menu do computador. */}
+          <BarraDaSubtela
+            voltar={{ href: "/app/contacts", rotulo: t("Contatos") }}
+            titulo={displayName}
+            tituloDoMenu={t("Mais ações do contato")}
+            menu={
+              !contact.is_anonymized && user.support?.access_mode !== "support_readonly" ? (
+                <>
+            {contact.is_blocked && isAdmin && (
+              <ItemDoMenuDaSubtela
+                icone="lock"
+                disabled={desbloquear.isPending}
+                onClick={() => {
+                  setDialogoDaFicha("desbloquear");
+                }}
+>{t("Desbloquear")}</ItemDoMenuDaSubtela>
+            )}
+            {!contact.is_personal && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="user"
+                data-testid="marcar-pessoal"
+                disabled={marcarPessoal.isPending}
+                onClick={() => {
+                  setDialogoDaFicha("pessoal");
+                }}
+>{t("Marcar como pessoal")}</ItemDoMenuDaSubtela>
+            )}
+            {!contact.ai_opt_out && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="hand"
+                data-testid="marcar-sempre-humano"
+                disabled={marcarSempreHumano.isPending}
+                onClick={() => {
+                  setDialogoDaFicha("sempre-humano");
+                }}
+>{t("Marcar como sempre humano")}</ItemDoMenuDaSubtela>
+            )}
+            {contact.ai_opt_out && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="sparkle"
+                data-testid="desmarcar-sempre-humano"
+                disabled={desmarcarSempreHumano.isPending}
+                onClick={() => {
+                  desmarcarSempreHumano.mutate();
+                }}
+>{desmarcarSempreHumano.isPending ? t("Removendo...") : t("Remover marca de humano")}</ItemDoMenuDaSubtela>
+            )}
+            {contact.is_personal && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="user"
+                data-testid="desmarcar-pessoal"
+                disabled={desmarcarPessoal.isPending}
+                onClick={() => {
+                  desmarcarPessoal.mutate();
+                }}
+>{desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}</ItemDoMenuDaSubtela>
+            )}
+            {!recusouOfertas && podeMarcarSemInteresse && (
+              <ItemDoMenuDaSubtela
+                icone="x"
+                data-testid="marcar-sem-interesse"
+                onClick={() => {
+                  setDialogoDaFicha("sem-interesse");
+                }}
+>{t("Marcar sem interesse")}</ItemDoMenuDaSubtela>
+            )}
+            {roleAtLeast(activeOrg?.role, "agent") && (
+              <ItemDoMenuDaSubtela
+                icone="mobile"
+                data-testid="salvar-na-agenda-do-celular"
+                onClick={() => {
+                  window.location.href = `/api/v1/contacts/${contactId}/para-a-agenda-do-celular`;
+                }}
+>{t("Salvar na agenda do celular")}</ItemDoMenuDaSubtela>
+            )}
+            {podeJuntar && (
+              <ItemDoMenuDaSubtela
+                icone="users"
+                data-testid="juntar-com-outra-ficha"
+                onClick={() => {
+                  setJuntarOpen(true);
+                }}
+>{t("Juntar com outra ficha")}</ItemDoMenuDaSubtela>
+            )}
+            {isAdmin && !contact.is_anonymized && (
+              <ItemDoMenuDaSubtela
+                perigo
+                icone="shield"
+                onClick={() => {
+                  setAnonOpen(true);
+                }}
+>{t("Anonimizar (LGPD)")}</ItemDoMenuDaSubtela>
+            )}
+                </>
+              ) : undefined
+            }
+          />
+          <header className="flex flex-col items-center gap-1.5 text-center">
+            <AvatarDoContato
+              soFoto
+              contactId={contact.id}
+              nome={displayName}
+              origem={contact.avatar_source}
+              versao={contact.avatar_updated_at}
+              podeEditar={false}
+            />
+            {/* O <h1> vai para o cabeçalho da casca; o nome grande da foto é
+                só visual (o leitor de tela já ouve o <h1>). */}
+            <h1 className="sr-only">{displayName}</h1>
+            <p
+              aria-hidden
+              className="font-display text-[24px] leading-tight font-[650] tracking-[-0.02em] break-words text-text"
+            >
+              {displayName}
+            </p>
+            {subtituloDoCabecalho && (
+              <p className="text-[14.5px] text-text-muted" data-testid="ficha-subtitulo">
+                {subtituloDoCabecalho}
+              </p>
+            )}
+            <div className="mt-1 flex flex-wrap items-center justify-center gap-1.5">
+              {contact.is_blocked && <Badge variant="error">{t("Bloqueado")}</Badge>}
+              {contact.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
+              {contact.contact_type === "fornecedor" && (
+                <Badge variant="secondary">{t("Fornecedor")}</Badge>
+              )}
+              {contact.ai_opt_out && <Badge variant="warning">{t("Sempre atendimento humano")}</Badge>}
+              {semInteresse && <Badge variant="warning">{t("Sem interesse em ofertas")}</Badge>}
+              {contact.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
+            </div>
+            <div className="flex flex-wrap items-center justify-center gap-1.5">
+              <EtiquetasDaFicha
+                contactId={contactId}
+                tags={contact.tags}
+                podeEditar={podeEditarAFicha}
+                vocabulario={vocabularioDeEtiquetas.data}
+                canonicalTags={canonicalTags}
+              />
+            </div>
+          </header>
+          {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
+            /* As três ações rápidas do protótipo (`.qa`): Conversar, Chamar e
+               Editar, cartões iguais lado a lado. São os MESMOS botões do
+               computador, só com o desenho do celular. */
+            <div
+              className="grid auto-cols-fr grid-flow-col gap-2 [&>*]:h-[70px]! [&>*]:flex-col! [&>*]:gap-1.5! [&>*]:rounded-[14px]! [&>*]:border! [&>*]:border-border! [&>*]:bg-surface! [&>*]:px-1! [&>*]:text-[14.5px]! [&>*]:font-semibold! [&>*]:text-text! [&_svg]:m-0! [&_svg]:size-5!"
+              data-testid="acoes-da-ficha"
+            >
+              <ConversarDaFicha
+                contactId={contactId}
+                telefone={contact.phone_number ?? null}
+                conversaId={contact.conversa?.id ?? null}
+                naoLidas={contact.conversa?.unread ?? 0}
+                previa={contact.conversa?.preview ?? null}
+              />
+              <DialButton contactId={contactId} hasPhone={!!contact.phone_number} />
+              <Button variant="outline" onClick={() => setEditOpen(true)}>
+                <PencilSimple size={20} aria-hidden />
+                <span>{t("Editar")}</span>
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+      {!celular && (
+      <>
       <Link
         href="/app/contacts"
         className="inline-flex h-8 w-fit items-center gap-2 rounded-sm px-3 text-[13px] font-semibold text-text hover:bg-surface-elevated"
@@ -493,6 +670,8 @@ export function ContactDetailClient({
           </div>
         )}
       </header>
+      </>
+      )}
       {contact.is_blocked && isAdmin && (
         <AlertDialog
           open={dialogoDaFicha === "desbloquear"}
@@ -576,6 +755,7 @@ export function ContactDetailClient({
 
       {/* As duas colunas da ficha (`.split-2--wide`). À esquerda o que diz QUEM
           É; à direita a carteira, a origem, as compras e os painéis. */}
+      <div ref={corpoDaFicha} className="grid gap-4">
       <div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 content-start gap-4">
           <CartaoDoKit titulo={t("Visão geral")} data-testid="visao-geral">
@@ -908,6 +1088,8 @@ export function ContactDetailClient({
             </div>
           )}
         </div>
+      </div>
+
       </div>
 
       <EditContactDialog

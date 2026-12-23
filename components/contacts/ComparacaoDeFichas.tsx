@@ -234,7 +234,7 @@ export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Pr
         <table className="w-full table-fixed border-collapse text-sm leading-[1.5]">
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="px-4 py-2.5" />
+              <th scope="col" className="px-4 py-2.5 max-lg:w-[30%] max-lg:px-3" />
               {[fa, fb].map((f) => {
                 const fica = quemFica === f.id;
                 const rotulo = fica ? t("Este fica") : t("Será absorvido por quem fica");
@@ -242,10 +242,10 @@ export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Pr
                   <th
                     key={f.id}
                     scope="col"
-                    className="px-4 py-2.5 text-left text-xs font-semibold whitespace-nowrap text-text-subtle"
+                    className="px-4 py-2.5 text-left align-top text-xs font-semibold text-text-subtle max-lg:px-2.5 lg:whitespace-nowrap"
                   >
                     {escolhivel ? (
-                      <label className="inline-flex cursor-pointer items-center gap-2">
+                      <label className="inline-flex cursor-pointer items-center gap-2 max-lg:items-start">
                         <input
                           type="radio"
                           name={grupoDoRadio}
@@ -271,14 +271,14 @@ export function ComparacaoDeFichas({ ids, principalId, onEscolherPrincipal }: Pr
                 <tr key={linha.rotulo} className="border-b border-border last:border-0">
                   <th
                     scope="row"
-                    className="px-4 py-2.5 text-left text-xs font-semibold text-text-subtle"
+                    className="px-4 py-2.5 text-left text-xs font-semibold text-text-subtle max-lg:px-3 max-lg:text-[13px] max-lg:font-normal"
                   >
                     {linha.rotulo}
                   </th>
-                  <td className="min-w-0 px-4 py-3 align-middle">
+                  <td className="min-w-0 px-4 py-3 align-middle max-lg:px-2.5 max-lg:align-top max-lg:text-[13.5px] max-lg:wrap-anywhere">
                     <Valores itens={linha.celulas[0]} />
                   </td>
-                  <td className="min-w-0 px-4 py-3 align-middle">
+                  <td className="min-w-0 px-4 py-3 align-middle max-lg:px-2.5 max-lg:align-top max-lg:text-[13.5px] max-lg:wrap-anywhere">
                     {igual ? (
                       <span className="text-[13px] text-text-subtle">{t("igual nas duas")}</span>
                     ) : (

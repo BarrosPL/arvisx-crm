@@ -180,6 +180,7 @@ function GrupoDeDuplicados({
 
       <div className="flex">
         <Button
+          className="max-lg:w-full"
           onClick={() => setConfirmando(true)}
           disabled={merge.isPending || secundarios.length === 0}
         >
@@ -274,12 +275,15 @@ function GrupoParecido({
       />
 
       {podeJuntar ? (
-        <div className="flex flex-wrap items-center gap-2">
+        // No celular (protótipo `mobile-novo`): os dois botões em coluna, de
+        // largura toda, com "Não são a mesma empresa" em cima.
+        <div className="flex flex-wrap items-center gap-2 max-lg:flex-col-reverse max-lg:items-stretch">
           <Button onClick={() => setConfirmando(true)} disabled={merge.isPending || !secundario}>
             {merge.isPending ? t("Juntando…") : t("Juntar")}
           </Button>
           <Button
             variant="ghost"
+            className="max-lg:border max-lg:border-border-control max-lg:bg-surface"
             onClick={() => void naoSaoAMesma()}
             disabled={dispensar.isPending}
           >
@@ -310,8 +314,9 @@ export function ContatosDuplicados() {
 
   return (
     <div className="flex flex-col gap-6" data-testid="contatos-duplicados">
-      <VoltarPara href="/app/contacts" rotulo={t("Contatos")} />
       <CabecalhoDaPagina
+        antes={<VoltarPara href="/app/contacts" rotulo={t("Contatos")} />}
+        voltar={{ href: "/app/contacts", rotulo: t("Contatos") }}
         titulo={t("Contatos duplicados")}
         sub={t(
           "A mesma pessoa cadastrada duas vezes. Escolha qual cadastro fica; o outro é absorvido sem perder histórico.",

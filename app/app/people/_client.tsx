@@ -26,6 +26,8 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { ListaDoCadastroNoCelular } from "@/components/crm-celular/ListaDoCadastroNoCelular";
 import { CamposDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
 
 interface EmpresaEscolhida {
@@ -130,6 +132,7 @@ interface PersonRow {
 export function PeopleListClient() {
   const t = useT();
   const dataCurta = useDataCurta();
+  const celular = useTelaDeCelular();
   const [rows, setRows] = useState<PersonRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
@@ -196,6 +199,37 @@ export function PeopleListClient() {
     // Fidelidade (`#/pessoas`): 24px entre os blocos, a busca do kit, a tabela
     // Nome · E-mail · Atualizado; vazio = `APP.empty` com "Nova pessoa".
     <div className="flex flex-col gap-6">
+      {celular ? (
+        <ListaDoCadastroNoCelular
+          titulo={t("Pessoas")}
+          sub={t("Decisores e contatos — telefones ficam em Contatos.")}
+          atual="pessoas"
+          rotuloDaBusca={t("Buscar por nome ou e-mail")}
+          busca={searchInput}
+          aoBuscar={setSearchInput}
+          carregando={loading}
+          vazio={
+            <VazioDoKit
+              titulo={search ? t("Nada encontrado.") : t("Nenhuma pessoa ainda.")}
+              acao={<Button onClick={() => setCreateOpen(true)}>{t("Nova pessoa")}</Button>}
+            />
+          }
+          itens={rows.map((p) => ({
+            id: p.id,
+            href: `/app/people/${p.id}`,
+            titulo: p.full_name,
+            linha: (p.emails ?? (p.email ? [p.email] : [])).join(" · ") || undefined,
+            rodape: (
+              <span>
+                {t("Atualizado")} {dataCurta(p.updated_at)}
+              </span>
+            ),
+          }))}
+          rotuloDoNovo={t("Nova pessoa")}
+          aoNovo={() => setCreateOpen(true)}
+        />
+      ) : (
+      <>
       <CabecalhoDaPagina
         titulo={t("Pessoas")}
         sub={t("Decisores e contatos — telefones ficam em Contatos.")}
@@ -249,6 +283,8 @@ export function PeopleListClient() {
           </TableBody>
         </Table>
       </Card>
+      )}
+      </>
       )}
 
       <Dialog

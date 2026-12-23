@@ -31,6 +31,8 @@ import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useT } from "@/hooks/i18n/useT";
 import { AddressBook, Check, PencilSimple, Tag, Users, X } from "@/lib/ui/icons";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
+import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 
 interface Props {
   /** Quantos contatos estão marcados. Zero = a barra não existe. */
@@ -52,6 +54,17 @@ interface Props {
    */
   onSalvarNaAgenda?: () => void;
   onLimpar: () => void;
+  /**
+   * O desenho do celular (protótipo `mobile-novo`, `#/contatos` em lote): uma
+   * barra presa embaixo, por cima da barra de abas, com "Todos", a contagem e o
+   * X na primeira linha, e Adicionar etiqueta, Mudar responsável e "⋯" (o resto,
+   * numa folha de baixo) na segunda. Existe enquanto o modo de seleção está
+   * ligado, mesmo com zero marcados. As janelas são as mesmas.
+   */
+  celular?: boolean;
+  /** Celular: o "Todos" da barra marca as visíveis (ou desmarca, se já estão). */
+  onAlternarTodos?: () => void;
+  todosMarcados?: boolean;
 }
 
 /**
@@ -84,6 +97,9 @@ export function BarraDeContatosEmLote({
   onPreencherCampo,
   onSalvarNaAgenda,
   onLimpar,
+  celular = false,
+  onAlternarTodos,
+  todosMarcados = false,
 }: Props) {
   const t = useT();
   /** Um diálogo só para as duas faces da etiqueta: `add` ou `remove`. */
@@ -96,8 +112,9 @@ export function BarraDeContatosEmLote({
   const [valor, setValor] = useState("");
   const membros = useAssignableMembers(responsavelAberto);
   const lista = membros.data ?? [];
+  const [folhaMais, setFolhaMais] = useState(false);
 
-  if (quantidade === 0) return null;
+  if (quantidade === 0 && !celular) return null;
 
   const fecharEtiqueta = () => {
     setEtiquetaAberta(false);
@@ -130,7 +147,119 @@ export function BarraDeContatosEmLote({
     fecharCampo();
   };
 
+  const contagem =
+    quantidade === 1 ? t("1 selecionado") : `${quantidade} ${t("selecionados")}`;
+  const BOTAO_DA_BARRA =
+    "inline-flex h-10 min-w-0 items-center justify-center rounded-[10px] border border-border-control bg-surface px-3.5 text-[14.5px] font-semibold whitespace-nowrap text-text active:bg-surface-elevated disabled:opacity-50";
+
+  const barraDoCelular = (
+    <div
+      className="fixed inset-x-0 bottom-0 z-50 grid gap-2.5 rounded-t-[20px] border-t border-border bg-surface px-3 pt-3 shadow-[0_-6px_18px_rgba(0,0,0,.08)] lg:hidden"
+      style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
+      role="toolbar"
+      aria-label={t("Ações em lote")}
+      data-testid="barra-de-contatos-em-lote"
+    >
+      <div className="flex items-center gap-3 px-1">
+        {onAlternarTodos && (
+          <button
+            type="button"
+            role="checkbox"
+            aria-checked={todosMarcados}
+            onClick={onAlternarTodos}
+            className="flex min-h-10 items-center gap-2 text-[15px] text-text-muted"
+          >
+            <span
+              aria-hidden
+              className={`grid h-[22px] w-[22px] place-items-center rounded-[6px] border-[1.5px] ${todosMarcados ? "border-accent bg-accent text-accent-foreground" : "border-border-strong"}`}
+            >
+              {todosMarcados && <Check size={14} weight="bold" />}
+            </span>
+            {t("Todos")}
+          </button>
+        )}
+        <span className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">
+          {contagem}
+        </span>
+        <button
+          type="button"
+          onClick={onLimpar}
+          aria-label={t("Limpar seleção")}
+          data-testid="lote-limpar"
+          className="relative inline-grid h-10 w-10 place-items-center rounded-full text-text active:bg-surface-elevated"
+        >
+          <X size={20} aria-hidden />
+        </button>
+      </div>
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          className={BOTAO_DA_BARRA}
+          disabled={pendente || quantidade === 0}
+          onClick={() => setEtiquetaAberta("add")}
+          data-testid="lote-adicionar-etiqueta"
+        >
+          {t("Adicionar etiqueta")}
+        </button>
+        {onMudarResponsavel && (
+          <button
+            type="button"
+            className={BOTAO_DA_BARRA}
+            disabled={pendente || quantidade === 0}
+            onClick={() => setResponsavelAberto(true)}
+            data-testid="lote-mudar-responsavel"
+          >
+            {t("Mudar responsável")}
+          </button>
+        )}
+        <button
+          type="button"
+          aria-label={t("Mais ações")}
+          disabled={pendente || quantidade === 0}
+          onClick={() => setFolhaMais(true)}
+          data-testid="lote-mais-acoes"
+          className="ml-auto inline-grid h-10 w-10 shrink-0 place-items-center rounded-full text-text active:bg-surface-elevated disabled:opacity-50"
+        >
+          <IconeDoMenu nome="more" />
+        </button>
+      </div>
+      <Folha aberta={folhaMais} aoMudar={setFolhaMais} titulo={t("Ações em lote")}>
+        <OpcaoDaFolha
+          icone={<IconeDoMenu nome="tag" />}
+          rotulo={t("Remover etiqueta")}
+          testid="lote-remover-etiqueta"
+          aoTocar={() => {
+            setFolhaMais(false);
+            setEtiquetaAberta("remove");
+          }}
+        />
+        <OpcaoDaFolha
+          icone={<IconeDoMenu nome="edit" />}
+          rotulo={t("Preencher campo personalizado")}
+          testid="lote-preencher-campo"
+          aoTocar={() => {
+            setFolhaMais(false);
+            setCampoAberto(true);
+          }}
+        />
+        {onSalvarNaAgenda && (
+          <OpcaoDaFolha
+            icone={<IconeDoMenu nome="mobile" />}
+            rotulo={t("Salvar na agenda do celular")}
+            testid="lote-salvar-na-agenda"
+            aoTocar={() => {
+              setFolhaMais(false);
+              onSalvarNaAgenda();
+            }}
+          />
+        )}
+      </Folha>
+    </div>
+  );
+
   return (
+    <>
+    {celular ? barraDoCelular : (
     <div
       className="flex flex-wrap items-center gap-1.5 border-b border-border bg-surface-elevated px-3 py-2"
       role="toolbar"
@@ -199,6 +328,8 @@ export function BarraDeContatosEmLote({
       >
         <X size={14} aria-hidden />
       </Button>
+    </div>
+    )}
 
       <Dialog
         open={etiquetaAberta !== false}
@@ -340,6 +471,6 @@ export function BarraDeContatosEmLote({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </div>
+    </>
   );
 }

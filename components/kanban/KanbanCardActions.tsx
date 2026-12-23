@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import { createPortal } from "react-dom";
 import Link from "next/link";
 import { useT } from "@/hooks/i18n/useT";
 import {
@@ -82,6 +83,14 @@ interface KanbanCardActionsProps {
    * no grupo "Encerrar", Ganho e Perdido. Só vale com `forma="menu"`.
    */
   celular?: boolean;
+  /**
+   * Gaveta no celular (protótipo `mobile-novo`, "Mais ações do lead"): o "⋯"
+   * sai da fileira e entra no topo da página do lead, neste elemento. O que ele
+   * abre é o mesmo menu (Retomar como novo, Registrar venda, Excluir lead).
+   */
+  alvoDoMenuNoTopo?: HTMLElement | null;
+  /** "Campos obrigatórios" do "⋯" do topo: abre e rola até os campos do lead. */
+  aoAbrirCampos?: () => void;
 }
 
 export function KanbanCardActions({
@@ -95,10 +104,13 @@ export function KanbanCardActions({
   etapaDeRetomada,
   rotuloDoResponsavel,
   celular = false,
+  alvoDoMenuNoTopo = null,
+  aoAbrirCampos,
 }: KanbanCardActionsProps) {
   const t = useT();
   const qc = useQueryClient();
   const [folhaAcoes, setFolhaAcoes] = useState(false);
+  const [folhaDoTopo, setFolhaDoTopo] = useState(false);
   const [folhaMover, setFolhaMover] = useState(false);
   const [folhaResponsavel, setFolhaResponsavel] = useState(false);
   const [retomarOpen, setRetomarOpen] = useState(false);
@@ -239,6 +251,7 @@ export function KanbanCardActions({
           </Link>
         </Button>
       )}
+      {!alvoDoMenuNoTopo && (
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" size="sm" aria-label={t("Mais ações do lead")} className="px-2">
@@ -270,6 +283,67 @@ export function KanbanCardActions({
           )}
         </DropdownMenuContent>
       </DropdownMenu>
+      )}
+      {alvoDoMenuNoTopo &&
+        createPortal(
+          <button
+            type="button"
+            aria-label={t("Mais ações do lead")}
+            data-testid="lead-mais-acoes-no-topo"
+            onClick={() => setFolhaDoTopo(true)}
+            className="grid h-11 w-11 shrink-0 place-items-center rounded-full text-text hover:bg-surface-elevated"
+          >
+            <DotsThree size={22} weight="bold" aria-hidden />
+          </button>,
+          alvoDoMenuNoTopo,
+        )}
+      {alvoDoMenuNoTopo && (
+        <Folha aberta={folhaDoTopo} aoMudar={setFolhaDoTopo} titulo={t("Mais ações do lead")}>
+          {aoAbrirCampos && (
+            <OpcaoDaFolha
+              icone={<IconeDoMenu nome="list" />}
+              rotulo={t("Campos obrigatórios")}
+              aoTocar={() => {
+                setFolhaDoTopo(false);
+                aoAbrirCampos();
+              }}
+            />
+          )}
+          {canAssign && lead.status && lead.status !== "open" && etapaDeRetomada && (
+            <OpcaoDaFolha
+              icone={<IconeDoMenu nome="route" />}
+              rotulo={t("Retomar como novo")}
+              aoTocar={() => {
+                setFolhaDoTopo(false);
+                setRetomarOpen(true);
+              }}
+            />
+          )}
+          {podeRegistrarVenda && (
+            <OpcaoDaFolha
+              icone={<IconeDoMenu nome="plus" />}
+              rotulo={t("Registrar venda")}
+              testid="card-registrar-venda"
+              aoTocar={() => {
+                setFolhaDoTopo(false);
+                setVendaOpen(true);
+              }}
+            />
+          )}
+          {canAssign && (
+            <OpcaoDaFolha
+              perigo
+              icone={<IconeDoMenu nome="trash" />}
+              rotulo={t("Excluir lead")}
+              desabilitada={bulk.isPending}
+              aoTocar={() => {
+                setFolhaDoTopo(false);
+                setDeleteOpen(true);
+              }}
+            />
+          )}
+        </Folha>
+      )}
     </div>
   );
 

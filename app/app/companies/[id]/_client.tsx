@@ -32,6 +32,8 @@ import { AdicionarPessoaComContato } from "@/components/crm-b2b/AdicionarPessoaC
 import { EditarVinculo, type VinculoEmEdicao } from "@/components/crm-b2b/EditarVinculo";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { ROLE_RANK } from "@/lib/auth/types";
 
 interface Props {
@@ -101,6 +103,9 @@ export function CompanyDetailClient({ id }: Props) {
   const [saving, setSaving] = useState(false);
   const [editError, setEditError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  // Celular (protótipo `mobile-novo`, `#/empresas/e1`): Enriquecer e Editar em
+  // coluna, e o Excluir no "⋯" da barra da sub-tela.
+  const celular = useTelaDeCelular();
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pessoaAberto, setPessoaAberto] = useState(false);
@@ -314,14 +319,29 @@ export function CompanyDetailClient({ id }: Props) {
     // lado a lado; Pessoas / decisores (cada vínculo com o "⋯") e Telefones e
     // e-mails lado a lado.
     <div className="flex flex-col gap-6">
-      <VoltarPara href="/app/companies" rotulo={t("Empresas")} />
       <CabecalhoDaPagina
+        antes={<VoltarPara href="/app/companies" rotulo={t("Empresas")} />}
+        voltar={{ href: "/app/companies", rotulo: t("Empresas") }}
+        menuDoCelular={
+          podeExcluir ? (
+            <ItemDoMenuDaSubtela
+              perigo
+              icone="trash"
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteOpen(true);
+              }}
+            >
+              {t("Excluir empresa")}
+            </ItemDoMenuDaSubtela>
+          ) : undefined
+        }
         titulo={nomeDaEmpresa}
         sub={[t("Empresa"), c.legal_name as string | null, c.cnpj as string | null]
           .filter(Boolean)
           .join(" · ")}
         acoes={
-          <>
+          celular ? undefined : <>
             <Button variant="outline" onClick={() => void enrich()} disabled={enriching}>
               <IconeDoMenu nome="sparkle" />
               {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
@@ -347,6 +367,18 @@ export function CompanyDetailClient({ id }: Props) {
           </>
         }
       />
+      {celular && (
+        <div className="-mt-3 grid gap-2">
+          <Button variant="outline" className="w-full" onClick={() => void enrich()} disabled={enriching}>
+            {enriching ? t("Enriquecendo…") : t("Enriquecer CNPJ")}
+          </Button>
+          {podeEditar ? (
+            <Button variant="outline" className="w-full" onClick={abrirEdicao}>
+              {t("Editar empresa")}
+            </Button>
+          ) : null}
+        </div>
+      )}
 
       <div className="grid gap-4 md:grid-cols-2">
         <CartaoDoKit titulo={t("Dados cadastrais")}>
