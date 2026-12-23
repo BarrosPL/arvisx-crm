@@ -6260,5 +6260,14 @@
   "Para nada do que foi prometido ao cliente ficar só na memória.": "让答应客户的事不只停留在记忆里。",
   "Você anota o que ficou combinado, com prazo": "你记下约定的事项，并设定期限",
   "A tarefa fica na lista até alguém concluir": "任务会留在列表中，直到有人完成",
-  "O que venceu sem ninguém fazer aparece para você cobrar": "逾期未办的事项会显示出来，方便你催办"
+  "O que venceu sem ninguém fazer aparece para você cobrar": "逾期未办的事项会显示出来，方便你催办",
+  "Conversas com IA por mês (franquia)": "每月 AI 对话数（额度）",
+  "É o que o cliente vê: quantos contatos a IA atende no ciclo. Vazio = sem limite de conversas.": "这是客户看到的：本周期内 AI 接待的联系人数。留空 = 不限对话数。",
+  "Teto de gasto de IA por ciclo (US$)": "每周期 AI 支出上限（美元）",
+  "A trava de custo da chave da plataforma, a partir de US$ 1,00. Sem teto, a IA incluída fica bloqueada. No plano anual o ciclo é o mês.": "平台密钥的费用闸门，最低 1.00 美元。没有上限时，套餐内含的 AI 会被停用。年付套餐的周期按月计算。",
+  "Sem teto de gasto, a IA incluída neste plano fica bloqueada. Só funciona a IA de quem conectar a própria chave.": "没有支出上限时，此套餐内含的 AI 会被停用。只有连接了自己密钥的客户才能使用 AI。",
+  "sem teto (IA do plano bloqueada)": "无上限（套餐 AI 已停用）",
+  "conversas sem limite": "对话不限",
+  "{n} conversas": "{n} 次对话",
+  "Confira os campos do plano: preço a partir de {minimo}, teste grátis de 0 a 90 dias, limites a partir de 1 e teto de IA a partir de US$ 1,00.": "请检查套餐字段：价格不低于 {minimo}，免费试用 0 到 90 天，限额不低于 1，AI 上限不低于 1.00 美元。"
 }

@@ -1,0 +1,26 @@
+/* Opção B — Cinza claro + cinza médio, detalhe verde: fundo cinza claro com cartões brancos, botões em cinza-chumbo, verde no ativo e na IA. */
+:root {
+  --c-bg: #EFF0F2; --c-surface: #FFFFFF; --c-surface-2: #E7E9EC; --c-surface-3: #DDE0E4;
+  --c-line: #DCDFE3; --c-line-strong: #C4C8CE;
+  --c-ink: #1A1D21; --c-ink-2: #474C54; --c-ink-3: #5E636B; --c-ink-inverse: #FFFFFF;
+  --c-primary: #3D434B; --c-primary-hover: #2E333A; --c-primary-ink: #FFFFFF;
+  --c-gold: #2E9B6E; --c-gold-ink: #1C6E4D; --c-gold-soft: #E7F5EE; --c-gold-line: #BDE2CF;
+  --c-success-soft: #EAF6EF; --c-warning-soft: #FDF4E6; --c-danger-soft: #FCEDEB; --c-info-soft: #EDF2FC;
+  --c-focus: #1C6E4D; --c-overlay: rgba(15, 18, 22, .36);
+  --sh-1: 0 1px 2px rgba(0,0,0,.04); --sh-2: 0 4px 14px rgba(0,0,0,.06), 0 1px 2px rgba(0,0,0,.04); --sh-3: 0 18px 44px rgba(0,0,0,.12), 0 4px 10px rgba(0,0,0,.05);
+}
+:root[data-theme="dark"] {
+  --c-bg: #121315; --c-surface: #1A1B1E; --c-surface-2: #212327; --c-surface-3: #2A2C31;
+  --c-line: #2D2F34; --c-line-strong: #40434A;
+  --c-ink: #ECEDEF; --c-ink-2: #B6B9BF; --c-ink-3: #8E939B; --c-ink-inverse: #121315;
+  --c-primary: #C9CCD1; --c-primary-hover: #E1E3E6; --c-primary-ink: #121315;
+  --c-gold: #5ACB98; --c-gold-ink: #7FD8B0; --c-gold-soft: #13271E; --c-gold-line: #2A5440;
+  --c-success-soft: #112319; --c-warning-soft: #251B0E; --c-danger-soft: #2A1513; --c-info-soft: #131C33;
+  --c-on-status: #121315; --c-focus: #7FD8B0;
+}
+.login__art { background: #1C1F24; }
+.login__claim em { color: #7FD8B0; }
+.login__orbits i { background: #5ACB98; box-shadow: 0 0 18px #5ACB98; }
+.lp-faixa--tinta { background: #1C1F24; }
+.publish-bar .btn--gold { --_bg: #5ACB98; --_bd: #5ACB98; --_fg: #121315; }
+.orbe__core { background: radial-gradient(circle at 35% 30%, #FFFFFF, var(--c-gold) 55%, #1C6E4D); }

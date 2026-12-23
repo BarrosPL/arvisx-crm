@@ -243,6 +243,7 @@ export const ROTAS_DE_API: Readonly<Record<string, Classe>> = {
   "/api/v1/notifications": LIVRE, // preferência pessoal
   "/api/v1/onboarding": LIVRE,
   "/api/v1/operacao": { destino: "/app/operacao", tambem: ["/app/operacao/relatorios"] },
+  "/api/v1/pacotes-de-ramo": LIVRE, // Modelos prontos: valem em todo plano (decisão do dono); portas no onboarding, no Vix e em Organização
   "/api/v1/people": "/app/people",
   "/api/v1/phone-numbers": LIVRE, // Conexões
   "/api/v1/pipelines": LIVRE, // Funis e Inbox

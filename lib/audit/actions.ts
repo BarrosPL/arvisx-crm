@@ -1957,6 +1957,16 @@ export const AUDIT_ACTIONS = [
   "cron.hotelaria_stay_date",
   "assistant.enabled_changed",
   "assistant.history_saved",
+  // Modelos prontos (lib/pacotes-de-ramo): instalar, desfazer um item, desfazer
+  // o modelo inteiro (só o dono da conta) e aplicar a versão nova oferecida.
+  "pacote.instalado",
+  "pacote.item_desfeito",
+  "pacote.desfeito",
+  "pacote.atualizado",
+  // "Qual é o seu negócio?", o primeiro passo dos Primeiros passos: escolheu e
+  // instalou um modelo pronto, ou pulou (montar do zero / outro tipo de negócio).
+  "onboarding.modelo_instalado",
+  "onboarding.modelo_pulado",
 ] as const;
 
 /** Um código de auditoria. Derivado de `AUDIT_ACTIONS` — não redigite a lista. */

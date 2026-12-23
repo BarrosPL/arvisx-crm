@@ -313,3 +313,4 @@
 20261215180000_9846_responsavel_do_negocio_na_conversa.sql
 20261215200000_9847_aviso_ao_dono_do_negocio.sql
 20261215210000_9848_mensagem_enviada_vira_gatilho.sql
+20261222150000_9849_modelos_prontos_registro.sql

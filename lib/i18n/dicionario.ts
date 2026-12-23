@@ -57,6 +57,7 @@ import { TEXTOS_VETOS_DA_PREVIA } from "./vetos-da-previa";
 import { TEXTOS_ASSISTENTES_CANVAS } from "./assistentes-canvas";
 import { TEXTOS_PAREAMENTO_DE_VOZ } from "./pareamento-de-voz";
 import { TEXTOS_AGENTE_DE_COMENTARIOS } from "./agente-de-comentarios";
+import { TEXTOS_MODELOS_PRONTOS } from "./modelos-prontos";
 
 /** `pt-BR` não aparece: é a chave. Só o que DIFERE precisa de linha. */
 type Traducoes = Record<string, Partial<Record<Exclude<Idioma, "pt-BR">, string>>>;
@@ -232,6 +233,7 @@ export const DICIONARIO: Traducoes = {
   ...TEXTOS_CONTRATACAO,
   ...TEXTOS_MCP_AGENTES,
   ...TEXTOS_MCP_OAUTH,
+  ...TEXTOS_MODELOS_PRONTOS,
   ...TEXTOS_TABELA_DE_VALORES,
   ...TEXTOS_DO_MOTOR_GRAVADO,
   ...TEXTOS_AVISOS_DA_CENTRAL,
@@ -21575,7 +21577,15 @@ export const DICIONARIO: Traducoes = {
   "Deixe um limite vazio para não limitar.": { es: "Deja un límite vacío para no limitar." },
   "Cancelar edição": { es: "Cancelar edición" },
   "Plano salvo.": { es: "Plan guardado." },
-  "Confira os campos do plano: preço a partir de {minimo}, teste grátis de 0 a 90 dias e limites a partir de 1.": { es: "Revisa los campos del plan: precio desde {minimo}, prueba gratis de 0 a 90 días y límites desde 1." },
+  "Conversas com IA por mês (franquia)": { es: "Conversaciones con IA por mes (franquicia)" },
+  "É o que o cliente vê: quantos contatos a IA atende no ciclo. Vazio = sem limite de conversas.": { es: "Es lo que ve el cliente: cuántos contactos atiende la IA en el ciclo. Vacío = sin límite de conversaciones." },
+  "Teto de gasto de IA por ciclo (US$)": { es: "Tope de gasto de IA por ciclo (US$)" },
+  "A trava de custo da chave da plataforma, a partir de US$ 1,00. Sem teto, a IA incluída fica bloqueada. No plano anual o ciclo é o mês.": { es: "El freno de costo de la clave de la plataforma, desde US$ 1,00. Sin tope, la IA incluida queda bloqueada. En el plan anual el ciclo es el mes." },
+  "Sem teto de gasto, a IA incluída neste plano fica bloqueada. Só funciona a IA de quem conectar a própria chave.": { es: "Sin tope de gasto, la IA incluida en este plan queda bloqueada. Solo funciona la IA de quien conecte su propia clave." },
+  "sem teto (IA do plano bloqueada)": { es: "sin tope (IA del plan bloqueada)" },
+  "conversas sem limite": { es: "conversaciones sin límite" },
+  "{n} conversas": { es: "{n} conversaciones" },
+  "Confira os campos do plano: preço a partir de {minimo}, teste grátis de 0 a 90 dias, limites a partir de 1 e teto de IA a partir de US$ 1,00.": { es: "Revisa los campos del plan: precio desde {minimo}, prueba gratis de 0 a 90 días, límites desde 1 y tope de IA desde US$ 1,00." },
   "O preço, a moeda e o intervalo de um plano travam quando alguém o assina: para mudar, arquive e crie outro.": { es: "El precio, la moneda y el intervalo de un plan se bloquean cuando alguien lo contrata: para cambiarlos, archívalo y crea otro." },
   "O preço e o intervalo de um plano travam quando alguém o assina: para mudar, arquive e crie outro.": { es: "El precio y el intervalo de un plan se bloquean cuando alguien lo contrata: para cambiarlos, archívalo y crea otro." },
   "Nenhum plano ainda. Crie o primeiro no formulário acima: nome, preço, dias de teste grátis e, se quiser, os limites. Depois atribua-o a cada empresa no painel dela, em Tenants.": { es: "Todavía no hay planes. Crea el primero en el formulario de arriba: nombre, precio, días de prueba gratis y, si quieres, los límites. Después asígnalo a cada empresa en su panel, en Tenants." },

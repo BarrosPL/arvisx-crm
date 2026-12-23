@@ -123,6 +123,11 @@ export const PORTAS_ESSENCIAIS = [
   // Efeito colateral declarado: a interface `simplificada` passa a mostrá-los.
   "/app/ajuda/treinamento",
   "/app/ajuda",
+  // Modelos prontos valem em TODO plano (decisão do dono, 22/12/2026, plano do
+  // instalador): começar com o funcionamento configurado não é benefício de
+  // plano. Fica fora do seletor de telas do plano, então nenhum plano a tira.
+  // Quem vê continua sendo o `minRole: "manager"` do catálogo.
+  "/app/settings/tenant/modelos-prontos",
 ] as const;
 
 /**

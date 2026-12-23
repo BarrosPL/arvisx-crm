@@ -120,6 +120,9 @@ test("⭐ o cadastro não manda esperar um e-mail que não vai chegar", async ({
   // E a jornada CONCLUI: chegar à tela não é o conserto, sair do beco é.
   const idUsuario = await idDoUsuario(email);
   await page.getByRole("button", { name: /Continuar para o onboarding/i }).click();
+  // Primeiro passo: "Qual é o seu negócio?" (Modelos prontos). Pular segue o onboarding de sempre.
+  await expect(page).toHaveURL(/\/onboarding\/modelo/, { timeout: 40_000 });
+  await page.getByRole("button", { name: "Pular, monto do zero" }).click();
   await expect(page).toHaveURL(/\/onboarding\/welcome/, { timeout: 40_000 });
 
   const { data: vinculo, error: vinculoError } = await svc

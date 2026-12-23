@@ -386,5 +386,6 @@ async function confirmar({
   // Aceitou os Termos no cadastro: o Vix recebe a pessoa dentro do CRM. Sem o
   // aceite (conta antiga, wizard, falha ao gravar) o formulário de boas-vindas segue.
   // `sair` (upstream): pela ponte, a sessão é firmada na tela autenticada.
-  return await sair(entradaDireta ? "/app/inbox" : "/onboarding/welcome");
+  // "/onboarding": o roteador escolhe o primeiro passo ("Qual é o seu negócio?").
+  return await sair(entradaDireta ? "/app/inbox" : "/onboarding");
 }

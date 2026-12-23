@@ -126,6 +126,11 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     usos: 1,
     motivo: "selo tracejado que marca a atividade no painel do inbox, sem interação",
   },
+  {
+    arquivo: "components/modelos-prontos/ListaDeModelos.tsx",
+    usos: 1,
+    motivo: "cartão tracejado de 'Próximos segmentos' (ainda sem modelo): aviso estático, não é clicável",
+  },
 ];
 
 const RAZAO_DECORATIVA = {

@@ -57,7 +57,7 @@ export default async function ContratarPage({ searchParams }: {
   if (org.error || assinatura.error || !org.data) {
     return indisponivel("estado", org.error?.code ?? assinatura.error?.code ?? "organizacao_ausente");
   }
-  if (ehOperante(org.data.status)) redirect("/onboarding/welcome");
+  if (ehOperante(org.data.status)) redirect("/onboarding");
   if (org.data.suspended_kind !== "cobranca" || !primeiroPagamentoPendente(assinatura.data)) redirect("/account-suspended");
   const a = assinatura.data!;
   const { data: plano, error } = await db.from("cobranca_planos").select("id, nome, preco_cents, moeda, intervalo")

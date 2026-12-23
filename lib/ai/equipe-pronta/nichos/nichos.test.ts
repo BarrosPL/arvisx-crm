@@ -134,10 +134,13 @@ describe("cerca: só nichos/ pode citar ramo", () => {
   });
 
   it("controle: a mesma varredura ACHA os termos onde eles podem estar", () => {
-    const advocacia = DENTRO_DOS_NICHOS.find((c) => c.endsWith("advocacia.ts"))!;
+    // Desde os Modelos prontos o conteúdo do ramo mora no manifesto; o arquivo
+    // de nichos/ só reexporta. O controle lê onde o texto está de verdade.
+    const advocacia = join(__dirname, "..", "..", "..", "pacotes-de-ramo", "ramos", "advocacia.ts");
     const achados = termosEm(textosDoArquivo(advocacia));
     expect(achados).toContain("advog");
     expect(achados).toContain("jurídic");
+    expect(DENTRO_DOS_NICHOS.some((c) => c.endsWith("advocacia.ts"))).toBe(true);
   });
 
   it.each(FORA_DOS_NICHOS.map((c) => [rel(c), c] as const))("%s não escreve termo de ramo", (_nome, caminho) => {
@@ -155,8 +158,8 @@ describe("cerca: só nichos/ pode citar ramo", () => {
 // ── o pacote no prompt montado ───────────────────────────────────────────────
 
 describe("o pacote de advocacia no prompt montado", () => {
-  it("guarda de vacuidade: o pacote tem as seis regras duras, e é o que o tipo de negócio escolhe", () => {
-    expect(PACOTE_ADVOCACIA.regrasDuras).toHaveLength(6);
+  it("guarda de vacuidade: o pacote tem as sete regras duras da versão 2, e é o que o tipo de negócio escolhe", () => {
+    expect(PACOTE_ADVOCACIA.regrasDuras).toHaveLength(7);
     expect(pacoteDoTipo("advocacia")).toBe(PACOTE_ADVOCACIA);
     expect(Object.keys(PACOTES)).toEqual([...NICHOS_COM_PACOTE]);
   });
@@ -168,16 +171,16 @@ describe("o pacote de advocacia no prompt montado", () => {
     for (const regra of PACOTE_ADVOCACIA.regrasDuras) expect(depoisDoBloco, regra).toContain(`- ${regra}`);
   });
 
-  it("⭐ as seis proibições pedidas estão nas regras: resultado, opinião, orientação, honorários, urgência e documentos", () => {
+  it("⭐ as proibições da versão 2 (Portugal) estão nas regras: resultado, opinião, orientação, honorários, urgência e documentos", () => {
     const regras = PACOTE_ADVOCACIA.regrasDuras.join("\n");
-    expect(regras).toMatch(/Nunca prometa resultado/);
-    expect(regras).toMatch(/Nunca dê opinião sobre o caso/);
-    expect(regras).toMatch(/Nunca dê orientação jurídica/);
-    expect(regras).toMatch(/Honorários e custos: informe só o que esta empresa cadastrou/);
-    for (const gatilho of ["prazo", "intimação", "citação", "audiência", "liminar", "urgência"]) {
-      expect(regras, gatilho).toMatch(new RegExp(`Passe a conversa para uma pessoa da equipe[^\\n]*${gatilho}`));
-    }
-    expect(regras).toMatch(/Não peça documentos sensíveis pela conversa/);
+    expect(regras).toMatch(/Sem promessa de resultado/);
+    expect(regras).toMatch(/Sem opinião sobre o caso nem orientação jurídica/);
+    expect(regras).toMatch(/Honorários só como estão no catálogo/);
+    expect(regras).toMatch(/Urgência passa para a equipe/);
+    expect(regras).toMatch(/Sem documentos pela conversa/);
+    // As situações de chamar uma pessoa nomeiam os gatilhos da urgência.
+    const humano = PACOTE_ADVOCACIA.situacoesDeHumano.join("\n");
+    for (const gatilho of ["Prazo", "citação", "notificação", "audiência", "diligência"]) expect(humano, gatilho).toContain(gatilho);
   });
 
   it("⭐ o pacote não toca na parte universal: papel e regras comuns saem iguais com e sem ele", () => {
@@ -239,7 +242,7 @@ describe("o pacote pré-preenche o questionário", () => {
     const padroes = padroesDoPacote(PACOTE_ADVOCACIA);
     expect(padroes.perguntas).toHaveLength(5);
     const perguntas = padroes.perguntas.join("\n");
-    for (const assunto of [/área do direito/, /o que aconteceu/, /prazo, audiência ou notificação/, /já tem advogado/, /cidade e país/]) {
+    for (const assunto of [/que área/, /o que aconteceu/, /prazo, notificação ou audiência/, /tem advogado/, /cidade e país/]) {
       expect(perguntas).toMatch(assunto);
     }
     expect(padroes.situacoes.slice(0, SITUACOES_PADRAO_DE_HUMANO.length)).toEqual([...SITUACOES_PADRAO_DE_HUMANO]);
@@ -351,11 +354,11 @@ describe("atualizar o pacote segue a regra do instalador", () => {
   });
 });
 
-describe("o pacote de advocacia é rascunho", () => {
-  it("está marcado como não validado com cliente real, com a revisão pendente nomeada", () => {
+describe("o pacote de advocacia está em validação", () => {
+  it("não validado com cliente real; pela D5 o que falta é o escritório piloto, não revisão jurídica", () => {
     expect(PACOTE_ADVOCACIA.validadoComClienteReal).toBe(false);
-    expect(PACOTE_ADVOCACIA.revisaoPendente).toBe("Dr. Renan");
+    expect(PACOTE_ADVOCACIA.revisaoPendente).toBe("Escritório piloto em Portugal");
     const fonte = readFileSync(join(PASTA_DOS_NICHOS, "advocacia.ts"), "utf8");
-    expect(fonte).toMatch(/RASCUNHO\. NÃO VALIDADO COM CLIENTE REAL\. A REVISAR PELO DR\. RENAN\./);
+    expect(fonte).toMatch(/D5/);
   });
 });

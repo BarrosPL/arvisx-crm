@@ -47,6 +47,18 @@ const semTraducao: Traduzir = (texto) => texto;
  */
 export function missaoDoPasso(passo: PassoDaImplantacao, ctx: ContextoDaMissao, t: Traduzir = semTraducao): MissaoDoPasso {
   switch (passo) {
+    case "pacote":
+      // Protótipo "Vix › Implantação": os três modos levam às telas dos Modelos
+      // prontos (Me leva até lá = a lista; Faz comigo e Faz pra mim = o
+      // instalador do segmento escolhido no painel). Nada é instalado pela conversa.
+      return {
+        tela: "/app/settings/tenant/modelos-prontos",
+        botao: null,
+        tempo: "6 min",
+        descricao: t("Funis, campos, respostas e a Equipe de IA para o seu tipo de negócio"),
+        subpassos: [t("Escolha o seu tipo de negócio"), t("Veja o que vem no modelo"), t("Instale e confira o que foi instalado")],
+        fazPraMim: null,
+      };
     case "agente":
       return {
         tela: "/app/ai/agents",
@@ -168,6 +180,10 @@ export interface SinaisDaTela {
 /** Em qual parte do passo a pessoa está (índice em `subpassos`). */
 export function subpassoAtual(passo: PassoDaImplantacao, ctx: ContextoDaMissao, sinais: SinaisDaTela): number {
   const caminho = sinais.pathname ?? "";
+  if (passo === "pacote") {
+    if (/^\/app\/settings\/tenant\/modelos-prontos\/[^/]+\/instalado/.test(caminho)) return 2;
+    return /^\/app\/settings\/tenant\/modelos-prontos\/[^/]+/.test(caminho) ? 1 : 0;
+  }
   if (passo === "canal") return sinais.qrAberto ? 1 : 0;
   if (passo === "primeira_resposta") return /^\/app\/inbox(\/|$)/.test(caminho) ? 1 : 0;
   if (passo === "agente") {

@@ -57,11 +57,15 @@ test("criar conta: signup → e-mail de confirmação → onboarding → re-logi
   await seguirLinkDeAcesso(page, link);
 
   // 4. Autenticado no onboarding — tenant provisionado
-  await expect(page).toHaveURL(/\/onboarding\/welcome/);
+  // Primeiro passo: "Qual é o seu negócio?" (Modelos prontos). Pular segue o onboarding de sempre.
+  await expect(page).toHaveURL(/\/onboarding\/modelo/, { timeout: 20_000 });
+  await page.getByRole("button", { name: "Pular, monto do zero" }).click();
+  await expect(page).toHaveURL(/\/onboarding\/welcome/, { timeout: 20_000 });
   // O nome é o da marca do produto (`DEFAULT_APP_NAME`, que virou "ArvisX CRM" em
   // dd2e7fe9d): o ambiente do e2e não define APP_NAME nem grava marca no banco.
   await expect(page.getByText(`Boas-vindas ao ${DEFAULT_APP_NAME}`)).toBeVisible();
-  await expect(page.getByText("Loja E2E Signup")).toBeVisible();
+  // O nome da loja no cabeçalho (o anunciador de rota do Next repete o título).
+  await expect(page.getByRole("heading", { name: "Loja E2E Signup" })).toBeVisible();
 
   // 5. Sai (limpa sessão) e entra de novo com as credenciais criadas
   await context.clearCookies();

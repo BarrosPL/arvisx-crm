@@ -1347,6 +1347,19 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
+    // Modelos prontos (decisão D10 de 22/12/2026): FORA do menu lateral. As
+    // portas são Primeiros passos ("Qual é o seu negócio?"), Vix › Implantação
+    // ("Usar um modelo pronto") e esta, em Configurar › Empresa. Instalar e
+    // desfazer pedem `admin` na rota; ver a lista e o que foi instalado, `manager`.
+    href: "/app/settings/tenant/modelos-prontos",
+    label: "Modelos prontos",
+    description: "Comece com tudo configurado para o seu tipo de negócio.",
+    icon: "Lightbulb",
+    group: "organizacao",
+    section: "Sua empresa",
+    minRole: "manager",
+  },
+  {
     href: "/app/settings/tenant",
     label: "Organização",
     description: "Dados da empresa, retenção de dados e encarregado de LGPD.",

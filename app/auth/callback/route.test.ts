@@ -197,7 +197,7 @@ describe("GET /auth/callback", () => {
       source: "signup",
       pistas: { idioma: null, fuso: null, acceptLanguage: null },
     });
-    expect(await destino(res)).toBe("/onboarding/welcome");
+    expect(await destino(res)).toBe("/onboarding");
   });
 
   it("quem tem TOTP verificado não entra sem o segundo fator", async () => {
@@ -367,7 +367,7 @@ describe("GET /auth/callback", () => {
       () => vi.mocked(modoDeCadastro).mockResolvedValue("com_aprovacao"),
       "/get-started",
     ],
-    ["cadastro provisionado", () => {}, "/onboarding/welcome"],
+    ["cadastro provisionado", () => {}, "/onboarding"],
   ];
 
   it.each(CENARIOS_AUTENTICADOS)(
