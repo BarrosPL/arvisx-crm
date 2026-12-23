@@ -39,6 +39,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CabecalhoDaTela, CartaoDoKit as CartaoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -76,6 +78,8 @@ import {
 } from "../_components/VelocidadeDaCampanha";
 
 export function DetalheDaCampanha({ id }: { id: string }) {
+  // O desenho do celular só monta em tela estreita (servidor e jsdom: computador).
+  const celular = useTelaDeCelular();
   const tagDeIdioma = useTagDeIdioma();
   const t = useT();
   const campanha = useCampanha(id);
@@ -151,10 +155,43 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   const progresso = m ? Math.round(m.progresso * 100) : null;
 
   return (
-    <div className="space-y-6">
-      <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
+    <div className="space-y-6 max-lg:space-y-4">
+      {/* Celular (protótipo `mobile-novo`, `#/campanhas/c1`): a barra da
+          sub-tela da casca, com as ações do "⋯" numa folha de baixo. */}
+      {celular && (
+        <BarraDaSubtela
+          voltar={{ href: "/app/campaigns", rotulo: t("Campanhas") }}
+          titulo={c.name}
+          tituloDoMenu={t("Ações da campanha")}
+          menu={
+            doMenu.length > 0 || podeCancelar ? (
+              <>
+                {doMenu.map((a) => (
+                  <ItemDoMenuDaSubtela
+                    key={a}
+                    disabled={acao.isPending}
+                    onClick={() => {
+                      if (a === "iniciar") setConfirmando(a);
+                      else acao.mutate({ acao: a });
+                    }}
+                  >
+                    {t(ROTULO_DA_ACAO[a])}
+                  </ItemDoMenuDaSubtela>
+                ))}
+                {podeCancelar && (
+                  <ItemDoMenuDaSubtela perigo icone="x" disabled={acao.isPending} onClick={() => setConfirmando("cancelar")}>
+                    {t(ROTULO_DA_ACAO.cancelar)}
+                  </ItemDoMenuDaSubtela>
+                )}
+              </>
+            ) : undefined
+          }
+        />
+      )}
+      {!celular && <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />}
 
       <CabecalhoDaTela
+        className={celular ? "gap-3 [&_h1]:sr-only [&>div:last-child]:grid [&>div:last-child]:grid-cols-2" : undefined}
         titulo={c.name}
         subtitulo={
           // Protótipo `#/campanhas/c3`: a etiqueta do estado e, ao lado, a data
@@ -186,7 +223,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
                 </Link>
               </Button>
             )}
-            {doMenu.length > 0 || podeCancelar ? (
+            {!celular && (doMenu.length > 0 || podeCancelar) ? (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" aria-label={t("Ações da campanha")} disabled={acao.isPending}>

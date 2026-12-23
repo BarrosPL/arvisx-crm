@@ -19,6 +19,10 @@ import { useT } from "@/hooks/i18n/useT";
 import { CaretDown, Megaphone, Plus, SlidersHorizontal } from "@/lib/ui/icons";
 import { CabecalhoDaTela, GradeDeItens, ItemDaGrade } from "@/components/operacao/kit";
 import { STATUS_DA_CAMPANHA } from "@/lib/campanhas/tipos";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
+import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 export function ListaDeCampanhas() {
   const t = useT();
@@ -27,17 +31,35 @@ export function ListaDeCampanhas() {
   const [status, setStatus] = useState<string>("");
   const filtros = useMemo(() => ({ status: status || undefined, limit: 30 }), [status]);
   const q = useCampanhas(filtros);
+  const celular = useTelaDeCelular();
   const campanhas = useMemo(() => q.data?.pages.flatMap((p) => p.data) ?? [], [q.data]);
 
   // O protótipo `#/campanhas`: cabeçalho com Configuração e Nova campanha,
   // o filtro de situação na barra e as campanhas em grade de cartões.
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-lg:space-y-4">
+      {celular && (
+        <>
+          {/* Celular (protótipo `mobile-novo`, `#/campanhas`): Configuração no
+              cabeçalho da casca e Nova campanha no botão flutuante. */}
+          <AcoesDoTopo>
+            <Link
+              href="/app/campaigns/settings"
+              className={CLASSE_DO_BOTAO_DO_TOPO}
+              aria-label={t("Configuração de campanhas")}
+              data-testid="campanhas-configuracao-no-celular"
+            >
+              <IconeDoMenu nome="config" className="size-[22px]" />
+            </Link>
+          </AcoesDoTopo>
+          <BotaoFlutuante href="/app/campaigns/new" rotulo={t("Nova campanha")} data-testid="nova-campanha-no-celular" />
+        </>
+      )}
       <CabecalhoDaTela
         titulo={t("Campanhas")}
         subtitulo={t("Escolha o público, escreva a mensagem e acompanhe quem recebeu.")}
         acoes={
-          <>
+          celular ? undefined : <>
             <Button variant="outline" asChild>
               <Link href="/app/campaigns/settings">
                 <SlidersHorizontal aria-hidden />
@@ -55,7 +77,7 @@ export function ListaDeCampanhas() {
       />
 
       <div className="flex flex-wrap items-center gap-2">
-        <label className="sr-only" htmlFor="filtro-status">
+        <label className="sr-only max-lg:not-sr-only max-lg:w-full max-lg:text-sm max-lg:font-semibold" htmlFor="filtro-status">
           {t("Situação")}
         </label>
         {/* `.select` do protótipo: largura do conteúdo, seta própria à direita. */}

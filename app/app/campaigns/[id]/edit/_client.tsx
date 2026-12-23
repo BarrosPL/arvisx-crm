@@ -18,6 +18,7 @@
  * ele se edita na própria tela de detalhe, com a campanha em pé.
  */
 import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useRouter } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 
@@ -312,8 +313,14 @@ export function EditarCampanha({ id }: { id: string }) {
 
   return (
     <div className="mx-auto max-w-[860px] space-y-6">
-      <VoltarPara href={`/app/campaigns/${id}`} rotulo={t("Voltar para a campanha")} />
+      {/* Celular (protótipo `mobile-novo`): a barra da sub-tela da casca no
+          lugar do "‹ Voltar" e do título grande. */}
+      <BarraDaSubtela voltar={{ href: `/app/campaigns/${id}`, rotulo: t("Voltar para a campanha") }} titulo={t("Editar campanha")} />
+      <div className="max-lg:hidden">
+        <VoltarPara href={`/app/campaigns/${id}`} rotulo={t("Voltar para a campanha")} />
+      </div>
       <CabecalhoDaTela
+        className="max-lg:[&_h1]:sr-only"
         titulo={t("Editar campanha")}
         subtitulo={t("Enquanto é rascunho, tudo muda. Depois de preparada, só o ritmo.")}
       />
