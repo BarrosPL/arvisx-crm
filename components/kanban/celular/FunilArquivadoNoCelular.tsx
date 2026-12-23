@@ -1,12 +1,15 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { Button } from "@/components/ui/button";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/i18n/useT";
+import { chaveDoQuadro } from "@/hooks/kanban/useBoard";
 import type { Stage } from "@/lib/kanban/types";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
 import type { Lead } from "@/lib/types/leads";
@@ -26,7 +29,7 @@ export function FunilArquivadoNoCelular({
   etapas,
   carregando,
   erro,
-  aoTentarDeNovo,
+  pipelineId,
   hrefDoNegocio,
 }: {
   nome: string;
@@ -34,10 +37,13 @@ export function FunilArquivadoNoCelular({
   etapas: Stage[];
   carregando: boolean;
   erro: string | null;
-  aoTentarDeNovo: () => void;
+  /** Para o "Tentar novamente" pedir o quadro de novo. */
+  pipelineId: string;
   hrefDoNegocio: (leadId: string) => string;
 }) {
   const t = useT();
+  const qc = useQueryClient();
+  const aoTentarDeNovo = () => void qc.invalidateQueries({ queryKey: chaveDoQuadro(pipelineId) });
   const nomeDaEtapa = new Map(etapas.map((e) => [e.id, e.name]));
   const situacao = (l: Lead) =>
     l.status === "lost"
@@ -46,11 +52,20 @@ export function FunilArquivadoNoCelular({
         ? t("Ganho")
         : (nomeDaEtapa.get(l.stage_id) ?? "—");
   const data = (iso: string | null | undefined) =>
-    iso ? new Date(iso).toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" }) : null;
+    iso
+      ? new Date(iso).toLocaleDateString("pt-BR", {
+          day: "2-digit",
+          month: "2-digit",
+          year: "numeric",
+        })
+      : null;
 
   return (
-    <div className="flex flex-col gap-3.5" data-testid="funil-arquivado-no-celular">
-      <h1 className="text-2xl font-semibold tracking-tight">{nome}</h1>
+    <div className="flex flex-col gap-3.5 pb-20" data-testid="funil-arquivado-no-celular">
+      <CabecalhoDaPagina
+        titulo={nome}
+        voltar={{ href: "/app/kanban?lista=1", rotulo: t("Funis") }}
+      />
       <div
         role="status"
         className="flex items-start gap-3 rounded-[14px] bg-warning-bg px-4 py-3 text-[14.5px] text-text"
@@ -74,10 +89,7 @@ export function FunilArquivadoNoCelular({
       </div>
 
       {erro ? (
-        <div
-          role="alert"
-          className="grid gap-2 rounded-[14px] bg-error-bg px-4 py-3 text-[14.5px]"
-        >
+        <div role="alert" className="grid gap-2 rounded-[14px] bg-error-bg px-4 py-3 text-[14.5px]">
           <b className="font-semibold text-error-fg">{t("Não consegui carregar este funil")}</b>
           <span className="text-text-muted">{erro}</span>
           <Button variant="outline" size="sm" className="w-fit" onClick={aoTentarDeNovo}>
@@ -121,8 +133,15 @@ export function FunilArquivadoNoCelular({
         </ul>
       )}
 
-      <div className="flex justify-end">
-        <BotaoConfigurarDaArea area="funil" className="h-10" />
+      {/* O "Configurar" preso embaixo, logo acima da barra de abas. */}
+      <div
+        className="fixed inset-x-0 z-30 flex justify-end border-t border-border bg-surface px-4 py-3"
+        style={{ bottom: "max(var(--rodape-ocupado, 0px), env(safe-area-inset-bottom, 0px))" }}
+      >
+        <BotaoConfigurarDaArea
+          area="funil"
+          className="h-11 rounded-[12px] border border-border-control px-4 text-[15px]"
+        />
       </div>
     </div>
   );

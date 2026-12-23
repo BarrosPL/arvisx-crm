@@ -179,8 +179,9 @@ export function PersonDetailClient({ id }: { id: string }) {
     // e-mails (Desvincular na linha; Vincular contato, Criar contato e Juntar ao
     // contato embaixo).
     <div className="flex flex-col gap-6">
-      <VoltarPara href="/app/people" rotulo={t("Pessoas")} />
       <CabecalhoDaPagina
+        antes={<VoltarPara href="/app/people" rotulo={t("Pessoas")} />}
+        voltar={{ href: "/app/people", rotulo: t("Pessoas") }}
         titulo={data.person.full_name as string}
         sub={[t("Pessoa"), (data.person.email as string | null) || null].filter(Boolean).join(" · ")}
       />
@@ -263,7 +264,12 @@ export function PersonDetailClient({ id }: { id: string }) {
             </ListaDoKit>
           )}
           {podeLigarEmpresa ? (
-            <Button size="sm" variant="outline" onClick={() => setEmpresaAberto(true)}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="max-lg:w-fit max-lg:[&>svg]:hidden"
+              onClick={() => setEmpresaAberto(true)}
+            >
               <Plus className="size-5" aria-hidden />
               {t("Adicionar a uma empresa")}
             </Button>
@@ -295,6 +301,7 @@ export function PersonDetailClient({ id }: { id: string }) {
                       <Button
                         size="sm"
                         variant="ghost"
+                        className="max-lg:border max-lg:border-border-control"
                         onClick={() => void desligarContato(ct.id as string)}
                       >
                         {t("Desvincular")}
@@ -310,7 +317,8 @@ export function PersonDetailClient({ id }: { id: string }) {
             </ListaDoKit>
           )}
           {podeLigarContato ? (
-            <div className="flex flex-wrap gap-2">
+            // No celular (protótipo `mobile-novo`, `#/pessoas/p1`): dois por linha, sem ícone.
+            <div className="flex flex-wrap gap-2 max-lg:grid max-lg:grid-cols-2 max-lg:[&_svg]:hidden">
               <Button size="sm" variant="outline" onClick={() => setContatoAberto(true)}>
                 <LinkIcon className="size-5" aria-hidden />
                 {t("Vincular contato")}

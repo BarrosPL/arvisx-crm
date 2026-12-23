@@ -86,8 +86,7 @@ import { MOEDA_PADRAO } from "@/lib/money";
 import { DiagnosticoDoContato } from "@/components/contacts/DiagnosticoDoContato";
 import { podeEditarDiagnostico } from "@/lib/contacts/diagnostico-do-contato";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
-import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
-import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useCartoesRecolhiveis } from "@/components/crm-celular/useCartoesRecolhiveis";
 
 interface Props {
@@ -133,7 +132,6 @@ export function ContactDetailClient({
   // Editar e "⋯" (folha "Mais ações do contato"), foto centrada, as três ações
   // rápidas e os cartões recolhíveis. Só abaixo de `lg`.
   const celular = useTelaDeCelular();
-  const [folhaMais, setFolhaMais] = useState(false);
   const corpoDaFicha = useCartoesRecolhiveis(celular && Boolean(q.data), ["visao-geral"]);
   // Desfazer o descadastro é o override da regra W-02 — só admin, e auditado.
   // O hook fica ANTES dos early returns: chamá-lo depois mudaria a ordem dos
@@ -324,35 +322,104 @@ export function ContactDetailClient({
 
       {celular && (
         <>
-          <Link
-            href="/app/contacts"
-            className="-mt-2 inline-flex h-10 w-fit items-center gap-1.5 rounded-full pr-3 text-[14px] font-semibold text-text active:bg-surface-elevated"
-            data-testid="ficha-voltar"
-          >
-            <IconeDoMenu nome="left" className="text-text-muted" />
-            {t("Contatos")}
-          </Link>
-          {!contact.is_anonymized && user.support?.access_mode !== "support_readonly" && (
-            <AcoesDoTopo>
-              <button
-                type="button"
-                className={CLASSE_DO_BOTAO_DO_TOPO}
-                aria-label={t("Editar contato")}
-                onClick={() => setEditOpen(true)}
-              >
-                <IconeDoMenu nome="edit" />
-              </button>
-              <button
-                type="button"
-                className={CLASSE_DO_BOTAO_DO_TOPO}
-                aria-label={t("Mais ações do contato")}
-                data-testid="ficha-mais-acoes"
-                onClick={() => setFolhaMais(true)}
-              >
-                <IconeDoMenu nome="more" />
-              </button>
-            </AcoesDoTopo>
-          )}
+          {/* Barra da sub-tela da casca: voltar, nome no meio e o "⋯" com as
+              mesmas ações do menu do computador. */}
+          <BarraDaSubtela
+            voltar={{ href: "/app/contacts", rotulo: t("Contatos") }}
+            titulo={displayName}
+            tituloDoMenu={t("Mais ações do contato")}
+            menu={
+              !contact.is_anonymized && user.support?.access_mode !== "support_readonly" ? (
+                <>
+            {contact.is_blocked && isAdmin && (
+              <ItemDoMenuDaSubtela
+                icone="lock"
+                disabled={desbloquear.isPending}
+                onClick={() => {
+                  setDialogoDaFicha("desbloquear");
+                }}
+>{t("Desbloquear")}</ItemDoMenuDaSubtela>
+            )}
+            {!contact.is_personal && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="user"
+                data-testid="marcar-pessoal"
+                disabled={marcarPessoal.isPending}
+                onClick={() => {
+                  setDialogoDaFicha("pessoal");
+                }}
+>{t("Marcar como pessoal")}</ItemDoMenuDaSubtela>
+            )}
+            {!contact.ai_opt_out && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="hand"
+                data-testid="marcar-sempre-humano"
+                disabled={marcarSempreHumano.isPending}
+                onClick={() => {
+                  setDialogoDaFicha("sempre-humano");
+                }}
+>{t("Marcar como sempre humano")}</ItemDoMenuDaSubtela>
+            )}
+            {contact.ai_opt_out && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="sparkle"
+                data-testid="desmarcar-sempre-humano"
+                disabled={desmarcarSempreHumano.isPending}
+                onClick={() => {
+                  desmarcarSempreHumano.mutate();
+                }}
+>{desmarcarSempreHumano.isPending ? t("Removendo...") : t("Remover marca de humano")}</ItemDoMenuDaSubtela>
+            )}
+            {contact.is_personal && podeMarcarPessoal && (
+              <ItemDoMenuDaSubtela
+                icone="user"
+                data-testid="desmarcar-pessoal"
+                disabled={desmarcarPessoal.isPending}
+                onClick={() => {
+                  desmarcarPessoal.mutate();
+                }}
+>{desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}</ItemDoMenuDaSubtela>
+            )}
+            {!recusouOfertas && podeMarcarSemInteresse && (
+              <ItemDoMenuDaSubtela
+                icone="x"
+                data-testid="marcar-sem-interesse"
+                onClick={() => {
+                  setDialogoDaFicha("sem-interesse");
+                }}
+>{t("Marcar sem interesse")}</ItemDoMenuDaSubtela>
+            )}
+            {roleAtLeast(activeOrg?.role, "agent") && (
+              <ItemDoMenuDaSubtela
+                icone="mobile"
+                data-testid="salvar-na-agenda-do-celular"
+                onClick={() => {
+                  window.location.href = `/api/v1/contacts/${contactId}/para-a-agenda-do-celular`;
+                }}
+>{t("Salvar na agenda do celular")}</ItemDoMenuDaSubtela>
+            )}
+            {podeJuntar && (
+              <ItemDoMenuDaSubtela
+                icone="users"
+                data-testid="juntar-com-outra-ficha"
+                onClick={() => {
+                  setJuntarOpen(true);
+                }}
+>{t("Juntar com outra ficha")}</ItemDoMenuDaSubtela>
+            )}
+            {isAdmin && !contact.is_anonymized && (
+              <ItemDoMenuDaSubtela
+                perigo
+                icone="shield"
+                onClick={() => {
+                  setAnonOpen(true);
+                }}
+>{t("Anonimizar (LGPD)")}</ItemDoMenuDaSubtela>
+            )}
+                </>
+              ) : undefined
+            }
+          />
           <header className="flex flex-col items-center gap-1.5 text-center">
             <AvatarDoContato
               soFoto
@@ -418,111 +485,6 @@ export function ContactDetailClient({
               </Button>
             </div>
           )}
-          <Folha aberta={folhaMais} aoMudar={setFolhaMais} titulo={t("Mais ações do contato")}>
-            {contact.is_blocked && isAdmin && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="lock" />}
-                rotulo={t("Desbloquear")}
-                desabilitada={desbloquear.isPending}
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  setDialogoDaFicha("desbloquear");
-                }}
-              />
-            )}
-            {!contact.is_personal && podeMarcarPessoal && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="user" />}
-                rotulo={t("Marcar como pessoal")}
-                testid="marcar-pessoal"
-                desabilitada={marcarPessoal.isPending}
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  setDialogoDaFicha("pessoal");
-                }}
-              />
-            )}
-            {!contact.ai_opt_out && podeMarcarPessoal && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="hand" />}
-                rotulo={t("Marcar como sempre humano")}
-                testid="marcar-sempre-humano"
-                desabilitada={marcarSempreHumano.isPending}
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  setDialogoDaFicha("sempre-humano");
-                }}
-              />
-            )}
-            {contact.ai_opt_out && podeMarcarPessoal && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="sparkle" />}
-                rotulo={desmarcarSempreHumano.isPending ? t("Removendo...") : t("Remover marca de humano")}
-                testid="desmarcar-sempre-humano"
-                desabilitada={desmarcarSempreHumano.isPending}
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  desmarcarSempreHumano.mutate();
-                }}
-              />
-            )}
-            {contact.is_personal && podeMarcarPessoal && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="user" />}
-                rotulo={desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}
-                testid="desmarcar-pessoal"
-                desabilitada={desmarcarPessoal.isPending}
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  desmarcarPessoal.mutate();
-                }}
-              />
-            )}
-            {!recusouOfertas && podeMarcarSemInteresse && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="x" />}
-                rotulo={t("Marcar sem interesse")}
-                testid="marcar-sem-interesse"
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  setDialogoDaFicha("sem-interesse");
-                }}
-              />
-            )}
-            {roleAtLeast(activeOrg?.role, "agent") && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="mobile" />}
-                rotulo={t("Salvar na agenda do celular")}
-                testid="salvar-na-agenda-do-celular"
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  window.location.href = `/api/v1/contacts/${contactId}/para-a-agenda-do-celular`;
-                }}
-              />
-            )}
-            {podeJuntar && (
-              <OpcaoDaFolha
-                icone={<IconeDoMenu nome="users" />}
-                rotulo={t("Juntar com outra ficha")}
-                testid="juntar-com-outra-ficha"
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  setJuntarOpen(true);
-                }}
-              />
-            )}
-            {isAdmin && !contact.is_anonymized && (
-              <OpcaoDaFolha
-                perigo
-                icone={<IconeDoMenu nome="shield" />}
-                rotulo={t("Anonimizar (LGPD)")}
-                aoTocar={() => {
-                  setFolhaMais(false);
-                  setAnonOpen(true);
-                }}
-              />
-            )}
-          </Folha>
         </>
       )}
       {!celular && (

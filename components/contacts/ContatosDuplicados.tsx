@@ -314,8 +314,9 @@ export function ContatosDuplicados() {
 
   return (
     <div className="flex flex-col gap-6" data-testid="contatos-duplicados">
-      <VoltarPara href="/app/contacts" rotulo={t("Contatos")} />
       <CabecalhoDaPagina
+        antes={<VoltarPara href="/app/contacts" rotulo={t("Contatos")} />}
+        voltar={{ href: "/app/contacts", rotulo: t("Contatos") }}
         titulo={t("Contatos duplicados")}
         sub={t(
           "A mesma pessoa cadastrada duas vezes. Escolha qual cadastro fica; o outro é absorvido sem perder histórico.",

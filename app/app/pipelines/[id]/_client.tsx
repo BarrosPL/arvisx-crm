@@ -57,8 +57,6 @@ import { ResumoDoFunil } from "@/components/kanban/ResumoDoFunil";
 import { TopoDoFunilNoCelular } from "@/components/kanban/celular/TopoDoFunilNoCelular";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { FunilArquivadoNoCelular } from "@/components/kanban/celular/FunilArquivadoNoCelular";
-import { useQueryClient } from "@tanstack/react-query";
-import { chaveDoQuadro } from "@/hooks/kanban/useBoard";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
@@ -127,7 +125,6 @@ export function PipelinePageClient({
 }) {
   const t = useT();
   const celular = useTelaDeCelular();
-  const qcDoArquivado = useQueryClient();
   /**
    * A VISÃO DO FUNIL (#2770, #3172, item 4 do CR).
    *
@@ -391,9 +388,7 @@ export function PipelinePageClient({
         etapas={data?.stages ?? etapasIniciais}
         carregando={isLoading || !data}
         erro={error ? formatError(error, t) : null}
-        aoTentarDeNovo={() =>
-          void qcDoArquivado.invalidateQueries({ queryKey: chaveDoQuadro(pipelineId) })
-        }
+        pipelineId={pipelineId}
         hrefDoNegocio={hrefDoNegocio}
       />
     );

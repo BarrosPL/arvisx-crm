@@ -56,7 +56,11 @@ export function useCartoesRecolhiveis(
     const preparar = () => {
       corpo.querySelectorAll("section").forEach((cartao) => {
         if (cartao.hasAttribute("data-recolhivel")) return;
-        if (cartao.parentElement?.closest("section") && corpo.contains(cartao.parentElement.closest("section"))) return;
+        if (
+          cartao.parentElement?.closest("section") &&
+          corpo.contains(cartao.parentElement.closest("section"))
+        )
+          return;
         const titulo = cabecalhoDe(cartao);
         if (!titulo) return;
         cartao.setAttribute("data-recolhivel", "");

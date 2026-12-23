@@ -33,8 +33,7 @@ import { EditarVinculo, type VinculoEmEdicao } from "@/components/crm-b2b/Editar
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
-import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
-import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { ROLE_RANK } from "@/lib/auth/types";
 
 interface Props {
@@ -105,9 +104,8 @@ export function CompanyDetailClient({ id }: Props) {
   const [editError, setEditError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   // Celular (protótipo `mobile-novo`, `#/empresas/e1`): Enriquecer e Editar em
-  // coluna, e o Excluir no "⋯" do cabeçalho da casca.
+  // coluna, e o Excluir no "⋯" da barra da sub-tela.
   const celular = useTelaDeCelular();
-  const [folhaMais, setFolhaMais] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState<string | null>(null);
   const [pessoaAberto, setPessoaAberto] = useState(false);
@@ -321,8 +319,23 @@ export function CompanyDetailClient({ id }: Props) {
     // lado a lado; Pessoas / decisores (cada vínculo com o "⋯") e Telefones e
     // e-mails lado a lado.
     <div className="flex flex-col gap-6">
-      <VoltarPara href="/app/companies" rotulo={t("Empresas")} />
       <CabecalhoDaPagina
+        antes={<VoltarPara href="/app/companies" rotulo={t("Empresas")} />}
+        voltar={{ href: "/app/companies", rotulo: t("Empresas") }}
+        menuDoCelular={
+          podeExcluir ? (
+            <ItemDoMenuDaSubtela
+              perigo
+              icone="trash"
+              onClick={() => {
+                setDeleteError(null);
+                setDeleteOpen(true);
+              }}
+            >
+              {t("Excluir empresa")}
+            </ItemDoMenuDaSubtela>
+          ) : undefined
+        }
         titulo={nomeDaEmpresa}
         sub={[t("Empresa"), c.legal_name as string | null, c.cnpj as string | null]
           .filter(Boolean)
@@ -363,32 +376,6 @@ export function CompanyDetailClient({ id }: Props) {
             <Button variant="outline" className="w-full" onClick={abrirEdicao}>
               {t("Editar empresa")}
             </Button>
-          ) : null}
-          {podeExcluir ? (
-            <>
-              <AcoesDoTopo>
-                <button
-                  type="button"
-                  className={CLASSE_DO_BOTAO_DO_TOPO}
-                  aria-label={t("Mais ações da empresa")}
-                  onClick={() => setFolhaMais(true)}
-                >
-                  <IconeDoMenu nome="more" />
-                </button>
-              </AcoesDoTopo>
-              <Folha aberta={folhaMais} aoMudar={setFolhaMais} titulo={nomeDaEmpresa}>
-                <OpcaoDaFolha
-                  perigo
-                  icone={<IconeDoMenu nome="trash" />}
-                  rotulo={t("Excluir empresa")}
-                  aoTocar={() => {
-                    setFolhaMais(false);
-                    setDeleteError(null);
-                    setDeleteOpen(true);
-                  }}
-                />
-              </Folha>
-            </>
           ) : null}
         </div>
       )}

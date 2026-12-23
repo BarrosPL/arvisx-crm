@@ -1,0 +1,11 @@
+# Filtro do branch visual/cel-crm-c: Contatos, Empresas, Pessoas, Duplicados,
+# Arquivado, Dossiê e o "⋯" do topo do lead no celular (protótipo mobile-novo).
+/app/contacts ::abrir=[data-testid=contatos-mais-acoes]:visible ::abrir=[data-testid=filtrar-contatos-no-celular]:visible ::abrir=[data-testid=selecionar-contatos-no-celular]:visible
+/app/contacts/:id ::abrir=[data-testid=mais-acoes-da-subtela]:visible ::rolar=main
+/app/contacts/duplicados
+/app/companies
+/app/companies/:id ::abrir=[data-testid=mais-acoes-da-subtela]:visible
+/app/people
+/app/people/:id
+funil-arquivado
+/app/pipelines/:id?lead ::abrir=[data-testid=lead-mais-acoes-no-topo]:visible ::abrir=[data-testid=mais-acoes-da-subtela]:visible
