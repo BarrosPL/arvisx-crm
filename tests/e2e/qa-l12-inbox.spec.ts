@@ -460,7 +460,9 @@ test("resposta rápida usa a reserva sem nome e preserva o nome preenchido no en
     // O admin do seed tem uma organização: não existe seletor para trocar
     // para a própria empresa. O recibo real da criação confirma o escopo.
     await page.goto("/app/templates");
-    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).click();
+    // Com a lista vazia há dois "Nova resposta rápida" (cabeçalho e estado vazio,
+    // como no protótipo `#/respostas`), e os dois abrem o mesmo diálogo.
+    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')).toBeVisible();
     await dialog.getByLabel("Título", { exact: true }).fill(titulo);

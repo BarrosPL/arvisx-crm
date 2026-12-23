@@ -310,7 +310,9 @@ test.describe("o wizard monta um funcionário", () => {
     await login(page);
     await page.waitForURL(/\/onboarding\/funil/, { timeout: 30_000 });
 
-    await page.getByRole("button", { name: /modelo pronto/i }).click();
+    // No protótipo, "Prefiro começar de um modelo pronto" é um cartão que abre
+    // (<details>/<summary>, que não tem papel de botão); os modelos são botões dentro dele.
+    await page.getByText("Prefiro começar de um modelo pronto", { exact: true }).click();
     await page.getByRole("button", { name: /clínica, consultório ou salão/i }).click();
 
     await expect(page.locator("#nome_do_quadro")).toHaveValue("Agendamentos");

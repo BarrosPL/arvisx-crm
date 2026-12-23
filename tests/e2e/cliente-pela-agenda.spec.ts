@@ -258,7 +258,9 @@ test("ligar 'Clientes pela agenda' transforma quem tem horário marcado em clien
   expect(new Date(inicio).getTime(), "controle: o horário é mesmo futuro").toBeGreaterThan(Date.now());
 
   await page.goto(`/app/contacts/${f.contato}`);
-  await expect(page.getByText("Cliente desde")).toBeVisible({ timeout: 30_000 });
+  // `exact`: o subtítulo da ficha também diz "cliente desde dd/MM/yyyy"; a prova
+  // é o CAMPO "Cliente desde" da origem do contato, com a data ao lado.
+  await expect(page.getByText("Cliente desde", { exact: true })).toBeVisible({ timeout: 30_000 });
   // O mesmo `dd/MM/yyyy` no fuso do navegador que a ficha usa.
   const [diaCombinado, diaDoHorario] = await page.evaluate(
     ([a, b]) =>
@@ -269,7 +271,7 @@ test("ligar 'Clientes pela agenda' transforma quem tem horário marcado em clien
       }),
     [desde!, inicio] as const,
   );
-  const fichaDeCliente = page.getByText("Cliente desde").locator("xpath=..");
+  const fichaDeCliente = page.getByText("Cliente desde", { exact: true }).locator("xpath=..");
   await expect(fichaDeCliente).toContainText(diaCombinado!);
   await expect(fichaDeCliente).not.toContainText(diaDoHorario!);
   await evidencia(page, info, "6-ficha-cliente-desde");
