@@ -8,12 +8,18 @@ import { TOTPInput } from "@/components/auth/TOTPInput";
 import { Button } from "@/components/ui/button";
 import { verifyMfa } from "@/app/actions/auth/verifyMfa";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import { hrefDaRecuperacao } from "@/lib/auth/caminho-da-recuperacao";
 
 interface MfaFormProps {
   next?: string;
+  /**
+   * `false` quando a página desenha o "Perdi acesso ao autenticador" abaixo do
+   * cartão (a tela `/login/mfa`, direção D · Simples). O padrão mantém o link aqui.
+   */
+  comLinkDeRecuperacao?: boolean;
 }
 
-export function MfaForm({ next }: MfaFormProps) {
+export function MfaForm({ next, comLinkDeRecuperacao = true }: MfaFormProps) {
   const t = useT();
   const [code, setCode] = useState("");
   const [confiar, setConfiar] = useState(false);
@@ -41,25 +47,26 @@ export function MfaForm({ next }: MfaFormProps) {
     const finalCode = codeArg ?? code;
     if (finalCode.length !== 6 || locked) return;
     setError(null);
-    void enviar(() => verifyMfa(finalCode, next, confiar), (res) => {
-      if (!res) return; // server-side redirect on success
-      if (res.error === "mfa_locked") {
-        setLocked(true);
-        setSecondsLeft(res.retry_in_seconds ?? 60);
-        setError(
-          `${t("Muitas tentativas. Aguarde")} ${res.retry_in_seconds ?? 60}s ${t("e tente novamente.")}`,
-        );
-        setCode("");
-      } else {
-        setError(t("Código inválido. Tente novamente."));
-        setCode("");
-      }
-    });
+    void enviar(
+      () => verifyMfa(finalCode, next, confiar),
+      (res) => {
+        if (!res) return; // server-side redirect on success
+        if (res.error === "mfa_locked") {
+          setLocked(true);
+          setSecondsLeft(res.retry_in_seconds ?? 60);
+          setError(
+            `${t("Muitas tentativas. Aguarde")} ${res.retry_in_seconds ?? 60}s ${t("e tente novamente.")}`,
+          );
+          setCode("");
+        } else {
+          setError(t("Código inválido. Tente novamente."));
+          setCode("");
+        }
+      },
+    );
   };
 
-  const recoveryHref = next
-    ? `/login/recovery?next=${encodeURIComponent(next)}`
-    : "/login/recovery";
+  const recoveryHref = hrefDaRecuperacao(next);
 
   return (
     <form
@@ -71,7 +78,7 @@ export function MfaForm({ next }: MfaFormProps) {
         e.preventDefault();
         submit();
       }}
-      className="space-y-6"
+      className="space-y-4"
       noValidate
     >
       <TOTPInput
@@ -81,6 +88,7 @@ export function MfaForm({ next }: MfaFormProps) {
         disabled={isPending || locked}
         autoFocus
         hasError={!!error}
+        daEntrada
       />
 
       <label className="flex cursor-pointer items-start gap-2 text-sm">
@@ -105,19 +113,20 @@ export function MfaForm({ next }: MfaFormProps) {
       )}
       {semResposta && <AvisoSemResposta />}
 
-      <Button
-        type="submit"
-        className="w-full"
-        disabled={isPending || locked || code.length !== 6}
-      >
+      <Button type="submit" className="w-full" disabled={isPending || locked || code.length !== 6}>
         {isPending ? t("Verificando...") : t("Verificar")}
       </Button>
 
-      <div className="text-center text-sm">
-        <Link href={recoveryHref} className="text-muted-foreground underline-offset-4 hover:underline">
-          {t("Perdi acesso ao autenticador")}
-        </Link>
-      </div>
+      {comLinkDeRecuperacao ? (
+        <div className="text-center text-sm">
+          <Link
+            href={recoveryHref}
+            className="text-muted-foreground underline-offset-4 hover:underline"
+          >
+            {t("Perdi acesso ao autenticador")}
+          </Link>
+        </div>
+      ) : null}
     </form>
   );
 }

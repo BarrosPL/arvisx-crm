@@ -1,6 +1,12 @@
 import { redirect } from "next/navigation";
 
 import { TrocaSenhaProvisoriaForm } from "@/components/auth/TrocaSenhaProvisoriaForm";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  CorpoDaEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -34,16 +40,17 @@ export default async function TrocarSenhaPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Trocar senha")}</h1>
-        <p className="text-sm text-muted-foreground">
+    <CartaoDeEntrada>
+      <CabecalhoDaEntrada titulo={t("Trocar senha")}>
+        <SubtituloDaEntrada>
           {t(
             "Sua senha foi definida por quem administra a empresa. Escolha uma senha só sua para continuar.",
           )}
-        </p>
-      </div>
-      <TrocaSenhaProvisoriaForm />
-    </div>
+        </SubtituloDaEntrada>
+      </CabecalhoDaEntrada>
+      <CorpoDaEntrada>
+        <TrocaSenhaProvisoriaForm />
+      </CorpoDaEntrada>
+    </CartaoDeEntrada>
   );
 }

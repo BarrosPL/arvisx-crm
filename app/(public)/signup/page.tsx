@@ -5,9 +5,15 @@ import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
 import { EscolhaDoPlano } from "@/components/auth/EscolhaDoPlano";
 import { SeOGoogleNaoEstiverDesligado } from "@/components/auth/SeOGoogleNaoEstiverDesligado";
 import { SignupForm } from "@/components/auth/SignupForm";
-import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  classeDoLinkDaEntrada,
+  CorpoDaEntrada,
+  LinksDaEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
 import { Button } from "@/components/ui/button";
-import { marcaEhADoProduto } from "@/lib/branding";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
 import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
@@ -15,7 +21,12 @@ import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { lerCadastroNaTela, planoInicialDoSeletor, planosDoSeletor, planosNaMoedaDoLink } from "@/lib/cobranca/cadastro";
+import {
+  lerCadastroNaTela,
+  planoInicialDoSeletor,
+  planosDoSeletor,
+  planosNaMoedaDoLink,
+} from "@/lib/cobranca/cadastro";
 import { cartoesDoCadastro, planoDaUrl } from "@/lib/cobranca/cartoes-do-cadastro";
 import { selecionarPlanoDoLink } from "@/lib/cobranca/selecao-do-link";
 import { planosDaVitrine } from "@/lib/landing/planos";
@@ -94,126 +105,120 @@ export default async function SignupPage({
   // inicial). `?plano=<id>` é o botão do cartão da página inicial: a escolha já
   // foi feita lá, e o primeiro passo é pulado. Vitrine que não lê = cartões só
   // com nome e preço; nada trava. Ver `components/auth/EscolhaDoPlano.tsx`.
-  const cartoes = cartoesDoCadastro(planos, planos.length > 0 ? (await planosDaVitrine()).planos : []);
+  const cartoes = cartoesDoCadastro(
+    planos,
+    planos.length > 0 ? (await planosDaVitrine()).planos : [],
+  );
 
   // Convite VÁLIDO passa em qualquer modo — é o ponto inteiro do convite.
   const modo = convite ? null : await modoDeCadastro();
   const soPorConvite = modo === "so_convite";
 
-  // O mesmo cabeçalho do /login: o ícone do app sobre o título, só quando a
-  // marca é a do produto (com logo de revendedor, quem assina é o painel ao lado).
-  const icone = marcaEhADoProduto({ name: marca.nome, logoUrl: marca.logoUrl }) ? (
-    <div className="flex h-16 w-16 items-center justify-center rounded-[18px] border border-border bg-surface shadow-sm">
-      <SimboloDoProduto nome={marca.nome} decorativo sobreClaro className="h-11 w-auto" />
-    </div>
-  ) : null;
-
   if (soPorConvite) {
     return (
-      <div className="space-y-6">
-        <div className="space-y-5">
-          {icone}
-          <div className="space-y-1.5">
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {t("Cadastro apenas por convite")}
-            </h1>
-            <p className="text-sm text-muted-foreground">
-              {conviteExpirado
-                ? t(
-                    "Esse convite expirou ou não vale mais. Peça um novo a quem convidou você e abra o link que chegar no seu e-mail.",
-                  )
-                : `${t("No momento, as contas do")} ${marca.nome} ${t("são criadas apenas por convite. Se você foi convidado, abra o link do convite que chegou no seu e-mail.")}`}
-            </p>
-          </div>
-        </div>
+      <CartaoDeEntrada>
+        <CabecalhoDaEntrada titulo={t("Cadastro apenas por convite")}>
+          <SubtituloDaEntrada>
+            {conviteExpirado
+              ? t(
+                  "Esse convite expirou ou não vale mais. Peça um novo a quem convidou você e abra o link que chegar no seu e-mail.",
+                )
+              : `${t("No momento, as contas do")} ${marca.nome} ${t("são criadas apenas por convite. Se você foi convidado, abra o link do convite que chegou no seu e-mail.")}`}
+          </SubtituloDaEntrada>
+        </CabecalhoDaEntrada>
         <Button asChild className="w-full">
           <Link href="/login">{t("Entrar")}</Link>
         </Button>
-      </div>
+      </CartaoDeEntrada>
     );
   }
 
+  // Direção D · Simples: o logo fica em cima do cartão, na casca
+  // (`app/(public)/layout.tsx`); o ícone do app que ficava sobre o título saiu.
   return (
-    <EscolhaDoPlano planos={cartoes} planoInicial={planoDaUrl(cartoes, planoPedido)} cabecalho={icone}>
-    <div className="space-y-6">
-      <div className="space-y-5">
-        {icone}
-        <div className="space-y-1.5">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("Criar conta")}</h1>
-          <p className="text-sm text-muted-foreground">
+    <EscolhaDoPlano planos={cartoes} planoInicial={planoDaUrl(cartoes, planoPedido)}>
+      <CartaoDeEntrada>
+        <CabecalhoDaEntrada titulo={t("Criar conta")}>
+          <SubtituloDaEntrada>
             {convite
               ? t("Crie sua senha para entrar na empresa que te convidou")
               : `${t("Comece a usar o")} ${marca.nome} ${t("em minutos")}`}
-          </p>
+          </SubtituloDaEntrada>
           {modo === "com_aprovacao" && (
-            <p className="text-sm text-muted-foreground">
+            <SubtituloDaEntrada>
               {t("Nesta instalação, a empresa só é criada depois da aprovação de quem administra.")}
+            </SubtituloDaEntrada>
+          )}
+        </CabecalhoDaEntrada>
+        <CorpoDaEntrada>
+          {conviteExpirado && (
+            <p
+              role="alert"
+              className="rounded-md border border-warning/40 bg-warning-bg px-3 py-2.5 text-sm text-warning-fg"
+            >
+              {t(
+                "Esse convite expirou ou não é mais válido. Peça um novo a quem te convidou — criar uma conta agora abriria uma empresa nova, e não é isso que você quer.",
+              )}
             </p>
           )}
-        </div>
-      </div>
 
-      {conviteExpirado && (
-        <p
-          role="alert"
-          className="rounded-md border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-950/20"
-        >
-          {t(
-            "Esse convite expirou ou não é mais válido. Peça um novo a quem te convidou — criar uma conta agora abriria uma empresa nova, e não é isso que você quer.",
+          {selecao.linkInvalido && (
+            <p
+              role="alert"
+              className="rounded-md border border-warning/40 bg-warning-bg px-3 py-2.5 text-sm text-warning-fg"
+            >
+              {t(
+                "O plano deste link não está disponível. Confira o plano e o período no seletor antes de continuar.",
+              )}
+            </p>
           )}
-        </p>
-      )}
-
-      {selecao.linkInvalido && (
-        <p role="alert" className="rounded-md border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-950/20">
-          {t("O plano deste link não está disponível. Confira o plano e o período no seletor antes de continuar.")}
-        </p>
-      )}
-      <SignupForm
-        convite={convite}
-        planos={planos}
-        planoInicial={selecao.planoInicial}
-        diasDeTesteGratis={cadastro?.diasDeTesteSemEscolha ?? null}
-      />
-      {/* O convite atravessa o Google na URL de retorno: sem ele, quem foi
-          convidado e cria a conta com Google ganharia uma empresa própria.
-          Com o provedor desligado no GoTrue (#5504), o botão some e a frase do
-          plano padrão some junto — sem botão, ela não teria do que falar. */}
-      {googleSemPlano ? (
-        <p className="text-center text-xs text-muted-foreground">
-          {t(
-            "Para garantir que o plano selecionado seja contratado, conclua o cadastro com e-mail e senha.",
-          )}
-        </p>
-      ) : (
-        <Suspense fallback={null}>
-          <SeOGoogleNaoEstiverDesligado>
-            <EntrarComGoogle convite={convite?.token} />
-            {planos.length > 0 && (
-              <p className="text-center text-xs text-muted-foreground">
-                {t(
-                  "Com o Google, a empresa começa no plano padrão. Para escolher outro, use e-mail e senha.",
+          <SignupForm
+            convite={convite}
+            planos={planos}
+            planoInicial={selecao.planoInicial}
+            diasDeTesteGratis={cadastro?.diasDeTesteSemEscolha ?? null}
+          />
+          {/* O convite atravessa o Google na URL de retorno: sem ele, quem foi
+              convidado e cria a conta com Google ganharia uma empresa própria.
+              Com o provedor desligado no GoTrue (#5504), o botão some e a frase do
+              plano padrão some junto — sem botão, ela não teria do que falar. */}
+          {googleSemPlano ? (
+            <p className="text-center text-xs text-muted-foreground">
+              {t(
+                "Para garantir que o plano selecionado seja contratado, conclua o cadastro com e-mail e senha.",
+              )}
+            </p>
+          ) : (
+            <Suspense fallback={null}>
+              <SeOGoogleNaoEstiverDesligado>
+                <EntrarComGoogle convite={convite?.token} />
+                {planos.length > 0 && (
+                  <p className="text-center text-xs text-muted-foreground">
+                    {t(
+                      "Com o Google, a empresa começa no plano padrão. Para escolher outro, use e-mail e senha.",
+                    )}
+                  </p>
                 )}
-              </p>
-            )}
-          </SeOGoogleNaoEstiverDesligado>
-        </Suspense>
-      )}
-
-      <p className="text-center text-sm text-muted-foreground">
-        {t("Já tem conta?")}{" "}
-        <Link
-          href={
-            convite
-              ? `/login?next=${encodeURIComponent(`/team/accept-invite/${convite.token}`)}`
-              : "/login"
-          }
-          className="font-medium text-foreground underline underline-offset-4"
-        >
-          {t("Entrar")}
-        </Link>
-      </p>
-    </div>
+              </SeOGoogleNaoEstiverDesligado>
+            </Suspense>
+          )}
+        </CorpoDaEntrada>
+      </CartaoDeEntrada>
+      <LinksDaEntrada>
+        <p>
+          {t("Já tem conta?")}{" "}
+          <Link
+            href={
+              convite
+                ? `/login?next=${encodeURIComponent(`/team/accept-invite/${convite.token}`)}`
+                : "/login"
+            }
+            className={classeDoLinkDaEntrada(true)}
+          >
+            {t("Entrar")}
+          </Link>
+        </p>
+      </LinksDaEntrada>
     </EscolhaDoPlano>
   );
 }

@@ -20,7 +20,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { signUp } from "@/app/actions/auth/signUp";
-import { Eye, EyeSlash } from "@/lib/ui/icons";
+import { EnvelopeSimple, Eye, EyeSlash } from "@/lib/ui/icons";
 import { PasswordStrength } from "@/components/auth/PasswordStrength";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
 import type { PlanoDoCadastro } from "@/lib/cobranca/cadastro";
@@ -33,6 +33,19 @@ import { usePlanoEscolhido } from "@/components/auth/EscolhaDoPlano";
  * (a empresa já existe; pedir seria mandar a pessoa batizar a organização de
  * outra gente) e o e-mail fica travado no do convite.
  */
+/**
+ * As opções de "Qual é o seu negócio?" (protótipo de entrada, 22/12/2026). Os ids
+ * são os segmentos dos Modelos prontos (PR #102); "outro" é quem não tem modelo.
+ */
+const NEGOCIOS = [
+  { id: "imigracao", rotulo: "Imigração e vistos" },
+  { id: "estetica", rotulo: "Clínica de estética" },
+  { id: "imobiliaria", rotulo: "Imobiliária" },
+  { id: "advocacia", rotulo: "Advocacia" },
+  { id: "outro", rotulo: "Outro" },
+] as const;
+type IdDoNegocio = (typeof NEGOCIOS)[number]["id"];
+
 export interface ConviteDoSignup {
   token: string;
   email: string;
@@ -67,6 +80,7 @@ export function SignupForm({
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [showPassword, setShowPassword] = useState(false);
   const [showPasswordConfirm, setShowPasswordConfirm] = useState(false);
+  const [negocio, setNegocio] = useState<IdDoNegocio | null>(null);
 
   const {
     register,
@@ -111,95 +125,105 @@ export function SignupForm({
           password: values.password,
           password_confirm: values.password_confirm,
         }
-      : { ...values, aceite_termos: values.aceite_termos, continuar_pagamento: planoSelecionado?.trial_dias === 0 };
+      : {
+          ...values,
+          aceite_termos: values.aceite_termos,
+          continuar_pagamento: planoSelecionado?.trial_dias === 0,
+        };
     // O idioma desta tela e o fuso do navegador: a empresa nasce com eles
     // quando o e-mail for confirmado (`lib/auth/perfil-da-empresa-nova.ts`).
-    void enviar(() => signUp(entrada, convite?.token, { idioma, fuso: fusoDoNavegador() }), (res) => {
-      if (res.ok) {
-        /**
-         * ⚠️ O PROVEDOR JÁ DEIXOU A PESSOA ENTRAR — não existe e-mail para ela
-         * esperar. Acontece quando "Confirm email" está desligado no provedor
-         * de auth, que é uma escolha do operador da instalação e não um defeito
-         * dele; o defeito é a tela abaixo, que manda "abra o e-mail e clique no
-         * link" para quem já está autenticado. Sem este desvio a pessoa fica
-         * parada nessa instrução para sempre: logada, sem organização, e sem
-         * motivo nenhum para descobrir sozinha que a saída existe em
-         * `/get-started`. Medido com um cliente real travado — achado de
-         * @KIRAzinx566.
-         *
-         * O destino separa as duas naturezas de cadastro, com o dado que esta
-         * tela já tem em mãos: quem veio de um convite vai ACEITAR o convite
-         * (dar organização própria a essa pessoa é o erro que
-         * `decidirConviteDoSignup` existe para evitar); quem se cadastrou por
-         * conta própria vai à recuperação, que é o caminho auditado e com teto
-         * de tentativas — e não uma segunda porta de provisionamento.
-         */
-        if (res.sessao_ativa) {
-          router.replace(convite ? `/team/accept-invite/${convite.token}` : "/get-started");
+    void enviar(
+      () => signUp(entrada, convite?.token, { idioma, fuso: fusoDoNavegador() }),
+      (res) => {
+        if (res.ok) {
+          /**
+           * ⚠️ O PROVEDOR JÁ DEIXOU A PESSOA ENTRAR — não existe e-mail para ela
+           * esperar. Acontece quando "Confirm email" está desligado no provedor
+           * de auth, que é uma escolha do operador da instalação e não um defeito
+           * dele; o defeito é a tela abaixo, que manda "abra o e-mail e clique no
+           * link" para quem já está autenticado. Sem este desvio a pessoa fica
+           * parada nessa instrução para sempre: logada, sem organização, e sem
+           * motivo nenhum para descobrir sozinha que a saída existe em
+           * `/get-started`. Medido com um cliente real travado — achado de
+           * @KIRAzinx566.
+           *
+           * O destino separa as duas naturezas de cadastro, com o dado que esta
+           * tela já tem em mãos: quem veio de um convite vai ACEITAR o convite
+           * (dar organização própria a essa pessoa é o erro que
+           * `decidirConviteDoSignup` existe para evitar); quem se cadastrou por
+           * conta própria vai à recuperação, que é o caminho auditado e com teto
+           * de tentativas — e não uma segunda porta de provisionamento.
+           */
+          if (res.sessao_ativa) {
+            router.replace(convite ? `/team/accept-invite/${convite.token}` : "/get-started");
+            return;
+          }
+          setSentTo(values.email);
           return;
         }
-        setSentTo(values.email);
-        return;
-      }
-      if (res.error === "rate_limited") {
-        setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
-      } else if (res.error === "validation_error") {
-        // As recusas do plano dizem o que fazer: "confira os campos" não diz.
-        const recusaDoPlano = (res.details?.cobranca_plan_id as string[] | undefined)?.[0];
-        setServerError(
-          t(
-            recusaDoPlano === "plano_indisponivel"
-              ? "Esse plano não está mais disponível. Recarregue a página e escolha outro."
-              : recusaDoPlano === "plano_obrigatorio"
-                ? "Não foi possível carregar os planos agora. Recarregue a página e escolha um plano."
-                : "Dados inválidos. Confira os campos.",
-          ),
-        );
-      } else if (res.error === "conta_ja_existe" && convite) {
-        // Ramo próprio porque o `else` mandava "Tente novamente" — e tentar de
-        // novo nunca funciona quando a conta já existe. Em vez da mensagem,
-        // a SAÍDA: entrar levando o convite pendurado, para cair no aceite e
-        // não na tela inicial (que, para quem foi revogado, é a tela de acesso
-        // revogado, com um botão Sair e mais nada).
-        setContaExistente(true);
-      } else if (res.error === "password_too_long") {
-        // O GoTrue recusou por tamanho depois do schema (defesa em
-        // profundidade): a frase é a mesma do erro de campo, em vez do
-        // "Tente novamente" que nunca ia funcionar.
-        setServerError(t(SENHA_LONGA_DEMAIS));
-      } else if (res.error === "somente_convite") {
-        // Ramo próprio porque o `else` diria "Tente novamente", e aqui tentar
-        // de novo nunca vai funcionar — é política, não falha transitória.
-        setServerError(
-          t(
-            "No momento, as contas são criadas apenas por convite. Se você foi convidado, abra o link do convite que chegou no seu e-mail.",
-          ),
-        );
-      } else if (res.error === "email_indisponivel") {
-        // Sem "Tente novamente": o e-mail de confirmação não sai enquanto a
-        // instalação não tiver e-mail configurado, e só quem administra resolve.
-        setServerError(
-          t(
-            convite
-              ? "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem convidou você."
-              : "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem administra o sistema.",
-          ),
-        );
-      } else {
-        setServerError(t("Não foi possível criar a conta. Tente novamente."));
-      }
-    });
+        if (res.error === "rate_limited") {
+          setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
+        } else if (res.error === "validation_error") {
+          // As recusas do plano dizem o que fazer: "confira os campos" não diz.
+          const recusaDoPlano = (res.details?.cobranca_plan_id as string[] | undefined)?.[0];
+          setServerError(
+            t(
+              recusaDoPlano === "plano_indisponivel"
+                ? "Esse plano não está mais disponível. Recarregue a página e escolha outro."
+                : recusaDoPlano === "plano_obrigatorio"
+                  ? "Não foi possível carregar os planos agora. Recarregue a página e escolha um plano."
+                  : "Dados inválidos. Confira os campos.",
+            ),
+          );
+        } else if (res.error === "conta_ja_existe" && convite) {
+          // Ramo próprio porque o `else` mandava "Tente novamente" — e tentar de
+          // novo nunca funciona quando a conta já existe. Em vez da mensagem,
+          // a SAÍDA: entrar levando o convite pendurado, para cair no aceite e
+          // não na tela inicial (que, para quem foi revogado, é a tela de acesso
+          // revogado, com um botão Sair e mais nada).
+          setContaExistente(true);
+        } else if (res.error === "password_too_long") {
+          // O GoTrue recusou por tamanho depois do schema (defesa em
+          // profundidade): a frase é a mesma do erro de campo, em vez do
+          // "Tente novamente" que nunca ia funcionar.
+          setServerError(t(SENHA_LONGA_DEMAIS));
+        } else if (res.error === "somente_convite") {
+          // Ramo próprio porque o `else` diria "Tente novamente", e aqui tentar
+          // de novo nunca vai funcionar — é política, não falha transitória.
+          setServerError(
+            t(
+              "No momento, as contas são criadas apenas por convite. Se você foi convidado, abra o link do convite que chegou no seu e-mail.",
+            ),
+          );
+        } else if (res.error === "email_indisponivel") {
+          // Sem "Tente novamente": o e-mail de confirmação não sai enquanto a
+          // instalação não tiver e-mail configurado, e só quem administra resolve.
+          setServerError(
+            t(
+              convite
+                ? "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem convidou você."
+                : "Não conseguimos enviar o e-mail de confirmação, porque o envio de e-mails desta instalação não está configurado. Tentar de novo não resolve: avise quem administra o sistema.",
+            ),
+          );
+        } else {
+          setServerError(t("Não foi possível criar a conta. Tente novamente."));
+        }
+      },
+    );
   };
 
   if (contaExistente && convite) {
     const destino = `/login?next=${encodeURIComponent(`/team/accept-invite/${convite.token}`)}`;
     return (
-      <div className="space-y-4 rounded-md border bg-muted/40 px-4 py-6 text-center" role="status">
-        <p className="text-sm font-medium">{t("Você já tem uma conta com este e-mail")}</p>
-        <p className="text-sm text-muted-foreground">
+      <div
+        className="grid gap-2 rounded-[10px] border border-border bg-surface-elevated px-[18px] py-5"
+        role="status"
+      >
+        <p className="text-sm font-semibold">{t("Você já tem uma conta com este e-mail")}</p>
+        <p className="text-[13px] text-muted-foreground">
           {t("Entre com ela para aceitar o convite — não é preciso criar outra.")}
         </p>
-        <Button asChild className="w-full">
+        <Button asChild className="mt-2 w-full">
           <Link href={destino}>{t("Entrar e aceitar o convite")}</Link>
         </Button>
       </div>
@@ -208,13 +232,25 @@ export function SignupForm({
 
   if (sentTo) {
     return (
-      <div className="space-y-2 rounded-md border bg-muted/40 px-4 py-6 text-center" role="status">
-        <p className="text-sm font-medium">{t("Confirme seu e-mail")}</p>
-        <p className="text-sm text-muted-foreground">
+      <div
+        className="grid gap-2 rounded-[10px] border border-border bg-surface-elevated px-[18px] py-5"
+        role="status"
+      >
+        <span
+          aria-hidden
+          className="mb-1 grid h-[52px] w-[52px] place-items-center rounded-full bg-ouro-fundo text-ouro-texto"
+        >
+          <EnvelopeSimple size={28} />
+        </span>
+        <p className="text-sm font-semibold">{t("Confirme seu e-mail")}</p>
+        <p className="text-[13px] text-muted-foreground">
           {t("Enviamos um link de confirmação para")} <strong>{sentTo}</strong>.{" "}
           {t("Abra o e-mail e clique no link para ativar sua conta.")}
           {!convite && planoSelecionado?.trial_dias === 0 && (
-            <> {t("Seu plano está preservado. Depois da confirmação, continue para o pagamento.")}</>
+            <>
+              {" "}
+              {t("Seu plano está preservado. Depois da confirmação, continue para o pagamento.")}
+            </>
           )}
         </p>
       </div>
@@ -261,9 +297,47 @@ export function SignupForm({
           )}
         </div>
       )}
+      {/*
+        "Qual é o seu negócio?" — MUDANÇA APROVADA pelo Lucas (22/12/2026), logo
+        depois do nome da empresa, no protótipo de entrada (direção D). A resposta
+        vai sugerir o Modelo pronto nos primeiros passos, que é a frente do PR #102
+        (os ids são os segmentos dele: imigracao, estetica, imobiliaria, advocacia).
+        ⚠️ AINDA SÓ VISUAL: a escolha fica no estado desta tela e NÃO vai para o
+        `signUp` (o schema `signupSchema` não a conhece). Ligar é tarefa da junção
+        com o #102 — campo opcional no schema e no `user_metadata`, lido pelos
+        primeiros passos. Opcional de propósito: não trava o cadastro.
+        Não aparece no cadastro por convite (a empresa já existe).
+      */}
+      {!convite && (
+        <fieldset className="grid min-w-0 gap-2 border-0 p-0" data-campo="negocio">
+          <legend className="mb-2 p-0 text-sm font-medium">{t("Qual é o seu negócio?")}</legend>
+          <div className="flex flex-wrap gap-2">
+            {NEGOCIOS.map((opcao) => (
+              <label key={opcao.id} className="relative cursor-pointer">
+                <input
+                  type="radio"
+                  name="negocio"
+                  value={opcao.id}
+                  checked={negocio === opcao.id}
+                  onChange={() => setNegocio(opcao.id)}
+                  className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
+                />
+                <span className="inline-flex h-[34px] items-center rounded-full border border-border-strong bg-surface px-3.5 text-[13px] whitespace-nowrap text-muted-foreground peer-checked:border-brand peer-checked:bg-ouro-fundo peer-checked:font-medium peer-checked:text-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500">
+                  {t(opcao.rotulo)}
+                </span>
+              </label>
+            ))}
+          </div>
+        </fieldset>
+      )}
       {!convite && planos.length === 0 && diasDeTesteGratis !== null && diasDeTesteGratis > 0 && (
-        <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm text-muted-foreground" data-testid="teste-gratis-do-cadastro">
-          {t("Você começa com {n} dias de teste grátis. O plano você escolhe depois, em Plano e cobrança.").replace("{n}", String(diasDeTesteGratis))}
+        <p
+          className="rounded-md border border-border bg-surface-elevated px-3 py-2.5 text-sm text-muted-foreground"
+          data-testid="teste-gratis-do-cadastro"
+        >
+          {t(
+            "Você começa com {n} dias de teste grátis. O plano você escolhe depois, em Plano e cobrança.",
+          ).replace("{n}", String(diasDeTesteGratis))}
         </p>
       )}
       {!convite && escolhido && (
@@ -281,7 +355,10 @@ export function SignupForm({
             {escolhido.plano.trial_dias > 0
               ? t("{n} dias de teste. Se gostar, a assinatura é {preco} por {periodo}.")
                   .replace("{n}", String(escolhido.plano.trial_dias))
-                  .replace("{preco}", formatCents(escolhido.plano.preco_cents, escolhido.plano.moeda))
+                  .replace(
+                    "{preco}",
+                    formatCents(escolhido.plano.preco_cents, escolhido.plano.moeda),
+                  )
                   .replace("{periodo}", escolhido.plano.intervalo === "ano" ? t("ano") : t("mês"))
               : `${formatCents(escolhido.plano.preco_cents, escolhido.plano.moeda)} / ${escolhido.plano.intervalo === "ano" ? t("ano") : t("mês")}`}
           </p>
@@ -297,21 +374,35 @@ export function SignupForm({
       {!convite && !escolhido && planos.length > 0 && (
         <div className="space-y-1.5">
           <Label htmlFor="cobranca_plan_id">{t("Plano")}</Label>
-          <select id="cobranca_plan_id" className="h-10 w-full rounded-md border bg-background px-3 text-sm" {...register("cobranca_plan_id")}>
+          <select
+            id="cobranca_plan_id"
+            className="h-10 w-full rounded-md border bg-background px-3 text-sm"
+            {...register("cobranca_plan_id")}
+          >
             {planos.map((plano) => (
               <option key={plano.id} value={plano.id}>
-                {plano.nome} — {formatCents(plano.preco_cents, plano.moeda)} / {plano.intervalo === "ano" ? t("ano") : t("mês")}
-                {plano.trial_dias > 0 ? ` · ${plano.trial_dias} ${t("dias de teste")}` : ` · ${t("sem período de teste")}`}
+                {plano.nome} — {formatCents(plano.preco_cents, plano.moeda)} /{" "}
+                {plano.intervalo === "ano" ? t("ano") : t("mês")}
+                {plano.trial_dias > 0
+                  ? ` · ${plano.trial_dias} ${t("dias de teste")}`
+                  : ` · ${t("sem período de teste")}`}
               </option>
             ))}
           </select>
           {planoSelecionado && (
-            <div data-plan-context role="status" aria-live="polite" className="rounded-lg border bg-muted/30 p-3 text-sm">
+            <div
+              data-plan-context
+              role="status"
+              aria-live="polite"
+              className="rounded-lg border bg-muted/30 p-3 text-sm"
+            >
               <p className="text-xs text-muted-foreground">{t("Plano selecionado")}</p>
               <p className="mt-1 font-semibold">{planoSelecionado.nome}</p>
               <p className="mt-1 text-muted-foreground">
                 {formatCents(planoSelecionado.preco_cents, planoSelecionado.moeda)}
-                {planoSelecionado.intervalo === "ano" ? " / " + t("ano") + " · " + t("pagamento anual de uma vez") : " / " + t("mês")}
+                {planoSelecionado.intervalo === "ano"
+                  ? " / " + t("ano") + " · " + t("pagamento anual de uma vez")
+                  : " / " + t("mês")}
               </p>
             </div>
           )}

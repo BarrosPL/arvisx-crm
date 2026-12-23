@@ -1,0 +1,39 @@
+/*
+ * Fundo "Linhas" das telas de entrada (direção D · Simples, aprovada pelo Lucas em
+ * 22/12/2026; protótipo em docs/arvisx/prototipo/entrada, assets/d.css).
+ *
+ * Papel milimetrado fino que some nas bordas, numa camada fixa ATRÁS do conteúdo:
+ * é decoração pura (sem imagem, sem texto, sem `<img>` — a fachada "sem <img>" é
+ * como tests/e2e/marca-logo.spec.ts mede "sem logo de revendedor"). A tinta segue o
+ * tema: grafite no claro, branco no escuro, sempre em transparência baixa.
+ */
+.casca-da-entrada {
+  --entrada-tinta: 26, 29, 33;
+}
+[data-theme="dark"] .casca-da-entrada {
+  --entrada-tinta: 255, 255, 255;
+}
+
+.casca-da-entrada::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image:
+    linear-gradient(rgba(var(--entrada-tinta), 0.075) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--entrada-tinta), 0.075) 1px, transparent 1px),
+    linear-gradient(rgba(var(--entrada-tinta), 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(var(--entrada-tinta), 0.035) 1px, transparent 1px);
+  background-size:
+    120px 120px,
+    120px 120px,
+    24px 24px,
+    24px 24px;
+  background-position: center center;
+  -webkit-mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, #000 20%, transparent 78%);
+  mask-image: radial-gradient(ellipse 70% 65% at 50% 45%, #000 20%, transparent 78%);
+}
+[data-theme="dark"] .casca-da-entrada::before {
+  opacity: 0.9;
+}

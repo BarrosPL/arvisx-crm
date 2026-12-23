@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "@/app/actions/auth/requestPasswordReset";
 import { AvisoSemResposta, useEnvioComTeto } from "@/components/auth/teto-da-espera";
+import { EnvelopeSimple } from "@/lib/ui/icons";
 
 export function ForgotPasswordForm() {
   const t = useT();
@@ -29,39 +30,48 @@ export function ForgotPasswordForm() {
 
   const onSubmit = (values: ForgotPasswordInput) => {
     setServerError(null);
-    void enviar(() => requestPasswordReset(values), (res) => {
-      if (res.ok) {
-        setSent(true);
-        return;
-      }
-      if (res.error === "rate_limited") {
-        setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
-      } else if (res.error === "validation_error") {
-        setServerError(t("Email inválido. Confira o campo."));
-      } else if (res.error === "smtp_not_configured") {
-        // #2755 — sem SMTP e sem Resend no CRM a recuperação nem é tentada: dizer
-        // "tente novamente" mandava quem esqueceu a senha repetir um gesto que
-        // nunca vai funcionar. A frase diz só o que o CRM sabe (#3039): o SMTP
-        // posto à mão no `.env` do Supabase ele não enxerga.
-        setServerError(
-          t(
-            "A recuperação de senha não está disponível nesta instalação: sem SMTP nem Resend configurados no CRM, não enviamos o e-mail de recuperação. Contate o administrador para configurar em /admin/email.",
-          ),
-        );
-      } else {
-        setServerError(t("Não foi possível enviar o e-mail. Tente novamente."));
-      }
-    });
+    void enviar(
+      () => requestPasswordReset(values),
+      (res) => {
+        if (res.ok) {
+          setSent(true);
+          return;
+        }
+        if (res.error === "rate_limited") {
+          setServerError(t("Muitas tentativas. Aguarde alguns minutos."));
+        } else if (res.error === "validation_error") {
+          setServerError(t("Email inválido. Confira o campo."));
+        } else if (res.error === "smtp_not_configured") {
+          // #2755 — sem SMTP e sem Resend no CRM a recuperação nem é tentada: dizer
+          // "tente novamente" mandava quem esqueceu a senha repetir um gesto que
+          // nunca vai funcionar. A frase diz só o que o CRM sabe (#3039): o SMTP
+          // posto à mão no `.env` do Supabase ele não enxerga.
+          setServerError(
+            t(
+              "A recuperação de senha não está disponível nesta instalação: sem SMTP nem Resend configurados no CRM, não enviamos o e-mail de recuperação. Contate o administrador para configurar em /admin/email.",
+            ),
+          );
+        } else {
+          setServerError(t("Não foi possível enviar o e-mail. Tente novamente."));
+        }
+      },
+    );
   };
 
   if (sent) {
     return (
       <div
-        className="space-y-2 rounded-md border bg-muted/40 px-4 py-6 text-center"
+        className="grid gap-2 rounded-[10px] border border-border bg-surface-elevated px-[18px] py-5"
         role="status"
       >
-        <p className="text-sm font-medium">{t("Verifique seu e-mail")}</p>
-        <p className="text-sm text-muted-foreground">
+        <span
+          aria-hidden
+          className="mb-1 grid h-[52px] w-[52px] place-items-center rounded-full bg-ouro-fundo text-ouro-texto"
+        >
+          <EnvelopeSimple size={28} />
+        </span>
+        <p className="text-sm font-semibold">{t("Verifique seu e-mail")}</p>
+        <p className="text-[13px] text-muted-foreground">
           {t("Se existir uma conta com esse e-mail, enviamos um link para redefinir a senha.")}
         </p>
       </div>

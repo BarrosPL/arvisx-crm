@@ -1,6 +1,13 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
+import { CascaDaEntrada } from "@/components/auth/CascaDaEntrada";
+import { LogoDaEntrada } from "@/components/auth/LogoDaEntrada";
+import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { normalizarIdioma } from "@/lib/i18n/idiomas";
@@ -14,28 +21,29 @@ export default async function ForbiddenPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const idioma = normalizarIdioma(
-    (user?.user_metadata?.locale as string | undefined) ?? null,
-  );
+  const idioma = normalizarIdioma((user?.user_metadata?.locale as string | undefined) ?? null);
+  const t = (texto: string) => traduzir(texto, idioma);
+  // A marca da instalação (o resolvedor nunca lança), como na casca do login.
+  const marca = await marcaDaSaida(null);
 
   return (
     <IdiomaProvider locale={idioma}>
-      <main className="flex min-h-screen items-center justify-center p-8">
-        <Card className="w-full max-w-md p-8 text-center">
-          <h1 className="text-2xl font-semibold">{traduzir("403 — Sem permissão", idioma)}</h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {traduzir("Você não tem acesso a essa área.", idioma)}
-          </p>
-          <div className="mt-6 flex justify-center gap-2">
+      {/* Direção D · Simples (protótipo de entrada, "erro-403"): a casca do login. */}
+      <CascaDaEntrada logo={<LogoDaEntrada marca={marca} />} t={t}>
+        <CartaoDeEntrada>
+          <CabecalhoDaEntrada titulo={t("403 — Sem permissão")}>
+            <SubtituloDaEntrada>{t("Você não tem acesso a essa área.")}</SubtituloDaEntrada>
+          </CabecalhoDaEntrada>
+          <div className="flex flex-wrap gap-2 [&>*]:flex-[1_1_auto]">
             <Button asChild variant="outline">
-              <Link href="/">{traduzir("Voltar", idioma)}</Link>
+              <Link href="/">{t("Voltar")}</Link>
             </Button>
             <Button asChild>
-              <Link href="/app/inbox">{traduzir("Voltar pra Inbox", idioma)}</Link>
+              <Link href="/app/inbox">{t("Voltar pra Inbox")}</Link>
             </Button>
           </div>
-        </Card>
-      </main>
+        </CartaoDeEntrada>
+      </CascaDaEntrada>
     </IdiomaProvider>
   );
 }
