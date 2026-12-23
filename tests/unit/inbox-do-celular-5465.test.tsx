@@ -258,7 +258,9 @@ describe("gaveta de filtros (#5465)", () => {
     await user.click(gatilho);
 
     expect(gatilho.getAttribute("aria-expanded")).toBe("true");
-    const gaveta = screen.getByRole("dialog", { name: "Filtros" });
+    // De baixo (celular), a folha se chama "Filtrar conversas", como no protótipo
+    // `mobile-novo`; de lado (computador), "Filtros".
+    const gaveta = screen.getByRole("dialog", { name: "Filtrar conversas" });
     expect(gaveta).toBe(screen.getByTestId("gaveta-de-filtros"));
     // O gatilho aponta para a gaveta que abriu: é o par que o leitor de tela segue.
     expect(gatilho.getAttribute("aria-controls")).toBe(gaveta.id);
@@ -348,7 +350,9 @@ describe("o botão de iniciar conversa vira flutuante (#5465)", () => {
     const fab = screen.getByTestId("nova-conversa-no-celular");
     expect(fab.className.split(/\s+/)).toContain("fixed");
     expect(fab.className.split(/\s+/)).toContain("md:hidden");
-    expect(fab.textContent).toContain("Nova conversa");
+    // Protótipo `mobile-novo` (`.fab`): só o "+" desenhado; o nome do comando
+    // é o nome acessível do botão.
+    expect(fab.getAttribute("aria-label")).toBe("Nova conversa");
   });
 });
 

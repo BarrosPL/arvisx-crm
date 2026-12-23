@@ -70,6 +70,7 @@ import { assumirConversaAoAbrir } from "@/lib/inbox/assumir-conversa-ao-abrir";
 import { ChatCircle, UserCircle, Users } from "@/lib/ui/icons";
 import { useAuth, usePermission } from "@/hooks/auth/AuthProvider";
 import { useContactList } from "@/hooks/contacts/useContactList";
+import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
 import { useT } from "@/hooks/i18n/useT";
 import { useMessageTemplates } from "@/hooks/inbox/useMessageTemplates";
 import type { Contact } from "@/lib/types/contacts";
@@ -410,17 +411,14 @@ export function BotaoIniciarConversa() {
           {t("Iniciar conversa")}
         </Button>
       </div>
-      <Button
-        type="button"
-        variant="outline"
+      {/* O `.fab` do protótipo de celular (`mobile-novo`): o "+" de 52px acima
+          da barra de abas, o mesmo do Funil e dos Contatos. */}
+      <BotaoFlutuante
+        rotulo={t("Nova conversa")}
         data-testid="nova-conversa-no-celular"
-        className="fixed right-4 z-40 gap-2 rounded-full shadow-lg md:hidden"
-        style={{ bottom: "calc(env(safe-area-inset-bottom) + var(--rodape-ocupado, 0px) + 1rem)" }}
+        className="md:hidden"
         onClick={() => setAberto(true)}
-      >
-        <ChatCircle size={16} weight="regular" aria-hidden />
-        {t("Nova conversa")}
-      </Button>
+      />
       <IniciarConversaDialog open={aberto} onOpenChange={setAberto} />
     </>
   );

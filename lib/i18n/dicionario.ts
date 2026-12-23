@@ -26988,6 +26988,11 @@ export const DICIONARIO: Traducoes = {
   "Conversas anteriores, implantação e resumo do dia": { es: "Conversaciones anteriores, implementación y resumen del día" },
   "Sair da conta?": { es: "¿Salir de la cuenta?" },
   "Você volta para a tela de entrada. As conversas continuam com a equipe e com a IA.": { es: "Vuelves a la pantalla de inicio de sesión. Las conversaciones siguen con el equipo y con la IA." },
+  "Filtrar conversas": { es: "Filtrar conversaciones" },
+  "Mais filtros: grupos, número, etiqueta, atendente": { es: "Más filtros: grupos, número, etiqueta, agente" },
+  // Celular: casca e atendimento (protótipo mobile-novo, 23/12).
+  "Precisa de você": { es: "Te necesita" },
+  "Conversa marcada como lida": { es: "Conversación marcada como leída" },
 };
 
 /**

@@ -577,8 +577,13 @@ test.describe("atender pelo celular", () => {
     };
     await medir("Anexar", true);
     await medir("Gravar áudio", true);
+    // Protótipo `mobile-novo`: no celular a nota interna é o ícone dentro da
+    // caixa, e o "Responder" volta pela faixa "Nota interna · só o time vê".
+    // Os dois modos seguem alcançáveis com alvo de 44px.
+    await medir("Nota interna", true);
+    await page.getByRole("button", { name: "Nota interna", exact: true }).tap();
     await medir("Responder", false);
-    await medir("Nota interna", false);
+    await page.getByRole("button", { name: "Responder", exact: true }).tap();
     await expect(page.getByRole("button", { name: "Emoji", exact: true })).toBeHidden();
 
     await page.getByLabel("Mensagem", { exact: true }).fill("oi");
