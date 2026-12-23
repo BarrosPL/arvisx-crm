@@ -29,6 +29,8 @@ import { Plus } from "@/lib/ui/icons";
 import { CLASSE_DO_CONTROLE as CLASSE, valorSemCentavosZerados } from "./_controle";
 import { Parcelas } from "./_parcelas";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 type Modelo = "fixo" | "exito" | "misto";
 
 export type Contrato = {
@@ -101,10 +103,12 @@ export function Honorarios({
       subtitulo={subtitulo}
       acoes={
         podeGerenciar && !naoInstalado ? (
-          <Button onClick={() => setCriando(true)} data-testid="abrir-criar-contrato">
-            <Plus aria-hidden />
-            {t("Criar contrato")}
-          </Button>
+          <AcaoPrincipalNoCelular testId="rodape-dos-honorarios">
+            <Button onClick={() => setCriando(true)} data-testid="abrir-criar-contrato">
+              <Plus aria-hidden />
+              {t("Criar contrato")}
+            </Button>
+          </AcaoPrincipalNoCelular>
         ) : null
       }
     />
@@ -133,7 +137,7 @@ export function Honorarios({
         <p className="text-sm text-text-muted">{t("Nenhum contrato ainda.")}</p>
       ) : (
         <Card className="overflow-hidden">
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Contrato")}</TableHead>

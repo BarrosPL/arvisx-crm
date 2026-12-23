@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
+import { RodapeDoCelular } from "@/components/area/RodapeDoCelular";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 
@@ -57,7 +58,8 @@ export default async function ConnectionsPage() {
           <>
             {/* O "Configurar" da área Conexões (casca, `reorg.js`). */}
             <BotaoConfigurarDaArea area="conexoes" />
-            <Button asChild>
+            {/* No celular, "Adicionar canal" mora no rodapé fixo (fim da tela). */}
+            <Button asChild className="max-lg:hidden">
               <Link href="/app/connections/nova">
                 <Plus aria-hidden /> {traduzir("Adicionar canal", idioma)}
               </Link>
@@ -77,6 +79,12 @@ export default async function ConnectionsPage() {
         bot={roboLigado ? { label: ROTULO_DO_ROBO } : null}
         chat={chatLigado ? { label: traduzir("Chat no site", idioma) } : null}
       />
+      {/* Celular (protótipo `#/conexoes`, regra 616): a ação principal no rodapé fixo. */}
+      <RodapeDoCelular className="lg:hidden max-lg:justify-end max-lg:[&>*]:flex-none" testId="rodape-das-conexoes">
+        <Button asChild>
+          <Link href="/app/connections/nova">{traduzir("Adicionar canal", idioma)}</Link>
+        </Button>
+      </RodapeDoCelular>
     </div>
   );
 }

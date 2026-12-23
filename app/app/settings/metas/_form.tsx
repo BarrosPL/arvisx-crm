@@ -53,6 +53,7 @@ import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 import { cn } from "@/lib/utils";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 const ERRO_EM_PORTUGUES: Record<string, string> = {
   validation_failed: "Confira os campos: o mês e o alvo precisam estar preenchidos.",
   vendedor_fora_da_equipe:
@@ -571,7 +572,7 @@ export function FormularioDaMeta({
             </p>
           </div>
 
-          <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
+          <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3 max-lg:grid max-lg:grid-cols-2 max-lg:px-4 max-lg:[&>*]:w-full max-lg:[&>*]:min-w-0">
             <Button type="button" variant="outline" onClick={descartar} disabled={isPending}>
               {t("Descartar")}
             </Button>
@@ -586,7 +587,7 @@ export function FormularioDaMeta({
         <Card className="flex flex-col gap-4 p-5" data-testid="metas-deste-mes">
           <h2 className="font-display text-lg font-semibold">{t("Metas deste mês")}</h2>
           <div className="overflow-x-auto rounded-md border border-border">
-            <table className="w-full text-sm">
+            <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
               <thead>
                 <tr className="border-b border-border text-left text-xs font-semibold text-text-muted">
                   <th className="px-4 py-2.5">{t("De quem")}</th>

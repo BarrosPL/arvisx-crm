@@ -18,6 +18,7 @@ import type { AdminTenantRow } from "@/hooks/useAdminTenants";
 import { TenantRowActions } from "./TenantRowActions";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Status badge
 // ---------------------------------------------------------------------------
@@ -92,7 +93,7 @@ export function TenantsTableSkeleton() {
   const t = useT();
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table className={TABELA_LISTA_NO_CELULAR}>
         <TableHeader>
           <TableRow>
             {["Slug", t("Nome"), "CNPJ", t("Status"), t("Users"), t("Conversas"), t("Criado em"), ""].map(
@@ -152,7 +153,7 @@ export function TenantsTable({
   return (
     <div className="space-y-4">
       <div className="rounded-md border border-border bg-surface">
-        <Table className="text-sm">
+        <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[140px]">Slug</TableHead>

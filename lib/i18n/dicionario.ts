@@ -9774,6 +9774,15 @@ export const DICIONARIO: Traducoes = {
   "para começar a sincronizar.": { es: "para empezar a sincronizar." },
   "Espelho da conta": { es: "Espejo de la cuenta" },
   "template(s)": { es: "plantilla(s)" },
+  modelo: { es: "plantilla" },
+  "O Vix cria e ajusta configurações aqui dentro. Ele não manda mensagem ao cliente.": {
+    es: "Vix crea y ajusta configuraciones aquí dentro. No envía mensajes al cliente.",
+  },
+  modelos: { es: "plantillas" },
+  "Nenhum modelo ainda": { es: "Aún no hay plantillas" },
+  "Só modelos aprovados podem ser enviados fora da janela de 24 horas.": {
+    es: "Solo las plantillas aprobadas pueden enviarse fuera de la ventana de 24 horas.",
+  },
   "Sincronizando…": { es: "Sincronizando…" },
   "Sincronizar com a Meta": { es: "Sincronizar con Meta" },
   "Nenhum template ainda": { es: "Aún no hay plantillas" },
@@ -27060,6 +27069,11 @@ export const DICIONARIO: Traducoes = {
   "Precisa de você": { es: "Te necesita" },
   "Conversa marcada como lida": { es: "Conversación marcada como leída" },
   "Ações da conversa": { es: "Acciones de la conversación" },
+  // Celular: últimas sobras, parte A (protótipo mobile-novo, 23/12).
+  "Hotéis": { es: "Hoteles" },
+  "Juntar em outra": { es: "Unir con otra" },
+  "Arquivar funil": { es: "Archivar embudo" },
+  "Serviço e horários": { es: "Servicio y horarios" },
 };
 
 /**

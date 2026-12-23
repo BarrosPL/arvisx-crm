@@ -2,8 +2,10 @@
 
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
-import { useCallback } from "react";
+import { useCallback, useState } from "react";
 
+import { BotaoMaisAbas, listaDeAbasSegmentadaNoCelular } from "@/components/area/FolhaDeOpcoes";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { Card } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/hooks/i18n/useT";
@@ -33,10 +35,20 @@ export function DetalheDoHotel({ id }: { id: string }) {
   const recarregar = useCallback(async () => {
     await refetch();
   }, [refetch]);
+  const [aba, setAba] = useState("dados");
+  const abas = [
+    { valor: "dados", rotulo: t("Dados") },
+    { valor: "conexao", rotulo: t("Conexão") },
+    { valor: "tradutor", rotulo: t("Tradutor") },
+    { valor: "funil", rotulo: t("Funil e jornada") },
+  ];
 
   return (
     <div className="mx-auto max-w-5xl space-y-6 p-6">
-      <Link className="text-sm text-text-muted hover:underline" href="/app/hotelaria/hoteis">
+      {/* Celular (protótipo `#/hotelaria/hoteis/<id>`): barra da sub-tela com
+          voltar e o nome; abas em segmentado com "Mais abas". */}
+      <BarraDaSubtela voltar={{ href: "/app/hotelaria/hoteis", rotulo: t("Hotéis") }} titulo={hotel?.nome ?? ""} />
+      <Link className="text-sm text-text-muted hover:underline max-lg:hidden" href="/app/hotelaria/hoteis">
         {t("← Hotéis")}
       </Link>
       {consulta.isError ? (
@@ -46,15 +58,21 @@ export function DetalheDoHotel({ id }: { id: string }) {
       ) : (
         <>
           <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{hotel.nome}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{hotel.nome}</h1>
             <EstadoDaConexaoDoHotel hotel={hotel} />
           </div>
-          <Tabs defaultValue="dados">
-            <TabsList>
-              <TabsTrigger value="dados">{t("Dados")}</TabsTrigger>
-              <TabsTrigger value="conexao">{t("Conexão")}</TabsTrigger>
-              <TabsTrigger value="tradutor">{t("Tradutor")}</TabsTrigger>
-              <TabsTrigger value="funil">{t("Funil e jornada")}</TabsTrigger>
+          <Tabs value={aba} onValueChange={setAba}>
+            <TabsList className={listaDeAbasSegmentadaNoCelular(3)}>
+              {abas.map((a) => (
+                <TabsTrigger key={a.valor} value={a.valor}>
+                  {a.rotulo}
+                </TabsTrigger>
+              ))}
+              <BotaoMaisAbas
+                testId="hotel-mais-abas"
+                aoEscolher={setAba}
+                abas={abas.map((a) => ({ ...a, atual: a.valor === aba }))}
+              />
             </TabsList>
             <TabsContent value="dados">
               <AbaDados hotel={hotel} aoSalvar={recarregar} />

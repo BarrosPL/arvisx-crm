@@ -24,6 +24,7 @@ import type {
   OperacaoDoDia,
 } from "@/lib/operacao/tipos";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 const linkDaConversa = (id: string) => `/app/inbox?id=${encodeURIComponent(id)}`;
 
 /**
@@ -95,7 +96,7 @@ function TabelaDeConversas({
   const nr = t("não registrado");
   if (linhas.length === 0) return <p className="px-4 py-6 text-center text-sm text-text-muted">{t("Nada nesta seção.")}</p>;
   return (
-    <table className="w-full min-w-[56rem] text-sm">
+    <table className={`w-full min-w-[56rem] text-sm ${TABELA_LISTA_NO_CELULAR}`}>
       <thead className="text-left text-xs text-text-muted">
         <tr className="border-b border-border">
           <th className="px-4 py-3 font-semibold">{t("Contato")}</th>
@@ -190,7 +191,7 @@ function TabelaDeNegocios({ linhas, perdidos = false }: { linhas: LinhaDeNegocio
   const nr = t("não registrado");
   if (linhas.length === 0) return <p className="px-4 py-6 text-center text-sm text-text-muted">{t("Nada nesta seção.")}</p>;
   return (
-    <table className="w-full min-w-[48rem] text-sm">
+    <table className={`w-full min-w-[48rem] text-sm ${TABELA_LISTA_NO_CELULAR}`}>
       <thead className="text-left text-xs text-text-muted">
         <tr className="border-b border-border">
           <th className="px-4 py-3 font-semibold">{t("Negócio")}</th>

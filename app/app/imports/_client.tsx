@@ -23,6 +23,8 @@ import { neutralizarFormula } from "@/lib/csv/neutralizar-formula";
 import { roleAtLeast } from "@/lib/auth/types";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 interface BatchRow {
   id: string;
   filename: string;
@@ -168,10 +170,12 @@ export function ImportsListClient() {
         titulo={t("Importações")}
         subtitulo={t("Empresas, pessoas e contatos em lote (CSV/XLSX)")}
         acoes={
-          <Button onClick={() => setImportarAberto(true)} data-testid="importar-arquivo">
-            <UploadSimple aria-hidden />
-            {t("Importar arquivo")}
-          </Button>
+          <AcaoPrincipalNoCelular testId="rodape-das-importacoes">
+            <Button onClick={() => setImportarAberto(true)} data-testid="importar-arquivo">
+              <UploadSimple aria-hidden />
+              {t("Importar arquivo")}
+            </Button>
+          </AcaoPrincipalNoCelular>
         }
       />
 
@@ -279,7 +283,7 @@ export function ImportsListClient() {
       {message && !importarAberto ? <p className="text-[13px] text-text-subtle">{message}</p> : null}
 
       <Card className="overflow-hidden">
-        <Table>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Arquivo")}</TableHead>

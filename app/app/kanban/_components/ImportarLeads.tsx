@@ -64,13 +64,25 @@ export interface ResumoDaImportacao {
 export function ImportarLeads({
   funis,
   onImportado,
+  aberto: abertoDeFora,
+  aoMudarAberto,
+  classeDoGatilho,
 }: {
   funis: FunilDaLista[];
   /** Depois de uma importação aceita. O quadro não precisa (ele mesmo recarrega); a fila do Cold Call sim. */
   onImportado?: () => void;
+  /** Aberto por fora (o "…" do topo do celular abre o MESMO diálogo). */
+  aberto?: boolean;
+  aoMudarAberto?: (aberto: boolean) => void;
+  classeDoGatilho?: string;
 }) {
   const t = useT();
-  const [aberto, setAberto] = useState(false);
+  const [abertoAqui, setAbertoAqui] = useState(false);
+  const aberto = abertoDeFora ?? abertoAqui;
+  const setAberto = (proximo: boolean) => {
+    setAbertoAqui(proximo);
+    aoMudarAberto?.(proximo);
+  };
   const [funilId, setFunilId] = useState(funis[0]?.id ?? "");
   const [funilDaImportacao, setFunilDaImportacao] = useState<string | null>(null);
   const [paradaSegura, setParadaSegura] = useState(false);
@@ -193,7 +205,7 @@ export function ImportarLeads({
 
   return (
     <>
-      <Button variant="outline" onClick={() => setAberto(true)} data-testid="abrir-importar-leads">
+      <Button variant="outline" onClick={() => setAberto(true)} data-testid="abrir-importar-leads" className={classeDoGatilho}>
         {/* Protótipo: o botão leva o ícone de upload (também no Cold Call). */}
         <UploadSimple size={16} weight="bold" aria-hidden />
         {t("Importar planilha")}

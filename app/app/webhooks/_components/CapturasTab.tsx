@@ -34,6 +34,7 @@ import { useWebhookSources } from "@/hooks/webhooks/useWebhookSources";
 import { CapturaDetail } from "./CapturaDetail";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 const TODAS = "__todas__";
 
 export const DESFECHO_LABEL: Record<DesfechoDaCaptacao, string> = {
@@ -240,7 +241,7 @@ export function CapturasTab() {
           {/* A tabela rola dentro do próprio container: o corpo da página nunca
               rola na horizontal (regra de responsividade do design system). */}
           <Card className="overflow-x-auto">
-            <Table>
+            <Table className={TABELA_LISTA_NO_CELULAR}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("Quem")}</TableHead>

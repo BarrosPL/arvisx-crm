@@ -119,7 +119,7 @@ export function IdentidadeDaConversao({
             </div>
           </div>
         </div>
-        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3">
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3 max-lg:grid max-lg:grid-cols-2 max-lg:px-4 max-lg:[&>*]:w-full max-lg:[&>*]:min-w-0">
           <Button
             type="button"
             variant="outline"

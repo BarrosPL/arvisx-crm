@@ -30,6 +30,9 @@ import { ImportFlowDialog } from "./ImportFlowDialog";
 import { ModelosDialog } from "./ModelosDialog";
 import { NewFlowDialog } from "./NewFlowDialog";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { MaisAcoesDoTopo } from "@/components/area/FolhaDeOpcoes";
 interface Props {
   initialData: FollowupFlowPointerRow[];
   canWrite: boolean;
@@ -169,11 +172,33 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
   useEffect(() => {
     if (alvoDasAcoes) setAlvo(document.getElementById(alvoDasAcoes));
   }, [alvoDasAcoes]);
+  // Celular (protótipo mobile-novo): nos fluxos de atendimento (#/atendimento/fluxos)
+  // o rodapé fixo tem o par Importar + Novo fluxo de atendimento; nos Follow-ups
+  // (#/agentes/followups, #/automacoes/followups) só Novo fluxo, e Importar fluxo
+  // e Começar de um modelo vão para o "…" do topo (as MESMAS funções).
   const botoes = canWrite ? (
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
-      {importButton}
-      {!deAtendimento && modelosButton}
-      {newFlowButton}
+      {deAtendimento ? (
+        <AcaoPrincipalNoCelular par testId="rodape-dos-fluxos">
+          {importButton}
+          {newFlowButton}
+        </AcaoPrincipalNoCelular>
+      ) : (
+        <>
+          <span className="contents max-lg:hidden">
+            {importButton}
+            {modelosButton}
+          </span>
+          <AcaoPrincipalNoCelular testId="rodape-dos-fluxos">{newFlowButton}</AcaoPrincipalNoCelular>
+          <MaisAcoesDoTopo
+            testId="mais-acoes-dos-fluxos"
+            opcoes={[
+              { chave: "importar", rotulo: t("Importar fluxo"), icone: <UploadSimple size={20} aria-hidden />, aoEscolher: () => setImportOpen(true) },
+              { chave: "modelo", rotulo: t("Começar de um modelo"), icone: <Stack size={20} aria-hidden />, aoEscolher: () => setModelosOpen(true) },
+            ]}
+          />
+        </>
+      )}
     </div>
   ) : null;
   const botoesNoCabecalho = alvo && botoes ? createPortal(botoes, alvo) : null;
@@ -241,7 +266,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
         <Aviso>{t("Nenhum fluxo corresponde aos filtros atuais.")}</Aviso>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               {deAtendimento ? (
                 <TableRow>

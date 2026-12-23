@@ -45,6 +45,8 @@ vi.mock("@/app/app/ai/agents/[id]/_actions", () => ({
 }));
 
 import { AgentForm, temConfiguracaoAvancada } from "@/app/app/ai/agents/[id]/_components/AgentForm";
+import { MenuDoAgenteNoCelular } from "@/app/app/ai/agents/[id]/_components/MenuDoAgenteNoCelular";
+import { Sheet } from "@/components/ui/sheet";
 import { versionCreateSchema } from "@/lib/ai/agents/validation";
 
 const AGENTE_ROW = {
@@ -121,6 +123,12 @@ function abrirEditor(followup: Record<string, unknown>, avancado = true) {
         base={v as never}
         draftObsoleto={null}
       />
+      {/* jsdom é "tela estreita" (`useTelaLarga`): no celular, Salvar rascunho mora no
+          "…" da barra da sub-tela, que a página desenha ao lado do formulário (a
+          folha da barra é um `Sheet`; aqui só a raiz, para as linhas fecharem). */}
+      <Sheet>
+        <MenuDoAgenteNoCelular />
+      </Sheet>
     </QueryClientProvider>,
   );
   return {
@@ -249,6 +257,9 @@ function editar(v: Record<string, unknown>, extra: Record<string, unknown> = {})
         draftObsoleto={null}
         {...extra}
       />
+      <Sheet>
+        <MenuDoAgenteNoCelular />
+      </Sheet>
     </QueryClientProvider>,
   );
 }

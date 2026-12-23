@@ -13,6 +13,7 @@ import {
 import { useT } from "@/hooks/i18n/useT";
 import { useDuplicateFollowupFlow, useExportFollowupFlow } from "@/hooks/followup/useFollowupFlows";
 import { Copy, DotsThree, DownloadSimple, PencilSimple, Trash } from "@/lib/ui/icons";
+import { MenuDaLinhaNoCelular } from "@/components/area/MenuDaLinhaNoCelular";
 import { DialogoDeExcluirFluxo } from "./DeleteFollowupFlowButton";
 import { RenameFollowupFlowDialog } from "./RenameFollowupFlowDialog";
 
@@ -32,7 +33,7 @@ export function MenuDoFluxo({ flowId, flowName, listHref }: { flowId: string; fl
     <>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" aria-label={t("Menu de ações")} data-testid="menu-do-fluxo">
+          <Button variant="ghost" size="icon" aria-label={t("Menu de ações")} data-testid="menu-do-fluxo" className="max-lg:hidden">
             <DotsThree size={18} weight="bold" aria-hidden />
           </Button>
         </DropdownMenuTrigger>
@@ -60,6 +61,17 @@ export function MenuDoFluxo({ flowId, flowName, listHref }: { flowId: string; fl
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
+      {/* Celular (regra 621): o mesmo menu numa folha de baixo, mesmas funções. */}
+      <MenuDaLinhaNoCelular
+        testId="menu-do-fluxo-no-celular"
+        titulo={flowName}
+        opcoes={[
+          { chave: "renomear", rotulo: t("Renomear"), icone: <PencilSimple size={20} aria-hidden />, aoEscolher: () => setRenomear(true) },
+          { chave: "duplicar", rotulo: t("Duplicar"), icone: <Copy size={20} aria-hidden />, desabilitada: duplicate.isPending, aoEscolher: () => duplicate.mutate(flowId) },
+          { chave: "exportar", rotulo: t("Exportar (.json)"), icone: <DownloadSimple size={20} aria-hidden />, desabilitada: exportar.isPending, aoEscolher: () => exportar.mutate(flowId) },
+          { chave: "excluir", rotulo: t("Excluir"), icone: <Trash size={20} aria-hidden />, perigo: true, aoEscolher: () => setExcluir(true) },
+        ]}
+      />
       <RenameFollowupFlowDialog flowId={flowId} flowName={flowName} open={renomear} onOpenChange={setRenomear} />
       <DialogoDeExcluirFluxo
         flowId={flowId}

@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,6 +17,7 @@ import { cadastroExigeEscolhaDePlano } from "@/lib/cobranca/cadastro";
 import { TELAS_LIVRES_DO_CATALOGO } from "@/lib/cobranca/rotas-do-plano";
 import { MOEDAS, type Intervalo, type Moeda } from "@/lib/cobranca/vocabulario";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
+import { cn } from "@/lib/utils";
 import { formatCents, simboloDaMoeda } from "@/lib/money";
 import { INTERFACE_COMPLETA, interfaceTemDestino, lerInterface, type InterfaceSettings } from "@/lib/navigation/interface";
 import { novoPlanoSchema, PRECO_MINIMO_CENTS, TETOS_DOS_TEXTOS } from "@/lib/schemas/cobranca-plano";
@@ -487,7 +489,10 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
                     {t("Telas")}: {resumoDasTelas(p.interface_settings, t)}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                {/* Celular (regra 637, protótipo `#/admin/cobranca/planos`): com 4
+                    botões, Editar e o do cadastro ficam lado a lado e os outros dois
+                    vão para "Mais ações (2)". Plano arquivado tem só 2: nada muda. */}
+                <div className={cn("flex flex-wrap gap-2", !p.arquivado_em && "max-lg:grid max-lg:w-full max-lg:grid-cols-2 max-lg:[&>button]:w-full")}>
                   <Button size="sm" variant="outline" onClick={() => { setEditando(p.id); setCampos(camposDe(p)); }}>
                     {t("Editar")}
                   </Button>
@@ -497,14 +502,31 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
                     </Button>
                   )}
                   {!p.arquivado_em && (
-                    <Button size="sm" variant="outline" onClick={() => mudar(p.id, { oferecido_ao_cliente: !p.oferecido_ao_cliente })}>
+                    <Button size="sm" variant="outline" className="max-lg:hidden" onClick={() => mudar(p.id, { oferecido_ao_cliente: !p.oferecido_ao_cliente })}>
                       {p.oferecido_ao_cliente ? t("Esconder das empresas") : t("Mostrar às empresas")}
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => mudar(p.id, { arquivado: !p.arquivado_em })}>
+                  <Button size="sm" variant="outline" className={cn(!p.arquivado_em && "max-lg:hidden")} onClick={() => mudar(p.id, { arquivado: !p.arquivado_em })}>
                     {p.arquivado_em ? t("Desarquivar") : t("Arquivar")}
                   </Button>
                 </div>
+                {!p.arquivado_em && (
+                  <BotaoMaisAcoes
+                    testId={`plano-mais-acoes-${p.id}`}
+                    opcoes={[
+                      {
+                        chave: "oferecido",
+                        rotulo: p.oferecido_ao_cliente ? t("Esconder das empresas") : t("Mostrar às empresas"),
+                        aoEscolher: () => void mudar(p.id, { oferecido_ao_cliente: !p.oferecido_ao_cliente }),
+                      },
+                      {
+                        chave: "arquivar",
+                        rotulo: t("Arquivar"),
+                        aoEscolher: () => void mudar(p.id, { arquivado: true }),
+                      },
+                    ]}
+                  />
+                )}
               </li>
             ))}
           </ul>

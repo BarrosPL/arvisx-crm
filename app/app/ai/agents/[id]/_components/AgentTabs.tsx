@@ -8,6 +8,7 @@
  */
 import * as React from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { BotaoMaisAbas, listaDeAbasSegmentadaNoCelular } from "@/components/area/FolhaDeOpcoes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/hooks/i18n/useT";
 import { AgentForm, type ChannelSessionLite } from "./AgentForm";
@@ -71,6 +72,14 @@ interface Props {
 
 const ABAS = ["configuracao", "teste", "capacidades", "execucoes", "historico", "propostas"] as const;
 type Aba = (typeof ABAS)[number];
+const ROTULO_DA_ABA: Record<Aba, string> = {
+  configuracao: "Configuração",
+  teste: "Teste",
+  capacidades: "Capacidades",
+  execucoes: "Execuções",
+  historico: "Histórico",
+  propostas: "Propostas",
+};
 
 /** `?aba=` → aba; endereço desconhecido cai na Configuração. */
 export function abaDoEndereco(valor: string | null | undefined): Aba {
@@ -99,7 +108,9 @@ export function AgentTabs(props: Props) {
 
   return (
     <Tabs value={tab} onValueChange={trocar} className="flex flex-col gap-6">
-      <TabsList aria-label={t("Seções do agente")}>
+      {/* Celular (protótipo `#/agentes/<id>`): segmentado com Configuração, Teste e
+          Capacidades; as outras abas no "…" (Mais abas) → folha. Desktop igual. */}
+      <TabsList aria-label={t("Seções do agente")} className={listaDeAbasSegmentadaNoCelular(3)}>
         <TabsTrigger value="configuracao">{t("Configuração")}</TabsTrigger>
         <TabsTrigger value="teste" disabled={!hasVersion}>
           {t("Teste")}
@@ -108,6 +119,17 @@ export function AgentTabs(props: Props) {
         <TabsTrigger value="execucoes">{t("Execuções")}</TabsTrigger>
         <TabsTrigger value="historico">{t("Histórico")}</TabsTrigger>
         <TabsTrigger value="propostas">{t("Propostas")}</TabsTrigger>
+        <BotaoMaisAbas
+          testId="agente-mais-abas"
+          titulo={t("Seções do agente")}
+          aoEscolher={trocar}
+          abas={ABAS.map((aba) => ({
+            valor: aba,
+            rotulo: t(ROTULO_DA_ABA[aba]),
+            atual: tab === aba,
+            desabilitada: aba === "teste" && !hasVersion,
+          }))}
+        />
       </TabsList>
 
       <TabsContent value="configuracao" className="m-0 flex flex-col gap-4">

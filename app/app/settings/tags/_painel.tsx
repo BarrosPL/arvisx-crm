@@ -44,6 +44,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
 
+import { MenuDaLinhaNoCelular } from "@/components/area/MenuDaLinhaNoCelular";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { AcaoDeVocabulario, LinhaDeVocabulario } from "@/lib/schemas/tags";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
  * O TETO DA LISTA, e por que ele é declarado aqui.
  *
@@ -288,7 +290,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
             `md` saem as três colunas de contagem; o invólucro rola se ainda
             assim não couber, em vez de cortar. */}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
             <caption className="sr-only">{t("Etiquetas da organização e onde são usadas")}</caption>
             <thead className="bg-muted/50 text-left">
               <tr>
@@ -330,6 +332,18 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
                     )}
                   </td>
                   <td className="flex flex-wrap gap-2 p-3">
+                    {/* Celular (protótipo `#/inbox/configurar/tags`, regra 621): as
+                        quatro ações da etiqueta numa folha, as MESMAS funções. */}
+                    <MenuDaLinhaNoCelular
+                      titulo={linha.tag}
+                      opcoes={[
+                        { chave: "renomear", rotulo: t("Renomear"), aoEscolher: () => abrir(linha, "renomear") },
+                        { chave: "juntar", rotulo: t("Juntar em outra"), aoEscolher: () => abrir(linha, "juntar") },
+                        { chave: "cor", rotulo: t("Cor"), aoEscolher: () => abrir(linha, "definir_cor") },
+                        { chave: "excluir", rotulo: t("Excluir"), perigo: true, aoEscolher: () => abrir(linha, "excluir") },
+                      ]}
+                    />
+                    <span className="contents max-lg:hidden">
                     <Button size="sm" variant="outline" onClick={() => abrir(linha, "definir_cor")}>
                       {t("Cor")}
                     </Button>
@@ -342,6 +356,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
                     <Button size="sm" variant="outline" onClick={() => abrir(linha, "excluir")}>
                       {t("Excluir")}
                     </Button>
+                    </span>
                   </td>
                 </tr>
               ))}

@@ -3972,6 +3972,11 @@
   "para começar a sincronizar.": "to start syncing.",
   "Espelho da conta": "Account mirror",
   "template(s)": "template(s)",
+  "modelo": "template",
+  "O Vix cria e ajusta configurações aqui dentro. Ele não manda mensagem ao cliente.": "Vix creates and adjusts settings in here. It does not send messages to customers.",
+  "modelos": "templates",
+  "Nenhum modelo ainda": "No templates yet",
+  "Só modelos aprovados podem ser enviados fora da janela de 24 horas.": "Only approved templates can be sent outside the 24-hour window.",
   "Sincronizando…": "Syncing…",
   "Sincronizar com a Meta": "Sync with Meta",
   "Nenhum template ainda": "No templates yet",
@@ -16851,5 +16856,8 @@
   "Precisa de você": "Needs you",
   "Conversa marcada como lida": "Conversation marked as read",
   "Conversa arquivada": "Conversation archived",
-  "Ações da conversa": "Conversation actions"
+  "Ações da conversa": "Conversation actions",
+  "Juntar em outra": "Merge into another",
+  "Arquivar funil": "Archive pipeline",
+  "Hotéis": "Hotels"
 }

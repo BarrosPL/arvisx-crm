@@ -20,6 +20,7 @@ import {
   type MetricasLink,
 } from "@/lib/plataformas-de-anuncio/rastreio/contrato";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 const subscribe = () => () => {};
 const initial: LinkInput = {
   name: "",
@@ -142,7 +143,7 @@ export function LinksRastreaveis({
         </p>
       )}
       <div className="overflow-x-auto">
-        <table className="w-full text-sm">
+        <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <thead>
             <tr>
               {[t("Nome"), t("Cliques"), t("Contatos"), t("Negócios"), t("Estado"), t("Ação")].map(

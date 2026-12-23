@@ -5,6 +5,7 @@ import Link from "next/link";
 import { randomId } from "@/lib/random-id";
 import { cn } from "@/lib/utils";
 import { useQuery } from "@tanstack/react-query";
+import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import { Button } from "@/components/ui/button";
 import {
   Archive,
@@ -98,6 +99,7 @@ import { agruparPorNicho } from "@/lib/prospecting/grupos-por-nicho";
 import { opcoesDoPreparo } from "@/lib/prospecting/opcoes-do-preparo";
 import { previaAprovadaDoAgente, previaPorGerar, previaValida } from "@/lib/prospecting/previa";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /** Uma linha que a importação recusou — o número é o da planilha (1 = cabeçalho). */
 type RecusadaDaLinha = { linha: number; motivo: string; telefone?: string | null; detalhe?: string };
 
@@ -1823,7 +1825,7 @@ export function ProspectingClient() {
               {recusadasDaImportacao.length > 0 && (
                 <Recolhivel titulo={t("Linhas que ficam de fora")} aberto>
                   <div className="max-h-60 overflow-y-auto rounded-md border border-border">
-                    <Table>
+                    <Table className={TABELA_LISTA_NO_CELULAR}>
                       <TableHeader>
                         <TableRow>
                           <TableHead>{t("Linha")}</TableHead>
@@ -2070,7 +2072,10 @@ export function ProspectingClient() {
                     ).replace("{teto}", String(TETO_DIARIO_DE_MIDIA_POR_NUMERO))}
                   </Aviso>
                 )}
-                <div className="flex flex-wrap items-center gap-2">
+                {/* Celular (regra 637, protótipo `#/prospeccao` › Suas campanhas):
+                    Pausar e Retomar lado a lado; Editar ritmo e Ver arquivadas em
+                    "Mais ações (n)". Desktop igual. */}
+                <div className="flex flex-wrap items-center gap-2 max-lg:grid max-lg:grid-cols-2 max-lg:[&>button]:w-full">
                   <Button variant="outline" size="sm" disabled={!podePausar} onClick={pausar}>
                     <Pause aria-hidden />
                     {t("Pausar abordagens")}
@@ -2082,19 +2087,43 @@ export function ProspectingClient() {
                   <Button
                     variant="outline"
                     size="sm"
+                    className="max-lg:hidden"
                     disabled={!podeEditarRitmo}
                     onClick={() => alternarEdicaoDoRitmo(campaign)}
                   >
                     {t("Editar ritmo")}
                   </Button>
                   {!verArquivadas && (
-                    <Button variant="ghost" size="sm" onClick={verAsArquivadas}>
+                    <Button variant="ghost" size="sm" className="max-lg:hidden" onClick={verAsArquivadas}>
                       {quantasArquivadas > 0
                         ? `${t("Ver arquivadas")} (${quantasArquivadas})`
                         : t("Ver arquivadas")}
                     </Button>
                   )}
                 </div>
+                <BotaoMaisAcoes
+                  testId="campanha-mais-acoes"
+                  opcoes={[
+                    {
+                      chave: "ritmo",
+                      rotulo: t("Editar ritmo"),
+                      desabilitada: !podeEditarRitmo,
+                      aoEscolher: () => alternarEdicaoDoRitmo(campaign),
+                    },
+                    ...(!verArquivadas
+                      ? [
+                          {
+                            chave: "arquivadas",
+                            rotulo:
+                              quantasArquivadas > 0
+                                ? `${t("Ver arquivadas")} (${quantasArquivadas})`
+                                : t("Ver arquivadas"),
+                            aoEscolher: verAsArquivadas,
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
                 {campaign.status === "paused" && arquivadaEm(campaign.config) !== null && (
                   <p className="text-[13px] text-muted-foreground">
                     {t("Desarquive a campanha para retomar os envios.")}
@@ -3281,7 +3310,10 @@ export function ProspectingClient() {
                       </select>
                     </div>
                     {canSelect && (
-                      <div className="ml-auto flex flex-wrap items-center gap-2">
+                      // Celular (regra 637, protótipo `#/prospeccao` › Acompanhar
+                      // resultados): Verificar agora e Completar fichas lado a lado; as
+                      // três da seleção em "Mais ações (3)". Desktop igual.
+                      <div className="ml-auto flex flex-wrap items-center gap-2 max-lg:ml-0 max-lg:grid max-lg:w-full max-lg:grid-cols-2 max-lg:[&>button]:w-full">
                         <Button
                           type="button"
                           variant="outline"
@@ -3315,6 +3347,7 @@ export function ProspectingClient() {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className="max-lg:hidden"
                           disabled={busy || noneSelected}
                           onClick={() =>
                             setSelection(
@@ -3329,6 +3362,7 @@ export function ProspectingClient() {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className="max-lg:hidden"
                           disabled={desmarcadas.length === 0}
                           onClick={() => setMostrarDesmarcadas((v) => !v)}
                         >
@@ -3340,11 +3374,43 @@ export function ProspectingClient() {
                           type="button"
                           variant="ghost"
                           size="sm"
+                          className="max-lg:hidden"
                           disabled={busy || descartaveis.length === 0}
                           onClick={() => setConfirmandoExclusao(true)}
                         >
                           {`${t("Excluir desmarcadas")} (${descartaveis.length})`}
                         </Button>
+                        <BotaoMaisAcoes
+                          testId="resultados-mais-acoes"
+                          className="col-span-2"
+                          opcoes={[
+                            {
+                              chave: "desmarcar",
+                              rotulo: t("Desmarcar todas"),
+                              desabilitada: busy || noneSelected,
+                              aoEscolher: () =>
+                                setSelection(
+                                  elegiveis.map((c) => c.id),
+                                  false,
+                                ),
+                            },
+                            {
+                              chave: "mostrar",
+                              rotulo: mostrarDesmarcadas
+                                ? t("Esconder desmarcadas")
+                                : `${t("Mostrar desmarcadas")} (${desmarcadas.length})`,
+                              desabilitada: desmarcadas.length === 0,
+                              aoEscolher: () => setMostrarDesmarcadas((v) => !v),
+                            },
+                            {
+                              chave: "excluir",
+                              rotulo: `${t("Excluir desmarcadas")} (${descartaveis.length})`,
+                              perigo: true,
+                              desabilitada: busy || descartaveis.length === 0,
+                              aoEscolher: () => setConfirmandoExclusao(true),
+                            },
+                          ]}
+                        />
                       </div>
                     )}
                   </div>
@@ -3355,8 +3421,11 @@ export function ProspectingClient() {
                       )}
                     </Aviso>
                   )}
-                  <div className="overflow-x-auto rounded-md border border-border">
-                    <Table>
+                  {/* Celular: a lista já é um cartão (TABELA_LISTA_NO_CELULAR); sem a
+                      moldura de fora. Com seleção, a caixa de marcar fica ao lado do nome
+                      (o nome é o título da linha), e a meta começa na linha de baixo. */}
+                  <div className="overflow-x-auto rounded-md border border-border max-lg:overflow-visible max-lg:rounded-none max-lg:border-0">
+                    <Table className={TABELA_LISTA_NO_CELULAR}>
                       <TableHeader>
                         <TableRow>
                           {canSelect && (
@@ -3392,7 +3461,7 @@ export function ProspectingClient() {
                         {visiveis.map((c) => (
                           <TableRow key={c.id}>
                             {canSelect && (
-                              <TableCell>
+                              <TableCell className="max-lg:basis-auto!">
                                 {marcavel(c) && (
                                   <input
                                     type="checkbox"
@@ -3405,7 +3474,12 @@ export function ProspectingClient() {
                                 )}
                               </TableCell>
                             )}
-                            <TableCell>
+                            <TableCell
+                              className={cn(
+                                canSelect &&
+                                  "max-lg:min-w-0 max-lg:flex-1 max-lg:text-[15px] max-lg:text-text max-lg:before:content-none!",
+                              )}
+                            >
                               <b className="font-semibold">{c.data.name}</b>
                               {safePublicLink(c.data.website) ? (
                                 <div className="text-[13px]">
@@ -3421,7 +3495,9 @@ export function ProspectingClient() {
                                 </div>
                               ) : null}
                             </TableCell>
-                            <TableCell className="text-[13px]">{informacoesDaEmpresa(c.data, t)}</TableCell>
+                            <TableCell className={cn("text-[13px]", canSelect && "max-lg:before:content-none!")}>
+                              {informacoesDaEmpresa(c.data, t)}
+                            </TableCell>
                             <TableCell>
                               <Badge variant={tomDoProgresso(c)}>
                                 {c.is_blocked ? t("Pediu para parar") : t(labels[c.progress] ?? c.progress)}

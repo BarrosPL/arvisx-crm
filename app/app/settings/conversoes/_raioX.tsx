@@ -12,6 +12,7 @@ import type {
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 const ESTILO_SEMAFORO: Record<SemaforoRastreamento, string> = {
   verde: "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300",
   amarelo: "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300",
@@ -156,7 +157,7 @@ export function RaioXDeRastreamento({
         </p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
-          <table className="w-full border-collapse text-left text-sm">
+          <table className={`w-full border-collapse text-left text-sm ${TABELA_LISTA_NO_CELULAR}`}>
             <thead className="border-b bg-muted/40 text-xs text-muted-foreground">
               <tr>
                 <th className="px-3 py-2 font-medium">{t("Semáforo")}</th>

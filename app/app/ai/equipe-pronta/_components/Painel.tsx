@@ -20,6 +20,8 @@
  */
 import Link from "next/link";
 
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { MaisAcoesDoTopo } from "@/components/area/FolhaDeOpcoes";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -95,7 +97,23 @@ export function Painel({
         </div>
         {administra ? (
           <div className="flex flex-wrap items-center gap-2">
+            {/* Celular (protótipo `#/ia/equipe-pronta`): Ativar para todos os
+                contatos no rodapé fixo; Editar respostas, Instalar de novo e
+                Pausar/Retomar no "…" do topo (as MESMAS funções). */}
+            <MaisAcoesDoTopo
+              testId="ep-mais-acoes"
+              opcoes={[
+                { chave: "editar", rotulo: t("Editar respostas"), desabilitada: ocupado, aoEscolher: aoEditar },
+                ...(precisaReinstalar
+                  ? [{ chave: "reinstalar", rotulo: t("Instalar de novo com estas respostas"), desabilitada: ocupado, aoEscolher: aoInstalar }]
+                  : []),
+                pausada
+                  ? { chave: "retomar", rotulo: t("Retomar a equipe"), desabilitada: ocupado, aoEscolher: aoRetomar }
+                  : { chave: "pausar", rotulo: t("Pausar a equipe"), desabilitada: ocupado, aoEscolher: aoPausar },
+              ]}
+            />
             {!ativo ? (
+              <AcaoPrincipalNoCelular testId="ep-rodape">
               <Button
                 type="button"
                 disabled={ocupado || !estado.pode_ativar}
@@ -104,11 +122,13 @@ export function Painel({
               >
                 {t("Ativar para todos os contatos")}
               </Button>
+              </AcaoPrincipalNoCelular>
             ) : null}
             {pausada ? (
               <Button
                 type="button"
                 variant={ativo ? "default" : "outline"}
+                className="max-lg:hidden"
                 disabled={ocupado}
                 onClick={aoRetomar}
                 data-testid="ep-retomar"
@@ -116,15 +136,15 @@ export function Painel({
                 {t("Retomar a equipe")}
               </Button>
             ) : (
-              <Button type="button" variant="outline" disabled={ocupado} onClick={aoPausar} data-testid="ep-pausar">
+              <Button type="button" variant="outline" className="max-lg:hidden" disabled={ocupado} onClick={aoPausar} data-testid="ep-pausar">
                 {t("Pausar a equipe")}
               </Button>
             )}
-            <Button type="button" variant="outline" disabled={ocupado} onClick={aoEditar} data-testid="ep-editar">
+            <Button type="button" variant="outline" className="max-lg:hidden" disabled={ocupado} onClick={aoEditar} data-testid="ep-editar">
               {t("Editar respostas")}
             </Button>
             {precisaReinstalar ? (
-              <Button type="button" variant="outline" disabled={ocupado} onClick={aoInstalar} data-testid="ep-reinstalar">
+              <Button type="button" variant="outline" className="max-lg:hidden" disabled={ocupado} onClick={aoInstalar} data-testid="ep-reinstalar">
                 {t("Instalar de novo com estas respostas")}
               </Button>
             ) : null}

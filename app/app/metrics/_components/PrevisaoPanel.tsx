@@ -5,6 +5,7 @@ import { usePrevisaoFunil } from "@/hooks/metrics/usePrevisaoFunil";
 import { formatValorDoNegocio } from "@/lib/money";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
  * Painel "Previsão" de `/app/metrics` (issue #1535) — mês × moeda.
  *
@@ -91,7 +92,7 @@ export function PrevisaoPanel() {
             parcelas não quebram linha e passam dos 390px do celular. */}
         {data.meses.length > 0 && (
           <div className="overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
               <thead>
                 <tr className="border-b border-border text-left text-xs text-muted-foreground">
                   <th rowSpan={2} className="py-1 font-medium">

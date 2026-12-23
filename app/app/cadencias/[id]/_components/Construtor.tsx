@@ -28,6 +28,9 @@ import { Atividade } from "./Atividade";
 import type { Cadencia, Passo } from "@/lib/cadencias/tipos";
 import { Check, Pause } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { listaDeAbasSegmentadaNoCelular } from "@/components/area/FolhaDeOpcoes";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { AbaConfiguracoes } from "./AbaConfiguracoes";
 import { CanvasDoFluxo } from "./CanvasDoFluxo";
 import { PainelDoPasso } from "./PainelDoPasso";
@@ -118,11 +121,16 @@ export function Construtor({ id }: { id: string }) {
     // nome e estado em duas colunas, o aviso de "no ar", as abas sublinhadas e o
     // fluxo numa coluna central. A página rola inteira, como as outras.
     <div className="flex flex-col gap-6" data-testid="construtor-cadencia">
-      <VoltarPara href="/app/cadencias" rotulo={t("Cadências")} />
+      {/* Celular (protótipo `#/cadencias/<id>`): barra da sub-tela com voltar e o
+          nome; Pausar e Revisar e ativar no rodapé fixo (os MESMOS botões). */}
+      <BarraDaSubtela voltar={{ href: "/app/cadencias", rotulo: t("Cadências") }} titulo={cadencia.nome || t("Cadência")} />
+      <div className="max-lg:hidden">
+        <VoltarPara href="/app/cadencias" rotulo={t("Cadências")} />
+      </div>
       <CabecalhoDaTela
-        titulo={cadencia.nome || t("Cadência")}
+        titulo={<span className="max-lg:sr-only">{cadencia.nome || t("Cadência")}</span>}
         acoes={
-          <>
+          <AcaoPrincipalNoCelular par testId="rodape-da-cadencia">
             <Button
               variant="outline"
               disabled={!ativa || mudandoStatus}
@@ -141,7 +149,7 @@ export function Construtor({ id }: { id: string }) {
             >
               <Check aria-hidden /> {t("Revisar e ativar")}
             </Button>
-          </>
+          </AcaoPrincipalNoCelular>
         }
       />
 
@@ -171,13 +179,15 @@ export function Construtor({ id }: { id: string }) {
         </Aviso>
       )}
 
-      <nav className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]" role="tablist" aria-label={t("Seções da cadência")}>
+      {/* Celular (regra 619): as abas viram o segmentado. */}
+      <nav className={cn("flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]", listaDeAbasSegmentadaNoCelular(3))} role="tablist" aria-label={t("Seções da cadência")}>
         {abas.map((a) => (
           <button
             key={a.id}
             type="button"
             role="tab"
             aria-selected={aba === a.id}
+            data-state={aba === a.id ? "active" : "inactive"}
             onClick={() => setAba(a.id)}
             className={cn(
               "relative inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap transition-colors",

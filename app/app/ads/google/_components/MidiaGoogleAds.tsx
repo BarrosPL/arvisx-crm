@@ -8,6 +8,7 @@ import { useT } from "@/hooks/i18n/useT";
 import type { ContaDeRelatorio } from "@/lib/plataformas-de-anuncio/google/contas-de-relatorio";
 import { ConexoesDeRelatorio, type RemoverConta } from "./ConexoesDeRelatorio";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 export type ResumoMidiaGoogle =
   | { ok: true; contaId: string; campanhas: CampanhaGoogle[] }
   | { ok: false; detalhe: string; abrirConfiguracoes?: boolean };
@@ -228,7 +229,7 @@ export function MidiaGoogleAds({ hoje, carregar, atribuicao, contas, podeGerenci
                   role="region"
                   aria-label={t("Tabela de campanhas do Google")}
                 >
-                  <table className="w-full border-collapse text-[13px] [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground [&_strong]:font-semibold [&_td]:border-t [&_td]:border-border [&_td]:p-2.5 [&_td]:text-right [&_td]:whitespace-nowrap [&_td]:tabular-nums min-[741px]:[&_td]:px-4 min-[741px]:[&_td]:py-3 [&_th]:border-t [&_th]:border-border [&_th]:p-2.5 [&_th]:text-right [&_th]:whitespace-nowrap min-[741px]:[&_th]:px-4 min-[741px]:[&_th]:py-3 [&_tr>:first-child]:text-left">
+                  <table className={`w-full border-collapse text-[13px] [&_small]:mt-1 [&_small]:block [&_small]:text-xs [&_small]:font-normal [&_small]:text-muted-foreground [&_strong]:font-semibold [&_td]:border-t [&_td]:border-border [&_td]:p-2.5 [&_td]:text-right [&_td]:whitespace-nowrap [&_td]:tabular-nums min-[741px]:[&_td]:px-4 min-[741px]:[&_td]:py-3 [&_th]:border-t [&_th]:border-border [&_th]:p-2.5 [&_th]:text-right [&_th]:whitespace-nowrap min-[741px]:[&_th]:px-4 min-[741px]:[&_th]:py-3 [&_tr>:first-child]:text-left ${TABELA_LISTA_NO_CELULAR} max-lg:[&_td]:text-left max-lg:[&_td]:whitespace-normal`}>
                     <thead className="bg-surface-elevated text-xs text-muted-foreground [&_th]:font-semibold">
                       <tr>
                         <th scope="col">{t("Campanha")}</th>

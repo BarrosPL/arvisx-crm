@@ -1,6 +1,7 @@
 "use client";
 import { useRouter, useSearchParams } from "next/navigation";
 
+import { BotaoMaisAbas, listaDeAbasSegmentadaNoCelular } from "@/components/area/FolhaDeOpcoes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { RedesSociaisClient } from "./RedesSociaisClient";
@@ -112,7 +113,7 @@ export function ConexoesShell({
 
   return (
     <Tabs value={aba} onValueChange={(v) => irPara(v, sub)} className="flex flex-col gap-6">
-      <TabsList>
+      <TabsList className={listaDeAbasSegmentadaNoCelular(2)}>
         {/* Rótulos pelo que o usuário RECONHECE, não pelo nome técnico do motor por
             trás: ele sabe se leu um QR ou se tem conta na Meta; a sigla do provedor
             não diz nada a quem instalou o sistema para vender.
@@ -134,6 +135,21 @@ export function ConexoesShell({
         {graphParceiro && <TabsTrigger value="graph">{graphParceiro.label}</TabsTrigger>}
         {bot && <TabsTrigger value="bot">{bot.label}</TabsTrigger>}
         {chat && <TabsTrigger value="chat">{chat.label}</TabsTrigger>}
+        {/* Celular (protótipo `#/conexoes`): as abas que não cabem no "…" → folha. */}
+        <BotaoMaisAbas
+          testId="conexoes-mais-abas"
+          aoEscolher={(v) => irPara(v)}
+          abas={[
+            { valor: "numeros", rotulo: t("Números por QR") },
+            { valor: "oficial", rotulo: t("API Oficial (Meta)") },
+            { valor: "telefonia", rotulo: t("Telefone") },
+            { valor: "sociais", rotulo: t("Facebook / Instagram") },
+            { valor: "voz", rotulo: t("Chamada de voz") },
+            ...(graphParceiro ? [{ valor: "graph", rotulo: graphParceiro.label }] : []),
+            ...(bot ? [{ valor: "bot", rotulo: bot.label }] : []),
+            ...(chat ? [{ valor: "chat", rotulo: chat.label }] : []),
+          ].map((a) => ({ ...a, atual: a.valor === aba }))}
+        />
       </TabsList>
 
       {bot && (

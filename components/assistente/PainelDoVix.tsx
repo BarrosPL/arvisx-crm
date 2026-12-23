@@ -2011,6 +2011,11 @@ export function PainelDoVix() {
                 )}
               </div>
             </div>
+            {/* Celular (protótipo mobile-novo, folha 8): a frase que diz o limite do Vix, embaixo do campo.
+                No desktop o limite já está nos cartões do HUD; aqui não muda nada lá. */}
+            <p className="vix-hud-apagado mt-2 text-center text-[12px] leading-snug lg:hidden" data-testid="vix-limite-celular">
+              {t("O Vix cria e ajusta configurações aqui dentro. Ele não manda mensagem ao cliente.")}
+            </p>
             <div className="vix-hud-apagado mt-2 hidden items-center justify-center gap-[18px] text-[11.5px] lg:flex" data-testid="vix-rodape-atalhos">
               <input
                 ref={seletorDoPrint}

@@ -38,6 +38,7 @@ import { cn } from "@/lib/utils";
 
 import { SeletorDePeriodo } from "./SeletorDePeriodo";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Metrica = "valor" | "vendas";
 
 /** O recorte da tela: funil e tag ("" = todos). */
@@ -334,7 +335,7 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
               )}
             </CardHeader>
             <CardContent className="overflow-x-auto">
-              <table className="w-full text-sm">
+              <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
                 <thead className="text-left text-xs text-text-muted">
                   <tr>
                     <th className="py-1 pr-3 font-medium">{t("Data")}</th>

@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { toast } from "sonner";
 
+import { MenuDaLinhaNoCelular } from "@/components/area/MenuDaLinhaNoCelular";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -313,7 +314,7 @@ function CartaoDoPasso({
         </button>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button size="sm" className="w-10 px-0 lg:w-8" variant="ghost" aria-label={t("Ações")} data-testid={`acoes-${passo.id}`}>
+            <Button size="sm" className="w-10 px-0 lg:w-8 max-lg:hidden" variant="ghost" aria-label={t("Ações")} data-testid={`acoes-${passo.id}`}>
               <DotsThree weight="bold" aria-hidden />
             </Button>
           </DropdownMenuTrigger>
@@ -343,6 +344,19 @@ function CartaoDoPasso({
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        {/* Celular (protótipo `#/cadencias/<id>`, regra 621): as MESMAS ações do
+            passo numa folha de baixo. */}
+        <MenuDaLinhaNoCelular
+          testId={`acoes-no-celular-${passo.id}`}
+          titulo={t("Ações")}
+          opcoes={[
+            { chave: "editar", rotulo: t("Editar"), icone: <PencilSimple size={20} aria-hidden />, aoEscolher: () => onSelecionar(passo.id) },
+            { chave: "duplicar", rotulo: t("Duplicar"), icone: <Copy size={20} aria-hidden />, aoEscolher: () => (somenteLeitura ? pausePrimeiro() : onDuplicar(passo.id)) },
+            { chave: "antes", rotulo: t("Adicionar passo antes"), icone: <Plus size={20} aria-hidden />, aoEscolher: () => (somenteLeitura ? pausePrimeiro() : setInserirEm({ lista, indice })) },
+            { chave: "depois", rotulo: t("Adicionar passo depois"), icone: <Plus size={20} aria-hidden />, aoEscolher: () => (somenteLeitura ? pausePrimeiro() : setInserirEm({ lista, indice: indice + 1 })) },
+            { chave: "excluir", rotulo: t("Excluir"), icone: <Trash size={20} aria-hidden />, perigo: true, aoEscolher: () => (somenteLeitura ? pausePrimeiro() : onExcluir(passo.id)) },
+          ]}
+        />
       </div>
       {inserirEm && (
         <div className="border-t border-border px-5 py-3">

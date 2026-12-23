@@ -21,7 +21,8 @@ import type { ImplantacaoDoPainel } from "@/components/assistente/contexto";
 import { useT } from "@/hooks/i18n/useT";
 import type { ResumoDoDia } from "@/lib/assistente/resumo-do-dia";
 import { HEADER_ORG_DA_ABA, orgDaAba } from "@/lib/auth/org-da-aba";
-import { CaretRight, ChatCircleText, Plus, Sparkle } from "@/lib/ui/icons";
+import { CaretRight, ChatCircleText, ClockCounterClockwise, Plus, Sparkle } from "@/lib/ui/icons";
+import { RodapeDoCelular } from "@/components/area/RodapeDoCelular";
 import { cn } from "@/lib/utils";
 
 type Aba = "conversas" | "missao" | "resumo";
@@ -40,8 +41,16 @@ async function lerDados<T>(rota: string): Promise<T | null> {
 export function AbrirOVix() {
   const t = useT();
   return (
-    <Button type="button" onClick={() => abrirOVix()} data-testid="vix-pagina-abrir">
-      <Sparkle size={16} aria-hidden /> {t("Abrir o Vix")}
+    // No celular (protótipo mobile-novo `#/vix`) é só o ícone no topo, com o nome no
+    // rótulo acessível; no desktop, o botão com o texto de sempre.
+    <Button
+      type="button"
+      onClick={() => abrirOVix()}
+      data-testid="vix-pagina-abrir"
+      aria-label={t("Abrir o Vix")}
+      className="max-lg:size-11 max-lg:border-transparent max-lg:bg-transparent max-lg:p-0 max-lg:text-text max-lg:shadow-none"
+    >
+      <Sparkle size={16} aria-hidden /> <span className="max-lg:sr-only">{t("Abrir o Vix")}</span>
     </Button>
   );
 }
@@ -55,8 +64,9 @@ const ABAS: ReadonlyArray<{ aba: Aba; rotulo: string; href: string }> = [
 export function VixClient({ aba, nome }: { aba: Aba; nome: string | null }) {
   const t = useT();
   return (
-    <div className="flex flex-col gap-6">
-      <nav aria-label={t("Vix")} className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none]">
+    <div className="flex flex-col gap-6 max-lg:flex-1 max-lg:gap-3">
+      {/* Celular: as abas viram pílulas em grade de 2 colunas (`.fchips--grid.fchips--g2`). */}
+      <nav aria-label={t("Vix")} className="flex max-w-full gap-1 overflow-x-auto border-b border-border [scrollbar-width:none] max-lg:grid max-lg:grid-cols-2 max-lg:gap-2 max-lg:overflow-visible max-lg:border-b-0">
         {ABAS.map((a) => (
           <Link
             key={a.aba}
@@ -65,8 +75,9 @@ export function VixClient({ aba, nome }: { aba: Aba; nome: string | null }) {
             aria-current={a.aba === aba ? "page" : undefined}
             className={cn(
               "relative inline-flex min-h-11 items-center px-3 text-sm font-semibold whitespace-nowrap no-underline transition-colors",
+              "max-lg:min-h-11 max-lg:justify-center max-lg:rounded-full max-lg:border max-lg:border-border-control max-lg:bg-surface max-lg:text-text max-lg:after:hidden",
               a.aba === aba
-                ? "text-text after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-[2px] after:bg-ouro"
+                ? "text-text after:absolute after:inset-x-3 after:-bottom-px after:h-0.5 after:rounded-[2px] after:bg-ouro max-lg:border-cta max-lg:bg-cta max-lg:text-cta-foreground"
                 : "text-text-subtle hover:text-text",
             )}
           >
@@ -104,7 +115,13 @@ function ConversasAnteriores() {
       : d.toLocaleDateString(undefined, { day: "2-digit", month: "2-digit" });
   };
   return (
-    <CartaoDoKit titulo={t("Conversas anteriores")} data-testid="vix-pagina-conversas">
+    // Celular: o título repetiria a aba (regra 638), então some; cada grupo vira um
+    // cartão de linhas e os dois botões vão para o rodapé fixo.
+    <CartaoDoKit
+      titulo={t("Conversas anteriores")}
+      data-testid="vix-pagina-conversas"
+      className="max-lg:flex max-lg:flex-1 max-lg:flex-col max-lg:gap-3 max-lg:border-0 max-lg:bg-transparent max-lg:p-0 max-lg:[&>div:first-child]:hidden"
+    >
       {conversas === null ? (
         <Carregando />
       ) : conversas === "erro" ? (
@@ -114,25 +131,27 @@ function ConversasAnteriores() {
       ) : conversas.length === 0 ? (
         <p className="text-sm text-text-subtle">{t("Nenhuma conversa com o Vix ainda.")}</p>
       ) : (
-        <div className="grid gap-1">
+        <div className="grid gap-1 max-lg:gap-3">
           {gruposDoHistorico(conversas, t).map((g) => (
             <div key={g.rotulo}>
-              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-subtle">{g.rotulo}</p>
-              <ul className="divide-y divide-border">
+              <p className="font-mono text-[11px] font-medium uppercase tracking-[0.12em] text-text-subtle max-lg:pb-1.5 max-lg:text-xs max-lg:font-semibold max-lg:tracking-[0.04em]">{g.rotulo}</p>
+              <ul className="divide-y divide-border max-lg:overflow-hidden max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-surface max-lg:py-1">
                 {g.conversas.map((c) => (
                   <li key={c.id}>
                     <button
                       type="button"
                       onClick={() => abrirOVix({ tipo: "conversa", id: c.id })}
-                      className="flex w-full items-center gap-3 py-3 text-left hover:text-accent"
+                      className="flex w-full items-center gap-3 py-3 text-left hover:text-accent max-lg:min-h-14 max-lg:px-3 max-lg:py-2 max-lg:hover:text-text max-lg:active:bg-surface-elevated"
                     >
-                      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-subtle" aria-hidden>
+                      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-subtle max-lg:hidden" aria-hidden>
                         <Sparkle size={16} />
                       </span>
-                      <span className="min-w-0">
-                        <b className="block truncate text-sm font-semibold">{c.titulo?.trim() || t("Conversa sem título")}</b>
+                      <ClockCounterClockwise size={20} aria-hidden className="shrink-0 text-text-muted lg:hidden" />
+                      <span className="min-w-0 max-lg:flex-1">
+                        <b className="block truncate text-sm font-semibold max-lg:text-base max-lg:font-normal">{c.titulo?.trim() || t("Conversa sem título")}</b>
                         <span className="block text-[13px] text-text-subtle">{quando(c.updated_at)}</span>
                       </span>
+                      <CaretRight size={16} aria-hidden className="shrink-0 text-text-subtle lg:hidden" />
                     </button>
                   </li>
                 ))}
@@ -141,13 +160,22 @@ function ConversasAnteriores() {
           ))}
         </div>
       )}
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="secondary" size="sm" onClick={() => abrirOVix({ tipo: "nova" })}>
-          <Plus size={14} aria-hidden /> {t("Nova conversa")}
-        </Button>
-        <Button type="button" variant="secondary" size="sm" onClick={() => abrirOVix()}>
-          {t("Voltar para a conversa")}
-        </Button>
+      <div className="flex flex-wrap gap-2 max-lg:contents">
+        {/* Celular: rodapé fixo com "Voltar para a conversa" e, à direita, "Nova conversa" como principal. */}
+        <RodapeDoCelular testId="vix-pagina-rodape">
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={() => abrirOVix({ tipo: "nova" })}
+            className="max-lg:order-2 max-lg:border-cta max-lg:bg-cta max-lg:text-cta-foreground max-lg:hover:bg-cta-hover"
+          >
+            <Plus size={14} aria-hidden className="max-lg:hidden" /> {t("Nova conversa")}
+          </Button>
+          <Button type="button" variant="secondary" size="sm" onClick={() => abrirOVix()} className="max-lg:order-1">
+            {t("Voltar para a conversa")}
+          </Button>
+        </RodapeDoCelular>
       </div>
     </CartaoDoKit>
   );

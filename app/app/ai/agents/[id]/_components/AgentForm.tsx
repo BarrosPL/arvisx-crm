@@ -15,6 +15,11 @@
 import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
+
+import { publicarAcoesDoAgente } from "./MenuDoAgenteNoCelular";
+
+import { RodapeDoCelular } from "@/components/area/RodapeDoCelular";
+import { useTelaLarga } from "@/lib/ui/tela-larga";
 import { toast } from "sonner";
 
 import { Button } from "@/components/ui/button";
@@ -634,6 +639,7 @@ export function AgentForm(props: Props) {
   const [form, setForm] = React.useState<FormState>(baseline);
   const [saving, setSaving] = React.useState(false);
   const [publishing, setPublishing] = React.useState(false);
+  const telaLarga = useTelaLarga();
   const [confirmOpen, setConfirmOpen] = React.useState(false);
   /**
    * A chegada pelo link «Abrir o agente» da tela de Casos (`#cases_enabled`, #3975).
@@ -1242,38 +1248,70 @@ export function AgentForm(props: Props) {
     return <Badge variant="outline">{t("Sem versão")}</Badge>;
   })();
 
-  const botoes = (
-    <div className="flex flex-wrap items-center gap-2">
-      {isEdit ? (
-        <Button variant="ghost" onClick={handleReset} disabled={!dirty || disabled}>
-          {t("Descartar alterações")}
-        </Button>
-      ) : null}
+  const botaoDescartar = isEdit ? (
+    <Button variant="ghost" onClick={handleReset} disabled={!dirty || disabled}>
+      {t("Descartar alterações")}
+    </Button>
+  ) : null;
+  const botaoSalvar = (
+    <Button
+      variant={isEdit ? "outline" : "default"}
+      onClick={handleSave}
+      disabled={(!dirty && isEdit) || disabled || !isValid}
+    >
+      {saving ? t("Salvando…") : isEdit ? t("Salvar rascunho") : t("Criar agente")}
+    </Button>
+  );
+  const botaoPublicar = isEdit ? (
+    <span title={publishBlockReason ?? undefined}>
       <Button
-        variant={isEdit ? "outline" : "default"}
-        onClick={handleSave}
-        disabled={(!dirty && isEdit) || disabled || !isValid}
+        variant="default"
+        onClick={() => setConfirmOpen(true)}
+        disabled={disabled || publishBlockReason !== null}
+        aria-describedby={publishBlockReason ? ID_DO_MOTIVO_DO_PUBLICAR : undefined}
       >
-        {saving ? t("Salvando…") : isEdit ? t("Salvar rascunho") : t("Criar agente")}
+        {publishing
+          ? t("Publicando…")
+          : rascunhoParaPublicar
+            ? `${t("Publicar v")}${rascunhoParaPublicar.version_number}`
+            : t("Publicar")}
       </Button>
-      {isEdit ? (
-        <span title={publishBlockReason ?? undefined}>
-          <Button
-            variant="default"
-            onClick={() => setConfirmOpen(true)}
-            disabled={disabled || publishBlockReason !== null}
-            aria-describedby={publishBlockReason ? ID_DO_MOTIVO_DO_PUBLICAR : undefined}
-          >
-            {publishing
-              ? t("Publicando…")
-              : rascunhoParaPublicar
-                ? `${t("Publicar v")}${rascunhoParaPublicar.version_number}`
-                : t("Publicar")}
-          </Button>
-        </span>
-      ) : null}
+    </span>
+  ) : null;
+  // Celular (protótipo `#/agentes/<id>`): os botões saem do cabeçalho. Publicar
+  // vai para o rodapé fixo (regra 616) e o par Descartar/Salvar rascunho fica no
+  // fim do formulário, depois da última seção. No desktop, o cabeçalho de sempre.
+  // Montados num lugar só (pela largura lida no navegador), para não haver dois
+  // "Publicar" na página — os e2e em modo estrito reprovam botão duplicado.
+  const noCelular = isEdit && telaLarga === false;
+  // Celular: Descartar e Salvar rascunho moram no "…" da barra da sub-tela
+  // (`MenuDoAgenteNoCelular`, desenhado pela página); aqui o formulário publica
+  // as MESMAS funções dos botões e se estão liberadas.
+  const podeDescartar = isEdit && dirty && !disabled;
+  const podeSalvar = isEdit && dirty && !disabled && isValid;
+  const descartarRef = React.useRef(handleReset);
+  const salvarRef = React.useRef(handleSave);
+  descartarRef.current = handleReset;
+  salvarRef.current = handleSave;
+  React.useEffect(() => {
+    if (!noCelular) return publicarAcoesDoAgente(null);
+    publicarAcoesDoAgente({
+      podeDescartar,
+      podeSalvar,
+      salvando: saving,
+      descartar: () => descartarRef.current(),
+      salvar: () => void salvarRef.current(),
+    });
+  }, [noCelular, podeDescartar, podeSalvar, saving]);
+  React.useEffect(() => () => publicarAcoesDoAgente(null), []);
+  const botoes = noCelular ? null : (
+    <div className="flex flex-wrap items-center gap-2">
+      {botaoDescartar}
+      {botaoSalvar}
+      {botaoPublicar}
     </div>
   );
+
 
   // O "Novo agente" só mostra o erro de um campo depois da primeira tentativa de
   // criar: o protótipo abre o formulário limpo, sem vermelho.
@@ -1458,7 +1496,7 @@ export function AgentForm(props: Props) {
               <AvisoDoModoDeTeste aviso={avisoDoCanal} podeConfigurar={!readOnly} />
             </div>
           </section>
-          <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3">
+          <div className="flex flex-wrap justify-end gap-2 border-t border-border px-5 py-3 max-lg:grid max-lg:grid-cols-2 max-lg:px-4 max-lg:[&>*]:w-full max-lg:[&>*]:min-w-0">
             <Button type="button" variant="outline" onClick={handleReset} disabled={disabled}>
               {t("Descartar")}
             </Button>
@@ -2585,6 +2623,19 @@ export function AgentForm(props: Props) {
             )}
           </div>
         </div>
+      ) : null}
+
+      {noCelular ? (
+        <>
+          {botaoPublicar ? (
+            <RodapeDoCelular
+              testId="agente-rodape-do-celular"
+              className="max-lg:justify-end max-lg:[&>*]:flex-none"
+            >
+              {botaoPublicar}
+            </RodapeDoCelular>
+          ) : null}
+        </>
       ) : null}
 
       {chegada && (

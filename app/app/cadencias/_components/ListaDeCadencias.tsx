@@ -41,6 +41,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import type { Cadencia, StatusDaCadencia } from "@/lib/cadencias/tipos";
 import { DotsThree, EnvelopeSimple, Info, Plus, Trash } from "@/lib/ui/icons";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 const VARIANTE: Record<StatusDaCadencia, "success" | "warning" | "neutral"> = {
   ativa: "success",
@@ -69,9 +70,11 @@ export function ListaDeCadencias() {
         titulo={t("Cadências")}
         subtitulo={t("Sequências de e-mail com inscrição manual, janela de envio e descadastro.")}
         acoes={
-          <Button onClick={() => setNovaAberta(true)} data-testid="nova-cadencia">
-            <Plus size={14} aria-hidden /> {t("Nova cadência")}
-          </Button>
+          <AcaoPrincipalNoCelular testId="rodape-das-cadencias">
+            <Button onClick={() => setNovaAberta(true)} data-testid="nova-cadencia">
+              <Plus size={14} aria-hidden /> {t("Nova cadência")}
+            </Button>
+          </AcaoPrincipalNoCelular>
         }
       />
 

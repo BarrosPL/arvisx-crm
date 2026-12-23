@@ -17,6 +17,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { CaretRight } from "@/lib/ui/icons";
 import { useAgentRuns, type AgentRunRow } from "@/hooks/ai/useAgentRuns";
 import { useT } from "@/hooks/i18n/useT";
 import { RunDetailDrawer } from "./RunDetailDrawer";
@@ -80,8 +81,8 @@ export function RunsTable({ agentId, active }: Props) {
       ) : null}
 
       <div className="rounded-md border border-border/60">
-        <Table className="max-md:block">
-          <TableHeader className="max-md:hidden">
+        <Table className="max-lg:block">
+          <TableHeader className="max-lg:hidden">
             <TableRow>
               <TableHead className="w-[170px]">{t("Início")}</TableHead>
               <TableHead>{t("Status")}</TableHead>
@@ -93,10 +94,10 @@ export function RunsTable({ agentId, active }: Props) {
               <TableHead className="text-right">{t("Ações")}</TableHead>
             </TableRow>
           </TableHeader>
-          <TableBody className="max-md:block">
+          <TableBody className="max-lg:block">
             {rows.length === 0 && !isLoading ? (
-              <TableRow className="max-md:block">
-                <TableCell colSpan={8} className="text-center text-sm text-muted-foreground max-md:block">
+              <TableRow className="max-lg:block">
+                <TableCell colSpan={8} className="text-center text-sm text-muted-foreground max-lg:block">
                   {t("Nenhuma execução ainda.")}
                 </TableCell>
               </TableRow>
@@ -105,21 +106,23 @@ export function RunsTable({ agentId, active }: Props) {
             {rows.map((r) => (
               <TableRow
                 key={r.id}
-                className="cursor-pointer max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:gap-y-1 max-md:px-3 max-md:py-2"
+                className="cursor-pointer max-lg:relative max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-1.5 max-lg:gap-y-1 max-lg:border-b max-lg:border-border max-lg:py-3 max-lg:pr-8 max-lg:last:border-b-0"
                 onClick={() => {
                   setSelected(r);
                   setOpen(true);
                 }}
               >
-                <TableCell className="font-mono text-xs max-md:basis-full max-md:p-0">
+                <TableCell className="font-mono text-xs max-lg:order-1 max-lg:min-w-0 max-lg:flex-1 max-lg:p-0 max-lg:font-sans max-lg:text-[15px] max-lg:font-semibold">
                   {new Date(r.started_at).toLocaleString()}
                 </TableCell>
-                <TableCell className="max-md:p-0">
+                <TableCell className="max-lg:order-2 max-lg:p-0">
                   <Badge variant={STATUS_VARIANT[r.status] ?? "outline"} className="text-xs">
                     {r.status}
                   </Badge>
                 </TableCell>
-                <TableCell className="text-xs max-md:hidden">
+                {/* Celular: quebra de linha entre o título e a linha de meta. */}
+                <TableCell aria-hidden className="hidden max-lg:order-3 max-lg:block max-lg:h-0 max-lg:basis-full max-lg:p-0" />
+                <TableCell className="text-xs max-lg:order-4 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground">
                   {r.is_dry_run ? (
                     <Badge variant="outline" className="text-xs">
                       {t("teste")}
@@ -128,18 +131,19 @@ export function RunsTable({ agentId, active }: Props) {
                     <span className="text-muted-foreground">{t("produção")}</span>
                   )}
                 </TableCell>
-                <TableCell className="font-mono text-xs max-md:hidden">
+                <TableCell className="font-mono text-xs max-lg:order-5 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']">
                   {(r.tokens_in ?? 0).toLocaleString()} /{" "}
                   {(r.tokens_out ?? 0).toLocaleString()}
                 </TableCell>
-                <TableCell className="font-mono text-xs max-md:p-0 max-md:before:mr-1 max-md:before:font-sans max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]" data-rotulo={t("Custo")}>
+                <TableCell className="font-mono text-xs max-lg:order-6 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']">
                   {fmtCost(r.cost_cents)}
                 </TableCell>
-                <TableCell className="font-mono text-xs max-md:p-0 max-md:before:mr-1 max-md:before:font-sans max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]" data-rotulo={t("Latência")}>
+                <TableCell className="font-mono text-xs max-lg:order-7 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']">
                   {fmtLatency(r.latency_ms)}
                 </TableCell>
-                <TableCell className="font-mono text-xs max-md:hidden">{r.steps_count ?? 0}</TableCell>
-                <TableCell className="text-right max-md:ml-auto max-md:p-0">
+                <TableCell className="font-mono text-xs max-lg:order-8 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']">{r.steps_count ?? 0}</TableCell>
+                {/* Celular: "Detalhes" vira a seta da linha (a linha inteira abre). */}
+                <TableCell className="text-right max-lg:absolute max-lg:top-1/2 max-lg:right-0 max-lg:-translate-y-1/2 max-lg:p-0">
                   <Button
                     variant="ghost"
                     size="sm"
@@ -149,7 +153,8 @@ export function RunsTable({ agentId, active }: Props) {
                       setOpen(true);
                     }}
                   >
-                    {t("Detalhes")}
+                    <span className="max-lg:sr-only">{t("Detalhes")}</span>
+                    <CaretRight size={18} aria-hidden className="text-text-subtle lg:hidden" />
                   </Button>
                 </TableCell>
               </TableRow>

@@ -19,6 +19,7 @@ import { Users } from "@/lib/ui/icons";
 import type { AdminUserRow } from "@/hooks/useAdminUsers";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Role badge
 // ---------------------------------------------------------------------------
@@ -44,7 +45,7 @@ export function UsersTableAdminSkeleton() {
   const t = useT();
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table className={TABELA_LISTA_NO_CELULAR}>
         <TableHeader>
           <TableRow>
             {[t("E-mail"), t("Nome"), "Tenant", t("Papel"), t("Último acesso"), t("Status"), ""].map(
@@ -104,7 +105,7 @@ export function UsersTableAdmin({
   return (
     <div className="space-y-4">
       <div className={CAIXA_DA_TABELA}>
-        <Table className="text-sm">
+        <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("E-mail")}</TableHead>

@@ -18,6 +18,7 @@ import type { AdminAuditRow } from "@/hooks/useAdminAuditLog";
 import { useT } from "@/hooks/i18n/useT";
 import { CAIXA_DA_TABELA } from "@/components/admin/kit-do-admin";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -36,7 +37,7 @@ export function AuditTableSkeleton() {
   const t = useT();
   return (
     <div className={CAIXA_DA_TABELA}>
-      <Table className="text-sm">
+      <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
         <TableHeader>
           <TableRow>
             {[t("Quando"), t("Ação"), "Tenant", t("Quem fez"), t("Recurso"), ""].map((h) => (
@@ -104,7 +105,7 @@ export function AuditTable({
   return (
     <div className="space-y-3">
       <div className={CAIXA_DA_TABELA}>
-        <Table className="text-sm">
+        <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[130px]">{t("Quando")}</TableHead>

@@ -16,6 +16,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { MenuDaLinhaNoCelular, useCelularDaCasca } from "@/components/area/MenuDaLinhaNoCelular";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -82,6 +83,7 @@ function ItemDeResposta({
   draggableProps: Record<string, unknown>;
 }) {
   const t = useT();
+  const celular = useCelularDaCasca();
   /**
    * A MESMA régua da barra e do envio (#3009). Aqui ela vira ETIQUETA: quantas
    * mídias de cada tipo a resposta leva — e o texto do lugar do corpo quando a
@@ -158,7 +160,7 @@ function ItemDeResposta({
                 type="button"
                 variant="ghost"
                 size="sm"
-                className="w-10 shrink-0 px-0 lg:w-8"
+                className={celular ? "hidden" : "w-10 shrink-0 px-0 lg:w-8"}
                 aria-label={t("Ações de {nome}").replace("{nome}", template.title)}
               >
                 <DotsThree weight="bold" />
@@ -176,6 +178,14 @@ function ItemDeResposta({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          {/* Celular (regra 621): as mesmas duas ações numa folha de baixo. */}
+          <MenuDaLinhaNoCelular
+            titulo={t("Ações de {nome}").replace("{nome}", template.title)}
+            opcoes={[
+              { chave: "editar", rotulo: t("Editar resposta rápida"), icone: <PencilSimple size={20} />, aoEscolher: () => onEditar(template) },
+              { chave: "excluir", rotulo: t("Excluir resposta rápida"), icone: <Trash size={20} />, perigo: true, aoEscolher: () => setConfirmarExclusao(true) },
+            ]}
+          />
           <AlertDialog open={confirmarExclusao} onOpenChange={setConfirmarExclusao}>
             <AlertDialogContent>
               <AlertDialogHeader>
@@ -284,6 +294,7 @@ export function ListaAgrupada({
   onMoverGrupo,
 }: PropsAgrupada) {
   const t = useT();
+  const celular = useCelularDaCasca();
   const secoes = secoesDeRespostas(templates, grupos);
   // "Excluir grupo" pede confirmação, como o modal do protótipo `#/respostas`.
   const [grupoParaExcluir, setGrupoParaExcluir] = React.useState<GrupoDeRespostas | null>(null);
@@ -312,7 +323,19 @@ export function ListaAgrupada({
                   </span>
                 </h2>
                 {secao.grupo && podeGerirGrupos && (
-                  <div className="flex shrink-0 items-center gap-2">
+                  /* Celular: as quatro ações do grupo numa folha "Ações" só. */
+                  <MenuDaLinhaNoCelular
+                    titulo={secao.grupo.name}
+                    opcoes={[
+                      { chave: "cima", rotulo: t("Mover grupo para cima"), icone: <CaretUp size={20} />, desabilitada: primeiro, aoEscolher: () => onMoverGrupo(secao.grupo!, -1) },
+                      { chave: "baixo", rotulo: t("Mover grupo para baixo"), icone: <CaretDown size={20} />, desabilitada: ultimo, aoEscolher: () => onMoverGrupo(secao.grupo!, 1) },
+                      { chave: "renomear", rotulo: t("Renomear grupo"), icone: <PencilSimple size={20} />, aoEscolher: () => onRenomearGrupo(secao.grupo!) },
+                      { chave: "excluir", rotulo: t("Excluir grupo"), icone: <Trash size={20} />, perigo: true, aoEscolher: () => setGrupoParaExcluir(secao.grupo) },
+                    ]}
+                  />
+                )}
+                {secao.grupo && podeGerirGrupos && (
+                  <div className={celular ? "hidden" : "flex shrink-0 items-center gap-2"}>
                     <Button
                       type="button"
                       variant="ghost"

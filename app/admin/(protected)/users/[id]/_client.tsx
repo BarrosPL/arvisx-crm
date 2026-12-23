@@ -3,6 +3,7 @@
 import type { Locale } from "date-fns";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { formatDistanceToNow, format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -113,8 +114,13 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
 
   return (
     <div className="space-y-6">
+      {/* Celular: barra da sub-tela (voltar para Usuários + o nome), protótipo `#/admin/usuarios/<id>`. */}
+      <BarraDaSubtela
+        voltar={{ href: "/admin/users", rotulo: t("Usuários") }}
+        titulo={user.full_name ?? user.email ?? t("Usuário sem nome")}
+      />
       {/* Back link */}
-      <div>
+      <div className="max-lg:hidden">
         <Link
           href="/admin/users"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -126,7 +132,7 @@ export function UserDetailClient({ id }: UserDetailClientProps) {
 
       {/* Header */}
       <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+        <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">
           {user.full_name ?? user.email ?? t("Usuário sem nome")}
         </h1>
         {user.full_name && (

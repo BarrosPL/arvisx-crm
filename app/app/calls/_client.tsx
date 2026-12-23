@@ -33,6 +33,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { useCallsQuery, useDialCall, type CallRow } from "@/hooks/calls/useCallsQuery";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 function fmtDate(iso: string | null, idioma: string): string {
   if (!iso) return "—";
   try {
@@ -106,42 +108,44 @@ function DialerDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <Phone aria-hidden />
-          {t("Nova ligação")}
-        </Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-sm">
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{t("Nova ligação")}</DialogTitle>
-            <DialogDescription>
-              {t("A IA liga pra esse número e conduz a chamada — falar você mesmo ainda não está disponível.")}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-2 py-4">
-            <Label htmlFor="dialer-number">{t("Número")}</Label>
-            <Input
-              id="dialer-number"
-              type="tel"
-              placeholder={telefoneExemplo}
-              value={toNumber}
-              onChange={(e) => setToNumber(e.target.value)}
-              autoFocus
-              required
-              minLength={8}
-            />
-          </div>
-          <DialogFooter>
-            <Button type="submit" disabled={dial.isPending || toNumber.trim().length < 8}>
-              {dial.isPending ? t("Ligando…") : t("Ligar com IA")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <AcaoPrincipalNoCelular testId="rodape-das-chamadas">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button>
+            <Phone aria-hidden />
+            {t("Nova ligação")}
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-sm">
+          <form onSubmit={handleSubmit}>
+            <DialogHeader>
+              <DialogTitle>{t("Nova ligação")}</DialogTitle>
+              <DialogDescription>
+                {t("A IA liga pra esse número e conduz a chamada — falar você mesmo ainda não está disponível.")}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2 py-4">
+              <Label htmlFor="dialer-number">{t("Número")}</Label>
+              <Input
+                id="dialer-number"
+                type="tel"
+                placeholder={telefoneExemplo}
+                value={toNumber}
+                onChange={(e) => setToNumber(e.target.value)}
+                autoFocus
+                required
+                minLength={8}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={dial.isPending || toNumber.trim().length < 8}>
+                {dial.isPending ? t("Ligando…") : t("Ligar com IA")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </AcaoPrincipalNoCelular>
   );
 }
 
@@ -169,7 +173,7 @@ export function CallsClient() {
             ))}
           </div>
         ) : (
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Data")}</TableHead>

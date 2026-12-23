@@ -3,6 +3,7 @@
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
 import type { Locale } from "date-fns";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { formatDistanceToNow, format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -100,8 +101,10 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
 
   return (
     <div className="space-y-6">
+      {/* Celular: barra da sub-tela (voltar para o Audit Log + a ação), protótipo `#/admin/auditoria/<id>`. */}
+      <BarraDaSubtela voltar={{ href: "/admin/audit", rotulo: t("Audit Log") }} titulo={entry.action} />
       {/* Back */}
-      <Button asChild variant="ghost" size="sm" className="gap-1.5 -ml-2">
+      <Button asChild variant="ghost" size="sm" className="gap-1.5 -ml-2 max-lg:hidden">
         <Link href="/admin/audit">
           <CaretLeft size={14} aria-hidden />
           {t("Audit Log")}
@@ -111,7 +114,7 @@ export function AuditDetailClient({ entryId }: AuditDetailClientProps) {
       {/* Header */}
       <div className="space-y-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-mono text-xl font-semibold">{entry.action}</h1>
+          <h1 className="font-mono text-xl font-semibold max-lg:sr-only">{entry.action}</h1>
           {tenant && (
             <Badge variant="neutral" className="font-mono text-xs">
               {tenant.slug}

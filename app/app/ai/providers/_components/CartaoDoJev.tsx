@@ -17,6 +17,7 @@
  * seu estado e o seu "Deixar o Jev decidir": deixar decidir o clima não é
  * deixar decidir a tarefa seguinte.
  */
+import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -874,8 +875,19 @@ function ProblemaDaChave({ dados, recarregar }: { dados: DadosDoJev; recarregar:
       {/* O código cru fica no `title`, para quem for investigar — nunca na frase. */}
       <p title={dados.chave.erro_de_validacao ?? undefined}>{motivo}</p>
       <div className="mt-2 flex flex-wrap items-center gap-3">
+        {/* Celular (protótipo `#/agentes/configurar/provedores`): Testar de novo e
+            Trocar a chave em Credenciais em "Mais ações (2)", as MESMAS ações. */}
+        <BotaoMaisAcoes
+          testId="jev-chave-mais-acoes"
+          opcoes={[
+            ...(dados.pode_editar && dados.chave.credencial_id
+              ? [{ chave: "testar", rotulo: testando ? t("Testando…") : t("Testar de novo"), desabilitada: testando, aoEscolher: () => void testar() }]
+              : []),
+            { chave: "credenciais", rotulo: t("Trocar a chave em Credenciais"), href: "/app/ai/credentials" },
+          ]}
+        />
         {dados.pode_editar && dados.chave.credencial_id && (
-          <Button size="sm" variant="outline" disabled={testando} onClick={() => void testar()}>
+          <Button size="sm" variant="outline" className="max-lg:hidden" disabled={testando} onClick={() => void testar()}>
             {testando ? t("Testando…") : t("Testar de novo")}
           </Button>
         )}
@@ -891,7 +903,7 @@ function ProblemaDaChave({ dados, recarregar }: { dados: DadosDoJev; recarregar:
             {pelaOpenRouter ? t("Pegar uma chave nova na OpenRouter") : t("Pegar uma chave nova na TypeSafe")}
           </a>
         )}
-        <Link className="text-xs underline underline-offset-4" href="/app/ai/credentials">
+        <Link className="text-xs underline underline-offset-4 max-lg:hidden" href="/app/ai/credentials">
           {t("Trocar a chave em Credenciais")}
         </Link>
       </div>

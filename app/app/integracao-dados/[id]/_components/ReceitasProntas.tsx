@@ -52,6 +52,7 @@ import {
 import type { InstanciaDeReceita } from "@/lib/external-db/receitas/tipos";
 import type { DefinicaoDeReceita } from "@/lib/external-db/receitas/tipos";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 interface Props {
   connectionId: string;
   /** Só mostra para conexão mysql. */
@@ -1853,7 +1854,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                       {preview.truncado ? ` · ${t("truncado")}` : ""}
                     </p>
                     <div className="overflow-x-auto">
-                      <Table>
+                      <Table className={TABELA_LISTA_NO_CELULAR}>
                         <TableHeader>
                           <TableRow>
                             {preview.colunas.map((c) => (
@@ -1977,7 +1978,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                     {preview.truncado ? ` · ${t("truncado")}` : ""}
                   </p>
                   <div className="overflow-x-auto">
-                    <Table>
+                    <Table className={TABELA_LISTA_NO_CELULAR}>
                       <TableHeader>
                         <TableRow>
                           {preview.colunas.map((c) => (

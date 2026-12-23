@@ -31,6 +31,7 @@ import {
 } from "@/lib/plataformas-de-anuncio/meta/tabela-de-campanhas";
 import type { LinhaDeCampanha } from "@/lib/plataformas-de-anuncio/types";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
  * As 16 colunas.
  *
@@ -395,7 +396,7 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
         </p>
       ) : (
         <div className="overflow-x-auto rounded-md border">
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead className="sticky left-0 z-10 bg-bg">{t("Campanha")}</TableHead>
