@@ -44,11 +44,14 @@ const valorDe = (id: string) => (document.getElementById(id) as HTMLTextAreaElem
 const enviar = (passo: PassoId) => fireEvent.submit(screen.getByTestId(`ep-passo-${passo}`));
 
 describe("a pergunta 'tipo de negócio', no passo Seu negócio", () => {
-  it("⭐ oferece advocacia e 'Outro (genérico)', e começa no genérico, sem aviso de ramo", () => {
+  it("⭐ oferece os 4 segmentos dos Modelos prontos e 'Outro (genérico)', e começa no genérico, sem aviso de ramo", () => {
     montar("negocio", { negocio: NEGOCIO });
     const campo = document.getElementById("ep-negocio-tipo") as HTMLSelectElement;
     expect([...campo.options].map((o) => [o.value, o.textContent])).toEqual([
       ["generico", "Outro (genérico)"],
+      ["imigracao", "Imigração e vistos"],
+      ["estetica", "Clínica de estética"],
+      ["imobiliaria", "Imobiliária"],
       ["advocacia", "Advocacia"],
     ]);
     expect(campo.value).toBe("generico");

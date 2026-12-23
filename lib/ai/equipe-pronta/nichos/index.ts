@@ -4,6 +4,10 @@
  * Quem consome (o renderizador, o questionário, a tela) importa daqui. Um ramo
  * novo é um arquivo nesta pasta e uma linha em `PACOTES`.
  */
+import { EQUIPE_ESTETICA } from "@/lib/pacotes-de-ramo/ramos/estetica";
+import { EQUIPE_IMIGRACAO } from "@/lib/pacotes-de-ramo/ramos/imigracao";
+import { EQUIPE_IMOBILIARIA } from "@/lib/pacotes-de-ramo/ramos/imobiliaria";
+
 import { PACOTE_ADVOCACIA } from "./advocacia";
 import {
   MARCA_DE_CAMPO_A_PREENCHER,
@@ -18,6 +22,9 @@ export type { NichoId, PacoteDeNicho, TermoDoRamo, TipoDeNegocio } from "./tipos
 
 /** `satisfies`: o compilador recusa o ramo declarado em `NICHOS_COM_PACOTE` sem pacote aqui. */
 export const PACOTES = {
+  imigracao: EQUIPE_IMIGRACAO,
+  estetica: EQUIPE_ESTETICA,
+  imobiliaria: EQUIPE_IMOBILIARIA,
   advocacia: PACOTE_ADVOCACIA,
 } as const satisfies Record<NichoId, PacoteDeNicho>;
 

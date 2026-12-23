@@ -59,6 +59,19 @@ export const onboardingStepSchema = z.enum([
 export type OnboardingStep = z.infer<typeof onboardingStepSchema>;
 
 export const onboardingStateSchema = z.object({
+  /**
+   * "Qual é o seu negócio?" — o primeiro passo (Modelos prontos, plano do
+   * instalador §0.1). `ramo` é o modelo escolhido; `instalado` diz que a
+   * instalação aconteceu. Pular, ou escolher "Outro tipo de negócio", grava
+   * `skipped` e não trava nada: o resto do onboarding segue como sempre.
+   */
+  modelo: z
+    .object({
+      ramo: z.string().max(40).optional(),
+      instalado: z.boolean().optional(),
+      skipped: z.boolean().optional(),
+    })
+    .optional(),
   welcome: z
     .object({
       accepted_at: z.string(),

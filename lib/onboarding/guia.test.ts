@@ -50,8 +50,8 @@ describe("a chave do roteiro guiado", () => {
 });
 
 describe("toda missão tem tela", () => {
-  it("cada passo do roteiro, menos as boas-vindas, sabe onde é feito", () => {
-    const semTela = PASSOS.filter((p) => p.segmento !== "welcome" && !TELA_DA_MISSAO[p.segmento]).map(
+  it("cada passo do roteiro, menos os de antes do CRM (modelo pronto e boas-vindas), sabe onde é feito", () => {
+    const semTela = PASSOS.filter((p) => !["modelo", "welcome"].includes(p.segmento) && !TELA_DA_MISSAO[p.segmento]).map(
       (p) => p.segmento,
     );
     expect(semTela).toEqual([]);
@@ -60,8 +60,14 @@ describe("toda missão tem tela", () => {
 
 describe("para onde o roteador manda", () => {
   it("sem as boas-vindas, é para elas — ninguém entra no CRM antes dos termos", () => {
-    expect(destinoDoRoteador({}, COM_IA)).toBe("/onboarding/welcome");
+    expect(destinoDoRoteador({ modelo: { skipped: true } }, COM_IA)).toBe("/onboarding/welcome");
     expect(missaoAtual({}, COM_IA)).toBeNull();
+  });
+
+  it("antes das boas-vindas vem o \"Qual é o seu negócio?\", também fora do CRM", () => {
+    expect(destinoDoRoteador({}, COM_IA)).toBe("/onboarding/modelo");
+    expect(destinoDoRoteador({ modelo: { ramo: "imigracao", instalado: true } }, COM_IA)).toBe("/onboarding/welcome");
+    expect(missoesDoGuia({}, COM_IA).map((m) => m.segmento)).not.toContain("modelo");
   });
 
   it("logo depois das boas-vindas, é a entrada do CRM", () => {
@@ -147,6 +153,8 @@ describe("a lista que o guia desenha", () => {
 describe("o wizard antigo não é desenhado depois das boas-vindas", () => {
   it("antes das boas-vindas, a página do wizard é a da pessoa", () => {
     expect(destinoForaDoWizard("/onboarding/welcome", {}, COM_IA)).toBeNull();
+    expect(destinoForaDoWizard("/onboarding/modelo", {}, COM_IA)).toBeNull();
+    expect(destinoForaDoWizard("/onboarding/modelo/imigracao", {}, COM_IA)).toBeNull();
     expect(destinoForaDoWizard("/onboarding", {}, COM_IA)).toBeNull();
   });
 

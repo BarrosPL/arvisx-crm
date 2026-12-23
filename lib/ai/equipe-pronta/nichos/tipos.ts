@@ -13,12 +13,17 @@
  * O pacote NÃO altera o texto de nenhum papel, não cria agente, não muda
  * ferramenta e não ativa nada: a equipe continua nascendo em ensaio.
  *
- * Para acrescentar um ramo: um arquivo novo nesta pasta, com um `PacoteDeNicho`,
- * e uma linha em `./index.ts`. Nenhum outro arquivo precisa mudar.
+ * Para acrescentar um ramo: um manifesto novo em `lib/pacotes-de-ramo/ramos/`
+ * (que traz a seção `equipe`), o id em `NICHOS_COM_PACOTE` e uma linha em
+ * `./index.ts`.
  */
 
 /** Os ramos que têm pacote. `generico` não é pacote: é a ausência de um. */
-export const NICHOS_COM_PACOTE = ["advocacia"] as const;
+/**
+ * Mesma lista dos Modelos prontos (`lib/pacotes-de-ramo`): a seção `equipe` de
+ * cada modelo é o `PacoteDeNicho` daqui, sem cópia.
+ */
+export const NICHOS_COM_PACOTE = ["imigracao", "estetica", "imobiliaria", "advocacia"] as const;
 export type NichoId = (typeof NICHOS_COM_PACOTE)[number];
 
 /** O valor do campo "tipo de negócio" do questionário. */

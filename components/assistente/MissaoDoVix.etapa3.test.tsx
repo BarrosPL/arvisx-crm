@@ -9,7 +9,11 @@ import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
-vi.mock("next/navigation", () => ({ usePathname: () => "/app/connections" }));
+const navegou = vi.hoisted(() => ({ para: [] as string[] }));
+vi.mock("next/navigation", () => ({
+  usePathname: () => "/app/connections",
+  useRouter: () => ({ push: (href: string) => navegou.para.push(href) }),
+}));
 
 import { etapasDoCartao, idDaEtapa, itensForaDasEtapas, partesDoResumo } from "@/lib/assistente/cartao-do-funil";
 
@@ -212,5 +216,43 @@ describe("holofote", () => {
     fireEvent.pointerDown(document.body);
     expect(fim).toHaveBeenCalledWith("clique");
     await waitFor(() => expect(screen.queryByTestId("vix-destaque")).toBeNull());
+  });
+});
+
+describe("o passo do modelo pronto (protótipo Vix › Implantação)", () => {
+  const comModelo = (): ImplantacaoDoPainel => {
+    const base = implantacao(0);
+    return { ...base, total: base.total + 1, passos: [{ passo: "pacote", situacao: "pendente" }, ...(base.passos ?? [])] };
+  };
+
+  it("vem primeiro, e a equipe de IA e o funil aparecem como 'Vem no modelo'", () => {
+    render(<TrilhaDaImplantacao implantacao={comModelo()} aoIr={semAcao} aoFazerComigo={semAcao} aoFazerPraMim={semAcao} />);
+    const estacoes = within(screen.getByRole("list", { name: "Mapa da implantação" })).getAllByRole("listitem");
+    expect(estacoes[0]!.getAttribute("data-passo")).toBe("pacote");
+    expect(estacoes[0]!.getAttribute("data-estado")).toBe("atual");
+    for (const i of [1, 2]) expect(estacoes[i]!.textContent).toContain("Vem no modelo");
+    expect(estacoes[3]!.textContent).not.toContain("Vem no modelo");
+  });
+
+  it("Me leva até lá abre os Modelos prontos; Faz comigo e Faz pra mim abrem o instalador do segmento escolhido", async () => {
+    navegou.para = [];
+    const idas: string[] = [];
+    const conversas: string[] = [];
+    const user = userEvent.setup();
+    render(
+      <TrilhaDaImplantacao implantacao={comModelo()} aoIr={(p) => idas.push(p)} aoFazerComigo={(p) => conversas.push(p)} aoFazerPraMim={semAcao} />,
+    );
+    await user.click(screen.getByRole("button", { name: /Me leva até lá/ }));
+    expect(idas).toEqual(["pacote"]);
+    await user.click(screen.getByRole("button", { name: /Faz comigo/ }));
+    expect(navegou.para.at(-1)).toBe("/app/settings/tenant/modelos-prontos/imigracao/instalar?modo=vix_comigo");
+    await user.click(screen.getByRole("button", { name: /Advocacia/ }));
+    expect(screen.getByRole("button", { name: /Advocacia/ }).getAttribute("aria-pressed")).toBe("true");
+    await user.click(screen.getByRole("button", { name: /Faz pra mim/ }));
+    expect(navegou.para.at(-1)).toBe("/app/settings/tenant/modelos-prontos/advocacia/instalar?modo=vix_pra_mim");
+    // "Outro": sem modelo, a conversa monta a equipe pelo que a pessoa contar.
+    await user.click(screen.getByRole("button", { name: /^Outro$/ }));
+    await user.click(screen.getByRole("button", { name: /Faz comigo/ }));
+    expect(conversas).toEqual(["agente"]);
   });
 });

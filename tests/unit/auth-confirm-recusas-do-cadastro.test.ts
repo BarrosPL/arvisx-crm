@@ -148,7 +148,7 @@ describe("plano recusado pelo gatilho da cobrança", () => {
 
   it("CONTROLE: o cadastro que dá certo segue para o onboarding", async () => {
     comConta({ cobranca_plan_id: PLANO });
-    expect(await confirmar()).toBe("/onboarding/welcome");
+    expect(await confirmar()).toBe("/onboarding");
     expect(descartarContaSemEmpresa).not.toHaveBeenCalled();
   });
 });

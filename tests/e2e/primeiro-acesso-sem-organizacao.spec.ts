@@ -159,6 +159,9 @@ test.describe("conta confirmada e sem organização", () => {
     await page.getByLabel(/Nome da empresa/i).fill("Clínica Recuperada E2E");
     await page.getByRole("button", { name: /Continuar para o onboarding/i }).click();
 
+    // Primeiro passo: "Qual é o seu negócio?" (Modelos prontos). Pular segue o onboarding de sempre.
+    await expect(page).toHaveURL(/\/onboarding\/modelo/, { timeout: 40_000 });
+    await page.getByRole("button", { name: "Pular, monto do zero" }).click();
     await expect(page).toHaveURL(/\/onboarding\/welcome/, { timeout: 40_000 });
 
     // A organização existe DE VERDADE no banco, com o nome digitado — não é só

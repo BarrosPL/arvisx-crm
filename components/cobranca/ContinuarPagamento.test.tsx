@@ -99,7 +99,7 @@ describe("continuidade até o pagamento", () => {
   it("só confirmação real e org operante levam aos primeiros passos", async () => {
     h.post.mockResolvedValue({ data: { estado: "ativa", org_operante: true } });
     render(<ContinuarPagamento {...props} automatico={false} voltou />);
-    await waitFor(() => expect(h.replace).toHaveBeenCalledWith("/onboarding/welcome"));
+    await waitFor(() => expect(h.replace).toHaveBeenCalledWith("/onboarding"));
   });
   it("pagamento ativo com bloqueio administrativo permanece bloqueado", async () => {
     h.post.mockResolvedValue({ data: { estado: "ativa", org_operante: false } });

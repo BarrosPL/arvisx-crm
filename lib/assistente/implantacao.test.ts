@@ -58,7 +58,7 @@ describe("lerImplantacao", () => {
   it("conta nova: tudo falta, só a pessoa que criou está na equipe", async () => {
     caidas.valor = [];
     const i = await lerImplantacao(
-      banco({ channel_sessions: 0, ai_agents: 0, ai_knowledge_sources: 0, contacts: 0, user_organizations: 1, messages: 0 }, 0, null, {}),
+      banco({ channel_sessions: 0, ai_agents: 0, ai_knowledge_sources: 0, contacts: 0, user_organizations: 1, messages: 0, pacote_instalacoes: 0 }, 0, null, {}),
       "org",
     );
     expect(i.passos.every((p) => p.situacao === "pendente")).toBe(true);
@@ -134,13 +134,13 @@ describe("contatos e a conta do anel", () => {
     expect(i.completa).toBe(true);
   });
 
-  it("feitos e total contam só os obrigatórios (agente, funil, canal, publicar, ver atender)", async () => {
+  it("feitos e total contam só os obrigatórios (modelo pronto, agente, funil, canal, publicar, ver atender)", async () => {
     caidas.valor = [];
     const i = await lerImplantacao(
       banco({ channel_sessions: 0, ai_agents: 1, ai_knowledge_sources: 2, contacts: 9, user_organizations: 3, messages: 0 }, 0),
       "org",
     );
-    expect(i.total).toBe(5);
+    expect(i.total).toBe(6);
     expect(i.feitos).toBe(1);
   });
 });
@@ -208,5 +208,24 @@ describe("ver o agente atender", () => {
     const i = await lerImplantacao(banco({ ...base, messages: 1 }, 1, null, FUNIL_MONTADO), "org");
     expect(i.passos.find((p) => p.passo === "primeira_resposta")?.situacao).toBe("feito");
     expect(i.completa).toBe(true);
+  });
+});
+
+describe("o passo do modelo pronto", () => {
+  const vazio = { channel_sessions: 0, ai_agents: 0, ai_knowledge_sources: 0, contacts: 0, user_organizations: 1, messages: 0 };
+
+  it("vem primeiro e fica feito com um modelo instalado", async () => {
+    caidas.valor = [];
+    const i = await lerImplantacao(banco({ ...vazio, pacote_instalacoes: 1 }, 0, null, {}), "org");
+    expect(i.passos[0]).toEqual({ passo: "pacote", situacao: "feito" });
+    expect(i.passos.find((p) => p.passo === "agente")?.situacao).toBe("pendente");
+  });
+
+  it("falta enquanto não há modelo nem agente e funil montados por outro caminho", async () => {
+    caidas.valor = [];
+    const semModelo = await lerImplantacao(banco({ ...vazio, pacote_instalacoes: 0 }, 0, null, {}), "org");
+    expect(semModelo.passos[0]).toEqual({ passo: "pacote", situacao: "pendente" });
+    const peloOutroCaminho = await lerImplantacao(banco({ ...vazio, ai_agents: 1, pacote_instalacoes: 0 }, 0, null, FUNIL_MONTADO), "org");
+    expect(peloOutroCaminho.passos[0]).toEqual({ passo: "pacote", situacao: "feito" });
   });
 });

@@ -466,6 +466,41 @@ const PARES: Array<{
     simbolo: "REDES_DE_COMENTARIO",
   },
   {
+    tabela: "pacote_instalacoes",
+    coluna: "estado",
+    // Migration 9849: Modelos prontos, o registro da instalação.
+    arquivo: "lib/pacotes-de-ramo/vocabulario.ts",
+    simbolo: "ESTADOS_DA_INSTALACAO",
+  },
+  {
+    tabela: "pacote_instalacoes",
+    coluna: "modo",
+    // Migration 9849: Modelos prontos, o registro da instalação.
+    arquivo: "lib/pacotes-de-ramo/vocabulario.ts",
+    simbolo: "MODOS_DA_INSTALACAO",
+  },
+  {
+    tabela: "pacote_itens",
+    coluna: "peca",
+    // Migration 9849: Modelos prontos, o registro da instalação.
+    arquivo: "lib/pacotes-de-ramo/vocabulario.ts",
+    simbolo: "PECAS",
+  },
+  {
+    tabela: "pacote_itens",
+    coluna: "situacao",
+    // Migration 9849: Modelos prontos, o registro da instalação.
+    arquivo: "lib/pacotes-de-ramo/vocabulario.ts",
+    simbolo: "SITUACOES_DO_ITEM",
+  },
+  {
+    tabela: "pacote_itens",
+    coluna: "alvo_tabela",
+    // Migration 9849: Modelos prontos, o registro da instalação.
+    arquivo: "lib/pacotes-de-ramo/vocabulario.ts",
+    simbolo: "ALVOS_DO_ITEM",
+  },
+  {
     tabela: "agentes_de_comentarios",
     coluna: "autonomia",
     // Migration 9841: "Só sugerir" ou "Responder sozinho".

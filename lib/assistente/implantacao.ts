@@ -52,7 +52,7 @@ async function contar(consulta: PromiseLike<{ count: number | null; error: unkno
 const situacao = (n: number | null): SituacaoDoPasso => (n === null ? "desconhecido" : n > 0 ? "feito" : "pendente");
 
 export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise<Implantacao> {
-  const [canaisTotal, caidas, agentes, publicados, conhecimento, contatos, equipe, perfil, estadoDoFunil, respostasDaIa] = await Promise.all([
+  const [canaisTotal, caidas, agentes, publicados, conhecimento, contatos, equipe, perfil, estadoDoFunil, respostasDaIa, modelos] = await Promise.all([
     contar(
       db
         .from("channel_sessions")
@@ -115,6 +115,14 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
         .eq("sent_via", "ai")
         .in("status", ["sent", "delivered", "read"]),
     ),
+    // Um modelo pronto instalado (ou instalando) nesta organização; desfeito não conta.
+    contar(
+      db
+        .from("pacote_instalacoes")
+        .select("id", { count: "exact", head: true })
+        .eq("organization_id", orgId)
+        .in("estado", ["instalando", "concluido", "parcial"]),
+    ),
   ]);
   const equipePronta: Implantacao["equipePronta"] =
     perfil?.instalado_em && (perfil.modo === "ensaio" || perfil.modo === "ativo") ? perfil.modo : null;
@@ -125,6 +133,9 @@ export async function lerImplantacao(db: SupabaseClient, orgId: string): Promise
 
   const conectados = canaisTotal === null || caidas === null ? null : Math.max(0, canaisTotal - caidas);
   const situacoes: Record<PassoDaImplantacao, SituacaoDoPasso> = {
+    // Quem já montou agente e funil por outro caminho não é cobrado pelo modelo pronto.
+    pacote:
+      situacao(agentes) === "feito" && funil === "feito" ? "feito" : situacao(modelos),
     canal: situacao(conectados),
     agente: situacao(agentes),
     funil,

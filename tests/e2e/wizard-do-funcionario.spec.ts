@@ -95,6 +95,9 @@ test.describe("o wizard monta um funcionário", () => {
     page,
   }) => {
     await login(page);
+    // Primeiro passo: "Qual é o seu negócio?" (Modelos prontos). Pular segue o onboarding de sempre.
+    await page.waitForURL(/\/onboarding\/modelo/, { timeout: 30_000 });
+    await page.getByRole("button", { name: "Pular, monto do zero" }).click();
     await page.waitForURL(/\/onboarding\/welcome/, { timeout: 30_000 });
 
     // O passo 1 começa pelo que já existe — em vez de um formulário em branco.
