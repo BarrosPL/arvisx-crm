@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
 import { CaretLeft, DownloadSimple } from "@/lib/ui/icons";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -101,15 +102,22 @@ export function LgpdRequestDetail({ id, hrefDaLista = "/app/lgpd/requests" }: Pr
             </Link>
           </Button>
         }
+        voltar={{ href: hrefDaLista, rotulo: t("Solicitações") }}
         titulo={`${t("Solicitação LGPD")} #${shortId}`}
         sub={`${t(SUB_LABELS[request.request_type] ?? typeLabel)} · ${titular?.nome ?? t("Sem nome no cadastro")}`}
         acoes={
-          <ApproveButton
-            requestId={request.id}
-            requestType={request.request_type}
-            status={request.status}
-            titular={titular}
-          />
+          // Celular (protótipo `#/lgpd/418`): a aprovação vai para o rodapé fixo.
+          // O MESMO botão; só aparece quando a solicitação ainda pode ser aprovada.
+          request.status === "received" ? (
+            <AcaoPrincipalNoCelular testId="rodape-da-solicitacao-lgpd">
+              <ApproveButton
+                requestId={request.id}
+                requestType={request.request_type}
+                status={request.status}
+                titular={titular}
+              />
+            </AcaoPrincipalNoCelular>
+          ) : null
         }
       />
 

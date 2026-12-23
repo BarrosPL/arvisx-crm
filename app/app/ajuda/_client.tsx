@@ -43,6 +43,7 @@ export function AjudaConteudo({
     <div className="flex h-full flex-col gap-6">
       <CabecalhoDaPagina
         titulo={t("Ajuda e treinamento")}
+        voltar={{ href: "/app/mais", rotulo: t("Mais") }}
         sub={t("O caminho para cada tarefa, e onde ir quando algo não sai como esperado.")}
       />
 
