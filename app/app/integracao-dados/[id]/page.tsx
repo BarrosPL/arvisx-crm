@@ -76,6 +76,7 @@ export default async function ConexaoExternaPage({
     <div className="flex h-full min-h-0 flex-col gap-4 overflow-y-auto">
       <CabecalhoDaTela
         titulo={conexao.label}
+        voltar={{ href: "/app/integracao-dados", rotulo: traduzir("Dados externos", idioma) }}
         subtitulo={
           <>
             {conexao.host}:{conexao.port}/{conexao.database_name} · {conexao.username} ·{" "}
