@@ -1159,7 +1159,7 @@ export function InboxFilters({
                     // «…» em vez de empurrar a linha para fora da tela.
                     // A pílula de 36px (a atual branca, com sombra leve) é desenhada DENTRO
                     // de um alvo de 44px: o piso de toque do produto.
-                    "max-md:relative max-md:isolate max-md:min-h-11 max-md:min-w-0 max-md:shrink max-md:gap-1 max-md:border-b-0 max-md:px-1.5 max-md:text-[13.5px] max-md:data-[state=active]:before:absolute max-md:data-[state=active]:before:inset-x-0 max-md:data-[state=active]:before:inset-y-1 max-md:data-[state=active]:before:-z-10 max-md:data-[state=active]:before:rounded-[9px] max-md:data-[state=active]:before:bg-surface max-md:data-[state=active]:before:shadow-[0_1px_2px_rgba(0,0,0,.05)] max-md:data-[state=active]:before:content-['']",
+                    "max-md:relative max-md:isolate max-md:min-h-11 max-md:data-[state=active]:after:hidden max-md:min-w-0 max-md:shrink max-md:gap-1 max-md:border-b-0 max-md:px-1.5 max-md:text-[13.5px] max-md:data-[state=active]:before:absolute max-md:data-[state=active]:before:inset-x-0 max-md:data-[state=active]:before:inset-y-1 max-md:data-[state=active]:before:-z-10 max-md:data-[state=active]:before:rounded-[9px] max-md:data-[state=active]:before:bg-surface max-md:data-[state=active]:before:shadow-[0_1px_2px_rgba(0,0,0,.05)] max-md:data-[state=active]:before:content-['']",
                     foraDaLinha && "max-md:hidden",
                   )}
                 >
