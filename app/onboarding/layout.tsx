@@ -118,7 +118,9 @@ export default async function OnboardingLayout({ children }: { children: React.R
         <main id="main" className="grid place-items-center px-4 py-6">
           <div className="grid w-full max-w-[880px] gap-4 [&>*]:min-w-0">
             <SoNosPassos>
-              <p className="text-[13px] font-semibold text-text-muted">{activeOrg.name}</p>
+              <p data-testid="onboarding-nome-da-organizacao" className="text-[13px] font-semibold text-text-muted">
+                {activeOrg.name}
+              </p>
               <Stepper passos={passos} />
             </SoNosPassos>
             <PassosDoOnboarding segmentos={passos.map((p) => p.segmento)}>{children}</PassosDoOnboarding>
