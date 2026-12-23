@@ -1,6 +1,14 @@
 import Link from "next/link";
 
 import { ForgotPasswordForm } from "@/components/auth/ForgotPasswordForm";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  classeDoLinkDaEntrada,
+  CorpoDaEntrada,
+  LinksDaEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -20,20 +28,25 @@ export default async function ForgotPasswordPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Recuperar senha")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Informe seu e-mail e enviaremos um link de redefinição")}
+    <>
+      <CartaoDeEntrada>
+        <CabecalhoDaEntrada titulo={t("Recuperar senha")}>
+          <SubtituloDaEntrada>
+            {t("Informe seu e-mail e enviaremos um link de redefinição")}
+          </SubtituloDaEntrada>
+        </CabecalhoDaEntrada>
+        <CorpoDaEntrada>
+          <ForgotPasswordForm />
+        </CorpoDaEntrada>
+      </CartaoDeEntrada>
+      <LinksDaEntrada>
+        <p>
+          {t("Lembrou a senha?")}{" "}
+          <Link href="/login" className={classeDoLinkDaEntrada(true)}>
+            {t("Entrar")}
+          </Link>
         </p>
-      </div>
-      <ForgotPasswordForm />
-      <p className="text-center text-sm text-muted-foreground">
-        {t("Lembrou a senha?")}{" "}
-        <Link href="/login" className="font-medium text-foreground underline underline-offset-4">
-          {t("Entrar")}
-        </Link>
-      </p>
-    </div>
+      </LinksDaEntrada>
+    </>
   );
 }

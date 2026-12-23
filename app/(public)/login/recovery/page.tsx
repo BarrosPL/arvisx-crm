@@ -1,6 +1,14 @@
 import Link from "next/link";
 
 import { RecoveryForm } from "@/components/auth/RecoveryForm";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  classeDoLinkDaEntrada,
+  CorpoDaEntrada,
+  LinksDaEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -25,22 +33,27 @@ export default async function RecoveryPage({
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Recuperar acesso")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Use um código de recuperação para reconfigurar sua autenticação em duas etapas.")}
+    <>
+      <CartaoDeEntrada>
+        <CabecalhoDaEntrada titulo={t("Recuperar acesso")}>
+          <SubtituloDaEntrada>
+            {t("Use um código de recuperação para reconfigurar sua autenticação em duas etapas.")}
+          </SubtituloDaEntrada>
+        </CabecalhoDaEntrada>
+        <CorpoDaEntrada>
+          <RecoveryForm next={next} />
+        </CorpoDaEntrada>
+      </CartaoDeEntrada>
+      <LinksDaEntrada>
+        <p>
+          <Link
+            href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
+            className={classeDoLinkDaEntrada()}
+          >
+            {t("Voltar ao login")}
+          </Link>
         </p>
-      </div>
-      <RecoveryForm next={next} />
-      <div className="text-center text-sm">
-        <Link
-          href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
-          className="text-muted-foreground underline-offset-4 hover:underline"
-        >
-          {t("Voltar ao login")}
-        </Link>
-      </div>
-    </div>
+      </LinksDaEntrada>
+    </>
   );
 }

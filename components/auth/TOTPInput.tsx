@@ -1,6 +1,13 @@
 "use client";
 
-import { useEffect, useRef, useState, type ClipboardEvent, type KeyboardEvent } from "react";
+import {
+  Fragment,
+  useEffect,
+  useRef,
+  useState,
+  type ClipboardEvent,
+  type KeyboardEvent,
+} from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 
@@ -13,6 +20,12 @@ interface TOTPInputProps {
   /** Visual hint for invalid state. */
   hasError?: boolean;
   className?: string;
+  /**
+   * Desenho da tela de entrada (direção D · Simples): três casas, um traço, três
+   * casas, de ponta a ponta do cartão, nas medidas do protótipo (46x52 px; 44x50
+   * no celular). Fora dela (o cadastro do fator em Configurações) fica como era.
+   */
+  daEntrada?: boolean;
 }
 
 const LENGTH = 6;
@@ -29,6 +42,7 @@ export function TOTPInput({
   autoFocus,
   hasError,
   className,
+  daEntrada = false,
 }: TOTPInputProps) {
   const t = useT();
   const inputs = useRef<Array<HTMLInputElement | null>>([]);
@@ -98,35 +112,45 @@ export function TOTPInput({
 
   return (
     <div
-      className={cn("flex items-center justify-center gap-2", className)}
+      className={cn(
+        "flex items-center gap-2",
+        daEntrada ? "justify-between gap-1.5 sm:gap-2" : "justify-center",
+        className,
+      )}
       role="group"
       aria-label={t("Código de 6 dígitos")}
     >
       {chars.map((c, i) => (
-        <input
-          key={i}
-          ref={(el) => {
-            inputs.current[i] = el;
-          }}
-          type="text"
-          inputMode="numeric"
-          autoComplete={i === 0 ? "one-time-code" : "off"}
-          maxLength={1}
-          value={c}
-          disabled={disabled}
-          aria-invalid={hasError ? true : undefined}
-          aria-label={`${t("Dígito")} ${i + 1}`}
-          onChange={(e) => handleChange(i, e.target.value)}
-          onKeyDown={(e) => handleKeyDown(i, e)}
-          onPaste={handlePaste}
-          onFocus={(e) => e.currentTarget.select()}
-          className={cn(
-            "h-12 w-10 rounded-md border border-input bg-background text-center font-mono text-lg tabular-nums",
-            "shadow-sm outline-hidden transition focus:border-ring focus:ring-2 focus:ring-ring/30",
-            hasError && "border-destructive focus:ring-destructive/30",
-            disabled && "opacity-50",
-          )}
-        />
+        <Fragment key={i}>
+          {daEntrada && i === 3 ? (
+            <span aria-hidden className="h-0.5 w-2.5 shrink-0 bg-border-strong" />
+          ) : null}
+          <input
+            ref={(el) => {
+              inputs.current[i] = el;
+            }}
+            type="text"
+            inputMode="numeric"
+            autoComplete={i === 0 ? "one-time-code" : "off"}
+            maxLength={1}
+            value={c}
+            disabled={disabled}
+            aria-invalid={hasError ? true : undefined}
+            aria-label={`${t("Dígito")} ${i + 1}`}
+            onChange={(e) => handleChange(i, e.target.value)}
+            onKeyDown={(e) => handleKeyDown(i, e)}
+            onPaste={handlePaste}
+            onFocus={(e) => e.currentTarget.select()}
+            className={cn(
+              daEntrada
+                ? "h-[50px] w-11 rounded-lg border border-border-strong bg-surface text-center font-mono text-xl font-medium tabular-nums sm:h-[52px] sm:w-[46px]"
+                : "h-12 w-10 rounded-md border border-input bg-background text-center font-mono text-lg tabular-nums",
+              "shadow-sm outline-hidden transition focus:border-ring focus:ring-2 focus:ring-ring/30",
+              hasError && "border-destructive focus:ring-destructive/30",
+              disabled && "opacity-50",
+            )}
+          />
+        </Fragment>
       ))}
     </div>
   );

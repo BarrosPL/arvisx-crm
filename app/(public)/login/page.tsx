@@ -2,8 +2,13 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { EntrarComGoogle } from "@/components/auth/EntrarComGoogle";
-import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
-import { marcaEhADoProduto } from "@/lib/branding";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  classeDoLinkDaEntrada,
+  CorpoDaEntrada,
+  LinksDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
 import { LoginForm } from "@/components/auth/LoginForm";
 import { SeOGoogleNaoEstiverDesligado } from "@/components/auth/SeOGoogleNaoEstiverDesligado";
 import { verifyInviteToken } from "@/lib/auth/invite-token";
@@ -40,153 +45,153 @@ export default async function LoginPage({
   const marca = await marcaDaSaida(null);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-5">
-        {/* O ícone do app sobre o título, só quando a marca é a do produto: com
-            logo de revendedor, quem assina a tela é o painel ao lado. */}
-        {marcaEhADoProduto({ name: marca.nome, logoUrl: marca.logoUrl }) ? (
-          <div className="flex h-16 w-16 items-center justify-center rounded-[18px] border border-border bg-surface shadow-sm">
-            <SimboloDoProduto nome={marca.nome} decorativo sobreClaro className="h-11 w-auto" />
-          </div>
-        ) : null}
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Entrar")}</h1>
-        {/* O nome da instalação fica para o leitor de tela (e para quem mede a
-            marca branca); visualmente o painel ao lado já o traz. */}
-        <p className="sr-only">{marca.nome}</p>
-      </div>
-      {reset === "success" && (
-        <div
-          className="rounded-md border border-primary/30 bg-primary/10 px-3 py-2 text-sm"
-          role="status"
-        >
-          {t("Senha redefinida com sucesso. Entre com a nova senha.")}
-        </div>
-      )}
-      {error === "link_invalido" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t("Link inválido ou expirado. Peça um novo em Recuperar senha ou refaça o cadastro.")}
-        </div>
-      )}
-      {/*
+    <>
+      <CartaoDeEntrada>
+        {/* Direção D · Simples: o logo (da instalação ou do produto) fica em cima
+            do cartão, na casca (`app/(public)/layout.tsx`); o ícone do app que
+            ficava sobre o título saiu, porque repetiria a marca logo abaixo dela. */}
+        <CabecalhoDaEntrada titulo={t("Entrar")}>
+          {/* O nome da instalação fica para o leitor de tela (e para quem mede a
+              marca branca); visualmente o logo em cima já o traz. */}
+          <p className="sr-only">{marca.nome}</p>
+        </CabecalhoDaEntrada>
+        <CorpoDaEntrada>
+          {reset === "success" && (
+            <div
+              className="rounded-md border border-success/30 bg-success-bg px-3 py-2 text-sm text-success-fg"
+              role="status"
+            >
+              {t("Senha redefinida com sucesso. Entre com a nova senha.")}
+            </div>
+          )}
+          {error === "link_invalido" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "Link inválido ou expirado. Peça um novo em Recuperar senha ou refaça o cadastro.",
+              )}
+            </div>
+          )}
+          {/*
         Os dois avisos abaixo chegaram por frentes diferentes e falam de erros
         diferentes — o merge os pôs no mesmo lugar, e ficar com um só apagaria um
         diagnóstico inteiro da tela de login.
       */}
-      {error === "convite_invalido" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t(
-            "Sua conta foi confirmada, mas o convite não vale mais — ele expirou ou foi emitido para outro e-mail. Peça um novo a quem te convidou. Não criamos uma empresa nova para você, porque não era isso que você estava fazendo.",
+          {error === "convite_invalido" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "Sua conta foi confirmada, mas o convite não vale mais — ele expirou ou foi emitido para outro e-mail. Peça um novo a quem te convidou. Não criamos uma empresa nova para você, porque não era isso que você estava fazendo.",
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {error === "cadastro_por_convite" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t(
-            "Sua conta foi confirmada, mas esta instalação aceita cadastro apenas por convite — então não criamos uma empresa para você. Peça um convite a quem administra o sistema; o link dele já traz tudo o que falta.",
+          {error === "cadastro_por_convite" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "Sua conta foi confirmada, mas esta instalação aceita cadastro apenas por convite — então não criamos uma empresa para você. Peça um convite a quem administra o sistema; o link dele já traz tudo o que falta.",
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {error === "template_padrao" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t(
-            "Este link veio do modelo de e-mail padrão do Supabase, que não fecha o acesso nesta instalação — pedir outro link não resolve. Quem administra o sistema precisa configurar os modelos de e-mail: na nuvem do Supabase, com ",
+          {error === "template_padrao" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "Este link veio do modelo de e-mail padrão do Supabase, que não fecha o acesso nesta instalação — pedir outro link não resolve. Quem administra o sistema precisa configurar os modelos de e-mail: na nuvem do Supabase, com ",
+              )}
+              <code>marca-emails.sh</code>
+              {t(
+                "; num Supabase próprio, apontando GOTRUE_MAILER_TEMPLATES_* para as rotas /email-templates/ do app.",
+              )}
+            </div>
           )}
-          <code>marca-emails.sh</code>
-          {t(
-            "; num Supabase próprio, apontando GOTRUE_MAILER_TEMPLATES_* para as rotas /email-templates/ do app.",
+          {error === "plano_indisponivel" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "O plano escolhido no cadastro não está disponível, então a conta não foi criada. Faça o cadastro de novo e escolha um dos planos oferecidos.",
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {error === "plano_indisponivel" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t(
-            "O plano escolhido no cadastro não está disponível, então a conta não foi criada. Faça o cadastro de novo e escolha um dos planos oferecidos.",
+          {error === "provisionamento" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "Sua conta foi confirmada, mas houve um erro ao preparar seu ambiente. Tente entrar novamente em instantes.",
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {error === "provisionamento" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t(
-            "Sua conta foi confirmada, mas houve um erro ao preparar seu ambiente. Tente entrar novamente em instantes.",
-          )}
-        </div>
-      )}
-      {/*
+          {/*
         As duas recusas da entrada com Google, separadas de propósito: uma é
         falha da volta (o `code` não virou sessão), a outra é desistência de
         quem estava do outro lado. A mesma mensagem para as duas mandaria a
         pessoa "tentar de novo" quando ela só fechou a tela — e procurar
         defeito onde não há.
       */}
-      {error === "entrada_com_google" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t(
-            "Não foi possível concluir a entrada com o Google. Tente novamente — se acontecer de novo, entre com e-mail e senha.",
+          {error === "entrada_com_google" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "Não foi possível concluir a entrada com o Google. Tente novamente — se acontecer de novo, entre com e-mail e senha.",
+              )}
+            </div>
           )}
-        </div>
-      )}
-      {error === "entrada_com_google_cancelada" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t("A entrada com o Google foi cancelada antes de terminar. Nada mudou na sua conta.")}
-        </div>
-      )}
-      {/* A terceira recusa da entrada com Google: a conta está confirmada, mas o
+          {error === "entrada_com_google_cancelada" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "A entrada com o Google foi cancelada antes de terminar. Nada mudou na sua conta.",
+              )}
+            </div>
+          )}
+          {/* A terceira recusa da entrada com Google: a conta está confirmada, mas o
           acesso dela foi retirado. Não é convite inválido (não havia convite
           nenhum) nem falha do Google — é decisão de quem administra, e a tela
           diz exatamente isso, em vez de mandar a pessoa "tentar de novo". */}
-      {error === "acesso_revogado" && (
-        <div
-          className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
-          role="alert"
-        >
-          {t(
-            "O acesso desta conta foi retirado por quem administra o sistema — então não criamos uma empresa nova para você. Se o acesso deveria continuar, peça a quem administra para restaurá-lo; se você está entrando em outra equipe, peça um convite.",
+          {error === "acesso_revogado" && (
+            <div
+              className="rounded-md border border-destructive/30 bg-destructive/10 px-3 py-2 text-sm text-destructive"
+              role="alert"
+            >
+              {t(
+                "O acesso desta conta foi retirado por quem administra o sistema — então não criamos uma empresa nova para você. Se o acesso deveria continuar, peça a quem administra para restaurá-lo; se você está entrando em outra equipe, peça um convite.",
+              )}
+            </div>
           )}
-        </div>
-      )}
-      <LoginForm next={next} email={convite?.email} />
-      {/* O botão some quando o GoTrue diz que o Google está desligado (#5504).
+          <LoginForm next={next} email={convite?.email} />
+          {/* O botão some quando o GoTrue diz que o Google está desligado (#5504).
           A pergunta tem prazo de segundos: dentro do Suspense, só o botão
           espera — o formulário acima sai na hora. */}
-      <Suspense fallback={null}>
-        <SeOGoogleNaoEstiverDesligado>
-          <EntrarComGoogle next={next} />
-        </SeOGoogleNaoEstiverDesligado>
-      </Suspense>
-      <div className="space-y-2 text-center text-sm">
+          <Suspense fallback={null}>
+            <SeOGoogleNaoEstiverDesligado>
+              <EntrarComGoogle next={next} />
+            </SeOGoogleNaoEstiverDesligado>
+          </Suspense>
+        </CorpoDaEntrada>
+      </CartaoDeEntrada>
+      <LinksDaEntrada>
         <p>
-          <Link
-            href="/login/forgot"
-            className="text-muted-foreground underline underline-offset-4 hover:text-foreground"
-          >
+          <Link href="/login/forgot" className={classeDoLinkDaEntrada()}>
             {t("Esqueci minha senha")}
           </Link>
         </p>
-      </div>
-    </div>
+      </LinksDaEntrada>
+    </>
   );
 }

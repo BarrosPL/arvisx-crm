@@ -1,6 +1,13 @@
 import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  classeDoLinkDaEntrada,
+  LinksDaEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
 import { createClient } from "@/lib/supabase/server";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -29,29 +36,37 @@ export default async function ContinuarPage({
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const idioma = await idiomaDoVisitante((user?.user_metadata?.locale as string | undefined) ?? null);
+  const idioma = await idiomaDoVisitante(
+    (user?.user_metadata?.locale as string | undefined) ?? null,
+  );
   const t = (texto: string) => traduzir(texto, idioma);
 
   if (!tokenHash || !type) {
     return (
-      <div className="space-y-6 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Link inválido ou incompleto")}</h1>
-        <p className="text-sm text-muted-foreground">{t("Peça um novo link para continuar.")}</p>
-        <Link href="/login/forgot" className="text-sm font-medium text-foreground underline underline-offset-4">
-          {t("Recuperar senha")}
-        </Link>
-      </div>
+      <>
+        <CartaoDeEntrada>
+          <CabecalhoDaEntrada titulo={t("Link inválido ou incompleto")}>
+            <SubtituloDaEntrada>{t("Peça um novo link para continuar.")}</SubtituloDaEntrada>
+          </CabecalhoDaEntrada>
+        </CartaoDeEntrada>
+        <LinksDaEntrada>
+          <p>
+            <Link href="/login/forgot" className={classeDoLinkDaEntrada(true)}>
+              {t("Recuperar senha")}
+            </Link>
+          </p>
+        </LinksDaEntrada>
+      </>
     );
   }
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Confirmar acesso")}</h1>
-        <p className="text-sm text-muted-foreground">
+    <CartaoDeEntrada>
+      <CabecalhoDaEntrada titulo={t("Confirmar acesso")}>
+        <SubtituloDaEntrada>
           {t("Para sua segurança, confirme que foi você quem abriu este link.")}
-        </p>
-      </div>
+        </SubtituloDaEntrada>
+      </CabecalhoDaEntrada>
       <form method="post" action="/auth/confirm">
         <input type="hidden" name="token_hash" value={tokenHash} />
         <input type="hidden" name="type" value={type} />
@@ -59,6 +74,6 @@ export default async function ContinuarPage({
           {t("Continuar")}
         </Button>
       </form>
-    </div>
+    </CartaoDeEntrada>
   );
 }

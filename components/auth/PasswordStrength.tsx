@@ -41,7 +41,7 @@ export function PasswordStrength({ password }: { password: string }) {
           />
         ))}
       </div>
-      <ul className="grid gap-1 text-xs sm:grid-cols-2">
+      <ul className="grid grid-cols-2 gap-x-3 gap-y-0.5 text-xs">
         {REQUIREMENTS.map((requirement, index) => (
           <li
             key={requirement.label}
