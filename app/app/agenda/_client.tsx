@@ -20,6 +20,9 @@ import { CartaoDaConexaoGoogle } from "./_components/CartaoDaConexaoGoogle";
 import { CartaoDaConexaoOutlook } from "./_components/CartaoDaConexaoOutlook";
 import { CartaoDeHoje } from "./_components/CartaoDeHoje";
 import { MiniCalendario } from "./_components/MiniCalendario";
+import { RecolhivelNoCelular, TopoDaAgendaNoCelular } from "./_components/celular/TopoDaAgendaNoCelular";
+import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 import { AgendaInterativa } from "@/components/agenda/AgendaInterativa";
 import { PainelDoDia } from "@/components/agenda/PainelDoDia";
@@ -451,6 +454,9 @@ export function AgendaClient({
   );
   const endereco = enderecoEditado ?? tipo?.localDetalhes ?? "";
   const [visaoEscolhida, setVisao] = React.useState<VisaoDaAgenda>("semana");
+  // O desenho do celular (protótipo `mobile-novo`) só monta em tela estreita;
+  // no servidor e no jsdom vale o do computador, que não muda.
+  const celular = useTelaDeCelular();
   /**
    * No CELULAR a agenda abre no DIA, não na semana.
    *
@@ -857,7 +863,7 @@ export function AgendaClient({
                 {t("Todos os compromissos, com confirmação e resultado")}
               </p>
             </div>
-            <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" />
+            {celular ? <TopoDaAgendaNoCelular modo="subtela" /> : <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" />}
           </header>
         </div>
       ) : (
@@ -865,12 +871,39 @@ export function AgendaClient({
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{tituloDaAgenda ?? t("Agenda")}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
-            {t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
+            {celular
+              ? t("O que está marcado, com quem e quem atende")
+              : t("O que está marcado, com quem, e quem atende — seu e da equipe.")}
           </p>
         </div>
+        {/* NO CELULAR os botões do topo vão para o cabeçalho da casca (calendário
+            e "…" com Lista de espera, Histórico e Configurar) e o Novo
+            agendamento vira o botão flutuante, como no protótipo `mobile-novo`. */}
+        {celular && (
+          <>
+            <TopoDaAgendaNoCelular
+              modo="agenda"
+              calendario={{
+                ancora,
+                hoje: ancoraLocalDoDia(hojeNaOrganizacao),
+                diasComCompromisso,
+                onEscolher: (dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd"))),
+              }}
+            />
+            {podeMarcar && (
+              <BotaoFlutuante
+                rotulo={tipo ? t("Novo agendamento") : t("Cadastre um tipo de agendamento para começar")}
+                data-testid="novo-agendamento"
+                disabled={!tipo}
+                onClick={abrirMarcacao}
+              />
+            )}
+          </>
+        )}
         {/* Ações do protótipo "Órbita", nesta ordem: Lista de espera (só com o
             módulo instalado), Histórico (leva à lista abaixo da grade) e Novo
             agendamento. "Hoje" foi para a barra de navegação do período. */}
+        {!celular && (
         <div className="flex shrink-0 flex-wrap items-center gap-2">
           <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" testId="configurar-agenda" />
           {/* Sempre à vista, como no protótipo: sem o módulo instalado a tela
@@ -937,6 +970,7 @@ export function AgendaClient({
             </Button>
           )}
         </div>
+        )}
       </header>
 
       )}
@@ -946,7 +980,7 @@ export function AgendaClient({
       {/* A barra do protótipo: [‹] Hoje [›], o segmento Dia/Semana/Mês e o
           período por extenso. */}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-1.5 max-lg:gap-1">
             <Button
               variant="outline"
               size="icon"
@@ -974,7 +1008,7 @@ export function AgendaClient({
               <CaretRight size={16} weight="bold" aria-hidden />
             </Button>
         </div>
-        <div className="min-w-0">
+        <div className="min-w-0 max-lg:ml-auto max-lg:text-right">
           {/*
             `first-letter:uppercase` e NÃO `capitalize`: o `capitalize` do CSS
             maiúscula toda palavra, e o date-fns em pt-br devolve "23 de ago" —
@@ -1009,7 +1043,7 @@ export function AgendaClient({
         <div
           data-testid="alternador-de-visao"
           // Design "Órbita": o segmento `.seg` do protótipo.
-          className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]"
+          className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-lg:w-full max-lg:basis-full max-lg:rounded-[10px]"
         >
           {VISOES.filter((v) => v.id !== "quadro").map((v) => (
             <button
@@ -1027,7 +1061,7 @@ export function AgendaClient({
                 //
                 // `lg:` devolve o compacto onde quem aciona é cursor, no mesmo
                 // corte que `components/ui/button.tsx` já usa.
-                "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8",
+                "min-h-11 rounded-[4px] px-3 py-1 text-[13px] font-semibold transition-colors duration-fast ease-out lg:min-h-8 max-lg:min-h-10 max-lg:flex-1 max-lg:rounded-[8px] max-lg:text-[13.5px]",
                 "focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500",
                 visao === v.id
                   ? "bg-surface text-text shadow-sm"
@@ -1696,6 +1730,8 @@ export function AgendaClient({
           hoje. No celular ela vem DEPOIS da grade: nada some, só desce. */}
       <div className="grid min-h-0 flex-1 gap-4 lg:grid-cols-[300px_minmax(0,1fr)] lg:items-start">
         <aside className="order-last flex min-w-0 flex-col gap-4 lg:order-none" data-testid="coluna-da-agenda">
+          {!celular && (
+          <>
           <CartaoDeHoje
             agendamentos={agendamentosDaGrade}
             pessoas={pessoas}
@@ -1709,9 +1745,12 @@ export function AgendaClient({
             diasComCompromisso={diasComCompromisso}
             onEscolher={(dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd")))}
           />
+          </>
+          )}
           {pessoas.length > 1 && (
+            <RecolhivelNoCelular recolher={celular} titulo={t("Pessoas")} testid="recolhivel-pessoas">
             <section className="flex flex-col gap-2 rounded-lg border border-border bg-surface p-5">
-              <h2 className="font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle">
+              <h2 className={cn("font-mono text-[11px] font-semibold uppercase tracking-[0.08em] text-text-subtle", celular && "sr-only")}>
                 {t("Pessoas")}
               </h2>
               {/* Protótipo: um seletor "Todos" / uma pessoa. "Ver em quadro" (uma
@@ -1746,6 +1785,7 @@ export function AgendaClient({
                 </Button>
               )}
             </section>
+            </RecolhivelNoCelular>
           )}
           {/* "HORÁRIOS LIVRES DE" — o protótipo não tem barra acima da grade;
               a escolha do tipo que pinta os blocos livres mora aqui na coluna,
@@ -1779,6 +1819,7 @@ export function AgendaClient({
               </div>
             </section>
           )}
+          <RecolhivelNoCelular recolher={celular} titulo={t("Google Agenda")} testid="recolhivel-google">
           <CartaoDaConexaoGoogle
             configurado={googleConfigurado}
             falta={faltaNoGoogle}
@@ -1786,10 +1827,13 @@ export function AgendaClient({
             contaConectada={contaConectada}
             enderecoDeRetorno={enderecoDeRetorno}
           />
+          </RecolhivelNoCelular>
           {outlook && (
+            <RecolhivelNoCelular recolher={celular} titulo={t("Outlook")} testid="recolhivel-outlook">
             <React.Suspense fallback={null}>
               <CartaoDaConexaoOutlook {...outlook} />
             </React.Suspense>
+            </RecolhivelNoCelular>
           )}
           {/*
             A CAMADA "DATAS DOS NEGÓCIOS" (#3221) — acima da grade, e não dentro
@@ -1816,12 +1860,16 @@ export function AgendaClient({
             `null` — nesse caso a tela não muda um byte em relação à de antes desta
             entrega.
           */}
+          {(!celular || (funisComDatas ?? []).length > 0) && (
+          <RecolhivelNoCelular recolher={celular} titulo={t("Datas dos leads")} testid="recolhivel-datas-dos-leads">
           <CamadaDatasDosNegocios
             funis={funisComDatas ?? []}
             janela={janelaDaCamada}
             escolhaInicial={escolhaDaCamada}
             aoEscolher={gravarEscolhaDaCamada}
           />
+          </RecolhivelNoCelular>
+          )}
         </aside>
 
         <div className="flex min-h-0 min-w-0 flex-col gap-4">
@@ -1925,6 +1973,8 @@ export function AgendaClient({
                não achava tipo nenhum para manter e o F5 seguinte voltava ao
                primeiro (#1657). */
             onAbrirAgendamento={abrirCompromisso}
+            onEscolherDia={(dia) => setAncora(ancoraLocalDoDia(format(dia, "yyyy-MM-dd")))}
+            onNovo={podeMarcar ? abrirMarcacao : undefined}
             className="min-h-0 flex-1"
           />
         </div>
