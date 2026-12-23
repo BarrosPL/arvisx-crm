@@ -147,7 +147,7 @@ export function BotaoMaisAcoes({
         data-testid={testId}
         onClick={() => setAberta(true)}
         className={cn(
-          "inline-flex h-9 shrink-0 cursor-pointer items-center justify-center self-start rounded-sm border-0 bg-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-text active:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:hidden",
+          "inline-flex h-11 shrink-0 cursor-pointer items-center justify-center self-start rounded-sm border-0 bg-transparent px-3 text-[13px] font-semibold whitespace-nowrap text-text active:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:hidden",
           className,
         )}
       >

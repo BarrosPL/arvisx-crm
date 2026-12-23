@@ -396,15 +396,24 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
       // Só a borda: a altura vem do `size="sm"` (h-11) com ou sem o cartão.
       expect(detalhes.right, "«Detalhes» passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
     }
-    // O cabeçalho sumiu: o rótulo do número vem do próprio cartão, pelo `::before`.
+    // O cabeçalho sumiu. No desenho do protótipo (linha de meta com "·" entre os
+    // números) o nome de cada número vai no próprio cartão, para leitor de tela;
+    // o `::before` desenha o separador.
     const rotulos = await linhas
       .first()
       .locator("td[data-rotulo]")
       .evaluateAll((tds) =>
-        tds.map((td) => ({ rotulo: td.getAttribute("data-rotulo"), content: getComputedStyle(td, "::before").content })),
+        tds.map((td) => ({
+          rotulo: td.getAttribute("data-rotulo"),
+          content: getComputedStyle(td, "::before").content,
+          nome: td.querySelector(".sr-only")?.textContent ?? "",
+        })),
       );
     expect(rotulos.map((r) => r.rotulo)).toEqual(["Custo", "Latência"]);
-    for (const r of rotulos) expect(["none", "normal", ""], `${r.rotulo} sem rótulo desenhado`).not.toContain(r.content);
+    for (const r of rotulos) {
+      expect(["none", "normal", ""], `${r.rotulo} sem separador desenhado`).not.toContain(r.content);
+      expect(r.nome, `${r.rotulo} sem nome no cartão`).toContain(r.rotulo as string);
+    }
     expect(await rolagemDoMain(page), "a aba de execuções rola para o lado").toBeLessThanOrEqual(1);
     await page.screenshot({ path: path.join(EVIDENCIA, "02-execucoes-em-cartao.png") });
   });

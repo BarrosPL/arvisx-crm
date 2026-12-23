@@ -135,10 +135,13 @@ export function RunsTable({ agentId, active }: Props) {
                   {(r.tokens_in ?? 0).toLocaleString()} /{" "}
                   {(r.tokens_out ?? 0).toLocaleString()}
                 </TableCell>
-                <TableCell className="font-mono text-xs max-lg:order-6 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']">
+                <TableCell className="font-mono text-xs max-lg:order-6 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']" data-rotulo={t("Custo")}>
+                  {/* Celular: sem o cabeçalho da tabela, o número leva o nome para leitor de tela. */}
+                  <span className="sr-only lg:hidden">{t("Custo")}: </span>
                   {fmtCost(r.cost_cents)}
                 </TableCell>
-                <TableCell className="font-mono text-xs max-lg:order-7 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']">
+                <TableCell className="font-mono text-xs max-lg:order-7 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']" data-rotulo={t("Latência")}>
+                  <span className="sr-only lg:hidden">{t("Latência")}: </span>
                   {fmtLatency(r.latency_ms)}
                 </TableCell>
                 <TableCell className="font-mono text-xs max-lg:order-8 max-lg:p-0 max-lg:font-sans max-lg:text-[13px] max-lg:text-muted-foreground max-lg:before:mr-1.5 max-lg:before:content-['·']">{r.steps_count ?? 0}</TableCell>
