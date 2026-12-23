@@ -24,7 +24,8 @@ import {
 } from "@/components/auth/CartaoDeEntrada";
 import { CascaDaEntrada } from "@/components/auth/CascaDaEntrada";
 import { LogoDaEntrada } from "@/components/auth/LogoDaEntrada";
-import { marcaDaSaida, type MarcaDeSaida } from "@/lib/branding/saida";
+import { marcaDaSaida } from "@/lib/branding/saida";
+import type { MarcaDeSaida } from "@/lib/branding/saida";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import type { Idioma } from "@/lib/i18n/idiomas";
