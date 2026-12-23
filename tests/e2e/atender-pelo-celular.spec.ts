@@ -28,7 +28,7 @@ import { provarTranscricaoOpenRouter } from "./helpers/openrouter-stt-real";
  *        numa tela longa, a barra de cima gruda abaixo da faixa;
  *   A-7  com o teclado aberto (modelo Android: a janela encolhe) o composer e o
  *        último balão continuam visíveis e a fileira de ações sai;
- *   A-8  a ficha do contato, aberta pelo "Ficha", tem os botões e o campo de
+ *   A-8  a ficha do contato, aberta pelo nome no cabeçalho, tem os botões e o campo de
  *        etiqueta com 44px (antes `h-7`, 28px, por cima do primitivo).
  *
  * E o composer de toque (PR B da F2):
@@ -172,7 +172,10 @@ async function entrar(page: Page): Promise<void> {
 
 const linha = (page: Page) => page.locator(`button[data-conversation-id="${conversa}"]`);
 const fio = (page: Page) => page.getByTestId("chat-thread");
-const voltar = (page: Page) => page.getByRole("button", { name: "Conversas", exact: true });
+// A volta mora no cabeçalho da conversa (`.chat__head` do protótipo mobile-novo).
+const voltar = (page: Page) => page.getByRole("button", { name: "Voltar para a lista", exact: true });
+// A porta da ficha no celular é a identidade do contato no cabeçalho ("Ver dados de …").
+const portaDaFicha = (page: Page) => page.getByTestId("acao-abrir-ficha");
 
 /** Abre a lista "Todas", acha a conversa pela busca (16px) e toca nela. */
 async function abrirPelaLista(page: Page): Promise<void> {
@@ -264,8 +267,8 @@ test.describe("atender pelo celular", () => {
     await page.goto(`/app/inbox?filter=all&id=${conversa}`);
     await esperarConversa(page);
 
-    for (const nome of ["Conversas", "Ficha"]) {
-      const r = await page.getByRole("button", { name: nome, exact: true }).boundingBox();
+    for (const [nome, alvo] of [["Voltar para a lista", voltar(page)], ["Ver dados de", portaDaFicha(page)]] as const) {
+      const r = await alvo.boundingBox();
       expect(r, `"${nome}" não está na tela`).not.toBeNull();
       expect(r!.height, `"${nome}" com ${r!.height}px de altura`).toBeGreaterThanOrEqual(44);
       expect(r!.width, `"${nome}" com ${r!.width}px de largura`).toBeGreaterThanOrEqual(44);
@@ -293,7 +296,7 @@ test.describe("atender pelo celular", () => {
     await page.keyboard.press("Escape");
   });
 
-  // A FICHA DO CONTATO, aberta pelo "Ficha" no celular. Os primitivos já têm
+  // A FICHA DO CONTATO, aberta pelo nome no cabeçalho do celular. Os primitivos já têm
   // 44px abaixo de `lg` (`Button` e `Input`), mas a ficha os sobrescrevia com
   // `h-7` — 28px em qualquer largura, porque o `twMerge` troca o `h-11` da
   // variante pelo `h-7` do chamador. É a ficha lateral desenhada para mouse,
@@ -305,7 +308,7 @@ test.describe("atender pelo celular", () => {
     await page.goto(`/app/inbox?filter=all&id=${conversa}`);
     await esperarConversa(page);
 
-    await page.getByRole("button", { name: "Ficha", exact: true }).tap();
+    await portaDaFicha(page).tap();
     const ficha = page.getByRole("dialog");
     await expect(ficha.getByRole("button", { name: "Novo lead", exact: true })).toBeVisible({ timeout: 20_000 });
     // O "+" das tags do contato (topo do painel, protótipo): aberto, vira "Fechar".

@@ -57,10 +57,10 @@ import { EncaminharDialog } from "./EncaminharDialog";
 import { useEncaminharMensagem } from "@/hooks/inbox/useEncaminharMensagem";
 import { OpenConversationProvider } from "@/hooks/notifications/OpenConversationContext";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
-import { CaretLeft, ChatCircle, Checks, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, Checks, MagnifyingGlass, X } from "@/lib/ui/icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { comandosDaFila } from "@/lib/inbox/comando-da-conversa";
 import { togglePainelDoContato } from "@/app/actions/inbox/togglePainelDoContato";
@@ -1474,7 +1474,14 @@ function InboxNoEscopo({
           que ele é a única saída. A porta da ficha, essa sim, depende da
           conversa, e só aparece quando há uma.
         */}
-        {selectedId && (
+        {/*
+          No celular, com a conversa carregada, a volta e a porta da ficha moram
+          no próprio cabeçalho da conversa (`.chat__head` do protótipo
+          `mobile-novo`: voltar, quem — que abre a ficha —, telefone e "…").
+          Esta barra fica só para quando não há conversa a mostrar (o instante
+          do deep-link, conversa fora do acesso): aí ela é a única saída.
+        */}
+        {selectedId && !selectedConversation && (
           <div className="flex items-center gap-1 border-b border-border px-1 py-1 md:hidden">
             <Button
               variant="ghost"
@@ -1485,22 +1492,6 @@ function InboxNoEscopo({
               <CaretLeft size={16} />
               {t("Conversas")}
             </Button>
-            <div className="flex-1" />
-            {selectedConversation && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1 px-2 xl:hidden"
-                data-testid="ficha-no-celular"
-                title={t("Ficha do contato")}
-                aria-haspopup="dialog"
-                aria-expanded={fichaAberta}
-                onClick={(e) => abrirFicha(e.currentTarget)}
-              >
-                <IdentificationCard size={16} aria-hidden />
-                {t("Ficha")}
-              </Button>
-            )}
           </div>
         )}
         {/* ─── A GAVETA DA FICHA É UMA SÓ (#4822) ───────────────────────────────
@@ -1521,7 +1512,11 @@ function InboxNoEscopo({
           <Sheet open={fichaAberta} onOpenChange={setFichaAberta}>
             <SheetContent
               side="right"
-              className="w-[min(22rem,90vw)] overflow-y-auto p-0"
+              // No celular a ficha é a tela inteira (`#/conversas/c/{id}/contato`
+              // do protótipo `mobile-novo`): voltar no topo, seções em cartões e
+              // as secundárias recolhidas (regra em `app/globals.css`).
+              data-ficha-no-celular=""
+              className="w-[min(22rem,90vw)] overflow-y-auto p-0 max-md:w-full max-md:max-w-none"
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
                 portaDaFicha.current?.focus();
@@ -1534,6 +1529,18 @@ function InboxNoEscopo({
               }}
             >
               <SheetTitle className="sr-only">{t("Ficha do contato")}</SheetTitle>
+              <div className="sticky top-0 z-10 flex h-14 items-center bg-bg px-1 md:hidden">
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    aria-label={t("Voltar para a conversa")}
+                    data-testid="voltar-da-ficha"
+                    className="grid size-11 place-items-center rounded-full text-text-muted active:bg-surface-elevated"
+                  >
+                    <CaretLeft size={22} aria-hidden />
+                  </button>
+                </SheetClose>
+              </div>
               <CRMSidePanel conversation={selectedConversation} modulosIniciais={modulosDaLateral} />
             </SheetContent>
           </Sheet>
@@ -1560,6 +1567,7 @@ function InboxNoEscopo({
               fichaAberta={fichaAberta}
               onMarcarNaoLida={podeAgirEmLote ? (id) => marcarLeitura(id, true) : undefined}
               onAtalhos={() => setHelpOpen(true)}
+              onVoltar={() => handleSelect(null)}
             />
             {buscaAberta && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">

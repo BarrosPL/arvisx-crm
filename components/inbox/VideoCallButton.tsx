@@ -20,6 +20,7 @@ import { copyToClipboard } from "@/lib/clipboard";
 import { motivoDaJanelaFechada } from "@/lib/inbox/motivo-do-envio-bloqueado";
 import { ArrowSquareOut, VideoCamera } from "@/lib/ui/icons";
 import { novaSala, servidorDeVideo, urlDaSala } from "@/lib/video/jitsi";
+import { cn } from "@/lib/utils";
 
 interface Props {
   /** A conversa de quem envia o link — a sala em si é aleatória (#2441). */
@@ -50,6 +51,12 @@ interface Props {
   comoIcone?: boolean;
   /** Classe extra do item de menu (ex.: `md:hidden` quando o ícone já está à vista). */
   className?: string;
+  /**
+   * O item como ATALHO da grade do topo da folha "Ações da conversa" no
+   * celular (`.tile` do protótipo `mobile-novo`): ícone grande num quadrado e
+   * o rótulo embaixo. Só vale com `comoItemDeMenu`.
+   */
+  ladrilho?: { classe: string; classeDoIcone: string };
 }
 
 /**
@@ -108,6 +115,7 @@ export function VideoCallButton({
   comoItemDeMenu = false,
   comoIcone = false,
   className,
+  ladrilho,
 }: Props) {
   const t = useT();
   const servidor = useMemo(() => servidorDeVideo(), []);
@@ -174,7 +182,8 @@ export function VideoCallButton({
           // item fica escondido por CSS, e dois `btn-videochamada` no DOM
           // fariam o e2e achar dois botões.
           data-testid="btn-videochamada-menu"
-          className={className}
+          className={ladrilho ? cn(ladrilho.classe, className) : className}
+          data-ladrilho={ladrilho ? "" : undefined}
           // GUIA CURTA (#3003): "Vídeo" não diz que o link vai pelo CHAT — e é
           // ele que o cliente recebe, não uma chamada que toca sozinha.
           title={t("Abre uma sala de vídeo e manda o link dela pelo chat desta conversa.")}
@@ -185,7 +194,13 @@ export function VideoCallButton({
             abrir(true);
           }}
         >
-          <VideoCamera size={16} weight="bold" aria-hidden className="mr-2" />
+          {ladrilho ? (
+            <span className={ladrilho.classeDoIcone}>
+              <VideoCamera size={22} aria-hidden />
+            </span>
+          ) : (
+            <VideoCamera size={16} weight="bold" aria-hidden className="mr-2" />
+          )}
           {t("Videochamada")}
         </DropdownMenuItem>
       ) : comoIcone ? (

@@ -26993,6 +26993,7 @@ export const DICIONARIO: Traducoes = {
   // Celular: casca e atendimento (protótipo mobile-novo, 23/12).
   "Precisa de você": { es: "Te necesita" },
   "Conversa marcada como lida": { es: "Conversación marcada como leída" },
+  "Ações da conversa": { es: "Acciones de la conversación" },
 };
 
 /**

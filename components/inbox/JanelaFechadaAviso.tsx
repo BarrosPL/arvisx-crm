@@ -271,12 +271,14 @@ export function JanelaFechadaAviso({
     <div
       role="region"
       aria-label={t("Janela de 24 horas fechada")}
-      className="border-t border-border bg-surface px-4 py-3"
+      // No celular, o `.winbox` do protótipo `mobile-novo`: a caixa de aviso no
+      // lugar do compositor, sem o relógio, título de 15px e texto de 13px.
+      className="border-t border-border bg-surface px-4 py-3 max-md:px-3"
     >
-      <div className="flex items-start gap-3 rounded-[10px] border border-warning/30 bg-warning-bg px-3.5 py-3 text-[13px] text-text">
-        <Clock size={18} className="mt-px shrink-0 text-warning" aria-hidden />
+      <div className="flex items-start gap-3 rounded-[10px] border border-warning/30 bg-warning-bg px-3.5 py-3 text-[13px] text-text max-md:rounded-[14px] max-md:border-transparent max-md:px-4 max-md:leading-[1.45]">
+        <Clock size={18} className="mt-px shrink-0 text-warning max-md:hidden" aria-hidden />
         <div className="min-w-0 flex-1">
-          <p className="font-semibold">{t("A janela de 24 horas está fechada")}</p>
+          <p className="font-semibold max-md:mb-1 max-md:text-[15px]">{t("A janela de 24 horas está fechada")}</p>
           <p className="mb-2.5 text-text-muted">{motivo}</p>
 
           {aprovados.length === 0 ? (
@@ -313,6 +315,7 @@ export function JanelaFechadaAviso({
               <Button
                 type="button"
                 size="sm"
+                className="max-md:whitespace-nowrap"
                 onClick={enviar}
                 disabled={!atual || faltando.length > 0 || send.isPending}
               >

@@ -303,9 +303,14 @@ describe("gaveta da ficha — a porta da faixa do meio abre a MESMA ficha (#4822
     expect(within(gaveta).getByText("Follow-up")).toBeTruthy();
   });
 
-  it("a barra do celular abre a MESMA gaveta — um diálogo só, nunca dois", async () => {
+  // Desde o `.chat__head` do protótipo `mobile-novo` (23/12/2026) a barra
+  // "‹ Conversas / Ficha" do celular saiu: no celular a porta é a MESMA
+  // identidade do cabeçalho (a seta de voltar mora ao lado dela). O que este
+  // caso prova continua igual: a porta abre UMA gaveta só, com UMA ficha.
+  it("a porta do cabeçalho (a do celular também) abre a MESMA gaveta — um diálogo só, nunca dois", async () => {
     montar();
-    fireEvent.click(await screen.findByTestId("ficha-no-celular"));
+    expect(screen.queryByTestId("ficha-no-celular"), "a barra antiga do celular voltou").toBeNull();
+    fireEvent.click(await screen.findByTestId("acao-abrir-ficha"));
     const gaveta = await screen.findByRole("dialog");
     expect(
       screen.getAllByRole("dialog").length,
@@ -328,7 +333,7 @@ describe("gaveta da ficha — a porta da faixa do meio abre a MESMA ficha (#4822
   // Sem `SheetTrigger`, o Radix não sabe quem abriu a gaveta e o foco cai no
   // `body` ao fechar: quem navega por teclado perde o lugar. Cada porta tem de
   // receber o foco de volta — a do cabeçalho e a da barra do celular.
-  it.each(["acao-abrir-ficha", "ficha-no-celular"])(
+  it.each(["acao-abrir-ficha"])(
     "fechar com Esc devolve o foco à porta que abriu (%s)",
     async (testid) => {
       montar();
@@ -355,8 +360,10 @@ describe("gaveta da ficha — a porta da faixa do meio abre a MESMA ficha (#4822
 /* ─────────────────────────── as três faixas ─────────────────────────────── */
 
 const ESPERADO = [
-  // largura, porta do celular, porta do cabeçalho, coluna da ficha
-  { largura: 767, celular: true, cabecalho: false, coluna: false },
+  // largura, seta de voltar do celular, porta do cabeçalho, coluna da ficha.
+  // No celular a porta é a do cabeçalho (`.chat__head` do protótipo
+  // `mobile-novo`), com a seta de voltar ao lado — a seta só abaixo de 768.
+  { largura: 767, celular: true, cabecalho: true, coluna: false },
   { largura: 768, celular: false, cabecalho: true, coluna: false },
   { largura: 1024, celular: false, cabecalho: true, coluna: false },
   { largura: 1100, celular: false, cabecalho: true, coluna: false },
@@ -419,7 +426,7 @@ describe("faixas — quem abre a ficha em cada largura de viewport (#4822)", () 
             await page.evaluate(
               `(() => {
                 const visivel = ${VISIVEL};
-                const celular = document.querySelector('[data-testid="ficha-no-celular"]');
+                const celular = document.querySelector('[data-testid="voltar-para-a-lista"]');
                 const cabecalho = document.querySelector('[data-testid="acao-abrir-ficha"]');
                 const coluna = document.querySelector('[data-testid="ficha-em-coluna"]');
                 const barra = document.querySelector('[data-testid="menu-de-acoes"]')?.parentElement ?? null;
@@ -464,7 +471,7 @@ describe("faixas — quem abre a ficha em cada largura de viewport (#4822)", () 
       // Nenhuma largura pode mostrar DUAS fichas ao mesmo tempo: é o defeito
       // simétrico (duplicar em vez de faltar) que a saída 1 poderia criar.
       for (const m of medidas) {
-        const quantas = [m.celular, m.cabecalho, m.coluna].filter(Boolean).length;
+        const quantas = [m.cabecalho, m.coluna].filter(Boolean).length;
         expect(quantas, `em ${m.largura}px há ${quantas} portas/colunas de ficha à vista`).toBe(1);
       }
 
