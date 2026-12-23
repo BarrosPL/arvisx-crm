@@ -20,6 +20,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 import { CaretDown, CaretLeft, CaretRight, CaretUp, CircleNotch } from "@/lib/ui/icons";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 const TAMANHOS = [25, 50, 100, 200];
 const LIMITE_PADRAO = 50;
 
@@ -410,7 +411,7 @@ export function ExploradorDeDados({ connectionId, soLiberadas = false }: Props) 
               )}
 
               {linhas.length > 0 && (
-                <Table className="table-fixed">
+                <Table className={`table-fixed ${TABELA_LISTA_NO_CELULAR}`}>
                   <colgroup>
                     {colunas.map((coluna) => (
                       <col key={coluna} style={{ width: `${larguraDe(coluna)}px` }} />

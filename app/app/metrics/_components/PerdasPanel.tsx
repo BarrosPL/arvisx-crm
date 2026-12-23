@@ -29,6 +29,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 function formataMoeda(moeda: string, cents: number): string {
   if (!/^[A-Z]{3}$/.test(moeda)) return "—";
   return formatValorDoNegocio(cents, moeda);
@@ -56,7 +57,7 @@ function Bloco({
       {linhas.length === 0 ? (
         <p className="text-sm text-muted-foreground">{t("Nenhuma perda na janela.")}</p>
       ) : (
-        <Table>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
             <TableRow>
               <TableHead>{t(coluna)}</TableHead>
@@ -112,7 +113,7 @@ export function PerdasPanel({ janela }: { janela: JanelaDeMetricas }) {
 
         <div className="space-y-2 md:col-span-3">
           <h3 className="text-sm font-semibold">{t("Valor por moeda")}</h3>
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Moeda")}</TableHead>

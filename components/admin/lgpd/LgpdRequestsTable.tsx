@@ -26,6 +26,7 @@ import type {
 import { contagemDoPrazo } from "@/lib/lgpd/contagem-do-prazo";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -92,7 +93,7 @@ export function LgpdRequestsTableSkeleton() {
   const t = useT();
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table className={TABELA_LISTA_NO_CELULAR}>
         <TableHeader>
           <TableRow>
             {["ID", t("Tipo"), "Tenant", t("Recebido em"), t("Vence em"), t("Risco"), t("Status"), ""].map(
@@ -162,7 +163,7 @@ export function LgpdRequestsTable({
   return (
     <div className="space-y-4">
       <div className={CAIXA_DA_TABELA}>
-        <Table>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
             <TableRow>
               <TableHead>ID</TableHead>

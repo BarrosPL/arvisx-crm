@@ -49,6 +49,7 @@ import { ErroDoPainel } from "./ErroDoPainel";
 import { type FunilDaSerie, useSerieTemporal } from "@/hooks/metrics/useSerieTemporal";
 import { granularidadeValida, type Granularidade } from "@/lib/metrics/serie-temporal";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /** A opção do seletor que NÃO é funil nenhum: a organização inteira. */
 const TODOS_OS_FUNIS = "__todos__";
 
@@ -193,7 +194,7 @@ export function SeriePanel({ funis, janela }: { funis: FunilDaSerie[]; janela: J
               </ResponsiveContainer>
             </div>
 
-            <Table>
+            <Table className={TABELA_LISTA_NO_CELULAR}>
               <TableHeader>
                 <TableRow>
                   <TableHead>{t("Período")}</TableHead>

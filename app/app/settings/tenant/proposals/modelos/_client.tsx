@@ -24,6 +24,7 @@ import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 interface ModeloListado {
   slug: string;
   nome: string;
@@ -222,7 +223,7 @@ export function ModelosDeProposta() {
       {mensagem ? <p role="alert" className="text-sm text-error-fg">{mensagem}</p> : null}
 
       <div className="overflow-x-auto rounded-md border border-border bg-surface">
-        <table className="w-full text-sm">
+        <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <thead>
             <tr className="border-b border-border text-left text-xs text-text-muted">
               <th scope="col" className="px-4 py-2.5 font-semibold">{t("Modelo")}</th>

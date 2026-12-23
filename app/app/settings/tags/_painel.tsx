@@ -56,6 +56,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 import type { AcaoDeVocabulario, LinhaDeVocabulario } from "@/lib/schemas/tags";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
  * O TETO DA LISTA, e por que ele é declarado aqui.
  *
@@ -288,7 +289,7 @@ export function PainelDeTags({ tags, idioma, paginado = false }: { tags: LinhaDe
             `md` saem as três colunas de contagem; o invólucro rola se ainda
             assim não couber, em vez de cortar. */}
         <div className="overflow-x-auto">
-          <table className="w-full text-sm">
+          <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
             <caption className="sr-only">{t("Etiquetas da organização e onde são usadas")}</caption>
             <thead className="bg-muted/50 text-left">
               <tr>

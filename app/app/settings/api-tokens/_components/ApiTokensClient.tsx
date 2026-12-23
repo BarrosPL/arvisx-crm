@@ -33,6 +33,7 @@ import {
 } from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
  * `mcp:read`/`mcp:write` faltavam nesta lista, e sem eles NENHUMA ferramenta
  * MCP funciona: toda chamada volta "Token missing required scope 'mcp:read'"
@@ -164,7 +165,7 @@ export function ApiTokensClient() {
         <p className="text-sm text-muted-foreground">{t("Nenhum token criado ainda.")}</p>
       ) : (
         <div className="rounded-md border">
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Nome")}</TableHead>

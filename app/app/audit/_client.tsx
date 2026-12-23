@@ -22,6 +22,7 @@ import {
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
 import { useAuditQuery, type AuditFilters } from "@/hooks/audit/useAuditQuery";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 function fmtDate(iso: string, idioma: string): string {
   try {
     return new Date(iso).toLocaleString(idioma, { hour12: false });
@@ -149,7 +150,7 @@ export function AuditClient() {
       </div>
 
       <Card className="overflow-hidden">
-        <Table>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Quando")}</TableHead>

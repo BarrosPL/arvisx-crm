@@ -11,6 +11,7 @@ import { apiClient } from "@/lib/api/client";
 
 import { nomeDoAdaptador, URL_DOS_HOTEIS, type HotelDaLista } from "./tipos";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 export function EstadoDaConexaoDoHotel({ hotel }: { hotel: Pick<HotelDaLista, "estado_da_conexao" | "falhas_seguidas"> }) {
   const t = useT();
   if (hotel.estado_da_conexao === "recebendo") return <span className="text-success-fg">{t("Recebendo")}</span>;
@@ -56,7 +57,7 @@ export function ListaDeHoteis() {
         </Card>
       ) : (
         <Card>
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Nome")}</TableHead>

@@ -20,6 +20,7 @@ import type {
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /** As recusas usam códigos próprios; mensagem bruta do provedor não vira texto da tela. */
 /** O que o `t()` recebe quando o código não está no mapa — nunca uma chave vazia. */
 const ERRO_DESCONHECIDO = "Não foi possível conferir agora. Tente de novo em instantes.";
@@ -193,7 +194,7 @@ export function DominioDeEnvio({
             </div>
 
             <div className="overflow-x-auto">
-              <table className="w-full text-left text-sm">
+              <table className={`w-full text-left text-sm ${TABELA_LISTA_NO_CELULAR}`}>
                 <thead className="text-xs text-muted-foreground">
                   <tr>
                     <th className="py-1 pr-3 font-medium">{t("Registro")}</th>

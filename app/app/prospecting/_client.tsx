@@ -98,6 +98,7 @@ import { agruparPorNicho } from "@/lib/prospecting/grupos-por-nicho";
 import { opcoesDoPreparo } from "@/lib/prospecting/opcoes-do-preparo";
 import { previaAprovadaDoAgente, previaPorGerar, previaValida } from "@/lib/prospecting/previa";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /** Uma linha que a importação recusou — o número é o da planilha (1 = cabeçalho). */
 type RecusadaDaLinha = { linha: number; motivo: string; telefone?: string | null; detalhe?: string };
 
@@ -1823,7 +1824,7 @@ export function ProspectingClient() {
               {recusadasDaImportacao.length > 0 && (
                 <Recolhivel titulo={t("Linhas que ficam de fora")} aberto>
                   <div className="max-h-60 overflow-y-auto rounded-md border border-border">
-                    <Table>
+                    <Table className={TABELA_LISTA_NO_CELULAR}>
                       <TableHeader>
                         <TableRow>
                           <TableHead>{t("Linha")}</TableHead>
@@ -3356,7 +3357,7 @@ export function ProspectingClient() {
                     </Aviso>
                   )}
                   <div className="overflow-x-auto rounded-md border border-border">
-                    <Table>
+                    <Table className={TABELA_LISTA_NO_CELULAR}>
                       <TableHeader>
                         <TableRow>
                           {canSelect && (

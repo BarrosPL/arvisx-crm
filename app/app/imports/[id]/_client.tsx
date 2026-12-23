@@ -24,6 +24,7 @@ import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { neutralizarFormula } from "@/lib/csv/neutralizar-formula";
 import { DownloadSimple } from "@/lib/ui/icons";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Linha = {
   id: string;
   row_number: number;
@@ -130,7 +131,7 @@ export function ImportDetailClient({ id }: { id: string }) {
       </label>
 
       <Card className="overflow-hidden">
-        <Table>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Linha")}</TableHead>

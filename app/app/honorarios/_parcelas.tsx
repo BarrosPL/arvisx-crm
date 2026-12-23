@@ -32,6 +32,7 @@ import { Plus } from "@/lib/ui/icons";
 
 import { CLASSE_DO_CONTROLE, valorSemCentavosZerados } from "./_controle";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Parcela = {
   id: string;
   contrato_id: string;
@@ -145,7 +146,7 @@ export function Parcelas({
         <p className="text-sm text-text-muted">{t("Nenhuma parcela ainda.")}</p>
       ) : (
         <div className="overflow-hidden rounded-md border border-border">
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Parcela")}</TableHead>

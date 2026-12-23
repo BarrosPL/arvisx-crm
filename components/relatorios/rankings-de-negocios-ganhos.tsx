@@ -43,6 +43,7 @@ import {
   type RespostaDoRelatorioComercial,
 } from "@/lib/relatorios/comercial";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // O número nunca quebra nem é cortado: quem encolhe é o nome (`CELULA_DE_NOME`).
 // Medido na prova do #4941: a 1280 px com a barra lateral aberta, o valor saía "R$ 300,".
 const CELULA_DE_NUMERO = "whitespace-nowrap text-right tabular-nums";
@@ -243,7 +244,7 @@ export function RankingsDeNegociosGanhos({
                     {t("Nenhum lead ganho no período tem tag.")}
                   </p>
                 ) : (
-                  <Table>
+                  <Table className={TABELA_LISTA_NO_CELULAR}>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("Tag")}</TableHead>
@@ -286,7 +287,7 @@ export function RankingsDeNegociosGanhos({
                     {t("Nenhum lead ganho no período tem contato.")}
                   </p>
                 ) : (
-                  <Table>
+                  <Table className={TABELA_LISTA_NO_CELULAR}>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("Cliente")}</TableHead>
@@ -317,7 +318,7 @@ export function RankingsDeNegociosGanhos({
                 <CardTitle className="text-base">{t("Funis que mais vendem")}</CardTitle>
               </CardHeader>
               <CardContent>
-                <Table data-testid="ranking-de-funis">
+                <Table className={TABELA_LISTA_NO_CELULAR} data-testid="ranking-de-funis">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Funil")}</TableHead>
@@ -356,7 +357,7 @@ export function RankingsDeNegociosGanhos({
               )}
             </CardHeader>
             <CardContent className="overflow-x-auto">
-              <Table>
+              <Table className={TABELA_LISTA_NO_CELULAR}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("Data")}</TableHead>

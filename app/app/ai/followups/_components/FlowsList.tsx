@@ -30,6 +30,7 @@ import { ImportFlowDialog } from "./ImportFlowDialog";
 import { ModelosDialog } from "./ModelosDialog";
 import { NewFlowDialog } from "./NewFlowDialog";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 interface Props {
   initialData: FollowupFlowPointerRow[];
   canWrite: boolean;
@@ -241,7 +242,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
         <Aviso>{t("Nenhum fluxo corresponde aos filtros atuais.")}</Aviso>
       ) : (
         <div className="overflow-x-auto rounded-lg border border-border bg-card">
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               {deAtendimento ? (
                 <TableRow>

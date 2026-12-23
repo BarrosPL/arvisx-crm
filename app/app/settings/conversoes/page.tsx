@@ -94,6 +94,7 @@ import { listarRegrasGoogle } from "@/lib/conversoes/regras-google";
 import { RegrasDeConversaoMeta } from "./_regrasMeta";
 import { listarRegrasMeta } from "@/lib/conversoes/regras-meta";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 export const metadata = { title: "Conversões" };
 export const dynamic = "force-dynamic";
 
@@ -605,7 +606,7 @@ export default async function ConversoesPage({
                   </p>
                 ) : (
                   <div className="overflow-x-auto rounded-md border">
-                    <table className="w-full text-sm">
+                    <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
                       <thead className="bg-muted/50 text-left">
                         <tr>
                           <th className="p-3 font-medium">{t("Negócio")}</th>

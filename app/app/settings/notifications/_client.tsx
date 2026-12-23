@@ -28,6 +28,7 @@ import {
   type NotifyChannelPref,
 } from "@/lib/notifications/prefs";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 const LABELS: Record<NotifyCategory, string> = {
   message: "Nova mensagem",
   lead_assigned: "Lead atribuído a você",
@@ -150,7 +151,7 @@ export function NotificationPrefsClient() {
 
   return (
     <Card className="p-0">
-      <table className="w-full text-sm">
+      <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
         <thead className="border-b">
           <tr>
             <th className="px-4 py-3 text-left font-medium">{t("Categoria")}</th>

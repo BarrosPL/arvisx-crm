@@ -29,6 +29,7 @@ import { formatCents, parseReaisToCents } from "@/lib/money";
 
 import { AtendimentosSemComanda, type Pendente } from "./_pendentes";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Item = {
   id: string;
   description: string;
@@ -243,7 +244,7 @@ export function Comandas({
         </p>
       ) : (
         <div className="overflow-hidden rounded-md border border-border bg-surface">
-          <Table data-testid="lista-de-comandas">
+          <Table className={TABELA_LISTA_NO_CELULAR} data-testid="lista-de-comandas">
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Comanda")}</TableHead>
@@ -311,7 +312,7 @@ export function Comandas({
                 {comanda.reversed_at ? ` · ${t("estornada")}` : ""}
             </p>
 
-            <table className="w-full text-sm">
+            <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
               <tbody>
                 {(comanda.sale_items ?? []).map((i) => (
                   <tr key={i.id} className="border-b border-border/60">

@@ -33,6 +33,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { useCallsQuery, useDialCall, type CallRow } from "@/hooks/calls/useCallsQuery";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 function fmtDate(iso: string | null, idioma: string): string {
   if (!iso) return "—";
   try {
@@ -169,7 +170,7 @@ export function CallsClient() {
             ))}
           </div>
         ) : (
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Data")}</TableHead>

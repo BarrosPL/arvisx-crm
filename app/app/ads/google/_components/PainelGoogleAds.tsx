@@ -17,6 +17,7 @@ import {
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Dimensao = "campanha" | "grupo" | "anuncio" | "palavraChave";
 const niveis = {
   campanha: { plural: "Campanhas", singular: "Campanha", sem: "Campanha não informada" },
@@ -443,7 +444,7 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
           ))}
         </div>
         <div className="min-w-0 overflow-x-auto">
-          <table className="w-full border-collapse text-[13px] max-sm:min-w-[550px] [&_td]:align-middle [&_td:not([colspan])]:px-4 [&_td:not([colspan])]:py-2.5 [&_td:not([colspan])]:text-right [&_th]:px-4 [&_th]:py-2.5 [&_th]:align-middle [&_th:first-child]:text-left [&_tr:not(:last-child)>*]:border-b [&_tr:not(:last-child)>*]:border-border [&_tr>*:last-child]:pr-5">
+          <table className={`w-full border-collapse text-[13px] [&_td]:align-middle [&_td:not([colspan])]:px-4 [&_td:not([colspan])]:py-2.5 [&_td:not([colspan])]:text-right [&_th]:px-4 [&_th]:py-2.5 [&_th]:align-middle [&_th:first-child]:text-left [&_tr:not(:last-child)>*]:border-b [&_tr:not(:last-child)>*]:border-border [&_tr>*:last-child]:pr-5 ${TABELA_LISTA_NO_CELULAR} max-lg:[&_td]:text-left max-lg:[&_td]:whitespace-normal`}>
             <thead className="bg-surface-elevated text-muted-foreground [&_th]:text-right [&_th]:text-[11px] [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th:first-child]:pl-[22px]">
               <tr>
                 <th scope="col">{t(niveis[nivel].singular)}</th>

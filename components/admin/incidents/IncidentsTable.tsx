@@ -20,6 +20,7 @@ import type { AdminIncidentRow, IncidentSeverity, IncidentStatus } from "@/hooks
 import { useT } from "@/hooks/i18n/useT";
 import { CAIXA_DA_TABELA, VazioDoAdmin } from "@/components/admin/kit-do-admin";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Badge helpers
 // ---------------------------------------------------------------------------
@@ -83,7 +84,7 @@ export function IncidentsTableSkeleton() {
   const t = useT();
   return (
     <div className={CAIXA_DA_TABELA}>
-      <Table className="text-sm">
+      <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
         <TableHeader>
           <TableRow>
             <TableHead className="w-[140px]">{t("Quando")}</TableHead>
@@ -145,7 +146,7 @@ export function IncidentsTable({
   return (
     <div className="space-y-4">
       <div className={CAIXA_DA_TABELA}>
-        <Table className="text-sm">
+        <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
               <TableHead className="w-[140px]">{t("Quando")}</TableHead>

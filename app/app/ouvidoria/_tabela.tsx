@@ -18,6 +18,7 @@ import type { Idioma } from "@/lib/i18n/idiomas";
 import type { CanalDaOuvidoria, StatusDaOuvidoria } from "@/lib/ouvidoria/registro";
 import { MANIFESTACOES_POR_PAGINA, type ManifestacaoNaLista } from "@/lib/ouvidoria/tela";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
  * A LISTA DA OUVIDORIA (#3611, fatia 3) — quatro colunas e um link.
  *
@@ -141,7 +142,7 @@ export function TabelaDeManifestacoes({
       </div>
 
       <Card className="overflow-hidden">
-        <Table>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("Protocolo")}</TableHead>

@@ -12,6 +12,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { ConfiguracaoDaOperacao } from "./_components/ConfiguracaoDaOperacao";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Relatórios do dia" };
 
@@ -67,7 +68,7 @@ export default async function RelatoriosPage() {
           </p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[40rem] text-sm" data-testid="relatorios-lista">
+            <table className={`w-full min-w-[40rem] text-sm ${TABELA_LISTA_NO_CELULAR}`} data-testid="relatorios-lista">
               <thead className="text-left text-xs text-text-muted">
                 <tr className="border-b border-border">
                   <th className="px-3 py-2 font-medium">{t("Dia")}</th>

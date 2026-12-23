@@ -73,6 +73,7 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 interface Tentativa {
   resultado: ResultadoDaLigacao | null;
   em: string;
@@ -480,7 +481,7 @@ function Fila({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
+            <table className={`w-full min-w-[860px] text-left text-sm ${TABELA_LISTA_NO_CELULAR}`}>
               <thead className="border-b border-border text-xs font-semibold text-text-subtle">
                 <tr>
                   <th className="w-10 lg:py-[22px] py-3 pl-4">

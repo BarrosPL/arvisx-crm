@@ -29,6 +29,7 @@ import { Plus } from "@/lib/ui/icons";
 import { CLASSE_DO_CONTROLE as CLASSE, valorSemCentavosZerados } from "./_controle";
 import { Parcelas } from "./_parcelas";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Modelo = "fixo" | "exito" | "misto";
 
 export type Contrato = {
@@ -133,7 +134,7 @@ export function Honorarios({
         <p className="text-sm text-text-muted">{t("Nenhum contrato ainda.")}</p>
       ) : (
         <Card className="overflow-hidden">
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Contrato")}</TableHead>

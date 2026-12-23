@@ -14,6 +14,7 @@ import {
 import type { Named } from "./_types";
 import type { useAmigoMutation } from "./_hooks";
 import { useT } from "@/hooks/i18n/useT";
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 export function Panel({
   title,
   description,
@@ -148,7 +149,7 @@ export function CatalogTable({
   if (!items.length)
     return <p className="text-sm text-muted-foreground">{t("Nenhum registro para estes filtros.")}</p>;
   return (
-    <Table>
+    <Table className={TABELA_LISTA_NO_CELULAR}>
       <TableHeader>
         <TableRow>
           <TableHead>{t("Nome")}</TableHead>
