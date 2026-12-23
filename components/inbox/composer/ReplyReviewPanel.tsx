@@ -6,6 +6,7 @@ import { apiClient } from "@/lib/api/client";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { Chip } from "@/components/ui/chip";
 import { Label } from "@/components/ui/label";
 import {
@@ -61,7 +62,11 @@ export function ReplyReviewPanel({
     // Revisar antes de aprovar: o texto editado aqui é o que "Aprovar e enviar"
     // entrega (o POST já aceita `body`). Por rascunho, para não vazar de um para outro.
     [edits, setEdits] = useState<Record<string, string>>({}),
-    [editando, setEditando] = useState<string | null>(null);
+    [editando, setEditando] = useState<string | null>(null),
+    // O comentário OPCIONAL de quem aprova (decisão do Lucas, 23/12: nenhuma
+    // função some). Mora na revisão aberta por "Editar", embaixo do texto, e
+    // vai como `feedback` no mesmo POST do "Aprovar e enviar".
+    [comentarioAoAprovar, setComentarioAoAprovar] = useState<Record<string, string>>({});
   const body = draft ? (edits[draft.id] ?? draft.edited_body ?? draft.original_body ?? "") : "";
   // A causa do veto, em linguagem de quem opera (issue #2975).
   const motivo = draft ? motivoDoVeto(draft.error_code) : null;
@@ -144,14 +149,27 @@ export function ReplyReviewPanel({
         {draft && (
           <>
             {pendente && editando === draft.id ? (
-              <Textarea
-                aria-label={t("Resposta sugerida")}
-                value={body}
-                onChange={(e) => setEdits({ ...edits, [draft.id]: e.target.value })}
-                disabled={disabled || busy}
-                rows={3}
-                className="bg-surface"
-              />
+              <>
+                <Textarea
+                  aria-label={t("Resposta sugerida")}
+                  value={body}
+                  onChange={(e) => setEdits({ ...edits, [draft.id]: e.target.value })}
+                  disabled={disabled || busy}
+                  rows={3}
+                  className="bg-surface"
+                />
+                <Input
+                  aria-label={t("Feedback para a próxima sugestão")}
+                  placeholder={`${t("Feedback para a próxima sugestão")} (${t("Opcional")})`}
+                  value={comentarioAoAprovar[draft.id] ?? ""}
+                  onChange={(e) =>
+                    setComentarioAoAprovar({ ...comentarioAoAprovar, [draft.id]: e.target.value })
+                  }
+                  disabled={disabled || busy}
+                  maxLength={1000}
+                  className="bg-surface"
+                />
+              </>
             ) : (
               body && (
                 <p data-testid="texto-sugerido" className="wrap-anywhere whitespace-pre-wrap text-text">
@@ -177,7 +195,7 @@ export function ReplyReviewPanel({
                   variant="outline"
                   className="border-ouro-linha bg-ouro-fundo font-semibold text-ouro-texto hover:bg-surface hover:text-ouro-texto"
                   disabled={disabled || busy || !body.trim()}
-                  onClick={() => decide("approve")}
+                  onClick={() => decide("approve", (comentarioAoAprovar[draft.id] ?? "").trim())}
                 >
                   {t("Aprovar e enviar")}
                 </Button>

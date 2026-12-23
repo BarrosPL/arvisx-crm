@@ -12,12 +12,12 @@
  * CONTROLE garante que a causa não vaza para um rascunho que não falhou.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const deps = vi.hoisted(() => ({ get: vi.fn() }));
+const deps = vi.hoisted(() => ({ get: vi.fn(), post: vi.fn() }));
 
-vi.mock("@/lib/api/client", () => ({ apiClient: { get: deps.get, post: vi.fn() } }));
+vi.mock("@/lib/api/client", () => ({ apiClient: { get: deps.get, post: deps.post } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 
 import { motivoDoVeto } from "@/lib/agent-engine/agent/sugestao-de-resposta";
@@ -365,5 +365,56 @@ describe("o painel mostra o TIPO do veto e só o primeiro que barrou (#2975)", (
     expect(screen.getByText(/valores e negociação só com a equipe/)).toBeTruthy();
     expect(screen.queryByText(/arquivo deste material/)).toBeNull();
     expect(screen.queryByText(GENERICA)).toBeNull();
+  });
+});
+
+/**
+ * O COMENTÁRIO OPCIONAL AO APROVAR (decisão do Lucas, 23/12/2026).
+ *
+ * Na rodada de fidelidade o campo de feedback tinha ficado só no modal de
+ * rejeitar, e quem aprovava perdia como dizer à IA o que melhorar. Ele voltou
+ * na revisão aberta por "Editar" (o protótipo não desenha campo no bloco da
+ * sugestão), e vai como `feedback` no MESMO POST do "Aprovar e enviar".
+ */
+describe("aprovar a sugestão leva o comentário opcional junto", () => {
+  const pendente = () =>
+    draft({ status: "pending", original_body: "Temos horário às 9h.", error_code: null });
+
+  it("⭐ comentário escrito na revisão vai no feedback da aprovação, com o texto editado", async () => {
+    deps.post.mockResolvedValue({ data: {} });
+    montar([pendente()]);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Editar" }));
+    fireEvent.change(screen.getByLabelText("Resposta sugerida"), {
+      target: { value: "Temos horário às 9h ou às 10h." },
+    });
+    fireEvent.change(screen.getByLabelText("Feedback para a próxima sugestão"), {
+      target: { value: "  Ofereça sempre dois horários.  " },
+    });
+    fireEvent.click(screen.getByRole("button", { name: "Aprovar e enviar" }));
+
+    await waitFor(() => expect(deps.post).toHaveBeenCalledTimes(1));
+    expect(deps.post).toHaveBeenCalledWith("/api/v1/ai/replies/d1", {
+      action: "approve",
+      revision: "1",
+      body: "Temos horário às 9h ou às 10h.",
+      feedback: "Ofereça sempre dois horários.",
+    });
+  });
+
+  it("CONTROLE: aprovar sem abrir a revisão continua um clique, sem comentário", async () => {
+    deps.post.mockResolvedValue({ data: {} });
+    montar([pendente()]);
+
+    fireEvent.click(await screen.findByRole("button", { name: "Aprovar e enviar" }));
+
+    await waitFor(() => expect(deps.post).toHaveBeenCalledTimes(1));
+    expect(deps.post).toHaveBeenCalledWith("/api/v1/ai/replies/d1", {
+      action: "approve",
+      revision: "1",
+      body: "Temos horário às 9h.",
+      feedback: "",
+    });
+    expect(screen.queryByLabelText("Feedback para a próxima sugestão")).toBeNull();
   });
 });
