@@ -42,6 +42,7 @@ import { RetomarComoNovoNegocioDialog } from "./RetomarComoNovoNegocioDialog";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import type { Lead } from "@/lib/types/leads";
 import type { Stage } from "@/lib/kanban/types";
+import type { EtapaDaBarra } from "@/lib/kanban/barra-de-etapas";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 import { etapasParaMover, ordenarEtapasDoFunil } from "@/lib/kanban/ordem-das-etapas";
 import { useQueryClient } from "@tanstack/react-query";
@@ -856,13 +857,22 @@ export function MoverEtapaNoCelular({
   onMudarEtapa,
 }: {
   lead: Lead;
-  etapas: Stage[];
+  /** As etapas da barra do dossiê, já na ordem do funil. */
+  etapas: EtapaDaBarra[];
   pipelineId: string;
   onMudarEtapa: (stageId: string) => void;
 }) {
   const t = useT();
   const qc = useQueryClient();
   const [aberta, setAberta] = useState(false);
+  const quadro = qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId));
+  // A folha pede a etapa inteira; com o quadro em cache vêm as do quadro, e sem
+  // ele as da barra, na ordem em que chegaram (a barra já não traz arquivadas).
+  const etapasDaFolha: Stage[] = etapas.map(
+    (e, i) =>
+      quadro?.stages.find((s) => s.id === e.id) ??
+      ({ ...e, position: i, is_archived: false, is_won: !!e.is_won, is_lost: !!e.is_lost } as Stage),
+  );
   return (
     <>
       <button
@@ -878,8 +888,8 @@ export function MoverEtapaNoCelular({
         aberta={aberta}
         aoMudar={setAberta}
         lead={lead}
-        etapas={etapas}
-        leadsDoFunil={qc.getQueryData<BoardData>(chaveDoQuadro(pipelineId))?.leads ?? []}
+        etapas={etapasDaFolha}
+        leadsDoFunil={quadro?.leads ?? []}
         aoMover={(stageId) => {
           setAberta(false);
           onMudarEtapa(stageId);

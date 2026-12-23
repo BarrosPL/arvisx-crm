@@ -699,7 +699,7 @@ export function LeadDossier({
           {celular && (
             <button
               type="button"
-              onClick={() => onOpenChange(false)}
+              onClick={() => onOpenChange?.(false)}
               aria-label={t("Voltar")}
               className="inline-grid h-11 w-11 place-items-center rounded-full text-text active:bg-surface-elevated"
             >
