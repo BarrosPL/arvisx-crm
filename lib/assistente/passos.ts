@@ -12,6 +12,11 @@
  * a fala puxava a equipe: dois "próximos" na mesma tela.
  */
 export const PASSOS_DA_IMPLANTACAO = [
+  // Modelos prontos (protótipo "Vix › Implantação", 22/12/2026): o primeiro passo
+  // oferece começar com o funcionamento do segmento já configurado. Com ele, a
+  // equipe de IA e o funil "vêm no modelo". Fica feito quando um modelo está
+  // instalado, ou quando a pessoa já montou agente e funil pelo outro caminho.
+  "pacote",
   "agente",
   // O funil e o "ver atender" voltaram em 08/12/2026 (Etapa 2 do onboarding): o
   // wizard tinha os dois, e a implantação do Vix os tinha perdido. Medido em
@@ -48,6 +53,7 @@ export type SituacaoDoPasso = "feito" | "pendente" | "desconhecido";
 
 /** O nome que a PESSOA vê, nunca o de tabela. O prompt usa este texto. */
 export const ROTULO_DO_PASSO: Record<PassoDaImplantacao, string> = {
+  pacote: "Usar um modelo pronto (funis, campos, respostas e a Equipe de IA já configurados para o tipo de negócio)",
   canal: "Conectar um canal de atendimento (WhatsApp, Instagram etc.)",
   agente: "Criar o primeiro agente de IA",
   funil: "Montar o funil de vendas (as etapas por onde o cliente passa, do primeiro contato à venda)",
@@ -60,6 +66,7 @@ export const ROTULO_DO_PASSO: Record<PassoDaImplantacao, string> = {
 
 /** A versão curta, para a lista do painel. */
 export const ROTULO_CURTO_DO_PASSO: Record<PassoDaImplantacao, string> = {
+  pacote: "Usar um modelo pronto",
   canal: "Conectar o WhatsApp ou outro canal",
   agente: "Criar o primeiro agente",
   funil: "Montar o funil",
