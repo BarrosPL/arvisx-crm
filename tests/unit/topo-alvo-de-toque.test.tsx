@@ -82,16 +82,15 @@ function classes(el: Element): string[] {
 
 describe("os alvos do cabeçalho do celular", () => {
   it("o orbe do Vix é um alvo de 44x44 que não encolhe", () => {
-    // Protótipo `mobile-novo` (`.top__row .vixbtn`): o botão DESENHA 40x40, e o
-    // `::before` de 2px para cada lado (`-inset-0.5`) leva o toque a 44x44.
+    // Protótipo `mobile-novo` (`.top__row .vixbtn`). A CAIXA é de 44x44: as
+    // réguas do e2e medem o alvo pelo `getBoundingClientRect`, e um `::before`
+    // maior que a caixa (o desenho de 40px de antes) não entra nessa medida.
     render(<TopBar />);
     const orbe = screen.getByRole("button", { name: "Abrir o Vix, seu assistente" });
     const c = classes(orbe);
-    expect(c).toContain("h-10");
-    expect(c).toContain("w-10");
+    expect(c).toContain("h-11");
+    expect(c).toContain("w-11");
     expect(c).toContain("relative");
-    expect(c).toContain("before:absolute");
-    expect(c).toContain("before:-inset-0.5");
     expect(classes(orbe.parentElement as HTMLElement)).toContain("shrink-0");
   });
 
