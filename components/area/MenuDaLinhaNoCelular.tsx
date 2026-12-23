@@ -76,7 +76,7 @@ export function MenuDaLinhaNoCelular({
         aria-label={rotulo ?? t("Mais ações")}
         onClick={() => setAberta(true)}
         className={cn(
-          "inline-grid h-10 w-10 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-text-muted active:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:hidden",
+          "inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-text-muted active:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:hidden",
           className,
         )}
       >

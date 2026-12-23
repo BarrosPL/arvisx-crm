@@ -415,15 +415,25 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
     expect(await rolagemDoMain(page), "a Central rola para o lado").toBeLessThanOrEqual(1);
   });
 
-  await test.step("5. O que o agente sabe: os dois botões cabem", async () => {
+  // Protótipo mobile-novo (`#/agentes/conhecimento`): no celular "Preparar tudo
+  // de novo" mora no "…" do topo e "Adicionar material" no rodapé fixo. O teste
+  // continua provando o mesmo: as duas ações estão ao alcance e cabem na tela.
+  await test.step("5. O que o agente sabe: as duas ações cabem (… do topo e rodapé)", async () => {
     await page.goto("/app/ai/knowledge/sources");
     const adicionar = page.getByTestId("acervo-adicionar");
-    await expect(page.getByTestId("acervo-reindexar-tudo")).toBeVisible({ timeout: 30_000 });
-    for (const botao of [page.getByTestId("acervo-reindexar-tudo"), adicionar]) {
+    const maisAcoes = page.getByTestId("acervo-mais-acoes");
+    await expect(maisAcoes).toBeVisible({ timeout: 30_000 });
+    for (const botao of [maisAcoes, adicionar]) {
       const r = await medir(botao);
       expect(r.left).toBeGreaterThanOrEqual(15);
       expect(r.right, "botão do acervo passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
     }
+    await maisAcoes.tap();
+    const preparar = page.getByTestId("acervo-mais-acoes-folha").getByRole("button", { name: "Preparar tudo de novo" });
+    await expect(preparar).toBeVisible();
+    const r = await medir(preparar);
+    expect(r.right, "opção da folha passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
+    await page.keyboard.press("Escape");
     expect(await rolagemDoMain(page), "o acervo rola para o lado").toBeLessThanOrEqual(1);
   });
 
