@@ -20,7 +20,7 @@ import { CartaoDaConexaoGoogle } from "./_components/CartaoDaConexaoGoogle";
 import { CartaoDaConexaoOutlook } from "./_components/CartaoDaConexaoOutlook";
 import { CartaoDeHoje } from "./_components/CartaoDeHoje";
 import { MiniCalendario } from "./_components/MiniCalendario";
-import { RecolhivelNoCelular, TopoDaAgendaNoCelular } from "./_components/celular/TopoDaAgendaNoCelular";
+import { BarraDaSubtelaDaAgenda, RecolhivelNoCelular, TopoDaAgendaNoCelular } from "./_components/celular/TopoDaAgendaNoCelular";
 import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
@@ -851,19 +851,23 @@ export function AgendaClient({
         <div className="flex flex-col gap-3">
           <Link
             href="/app/agenda"
-            className="inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
+            className={cn("inline-flex min-h-9 w-fit items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated", celular && "hidden")}
           >
             <CaretLeft size={14} weight="bold" aria-hidden />
             {t("Agenda")}
           </Link>
           <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
             <div className="min-w-[240px] flex-1">
-              <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Histórico da agenda")}</h1>
+              <h1 className={cn("text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]", celular && "sr-only")}>{t("Histórico da agenda")}</h1>
               <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
                 {t("Todos os compromissos, com confirmação e resultado")}
               </p>
             </div>
-            {celular ? <TopoDaAgendaNoCelular modo="subtela" /> : <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" />}
+            {celular ? (
+              <BarraDaSubtelaDaAgenda titulo={t("Histórico da agenda")} atual="historico" />
+            ) : (
+              <ConfigurarDaArea itens={CONFIGURAR_AGENDA} area="Agenda" />
+            )}
           </header>
         </div>
       ) : (

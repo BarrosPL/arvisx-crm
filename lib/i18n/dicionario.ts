@@ -26746,6 +26746,8 @@ export const DICIONARIO: Traducoes = {
   "Responder ou nota interna": { es: "Responder o nota interna" },
   "Ver dados de": { es: "Ver datos de" },
   "Marcar horário": { es: "Agendar cita" },
+  "Voltar para a agenda": { es: "Volver a la agenda" },
+  "Nova proposta comercial": { es: "Nueva propuesta comercial" },
   "Filtrar tarefas": { es: "Filtrar tareas" },
   "Mais ações da proposta": { es: "Más acciones de la propuesta" },
   "Quem abriu, quem aceitou e o que está vencendo": { es: "Quién abrió, quién aceptó y qué está por vencer" },

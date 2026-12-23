@@ -7,7 +7,8 @@ import { CaretLeft } from "@phosphor-icons/react";
 import { Loader2 } from "lucide-react";
 
 import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
-import { ConfigurarNoTopo } from "@/components/crm-celular/ConfigurarNoTopo";
+import { ConfigurarNaFolha } from "@/components/crm-celular/ConfigurarNaFolha";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
@@ -187,21 +188,28 @@ export function NewProposalClient({
     <div className="w-full max-w-[680px] space-y-6 max-lg:pb-24">
       {/* Cabeçalho do protótipo: volta à lista e o título grande da página. */}
       <div className="space-y-3">
-        <Button variant="ghost" size="sm" asChild>
+        <Button variant="ghost" size="sm" asChild className={celular ? "hidden" : undefined}>
           <Link href="/app/proposals" className="flex items-center gap-1.5 font-semibold text-text">
             <CaretLeft size={14} weight="bold" aria-hidden />
             <span>{t("Voltar às propostas")}</span>
           </Link>
         </Button>
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
-          <h1 className="min-w-[240px] flex-1 font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+          <h1 className={celular ? "sr-only" : "min-w-[240px] flex-1 font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]"}>
             {t("Nova Proposta Comercial")}
           </h1>
           <div className="max-lg:hidden">
             <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
           </div>
-          {/* Celular: a mesma porta, como engrenagem no cabeçalho da casca. */}
-          {celular && <ConfigurarNoTopo area="propostas" />}
+          {/* Celular: a barra da sub-tela da casca (voltar, título no meio) e
+              Configurar no "…", a mesma porta do computador. */}
+          {celular && (
+            <BarraDaSubtela
+              voltar={{ href: "/app/proposals", rotulo: t("Voltar às propostas") }}
+              titulo={t("Nova proposta comercial")}
+              menu={<ConfigurarNaFolha area="propostas" />}
+            />
+          )}
         </header>
       </div>
 

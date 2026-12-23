@@ -7,9 +7,7 @@ import { toast } from "sonner";
 
 import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
 import { ConfigurarNaFolha } from "@/components/crm-celular/ConfigurarNaFolha";
-import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
-import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
-import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { cn } from "@/lib/utils";
 
@@ -221,7 +219,6 @@ export function ProposalEditorClient({
   const [gerandoPrevia, setGerandoPrevia] = useState(false);
   // Celular (protótipo `mobile-novo`): o "…" do cabeçalho e a barra de envio embaixo.
   const celular = useTelaDeCelular();
-  const [folhaDaProposta, setFolhaDaProposta] = useState(false);
   // `null` = ainda não sabe (ou a leitura falhou): aí a tela não afirma nada.
   const [whatsAppConectado, setWhatsAppConectado] = useState<boolean | null>(null);
   const abortController = useRef<AbortController | null>(null);
@@ -658,62 +655,42 @@ export function ProposalEditorClient({
     <div className={cn("w-full space-y-4 lg:space-y-6", celular && proposta.status === "rascunho" && "pb-32")}>
       {celular && (
         <>
-          {/* CELULAR (protótipo `mobile-novo`, `#/propostas/p6`): PDF, Copiar
-              link, Marcar aceita/recusada e Configurar no "…" do cabeçalho. */}
-          <AcoesDoTopo>
-            <button
-              type="button"
-              className={CLASSE_DO_BOTAO_DO_TOPO}
-              aria-label={t("Mais ações da proposta")}
-              data-testid="proposta-mais-no-celular"
-              onClick={() => setFolhaDaProposta(true)}
-            >
-              <IconeDoMenu nome="more" className="size-[22px]" />
-            </button>
-          </AcoesDoTopo>
-          <Folha aberta={folhaDaProposta} aoMudar={setFolhaDaProposta} titulo={t("Proposta")} testid="folha-proposta-mais">
-            <OpcaoDaFolha
-              icone={<IconeDoMenu nome="download" />}
-              rotulo={t("PDF")}
-              desabilitada={gerandoPrevia}
-              aoTocar={() => {
-                setFolhaDaProposta(false);
-                void baixarPdf();
-              }}
-            />
-            <OpcaoDaFolha
-              icone={<IconeDoMenu nome="link" />}
-              rotulo={t("Copiar link")}
-              aoTocar={() => {
-                setFolhaDaProposta(false);
-                void copiarLink();
-              }}
-            />
-            {proposta.status === "enviada" && (
+          {/* CELULAR (protótipo `mobile-novo`, `#/propostas/p6`): a barra da
+              sub-tela da casca, com PDF, Copiar link, Marcar aceita/recusada e
+              Configurar no "…". */}
+          <BarraDaSubtela
+            voltar={{ href: "/app/proposals", rotulo: t("Propostas") }}
+            titulo={proposta.titulo.trim() || t("Título da proposta")}
+            tituloDoMenu={t("Proposta")}
+            menu={
               <>
-                <OpcaoDaFolha
-                  icone={<IconeDoMenu nome="check" />}
-                  rotulo={t("Marcar como aceita")}
-                  desabilitada={!podeEditar}
-                  aoTocar={() => {
-                    setFolhaDaProposta(false);
-                    void decidir("aceita");
-                  }}
-                />
-                <OpcaoDaFolha
-                  icone={<IconeDoMenu nome="x" />}
-                  rotulo={t("Marcar como recusada")}
-                  desabilitada={!podeEditar}
-                  aoTocar={() => {
-                    setFolhaDaProposta(false);
-                    const motivo = prompt(t("Motivo da recusa (opcional):")) ?? undefined;
-                    void decidir("recusada", motivo);
-                  }}
-                />
+                <ItemDoMenuDaSubtela icone="download" disabled={gerandoPrevia} onClick={() => void baixarPdf()}>
+                  {t("PDF")}
+                </ItemDoMenuDaSubtela>
+                <ItemDoMenuDaSubtela icone="link" onClick={() => void copiarLink()}>
+                  {t("Copiar link")}
+                </ItemDoMenuDaSubtela>
+                {proposta.status === "enviada" && (
+                  <>
+                    <ItemDoMenuDaSubtela icone="check" disabled={!podeEditar} onClick={() => void decidir("aceita")}>
+                      {t("Marcar como aceita")}
+                    </ItemDoMenuDaSubtela>
+                    <ItemDoMenuDaSubtela
+                      icone="x"
+                      disabled={!podeEditar}
+                      onClick={() => {
+                        const motivo = prompt(t("Motivo da recusa (opcional):")) ?? undefined;
+                        void decidir("recusada", motivo);
+                      }}
+                    >
+                      {t("Marcar como recusada")}
+                    </ItemDoMenuDaSubtela>
+                  </>
+                )}
+                <ConfigurarNaFolha area="propostas" />
               </>
-            )}
-            <ConfigurarNaFolha area="propostas" />
-          </Folha>
+            }
+          />
           {proposta.status === "rascunho" && (
             <div
               data-testid="barra-da-proposta-no-celular"
@@ -738,14 +715,14 @@ export function ProposalEditorClient({
       <div className="space-y-3">
         <Link
           href="/app/proposals"
-          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
+          className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated", celular && "hidden")}
         >
           <CaretLeft size={14} weight="bold" aria-hidden />
           {t("Propostas")}
         </Link>
         <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
           <div className="min-w-[240px] flex-1">
-            <h1 className="font-display text-2xl font-semibold tracking-tight break-words lg:text-4xl lg:leading-[1.05]">
+            <h1 className={cn("font-display text-2xl font-semibold tracking-tight break-words lg:text-4xl lg:leading-[1.05]", celular && "sr-only")}>
               {proposta.titulo.trim() || t("Título da proposta")}
             </h1>
             {proposta.cliente?.name || numeroOficial ? (
