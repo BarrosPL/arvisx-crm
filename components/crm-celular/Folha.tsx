@@ -46,14 +46,19 @@ export function Folha({
           alta && "h-[92dvh]",
         )}
       >
-        <span aria-hidden className="mx-auto mt-2 mb-1 h-[5px] w-10 shrink-0 rounded-full bg-border-strong" />
+        <span
+          aria-hidden
+          className="mx-auto mt-2 mb-1 h-[5px] w-10 shrink-0 rounded-full bg-border-strong"
+        />
         <div className="flex items-center gap-2 pt-1.5 pr-12 pb-2 pl-5">
           <SheetTitle className="min-w-0 flex-1 truncate font-display text-[19px] leading-tight font-semibold">
             {titulo}
           </SheetTitle>
         </div>
         {descricao ? (
-          <SheetDescription className="px-5 pb-2 text-sm text-text-muted">{descricao}</SheetDescription>
+          <SheetDescription className="px-5 pb-2 text-sm text-text-muted">
+            {descricao}
+          </SheetDescription>
         ) : (
           <SheetDescription className="sr-only">{titulo}</SheetDescription>
         )}

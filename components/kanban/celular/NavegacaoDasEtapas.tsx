@@ -135,11 +135,14 @@ export function NavegacaoDasEtapas({
             )}
           </h2>
           <span className="text-[12.5px] text-text-subtle tabular-nums">
-            {t("etapa")} {indice + 1} {t("de")} {etapas.length} · {n} {n === 1 ? t("lead") : t("leads")}
+            {t("etapa")} {indice + 1} {t("de")} {etapas.length} · {n}{" "}
+            {n === 1 ? t("lead") : t("leads")}
             {temTotal && (
               <>
                 {" · "}
-                <b className="font-semibold text-text-muted">{formatSomaPorMoeda(total, semCentavos)}</b>
+                <b className="font-semibold text-text-muted">
+                  {formatSomaPorMoeda(total, semCentavos)}
+                </b>
               </>
             )}
           </span>
@@ -162,7 +165,9 @@ export function NavegacaoDasEtapas({
               aria-hidden
               className={cn(
                 "grid size-[22px] place-items-center rounded-md border-2",
-                todosSelecionados ? "border-accent bg-accent text-accent-foreground" : "border-border-control",
+                todosSelecionados
+                  ? "border-accent bg-accent text-accent-foreground"
+                  : "border-border-control",
               )}
             >
               {todosSelecionados && <IconeDoCelular nome="check" tamanho={14} />}

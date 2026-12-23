@@ -4,6 +4,8 @@ import { useMemo, useState, type ReactNode } from "react";
 
 import { Folha, GrupoDaFolha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
 import { IconeDoCelular } from "@/components/crm-celular/icones";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO, PontoDoBotao } from "@/components/shell/AcoesDoTopo";
+import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
 import { useDestinosVisiveis } from "@/components/shell/areas-visiveis";
 import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { Button } from "@/components/ui/button";
@@ -16,9 +18,6 @@ import type { Lead } from "@/lib/types/leads";
 import { cn } from "@/lib/utils";
 
 type Visao = "quadro" | "lista";
-
-const BOTAO_ICONE =
-  "relative grid size-10 shrink-0 place-items-center rounded-full text-text-muted active:bg-surface-elevated";
 
 /**
  * O TOPO DO FUNIL NO CELULAR (protótipo `mobile-novo`, `#/funil`):
@@ -95,7 +94,9 @@ export function TopoDoFunilNoCelular({
     if (filtros.iaOnly) a.push(t("Com IA"));
     a.push(...marcadoresDoFiltro(filtros.tag));
     if (filtros.status && filtros.status !== "open") {
-      a.push(t(filtros.status === "won" ? "Ganhos" : filtros.status === "lost" ? "Perdidos" : "Todos"));
+      a.push(
+        t(filtros.status === "won" ? "Ganhos" : filtros.status === "lost" ? "Perdidos" : "Todos"),
+      );
     }
     if (filtros.lostReason || filtros.lostCategory) a.push(t("Mais filtros"));
     if (filtros.search) a.push(`“${filtros.search}”`);
@@ -106,7 +107,9 @@ export function TopoDoFunilNoCelular({
     const termo = busca.trim().toLocaleLowerCase("pt-BR");
     if (!termo) return [];
     return leads
-      .filter((l) => `${l.title} ${l.contact_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo))
+      .filter((l) =>
+        `${l.title} ${l.contact_name ?? ""}`.toLocaleLowerCase("pt-BR").includes(termo),
+      )
       .slice(0, 30);
   }, [busca, leads]);
 
@@ -115,13 +118,15 @@ export function TopoDoFunilNoCelular({
   return (
     <>
       <header>
-        <div className="flex min-h-12 items-center">
-          <h1 className="min-w-0 flex-1 truncate font-display text-[30px] leading-[1.05] font-semibold tracking-[-0.025em]">
-            {t("Funil de vendas")}
-          </h1>
+        {/* O título é emprestado pelo cabeçalho da casca (o primeiro <h1>), e os
+            três ícones entram lá, à esquerda do orbe do Vix (AcoesDoTopo). */}
+        <h1 className="font-display text-[30px] leading-[1.05] font-semibold tracking-[-0.025em]">
+          {t("Funil de vendas")}
+        </h1>
+        <AcoesDoTopo>
           <button
             type="button"
-            className={BOTAO_ICONE}
+            className={CLASSE_DO_BOTAO_DO_TOPO}
             aria-label={t("Buscar por título")}
             onClick={() => {
               setBusca(filtros.search ?? "");
@@ -132,29 +137,24 @@ export function TopoDoFunilNoCelular({
           </button>
           <button
             type="button"
-            className={BOTAO_ICONE}
+            className={CLASSE_DO_BOTAO_DO_TOPO}
             aria-label={t("Filtros: meus, atrasados, com IA, tag, responsável, status")}
             data-testid="abrir-filtros-no-celular"
             onClick={() => setFolha("filtros")}
           >
             <IconeDoCelular nome="filter" />
-            {ativos.length > 0 && (
-              <span
-                aria-hidden
-                className="absolute top-[9px] right-[9px] size-2 rounded-full bg-accent shadow-[0_0_0_2px_var(--color-background)]"
-              />
-            )}
+            {ativos.length > 0 && <PontoDoBotao />}
           </button>
           <button
             type="button"
-            className={BOTAO_ICONE}
+            className={CLASSE_DO_BOTAO_DO_TOPO}
             aria-label={t("Mais ações do funil")}
             data-testid="mais-acoes-do-funil-no-celular"
             onClick={() => setFolha("mais")}
           >
             <IconeDoMenu nome="more" />
           </button>
-        </div>
+        </AcoesDoTopo>
         <div className="flex min-h-8 items-center justify-between [&_*]:text-[13.5px] [&_*]:font-semibold">
           {seletorDoFunil}
         </div>
@@ -205,7 +205,9 @@ export function TopoDoFunilNoCelular({
               ))}
             </div>
           ) : (
-            <p className="px-3 py-2 text-sm text-text-subtle">{t("Nenhum lead com este filtro.")}</p>
+            <p className="px-3 py-2 text-sm text-text-subtle">
+              {t("Nenhum lead com este filtro.")}
+            </p>
           ))}
       </Folha>
 
@@ -232,7 +234,11 @@ export function TopoDoFunilNoCelular({
       <Folha aberta={folha === "mais"} aoMudar={fechar} titulo={t("Funil de vendas")}>
         {!arquivado && (
           <div className="px-3 pb-2">
-            <div role="radiogroup" aria-label={t("Visualização")} className="grid grid-cols-2 gap-0.5 rounded-[10px] bg-surface-elevated p-[3px]">
+            <div
+              role="radiogroup"
+              aria-label={t("Visualização")}
+              className="grid grid-cols-2 gap-0.5 rounded-[10px] bg-surface-elevated p-[3px]"
+            >
               {(["quadro", "lista"] as const).map((v) => (
                 <button
                   key={v}
@@ -281,14 +287,24 @@ export function TopoDoFunilNoCelular({
             <div className="grid gap-1 px-3 pb-2">
               <label className="flex min-h-12 items-center justify-between gap-3 text-base">
                 {t("Compacta")}
-                <Switch checked={compacta} onCheckedChange={aoAlternarCompacta} aria-label={t("Compacta")} />
+                <Switch
+                  checked={compacta}
+                  onCheckedChange={aoAlternarCompacta}
+                  aria-label={t("Compacta")}
+                />
               </label>
               <label className="flex min-h-12 items-center justify-between gap-3 text-base">
                 <span className="grid">
                   {t("Cor na coluna")}
-                  <small className="text-[13px] text-text-subtle">{t("Pintar a coluna com a cor da etapa")}</small>
+                  <small className="text-[13px] text-text-subtle">
+                    {t("Pintar a coluna com a cor da etapa")}
+                  </small>
                 </span>
-                <Switch checked={corNaColuna} onCheckedChange={aoAlternarCor} aria-label={t("Cor na coluna")} />
+                <Switch
+                  checked={corNaColuna}
+                  onCheckedChange={aoAlternarCor}
+                  aria-label={t("Cor na coluna")}
+                />
               </label>
             </div>
           </>
@@ -334,15 +350,11 @@ export function TopoDoFunilNoCelular({
       </Folha>
 
       {podeCriar && (
-        <button
-          type="button"
+        <BotaoFlutuante
+          rotulo={t("Novo lead")}
           onClick={aoNovoLead}
-          aria-label={t("Novo lead")}
           data-testid="novo-lead-no-celular"
-          className="fixed right-4 bottom-[calc(var(--rodape-ocupado,0px)+1rem)] z-30 grid size-[52px] place-items-center rounded-[16px] bg-cta text-cta-foreground shadow-lg active:scale-[.97]"
-        >
-          <IconeDoCelular nome="plus" tamanho={24} />
-        </button>
+        />
       )}
     </>
   );
