@@ -109,8 +109,8 @@ export default async function ManifestacaoDaOuvidoriaPage({
 
   return (
     <main className="flex h-full flex-col gap-6 md:p-6">
-      {/* Celular (protÃ³tipo `#/ouvidoria/o1`): barra da sub-tela com "Ouvidoria" no
-          meio e voltar para a lista; embaixo, uma linha sÃ³ "Protocolo OUV-â€¦". */}
+      {/* Celular (protótipo `#/ouvidoria/o1`): barra da sub-tela com "Ouvidoria" no
+          meio e voltar para a lista; embaixo, uma linha só "Protocolo OUV-…". */}
       <BarraDaSubtela voltar={{ href: "/app/ouvidoria", rotulo: t("Voltar para a lista") }} titulo={t("Ouvidoria")} />
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div className="min-w-0 max-lg:flex max-lg:items-baseline max-lg:gap-1">

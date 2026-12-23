@@ -4,6 +4,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 
 import { FRASE_DO_EXCEDENTE } from "@/components/admin/tenants/CardDeCobranca";
+import { BotaoMaisAcoes, type OpcaoDaFolha } from "@/components/area/FolhaDeOpcoes";
 import { ComparativoDosPlanos } from "@/components/cobranca/ComparativoDosPlanos";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
@@ -168,6 +169,37 @@ export function AcoesDaAssinatura(p: PropsDasAcoes) {
   // A troca mostra os planos da troca e o atual (marcado, sem botão); a escolha do Assinar, os oferecidos.
   const planosDaTroca = comparativo.planos.filter((plano) => plano.atual || p.planosParaTroca.some((x) => x.id === plano.id));
   const podeCancelar = p.temProvedor && p.assinaturasVivas > 0 && !p.cancelaNoFim && (p.estado === "ativa" || p.estado === "trial");
+  const gerenciarAoLado = temPortal && p.temProvedor && p.assinaturasVivas > 0 && !soPeloPortal;
+  const adiantar = link !== null && p.provedor === "asaas" && p.estado === "ativa";
+  // Celular (protótipo `#/configuracoes/plano`): os botões deste grupo mudam com o
+  // estado da assinatura; até 4 ficam à vista (contando o "Abrir a fatura") e o
+  // resto vai para "Mais ações (n)". Saem primeiro os de pagamento que não são
+  // a ação do momento: adiantar a mensalidade, "Já paguei" e o ajuste do upgrade.
+  // No computador nada muda: o botão "Mais ações" e o `max-lg:hidden` são só do celular.
+  const noMaisDoCelular = new Set<"adiantar" | "ja_paguei" | "ajuste">();
+  {
+    let aVista = [
+      fatura !== null,
+      soPeloPortal,
+      link !== null,
+      linkDoAjuste !== null,
+      podeAssinar && !escolhendo,
+      podeDizerQuePagou,
+      gerenciarAoLado,
+      podeTrocar && !trocando,
+      podeCancelar && !cancelando,
+    ].filter(Boolean).length;
+    const candidatos = [
+      adiantar && ("adiantar" as const),
+      podeDizerQuePagou && ("ja_paguei" as const),
+      linkDoAjuste !== null && ("ajuste" as const),
+    ].filter((c): c is "adiantar" | "ja_paguei" | "ajuste" => Boolean(c));
+    for (const c of candidatos) {
+      if (aVista <= 4) break;
+      noMaisDoCelular.add(c);
+      aVista -= 1;
+    }
+  }
 
   async function agir(acao: () => Promise<void>) {
     setOcupado(true);
@@ -258,6 +290,23 @@ export function AcoesDaAssinatura(p: PropsDasAcoes) {
       const { data: r } = await apiClient.post<{ data: { url: string } }>(`${BASE}/gerenciar`, {});
       abrirNoNavegador(r.url);
     });
+  const jaPaguei = () =>
+    void agir(async () => {
+      await reler();
+    });
+  // As opções do "Mais ações (n)" do celular: o MESMO destino (o mesmo link, numa
+  // aba nova) e a MESMA releitura dos botões que elas substituem no celular.
+  const abrirEmNovaAba = (url: string) => window.open(url, "_blank", "noopener,noreferrer");
+  const opcoesNoMaisDoCelular: OpcaoDaFolha[] = [];
+  if (link && noMaisDoCelular.has("adiantar")) {
+    opcoesNoMaisDoCelular.push({ chave: "adiantar", rotulo: t("Adiantar a próxima mensalidade"), aoEscolher: () => abrirEmNovaAba(link) });
+  }
+  if (noMaisDoCelular.has("ja_paguei")) {
+    opcoesNoMaisDoCelular.push({ chave: "ja_paguei", rotulo: t("Já paguei"), desabilitada: ocupado, aoEscolher: jaPaguei });
+  }
+  if (linkDoAjuste && noMaisDoCelular.has("ajuste")) {
+    opcoesNoMaisDoCelular.push({ chave: "ajuste", rotulo: t("Pagar ajuste do upgrade"), aoEscolher: () => abrirEmNovaAba(linkDoAjuste) });
+  }
 
   return (
     <div className={escolhendo || trocando ? "max-w-6xl space-y-3" : "max-w-xl space-y-3"}>
@@ -307,7 +356,7 @@ export function AcoesDaAssinatura(p: PropsDasAcoes) {
           </Button>
         )}
         {link && (
-          <Button asChild>
+          <Button asChild className={noMaisDoCelular.has("adiantar") ? "max-lg:hidden" : undefined}>
             <a href={link} target="_blank" rel="noopener noreferrer">
               {/* Asaas em dia: o link é a cobrança seguinte, gerada até 40 dias antes. "Pagar agora" ao lado de "Em dia" leria como dívida. */}
               {p.provedor === "asaas" && p.estado === "ativa" ? t("Adiantar a próxima mensalidade") : t("Pagar agora")}
@@ -315,7 +364,7 @@ export function AcoesDaAssinatura(p: PropsDasAcoes) {
           </Button>
         )}
         {linkDoAjuste && (
-          <Button asChild variant="outline">
+          <Button asChild variant="outline" className={noMaisDoCelular.has("ajuste") ? "max-lg:hidden" : undefined}>
             <a href={linkDoAjuste} target="_blank" rel="noopener noreferrer">{t("Pagar ajuste do upgrade")}</a>
           </Button>
         )}
@@ -332,20 +381,18 @@ export function AcoesDaAssinatura(p: PropsDasAcoes) {
           <Button
             variant="outline"
             disabled={ocupado}
-            onClick={() =>
-              void agir(async () => {
-                await reler();
-              })
-            }
+            className={noMaisDoCelular.has("ja_paguei") ? "max-lg:hidden" : undefined}
+            onClick={jaPaguei}
           >
             {t("Já paguei")}
           </Button>
         )}
-        {temPortal && p.temProvedor && p.assinaturasVivas > 0 && !soPeloPortal && (
+        {gerenciarAoLado && (
           <Button variant="outline" disabled={ocupado} onClick={gerenciar}>
             {t("Gerenciar pagamento")}
           </Button>
         )}
+        <BotaoMaisAcoes testId="assinatura-mais-acoes" opcoes={opcoesNoMaisDoCelular} />
         {podeTrocar && !trocando && (
           <Button variant="outline" disabled={ocupado} onClick={() => setTrocando(true)}>
             {t("Trocar de plano")}

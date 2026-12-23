@@ -66,7 +66,7 @@ export default async function OuvidoriaPage({
 
   return (
     <main className="flex h-full flex-col gap-6 md:p-6">
-      {/* Celular: barra da sub-tela (voltar para o Mais + o tÃ­tulo), protÃ³tipo `#/ouvidoria`. */}
+      {/* Celular: barra da sub-tela (voltar para o Mais + o título), protótipo `#/ouvidoria`. */}
       <BarraDaSubtela voltar={{ href: "/app/mais", rotulo: t("Mais") }} titulo={t("Ouvidoria")} />
       <header>
         <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Ouvidoria")}</h1>
