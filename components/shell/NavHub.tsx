@@ -14,6 +14,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { IDIOMA_PADRAO, type Idioma } from "@/lib/i18n/idiomas";
 import { hubSections, type NavDestination, type NavGroupId } from "@/lib/navigation/registry";
 import { BookOpen, CaretRight, Lightbulb, ListChecks, Warning } from "@/lib/ui/icons";
+import { cn } from "@/lib/utils";
 
 interface NavHubProps {
   interfaceSettings?: InterfaceSettings;
@@ -75,6 +76,14 @@ interface NavHubProps {
    */
   rotulos?: Partial<Record<string, string>>;
 }
+
+/**
+ * No celular (abaixo de `lg`), a grade de cartões dos hubs vira UMA lista num
+ * cartão só (protótipo mobile-novo, `.card.mais`: raio 16px, fio, 4px de
+ * respiro e um fio entre as linhas). No desktop nada disso se aplica.
+ */
+const LISTA_NO_CELULAR =
+  "max-lg:grid-cols-1! max-lg:gap-0 max-lg:divide-y max-lg:divide-border max-lg:overflow-hidden max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-surface max-lg:py-1";
 
 const EXTENSION_ICONS: Record<ExtensionManifest["display"]["icon"], typeof ListChecks> = {
   ListChecks,
@@ -161,20 +170,27 @@ export function NavHub({
             resumos?.[item.href] ?? (item.description?.trim() ? traduzir(item.description, locale) : "");
           return (
             <Link key={item.href} href={item.href} className="block">
-              <Card className="flex h-full items-start gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg">
+              {/*
+                Celular (protótipo mobile-novo, regra 636): o cartão vira LINHA da lista,
+                como as do Mais (`.opt.mais__i`): 56px, ícone solto, nome 16/400, a
+                descrição embaixo e a seta à direita. Tudo em `max-lg:`: o desktop
+                não muda.
+              */}
+              <Card className="flex h-full items-start gap-3 p-4 transition-[border-color,transform,box-shadow] hover:-translate-y-px hover:border-border-strong hover:shadow-lg max-lg:min-h-14 max-lg:items-center max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-3 max-lg:py-2 max-lg:hover:translate-y-0 max-lg:hover:shadow-none max-lg:active:bg-surface-elevated">
                 <span
                   aria-hidden
-                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-elevated text-text-muted"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-surface-elevated text-text-muted max-lg:h-auto max-lg:w-auto max-lg:bg-transparent"
                 >
                   <IconeDoDestino item={item} />
                 </span>
-                <div className="min-w-0">
+                <div className="min-w-0 max-lg:flex-1">
                   {/* Protótipo `.kitem__t` (650 16px/1.25) e `.small.muted` (13px/1.5). */}
-                  <h3 className="font-display text-base leading-[1.25] font-[650]">{rotulos?.[item.href] ?? traduzir(item.label, locale)}</h3>
+                  <h3 className="font-display text-base leading-[1.25] font-[650] max-lg:font-sans max-lg:font-normal">{rotulos?.[item.href] ?? traduzir(item.label, locale)}</h3>
                   {descricao ? (
-                    <p className="mt-0.5 text-[13px] leading-normal text-text-subtle">{descricao}</p>
+                    <p className="mt-0.5 text-[13px] leading-normal text-text-subtle max-lg:leading-[1.3]">{descricao}</p>
                   ) : null}
                 </div>
+                <CaretRight size={16} aria-hidden className="shrink-0 text-text-subtle lg:hidden" />
               </Card>
             </Link>
           );
@@ -184,11 +200,11 @@ export function NavHub({
             <section key={section} aria-labelledby={tituloId} className="space-y-3">
               <h2
                 id={tituloId}
-                className="eyebrow font-mono text-[11px] font-semibold tracking-[0.08em] text-text-subtle uppercase"
+                className="eyebrow font-mono text-[11px] font-semibold tracking-[0.08em] text-text-subtle uppercase max-lg:text-xs max-lg:tracking-[0.04em]"
               >
                 {traduzir(section, locale)}
               </h2>
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3">{cartoes}</div>
+              <div className={cn("grid grid-cols-[repeat(auto-fill,minmax(220px,1fr))] gap-3", LISTA_NO_CELULAR)}>{cartoes}</div>
             </section>
           );
         }
@@ -196,12 +212,12 @@ export function NavHub({
           <section
             key={section}
             aria-labelledby={tituloId}
-            className="space-y-4 rounded-lg border border-border bg-surface p-5"
+            className="space-y-4 rounded-lg border border-border bg-surface p-5 max-lg:space-y-3 max-lg:rounded-2xl max-lg:p-4"
           >
             <h2 id={tituloId} className="text-base font-semibold text-text">
               {traduzir(section, locale)}
             </h2>
-            <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">{cartoes}</div>
+            <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4", LISTA_NO_CELULAR)}>{cartoes}</div>
           </section>
         );
       })}
@@ -369,26 +385,27 @@ function GradeDoHub({
   const t = (texto: string) => traduzir(texto, locale);
   return (
     <>
-      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4" data-testid="grade-do-hub">
+      <div className={cn("grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4", LISTA_NO_CELULAR)} data-testid="grade-do-hub">
         {itens.map((item) => {
           const linha = resumos?.[item.href] ?? (item.description?.trim() ? t(item.description) : "");
           return (
             <Link
               key={item.href}
               href={item.href}
-              className="grid content-start rounded-md border border-border bg-surface p-4 text-text no-underline transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+              className="grid content-start rounded-md border border-border bg-surface p-4 text-text no-underline transition-[border-color,box-shadow] hover:border-border-strong hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-lg:min-h-14 max-lg:content-center max-lg:rounded-none max-lg:border-0 max-lg:bg-transparent max-lg:px-3 max-lg:py-2 max-lg:hover:shadow-none max-lg:active:bg-surface-elevated"
             >
-              <span className="flex items-start gap-3">
+              <span className="flex items-start gap-3 max-lg:items-center">
                 <span
                   aria-hidden
-                  className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+                  className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted max-lg:h-auto max-lg:w-auto max-lg:bg-transparent"
                 >
                   <IconeDoDestino item={item} />
                 </span>
-                <span className="min-w-0">
-                  <span className="block font-display text-base leading-[1.25] font-[650]">{rotulos?.[item.href] ?? t(item.label)}</span>
-                  {linha ? <span className="mt-px block text-[13px] text-text-subtle">{linha}</span> : null}
+                <span className="min-w-0 max-lg:flex-1">
+                  <span className="block font-display text-base leading-[1.25] font-[650] max-lg:font-sans max-lg:font-normal">{rotulos?.[item.href] ?? t(item.label)}</span>
+                  {linha ? <span className="mt-px block text-[13px] text-text-subtle max-lg:leading-[1.3]">{linha}</span> : null}
                 </span>
+                <CaretRight size={16} aria-hidden className="shrink-0 text-text-subtle lg:hidden" />
               </span>
             </Link>
           );
