@@ -1,7 +1,12 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
-import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
-import { marcaEhADoProduto } from "@/lib/branding";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  CorpoDaEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
+import { CascaDaEntrada } from "@/components/auth/CascaDaEntrada";
+import { LogoDaEntrada } from "@/components/auth/LogoDaEntrada";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { createClient } from "@/lib/supabase/server";
 import { IdiomaProvider } from "@/lib/i18n/IdiomaProvider";
@@ -34,31 +39,27 @@ export default async function AcessoRevogadoPage() {
   const {
     data: { user },
   } = await supabase.auth.getUser();
-  const idioma = normalizarIdioma(
-    (user?.user_metadata?.locale as string | undefined) ?? null,
-  );
-  // A mesma assinatura visual de `/account-suspended`: o símbolo só quando a
-  // marca é a do produto (com marca de revendedor a tela não assina por ele).
+  const idioma = normalizarIdioma((user?.user_metadata?.locale as string | undefined) ?? null);
+  // A marca da instalação, como na casca do login (`LogoDaEntrada`): com logo de
+  // revendedor, o dele; sem logo e com o nome padrão, o logotipo do produto.
   const marca = await marcaDaSaida(null);
+  const t = (texto: string) => traduzir(texto, idioma);
 
   return (
     <IdiomaProvider locale={idioma}>
-      <main className="flex min-h-screen items-center justify-center p-8">
-        <Card className="w-full max-w-md space-y-4 p-8 text-center">
-          {marcaEhADoProduto({ name: marca.nome, logoUrl: marca.logoUrl }) ? (
-            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-[16px] border border-border bg-surface shadow-sm">
-              <SimboloDoProduto nome={marca.nome} decorativo className="h-9 w-auto" />
-            </div>
-          ) : null}
-          <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Acesso revogado", idioma)}</h1>
-          <div aria-hidden className="relative mx-auto h-px w-24 bg-border after:absolute after:top-[-3px] after:left-[calc(50%-3.5px)] after:h-[7px] after:w-[7px] after:rounded-full after:bg-cta" />
-          <p className="text-sm text-muted-foreground">
-            {traduzir(
-              "Seu acesso a esta organização foi retirado. Se você acredita que isso é um engano, fale com quem administra a empresa — só ela pode devolvê-lo.",
-              idioma,
-            )}
-          </p>
-          {/*
+      {/* Direção D · Simples (protótipo de entrada): a casca do login; o ícone do
+          app sobre o título saiu, porque o logo já fica em cima do cartão. */}
+      <CascaDaEntrada logo={<LogoDaEntrada marca={marca} />} t={t}>
+        <CartaoDeEntrada>
+          <CabecalhoDaEntrada titulo={t("Acesso revogado")}>
+            <SubtituloDaEntrada>
+              {t(
+                "Seu acesso a esta organização foi retirado. Se você acredita que isso é um engano, fale com quem administra a empresa — só ela pode devolvê-lo.",
+              )}
+            </SubtituloDaEntrada>
+          </CabecalhoDaEntrada>
+          <CorpoDaEntrada>
+            {/*
             A tela era um BECO. Medido em produção em 2026-09-10: quem foi
             revogado e recebeu convite novo entra pelo login, cai aqui antes de
             conseguir usar o convite, e encontra só o botão Sair — com o link
@@ -68,19 +69,19 @@ export default async function AcessoRevogadoPage() {
             `lib/auth/public-paths.ts`), então abrir o link daqui funciona. O que
             faltava era alguém dizer isso.
           */}
-          <p className="rounded-md border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-950/20">
-            {traduzir(
-              "Recebeu um convite novo? Abra o link que chegou no seu e-mail — ele funciona mesmo com esta tela aberta, e devolve o seu acesso.",
-              idioma,
-            )}
-          </p>
-          <form action={signOut}>
-            <Button type="submit" className="w-full">
-              {traduzir("Sair", idioma)}
-            </Button>
-          </form>
-        </Card>
-      </main>
+            <p className="rounded-md border border-border bg-surface-elevated px-3 py-2.5 text-sm text-muted-foreground">
+              {t(
+                "Recebeu um convite novo? Abra o link que chegou no seu e-mail — ele funciona mesmo com esta tela aberta, e devolve o seu acesso.",
+              )}
+            </p>
+            <form action={signOut}>
+              <Button type="submit" className="w-full">
+                {t("Sair")}
+              </Button>
+            </form>
+          </CorpoDaEntrada>
+        </CartaoDeEntrada>
+      </CascaDaEntrada>
     </IdiomaProvider>
   );
 }

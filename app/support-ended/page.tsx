@@ -2,13 +2,21 @@ import { traduzir } from "@/lib/i18n/dicionario";
 import { redirect } from "next/navigation";
 import { loadAuthUser } from "@/lib/auth/server";
 import { ImpersonateBanner } from "@/components/app/ImpersonateBanner";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
+import { CascaDaEntrada } from "@/components/auth/CascaDaEntrada";
+import { LogoDaEntrada } from "@/components/auth/LogoDaEntrada";
+import { marcaDaSaida } from "@/lib/branding/saida";
 export default async function SupportEndedPage() {
   const user = await loadAuthUser();
   if (!user) redirect("/login");
   const t = (text: string) => traduzir(text, user.idioma);
   if (!user.support) redirect("/app/inbox");
   return (
-    <main className="min-h-screen bg-background">
+    <div className="min-h-screen bg-background">
       <ImpersonateBanner
         ended
         impersonating={{
@@ -18,14 +26,21 @@ export default async function SupportEndedPage() {
           expiresAt: user.support.expires_at,
         }}
       />
-      <div className="mx-auto max-w-xl p-8">
-        <h1 className="text-xl font-semibold">{t("Encerre o acompanhamento para continuar")}</h1>
-        <p className="mt-3 text-muted-foreground">
-          {t(
-            "O prazo ou as permissões desta sessão mudaram. Saia do acompanhamento para voltar à sua organização.",
-          )}
-        </p>
-      </div>
-    </main>
+      {/* Direção D · Simples (protótipo de entrada, "acompanhamento-encerrado").
+          A faixa do acompanhamento fica onde sempre esteve, de ponta a ponta no
+          topo (é o componente do app, com o botão de sair); o resto é a casca do
+          login. */}
+      <CascaDaEntrada logo={<LogoDaEntrada marca={await marcaDaSaida(null)} />} t={t}>
+        <CartaoDeEntrada>
+          <CabecalhoDaEntrada titulo={t("Encerre o acompanhamento para continuar")}>
+            <SubtituloDaEntrada>
+              {t(
+                "O prazo ou as permissões desta sessão mudaram. Saia do acompanhamento para voltar à sua organização.",
+              )}
+            </SubtituloDaEntrada>
+          </CabecalhoDaEntrada>
+        </CartaoDeEntrada>
+      </CascaDaEntrada>
+    </div>
   );
 }

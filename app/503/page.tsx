@@ -1,6 +1,11 @@
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
+import { CascaDaEntrada } from "@/components/auth/CascaDaEntrada";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { traduzir } from "@/lib/i18n/dicionario";
 
@@ -8,21 +13,23 @@ import { traduzir } from "@/lib/i18n/dicionario";
 // esta página não pode depender dele para saber em que idioma falar. Sem
 // sessão para consultar, fica no idioma padrão da instalação.
 const idioma = IDIOMA_PADRAO;
+const t = (texto: string) => traduzir(texto, idioma);
 
 export default function ServiceUnavailablePage() {
   return (
-    <main className="flex min-h-screen items-center justify-center p-8">
-      <Card className="w-full max-w-md p-8 text-center">
-        <h1 className="text-2xl font-semibold">{traduzir("503 — Em manutenção", idioma)}</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          {traduzir("Voltamos em alguns minutos.", idioma)}
-        </p>
-        <div className="mt-6 flex justify-center gap-2">
-          <Button asChild>
-            <Link href="/">{traduzir("Voltar", idioma)}</Link>
-          </Button>
-        </div>
-      </Card>
-    </main>
+    // Direção D · Simples (protótipo de entrada, "erro-503"), SEM o logo: em
+    // manutenção o banco pode estar fora, e o logo da instalação mora nele.
+    // Melhor uma tela que abre sempre do que uma que espera o banco para pintar
+    // a marca.
+    <CascaDaEntrada t={t}>
+      <CartaoDeEntrada>
+        <CabecalhoDaEntrada titulo={t("503 — Em manutenção")}>
+          <SubtituloDaEntrada>{t("Voltamos em alguns minutos.")}</SubtituloDaEntrada>
+        </CabecalhoDaEntrada>
+        <Button asChild className="w-full">
+          <Link href="/">{t("Voltar")}</Link>
+        </Button>
+      </CartaoDeEntrada>
+    </CascaDaEntrada>
   );
 }
