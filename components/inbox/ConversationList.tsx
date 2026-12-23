@@ -84,6 +84,11 @@ interface Props {
   modoSelecao?: boolean;
   /** Quem olha a lista: a pílula da linha diz "Com você" nas conversas dele. */
   idDeQuemOlha?: string | null;
+  /**
+   * Deslizar a linha no celular (protótipo `mobile-novo`): Assumir, Lida e
+   * Arquivar. Ausente = a linha não desliza.
+   */
+  onAcaoDoDeslize?: (id: string, acao: "assumir" | "lida" | "arquivar") => void;
 }
 
 export function ConversationList({
@@ -103,6 +108,7 @@ export function ConversationList({
   onMarcarLeitura,
   modoSelecao = false,
   idDeQuemOlha = null,
+  onAcaoDoDeslize,
 }: Props) {
   const t = useT();
   const localeDaData = useLocaleDeData();
@@ -391,6 +397,17 @@ export function ConversationList({
             <span className="text-xs text-text-muted">{t("Selecionar todas")}</span>
           </div>
         )}
+        {/* `.list__section` do protótipo `mobile-novo`: na Fila, em ordem de
+            espera, o celular diz o que a lista é antes da primeira conversa. */}
+        {isQueue && filters.ordem_fila !== "recentes" && items.length > 0 && (
+          <div
+            data-testid="secao-da-fila"
+            className="flex justify-between px-4 pt-3.5 pb-1.5 font-mono text-[12px] leading-none font-semibold tracking-[0.04em] text-text-subtle uppercase md:hidden"
+          >
+            <span>{t("Precisa de você")}</span>
+            <span>{t("ordem de chegada")}</span>
+          </div>
+        )}
         {items.map((c, i) => {
           const podeAgir = podeAgirNaLinha?.(c.id) ?? true;
           /**
@@ -444,6 +461,19 @@ export function ConversationList({
                 // marca em vez de abrir, como depois do toque longo.
                 emModoSelecao={modoSelecao || (!!selecionados && selecionados.size > 0)}
                 idDeQuemOlha={idDeQuemOlha}
+                acoesDoDeslize={
+                  podeAgir && onAcaoDoDeslize
+                    ? {
+                        // "Assumir" só onde a conversa não é de quem olha (`.row-act--take`).
+                        assumir:
+                          c.assigned_to_user_id && c.assigned_to_user_id === idDeQuemOlha
+                            ? undefined
+                            : () => onAcaoDoDeslize(c.id, "assumir"),
+                        lida: () => onAcaoDoDeslize(c.id, "lida"),
+                        arquivar: () => onAcaoDoDeslize(c.id, "arquivar"),
+                      }
+                    : undefined
+                }
               />
             </Fragment>
           );

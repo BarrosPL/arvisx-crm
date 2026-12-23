@@ -15,6 +15,7 @@
  */
 import Link from "next/link";
 
+import { CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
@@ -25,7 +26,12 @@ import { CHANNEL_PROVIDER_SOCIAL_DIRETO } from "@/lib/channels/capabilities";
 import { ChatCircle } from "@/lib/ui/icons";
 import { marcaDoCanal } from "@/lib/channels/marca-do-canal";
 
-export function AtalhoDosComentarios() {
+/**
+ * `noTopo`: a cópia do cabeçalho do celular (protótipo `mobile-novo`,
+ * `.top__row`): o `.iconbtn` de 40px, o ícone de 22px e o próprio `data-testid`
+ * — a original segue na linha da lista, escondida abaixo de `lg`.
+ */
+export function AtalhoDosComentarios({ noTopo = false }: { noTopo?: boolean } = {}) {
   const t = useT();
   const { activeOrg } = useAuth();
   const { data: sessoes } = useChannelSessions();
@@ -47,8 +53,8 @@ export function AtalhoDosComentarios() {
       asChild
       variant="ghost"
       size="icon"
-      className="relative shrink-0 lg:h-8 lg:w-8"
-      data-testid="atalho-dos-comentarios"
+      className={noTopo ? CLASSE_DO_BOTAO_DO_TOPO : "relative shrink-0 lg:h-8 lg:w-8"}
+      data-testid={noTopo ? "atalho-dos-comentarios-no-topo" : "atalho-dos-comentarios"}
     >
       {/* Com sugestões do agente esperando, o atalho leva direto à fila e mostra o número (P3). */}
       <Link
@@ -58,7 +64,12 @@ export function AtalhoDosComentarios() {
         aria-label={aguardando > 0 ? `${nome} · ${aguardando}` : nome}
         title={nome}
       >
-        <Icone size={18} weight="regular" style={{ color: instagram.cor }} aria-hidden />
+        <Icone
+          size={noTopo ? 22 : 18}
+          weight="regular"
+          style={{ color: instagram.cor }}
+          aria-hidden
+        />
         {aguardando > 0 && (
           <span
             data-testid="atalho-dos-comentarios-contador"

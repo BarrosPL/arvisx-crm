@@ -27022,6 +27022,11 @@ export const DICIONARIO: Traducoes = {
   "Cadastro por CNPJ, com dados da BrasilAPI.": { es: "Registro por CNPJ, con datos de BrasilAPI." },
   "Cadastro por CNPJ, com dados da BrasilAPI": { es: "Registro por CNPJ, con datos de BrasilAPI" },
   "Mais ações da empresa": { es: "Más acciones de la empresa" },
+  "Filtrar conversas": { es: "Filtrar conversaciones" },
+  "Mais filtros: grupos, número, etiqueta, atendente": { es: "Más filtros: grupos, número, etiqueta, agente" },
+  // Celular: casca e atendimento (protótipo mobile-novo, 23/12).
+  "Precisa de você": { es: "Te necesita" },
+  "Conversa marcada como lida": { es: "Conversación marcada como leída" },
 };
 
 /**

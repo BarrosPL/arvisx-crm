@@ -16793,5 +16793,10 @@
   "Anonimizar (LGPD)": "Anonymize (LGPD)",
   "Cadastro por CNPJ, com dados da BrasilAPI.": "Registration by CNPJ, with data from BrasilAPI.",
   "Cadastro por CNPJ, com dados da BrasilAPI": "Registration by CNPJ, with data from BrasilAPI",
-  "Mais ações da empresa": "More company actions"
+  "Mais ações da empresa": "More company actions",
+  "Filtrar conversas": "Filter conversations",
+  "Mais filtros: grupos, número, etiqueta, atendente": "More filters: groups, number, tag, agent",
+  "Precisa de você": "Needs you",
+  "Conversa marcada como lida": "Conversation marked as read",
+  "Conversa arquivada": "Conversation archived"
 }
