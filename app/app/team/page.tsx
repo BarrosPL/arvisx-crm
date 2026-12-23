@@ -16,6 +16,7 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Equipe" };
@@ -95,9 +96,11 @@ export default async function TeamPage({
                 <Link href="/app/team/novo">{t("Criar usuário com senha")}</Link>
               </Button>
             ) : null}
-            <Button asChild>
-              <Link href="/app/team/invite">{t("Convidar membros")}</Link>
-            </Button>
+            <AcaoPrincipalNoCelular testId="rodape-da-equipe">
+              <Button asChild>
+                <Link href="/app/team/invite">{t("Convidar membros")}</Link>
+              </Button>
+            </AcaoPrincipalNoCelular>
           </div>
         ) : null}
       </header>

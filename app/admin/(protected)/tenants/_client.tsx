@@ -11,6 +11,7 @@ import {
 } from "@/components/admin/tenants/TenantsTable";
 import { useAdminTenants, type AdminTenantsFilters } from "@/hooks/useAdminTenants";
 import { useT } from "@/hooks/i18n/useT";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 export function TenantsClient() {
   const t = useT();
@@ -28,12 +29,14 @@ export function TenantsClient() {
         titulo={t("Tenants")}
         sub={isLoading ? t("Carregando...") : `${total} tenant${total !== 1 ? "s" : ""}${hasNextPage ? "+" : ""}`}
         acoes={
-          <Button asChild className="shrink-0">
-            <Link href="/admin/tenants/new">
-              <Plus size={16} aria-hidden />
-              {t("Novo tenant")}
-            </Link>
-          </Button>
+          <AcaoPrincipalNoCelular testId="rodape-dos-tenants">
+            <Button asChild className="shrink-0">
+              <Link href="/admin/tenants/new">
+                <Plus size={16} aria-hidden />
+                {t("Novo tenant")}
+              </Link>
+            </Button>
+          </AcaoPrincipalNoCelular>
         }
       />
 

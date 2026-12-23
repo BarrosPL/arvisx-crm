@@ -30,6 +30,7 @@ import { formatCents, parseReaisToCents } from "@/lib/money";
 import { AtendimentosSemComanda, type Pendente } from "./_pendentes";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 type Item = {
   id: string;
   description: string;
@@ -217,10 +218,12 @@ export function Comandas({
         sub={t("O que foi feito, por quem, e quanto o cliente paga.")}
         acoes={
           podeLancar ? (
-            <Button onClick={() => abrir.mutate()} disabled={abrir.isPending}>
-              <Plus size={16} aria-hidden />
-              {t("Nova comanda")}
-            </Button>
+            <AcaoPrincipalNoCelular testId="rodape-das-comandas">
+              <Button onClick={() => abrir.mutate()} disabled={abrir.isPending}>
+                <Plus size={16} aria-hidden />
+                {t("Nova comanda")}
+              </Button>
+            </AcaoPrincipalNoCelular>
           ) : null
         }
       />

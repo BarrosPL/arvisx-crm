@@ -33,6 +33,7 @@ import { formatCents } from "@/lib/money";
 import { precoParaCentavos, type Produto } from "@/lib/schemas/produtos";
 
 import { EdicaoDoProduto } from "./_edicao";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 interface Textos {
   titulo: string;
@@ -394,19 +395,21 @@ export function ProdutosClient({
                   }
                 }}
               />
-              <Button
-                variant="outline"
-                disabled={importando}
-                onClick={() => setImportarAberto(true)}
-                data-testid="importar-planilha"
-              >
-                <UploadSimple aria-hidden />
-                {t(importando ? "Importando…" : "Importar planilha")}
-              </Button>
-              <Button onClick={() => setCriando((v) => !v)} data-testid="novo-produto">
-                {criando ? null : <Plus aria-hidden />}
-                {t(criando ? "Cancelar" : "Novo produto")}
-              </Button>
+              <AcaoPrincipalNoCelular testId="rodape-dos-produtos" par>
+                <Button
+                  variant="outline"
+                  disabled={importando}
+                  onClick={() => setImportarAberto(true)}
+                  data-testid="importar-planilha"
+                >
+                  <UploadSimple aria-hidden />
+                  {t(importando ? "Importando…" : "Importar planilha")}
+                </Button>
+                <Button onClick={() => setCriando((v) => !v)} data-testid="novo-produto">
+                  {criando ? null : <Plus aria-hidden />}
+                  {t(criando ? "Cancelar" : "Novo produto")}
+                </Button>
+              </AcaoPrincipalNoCelular>
             </>
           ) : null
         }

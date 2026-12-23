@@ -31,6 +31,7 @@ import { ModelosDialog } from "./ModelosDialog";
 import { NewFlowDialog } from "./NewFlowDialog";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 interface Props {
   initialData: FollowupFlowPointerRow[];
   canWrite: boolean;
@@ -174,7 +175,7 @@ export function FlowsList({ initialData, canWrite, surface, alvoDasAcoes, entreF
     <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap">
       {importButton}
       {!deAtendimento && modelosButton}
-      {newFlowButton}
+      <AcaoPrincipalNoCelular testId="rodape-dos-fluxos">{newFlowButton}</AcaoPrincipalNoCelular>
     </div>
   ) : null;
   const botoesNoCabecalho = alvo && botoes ? createPortal(botoes, alvo) : null;

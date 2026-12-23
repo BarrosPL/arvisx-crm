@@ -28,6 +28,7 @@ import { StatusDaBase } from "@/components/ai/StatusDaBase";
 import type { AgenteQueUsa } from "@/lib/ai/knowledge/agentes-que-usam";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 export type { AgenteQueUsa };
 
@@ -95,10 +96,12 @@ export function AcervoClient({ titulo, sub, initialSources, initialChave, agente
           {reindexAll.isPending ? t("Preparando…") : t("Preparar tudo de novo")}
         </Button>
       ) : null}
-      <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
-        <Plus className="mr-2 h-4 w-4" aria-hidden />
-        {t("Adicionar material")}
-      </Button>
+      <AcaoPrincipalNoCelular testId="rodape-do-acervo">
+        <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          {t("Adicionar material")}
+        </Button>
+      </AcaoPrincipalNoCelular>
     </>
   );
 

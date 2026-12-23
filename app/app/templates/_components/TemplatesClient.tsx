@@ -49,6 +49,7 @@ import { ExportarRespostasButton, ImportarRespostasDialog } from "./BlueprintDeR
 import { ListaDeRespostas, chaveDaSecao } from "./ListaDeRespostas";
 import { BuscaDoKit, CabecalhoDaTela } from "@/components/operacao/kit";
 import { lerRespostaRapidaGravada } from "@/lib/inbox/resposta-rapida";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 const TEMPLATES_KEY = CHAVE_DOS_TEMPLATES;
 
@@ -356,9 +357,11 @@ export function TemplatesClient({ canShare, currentUserId }: Props) {
               <Plus /> {t("Novo grupo")}
             </Button>
           )}
-          <Button type="button" onClick={openNew} className="w-full sm:w-auto">
-            <Plus /> {t("Nova resposta rápida")}
-          </Button>
+          <AcaoPrincipalNoCelular testId="rodape-das-respostas">
+            <Button type="button" onClick={openNew} className="w-full sm:w-auto">
+              <Plus /> {t("Nova resposta rápida")}
+            </Button>
+          </AcaoPrincipalNoCelular>
         </>
       }
     />

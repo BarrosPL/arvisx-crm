@@ -12,6 +12,7 @@ import { apiClient } from "@/lib/api/client";
 import { nomeDoAdaptador, URL_DOS_HOTEIS, type HotelDaLista } from "./tipos";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 export function EstadoDaConexaoDoHotel({ hotel }: { hotel: Pick<HotelDaLista, "estado_da_conexao" | "falhas_seguidas"> }) {
   const t = useT();
   if (hotel.estado_da_conexao === "recebendo") return <span className="text-success-fg">{t("Recebendo")}</span>;
@@ -38,9 +39,11 @@ export function ListaDeHoteis() {
     <div className="mx-auto max-w-5xl space-y-6 p-6">
       <div className="flex items-center justify-between gap-4">
         <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Hotéis")}</h1>
-        <Button asChild>
-          <Link href="/app/hotelaria/hoteis/novo">{t("Cadastrar hotel")}</Link>
-        </Button>
+        <AcaoPrincipalNoCelular testId="rodape-dos-hoteis">
+          <Button asChild>
+            <Link href="/app/hotelaria/hoteis/novo">{t("Cadastrar hotel")}</Link>
+          </Button>
+        </AcaoPrincipalNoCelular>
       </div>
       {consulta.isError ? (
         <Card className="p-6 text-sm text-warning-fg">

@@ -32,6 +32,7 @@ import type { ChannelSessionLite } from "../agents/[id]/_components/AgentForm";
 import { rotuloDoEstadoDoCanal } from "@/lib/channels/estado";
 import { useT } from "@/hooks/i18n/useT";
 import type { NumeroSemRoteador } from "./estado-dos-numeros";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 interface Props {
   initialState: { routers: RouterListItem[] };
@@ -66,9 +67,11 @@ export function RoutersClient({ initialState, channelSessions, numerosSemRoteado
     <div className="flex flex-col gap-4">
       <div className="flex sm:justify-end">
         {canManagePerm && (
-          <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
-            <Plus /> {t("Novo roteador")}
-          </Button>
+          <AcaoPrincipalNoCelular testId="rodape-dos-roteadores">
+            <Button onClick={() => setCreateOpen(true)} className="w-full sm:w-auto">
+              <Plus /> {t("Novo roteador")}
+            </Button>
+          </AcaoPrincipalNoCelular>
         )}
       </div>
 
