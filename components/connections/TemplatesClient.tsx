@@ -105,7 +105,8 @@ function LinkDaMidia({ tpl, slot }: { tpl: TemplateView; slot: TemplateSlotView 
       <label htmlFor={id} className="text-xs text-muted-foreground">
         {t(slot.onde)} · {slot.expects}
       </label>
-      <div className="flex gap-2">
+      {/* Celular: o campo ocupa a linha e o botão desce para baixo dele, em meia largura. */}
+      <div className="flex gap-2 max-lg:grid max-lg:grid-cols-2">
         <Input
           id={id}
           type="url"
@@ -115,6 +116,7 @@ function LinkDaMidia({ tpl, slot }: { tpl: TemplateView; slot: TemplateSlotView 
           onChange={(e) => setValor(e.target.value)}
           disabled={salvar.isPending}
           data-testid="template-link-midia"
+          className="max-lg:col-span-2"
         />
         <Button
           variant="outline"
@@ -258,10 +260,17 @@ export function TemplatesClient() {
       <div className="flex flex-wrap items-center justify-between gap-4">
         <p className="min-w-0 break-words text-sm text-muted-foreground">
           {t("Espelho da conta")} <span className="font-mono text-xs">{waba}</span> ·{" "}
-          {templates.length} {t("template(s)")}
+          {templates.length} {templates.length === 1 ? t("modelo") : t("modelos")}
         </p>
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={sincronizar} disabled={sync.isPending} data-testid="btn-sync">
+        {/* Celular (protótipo mobile-novo `#/conexoes/modelos`): par de botões de largura igual,
+            "Sincronizar com a Meta" como secundário e "Criar modelo" como principal. */}
+        <div className="flex flex-wrap gap-2 max-lg:grid max-lg:w-full max-lg:grid-cols-2">
+          <Button
+            onClick={sincronizar}
+            disabled={sync.isPending}
+            data-testid="btn-sync"
+            className="max-lg:border-border-control max-lg:bg-surface max-lg:text-text max-lg:shadow-none max-lg:hover:bg-surface-elevated"
+          >
             {sync.isPending ? t("Sincronizando…") : t("Sincronizar com a Meta")}
           </Button>
           <Button
@@ -294,10 +303,10 @@ export function TemplatesClient() {
 
       {templates.length === 0 ? (
         <Card className="p-6">
-          <h2 className="font-medium">{t("Nenhum template ainda")}</h2>
+          <h2 className="font-medium">{t("Nenhum modelo ainda")}</h2>
           <p className="mt-1 text-sm text-muted-foreground">
             {t("Crie o modelo aqui mesmo em")} <strong>{t("Criar modelo")}</strong>.{" "}
-            {t("Só templates aprovados podem ser enviados fora da janela de 24 horas.")}
+            {t("Só modelos aprovados podem ser enviados fora da janela de 24 horas.")}
           </p>
         </Card>
       ) : (
@@ -308,7 +317,7 @@ export function TemplatesClient() {
                 {/* Nome de modelo não tem espaço (só letras, números e `_`): sem a
                     quebra em qualquer ponto, um nome comprido empurra a página
                     para o lado no celular (medido em 375px: main 630/375). */}
-                <span className="min-w-0 max-w-full font-medium [overflow-wrap:anywhere]">{tpl.name}</span>
+                <span className="min-w-0 max-w-full font-medium [overflow-wrap:anywhere] max-lg:basis-full max-lg:font-mono max-lg:text-sm max-lg:font-semibold">{tpl.name}</span>
                 <Badge variant="outline" className="font-mono text-xs">
                   {tpl.language}
                 </Badge>
@@ -318,7 +327,7 @@ export function TemplatesClient() {
                     {tpl.category}
                   </Badge>
                 ) : null}
-                <span className="ml-auto text-xs text-muted-foreground">
+                <span className="ml-auto text-xs text-muted-foreground max-lg:ml-0">
                   {tpl.slots.length === 0
                     ? t("sem parâmetros")
                     : `${tpl.slots.length} ${t("parâmetro(s)")}`}
@@ -332,7 +341,7 @@ export function TemplatesClient() {
               ) : null}
 
               {tpl.previews.length > 0 || tpl.slots.length > 0 ? (
-                <div className="mt-3 flex flex-col gap-3 border-l-2 border-muted pl-3">
+                <div className="mt-3 flex flex-col gap-3 border-l-2 border-muted pl-3 max-lg:border-l-0 max-lg:pl-0">
                   {tpl.previews.map((p, i) => (
                     <Preview key={`${p.onde}:${i}`} preview={p} />
                   ))}
@@ -370,9 +379,9 @@ export function TemplatesClient() {
                   formulário mostra travada. Só no modelo DESTA conexão: o do
                   parceiro também está no espelho, e a rota oficial o recusa. */}
               {tpl.daConexao ? (
-                <div className="mt-3 flex flex-wrap items-center gap-2">
+                <div className="mt-3 flex flex-wrap items-center gap-2 max-lg:grid max-lg:grid-cols-2">
                   <Button variant="outline" size="sm" onClick={() => abrirEdicao(tpl)}>
-                    <PencilSimple size={14} className="mr-1.5" aria-hidden />
+                    <PencilSimple size={14} className="mr-1.5 max-lg:hidden" aria-hidden />
                     {t("Editar")}
                   </Button>
                   <Button
@@ -381,7 +390,7 @@ export function TemplatesClient() {
                     className="text-destructive hover:text-destructive"
                     onClick={() => setApagando({ name: tpl.name, language: tpl.language, usos: null })}
                   >
-                    <Trash size={14} className="mr-1.5" aria-hidden />
+                    <Trash size={14} className="mr-1.5 max-lg:hidden" aria-hidden />
                     {t("Apagar")}
                   </Button>
                 </div>

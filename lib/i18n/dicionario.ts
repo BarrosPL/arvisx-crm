@@ -9773,6 +9773,12 @@ export const DICIONARIO: Traducoes = {
   "para começar a sincronizar.": { es: "para empezar a sincronizar." },
   "Espelho da conta": { es: "Espejo de la cuenta" },
   "template(s)": { es: "plantilla(s)" },
+  modelo: { es: "plantilla" },
+  modelos: { es: "plantillas" },
+  "Nenhum modelo ainda": { es: "Aún no hay plantillas" },
+  "Só modelos aprovados podem ser enviados fora da janela de 24 horas.": {
+    es: "Solo las plantillas aprobadas pueden enviarse fuera de la ventana de 24 horas.",
+  },
   "Sincronizando…": { es: "Sincronizando…" },
   "Sincronizar com a Meta": { es: "Sincronizar con Meta" },
   "Nenhum template ainda": { es: "Aún no hay plantillas" },
