@@ -9,6 +9,7 @@ import { useTelaLarga } from "@/lib/ui/tela-larga";
 import { cn } from "@/lib/utils";
 
 import { ALVO_DAS_ACOES_DO_TOPO, OrbeDoVix } from "./AcoesDoTopo";
+import { ALVO_DA_BARRA_DA_SUBTELA } from "./BarraDaSubtela";
 
 import { AvisoDePropostaEmDestaque } from "./AvisoDePropostaEmDestaque";
 import { SearchTrigger } from "./SearchTrigger";
@@ -111,6 +112,9 @@ export function TopBar() {
       data-casca="topo"
       data-rolou={rolou ? "" : undefined}
     >
+      {/* A barra da sub-tela (`BarraDaSubtela`) entra aqui e, com ela, o resto
+          do cabeçalho some (regra em `app/globals.css`). */}
+      <div className="contents" data-barra-da-subtela="" id={ALVO_DA_BARRA_DA_SUBTELA} />
       <div
         className={cn(
           "min-w-0 flex-1 truncate font-display leading-[1.05] font-[650] tracking-[-0.025em] text-text transition-[font-size] duration-[220ms] ease-[cubic-bezier(.2,.8,.2,1)]",

@@ -39,6 +39,8 @@ import { Composer, type ComposerHandle, type RascunhoDoComposer } from "./Compos
 import { ConversationHeader } from "./ConversationHeader";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
 import { NovaConversaNoCabecalho } from "./CabecalhoDaLista";
+import { CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { AtalhoDosComentarios } from "./AtalhoDosComentarios";
 import { RetentionNotice } from "./RetentionNotice";
@@ -912,6 +914,22 @@ function InboxNoEscopo({
     },
     [lote, selectedId, handleSelect],
   );
+  // O deslize da linha no celular: as MESMAS ações do computador (assumir pela
+  // rota de assumir, lida e arquivar pelo lote de uma conversa só).
+  const acaoDoDeslize = useCallback(
+    (id: string, acao: "assumir" | "lida" | "arquivar") => {
+      if (acao === "assumir") {
+        const conversa = conversasDaLista.find((c) => c.id === id);
+        claim.mutate({ conversation_id: id, expected_assignee: conversa?.assigned_to_user_id ?? null });
+        return;
+      }
+      lote.mutate(
+        { ids: [id], action: acao === "lida" ? "mark-read" : "archive" },
+        { onSuccess: () => toast.success(acao === "lida" ? t("Conversa marcada como lida") : t("Conversa arquivada")) },
+      );
+    },
+    [claim, lote, conversasDaLista, t],
+  );
   const handleFocusReply = useCallback(() => composerRef.current?.focus(), []);
   const handleClaim = useCallback(() => {
     if (!selectedConversation) return;
@@ -1256,11 +1274,14 @@ function InboxNoEscopo({
             celular não diz em que tela se está) e o "Nova" vira o botão
             flutuante de sempre (#5465). */}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-b border-border p-4 pb-3" data-testid="cabecalho-da-lista">
-          <div className="flex min-w-0 items-center justify-between gap-2">
+          {/* No celular (abaixo de `lg`) o título vai para o cabeçalho da casca
+              e os ícones também (`acoesDoTopo*` da barra de filtros, abaixo):
+              a linha some e devolve os 12px do vão. */}
+          <div className="flex min-w-0 items-center justify-between gap-2 max-lg:-mb-3">
             <h1 className="min-w-0 truncate font-display text-[1.375rem] leading-[1.1] font-semibold tracking-[-0.02em]">
               {t("Conversas")}
             </h1>
-            <div className="flex shrink-0 items-center gap-1 max-md:ml-auto">
+            <div className="flex shrink-0 items-center gap-1 max-md:ml-auto max-lg:hidden">
               {/* O "Configurar" da área (protótipo `cfgButton`, só o ícone na
                   lista): o MESMO botão da casca em todas as áreas. */}
               <BotaoConfigurarDaArea area="inbox" compacto />
@@ -1291,6 +1312,30 @@ function InboxNoEscopo({
           <InboxFilters
             value={filterValue}
             onChange={setFilterValue}
+            // O `.top__row` do protótipo `mobile-novo`: Comentários, filtros
+            // (da própria barra), Selecionar várias e Configurar, antes do Vix.
+            acoesDoTopoAntes={<AtalhoDosComentarios noTopo />}
+            acoesDoTopoDepois={
+              <>
+                {podeAgirEmLote && (
+                  <button
+                    type="button"
+                    aria-pressed={modoSelecao}
+                    aria-label={t("Selecionar várias")}
+                    title={t("Selecionar várias")}
+                    data-testid="selecionar-varias-no-topo"
+                    onClick={() => {
+                      if (modoSelecao) selecao.limpar();
+                      setModoSelecao((v) => !v);
+                    }}
+                    className={CLASSE_DO_BOTAO_DO_TOPO}
+                  >
+                    <IconeDoMenu nome="checks" className="size-[22px]" />
+                  </button>
+                )}
+                <BotaoConfigurarDaArea area="inbox" compacto className={CLASSE_DO_BOTAO_DO_TOPO} />
+              </>
+            }
             filas={filasDaOrganizacao?.data ?? []}
             abasIniciais={abasDaInbox}
             controleDaOrdem={
@@ -1395,6 +1440,7 @@ function InboxNoEscopo({
             onMarcarLeitura={podeAgirEmLote ? marcarLeitura : undefined}
             modoSelecao={podeAgirEmLote && modoSelecao}
             idDeQuemOlha={user.id}
+            onAcaoDoDeslize={podeAgirEmLote ? acaoDoDeslize : undefined}
           />
         </div>
       </ColunaDaInbox>

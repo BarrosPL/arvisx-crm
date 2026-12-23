@@ -16762,5 +16762,10 @@
   "Página do Vix": "Vix page",
   "Conversas anteriores, implantação e resumo do dia": "Past conversations, setup and daily summary",
   "Sair da conta?": "Sign out?",
-  "Você volta para a tela de entrada. As conversas continuam com a equipe e com a IA.": "You go back to the sign-in screen. Conversations stay with the team and the AI."
+  "Você volta para a tela de entrada. As conversas continuam com a equipe e com a IA.": "You go back to the sign-in screen. Conversations stay with the team and the AI.",
+  "Filtrar conversas": "Filter conversations",
+  "Mais filtros: grupos, número, etiqueta, atendente": "More filters: groups, number, tag, agent",
+  "Precisa de você": "Needs you",
+  "Conversa marcada como lida": "Conversation marked as read",
+  "Conversa arquivada": "Conversation archived"
 }

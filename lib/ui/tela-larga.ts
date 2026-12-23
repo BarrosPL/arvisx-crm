@@ -41,3 +41,32 @@ function lerNoServidor(): boolean | null {
 export function useTelaLarga(): boolean | null {
   return useSyncExternalStore<boolean | null>(assinar, lerNoNavegador, lerNoServidor);
 }
+
+const CONSULTA_DO_CELULAR = "(width < 48rem)";
+
+function assinarCelular(aoMudar: () => void): () => void {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return () => {};
+  const mql = window.matchMedia(CONSULTA_DO_CELULAR);
+  // Dublês de teste às vezes trazem só `matches`: sem assinatura, lê uma vez.
+  if (typeof mql?.addEventListener !== "function") return () => {};
+  mql.addEventListener("change", aoMudar);
+  return () => mql.removeEventListener("change", aoMudar);
+}
+
+/**
+ * A tela é de celular (abaixo do `md`, 768px)? Para peças que só EXISTEM no
+ * celular e repetiriam o nome acessível de um controle do computador (ex.: o
+ * ícone "Nota interna" dentro da caixa do composer). Sem `matchMedia` (jsdom,
+ * servidor) responde `false`: a peça extra não nasce e nada muda para quem não
+ * mede a tela.
+ */
+export function useTelaDeCelular(): boolean {
+  return useSyncExternalStore(
+    assinarCelular,
+    () =>
+      typeof window !== "undefined" &&
+      typeof window.matchMedia === "function" &&
+      window.matchMedia(CONSULTA_DO_CELULAR)?.matches === true,
+    () => false,
+  );
+}
