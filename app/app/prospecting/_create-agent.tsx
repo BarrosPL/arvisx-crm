@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { Label } from "@/components/ui/label";
@@ -566,6 +567,9 @@ export function ProspectingAgentBuilder(props: Props) {
           )}
         </p>
       )}
+      {/* Celular (regra 637, protótipo `#/prospeccao` › Preparar a abordagem): o
+          botão de publicar fica; Testar como cliente e Configurar assistente de voz
+          vão para "Mais ações (n)". Desktop igual. */}
       <div className="flex flex-wrap items-center gap-2">
         {ready && (
           <Button
@@ -596,6 +600,7 @@ export function ProspectingAgentBuilder(props: Props) {
           type="button"
           size="sm"
           variant="outline"
+          className="max-lg:hidden"
           disabled={!podeTestar}
           aria-pressed={mode === "preview"}
           onClick={() => setMode("preview")}
@@ -603,12 +608,33 @@ export function ProspectingAgentBuilder(props: Props) {
           {t("Testar como cliente")}
         </Button>
         {session.prepared && (
-          <Button type="button" size="sm" variant="ghost" asChild>
+          <Button type="button" size="sm" variant="ghost" className="max-lg:hidden" asChild>
             <Link href={`/app/ai/agents/${session.prepared.agent.id}#voice-assistant`}>
               {t("Configurar assistente de voz")}
             </Link>
           </Button>
         )}
+        <BotaoMaisAcoes
+          testId="abordagem-mais-acoes"
+          opcoes={[
+            {
+              chave: "testar",
+              rotulo: t("Testar como cliente"),
+              desabilitada: !podeTestar,
+              atual: mode === "preview",
+              aoEscolher: () => setMode("preview"),
+            },
+            ...(session.prepared
+              ? [
+                  {
+                    chave: "voz",
+                    rotulo: t("Configurar assistente de voz"),
+                    href: `/app/ai/agents/${session.prepared.agent.id}#voice-assistant`,
+                  },
+                ]
+              : []),
+          ]}
+        />
       </div>
       {(error || store.error || session.uncertain) && (
         <div role="alert" className="space-y-2 rounded-lg border border-destructive/50 p-3 text-sm">
