@@ -409,15 +409,18 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
     }
   }
 
-  const seletor = "h-11 rounded-md border border-border-control bg-card px-3 text-sm lg:h-9";
+  const seletor = "h-11 rounded-md border border-border-control bg-card px-3 text-sm lg:h-9 max-lg:mb-1 max-lg:h-10 max-lg:w-full max-lg:text-base";
+  // No celular (`#/comentarios` do protótipo `mobile-novo`) os filtros ficam
+  // em coluna, com o rótulo à vista acima de cada seletor.
+  const rotuloDoFiltro = "sr-only max-lg:not-sr-only max-lg:text-[13px] max-lg:font-semibold max-lg:text-text-muted";
 
   return (
     <div className="flex flex-col gap-4" data-testid="tela-de-comentarios">
       {/* A barra de filtros do protótipo, sem cartão: os dois seletores, "Só
           desta publicação" e, à direita, "Mostrar todas as publicações". O
           "Atualizar" subiu para o canto do título (`AtualizarComentarios`). */}
-      <div className="flex flex-wrap items-center gap-2" data-testid="filtros-dos-comentarios">
-        <Label htmlFor="comentarios-canal" className="sr-only">{t("Conexão")}</Label>
+      <div className="flex flex-wrap items-center gap-2 max-lg:flex-col max-lg:items-stretch max-lg:gap-1.5" data-testid="filtros-dos-comentarios">
+        <Label htmlFor="comentarios-canal" className={rotuloDoFiltro}>{t("Conexão")}</Label>
         <select id="comentarios-canal" className={seletor} value={canal} onChange={(e) => setCanal(e.target.value)}>
           <option value="">{t("Todas as conexões")}</option>
           {canal && !canais.some((c) => c.id === canal) && <option value={canal}>{t("Conexão removida")}</option>}
@@ -427,7 +430,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
             </option>
           ))}
         </select>
-        <Label htmlFor="comentarios-estado" className="sr-only">{t("Estado")}</Label>
+        <Label htmlFor="comentarios-estado" className={rotuloDoFiltro}>{t("Estado")}</Label>
         <select
           id="comentarios-estado"
           className={seletor}
@@ -444,7 +447,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
         {/* Ligado quando a lista está presa a uma publicação (escolhida pelo
             "Só desta publicação" de um comentário); desligar volta a todas. */}
         <label
-          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm lg:min-h-0"
+          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm lg:min-h-0 max-lg:mb-1 max-lg:min-h-10 max-lg:rounded-md max-lg:border max-lg:border-border-control max-lg:bg-surface max-lg:px-3 max-lg:text-base"
           title={midia ? undefined : t("Escolha a publicação pelo \"Só desta publicação\" de um comentário.")}
         >
           <input
@@ -461,7 +464,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
         </label>
         <Button
           variant="ghost"
-          className="ml-auto font-semibold"
+          className="ml-auto font-semibold max-lg:ml-0 max-lg:h-9 max-lg:self-start max-lg:border max-lg:border-border-control max-lg:bg-surface"
           aria-disabled={!midia}
           onClick={() => {
             if (midia) setMidia("");
@@ -619,10 +622,13 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-2">
+              {/* No celular as quatro ações descem em coluna de largura toda
+                  (o rótulo nunca quebra linha). */}
+              <div className="flex flex-wrap gap-2 max-lg:flex-col">
                 <Button
                   size="sm"
                   variant="outline"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="responder-em-publico"
                   aria-label={`${t("Responder")} — ${autor}`}
                   disabled={ocupado || apagado || (c.public_reply !== null && !publicaSubstituivel)}
@@ -634,6 +640,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 <Button
                   size="sm"
                   variant="outline"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="responder-em-privado"
                   aria-label={`${t("Responder em privado")} — ${autor}`}
                   disabled={ocupado || apagado || (c.private_reply !== null && !privadaSubstituivel) || prazoVencido}
@@ -645,6 +652,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="ocultar-comentario"
                   aria-label={`${t("Ocultar")} — ${autor}`}
                   disabled={ocupado || apagado || (oculto && !ocultacaoSubstituivel)}
@@ -655,6 +663,7 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 <Button
                   size="sm"
                   variant="ghost"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="ignorar-comentario"
                   aria-label={`${t("Ignorar")} — ${autor}`}
                   disabled={ocupado || c.estado === "respondido" || c.estado === "sem_acao"}

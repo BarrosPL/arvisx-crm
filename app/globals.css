@@ -1839,10 +1839,11 @@ html {
     border: 0;
   }
 }
+/* O cabeçalho do celular (`TopBar`) é o `.top` do protótipo `mobile-novo`:
+   fundo `--color-bg` sólido, que continua o fundo da tela; o fio só aparece
+   quando a tela rola (`data-rolou`). */
 .folha-topo {
-  background-color: color-mix(in srgb, var(--color-bg) 92%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background-color: var(--color-bg);
 }
 
 /* O título de página: 36px, como o `.page__title` do protótipo. As telas
@@ -2596,4 +2597,230 @@ select:not([multiple]):not([size]) {
 }
 select:not([multiple]):not([size]):disabled {
   cursor: not-allowed;
+}
+
+/* =====================================================================
+   CASCA DO CELULAR — protótipo `mobile-novo` (`assets/m.css`, `m-refino.css`).
+   Tudo aqui vive abaixo de `lg` (64rem, o corte do protótipo): do laptop
+   para cima nada muda. Fora de `@layer` de propósito: a folha de baixo
+   precisa vencer as classes de centralização (`top-[50%]`, `translate-*`,
+   `max-w-*`) que cada diálogo traz para o computador.
+   ===================================================================== */
+@keyframes ds-folha-entra {
+  from { translate: 0 100%; }
+  to { translate: 0 0; }
+}
+@keyframes ds-folha-sai {
+  from { translate: 0 0; }
+  to { translate: 0 100%; }
+}
+@media (width < 64rem) {
+  /* A cortina do protótipo (`--c-overlay`): mais leve que o preto a 80%. */
+  .ds-cortina { background-color: var(--color-overlay); }
+
+  /* `.sheet`: o modal pequeno do computador vira FOLHA DE BAIXO — presa à
+     borda de baixo, largura toda, cantos de 24px em cima, até 92% da altura,
+     com a alça de arrastar e a sombra para cima (`--sh-3`). */
+  .ds-modal {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    --ds-modal-x: 0;
+    --ds-modal-y: 0;
+    translate: 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    padding: 28px 16px max(16px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.14), 0 -2px 8px rgba(0, 0, 0, 0.05);
+  }
+  .ds-modal::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 3px;
+    background: var(--color-border-strong);
+    pointer-events: none;
+  }
+  .ds-modal[data-state="open"] {
+    animation: ds-folha-entra 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ds-modal[data-state="closed"] {
+    animation: ds-folha-sai 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  /* Título da folha: 19px na fonte de título (`.sheet__head h2`). */
+  .ds-modal :is(h2, [role="heading"]):first-of-type { font-size: 19px; }
+
+  /* `.sheet__foot`: ações irmãs lado a lado quando cabem; o rótulo nunca
+     quebra linha — quando não cabe, cada botão desce para a sua linha de
+     largura toda, na ordem do protótipo (Cancelar antes da ação). */
+  [data-rodape-da-folha] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  [data-rodape-da-folha] > * {
+    flex: 1 1 max-content;
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+
+  /* A gaveta de baixo ganha os mesmos cantos e a alça. */
+  .ds-gaveta[data-lado="bottom"] {
+    border-radius: 24px 24px 0 0;
+    max-height: 92dvh;
+  }
+}
+@media (width < 64rem) and (prefers-reduced-motion: reduce) {
+  .ds-modal[data-state="open"], .ds-modal[data-state="closed"] { animation-duration: 1ms; }
+}
+@media (width < 64rem) {
+  .ds-modal [data-cabeca-da-folha] { text-align: left; padding-right: 36px; }
+}
+/* Com botões da própria tela no cabeçalho do celular (`AcoesDoTopo`), a busca
+   geral sai de lá — como no `.top__row` do protótipo `mobile-novo`. */
+[data-casca="topo"]:has([data-acoes-da-tela] > *) [data-busca-geral] { display: none; }
+/* A lupa da busca geral no cabeçalho do celular: o `.iconbtn` de 40px. */
+@media (width < 64rem) {
+  [data-casca="topo"] [data-busca-geral] > button {
+    width: 40px;
+    height: 40px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-text-muted);
+    position: relative;
+  }
+  [data-casca="topo"] [data-busca-geral] > button::before { content: ""; position: absolute; inset: -2px; }
+  [data-casca="topo"] [data-busca-geral] > button svg { width: 22px; height: 22px; }
+}
+
+/* A BARRA DA SUB-TELA NO CELULAR (`components/shell/BarraDaSubtela.tsx`): o
+   `.bar.bar--fixed` do protótipo `mobile-novo`. Com ela dentro do cabeçalho, o
+   título grande, a busca e o Vix saem, e o fundo vira o branco com fio. */
+@media (width < 64rem) {
+  [data-casca="topo"]:has([data-barra-da-subtela] > *) {
+    background-color: var(--color-surface);
+    box-shadow: 0 1px 0 var(--color-border);
+    padding: 0 4px;
+    gap: 2px;
+  }
+  [data-casca="topo"]:has([data-barra-da-subtela] > *) > :not([data-barra-da-subtela]) {
+    display: none;
+  }
+}
+
+/* A FOLHA "AÇÕES DA CONVERSA" NO CELULAR — o `MX.SHEETS.acoes` do protótipo
+   `mobile-novo`. É o MESMO menu "…" do computador (`ConversationHeader`,
+   `data-folha-no-celular`): abaixo do `md` (a conversa ocupa a tela inteira)
+   ele deixa de ser um menu flutuante e vira folha alta presa à borda de baixo,
+   com a alça, cantos de 24px e a cortina em volta. O submenu ("Lembrar") abre
+   como outra folha por cima. Do `md` para cima nada muda. */
+@media (width < 48rem) {
+  [data-radix-popper-content-wrapper]:has(> [data-folha-no-celular]),
+  body:has([data-folha-no-celular]) [data-radix-popper-content-wrapper]:has(> [data-radix-menu-content]:not([data-folha-no-celular])) {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+  body:has([data-folha-no-celular]) [data-radix-popper-content-wrapper]:has(> [data-radix-menu-content]:not([data-folha-no-celular])) {
+    z-index: 61 !important;
+  }
+  [data-folha-no-celular],
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular]) {
+    width: 100%;
+    max-width: none;
+    max-height: 90dvh;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    padding: 28px 8px max(12px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 0 0 100vmax var(--color-overlay), 0 -10px 40px rgba(0, 0, 0, 0.14);
+    animation: ds-folha-entra 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular]) {
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+  }
+  [data-folha-no-celular]::before,
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular])::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 3px;
+    background: var(--color-border-strong);
+    pointer-events: none;
+  }
+  /* `.opt`: linha de 52px, rótulo de 16px, ícone de 22px no tom secundário e
+     a sub-linha (`small`) embaixo do rótulo. */
+  [data-folha-no-celular] [role^="menuitem"]:not([data-ladrilho]),
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular]) [role^="menuitem"] {
+    min-height: 52px;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  [data-folha-no-celular] [role^="menuitem"]:not([data-ladrilho]) > svg:first-child {
+    width: 22px;
+    height: 22px;
+    margin-right: 0;
+    flex: none;
+    color: var(--color-text-muted);
+  }
+  [data-folha-no-celular] [role="separator"] { display: none; }
+}
+@media (width < 48rem) and (prefers-reduced-motion: reduce) {
+  [data-folha-no-celular] { animation-duration: 1ms; }
+}
+
+/* A FICHA DO CONTATO NO CELULAR — a página `#/conversas/c/{id}/contato` do
+   protótipo `mobile-novo`. É a MESMA gaveta e o MESMO `CRMSidePanel` do
+   computador (`InboxLayout`, `data-ficha-no-celular`): abaixo do `md` ela ocupa
+   a tela inteira, no fundo da tela, com cada seção num cartão branco de 16px de
+   raio (`.card` + `.sec`), título de 15px e a seta à direita. As seções
+   secundárias nascem recolhidas (`SECOES_ABERTAS_NO_CELULAR`). */
+@media (width < 48rem) {
+  [data-ficha-no-celular] { background: var(--color-bg); }
+  [data-ficha-no-celular] > button.absolute { display: none; }
+  [data-ficha-no-celular] aside {
+    height: auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+  [data-ficha-no-celular] [data-testid="inbox-identidade-do-contato"] { padding-top: 0; }
+  [data-ficha-no-celular] [data-testid="inbox-identidade-do-contato"] h2 { font-size: 22px; }
+  [data-ficha-no-celular] [data-secao] {
+    margin: 0 16px 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    background: var(--color-surface);
+  }
+  [data-ficha-no-celular] [data-secao-botao] {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-text);
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    width: 100%;
+  }
+  [data-ficha-no-celular] [data-secao] > div:first-child > h2 { flex: 1 1 auto; }
+  [data-ficha-no-celular] [data-secao-botao] > svg { width: 18px; height: 18px; color: var(--color-text-muted); }
 }

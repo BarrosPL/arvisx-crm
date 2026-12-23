@@ -38,7 +38,7 @@
  *                       que rola. Arquivo: `<rota>~rolar<N>-topo|meio|fim-…png`.
  *   ::clicar=<seletor>  clica antes do próximo `::rolar` (se não estiver visível
  *                       nesta largura, só segue). Ex.:
- *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=ficha-no-celular]:visible ::rolar=aside.overflow-y-auto:visible
+ *   /app/inbox/:id ::rolar=[aria-label="Mensagens da conversa"]:visible ::clicar=[data-testid=acao-abrir-ficha]:visible ::rolar=aside.overflow-y-auto:visible
  *   /app/pipelines/:id ::rolar=main
  *   ::fotografar       foto da página inteira como ela está AGORA (depois dos
  *                       `::clicar` anteriores), sem rolar nada — para diálogo ou
@@ -179,7 +179,7 @@ type Passo = { tipo: "rolar" | "clicar" | "fotografar" | "abrir"; seletor: strin
 /** O que `inbox-rolagem` quer dizer: o fio e o painel do contato da conversa aberta. */
 const PASSOS_DA_ROLAGEM_DO_INBOX: Passo[] = [
   { tipo: "rolar", seletor: '[aria-label="Mensagens da conversa"]:visible' },
-  { tipo: "clicar", seletor: "[data-testid=ficha-no-celular]:visible" },
+  { tipo: "clicar", seletor: "[data-testid=acao-abrir-ficha]:visible" },
   { tipo: "rolar", seletor: "aside.overflow-y-auto:visible" },
 ];
 

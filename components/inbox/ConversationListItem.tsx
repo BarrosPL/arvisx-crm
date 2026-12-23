@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 
@@ -8,6 +8,7 @@ import type { Locale } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
 import { Check, Robot, Sparkle } from "@/lib/ui/icons";
 import { ChannelLogo } from "@/components/inbox/ChannelLogo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { RotuloDoCanal } from "@/components/channels/RotuloDoCanal";
@@ -159,7 +160,18 @@ interface Props {
    * nome de quem atende, como para qualquer colega.
    */
   idDeQuemOlha?: string | null;
+  /**
+   * DESLIZAR A LINHA NO CELULAR (protótipo `mobile-novo`, `bindSwipe`): para a
+   * direita aparece "Assumir"; para a esquerda, "Lida" e "Arquivar". São atalhos
+   * de gesto das MESMAS ações que o computador tem (Assumir conversa, Marcar
+   * como lida, Arquivar). Só toque (dedo); mouse e teclado não deslizam.
+   * Ausente = a linha não desliza. A ação ausente não aparece.
+   */
+  acoesDoDeslize?: { assumir?: () => void; lida?: () => void; arquivar?: () => void };
 }
+
+/** Largura de cada ação atrás da linha (`.row-act`: 84px). */
+const LARGURA_DA_ACAO = 84;
 
 /**
  * A PÍLULA DE QUEM ESTÁ NO COMANDO (o `.who` do protótipo aprovado).
@@ -179,7 +191,8 @@ type TomDaPilula = "automatico" | "aguardando" | "comigo" | "neutro";
 
 const CLASSE_DA_PILULA: Record<TomDaPilula, string> = {
   automatico: "bg-ouro-fundo text-ouro-texto",
-  aguardando: "bg-error-bg text-error-fg",
+  // No celular, o `.who--espera` do protótipo `mobile-novo` é o tom de aviso.
+  aguardando: "bg-error-bg text-error-fg max-md:bg-warning-bg max-md:text-warning",
   comigo: "bg-info-bg text-info-fg",
   neutro: "bg-surface-elevated text-text-muted",
 };
@@ -239,6 +252,7 @@ export function ConversationListItem({
   onToqueLongo,
   emModoSelecao = false,
   idDeQuemOlha = null,
+  acoesDoDeslize,
 }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -310,6 +324,65 @@ export function ConversationListItem({
     },
     [onToqueLongo, conversation.id, cancelarToqueLongo],
   );
+
+  // ─── O DESLIZE (`bindSwipe` do protótipo de celular) ─────────────────────
+  const temAssumir = !!acoesDoDeslize?.assumir;
+  const temEsquerda = !!(acoesDoDeslize?.lida || acoesDoDeslize?.arquivar);
+  const larguraDaEsquerda =
+    (acoesDoDeslize?.lida ? LARGURA_DA_ACAO : 0) + (acoesDoDeslize?.arquivar ? LARGURA_DA_ACAO : 0);
+  const [deslize, setDeslize] = useState(0);
+  const [arrastando, setArrastando] = useState(false);
+  const gesto = useRef<{ x0: number; y0: number; dx: number; travado: boolean | null; ativo: boolean; base: number }>({
+    x0: 0,
+    y0: 0,
+    dx: 0,
+    travado: null,
+    ativo: false,
+    base: 0,
+  });
+  const fecharDeslize = useCallback(() => setDeslize(0), []);
+  const aoTocar = (e: ReactPointerEvent) => {
+    if (!acoesDoDeslize || e.pointerType !== "touch" || emModoSelecao) return;
+    gesto.current = { x0: e.clientX, y0: e.clientY, dx: 0, travado: null, ativo: true, base: deslize };
+  };
+  const aoMover = (e: ReactPointerEvent) => {
+    const g = gesto.current;
+    if (!g.ativo) return;
+    const mx = e.clientX - g.x0;
+    const my = e.clientY - g.y0;
+    if (g.travado === null && (Math.abs(mx) > 8 || Math.abs(my) > 8)) {
+      g.travado = Math.abs(mx) > Math.abs(my);
+      if (g.travado) {
+        cancelarToqueLongo();
+        setArrastando(true);
+      }
+    }
+    if (!g.travado) return;
+    g.dx = mx;
+    setDeslize(Math.max(-larguraDaEsquerda, Math.min(temAssumir ? LARGURA_DA_ACAO : 0, g.base + mx)));
+  };
+  const aoSoltar = () => {
+    const g = gesto.current;
+    if (!g.ativo) return;
+    g.ativo = false;
+    setArrastando(false);
+    if (!g.travado) return;
+    setDeslize((x) => (x < -60 && temEsquerda ? -larguraDaEsquerda : x > 50 && temAssumir ? LARGURA_DA_ACAO : 0));
+  };
+  // O toque que termina um deslize (ou que fecha a linha aberta) não abre a conversa.
+  const aoClicarCaptura = (e: ReactMouseEvent) => {
+    const g = gesto.current;
+    if (Math.abs(g.dx) > 8 || deslize !== 0) {
+      e.preventDefault();
+      e.stopPropagation();
+      g.dx = 0;
+      if (!g.ativo) fecharDeslize();
+    }
+  };
+  const agir = (acao?: () => void) => () => {
+    fecharDeslize();
+    acao?.();
+  };
 
 
   /**
@@ -424,9 +497,19 @@ export function ConversationListItem({
   // `contextmenu` junto: sem isto os dois gestos abririam ao mesmo tempo.
   const ultimoPonteiro = useRef("mouse");
 
-  return (
+  const linha = (
     <div
+      style={acoesDoDeslize && deslize ? { transform: `translateX(${deslize}px)` } : undefined}
+      onPointerDown={acoesDoDeslize ? aoTocar : undefined}
+      onPointerMove={acoesDoDeslize ? aoMover : undefined}
+      onPointerUp={acoesDoDeslize ? aoSoltar : undefined}
+      onPointerCancel={acoesDoDeslize ? aoSoltar : undefined}
+      onClickCapture={acoesDoDeslize ? aoClicarCaptura : undefined}
       className={cn(
+        // A linha que desliza é opaca e só deixa rolar na vertical; o
+        // horizontal é do gesto (`.conv { touch-action: pan-y }`).
+        acoesDoDeslize && "relative z-[1] bg-surface touch-pan-y max-md:transition-transform max-md:duration-[220ms]",
+        acoesDoDeslize && arrastando && "max-md:transition-none",
         // `group/linha`: a caixa de seleção só aparece com o ponteiro sobre o
         // cartão, com foco de teclado dentro dele, ou marcada (#5472). Ver a
         // classe da própria caixa para as saídas de teclado e de toque.
@@ -558,7 +641,8 @@ export function ConversationListItem({
           Quem está no comando saiu da bolinha do avatar e virou a pílula da
           linha de baixo — a palavra que o protótipo escreve. */}
       <div className="relative shrink-0">
-        <Avatar className="h-9 w-9">
+        {/* No celular, o `.av` de 48px do protótipo `mobile-novo`. */}
+        <Avatar className="h-9 w-9 max-md:h-12 max-md:w-12">
           {/* Só monta a <img> quando existe arquivo: sem isso o browser pediria
               a rota para TODO contato da lista e levaria 404 em cada um sem
               foto — que é a maioria. O AvatarFallback do Radix já cobre o caso
@@ -571,7 +655,7 @@ export function ConversationListItem({
             />
           ) : null}
           <AvatarFallback
-            className="bg-surface-elevated font-display text-[13px] font-semibold text-text-muted"
+            className="bg-surface-elevated font-display text-[13px] font-semibold text-text-muted max-md:text-[17px]"
             style={estiloDoAvatar(c?.is_anonymized ? null : c?.id)}
           >
             {initials(displayName, phoneFallback)}
@@ -580,7 +664,7 @@ export function ConversationListItem({
         <ChannelLogo
           channel={canal}
           size={13}
-          className="absolute -right-1 -bottom-1 h-[18px] w-[18px] rounded-full bg-surface ring-2 ring-surface"
+          className="absolute -right-1 -bottom-1 h-[18px] w-[18px] rounded-full bg-surface ring-2 ring-surface max-md:-right-0.5 max-md:-bottom-0.5 max-md:h-5 max-md:w-5"
         />
       </div>
 
@@ -592,7 +676,7 @@ export function ConversationListItem({
           <span className="flex min-w-0 flex-1 items-center gap-1.5">
             <span
               className={cn(
-                "truncate text-sm",
+                "truncate text-sm max-md:text-base",
                 unread > 0 ? "font-bold text-text" : "font-semibold text-text",
                 c?.is_anonymized && "font-normal italic text-text-muted",
               )}
@@ -635,7 +719,7 @@ export function ConversationListItem({
           <span
             className={cn(
               "shrink-0 font-mono text-xs leading-none font-medium tabular-nums",
-              unread > 0 ? "text-text" : "text-text-subtle",
+              unread > 0 ? "text-text max-md:font-semibold max-md:text-ouro-texto" : "text-text-subtle",
             )}
             // O mesmo lugar da tela mostra duas coisas diferentes conforme a aba:
             // na Fila é "desde quando o cliente ESPERA" (a mensagem mais antiga sem
@@ -648,9 +732,10 @@ export function ConversationListItem({
         </div>
 
         {/* `.conv__last`: a última mensagem, numa linha. */}
+        <div className="flex min-w-0 items-center gap-2">
         <p
           className={cn(
-            "min-w-0 truncate text-[13px]",
+            "min-w-0 flex-1 truncate text-[13px] max-md:text-sm",
             // Na aberta, `text-text`: `text-muted` sobre o fundo da aberta no
             // escuro ficava abaixo do AA (selecionada-legivel-no-escuro.test).
             unread > 0 ? "font-medium text-text" : isSelected ? "text-text" : "text-text-muted",
@@ -661,6 +746,14 @@ export function ConversationListItem({
           ) : null}
           {truncated}
         </p>
+        {unread > 0 && (
+          // `.conv__last .badge` do protótipo de celular: o verde de 22px ao
+          // lado da última mensagem. No computador o número segue na linha de baixo.
+          <span className="inline-flex h-[22px] min-w-[22px] shrink-0 items-center justify-center rounded-full bg-ouro px-[7px] text-[12px] font-bold tabular-nums text-accent-foreground md:hidden">
+            {unread}
+          </span>
+        )}
+        </div>
 
         {/* ─── POR QUE ESTA LINHA APARECEU (#1355) ──────────────────────────
             A busca do Inbox casa o TEXTO das mensagens: aqui vai o trecho da
@@ -723,7 +816,7 @@ export function ConversationListItem({
             <span
               // Como no protótipo: quebra em duas linhas curtas quando falta
               // largura ("aguardando / 18 min"), em vez de empurrar o contador.
-              className="min-w-0 text-xs leading-tight font-semibold text-error"
+              className="min-w-0 text-xs leading-tight font-semibold text-error max-md:shrink-0 max-md:font-mono max-md:whitespace-nowrap max-md:text-warning"
               title={waitingLabel(conversation, t, localeDaData)}
             >
               {rotuloCurtoDaEspera(esperaDaConversa(conversation), new Date(), t)}
@@ -731,7 +824,7 @@ export function ConversationListItem({
           )}
           {naFila && (
             <span
-              className="min-w-0 text-xs leading-tight text-text-muted"
+              className="min-w-0 text-xs leading-tight text-text-muted max-md:hidden"
               aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
             >
               {queuePosition}º {t("na fila")}
@@ -756,7 +849,7 @@ export function ConversationListItem({
           {unread > 0 && (
             // O `.badge` do protótipo: cor de alerta, texto `on-status`, à direita.
             <span
-              className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-error px-1.5 text-[11px] font-bold tabular-nums text-on-status"
+              className="ml-auto inline-flex h-5 min-w-5 shrink-0 items-center justify-center rounded-full bg-error px-1.5 text-[11px] font-bold tabular-nums text-on-status max-md:hidden"
             >
               {unread}
             </span>
@@ -777,9 +870,18 @@ export function ConversationListItem({
             responsável"), à DIREITA o chip do número por onde a conversa
             entrou. O responsável pelo NEGÓCIO (migration 9846), quando é outra
             pessoa, entra como uma segunda bolinha só com as iniciais. */}
-        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2" data-testid="rodape-da-conversa">
-          <span className="flex min-w-0 items-center gap-1">
-            <BolinhaDoResponsavel nome={nomeDoAtendente} testid="responsavel-da-conversa-linha" />
+        {/* No celular, o `.conv__via` do protótipo `mobile-novo`: "Entrou por"
+            e o chip do número à esquerda, a posição na fila à direita. Quem
+            atende já está na pílula da linha de cima ("Com Diego"), então a
+            bolinha do responsável fica só no computador. */}
+        <div className="mt-1.5 flex min-w-0 items-center justify-between gap-2 max-md:mt-0.5 max-md:justify-start max-md:gap-1.5" data-testid="rodape-da-conversa">
+          {rotuloCanal && (
+            <span className="order-1 shrink-0 text-[12.5px] text-text-subtle md:hidden">{t("Entrou por")}</span>
+          )}
+          <span className="flex min-w-0 items-center gap-1 max-md:order-3">
+            <span className="contents max-md:hidden">
+              <BolinhaDoResponsavel nome={nomeDoAtendente} testid="responsavel-da-conversa-linha" />
+            </span>
             {mostrarResponsavelDoNegocio && (
               <span
                 data-testid="responsavel-do-negocio-linha"
@@ -802,8 +904,16 @@ export function ConversationListItem({
               nome={rotuloCanal}
               title={`${t("Entrou por")} ${rotuloCanal}`}
               testid="canal-da-conversa-linha"
-              className="h-5 max-w-[60%] shrink-0 rounded-[5px] px-[7px] text-[11.5px] font-semibold"
+              className="h-5 max-w-[60%] shrink-0 rounded-[5px] px-[7px] text-[11.5px] font-semibold max-md:order-2 max-md:h-[18px] max-md:min-w-0 max-md:shrink max-md:px-1.5 max-md:text-[11px]"
             />
+          )}
+          {naFila && (
+            <span
+              aria-label={`${t("Posição")} ${queuePosition} ${t("na fila")}`}
+              className="order-4 ml-auto min-w-0 truncate text-[12.5px] whitespace-nowrap text-text-subtle md:hidden"
+            >
+              {queuePosition}º {t("na fila")}
+            </span>
           )}
         </div>
       </div>
@@ -844,6 +954,56 @@ export function ConversationListItem({
           <Sparkle size={14} weight={exemploMarcado ? "fill" : "regular"} aria-hidden />
         </button>
       )}
+    </div>
+  );
+  if (!acoesDoDeslize) return linha;
+  return (
+    // `.row-wrap` + `.row-actions` do protótipo: as ações moram ATRÁS da linha
+    // e aparecem quando ela anda. Só no celular (abaixo de `md`).
+    <div
+      className="relative overflow-hidden"
+      data-deslize={deslize === 0 ? undefined : deslize > 0 ? "direita" : "esquerda"}
+    >
+      <div className="absolute inset-0 flex justify-between md:hidden" aria-hidden={deslize === 0}>
+        <div className="flex">
+          {temAssumir && (
+            <button
+              type="button"
+              tabIndex={deslize > 0 ? 0 : -1}
+              onClick={agir(acoesDoDeslize.assumir)}
+              className="flex w-[84px] flex-col items-center justify-center gap-1 bg-ouro-texto text-[12px] font-semibold text-white"
+            >
+              <IconeDoMenu nome="hand" className="size-[22px]" />
+              {t("Assumir")}
+            </button>
+          )}
+        </div>
+        <div className="flex">
+          {acoesDoDeslize.lida && (
+            <button
+              type="button"
+              tabIndex={deslize < 0 ? 0 : -1}
+              onClick={agir(acoesDoDeslize.lida)}
+              className="flex w-[84px] flex-col items-center justify-center gap-1 bg-text-subtle text-[12px] font-semibold text-white"
+            >
+              <IconeDoMenu nome="checks" className="size-[22px]" />
+              {t("Lida")}
+            </button>
+          )}
+          {acoesDoDeslize.arquivar && (
+            <button
+              type="button"
+              tabIndex={deslize < 0 ? 0 : -1}
+              onClick={agir(acoesDoDeslize.arquivar)}
+              className="flex w-[84px] flex-col items-center justify-center gap-1 bg-cta text-[12px] font-semibold text-white"
+            >
+              <IconeDoMenu nome="archive" className="size-[22px]" />
+              {t("Arquivar")}
+            </button>
+          )}
+        </div>
+      </div>
+      {linha}
     </div>
   );
 }

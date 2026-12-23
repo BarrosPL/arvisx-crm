@@ -39,6 +39,8 @@ import { Composer, type ComposerHandle, type RascunhoDoComposer } from "./Compos
 import { ConversationHeader } from "./ConversationHeader";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
 import { NovaConversaNoCabecalho } from "./CabecalhoDaLista";
+import { CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { AtalhoDosComentarios } from "./AtalhoDosComentarios";
 import { RetentionNotice } from "./RetentionNotice";
@@ -55,10 +57,10 @@ import { EncaminharDialog } from "./EncaminharDialog";
 import { useEncaminharMensagem } from "@/hooks/inbox/useEncaminharMensagem";
 import { OpenConversationProvider } from "@/hooks/notifications/OpenConversationContext";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
-import { CaretLeft, ChatCircle, Checks, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, Checks, MagnifyingGlass, X } from "@/lib/ui/icons";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { comandosDaFila } from "@/lib/inbox/comando-da-conversa";
 import { togglePainelDoContato } from "@/app/actions/inbox/togglePainelDoContato";
@@ -912,6 +914,22 @@ function InboxNoEscopo({
     },
     [lote, selectedId, handleSelect],
   );
+  // O deslize da linha no celular: as MESMAS ações do computador (assumir pela
+  // rota de assumir, lida e arquivar pelo lote de uma conversa só).
+  const acaoDoDeslize = useCallback(
+    (id: string, acao: "assumir" | "lida" | "arquivar") => {
+      if (acao === "assumir") {
+        const conversa = conversasDaLista.find((c) => c.id === id);
+        claim.mutate({ conversation_id: id, expected_assignee: conversa?.assigned_to_user_id ?? null });
+        return;
+      }
+      lote.mutate(
+        { ids: [id], action: acao === "lida" ? "mark-read" : "archive" },
+        { onSuccess: () => toast.success(acao === "lida" ? t("Conversa marcada como lida") : t("Conversa arquivada")) },
+      );
+    },
+    [claim, lote, conversasDaLista, t],
+  );
   const handleFocusReply = useCallback(() => composerRef.current?.focus(), []);
   const handleClaim = useCallback(() => {
     if (!selectedConversation) return;
@@ -1256,11 +1274,14 @@ function InboxNoEscopo({
             celular não diz em que tela se está) e o "Nova" vira o botão
             flutuante de sempre (#5465). */}
         <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-b border-border p-4 pb-3" data-testid="cabecalho-da-lista">
-          <div className="flex min-w-0 items-center justify-between gap-2">
+          {/* No celular (abaixo de `lg`) o título vai para o cabeçalho da casca
+              e os ícones também (`acoesDoTopo*` da barra de filtros, abaixo):
+              a linha some e devolve os 12px do vão. */}
+          <div className="flex min-w-0 items-center justify-between gap-2 max-lg:-mb-3">
             <h1 className="min-w-0 truncate font-display text-[1.375rem] leading-[1.1] font-semibold tracking-[-0.02em]">
               {t("Conversas")}
             </h1>
-            <div className="flex shrink-0 items-center gap-1 max-md:ml-auto">
+            <div className="flex shrink-0 items-center gap-1 max-md:ml-auto max-lg:hidden">
               {/* O "Configurar" da área (protótipo `cfgButton`, só o ícone na
                   lista): o MESMO botão da casca em todas as áreas. */}
               <BotaoConfigurarDaArea area="inbox" compacto />
@@ -1291,6 +1312,30 @@ function InboxNoEscopo({
           <InboxFilters
             value={filterValue}
             onChange={setFilterValue}
+            // O `.top__row` do protótipo `mobile-novo`: Comentários, filtros
+            // (da própria barra), Selecionar várias e Configurar, antes do Vix.
+            acoesDoTopoAntes={<AtalhoDosComentarios noTopo />}
+            acoesDoTopoDepois={
+              <>
+                {podeAgirEmLote && (
+                  <button
+                    type="button"
+                    aria-pressed={modoSelecao}
+                    aria-label={t("Selecionar várias")}
+                    title={t("Selecionar várias")}
+                    data-testid="selecionar-varias-no-topo"
+                    onClick={() => {
+                      if (modoSelecao) selecao.limpar();
+                      setModoSelecao((v) => !v);
+                    }}
+                    className={CLASSE_DO_BOTAO_DO_TOPO}
+                  >
+                    <IconeDoMenu nome="checks" className="size-[22px]" />
+                  </button>
+                )}
+                <BotaoConfigurarDaArea area="inbox" compacto className={CLASSE_DO_BOTAO_DO_TOPO} />
+              </>
+            }
             filas={filasDaOrganizacao?.data ?? []}
             abasIniciais={abasDaInbox}
             controleDaOrdem={
@@ -1395,6 +1440,7 @@ function InboxNoEscopo({
             onMarcarLeitura={podeAgirEmLote ? marcarLeitura : undefined}
             modoSelecao={podeAgirEmLote && modoSelecao}
             idDeQuemOlha={user.id}
+            onAcaoDoDeslize={podeAgirEmLote ? acaoDoDeslize : undefined}
           />
         </div>
       </ColunaDaInbox>
@@ -1428,7 +1474,14 @@ function InboxNoEscopo({
           que ele é a única saída. A porta da ficha, essa sim, depende da
           conversa, e só aparece quando há uma.
         */}
-        {selectedId && (
+        {/*
+          No celular, com a conversa carregada, a volta e a porta da ficha moram
+          no próprio cabeçalho da conversa (`.chat__head` do protótipo
+          `mobile-novo`: voltar, quem — que abre a ficha —, telefone e "…").
+          Esta barra fica só para quando não há conversa a mostrar (o instante
+          do deep-link, conversa fora do acesso): aí ela é a única saída.
+        */}
+        {selectedId && !selectedConversation && (
           <div className="flex items-center gap-1 border-b border-border px-1 py-1 md:hidden">
             <Button
               variant="ghost"
@@ -1439,22 +1492,6 @@ function InboxNoEscopo({
               <CaretLeft size={16} />
               {t("Conversas")}
             </Button>
-            <div className="flex-1" />
-            {selectedConversation && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1 px-2 xl:hidden"
-                data-testid="ficha-no-celular"
-                title={t("Ficha do contato")}
-                aria-haspopup="dialog"
-                aria-expanded={fichaAberta}
-                onClick={(e) => abrirFicha(e.currentTarget)}
-              >
-                <IdentificationCard size={16} aria-hidden />
-                {t("Ficha")}
-              </Button>
-            )}
           </div>
         )}
         {/* ─── A GAVETA DA FICHA É UMA SÓ (#4822) ───────────────────────────────
@@ -1475,7 +1512,11 @@ function InboxNoEscopo({
           <Sheet open={fichaAberta} onOpenChange={setFichaAberta}>
             <SheetContent
               side="right"
-              className="w-[min(22rem,90vw)] overflow-y-auto p-0"
+              // No celular a ficha é a tela inteira (`#/conversas/c/{id}/contato`
+              // do protótipo `mobile-novo`): voltar no topo, seções em cartões e
+              // as secundárias recolhidas (regra em `app/globals.css`).
+              data-ficha-no-celular=""
+              className="w-[min(22rem,90vw)] overflow-y-auto p-0 max-md:w-full max-md:max-w-none"
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
                 portaDaFicha.current?.focus();
@@ -1488,6 +1529,18 @@ function InboxNoEscopo({
               }}
             >
               <SheetTitle className="sr-only">{t("Ficha do contato")}</SheetTitle>
+              <div className="sticky top-0 z-10 flex h-14 items-center bg-bg px-1 md:hidden">
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    aria-label={t("Voltar para a conversa")}
+                    data-testid="voltar-da-ficha"
+                    className="grid size-11 place-items-center rounded-full text-text-muted active:bg-surface-elevated"
+                  >
+                    <CaretLeft size={22} aria-hidden />
+                  </button>
+                </SheetClose>
+              </div>
               <CRMSidePanel conversation={selectedConversation} modulosIniciais={modulosDaLateral} />
             </SheetContent>
           </Sheet>
@@ -1514,6 +1567,7 @@ function InboxNoEscopo({
               fichaAberta={fichaAberta}
               onMarcarNaoLida={podeAgirEmLote ? (id) => marcarLeitura(id, true) : undefined}
               onAtalhos={() => setHelpOpen(true)}
+              onVoltar={() => handleSelect(null)}
             />
             {buscaAberta && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">

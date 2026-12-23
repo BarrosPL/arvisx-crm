@@ -6,6 +6,10 @@ import { abrirOVix, useVixPresente } from "@/components/assistente/presenca";
 import { useT } from "@/hooks/i18n/useT";
 import { tituloDaTela } from "@/lib/navigation/titulo-da-tela";
 import { useTelaLarga } from "@/lib/ui/tela-larga";
+import { cn } from "@/lib/utils";
+
+import { ALVO_DAS_ACOES_DO_TOPO, OrbeDoVix } from "./AcoesDoTopo";
+import { ALVO_DA_BARRA_DA_SUBTELA } from "./BarraDaSubtela";
 
 import { AvisoDePropostaEmDestaque } from "./AvisoDePropostaEmDestaque";
 import { SearchTrigger } from "./SearchTrigger";
@@ -20,7 +24,10 @@ const ATRIBUTO = "data-titulo-no-topo";
  * (app/globals.css), como o `.page__head` do protótipo: no celular o título
  * mora no cabeçalho. Continua na árvore de acessibilidade.
  */
-function useTituloDaTela(ativo: boolean): { doH1: string | null; daSecao: { label: string } | null } {
+function useTituloDaTela(ativo: boolean): {
+  doH1: string | null;
+  daSecao: { label: string } | null;
+} {
   const pathname = usePathname() ?? "";
   const [doH1, setDoH1] = useState<string | null>(null);
   useEffect(() => {
@@ -52,14 +59,44 @@ function useTituloDaTela(ativo: boolean): { doH1: string | null; daSecao: { labe
 }
 
 /**
- * O CABEÇALHO DO CELULAR, igual ao `.mhead` do protótipo (`assets/app.js`,
- * `mhead()`; `assets/app.css`): o título da tela à esquerda (Familjen 650,
- * 20px, uma linha com reticências), a busca e o orbe do Vix à direita. Fundo
- * `--color-bg` a 92% com desfoque e fio embaixo (`folha-topo`). Some de `lg`
- * para cima, onde o menu lateral assume.
+ * O título encolhe quando a tela rola (`.top--scrolled` do protótipo
+ * `mobile-novo`: 30px parado, 20px rolando, com o fio embaixo). Quem rola pode
+ * ser o documento ou o `<main>` da casca; a escuta é na fase de captura, que é
+ * onde o `scroll` de qualquer caixa passa pelo documento.
+ */
+function useRolou(ativo: boolean): boolean {
+  const [rolou, setRolou] = useState(false);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!ativo) return;
+    setRolou(false);
+    const main = document.querySelector<HTMLElement>('[data-casca="conteudo"] main');
+    const ler = (e?: Event) => {
+      const alvo = e?.target;
+      if (alvo && alvo !== document && alvo !== main) return;
+      const y = Math.max(window.scrollY, main?.scrollTop ?? 0);
+      setRolou(y > 8);
+    };
+    document.addEventListener("scroll", ler, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", ler, { capture: true });
+  }, [ativo, pathname]);
+  return rolou;
+}
+
+/**
+ * O CABEÇALHO DO CELULAR, igual ao `.top` do protótipo `mobile-novo`
+ * (`assets/m.css`, `m-refino.css`): o título da tela à esquerda (Familjen 650,
+ * 30px, que encolhe para 20px quando a tela rola), os botões da própria tela e
+ * o orbe do Vix à direita, em botões de 40px. Fundo `--color-bg`, sem fio até a
+ * tela rolar. Some de `lg` para cima, onde o menu lateral assume.
  *
- * O que morava aqui (organização, sino, menu da conta, idioma e tema) foi para
- * a tela "Mais", como no protótipo. O cartão de proposta em destaque continua
+ * Os botões da tela entram pelo `<AcoesDoTopo>` (`components/shell/AcoesDoTopo.tsx`),
+ * que os desenha aqui só no celular. A busca geral (a paleta, Ctrl K no
+ * computador) fica no lugar deles quando a tela não traz botões próprios —
+ * o celular não perde a busca que o menu lateral tem.
+ *
+ * O que morava aqui (organização, sino, menu da conta, idioma e tema) está na
+ * tela "Mais", como no protótipo. O cartão de proposta em destaque continua
  * montado aqui em qualquer largura: é um portal flutuante no `body`.
  */
 export function TopBar() {
@@ -67,32 +104,47 @@ export function TopBar() {
   const telaLarga = useTelaLarga();
   const comControles = telaLarga === false;
   const titulo = useTituloDaTela(comControles);
+  const rolou = useRolou(comControles);
   const vix = useVixPresente();
   return (
     <header
-      className="folha-topo sticky top-[var(--faixas-de-cima,0px)] z-20 flex min-h-14 items-center gap-1 border-b border-border py-1.5 pr-2 pl-4 lg:hidden"
+      className="folha-topo sticky top-[var(--faixas-de-cima,0px)] z-20 flex h-14 items-center gap-0 pt-1.5 pr-2 pl-4 transition-shadow duration-[220ms] data-rolou:shadow-[0_1px_0_var(--color-border)] lg:hidden"
       data-casca="topo"
+      data-rolou={rolou ? "" : undefined}
     >
+      {/* A barra da sub-tela (`BarraDaSubtela`) entra aqui e, com ela, o resto
+          do cabeçalho some (regra em `app/globals.css`). */}
+      <div className="contents" data-barra-da-subtela="" id={ALVO_DA_BARRA_DA_SUBTELA} />
       <div
-        className="min-w-0 flex-1 truncate font-display text-[clamp(17px,4.6vw,20px)] leading-[1.2] font-[650] text-text"
+        className={cn(
+          "min-w-0 flex-1 truncate font-display leading-[1.05] font-[650] tracking-[-0.025em] text-text transition-[font-size] duration-[220ms] ease-[cubic-bezier(.2,.8,.2,1)]",
+          rolou ? "text-[20px]" : "text-[30px]",
+        )}
         data-testid="titulo-do-topo"
         aria-hidden
       >
         {titulo.doH1 ?? (titulo.daSecao ? t(titulo.daSecao.label) : null)}
       </div>
-      <div className="flex shrink-0 items-center gap-1" data-testid="topo-busca">
-        {comControles ? <SearchTrigger /> : null}
+      <div className="flex shrink-0 items-center" data-testid="topo-busca">
+        <div
+          className="flex items-center empty:hidden"
+          data-acoes-da-tela=""
+          id={ALVO_DAS_ACOES_DO_TOPO}
+        />
+        {comControles ? (
+          <span className="contents" data-busca-geral="">
+            <SearchTrigger />
+          </span>
+        ) : null}
         {comControles && vix ? (
           <button
             type="button"
             onClick={() => abrirOVix()}
             aria-label={t("Abrir o Vix, seu assistente")}
-            className="grid h-11 w-11 cursor-pointer place-items-center rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+            className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-full text-ouro-texto before:absolute before:-inset-0.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:bg-surface-elevated"
             data-testid="orbe-do-topo"
           >
-            <span className="orbe" aria-hidden>
-              <span className="orbe__core" />
-            </span>
+            <OrbeDoVix />
           </button>
         ) : null}
       </div>

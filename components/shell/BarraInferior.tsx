@@ -57,20 +57,28 @@ export const BARRA_INFERIOR: PecaDoRodape = {
  * aparece se a pessoa alcança o destino (mesma régua do menu lateral); a quinta,
  * "Mais", é sempre a última.
  */
-const ABAS: ReadonlyArray<{ href: string; label: string; icone: NomeDoIcone; contador?: "fila" }> = [
-  { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila" },
-  { href: "/app/kanban", label: "Funil", icone: "funil" },
-  { href: "/app/agenda", label: "Agenda", icone: "agenda" },
-  { href: "/app/contacts", label: "Contatos", icone: "contatos" },
-];
+const ABAS: ReadonlyArray<{ href: string; label: string; icone: NomeDoIcone; contador?: "fila" }> =
+  [
+    { href: "/app/inbox", label: "Conversas", icone: "inbox", contador: "fila" },
+    { href: "/app/kanban", label: "Funil", icone: "funil" },
+    { href: "/app/agenda", label: "Agenda", icone: "agenda" },
+    { href: "/app/contacts", label: "Contatos", icone: "contatos" },
+  ];
 
 /** A tela "Mais" do celular (protótipo `#/mais`). */
 const HREF_DO_MAIS = "/app/mais";
 
+/**
+ * `.tabbar__item` do protótipo de celular (`mobile-novo/assets/m.css`): coluna
+ * com o ícone dentro da pílula e o rótulo embaixo, 11px/600 em `--ink-3`.
+ */
 const ABA =
-  "relative grid min-h-[60px] min-w-0 flex-1 content-center justify-items-center gap-[3px] text-[11px] font-semibold text-text-subtle no-underline";
-const ABA_ATIVA =
-  "text-text [&>[data-icone]]:text-ouro-texto before:absolute before:top-0 before:h-[3px] before:w-7 before:rounded-b-[3px] before:bg-ouro";
+  "group relative flex min-w-0 flex-1 flex-col items-center justify-center gap-[3px] text-[11px] font-semibold tracking-[0.01em] text-text-subtle no-underline";
+/** Aba atual: rótulo em `--ink`; a pílula ganha o verde claro e o ícone o verde do texto. */
+const ABA_ATIVA = "text-text";
+/** `.tabbar__pill`: 56×30, cantos redondos. */
+const PILULA =
+  "grid h-[30px] w-14 place-items-center rounded-full transition-colors duration-[220ms] group-aria-[current=page]:bg-ouro-fundo group-aria-[current=page]:text-ouro-texto";
 
 /**
  * Barra de abas do rodapé no celular, igual ao protótipo (`.tabbar`).
@@ -107,9 +115,9 @@ export function BarraInferior() {
       // Âncora de medição para `tests/e2e/celular-cabe-na-tela.spec.ts`.
       data-barra-inferior
       style={{ bottom: BARRA_INFERIOR.distancia }}
-      className="fixed inset-x-0 z-40 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-md lg:hidden"
+      className="fixed inset-x-0 z-40 border-t border-border bg-surface/94 pb-[env(safe-area-inset-bottom,0px)] backdrop-blur-[14px] lg:hidden"
     >
-      <ul className="grid grid-cols-5">
+      <ul className="grid h-16 grid-cols-5">
         {abas.map((aba) => {
           const aqui = naAba(aba.href);
           return (
@@ -120,10 +128,12 @@ export function BarraInferior() {
                 aria-current={aqui ? "page" : undefined}
                 className={cn(ABA, aqui && ABA_ATIVA)}
               >
-                <IconeDoMenu nome={aba.icone} className="size-6" />
+                <span className={PILULA}>
+                  <IconeDoMenu nome={aba.icone} className="size-[22px]" />
+                </span>
                 {t(aba.label)}
                 {aba.contador === "fila" ? (
-                  <span className="absolute top-1.5 left-[calc(50%+6px)] [&>span]:ml-0">
+                  <span className="[&>span]:text-accent-foreground absolute top-1.5 left-[calc(50%+6px)] [&>span]:ml-0 [&>span]:h-[18px] [&>span]:min-w-[18px] [&>span]:bg-ouro [&>span]:px-[5px] [&>span]:shadow-[0_0_0_2px_var(--color-surface)]">
                     <ContadorDaFila compacto={false} />
                   </span>
                 ) : null}
@@ -139,7 +149,9 @@ export function BarraInferior() {
             aria-current={!emAlgumaAba && pathname.startsWith("/app") ? "page" : undefined}
             className={cn(ABA, !emAlgumaAba && ABA_ATIVA)}
           >
-            <IconeDoMenu nome="menu" className="size-6" />
+            <span className={PILULA}>
+              <IconeDoMenu nome="menu" className="size-[22px]" />
+            </span>
             {t("Mais")}
           </Link>
         </li>

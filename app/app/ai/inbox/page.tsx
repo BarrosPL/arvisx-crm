@@ -39,14 +39,37 @@ export default async function AgentInboxPage() {
   }
 
   return (
-    <div className="flex h-full flex-col gap-6">
-      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+    <div className="flex h-full flex-col gap-6 max-lg:gap-3">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo.
+          No celular é sub-tela (`#/avisos` do `mobile-novo`, aberta pelo
+          "Avisos" do Mais): voltar e o título na barra de cima. */}
       <CabecalhoDaPagina
         titulo={traduzir("Central de avisos", idioma)}
         sub={traduzir("Os mais graves primeiro; entre iguais, os mais recentes.", idioma)}
+        voltar={{ href: "/app/mais", rotulo: traduzir("Voltar", idioma) }}
       />
-      {lembrete && <LembreteDeCasoParado inicial={lembrete} />}
-      <AgentInboxList canResolve={canResolve} podeDisparar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager} />
+      {/* No celular o cartão do lembrete vai para o FIM da tela (a lista vem
+          primeiro) e o topo ganha o botão "Lembrete de caso parado", que leva
+          até ele. */}
+      {lembrete && (
+        <div id="lembrete-de-caso-parado" className="scroll-mt-16 max-lg:order-last">
+          <LembreteDeCasoParado inicial={lembrete} />
+        </div>
+      )}
+      <AgentInboxList
+        canResolve={canResolve}
+        podeDisparar={ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager}
+        acaoDoTopoNoCelular={
+          lembrete ? (
+            <a
+              href="#lembrete-de-caso-parado"
+              className="inline-flex h-10 w-full items-center justify-center rounded-md border border-border-control bg-surface px-3 text-sm font-semibold text-foreground lg:hidden"
+            >
+              {traduzir("Lembrete de caso parado", idioma)}
+            </a>
+          ) : undefined
+        }
+      />
     </div>
   );
 }

@@ -24,7 +24,11 @@ import { setActiveOrg } from "@/app/actions/shell/setActiveOrg";
  * menu recolhido de 64px (só as iniciais). É sempre UMA montagem — quem decide
  * o lugar é a casca (`useTelaLarga`).
  */
-export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" | "linha" }) {
+export function TenantSwitcher({
+  lugar = "topo",
+}: {
+  lugar?: "topo" | "menu" | "trilho" | "linha";
+}) {
   const t = useT();
   const user = useUser();
   const active = useActiveOrg();
@@ -53,7 +57,8 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
   const agencia = !!active && !user.support && (user.agency_org_ids ?? []).includes(active.orgId);
   // No menu do computador o bloco da empresa aparece SEMPRE (protótipo "Órbita":
   // nome, plano e "Trocar de empresa"); com uma empresa só, o menu lista só ela.
-  if (lugar !== "menu" && user.organizations.length <= 1 && !user.is_platform_admin && !agencia) return null;
+  if (lugar !== "menu" && user.organizations.length <= 1 && !user.is_platform_admin && !agencia)
+    return null;
 
   return (
     <DropdownMenu>
@@ -79,19 +84,18 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
           a busca continuam. O espaço é que não existe.
         */}
         {lugar === "linha" ? (
-          // A linha "Trocar de empresa" da tela Mais (protótipo `mais()`: `.list__item`
-          // com o quadro do ícone).
+          // A linha "Trocar de empresa" da tela Mais (protótipo `mobile-novo`:
+          // `.opt.mais__i`, ícone solto e a seta à direita).
           <button
             type="button"
             disabled={isPending || !!user.support}
             aria-label={`${t("Trocar de empresa")}: ${active?.name ?? t("Selecionar org")}`}
             data-testid="tenant-switcher"
-            className="flex min-h-14 w-full items-center gap-3 border-b border-border px-4 py-3 text-left text-text hover:bg-surface-elevated disabled:opacity-60"
+            className="flex min-h-14 w-full items-center gap-3 rounded-[12px] px-2 text-left text-base text-text active:bg-surface-elevated disabled:opacity-60"
           >
-            <span className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
-              <IconeDoMenu nome="building" />
-            </span>
-            <span className="min-w-0 flex-1 font-semibold">{t("Trocar de empresa")}</span>
+            <IconeDoMenu nome="building" className="text-text-muted" />
+            <span className="min-w-0 flex-1">{t("Trocar de empresa")}</span>
+            <IconeDoMenu nome="right" pequeno className="shrink-0 text-text-subtle" />
           </button>
         ) : lugar === "topo" ? (
           <Button
@@ -116,7 +120,11 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
             // No menu o nome e o plano ficam VISÍVEIS: o nome acessível sai do próprio
             // conteúdo (com o prefixo "Organização:" só para leitor de tela), senão o
             // texto visível ficaria fora do nome (axe `label-content-name-mismatch`).
-            aria-label={lugar === "menu" ? undefined : `${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
+            aria-label={
+              lugar === "menu"
+                ? undefined
+                : `${t("Organização")}: ${active?.name ?? t("Selecionar org")}`
+            }
             title={
               user.support
                 ? "Saia do acompanhamento para trocar de organização"
@@ -145,7 +153,11 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
                     {active?.name ?? "Selecionar org"}
                   </span>
                   {active?.plano_nome ? (
-                    <span className="block text-xs text-sidebar-muted">{/^plano/i.test(active.plano_nome) ? active.plano_nome : `${t("Plano")} ${active.plano_nome}`}</span>
+                    <span className="block text-xs text-sidebar-muted">
+                      {/^plano/i.test(active.plano_nome)
+                        ? active.plano_nome
+                        : `${t("Plano")} ${active.plano_nome}`}
+                    </span>
                   ) : null}
                 </span>
                 <IconeDoMenu nome="down" pequeno className="text-sidebar-foreground" />
@@ -154,7 +166,11 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
           </button>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side={lugar === "trilho" ? "right" : undefined} className="min-w-[220px]">
+      <DropdownMenuContent
+        align="start"
+        side={lugar === "trilho" ? "right" : undefined}
+        className="min-w-[220px]"
+      >
         {user.organizations.map((org) => (
           <DropdownMenuItem
             key={org.organization_id}

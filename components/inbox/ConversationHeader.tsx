@@ -20,6 +20,7 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
@@ -48,6 +49,7 @@ import {
   Kanban,
   EnvelopeSimple,
   Keyboard,
+  CaretLeft,
 } from "@/lib/ui/icons";
 import { useVoiceCall } from "@/components/voice/VoiceCallContext";
 import { useVoiceSessionStatus } from "@/hooks/voice/useVoiceSessionStatus";
@@ -55,6 +57,7 @@ import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { useTelaDeCelular } from "@/lib/ui/tela-larga";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { NovaTarefaDaConversa } from "@/components/inbox/NovaTarefaDaConversa";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
@@ -123,6 +126,12 @@ interface Props {
   onMarcarNaoLida?: (id: string) => void;
   /** "Atalhos de teclado" do ⋯: abre a mesma ajuda do atalho "?". */
   onAtalhos?: () => void;
+  /**
+   * VOLTAR PARA A LISTA, no celular (`.chat__head` do protótipo `mobile-novo`):
+   * a seta à esquerda do cabeçalho. Só abaixo do `md`, onde a lista e a
+   * conversa não cabem juntas; no computador o botão não aparece.
+   */
+  onVoltar?: () => void;
 }
 
 /**
@@ -158,8 +167,13 @@ const STATUS_LABEL: Record<string, string> = {
  * reticências e nunca some.
  */
 const PORTA_DA_IDENTIDADE =
-  "flex min-w-12 shrink rounded-sm text-left text-inherit no-underline hover:underline hover:decoration-border-strong hover:underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-1";
+  "flex min-w-12 shrink items-center rounded-sm text-left max-md:min-h-11 text-inherit no-underline hover:underline hover:decoration-border-strong hover:underline-offset-[3px] focus-visible:outline-2 focus-visible:outline-offset-1";
 const PORTA_DO_AVATAR = "relative shrink-0 rounded-full";
+/** Os quatro atalhos do topo da folha do celular (`.opt-grid` + `.tile` do protótipo). */
+const CLASSE_DO_LADRILHO =
+  "flex min-w-0 flex-col items-center gap-1.5 rounded-[12px] px-0.5 py-1.5 text-center text-[12.5px] leading-tight font-medium text-foreground focus:bg-surface-elevated";
+const CLASSE_DO_ICONE_DO_LADRILHO =
+  "grid size-[52px] place-items-center rounded-[14px] bg-surface-elevated text-text-muted";
 
 /** Iniciais do avatar — a mesma regra da linha da lista. */
 function iniciais(nome: string): string {
@@ -199,7 +213,9 @@ function IconeLigar({ contactId, telefone }: { contactId: string; telefone: stri
   const vozPronta = Boolean(voz?.configured && voz.paired && telefone);
   const dica = telefone ? t("Ligar para o contato") : t("Este contato não tem telefone salvo.");
   return (
-    <IconeComDica dica={dica} className="max-md:hidden">
+    // No celular o telefone fica no cabeçalho (`.chat__head` do protótipo
+    // `mobile-novo`: voltar, quem, telefone e "…").
+    <IconeComDica dica={dica}>
       {vozPronta ? (
         <BotaoLigarPeloNavegador contactId={contactId} />
       ) : telefone ? (
@@ -282,8 +298,37 @@ export function ConversationHeader({
   fichaAberta,
   onMarcarNaoLida,
   onAtalhos,
+  onVoltar,
 }: Props) {
   const t = useT();
+  // Peças que só existem no celular e repetiriam texto ou nome acessível do
+  // computador (o selo "Aberta" ao lado do nome, a linha das etiquetas, as
+  // sub-linhas da folha de ações). Fora do celular (e no jsdom) é `false`.
+  const celular = useTelaDeCelular();
+  /**
+   * A sub-linha de cada opção da folha "Ações da conversa" no celular (`.opt
+   * small` do protótipo `mobile-novo`): o MESMO texto da guia (`title`) do
+   * computador, à vista embaixo do rótulo. `aria-hidden` porque a guia já é
+   * a descrição; o nome acessível do item continua sendo só o rótulo.
+   */
+  const comDica = (rotulo: ReactNode, dica?: string): ReactNode =>
+    celular && dica ? (
+      <span className="flex min-w-0 flex-1 flex-col">
+        <span>{rotulo}</span>
+        <small aria-hidden className="text-[13px] leading-snug font-normal text-text-muted">
+          {dica}
+        </small>
+      </span>
+    ) : (
+      rotulo
+    );
+  /** O título de grupo da folha (`.sheet__group`): só no celular. */
+  const grupoDaFolha = (titulo: string) =>
+    celular ? (
+      <DropdownMenuLabel className="px-2 pt-3 pb-1 font-mono text-[11px] font-semibold tracking-[0.08em] text-text-muted uppercase">
+        {titulo}
+      </DropdownMenuLabel>
+    ) : null;
   const { alternar: alternarExemplo } = useMarcarComoExemplo();
   const exemploMarcado = Boolean(conversation.usable_for_rag);
   const { user, activeOrg } = useAuth();
@@ -347,6 +392,7 @@ export function ConversationHeader({
   // com o painel do contato aberto).
   const linhaDoNomeRef = useRef<HTMLSpanElement | null>(null);
   const nomeRef = useRef<HTMLElement | null>(null);
+  const linhaDasEtiquetasRef = useRef<HTMLDivElement | null>(null);
   /**
    * POR ONDE ESTA CONVERSA ENTROU — o mesmo rótulo da lista e da tela de
    * canais (#2383). `null` quando não há canal, e aí o badge não existe.
@@ -682,10 +728,22 @@ export function ConversationHeader({
               (reticências); as etiquetas cedem antes de ele ficar ilegível
               (`EtiquetasNoCabecalho` mede a linha). */}
           {porta}
+          {/* No celular (`.chat__name` do protótipo `mobile-novo`) o selo do
+              ciclo de vida vem colado ao nome, e as etiquetas descem para a
+              linha própria embaixo do cabeçalho (`.chat__tags`). */}
+          {celular && (
+            <Badge
+              variant={encerrada ? "neutral" : "success"}
+              className="h-5 shrink-0 rounded-full px-2 text-[11.5px] font-semibold"
+              data-testid="status-da-conversa-no-celular"
+            >
+              {t(STATUS_LABEL[status] ?? status)}
+            </Badge>
+          )}
           {/* AS ETIQUETAS AO LADO DO NOME (decisão de 21/12/2026, estilo
               Kommo): as do contato (cheias) e as só desta conversa
               (tracejadas), as mesmas do painel do contato. */}
-          <EtiquetasNoCabecalho
+          {!celular && <EtiquetasNoCabecalho
             conversationId={conversation.id}
             orgId={conversation.organization_id}
             contactId={c?.id && !conversation.is_group ? c.id : null}
@@ -694,15 +752,17 @@ export function ConversationHeader({
             primeiroNome={displayName.split(/\s+/)[0] ?? displayName}
             linhaRef={linhaDoNomeRef}
             nomeRef={nomeRef}
-          />
+          />}
         </span>
         {/* Linha 2 (12px): QUEM ATENDE · telefone. O responsável na bolinha
             "F1"; o automático no mesmo tamanho, com o robô; ninguém = a pessoa
             com "+". O motivo do silêncio e o modo "IA com o dono" vêm no fim:
             o `badge-atendimento-humano` é contrato de `escalacao-ciclo.spec.ts`. */}
-        <span className="mt-1 flex h-5 min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-subtle">
+        <span className="mt-1 flex h-5 min-w-0 items-center gap-2 overflow-hidden text-xs whitespace-nowrap text-text-subtle max-md:mt-0.5 max-md:gap-1.5 max-md:text-[13px] max-md:text-text-muted">
+          {/* No celular a sub-linha é só o canal e o telefone (`.chat__sub`):
+              quem atende aparece nas faixas de estado logo abaixo. */}
           <span
-            className="flex min-w-0 max-w-[12rem] shrink items-center gap-[5px]"
+            className="flex min-w-0 max-w-[12rem] shrink items-center gap-[5px] max-md:hidden"
             data-testid="comando-da-conversa"
             title={comando.quem === "automatico" ? `${t("Responsável")}: ${t("Automático")}` : undefined}
           >
@@ -724,7 +784,7 @@ export function ConversationHeader({
           </span>
           {phone && (
             <>
-              <span aria-hidden className="text-border-strong">·</span>
+              <span aria-hidden className="text-border-strong max-md:hidden">·</span>
               {/* O telefone com o ícone do canal, como no `.chat__head` do protótipo. */}
               <span aria-hidden className="inline-flex shrink-0">
                 <ChannelLogo channel={conversation.channel_sessions} size={13} />
@@ -766,7 +826,20 @@ export function ConversationHeader({
           trunca com reticências e à direita só há ícones de largura fixa. A
           altura é a mesma em todos os estados — a ação principal de cada estado
           mora na faixa de estado logo abaixo, não aqui. */}
-      <div data-testid="cabecalho-da-conversa" className="@container flex h-16 items-center gap-2.5 overflow-hidden border-b border-border bg-surface pr-2 pl-1 md:pl-3 lg:pr-4 lg:pl-5">
+      <div data-testid="cabecalho-da-conversa" className="@container flex h-16 items-center gap-1 overflow-hidden border-b border-border bg-surface pr-1 pl-1 md:gap-2.5 md:pr-2 md:pl-3 lg:pr-4 lg:pl-5">
+        {/* VOLTAR (só no celular): o `.chat__head` do protótipo `mobile-novo`
+            começa pela seta que devolve à lista. */}
+        {onVoltar && (
+          <button
+            type="button"
+            onClick={onVoltar}
+            aria-label={t("Voltar para a lista")}
+            data-testid="voltar-para-a-lista"
+            className="grid size-11 shrink-0 place-items-center rounded-full text-text-muted active:bg-surface-elevated md:hidden"
+          >
+            <CaretLeft size={22} aria-hidden />
+          </button>
+        )}
         {/* QUEM É: avatar, nome (a porta "Ver dados de …"), etiquetas e a
             sublinha com quem atende e o telefone. Ver `identidade`. */}
         {identidade}
@@ -862,6 +935,9 @@ export function ConversationHeader({
               align="end"
               className="max-h-[min(80vh,640px)] w-64 overflow-y-auto"
               data-testid="menu-de-acoes-conteudo"
+              // No celular o menu vira a folha "Ações da conversa" (regra em
+              // `app/globals.css`, abaixo do `md`).
+              data-folha-no-celular=""
               // Ao fechar, o Radix devolve o foco ao gatilho (o ⋯). Quando o item
               // escolhido abriu a busca, o foco é do campo que acabou de nascer
               // (`autoFocus`): devolvê-lo ao ⋯ deixaria a pessoa digitando no nada.
@@ -872,8 +948,62 @@ export function ConversationHeader({
                 }
               }}
             >
+              {/* A FOLHA NO CELULAR (`MX.SHEETS.acoes` do protótipo
+                  `mobile-novo`): o título e, no topo, a grade de quatro atalhos
+                  — Marcar horário, Abrir lead, Videochamada e Buscar nesta
+                  conversa —, os mesmos itens que no computador são ícones do
+                  cabeçalho ou linhas do menu. */}
+              {celular && (
+                <>
+                  <DropdownMenuLabel className="px-2 pb-2 font-display text-[19px] font-semibold text-foreground">
+                    {t("Ações da conversa")}
+                  </DropdownMenuLabel>
+                  <div className="grid grid-cols-4 gap-1 pb-2" data-testid="atalhos-da-folha">
+                    {hrefMarcarHorario && (
+                      <DropdownMenuItem asChild data-ladrilho="" className={CLASSE_DO_LADRILHO}>
+                        <Link href={hrefMarcarHorario} data-testid="acao-marcar-horario-menu">
+                          <span className={CLASSE_DO_ICONE_DO_LADRILHO}><CalendarPlus size={22} aria-hidden /></span>
+                          {t("Marcar horário")}
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    {!conversation.is_group && c?.id && (
+                      <DropdownMenuItem asChild data-ladrilho="" className={CLASSE_DO_LADRILHO}>
+                        <Link href={`/app/contacts/${c.id}/lead-aberto`} data-testid="acao-abrir-lead-menu">
+                          <span className={CLASSE_DO_ICONE_DO_LADRILHO}><Kanban size={22} aria-hidden /></span>
+                          {t("Abrir lead")}
+                        </Link>
+                      </DropdownMenuItem>
+                    )}
+                    <VideoCallButton
+                      conversationId={conversation.id}
+                      provider={conversation.channel_sessions?.provider ?? null}
+                      lastInboundAt={conversation.last_inbound_at}
+                      bloqueio={motivoDoContato(c, t)}
+                      encerrada={status === "closed"}
+                      comoItemDeMenu
+                      ladrilho={{ classe: CLASSE_DO_LADRILHO, classeDoIcone: CLASSE_DO_ICONE_DO_LADRILHO }}
+                    />
+                    {onBuscar && (
+                      <DropdownMenuItem
+                        data-ladrilho=""
+                        className={CLASSE_DO_LADRILHO}
+                        data-testid="buscar-na-conversa"
+                        aria-expanded={buscaAberta}
+                        onSelect={() => {
+                          abrindoBuscaRef.current = true;
+                          onBuscar();
+                        }}
+                      >
+                        <span className={CLASSE_DO_ICONE_DO_LADRILHO}><MagnifyingGlass size={22} aria-hidden /></span>
+                        {t("Buscar nesta conversa")}
+                      </DropdownMenuItem>
+                    )}
+                  </div>
+                </>
+              )}
               {/* No celular o ícone de agenda sai da barra e vira o 1º item. */}
-              {hrefMarcarHorario && (
+              {!celular && hrefMarcarHorario && (
                 <DropdownMenuItem asChild className="md:hidden">
                   <Link href={hrefMarcarHorario} className="flex w-full items-center gap-2" data-testid="acao-marcar-horario-menu"
                     title={t("Abre a agenda já com este contato para marcar um compromisso.")}>
@@ -884,7 +1014,7 @@ export function ConversationHeader({
               )}
               {/* A busca DENTRO da conversa (#1793): ferramenta de leitura, abre
                   o campo que filtra só as mensagens carregadas. */}
-              {onBuscar && (
+              {!celular && onBuscar && (
                 <DropdownMenuItem
                   data-testid="buscar-na-conversa"
                   aria-expanded={buscaAberta}
@@ -907,7 +1037,7 @@ export function ConversationHeader({
                     title={t("Abre a ficha completa deste contato.")}
                   >
                     <UserCircle size={16} aria-hidden />
-                    {t("Ver contato")}
+                    {comDica(t("Ver contato"), t("Abre a ficha completa deste contato."))}
                   </Link>
                 </DropdownMenuItem>
               )}
@@ -918,11 +1048,12 @@ export function ConversationHeader({
                   onSelect={() => setTarefaAberta(true)}
                 >
                   <CalendarCheck size={16} aria-hidden className="mr-2" />
-                  {t("Criar tarefa")}
+                  {comDica(t("Criar tarefa"), t("Cria uma tarefa para este atendimento com prazo e responsável"))}
                 </DropdownMenuItem>
               )}
               {podeReservar && <ItemReservarServico onSelect={() => setReservaAberta(true)} />}
               <DropdownMenuSeparator />
+              {grupoDaFolha(t("Atendimento"))}
               {podeAssumir && (
                 <DropdownMenuItem
                   data-testid="acao-assumir"
@@ -931,7 +1062,7 @@ export function ConversationHeader({
                   onSelect={assumir}
                 >
                   <ArrowBendUpRight size={16} aria-hidden className="mr-2" />
-                  {t("Assumir conversa")}
+                  {comDica(t("Assumir conversa"), guiaAssumir)}
                 </DropdownMenuItem>
               )}
               {podePausar && (
@@ -944,7 +1075,10 @@ export function ConversationHeader({
                   onSelect={() => pausar.mutate({ conversation_id: conversation.id })}
                 >
                   <Pause size={16} aria-hidden className="mr-2" />
-                  {pausar.isPending ? t("Pausando...") : t("Pausar o automático")}
+                  {comDica(
+                    pausar.isPending ? t("Pausando...") : t("Pausar o automático"),
+                    t("O atendimento automático para nesta conversa. O dono não muda."),
+                  )}
                 </DropdownMenuItem>
               )}
               {isMineAssigned && (
@@ -961,7 +1095,12 @@ export function ConversationHeader({
                   onSelect={() => release.mutate({ conversation_id: conversation.id })}
                 >
                   <SignOut size={16} aria-hidden className="mr-2" />
-                  {t("Liberar conversa")}
+                  {comDica(
+                    t("Liberar conversa"),
+                    liberarDevolveAoAutomatico
+                      ? t("Solta esta conversa: ela fica sem dono e o atendimento automático volta a responder.")
+                      : t("Solta esta conversa: ela fica sem dono e volta para a fila, esperando um atendente."),
+                  )}
                 </DropdownMenuItem>
               )}
               {podeDevolver && (
@@ -978,7 +1117,12 @@ export function ConversationHeader({
                   onSelect={() => retomar.mutate({ conversation_id: conversation.id })}
                 >
                   <Robot size={16} aria-hidden className="mr-2" />
-                  {retomar.isPending ? t("Devolvendo...") : t("Devolver ao automático")}
+                  {comDica(
+                    retomar.isPending ? t("Devolvendo...") : t("Devolver ao automático"),
+                    motivo === "contato_travado"
+                      ? t("Religa o atendimento automático para este cliente — vale para todas as conversas dele.")
+                      : t("Devolve esta conversa ao atendimento automático."),
+                  )}
                 </DropdownMenuItem>
               )}
               {/* #3967 — "IA com o dono": um interruptor, dois estados. O estado
@@ -999,7 +1143,12 @@ export function ConversationHeader({
                   }
                 >
                   <Sparkle size={16} aria-hidden className="mr-2" />
-                  {iaComDono.isPending ? t("Salvando...") : t("IA com o dono")}
+                  {comDica(
+                    iaComDono.isPending ? t("Salvando...") : t("IA com o dono"),
+                    modoLigado
+                      ? t("Desliga a IA nesta conversa. Ela volta a ficar calada e continua sua.")
+                      : t("A IA responde esta conversa sem tirar o dono de você. Se ela passar para uma pessoa, a conversa continua com o mesmo atendente."),
+                  )}
                   {modoLigado && <Check size={16} aria-hidden className="ml-auto" />}
                 </DropdownMenuItem>
               )}
@@ -1012,7 +1161,10 @@ export function ConversationHeader({
                   onSelect={() => setReassignOpen(true)}
                 >
                   <UsersThree size={16} aria-hidden className="mr-2" />
-                  {t("Transferir…")}
+                  {comDica(
+                    t("Transferir…"),
+                    t("Passa esta conversa para outro atendente. Se houver outro número conectado, dá para continuar o atendimento por ele."),
+                  )}
                 </DropdownMenuItem>
               )}
               {/* A FILA (#3876): devolve `null` quando a rota recusaria; o
@@ -1027,7 +1179,7 @@ export function ConversationHeader({
                   onSelect={() => setConviteAberto(true)}
                 >
                   <UsersThree size={16} aria-hidden className="mr-2" />
-                  {t("Convidar")}
+                  {comDica(t("Convidar"), t("Convida um colega para atender junto — o responsável pela conversa não muda."))}
                 </DropdownMenuItem>
               )}
               {!encerrada && (
@@ -1037,8 +1189,9 @@ export function ConversationHeader({
                   modo="submenu"
                 />
               )}
-              {/* No celular o ícone de vídeo sai da barra e o item mora aqui. */}
-              <VideoCallButton
+              {/* No celular o ícone de vídeo sai da barra e o item mora aqui
+                  (na folha do celular, na grade de atalhos do topo). */}
+              {!celular && <VideoCallButton
                 conversationId={conversation.id}
                 provider={conversation.channel_sessions?.provider ?? null}
                 lastInboundAt={conversation.last_inbound_at}
@@ -1046,11 +1199,12 @@ export function ConversationHeader({
                 encerrada={status === "closed"}
                 comoItemDeMenu
                 className="md:hidden"
-              />
+              />}
               {/* A chamada usa o telefone da ficha. Grupos não são uma pessoa. */}
               {!conversation.is_group && c?.id && (
                 <DialButton contactId={c.id} hasPhone={!!c.phone_number} comoItemDeMenu />
               )}
+              {grupoDaFolha(t("Organizar"))}
               {/* EXEMPLO PARA A IA (#3006): no protótipo é item deste menu; o
                   controle da linha da lista saiu (rodada de fidelidade). */}
               {podeCriarTarefa && (
@@ -1065,7 +1219,12 @@ export function ConversationHeader({
                   onSelect={() => alternarExemplo(conversation.id, !exemploMarcado)}
                 >
                   <Sparkle size={16} weight={exemploMarcado ? "fill" : "regular"} aria-hidden className="mr-2" />
-                  {exemploMarcado ? t("Deixar de usar como exemplo") : t("Usar como exemplo para a IA")}
+                  {comDica(
+                    exemploMarcado ? t("Deixar de usar como exemplo") : t("Usar como exemplo para a IA"),
+                    exemploMarcado
+                      ? t("O agente deixa de usar este atendimento como exemplo.")
+                      : t("O agente passa a usar este atendimento como exemplo de resposta."),
+                  )}
                 </DropdownMenuItem>
               )}
               {onMarcarNaoLida && (
@@ -1084,7 +1243,7 @@ export function ConversationHeader({
                   onSelect={() => setConfirmPessoalOpen(true)}
                 >
                   <EyeSlash size={16} aria-hidden className="mr-2" />
-                  {t("Marcar como pessoal")}
+                  {comDica(t("Marcar como pessoal"), t("Tira este contato da operação: a conversa sai do inbox."))}
                 </DropdownMenuItem>
               )}
               {podeMarcarPessoal && c?.id && ehPessoal && (
@@ -1095,7 +1254,10 @@ export function ConversationHeader({
                   onSelect={() => desmarcarPessoal.mutate()}
                 >
                   <EyeSlash size={16} aria-hidden className="mr-2" />
-                  {desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal")}
+                  {comDica(
+                    desmarcarPessoal.isPending ? t("Desmarcando...") : t("Desmarcar pessoal"),
+                    t("Devolve este contato à operação: a conversa volta ao inbox."),
+                  )}
                 </DropdownMenuItem>
               )}
               {/* EXPORTAR CONVERSA (#1982, F1): âncora de download, não `fetch`.
@@ -1110,17 +1272,22 @@ export function ConversationHeader({
                     title={t("Baixa o histórico desta conversa em PDF, datado e em ordem, para arquivar. Notas internas não entram.")}
                   >
                     <DownloadSimple size={16} aria-hidden />
-                    {t("Exportar conversa")}
+                    {comDica(
+                      t("Exportar conversa"),
+                      t("Baixa o histórico desta conversa em PDF, datado e em ordem, para arquivar. Notas internas não entram."),
+                    )}
                   </a>
                 </DropdownMenuItem>
               )}
-              {onAtalhos && (
+              {/* Só teclado físico: fora da folha do celular (PARIDADE, item 80). */}
+              {onAtalhos && !celular && (
                 <DropdownMenuItem data-testid="acao-atalhos" onSelect={onAtalhos}>
                   <Keyboard size={16} aria-hidden className="mr-2" />
                   {t("Atalhos de teclado")}
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
+              {grupoDaFolha(t("Encerrar"))}
               {!encerrada && (
                 <DropdownMenuItem
                   data-testid="acao-fechar"
@@ -1134,7 +1301,7 @@ export function ConversationHeader({
                   }}
                 >
                   <CheckCircle size={16} aria-hidden className="mr-2" />
-                  {t("Fechar conversa")}
+                  {comDica(t("Fechar conversa"), t("Encerra o atendimento. Depois você pode reabrir a conversa."))}
                 </DropdownMenuItem>
               )}
               {encerrada && (
@@ -1147,7 +1314,7 @@ export function ConversationHeader({
                   }
                 >
                   <ArrowsClockwise size={16} aria-hidden className="mr-2" />
-                  {t("Reabrir conversa")}
+                  {comDica(t("Reabrir conversa"), t("Reabre o atendimento desta conversa, que estava encerrada."))}
                 </DropdownMenuItem>
               )}
               {/* ARQUIVAR (#923): a conversa já arquivada não mostra o item. A
@@ -1160,7 +1327,10 @@ export function ConversationHeader({
                   onSelect={() => setConfirmArquivarOpen(true)}
                 >
                   <Archive size={16} aria-hidden className="mr-2" />
-                  {arquivar.isPending ? t("Arquivando...") : t("Arquivar")}
+                  {comDica(
+                    arquivar.isPending ? t("Arquivando...") : t("Arquivar"),
+                    t("Guarda a conversa na aba Arquivadas. Se ainda estiver aberta, o atendimento é encerrado."),
+                  )}
                 </DropdownMenuItem>
               )}
             </DropdownMenuContent>
@@ -1168,6 +1338,28 @@ export function ConversationHeader({
         </div>
       </div>
 
+      {/* AS ETIQUETAS NO CELULAR (`.chat__tags` do protótipo `mobile-novo`):
+          uma linha própria embaixo do cabeçalho, com duas etiquetas, o "+N" e
+          o "+". É o MESMO componente do computador, só noutro lugar (lá ele
+          fica ao lado do nome); um só é montado por vez. */}
+      {celular && (
+        <div
+          ref={linhaDasEtiquetasRef}
+          data-testid="etiquetas-no-celular"
+          className="flex min-w-0 items-center gap-1.5 overflow-hidden border-b border-border bg-surface px-3 py-2 max-md:group-data-[teclado-aberto]/conversa:hidden [&_[data-testid=etiquetas-no-cabecalho]]:gap-1.5"
+        >
+          <EtiquetasNoCabecalho
+            conversationId={conversation.id}
+            orgId={conversation.organization_id}
+            contactId={c?.id && !conversation.is_group ? c.id : null}
+            tagsDoContato={c?.tags ?? []}
+            tagsDaConversa={conversation.tags ?? []}
+            primeiroNome={displayName.split(/\s+/)[0] ?? displayName}
+            linhaRef={linhaDasEtiquetasRef}
+            nomeRef={linhaDasEtiquetasRef}
+          />
+        </div>
+      )}
       {/* ─── AS FAIXAS, na ordem do protótipo ─────────────────────────────── */}
       {/* NO CELULAR com o teclado aberto as faixas saem e o fio fica com a
           altura (`data-teclado-aberto`, de `useAlturaVisivel`, F2 da ADR-0006);
@@ -1205,18 +1397,21 @@ export function ConversationHeader({
           role="status"
           data-testid="faixa-de-estado"
           data-estado="automatico"
-          className="flex flex-wrap items-center gap-3 border-b border-ouro-linha bg-ouro-fundo px-4 py-2.5 text-[13px]"
+          // No celular, o `.strip--ia` do protótipo `mobile-novo`: fundo verde
+          // suave e o "Assumir conversa" à direita, na mesma linha do texto.
+          className="flex flex-wrap items-center gap-3 border-b border-ouro-linha bg-ouro-fundo px-4 py-2.5 text-[13px] max-md:flex-nowrap max-md:gap-2.5 max-md:border-border max-md:bg-accent-soft max-md:leading-[1.35]"
         >
           <span className="relative grid h-7 w-7 shrink-0 place-items-center rounded-full border-2 border-ouro text-ouro-texto" aria-hidden>
             <Robot size={14} weight="fill" />
           </span>
-          <div className="min-w-[200px] flex-1">
-            <strong className="block text-sm font-semibold">{t("O atendimento automático está respondendo")}</strong>
+          <div className="min-w-[200px] flex-1 max-md:min-w-0 max-md:text-text-muted">
+            <strong className="block text-sm font-semibold max-md:text-foreground">{t("O atendimento automático está respondendo")}</strong>
             {t("Ele passa para a equipe se precisar. Assuma para escrever você.")}
           </div>
           {podeAssumir && (
             <Button size="sm" variant="primary" disabled={claim.isPending} title={guiaAssumir}
-              data-testid="faixa-assumir" onClick={assumir}>
+              data-testid="faixa-assumir" onClick={assumir}
+              className="max-md:ml-auto max-md:h-10 max-md:shrink-0 max-md:border max-md:border-border-control max-md:bg-surface max-md:whitespace-nowrap max-md:text-foreground">
               {t("Assumir conversa")}
             </Button>
           )}
@@ -1250,11 +1445,13 @@ export function ConversationHeader({
           role="status"
           data-testid="faixa-de-estado"
           data-estado="esperando"
-          className="flex flex-wrap items-center gap-3 border-b border-error-fg/25 bg-error-bg px-4 py-2.5 text-[13px]"
+          // No celular, o `.strip--espera` do protótipo `mobile-novo`: fundo de
+          // aviso, mão no tom de aviso, alinhada à primeira linha.
+          className="flex flex-wrap items-center gap-3 border-b border-error-fg/25 bg-error-bg px-4 py-2.5 text-[13px] max-md:flex-nowrap max-md:items-start max-md:gap-2.5 max-md:border-border max-md:bg-warning-bg max-md:leading-[1.35]"
         >
-          {/* O `hand` do `.chat__state--espera` do protótipo. */}<HandPalm size={20} aria-hidden className="shrink-0" />
-          <div className="min-w-[200px] flex-1">
-            <strong className="block text-sm font-semibold">
+          {/* O `hand` do `.chat__state--espera` do protótipo. */}<HandPalm size={20} aria-hidden className="shrink-0 max-md:mt-px max-md:text-warning" />
+          <div className="min-w-[200px] flex-1 max-md:min-w-0 max-md:text-text-muted">
+            <strong className="block text-sm font-semibold max-md:text-foreground">
               {haQuantoEspera
                 ? `${t("Esperando alguém da equipe há")} ${haQuantoEspera}`
                 : t("Esperando alguém da equipe")}

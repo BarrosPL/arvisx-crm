@@ -236,7 +236,15 @@ test.describe("vendas e dinheiro no celular", () => {
     const fila = page.getByTestId("abas-da-area-automacoes");
     // As quatro de Webhooks sempre; as duas de Follow-ups seguem a permissão.
     await expect(fila.getByRole("link", { name: /^Atividade/ })).toBeAttached({ timeout: 30_000 });
-    expect(await fila.getByRole("link").count(), "abas da área Automações").toBeGreaterThanOrEqual(4);
+    // Protótipo `mobile-novo` (`.qseg.dseg`): no celular a faixa é um
+    // segmentado; o que não cabe sai da linha e mora no "…" ("Mais abas"). O
+    // passo cobra a MESMA coisa de antes: nenhuma aba inalcançável. As que
+    // ficam na linha são medidas aqui; as que saíram, no menu, logo abaixo.
+    const todas = fila.locator("a[data-aba-da-area]");
+    expect(await todas.count(), "abas da área Automações").toBeGreaterThanOrEqual(4);
+    const hrefsDeTodas = await todas.evaluateAll((els) =>
+      els.map((el) => el.getAttribute("href") ?? ""),
+    );
     for (const aba of await fila.getByRole("link").all()) {
       const nome = (await aba.textContent()) ?? "aba";
       await aba.scrollIntoViewIfNeeded();
@@ -263,6 +271,20 @@ test.describe("vendas e dinheiro no celular", () => {
       });
       expect(toque.acima, `${nome}: controle — 1px acima da aba ainda acerta a aba`).toBe(false);
       expect(toque.borda, `${nome}: a borda de cima não recebe o toque`).toBe(true);
+    }
+    // As que saíram da linha: o "…" aparece e o menu leva a TODAS as abas da área.
+    if ((await fila.getByRole("link").count()) < hrefsDeTodas.length) {
+      const maisAbas = fila.getByRole("button", { name: "Mais abas", exact: true });
+      await expect(maisAbas).toBeVisible();
+      expect((await medir(maisAbas)).height, "Mais abas: altura").toBeGreaterThanOrEqual(
+        PISO_DE_TOQUE,
+      );
+      await maisAbas.tap();
+      const menu = page.getByRole("menu");
+      for (const href of hrefsDeTodas) {
+        await expect(menu.locator(`a[href="${href}"]`), `Mais abas: ${href}`).toBeVisible();
+      }
+      await page.keyboard.press("Escape");
     }
     // A lista de fontes chega depois das abas (busca no navegador, esqueleto
     // antes). Medir no esqueleto é medir outra tela: o vermelho dependia de

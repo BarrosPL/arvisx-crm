@@ -5,7 +5,20 @@ import { useTransition } from "react";
 
 import { abrirOVix, useVixPresente } from "@/components/assistente/presenca";
 import { IconeDoMenu, type NomeDoIcone } from "@/components/shell/IconeDoMenu";
+import { OrbeDoVix } from "@/components/shell/AcoesDoTopo";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Switch } from "@/components/ui/switch";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useMostrarItemDosComentarios } from "@/hooks/comentarios/useMostrarItemDosComentarios";
 import { useT } from "@/hooks/i18n/useT";
@@ -23,29 +36,57 @@ import { hostDoAtalho } from "@/lib/branding/atalhos-do-menu";
 import { TenantSwitcher } from "@/components/shell/TenantSwitcher";
 
 function iniciais(nome: string | null, email: string): string {
-  if (nome && nome.trim()) return nome.trim().split(/\s+/).slice(0, 2).map((p) => p[0]).join("").toUpperCase();
+  if (nome && nome.trim())
+    return nome
+      .trim()
+      .split(/\s+/)
+      .slice(0, 2)
+      .map((p) => p[0])
+      .join("")
+      .toUpperCase();
   return email.slice(0, 2).toUpperCase();
 }
 
-/** `.list__item` do protótipo com o quadrado do ícone (`.kb__icon`). */
+/**
+ * `.opt.mais__i` do protótipo `mobile-novo` (`m.css` + `m-telas.css`): linha de
+ * 56px sem divisória, ícone solto de 22px em `--ink-2`, texto de 16px e a seta
+ * pequena à direita. O cartão (`.card.mais`) dá 4px em cima e embaixo; a linha,
+ * 8px de cada lado.
+ */
 const LINHA =
-  "flex min-h-14 w-full items-center gap-3 border-b border-border px-4 py-3 text-left text-text no-underline last:border-b-0 hover:bg-surface-elevated";
-const QUADRO_DO_ICONE =
-  "grid h-10 w-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted";
+  "flex min-h-14 w-full items-center gap-3 rounded-[12px] px-2 text-left text-base text-text no-underline active:bg-surface-elevated [&>svg:first-child]:text-text-muted";
+const CARTAO = "rounded-[16px] border border-border bg-surface py-1";
+const TITULO_DO_GRUPO =
+  "px-4 pt-3.5 pb-1.5 font-mono text-[12px] leading-none font-semibold tracking-[0.04em] text-text-subtle uppercase";
+/** `.mais__i .badge`: o número escuro de 22px (cor do botão principal). */
+const SELO_DA_LINHA =
+  // Só o selo COM número vira o escuro de 22px; o ponto de estado (ex.:
+  // Conexões fora do ar) continua ponto.
+  "ml-auto [&>span]:ml-0 [&>span:not(:empty)]:h-[22px] [&>span:not(:empty)]:min-w-[22px] [&>span:not(:empty)]:bg-cta [&>span:not(:empty)]:px-1.5 [&>span:not(:empty)]:text-[12px] [&>span:not(:empty)]:text-cta-foreground";
 
-function Linha({ href, icone, titulo, sub, children }: { href: string; icone: NomeDoIcone; titulo: string; sub?: string; children?: React.ReactNode }) {
+function Linha({
+  href,
+  icone,
+  titulo,
+  sub,
+  children,
+}: {
+  href: string;
+  icone: NomeDoIcone;
+  titulo: string;
+  sub?: string;
+  children?: React.ReactNode;
+}) {
   return (
     <li>
       <Link href={href} className={LINHA}>
-        <span className={QUADRO_DO_ICONE}>
-          <IconeDoMenu nome={icone} />
+        <IconeDoMenu nome={icone} />
+        <span className="grid min-w-0 flex-1">
+          <span className="truncate">{titulo}</span>
+          {sub ? <small className="text-[13px] leading-[1.3] text-text-subtle">{sub}</small> : null}
         </span>
-        <span className="min-w-0 flex-1">
-          <span className="block truncate font-semibold">{titulo}</span>
-          {sub ? <span className="block truncate text-[13px] text-text-subtle">{sub}</span> : null}
-        </span>
-        {children}
-        <IconeDoMenu nome="right" pequeno className="text-text-subtle" />
+        {children ? <span className={SELO_DA_LINHA}>{children}</span> : null}
+        <IconeDoMenu nome="right" pequeno className="shrink-0 text-text-subtle" />
       </Link>
     </li>
   );
@@ -73,26 +114,30 @@ export function TelaMais() {
     mostrarComentarios,
   );
   const atalhos = useAtalhosDoMenu();
-  const sub = [activeOrg?.name, activeOrg?.role ? t(rotuloDoPapel(activeOrg.role)) : null].filter(Boolean).join(" · ");
+  const sub = [activeOrg?.name, activeOrg?.role ? t(rotuloDoPapel(activeOrg.role)) : null]
+    .filter(Boolean)
+    .join(" · ");
 
   return (
-    <div className="grid gap-4">
+    <div className="grid gap-3">
       <h1 className="sr-only">{t("Mais")}</h1>
-      <div className="flex items-center gap-3 py-1">
+      {/* `.card.mais__me`: o perfil, com o botão Avisos. */}
+      <div className={`${CARTAO} flex items-center gap-3 px-4 py-3`}>
         <span className="relative shrink-0">
-          <Avatar className="h-12 w-12">
+          <Avatar className="h-9 w-9">
             {user.avatar_url && <AvatarImage src={user.avatar_url} alt="" />}
-            <AvatarFallback className="font-display text-lg">{iniciais(user.full_name, user.email)}</AvatarFallback>
+            <AvatarFallback className="font-display text-[13px]">
+              {iniciais(user.full_name, user.email)}
+            </AvatarFallback>
           </Avatar>
-          <span aria-hidden className="absolute right-0 bottom-0 h-2.5 w-2.5 rounded-full bg-success ring-2 ring-bg" />
         </span>
-        <div className="min-w-0 flex-1">
-          <b className="block truncate">{user.full_name ?? user.email}</b>
-          {sub ? <div className="truncate text-[13px] text-text-subtle">{sub}</div> : null}
+        <div className="grid min-w-0 flex-1 gap-0.5">
+          <b className="truncate">{user.full_name ?? user.email}</b>
+          {sub ? <small className="text-[13px] text-text-muted">{sub}</small> : null}
         </div>
         <Link
           href="/app/ai/inbox"
-          className="inline-flex min-h-10 items-center gap-2 rounded-sm border border-border-control bg-surface px-3 text-[13px] font-semibold text-text no-underline hover:bg-surface-elevated"
+          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[9px] border border-border-strong bg-surface px-3 text-[13.5px] font-[650] whitespace-nowrap text-text no-underline active:scale-[.98]"
         >
           <IconeDoMenu nome="bell" pequeno />
           <span>{t("Avisos")}</span>
@@ -100,120 +145,145 @@ export function TelaMais() {
       </div>
 
       {vix ? (
-        <button
-          type="button"
-          onClick={() => abrirOVix()}
-          className="flex min-h-14 w-full items-center gap-3 rounded-md border border-border bg-surface px-4 py-3 text-left"
-        >
-          <span className="orbe" aria-hidden>
-            <span className="orbe__core" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-semibold">{t("Falar com o Vix")}</span>
-            <span className="block text-[13px] text-text-subtle">{t("Seu assistente")}</span>
-          </span>
-          <IconeDoMenu nome="right" pequeno className="text-text-subtle" />
-        </button>
+        <ul className={CARTAO}>
+          <li>
+            <button type="button" onClick={() => abrirOVix()} className={LINHA}>
+              <OrbeDoVix className="h-5 w-5 text-ouro-texto" />
+              <span className="grid min-w-0 flex-1">
+                <span>{t("Falar com o Vix")}</span>
+                <small className="text-[13px] leading-[1.3] text-text-subtle">
+                  {t("Seu assistente")}
+                </small>
+              </span>
+              <IconeDoMenu nome="right" pequeno className="shrink-0 text-text-subtle" />
+            </button>
+          </li>
+          <Linha
+            href="/app/ai/vix"
+            icone="sparkle"
+            titulo={t("Página do Vix")}
+            sub={t("Conversas anteriores, implantação e resumo do dia")}
+          />
+        </ul>
       ) : null}
 
       {grupos.map(({ group, items }) => (
-        <section key={group.id} className="grid gap-2">
-          <h2 className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-subtle uppercase">
-            {t(group.label)}
-          </h2>
-          <div className="overflow-hidden rounded-md border border-border bg-surface">
-            <ul>
-              {items.map((i) => (
-                <Linha key={i.href} href={i.href} icone={i.icone} titulo={t(i.label)}>
-                  {i.contador === "fila" && <ContadorDaFila compacto={false} />}
-                  {i.contador === "alertas" && <ContadorDeAlertas compacto={false} />}
-                  {i.contador === "comentarios" && <ContadorDeComentarios compacto={false} />}
-                  {i.contador === "tarefas" && <ContadorDeTarefas compacto={false} />}
-                  {i.saude && <ConnectionHealthDot className="ml-auto" />}
-                </Linha>
-              ))}
-              {group.hub ? <Linha href={group.hub.href} icone="right" titulo={t(group.hub.label)} /> : null}
-            </ul>
-          </div>
+        <section key={group.id} className="grid">
+          <h2 className={TITULO_DO_GRUPO}>{t(group.label)}</h2>
+          <ul className={CARTAO}>
+            {items.map((i) => (
+              <Linha key={i.href} href={i.href} icone={i.icone} titulo={t(i.label)}>
+                {i.contador === "fila" && <ContadorDaFila compacto={false} />}
+                {i.contador === "alertas" && <ContadorDeAlertas compacto={false} />}
+                {i.contador === "comentarios" && <ContadorDeComentarios compacto={false} />}
+                {i.contador === "tarefas" && <ContadorDeTarefas compacto={false} />}
+                {i.saude && <ConnectionHealthDot className="ml-auto" />}
+              </Linha>
+            ))}
+            {group.hub ? (
+              <Linha href={group.hub.href} icone="layers" titulo={t(group.hub.label)} />
+            ) : null}
+          </ul>
         </section>
       ))}
 
       {atalhos.length > 0 ? (
         // Os atalhos externos da empresa (os mesmos do menu lateral). O protótipo
         // não os mostra; no celular moram aqui, logo depois dos grupos do menu.
-        <section className="grid gap-2">
-          <h2 className="font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-text-subtle uppercase">
-            {t("Atalhos")}
-          </h2>
-          <div className="overflow-hidden rounded-md border border-border bg-surface">
-            <ul>
-              {atalhos.map((atalho) => (
-                <li key={atalho.nome}>
-                  <a
-                    href={atalho.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-atalho-externo=""
-                    title={hostDoAtalho(atalho.url)}
-                    aria-label={`${atalho.nome} ${t("(abre em nova aba)")}`}
-                    className={LINHA}
-                  >
-                    <span className={QUADRO_DO_ICONE}>
-                      <IconeDoMenu nome="link" />
-                    </span>
-                    <span className="min-w-0 flex-1 truncate font-semibold">{atalho.nome}</span>
-                    <IconeDoMenu nome="right" pequeno className="text-text-subtle" />
-                  </a>
-                </li>
-              ))}
-            </ul>
-          </div>
+        <section className="grid">
+          <h2 className={TITULO_DO_GRUPO}>{t("Atalhos")}</h2>
+          <ul className={CARTAO}>
+            {atalhos.map((atalho) => (
+              <li key={atalho.nome}>
+                <a
+                  href={atalho.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  data-atalho-externo=""
+                  title={hostDoAtalho(atalho.url)}
+                  aria-label={`${atalho.nome} ${t("(abre em nova aba)")}`}
+                  className={LINHA}
+                >
+                  <IconeDoMenu nome="link" />
+                  <span className="min-w-0 flex-1 truncate">{atalho.nome}</span>
+                  <IconeDoMenu nome="right" pequeno className="shrink-0 text-text-subtle" />
+                </a>
+              </li>
+            ))}
+          </ul>
         </section>
       ) : null}
 
-      <div className="overflow-hidden rounded-md border border-border bg-surface">
-        <ul>
-          <li>
-            <TenantSwitcher lugar="linha" />
-          </li>
-          <li className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-3">
-            <span className={QUADRO_DO_ICONE}>
-              <IconeDoMenu nome="globe" />
-            </span>
-            <span className="min-w-0 flex-1 font-semibold">{t("Idioma")}</span>
-            <SeletorDeIdioma />
-          </li>
-          <li>
-            <button
-              type="button"
-              className={LINHA}
-              onClick={() => setTheme(theme === "dark" ? "light" : "dark")}
-              suppressHydrationWarning
-            >
-              <span className={QUADRO_DO_ICONE}>
-                <IconeDoMenu nome="moon" />
-              </span>
-              <span className="min-w-0 flex-1 font-semibold">{t("Tema escuro")}</span>
-            </button>
-          </li>
-          {user.is_platform_admin ? (
-            <Linha href="/admin/dashboard" icone="server" titulo={t("Admin da plataforma")} sub={t("Só para quem administra a instalação")} />
-          ) : null}
-          <li>
-            <button
-              type="button"
-              className={`${LINHA} text-error`}
-              disabled={saindo}
-              onClick={() => startTransition(async () => { await signOut(); })}
-            >
-              <span className={QUADRO_DO_ICONE}>
+      <ul className={CARTAO}>
+        <li>
+          <TenantSwitcher lugar="linha" />
+        </li>
+        <li>
+          {/* `label.opt` com o interruptor (`.fsw--inline`) no fim da linha. */}
+          <label className={`${LINHA} cursor-pointer`} suppressHydrationWarning>
+            <IconeDoMenu nome="moon" />
+            <span className="min-w-0 flex-1">{t("Tema escuro")}</span>
+            <Switch
+              checked={theme === "dark"}
+              onCheckedChange={(ligado) => setTheme(ligado ? "dark" : "light")}
+              aria-label={t("Tema escuro")}
+            />
+          </label>
+        </li>
+        <li className="flex min-h-14 items-center gap-3 px-2">
+          {/* Idioma: o protótipo não desenha esta linha, mas o menu do computador
+              troca o idioma — o celular não perde a função. */}
+          <span className="text-text-muted">
+            <IconeDoMenu nome="globe" />
+          </span>
+          <span className="min-w-0 flex-1">{t("Idioma")}</span>
+          <SeletorDeIdioma />
+        </li>
+        {user.is_platform_admin ? (
+          <Linha
+            href="/admin/dashboard"
+            icone="shield"
+            titulo={t("Admin da plataforma")}
+            sub={t("Só para quem administra a instalação")}
+          />
+        ) : null}
+        <li>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <button
+                type="button"
+                className={`${LINHA} text-error [&>svg:first-child]:text-error`}
+                disabled={saindo}
+              >
                 <IconeDoMenu nome="logout" />
-              </span>
-              <span className="min-w-0 flex-1 font-semibold">{t("Sair")}</span>
-            </button>
-          </li>
-        </ul>
-      </div>
+                <span className="min-w-0 flex-1">{t("Sair")}</span>
+              </button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t("Sair da conta?")}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {t(
+                    "Você volta para a tela de entrada. As conversas continuam com a equipe e com a IA.",
+                  )}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() =>
+                    startTransition(async () => {
+                      await signOut();
+                    })
+                  }
+                >
+                  {t("Sair")}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </li>
+      </ul>
     </div>
   );
 }
