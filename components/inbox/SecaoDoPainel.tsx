@@ -44,7 +44,24 @@ import {
 } from "react";
 
 import { CaretDown } from "@/lib/ui/icons";
+import { useTelaDeCelular } from "@/lib/ui/tela-larga";
 import { cn } from "@/lib/utils";
+
+/**
+ * NA FICHA DO CELULAR (protótipo `mobile-novo`, `#/conversas/c/{id}/contato`)
+ * só as seções do dia a dia nascem abertas — Contato, Tags da conversa, Lead em
+ * destaque, Demandas abertas, Tarefas e Agenda —; as outras nascem recolhidas e
+ * abrem com um toque. A escolha feita no celular vale até fechar a ficha: não
+ * grava por cima da memória do computador (`CHAVE_DAS_SECOES_FECHADAS`).
+ */
+export const SECOES_ABERTAS_NO_CELULAR: ReadonlySet<string> = new Set([
+  "contato",
+  "tags-da-conversa",
+  "lead-em-destaque",
+  "demandas",
+  "tarefas",
+  "agenda",
+]);
 
 /** Onde o navegador guarda as seções que a pessoa fechou. */
 export const CHAVE_DAS_SECOES_FECHADAS = "inbox_secoes_fechadas";
@@ -116,8 +133,20 @@ interface Props {
 export function SecaoDoPainel({ id, titulo, acao, testId, className, children }: Props) {
   const contexto = useContext(ContextoDasSecoes);
   const [fechadaLocal, setFechadaLocal] = useState(false);
-  const fechada = contexto ? contexto.fechada(id) : fechadaLocal;
-  const alternar = () => (contexto ? contexto.alternar(id) : setFechadaLocal((v) => !v));
+  const celular = useTelaDeCelular();
+  const [abertaNoCelular, setAbertaNoCelular] = useState(false);
+  const recolhidaNoCelular = celular && !SECOES_ABERTAS_NO_CELULAR.has(id);
+  const fechada = recolhidaNoCelular
+    ? !abertaNoCelular
+    : contexto
+      ? contexto.fechada(id)
+      : fechadaLocal;
+  const alternar = () =>
+    recolhidaNoCelular
+      ? setAbertaNoCelular((v) => !v)
+      : contexto
+        ? contexto.alternar(id)
+        : setFechadaLocal((v) => !v);
   const idDoCorpo = `${useId()}-corpo`;
 
   return (
