@@ -54,6 +54,8 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { ResumoDoFunil } from "@/components/kanban/ResumoDoFunil";
+import { TopoDoFunilNoCelular } from "@/components/kanban/celular/TopoDoFunilNoCelular";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
@@ -121,6 +123,7 @@ export function PipelinePageClient({
   etapasIniciais: Stage[];
 }) {
   const t = useT();
+  const celular = useTelaDeCelular();
   /**
    * A VISÃO DO FUNIL (#2770, #3172, item 4 do CR).
    *
@@ -335,6 +338,45 @@ export function PipelinePageClient({
   // Fidelidade: o "Funis" da barra aparece sempre (para agent+), com um ou vários funis.
   const podeVerFunis = !arquivado && ROLE_RANK[role] >= ROLE_RANK.agent;
 
+  const seletorDoFunil =
+    podeTrocar ? (
+      <Select
+        value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
+        onValueChange={(id) => {
+          if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
+        }}
+      >
+        <SelectTrigger
+          aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
+          data-testid="trocar-funil"
+          className="mt-1 h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 text-base text-text-muted underline underline-offset-4 shadow-none hover:text-text focus:ring-1 focus:ring-ring [&>span]:truncate"
+        >
+          <SelectValue placeholder={nomeAtual} />
+        </SelectTrigger>
+        <SelectContent>
+          {funis.map((f) => (
+            <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
+              {f.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : verTodosOsFunis ? (
+      <Link
+        href="/app/kanban?lista=1"
+        aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
+        data-testid="nome-do-funil"
+        className="mt-1 inline-flex max-w-full items-center gap-1.5 text-base text-text-muted underline underline-offset-4 hover:text-text"
+      >
+        <span className="truncate">{nomeAtual}</span>
+        <CaretDown size={14} aria-hidden />
+      </Link>
+    ) : (
+      <p className="mt-1 truncate text-base text-text-muted" data-testid="nome-do-funil">
+        {nomeAtual}
+      </p>
+    );
+
   return (
     // #5469: a cor de cada número nasce UMA vez por tela e desce por contexto
     // até o rótulo do canal no card — a mesma cor da Inbox para o mesmo número.
@@ -365,7 +407,13 @@ export function PipelinePageClient({
       // `components/inbox/InboxLayout.tsx`, e é o que o gate
       // `tests/unit/altura-fixa-le-a-reserva-do-rodape.test.ts` cobra: altura
       // fixa não desconta número próprio, lê a reserva.
-      className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--respiro-da-pagina-topo)-max(var(--respiro-da-pagina-fim),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-4"
+      // No celular a página rola inteira (uma etapa por vez, protótipo
+      // `mobile-novo`): sem altura fixa, o topo sobe junto com a lista.
+      className={
+        celular
+          ? "flex flex-col gap-4"
+          : "flex h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--respiro-da-pagina-topo)-max(var(--respiro-da-pagina-fim),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-4"
+      }
       // OBSERVÁVEL de propósito, e é a razão de existir desta linha: "a
       // assinatura morreu" e "nada aconteceu" produzem o MESMO silêncio na
       // tela, e sem este valor nem o produto nem o teste conseguem separar as
@@ -393,48 +441,58 @@ export function PipelinePageClient({
       {/* Fidelidade ao protótipo: o título é "Funil de vendas" e o funil aberto
           vem embaixo, como subtítulo — é ele que troca de funil (o seletor com
           vários; o link para a lista de Funis com um só). */}
+      {celular ? (
+        <TopoDoFunilNoCelular
+          seletorDoFunil={
+            <div className="min-w-0 [&_*]:mt-0 [&_*]:text-text-subtle [&_*]:no-underline">{seletorDoFunil}</div>
+          }
+          resumo={
+            data ? (
+              <ResumoDoFunil
+                leads={data.leads}
+                celular
+                atrasadosLigado={!!filters.overdueOnly}
+                onAlternarAtrasados={() => setFilters({ ...filters, overdueOnly: !filters.overdueOnly })}
+              />
+            ) : null
+          }
+          barraDeFiltros={
+            <FilterBar
+              filters={filters}
+              onChange={setFilters}
+              leads={data?.leads ?? []}
+              settings={data?.pipeline.settings}
+              emFolha
+            />
+          }
+          leads={data?.leads ?? []}
+          filtros={filters}
+          aoFiltrar={setFilters}
+          visao={visao}
+          aoMudarVisao={mudarVisao}
+          hrefDoCalendario={hrefDoCalendario}
+          arquivado={arquivado}
+          modoSelecao={modoSelecao}
+          aoAlternarSelecao={() => {
+            if (modoSelecao) setSelectedIds([]);
+            setModoSelecao(!modoSelecao);
+          }}
+          compacta={cardsCompactos}
+          aoAlternarCompacta={alternarDensidade}
+          corNaColuna={corNaColuna}
+          aoAlternarCor={alternarCorNaColuna}
+          podeVerFunis={podeVerFunis}
+          hrefDoNegocio={hrefDoNegocio}
+          aoNovoLead={() => setNewOpen(true)}
+          podeCriar={!arquivado && etapasIniciais.length > 0 && !modoSelecao && selectedIds.length === 0}
+        />
+      ) : (
       <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="min-w-0">
           <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
             {t("Funil de vendas")}
           </h1>
-          {podeTrocar ? (
-            <Select
-              value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
-              onValueChange={(id) => {
-                if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
-              }}
-            >
-              <SelectTrigger
-                aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
-                data-testid="trocar-funil"
-                className="mt-1 h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 text-base text-text-muted underline underline-offset-4 shadow-none hover:text-text focus:ring-1 focus:ring-ring [&>span]:truncate"
-              >
-                <SelectValue placeholder={nomeAtual} />
-              </SelectTrigger>
-              <SelectContent>
-                {funis.map((f) => (
-                  <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
-                    {f.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : verTodosOsFunis ? (
-            <Link
-              href="/app/kanban?lista=1"
-              aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
-              data-testid="nome-do-funil"
-              className="mt-1 inline-flex max-w-full items-center gap-1.5 text-base text-text-muted underline underline-offset-4 hover:text-text"
-            >
-              <span className="truncate">{nomeAtual}</span>
-              <CaretDown size={14} aria-hidden />
-            </Link>
-          ) : (
-            <p className="mt-1 truncate text-base text-text-muted" data-testid="nome-do-funil">
-              {nomeAtual}
-            </p>
-          )}
+          {seletorDoFunil}
         </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
           {/* "Configurar" do protótipo: o botão da área, da casca. */}
@@ -478,7 +536,8 @@ export function PipelinePageClient({
           )}
         </div>
       </header>
-      {data && <ResumoDoFunil leads={data.leads} />}
+      )}
+      {data && !celular && <ResumoDoFunil leads={data.leads} />}
       {arquivado && (
         <p
           className="rounded-md border border-border bg-surface-elevated/40 p-3 text-sm leading-relaxed text-text-muted"
@@ -511,117 +570,119 @@ export function PipelinePageClient({
           settings={data?.pipeline.settings ?? funilInicial.settings}
         />
       )}
-      <FilterBar
-        filters={filters}
-        onChange={setFilters}
-        leads={data?.leads ?? []}
-        settings={data?.pipeline.settings}
-        antes={
-          <>
-            {!arquivado && (
-              // Fidelidade: o calendário é a página própria "Funil — calendário"
-              // (`./calendario`), levando os filtros do quadro.
-              <Button variant="outline" size="sm" asChild>
-                <Link href={hrefDoCalendario} data-testid="visao-calendario">
-                  <CalendarBlank size={16} aria-hidden />
-                  {t("Calendário")}
-                </Link>
-              </Button>
-            )}
-            {/* A DENSIDADE DOS CARDS (issue #3461, item 2), só no Quadro:
-                muda quanto cabe, não o que se vê. Continua um interruptor
-                (`aria-pressed`), agora com a cara do `.switch` do protótipo —
-                trilho e bolinha, o rótulo ao lado. */}
-            {visao === "quadro" && (
-              <button
-                type="button"
-                aria-pressed={cardsCompactos}
-                title={t("Cards compactos")}
-                data-testid="densidade-do-quadro"
-                onClick={alternarDensidade}
-                className="inline-flex min-h-9 items-center gap-2 rounded-md px-1 text-sm text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
-              >
-                <span
-                  aria-hidden
-                  className={cn(
-                    "relative h-6 w-10 shrink-0 rounded-full border transition-colors",
-                    cardsCompactos ? "border-success bg-success" : "border-border-control bg-surface-elevated",
-                  )}
+      {!celular && (
+        <FilterBar
+          filters={filters}
+          onChange={setFilters}
+          leads={data?.leads ?? []}
+          settings={data?.pipeline.settings}
+          antes={
+            <>
+              {!arquivado && (
+                // Fidelidade: o calendário é a página própria "Funil — calendário"
+                // (`./calendario`), levando os filtros do quadro.
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={hrefDoCalendario} data-testid="visao-calendario">
+                    <CalendarBlank size={16} aria-hidden />
+                    {t("Calendário")}
+                  </Link>
+                </Button>
+              )}
+              {/* A DENSIDADE DOS CARDS (issue #3461, item 2), só no Quadro:
+                  muda quanto cabe, não o que se vê. Continua um interruptor
+                  (`aria-pressed`), agora com a cara do `.switch` do protótipo —
+                  trilho e bolinha, o rótulo ao lado. */}
+              {visao === "quadro" && (
+                <button
+                  type="button"
+                  aria-pressed={cardsCompactos}
+                  title={t("Cards compactos")}
+                  data-testid="densidade-do-quadro"
+                  onClick={alternarDensidade}
+                  className="inline-flex min-h-9 items-center gap-2 rounded-md px-1 text-sm text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
                 >
                   <span
+                    aria-hidden
                     className={cn(
-                      "absolute top-0.5 left-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow-sm transition-transform",
-                      cardsCompactos && "translate-x-4",
+                      "relative h-6 w-10 shrink-0 rounded-full border transition-colors",
+                      cardsCompactos ? "border-success bg-success" : "border-border-control bg-surface-elevated",
                     )}
-                  />
-                </span>
-                {t("Compacta")}
-              </button>
-            )}
-            {/* A COR DA ETAPA NA COLUNA: mesma família da densidade, logo ao
-                lado dela, como no protótipo. Desligado é a bolinha de sempre. */}
-            {visao === "quadro" && (
+                  >
+                    <span
+                      className={cn(
+                        "absolute top-0.5 left-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow-sm transition-transform",
+                        cardsCompactos && "translate-x-4",
+                      )}
+                    />
+                  </span>
+                  {t("Compacta")}
+                </button>
+              )}
+              {/* A COR DA ETAPA NA COLUNA: mesma família da densidade, logo ao
+                  lado dela, como no protótipo. Desligado é a bolinha de sempre. */}
+              {visao === "quadro" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={corNaColuna}
+                  title={t("Pintar a coluna com a cor da etapa")}
+                  data-testid="cor-da-etapa-no-quadro"
+                  onClick={alternarCorNaColuna}
+                >
+                  {t("Cor na coluna")}
+                </Button>
+              )}
+            </>
+          }
+          meio={
+            // "Selecionar" do protótipo: liga o modo de seleção (a caixa de cada
+            // cartão fica à vista). Desligar limpa a seleção.
+            !arquivado && visao === "quadro" ? (
               <Button
                 variant="outline"
                 size="sm"
-                aria-pressed={corNaColuna}
-                title={t("Pintar a coluna com a cor da etapa")}
-                data-testid="cor-da-etapa-no-quadro"
-                onClick={alternarCorNaColuna}
+                aria-pressed={modoSelecao}
+                data-testid="modo-selecao"
+                onClick={() => {
+                  if (modoSelecao) setSelectedIds([]);
+                  setModoSelecao(!modoSelecao);
+                }}
               >
-                {t("Cor na coluna")}
+                <Check size={16} aria-hidden />
+                {modoSelecao ? t("Cancelar seleção") : t("Selecionar")}
               </Button>
-            )}
-          </>
-        }
-        meio={
-          // "Selecionar" do protótipo: liga o modo de seleção (a caixa de cada
-          // cartão fica à vista). Desligar limpa a seleção.
-          !arquivado && visao === "quadro" ? (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-pressed={modoSelecao}
-              data-testid="modo-selecao"
-              onClick={() => {
-                if (modoSelecao) setSelectedIds([]);
-                setModoSelecao(!modoSelecao);
-              }}
-            >
-              <Check size={16} aria-hidden />
-              {modoSelecao ? t("Cancelar seleção") : t("Selecionar")}
-            </Button>
-          ) : null
-        }
-        depois={
-          podeVerFunis ? (
-            <>
-              {/* O "Funis" do protótipo (botão fantasma com o ícone de lista). */}
-              <Link
-                href="/app/kanban?lista=1"
-                data-testid="ir-para-todos-os-funis"
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-text hover:bg-surface-elevated"
-              >
-                <List size={16} aria-hidden />
-                {t("Funis")}
-              </Link>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" aria-label={t("Mais ações do funil")}>
-                    <DotsThree size={18} weight="bold" aria-hidden />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  {/* Importar planilha mora na lista de Funis (com a escolha do funil). */}
-                  <DropdownMenuItem asChild>
-                    <Link href="/app/kanban?lista=1">{t("Importar planilha")}</Link>
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </>
-          ) : null
-        }
-      />
+            ) : null
+          }
+          depois={
+            podeVerFunis ? (
+              <>
+                {/* O "Funis" do protótipo (botão fantasma com o ícone de lista). */}
+                <Link
+                  href="/app/kanban?lista=1"
+                  data-testid="ir-para-todos-os-funis"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-text hover:bg-surface-elevated"
+                >
+                  <List size={16} aria-hidden />
+                  {t("Funis")}
+                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label={t("Mais ações do funil")}>
+                      <DotsThree size={18} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {/* Importar planilha mora na lista de Funis (com a escolha do funil). */}
+                    <DropdownMenuItem asChild>
+                      <Link href="/app/kanban?lista=1">{t("Importar planilha")}</Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : null
+          }
+  />
+      )}
       {visaoEfetiva === "lista" ? (
         /**
          * ⭐ A LISTA NÃO ESPERA O QUADRO (#3172, item 4 do CR) — e é por isso
@@ -671,6 +732,7 @@ export function PipelinePageClient({
           denso={cardsCompactos}
           corNaColuna={corNaColuna}
           somenteLeitura={arquivado}
+          modoSelecao={modoSelecao}
         />
       )}
       {!arquivado && (

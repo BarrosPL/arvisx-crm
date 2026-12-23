@@ -1,6 +1,6 @@
 "use client";
 import { Draggable } from "@hello-pangea/dnd";
-import { memo, type MouseEvent } from "react";
+import { memo, useRef, type MouseEvent } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
@@ -15,6 +15,7 @@ import { ReactivationSlot } from "./ReactivationSlot";
 import { ScoreSlot } from "./ScoreSlot";
 import { FotoDoContato } from "./FotoDoContato";
 import { BotaoMover, MetaDoCard, ProximoPasso } from "./CorpoDoCard";
+import { IconeDoCelular } from "@/components/crm-celular/icones";
 
 /** Os dois gestos de seleção que o card sabe relatar. */
 export type GestoDeSelecao = "alterna" | "intervalo";
@@ -73,6 +74,13 @@ interface KanbanCardProps {
    * para uma linha própria, debaixo do responsável.
    */
   naColuna?: boolean;
+  /**
+   * O cartão do funil no celular (protótipo `mobile-novo`, `.deal`): nome e
+   * valor na mesma linha, título embaixo, próximo passo e o rodapé de tarefas,
+   * arquivo e "sem ler"; à direita, em coluna, "Ações do negócio" (⋯) e
+   * "Mover" (folha de etapas). Sem arrastar: segurar o cartão liga a seleção.
+   */
+  celular?: boolean;
 }
 
 function formatValor(cents: number | null, currency: string | null): string | null {
@@ -118,6 +126,7 @@ export const KanbanCard = memo(function KanbanCard({
   denso = false,
   somenteLeitura = false,
   naColuna = true,
+  celular = false,
 }: KanbanCardProps) {
   const t = useT();
   const value = formatValor(card.valueCents, card.currency);
@@ -230,6 +239,31 @@ export const KanbanCard = memo(function KanbanCard({
       )}
     </h3>
   );
+
+  if (celular) {
+    return (
+      <CartaoNoCelular
+        card={card}
+        lead={lead}
+        index={index}
+        pipelineId={pipelineId}
+        isSelected={Boolean(isSelected)}
+        isSelecting={isSelecting}
+        pulseCount={pulseCount}
+        onSelect={onSelect}
+        onOpen={onOpen}
+        etapas={etapas}
+        onMoverPara={onMoverPara}
+        denso={denso}
+        somenteLeitura={somenteLeitura}
+        nome={nomeDoCard}
+        sub={subDoCard}
+        valor={value}
+        recorrente={recorrente}
+        rotulo={`${t("Negócio")}: ${card.title}${textoId ? ` — ${textoId}` : ""}`}
+      />
+    );
+  }
 
   return (
     <Draggable draggableId={card.id} index={index} isDragDisabled={somenteLeitura}>
@@ -488,3 +522,213 @@ export const KanbanCard = memo(function KanbanCard({
     </Draggable>
   );
 });
+
+/** Tempo de segurar o cartão para ligar a seleção (toque longo do protótipo). */
+const TOQUE_LONGO_MS = 500;
+
+function CartaoNoCelular({
+  card,
+  lead,
+  index,
+  pipelineId,
+  isSelected,
+  isSelecting,
+  pulseCount,
+  onSelect,
+  onOpen,
+  etapas,
+  onMoverPara,
+  denso,
+  somenteLeitura,
+  nome,
+  sub,
+  valor,
+  recorrente,
+  rotulo,
+}: {
+  card: CardInput;
+  lead: Lead;
+  index: number;
+  pipelineId: string;
+  isSelected: boolean;
+  isSelecting: boolean;
+  pulseCount: number;
+  onSelect?: (leadId: string, gesto: GestoDeSelecao) => void;
+  onOpen?: (leadId: string) => void;
+  etapas?: Stage[];
+  onMoverPara?: (lead: Lead, stageId: string) => void;
+  denso: boolean;
+  somenteLeitura: boolean;
+  nome: string;
+  sub: string;
+  valor: string | null;
+  recorrente: string | null;
+  rotulo: string;
+}) {
+  const t = useT();
+  const state = resolveCardState(card, t);
+  const relogio = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const segurou = useRef(false);
+  const soltar = () => {
+    if (relogio.current) clearTimeout(relogio.current);
+    relogio.current = null;
+  };
+  const parado = state.slot.type === "cooling" ? state.slot.label : null;
+
+  return (
+    <Draggable draggableId={card.id} index={index} isDragDisabled>
+      {(provided) => (
+        <div ref={provided.innerRef} {...provided.draggableProps} className="grid">
+          {state.slot.type === "reactivation" && !somenteLeitura && (
+            <div className="-mb-1 flex flex-wrap items-center justify-between gap-1.5 rounded-t-[12px] bg-accent-soft px-2.5 pt-2 pb-3 text-[13px]">
+              <ReactivationSlot
+                leadId={card.id}
+                proposalId={state.slot.proposalId}
+                expiresAt={state.slot.expiresAt}
+                pipelineId={pipelineId}
+              />
+            </div>
+          )}
+          <article
+            role="group"
+            aria-label={rotulo}
+            data-densidade={denso ? "compacta" : "confortavel"}
+            data-cartao-no-celular
+            onClick={(e) => {
+              if (segurou.current) {
+                segurou.current = false;
+                return;
+              }
+              if ((e.target as HTMLElement).closest("button, a, input")) return;
+              if (isSelecting && !somenteLeitura) onSelect?.(card.id, "alterna");
+              else onOpen?.(card.id);
+            }}
+            onPointerDown={() => {
+              if (somenteLeitura || !onSelect) return;
+              segurou.current = false;
+              relogio.current = setTimeout(() => {
+                segurou.current = true;
+                onSelect(card.id, "alterna");
+              }, TOQUE_LONGO_MS);
+            }}
+            onPointerUp={soltar}
+            onPointerLeave={soltar}
+            onPointerCancel={soltar}
+            onContextMenu={(e) => {
+              if (!somenteLeitura && onSelect) e.preventDefault();
+            }}
+            className={cn(
+              "relative flex items-center overflow-hidden rounded-[12px] border bg-surface shadow-sm select-none [-webkit-touch-callout:none]",
+              isSelected ? "border-accent bg-accent-soft" : "border-border",
+              parado && "border-l-[3px] border-l-warning",
+            )}
+          >
+            {pulseCount > 0 && (
+              <span
+                key={pulseCount}
+                aria-hidden
+                data-pulse={pulseCount}
+                className="card-pulse pointer-events-none absolute inset-0"
+              />
+            )}
+            <div className={cn("flex min-w-0 flex-1 items-start gap-3 pl-3", denso ? "py-2" : "py-3")}>
+              {isSelecting && !somenteLeitura ? (
+                <button
+                  type="button"
+                  aria-pressed={isSelected}
+                  aria-label={`${t("Selecionar")}: ${card.title}`}
+                  onClick={() => onSelect?.(card.id, "alterna")}
+                  className="grid size-10 shrink-0 place-items-center"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "grid size-[22px] place-items-center rounded-full border-2",
+                      isSelected ? "border-accent bg-accent text-accent-foreground" : "border-border-control",
+                    )}
+                  >
+                    {isSelected && <IconeDoCelular nome="check" tamanho={14} />}
+                  </span>
+                </button>
+              ) : (
+                <FotoDoContato
+                  contactId={lead.contact_id ?? null}
+                  temFoto={lead.contact_has_avatar === true}
+                  nome={nome}
+                  tamanho="medio"
+                  ia={card.owner.kind === "ai"}
+                />
+              )}
+              <div className="grid min-w-0 flex-1 gap-0.5">
+                <div className="flex items-baseline gap-2">
+                  <h3 className="min-w-0 flex-1 truncate text-[15px] font-semibold text-text">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        isSelecting && !somenteLeitura ? onSelect?.(card.id, "alterna") : onOpen?.(card.id)
+                      }
+                      className="max-w-full truncate text-left"
+                    >
+                      {nome}
+                    </button>
+                  </h3>
+                  <span
+                    data-testid="card-valor"
+                    className="shrink-0 font-display text-[15px] leading-none font-semibold tabular-nums"
+                  >
+                    {valor ?? (recorrente ? recorrente : "—")}
+                  </span>
+                </div>
+                {(sub || parado) && (
+                  <p className="truncate text-[13px] text-text-muted">
+                    {sub}
+                    {sub && parado ? " · " : ""}
+                    {parado && <span className="font-semibold text-warning-fg">{parado}</span>}
+                  </p>
+                )}
+                {!denso && (
+                  <div className="mt-1 flex min-w-0 items-center text-[12.5px]">
+                    <ProximoPasso lead={lead} />
+                  </div>
+                )}
+                {!denso && state.slot.type === "awaiting" && (
+                  <div className="mt-1 flex h-6 items-center text-xs">
+                    <NextActionSlot
+                      label={state.slot.label}
+                      leadId={card.id}
+                      approvedSeq={lead.next_action?.seq ?? -1}
+                      pipelineId={pipelineId}
+                    />
+                  </div>
+                )}
+                {!denso && state.slot.type === "meter" && (
+                  <div className="mt-1 flex h-6 items-center text-xs">
+                    <ScoreSlot
+                      probability={state.slot.probability}
+                      band={state.slot.band}
+                      reason={state.slot.reason}
+                      factors={state.slot.factors}
+                    />
+                  </div>
+                )}
+                {!denso && <MetaDoCard lead={lead} />}
+              </div>
+            </div>
+            {!somenteLeitura && !isSelecting && (
+              <div className="flex flex-col self-stretch justify-center" data-testid="lado-do-cartao">
+                <KanbanCardActions
+                  lead={lead}
+                  pipelineId={pipelineId}
+                  etapas={etapas}
+                  onMoverPara={onMoverPara}
+                  onAbrirDossie={onOpen ? () => onOpen(card.id) : undefined}
+                  celular
+                />
+              </div>
+            )}
+          </article>
+        </div>
+      )}
+    </Draggable>
+  );
+}

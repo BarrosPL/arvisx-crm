@@ -35,6 +35,8 @@ interface Comum {
   onMoverPara?: (lead: Lead, stageId: string) => void;
   denso?: boolean;
   somenteLeitura?: boolean;
+  /** Cartão do celular (ver `KanbanCard`, prop `celular`). */
+  celular?: boolean;
 }
 
 /** De quanto em quanto tempo o relógio dos cards anda. */
@@ -100,13 +102,16 @@ export const CardsDaColuna = memo(function CardsDaColuna({
   leads,
   selectedLeadIds,
   pulses,
+  emSelecao = false,
   ...comum
 }: Comum & {
   leads: Lead[];
   selectedLeadIds?: Set<string>;
   pulses?: Map<string, number>;
+  /** "Selecionar" ligado sem nada marcado ainda (o celular já mostra as caixas). */
+  emSelecao?: boolean;
 }) {
-  const selecionando = (selectedLeadIds?.size ?? 0) > 0;
+  const selecionando = emSelecao || (selectedLeadIds?.size ?? 0) > 0;
   const agora = useAgora();
   return (
     <>

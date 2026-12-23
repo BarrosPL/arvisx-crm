@@ -1,0 +1,27 @@
+# Filtro do branch visual/cel-crm: CRM e vendas no celular (protótipo mobile-novo).
+/app/pipelines/:id
+/app/pipelines/:id ::abrir=[data-testid=abrir-filtros-no-celular]:visible ::abrir=[data-testid=mais-acoes-do-funil-no-celular]:visible ::abrir=[data-testid=card-mover]:visible ::abrir=[aria-label="Ações do negócio"]:visible
+/app/pipelines/:id?lead
+/app/pipelines/:id?visao=lista
+/app/kanban?lista=1
+/app/contacts
+/app/contacts/:id
+/app/contacts/duplicados
+/app/companies
+/app/companies/:id
+/app/people
+/app/people/:id
+/app/agenda
+/app/agenda/historico
+/app/agenda/lista-de-espera
+/app/proposals
+/app/proposals/:id
+/app/proposals/novo
+/app/tasks
+/app/tasks/planos
+/app/radar
+/app/campaigns
+/app/campaigns/:id
+/app/campaigns/new
+/app/campaigns/settings
+/app/prospecting

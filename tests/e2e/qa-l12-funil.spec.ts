@@ -559,9 +559,15 @@ test.describe("Lote 12 — #911 no TOQUE (sem hover)", () => {
       expect(alvo.acertos).toEqual([true, true, true, true]);
       await captura(page, "mover-01-card-no-celular");
 
-      await botao.click();
-      await expect(page.getByText("Mover para…", { exact: true })).toBeVisible();
-      await expect(page.getByRole("menuitem", { name: "Entrada", exact: true })).toHaveCount(0);
+      // No celular (protótipo `mobile-novo`) o "Mover" é o ícone ao lado do
+      // cartão, e abre a FOLHA "Mover {nome} para…": as etapas abertas (a atual
+      // marcada e sem toque) e, no grupo "Encerrar", Ganho e Perdido. A mesma
+      // função do "Mover para…" do menu do computador, noutro lugar.
+      await card.getByTestId("card-mover").click();
+      const folha = page.getByTestId("folha-mover");
+      await expect(folha).toBeVisible();
+      await expect(folha.getByText("para…")).toBeVisible();
+      await expect(folha.getByRole("menuitem", { name: "Entrada", exact: true })).toBeDisabled();
       for (const nome of ["Contato", "Perdido"]) {
         const r = await page.getByRole("menuitem", { name: nome, exact: true }).evaluate((el) => {
           const b = el.getBoundingClientRect();
@@ -606,8 +612,10 @@ test.describe("Lote 12 — #911 no TOQUE (sem hover)", () => {
       page.on("request", (req) => {
         if (req.url().includes(`/leads/${ids.movido}/move`) && req.method() === "POST") moves.push(req.postData() ?? "");
       });
-      await card.getByRole("button", { name: "Ações do negócio" }).click();
-      await page.getByRole("menuitem", { name: "Perdido", exact: true }).click();
+      // O cartão agora mora na etapa Contato: no celular, uma etapa por vez.
+      await page.getByRole("tab", { name: /^Contato,/ }).click();
+      await card.getByTestId("card-mover").click();
+      await page.getByTestId("folha-mover").getByRole("menuitem", { name: "Perdido", exact: true }).click();
       const dialogo = page.getByRole("dialog", { name: "Marcar como perdido" });
       await expect(dialogo).toBeVisible();
       registra(`mover toque · Perdido → janela aberta · POSTs /move antes do motivo = ${moves.length}`);
