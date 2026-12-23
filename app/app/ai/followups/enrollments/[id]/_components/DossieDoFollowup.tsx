@@ -4,6 +4,7 @@ import { useLocaleDeData, useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
 import type { Locale } from "date-fns";
 import { useMemo, useState } from "react";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { format, formatDistanceToNowStrict } from "date-fns";
 
@@ -209,17 +210,65 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
     setPulando(false);
   };
 
+  const abrirAdiar = () => {
+    const base = data.next_eval_at ? new Date(data.next_eval_at) : new Date();
+    const alvo = base.getTime() > Date.now() ? base : new Date();
+    alvo.setDate(alvo.getDate() + 1);
+    setQuando(paraCampoLocal(alvo));
+    setAdiando(true);
+  };
+  const podePular = podeMexerNoRelogio && data.saidas.length > 0;
+  const pularOuEscolher = () => (data.saidas.length === 1 ? pular() : setPulando(true));
+
   return (
     <div className="flex h-full flex-col gap-6 p-6">
+      {/* Celular (protótipo `#/automacoes/followups/dossie/<id>`): barra da sub-tela
+          com voltar, o nome e o "…" com as MESMAS intervenções da seção de ações
+          (que some abaixo de lg). Só aparece o que a pessoa pode fazer agora. */}
+      <BarraDaSubtela
+        voltar={{ href: "/app/ai/followups", rotulo: t("Fila de follow-ups") }}
+        titulo={data.contact.name}
+        menu={
+          canWrite && (podePausar || podeRetomar || podeMexerNoRelogio || podeCancelar) ? (
+            <>
+              {podePausar && (
+                <ItemDoMenuDaSubtela icone="pause" disabled={intervir.isPending} onClick={() => intervir.mutate({ id, acao: "pause" })}>
+                  {t("Pausar")}
+                </ItemDoMenuDaSubtela>
+              )}
+              {podeRetomar && (
+                <ItemDoMenuDaSubtela icone="refresh" disabled={intervir.isPending} onClick={() => intervir.mutate({ id, acao: "resume" })}>
+                  {t("Retomar")}
+                </ItemDoMenuDaSubtela>
+              )}
+              {podeMexerNoRelogio && (
+                <ItemDoMenuDaSubtela icone="clock" disabled={intervir.isPending} onClick={abrirAdiar}>
+                  {t("Adiar")}
+                </ItemDoMenuDaSubtela>
+              )}
+              {podePular && (
+                <ItemDoMenuDaSubtela icone="right" disabled={intervir.isPending} onClick={pularOuEscolher}>
+                  {t("Pular este passo")}
+                </ItemDoMenuDaSubtela>
+              )}
+              {podeCancelar && (
+                <ItemDoMenuDaSubtela icone="trash" perigo disabled={cancelar.isPending} onClick={() => setCancelando(true)}>
+                  {t("Cancelar follow-up")}
+                </ItemDoMenuDaSubtela>
+              )}
+            </>
+          ) : undefined
+        }
+      />
       <header className="flex flex-col gap-3">
         <Link
           href="/app/ai/followups"
-          className="inline-flex w-fit items-center gap-1 text-sm text-text-muted hover:text-text"
+          className="inline-flex w-fit items-center gap-1 text-sm text-text-muted hover:text-text max-lg:hidden"
         >
           <CaretLeft size={14} aria-hidden /> {t("Fila de follow-ups")}
         </Link>
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{data.contact.name}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{data.contact.name}</h1>
           <Badge variant={tomDoStatus(data.status)} data-testid="dossie-status">
             {rotuloDoStatus(data.status, t)}
           </Badge>
@@ -291,7 +340,7 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
       </section>
 
       {canWrite && (
-        <section className="flex flex-wrap gap-2" data-testid="dossie-acoes">
+        <section className="flex flex-wrap gap-2 max-lg:hidden" data-testid="dossie-acoes">
           {podePausar && (
             <Button
               variant="outline"
@@ -320,13 +369,7 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
               size="sm"
               data-testid="dossie-adiar"
               disabled={intervir.isPending}
-              onClick={() => {
-                const base = data.next_eval_at ? new Date(data.next_eval_at) : new Date();
-                const alvo = base.getTime() > Date.now() ? base : new Date();
-                alvo.setDate(alvo.getDate() + 1);
-                setQuando(paraCampoLocal(alvo));
-                setAdiando(true);
-              }}
+              onClick={abrirAdiar}
             >
               <Clock size={14} aria-hidden className="mr-1" /> {t("Adiar")}
             </Button>
@@ -346,13 +389,13 @@ export function DossieDoFollowup({ id, canWrite }: Props) {
             o código ignora. Só que ali ela mentia sobre o RESULTADO, e aqui
             mentiria sobre a POSSIBILIDADE.
           */}
-          {podeMexerNoRelogio && data.saidas.length > 0 && (
+          {podePular && (
             <Button
               variant="outline"
               size="sm"
               data-testid="dossie-pular"
               disabled={intervir.isPending}
-              onClick={() => (data.saidas.length === 1 ? pular() : setPulando(true))}
+              onClick={pularOuEscolher}
             >
               <SkipForward size={14} aria-hidden className="mr-1" /> {t("Pular este passo")}
             </Button>
