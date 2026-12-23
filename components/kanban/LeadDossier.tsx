@@ -20,6 +20,10 @@ import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea"
 import { KanbanCardActions, MoverEtapaNoCelular } from "./KanbanCardActions";
 import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { cn } from "@/lib/utils";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
+import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { useDestinosVisiveis } from "@/components/shell/areas-visiveis";
+import { CONFIGURAR_DA_AREA, itensVisiveis } from "@/lib/navigation/areas";
 import {
   AcoesRapidasDaGaveta,
   CabecalhoDaGaveta,
@@ -225,7 +229,17 @@ export function LeadDossier({
   // num mesmo tique mediria a altura de antes, com os campos ainda escondidos.
   const [pedidoDeRolagem, setPedidoDeRolagem] = useState(0);
   const [editando, setEditando] = useState(false);
+  /** Celular: onde o "⋯" (Mais ações do lead) entra, no topo da página do lead. */
+  const [alvoDoMenuDoLead, setAlvoDoMenuDoLead] = useState<HTMLElement | null>(null);
   const celular = useTelaDeCelular();
+  // Dossiê no celular: o "⋯" do cabeçalho da casca abre o Configurar do funil.
+  const [folhaDoDossie, setFolhaDoDossie] = useState(false);
+  const destinosDoDossie = useDestinosVisiveis();
+  const configurarDoDossie = itensVisiveis(
+    CONFIGURAR_DA_AREA.funil.itens,
+    destinosDoDossie.visiveis,
+    destinosDoDossie.doCatalogo,
+  );
   useEffect(() => {
     if (pedidoDeRolagem === 0) return;
     campos.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -532,7 +546,7 @@ export function LeadDossier({
     const nomeDoContato = lead.contact_label?.trim() || null;
     return (
       <div
-        className="flex w-full max-w-[780px] flex-col gap-6"
+        className={cn("flex w-full max-w-[780px] flex-col", celular ? "gap-4 pb-24" : "gap-6")}
         data-variante="pagina"
         data-realtime-status={timeline.realtimeStatus.toLowerCase()}
         data-refetch-divergencias={timeline.seguranca.divergencias}
@@ -558,10 +572,49 @@ export function LeadDossier({
                 {[nomeDoContato ?? lead.title, stageName].filter(Boolean).join(" · ")}
               </p>
             </div>
+            {celular ? (
+              <>
+                {configurarDoDossie.length > 0 && (
+                  <AcoesDoTopo>
+                    <button
+                      type="button"
+                      className={CLASSE_DO_BOTAO_DO_TOPO}
+                      aria-label={t("Configurar")}
+                      onClick={() => setFolhaDoDossie(true)}
+                    >
+                      <IconeDoMenu nome="more" />
+                    </button>
+                  </AcoesDoTopo>
+                )}
+                <Folha aberta={folhaDoDossie} aoMudar={setFolhaDoDossie} titulo={t("Configurar")}>
+                  {configurarDoDossie.map((item) => (
+                    <OpcaoDaFolha
+                      key={item.slug}
+                      role="link"
+                      icone={<IconeDoMenu nome="config" />}
+                      rotulo={t(item.label)}
+                      href={item.href}
+                    />
+                  ))}
+                </Folha>
+                {/* Marcar como perdido e Ganho presos embaixo (protótipo
+                    `mobile-novo`, `#/funil/dossie/d1`), por cima da barra de abas. */}
+                {podeMoverCard && (lead.status ?? "open") === "open" && (
+                <div
+                  className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 pt-3 [&_button]:w-full"
+                  style={{ paddingBottom: "calc(env(safe-area-inset-bottom, 0px) + 12px)" }}
+                  data-testid="desfecho-do-dossie-no-celular"
+                >
+                  <KanbanCardActions forma="pagina" lead={lead} pipelineId={pipelineId} />
+                </div>
+                )}
+              </>
+            ) : (
             <div className="flex flex-wrap gap-2">
               <BotaoConfigurarDaArea area="funil" className="h-10" />
               <KanbanCardActions forma="pagina" lead={lead} pipelineId={pipelineId} />
             </div>
+            )}
           </div>
         </header>
 
@@ -591,8 +644,8 @@ export function LeadDossier({
               </p>
             </div>
           </div>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div className="flex flex-col gap-1.5">
+          <div className={cn("grid gap-4", celular ? "grid-cols-2 gap-3" : "grid-cols-1 sm:grid-cols-2")}>
+            <div className="flex min-w-0 flex-col gap-1.5">
               <p className="text-[13px] font-medium">{t("Etapa do funil")}</p>
               {etapas && onMudarEtapa ? (
                 <EtapaNoDossie
@@ -642,11 +695,16 @@ export function LeadDossier({
         </section>
 
         <section
-          className="flex flex-col rounded-lg border border-border bg-surface px-5 pb-5 shadow-sm"
+          className={
+            celular
+              ? // No celular cada seção é um cartão (protótipo `mobile-novo`).
+                "flex flex-col gap-2.5 [&>*]:rounded-[16px] [&>*]:border [&>*]:border-border [&>*]:bg-surface [&>*]:px-4 [&>*]:py-3"
+              : "flex flex-col rounded-lg border border-border bg-surface px-5 pb-5 shadow-sm"
+          }
           data-testid="negocio-colunas"
         >
           {/* As anotações do cliente ficam no topo (#5713); depois a ordem do protótipo. */}
-          {anotacoesDoCliente && <div className="pt-5">{anotacoesDoCliente}</div>}
+          {anotacoesDoCliente && <div className={celular ? undefined : "pt-5"}>{anotacoesDoCliente}</div>}
           {conversa}
           {numeros}
           {contato}
@@ -720,6 +778,7 @@ export function LeadDossier({
           >
             <PencilSimple size={20} aria-hidden />
           </button>
+          {celular && <span ref={setAlvoDoMenuDoLead} className="contents" />}
         </SheetHeader>
 
         <div
@@ -782,6 +841,11 @@ export function LeadDossier({
             pipelineId={pipelineId}
             dossieHref={expandirHref}
             etapaDeRetomada={etapaDeRetomada}
+            alvoDoMenuNoTopo={celular ? alvoDoMenuDoLead : null}
+            aoAbrirCampos={() => {
+              abrir("dados-do-negocio");
+              setPedidoDeRolagem((n) => n + 1);
+            }}
           />
           <LinhaDoTelefoneEChance lead={lead} />
           <SugestaoDaIaNaGaveta lead={lead} pipelineId={pipelineId} />
