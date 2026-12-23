@@ -103,7 +103,6 @@ export const DICIONARIO: Traducoes = {
   "{n} para hoje": { es: "{n} para hoy" },
   "{n} enviando": { es: "{n} enviando" },
   "WhatsApp oficial (API)": { es: "WhatsApp oficial (API)" },
-  "Modelos do WhatsApp oficial": { es: "Plantillas de WhatsApp oficial" },
   "Regras do WhatsApp": { es: "Reglas de WhatsApp" },
   "Trunk SIP (telefonia)": { es: "Troncal SIP (telefonía)" },
   "Integração de dados": { es: "Integración de datos" },
