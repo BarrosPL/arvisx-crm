@@ -241,7 +241,7 @@ export function ListaDaAgendaNoCelular({
                 type="button"
                 data-testid={`horario-livre-${chave}`}
                 onClick={() => onMarcarEm?.(livre.instante)}
-                className="flex min-h-10 w-full items-center gap-2 rounded-[12px] border border-dashed border-border-strong px-3 text-left text-[13.5px] text-text-muted active:bg-surface-elevated"
+                className="flex min-h-10 w-full items-center gap-2 rounded-[12px] border border-dashed border-border-control px-3 text-left text-[13.5px] text-text-muted active:bg-surface-elevated"
               >
                 <IconeDoMenu nome="plus" pequeno />
                 {visao === "dia"

@@ -137,7 +137,7 @@ export function TelaMais() {
         </div>
         <Link
           href="/app/ai/inbox"
-          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[9px] border border-border-strong bg-surface px-3 text-[13.5px] font-[650] whitespace-nowrap text-text no-underline active:scale-[.98]"
+          className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-[9px] border border-border-control bg-surface px-3 text-[13.5px] font-[650] whitespace-nowrap text-text no-underline active:scale-[.98]"
         >
           <IconeDoMenu nome="bell" pequeno />
           <span>{t("Avisos")}</span>

@@ -315,7 +315,7 @@ export function ContactsTable({
                 aria-label={`${t("Selecionar contato")} ${nome}`}
                 data-testid={`selecionar-contato-${c.id}`}
                 onClick={() => onAlternarSelecao(c.id)}
-                className="relative mt-2 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-border-strong bg-surface before:absolute before:-inset-3 aria-checked:border-accent aria-checked:bg-accent aria-checked:text-accent-foreground"
+                className="relative mt-2 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-border-control bg-surface before:absolute before:-inset-3 aria-checked:border-accent aria-checked:bg-accent aria-checked:text-accent-foreground"
               >
                 {marcado && <Check size={14} weight="bold" aria-hidden />}
               </button>

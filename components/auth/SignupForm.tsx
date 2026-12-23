@@ -325,7 +325,7 @@ export function SignupForm({
                   onChange={() => setNegocio(opcao.id)}
                   className="peer absolute inset-0 m-0 cursor-pointer opacity-0"
                 />
-                <span className="inline-flex h-[34px] items-center rounded-full border border-border-strong bg-surface px-3.5 text-[13px] whitespace-nowrap text-muted-foreground peer-checked:border-brand peer-checked:bg-ouro-fundo peer-checked:font-medium peer-checked:text-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500">
+                <span className="inline-flex h-[34px] items-center rounded-full border border-border-control bg-surface px-3.5 text-[13px] whitespace-nowrap text-muted-foreground peer-checked:border-brand peer-checked:bg-ouro-fundo peer-checked:font-medium peer-checked:text-text peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-accent-500">
                   {t(opcao.rotulo)}
                 </span>
               </label>

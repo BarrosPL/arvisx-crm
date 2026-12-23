@@ -171,7 +171,7 @@ export function BarraDeContatosEmLote({
           >
             <span
               aria-hidden
-              className={`grid h-[22px] w-[22px] place-items-center rounded-[6px] border-[1.5px] ${todosMarcados ? "border-accent bg-accent text-accent-foreground" : "border-border-strong"}`}
+              className={`grid h-[22px] w-[22px] place-items-center rounded-[6px] border-[1.5px] ${todosMarcados ? "border-accent bg-accent text-accent-foreground" : "border-border-control"}`}
             >
               {todosMarcados && <Check size={14} weight="bold" />}
             </span>
