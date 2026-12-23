@@ -28,7 +28,7 @@ export default async function VixPage({ searchParams }: { searchParams: Promise<
   const estado = await estadoDoVix(createAdminClient(), activeOrg.orgId);
 
   return (
-    <div className="flex h-full flex-col gap-6">
+    <div className="flex h-full flex-col gap-6 max-lg:min-h-full max-lg:gap-3">
       <CabecalhoDaPagina
         titulo="Vix"
         sub={t("Assistente: conversas, implantação e resumo do dia")}
