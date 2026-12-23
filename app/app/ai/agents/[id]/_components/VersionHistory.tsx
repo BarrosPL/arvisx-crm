@@ -135,31 +135,34 @@ export function VersionHistory({ agentId, versions, readOnly }: Props) {
 
   return (
     <>
-      <ol className="flex flex-col gap-2">
+      {/* Celular (protótipo `#/agentes/<id>/historico`): as versões viram linhas
+          de um cartão só (fio entre elas): "v8" à esquerda, a situação à direita,
+          a linha de meta embaixo e Diff/Reverter lado a lado. Desktop igual. */}
+      <ol className="flex flex-col gap-2 max-lg:gap-0">
         {sorted.map((v) => {
           const canRevert =
             !readOnly && v.status !== "draft" && v.status !== "archived";
           return (
             <li
               key={v.id}
-              className="flex flex-wrap items-center gap-3 rounded-md border border-border/60 p-3 text-sm"
+              className="flex flex-wrap items-center gap-3 rounded-md border border-border/60 p-3 text-sm max-lg:grid max-lg:grid-cols-[minmax(0,1fr)_auto] max-lg:gap-x-3 max-lg:gap-y-0.5 max-lg:rounded-none max-lg:border-0 max-lg:border-b max-lg:px-0 max-lg:py-3 max-lg:last:border-b-0"
             >
-              <Badge variant={STATUS_VARIANT[v.status] ?? "outline"} className="text-xs">
+              <Badge variant={STATUS_VARIANT[v.status] ?? "outline"} className="text-xs max-lg:order-2 max-lg:justify-self-end">
                 {t(STATUS_LABEL_PT[v.status] ?? v.status)}
               </Badge>
-              <span className="font-mono">v{v.version_number}</span>
-              <span className="text-xs text-muted-foreground">
+              <span className="font-mono max-lg:order-1 max-lg:font-sans max-lg:text-[15px] max-lg:font-semibold">v{v.version_number}</span>
+              <span className="text-xs text-muted-foreground max-lg:order-3 max-lg:col-span-2 max-lg:text-[13px]">
                 {new Date(v.created_at).toLocaleString()}
               </span>
-              <span className="font-mono text-xs text-muted-foreground">
+              <span className="font-mono text-xs text-muted-foreground max-lg:order-4 max-lg:col-span-2">
                 {v.provider}/{v.model}
               </span>
               {v.published_at ? (
-                <span className="text-xs text-muted-foreground">
+                <span className="text-xs text-muted-foreground max-lg:order-5 max-lg:col-span-2">
                   {t("publicada em")} {new Date(v.published_at).toLocaleString()}
                 </span>
               ) : null}
-              <div className="ml-auto flex gap-2">
+              <div className="ml-auto flex gap-2 max-lg:order-6 max-lg:col-span-2 max-lg:mt-2 max-lg:ml-0 max-lg:grid max-lg:max-w-[260px] max-lg:grid-cols-2 max-lg:[&>button]:w-full">
                 <Button variant="ghost" size="sm" onClick={() => openDiff(v)}>
                   {t("Diff")}
                 </Button>

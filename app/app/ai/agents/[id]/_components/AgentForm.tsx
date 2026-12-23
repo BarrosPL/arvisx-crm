@@ -16,6 +16,8 @@ import * as React from "react";
 import { useRouter } from "next/navigation";
 import { createPortal } from "react-dom";
 
+import { publicarAcoesDoAgente } from "./MenuDoAgenteNoCelular";
+
 import { RodapeDoCelular } from "@/components/area/RodapeDoCelular";
 import { useTelaLarga } from "@/lib/ui/tela-larga";
 import { toast } from "sonner";
@@ -1282,6 +1284,26 @@ export function AgentForm(props: Props) {
   // Montados num lugar só (pela largura lida no navegador), para não haver dois
   // "Publicar" na página — os e2e em modo estrito reprovam botão duplicado.
   const noCelular = isEdit && telaLarga === false;
+  // Celular: Descartar e Salvar rascunho moram no "…" da barra da sub-tela
+  // (`MenuDoAgenteNoCelular`, desenhado pela página); aqui o formulário publica
+  // as MESMAS funções dos botões e se estão liberadas.
+  const podeDescartar = isEdit && dirty && !disabled;
+  const podeSalvar = isEdit && dirty && !disabled && isValid;
+  const descartarRef = React.useRef(handleReset);
+  const salvarRef = React.useRef(handleSave);
+  descartarRef.current = handleReset;
+  salvarRef.current = handleSave;
+  React.useEffect(() => {
+    if (!noCelular) return publicarAcoesDoAgente(null);
+    publicarAcoesDoAgente({
+      podeDescartar,
+      podeSalvar,
+      salvando: saving,
+      descartar: () => descartarRef.current(),
+      salvar: () => void salvarRef.current(),
+    });
+  }, [noCelular, podeDescartar, podeSalvar, saving]);
+  React.useEffect(() => () => publicarAcoesDoAgente(null), []);
   const botoes = noCelular ? null : (
     <div className="flex flex-wrap items-center gap-2">
       {botaoDescartar}
@@ -2605,10 +2627,6 @@ export function AgentForm(props: Props) {
 
       {noCelular ? (
         <>
-          <div className="grid grid-cols-2 gap-2 lg:hidden [&>*]:min-w-0 [&>*]:whitespace-nowrap" data-testid="agente-par-do-celular">
-            {botaoDescartar}
-            {botaoSalvar}
-          </div>
           {botaoPublicar ? (
             <RodapeDoCelular
               testId="agente-rodape-do-celular"
