@@ -44,7 +44,7 @@ export function ComPreencher({ texto }: { texto: string }) {
     <>
       {partes.map((parte, i) =>
         parte.startsWith("[PREENCHER") ? (
-          <span key={i} className="rounded bg-warning-bg px-1 text-warning-fg">
+          <span key={i} className="rounded-sm bg-warning-bg px-1 text-warning-fg">
             {parte}
           </span>
         ) : (
@@ -73,7 +73,7 @@ const TIPO_DO_CAMPO: Record<string, string> = {
 };
 
 export function CorpoDaPeca({ p, k, t }: { p: PacoteDeRamo; k: Peca; t: T }) {
-  const vazio = (texto: string) => <span className="rounded bg-warning-bg px-1 text-warning-fg">{texto}</span>;
+  const vazio = (texto: string) => <span className="rounded-sm bg-warning-bg px-1 text-warning-fg">{texto}</span>;
   switch (k) {
     case "funis":
       return (

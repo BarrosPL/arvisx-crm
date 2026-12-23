@@ -70,6 +70,15 @@ async function novaOrganizacao() {
   return { org, dono, outroAdmin, gerente, atendente, ctx: { orgId: org, userId: dono } };
 }
 
+/**
+ * Organização nova já nasce com o PISO do banco (triggers do INSERT): o funil
+ * "Pedidos" com 8 etapas e 3 tipos de agendamento neutros. O que o modelo cria
+ * ou desfaz é medido CONTRA esse piso, nunca contra zero.
+ */
+async function nomesDosFunis(org: string): Promise<string[]> {
+  return (await pool.query("select name from crm_pipelines where organization_id=$1 order by position", [org])).rows.map((f) => f.name as string);
+}
+
 async function retrato(org: string) {
   const conta = async (sql: string) => Number((await pool.query(sql, [org])).rows[0].n);
   return {
@@ -92,13 +101,15 @@ const PEDIDO = { modo: "tela" as const, respostas: { servicos: "Visto D7, renova
 describe("instalar um modelo", () => {
   it("cria funis, etapas, campos, tags, respostas, tipos, proposta e follow-ups em rascunho, na organização certa", async () => {
     const { org, ctx } = await novaOrganizacao();
+    const doPiso = await nomesDosFunis(org);
     const r = await instalarPacote(pool, ctx, PACOTE_IMIGRACAO, PEDIDO, PORTAS);
     expect(r.tipo).toBe("instalado");
     if (r.tipo !== "instalado") return;
     expect(r.estado).toBe("concluido");
 
-    const funis = await pool.query("select id, name, settings from crm_pipelines where organization_id=$1 order by position", [org]);
+    const funis = await pool.query("select id, name, settings from crm_pipelines where organization_id=$1 and not (name = any($2::text[])) order by position", [org, doPiso]);
     expect(funis.rows.map((f) => f.name)).toEqual(["Processos · Vendas", "Processos · Execução"]);
+    expect(await nomesDosFunis(org)).toEqual(expect.arrayContaining(doPiso));
     const etapas = await pool.query("select name, is_won, is_lost from crm_stages where organization_id=$1 and pipeline_id=$2 order by position", [org, funis.rows[0].id]);
     expect(etapas.rows.map((e) => e.name)).toEqual(PACOTE_IMIGRACAO.funis[0]!.etapas.map((e) => e.nome));
     expect(etapas.rows.filter((e) => e.is_won)).toHaveLength(1);
@@ -145,7 +156,7 @@ describe("instalar um modelo", () => {
 describe("⭐ nome repetido pergunta (D3)", () => {
   it("sem resposta nada é gravado; com 'usar o que já existe' nada duplica", async () => {
     const { org, ctx } = await novaOrganizacao();
-    await pool.query("insert into crm_pipelines (organization_id, name, slug, is_default) values ($1, 'Processos · Vendas', 'meu-funil', true)", [org]);
+    await pool.query("insert into crm_pipelines (organization_id, name, slug, is_default) values ($1, 'Processos · Vendas', 'meu-funil', false)", [org]);
     await pool.query(`update organizations set settings = jsonb_set(coalesce(settings,'{}'), '{tags}', '["familia"]') where id=$1`, [org]);
     const antes = await retrato(org);
 
@@ -170,7 +181,7 @@ describe("⭐ nome repetido pergunta (D3)", () => {
 
   it("'criar com outro nome' cria ao lado sem mexer no que existe", async () => {
     const { org, ctx } = await novaOrganizacao();
-    await pool.query("insert into crm_pipelines (organization_id, name, slug, is_default) values ($1, 'Processos · Vendas', 'meu-funil', true)", [org]);
+    await pool.query("insert into crm_pipelines (organization_id, name, slug, is_default) values ($1, 'Processos · Vendas', 'meu-funil', false)", [org]);
     const r = await instalarPacote(pool, ctx, PACOTE_IMIGRACAO, { ...PEDIDO, decisoes: { "funis:vendas": "criar_com_sufixo" } }, PORTAS);
     expect(r).toMatchObject({ tipo: "instalado" });
     const nomes = (await pool.query("select name, slug from crm_pipelines where organization_id=$1 order by name", [org])).rows;
@@ -183,8 +194,11 @@ describe("⭐ desfazer (D8)", () => {
   it("o modelo inteiro só pelo dono da conta, com a palavra; o que já era da empresa fica", async () => {
     const { org, ctx, outroAdmin } = await novaOrganizacao();
     await pool.query(`update organizations set settings = jsonb_set(coalesce(settings,'{}'), '{tags}', '["familia"]') where id=$1`, [org]);
+    const piso = await retrato(org);
+    const funisDoPiso = await nomesDosFunis(org);
     await instalarPacote(pool, ctx, PACOTE_IMIGRACAO, { ...PEDIDO, decisoes: { "tags:familia": "usar_existente" } }, PORTAS);
     const instalado = await retrato(org);
+    expect(instalado.funis).toBe(piso.funis + PACOTE_IMIGRACAO.funis.length);
 
     expect(await desfazerTudo(pool, { orgId: org, userId: outroAdmin }, PACOTE_IMIGRACAO, { palavra: "DESFAZER" })).toEqual({ tipo: "so_o_dono" });
     expect(await desfazerTudo(pool, ctx, PACOTE_IMIGRACAO, { palavra: "sim" })).toEqual({ tipo: "palavra_errada" });
@@ -193,7 +207,15 @@ describe("⭐ desfazer (D8)", () => {
     const r = await desfazerTudo(pool, ctx, PACOTE_IMIGRACAO, { palavra: "desfazer" });
     expect(r.tipo).toBe("desfeito");
     const depois = await retrato(org);
-    expect(depois).toMatchObject({ funis: 0, etapas: 0, respostas: 0, tipos: 0, propostas: 0, fluxos: 0 });
+    expect(depois).toMatchObject({
+      funis: piso.funis,
+      etapas: piso.etapas,
+      respostas: piso.respostas,
+      tipos: piso.tipos,
+      propostas: piso.propostas,
+      fluxos: piso.fluxos,
+    });
+    expect(await nomesDosFunis(org)).toEqual(funisDoPiso);
     const tags = (await pool.query("select settings->'tags' t from organizations where id=$1", [org])).rows[0].t as unknown[];
     expect(tags).toEqual(["familia"]);
     expect(await lerInstalacaoViva(pool, org, "imigracao")).toBeNull();
@@ -276,17 +298,18 @@ describe("⭐ versão nova só oferecida (D6)", () => {
 describe("transação por peça", () => {
   it("a peça que falha não deixa linha; as outras instalam; retomar completa", async () => {
     const { org, ctx } = await novaOrganizacao();
+    const piso = await retrato(org);
     const r = await instalarPacote(pool, ctx, PACOTE_IMIGRACAO, PEDIDO, { ...PORTAS, falharNaPeca: "respostas" });
     expect(r).toMatchObject({ tipo: "instalado", estado: "parcial", pecasQueFalharam: ["respostas"] });
     const parcial = await retrato(org);
-    expect(parcial.respostas).toBe(0);
-    expect(parcial.funis).toBe(2);
-    expect(parcial.tipos).toBe(PACOTE_IMIGRACAO.tiposDeAgendamento.length);
+    expect(parcial.respostas).toBe(piso.respostas);
+    expect(parcial.funis).toBe(piso.funis + 2);
+    expect(parcial.tipos).toBe(piso.tipos + PACOTE_IMIGRACAO.tiposDeAgendamento.length);
 
     const retomada = await instalarPacote(pool, ctx, PACOTE_IMIGRACAO, PEDIDO, PORTAS);
     expect(retomada).toMatchObject({ tipo: "instalado", estado: "concluido" });
-    expect((await retrato(org)).respostas).toBe(PACOTE_IMIGRACAO.respostasRapidas.length);
-    expect((await retrato(org)).funis).toBe(2);
+    expect((await retrato(org)).respostas).toBe(piso.respostas + PACOTE_IMIGRACAO.respostasRapidas.length);
+    expect((await retrato(org)).funis).toBe(piso.funis + 2);
   });
 });
 

@@ -41,7 +41,7 @@ describe("rótulos dos Modelos prontos", () => {
     const ruins: string[] = [];
     for (const f of fs.readdirSync(pasta).filter((n) => n.endsWith(".tsx"))) {
       const fonte = fs.readFileSync(path.join(pasta, f), "utf8");
-      for (const m of fonte.matchAll(/t\(\s*"((?:[^"\]|\.)*)"/g)) {
+      for (const m of fonte.matchAll(/t\(\s*"((?:[^"\\]|\\.)*)"/g)) {
         if (PROIBIDO.test(m[1]!)) ruins.push(`${f}: ${m[1]}`);
       }
     }

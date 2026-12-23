@@ -124,7 +124,7 @@ export function ListaDeModelos() {
           ))}
 
           <div className="rounded-md border border-border bg-surface-elevated p-3 text-sm text-text-muted">
-            {t("Incluído em todos os planos (Start, Growth e Scale). Instalar um modelo não muda o seu plano nem a sua cobrança.")}
+            {t("Incluído em todos os planos. Instalar um modelo não muda o seu plano nem a sua cobrança.")}
           </div>
 
           {outros.length > 0 ? (

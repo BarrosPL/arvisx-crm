@@ -38,7 +38,7 @@ const TOM: Record<SituacaoDoItem, "success" | "neutral" | "info" | "warning"> = 
 };
 const DESFAZIVEL: readonly SituacaoDoItem[] = ["criado", "renomeado", "rascunho"];
 
-export function OQueFoiInstalado({ ramo }: { ramo: string }) {
+export function InstaladoDoModelo({ ramo }: { ramo: string }) {
   const t = useT();
   const router = useRouter();
   const modalInicial = useSearchParams().get("modal");

@@ -108,10 +108,10 @@ export async function lerFoto(db: Db, orgId: string): Promise<FotoDaEmpresa> {
       [orgId],
     ),
   ]);
-  const o = org.rows[0];
-  const tags = Array.isArray(o?.tags) ? (o!.tags as unknown[]).map(nomeDaTag).filter((t): t is string => !!t) : [];
+  const daOrg = org.rows[0];
+  const tags = Array.isArray(daOrg?.tags) ? (daOrg!.tags as unknown[]).map(nomeDaTag).filter((t): t is string => !!t) : [];
   return {
-    nomeDaEmpresa: (o?.display_name || o?.legal_name || "").trim(),
+    nomeDaEmpresa: (daOrg?.display_name || daOrg?.legal_name || "").trim(),
     funis: funis.rows,
     etapas: etapas.rows,
     tags,

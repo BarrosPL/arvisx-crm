@@ -1,7 +1,7 @@
 import { notFound } from "next/navigation";
 
 import { CabecalhoDaSubTela } from "@/components/settings/CabecalhoDaSubTela";
-import { OQueFoiInstalado } from "@/components/modelos-prontos/OQueFoiInstalado";
+import { InstaladoDoModelo } from "@/components/modelos-prontos/OQueFoiInstalado";
 import { ehRamo } from "@/lib/pacotes-de-ramo";
 import { guardaDosModelos } from "../../_guarda";
 
@@ -17,7 +17,7 @@ export default async function OQueFoiInstaladoPage({ params }: { params: Promise
       <div className="mx-auto w-full max-w-6xl px-4 pt-6 sm:px-6">
         <CabecalhoDaSubTela idioma={user.idioma} />
       </div>
-      <OQueFoiInstalado ramo={ramo} />
+      <InstaladoDoModelo ramo={ramo} />
     </>
   );
 }

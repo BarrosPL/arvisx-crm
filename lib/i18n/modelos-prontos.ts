@@ -68,7 +68,7 @@ export const TEXTOS_MODELOS_PRONTOS = {
   "Versão {n} disponível": { es: "Versión {n} disponible" },
   "Nada muda sem o seu clique, e o que você editou fica como está.": { es: "Nada cambia sin tu clic, y lo que editaste queda como está." },
   "Ver o que muda": { es: "Ver qué cambia" },
-  "Incluído em todos os planos (Start, Growth e Scale). Instalar um modelo não muda o seu plano nem a sua cobrança.": { es: "Incluido en todos los planes (Start, Growth y Scale). Instalar una plantilla no cambia tu plan ni tu cobro." },
+  "Incluído em todos os planos. Instalar um modelo não muda o seu plano nem a sua cobrança.": { es: "Incluido en todos los planes. Instalar una plantilla no cambia tu plan ni tu cobro." },
   "Instalar outro modelo": { es: "Instalar otra plantilla" },
   "Escolha o seu segmento": { es: "Elige tu segmento" },
   "dá para ter mais de um; o que já existe não é tocado": { es: "se puede tener más de una; lo que ya existe no se toca" },

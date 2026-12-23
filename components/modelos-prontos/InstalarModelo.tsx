@@ -22,6 +22,7 @@ import { ApiError } from "@/lib/api/types";
 import { PERGUNTAS_GERAIS } from "@/lib/pacotes-de-ramo";
 import { EXPLICACAO_DA_DECISAO, MODOS, ROTULO_DA_DECISAO, ROTULO_DA_PECA } from "@/lib/pacotes-de-ramo/rotulos";
 import type { Peca } from "@/lib/pacotes-de-ramo/vocabulario";
+import { randomId } from "@/lib/random-id";
 import { BASE_DA_API, BASE_DA_TELA, type ItemDaPrevia } from "./dados";
 import { Migalhas, ModalPequeno, Opcao } from "./partes";
 import { pecasDoModelo } from "./pecas";
@@ -54,7 +55,7 @@ export function InstalarModelo({ ramo }: { ramo: string }) {
   const [resolvendo, setResolvendo] = useState<ItemDaPrevia | null>(null);
   const [escolha, setEscolha] = useState<Decisao>("usar_existente");
   const [instalando, setInstalando] = useState(false);
-  const [chave] = useState(() => (typeof crypto !== "undefined" && "randomUUID" in crypto ? crypto.randomUUID() : undefined));
+  const [chave] = useState(() => randomId());
 
   const abertos = useMemo(() => (detalhe ? conflitosAbertos(detalhe.previa.itens, decisoes) : []), [detalhe, decisoes]);
   const semResposta = abertos.filter((c) => !decisoes[c.decisao]);
