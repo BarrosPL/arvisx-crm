@@ -23,6 +23,7 @@ import { apiClient } from "@/lib/api/client";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { useT } from "@/hooks/i18n/useT";
 import { Warning } from "@/lib/ui/icons";
+import { BotaoMaisAcoes, type OpcaoDaFolha } from "@/components/area/FolhaDeOpcoes";
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { ConexaoDiretaMeta } from "./ConexaoDiretaMeta";
 import { FunilDeEntradaDoNumero } from "./FunilDeEntradaDoNumero";
@@ -220,6 +221,48 @@ export function RedesSociaisClient({
       setBusy(null);
     }
   }
+  /**
+   * Celular (protótipo `#/conexoes/social`, regra 637): na conta com canal (7
+   * botões ou mais), ficam Renomear, Verificar conexão e, quando aparece, o
+   * "Receber no atendimento"; Pausar, Abrir atendimento, Ressincronizar webhook,
+   * Remover do atendimento e Desconectar conta vão para "Mais ações (n)", com as
+   * MESMAS funções. Sem canal são só 2 ou 3 botões, e nada muda.
+   */
+  function acoesNoMaisDoCelular(account: Account): OpcaoDaFolha[] {
+    const canal = account.channel;
+    if (!canal) return [];
+    const webhookTravado =
+      canal.webhook != null && canal.webhook.status !== "alinhado" && !canal.webhook.pode_ressincronizar;
+    return [
+      {
+        chave: "pausar",
+        rotulo: canalDesativado(canal.metadata) ? t("Retomar") : t("Pausar"),
+        desabilitada: !!busy,
+        aoEscolher: () => void togglePausado(account),
+      },
+      { chave: "atendimento", rotulo: t("Abrir atendimento"), href: "/app/inbox" },
+      {
+        chave: "resync",
+        rotulo: t("Ressincronizar webhook"),
+        desabilitada: !!busy || webhookTravado,
+        aoEscolher: () => void perform(account.id, { action: "resync", account_id: account.id }),
+      },
+      {
+        chave: "remover",
+        rotulo: t("Remover do atendimento"),
+        desabilitada: !!busy,
+        aoEscolher: () => setRemoving({ account, removeAccount: false }),
+      },
+      {
+        chave: "desconectar",
+        rotulo: t("Desconectar conta"),
+        perigo: true,
+        desabilitada: !!busy,
+        aoEscolher: () => setRemoving({ account, removeAccount: true }),
+      },
+    ];
+  }
+
   async function perform(id: string, body: Record<string, unknown>) {
     setBusy(id);
     setError(null);
@@ -467,7 +510,7 @@ export function RedesSociaisClient({
                     )}
                   </div>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 max-lg:grid max-lg:grid-cols-2 max-lg:[&>*]:min-w-0">
                   {account.channel && (
                     <RenomearConexao
                       channelId={account.channel.id}
@@ -487,6 +530,7 @@ export function RedesSociaisClient({
                   {account.channel && (
                     <Button
                       variant="outline"
+                      className="max-lg:hidden"
                       disabled={!!busy}
                       onClick={() => void togglePausado(account)}
                     >
@@ -505,12 +549,13 @@ export function RedesSociaisClient({
                       </Button>
                     )}
                   {account.channel && (
-                    <Button asChild variant="outline">
+                    <Button asChild variant="outline" className="max-lg:hidden">
                       <Link href="/app/inbox">{t("Abrir atendimento")}</Link>
                     </Button>
                   )}
                   {account.channel && (
                     <Button
+                      className="max-lg:hidden"
                       variant={
                         account.channel.webhook?.status === "webhook_desalinhado"
                           ? "default"
@@ -532,6 +577,7 @@ export function RedesSociaisClient({
                   {account.channel && (
                     <Button
                       variant="outline"
+                      className="max-lg:hidden"
                       disabled={!!busy}
                       onClick={() => setRemoving({ account, removeAccount: false })}
                     >
@@ -540,12 +586,17 @@ export function RedesSociaisClient({
                   )}
                   <Button
                     variant="destructive"
+                    className={account.channel ? "max-lg:hidden" : undefined}
                     disabled={!!busy}
                     onClick={() => setRemoving({ account, removeAccount: true })}
                   >
                     {t("Desconectar conta")}
                   </Button>
                 </div>
+                <BotaoMaisAcoes
+                  testId={`conta-social-mais-acoes-${account.id}`}
+                  opcoes={acoesNoMaisDoCelular(account)}
+                />
                 {health[account.id] && (
                   <p role="status" className="text-sm">
                     {t(health[account.id] ?? "")}

@@ -2344,6 +2344,7 @@ export const DICIONARIO: Traducoes = {
   "Peça a um administrador para cadastrar o número de teste no cartão deste canal em Conexões.": {
     es: "Pide a un administrador que registre el número de prueba en la tarjeta de este canal en Conexiones.",
   },
+  "Acesso da IA": { es: "Acceso de la IA" },
   "Acesso da IA no WhatsApp": { es: "Acceso de la IA en WhatsApp" },
   "Teste com pessoas de confiança antes de liberar o atendimento automático.": { es: "Prueba con personas de confianza antes de habilitar la atención automática." },
   "Não foi possível carregar o acesso da IA.": { es: "No se pudo cargar el acceso de la IA." },
