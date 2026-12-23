@@ -4,8 +4,8 @@
  *
  * Preço, moeda e intervalo NÃO mudam enquanto houver assinatura apontando para o
  * plano (em `plano_id` ou `plano_agendado_id`): 409 `plano_com_assinantes`,
- * "arquive e crie outro". Nome, limites, dias de teste e o padrão do cadastro
- * mudam sempre. Limite novo vale para quem já assina: é a alavanca de "limite
+ * "arquive e crie outro". Nome, limites (inclusive o teto e a franquia de IA),
+ * dias de teste e o padrão do cadastro mudam sempre. Limite novo vale para quem já assina: é a alavanca de "limite
  * errado: edita o plano" (§13).
  *
  * `arquivado: true` grava `arquivado_em`: o plano sai do cadastro e da troca, e

@@ -16,7 +16,7 @@ import { PlanosDaInstalacao, type PlanoDaTela } from "@/app/admin/(protected)/co
 
 const PLANO: PlanoDaTela = {
   id: "cccccccc-0000-4000-8000-000000000001", nome: "Básico", preco_cents: 4990, moeda: "BRL", intervalo: "mes", trial_dias: 14,
-  max_assentos: 3, max_canais: null, teto_ia_usd_cents: null, padrao_no_cadastro: false, oferecido_ao_cliente: true, interface_settings: { preset: "completa" },
+  max_assentos: 3, max_canais: null, teto_ia_usd_cents: null, franquia_conversas_ia: null, padrao_no_cadastro: false, oferecido_ao_cliente: true, interface_settings: { preset: "completa" },
   descricao_curta: null, para_quem: null, destaques: null, limites: null, como_funciona: null, inclui_agentes_arvisx: false, fora_do_managed_payments: false, arquivado_em: null,
 };
 
@@ -45,6 +45,8 @@ describe("Planos da instalação", () => {
     expect(h.post).toHaveBeenCalledWith("/api/v1/admin/cobranca/planos", {
       nome: "Pro", preco_cents: 9990, moeda: "BRL", intervalo: "mes", trial_dias: 7,
       max_assentos: 5, max_canais: null,
+      // IA do plano (migration 9825): vazios vão nulos — sem franquia e sem teto.
+      franquia_conversas_ia: null, teto_ia_usd_cents: null,
       // Telas do plano (migration 9802): sem mexer no editor, a completa.
       interface_settings: { preset: "completa" },
       // Textos do plano (migration 9803): vazios vão nulos, nenhum texto inventado.
@@ -55,14 +57,68 @@ describe("Planos da instalação", () => {
     expect(h.refresh).toHaveBeenCalled();
   });
 
-  it("⭐ sem teto de IA no formulário (etapa 3): o cliente usa a própria credencial; criar e editar não mandam o campo", async () => {
+  it("⭐ IA do plano: franquia e teto (em dólar) vão no corpo, em centavos; a lista mostra os dois", async () => {
     const u = userEvent.setup();
-    render(<PlanosDaInstalacao planos={[{ ...PLANO, teto_ia_usd_cents: 1000 }]} />);
-    expect(screen.queryByLabelText(/Teto de uso de IA/)).toBeNull();
+    render(<PlanosDaInstalacao planos={[]} />);
+    await preencher(u, "199,90");
+    await u.selectOptions(screen.getByLabelText("Intervalo de cobrança"), "ano");
+    await u.type(screen.getByLabelText("Conversas com IA por mês (franquia)"), "800");
+    await u.type(screen.getByLabelText("Teto de gasto de IA por ciclo (US$)"), "32,50");
+    // Com teto preenchido, o aviso âmbar some.
+    expect(screen.queryByText(/a IA incluída neste plano fica bloqueada/)).toBeNull();
+    await u.click(screen.getByRole("button", { name: "Salvar plano" }));
+    await waitFor(() => expect(h.post).toHaveBeenCalledTimes(1));
+    expect(h.post.mock.calls[0]![1]).toMatchObject({ intervalo: "ano", franquia_conversas_ia: 800, teto_ia_usd_cents: 3250 });
+  });
+
+  it("⭐ teto vazio = sem teto: o aviso âmbar diz que a IA do plano fica bloqueada, e o corpo manda null", async () => {
+    const u = userEvent.setup();
+    render(<PlanosDaInstalacao planos={[]} />);
+    expect(screen.getByText(/Sem teto de gasto, a IA incluída neste plano fica bloqueada/)).toBeTruthy();
+    await preencher(u, "99,90");
+    await u.type(screen.getByLabelText("Conversas com IA por mês (franquia)"), "300");
+    await u.click(screen.getByRole("button", { name: "Salvar plano" }));
+    await waitFor(() => expect(h.post).toHaveBeenCalledTimes(1));
+    expect(h.post.mock.calls[0]![1]).toMatchObject({ franquia_conversas_ia: 300, teto_ia_usd_cents: null });
+  });
+
+  it("teto de IA abaixo de US$ 1 ou franquia 0 não chegam à rota", async () => {
+    const u = userEvent.setup();
+    render(<PlanosDaInstalacao planos={[]} />);
+    await preencher(u, "99,90");
+    await u.type(screen.getByLabelText("Teto de gasto de IA por ciclo (US$)"), "0,99");
+    await u.click(screen.getByRole("button", { name: "Salvar plano" }));
+    expect(h.post).not.toHaveBeenCalled();
+    expect(h.erro).toHaveBeenCalledWith(expect.stringMatching(/teto de IA a partir de US\$ 1,00/));
+    await u.clear(screen.getByLabelText("Teto de gasto de IA por ciclo (US$)"));
+    await u.type(screen.getByLabelText("Teto de gasto de IA por ciclo (US$)"), "12");
+    await u.type(screen.getByLabelText("Conversas com IA por mês (franquia)"), "0");
+    await u.click(screen.getByRole("button", { name: "Salvar plano" }));
+    expect(h.post).not.toHaveBeenCalled();
+  });
+
+  it("⭐ editar traz teto e franquia gravados e os devolve no PATCH; a lista escreve \"IA: US$ x · N conversas\"", async () => {
+    const u = userEvent.setup();
+    render(<PlanosDaInstalacao planos={[{ ...PLANO, teto_ia_usd_cents: 1200, franquia_conversas_ia: 300 }]} />);
+    expect(screen.getByText(/IA:\s*US\$\s?12[.,]00 · 300 conversas/)).toBeTruthy();
     await u.click(screen.getByRole("button", { name: "Editar" }));
+    expect((screen.getByLabelText("Teto de gasto de IA por ciclo (US$)") as HTMLInputElement).value).toBe("12,00");
+    expect((screen.getByLabelText("Conversas com IA por mês (franquia)") as HTMLInputElement).value).toBe("300");
+    await u.clear(screen.getByLabelText("Conversas com IA por mês (franquia)"));
+    await u.type(screen.getByLabelText("Conversas com IA por mês (franquia)"), "500");
     await u.click(screen.getByRole("button", { name: "Salvar alterações" }));
     await waitFor(() => expect(h.patch).toHaveBeenCalledTimes(1));
-    expect(h.patch.mock.calls[0]![1]).not.toHaveProperty("teto_ia_usd_cents");
+    expect(h.patch.mock.calls[0]![1]).toMatchObject({ teto_ia_usd_cents: 1200, franquia_conversas_ia: 500 });
+  });
+
+  it("a lista avisa o plano sem teto e a franquia vazia", () => {
+    render(
+      <PlanosDaInstalacao
+        planos={[PLANO, { ...PLANO, id: "cccccccc-0000-4000-8000-000000000003", nome: "Só teto", teto_ia_usd_cents: 600 }]}
+      />,
+    );
+    expect(screen.getByText(/sem teto \(IA do plano bloqueada\)/)).toBeTruthy();
+    expect(screen.getByText(/US\$\s?6[.,]00 · conversas sem limite/)).toBeTruthy();
   });
 
   it("⭐ telas do plano (migration 9802): o InterfaceEditor manda preset e destinos, e a edição traz o que estava gravado", async () => {
