@@ -27022,6 +27022,11 @@ export const DICIONARIO: Traducoes = {
   "Sair da conta?": { es: "¿Salir de la cuenta?" },
   "Você volta para a tela de entrada. As conversas continuam com a equipe e com a IA.": { es: "Vuelves a la pantalla de inicio de sesión. Las conversaciones siguen con el equipo y con la IA." },
   "Mover etapa": { es: "Mover etapa" },
+  "Filtrar conversas": { es: "Filtrar conversaciones" },
+  "Mais filtros: grupos, número, etiqueta, atendente": { es: "Más filtros: grupos, número, etiqueta, agente" },
+  // Celular: casca e atendimento (protótipo mobile-novo, 23/12).
+  "Precisa de você": { es: "Te necesita" },
+  "Conversa marcada como lida": { es: "Conversación marcada como leída" },
 };
 
 /**

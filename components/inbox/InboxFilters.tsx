@@ -7,6 +7,8 @@ import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/s
 import { Input } from "@/components/ui/input";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { cn } from "@/lib/utils";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO, PontoDoBotao } from "@/components/shell/AcoesDoTopo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import {
   Select,
   SelectContent,
@@ -270,6 +272,13 @@ interface Props {
    * `INBOX_X.listCtl` do protótipo aprovado. Ausente = a linha só tem as setas.
    */
   controleDaOrdem?: ReactNode;
+  /**
+   * NO CELULAR (protótipo `mobile-novo`, `.top__row`): os botões que moram no
+   * cabeçalho da casca, antes e depois do botão de filtros (que é desta barra,
+   * por causa da gaveta). Desenhados só abaixo de `lg`, por `AcoesDoTopo`.
+   */
+  acoesDoTopoAntes?: ReactNode;
+  acoesDoTopoDepois?: ReactNode;
 }
 
 export function InboxFilters({
@@ -278,6 +287,8 @@ export function InboxFilters({
   filas: filasDaOrganizacao,
   abasIniciais,
   controleDaOrdem,
+  acoesDoTopoAntes,
+  acoesDoTopoDepois,
 }: Props) {
   const t = useT();
   const [abasDaPessoa, setAbasDaPessoa] = useState<AbaDaPessoa[]>(() => abasIniciais ?? abasPadrao());
@@ -974,7 +985,7 @@ export function InboxFilters({
               value={searchInput}
               onChange={(e) => setSearchInput(e.target.value)}
               placeholder={t("Buscar por nome, telefone ou texto das mensagens…")}
-              className="h-11 rounded-md border-transparent bg-surface-elevated pl-9 shadow-none hover:border-border-strong focus-visible:border-border focus-visible:bg-surface lg:h-10"
+              className="h-11 rounded-md border-transparent bg-surface-elevated pl-9 shadow-none hover:border-border-strong focus-visible:border-border focus-visible:bg-surface max-lg:h-10 max-lg:rounded-[10px] max-lg:text-base lg:h-10"
               aria-label={t("Buscar conversas")}
             />
           </div>
@@ -986,7 +997,7 @@ export function InboxFilters({
             variant={value.onlyUnread ? "primary" : "secondary"}
             aria-pressed={value.onlyUnread}
             onClick={() => onChange({ ...value, onlyUnread: !value.onlyUnread })}
-            className="shrink-0 px-3 text-[13px] aria-pressed:border-cta aria-pressed:bg-cta aria-pressed:text-cta-foreground"
+            className="shrink-0 px-3 text-[13px] aria-pressed:border-cta aria-pressed:bg-cta aria-pressed:text-cta-foreground max-lg:hidden"
           >
             {t("Não lidos")}
           </Button>
@@ -1011,7 +1022,7 @@ export function InboxFilters({
                 )
               }
               className={cn(
-                "relative shrink-0 lg:h-8 lg:w-8",
+                "relative shrink-0 max-lg:hidden lg:h-8 lg:w-8",
                 filtrosAtivos > 0 && "border-cta bg-cta text-cta-foreground hover:bg-cta-hover",
               )}
             >
@@ -1025,6 +1036,27 @@ export function InboxFilters({
             </Button>
           </SheetTrigger>
         </div>
+
+        {/* NO CELULAR a porta da gaveta mora no cabeçalho da casca, entre os
+            Comentários e "Selecionar várias" (protótipo `mobile-novo`): o ícone
+            de filtro com o ponto verde quando há filtro ligado. */}
+        <AcoesDoTopo>
+          {acoesDoTopoAntes}
+          <SheetTrigger asChild>
+            <button
+              type="button"
+              data-testid="abrir-filtros-no-topo"
+              aria-label={t("Mais filtros: grupos, número, etiqueta, atendente")}
+              title={t("Filtros")}
+              onClick={() => setLadoDaGaveta("bottom")}
+              className={CLASSE_DO_BOTAO_DO_TOPO}
+            >
+              <IconeDoMenu nome="filter" className="size-[22px]" />
+              {filtrosAtivos > 0 ? <PontoDoBotao /> : null}
+            </button>
+          </SheetTrigger>
+          {acoesDoTopoDepois}
+        </AcoesDoTopo>
 
         {/* A GAVETA DE FILTROS (#5465) — o `Sheet` do repo (Radix Dialog), e não
             um painel feito à mão: é ele que dá Esc para fechar, foco preso
@@ -1042,7 +1074,19 @@ export function InboxFilters({
               : "w-[min(24rem,90vw)] pb-4",
           )}
         >
-          <SheetTitle className="flex h-11 items-center text-base">{t("Filtros")}</SheetTitle>
+          <SheetTitle
+            className={cn(
+              "flex h-11 items-center text-base",
+              ladoDaGaveta === "bottom" && "text-[19px]",
+            )}
+          >
+            {/* De baixo (celular) é a folha "Filtrar conversas" do protótipo `mobile-novo`. */}
+            {ladoDaGaveta === "bottom" ? t("Filtrar conversas") : t("Filtros")}
+          </SheetTitle>
+          {/* No celular a ordem da Fila mora aqui (protótipo `mobile-novo`,
+              folha "Filtrar conversas", grupo "Ordem"); no computador ela
+              continua na linha de controles abaixo das abas. */}
+          {controleDaOrdem ? <div className="md:hidden">{controleDaOrdem}</div> : null}
           <div className="flex gap-2">
             <button
               type="button"
@@ -1079,7 +1123,10 @@ export function InboxFilters({
           Só o LAYOUT mudou: `value.tab`, `onChange`, `visibleInboxTabs` e
           `countFor` estão byte a byte como estavam. */}
       <Tabs value={value.tab} onValueChange={(v) => onChange(comAba(value, v as InboxTab))}>
-        <div className="-mx-4 flex items-center gap-1 border-b border-border px-4">
+        {/* No celular (abaixo de `md`) a faixa é o `.qseg` do protótipo
+            `mobile-novo`: um segmentado cinza de 11px de canto, a aba atual
+            numa pílula branca com sombra leve e o "⋯" de "Mais abas" no fim. */}
+        <div className="-mx-4 flex items-center gap-1 border-b border-border px-4 max-md:mx-0 max-md:gap-0.5 max-md:rounded-[11px] max-md:border-b-0 max-md:bg-surface-elevated max-md:px-[3px]">
           <TabsList
             ref={tabsListRef}
             /* CELULAR (#5465): quatro abas de trabalho na linha, sem rolagem; as
@@ -1100,6 +1147,7 @@ export function InboxFilters({
                   key={tab}
                   value={tab}
                   className={cn(
+                    "group/aba",
                     // O `.qtabs__tab`: 40px de altura, 10px de lado, 13px em
                     // peso 600, cinza; a ativa em tinta com o fio de 2px da cor
                     // de destaque da paleta (`ouro`).
@@ -1109,7 +1157,9 @@ export function InboxFilters({
                     // `max-md:shrink` + `min-w-0`: se a tela for estreita
                     // demais até para a largura natural, o rótulo corta com
                     // «…» em vez de empurrar a linha para fora da tela.
-                    "max-md:min-h-11 max-md:min-w-0 max-md:shrink max-md:gap-1 max-md:px-1.5 max-md:text-xs",
+                    // A pílula de 36px (a atual branca, com sombra leve) é desenhada DENTRO
+                    // de um alvo de 44px: o piso de toque do produto.
+                    "max-md:relative max-md:isolate max-md:min-h-11 max-md:data-[state=active]:after:hidden max-md:min-w-0 max-md:shrink max-md:gap-1 max-md:border-b-0 max-md:px-1.5 max-md:text-[13.5px] max-md:data-[state=active]:before:absolute max-md:data-[state=active]:before:inset-x-0 max-md:data-[state=active]:before:inset-y-1 max-md:data-[state=active]:before:-z-10 max-md:data-[state=active]:before:rounded-[9px] max-md:data-[state=active]:before:bg-surface max-md:data-[state=active]:before:shadow-[0_1px_2px_rgba(0,0,0,.05)] max-md:data-[state=active]:before:content-['']",
                     foraDaLinha && "max-md:hidden",
                   )}
                 >
@@ -1120,7 +1170,7 @@ export function InboxFilters({
                          dentro de uma cápsula rebaixada (#5465 já separava o
                          contador do rótulo pelo selo). */
                       data-testid="contador-da-aba"
-                      className="inline-flex items-center justify-center rounded-full bg-surface-elevated px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold tabular-nums text-text-muted"
+                      className="inline-flex items-center justify-center rounded-full bg-surface-elevated px-1.5 py-[3px] font-mono text-[11px] leading-none font-semibold text-text-muted tabular-nums max-md:bg-transparent max-md:p-0 max-md:font-sans max-md:text-[11.5px] max-md:font-bold max-md:text-text-subtle max-md:group-data-[state=active]/aba:text-ouro-texto"
                       title={
                         truncada
                           ? t("Mais de 99: esta aba conta o histórico inteiro")
@@ -1156,10 +1206,12 @@ export function InboxFilters({
                   ativaForaDaLinha ? `${rotuloDaAba(value.tab)} · ${t("Situação e abas")}` : t("Situação e abas")
                 }
                 className={cn(
-                  "flex h-9 shrink-0 items-center justify-center gap-0.5 rounded-full text-xs font-medium text-text-muted hover:bg-surface-elevated focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring md:hidden",
+                  "flex h-9 shrink-0 items-center justify-center gap-0.5 rounded-[9px] text-xs max-md:h-11 font-medium text-text-subtle hover:bg-surface focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden md:hidden",
                   // Só os três pontos: 32 px de alvo, dos quais 4 avançam
                   // sobre o respiro da borda — cada pixel daqui é rótulo.
-                  ativaForaDaLinha ? "px-2 text-accent" : "-mr-1 w-8",
+                  ativaForaDaLinha
+                    ? "bg-surface px-2 text-text shadow-[0_1px_2px_rgba(0,0,0,.05)]"
+                    : "w-9",
                 )}
               >
                 {ativaForaDaLinha ? (
@@ -1241,7 +1293,7 @@ export function InboxFilters({
           menu único na linha das abas —, e a linha só aparece com a ordem. */}
       <div
         data-testid="controles-da-lista"
-        className={cn("-mt-1 flex min-w-0 items-center justify-between gap-2", !controleDaOrdem && "max-md:hidden")}
+        className="-mt-1 flex min-w-0 items-center justify-between gap-2 max-md:hidden"
       >
         <div className="min-w-0">{controleDaOrdem}</div>
         <div className="flex shrink-0 items-center gap-0.5 max-md:hidden">

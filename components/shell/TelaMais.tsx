@@ -60,7 +60,9 @@ const TITULO_DO_GRUPO =
   "px-4 pt-3.5 pb-1.5 font-mono text-[12px] leading-none font-semibold tracking-[0.04em] text-text-subtle uppercase";
 /** `.mais__i .badge`: o número escuro de 22px (cor do botão principal). */
 const SELO_DA_LINHA =
-  "ml-auto [&>span]:ml-0 [&>span]:h-[22px] [&>span]:min-w-[22px] [&>span]:bg-cta [&>span]:px-1.5 [&>span]:text-[12px] [&>span]:text-cta-foreground";
+  // Só o selo COM número vira o escuro de 22px; o ponto de estado (ex.:
+  // Conexões fora do ar) continua ponto.
+  "ml-auto [&>span]:ml-0 [&>span:not(:empty)]:h-[22px] [&>span:not(:empty)]:min-w-[22px] [&>span:not(:empty)]:bg-cta [&>span:not(:empty)]:px-1.5 [&>span:not(:empty)]:text-[12px] [&>span:not(:empty)]:text-cta-foreground";
 
 function Linha({
   href,
