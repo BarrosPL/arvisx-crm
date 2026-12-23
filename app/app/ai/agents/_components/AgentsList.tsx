@@ -13,6 +13,7 @@ import { AgentCard } from "./AgentCard";
 import { AgentsListFilters, type StatusFilter } from "./AgentsListFilters";
 import { NovoAgenteDialog } from "./NovoAgenteDialog";
 import { deriveAgentStatus } from "./AgentStatusBadge";
+import { RodapeDoCelular } from "@/components/area/RodapeDoCelular";
 import type { NumerosDoAgente } from "@/lib/ai/agents/numeros-dos-agentes";
 
 interface Props {
@@ -76,7 +77,7 @@ export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acim
   const vazio = !isLoading && agents.length === 0;
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-6 max-lg:min-h-full max-lg:gap-4">
       {cabecalho ? (
         <CabecalhoDaPagina
           titulo={cabecalho.titulo}
@@ -86,7 +87,8 @@ export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acim
               <>
                 {cabecalho.acoes}
                 {canWrite && (
-                  <Button data-testid="novo-agente" onClick={() => setCriando(true)}>
+                  // No celular o "Criar novo" mora no rodapé fixo (ver o fim da tela).
+                  <Button data-testid="novo-agente" onClick={() => setCriando(true)} className="max-lg:hidden">
                     <Plus size={16} aria-hidden className="mr-2" /> {t("Criar novo")}
                   </Button>
                 )}
@@ -143,6 +145,14 @@ export function AgentsList({ initialData, canWrite, novo = null, cabecalho, acim
           )}
         </div>
       )}
+      {canWrite && cabecalho ? (
+        // Celular (protótipo mobile-novo `#/agentes`): a ação principal no rodapé fixo, à direita.
+        <RodapeDoCelular className="lg:hidden max-lg:justify-end max-lg:[&>*]:flex-none" testId="rodape-dos-agentes">
+          <Button data-testid="novo-agente-celular" onClick={() => setCriando(true)}>
+            {t("Criar novo")}
+          </Button>
+        </RodapeDoCelular>
+      ) : null}
       {criando && <NovoAgenteDialog open onOpenChange={setCriando} tipoInicial={novo} />}
     </div>
   );
