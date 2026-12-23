@@ -19,6 +19,7 @@
  * mão e a confiar na marca de idempotência só metade das vezes.
  */
 import Link from "next/link";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
@@ -281,7 +282,11 @@ export function PlanosDeTarefa() {
   return (
     <div className="w-full space-y-4 lg:space-y-6">
       {/* Cabeçalho do protótipo: volta para Tarefas, título, frase e Novo plano. */}
-      <div>
+      {/* Celular (protótipo `mobile-novo`, `#/tarefas/planos`): a barra da
+          sub-tela da casca no lugar do "‹ Tarefas" e do título; Novo plano
+          fica preso embaixo, na zona do polegar. */}
+      <BarraDaSubtela voltar={{ href: "/app/tasks", rotulo: t("Tarefas") }} titulo={t("Planos de tarefa")} />
+      <div className="max-lg:hidden">
         <Link
           href="/app/tasks"
           className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
@@ -293,7 +298,7 @@ export function PlanosDeTarefa() {
 
       <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Planos de tarefa")}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Planos de tarefa")}</h1>
           <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
             {t(
               "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao lead.",
@@ -303,6 +308,7 @@ export function PlanosDeTarefa() {
         <Button
           type="button"
           disabled={!listaLida}
+          className="max-lg:fixed max-lg:right-4 max-lg:bottom-[calc(max(var(--rodape-ocupado,0px),env(safe-area-inset-bottom,0px))+12px)] max-lg:z-30 max-lg:shadow-md"
           onClick={() => {
             setErro(null);
             setRascunho(novoPlano());

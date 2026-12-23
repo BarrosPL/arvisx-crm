@@ -111,7 +111,9 @@ export function RiskRadarList() {
       <div data-testid="radar-counts">
         <Contadores
           // `K.stats` do protótipo é `.stats--auto`: cartões de 150px no mínimo.
-          className="grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] lg:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
+          // No celular (protótipo `mobile-novo`, `#/radar`): três blocos numa
+          // linha, o número em cima do rótulo.
+          className="grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] max-lg:grid-cols-3 max-lg:gap-2 max-lg:[&>div]:content-start max-lg:[&>div]:px-3 max-lg:[&>div>b]:order-first lg:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
           itens={[
             { rotulo: t("crítico"), valor: data.counts.critico },
             { rotulo: t("em risco"), valor: data.counts.em_risco },
@@ -287,8 +289,10 @@ function LinhaDeProposta({
   );
 }
 
+// No celular (protótipo `mobile-novo`): nome em cima, "com quem está" e o
+// nível na mesma linha, o próximo passo embaixo e os botões do mesmo tamanho.
 const GRADE_DA_LINHA =
-  "flex flex-wrap items-center gap-x-4 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_14rem] lg:px-4";
+  "flex flex-wrap items-center gap-x-4 max-lg:gap-x-1.5 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_14rem] lg:px-4";
 
 function EtiquetaDoNivel({ risco }: { risco: Exclude<RiskBucket, "em_dia"> }) {
   const t = useT();
@@ -307,11 +311,11 @@ function ComQuemEsta({ rotulo, detalhe }: { rotulo: "user" | "ai" | null; detalh
   const texto =
     rotulo === "user" ? t("Com atendente") : rotulo === "ai" ? t("Assistente na conversa") : t("Sem dono");
   return (
-    <div className="px-4 pt-2 lg:p-0">
+    <div className="px-4 pt-2 max-lg:flex max-lg:items-center max-lg:gap-1.5 max-lg:pr-0 lg:p-0">
       <Badge variant={rotulo === null ? "error" : "info"} data-testid="radar-assignee">
         {texto}
       </Badge>
-      {detalhe ? <p className="mt-0.5 text-[13px] text-text-subtle">{detalhe}</p> : null}
+      {detalhe ? <p className="mt-0.5 text-[13px] text-text-subtle max-lg:mt-0">{detalhe}</p> : null}
     </div>
   );
 }
@@ -345,7 +349,7 @@ function LinhaDaDemanda({
       : null;
   return (
     <li data-testid="radar-demanda" className={GRADE_DA_LINHA}>
-      <div className="min-w-0 flex-1 px-4 pt-3 lg:p-0 lg:py-3">
+      <div className="min-w-0 flex-1 px-4 pt-3 max-lg:basis-full lg:p-0 lg:py-3">
         {/* No celular o nome é o alvo do toque: 44px de altura sem mexer no
             desenho (o padding de 12px some no fluxo pela margem negativa). */}
         <Link
@@ -360,13 +364,13 @@ function LinhaDaDemanda({
         </p>
       </div>
       <ComQuemEsta rotulo={demanda.assignee_kind ?? null} detalhe={detalhe} />
-      <div className="w-full px-4 pt-1 text-[13px] lg:w-auto lg:p-0">{t("Sem próximo passo agendado")}</div>
-      <div className="px-4 pt-2 lg:p-0">
+      <div className="w-full px-4 pt-1 text-[13px] max-lg:order-1 lg:w-auto lg:p-0">{t("Sem próximo passo agendado")}</div>
+      <div className="px-4 pt-2 max-lg:px-0 lg:p-0">
         <EtiquetaDoNivel risco="critico" />
       </div>
       <div
         className={`flex shrink-0 flex-wrap items-center justify-end gap-2 ${
-          demanda.conversation_id ? "max-lg:w-full max-lg:px-4 max-lg:pb-3 max-lg:pt-2" : "max-lg:hidden"
+          demanda.conversation_id ? "max-lg:order-2 max-lg:w-full max-lg:flex-nowrap max-lg:px-4 max-lg:pb-3 max-lg:pt-2 max-lg:[&>*]:flex-1" : "max-lg:hidden"
         }`}
       >
         {demanda.conversation_id ? (
@@ -441,15 +445,15 @@ function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string
   // celular. O link da linha continua sendo o contato.
   return (
     <li data-testid="radar-item" data-risk={lead.risk} className={GRADE_DA_LINHA}>
-      <Link href={href} className="min-w-0 flex-1 px-4 pt-3 lg:p-0 lg:py-3">
+      <Link href={href} className="min-w-0 flex-1 px-4 pt-3 max-lg:basis-full lg:p-0 lg:py-3">
         <p className="truncate text-sm font-semibold">{lead.contact_name ?? lead.title}</p>
         <p className="mt-0.5 truncate text-[13px] tabular-nums text-text-subtle">
           {t("aberta")} {haQuanto(horasDesde(lead.created_at ?? lead.last_activity_at), t)}
         </p>
       </Link>
       <ComQuemEsta rotulo={dono} detalhe={detalheDoDono} />
-      <div className="w-full px-4 pt-1 text-[13px] lg:w-auto lg:p-0">{proximoPasso}</div>
-      <div className="px-4 pt-2 lg:p-0">
+      <div className="w-full px-4 pt-1 text-[13px] max-lg:order-1 lg:w-auto lg:p-0">{proximoPasso}</div>
+      <div className="px-4 pt-2 max-lg:px-0 lg:p-0">
         <EtiquetaDoNivel risco={lead.risk as Exclude<RiskBucket, "em_dia">} />
       </div>
       {/* No celular, sem compromisso nem "Assumir" a faixa de ações ficaria
@@ -457,7 +461,7 @@ function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string
       <div
         className={`flex shrink-0 flex-wrap items-center justify-end gap-2 ${
           lead.agenda?.appointment_id || canClaim
-            ? "max-lg:w-full max-lg:px-4 max-lg:pb-3 max-lg:pt-2"
+            ? "max-lg:order-2 max-lg:w-full max-lg:flex-nowrap max-lg:px-4 max-lg:pb-3 max-lg:pt-2 max-lg:[&>*]:flex-1"
             : "max-lg:hidden"
         }`}
       >

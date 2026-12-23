@@ -16,6 +16,7 @@
  * operador precisa ver antes de apertar é "quantas pessoas isto pega".
  */
 import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 
@@ -235,8 +236,14 @@ export function NovaCampanha({ emailLigado = false }: { emailLigado?: boolean })
 
   return (
     <div className="mx-auto max-w-[860px] space-y-6">
-      <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
+      {/* Celular (protótipo `mobile-novo`): a barra da sub-tela da casca no
+          lugar do "‹ Voltar" e do título grande. */}
+      <BarraDaSubtela voltar={{ href: "/app/campaigns", rotulo: t("Campanhas") }} titulo={t("Nova campanha")} />
+      <div className="max-lg:hidden">
+        <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
+      </div>
       <CabecalhoDaTela
+        className="max-lg:[&_h1]:sr-only"
         titulo={t("Nova campanha")}
         subtitulo={t("Isto cria um rascunho. Nada é enviado antes de você preparar a lista e iniciar.")}
       />

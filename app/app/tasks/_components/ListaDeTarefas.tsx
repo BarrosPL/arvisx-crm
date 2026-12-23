@@ -37,6 +37,9 @@ import {
 } from "@/lib/tarefas/tipos";
 import { Check, DotsThree, Kanban, PencilSimple, Trash, UserCircle } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
+import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 const SEM_SETOR: ReadonlyMap<string, Sector> = new Map();
 
@@ -309,6 +312,8 @@ function LinhaDoPrototipo({
   const tag = useTagDeIdioma();
   const [ocupada, setOcupada] = useState(false);
   const [apagando, setApagando] = useState(false);
+  const celular = useTelaDeCelular();
+  const [folhaDeAcoes, setFolhaDeAcoes] = useState(false);
   const encerrada = estaEncerrada(tarefa);
 
   const rotuloDaPrioridade: Record<PrioridadeDaTarefa, string> = {
@@ -403,6 +408,48 @@ function LinhaDoPrototipo({
       </div>
       {podeEditar ? (
         <>
+          {celular ? (
+            <>
+              {/* Celular (protótipo `mobile-novo`): o "…" abre a folha de ações. */}
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                aria-label={t("Ações da tarefa")}
+                onClick={() => setFolhaDeAcoes(true)}
+              >
+                <DotsThree size={16} weight="bold" aria-hidden />
+              </Button>
+              <Folha aberta={folhaDeAcoes} aoMudar={setFolhaDeAcoes} titulo={tarefa.title} testid="folha-acoes-da-tarefa">
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="check" />}
+                  rotulo={encerrada ? t("Reabrir a tarefa") : t("Marcar como concluída")}
+                  desabilitada={ocupada}
+                  aoTocar={() => {
+                    setFolhaDeAcoes(false);
+                    comBloqueio(() => aoAlternarConcluida(tarefa));
+                  }}
+                />
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="edit" />}
+                  rotulo={t("Editar a tarefa")}
+                  aoTocar={() => {
+                    setFolhaDeAcoes(false);
+                    aoEditar(tarefa);
+                  }}
+                />
+                <OpcaoDaFolha
+                  icone={<IconeDoMenu nome="trash" />}
+                  rotulo={t("Apagar a tarefa")}
+                  perigo
+                  aoTocar={() => {
+                    setFolhaDeAcoes(false);
+                    setApagando(true);
+                  }}
+                />
+              </Folha>
+            </>
+          ) : (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button type="button" variant="ghost" size="icon" className="lg:size-8" aria-label={t("Ações da tarefa")}>
@@ -425,6 +472,7 @@ function LinhaDoPrototipo({
               </DropdownMenuItem>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
           <AlertDialog open={apagando} onOpenChange={setApagando}>
             <AlertDialogContent>
               <AlertDialogHeader>

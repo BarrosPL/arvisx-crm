@@ -6,6 +6,9 @@ import Link from "next/link";
 import { FileText, MagnifyingGlass, Plus } from "@phosphor-icons/react";
 
 import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { ConfigurarNoTopo } from "@/components/crm-celular/ConfigurarNoTopo";
+import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,6 +22,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import type { ApiSuccess } from "@/lib/api/wrappers";
 import { formatCentsSemCentavos } from "@/lib/money";
+import { cn } from "@/lib/utils";
 import type { ProposalStatus } from "@/lib/propostas/tipos";
 
 interface PropostaResumo {
@@ -186,6 +190,10 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   }, [tentativa]);
 
   const hoje = new Date();
+  // Celular (protótipo `mobile-novo`, `#/propostas`): engrenagem no cabeçalho,
+  // "Nova proposta" no botão flutuante, busca e chips antes dos números e uma
+  // lista de cartões no lugar da tabela. No computador nada muda.
+  const celular = useTelaDeCelular();
   const numeros = numerosDoTopo(propostas, hoje);
   const amanha = diaISO(new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() + 1));
   const nomeDoMes = new Intl.DateTimeFormat(tagDeIdioma, { month: "long" }).format(hoje);
@@ -263,12 +271,24 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
   ];
 
   return (
-    <div className="w-full space-y-4 lg:space-y-6">
+    <div className="w-full space-y-4 max-lg:flex max-lg:flex-col max-lg:gap-4 max-lg:space-y-0 lg:space-y-6">
+      {celular && (
+        <>
+          <ConfigurarNoTopo area="propostas" />
+          {podeCriar ? (
+            <BotaoFlutuante href="/app/proposals/novo" rotulo={t("Nova proposta")} data-testid="nova-proposta-no-celular" />
+          ) : null}
+        </>
+      )}
       <CabecalhoDaPagina
         titulo={t("Propostas")}
-        sub={t("Acompanhe quem abriu, quem aceitou e o que está vencendo.")}
+        sub={
+          celular
+            ? t("Quem abriu, quem aceitou e o que está vencendo")
+            : t("Acompanhe quem abriu, quem aceitou e o que está vencendo.")
+        }
         acoes={
-          <>
+          celular ? undefined : <>
             <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" testId="configurar-propostas" />
             {podeCriar ? (
               <Button asChild>
@@ -329,7 +349,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
         </div>
       ) : (
         <>
-          <div data-testid="numeros-das-propostas">
+          <div data-testid="numeros-das-propostas" className="max-lg:order-2">
 {/* No protótipo os quatro cartões têm a altura do que tem a linha "+12%"
                 (~102px) mesmo sem ela; sem nenhuma variação no app eles ficariam com
                 80px. O `min-h` reproduz a linha da grade do protótipo. */}
@@ -341,7 +361,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
           </div>
 
           {/* `.toolbar` do protótipo: busca à esquerda e os chips de situação. */}
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-2 max-lg:order-1">
             <div className="relative w-full sm:w-[360px]">
               <MagnifyingGlass
                 size={16}
@@ -357,10 +377,15 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
                 className="h-10 w-full border-transparent bg-surface-elevated pl-9 hover:border-border-strong"
               />
             </div>
-            <div role="group" aria-label={t("Situação")} className="flex flex-wrap items-center gap-2">
-              {chips.map(([valor, rotulo]) => (
+            <div
+              role="group"
+              aria-label={t("Situação")}
+              className="flex flex-wrap items-center gap-2 max-lg:grid max-lg:w-full max-lg:grid-cols-6"
+            >
+              {chips.map(([valor, rotulo], i) => (
                 <Chip
                   key={valor}
+                  className={cn("max-lg:min-h-9 max-lg:justify-center", i < 3 ? "max-lg:col-span-2" : "max-lg:col-span-3")}
                   ligado={filtro === valor}
                   contagem={valor === "todas" ? propostas.length : null}
                   onClick={() => setFiltro(valor)}
@@ -371,6 +396,45 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
             </div>
           </div>
 
+          {celular ? (
+            <ul data-testid="propostas-no-celular" className="order-3 flex flex-col gap-2.5">
+              {visiveis.length === 0 ? (
+                <li className="rounded-[16px] border border-border bg-surface px-4 py-6 text-center text-sm text-text-muted">
+                  {t("Nenhuma proposta com este filtro.")}
+                </li>
+              ) : (
+                visiveis.map((p) => {
+                  const numero = numeroDaProposta(p);
+                  const linha = [p.cliente?.name, numero ? `${t("nº")} ${numero}` : null].filter(Boolean).join(" · ");
+                  return (
+                    <li key={p.id}>
+                      <Link
+                        href={`/app/proposals/${p.id}`}
+                        className="flex gap-3 rounded-[16px] border border-border bg-surface p-3 text-text no-underline active:bg-surface-elevated"
+                      >
+                        <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-[10px] bg-surface-elevated text-text-muted">
+                          <FileText size={20} aria-hidden />
+                        </span>
+                        <span className="grid min-w-0 flex-1 gap-1">
+                          <span className="flex items-start gap-2">
+                            <b className="min-w-0 flex-1 text-[15px] leading-snug font-semibold">{p.titulo}</b>
+                            <span className="shrink-0 text-[15px] tabular-nums">
+                              {formatCentsSemCentavos(p.total_cents, p.moeda)}
+                            </span>
+                          </span>
+                          {linha && <small className="truncate text-[13px] text-text-muted">{linha}</small>}
+                          <span className="flex flex-wrap items-center gap-2 text-[13px] text-text-muted">
+                            {etiqueta(p)}
+                            <span>{atualizada(p)}</span>
+                          </span>
+                        </span>
+                      </Link>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          ) : (
           <div className="overflow-x-auto rounded-md border border-border bg-surface">
             <table className="w-full text-sm max-lg:block">
               <thead className="max-lg:hidden">
@@ -425,6 +489,7 @@ export function ProposalsClient({ podeCriar }: { podeCriar: boolean }) {
               </tbody>
             </table>
           </div>
+          )}
         </>
       )}
     </div>

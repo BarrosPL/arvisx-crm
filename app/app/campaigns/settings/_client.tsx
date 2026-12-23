@@ -39,13 +39,20 @@ import {
 import { useT } from "@/hooks/i18n/useT";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
 import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 
 export function ConfiguracaoDeCampanhas() {
   const t = useT();
   return (
     <div className="mx-auto max-w-[860px] space-y-6">
-      <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
+      {/* Celular (protótipo `mobile-novo`): a barra da sub-tela da casca no
+          lugar do "‹ Voltar" e do título grande. */}
+      <BarraDaSubtela voltar={{ href: "/app/campaigns", rotulo: t("Campanhas") }} titulo={t("Configuração de campanhas")} />
+      <div className="max-lg:hidden">
+        <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
+      </div>
       <CabecalhoDaTela
+        className="max-lg:[&_h1]:sr-only"
         titulo={t("Configuração de campanhas")}
         subtitulo={t("O que vale para todas as campanhas, e não para uma só.")}
       />

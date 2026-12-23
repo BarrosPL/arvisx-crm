@@ -16,6 +16,8 @@ import { ApiError } from "@/lib/api/types";
 import type { MotivoDaGradeTravada } from "@/lib/agenda/grade-interativa";
 import { cn } from "@/lib/utils";
 
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { ListaDaAgendaNoCelular } from "./celular/ListaDaAgendaNoCelular";
 import { GradeDaAgenda, JANELA_DA_GRADE } from "./GradeDaAgenda";
 import { QuadroPorProfissional } from "./QuadroPorProfissional";
 import type { Agendamento, Pessoa, VisaoDaAgenda } from "./tipos";
@@ -77,6 +79,8 @@ export function AgendaInterativa({
   donoId,
   onMarcarComProfissional,
   ocupacao,
+  onEscolherDia,
+  onNovo,
   className,
 }: {
   visao: VisaoDaAgenda;
@@ -172,11 +176,18 @@ export function AgendaInterativa({
    * fora do filtro (#4450). Ausente = `agendamentos`.
    */
   ocupacao?: Agendamento[];
+  /** Celular, visão Dia: a faixa dos sete dias leva a outro dia. */
+  onEscolherDia?: (dia: Date) => void;
+  /** Celular, dia livre: "Marcar horário" abre a marcação sem horário escolhido. */
+  onNovo?: () => void;
   className?: string;
 }) {
   const localeDaData = useLocaleDeData();
   const t = useT();
   const ehQuadro = visao === "quadro";
+  // No celular, Dia e Semana viram LISTA (protótipo `mobile-novo`); o mês e o
+  // quadro seguem com o desenho de sempre. No computador nada muda.
+  const celular = useTelaDeCelular();
   // As linhas do quadro obedecem ao MESMO filtro de pessoas que a grade — com a
   // Ana isolada, o quadro tem uma linha só —, POR CIMA do recorte do tipo
   // escolhido (#5291): `pessoasDoQuadro` já vem sem quem não atende o tipo.
@@ -729,6 +740,21 @@ export function AgendaInterativa({
           ultimaHora={JANELA_DA_GRADE.ultima}
           onMarcarEm={tipo ? onMarcarComProfissional : undefined}
           onAbrirAgendamento={onAbrirAgendamento}
+        />
+      ) : celular && (visao === "dia" || visao === "semana") ? (
+        <ListaDaAgendaNoCelular
+          visao={visao}
+          ancora={ancora}
+          agora={agora}
+          fuso={fuso}
+          pessoas={pessoas}
+          agendamentos={desenhados}
+          diasDeAtendimento={diasDeAtendimento}
+          horariosPorDia={horariosPorDia}
+          onAbrirAgendamento={onAbrirAgendamento}
+          onMarcarEm={tipo && onMarcarEm && !motivo ? onMarcarEm : undefined}
+          onEscolherDia={onEscolherDia}
+          onNovo={tipo && onMarcarEm ? onNovo : undefined}
         />
       ) : (
       <GradeDaAgenda
