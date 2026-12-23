@@ -174,10 +174,10 @@ export async function irParaASemanaSeguinte(page: Page): Promise<string[]> {
   const semanaDoNavegador = await domingoDoRelogio(page);
   // A semana mostra só os dias de atendimento (protótipo: seg–sex), então o
   // primeiro dia desenhado não é mais o domingo: conta "dentro da semana".
-  const sabadoDoNavegador = somarDias(semanaDoNavegador, DIAS_POR_SEMANA - 1);
   const primeiroAntes = antes[0] ?? "";
+  const distancia = primeiroAntes ? diasEntre(semanaDoNavegador, primeiroAntes) : -1;
   const suspeita =
-    primeiroAntes >= semanaDoNavegador && primeiroAntes <= sabadoDoNavegador
+    distancia >= 0 && distancia <= DIAS_POR_SEMANA - 1
       ? "a tela pintou a semana do próprio navegador → suspeite da hidratação (a leitura " +
         "ou o clique chegaram antes de o React assumir)"
       : "a tela pintou uma semana que NÃO é a do relógio do navegador → suspeite do fuso: " +
