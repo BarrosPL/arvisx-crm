@@ -2687,11 +2687,13 @@ select:not([multiple]):not([size]):disabled {
 /* Com botões da própria tela no cabeçalho do celular (`AcoesDoTopo`), a busca
    geral sai de lá — como no `.top__row` do protótipo `mobile-novo`. */
 [data-casca="topo"]:has([data-acoes-da-tela] > *) [data-busca-geral] { display: none; }
-/* A lupa da busca geral no cabeçalho do celular: o `.iconbtn` de 40px. */
+/* A lupa da busca geral no cabeçalho do celular: o `.iconbtn` do protótipo
+   (40px) com a CAIXA de 44px, o piso de toque que `celular-cabe-na-tela`
+   mede pelo `getBoundingClientRect` (o `::before` não conta na medida). */
 @media (width < 64rem) {
   [data-casca="topo"] [data-busca-geral] > button {
-    width: 40px;
-    height: 40px;
+    width: 44px;
+    height: 44px;
     padding: 0;
     border: 0;
     border-radius: 999px;
@@ -2700,7 +2702,6 @@ select:not([multiple]):not([size]):disabled {
     color: var(--color-text-muted);
     position: relative;
   }
-  [data-casca="topo"] [data-busca-geral] > button::before { content: ""; position: absolute; inset: -2px; }
   [data-casca="topo"] [data-busca-geral] > button svg { width: 22px; height: 22px; }
 }
 

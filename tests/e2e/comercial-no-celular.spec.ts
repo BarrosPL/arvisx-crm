@@ -235,7 +235,9 @@ test.describe("vendas e dinheiro no celular", () => {
     await page.goto("/app/webhooks");
     const fila = page.getByTestId("abas-da-area-automacoes");
     // As quatro de Webhooks sempre; as duas de Follow-ups seguem a permissão.
-    await expect(fila.getByRole("link", { name: /^Atividade/ })).toBeAttached({ timeout: 30_000 });
+    // A aba existe na faixa mesmo quando saiu da linha (fica `hidden`, e o papel
+    // "link" ignora elemento escondido): procura-se pelo destino dela.
+    await expect(fila.locator('a[data-aba-da-area][href*="aba=atividade"]')).toBeAttached({ timeout: 30_000 });
     // Protótipo `mobile-novo` (`.qseg.dseg`): no celular a faixa é um
     // segmentado; o que não cabe sai da linha e mora no "…" ("Mais abas"). O
     // passo cobra a MESMA coisa de antes: nenhuma aba inalcançável. As que

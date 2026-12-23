@@ -428,7 +428,7 @@ export function KanbanCardActions({
             type="button"
             aria-label={t("Ações do negócio")}
             onClick={() => setFolhaAcoes(true)}
-            className="relative z-[1] grid size-10 place-items-center rounded-full text-text-subtle active:bg-surface-elevated before:absolute before:-inset-1 before:content-['']"
+            className="relative z-[1] grid size-11 place-items-center rounded-full text-text-subtle active:bg-surface-elevated"
           >
             <IconeDoMenu nome="more" pequeno />
           </button>
@@ -438,7 +438,7 @@ export function KanbanCardActions({
               data-testid="card-mover"
               aria-label={`${t("Mover")} ${lead.title} ${t("para outra etapa")}`}
               onClick={() => setFolhaMover(true)}
-              className="relative grid size-10 place-items-center rounded-full text-text-subtle active:bg-surface-elevated before:absolute before:-inset-1 before:content-['']"
+              className="relative grid size-11 place-items-center rounded-full text-text-subtle active:bg-surface-elevated"
             >
               <IconeDoCelular nome="move" tamanho={16} />
             </button>

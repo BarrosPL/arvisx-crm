@@ -92,9 +92,11 @@ test.describe("G5-03 — fila com posição + atribuição", () => {
     const queueItem = page.getByRole("button").filter({ hasText: q.contact_name });
     await expect(queueItem).toBeVisible({ timeout: 15_000 });
     // 2ª passada: a posição diz "Nº na fila", na linha de meta.
-    await expect(queueItem.getByText(/^\d+º na fila$/)).toBeVisible();
+    // O item tem a meta do computador e a do celular (cada uma some na outra
+    // largura): vale a que está na tela.
+    await expect(queueItem.getByText(/^\d+º na fila$/).filter({ visible: true })).toBeVisible();
     // Protótipo: "aguardando 20 min" em minúscula, na linha de meta.
-    await expect(queueItem.getByText(/aguardando/i)).toBeVisible();
+    await expect(queueItem.getByText(/aguardando/i).filter({ visible: true })).toBeVisible();
     await page.screenshot({
       path: path.join(EVIDENCE, "G5-03-queue.png"),
       fullPage: true,

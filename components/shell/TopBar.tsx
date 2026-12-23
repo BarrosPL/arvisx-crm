@@ -158,7 +158,7 @@ export function TopBar() {
             type="button"
             onClick={() => abrirOVix()}
             aria-label={t("Abrir o Vix, seu assistente")}
-            className="relative grid h-10 w-10 cursor-pointer place-items-center rounded-full text-ouro-texto before:absolute before:-inset-0.5 before:content-[''] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:bg-surface-elevated"
+            className="relative grid h-11 w-11 cursor-pointer place-items-center rounded-full text-ouro-texto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:bg-surface-elevated"
             data-testid="orbe-do-topo"
           >
             <OrbeDoVix />

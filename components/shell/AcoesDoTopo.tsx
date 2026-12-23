@@ -32,9 +32,14 @@ export function AcoesDoTopo({ children }: { children: ReactNode }) {
   return createPortal(children, alvo);
 }
 
-/** `.iconbtn` do cabeçalho: desenha 40×40 (redondo, ícone em `--ink-2`); o toque pega 44×44. */
+/**
+ * `.iconbtn` do cabeçalho (redondo, ícone em `--ink-2`). A CAIXA é de 44×44, o
+ * piso de toque: as réguas do e2e (`celular-cabe-na-tela`, `minhas-tarefas-no-celular`)
+ * medem pelo `getBoundingClientRect`, e um `::before` maior que a caixa não entra
+ * nessa medida.
+ */
 export const CLASSE_DO_BOTAO_DO_TOPO =
-  "relative inline-grid h-10 w-10 before:absolute before:-inset-0.5 before:content-[''] shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-text-muted no-underline active:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden aria-pressed:bg-surface-elevated aria-pressed:text-text";
+  "relative inline-grid h-11 w-11 shrink-0 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-text-muted no-underline active:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden aria-pressed:bg-surface-elevated aria-pressed:text-text";
 
 /** O ponto verde de "tem filtro ligado" (`.iconbtn__dot`). */
 export function PontoDoBotao() {
