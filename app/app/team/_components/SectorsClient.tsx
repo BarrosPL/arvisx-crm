@@ -37,7 +37,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
-import { Clock, PencilSimple, Trash, X } from "@/lib/ui/icons";
+import { Clock, PencilSimple, Trash, Users, X } from "@/lib/ui/icons";
 import { HorarioDoSetorDialog } from "@/app/app/team/_components/HorarioDoSetor";
 import { resumoDaJornada } from "@/lib/agenda/editor-de-jornada";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
@@ -216,6 +216,11 @@ export function SectorsClient({
   const [editing, setEditing] = useState<Sector | null>(null);
   const [deleting, setDeleting] = useState<Sector | null>(null);
   const [horario, setHorario] = useState<Sector | null>(null);
+  // Celular (protótipo mobile-novo `#/atendimento`): o mesmo formulário de criar, a
+  // mesma lista de membros e as mesmas ações, só que em folhas de baixo.
+  const [criandoNoCelular, setCriandoNoCelular] = useState(false);
+  const [membrosNoCelular, setMembrosNoCelular] = useState<Sector | null>(null);
+  const [maisAcoes, setMaisAcoes] = useState<Sector | null>(null);
 
   if (!setoresLigado) return null;
 
@@ -236,10 +241,86 @@ export function SectorsClient({
     });
   };
 
+  /**
+   * Quem está na fila e o "+ Adicionar pessoa". No desktop, dentro da linha do
+   * setor; no celular, na folha "Membros do setor" (o mesmo bloco, outro lugar).
+   */
+  const blocoDeMembros = (s: Sector, className?: string) => {
+    const membros = membrosDoSetor(s.id);
+    const deFora = atendentes.filter((a) => !a.sector_ids.includes(s.id));
+    return (
+      <div className={cn("mt-2", className)}>
+        <div data-testid="membros-do-setor">
+          <p className="text-xs font-medium text-muted-foreground">
+            {t("Membros do setor")}
+          </p>
+          {membros.length === 0 ? (
+            <p className="text-xs text-muted-foreground">
+              {t("Nenhum atendente neste setor.")}
+            </p>
+          ) : (
+            <ul className="mt-1 flex flex-wrap items-center gap-1.5">
+              {membros.map((a) => (
+                <li
+                  key={a.user_id}
+                  className="inline-flex items-center gap-1 rounded-full border bg-surface-elevated px-2 py-0.5 text-xs"
+                >
+                  <span>{nomeDoAtendente(a)}</span>
+                  {canManage ? (
+                    <button
+                      type="button"
+                      aria-label={`${t("Remover do setor")} ${nomeDoAtendente(a)}`}
+                      onClick={() => alternarMembro(a, s.id, false)}
+                      disabled={assign.isPending}
+                      className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-destructive disabled:opacity-50 lg:size-6"
+                    >
+                      <X size={12} />
+                    </button>
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        {canManage && deFora.length > 0 ? (
+          <select
+            aria-label={t("Adicionar pessoa ao setor")}
+            value=""
+            disabled={assign.isPending}
+            onChange={(e) => {
+              const escolhido = deFora.find((a) => a.user_id === e.target.value);
+              if (escolhido) alternarMembro(escolhido, s.id, true);
+            }}
+            className="mt-1.5 h-11 w-full max-w-xs rounded-md border bg-surface px-2 text-xs text-text disabled:opacity-50 sm:w-auto lg:h-8"
+          >
+            <option value="">{t("+ Adicionar pessoa")}</option>
+            {deFora.map((a) => (
+              <option key={a.user_id} value={a.user_id}>
+                {nomeDoAtendente(a)}
+              </option>
+            ))}
+          </select>
+        ) : null}
+      </div>
+    );
+  };
+
   return (
-    <div className="space-y-6">
+    <div className="space-y-6 max-lg:space-y-3">
       {canManage ? (
-        <Card>
+        <div className="grid gap-3 lg:hidden">
+          <p className="text-[13px] text-text-muted">
+            {t(
+              "Agrupe os atendentes por área. Depois de criar, escolha o setor de cada atendente na aba Atendimento.",
+            )}
+          </p>
+          <Button size="sm" className="justify-self-start" onClick={() => setCriandoNoCelular(true)} data-testid="criar-setor-celular">
+            {t("Criar setor")}
+          </Button>
+        </div>
+      ) : null}
+      {canManage ? (
+        <Card className="max-lg:hidden">
           <CardHeader>
             <CardTitle>{t("Novo setor")}</CardTitle>
             <CardDescription>
@@ -258,8 +339,8 @@ export function SectorsClient({
         </Card>
       ) : null}
 
-      <div className="rounded-md border" data-testid="lista-de-setores">
-        <div className="border-b px-4 py-3">
+      <div className="rounded-md border max-lg:border-0" data-testid="lista-de-setores">
+        <div className="border-b px-4 py-3 max-lg:hidden">
           <h2 className="text-sm font-semibold">{t("Setores")}</h2>
         </div>
         {sectors.isLoading ? (
@@ -275,14 +356,15 @@ export function SectorsClient({
             {t("Nenhum setor cadastrado ainda.")}
           </p>
         ) : (
-          <ul className="divide-y">
+          <ul className="divide-y max-lg:grid max-lg:gap-3 max-lg:divide-y-0">
             {list.map((s) => {
-              const membros = membrosDoSetor(s.id);
-              const deFora = atendentes.filter((a) => !a.sector_ids.includes(s.id));
               return (
-                <li key={s.id} data-testid="setor" className="px-4 py-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3">
-                    <div className="min-w-0">
+                <li key={s.id} data-testid="setor" className="px-4 py-3 max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-surface max-lg:p-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 max-lg:flex-nowrap max-lg:items-start">
+                    <span aria-hidden className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted lg:hidden">
+                      <Users size={20} />
+                    </span>
+                    <div className="min-w-0 max-lg:flex-1">
                       <div className="flex flex-wrap items-center gap-2">
                         {/*
                           Com cor, o NOME é o chip pintado — o mesmo
@@ -301,7 +383,7 @@ export function SectorsClient({
                         ) : (
                           <span className="font-medium wrap-anywhere">{s.name}</span>
                         )}
-                        <Badge variant={s.member_count > 0 ? "default" : "outline"}>
+                        <Badge variant={s.member_count > 0 ? "default" : "outline"} className="max-lg:hidden">
                           {s.member_count === 1
                             ? t("1 atendente")
                             : `${s.member_count} ${t("atendentes")}`}
@@ -323,7 +405,7 @@ export function SectorsClient({
                       </p>
                     </div>
                     {canManage ? (
-                      <div className="flex items-center gap-1">
+                      <div className="flex items-center gap-1 max-lg:hidden">
                         <Button
                           variant="ghost"
                           size="icon"
@@ -359,65 +441,95 @@ export function SectorsClient({
                     (`sector_ids`), não de um segundo leitor: o GET dos setores
                     continua devolvendo só o contador.
                   */}
-                  <div className="mt-2">
-                    <div data-testid="membros-do-setor">
-                      <p className="text-xs font-medium text-muted-foreground">
-                        {t("Membros do setor")}
-                      </p>
-                      {membros.length === 0 ? (
-                        <p className="text-xs text-muted-foreground">
-                          {t("Nenhum atendente neste setor.")}
-                        </p>
-                      ) : (
-                        <ul className="mt-1 flex flex-wrap items-center gap-1.5">
-                          {membros.map((a) => (
-                            <li
-                              key={a.user_id}
-                              className="inline-flex items-center gap-1 rounded-full border bg-surface-elevated px-2 py-0.5 text-xs"
-                            >
-                              <span>{nomeDoAtendente(a)}</span>
-                              {canManage ? (
-                                <button
-                                  type="button"
-                                  aria-label={`${t("Remover do setor")} ${nomeDoAtendente(a)}`}
-                                  onClick={() => alternarMembro(a, s.id, false)}
-                                  disabled={assign.isPending}
-                                  className="inline-flex size-11 items-center justify-center rounded-full text-muted-foreground hover:text-destructive disabled:opacity-50 lg:size-6"
-                                >
-                                  <X size={12} />
-                                </button>
-                              ) : null}
-                            </li>
-                          ))}
-                        </ul>
-                      )}
-                    </div>
-                    {canManage && deFora.length > 0 ? (
-                      <select
-                        aria-label={t("Adicionar pessoa ao setor")}
-                        value=""
-                        disabled={assign.isPending}
-                        onChange={(e) => {
-                          const escolhido = deFora.find((a) => a.user_id === e.target.value);
-                          if (escolhido) alternarMembro(escolhido, s.id, true);
-                        }}
-                        className="mt-1.5 h-11 w-full max-w-xs rounded-md border bg-surface px-2 text-xs text-text disabled:opacity-50 sm:w-auto lg:h-8"
-                      >
-                        <option value="">{t("+ Adicionar pessoa")}</option>
-                        {deFora.map((a) => (
-                          <option key={a.user_id} value={a.user_id}>
-                            {nomeDoAtendente(a)}
-                          </option>
-                        ))}
-                      </select>
+                  {/* Celular: a contagem em texto e as ações da linha em botões (regra 637). */}
+                  <p className="mt-3 text-[13px] text-text-muted lg:hidden">
+                    {s.member_count === 1 ? t("1 atendente") : `${s.member_count} ${t("atendentes")}`}
+                  </p>
+                  <div className="mt-2 grid grid-cols-2 gap-2 lg:hidden">
+                    {canManage ? (
+                      <Button variant="outline" size="sm" onClick={() => setEditing(s)}>
+                        {t("Editar setor")}
+                      </Button>
+                    ) : null}
+                    <Button variant="outline" size="sm" onClick={() => setMembrosNoCelular(s)}>
+                      {t("Membros do setor")}
+                    </Button>
+                    {canManage ? (
+                      <Button variant="outline" size="sm" className="justify-self-start" onClick={() => setMaisAcoes(s)}>
+                        {t("Mais ações")} (2)
+                      </Button>
                     ) : null}
                   </div>
+                  {blocoDeMembros(s, "max-lg:hidden")}
                 </li>
               );
             })}
           </ul>
         )}
       </div>
+
+      {criandoNoCelular ? (
+        <Dialog open onOpenChange={setCriandoNoCelular}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{t("Novo setor")}</DialogTitle>
+            </DialogHeader>
+            <SectorForm
+              onSubmit={async (v) => {
+                await create.mutateAsync(v);
+                setCriandoNoCelular(false);
+              }}
+              isPending={create.isPending}
+              submitLabel={t("Criar setor")}
+            />
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
+      {membrosNoCelular ? (
+        <Dialog open onOpenChange={(o) => !o && setMembrosNoCelular(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>
+                {t("Membros do setor")} · {membrosNoCelular.name}
+              </DialogTitle>
+            </DialogHeader>
+            {blocoDeMembros(list.find((x) => x.id === membrosNoCelular.id) ?? membrosNoCelular)}
+          </DialogContent>
+        </Dialog>
+      ) : null}
+
+      {maisAcoes ? (
+        <Dialog open onOpenChange={(o) => !o && setMaisAcoes(null)}>
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{maisAcoes.name}</DialogTitle>
+            </DialogHeader>
+            <div className="grid gap-1">
+              <Button
+                variant="ghost"
+                className="justify-start"
+                onClick={() => {
+                  setHorario(maisAcoes);
+                  setMaisAcoes(null);
+                }}
+              >
+                <Clock size={16} aria-hidden /> {t("Horário do setor")}
+              </Button>
+              <Button
+                variant="ghost"
+                className="justify-start text-error-fg"
+                onClick={() => {
+                  setDeleting(maisAcoes);
+                  setMaisAcoes(null);
+                }}
+              >
+                <Trash size={16} aria-hidden /> {t("Apagar setor")}
+              </Button>
+            </div>
+          </DialogContent>
+        </Dialog>
+      ) : null}
 
       {editing ? (
         <Dialog open onOpenChange={(o) => !o && setEditing(null)}>
