@@ -4,7 +4,8 @@
  * O cabeçalho virou o `.mhead` do protótipo (rodada de fidelidade): o
  * hambúrguer da issue #5332 saiu (a navegação do celular é a barra de baixo e a
  * tela "Mais"). O que sobra de toque no topo é a busca e o orbe do Vix, e os
- * dois precisam do piso de 44px (o `.orbe--btn` do protótipo tem 44x44).
+ * dois precisam do piso de 44px. No protótipo `mobile-novo` os botões do
+ * cabeçalho desenham 40x40; a área de toque passa a 44 pelo `::before`.
  *
  * O jsdom não faz layout: o arquivo prova a REGRA (quem carrega qual classe).
  */
@@ -81,11 +82,16 @@ function classes(el: Element): string[] {
 
 describe("os alvos do cabeçalho do celular", () => {
   it("o orbe do Vix é um alvo de 44x44 que não encolhe", () => {
+    // Protótipo `mobile-novo` (`.top__row .vixbtn`): o botão DESENHA 40x40, e o
+    // `::before` de 2px para cada lado (`-inset-0.5`) leva o toque a 44x44.
     render(<TopBar />);
     const orbe = screen.getByRole("button", { name: "Abrir o Vix, seu assistente" });
     const c = classes(orbe);
-    expect(c).toContain("h-11");
-    expect(c).toContain("w-11");
+    expect(c).toContain("h-10");
+    expect(c).toContain("w-10");
+    expect(c).toContain("relative");
+    expect(c).toContain("before:absolute");
+    expect(c).toContain("before:-inset-0.5");
     expect(classes(orbe.parentElement as HTMLElement)).toContain("shrink-0");
   });
 

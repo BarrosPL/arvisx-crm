@@ -50,12 +50,20 @@ const AlertDialogContent = React.forwardRef<
 AlertDialogContent.displayName = AlertDialogPrimitive.Content.displayName;
 
 const AlertDialogHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
-  <div className={cn("flex flex-col space-y-2 text-center sm:text-left", className)} {...props} />
+  // `data-cabeca-da-folha`: no celular, título à esquerda (`.sheet__head`).
+  <div
+    data-cabeca-da-folha=""
+    className={cn("flex flex-col space-y-2 text-center sm:text-left", className)}
+    {...props}
+  />
 );
 AlertDialogHeader.displayName = "AlertDialogHeader";
 
 const AlertDialogFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => (
+  // `data-rodape-da-folha`: no celular, o rodapé da folha de baixo
+  // (`.sheet__foot` do protótipo; regra em `app/globals.css`).
   <div
+    data-rodape-da-folha=""
     className={cn("flex flex-col-reverse sm:flex-row sm:justify-end sm:space-x-2", className)}
     {...props}
   />

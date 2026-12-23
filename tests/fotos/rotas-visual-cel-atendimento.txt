@@ -1,0 +1,9 @@
+# Filtro do branch visual/cel-atendimento: casca do celular (barra, Mais, cabeçalho) e atendimento.
+/app/mais
+/app/kanban
+/app/inbox
+/app/inbox/:id
+inbox-rolagem
+/app/inbox?filter=archived
+/app/inbox/comentarios
+/app/ai/inbox
