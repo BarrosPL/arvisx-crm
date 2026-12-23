@@ -358,11 +358,14 @@ export function PipelinePageClient({
       // mora a barra de rolagem horizontal, a razão desta linha existir —
       // passava a correr POR BAIXO das abas.
       //
-      // `max(var(--space-6), var(--rodape-ocupado, 0px))` é a mesma fórmula do
+      // A parcela de cima e a de baixo são o respiro do `<main>`
+      // (`respiro-da-pagina`: 16/24px no celular, 32/40px de `lg` para cima);
+      // com o `var(--space-6)` antigo a página rolava 24px no computador.
+      // `max(var(--respiro-da-pagina-fim), var(--rodape-ocupado, 0px))` é a mesma fórmula do
       // `components/inbox/InboxLayout.tsx`, e é o que o gate
       // `tests/unit/altura-fixa-le-a-reserva-do-rodape.test.ts` cobra: altura
       // fixa não desconta número próprio, lê a reserva.
-      className="flex h-[calc(100dvh-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-4"
+      className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--respiro-da-pagina-topo)-max(var(--respiro-da-pagina-fim),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-4"
       // OBSERVÁVEL de propósito, e é a razão de existir desta linha: "a
       // assinatura morreu" e "nada aconteceu" produzem o MESMO silêncio na
       // tela, e sem este valor nem o produto nem o teste conseguem separar as
