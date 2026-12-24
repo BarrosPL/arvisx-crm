@@ -1,7 +1,7 @@
 "use client";
 
 import { format } from "date-fns";
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 
 import {
   Table,
@@ -31,7 +31,7 @@ import {
 } from "@/lib/plataformas-de-anuncio/meta/tabela-de-campanhas";
 import type { LinhaDeCampanha } from "@/lib/plataformas-de-anuncio/types";
 
-import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { CartaoDoPainel } from "@/components/painel";
 /**
  * As 16 colunas.
  *
@@ -68,14 +68,36 @@ const ESTADO_LEGIVEL: Record<string, string> = {
   PENDING_BILLING_INFO: "Aguardando dados de cobrança",
 };
 
-/** Verde só para quem está realmente entregando; âmbar para o que pede atenção. */
+/**
+ * Verde só para quem está realmente entregando; âmbar para o que pede atenção.
+ *
+ * A etiqueta (`.tag` do protótipo dos painéis) usa só tokens de status, que já
+ * têm par no tema escuro. Estado sem tom fica na etiqueta neutra.
+ */
 const TOM_DO_ESTADO: Record<string, string> = {
-  ACTIVE: "text-emerald-600 dark:text-emerald-400",
-  WITH_ISSUES: "text-amber-600 dark:text-amber-400",
-  DISAPPROVED: "text-red-600 dark:text-red-400",
-  PENDING_BILLING_INFO: "text-amber-600 dark:text-amber-400",
-  PENDING_REVIEW: "text-amber-600 dark:text-amber-400",
+  ACTIVE: "bg-success-bg text-success",
+  WITH_ISSUES: "bg-warning-bg text-warning",
+  DISAPPROVED: "bg-error-bg text-error",
+  PENDING_BILLING_INFO: "bg-warning-bg text-warning",
+  PENDING_REVIEW: "bg-warning-bg text-warning",
 };
+
+/**
+ * No celular cada campanha vira um CARTÃO com as 16 métricas (protótipo dos
+ * painéis, `.rt` abaixo de 640px): rótulo à esquerda (o `data-l` da célula),
+ * valor à direita, nada rola para o lado. Diferente de `TABELA_LISTA_NO_CELULAR`
+ * (linha de meta sem rótulo): com 16 números, sem o rótulo ninguém sabe qual é
+ * qual. De `lg` para cima a tabela do computador fica como era.
+ */
+const CARTAO_NO_CELULAR = [
+  "max-lg:block",
+  "max-lg:[&_thead]:hidden",
+  "max-lg:[&_tbody]:block",
+  "max-lg:[&_tr]:block max-lg:[&_tr]:border-b max-lg:[&_tr]:border-border max-lg:[&_tr]:px-3 max-lg:[&_tr]:py-2.5 max-lg:[&_tr:last-child]:border-b-0",
+  "max-lg:[&_td]:flex max-lg:[&_td]:h-auto max-lg:[&_td]:items-baseline max-lg:[&_td]:justify-between max-lg:[&_td]:gap-3 max-lg:[&_td]:border-0 max-lg:[&_td]:px-0 max-lg:[&_td]:py-[3px] max-lg:[&_td]:text-right max-lg:[&_td]:whitespace-normal max-lg:[&_td]:[overflow-wrap:anywhere]",
+  "max-lg:[&_td]:before:max-w-[48%] max-lg:[&_td]:before:shrink-0 max-lg:[&_td]:before:text-left max-lg:[&_td]:before:text-xs max-lg:[&_td]:before:font-semibold max-lg:[&_td]:before:text-text-subtle max-lg:[&_td]:before:content-[attr(data-l)]",
+  "max-lg:[&_td:first-child]:block max-lg:[&_td:first-child]:pb-1.5 max-lg:[&_td:first-child]:text-left max-lg:[&_td:first-child]:before:hidden",
+].join(" ");
 
 const TRACO = "—";
 
@@ -195,9 +217,11 @@ interface Props {
    * isso no hover, em vez de mostrar um "—" mudo que parece medição faltando.
    */
   avisos?: string[];
+  /** Rodapé do cartão ("Período · lido em"), que a tela monta. */
+  rodape?: ReactNode;
 }
 
-export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
+export function TabelaDeCampanhas({ linhas, moeda, avisos, rodape }: Props) {
   const t = useT();
   const localeDaData = useLocaleDeData();
 
@@ -217,10 +241,7 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
     const lembrada = lerOrdemLembrada(armazenamentoLocal());
     if (lembrada !== ORDEM_PADRAO) setCriterio(lembrada);
   }, []);
-  const linhasOrdenadas = useMemo(
-    () => ordenarCampanhas(linhas, criterio),
-    [linhas, criterio],
-  );
+  const linhasOrdenadas = useMemo(() => ordenarCampanhas(linhas, criterio), [linhas, criterio]);
 
   /**
    * "Só ativas" (#4412) recorta a lista JÁ ORDENADA: o filtro não mexe na
@@ -274,7 +295,11 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
   const estado = (valor: string | null) => {
     if (!valor) return <span className="text-muted-foreground">{TRACO}</span>;
     return (
-      <span className={TOM_DO_ESTADO[valor] ?? ""}>{t(ESTADO_LEGIVEL[valor] ?? valor)}</span>
+      <span
+        className={`inline-flex h-6 items-center rounded-[5px] px-2 text-xs font-semibold whitespace-nowrap ${TOM_DO_ESTADO[valor] ?? "bg-surface-elevated text-text-muted"}`}
+      >
+        {t(ESTADO_LEGIVEL[valor] ?? valor)}
+      </span>
     );
   };
 
@@ -306,49 +331,58 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
 
   if (linhas.length === 0) {
     return (
-      <p className="rounded-md border p-4 text-sm text-muted-foreground">
-        {/*
+      <CartaoDoPainel titulo={t("Campanhas")} rodape={rodape}>
+        <p className="rounded-md border border-border p-4 text-sm text-text-muted">
+          {/*
           Vazio tem duas causas opostas e dizer só "nenhuma campanha" esconderia
           a segunda: ou a conta não tem campanha nenhuma, ou tem e nenhuma delas
           existia no período escolhido. A segunda se resolve mudando o período,
           e quem não souber disso vai concluir que a integração está quebrada.
         */}
-        {t(
-          "Nenhuma campanha neste período. Ou a conta ainda não tem campanhas, ou elas foram criadas depois da data escolhida.",
-        )}
-      </p>
+          {t(
+            "Nenhuma campanha neste período. Ou a conta ainda não tem campanhas, ou elas foram criadas depois da data escolhida.",
+          )}
+        </p>
+      </CartaoDoPainel>
     );
   }
 
   return (
-    <div className="space-y-2">
-      {/*
-        O controle mora ACIMA da tabela, e fora do contêiner de scroll: são 16
-        colunas, e dentro do `overflow-x-auto` ele rolaria junto, ficando fora da
-        tela justamente em tela estreita, que é onde ele mais importa.
-      */}
-      <div className="flex flex-wrap items-center justify-end gap-2">
-        <label className="mr-2 flex shrink-0 items-center gap-2 text-sm text-muted-foreground">
-          <input
-            type="checkbox"
-            checked={soAtivas}
-            onChange={(evento) => setSoAtivas(evento.target.checked)}
-            className="size-4 accent-[var(--color-accent)]"
-          />
-          {t("Só ativas")}
-        </label>
-        {/* Rótulo e seletor quebram juntos: no celular "Ordenar por" não fica na linha do "Só ativas". */}
-        <div className="flex shrink-0 items-center gap-2">
-          <label htmlFor="ordem-das-campanhas" className="text-sm text-muted-foreground">
-            {t("Ordenar por")}
+    <CartaoDoPainel
+      titulo={t("Campanhas")}
+      rodape={rodape}
+      ferramentas={
+        /*
+          O controle mora no cabeçalho do cartão, fora do contêiner de scroll:
+          são 16 colunas, e dentro do `overflow-x-auto` ele rolaria junto, ficando
+          fora da tela justamente em tela estreita, que é onde ele mais importa.
+        */
+        <>
+          <label className="flex min-h-11 shrink-0 items-center gap-2 text-sm text-text-muted lg:mr-2 lg:min-h-0">
+            <input
+              type="checkbox"
+              checked={soAtivas}
+              onChange={(evento) => setSoAtivas(evento.target.checked)}
+              className="size-4 accent-[var(--color-accent)]"
+            />
+            {t("Só ativas")}
           </label>
-          <select
-            id="ordem-das-campanhas"
-            value={criterio}
-            onChange={(evento) => trocarCriterio(evento.target.value as CriterioDeOrdenacao)}
-            className="h-9 rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm"
-          >
-            {/*
+          {/*
+          O protótipo do painel mostra só o seletor; o rótulo "Ordenar por" segue
+          ligado a ele (leitor de tela e testes o acham pelo nome), só que fora
+          da vista.
+        */}
+          <div className="flex shrink-0 items-center gap-2">
+            <label htmlFor="ordem-das-campanhas" className="sr-only">
+              {t("Ordenar por")}
+            </label>
+            <select
+              id="ordem-das-campanhas"
+              value={criterio}
+              onChange={(evento) => trocarCriterio(evento.target.value as CriterioDeOrdenacao)}
+              className="h-11 w-full min-w-0 rounded-md border border-border-control bg-surface px-3 text-sm text-text lg:h-[34px] lg:w-auto"
+            >
+              {/*
               O rótulo diz o que a ordem SIGNIFICA para quem opera, não o nome do
               campo: "mais recentes" é `created_time` desc, e ninguém abre a aba
               pensando em `created_time`.
@@ -358,28 +392,30 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
               e onze opções soltas não se leem. As duas primeiras continuam sendo
               as que a tela já oferecia desde o #3921.
             */}
-            <optgroup label={t("Data de criação")}>
-              <option value="mais_recentes">{t("Mais recentes")}</option>
-              <option value="mais_antigas">{t("Mais antigas")}</option>
-            </optgroup>
-            <optgroup label={t("Data de início")}>
-              <option value="inicio_recente">{t("Início mais recente")}</option>
-              <option value="inicio_antiga">{t("Início mais antigo")}</option>
-            </optgroup>
-            <optgroup label={t("Métricas")}>
-              <option value="gasto_maior">{t("Maior gasto")}</option>
-              <option value="gasto_menor">{t("Menor gasto")}</option>
-              <option value="resultado_maior">{t("Mais resultados")}</option>
-              <option value="resultado_menor">{t("Menos resultados")}</option>
-              <option value="custo_menor">{t("Menor custo por resultado")}</option>
-              <option value="custo_maior">{t("Maior custo por resultado")}</option>
-            </optgroup>
-            <optgroup label={t("Status")}>
-              <option value="status">{t("Ativas primeiro")}</option>
-            </optgroup>
-          </select>
-        </div>
-      </div>
+              <optgroup label={t("Data de criação")}>
+                <option value="mais_recentes">{t("Mais recentes")}</option>
+                <option value="mais_antigas">{t("Mais antigas")}</option>
+              </optgroup>
+              <optgroup label={t("Data de início")}>
+                <option value="inicio_recente">{t("Início mais recente")}</option>
+                <option value="inicio_antiga">{t("Início mais antigo")}</option>
+              </optgroup>
+              <optgroup label={t("Métricas")}>
+                <option value="gasto_maior">{t("Maior gasto")}</option>
+                <option value="gasto_menor">{t("Menor gasto")}</option>
+                <option value="resultado_maior">{t("Mais resultados")}</option>
+                <option value="resultado_menor">{t("Menos resultados")}</option>
+                <option value="custo_menor">{t("Menor custo por resultado")}</option>
+                <option value="custo_maior">{t("Maior custo por resultado")}</option>
+              </optgroup>
+              <optgroup label={t("Status")}>
+                <option value="status">{t("Ativas primeiro")}</option>
+              </optgroup>
+            </select>
+          </div>
+        </>
+      }
+    >
       {/*
         O scroll horizontal mora AQUI, num contêiner próprio — nunca no `<body>`.
         São 16 colunas; em telas estreitas a tabela rola dentro do próprio quadro e
@@ -391,15 +427,15 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
           frase diz isso, para ninguém confundir com conta vazia — e os controles
           seguem acima, para desmarcar a caixa ali mesmo.
         */
-        <p className="rounded-md border p-4 text-sm text-muted-foreground">
+        <p className="rounded-md border border-border p-4 text-sm text-text-muted">
           {t("Nenhuma campanha ativa neste período.")}
         </p>
       ) : (
-        <div className="overflow-x-auto rounded-md border">
-          <Table className={TABELA_LISTA_NO_CELULAR}>
+        <div className="overflow-x-auto rounded-md border border-border bg-surface">
+          <Table className={CARTAO_NO_CELULAR}>
             <TableHeader>
               <TableRow>
-                <TableHead className="sticky left-0 z-10 bg-bg">{t("Campanha")}</TableHead>
+                <TableHead className="sticky left-0 z-10 bg-surface">{t("Campanha")}</TableHead>
                 <TableHead>{t("Status")}</TableHead>
                 <TableHead>{t("Veiculação")}</TableHead>
                 <CabecalhoOrdenavel
@@ -475,56 +511,66 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
                 const rotulo = rotuloDoIndicador(linha.resultado.indicador);
                 return (
                   <TableRow key={linha.campanhaId}>
-                    <TableCell className="sticky left-0 z-10 max-w-[9rem] bg-bg font-medium md:max-w-[22rem]">
-                      <span
-                        className="block max-w-[9rem] truncate md:max-w-[22rem]"
-                        title={linha.nome}
-                      >
+                    <TableCell className="bg-surface font-medium max-lg:bg-transparent lg:sticky lg:left-0 lg:z-10 lg:max-w-[22rem]">
+                      <span className="block lg:max-w-[22rem] lg:truncate" title={linha.nome}>
                         {linha.nome}
                       </span>
                     </TableCell>
-                    <TableCell>{estado(linha.status)}</TableCell>
-                    <TableCell>{estado(linha.veiculacao)}</TableCell>
-                    <TableCell className="whitespace-nowrap">{inicio(linha.iniciadaEm)}</TableCell>
-                    <TableCell className="text-right">
-                      <Numero valor={linha.resultado.valor} />
-                      {/*
-                      O rótulo do indicador viaja com o número. "15" sozinho não
-                      diz se são conversas, cadastros ou compras — e a tabela
-                      mistura objetivos, então a mesma coluna significa coisas
-                      diferentes em linhas vizinhas.
-                    */}
-                      {rotulo && (
-                        <span className="block text-xs font-normal text-muted-foreground">
-                          {t(rotulo)}
-                        </span>
-                      )}
+                    <TableCell data-l={t("Status")}>{estado(linha.status)}</TableCell>
+                    <TableCell data-l={t("Veiculação")}>{estado(linha.veiculacao)}</TableCell>
+                    <TableCell data-l={t("Início")} className="whitespace-nowrap">
+                      {inicio(linha.iniciadaEm)}
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("Resultado")} className="text-right">
+                      <span>
+                        <Numero valor={linha.resultado.valor} />
+                        {/*
+                        O rótulo do indicador viaja com o número. "15" sozinho não
+                        diz se são conversas, cadastros ou compras — e a tabela
+                        mistura objetivos, então a mesma coluna significa coisas
+                        diferentes em linhas vizinhas.
+                      */}
+                        {rotulo && (
+                          <span className="block text-xs font-normal text-text-subtle max-lg:ml-1 max-lg:inline">
+                            {t(rotulo)}
+                          </span>
+                        )}
+                      </span>
+                    </TableCell>
+                    <TableCell data-l={t("Custo por Resultado")} className="text-right">
                       {dinheiro(linha.resultado.custoPorResultado)}
                     </TableCell>
-                    <TableCell className="text-right">{dinheiro(linha.gasto)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("Valor Gasto")} className="text-right">
+                      {dinheiro(linha.gasto)}
+                    </TableCell>
+                    <TableCell data-l={t("Impressões")} className="text-right">
                       <Numero valor={linha.impressoes} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("Alcance")} className="text-right">
                       <Numero valor={linha.alcance} />
                     </TableCell>
-                    <TableCell className="text-right">{dinheiro(linha.cpm)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("CPM")} className="text-right">
+                      {dinheiro(linha.cpm)}
+                    </TableCell>
+                    <TableCell data-l={t("CTR")} className="text-right">
                       <Percentual valor={linha.ctr} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("Connect rate")} className="text-right">
                       <Percentual valor={linha.connectRate} titulo={ressalvaDoConnectRate} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("Frequência")} className="text-right">
                       <Numero valor={linha.frequencia} casas={2} />
                     </TableCell>
-                    <TableCell className="text-right">{dinheiro(linha.cpc)}</TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("CPC")} className="text-right">
+                      {dinheiro(linha.cpc)}
+                    </TableCell>
+                    <TableCell
+                      data-l={`${t("Hook Rate")} ${t("(reproduções)")}`}
+                      className="text-right"
+                    >
                       <Percentual valor={linha.hookRate} />
                     </TableCell>
-                    <TableCell className="text-right">
+                    <TableCell data-l={t("ThruPlays")} className="text-right">
                       <Numero valor={linha.thruPlays} />
                     </TableCell>
                   </TableRow>
@@ -534,6 +580,6 @@ export function TabelaDeCampanhas({ linhas, moeda, avisos }: Props) {
           </Table>
         </div>
       )}
-    </div>
+    </CartaoDoPainel>
   );
 }

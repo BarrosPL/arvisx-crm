@@ -23,6 +23,16 @@ import { Fragment, useState } from "react";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { Button } from "@/components/ui/button";
 import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import {
+  BarrasDeRanking,
+  CartaoDeNumero,
+  CartaoDoPainel,
+  CelulaDoPainel,
+  EsqueletoDoPainel,
+  FaixaDeNumeros,
+  GradeDoPainel,
+  corDaSerie,
+} from "@/components/painel";
 import { Plus } from "@/lib/ui/icons";
 import { RankingsDeNegociosGanhos } from "@/components/relatorios/rankings-de-negocios-ganhos";
 import { useT } from "@/hooks/i18n/useT";
@@ -31,6 +41,7 @@ import { apiClient } from "@/lib/api/client";
 import { rotuloDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
 import { formatCents } from "@/lib/money";
 
+import { classeDoNumeroQueCabe } from "./_numero-que-cabe";
 import { ListaDeLancamentos, NovoLancamento, type Conta, type Lancamento } from "./_lancamentos";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
@@ -204,43 +215,69 @@ export function Faturamento({
 
   const variasMoedas = blocos.length > 1;
 
-  // Desenho do protótipo (`#/faturamento`): título com o "Lançar" no
-  // cabeçalho, De/Até, os cinco números, os quatro rankings em grade de 2, os
-  // lançamentos do período e, por último, os leads ganhos.
+  // "Lançar" mora em dois lugares, como no protótipo: no fim do cartão do
+  // filtro (o principal, com o `data-testid` de sempre) e, pequeno, no
+  // cabeçalho dos lançamentos. Os dois abrem o mesmo "Novo lançamento".
+  const botaoLancar = (pequeno: boolean, testId?: string) =>
+    podeLancar ? (
+      <Button
+        size={pequeno ? "sm" : undefined}
+        variant={pequeno ? "secondary" : undefined}
+        onClick={() => setLancando(true)}
+        data-testid={testId}
+      >
+        <Plus aria-hidden />
+        {t("Lançar")}
+      </Button>
+    ) : undefined;
+
+  const campoDeData =
+    "h-11 w-full min-w-0 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text lg:h-[38px] lg:w-auto";
+  const rotuloDeData = "grid min-w-0 gap-1 text-xs font-semibold text-text-muted";
+
+  // Painel do protótipo (`dashboards/faturamento.html`): título, o cartão do
+  // filtro (De, Até e o "Lançar" no fim), os cinco números com o Faturado em
+  // destaque, "Entrou, saiu e saldo" ao lado dos serviços, as outras três
+  // listas em três colunas, os lançamentos do período e, por último, os leads
+  // ganhos. Com várias moedas, cada moeda repete os números e as listas.
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4 lg:gap-5">
       <CabecalhoDaPagina
         titulo={t("Faturamento")}
         sub={t("Quanto entrou, de que forma, e quanto cada pessoa tem a receber.")}
-        acoes={podeLancar ? (
-          <Button onClick={() => setLancando(true)} data-testid="abrir-lancamento">
-            <Plus aria-hidden />
-            {t("Lançar")}
-          </Button>
-        ) : undefined}
       />
-      <form className="flex flex-wrap items-end gap-2">
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
-          {t("De")}
-          <input
-            type="date"
-            value={de}
-            data-testid="periodo-de"
-            onChange={(e) => setDe(e.target.value)}
-            className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
-          />
-        </label>
-        <label className="flex flex-col gap-1.5 text-sm font-semibold text-text">
-          {t("Até")}
-          <input
-            type="date"
-            value={ate}
-            data-testid="periodo-ate"
-            onChange={(e) => setAte(e.target.value)}
-            className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm font-normal text-text"
-          />
-        </label>
-      </form>
+      <CartaoDoPainel className="lg:py-3">
+        <form
+          className="grid grid-cols-2 items-end gap-2 lg:flex lg:flex-wrap"
+          onSubmit={(e) => e.preventDefault()}
+        >
+          <label className={rotuloDeData}>
+            {t("De")}
+            <input
+              type="date"
+              value={de}
+              data-testid="periodo-de"
+              onChange={(e) => setDe(e.target.value)}
+              className={campoDeData}
+            />
+          </label>
+          <label className={rotuloDeData}>
+            {t("Até")}
+            <input
+              type="date"
+              value={ate}
+              data-testid="periodo-ate"
+              onChange={(e) => setAte(e.target.value)}
+              className={campoDeData}
+            />
+          </label>
+          {podeLancar ? (
+            <div className="col-span-2 flex gap-2 lg:ml-auto max-lg:[&>*]:flex-1">
+              {botaoLancar(false, "abrir-lancamento")}
+            </div>
+          ) : null}
+        </form>
+      </CartaoDoPainel>
 
       {relatorio.isError ? (
         <p className="text-sm text-destructive">{t("Não foi possível carregar o período.")}</p>
@@ -251,6 +288,8 @@ export function Faturamento({
           {t("Moedas diferentes não se somam: cada uma tem o seu bloco.")}
         </p>
       ) : null}
+
+      {relatorio.isLoading ? <EsqueletoDoPainel forma="numeros" quantidade={5} /> : null}
 
       {/*
         Com UMA moeda o bloco entra sem moldura nem título: a tela fica
@@ -268,7 +307,7 @@ export function Faturamento({
         );
         return variasMoedas ? (
           <section key={moeda} data-testid={`bloco-${moeda}`} className="flex flex-col gap-4">
-            <h2 className="text-base font-semibold">{moeda}</h2>
+            <h2 className="font-display text-base font-[650]">{moeda}</h2>
             {bloco}
           </section>
         ) : (
@@ -276,19 +315,21 @@ export function Faturamento({
         );
       })}
 
+      <ListaDeLancamentos
+        lancamentos={lancamentos.data ?? []}
+        contas={contas.data ?? []}
+        podeLancar={podeLancar}
+        ferramentas={botaoLancar(true)}
+        onPagar={(id) => pagar.mutate(id)}
+        onRemover={(id) => remover.mutate(id)}
+      />
+
       {/*
         Etiquetas que mais vendem e clientes que mais compram (#4280): o MESMO
         período dos campos acima — o bloco não tem seletor próprio. Fica fora
         dos blocos por moeda porque soma negócios ganhos na moeda da
         organização, e não comandas; ele mesmo declara o que deixou de fora.
       */}
-      <ListaDeLancamentos
-        lancamentos={lancamentos.data ?? []}
-        podeLancar={podeLancar}
-        onPagar={(id) => pagar.mutate(id)}
-        onRemover={(id) => remover.mutate(id)}
-      />
-
       <RankingsDeNegociosGanhos de={de} ate={ate} />
 
       {podeLancar ? (
@@ -308,7 +349,7 @@ export function Faturamento({
 }
 
 /**
- * Os números de UMA moeda: cartões, resumo e as quatro listas.
+ * Os números de UMA moeda: cartões, "Entrou, saiu e saldo" e as quatro listas.
  *
  * ⚠️ Todo valor aqui é da moeda do bloco, inclusive a porcentagem de cada forma
  * de pagamento, que é sobre o faturado DESTA moeda. Dividir o real pelo
@@ -329,22 +370,26 @@ function BlocoDaMoeda({
   nomeDoContato: (id: string) => string;
 }) {
   const t = useT();
-  const maior = (valores: number[]) => Math.max(0, ...valores);
-  const formaMax = maior(totais.por_forma.map((f) => f.total_cents));
-  const comissaoMax = maior(totais.por_profissional.map((p) => p.comissao_cents));
-  const servicoMax = maior(totais.por_servico.map((sv) => sv.total_cents));
-  const clienteMax = maior(totais.por_cliente.map((c) => c.total_cents));
+  const dinheiro = (centavos: number) => formatCents(centavos, moeda);
+  const fatia = (centavos: number) =>
+    totais.faturado_cents > 0 ? `${Math.round((centavos / totais.faturado_cents) * 100)}%` : "—";
+
+  /**
+   * O nome da linha leva a dica com a quantidade (e a fatia): o desenho mostra
+   * o valor, e o número que já estava na linha continua a um passar de mouse.
+   */
+  const nomeComDica = (nome: string, dica: string) => <span title={dica}>{nome}</span>;
+
   return (
     <>
-      {/*
-        `.stats--auto` do protótipo: Faturado (com o resumo das comandas
-        embaixo), Entrou, Saiu, Saldo e Ticket médio, em colunas de 150px.
-      */}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(172px,100%),172px))] gap-4">
-        <Cartao
-          titulo={t("Faturado")}
-          valor={formatCents(totais.faturado_cents, moeda)}
-          detalhe={
+      <FaixaDeNumeros colunas={5} rotulo={t("Faturamento")}>
+        <CartaoDeNumero
+          testId="numero-faturado"
+          destaque
+          className={classeDoNumeroQueCabe(dinheiro(totais.faturado_cents), true)}
+          rotulo={t("Faturado")}
+          valor={dinheiro(totais.faturado_cents)}
+          nota={
             <span data-testid="resumo-de-comandas">
               {totais.comandas_finalizadas} {t("comanda(s) finalizada(s)")}
               {totais.comandas_estornadas > 0
@@ -353,157 +398,133 @@ function BlocoDaMoeda({
             </span>
           }
         />
-        <Cartao titulo={t("Entrou")} valor={formatCents(totais.entradas_cents, moeda)} />
-        <Cartao titulo={t("Saiu")} valor={formatCents(totais.saidas_cents, moeda)} />
-        <Cartao titulo={t("Saldo")} valor={formatCents(totais.saldo_cents, moeda)} />
-        <Cartao titulo={t("Ticket médio")} valor={formatCents(totais.ticket_medio_cents, moeda)} />
-      </div>
+        <CartaoDeNumero testId="numero-entrou" className={classeDoNumeroQueCabe(dinheiro(totais.entradas_cents))} rotulo={t("Entrou")} valor={dinheiro(totais.entradas_cents)} />
+        <CartaoDeNumero testId="numero-saiu" className={classeDoNumeroQueCabe(dinheiro(totais.saidas_cents))} rotulo={t("Saiu")} valor={dinheiro(totais.saidas_cents)} />
+        <CartaoDeNumero testId="numero-saldo" className={classeDoNumeroQueCabe(dinheiro(totais.saldo_cents))} rotulo={t("Saldo")} valor={dinheiro(totais.saldo_cents)} />
+        <CartaoDeNumero
+          testId="numero-ticket-medio"
+          className={classeDoNumeroQueCabe(dinheiro(totais.ticket_medio_cents))}
+          rotulo={t("Ticket médio")}
+          valor={dinheiro(totais.ticket_medio_cents)}
+        />
+      </FaixaDeNumeros>
 
-      {/*
-        ⚠️ O FATURADO E O QUE ENTROU PODEM DIFERIR, e isso não é defeito: uma
-        comanda fechada hoje pode ter lançamento com data de amanhã, e um
-        lançamento manual (aluguel, material) não veio de comanda nenhuma.
-        Comparar os dois é erro de leitura, e o aviso existe para que ninguém
-        passe a tarde procurando a diferença. Com várias moedas, ele entra só no
-        primeiro bloco: repetido em cada um, viraria ruído que ninguém lê.
-      */}
-      {comAviso ? (
-        <p className="text-[13px] text-text-muted">
-          {t(
-            "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.",
-          )}
-        </p>
-      ) : null}
-
-      {/*
-        Os quatro rankings em grade de 2, na ordem do protótipo (forma de
-        pagamento, comissão, serviços, clientes), cada linha com a barra
-        proporcional ao maior valor da lista. A barra só redesenha o número que
-        já estava na linha; a quantidade e a fatia continuam no fim dela.
-      */}
-      <div className="grid gap-4 lg:grid-cols-2">
-        <Tabela titulo={t("Por forma de pagamento")} vazio={t("Nenhuma comanda no período.")}>
-          {totais.por_forma.map((f) => (
-            <Linha
-              key={f.nome}
-              nome={f.nome}
-              detalhe={`${f.quantidade} · ${
-                totais.faturado_cents > 0
-                  ? `${Math.round((f.total_cents / totais.faturado_cents) * 100)}%`
-                  : "—"
-              }`}
-              valor={f.total_cents}
-              maior={formaMax}
-              moeda={moeda}
+      <GradeDoPainel>
+        <CelulaDoPainel colunas={5}>
+          {/*
+            ⚠️ O FATURADO E O QUE ENTROU PODEM DIFERIR, e isso não é defeito: uma
+            comanda fechada hoje pode ter lançamento com data de amanhã, e um
+            lançamento manual (aluguel, material) não veio de comanda nenhuma.
+            Comparar os dois é erro de leitura, e o aviso (o rodapé do cartão)
+            existe para que ninguém passe a tarde procurando a diferença. Com
+            várias moedas, ele entra só no primeiro bloco: repetido em cada um,
+            viraria ruído que ninguém lê.
+          */}
+          <CartaoDoPainel
+            titulo={t("Entrou, saiu e saldo")}
+            subtitulo={t("Os três cartões acima lado a lado, na mesma escala.")}
+            rodape={
+              comAviso
+                ? t(
+                    "O faturado soma comandas; o que entrou soma lançamentos pagos. Os dois não precisam bater.",
+                  )
+                : undefined
+            }
+            data-testid="entrou-saiu-saldo"
+          >
+            <BarrasDeRanking
+              rotulo={t("Entrou, saiu e saldo")}
+              linhas={[
+                {
+                  chave: "entrou",
+                  rotulo: t("Entrou"),
+                  valor: totais.entradas_cents,
+                  exibicao: dinheiro(totais.entradas_cents),
+                  cor: corDaSerie(0),
+                },
+                {
+                  chave: "saiu",
+                  rotulo: t("Saiu"),
+                  valor: totais.saidas_cents,
+                  exibicao: dinheiro(totais.saidas_cents),
+                  cor: corDaSerie(2),
+                },
+                {
+                  chave: "saldo",
+                  rotulo: t("Saldo"),
+                  valor: totais.saldo_cents,
+                  exibicao: dinheiro(totais.saldo_cents),
+                  cor: "var(--color-primary)",
+                },
+              ]}
             />
-          ))}
-        </Tabela>
+          </CartaoDoPainel>
+        </CelulaDoPainel>
 
-        <Tabela titulo={t("Comissão por pessoa")} vazio={t("Nenhuma comissão no período.")}>
-          {totais.por_profissional.map((p) => (
-            <Linha
-              key={p.attendant_user_id ?? "sem"}
-              nome={nomeDe(p.attendant_user_id)}
-              detalhe={String(p.itens)}
-              valor={p.comissao_cents}
-              maior={comissaoMax}
-              moeda={moeda}
+        <CelulaDoPainel colunas={7}>
+          <CartaoDoPainel titulo={t("Serviços que mais faturaram")}>
+            <BarrasDeRanking
+              rotulo={t("Serviços que mais faturaram")}
+              textoVazio={t("Nenhum item no período.")}
+              linhas={totais.por_servico.map((sv) => ({
+                chave: sv.nome,
+                rotulo: nomeComDica(sv.nome, String(sv.quantidade)),
+                valor: sv.total_cents,
+                exibicao: dinheiro(sv.total_cents),
+              }))}
             />
-          ))}
-        </Tabela>
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+      </GradeDoPainel>
 
-        <Tabela titulo={t("Serviços que mais faturaram")} vazio={t("Nenhum item no período.")}>
-          {totais.por_servico.map((sv) => (
-            <Linha
-              key={sv.nome}
-              nome={sv.nome}
-              detalhe={String(sv.quantidade)}
-              valor={sv.total_cents}
-              maior={servicoMax}
-              moeda={moeda}
+      <GradeDoPainel>
+        <CelulaDoPainel colunas={4}>
+          <CartaoDoPainel titulo={t("Por forma de pagamento")}>
+            <BarrasDeRanking
+              rotulo={t("Por forma de pagamento")}
+              textoVazio={t("Nenhuma comanda no período.")}
+              linhas={totais.por_forma.map((f) => ({
+                chave: f.nome,
+                rotulo: nomeComDica(f.nome, `${f.quantidade} · ${fatia(f.total_cents)}`),
+                valor: f.total_cents,
+                exibicao: dinheiro(f.total_cents),
+                depois: `· ${fatia(f.total_cents)}`,
+              }))}
             />
-          ))}
-        </Tabela>
+          </CartaoDoPainel>
+        </CelulaDoPainel>
 
-        <Tabela titulo={t("Clientes que mais gastaram")} vazio={t("Nenhum cliente no período.")}>
-          {totais.por_cliente.map((c) => (
-            <Linha
-              key={c.contact_id}
-              nome={nomeDoContato(c.contact_id)}
-              detalhe={String(c.comandas)}
-              valor={c.total_cents}
-              maior={clienteMax}
-              moeda={moeda}
+        <CelulaDoPainel colunas={4}>
+          <CartaoDoPainel titulo={t("Comissão por pessoa")}>
+            <BarrasDeRanking
+              rotulo={t("Comissão por pessoa")}
+              textoVazio={t("Nenhuma comissão no período.")}
+              cor={corDaSerie(1)}
+              linhas={totais.por_profissional.map((p) => ({
+                chave: p.attendant_user_id ?? "sem",
+                rotulo: nomeComDica(nomeDe(p.attendant_user_id), String(p.itens)),
+                valor: p.comissao_cents,
+                exibicao: dinheiro(p.comissao_cents),
+              }))}
             />
-          ))}
-        </Tabela>
-      </div>
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+
+        <CelulaDoPainel colunas={4}>
+          <CartaoDoPainel titulo={t("Clientes que mais gastaram")}>
+            <BarrasDeRanking
+              rotulo={t("Clientes que mais gastaram")}
+              textoVazio={t("Nenhum cliente no período.")}
+              linhas={totais.por_cliente.map((c) => ({
+                chave: c.contact_id,
+                rotulo: nomeComDica(nomeDoContato(c.contact_id), String(c.comandas)),
+                valor: c.total_cents,
+                exibicao: dinheiro(c.total_cents),
+              }))}
+            />
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+      </GradeDoPainel>
     </>
-  );
-}
-
-/**
- * Uma linha de ranking no `.bars` do protótipo: nome, barra e valor. A
- * quantidade (e a fatia) que o protótipo não mostra fica na dica da linha.
- */
-function Linha({
-  nome,
-  detalhe,
-  valor,
-  maior,
-  moeda,
-}: {
-  nome: string;
-  detalhe: string;
-  valor: number;
-  maior: number;
-  moeda: string;
-}) {
-  const largura = maior > 0 ? Math.max(2, Math.round((Math.max(0, valor) / maior) * 100)) : 0;
-  return (
-    <li
-      title={detalhe}
-      className="grid grid-cols-[minmax(90px,30%)_1fr_auto] items-center gap-2.5 text-sm"
-    >
-      <span className="truncate text-text-muted">{nome}</span>
-      <span aria-hidden className="block h-2.5 overflow-hidden rounded-full bg-surface-elevated">
-        <span className="block h-full rounded-full bg-cta" style={{ width: `${largura}%` }} />
-      </span>
-      <b className="font-semibold tabular-nums">{formatCents(valor, moeda)}</b>
-    </li>
-  );
-}
-
-function Cartao({ titulo, valor, detalhe }: { titulo: string; valor: string; detalhe?: React.ReactNode }) {
-  return (
-    <div className="grid gap-1 rounded-md border border-border bg-surface px-4 py-3.5">
-      <span className="text-xs font-medium text-text-subtle">{titulo}</span>
-      <b className="font-display text-2xl leading-[1.05] font-semibold tracking-tight tabular-nums">
-        {valor}
-      </b>
-      {detalhe ? <em className="text-xs font-semibold not-italic text-text-subtle">{detalhe}</em> : null}
-    </div>
-  );
-}
-
-function Tabela({
-  titulo,
-  vazio,
-  children,
-}: {
-  titulo: string;
-  vazio: string;
-  children: React.ReactNode;
-}) {
-  const temLinha = Array.isArray(children) ? children.length > 0 : Boolean(children);
-  return (
-    <section className="rounded-md border border-border bg-surface p-5">
-      <h2 className="mb-4 text-base font-semibold">{titulo}</h2>
-      {temLinha ? (
-        <ul className="grid gap-2">{children}</ul>
-      ) : (
-        <p className="text-sm text-text-muted">{vazio}</p>
-      )}
-    </section>
   );
 }

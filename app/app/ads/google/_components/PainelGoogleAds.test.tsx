@@ -55,3 +55,24 @@ it("exibe nome resolvido com ID sem duplicar o sufixo de ID no subtítulo da lin
   expect(tabela.getByText("Cartão de Visita — SP (24296418390)")).toBeTruthy();
   expect(tabela.queryByText(/ID 24296418390/)).toBeNull();
 });
+
+it("mostra a Situação dos negócios em barra de proporção com número e porcentagem (no lugar da rosca)", () => {
+  render(<PainelGoogleAds hoje="2026-10-09" linhas={[linha, { ...linha, campanha: "Campanha Beta", campanhaId: "21", ganhos: 0, perdidos: 1 }]} />);
+  // 4 negócios: 1 ganho, 1 perdido, 2 em aberto.
+  const barra = screen.getByRole("img", { name: "Ganhos 25%, Em aberto 50%, Perdidos 25%" });
+  expect(barra).toBeTruthy();
+  const itens = screen.getAllByRole("listitem").map((li) => li.textContent?.replace(/\s+/g, " ").trim());
+  expect(itens).toEqual(expect.arrayContaining(["Ganhos1 · 25%", "Em aberto2 · 50%", "Perdidos1 · 25%"]));
+  // As campanhas com mais negócios viram barras (ranking), na ordem do volume.
+  const ranking = within(screen.getByRole("list", { name: "Campanhas com mais negócios" }));
+  expect(ranking.getAllByRole("listitem")).toHaveLength(2);
+});
+
+it("os seletores de Conta e Período têm uma seta só (a do select global), sem a desenhada por cima", () => {
+  render(<PainelGoogleAds hoje="2026-10-09" linhas={[linha]} />);
+  for (const nome of ["Conta de anúncios", "Período de criação"]) {
+    const caixa = screen.getByRole("combobox", { name: nome }).parentElement!;
+    // Só o ícone da esquerda (prédio / calendário); a seta vem do `select` em app/globals.css.
+    expect(caixa.querySelectorAll("svg")).toHaveLength(1);
+  }
+});

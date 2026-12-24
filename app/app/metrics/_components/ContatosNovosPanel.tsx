@@ -14,25 +14,13 @@
  * contato, mesmo sem campanha. Uma linha por anúncio some do cartão quando o
  * anúncio não tem nome? Não: o rótulo cai para "Anúncio <id>", nunca para nada.
  */
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { BarrasDeRanking, CartaoDoPainel, COR_ANTERIOR, VerEmTabela } from "@/components/painel";
 import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useT } from "@/hooks/i18n/useT";
 import { useContatosNovos } from "@/hooks/metrics/useContatosNovos";
 import type { LinhaDeAnuncio } from "@/lib/metrics/contatos-novos";
 import type { JanelaDeMetricas } from "@/lib/metrics/periodo-do-desempenho";
 import { ErroDoPainel } from "./ErroDoPainel";
-
-/** A mesma célula de número dos outros quadros: "Rótulo valor" no cartão do celular. */
-const CELULA_DE_NUMERO =
-  "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
 
 function rotuloDoAnuncio(linha: LinhaDeAnuncio, t: (texto: string) => string): string {
   if (linha.titulo) return linha.titulo;
@@ -59,77 +47,58 @@ export function ContatosNovosPanel({ janela }: Props) {
 
   if (isError || !data) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("Contatos novos")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ErroDoPainel
-            mensagem={t("Erro ao carregar os contatos novos.")}
-            tentando={isFetching}
-            onRetry={() => void refetch()}
-          />
-        </CardContent>
-      </Card>
+      <CartaoDoPainel className="h-full" titulo={t("Contatos novos")}>
+        <ErroDoPainel
+          mensagem={t("Erro ao carregar os contatos novos.")}
+          tentando={isFetching}
+          onRetry={() => void refetch()}
+        />
+      </CartaoDoPainel>
     );
   }
 
   const relatorio = data.data;
   const anuncios = relatorio.anuncios ?? [];
 
+  // Desenho do protótipo dos painéis: barras por anúncio, com "Sem anúncio"
+  // na cor recessiva, e a tabela Anúncio · Contatos (com o Total) no "Ver em
+  // tabela" logo abaixo.
+  const linhas = [
+    ...anuncios.map((linha, indice) => ({
+      chave: linha.ad_id ?? `${linha.titulo ?? "sem-id"}-${indice}`,
+      rotulo: rotuloDoAnuncio(linha, t),
+      valor: linha.total,
+    })),
+    { chave: "__sem_anuncio__", rotulo: t("Sem anúncio"), valor: relatorio.sem_anuncio, cor: COR_ANTERIOR },
+  ];
+
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
+    <CartaoDoPainel
+      className="h-full"
+      titulo={
+        <>
           {t("Contatos novos")} · {relatorio.total}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
-        {relatorio.total === 0 ? (
-          <p className="text-sm text-muted-foreground">{t("Nenhum contato novo no período.")}</p>
-        ) : (
-          <Table className="max-md:block">
-            <TableHeader className="max-md:hidden">
-              <TableRow>
-                <TableHead>{t("Anúncio")}</TableHead>
-                <TableHead className="text-right">{t("Contatos")}</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody className="max-md:block">
-              {anuncios.map((linha, indice) => (
-                <TableRow
-                  key={linha.ad_id ?? `${linha.titulo ?? "sem-id"}-${indice}`}
-                  className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
-                >
-                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
-                    {rotuloDoAnuncio(linha, t)}
-                  </TableCell>
-                  <TableCell data-rotulo={t("Contatos")} className={CELULA_DE_NUMERO}>
-                    {linha.total}
-                  </TableCell>
-                </TableRow>
-              ))}
-              {/* A linha que impede o total de engolir quem chegou sem campanha. */}
-              <TableRow className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2">
-                <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
-                  {t("Sem anúncio")}
-                </TableCell>
-                <TableCell data-rotulo={t("Contatos")} className={CELULA_DE_NUMERO}>
-                  {relatorio.sem_anuncio}
-                </TableCell>
-              </TableRow>
-              <TableRow className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2">
-                <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
-                  {t("Total")}
-                </TableCell>
-                <TableCell data-rotulo={t("Contatos")} className={CELULA_DE_NUMERO}>
-                  {relatorio.total}
-                </TableCell>
-              </TableRow>
-            </TableBody>
-          </Table>
-        )}
-      </CardContent>
-    </Card>
+        </>
+      }
+    >
+      {relatorio.total === 0 ? (
+        <p className="text-sm text-muted-foreground">{t("Nenhum contato novo no período.")}</p>
+      ) : (
+        <>
+          <BarrasDeRanking rotulo={t("Contatos novos")} linhas={linhas} />
+          {/* A linha "Sem anúncio" impede o total de engolir quem chegou sem campanha. */}
+          <VerEmTabela
+            testId="tabela-contatos-novos"
+            rotulo={t("Ver em tabela (Anúncio · Contatos)")}
+            legenda={t("Contatos novos")}
+            colunas={[t("Anúncio"), t("Contatos")]}
+            linhas={[
+              ...linhas.map((linha) => [linha.rotulo, linha.valor]),
+              [t("Total"), relatorio.total],
+            ]}
+          />
+        </>
+      )}
+    </CartaoDoPainel>
   );
 }

@@ -116,4 +116,9 @@ export const TEXTOS_PAINEL_GOOGLE_ADS = {
   "O Google devolveu um relatório de campanhas que não pôde ser lido.": { es: "Google devolvió un informe de campañas que no se pudo leer.", en: "Google returned a campaign report that could not be read." },
   "Leitura da conexão falhou.": { es: "No se pudo leer la conexión.", en: "The connection could not be read." },
   "A instalação está sem a chave mestra de criptografia.": { es: "La instalación no tiene la clave maestra de cifrado.", en: "The installation is missing its master encryption key." },
+  "Investimento por campanha": { es: "Inversión por campaña", en: "Spend by campaign" },
+  "Investimento ÷ ganhos no CRM da campanha.": { es: "Inversión ÷ negocios ganados en el CRM de la campaña.", en: "Spend ÷ the campaign's wins in the CRM." },
+  "Mostrando {n} de {total}. A tabela abaixo tem todas.": { es: "Mostrando {n} de {total}. La tabla de abajo las tiene todas.", en: "Showing {n} of {total}. The table below lists them all." },
+  "Nenhuma campanha com ganhos no CRM neste período.": { es: "Ninguna campaña con negocios ganados en el CRM en este período.", en: "No campaign with CRM wins in this period." },
+  "ganho": { es: "ganado", en: "won" },
 };

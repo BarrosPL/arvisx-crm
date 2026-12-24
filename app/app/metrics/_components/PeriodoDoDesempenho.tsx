@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useState, type FormEvent, type ReactNode } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
@@ -29,9 +29,15 @@ interface Props {
   aplicado: DiasDoPeriodo | null;
   onApply: (periodo: DiasDoPeriodo, janela: JanelaIso) => void;
   onClear: () => void;
+  /**
+   * Os outros filtros da tela (Atendente, Exportar vendas), na MESMA fileira
+   * do período, como no protótipo dos painéis. Ficam fora do `<form>`: o
+   * Aplicar só aplica as datas.
+   */
+  children?: ReactNode;
 }
 
-export function PeriodoDoDesempenho({ fuso, aplicado, onApply, onClear }: Props) {
+export function PeriodoDoDesempenho({ fuso, aplicado, onApply, onClear, children }: Props) {
   const t = useT();
   const idioma = useTagDeIdioma();
   const [rascunho, setRascunho] = useState<DiasDoPeriodo>(VAZIO);
@@ -61,43 +67,50 @@ export function PeriodoDoDesempenho({ fuso, aplicado, onApply, onClear }: Props)
     setErro(null);
   }
 
-  // Desenho do protótipo (`#/desempenho`): Data inicial e Data final, Aplicar,
-  // Limpar (fantasma) e o "Período exibido" na mesma linha. O fuso vai na dica.
+  // Desenho do protótipo dos painéis (`dashboards/desempenho`): Data inicial e
+  // Data final, Aplicar, Limpar (fantasma) e os outros filtros na mesma
+  // fileira; o "Período exibido" na linha de baixo. O fuso vai na dica. No
+  // celular as duas datas dividem a linha e o resto ocupa a linha inteira.
   return (
     <div className="flex flex-col gap-2">
-      <form
-        aria-label={t("Período do desempenho")}
-        className="flex flex-wrap items-end gap-2"
-        onSubmit={aplicar}
-      >
-        <label className="flex min-w-32 flex-col gap-1.5 text-sm font-semibold text-text">
-          {t("Data inicial")}
-          <Input
-            type="date"
-            className="w-[180px] font-normal"
-            value={rascunho.de}
-            onChange={(evento) => editar("de", evento.target.value)}
-          />
-        </label>
-        <label className="flex min-w-32 flex-col gap-1.5 text-sm font-semibold text-text">
-          {t("Data final")}
-          <Input
-            type="date"
-            className="w-[180px] font-normal"
-            value={rascunho.ate}
-            onChange={(evento) => editar("ate", evento.target.value)}
-          />
-        </label>
-        <Button type="submit">{t("Aplicar")}</Button>
-        <Button type="button" variant="ghost" className="text-text" onClick={limpar}>
-          {t("Limpar")}
-        </Button>
-        <p role="status" className="ml-4 self-center text-sm text-text" title={cidadeDoFuso(fuso)}>
-          <span className="font-semibold">{t("Período exibido")} </span>
-          {aplicado ? `${formatar(aplicado.de)} – ${formatar(aplicado.ate)}` : t("Últimos 30 dias")}
-        </p>
-      </form>
+      <div className="grid grid-cols-2 items-end gap-2 lg:flex lg:flex-wrap">
+        <form
+          aria-label={t("Período do desempenho")}
+          className="contents"
+          onSubmit={aplicar}
+        >
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-muted">
+            {t("Data inicial")}
+            <Input
+              type="date"
+              className="w-full font-normal text-text lg:w-[170px]"
+              value={rascunho.de}
+              onChange={(evento) => editar("de", evento.target.value)}
+            />
+          </label>
+          <label className="flex min-w-0 flex-col gap-1 text-xs font-semibold text-text-muted">
+            {t("Data final")}
+            <Input
+              type="date"
+              className="w-full font-normal text-text lg:w-[170px]"
+              value={rascunho.ate}
+              onChange={(evento) => editar("ate", evento.target.value)}
+            />
+          </label>
+          <Button type="submit">{t("Aplicar")}</Button>
+          <Button type="button" variant="ghost" className="text-text" onClick={limpar}>
+            {t("Limpar")}
+          </Button>
+        </form>
+        {children ? (
+          <div className="col-span-2 flex flex-col gap-2 lg:contents">{children}</div>
+        ) : null}
+      </div>
       {erro && <p role="alert" className="text-sm text-destructive">{t(MENSAGENS[erro])}</p>}
+      <p role="status" className="text-sm text-text-muted" title={cidadeDoFuso(fuso)}>
+        <span className="font-semibold text-text">{t("Período exibido")} </span>
+        {aplicado ? `${formatar(aplicado.de)} – ${formatar(aplicado.ate)}` : t("Últimos 30 dias")}
+      </p>
     </div>
   );
 }

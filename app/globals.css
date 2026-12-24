@@ -106,6 +106,28 @@
   --color-ouro-linha: #bde2cf;
   --color-on-status: #ffffff;
 
+  /* Painéis (kit `components/painel/`): cores das SÉRIES dos gráficos, na ordem
+     fixa — a série 1 é sempre a 1, nunca recolorida por posição. Validadas com o
+     validador da skill dataviz (faixa de luminosidade, croma, separação para
+     daltonismo e contraste) contra a superfície de cada tema: no claro a 5
+     (âmbar) fica abaixo de 3:1, por isso o kit sempre mostra legenda com valor
+     ou a tabela equivalente. `anterior` é a cor recessiva (período anterior,
+     "outros", perdidos); `grade` é o fio horizontal do gráfico. A rampa
+     `ordinal` (clara → escura, um matiz só) é a do funil.
+     Fora do `@theme` de propósito: entram por `var()`, não por utilitário. */
+  --color-grafico-1: #2e9b6e;
+  --color-grafico-2: #2a78d6;
+  --color-grafico-3: #eb6834;
+  --color-grafico-4: #6250d6;
+  --color-grafico-5: #eda100;
+  --color-grafico-anterior: #b8bcc3;
+  --color-grafico-grade: #e9ebee;
+  --color-grafico-ordinal-1: #86bea1;
+  --color-grafico-ordinal-2: #56a47f;
+  --color-grafico-ordinal-3: #318b65;
+  --color-grafico-ordinal-4: #1c6e4d;
+  --color-grafico-ordinal-5: #1e583f;
+
   /* Órbita (2ª passada): cor do avatar do contato (`.avatar` com `--_c` no
      protótipo). Uma cor por contato, escolhida pelo ID em
      `lib/ui/cor-do-avatar.ts`; letra sempre `--color-avatar-fg`. As doze são
@@ -414,6 +436,20 @@
   --color-ouro-fundo: #e7f5ee;
   --color-ouro-linha: #bde2cf;
   --color-on-status: #ffffff;
+
+  /* Painéis: espelho do `:root` (ver lá). */
+  --color-grafico-1: #2e9b6e;
+  --color-grafico-2: #2a78d6;
+  --color-grafico-3: #eb6834;
+  --color-grafico-4: #6250d6;
+  --color-grafico-5: #eda100;
+  --color-grafico-anterior: #b8bcc3;
+  --color-grafico-grade: #e9ebee;
+  --color-grafico-ordinal-1: #86bea1;
+  --color-grafico-ordinal-2: #56a47f;
+  --color-grafico-ordinal-3: #318b65;
+  --color-grafico-ordinal-4: #1c6e4d;
+  --color-grafico-ordinal-5: #1e583f;
   --color-sidebar: #ffffff;
   --color-sidebar-fg: #474c54;
   --color-sidebar-muted: #5e636b;
@@ -553,6 +589,22 @@
   --color-ouro-fundo: #13271e;
   --color-ouro-linha: #2a5440;
   --color-on-status: #121315;
+
+  /* Painéis: as mesmas séries escolhidas para o fundo escuro (não invertidas
+     no automático), validadas contra `--color-surface` deste tema — as 5
+     passam 3:1. Ver o bloco do `:root`. */
+  --color-grafico-1: #3fa77a;
+  --color-grafico-2: #3987e5;
+  --color-grafico-3: #d95926;
+  --color-grafico-4: #9085e9;
+  --color-grafico-5: #c98500;
+  --color-grafico-anterior: #5b5f66;
+  --color-grafico-grade: #26282c;
+  --color-grafico-ordinal-1: #2a5440;
+  --color-grafico-ordinal-2: #2f7553;
+  --color-grafico-ordinal-3: #318b65;
+  --color-grafico-ordinal-4: #5acb98;
+  --color-grafico-ordinal-5: #a6e3c6;
   --color-sidebar: #1a1b1e;
   --color-sidebar-fg: #b6b9bf;
   --color-sidebar-muted: #8e939b;

@@ -6,7 +6,18 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAttendantMetrics, type AttendantMetric, type AttendantMetrics } from "@/hooks/metrics/useAttendantMetrics";
 import { EmptyState } from "@/components/empty/EmptyState";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  BarrasDeRanking,
+  CartaoDoPainel,
+  CelulaDoPainel,
+  COR_ANTERIOR,
+  CORES_ORDINAIS,
+  corDaSerie,
+  EsqueletoDoPainel,
+  GradeDoPainel,
+  Legenda,
+  useFormatosDoPainel,
+} from "@/components/painel";
 import { formatarDuracao } from "@/lib/metrics/canais";
 import type { DiasDoPeriodo, JanelaIso } from "@/lib/metrics/periodo-do-desempenho";
 import { urlDaExportacao } from "@/lib/relatorios/vendas-csv";
@@ -23,7 +34,6 @@ import { type FunilDaSerie } from "@/hooks/metrics/useSerieTemporal";
 import { useMetasDoMes } from "@/hooks/metrics/useMetasDoMes";
 import { janelaDoMes, mesLocal } from "@/lib/metas/periodo";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -109,48 +119,88 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
         ? "vazio"
         : "ok";
 
+  // Linha de baixo da meta e da curva (protótipo `dashboards/desempenho`):
+  // Funil atual · Performance por agente de IA · Contatos novos. O agente só
+  // existe quando há linha, e o funil só quando a leitura por atendente
+  // respondeu (ou está carregando): as larguras se ajustam ao que aparece.
+  const semDono = (canCompare ? metrics?.no_owner : null) ?? { won: 0, lost: 0 };
+  const agentes = (canCompare ? metrics?.ai_agents : null) ?? [];
+  const temFunil = isLoading || !!metrics;
+  const temAgentes = !isLoading && !!metrics && agentes.length > 0;
+  const cartoesDaLinha = 1 + (temFunil ? 1 : 0) + (temAgentes ? 1 : 0);
+  const colunasDaLinha = cartoesDaLinha === 3 ? 4 : cartoesDaLinha === 2 ? 6 : 12;
+
   return (
-    <div className="flex flex-col gap-6">
-      <PeriodoDoDesempenho
-        fuso={fuso}
-        aplicado={periodo?.dias ?? null}
-        onApply={(dias, janelaAplicada) => setPeriodo({ dias, janela: janelaAplicada })}
-        onClear={() => {
-          setPeriodo(null);
-          setReinicio((anterior) => anterior + 1);
-        }}
-      />
-      {canCompare ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <Select value={owner} onValueChange={setOwner}>
-            <SelectTrigger className="w-auto min-w-[188px]" aria-label={t("Atendente")}>
-              <SelectValue placeholder={t("Todos os atendentes")} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value={ALL}>{t("Todos os atendentes")}</SelectItem>
-              {(team.data?.data ?? [])
-                .filter((m) => m.role !== "viewer")
-                .map((m) => (
-                  <SelectItem key={m.user_id} value={m.user_id}>
-                    {rotuloDoMembro(m, t)}
-                    {m.user_id === currentUserId ? ` ${t("(você)")}` : ""}
-                  </SelectItem>
-                ))}
-            </SelectContent>
-          </Select>
-          <Button
-            variant="secondary"
-            className="ml-auto"
-            disabled={!metrics || isFetching}
-            onClick={() => {
-              if (metrics) window.location.href = urlDaExportacao(metrics.owner_user_id, metrics.window);
-            }}
-          >
-            <DownloadSimple size={16} weight="bold" aria-hidden />
-            <span>{t("Exportar vendas")}</span>
-          </Button>
-        </div>
-      ) : null}
+    <div className="flex flex-col gap-4 lg:gap-5">
+      {/* Filtros num cartão só, como no protótipo: período, Aplicar, Limpar,
+          Atendente e Exportar vendas, com o "Período exibido" embaixo. */}
+      <CartaoDoPainel className="lg:px-3.5 lg:py-3">
+        <PeriodoDoDesempenho
+          fuso={fuso}
+          aplicado={periodo?.dias ?? null}
+          onApply={(dias, janelaAplicada) => setPeriodo({ dias, janela: janelaAplicada })}
+          onClear={() => {
+            setPeriodo(null);
+            setReinicio((anterior) => anterior + 1);
+          }}
+        >
+          {canCompare ? (
+            <>
+              <Select value={owner} onValueChange={setOwner}>
+                <SelectTrigger
+                  className="w-full min-w-[188px] self-end lg:w-auto"
+                  aria-label={t("Atendente")}
+                >
+                  <SelectValue placeholder={t("Todos os atendentes")} />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={ALL}>{t("Todos os atendentes")}</SelectItem>
+                  {(team.data?.data ?? [])
+                    .filter((m) => m.role !== "viewer")
+                    .map((m) => (
+                      <SelectItem key={m.user_id} value={m.user_id}>
+                        {rotuloDoMembro(m, t)}
+                        {m.user_id === currentUserId ? ` ${t("(você)")}` : ""}
+                      </SelectItem>
+                    ))}
+                </SelectContent>
+              </Select>
+              <Button
+                type="button"
+                variant="secondary"
+                className="w-full self-end lg:ml-auto lg:w-auto"
+                disabled={!metrics || isFetching}
+                onClick={() => {
+                  if (metrics) window.location.href = urlDaExportacao(metrics.owner_user_id, metrics.window);
+                }}
+              >
+                <DownloadSimple size={16} weight="bold" aria-hidden />
+                <span>{t("Exportar vendas")}</span>
+              </Button>
+            </>
+          ) : null}
+        </PeriodoDoDesempenho>
+      </CartaoDoPainel>
+
+      {/* A meta do mês (issue #3025) e a curva dos ganhos (#3024) abrem a tela,
+          lado a lado: é o que o dono olha primeiro. A meta é o ALVO e o
+          denominador é da empresa (não do atendente filtrado), então este painel
+          não segue o `Select`. `canCompare` (manager+) abre a porta do cadastro. */}
+      <GradeDoPainel>
+        <CelulaDoPainel colunas={5}>
+          <MetaDoMesPanel
+            estado={estadoDaMeta}
+            periodo={metasDoMes.data?.data.periodo ?? null}
+            metas={metasDoMes.data?.data.metas ?? []}
+            podeConfigurar={canCompare}
+            valores={metasDoMes.data?.data.valores_do_periodo ?? null}
+            nomes={nomesDaEquipe}
+          />
+        </CelulaDoPainel>
+        <CelulaDoPainel colunas={7}>
+          <SeriePanel funis={funis} janela={janela} />
+        </CelulaDoPainel>
+      </GradeDoPainel>
 
       {/* Acima do funil e da performance de propósito: é o número do sistema
           inteiro, ao qual as métricas de área se subordinam (doutrina §3.6).
@@ -158,39 +208,14 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
           por pessoa convida a otimização local que degrada o todo. */}
       <AtritoPanel podeEditarRegua={canCompare} janela={janela} />
 
-      {/* Relatório "Perdas" (#1537): manager+, porque é o funil inteiro — o
-          mesmo critério do /metrics para quem compara. */}
-      {canCompare && <PerdasPanel janela={janela} />}
-
-      {/* Previsão ponderada do funil (issue #1535): por mês × moeda, com os
-          baldes "sem data" e "sem probabilidade" à parte. Depois do atrito de
-          propósito — é o número da EQUIPE comercial, que se subordina ao do
-          sistema inteiro acima. */}
-      <PrevisaoPanel />
-
-      {/* A meta do mês (issue #3025, fatia 1) logo acima do funil: é o ALVO, e
-          as barras do funil abaixo são o caminho até ele. O denominador é da
-          empresa (não do atendente filtrado), então este painel não segue o
-          `Select` — o alvo é um só, e o realizado é o que a empresa fechou.
-          `canCompare` (manager+) abre a porta do cadastro, a mesma régua da
-          action. */}
-      <MetaDoMesPanel
-        estado={estadoDaMeta}
-        periodo={metasDoMes.data?.data.periodo ?? null}
-        metas={metasDoMes.data?.data.metas ?? []}
-        podeConfigurar={canCompare}
-        valores={metasDoMes.data?.data.valores_do_periodo ?? null}
-        nomes={nomesDaEquipe}
-      />
-
       {isLoading ? (
-        <div aria-busy="true" aria-label={t("Carregando o desempenho")} className="flex flex-col gap-2">
-          <Skeleton className="h-5 w-40" />
-          <Skeleton className="h-32 w-full" />
+        <div aria-busy="true" aria-label={t("Carregando o desempenho")}>
+          <EsqueletoDoPainel forma="ranking" />
         </div>
       ) : metrics ? (
-        <ResultadosPorAtendente
+        <PerformancePorAtendente
           metrics={metrics}
+          semDono={semDono}
           canCompare={canCompare}
           currentUserId={currentUserId}
         />
@@ -203,212 +228,292 @@ export function MetricsClient({ canCompare, currentUserId, fuso, funis }: Props)
         />
       )}
 
-      {/* Contatos novos (#5627): a ENTRADA do período, por anúncio de primeiro
-          toque. Fica ao lado do "Por canal" porque é a mesma janela e a mesma
-          pergunta de operação — quantos chegaram e por onde. */}
-      <ContatosNovosPanel janela={janela} />
+      <GradeDoPainel>
+        {temFunil ? (
+          <CelulaDoPainel colunas={colunasDaLinha}>
+            {metrics ? (
+              <FunilAtual metrics={metrics} />
+            ) : (
+              <CartaoDoPainel titulo={t("Funil atual")} className="h-full">
+                <EsqueletoDoPainel forma="ranking" quantidade={4} />
+              </CartaoDoPainel>
+            )}
+          </CelulaDoPainel>
+        ) : null}
+        {/* #4918 — o quadro irmão que a issue pediu: o ganho de quem fechou o
+            negócio sendo AGENTE (`owner_kind = 'ai'`). Antes essa linha não existia
+            em conta nenhuma; agora tem nome e número, sem rateio em atendente. */}
+        {temAgentes ? (
+          <CelulaDoPainel colunas={colunasDaLinha}>
+            <PerformancePorAgente agentes={agentes} />
+          </CelulaDoPainel>
+        ) : null}
+        {/* Contatos novos (#5627): a ENTRADA do período, por anúncio de primeiro
+            toque — quantos chegaram e por onde. */}
+        <CelulaDoPainel colunas={colunasDaLinha}>
+          <ContatosNovosPanel janela={janela} />
+        </CelulaDoPainel>
+      </GradeDoPainel>
 
-      {/* Relatório "Por canal" (issue #2390): o mesmo corte de período e de
-          atendente da página, agora pelo NÚMERO — a unidade de trabalho da
-          operação (rodízio #1330). Fora do filtro de atendente a RLS é quem
-          escopa: agent vê as próprias conversas, manager+ a organização. */}
-      <CanaisPanel owner={selectedOwner} janela={janela} />
-      <SeriePanel funis={funis} janela={janela} />
+      <GradeDoPainel>
+        {/* Relatório "Por canal" (issue #2390): o mesmo corte de período e de
+            atendente da página, agora pelo NÚMERO — a unidade de trabalho da
+            operação (rodízio #1330). Fora do filtro de atendente a RLS é quem
+            escopa: agent vê as próprias conversas, manager+ a organização. */}
+        <CelulaDoPainel colunas={canCompare ? 5 : 12}>
+          <CanaisPanel owner={selectedOwner} janela={janela} />
+        </CelulaDoPainel>
+        {/* Relatório "Perdas" (#1537): manager+, porque é o funil inteiro — o
+            mesmo critério do /metrics para quem compara. */}
+        {canCompare ? (
+          <CelulaDoPainel colunas={7}>
+            <PerdasPanel janela={janela} />
+          </CelulaDoPainel>
+        ) : null}
+      </GradeDoPainel>
+
+      {/* Previsão ponderada do funil (issue #1535): por mês × moeda, com os
+          baldes "sem data" e "sem probabilidade" à parte. Não segue período
+          nem atendente. */}
+      <PrevisaoPanel />
     </div>
   );
 }
 
 
-function ResultadosPorAtendente({
+/**
+ * "Ganhos x perdidos" na linha do atendente: a barra de parte do todo com os
+ * MESMOS dois números das colunas Ganhos e Perdidos. Local (e não a
+ * `BarraDeProporcao` do kit) porque vive dentro da célula da tabela, que no
+ * celular vira cartão: aqui não pode haver classe de grade fora de `max-md:`.
+ */
+function GanhosXPerdidos({ ganhos, perdidos }: { ganhos: number; perdidos: number }) {
+  const t = useT();
+  const f = useFormatosDoPainel();
+  const total = Math.max(0, ganhos) + Math.max(0, perdidos);
+  const fracaoGanhos = total > 0 ? Math.max(0, ganhos) / total : 0;
+  const fracaoPerdidos = total > 0 ? Math.max(0, perdidos) / total : 0;
+  return (
+    <span
+      role="img"
+      aria-label={`${t("Ganhos")} ${f.porcentagem(fracaoGanhos, 0)}, ${t("Perdidos")} ${f.porcentagem(fracaoPerdidos, 0)}`}
+      className="inline-flex h-2.5 w-full min-w-[90px] gap-0.5 overflow-hidden rounded-[4px] bg-surface-3 align-middle md:w-[120px]"
+    >
+      {fracaoGanhos > 0 ? (
+        <span
+          data-parte="ganhos"
+          className="h-full min-w-[3px]"
+          style={{ flexGrow: fracaoGanhos, flexBasis: 0, background: corDaSerie(0) }}
+        />
+      ) : null}
+      {fracaoPerdidos > 0 ? (
+        <span
+          data-parte="perdidos"
+          className="h-full min-w-[3px]"
+          style={{ flexGrow: fracaoPerdidos, flexBasis: 0, background: COR_ANTERIOR }}
+        />
+      ) : null}
+    </span>
+  );
+}
+
+function FunilAtual({ metrics }: { metrics: AttendantMetrics }) {
+  const t = useT();
+  const funnelTotal = metrics.funnel.reduce((acc, etapa) => acc + etapa.count, 0);
+  return (
+    <CartaoDoPainel
+      className="h-full"
+      titulo={
+        <>
+          {t("Funil atual")} {metrics.owner_user_id ? t("do atendente") : ""} · {funnelTotal}{" "}
+          {funnelTotal === 1 ? t("aberto") : t("abertos")}
+        </>
+      }
+    >
+      {/* Rampa ordinal (um matiz, do leve ao forte), como no protótipo. */}
+      <BarrasDeRanking
+        rotulo={t("Funil atual")}
+        textoVazio={t("Nenhuma etapa configurada.")}
+        linhas={metrics.funnel.map((s, i) => ({
+          chave: s.stage_id,
+          rotulo: s.stage_name,
+          valor: s.count,
+          cor: CORES_ORDINAIS[Math.min(i + 1, CORES_ORDINAIS.length - 1)],
+        }))}
+      />
+    </CartaoDoPainel>
+  );
+}
+
+function PerformancePorAtendente({
   metrics,
+  semDono,
   canCompare,
   currentUserId,
 }: {
   metrics: AttendantMetrics;
+  semDono: { won: number; lost: number };
   canCompare: boolean;
   currentUserId: string;
 }) {
   const t = useT();
-  const funnelTotal = metrics.funnel.reduce((acc, etapa) => acc + etapa.count, 0);
   // #4918: os dois campos novos podem faltar num servidor ainda sem a migration
   // 9671 — o painel degrada para "nada a mostrar", nunca quebra a tela inteira.
   // Sem `canCompare` (papel agent) a rota não recebe `owner`, e a função do
   // banco só zera `no_owner`/`ai_agents` quando recebe — os dois blocos chegam
   // com números da ORGANIZAÇÃO. «Sua performance» é só a linha do atendente.
-  const semDono = (canCompare ? metrics.no_owner : null) ?? { won: 0, lost: 0 };
-  const agentes = (canCompare ? metrics.ai_agents : null) ?? [];
-  const maxCount = Math.max(1, ...metrics.funnel.map((etapa) => etapa.count));
+  const vazio = metrics.attendants.length === 0 && semDono.won + semDono.lost === 0;
 
   return (
-    <>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            {t("Funil atual")} {metrics.owner_user_id ? t("do atendente") : ""} · {funnelTotal}{" "}
-            {funnelTotal === 1 ? t("aberto") : t("abertos")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-3">
-          {metrics.funnel.length === 0 ? (
-            <p className="text-sm text-muted-foreground">{t("Nenhuma etapa configurada.")}</p>
-          ) : (
-            metrics.funnel.map((s) => (
-              <div key={s.stage_id} className="flex items-center gap-3">
-                <span className="w-24 shrink-0 truncate text-sm text-text-muted md:w-[30%]">{s.stage_name}</span>
-                <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-elevated">
-                  <div
-                    className="h-full rounded-full bg-cta transition-[width]"
-                    style={{ width: `${(s.count / maxCount) * 100}%` }}
-                  />
-                </div>
-                <span className="w-8 shrink-0 text-right text-sm tabular-nums">{s.count}</span>
-              </div>
-            ))
-          )}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">
-            {canCompare ? t("Performance por atendente") : t("Sua performance")}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {metrics.attendants.length === 0 && semDono.won + semDono.lost === 0 ? (
-            <p className="text-sm text-muted-foreground">
-              {t("Sem atividade no período (ganhos/perdidos, conversas ou respostas).")}
-            </p>
-          ) : (
-            <Table className="max-md:block">
-              <TableHeader className="max-md:hidden">
-                <TableRow>
-                  <TableHead>{t("Atendente")}</TableHead>
-                  <TableHead className="text-right">{t("Ganhos")}</TableHead>
-                  {/* #4918: a parte do agente de IA DENTRO dos ganhos da linha —
-                      subset de «Ganhos», nunca um pote separado. */}
-                  <TableHead className="text-right">{t("Com agente de IA")}</TableHead>
-                  <TableHead className="text-right">{t("Perdidos")}</TableHead>
-                  <TableHead className="text-right">{t("Conversas")}</TableHead>
-                  <TableHead className="text-right">{t("1ª resposta (média / mediana)")}</TableHead>
+    <CartaoDoPainel titulo={canCompare ? t("Performance por atendente") : t("Sua performance")}>
+      {vazio ? (
+        <p className="text-sm text-muted-foreground">
+          {t("Sem atividade no período (ganhos/perdidos, conversas ou respostas).")}
+        </p>
+      ) : (
+        <>
+          <Legenda
+            itens={[
+              { rotulo: t("Ganhos"), cor: corDaSerie(0) },
+              { rotulo: t("Perdidos"), cor: COR_ANTERIOR },
+            ]}
+          />
+          <Table className="max-md:block">
+            <TableHeader className="max-md:hidden">
+              <TableRow>
+                <TableHead>{t("Atendente")}</TableHead>
+                <TableHead className="text-right">{t("Ganhos")}</TableHead>
+                {/* #4918: a parte do agente de IA DENTRO dos ganhos da linha —
+                    subset de «Ganhos», nunca um pote separado. */}
+                <TableHead className="text-right">{t("Com agente de IA")}</TableHead>
+                <TableHead className="text-right">{t("Perdidos")}</TableHead>
+                <TableHead>{t("Ganhos x perdidos")}</TableHead>
+                <TableHead className="text-right">{t("Conversas")}</TableHead>
+                <TableHead className="text-right">{t("1ª resposta (média / mediana)")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody className="max-md:block">
+              {metrics.attendants.map((a) => (
+                <TableRow
+                  key={a.user_id}
+                  className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+                >
+                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+                    {attendantLabel(a, t)}
+                    {a.user_id === currentUserId ? (
+                      <span className="text-muted-foreground"> {t("(você)")}</span>
+                    ) : null}
+                  </TableCell>
+                  <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
+                    {a.won}
+                  </TableCell>
+                  <TableCell data-rotulo={t("Com agente de IA")} className={CELULA_DE_NUMERO}>
+                    {a.won_with_agent}
+                  </TableCell>
+                  <TableCell data-rotulo={t("Perdidos")} className={CELULA_DE_NUMERO}>
+                    {a.lost}
+                  </TableCell>
+                  <TableCell
+                    data-rotulo={t("Ganhos x perdidos")}
+                    className={`${CELULA_DE_NUMERO} max-md:col-span-2 max-md:py-1`}
+                  >
+                    <GanhosXPerdidos ganhos={a.won} perdidos={a.lost} />
+                  </TableCell>
+                  <TableCell data-rotulo={t("Conversas")} className={CELULA_DE_NUMERO}>
+                    {a.conversations_handled}
+                  </TableCell>
+                  <TableCell
+                    data-rotulo={t("1ª resposta (média / mediana)")}
+                    className={`${CELULA_DE_NUMERO} max-md:col-span-2`}
+                  >
+                    {formatarDuracao(a.avg_first_response_seconds)} ·{" "}
+                    {formatarDuracao(a.median_first_response_seconds)}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody className="max-md:block">
-                {metrics.attendants.map((a) => (
-                  <TableRow
-                    key={a.user_id}
-                    className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+              ))}
+              {/* #4918: fechado sem dono nenhum. A linha existe para o número
+                  não sumir: antes ele era descartado sem aparecer em lugar
+                  nenhum, e a soma das partes não fechava com o total. */}
+              {semDono.won + semDono.lost > 0 ? (
+                <TableRow
+                  data-testid="linha-sem-atendente"
+                  className="text-muted-foreground max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+                >
+                  <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+                    {t("Sem atendente")}
+                  </TableCell>
+                  <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
+                    {semDono.won}
+                  </TableCell>
+                  <TableCell data-rotulo={t("Com agente de IA")} className={CELULA_DE_NUMERO}>
+                    {"—"}
+                  </TableCell>
+                  <TableCell data-rotulo={t("Perdidos")} className={CELULA_DE_NUMERO}>
+                    {semDono.lost}
+                  </TableCell>
+                  <TableCell
+                    data-rotulo={t("Ganhos x perdidos")}
+                    className={`${CELULA_DE_NUMERO} max-md:col-span-2 max-md:py-1`}
                   >
-                    <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
-                      {attendantLabel(a, t)}
-                      {a.user_id === currentUserId ? (
-                        <span className="text-muted-foreground"> {t("(você)")}</span>
-                      ) : null}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
-                      {a.won}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Com agente de IA")} className={CELULA_DE_NUMERO}>
-                      {a.won_with_agent}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Perdidos")} className={CELULA_DE_NUMERO}>
-                      {a.lost}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Conversas")} className={CELULA_DE_NUMERO}>
-                      {a.conversations_handled}
-                    </TableCell>
-                    <TableCell
-                      data-rotulo={t("1ª resposta (média / mediana)")}
-                      className={`${CELULA_DE_NUMERO} max-md:col-span-2`}
-                    >
-                      {formatarDuracao(a.avg_first_response_seconds)} ·{" "}
-                      {formatarDuracao(a.median_first_response_seconds)}
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {/* #4918: fechado sem dono nenhum. A linha existe para o número
-                    não sumir: antes ele era descartado sem aparecer em lugar
-                    nenhum, e a soma das partes não fechava com o total. */}
-                {semDono.won + semDono.lost > 0 ? (
-                  <TableRow
-                    data-testid="linha-sem-atendente"
-                    className="text-muted-foreground max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+                    <GanhosXPerdidos ganhos={semDono.won} perdidos={semDono.lost} />
+                  </TableCell>
+                  <TableCell data-rotulo={t("Conversas")} className={CELULA_DE_NUMERO}>
+                    {"—"}
+                  </TableCell>
+                  <TableCell
+                    data-rotulo={t("1ª resposta (média / mediana)")}
+                    className={`${CELULA_DE_NUMERO} max-md:col-span-2`}
                   >
-                    <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
-                      {t("Sem atendente")}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
-                      {semDono.won}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Com agente de IA")} className={CELULA_DE_NUMERO}>
-                      {"—"}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Perdidos")} className={CELULA_DE_NUMERO}>
-                      {semDono.lost}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Conversas")} className={CELULA_DE_NUMERO}>
-                      {"—"}
-                    </TableCell>
-                    <TableCell
-                      data-rotulo={t("1ª resposta (média / mediana)")}
-                      className={`${CELULA_DE_NUMERO} max-md:col-span-2`}
-                    >
-                      {"—"}
-                    </TableCell>
-                  </TableRow>
-                ) : null}
-              </TableBody>
-            </Table>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* #4918 — o quadro irmão que a issue pediu: o ganho de quem fechou o
-          negócio sendo AGENTE (`owner_kind = 'ai'`). Antes essa linha não existia
-          em conta nenhuma; agora tem nome e número, sem rateio em atendente. */}
-      {agentes.length > 0 ? (
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base">{t("Performance por agente de IA")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table className="max-md:block">
-              <TableHeader className="max-md:hidden">
-                <TableRow>
-                  <TableHead>{t("Agente de IA")}</TableHead>
-                  <TableHead className="text-right">{t("Ganhos")}</TableHead>
-                  <TableHead className="text-right">{t("Perdidos")}</TableHead>
+                    {"—"}
+                  </TableCell>
                 </TableRow>
-              </TableHeader>
-              <TableBody className="max-md:block">
-                {agentes.map((agente) => (
-                  <TableRow
-                    key={agente.agent_id}
-                    data-testid="linha-do-agente"
-                    className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
-                  >
-                    <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
-                      {agente.name ?? t("Agente de IA")}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
-                      {agente.won}
-                    </TableCell>
-                    <TableCell data-rotulo={t("Perdidos")} className={CELULA_DE_NUMERO}>
-                      {agente.lost}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            <p className="mt-2 text-xs text-muted-foreground">
-              {t(
-                "Negócios em que o agente de IA é o dono no fechamento. Ganhos em que ele trabalhou a conversa de um atendente aparecem em «Com agente de IA», na tabela acima.",
-              )}
-            </p>
-          </CardContent>
-        </Card>
-      ) : null}
-    </>
+              ) : null}
+            </TableBody>
+          </Table>
+        </>
+      )}
+    </CartaoDoPainel>
   );
 }
 
+function PerformancePorAgente({ agentes }: { agentes: AttendantMetrics["ai_agents"] }) {
+  const t = useT();
+  return (
+    <CartaoDoPainel
+      className="h-full"
+      titulo={t("Performance por agente de IA")}
+      rodape={t(
+        "Negócios em que o agente de IA é o dono no fechamento. Ganhos em que ele trabalhou a conversa de um atendente aparecem em «Com agente de IA», na tabela acima.",
+      )}
+    >
+      <Table className="max-md:block">
+        <TableHeader className="max-md:hidden">
+          <TableRow>
+            <TableHead>{t("Agente de IA")}</TableHead>
+            <TableHead className="text-right">{t("Ganhos")}</TableHead>
+            <TableHead className="text-right">{t("Perdidos")}</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody className="max-md:block">
+          {agentes.map((agente) => (
+            <TableRow
+              key={agente.agent_id}
+              data-testid="linha-do-agente"
+              className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
+            >
+              <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
+                {agente.name ?? t("Agente de IA")}
+              </TableCell>
+              <TableCell data-rotulo={t("Ganhos")} className={CELULA_DE_NUMERO}>
+                {agente.won}
+              </TableCell>
+              <TableCell data-rotulo={t("Perdidos")} className={CELULA_DE_NUMERO}>
+                {agente.lost}
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
+    </CartaoDoPainel>
+  );
+}

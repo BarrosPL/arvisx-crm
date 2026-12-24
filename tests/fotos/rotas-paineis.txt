@@ -1,0 +1,15 @@
+# Filtro do branch fidelidade/paineis — 11 painéis (24/12/2026) + índice de Configurações
+/app/metrics
+/app/vendas
+/app/analise/conversas
+/app/analise/leads
+/app/ads/meta
+/app/ads/google
+/app/ads/google?aba=midia
+/app/activities
+/app/activities?aba=etiquetas
+/app/operacao
+/app/operacao/relatorios
+/app/ai/evolution
+/app/faturamento
+/app/settings

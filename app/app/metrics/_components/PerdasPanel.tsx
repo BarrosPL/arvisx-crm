@@ -12,6 +12,15 @@
  * Só manager+ (a rota é manager+): é o funil inteiro, não o pedaço de quem
  * olha.
  */
+import { useState } from "react";
+
+import {
+  BarrasDeRanking,
+  CartaoDoPainel,
+  COR_ANTERIOR,
+  corDaSerie,
+  SeletorSegmentado,
+} from "@/components/painel";
 import type { JanelaDeMetricas } from "@/lib/metrics/periodo-do-desempenho";
 import { ErroDoPainel } from "./ErroDoPainel";
 import { useT } from "@/hooks/i18n/useT";
@@ -19,7 +28,6 @@ import { rotuloDoMotivoDePerda } from "@/lib/schemas/leads";
 import { SEM_CATEGORIA, SEM_ETAPA, SEM_MOEDA, SEM_MOTIVO } from "@/lib/metrics/perdas";
 import { usePerdasMetrics } from "@/hooks/metrics/usePerdasMetrics";
 import { formatValorDoNegocio } from "@/lib/money";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -38,106 +46,103 @@ function formataMoeda(moeda: string, cents: number): string {
 /** Os rótulos que o SERVIDOR põe no lugar da ausência: texto do produto, traduzível. */
 const SENTINELAS = new Set<string>([SEM_MOTIVO, SEM_CATEGORIA, SEM_ETAPA, SEM_MOEDA]);
 
-function Bloco({
-  titulo,
-  linhas,
-  coluna,
-  rotulo = (chave) => chave,
-}: {
-  titulo: string;
-  linhas: Array<{ chave: string; quantidade: number }>;
-  coluna: string;
-  /** O que exibir no lugar da chave; nome de etapa e motivo próprio são dado. */
-  rotulo?: (chave: string) => string;
-}) {
-  const t = useT();
-  return (
-    <div className="space-y-2">
-      <h3 className="text-sm font-semibold">{t(titulo)}</h3>
-      {linhas.length === 0 ? (
-        <p className="text-sm text-muted-foreground">{t("Nenhuma perda na janela.")}</p>
-      ) : (
-        <Table className={TABELA_LISTA_NO_CELULAR}>
-          <TableHeader>
-            <TableRow>
-              <TableHead>{t(coluna)}</TableHead>
-              <TableHead className="text-right">{t("Leads")}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {linhas.map((linha) => (
-              <TableRow key={linha.chave}>
-                <TableCell className="max-md:wrap-anywhere md:truncate">
-                  {SENTINELAS.has(linha.chave) ? t(linha.chave) : rotulo(linha.chave)}
-                </TableCell>
-                <TableCell className="text-right tabular-nums">{linha.quantidade}</TableCell>
-              </TableRow>
-            ))}
-          </TableBody>
-        </Table>
-      )}
-    </div>
-  );
-}
+type Corte = "motivo" | "categoria" | "etapa";
 
+/**
+ * Desenho do protótipo dos painéis (`dashboards/desempenho`): as três tabelas
+ * viraram UM ranking em barras com o seletor Por motivo / Por categoria / Por
+ * etapa de saída. Os números são os mesmos de antes, na ordem que
+ * `agruparPerdas` devolve; a ausência ("Sem motivo registrado", "Etapa
+ * desconhecida") fica na cor recessiva.
+ */
 export function PerdasPanel({ janela }: { janela: JanelaDeMetricas }) {
   const t = useT();
+  const [corte, setCorte] = useState<Corte>("motivo");
   const { data, isLoading, isError, isFetching, refetch } = usePerdasMetrics(janela);
   if (janela === undefined || isLoading) return <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>;
   if (isError || !data)
     return <ErroDoPainel mensagem={t("Erro ao carregar o relatório de perdas.")} tentando={isFetching} onRetry={() => void refetch()} />;
 
   const relatorio = data.data;
+  const linhas =
+    corte === "motivo" ? relatorio.porMotivo : corte === "categoria" ? relatorio.porCategoria : relatorio.porEtapa;
+  // Nome de etapa e motivo próprio são dado; o motivo canônico e as
+  // sentinelas são texto do produto.
+  const rotulo = (chave: string) => {
+    if (chave === SEM_MOTIVO) return t(SEM_MOTIVO);
+    // Literal: `SEM_CATEGORIA` vem de outro módulo, e a chave tem de estar à vista.
+    if (chave === SEM_CATEGORIA) return t("Sem categoria");
+    if (chave === SEM_ETAPA) return t(SEM_ETAPA);
+    if (chave === SEM_MOEDA) return t(SEM_MOEDA);
+    if (corte === "motivo") {
+      const canonico = rotuloDoMotivoDePerda(chave);
+      return canonico === chave ? chave : t(canonico);
+    }
+    return chave;
+  };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">{t("Perdas")}</CardTitle>
-        <p className="text-xs text-muted-foreground">
+    <CartaoDoPainel
+      className="h-full"
+      titulo={t("Perdas")}
+      subtitulo={
+        <>
           {t("Por motivo, categoria e etapa de saída — quantidade e valor por moeda.")}
           {relatorio.truncado ? ` ${t("Cortado no limite de leitura.")}` : ""}
-        </p>
-      </CardHeader>
-      <CardContent className="grid gap-6 md:grid-cols-3">
-        <Bloco
-          titulo="Por motivo"
-          linhas={relatorio.porMotivo}
-          coluna="Motivo"
-          rotulo={(motivo) => {
-            const canonico = rotuloDoMotivoDePerda(motivo);
-            return canonico === motivo ? motivo : t(canonico);
-          }}
+        </>
+      }
+      ferramentas={
+        <SeletorSegmentado<Corte>
+          rotulo={t("Perdas")}
+          // No celular as três abas dividem a linha e o texto quebra em vez de
+          // passar da borda ("Por etapa de saída" é o mais longo).
+          className="max-lg:w-full max-lg:[&>button]:px-2 max-lg:[&>button]:leading-tight max-lg:[&>button]:whitespace-normal"
+          valor={corte}
+          aoMudar={setCorte}
+          opcoes={[
+            { valor: "motivo", rotulo: t("Por motivo"), testId: "perdas-por-motivo" },
+            { valor: "categoria", rotulo: t("Por categoria"), testId: "perdas-por-categoria" },
+            { valor: "etapa", rotulo: t("Por etapa de saída"), testId: "perdas-por-etapa" },
+          ]}
         />
-        <Bloco titulo="Por categoria" linhas={relatorio.porCategoria} coluna="Categoria" />
-        <Bloco titulo="Por etapa de saída" linhas={relatorio.porEtapa} coluna="Etapa" />
+      }
+      rodape={t("Moedas nunca são somadas entre si: cada balde é o total da própria moeda.")}
+    >
+      <BarrasDeRanking
+        rotulo={t("Perdas")}
+        textoVazio={t("Nenhuma perda na janela.")}
+        linhas={linhas.map((linha) => ({
+          chave: linha.chave,
+          rotulo: rotulo(linha.chave),
+          valor: linha.quantidade,
+          depois: t("leads"),
+          cor: SENTINELAS.has(linha.chave) ? COR_ANTERIOR : corDaSerie(2),
+        }))}
+      />
 
-        <div className="space-y-2 md:col-span-3">
-          <h3 className="text-sm font-semibold">{t("Valor por moeda")}</h3>
-          <Table className={TABELA_LISTA_NO_CELULAR}>
-            <TableHeader>
-              <TableRow>
-                <TableHead>{t("Moeda")}</TableHead>
-                <TableHead className="text-right">{t("Leads")}</TableHead>
-                <TableHead className="text-right">{t("Valor")}</TableHead>
+      <div className="space-y-2">
+        <h3 className="font-mono text-[11px] leading-none font-semibold tracking-[.08em] text-text-subtle uppercase">{t("Valor por moeda")}</h3>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
+          <TableHeader>
+            <TableRow>
+              <TableHead>{t("Moeda")}</TableHead>
+              <TableHead className="text-right">{t("Leads")}</TableHead>
+              <TableHead className="text-right">{t("Valor")}</TableHead>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {relatorio.porMoeda.map((m) => (
+              <TableRow key={m.moeda}>
+                <TableCell>{m.moeda === SEM_MOEDA ? t(SEM_MOEDA) : m.moeda}</TableCell>
+                <TableCell className="text-right tabular-nums">{m.quantidade}</TableCell>
+                <TableCell className="text-right tabular-nums">
+                  {formataMoeda(m.moeda, m.valor_cents)}
+                </TableCell>
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {relatorio.porMoeda.map((m) => (
-                <TableRow key={m.moeda}>
-                  <TableCell>{m.moeda === SEM_MOEDA ? t(SEM_MOEDA) : m.moeda}</TableCell>
-                  <TableCell className="text-right tabular-nums">{m.quantidade}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {formataMoeda(m.moeda, m.valor_cents)}
-                  </TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-          <p className="text-xs text-muted-foreground">
-            {t("Moedas nunca são somadas entre si: cada balde é o total da própria moeda.")}
-          </p>
-        </div>
-      </CardContent>
-    </Card>
+            ))}
+          </TableBody>
+        </Table>
+      </div>
+    </CartaoDoPainel>
   );
 }
