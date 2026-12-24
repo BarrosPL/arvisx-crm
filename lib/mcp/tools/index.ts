@@ -79,6 +79,7 @@ import {
 } from "./comentarios";
 import { crmListContactOrders, crmSearchProducts } from "./comercio";
 import { crmGetHonorariosContrato, crmListHonorariosParcelas } from "./honorarios";
+import { financeiroTools } from "./financeiro";
 import { crmDescribeExternalData, crmQueryExternalData } from "./dados-externos";
 import { crmConsultarReceita } from "./receitas-externas";
 import { crmListPrivacyRequests } from "./privacidade";
@@ -159,6 +160,8 @@ export const allTools: ReadonlyArray<McpToolDefinition> = [
   ...amigoTools,
   // módulo opcional `hotelaria` — fora do catálogo sem o módulo ou sem a capacidade da empresa
   ...hotelariaTools,
+  // financeiro (caixa do núcleo): 3 leituras + 3 escritas com `area.financeiro.escrita` no token
+  ...financeiroTools,
   // read
   crmListEventTypes,
   crmFindFreeSlots,

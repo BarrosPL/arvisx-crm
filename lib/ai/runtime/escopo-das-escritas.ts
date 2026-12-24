@@ -57,6 +57,8 @@ export type DonoDoCampo =
   | "mensagem"
   /** `crm_proposals.contact_id`: a proposta é do cliente da conversa. */
   | "proposta"
+  /** `financial_entries.contact_id`: o lançamento ligado ao cliente da conversa. */
+  | "lancamento_financeiro"
   /** Vínculos externos: número positivo e conexão ativa da organização. */
   | "paciente_amigo"
   | "consulta_amigo"
@@ -105,6 +107,13 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   // NASCE. No turno de atendimento o handler recusa (o cliente da conversa já
   // tem cadastro); fora dele, só com `contacts:write` no token.
   crm_create_contact: {},
+  // Financeiro (24/12/2026): os handlers JÁ recusam no turno de atendimento
+  // (`financeiro_fora_do_atendimento`); a tabela é a segunda cerca. Conta e
+  // categoria são configuração da empresa; o lançamento é do contato a que ele
+  // está ligado.
+  financeiro_lancar: { account_id: "configuracao", account_plan_id: "configuracao" },
+  financeiro_dar_baixa: { entry_id: "lancamento_financeiro" },
+  financeiro_estornar: { entry_id: "lancamento_financeiro" },
   // Diagnóstico da empresa na ficha (decisão D7): grava direto, então a cerca
   // é a mesma da proposta — só a ficha do contato desta conversa.
   crm_save_lead_diagnosis: { contact_id: "contato" },
@@ -301,6 +310,8 @@ async function campoEhDoContato(
       return existeDoContato(supabase, "messages", organizationId, contato, id);
     case "proposta":
       return existeDoContato(supabase, "crm_proposals", organizationId, contato, id);
+    case "lancamento_financeiro":
+      return existeDoContato(supabase, "financial_entries", organizationId, contato, id);
     case "tarefa": {
       // Duas consultas sempre, exista a tarefa ou não: a da tarefa e a do
       // negócio dela — a resposta não distingue "não existe" de "é de outro

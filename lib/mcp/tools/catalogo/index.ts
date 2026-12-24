@@ -25,6 +25,7 @@ import { TOOLS_COMERCIO } from "./comercio";
 import { TOOLS_CONTATOS_DUPLICADOS } from "./contatos-duplicados";
 import { TOOLS_DADOS_EXTERNOS } from "./dados-externos";
 import { TOOLS_EVOLUCAO } from "./evolucao";
+import { TOOLS_FINANCEIRO } from "./financeiro";
 import { TOOLS_ESCALACAO } from "./escalacao";
 import { TOOLS_FUNIL } from "./funil";
 import { TOOLS_GOVERNANCA } from "./governanca";
@@ -70,6 +71,7 @@ export const TOOL_CATALOG: ReadonlyArray<McpToolCatalogEntry> = [
   ...TOOLS_DADOS_EXTERNOS,
   ...TOOLS_RECEITAS_EXTERNAS,
   ...TOOLS_HONORARIOS,
+  ...TOOLS_FINANCEIRO,
   ...TOOLS_HOTELARIA,
   ...TOOLS_MARKETING,
   ...TOOLS_OPERACAO,

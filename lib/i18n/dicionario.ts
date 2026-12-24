@@ -10016,6 +10016,7 @@ export const DICIONARIO: Traducoes = {
     es: "No es posible enviar un mensaje institucional en una conversación cerrada, resuelta o archivada.",
   },
   "Ler o log de auditoria": { es: "Leer el registro de auditoría" },
+  "Lançar, dar baixa e estornar no financeiro (exige também AGIR no CRM)": { es: "Registrar, dar de baja y revertir en el financiero (exige también ACTUAR en el CRM)" },
   // ─── Configurações: Distribuição de atendimento ───
   "Distribuição de atendimento salva.": { es: "Distribución de atención guardada." },
   "Não consegui salvar.": { es: "No pude guardar." },

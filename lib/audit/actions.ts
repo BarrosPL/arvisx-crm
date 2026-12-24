@@ -966,6 +966,8 @@ export const AUDIT_ACTIONS = [
   "financeiro.lancamento_criado",
   "financeiro.lancamento_pago",
   "financeiro.lancamento_removido",
+  // Contra-lançamento de um lançamento manual pago (ferramenta `financeiro_estornar`).
+  "financeiro.lancamento_estornado",
   // Módulo opcional de honorários (advocacia, ADR-0002) — contrato criado e parcela marcada
   // como paga. Pagar uma parcela cria um `financial_entries` por baixo (DIRC "integrar"), mas
   // o código aqui é do módulo: quem lê a auditoria do caixo núcleo não precisa saber que a
