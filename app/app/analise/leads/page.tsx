@@ -15,6 +15,7 @@ import { BarraDeProporcao, CartaoDeNumero, CartaoDoPainel, COR_ANTERIOR, corDaSe
 import { cn } from "@/lib/utils";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { LINHA_DO_LEAD_NO_CELULAR } from "./linha-no-celular";
 export const metadata = { title: "Leads por origem" };
 export const dynamic = "force-dynamic";
 
@@ -166,8 +167,8 @@ export default async function LeadsPorOrigem({ searchParams }: {
           <CartaoDoPainel titulo={t("Entradas no período")}
             ferramentas={<span className="text-[13px] text-text-muted">{numero.format(total)} {t("no filtro")} · {fuso}</span>}>
             {dados.leads.length ? (
-              <div className="overflow-x-auto rounded-md border border-border">
-                <table className={`w-full min-w-[640px] text-left text-sm ${TABELA_LISTA_NO_CELULAR}`}>
+              <div className="lg:overflow-x-auto lg:rounded-md lg:border lg:border-border">
+                <table data-testid="leads-tabela" className={`w-full text-left text-sm lg:min-w-[640px] ${TABELA_LISTA_NO_CELULAR} ${LINHA_DO_LEAD_NO_CELULAR}`}>
                   <thead className="border-b border-border text-xs font-semibold text-text-muted"><tr>
                     <th className="px-4 py-3" scope="col">{t("Lead")}</th>
                     <th className="px-4 py-3" scope="col">{t("Origem")}</th>
@@ -176,15 +177,15 @@ export default async function LeadsPorOrigem({ searchParams }: {
                   </tr></thead>
                   <tbody className="divide-y">
                     {dados.leads.map((lead) => <tr key={lead.id} className="align-top hover:bg-muted/30">
-                      <th scope="row" className="break-words px-4 py-3 font-medium"><Link className="font-normal underline underline-offset-2" href={`/app/contacts/${lead.id}`}>{lead.nome ?? t("Contato sem nome")}</Link></th>
+                      <th scope="row" className="break-words px-4 py-3 font-medium"><Link className="font-semibold text-ouro-texto hover:underline" href={`/app/contacts/${lead.id}`}>{lead.nome ?? t("Contato sem nome")}</Link></th>
                       <td className="px-4 py-3">
                         <span className="inline-flex h-6 items-center gap-1.5 whitespace-nowrap rounded-[5px] bg-surface-elevated px-2 text-xs font-semibold text-text-muted">
                           <span aria-hidden className="size-[7px] shrink-0 rounded-full" style={{ background: cores[lead.origem] }} />
                           {rotulos[lead.origem]}
                         </span>
-                        {lead.fonte && <p className="mt-1 break-words text-xs text-muted-foreground">{lead.fonte}</p>}
+                        {lead.fonte && <p className="mt-1 break-words text-xs text-muted-foreground max-lg:ml-1.5">{lead.fonte}</p>}
                       </td>
-                      <td className="max-w-xs break-words px-4 py-3">
+                      <td className={cn("max-w-xs break-words px-4 py-3", !lead.campanha && !lead.anuncio && !lead.conjunto && "max-lg:hidden")}>
                         <p>{lead.campanha ?? lead.anuncio ?? "—"}</p>
                         {lead.conjunto && <p className="text-xs text-muted-foreground">{t("Conjunto:")} {lead.conjunto}</p>}
                         {lead.campanha && lead.anuncio && <p className="text-xs text-muted-foreground">{t("Anúncio:")} {lead.anuncio}</p>}
