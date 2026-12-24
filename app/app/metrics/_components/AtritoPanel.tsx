@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 
-import { CartaoDeNumero, FaixaDeNumeros } from "@/components/painel";
+import {
+  CartaoDeNumero,
+  FaixaDeNumeros,
+} from "@/components/painel";
+import { medidaNoIdioma } from "./medida-no-idioma";
 
 import type { JanelaDeMetricas } from "@/lib/metrics/periodo-do-desempenho";
 import { ErroDoPainel } from "./ErroDoPainel";
 import { useT } from "@/hooks/i18n/useT";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useAtritoMetrics, useSalvarReguaAbandono } from "@/hooks/metrics/useAtritoMetrics";
-import { formatarMedida, type Medida, type Par } from "@/lib/metrics/atrito";
+import { type Medida, type Par } from "@/lib/metrics/atrito";
 
 /**
  * Índice de Atrito (spec 17) — a medida do PROPÓSITO.
@@ -31,13 +36,14 @@ function MedidaLinha({ m }: { m: Medida }) {
   // resto do produto: o texto fixo casa no dicionário, e o que traz número
   // interpolado degrada para português sem quebrar nada.
   const t = useT();
+  const tag = useTagDeIdioma();
   return (
     <div className="flex items-baseline justify-between gap-2.5 text-sm">
       <div className="min-w-0">
         <p>{t(m.rotulo)}</p>
         {m.nota ? <p className="mt-0.5 text-xs text-text-subtle">{t(m.nota)}</p> : null}
       </div>
-      <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">{formatarMedida(m)}</span>
+      <span className="shrink-0 font-bold whitespace-nowrap tabular-nums">{medidaNoIdioma(m, tag)}</span>
     </div>
   );
 }
@@ -49,11 +55,12 @@ function MedidaLinha({ m }: { m: Medida }) {
  */
 function ParCard({ par }: { par: Par }) {
   const t = useT();
+  const tag = useTagDeIdioma();
   return (
     <CartaoDeNumero
       className="gap-2"
       rotulo={t(par.titulo)}
-      valor={formatarMedida(par.eficiencia)}
+      valor={medidaNoIdioma(par.eficiencia, tag)}
       nota={
         <>
           {t(par.eficiencia.rotulo)}

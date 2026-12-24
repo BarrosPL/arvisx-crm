@@ -323,4 +323,12 @@ describe("o ranking e Por canal no celular", () => {
     expect(marca?.getAttribute("aria-label")).toBe("WhatsApp");
     expect(marca?.querySelector("svg")).not.toBeNull();
   });
+
+  it("Por canal cabe no cartão de 5/12: cabeçalho quebra linha e o recuo encolhe (fotos 1440, 24/12/2026)", async () => {
+    montarPainel();
+    const tabela = (await screen.findByText("Loja Centro")).closest("table")!;
+    const classes = (tabela.getAttribute("class") ?? "").split(/\s+/);
+    expect(classes).toContain("md:[&_th]:whitespace-normal");
+    expect(classes).toContain("md:[&_td]:px-2.5");
+  });
 });

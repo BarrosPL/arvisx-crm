@@ -94,6 +94,9 @@ export function PerdasPanel({ janela }: { janela: JanelaDeMetricas }) {
       ferramentas={
         <SeletorSegmentado<Corte>
           rotulo={t("Perdas")}
+          // No celular as três abas dividem a linha e o texto quebra em vez de
+          // passar da borda ("Por etapa de saída" é o mais longo).
+          className="max-lg:w-full max-lg:[&>button]:px-2 max-lg:[&>button]:leading-tight max-lg:[&>button]:whitespace-normal"
           valor={corte}
           aoMudar={setCorte}
           opcoes={[
