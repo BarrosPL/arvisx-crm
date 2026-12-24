@@ -14333,6 +14333,7 @@ export const DICIONARIO: Traducoes = {
   "Lançamentos vencidos do cliente": { es: "Movimientos vencidos del cliente" },
   "Sem negócio": { es: "Sin negocio" },
   "Escolha o cliente primeiro": { es: "Elija primero el cliente" },
+  "As propostas comerciais estão desligadas nesta empresa. Ligue em Configurações › Propostas.": { es: "Las propuestas comerciales están desactivadas en esta empresa. Actívelas en Configuración › Propuestas." },
   "Lançamentos vencidos do negócio": { es: "Movimientos vencidos del negocio" },
   "Lançamentos vencidos": { es: "Movimientos vencidos" },
   "Lançamentos do cliente": { es: "Movimientos del cliente" },

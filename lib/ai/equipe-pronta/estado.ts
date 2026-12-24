@@ -225,8 +225,34 @@ async function itemDoWhatsapp(db: Db, orgId: string, instalacao: InstalacaoDaEqu
   };
 }
 
-async function itemDaProposta(db: Db, orgId: string, perfil: PerfilDoNegocio): Promise<ItemDoChecklist | null> {
+/** O texto do item quando a empresa ainda não ligou as propostas. */
+export const PROPOSTAS_DESLIGADAS =
+  "As propostas comerciais estão desligadas nesta empresa. Ligue em Configurações › Propostas.";
+
+export async function itemDaProposta(
+  db: Pick<Db, "query">,
+  orgId: string,
+  perfil: PerfilDoNegocio,
+): Promise<ItemDoChecklist | null> {
   if (!perfil.proposta.usa) return null;
+  // O interruptor da empresa vem ANTES do modelo (teste da conta modelo,
+  // 24/12/2026): com "Ligar propostas comerciais para esta organização"
+  // desligado, a rota das propostas recusa (`sePropostasDesligadas`) e o agente
+  // de Propostas não cria rascunho — mas este item dizia verde, porque só
+  // olhava o modelo. Nada é ligado sozinho: ligar propostas é decisão de quem
+  // administra, e o item aponta a tela onde se liga.
+  const { rows: empresa } = await db.query(
+    "select (settings->'proposals'->>'enabled') = 'true' as ligadas from organizations where id=$1",
+    [orgId],
+  );
+  if (empresa[0]?.ligadas !== true) {
+    return {
+      id: "modelo_de_proposta",
+      ok: false,
+      texto: PROPOSTAS_DESLIGADAS,
+      link: "/app/settings/tenant/proposals",
+    };
+  }
   // O modelo genérico mora no código (catálogo base). Só deixa de valer se a
   // empresa tiver uma cópia dele DESATIVADA.
   const { rows } = await db.query(
