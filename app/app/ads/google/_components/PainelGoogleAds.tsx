@@ -235,9 +235,9 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
     .replace(/[\u2009\u202F]/g, " ");
 
   const seletor =
-    "relative flex min-h-11 items-center gap-2 rounded-sm border border-border-control bg-surface px-2.5 text-muted-foreground lg:min-h-9 [&_svg]:pointer-events-none [&_svg]:absolute [&_svg:last-child]:right-2.5";
+    "relative flex min-h-11 items-center gap-2 rounded-sm border border-border-control bg-surface px-2.5 text-muted-foreground lg:min-h-9 [&_svg]:pointer-events-none [&_svg]:absolute";
   const caixaDoSeletor =
-    "-mx-2.5 w-full min-w-0 cursor-pointer appearance-none self-stretch border-0 bg-transparent py-2 pr-7 pl-8 text-[13px] text-text";
+    "-mx-2.5 w-full min-w-0 cursor-pointer appearance-none self-stretch border-0 bg-transparent py-2 pl-8 text-[13px] text-text";
 
   return (
     <section
@@ -274,7 +274,6 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
                 </option>
               ))}
             </select>
-            <CaretDown size={12} aria-hidden />
           </span>
         </label>
         <label className="sm:w-[200px]">
@@ -296,7 +295,6 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
                 </option>
               ))}
             </select>
-            <CaretDown size={12} aria-hidden />
           </span>
         </label>
       </div>

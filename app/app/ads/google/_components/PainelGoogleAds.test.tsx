@@ -67,3 +67,12 @@ it("mostra a Situação dos negócios em barra de proporção com número e porc
   const ranking = within(screen.getByRole("list", { name: "Campanhas com mais negócios" }));
   expect(ranking.getAllByRole("listitem")).toHaveLength(2);
 });
+
+it("os seletores de Conta e Período têm uma seta só (a do select global), sem a desenhada por cima", () => {
+  render(<PainelGoogleAds hoje="2026-10-09" linhas={[linha]} />);
+  for (const nome of ["Conta de anúncios", "Período de criação"]) {
+    const caixa = screen.getByRole("combobox", { name: nome }).parentElement!;
+    // Só o ícone da esquerda (prédio / calendário); a seta vem do `select` em app/globals.css.
+    expect(caixa.querySelectorAll("svg")).toHaveLength(1);
+  }
+});

@@ -142,3 +142,11 @@ it("desenha Investimento por campanha e Custo por ganho com os mesmos números d
   expect(itens.find((x) => x.includes("Beta"))).toContain("· 3 ganhos");
   expect(itens.find((x) => x.includes("Alfa"))).toContain("· 1 ganho");
 });
+
+it("o Atualizar desligado (consultando) fica cinza legível em vez da tinta apagada", () => {
+  render(<MidiaGoogleAds {...props} carregar={() => new Promise<ResumoMidiaGoogle>(() => {})} />);
+  const botao = screen.getByRole("button", { name: "Atualizar" });
+  expect(botao).toHaveProperty("disabled", true);
+  expect(botao.className).toContain("disabled:opacity-100");
+  expect(botao.className).toContain("disabled:text-text-muted");
+});
