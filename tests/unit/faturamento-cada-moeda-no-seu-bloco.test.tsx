@@ -127,10 +127,24 @@ function montar(moedaDaOrg = "BRL") {
   );
 }
 
-/** O valor do cartão com este título, dentro de `onde`. */
+/**
+ * O valor do cartão com este título, dentro de `onde`. No painel o mesmo
+ * rótulo ("Entrou", "Saiu", "Saldo") aparece também no cartão "Entrou, saiu e
+ * saldo", então o cartão é achado pelo `data-testid` e o valor pelo `data-valor`.
+ */
+const CARTOES: Record<string, string> = {
+  Faturado: "numero-faturado",
+  Entrou: "numero-entrou",
+  Saiu: "numero-saiu",
+  Saldo: "numero-saldo",
+  "Ticket médio": "numero-ticket-medio",
+};
 function cartao(onde: HTMLElement, titulo: string): string {
-  const rotulo = within(onde).getByText(titulo);
-  return semNbsp(rotulo.parentElement?.textContent ?? "").replace(titulo, "");
+  const id = CARTOES[titulo];
+  if (!id) throw new Error(`cartão desconhecido: ${titulo}`);
+  const doCartao = within(onde).getByTestId(id);
+  expect(doCartao.textContent).toContain(titulo);
+  return semNbsp(doCartao.querySelector("[data-valor]")?.textContent ?? "");
 }
 
 beforeEach(() => {
@@ -192,7 +206,7 @@ describe("faturamento com DUAS moedas — um bloco para cada, nada somado", () =
     expect(cartao(real, "Ticket médio")).toBe("R$ 75,00");
     expect(cartao(euro, "Entrou")).toBe("200,00 €");
     expect(cartao(euro, "Ticket médio")).toBe("200,00 €");
-    expect(semNbsp(within(euro).getByText("Ana").parentElement?.textContent ?? "")).toContain(
+    expect(semNbsp(within(euro).getByText("Ana").closest("li")?.textContent ?? "")).toContain(
       "20,00 €",
     );
 
@@ -207,8 +221,8 @@ describe("faturamento com DUAS moedas — um bloco para cada, nada somado", () =
     const real = await screen.findByTestId("bloco-BRL");
 
     // Pix é todo o faturado em real. Sobre os 350 misturados, sairia 43%.
-    // A fatia que o protótipo não mostra fica na dica da linha.
-    const pix = within(real).getByText("Pix").closest("li");
+    // A fatia aparece ao lado do valor e, com a quantidade, na dica do nome.
+    const pix = within(real).getByText("Pix").closest("[title]");
     expect(pix?.getAttribute("title")).toContain("100%");
     expect(pix?.getAttribute("title")).not.toContain("43%");
   });

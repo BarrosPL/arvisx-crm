@@ -24,6 +24,7 @@
  */
 import { useState, type ReactNode } from "react";
 
+import { BarrasDeRanking } from "@/components/painel";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
@@ -44,11 +45,9 @@ import {
 } from "@/lib/relatorios/comercial";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
-// O número nunca quebra nem é cortado: quem encolhe é o nome (`CELULA_DE_NOME`).
-// Medido na prova do #4941: a 1280 px com a barra lateral aberta, o valor saía "R$ 300,".
+// O número nunca quebra nem é cortado. Medido na prova do #4941: a 1280 px com
+// a barra lateral aberta, o valor saía "R$ 300,".
 const CELULA_DE_NUMERO = "whitespace-nowrap text-right tabular-nums";
-/** `w-full max-w-0` deixa a célula do nome ceder espaço e truncar, em qualquer largura do card. */
-const CELULA_DE_NOME = "w-full max-w-0 truncate";
 const CLASSE_DO_SELETOR =
   "rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11";
 
@@ -115,16 +114,19 @@ export function RankingsDeNegociosGanhos({
   }
 
   const moldura = (conteudo: ReactNode) => (
-    <section data-testid="rankings-de-negocios-ganhos" className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
-      <div className="flex flex-col gap-3">
-        <h2 className="text-base font-semibold">{t("Leads ganhos")}</h2>
+    <section
+      data-testid="rankings-de-negocios-ganhos"
+      className="flex min-w-0 flex-col gap-4 rounded-md border border-border bg-surface p-3.5 lg:px-[18px] lg:py-4"
+    >
+      <div className="flex flex-col gap-1">
+        <h2 className="font-display text-base leading-tight font-[650]">{t("Leads ganhos")}</h2>
         {/* No Faturamento o protótipo (`#/faturamento`) mostra as duas frases. */}
         {!controlado ? (
-          <p className="text-sm text-text-muted">
+          <p className="text-[13px] leading-[1.4] text-text-subtle">
             {t("As vendas do período, por tag, cliente e funil, com o mesmo recorte dos cartões.")}
           </p>
         ) : null}
-        <p className="text-sm text-text-muted">
+        <p className="text-[13px] leading-[1.4] text-text-subtle">
           {/* "Os números acima" só existem no Faturamento (as comandas). No
               painel de vendas, acima estão os cartões dos MESMOS negócios —
               a frase do Faturamento ali diria o contrário do que a tela mostra. */}
@@ -233,115 +235,63 @@ export function RankingsDeNegociosGanhos({
         </p>
       ) : (
         <>
-          <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("Tags que mais vendem")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {relatorio.tags.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("Nenhum lead ganho no período tem tag.")}
-                  </p>
-                ) : (
-                  <Table className={TABELA_LISTA_NO_CELULAR}>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t("Tag")}</TableHead>
-                        <TableHead className="text-right">{t("Leads")}</TableHead>
-                        <TableHead className="text-right">{t("Valor")}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {relatorio.tags.map((linha) => (
-                        <TableRow key={linha.tag}>
-                          <TableCell className={CELULA_DE_NOME}>
-                            <button
-                              type="button"
-                              title={t("Ver as vendas desta tag")}
-                              onClick={() => setTag(linha.tag)}
-                              className="block max-w-full truncate text-left underline-offset-2 hover:underline"
-                            >
-                              {linha.tag}
-                            </button>
-                          </TableCell>
-                          <TableCell className={CELULA_DE_NUMERO}>{linha.negocios}</TableCell>
-                          <TableCell className={CELULA_DE_NUMERO}>
-                            {formatCents(linha.centavos, relatorio.moeda)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("Clientes que mais compram")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                {relatorio.clientes.length === 0 ? (
-                  <p className="text-sm text-muted-foreground">
-                    {t("Nenhum lead ganho no período tem contato.")}
-                  </p>
-                ) : (
-                  <Table className={TABELA_LISTA_NO_CELULAR}>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>{t("Cliente")}</TableHead>
-                        <TableHead className="text-right">{t("Leads")}</TableHead>
-                        <TableHead className="text-right">{t("Valor")}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {relatorio.clientes.map((linha) => (
-                        <TableRow key={linha.contact_id}>
-                          <TableCell className={CELULA_DE_NOME}>
-                            {nomeDoContato(linha.contact_id)}
-                          </TableCell>
-                          <TableCell className={CELULA_DE_NUMERO}>{linha.negocios}</TableCell>
-                          <TableCell className={CELULA_DE_NUMERO}>
-                            {formatCents(linha.centavos, relatorio.moeda)}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base">{t("Funis que mais vendem")}</CardTitle>
-              </CardHeader>
-              <CardContent>
-                <Table className={TABELA_LISTA_NO_CELULAR} data-testid="ranking-de-funis">
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead>{t("Funil")}</TableHead>
-                      <TableHead className="text-right">{t("Leads")}</TableHead>
-                      <TableHead className="text-right">{t("Valor")}</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {relatorio.funis.map((linha) => (
-                      <TableRow key={linha.pipeline_id}>
-                        <TableCell className={CELULA_DE_NOME}>
-                          {nomeDoFunil(linha.pipeline_id)}
-                        </TableCell>
-                        <TableCell className={CELULA_DE_NUMERO}>{linha.negocios}</TableCell>
-                        <TableCell className={CELULA_DE_NUMERO}>
-                          {formatCents(linha.centavos, relatorio.moeda)}
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </CardContent>
-            </Card>
+          {/*
+            Os três rankings no padrão de barras dos painéis
+            (`dashboards/faturamento.html`): três colunas no computador, uma
+            embaixo da outra no celular. O número de leads de cada linha fica ao
+            lado do valor ("· 3"); clicar numa tag recorta por ela, como antes.
+          */}
+          <div className="grid gap-4 lg:grid-cols-3">
+            <div className="min-w-0">
+              <h3 className="mb-2 text-xs font-semibold tracking-wide text-text-subtle uppercase">
+                {t("Tags que mais vendem")}
+              </h3>
+              <BarrasDeRanking
+                rotulo={t("Tags que mais vendem")}
+                textoVazio={t("Nenhum lead ganho no período tem tag.")}
+                linhas={relatorio.tags.map((linha) => ({
+                  chave: linha.tag,
+                  rotulo: linha.tag,
+                  valor: linha.centavos,
+                  exibicao: formatCents(linha.centavos, relatorio.moeda),
+                  depois: `· ${linha.negocios}`,
+                  aoClicar: () => setTag(linha.tag),
+                  dica: t("Ver as vendas desta tag"),
+                }))}
+              />
+            </div>
+            <div className="min-w-0">
+              <h3 className="mb-2 text-xs font-semibold tracking-wide text-text-subtle uppercase">
+                {t("Clientes que mais compram")}
+              </h3>
+              <BarrasDeRanking
+                rotulo={t("Clientes que mais compram")}
+                textoVazio={t("Nenhum lead ganho no período tem contato.")}
+                linhas={relatorio.clientes.map((linha) => ({
+                  chave: linha.contact_id ?? "sem",
+                  rotulo: nomeDoContato(linha.contact_id),
+                  valor: linha.centavos,
+                  exibicao: formatCents(linha.centavos, relatorio.moeda),
+                  depois: `· ${linha.negocios}`,
+                }))}
+              />
+            </div>
+            <div className="min-w-0">
+              <h3 className="mb-2 text-xs font-semibold tracking-wide text-text-subtle uppercase">
+                {t("Funis que mais vendem")}
+              </h3>
+              <BarrasDeRanking
+                testId="ranking-de-funis"
+                rotulo={t("Funis que mais vendem")}
+                linhas={relatorio.funis.map((linha) => ({
+                  chave: linha.pipeline_id ?? "sem",
+                  rotulo: nomeDoFunil(linha.pipeline_id),
+                  valor: linha.centavos,
+                  exibicao: formatCents(linha.centavos, relatorio.moeda),
+                  depois: `· ${linha.negocios}`,
+                }))}
+              />
+            </div>
           </div>
 
           <Card data-testid="lista-de-vendas">
