@@ -39,7 +39,11 @@ vi.mock("next/link", () => ({
   ),
 }));
 
-import { ActivityReportClient } from "@/app/app/activities/_components/ActivityReportClient";
+import {
+  ActivityReportClient,
+  passoDosRotulos,
+  tetoDoEixo,
+} from "@/app/app/activities/_components/ActivityReportClient";
 import { apiClient } from "@/lib/api/client";
 
 const RELATORIO: RelatorioComJanela = {
@@ -145,5 +149,52 @@ describe("a linha do tempo de Atividades no celular", () => {
       expect.arrayContaining(["max-lg:wrap-anywhere", "lg:truncate"]),
     );
     expect(classes(motivo ?? null)).not.toContain("truncate");
+  });
+});
+
+// Painel (correção pós-fotos): o "Quando" ganhou eixo vertical com números e a
+// data de cada dia embaixo — antes só a primeira e a última apareciam. No
+// celular as datas se alternam para caber em 390px.
+describe("o eixo e as datas do Quando", () => {
+  it("o topo do eixo é redondo, par e nunca abaixo do pico", () => {
+    expect(tetoDoEixo(0)).toBe(2);
+    expect(tetoDoEixo(13)).toBe(16);
+    expect(tetoDoEixo(203)).toBe(300);
+    for (const pico of [1, 7, 38, 97, 142, 999, 4321]) {
+      const topo = tetoDoEixo(pico);
+      expect(topo, String(pico)).toBeGreaterThanOrEqual(pico);
+      expect(Number.isInteger(topo / 2), String(pico)).toBe(true);
+    }
+  });
+
+  it("7 dias mostram todas as datas no computador e alternadas no celular", () => {
+    expect(passoDosRotulos(8)).toEqual({ computador: 1, celular: 2 });
+    for (const n of [8, 31, 91]) {
+      const p = passoDosRotulos(n);
+      expect(p.celular % p.computador, String(n)).toBe(0);
+      expect(Math.ceil(n / p.computador), String(n)).toBeLessThanOrEqual(16);
+      expect(Math.ceil(n / p.celular), String(n)).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it("desenha o eixo com 0, a metade e o topo, e uma data por dia", async () => {
+    vi.mocked(apiClient.get).mockResolvedValue({ data: RELATORIO });
+    const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+    render(
+      <QueryClientProvider client={qc}>
+        <ActivityReportClient />
+      </QueryClientProvider>,
+    );
+    const eixo = await screen.findByTestId("eixo-da-serie");
+    expect(Array.from(eixo.querySelectorAll("span")).map((s) => s.textContent)).toEqual([
+      "0",
+      "8",
+      "16",
+    ]);
+    const datas = Array.from(screen.getByTestId("datas-da-serie").querySelectorAll("span"));
+    expect(datas.map((d) => d.textContent)).toEqual(["20/10", "21/10", "22/10"]);
+    const classes = datas.map((d) => (d.getAttribute("class") ?? "").split(/\s+/));
+    // 3 dias cabem nos dois tamanhos: nenhuma data escondida.
+    for (const c of classes) expect(c).not.toContain("invisible");
   });
 });
