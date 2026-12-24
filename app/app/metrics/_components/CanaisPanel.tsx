@@ -14,7 +14,7 @@
  * mesma `Table`, o mesmo filtro de atendente da página e a mesma frase de
  * período vazio. Canal arquivado APARECE, marcado — a conversa existiu.
  */
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CartaoDoPainel, corDaSerie, useFormatosDoPainel } from "@/components/painel";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
@@ -32,6 +32,27 @@ import { formatarDuracao, rotuloCanal, totalDeConversas } from "@/lib/metrics/ca
 
 /** A mesma célula do ranking de `MetricsClient`: "Rótulo valor" no cartão do celular. */
 const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
+
+/**
+ * O número de conversas com a barrinha proporcional ao maior canal (o
+ * `cellbar` do protótipo dos painéis). A barra é decorativa: o número está em
+ * texto ao lado.
+ */
+function ConversasComBarra({ valor, maximo }: { valor: number; maximo: number }) {
+  const f = useFormatosDoPainel();
+  const largura = maximo > 0 ? Math.min(100, (100 * Math.max(0, valor)) / maximo) : 0;
+  return (
+    <span className="inline-flex w-full items-center justify-end gap-2 align-middle max-md:w-auto">
+      <span aria-hidden className="relative h-1.5 max-w-[120px] min-w-10 flex-1 max-md:w-16 max-md:flex-none">
+        <span
+          className="absolute inset-y-0 left-0 rounded-r-[3px]"
+          style={{ width: `${largura.toFixed(1)}%`, background: corDaSerie(0) }}
+        />
+      </span>
+      <span className="min-w-8 text-right">{f.inteiro(valor)}</span>
+    </span>
+  );
+}
 
 interface Props {
   /** O filtro de atendente da página (`null` = todos); a RLS escopa quem olha. */
@@ -54,29 +75,26 @@ export function CanaisPanel({ owner, janela }: Props) {
 
   if (isError || !data) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">{t("Por canal")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <ErroDoPainel mensagem={t("Erro ao carregar os canais.")} tentando={isFetching} onRetry={() => void refetch()} />
-        </CardContent>
-      </Card>
+      <CartaoDoPainel className="h-full" titulo={t("Por canal")}>
+        <ErroDoPainel mensagem={t("Erro ao carregar os canais.")} tentando={isFetching} onRetry={() => void refetch()} />
+      </CartaoDoPainel>
     );
   }
 
   const canais = data.data.channels;
   const total = totalDeConversas(canais);
+  const maiorCanal = Math.max(0, ...canais.map((c) => c.conversations_handled));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
+    <CartaoDoPainel
+      className="h-full"
+      titulo={
+        <>
           {t("Por canal")} · {total} {total === 1 ? t("conversa") : t("conversas")}
           {owner ? ` ${t("do atendente")}` : ""}
-        </CardTitle>
-      </CardHeader>
-      <CardContent>
+        </>
+      }
+    >
         {canais.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("Sem atividade no período.")}</p>
         ) : (
@@ -102,7 +120,7 @@ export function CanaisPanel({ owner, janela }: Props) {
                     ) : null}
                   </TableCell>
                   <TableCell data-rotulo={t("Conversas")} className={CELULA_DE_NUMERO}>
-                    {c.conversations_handled}
+                    <ConversasComBarra valor={c.conversations_handled} maximo={maiorCanal} />
                   </TableCell>
                   <TableCell data-rotulo={t("1ª resposta (média)")} className={CELULA_DE_NUMERO}>
                     {formatarDuracao(c.avg_first_response_seconds)}
@@ -115,7 +133,6 @@ export function CanaisPanel({ owner, janela }: Props) {
             </TableBody>
           </Table>
         )}
-      </CardContent>
-    </Card>
+    </CartaoDoPainel>
   );
 }

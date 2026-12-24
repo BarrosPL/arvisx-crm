@@ -3,7 +3,13 @@
 import { useT } from "@/hooks/i18n/useT";
 import { usePrevisaoFunil } from "@/hooks/metrics/usePrevisaoFunil";
 import { formatValorDoNegocio } from "@/lib/money";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  BarrasPorDia,
+  CartaoDoPainel,
+  COR_ANTERIOR,
+  corDaSerie,
+  useFormatosDoPainel,
+} from "@/components/painel";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
@@ -25,31 +31,22 @@ import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
  */
 export function PrevisaoPanel() {
   const t = useT();
+  const f = useFormatosDoPainel();
   const { data, isLoading, isError } = usePrevisaoFunil();
 
   if (isLoading) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold">{t("Previsão")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
-        </CardContent>
-      </Card>
+      <CartaoDoPainel titulo={t("Previsão")}>
+        <p className="text-sm text-muted-foreground">{t("Carregando…")}</p>
+      </CartaoDoPainel>
     );
   }
 
   if (isError || !data) {
     return (
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-sm font-semibold">{t("Previsão")}</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-destructive">{t("Erro ao carregar a previsão.")}</p>
-        </CardContent>
-      </Card>
+      <CartaoDoPainel titulo={t("Previsão")}>
+        <p className="text-sm text-destructive">{t("Erro ao carregar a previsão.")}</p>
+      </CartaoDoPainel>
     );
   }
 
@@ -59,19 +56,23 @@ export function PrevisaoPanel() {
     data.sem_probabilidade.length === 0;
 
   const dinheiro = (centavos: number, moeda: string) => formatValorDoNegocio(centavos, moeda);
+  // Protótipo dos painéis: barras Ponderado x Bruto do VALOR ÚNICO por mês,
+  // acima da mesma tabela. Um gráfico por moeda — moeda diferente não soma
+  // (regra 1), então nem divide o mesmo eixo.
+  const moedasDosMeses = Array.from(new Set(data.meses.map((faixa) => faixa.moeda)));
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-sm font-semibold">{t("Previsão")}</CardTitle>
-        <p className="text-xs text-muted-foreground">
+    <CartaoDoPainel
+      titulo={t("Previsão")}
+      subtitulo={
+        <>
           {t("Por mês previsto de fechamento.")}{" "}
           {data.fonte === "ia_quando_houver"
             ? t("Chance vinda da inteligência artificial quando existe, e da etapa quando não.")
             : t("Chance de fechamento definida em cada etapa do funil.")}
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-4">
+        </>
+      }
+    >
         {data.truncado ? (
           // O corte é DITO. Sem esta frase, a soma de um recorte da carteira
           // pareceria a previsão inteira (#4322).
@@ -86,6 +87,41 @@ export function PrevisaoPanel() {
           <p className="text-sm text-muted-foreground">
             {t("Nenhum negócio aberto com valor neste funil.")}
           </p>
+        ) : null}
+
+        {moedasDosMeses.length > 0 ? (
+          <div className="space-y-2">
+            {moedasDosMeses.map((moeda) => {
+              const faixas = data.meses.filter((faixa) => faixa.moeda === moeda);
+              return (
+                <div key={moeda} className="space-y-1">
+                  {moedasDosMeses.length > 1 ? (
+                    <p className="text-xs font-semibold text-text-subtle">{moeda}</p>
+                  ) : null}
+                  <BarrasPorDia
+                    titulo={`${t("Previsão")} · ${moeda}`}
+                    rotulos={faixas.map((faixa) => faixa.mes)}
+                    series={[
+                      {
+                        nome: `${t("Valor único")} · ${t("Ponderado")}`,
+                        valores: faixas.map((faixa) => faixa.unico.ponderado_cents),
+                        cor: corDaSerie(0),
+                      },
+                      {
+                        nome: `${t("Valor único")} · ${t("Bruto")}`,
+                        valores: faixas.map((faixa) => faixa.unico.bruto_cents),
+                        cor: COR_ANTERIOR,
+                      },
+                    ]}
+                    formatarValor={(v) => f.dinheiro(v, moeda)}
+                    formatarEixo={(v) => f.dinheiroCompacto(v, moeda)}
+                    classeDaAltura="h-[200px]"
+                    semTabela
+                  />
+                </div>
+              );
+            })}
+          </div>
         ) : null}
 
         {/* A caixa que rola é a da tabela, não a tela: as colunas das duas
@@ -202,7 +238,6 @@ export function PrevisaoPanel() {
             ))}
           </div>
         )}
-      </CardContent>
-    </Card>
+    </CartaoDoPainel>
   );
 }
