@@ -7911,6 +7911,7 @@ export const DICIONARIO: Traducoes = {
   "Alerta (>50%)": { es: "Alerta (>50%)" },
   "Limpar filtros": { es: "Limpiar filtros" },
   "Restaurar filtros": { es: "Restablecer filtros" },
+  Medida: { es: "Medida" },
   "Sem vendedor": { es: "Sin vendedor" },
   "Escolher o período": { es: "Elegir el período" },
   "Clique no dia inicial e depois no final.": { es: "Haga clic en el día inicial y luego en el final." },
