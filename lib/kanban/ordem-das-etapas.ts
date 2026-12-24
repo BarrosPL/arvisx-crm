@@ -28,13 +28,29 @@ import type { Stage } from "./types";
  * RENOMEIA a etapa, o que confundiria «mudou a ordem» com «mudou o nome».
  * `id` é imutável e nasce único, então a ordem é estável em toda leitura.
  */
-export function compararEtapasDoFunil(a: Stage, b: Stage): number {
-  if (a.position !== b.position) return a.position - b.position;
+export function compararEtapasDoFunil(
+  a: Pick<Stage, "id" | "position" | "is_won" | "is_lost">,
+  b: Pick<Stage, "id" | "position" | "is_won" | "is_lost">,
+): number {
+  // GANHO E PERDA NO FIM (teste da conta modelo, 24/12/2026): a mesma régua de
+  // Configurações › Etapas ("Fim do funil, sempre por último"). Etapa criada
+  // depois do funil — pela Equipe pronta, por pacote, por "Nova etapa" — pode
+  // ter `position` maior que a do ganho, e só por `position` o quadro punha
+  // Ganho e Perdido no meio das colunas abertas.
+  const fimA = desfechoNaOrdem(a);
+  const fimB = desfechoNaOrdem(b);
+  if (fimA !== fimB) return fimA - fimB;
+  if (a.position !== b.position) return Number(a.position) - Number(b.position);
   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
 }
 
+/** 0 = aberta, 1 = ganho, 2 = perda. */
+function desfechoNaOrdem(e: Pick<Stage, "is_won" | "is_lost">): number {
+  return e.is_won ? 1 : e.is_lost ? 2 : 0;
+}
+
 /** As etapas na ordem do funil. Não filtra nada: quem filtra é quem chama. */
-export function ordenarEtapasDoFunil<T extends Stage>(etapas: readonly T[]): T[] {
+export function ordenarEtapasDoFunil<T extends Pick<Stage, "id" | "position" | "is_won" | "is_lost">>(etapas: readonly T[]): T[] {
   return [...etapas].sort(compararEtapasDoFunil);
 }
 
