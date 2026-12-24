@@ -29,6 +29,7 @@ import { ErroDoPainel } from "./ErroDoPainel";
 import { useT } from "@/hooks/i18n/useT";
 import { useChannelMetrics } from "@/hooks/metrics/useChannelMetrics";
 import { formatarDuracao, rotuloCanal, totalDeConversas } from "@/lib/metrics/canais";
+import { marcaDoCanal } from "@/lib/channels/marca-do-canal";
 
 /** A mesma célula do ranking de `MetricsClient`: "Rótulo valor" no cartão do celular. */
 const CELULA_DE_NUMERO = "text-right tabular-nums max-md:p-0 max-md:text-left max-md:before:mr-1 max-md:before:text-muted-foreground max-md:before:content-[attr(data-rotulo)]";
@@ -50,6 +51,32 @@ function ConversasComBarra({ valor, maximo }: { valor: number; maximo: number })
         />
       </span>
       <span className="min-w-8 text-right">{f.inteiro(valor)}</span>
+    </span>
+  );
+}
+
+/**
+ * O ícone OFICIAL da rede antes do nome do canal (o `chan` do protótipo dos
+ * painéis), com a marca de `lib/channels/marca-do-canal.ts`, a mesma da lista
+ * de conversas. A RPC devolve o tipo da conversa (`whatsapp` | `instagram` |
+ * `facebook`); `facebook` é a rede Messenger. Canal sem marca conhecida fica
+ * só com o nome — nunca um ícone genérico no lugar do oficial.
+ */
+function IconeDoCanal({ canal }: { canal: string | null }) {
+  const t = useT();
+  const marca = marcaDoCanal(canal === "facebook" ? "messenger" : canal);
+  if (!marca.Icone) return null;
+  const Icone = marca.Icone;
+  return (
+    <span
+      role="img"
+      aria-label={t(marca.rotulo)}
+      title={t(marca.rotulo)}
+      data-marca={marca.id}
+      className="inline-flex shrink-0"
+      style={{ color: marca.cor }}
+    >
+      <Icone size={16} weight="fill" aria-hidden />
     </span>
   );
 }
@@ -114,10 +141,15 @@ export function CanaisPanel({ owner, janela }: Props) {
                   className="max-md:grid max-md:grid-cols-2 max-md:gap-x-3 max-md:py-2"
                 >
                   <TableCell className="font-medium max-md:col-span-2 max-md:p-0">
-                    {rotuloCanal(c, t)}
-                    {c.is_archived ? (
-                      <span className="text-muted-foreground"> ({t("arquivado")})</span>
-                    ) : null}
+                    <span className="inline-flex items-center gap-1.5">
+                      <IconeDoCanal canal={c.channel} />
+                      <span>
+                        {rotuloCanal(c, t)}
+                        {c.is_archived ? (
+                          <span className="text-muted-foreground"> ({t("arquivado")})</span>
+                        ) : null}
+                      </span>
+                    </span>
                   </TableCell>
                   <TableCell data-rotulo={t("Conversas")} className={CELULA_DE_NUMERO}>
                     <ConversasComBarra valor={c.conversations_handled} maximo={maiorCanal} />

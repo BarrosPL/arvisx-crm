@@ -314,4 +314,13 @@ describe("o ranking e Por canal no celular", () => {
     }
     expect(within(document.body).queryByText("Erro ao carregar os canais.")).toBeNull();
   });
+
+  it("Por canal mostra o ícone OFICIAL da rede ao lado do nome (regra do dono, 24/12/2026)", async () => {
+    montarPainel();
+    const linha = (await screen.findByText("Loja Centro")).closest("tr")!;
+    const marca = linha.querySelector('[data-marca]');
+    expect(marca?.getAttribute("data-marca")).toBe("whatsapp");
+    expect(marca?.getAttribute("aria-label")).toBe("WhatsApp");
+    expect(marca?.querySelector("svg")).not.toBeNull();
+  });
 });
