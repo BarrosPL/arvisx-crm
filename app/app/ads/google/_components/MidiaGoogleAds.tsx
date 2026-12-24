@@ -177,7 +177,8 @@ export function MidiaGoogleAds({ hoje, carregar, atribuicao, contas, podeGerenci
         </label>
         <Button
           type="button"
-          className="sm:ml-auto disabled:cursor-wait"
+          // Desligado (consultando): cinza legível nos dois temas, em vez da tinta a 45%.
+          className="sm:ml-auto disabled:cursor-wait disabled:border-border-control disabled:bg-surface-elevated disabled:text-text-muted disabled:opacity-100 disabled:shadow-none"
           onClick={() => setRevisao((r) => r + 1)}
           disabled={!resultado}
         >
