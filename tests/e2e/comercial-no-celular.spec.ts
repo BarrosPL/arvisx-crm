@@ -327,11 +327,11 @@ test.describe("vendas e dinheiro no celular", () => {
     await page.goto("/app/proposals");
     const linkDaProposta = page.getByRole("link", { name: TITULO });
     await expect(linkDaProposta).toBeVisible({ timeout: 30_000 });
-    expect(await page.locator("thead").evaluate((el) => getComputedStyle(el).display)).toBe("none");
-    const caixa = await page
-      .locator("table")
-      .evaluate((tabela) => tabela.parentElement!.scrollWidth - tabela.parentElement!.clientWidth);
-    expect(caixa, "a caixa da tabela de propostas rola para o lado").toBeLessThanOrEqual(1);
+    // Protótipo mobile-novo (`#/propostas`): no celular a lista é de cartões
+    // (`propostas-no-celular`), sem tabela nenhuma — não há cabeçalho de
+    // coluna para esconder nem caixa de tabela que role para o lado.
+    await expect(page.getByTestId("propostas-no-celular")).toBeVisible();
+    await expect(page.locator("table")).toHaveCount(0);
     // A altura da PRIMEIRA caixa do link, não a do retângulo inteiro: sem o
     // conserto o link é `inline` numa coluna estreita, o título longo quebra em
     // várias linhas e o `getBoundingClientRect` somaria todas (passaria de

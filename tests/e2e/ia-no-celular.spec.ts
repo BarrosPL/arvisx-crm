@@ -436,10 +436,20 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
     const adicionar = page.getByTestId("acervo-adicionar");
     const maisAcoes = page.getByTestId("acervo-mais-acoes");
     await expect(maisAcoes).toBeVisible({ timeout: 30_000 });
-    for (const botao of [maisAcoes, adicionar]) {
-      const r = await medir(botao);
+    {
+      const r = await medir(adicionar);
       expect(r.left).toBeGreaterThanOrEqual(15);
       expect(r.right, "botão do acervo passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
+    }
+    {
+      // O "…" é o último botão do topo: a caixa de toque de 44px avança sobre
+      // o respiro (como o "voltar" à esquerda, `-ml-3`) para o DESENHO ficar
+      // alinhado à margem de 16px. Mede-se o ícone contra a margem e a caixa
+      // contra a tela.
+      const caixa = await medir(maisAcoes);
+      expect(caixa.right, "caixa do … sai da tela").toBeLessThanOrEqual(390);
+      const icone = await medir(maisAcoes.locator("svg"));
+      expect(icone.right, "ícone do … passa da margem").toBeLessThanOrEqual(BORDA_DIREITA);
     }
     await maisAcoes.tap();
     const preparar = page.getByTestId("acervo-mais-acoes-folha").getByRole("button", { name: "Preparar tudo de novo" });
