@@ -32,7 +32,7 @@ const OBRIGATORIAS: NodeJS.ProcessEnv = {
  * passa pelo `loadEnv` DE VERDADE (vazio = ausente; ausente = `true`) e o knob lê a
  * escolha da instalação antes (`inbound-turn.ts`, `camadaLigada(null, knob)`).
  */
-const oWorkerRodaAPromessa = (bruto: Record<string, string>) =>
+const oWorkerRodaAPromessa = (bruto: Record<string, string | undefined>) =>
   camadaLigada(null, turnKnobsFromEnv(loadEnv({ ...OBRIGATORIAS, ...bruto })).promiseSemantic?.enabled === true);
 
 describe("padrão das camadas fora do worker", () => {
