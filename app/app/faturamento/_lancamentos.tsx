@@ -261,7 +261,7 @@ export function ListaDeLancamentos({
                 <th className={th}>{t("Vencimento")}</th>
                 <th className={th}>{t("Situação")}</th>
                 <th className={`${th} text-right`}>{t("Valor")}</th>
-                <th className={th}><span className="sr-only">{t("Ações")}</span></th>
+                <th className={`${th} text-right`}>{t("Ações")}</th>
               </tr>
             </thead>
             <tbody className="max-lg:block">
