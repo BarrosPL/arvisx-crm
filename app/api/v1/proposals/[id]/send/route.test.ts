@@ -120,7 +120,7 @@ interface MundoOpts {
   leadIdNulo?: boolean;
   /** O negócio já tem venda registrada (`valor_pelas_vendas = true`, #5254). */
   leadComVenda?: boolean;
-  /** O `provider` da conexão da conversa. Default: `waha` (envia documento). */
+  /** O `provider` da conexão da conversa. Default: uma conexão que envia documento. */
   provedorDoCanal?: string;
 }
 
@@ -404,7 +404,7 @@ function montarMundoDeEnvio(opts: MundoOpts = {}) {
           select: () => ({
             eq: () => ({
               eq: () => ({
-                maybeSingle: async () => ({ data: { provider: opts.provedorDoCanal ?? "waha" }, error: null }),
+                maybeSingle: async () => ({ data: { provider: opts.provedorDoCanal ?? "canal-com-anexo" }, error: null }),
               }),
             }),
           }),
