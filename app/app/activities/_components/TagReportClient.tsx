@@ -121,7 +121,7 @@ export function TagReportClient({
       <CelulaDoPainel colunas={5}>
         <CartaoDoPainel
           titulo={t("Conversas por etiqueta")}
-          subtitulo={t("Abertas e resolvidas, da mesma tabela abaixo.")}
+          subtitulo={t("Abertas e resolvidas, os mesmos números da tabela.")}
         >
           <ConversasPorEtiqueta linhas={linhas} />
         </CartaoDoPainel>

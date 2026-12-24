@@ -11,6 +11,7 @@ import {
   CartaoDoPainel,
   CelulaDoPainel,
   COR_ANTERIOR,
+  COR_DA_GRADE,
   CORES_ORDINAIS,
   EsqueletoDoPainel,
   FaixaDeNumeros,
@@ -54,59 +55,131 @@ function quandoLegivel(iso: string, idioma: string): string {
   });
 }
 
+/**
+ * Topo do eixo vertical do "Quando": o menor número "redondo" acima do pico,
+ * sempre par, para que a marca do meio também seja inteira (0 · metade · topo).
+ */
+export function tetoDoEixo(maximo: number): number {
+  const metade = Math.max(1, maximo) / 2;
+  const ordem = 10 ** Math.floor(Math.log10(metade));
+  for (const passo of [1, 1.5, 2, 2.5, 3, 4, 5, 6, 8, 10]) {
+    const candidato = passo * ordem;
+    if (Number.isInteger(candidato) && candidato >= metade) return candidato * 2;
+  }
+  return Math.ceil(metade) * 2;
+}
+
+/**
+ * De quantos em quantos dias o rótulo da data aparece embaixo da barra. No
+ * computador cabem até ~16 datas; no celular (390px) até ~5, então lá elas se
+ * alternam. O passo do celular é múltiplo do do computador: data escondida no
+ * computador nunca reaparece só no celular.
+ */
+export function passoDosRotulos(quantidade: number): { computador: number; celular: number } {
+  const computador = Math.max(1, Math.ceil(quantidade / 16));
+  const celular = computador * Math.max(1, Math.ceil(quantidade / (5 * computador)));
+  return { computador, celular };
+}
+
+const ALTURA_DO_TOPO = 170; // px da base até a marca do topo do eixo
+
 function SerieDiaria({ dias }: { dias: LinhaDoDia[] }) {
   const t = useT();
-  const teto = Math.max(1, ...dias.map((d) => d.quantidade));
-  // Painel (`dashboards/atividades.html`, cartão "Quando"): o dia de pico na cor
-  // da série 1 e os outros na rampa leve, como o `highlight` do protótipo.
+  const f = useFormatosDoPainel();
+  const maximo = Math.max(0, ...dias.map((d) => d.quantidade));
+  const topo = tetoDoEixo(maximo);
+  const marcas = [0, topo / 2, topo];
+  const passo = passoDosRotulos(dias.length);
+  const muitos = dias.length > 31;
+  // Painel (`dashboards/atividades.html`, cartão "Quando"): eixo vertical com
+  // números, a data de cada dia embaixo (alternadas quando não cabem), o dia
+  // de pico na cor da série 1 e os outros na rampa leve.
   // As barras continuam em HTML, e não no gráfico do kit, por dois contratos
   // que o kit não cumpre: o número de cada dia ESCRITO no toque (ADR-0006, F4 —
   // `tests/unit/serie-diaria-mostra-o-numero.test.tsx`) e uma barra por dia com
   // `data-dia`/`data-quantidade`, que o e2e soma contra o total da tela.
-  const pico = dias.findIndex((d) => d.quantidade === teto && d.quantidade > 0);
+  const pico = dias.findIndex((d) => d.quantidade === maximo && d.quantidade > 0);
+  const espaco = muitos ? "gap-px" : "gap-1.5";
   return (
-    <div>
-      <div
-        role="group"
-        aria-label={t("Acontecimentos por dia")}
-        className="flex h-[200px] items-end gap-1.5 overflow-x-auto border-b border-border pt-2"
-        data-testid="serie-diaria"
-      >
-        {dias.map((d, indice) => (
-          <div
-            key={d.data}
-            className="flex h-full min-w-[4px] flex-1 flex-col items-center justify-end gap-1"
+    <div className="flex gap-2">
+      <div className="relative h-[200px] w-8 shrink-0" aria-hidden data-testid="eixo-da-serie">
+        {marcas.map((m) => (
+          <span
+            key={m}
+            className="absolute right-0 translate-y-1/2 text-[11px] text-text-subtle tabular-nums"
+            style={{ bottom: `${(m / topo) * ALTURA_DO_TOPO}px` }}
           >
-            {/* O número do dia, escrito. Com mouse ele mora no `title` da barra
-                (passar o cursor mostra); no dedo não há hover, e a altura da
-                barra sozinha não diz quanto foi. */}
-            <span className="text-[10px] text-text-subtle tabular-nums [@media(hover:hover)]:sr-only">
-              {d.quantidade}
-            </span>
-            <div
-              className="w-full rounded-t-[4px]"
-              style={{
-                height: `${Math.max(2, (d.quantidade / teto) * 170)}px`,
-                background: indice === pico ? corDaSerie(0) : CORES_ORDINAIS[1],
-              }}
-              title={`${d.rotulo}: ${d.quantidade}`}
-              data-dia={d.data}
-              data-quantidade={d.quantidade}
-              data-destaque={indice === pico ? "" : undefined}
-            />
-            <span className="sr-only">{d.rotulo}</span>
-          </div>
+            {f.inteiro(m)}
+          </span>
         ))}
       </div>
-      {dias.length > 0 ? (
-        <div
-          className="mt-2 flex justify-between font-mono text-[11px] font-medium text-text-subtle"
-          aria-hidden
-        >
-          <span>{dias[0]!.rotulo}</span>
-          <span>{dias[dias.length - 1]!.rotulo}</span>
+      <div className="min-w-0 flex-1">
+        <div className="relative h-[200px] border-b border-border">
+          {marcas.slice(1).map((m) => (
+            <span
+              key={m}
+              aria-hidden
+              className="absolute inset-x-0 h-px"
+              style={{ bottom: `${(m / topo) * ALTURA_DO_TOPO}px`, background: COR_DA_GRADE }}
+            />
+          ))}
+          <div
+            role="group"
+            aria-label={t("Acontecimentos por dia")}
+            className={cn("relative flex h-full items-end", espaco)}
+            data-testid="serie-diaria"
+          >
+            {dias.map((d, indice) => (
+              <div
+                key={d.data}
+                className={cn(
+                  "flex h-full flex-1 flex-col items-center justify-end gap-1",
+                  muitos ? "min-w-[2px]" : "min-w-[4px]",
+                )}
+              >
+                {/* O número do dia, escrito. Com mouse ele mora no `title` da barra
+                    (passar o cursor mostra); no dedo não há hover, e a altura da
+                    barra sozinha não diz quanto foi. */}
+                <span className="text-[10px] text-text-subtle tabular-nums [@media(hover:hover)]:sr-only">
+                  {d.quantidade}
+                </span>
+                <div
+                  className="w-full rounded-t-[4px]"
+                  style={{
+                    height: `${Math.max(2, (d.quantidade / topo) * ALTURA_DO_TOPO)}px`,
+                    background: indice === pico ? corDaSerie(0) : CORES_ORDINAIS[1],
+                  }}
+                  title={`${d.rotulo}: ${d.quantidade}`}
+                  data-dia={d.data}
+                  data-quantidade={d.quantidade}
+                  data-destaque={indice === pico ? "" : undefined}
+                />
+                <span className="sr-only">{d.rotulo}</span>
+              </div>
+            ))}
+          </div>
         </div>
-      ) : null}
+        <div className={cn("mt-1.5 flex", espaco)} aria-hidden data-testid="datas-da-serie">
+          {dias.map((d, indice) => {
+            const noComputador = indice % passo.computador === 0;
+            const noCelular = indice % passo.celular === 0;
+            return (
+              <span
+                key={d.data}
+                data-data={d.rotulo}
+                className={cn(
+                  "flex flex-1 justify-center font-mono text-[11px] font-medium whitespace-nowrap text-text-subtle",
+                  muitos ? "min-w-[2px]" : "min-w-[4px]",
+                  !noComputador && "invisible",
+                  noComputador && !noCelular && "max-lg:invisible",
+                )}
+              >
+                {d.rotulo}
+              </span>
+            );
+          })}
+        </div>
+      </div>
     </div>
   );
 }

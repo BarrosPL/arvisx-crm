@@ -22158,7 +22158,7 @@ export const DICIONARIO: Traducoes = {
   "Acontecimentos por dia": { es: "Acontecimientos por día" },
   "do total": { es: "del total" },
   "Conversas por etiqueta": { es: "Conversaciones por etiqueta" },
-  "Abertas e resolvidas, da mesma tabela abaixo.": { es: "Abiertas y resueltas, de la misma tabla de abajo." },
+  "Abertas e resolvidas, os mesmos números da tabela.": { es: "Abiertas y resueltas, los mismos números de la tabla." },
   "Abertas": { es: "Abiertas" },
   "Resolvidas": { es: "Resueltas" },
   "Espera média": { es: "Espera media" },
