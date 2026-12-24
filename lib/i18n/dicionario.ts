@@ -14261,6 +14261,7 @@ export const DICIONARIO: Traducoes = {
   "comissão": { es: "comisión" },
   "Remover item": { es: "Quitar ítem" },
   "Total": { es: "Total" },
+  "Ver em tabela": { es: "Ver en tabla" },
   "Serviço": { es: "Servicio" },
   "Avulso": { es: "Suelto" },
   "Incluir": { es: "Agregar" },
