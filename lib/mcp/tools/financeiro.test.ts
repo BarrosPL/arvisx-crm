@@ -6,7 +6,7 @@
  * empresa não aparece nem se altera), as recusas legíveis e as regras da casa:
  * pago é imutável, estorno é contra-lançamento.
  */
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, type Mock, vi } from "vitest";
 
 import { McpAuthError } from "@/lib/mcp/auth";
 import type { McpContext } from "@/lib/mcp/types";
@@ -75,7 +75,7 @@ function lancamento(over: Linha): Linha {
 }
 
 let tabelas: Record<string, Linha[]>;
-let rpc: ReturnType<typeof vi.fn>;
+let rpc: Mock<(...args: unknown[]) => unknown>;
 let falharInsertCom: { code: string } | null;
 
 function semear() {
