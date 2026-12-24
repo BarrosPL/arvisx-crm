@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { perfilSchema } from "@/lib/schemas/equipe-pronta";
 import {
   canalEstaEmProducao,
+  canalPrecisaDaEntradaDaEquipe,
   jornadaPadrao,
   EquipeProntaError,
   memoriaComOBloco,
@@ -177,5 +178,26 @@ describe("a jornada que a instalação dá ao responsável da agenda", () => {
     const j = jornadaPadrao("America/Campo_Grande");
     expect(j.timezone).toBe("America/Campo_Grande");
     expect(j.windows).toEqual([1, 2, 3, 4, 5].map((dow) => ({ dow, start: "08:00", end: "18:00" })));
+  });
+});
+
+describe("a entrada do canal da equipe (dois funis: o negócio nascia no padrão)", () => {
+  const equipe = (padrao: boolean) => ({ id: "funil-da-equipe", padrao });
+
+  it("canal seguindo o padrão e equipe em OUTRO funil: o canal passa a entrar no funil da equipe", () => {
+    expect(canalPrecisaDaEntradaDaEquipe({ entradaAtual: null, funilDaEquipe: equipe(false) })).toBe(true);
+  });
+
+  it("equipe no funil padrão: nada muda, a conversa já nasce nele", () => {
+    expect(canalPrecisaDaEntradaDaEquipe({ entradaAtual: null, funilDaEquipe: equipe(true) })).toBe(false);
+  });
+
+  it("entrada escolhida em Conexões é da empresa e não é trocada", () => {
+    expect(canalPrecisaDaEntradaDaEquipe({ entradaAtual: "outro", funilDaEquipe: equipe(false) })).toBe(false);
+    expect(canalPrecisaDaEntradaDaEquipe({ entradaAtual: "funil-da-equipe", funilDaEquipe: equipe(false) })).toBe(false);
+  });
+
+  it("sem funil da equipe: nada muda", () => {
+    expect(canalPrecisaDaEntradaDaEquipe({ entradaAtual: null, funilDaEquipe: null })).toBe(false);
   });
 });

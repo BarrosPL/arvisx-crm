@@ -546,6 +546,72 @@ describe("agente editado à mão", () => {
 });
 
 /**
+ * DOIS FUNIS (teste da conta modelo, 24/12/2026, B3): a equipe instalada no
+ * funil que NÃO é o padrão. O negócio da conversa nasce na ingestão, no funil
+ * de entrada do canal — e sem ele, no padrão, fora do escopo dos agentes; a
+ * agenda então recusava marcar. A instalação põe a entrada do canal no funil
+ * da equipe, sem tocar na entrada que a empresa já escolheu.
+ */
+describe("dois funis: a conversa do canal nasce no funil da equipe", () => {
+  async function comSegundoFunil() {
+    const base = await novaOrganizacao();
+    const funil = randomUUID();
+    await pool.query(
+      "insert into crm_pipelines (id, organization_id, name, slug, is_default) values ($1, $2, 'Funil da equipe', 'funil-da-equipe', false)",
+      [funil, base.org],
+    );
+    await pool.query(
+      `insert into crm_stages (organization_id, pipeline_id, name, slug, position, is_won, is_lost) values
+         ($1, $2, 'Novo', 'novo', 1000, false, false),
+         ($1, $2, 'Ganho', 'ganho', 2000, true, false),
+         ($1, $2, 'Perdido', 'perdido', 3000, false, true)`,
+      [base.org, funil],
+    );
+    await pool.query(
+      "update equipe_pronta_perfis set respostas = respostas || jsonb_build_object('onde', (respostas->'onde') || jsonb_build_object('pipeline_id', $2::text)) where organization_id=$1",
+      [base.org, funil],
+    );
+    return { ...base, funil };
+  }
+
+  const entradaDo = async (canal: string) =>
+    (await pool.query("select entry_pipeline_id, entry_stage_id from channel_sessions where id=$1", [canal])).rows[0];
+
+  it("⭐ canal seguindo o padrão: passa a entrar no funil da equipe, na etapa Novo da equipe", async () => {
+    const { canal, ctx, funil } = await comSegundoFunil();
+    const r = await instalarEquipePronta(pool, portas(zero()), ctx);
+
+    expect(r.instalacao.pipeline_id).toBe(funil);
+    const entrada = await entradaDo(canal);
+    expect(entrada.entry_pipeline_id).toBe(funil);
+    expect(entrada.entry_stage_id).toBe(r.instalacao.etapas.novo);
+    expect(r.criados).toContain("entrada_do_canal");
+
+    // Instalar de novo não cria nada: a entrada já é a da equipe.
+    const segunda = await instalarEquipePronta(pool, portas(zero()), ctx);
+    expect(segunda.criados).not.toContain("entrada_do_canal");
+  });
+
+  it("entrada escolhida em Conexões continua a da empresa", async () => {
+    const { org, canal, ctx } = await comSegundoFunil();
+    const padrao = (
+      await pool.query("select id from crm_pipelines where organization_id=$1 and is_default", [org])
+    ).rows[0].id;
+    await pool.query("update channel_sessions set entry_pipeline_id=$2 where id=$1", [canal, padrao]);
+
+    await instalarEquipePronta(pool, portas(zero()), ctx);
+
+    expect((await entradaDo(canal)).entry_pipeline_id).toBe(padrao);
+  });
+
+  it("equipe no funil padrão: a entrada do canal fica como estava (nula)", async () => {
+    const { canal, ctx } = await novaOrganizacao();
+    await instalarEquipePronta(pool, portas(zero()), ctx);
+    expect((await entradaDo(canal)).entry_pipeline_id).toBeNull();
+  });
+});
+
+/**
  * AS ETAPAS DA EQUIPE (v2, decisão do dono): o instalador acha cada etapa no
  * funil e CRIA a que falta. Nunca renomeia nem apaga etapa da empresa.
  */
