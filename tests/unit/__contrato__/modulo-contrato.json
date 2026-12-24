@@ -1355,9 +1355,14 @@
     "/api/v1/financeiro/lancamentos": {
       "corpo": [
         {
-          "nome": "criarSchema",
-          "origem": "local",
-          "hash": "0fb0c0a64f6bcf72"
+          "nome": "criarLancamentoSchema",
+          "origem": "@/lib/financeiro/lancamentos",
+          "hash": "9be03e98e251da71"
+        },
+        {
+          "nome": "filtroDeLancamentosSchema",
+          "origem": "@/lib/financeiro/lancamentos",
+          "hash": "eb0901c6ec34344b"
         }
       ],
       "resposta": []

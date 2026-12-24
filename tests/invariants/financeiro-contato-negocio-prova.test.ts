@@ -108,7 +108,7 @@ describe("as colunas novas (9850)", () => {
   it("contact_id e crm_lead_id são FKs on delete set null", () => {
     expect(
       sql(`
-        select string_agg(a.attname || ':' || c.confdeltype, ',' order by a.attname)
+        select string_agg(a.attname::text || ':' || c.confdeltype::text, ',' order by a.attname)
           from pg_constraint c
           join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any (c.conkey)
          where c.conrelid = 'public.financial_entries'::regclass
