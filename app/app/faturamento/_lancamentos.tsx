@@ -11,7 +11,9 @@
  * à comanda — mostrar o botão e deixar a recusa para o servidor ensinaria a
  * pessoa a tentar o que nunca vai funcionar.
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+
+import { CartaoDoPainel, EstadoVazio } from "@/components/painel";
 
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -22,12 +24,16 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
+import { diaMesAno } from "@/lib/i18n/datas";
 import { formatCents, parseReaisToCents } from "@/lib/money";
 
 export type Lancamento = {
   id: string;
+  /** A conta da linha (a rota devolve); o nome vem da lista de contas da tela. */
+  account_id?: string | null;
   direction: "in" | "out";
   amount_cents: number;
   /** A moeda da própria linha: o valor é escrito nela, nunca numa moeda fixa (#1531). */
@@ -206,37 +212,63 @@ export function NovoLancamento({
 }
 
 /**
- * "Lançamentos do período" no `.table` do protótipo: Descrição (com a etiqueta
- * "de comanda"), Valor, Situação e a ação. A data fica na dica da linha.
+ * "Lançamentos do período" no `.table` do painel (`dashboards/faturamento.html`):
+ * Descrição (com a etiqueta "de comanda"), Tipo, Conta, Vencimento, Situação,
+ * Valor e Ações. A Conta é o nome da linha de `contas` que a tela já carrega
+ * para o "Novo lançamento"; sem ela (ou sem acesso ao catálogo), "—".
  */
 export function ListaDeLancamentos({
   lancamentos,
+  contas = [],
   podeLancar,
+  ferramentas,
   onPagar,
   onRemover,
+  titulo,
+  textoVazio,
+  vencidos = false,
 }: {
   lancamentos: Lancamento[];
+  contas?: Conta[];
   podeLancar: boolean;
+  /** O "Lançar" pequeno no cabeçalho do cartão. */
+  ferramentas?: ReactNode;
+  /** O título do cartão quando a lista não é a do período (filtro da URL ou "Vencidos"). */
+  titulo?: string;
+  textoVazio?: string;
+  /** Filtro "Vencidos": todo pendente da lista já venceu, e a etiqueta diz isso. */
+  vencidos?: boolean;
   onPagar: (id: string) => void;
   onRemover: (id: string) => void;
 }) {
   const t = useT();
+  const tag = useTagDeIdioma();
+  const nomeDaConta = (id: string | null | undefined) =>
+    (id ? contas.find((c) => c.id === id)?.name : null) ?? "—";
   const th = "px-4 py-3 text-left text-xs font-semibold text-text-subtle";
   return (
-    <section className="overflow-hidden rounded-md border border-border bg-surface">
-      <h2 className="px-5 pt-4 pb-3 text-base font-semibold">{t("Lançamentos do período")}</h2>
+    <CartaoDoPainel
+      titulo={titulo ?? t("Lançamentos do período")}
+      ferramentas={ferramentas}
+      className="overflow-hidden"
+      data-testid="lancamentos-do-periodo"
+    >
       {lancamentos.length === 0 ? (
-        <p className="px-5 pb-4 text-sm text-text-muted">{t("Nenhum lançamento no período.")}</p>
+        <EstadoVazio compacto texto={textoVazio ?? t("Nenhum lançamento no período.")} />
       ) : (
-        <div className="overflow-x-auto border-t border-border">
+        <div className="-mx-3.5 overflow-x-auto border-t border-border lg:-mx-[18px]">
           {/* Abaixo de `lg` (o corte da casca) a linha vira cartão: descrição em
-              cima, valor/situação e as ações (44px cada) embaixo, sem rolar de lado. */}
+              cima, tipo/conta/vencimento numa linha pequena, valor/situação e as
+              ações (44px cada) embaixo, sem rolar de lado. */}
           <table className="w-full text-sm max-lg:block">
             <thead className="bg-surface-elevated max-lg:hidden">
               <tr>
                 <th className={th}>{t("Descrição")}</th>
-                <th className={`${th} text-right`}>{t("Valor")}</th>
+                <th className={th}>{t("Tipo")}</th>
+                <th className={th}>{t("Conta")}</th>
+                <th className={th}>{t("Vencimento")}</th>
                 <th className={th}>{t("Situação")}</th>
+                <th className={`${th} text-right`}>{t("Valor")}</th>
                 <th className={th}><span className="sr-only">{t("Ações")}</span></th>
               </tr>
             </thead>
@@ -244,27 +276,41 @@ export function ListaDeLancamentos({
               {lancamentos.map((l) => (
                 <tr
                   key={l.id}
-                  title={l.entry_date}
-                  className="border-t border-border max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:py-2"
+                  className="border-t border-border max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:px-3.5 max-lg:py-2"
                 >
-                  <td className="px-4 py-3 max-lg:basis-full max-lg:pb-1">
+                  <td className="px-4 py-3 max-lg:basis-full max-lg:px-0 max-lg:pb-1">
                     {l.description ?? "—"}
                     {l.origin !== "manual" ? (
                       <Badge variant="info" className="ml-2 align-middle">{t("de comanda")}</Badge>
                     ) : null}
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
-                    {l.direction === "out" ? "− " : ""}
-                    {formatCents(l.amount_cents, l.currency)}
+                  <td className="px-4 py-3 max-lg:px-0 max-lg:py-1">
+                    {l.direction === "in" ? (
+                      <Badge variant="success">{t("Entrada")}</Badge>
+                    ) : (
+                      <Badge variant="error">{t("Saída")}</Badge>
+                    )}
                   </td>
-                  <td className="px-4 py-3">
+                  <td className="px-4 py-3 text-text-muted max-lg:px-0 max-lg:py-1 max-lg:text-xs">
+                    {nomeDaConta(l.account_id)}
+                  </td>
+                  <td className="px-4 py-3 whitespace-nowrap text-text-muted tabular-nums max-lg:px-0 max-lg:py-1 max-lg:text-xs">
+                    {diaMesAno(l.entry_date, tag) ?? l.entry_date}
+                  </td>
+                  <td className="px-4 py-3 max-lg:px-0">
                     {l.status === "paid" ? (
                       <Badge variant="success">{t("Pago")}</Badge>
+                    ) : vencidos ? (
+                      <Badge variant="error">{t("Vencido")}</Badge>
                     ) : (
                       <Badge variant="warning">{t("A pagar")}</Badge>
                     )}
                   </td>
-                  <td className="px-4 py-3 text-right whitespace-nowrap max-lg:ml-auto">
+                  <td className="px-4 py-3 text-right font-semibold whitespace-nowrap tabular-nums max-lg:px-0">
+                    {l.direction === "out" ? "− " : ""}
+                    {formatCents(l.amount_cents, l.currency)}
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap max-lg:ml-auto max-lg:px-0">
                     {podeLancar && l.status === "pending" ? (
                       <div className="inline-flex items-center gap-2">
                         <Button size="sm" variant="secondary" onClick={() => onPagar(l.id)} data-testid={`pagar-${l.id}`}>
@@ -284,6 +330,6 @@ export function ListaDeLancamentos({
           </table>
         </div>
       )}
-    </section>
+    </CartaoDoPainel>
   );
 }

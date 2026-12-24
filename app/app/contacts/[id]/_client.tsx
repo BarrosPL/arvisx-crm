@@ -65,6 +65,7 @@ import { EtiquetasDaFicha } from "./EtiquetasDaFicha";
 import { CamposDaFicha } from "./CamposDaFicha";
 import { LinksDaFicha } from "./LinksDaFicha";
 import { UltimasComprasDaFicha } from "./UltimasComprasDaFicha";
+import { FinanceiroDoVinculo } from "@/components/financeiro/FinanceiroDoVinculo";
 import { AnonymizeDialog } from "@/components/contacts/AnonymizeDialog";
 import { NiveisDaOrigem } from "@/components/contacts/NiveisDaOrigem";
 import { PropostasDeDado } from "@/components/contacts/PropostasDeDado";
@@ -952,6 +953,17 @@ export function ContactDetailClient({
           </CartaoDoKit>
           {/* AS ÚLTIMAS COMPRAS (issue #3179): o MESMO dado do painel do Inbox. */}
           {!contact.is_anonymized && <UltimasComprasDaFicha contactId={contactId} />}
+
+          {/* O financeiro do cliente (migration 9850): os lançamentos ligados a ele. */}
+          <FinanceiroDoVinculo
+            org={activeOrg}
+            vinculo={{ contact_id: contactId }}
+            moldura={(conteudo) => (
+              <CartaoDoKit titulo={t("Financeiro")} data-testid="financeiro-da-ficha">
+                {conteudo}
+              </CartaoDoKit>
+            )}
+          />
           {/* Acessos OAuth do contato a servidores MCP externos (9095): só administrador. */}
           {isAdmin && acessosMcp && <AcessosMcpDoContato contactId={contactId} />}
           {/*
