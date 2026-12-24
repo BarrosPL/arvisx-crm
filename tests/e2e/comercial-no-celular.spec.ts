@@ -345,12 +345,25 @@ test.describe("vendas e dinheiro no celular", () => {
 
     // 5. Detalhe da proposta enviada.
     await page.goto(`/app/proposals/${ids.proposta}`);
-    const aceitar = page.getByRole("button", { name: "Marcar como aceita" });
-    await expect(aceitar).toBeVisible({ timeout: 30_000 });
-    for (const rotulo of ["Marcar como aceita", "Marcar como recusada", "Revisar esta proposta"]) {
-      await dentroDaTela(page.getByRole("button", { name: rotulo }), rotulo);
-    }
+    // Protótipo mobile-novo (`#/propostas/p6`): Revisar fica no corpo; Marcar
+    // aceita/recusada moram no "…" da barra da sub-tela. As linhas da folha
+    // ocupam a largura dela (realce de toque de ponta a ponta), então mede-se
+    // o RÓTULO de cada linha contra as margens, e a linha só contra a tela.
+    const revisar = page.getByRole("button", { name: "Revisar esta proposta" });
+    await expect(revisar).toBeVisible({ timeout: 30_000 });
+    await dentroDaTela(revisar, "Revisar esta proposta");
     await semRolagemNoMain(page, "Detalhe da proposta");
+    await page.getByTestId("mais-acoes-da-subtela").tap();
+    for (const rotulo of ["Marcar como aceita", "Marcar como recusada"]) {
+      const linha = page.getByRole("dialog").getByRole("button", { name: rotulo });
+      await expect(linha).toBeVisible();
+      const caixa = await medir(linha);
+      expect(caixa.left, `${rotulo}: linha sai da tela`).toBeGreaterThanOrEqual(0);
+      expect(caixa.right, `${rotulo}: linha sai da tela`).toBeLessThanOrEqual(390);
+      expect((await medir(linha)).height, `${rotulo}: alvo de toque`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+      await dentroDaTela(linha.getByText(rotulo, { exact: true }), rotulo);
+    }
+    await page.keyboard.press("Escape");
     await foto("05-proposta-enviada");
 
     // 6. Meta Ads, sem conta conectada.

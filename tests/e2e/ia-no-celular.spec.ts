@@ -454,8 +454,12 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
     await maisAcoes.tap();
     const preparar = page.getByTestId("acervo-mais-acoes-folha").getByRole("button", { name: "Preparar tudo de novo" });
     await expect(preparar).toBeVisible();
+    // A linha da folha vai de ponta a ponta (realce de toque); o rótulo é que
+    // respeita a margem de 16px.
     const r = await medir(preparar);
-    expect(r.right, "opção da folha passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
+    expect(r.right, "linha da folha sai da tela").toBeLessThanOrEqual(390);
+    const rotulo = await medir(preparar.getByText("Preparar tudo de novo", { exact: true }));
+    expect(rotulo.right, "rótulo da folha passa da margem").toBeLessThanOrEqual(BORDA_DIREITA);
     await page.keyboard.press("Escape");
     expect(await rolagemDoMain(page), "o acervo rola para o lado").toBeLessThanOrEqual(1);
   });
