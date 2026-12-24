@@ -102,7 +102,10 @@ export function SeriePanel({ funis, janela }: { funis: FunilDaSerie[]; janela: J
         <>
           {funis.length > 0 ? (
             <Select value={funil} onValueChange={setFunil}>
-              <SelectTrigger className="min-w-0 lg:w-48" aria-label={t("Funil selecionado")}>
+              <SelectTrigger
+                className="min-w-0 max-lg:basis-full lg:w-48"
+                aria-label={t("Funil selecionado")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

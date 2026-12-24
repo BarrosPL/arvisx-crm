@@ -44,7 +44,7 @@ function ConversasComBarra({ valor, maximo }: { valor: number; maximo: number })
   const largura = maximo > 0 ? Math.min(100, (100 * Math.max(0, valor)) / maximo) : 0;
   return (
     <span className="inline-flex w-full items-center justify-end gap-2 align-middle max-md:w-auto">
-      <span aria-hidden className="relative h-1.5 max-w-[120px] min-w-10 flex-1 max-md:w-16 max-md:flex-none">
+      <span aria-hidden className="relative h-1.5 w-12 shrink-0">
         <span
           className="absolute inset-y-0 left-0 rounded-r-[3px]"
           style={{ width: `${largura.toFixed(1)}%`, background: corDaSerie(0) }}
@@ -125,7 +125,9 @@ export function CanaisPanel({ owner, janela }: Props) {
         {canais.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("Sem atividade no período.")}</p>
         ) : (
-          <Table className="max-md:block">
+          // Quatro colunas num cartão de 5/12: cabeçalho quebra em linhas e o
+          // recuo encolhe, para "Ainda sem resposta" caber sem rolar.
+          <Table className="max-md:block md:[&_td]:px-2.5 md:[&_th]:px-2.5 md:[&_th]:whitespace-normal">
             <TableHeader className="max-md:hidden">
               <TableRow>
                 <TableHead>{t("Canal")}</TableHead>
