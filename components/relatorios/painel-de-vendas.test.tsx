@@ -130,6 +130,34 @@ describe("PainelDeVendas — cartões e período", () => {
     expect(vi.mocked(usePainelDeVendas)).toHaveBeenLastCalledWith({ de: "2026-10-01", ate: "2026-10-31", pipelineId: "", tag: "" });
   });
 
+  it("os atalhos ficam à vista ao lado do período e trocam o período; Restaurar filtros só liga com algo a restaurar", () => {
+    responder(resposta());
+    render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
+
+    expect(screen.getByTestId("atalho-visivel-mes").getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByTestId("painel-limpar") as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("atalho-visivel-mes_passado"));
+    expect(vi.mocked(usePainelDeVendas)).toHaveBeenLastCalledWith({ de: "2026-10-01", ate: "2026-10-31", pipelineId: "", tag: "" });
+    expect(screen.getByTestId("atalho-visivel-mes_passado").getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByTestId("painel-limpar") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("Valor vendido é o número em destaque, e Vendas e Valor vendido levam a curva do gráfico", () => {
+    const serie = [
+      { chave: "2026-11-01", vendas: 1, centavos: 10_000 },
+      { chave: "2026-11-02", vendas: 3, centavos: 40_000 },
+    ];
+    responder(resposta({ serie }));
+    render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
+
+    expect(screen.getByTestId("cartao-valor").hasAttribute("data-destaque")).toBe(true);
+    expect(screen.getByTestId("cartao-vendas").hasAttribute("data-destaque")).toBe(false);
+    expect(screen.getByTestId("cartao-vendas").querySelector("[data-mini-curva]")).toBeTruthy();
+    expect(screen.getByTestId("cartao-valor").querySelector("[data-mini-curva]")).toBeTruthy();
+    expect(screen.getByTestId("cartao-ticket").querySelector("[data-mini-curva]")).toBeNull();
+  });
+
   it("o que ficou fora é dito: venda sem valor e venda em outra moeda", () => {
     responder(resposta({ vendas_sem_valor: 2, excluidos: { outra_moeda: 1 } }));
     render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
