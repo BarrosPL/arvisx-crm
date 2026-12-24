@@ -1,33 +1,39 @@
 "use client";
 
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import * as React from "react";
 import Link from "next/link";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Skeleton } from "@/components/ui/skeleton";
+import {
+  BarrasDeRanking,
+  CartaoDeNumero,
+  CartaoDoPainel,
+  CelulaDoPainel,
+  CurvaDoPeriodo,
+  EsqueletoDoPainel,
+  FaixaDeNumeros,
+  GradeDoPainel,
+  corDaSerie,
+  useFormatosDoPainel,
+} from "@/components/painel";
 import { EvolutionGaps } from "@/components/ai/EvolutionGaps";
 import { EvolutionTimeline } from "@/components/ai/EvolutionTimeline";
 import { useEvolution } from "@/hooks/ai/useEvolution";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { EvolutionPayload } from "@/lib/ai/evolution/aggregate";
 import { useT } from "@/hooks/i18n/useT";
 
 /**
  * O painel responde UMA pergunta do dono do negócio: "o que meu agente aprendeu
- * este mês, e o que melhorou?". Por isso a tela é uma narrativa em quatro
- * blocos, nesta ordem — aprendeu → fez → mudou o resultado → o que ainda trava —
- * e não uma grade de indicadores.
+ * este mês, e o que melhorou?".
+ *
+ * Desde o painel aprovado (protótipo `docs/arvisx/prototipo/dashboards/evolucao-ia.html`)
+ * a ordem é RESULTADO primeiro: o que mudou no resultado (5 números, negócios
+ * fechados em destaque) → o que ele fez (3 linhas lado a lado + rankings) → o que
+ * aprendeu → o que ainda trava. Nenhum número, texto ou link saiu; só mudaram de
+ * lugar e de forma.
  *
  * Regra de escrita: TODO número leva uma frase dizendo o que ele significa.
  * Quem construiu o sistema entende "handoff rate"; o dono da clínica entende
@@ -128,9 +134,6 @@ export function descricaoResultado(
   return t(outcome.messages_received > 0 ? DESCRICAO_RESULTADO : DESCRICAO_RESULTADO_SEM_ATIVIDADE);
 }
 
-function num(n: number): string {
-  return n.toLocaleString("pt-BR");
-}
 
 function diaCurto(s: string, idioma: string): string {
   return new Date(`${s}T00:00:00Z`).toLocaleDateString(idioma, {
@@ -152,32 +155,13 @@ function Bloco({
   testId: string;
 }) {
   return (
-    <section className="flex flex-col gap-3" data-testid={testId}>
+    <section className="flex min-w-0 flex-col gap-3" data-testid={testId}>
       <div>
-        <h2 className="text-lg font-semibold tracking-tight">{titulo}</h2>
-        <p className="text-sm text-text-muted">{descricao}</p>
+        <h2 className="font-display text-xl leading-tight font-[650]">{titulo}</h2>
+        <p className="mt-1 text-sm text-text-subtle">{descricao}</p>
       </div>
       {children}
     </section>
-  );
-}
-
-function StatCard({
-  rotulo,
-  valor,
-  significa,
-}: {
-  rotulo: string;
-  valor: string;
-  /** O que o número quer dizer. Nunca opcional: número sozinho não informa. */
-  significa: string;
-}) {
-  return (
-    <Card className="flex flex-col p-4">
-      <p className="text-xs text-text-muted">{rotulo}</p>
-      <p className="mt-1 text-2xl font-semibold tracking-tight">{valor}</p>
-      <p className="mt-2 text-xs leading-relaxed text-text-muted">{significa}</p>
-    </Card>
   );
 }
 
@@ -203,7 +187,7 @@ function Vazio({
             <Link
               key={a.href}
               href={a.href}
-              className="text-sm font-medium text-accent underline underline-offset-4"
+              className="inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4 lg:min-h-0"
             >
               {a.label}
             </Link>
@@ -214,71 +198,60 @@ function Vazio({
   );
 }
 
+/**
+ * Um gráfico do dia a dia: uma série só, sempre na cor da série 1 (cada gráfico
+ * mede uma coisa — cores diferentes sugeririam que se comparam), com o total do
+ * período na etiqueta à direita do título.
+ */
 function GraficoDiario({
   titulo,
   significa,
   dados,
-  cor,
   vazio,
+  testId,
 }: {
   titulo: string;
   significa: string;
   dados: Array<{ day: string; value: number }>;
-  cor: string;
   vazio: React.ReactNode;
+  testId?: string;
 }) {
   const tagDoIdioma = useTagDeIdioma();
   const t = useT();
+  const f = useFormatosDoPainel();
   const temDado = dados.some((p) => p.value > 0);
   const total = dados.reduce((acc, p) => acc + p.value, 0);
   return (
-    <Card className="p-4">
-      <h3 className="text-sm font-medium">{titulo}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-text-muted">{significa}</p>
-      {!temDado ? (
-        <div className="mt-4">{vazio}</div>
-      ) : (
-        <>
-          <p className="mt-3 text-2xl font-semibold tracking-tight">
-            {num(total)}{" "}
-            <span className="text-xs font-normal text-text-muted">{t("no período")}</span>
-          </p>
-          <div className="mt-2">
-            <ResponsiveContainer width="100%" height={160}>
-              <LineChart data={dados} margin={{ top: 4, right: 8, bottom: 0, left: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                <XAxis
-                  dataKey="day"
-                  tickFormatter={(v) => diaCurto(v, tagDoIdioma)}
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                  interval="preserveStartEnd"
-                />
-                <YAxis
-                  tick={{ fontSize: 11 }}
-                  tickLine={false}
-                  axisLine={false}
-                  allowDecimals={false}
-                  width={36}
-                />
-                <Tooltip
-                  formatter={(v) => [num(Number(v)), t("no dia")]}
-                  labelFormatter={(l) => diaCurto(String(l), tagDoIdioma)}
-                  contentStyle={{
-                    borderRadius: "8px",
-                    fontSize: "12px",
-                    border: "1px solid var(--color-border)",
-                    background: "var(--color-surface)",
-                  }}
-                />
-                <Line type="monotone" dataKey="value" stroke={cor} strokeWidth={2} dot={false} />
-              </LineChart>
-            </ResponsiveContainer>
+    <CartaoDoPainel
+      className="h-full"
+      data-testid={testId}
+      titulo={titulo}
+      subtitulo={significa}
+      ferramentas={
+        temDado ? (
+          <div>
+            <span
+              data-total
+              className="inline-flex h-[22px] items-center gap-1 rounded-full bg-surface-elevated px-2 text-xs font-bold text-text-muted tabular-nums"
+            >
+              {f.inteiro(total)} {t("no período")}
+            </span>
           </div>
-        </>
+        ) : undefined
+      }
+    >
+      {!temDado ? (
+        vazio
+      ) : (
+        <CurvaDoPeriodo
+          titulo={titulo}
+          rotulos={dados.map((p) => diaCurto(p.day, tagDoIdioma))}
+          series={[{ nome: titulo, valores: dados.map((p) => p.value), cor: corDaSerie(0) }]}
+          formatarValor={(v) => `${f.inteiro(v)} ${t("no dia")}`}
+          classeDaAltura="h-[140px] lg:h-[150px]"
+        />
       )}
-    </Card>
+    </CartaoDoPainel>
   );
 }
 
@@ -287,61 +260,37 @@ function Ranking({
   significa,
   contagem,
   vazio,
+  cor,
 }: {
   titulo: string;
   significa: string;
   contagem: Record<string, number>;
   vazio: React.ReactNode;
+  cor?: string;
 }) {
   const linhas = Object.entries(contagem)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 8);
-  const maior = linhas[0]?.[1] ?? 0;
   return (
-    <Card className="p-4">
-      <h3 className="text-sm font-medium">{titulo}</h3>
-      <p className="mt-1 text-xs leading-relaxed text-text-muted">{significa}</p>
+    <CartaoDoPainel className="h-full" titulo={titulo} subtitulo={significa}>
       {linhas.length === 0 ? (
-        <div className="mt-4">{vazio}</div>
+        vazio
       ) : (
-        <ul className="mt-3 flex flex-col gap-2">
-          {linhas.map(([nome, qtd]) => (
-            <li key={nome} className="flex flex-col gap-1">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="truncate text-sm" title={nome}>
-                  {nome}
-                </span>
-                <span className="shrink-0 text-sm tabular-nums text-text-muted">
-                  {num(qtd)}
-                </span>
-              </div>
-              <div className="h-1.5 w-full rounded-full bg-surface-elevated">
-                <div
-                  className="h-1.5 rounded-full bg-accent"
-                  style={{ width: `${maior > 0 ? Math.max(4, (qtd / maior) * 100) : 0}%` }}
-                />
-              </div>
-            </li>
-          ))}
-        </ul>
+        <BarrasDeRanking
+          rotulo={titulo}
+          cor={cor}
+          linhas={linhas.map(([nome, qtd]) => ({ chave: nome, rotulo: nome, valor: qtd }))}
+        />
       )}
-    </Card>
+    </CartaoDoPainel>
   );
 }
 
 function Carregando() {
   return (
     <div className="flex flex-col gap-4" data-testid="evolution-carregando">
-      <div className="grid gap-3 sm:grid-cols-3">
-        {Array.from({ length: 3 }).map((_, i) => (
-          <Card key={i} className="p-4">
-            <Skeleton className="h-3 w-28" />
-            <Skeleton className="mt-2 h-8 w-16" />
-            <Skeleton className="mt-3 h-3 w-full" />
-          </Card>
-        ))}
-      </div>
-      <Skeleton className="h-64 w-full" />
+      <EsqueletoDoPainel forma="numeros" quantidade={5} />
+      <EsqueletoDoPainel forma="grafico" />
     </div>
   );
 }
@@ -453,18 +402,18 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
   const q = useEvolution({ from, to });
 
   return (
-    <div className="flex flex-col gap-8">
-      <Card className="flex flex-col gap-3 p-4 sm:flex-row sm:items-end sm:gap-4">
-        <div className="flex-1">
-          <p className="text-sm font-medium">{t("Período analisado")}</p>
+    <div className="flex min-w-0 flex-col gap-6 lg:gap-8">
+      <Card className="flex flex-col gap-3 p-3.5 sm:flex-row sm:items-end sm:gap-4 lg:px-[18px]">
+        <div className="min-w-0 flex-1">
+          <p className="text-sm font-semibold">{t("Período analisado")}</p>
           <p className="text-xs text-text-muted">
             {t(
               "Todos os números desta página são só deste intervalo. Mude as datas para comparar um mês com o outro.",
             )}
           </p>
         </div>
-        <div className="flex gap-3">
-          <div className="space-y-1">
+        <div className="grid grid-cols-2 gap-3 sm:flex">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="evolution-de" className="text-xs text-text-muted">
               {t("De")}
             </Label>
@@ -476,7 +425,7 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
               onChange={(e) => setFrom(e.target.value)}
             />
           </div>
-          <div className="space-y-1">
+          <div className="min-w-0 space-y-1">
             <Label htmlFor="evolution-ate" className="text-xs text-text-muted">
               {t("Até")}
             </Label>
@@ -511,15 +460,16 @@ export function EvolutionClient({ defaultRange }: { defaultRange: { from: string
 
 function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolution>["data"]> }) {
   const t = useT();
+  const f = useFormatosDoPainel();
   const { learned, activity, outcome, gaps } = payload;
   const incompletas = payload.fontes_incompletas ?? [];
-  const recebidasIncompletas = incompletas.some((f) => f.fonte === "messages");
+  const recebidasIncompletas = incompletas.some((x) => x.fonte === "messages");
   // A taxa de ajuda é razão de três contagens: qualquer uma que falhou faz o
   // número não querer dizer nada — um 0 ali seria "ninguém precisou de pessoa".
   const ajudaIncompleta = incompletas.some(
-    (f) => f.motivo === "falhou" && FONTES_DA_AJUDA.has(f.fonte),
+    (x) => x.motivo === "falhou" && FONTES_DA_AJUDA.has(x.fonte),
   );
-  const lacunasIncompletas = incompletas.some((f) => FONTES_DAS_LACUNAS.has(f.fonte));
+  const lacunasIncompletas = incompletas.some((x) => FONTES_DAS_LACUNAS.has(x.fonte));
 
   const soma = (s: Array<{ value: number }>) => s.reduce((a, p) => a + p.value, 0);
   // Contagens SEPARADAS, não um booleano só: cada frase de "nada travando" é uma
@@ -531,59 +481,38 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
   return (
     <>
       <Bloco
-        testId="bloco-aprendeu"
-        titulo={t("O que seu agente aprendeu")}
-        descricao={t("Tudo o que entrou na cabeça dele neste período, e de onde veio.")}
+        testId="bloco-resultado"
+        titulo={t("O que mudou no resultado")}
+        descricao={descricaoResultado(outcome, t, recebidasIncompletas)}
       >
-        <div className="grid gap-3 sm:grid-cols-3">
-          <StatCard
-            rotulo={t("Regras que você ensinou")}
-            valor={num(learned.memory_entries)}
-            significa={t(
-              "Instruções publicadas na Memória da IA. Valem para toda conversa, de todos os agentes.",
-            )}
+        <FaixaDeNumeros colunas={5} rotulo={t("O que mudou no resultado")}>
+          <CartaoDeNumero
+            destaque
+            rotulo={t("Negócios fechados pelo agente")}
+            valor={f.inteiro(outcome.won)}
+            nota={t(SIGNIFICA_GANHOS)}
           />
-          <StatCard
-            rotulo={t("Melhorias que você aprovou")}
-            valor={num(learned.proposals_applied)}
-            significa={t(
-              "Sugestões que o sistema tirou dos próprios atendimentos e que você revisou e aceitou.",
-            )}
+          <CartaoDeNumero
+            rotulo={t("Negócios perdidos pelo agente")}
+            valor={f.inteiro(outcome.lost)}
+            nota={t(SIGNIFICA_PERDIDOS)}
           />
-          <StatCard
-            rotulo={t("Habilidades instaladas")}
-            valor={num(learned.skills_installed)}
-            significa={t(
-              "Skills que o agente passou a carregar quando a conversa pede — por exemplo, fechar um agendamento.",
-            )}
+          <CartaoDeNumero
+            rotulo={t("Mudanças de passo no atendimento")}
+            valor={f.inteiro(outcome.stage_transitions)}
+            nota={t(SIGNIFICA_MUDANCAS)}
           />
-        </div>
-        <Card className="p-4">
-          <h3 className="text-sm font-medium">{t("Linha do tempo do aprendizado")}</h3>
-          <p className="mt-1 text-xs text-text-muted">
-            {t("Cada linha é uma coisa nova que o agente passou a saber, na ordem em que aconteceu.")}
-          </p>
-          <div className="mt-3">
-            {learned.timeline.length === 0 ? (
-              // Um só texto, e não dois: a linha do tempo é montada das MESMAS três
-              // fontes dos três contadores acima, então `timeline.length === 0` é
-              // equivalente a "os três contadores são zero". O ramo "aprendeu algo
-              // mas não tem data" era inalcançável.
-              <Vazio
-                texto={t(
-                  "Seu agente ainda não aprendeu nada neste período. Ele aprende de três jeitos: você publica uma regra na Memória da IA, aprova uma sugestão de melhoria na aba Propostas do agente, ou instala uma habilidade em Skills da IA.",
-                )}
-                acoes={[
-                  { href: "/app/ai/memory", label: t("Publicar uma regra") },
-                  { href: "/app/ai/agents", label: t("Ver sugestões de melhoria") },
-                  { href: "/app/ai/skills", label: t("Instalar uma habilidade") },
-                ]}
-              />
-            ) : (
-              <EvolutionTimeline items={learned.timeline} />
-            )}
-          </div>
-        </Card>
+          <CartaoDeNumero
+            rotulo={t("Casos que precisaram de uma pessoa")}
+            valor={ajudaIncompleta ? t("Indisponível agora") : taxaDeAjuda(outcome.handoff_rate, t)}
+            nota={t(SIGNIFICA_AJUDA)}
+          />
+          <CartaoDeNumero
+            rotulo={t("Custo da IA no período")}
+            valor={usd.format(outcome.cost_cents / 100)}
+            nota={t("O que você pagou aos provedores de IA para tudo isto acontecer.")}
+          />
+        </FaixaDeNumeros>
       </Bloco>
 
       <Bloco
@@ -591,66 +520,72 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
         titulo={t("O que ele fez")}
         descricao={t("O trabalho do dia a dia: quantas vezes ele usou cada recurso que você deu a ele.")}
       >
-        <div className="grid gap-3 lg:grid-cols-3">
-          <GraficoDiario
-            titulo={t("Habilidades usadas")}
-            significa={t(
-              "Quantas vezes o agente puxou uma habilidade especializada para dar conta da conversa.",
-            )}
-            dados={activity.series.skill_activations}
-            cor="hsl(262 83% 58%)"
-            vazio={
-              <Vazio
-                texto={t(
-                  "Nenhuma habilidade foi usada. Ou o agente ainda não tem nenhuma instalada, ou as conversas do período não pediram nenhuma.",
-                )}
-                acoes={[{ href: "/app/ai/skills", label: t("Ver habilidades disponíveis") }]}
-              />
-            }
-          />
-          <GraficoDiario
-            titulo={t("Conversas encaminhadas")}
-            significa={t(
-              "Quantas vezes o sistema leu o que o cliente queria e escolheu qual atendimento devia responder.",
-            )}
-            dados={activity.series.router_decisions}
-            cor="hsl(199 89% 48%)"
-            vazio={
-              <Vazio
-                texto={t(
-                  "Nenhuma conversa foi encaminhada. Isso só acontece em números que têm um roteador configurado — sem ele, tudo cai no atendimento padrão.",
-                )}
-                acoes={[{ href: "/app/ai/routers", label: t("Configurar um roteador") }]}
-              />
-            }
-          />
-          <GraficoDiario
-            titulo={t("Consultas aos seus materiais")}
-            significa={t(
-              "Quantas vezes o agente foi procurar a resposta no que você escreveu, em vez de improvisar.",
-            )}
-            dados={activity.series.knowledge_searches}
-            cor="hsl(142 76% 36%)"
-            vazio={
-              <Vazio
-                texto={t(
-                  "O agente não consultou seus materiais. Ou não há nada publicado na base de conhecimento, ou as conversas não chegaram a precisar.",
-                )}
-                acoes={[{ href: "/app/ai/knowledge/sources", label: t("Publicar material") }]}
-              />
-            }
-          />
-        </div>
+        <GradeDoPainel>
+          <CelulaDoPainel colunas={4}>
+            <GraficoDiario
+              testId="grafico-habilidades-usadas"
+              titulo={t("Habilidades usadas")}
+              significa={t(
+                "Quantas vezes o agente puxou uma habilidade especializada para dar conta da conversa.",
+              )}
+              dados={activity.series.skill_activations}
+              vazio={
+                <Vazio
+                  texto={t(
+                    "Nenhuma habilidade foi usada. Ou o agente ainda não tem nenhuma instalada, ou as conversas do período não pediram nenhuma.",
+                  )}
+                  acoes={[{ href: "/app/ai/skills", label: t("Ver habilidades disponíveis") }]}
+                />
+              }
+            />
+          </CelulaDoPainel>
+          <CelulaDoPainel colunas={4}>
+            <GraficoDiario
+              testId="grafico-conversas-encaminhadas"
+              titulo={t("Conversas encaminhadas")}
+              significa={t(
+                "Quantas vezes o sistema leu o que o cliente queria e escolheu qual atendimento devia responder.",
+              )}
+              dados={activity.series.router_decisions}
+              vazio={
+                <Vazio
+                  texto={t(
+                    "Nenhuma conversa foi encaminhada. Isso só acontece em números que têm um roteador configurado — sem ele, tudo cai no atendimento padrão.",
+                  )}
+                  acoes={[{ href: "/app/ai/routers", label: t("Configurar um roteador") }]}
+                />
+              }
+            />
+          </CelulaDoPainel>
+          <CelulaDoPainel colunas={4}>
+            <GraficoDiario
+              testId="grafico-consultas-materiais"
+              titulo={t("Consultas aos seus materiais")}
+              significa={t(
+                "Quantas vezes o agente foi procurar a resposta no que você escreveu, em vez de improvisar.",
+              )}
+              dados={activity.series.knowledge_searches}
+              vazio={
+                <Vazio
+                  texto={t(
+                    "O agente não consultou seus materiais. Ou não há nada publicado na base de conhecimento, ou as conversas não chegaram a precisar.",
+                  )}
+                  acoes={[{ href: "/app/ai/knowledge/sources", label: t("Publicar material") }]}
+                />
+              }
+            />
+          </CelulaDoPainel>
+        </GradeDoPainel>
         {/* Série SEPARADA de propósito (#1877): a busca de quem atende não é
             trabalho do agente nem pergunta de cliente, e somá-la ao gráfico
             acima faria o painel mentir sobre os dois. */}
         <GraficoDiario
+          testId="grafico-consultas-equipe"
           titulo={t("Consultas da equipe ao acervo")}
           significa={t(
             "Quantas vezes alguém da equipe perguntou ao acervo pela caixa ao lado da conversa. Não entra nos números do agente.",
           )}
           dados={activity.series.knowledge_searches_equipe}
-          cor="hsl(32 95% 44%)"
           vazio={
             <Vazio
               texto={t("Ninguém da equipe consultou o acervo pela conversa neste período.")}
@@ -658,68 +593,101 @@ function Conteudo({ payload }: { payload: NonNullable<ReturnType<typeof useEvolu
             />
           }
         />
-        <div className="grid gap-3 md:grid-cols-2">
-          <Ranking
-            titulo={t("Habilidades mais usadas")}
-            significa={t("Onde o agente mais precisou de conhecimento especializado.")}
-            contagem={activity.by_skill}
-            vazio={
-              <Vazio
-                texto={t("Nenhuma habilidade foi usada neste período, então não há o que ranquear.")}
-                acoes={[{ href: "/app/ai/skills", label: t("Ver habilidades disponíveis") }]}
-              />
-            }
-          />
-          <Ranking
-            titulo={t("Assuntos mais procurados")}
-            significa={t(
-              "O que os clientes mais quiseram, segundo o que o roteador entendeu de cada conversa.",
-            )}
-            contagem={activity.by_intent}
-            vazio={
-              <Vazio
-                texto={t(
-                  "Nenhuma conversa foi classificada por assunto. Os assuntos são os que você cadastra no roteador do seu número.",
-                )}
-                acoes={[{ href: "/app/ai/routers", label: t("Cadastrar assuntos") }]}
-              />
-            }
-          />
-        </div>
+        <GradeDoPainel>
+          <CelulaDoPainel colunas={6}>
+            <Ranking
+              titulo={t("Habilidades mais usadas")}
+              significa={t("Onde o agente mais precisou de conhecimento especializado.")}
+              contagem={activity.by_skill}
+              vazio={
+                <Vazio
+                  texto={t("Nenhuma habilidade foi usada neste período, então não há o que ranquear.")}
+                  acoes={[{ href: "/app/ai/skills", label: t("Ver habilidades disponíveis") }]}
+                />
+              }
+            />
+          </CelulaDoPainel>
+          <CelulaDoPainel colunas={6}>
+            <Ranking
+              titulo={t("Assuntos mais procurados")}
+              significa={t(
+                "O que os clientes mais quiseram, segundo o que o roteador entendeu de cada conversa.",
+              )}
+              contagem={activity.by_intent}
+              cor={corDaSerie(1)}
+              vazio={
+                <Vazio
+                  texto={t(
+                    "Nenhuma conversa foi classificada por assunto. Os assuntos são os que você cadastra no roteador do seu número.",
+                  )}
+                  acoes={[{ href: "/app/ai/routers", label: t("Cadastrar assuntos") }]}
+                />
+              }
+            />
+          </CelulaDoPainel>
+        </GradeDoPainel>
       </Bloco>
 
       <Bloco
-        testId="bloco-resultado"
-        titulo={t("O que mudou no resultado")}
-        descricao={descricaoResultado(outcome, t, recebidasIncompletas)}
+        testId="bloco-aprendeu"
+        titulo={t("O que seu agente aprendeu")}
+        descricao={t("Tudo o que entrou na cabeça dele neste período, e de onde veio.")}
       >
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-          <StatCard
-            rotulo={t("Negócios fechados pelo agente")}
-            valor={num(outcome.won)}
-            significa={t(SIGNIFICA_GANHOS)}
-          />
-          <StatCard
-            rotulo={t("Negócios perdidos pelo agente")}
-            valor={num(outcome.lost)}
-            significa={t(SIGNIFICA_PERDIDOS)}
-          />
-          <StatCard
-            rotulo={t("Mudanças de passo no atendimento")}
-            valor={num(outcome.stage_transitions)}
-            significa={t(SIGNIFICA_MUDANCAS)}
-          />
-          <StatCard
-            rotulo={t("Casos que precisaram de uma pessoa")}
-            valor={ajudaIncompleta ? t("Indisponível agora") : taxaDeAjuda(outcome.handoff_rate, t)}
-            significa={t(SIGNIFICA_AJUDA)}
-          />
-          <StatCard
-            rotulo={t("Custo da IA no período")}
-            valor={usd.format(outcome.cost_cents / 100)}
-            significa={t("O que você pagou aos provedores de IA para tudo isto acontecer.")}
-          />
-        </div>
+        <GradeDoPainel>
+          <CelulaDoPainel colunas={7}>
+            <FaixaDeNumeros colunas={3} umaColunaNoCelular rotulo={t("O que seu agente aprendeu")}>
+              <CartaoDeNumero
+                rotulo={t("Regras que você ensinou")}
+                valor={f.inteiro(learned.memory_entries)}
+                nota={t(
+                  "Instruções publicadas na Memória da IA. Valem para toda conversa, de todos os agentes.",
+                )}
+              />
+              <CartaoDeNumero
+                rotulo={t("Melhorias que você aprovou")}
+                valor={f.inteiro(learned.proposals_applied)}
+                nota={t(
+                  "Sugestões que o sistema tirou dos próprios atendimentos e que você revisou e aceitou.",
+                )}
+              />
+              <CartaoDeNumero
+                rotulo={t("Habilidades instaladas")}
+                valor={f.inteiro(learned.skills_installed)}
+                nota={t(
+                  "Skills que o agente passou a carregar quando a conversa pede — por exemplo, fechar um agendamento.",
+                )}
+              />
+            </FaixaDeNumeros>
+          </CelulaDoPainel>
+          <CelulaDoPainel colunas={5}>
+            <CartaoDoPainel
+              className="h-full"
+              titulo={t("Linha do tempo do aprendizado")}
+              subtitulo={t(
+                "Cada linha é uma coisa nova que o agente passou a saber, na ordem em que aconteceu.",
+              )}
+            >
+              {learned.timeline.length === 0 ? (
+                // Um só texto, e não dois: a linha do tempo é montada das MESMAS três
+                // fontes dos três contadores ao lado, então `timeline.length === 0` é
+                // equivalente a "os três contadores são zero". O ramo "aprendeu algo
+                // mas não tem data" era inalcançável.
+                <Vazio
+                  texto={t(
+                    "Seu agente ainda não aprendeu nada neste período. Ele aprende de três jeitos: você publica uma regra na Memória da IA, aprova uma sugestão de melhoria na aba Propostas do agente, ou instala uma habilidade em Skills da IA.",
+                  )}
+                  acoes={[
+                    { href: "/app/ai/memory", label: t("Publicar uma regra") },
+                    { href: "/app/ai/agents", label: t("Ver sugestões de melhoria") },
+                    { href: "/app/ai/skills", label: t("Instalar uma habilidade") },
+                  ]}
+                />
+              ) : (
+                <EvolutionTimeline items={learned.timeline} />
+              )}
+            </CartaoDoPainel>
+          </CelulaDoPainel>
+        </GradeDoPainel>
       </Bloco>
 
       <Bloco
