@@ -64,6 +64,27 @@ interface OpcoesDoGanho {
    * a lista. Sem esta opção, cai no `showApiError` de sempre.
    */
   onMotivoRecusado?: (erro: ApiError) => void;
+  /**
+   * A recusa `required_fields_missing` com o motivo do ganho em
+   * `details.faltando` (teste da conta modelo, 24/12/2026, B6): o funil exige o
+   * motivo, mas a tela fechou sem perguntar porque o que ela tinha em mãos
+   * (cache do quadro antigo, card fora do quadro) dizia que não exigia. Em vez
+   * de um aviso sem saída, quem chama abre a caixa do motivo.
+   */
+  onMotivoFaltando?: (erro: ApiError) => void;
+}
+
+/**
+ * O servidor recusou o ganho porque falta o MOTIVO? Mesmo sinal que o Inbox lê
+ * (`faltouMotivoDoGanho`, CRMSidePanel): `details.faltando` com `won_reason`.
+ */
+export function recusaPorFaltaDoMotivoDoGanho(erro: unknown): erro is ApiError {
+  if (!(erro instanceof ApiError) || erro.code !== "required_fields_missing") return false;
+  const faltando = (erro.details as { faltando?: unknown } | undefined)?.faltando;
+  return (
+    Array.isArray(faltando) &&
+    faltando.some((c) => (c as { chave?: unknown } | null)?.chave === "won_reason")
+  );
 }
 
 export function useWinLead(pipelineId: string, opcoes: OpcoesDoGanho = {}) {
@@ -85,6 +106,10 @@ export function useWinLead(pipelineId: string, opcoes: OpcoesDoGanho = {}) {
     onError: (err) => {
       if (err instanceof ApiError && err.code === "won_reason_invalid" && opcoes.onMotivoRecusado) {
         opcoes.onMotivoRecusado(err);
+        return;
+      }
+      if (opcoes.onMotivoFaltando && recusaPorFaltaDoMotivoDoGanho(err)) {
+        opcoes.onMotivoFaltando(err);
         return;
       }
       showApiError(err);
