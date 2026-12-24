@@ -52,6 +52,7 @@ export function BarrasPorDia({
   formatarEixo,
   rotuloDoEixo,
   semTabela,
+  semLegenda,
   textoVazio,
   classeDaAltura = "h-[180px] lg:h-[220px]",
   className,
@@ -61,6 +62,8 @@ export function BarrasPorDia({
   empilhadas?: boolean;
   /** Índice da coluna em destaque (só com uma série). */
   destaque?: number;
+  /** Não desenha a legenda própria (a tela já mostra uma, por exemplo com totais). */
+  semLegenda?: boolean;
 }) {
   const t = useT();
   const f = useFormatosDoPainel();
@@ -85,7 +88,7 @@ export function BarrasPorDia({
 
   return (
     <div className={cn("grid min-w-0 gap-3", className)} data-testid={testId}>
-      {series.length > 1 ? (
+      {series.length > 1 && !semLegenda ? (
         <Legenda itens={series.map((s, k) => ({ rotulo: s.nome, cor: cores[k] ?? "" }))} />
       ) : null}
       <figure

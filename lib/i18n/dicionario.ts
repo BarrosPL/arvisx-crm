@@ -404,6 +404,7 @@ export const DICIONARIO: Traducoes = {
   "Conversas por dia nos relatórios": { es: "Conversaciones por día en los informes" },
   "Soma dos {n} relatórios da tabela": { es: "Suma de los {n} informes de la tabla" },
   "Nos últimos {dias} dias · {n} automáticos": { es: "En los últimos {dias} días · {n} automáticos" },
+  "No último dia · {n} automáticos": { es: "En el último día · {n} automáticos" },
   "Só administrador.": { es: "Solo administrador." },
   "Gerado por uma pessoa": { es: "Generado por una persona" },
   "Relatório do dia": { es: "Informe del día" },
@@ -734,7 +735,6 @@ export const DICIONARIO: Traducoes = {
   "Só ativas": { es: "Solo activas" },
   "Nenhuma campanha ativa neste período.": { es: "Ninguna campaña activa en este período." },
   // Painel do Meta Ads (números e barras somados das linhas da tabela).
-  "Números do período": { es: "Números del período" },
   "Soma das {n} campanhas da tabela": { es: "Suma de las {n} campañas de la tabla" },
   "Soma das campanhas": { es: "Suma de las campañas" },
   "{n} com status Ativa": { es: "{n} con estado Activa" },

@@ -53,7 +53,11 @@ export function PainelDosRelatorios({
           testId="relatorios-numero-salvos"
           rotulo={t("Relatórios salvos")}
           valor={f.inteiro(linhas.length)}
-          nota={t("Nos últimos {dias} dias · {n} automáticos")
+          nota={t(
+            diasDaJanela === 1
+              ? "No último dia · {n} automáticos"
+              : "Nos últimos {dias} dias · {n} automáticos",
+          )
             .replace("{dias}", f.inteiro(diasDaJanela))
             .replace("{n}", f.inteiro(automaticos))}
         />

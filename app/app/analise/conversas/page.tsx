@@ -211,7 +211,7 @@ export default async function ConversasEVendasPage({ searchParams }: {
             <Legenda itens={conversasPorOrigem.map(({ chave, total }) => ({ rotulo: rotulos[chave], cor: fontes[chave], valor: numero.format(total) }))} />
             {/* A legenda com o total de cada origem fica acima; a do gráfico (sem total) some para não repetir. */}
             <BarrasPorDia
-              className="[&>ul:first-child]:hidden"
+              semLegenda
               empilhadas
               titulo={t("Conversas por origem e dia")}
               rotulos={rotulosDosDias}
