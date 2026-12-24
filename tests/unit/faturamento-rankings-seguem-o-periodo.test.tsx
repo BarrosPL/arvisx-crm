@@ -108,7 +108,7 @@ describe("faturamento — os rankings de negócios ganhos seguem o período da t
     // A tag aparece no ranking (botão que filtra) e também no seletor de tag do recorte.
     // No painel a linha inteira é o botão, então o nome dele começa pela tag e
     // segue com o valor e a quantidade.
-    expect(screen.getByRole("button", { name: /^plano/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /^plano/ })).toBeTruthy();
     // Um número de faturamento só: o da tela. O bloco não traz o dele.
     expect(screen.queryByText("Faturamento do período")).toBeNull();
 
