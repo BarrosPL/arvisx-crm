@@ -14,6 +14,7 @@ import { kindLabel } from "@/lib/ai/agent-inbox-copy";
 import { rotuloDoEstadoDoCanal } from "@/lib/channels/estado";
 import { ROTULO_DO_COMANDO } from "@/lib/inbox/comando-da-conversa";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
+import { diaMesAno, tagDeIdioma } from "@/lib/i18n/datas";
 import { corteDoDia, duracaoCurta, horaCurtaNoFuso, minutosDeEspera } from "@/lib/operacao/regras";
 import { nomeDaRede, valorFormatado } from "@/lib/operacao/texto-do-relatorio";
 import type {
@@ -24,8 +25,25 @@ import type {
   OperacaoDoDia,
 } from "@/lib/operacao/tipos";
 
-import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 import { BarraDeProporcao, CartaoDoPainel, COR_ANTERIOR, FaixaDeNumeros, Legenda } from "@/components/painel";
+/**
+ * No celular (abaixo de `lg`) cada linha vira um CARTÃO com todos os campos,
+ * um por linha, no formato do protótipo (`.rt` de `dash.css`): o rótulo da
+ * coluna à esquerda (`data-l`) e o valor à direita. A primeira célula é o
+ * título do cartão. Nada rola para o lado e nenhum campo some.
+ */
+export const TABELA_EM_CARTOES_NO_CELULAR = [
+  "max-lg:block max-lg:min-w-0",
+  "max-lg:[&_thead]:hidden",
+  "max-lg:[&_tbody]:block",
+  "max-lg:[&_tr]:block max-lg:[&_tr]:px-3.5 max-lg:[&_tr]:py-2.5",
+  "max-lg:[&_td]:flex max-lg:[&_td]:min-w-0 max-lg:[&_td]:max-w-none max-lg:[&_td]:items-start max-lg:[&_td]:justify-between max-lg:[&_td]:gap-3 max-lg:[&_td]:px-0 max-lg:[&_td]:py-1 max-lg:[&_td]:text-right max-lg:[&_td]:whitespace-normal max-lg:[&_td]:[overflow-wrap:anywhere]",
+  "max-lg:[&_td]:before:shrink-0 max-lg:[&_td]:before:max-w-[45%] max-lg:[&_td]:before:text-left max-lg:[&_td]:before:text-xs max-lg:[&_td]:before:font-semibold max-lg:[&_td]:before:text-text-muted max-lg:[&_td]:before:content-[attr(data-l)]",
+  "max-lg:[&_td>*]:min-w-0",
+  "max-lg:[&_td:first-child]:block max-lg:[&_td:first-child]:pb-1.5 max-lg:[&_td:first-child]:text-left max-lg:[&_td:first-child]:before:hidden",
+  "max-lg:[&_td[data-l='']]:before:hidden",
+].join(" ");
+
 const linkDaConversa = (id: string) => `/app/inbox?id=${encodeURIComponent(id)}`;
 
 /**
@@ -45,7 +63,7 @@ function Contato({ c }: { c: ContatoDaLinha }) {
   return (
     <div className="min-w-0">
       <div className="font-semibold">{pessoal(c.nome, t("Sem nome"))}</div>
-      <div className="truncate text-[13px] text-text-muted">
+      <div className="text-[13px] text-text-muted lg:truncate">
         {c.nome === undefined
           ? t("não foi possível ler agora")
           : [c.telefone, c.identidade].filter(Boolean).join(" · ") || t("não registrado")}
@@ -161,10 +179,11 @@ function TabelaDeConversas({
 }) {
   const t = useT();
   const pessoal = usePessoal();
+  const tag = tagDeIdioma(useIdioma());
   const nr = t("não registrado");
   if (linhas.length === 0) return <p className="px-4 py-6 text-center text-sm text-text-muted">{t("Nada nesta seção.")}</p>;
   return (
-    <table className={`w-full min-w-[56rem] text-sm ${TABELA_LISTA_NO_CELULAR}`}>
+    <table className={`w-full text-sm lg:min-w-[56rem] ${TABELA_EM_CARTOES_NO_CELULAR}`}>
       <thead className="text-left text-xs text-text-muted">
         <tr className="border-b border-border">
           <th className="px-4 py-3 font-semibold">{t("Contato")}</th>
@@ -183,14 +202,17 @@ function TabelaDeConversas({
           const espera = minutosDeEspera(l.esperando_desde, referencia);
           return (
             <tr key={l.conversation_id} className="align-top" data-testid="operacao-linha">
-              <td className="max-w-[14rem] px-4 py-3">
+              <td className="px-4 py-3 lg:max-w-[14rem]" data-l={t("Contato")}>
                 <Contato c={l.contato} />
               </td>
-              <td className="px-4 py-3">
-                <div>{nomeDaRede(l.canal)}</div>
-                <div className="text-xs text-text-muted">{l.numero ?? nr}</div>
+              <td className="px-4 py-3" data-l={t("Canal")}>
+                <div>
+                  <div>{nomeDaRede(l.canal)}</div>
+                  <div className="text-xs text-text-muted">{l.numero ?? nr}</div>
+                </div>
               </td>
-              <td className="max-w-[22rem] px-4 py-3">
+              <td className="px-4 py-3 lg:max-w-[22rem]" data-l={comProdutos ? t("Produtos") : t("Resumo")}>
+                <div>
                 {comProdutos && (
                   <div className="mb-1">
                     <div>
@@ -209,37 +231,40 @@ function TabelaDeConversas({
                   {l.resumo_origem === "passagem" && <span className="font-semibold">{t("Passagem")}: </span>}
                   {pessoal(l.resumo)}
                 </p>
+                </div>
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3" data-l={t("Situação")}>
+                <div>
                 {l.comando && l.comando in ROTULO_DO_COMANDO
                   ? t(ROTULO_DO_COMANDO[l.comando as keyof typeof ROTULO_DO_COMANDO])
                   : (l.status ?? nr)}
                 {l.motivo_codigo && <div className="text-text-muted">{l.motivo_codigo}</div>}
+                </div>
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3" data-l={t("Próxima ação")}>
                 {l.proxima_acao ? (
-                  <>
+                  <div>
                     <div>{pessoal(l.proxima_acao.titulo)}</div>
                     {l.proxima_acao.vence_em && (
                       <div className="text-text-muted">
-                        {t("vence")} {l.proxima_acao.vence_em.slice(0, 10)}
+                        {t("vence")} {diaMesAno(l.proxima_acao.vence_em, tag) ?? l.proxima_acao.vence_em.slice(0, 10)}
                       </div>
                     )}
-                  </>
+                  </div>
                 ) : (
                   <span className="text-text-muted">{nr}</span>
                 )}
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3" data-l={t("Responsável")}>
                 {l.responsavel_tipo === "ia" ? t("IA") : pessoal(l.responsavel)}
               </td>
-              <td className="px-4 py-3 tabular-nums">
+              <td className="px-4 py-3 tabular-nums" data-l={t("Última atividade")}>
                 {l.ultima_atividade_em ? horaCurtaNoFuso(l.ultima_atividade_em, fuso) : nr}
               </td>
-              <td className={`px-4 py-3 tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-error" : ""}`}>
+              <td data-l={t("Esperando")} className={`px-4 py-3 tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-error" : ""}`}>
                 {espera !== null ? duracaoCurta(espera) : "—"}
               </td>
-              <td className="px-4 py-3">
+              <td className="px-4 py-3" data-l="">
                 <Link href={linkDaConversa(l.conversation_id)} className="whitespace-nowrap text-text underline underline-offset-2">
                   {t("Abrir conversa")}
                 </Link>
@@ -259,7 +284,7 @@ function TabelaDeNegocios({ linhas, perdidos = false }: { linhas: LinhaDeNegocio
   const nr = t("não registrado");
   if (linhas.length === 0) return <p className="px-4 py-6 text-center text-sm text-text-muted">{t("Nada nesta seção.")}</p>;
   return (
-    <table className={`w-full min-w-[48rem] text-sm ${TABELA_LISTA_NO_CELULAR}`}>
+    <table className={`w-full text-sm lg:min-w-[48rem] ${TABELA_EM_CARTOES_NO_CELULAR}`}>
       <thead className="text-left text-xs text-text-muted">
         <tr className="border-b border-border">
           <th className="px-4 py-3 font-semibold">{t("Negócio")}</th>
@@ -274,19 +299,19 @@ function TabelaDeNegocios({ linhas, perdidos = false }: { linhas: LinhaDeNegocio
       <tbody className="divide-y divide-border">
         {linhas.map((n) => (
           <tr key={n.lead_id} className="align-top">
-            <td className="max-w-[16rem] px-4 py-3">
-              <Link href={`/app/leads/${n.lead_id}`} className="font-medium hover:underline">
+            <td className="px-4 py-3 lg:max-w-[16rem]" data-l={t("Negócio")}>
+              <Link href={`/app/leads/${n.lead_id}`} className="font-semibold text-ouro-texto hover:underline">
                 {pessoal(n.titulo)}
               </Link>
             </td>
-            <td className="max-w-[14rem] px-4 py-3">
+            <td className="px-4 py-3 lg:max-w-[14rem]" data-l={t("Contato")}>
               <Contato c={n.contato} />
             </td>
-            <td className="px-4 py-3">{n.etapa ?? nr}</td>
-            <td className="px-4 py-3 tabular-nums">{valorFormatado(n.valor_cents, n.moeda, idioma) ?? nr}</td>
-            {perdidos && <td className="px-4 py-3">{pessoal(n.motivo_da_perda)}</td>}
-            <td className="px-4 py-3">{pessoal(n.responsavel)}</td>
-            <td className="px-4 py-3">
+            <td className="px-4 py-3" data-l={t("Etapa")}>{n.etapa ?? nr}</td>
+            <td className="px-4 py-3 tabular-nums" data-l={t("Valor")}>{valorFormatado(n.valor_cents, n.moeda, idioma) ?? nr}</td>
+            {perdidos && <td className="px-4 py-3" data-l={t("Motivo da perda")}>{pessoal(n.motivo_da_perda)}</td>}
+            <td className="px-4 py-3" data-l={t("Responsável")}>{pessoal(n.responsavel)}</td>
+            <td className="px-4 py-3" data-l="">
               {n.conversation_id ? (
                 <Link href={linkDaConversa(n.conversation_id)} className="whitespace-nowrap text-text underline underline-offset-2">
                   {t("Abrir conversa")}
@@ -325,6 +350,8 @@ export function SecoesDaOperacao({
   const nr = t("não registrado");
   const tag = (s: string) => `#${s}`;
   const corte = corteDoDia(operacao);
+  const idioma = useIdioma();
+  const diaNoIdioma = diaMesAno(operacao.dia, tagDeIdioma(idioma)) ?? operacao.dia;
   const doMomento = modo === "ao_vivo" ? t("agora") : t("no momento da geração");
   const titulos = {
     aguardando: `${t("Aguardando uma pessoa")} (${doMomento})`,
@@ -347,8 +374,8 @@ export function SecoesDaOperacao({
     <div className="flex flex-col gap-4">
       <p className="text-sm text-text-muted" data-testid="operacao-corte">
         {corte.diaInteiro
-          ? `${operacao.dia} · ${t("dia inteiro")}`
-          : `${operacao.dia} · ${t("de 00:00 até")} ${horaCurtaNoFuso(corte.ate, fuso)}`}{" "}
+          ? `${diaNoIdioma} · ${t("dia inteiro")}`
+          : `${diaNoIdioma} · ${t("de 00:00 até")} ${horaCurtaNoFuso(corte.ate, fuso)}`}{" "}
         ({fuso})
       </p>
       {operacao.leitura_falhou && operacao.leitura_falhou.length > 0 && (
@@ -430,7 +457,7 @@ export function SecoesDaOperacao({
               {f.mensagens.length === 0 && <li className="text-xs text-text-muted">{t("Nenhuma.")}</li>}
               {f.mensagens.map((m) => (
                 <li key={m.message_id} className="text-xs">
-                  <Link href={linkDaConversa(m.conversation_id)} className="hover:underline">
+                  <Link href={linkDaConversa(m.conversation_id)} className="font-semibold text-ouro-texto hover:underline">
                     {m.contato.nome === undefined ? t("não foi possível ler agora") : (m.contato.nome ?? m.contato.telefone ?? m.contato.identidade ?? t("Sem nome"))}
                   </Link>{" "}
                   · {m.status === "sending" ? t("presa em envio") : t("falhou")} · {m.codigo ?? m.erro ?? nr} ·{" "}
@@ -448,7 +475,7 @@ export function SecoesDaOperacao({
               {f.execucoes_da_ia.map((r) => (
                 <li key={r.run_id} className="text-xs">
                   {r.conversation_id ? (
-                    <Link href={linkDaConversa(r.conversation_id)} className="hover:underline">
+                    <Link href={linkDaConversa(r.conversation_id)} className="font-semibold text-ouro-texto hover:underline">
                       {r.contato.nome === undefined ? t("não foi possível ler agora") : (r.contato.nome ?? r.contato.telefone ?? t("Sem nome"))}
                     </Link>
                   ) : (
@@ -468,7 +495,7 @@ export function SecoesDaOperacao({
               {corte.estadoDoMomento && f.canais.length === 0 && <li className="text-xs text-text-muted">{t("Nenhum.")}</li>}
               {f.canais.map((c) => (
                 <li key={c.channel_session_id} className="text-xs">
-                  <Link href="/app/connections" className="hover:underline">
+                  <Link href="/app/connections" className="font-semibold text-ouro-texto hover:underline">
                     {c.numero ?? nr}
                   </Link>{" "}
                   · {c.provedor} · {rotuloDoEstadoDoCanal(c.status, t)}
