@@ -111,4 +111,38 @@ describe("Operação do dia como painel", () => {
     expect(nota.textContent).toContain("Negócios que mudaram de etapa no dia");
     expect(nota.textContent).toContain("11");
   });
+
+  it("no celular cada linha vira cartão: nada de largura mínima fora do desktop e todo campo com rótulo", () => {
+    const op = operacao();
+    op.funil.ganhos = [
+      {
+        lead_id: "l1", titulo: "Fornecimento trimestral", contato: { contact_id: null, nome: "Eliseu Arruda", telefone: "+5561987650106" },
+        conversation_id: "c1", etapa: "Ganho", status: "won", valor_cents: 298000, moeda: "BRL", responsavel_user_id: null, responsavel: "Rita", quando: null,
+      },
+    ];
+    render(<SecoesDaOperacao operacao={op} referencia="2026-12-24T11:04:00.000Z" />);
+    for (const id of ["aguardando", "ganhos"]) {
+      const tabela = screen.getByTestId(`operacao-secao-${id}`).querySelector("table")!;
+      const classes = tabela.className.split(/\s+/);
+      // A largura mínima (que empurrava as colunas para fora em 390px) só vale no desktop.
+      expect(classes.filter((c) => c.startsWith("min-w-["))).toEqual([]);
+      expect(classes.some((c) => c.startsWith("lg:min-w-["))).toBe(true);
+      expect(classes).toContain("max-lg:[&_thead]:hidden");
+      expect(classes).toContain("max-lg:[&_td]:before:content-[attr(data-l)]");
+      // Nenhuma célula com largura máxima fixa fora do desktop.
+      for (const td of tabela.querySelectorAll("td")) {
+        expect(td.className.split(/\s+/).filter((c) => c.startsWith("max-w-["))).toEqual([]);
+        expect(td.hasAttribute("data-l")).toBe(true);
+      }
+    }
+    const rotulos = [...screen.getByTestId("operacao-secao-ganhos").querySelectorAll("td")].map((td) => td.getAttribute("data-l"));
+    expect(rotulos).toEqual(["Negócio", "Contato", "Etapa", "Valor", "Responsável", ""]);
+  });
+
+  it("a data do período sai no formato do idioma (24/12/2026), não 2026-12-24", () => {
+    render(<SecoesDaOperacao operacao={operacao()} referencia="2026-12-24T11:04:00.000Z" />);
+    const corte = screen.getByTestId("operacao-corte").textContent ?? "";
+    expect(corte).toContain("24/12/2026");
+    expect(corte).not.toContain("2026-12-24");
+  });
 });
