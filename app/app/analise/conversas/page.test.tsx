@@ -54,7 +54,9 @@ describe("Conversations and sales reporting", () => {
 
     await openReport();
 
-    const overview = screen.getByRole("heading", { name: "Visão geral das conversas" }).closest("section");
+    // O cartão "Visão geral das conversas" virou o número em destaque do painel.
+    const overview = screen.getByTestId("kpi-conversas-novas");
+    expect(overview).toHaveTextContent("Conversas novas");
     expect(overview).toHaveTextContent("6");
     expect(overview).toHaveTextContent("Comparação com o período anterior indisponível.");
     expect(screen.queryByRole("alert")).toBeNull();
@@ -65,7 +67,8 @@ describe("Conversations and sales reporting", () => {
   it("compares only the selected source when both periods load", async () => {
     await openReport();
 
-    expect(screen.getByText("100% em relação ao período anterior")).toBeInTheDocument();
+    // Sinal explícito, como no protótipo do painel ("+12,4%").
+    expect(screen.getByText("+100% em relação ao período anterior")).toBeInTheDocument();
     expect(screen.queryByText("Comparação com o período anterior indisponível.")).toBeNull();
   });
 
@@ -76,6 +79,20 @@ describe("Conversations and sales reporting", () => {
 
     expect(screen.getByRole("link", { name: "Baixar CSV" })).toBeInTheDocument();
     expect(screen.queryByText(/período anterior/)).toBeNull();
+  });
+
+  it("lays out the dashboard: four figures, sources in full width, funnel beside sales", async () => {
+    await openReport();
+
+    expect(screen.getByTestId("kpi-rastreadas")).toHaveTextContent("6");
+    expect(screen.getByTestId("kpi-total-de-vendas")).toHaveTextContent("Conversão de contatos: 50%");
+    expect(screen.getByTestId("kpi-valor-vendido")).toHaveTextContent("Valor vendido (BRL)");
+    const origem = screen.getByRole("heading", { name: "Origem das conversas" }).closest("section")!;
+    expect(origem).toHaveTextContent("Google Ads6");
+    expect(screen.getByRole("heading", { name: "Funil da jornada de compra" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Vendas" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver leads em risco" })).toHaveAttribute("href", "/app/radar");
+    expect(screen.getByRole("link", { name: "Ver leads por origem" })).toHaveAttribute("href", "/app/analise/leads");
   });
 
   it("shows the report error when the selected period fails", async () => {

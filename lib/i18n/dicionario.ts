@@ -172,6 +172,8 @@ export const DICIONARIO: Traducoes = {
   "Sem vendas neste recorte.": { es: "No hay ventas en esta selección." },
   "Sem conversas neste recorte.": { es: "No hay conversaciones en esta selección." },
   "Conversas por origem e dia": { es: "Conversaciones por origen y día" },
+  "Conversas por dia, empilhadas por origem.": { es: "Conversaciones por día, apiladas por origen.", en: "Conversations per day, stacked by source." },
+  "Números do período": { es: "Números del período", en: "Figures for the period" },
   "Outras origens": { es: "Otros orígenes" },
   "Não rastreada": { es: "Sin seguimiento" },
   "Contatos com conversa nova": { es: "Contactos con una conversación nueva" },
