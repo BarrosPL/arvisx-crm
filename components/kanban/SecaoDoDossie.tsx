@@ -41,10 +41,17 @@ export const CHAVE_DAS_SECOES_RECOLHIDAS = "dossie:secoes-recolhidas";
 /**
  * As seções recolhíveis do dossiê. As três do autor (#3181) e, depois delas, a
  * seção dos números do cliente (#3669), que só existe quando há relacionado.
- * Depois, a seção das vendas registradas do negócio. `Tarefas` e `Propostas`
+ * Depois, a seção das vendas registradas do negócio e a do financeiro (os
+ * lançamentos ligados ao negócio, migration 9850). `Tarefas` e `Propostas`
  * ficam de fora.
  */
-export type IdDeSecao = "contato" | "numeros-do-negocio" | "dados-do-negocio" | "vendas" | "linha-do-tempo";
+export type IdDeSecao =
+  | "contato"
+  | "numeros-do-negocio"
+  | "dados-do-negocio"
+  | "vendas"
+  | "financeiro"
+  | "linha-do-tempo";
 
 function gravar(fechadas: Set<string>): void {
   try {

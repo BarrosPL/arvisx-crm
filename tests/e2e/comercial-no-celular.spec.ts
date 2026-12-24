@@ -387,6 +387,12 @@ test.describe("vendas e dinheiro no celular", () => {
       expect(caixaDoBotao.right, `${rotulo}: fora da tela`).toBeLessThanOrEqual(BORDA_DIREITA);
     }
     expect(p.right, "Pagar invade o ×").toBeLessThanOrEqual(x.left);
+    // O filtro "Todos | Vencidos" (spec do financeiro, item 3): 44px e dentro da tela.
+    for (const id of ["filtro-todos", "filtro-vencidos"]) {
+      const caixa = await medir(page.getByTestId(id));
+      expect(caixa.height, `${id}: altura`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+      expect(caixa.right, `${id}: fora da tela`).toBeLessThanOrEqual(BORDA_DIREITA);
+    }
     await semRolagemNoMain(page, "Faturamento");
     await foto("07-faturamento");
 
