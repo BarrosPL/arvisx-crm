@@ -151,3 +151,31 @@ describe("Painel de Evolução — aviso de fontes incompletas (#5016)", () => {
     expect(screen.getByTestId("evolution-fontes-falharam").textContent).toContain("Costo de la IA en el período");
   });
 });
+
+describe("Painel de Evolução — ordem do painel aprovado", () => {
+  it("resultado no topo, depois o que fez, o que aprendeu e o que trava; fechados em destaque", () => {
+    pinta([]);
+
+    const ordem = ["bloco-resultado", "bloco-fez", "bloco-aprendeu", "bloco-travando"].map((id) =>
+      screen.getByTestId(id),
+    );
+    for (let i = 1; i < ordem.length; i++) {
+      expect(ordem[i - 1]!.compareDocumentPosition(ordem[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    }
+    const resultado = screen.getByTestId("bloco-resultado");
+    const destaques = resultado.querySelectorAll("[data-destaque]");
+    expect(destaques).toHaveLength(1);
+    expect(destaques[0]!.textContent).toContain("Negócios fechados pelo agente");
+    // Os cinco números do bloco continuam lá.
+    for (const r of [
+      "Negócios perdidos pelo agente",
+      "Mudanças de passo no atendimento",
+      "Casos que precisaram de uma pessoa",
+      "Custo da IA no período",
+    ]) {
+      expect(resultado.textContent).toContain(r);
+    }
+    // A linha com dado mostra o total do período ao lado do título.
+    expect(within(screen.getByTestId("grafico-conversas-encaminhadas")).getByText(/1 no período/)).toBeTruthy();
+  });
+});

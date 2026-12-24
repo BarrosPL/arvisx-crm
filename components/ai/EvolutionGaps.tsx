@@ -231,19 +231,21 @@ export function EvolutionGaps({
   }
 
   return (
-    <ul className="flex flex-col gap-3" data-testid="gaps-lista">
+    // Cartões em 2 colunas a partir de 640px (painel aprovado), um por linha no celular.
+    <ul className="grid gap-3 sm:grid-cols-2" data-testid="gaps-lista">
       {lacunas.map((l) => (
-        <li key={l.chave}>
-          <Card className="flex items-start gap-3 p-5">
+        <li key={l.chave} className="min-w-0">
+          <Card className="flex h-full items-start gap-3 p-4">
             <Warning size={20} className="mt-0.5 shrink-0 text-warning-fg" aria-hidden />
             <div className="min-w-0 flex-1">
               <p className="text-sm leading-relaxed">{l.texto}</p>
               {l.href && (
                 <Link
                   href={l.href}
-                  className="mt-2 inline-block text-sm font-medium text-accent underline underline-offset-4"
+                  className="mt-2 inline-flex min-h-11 items-center text-sm font-medium text-accent underline underline-offset-4 lg:min-h-0"
                 >
                   {l.cta}
+                  <span aria-hidden>&nbsp;→</span>
                 </Link>
               )}
             </div>
