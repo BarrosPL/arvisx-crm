@@ -35,6 +35,7 @@ import {
   dadosDoGrafico,
   DicaDoGrafico,
   larguraDoEixo,
+  marcasDoEixo,
   linhasDaTabela,
   temDado,
   type PropsDoGraficoDoPeriodo,
@@ -119,8 +120,10 @@ export function BarrasPorDia({
               tickLine={false}
               axisLine={false}
               allowDecimals={false}
+              ticks={marcasDoEixo(maximo).ticks}
+              domain={marcasDoEixo(maximo).domain}
               tickFormatter={eixo}
-              width={larguraDoEixo(maximo, eixo)}
+              width={larguraDoEixo(marcasDoEixo(maximo).domain[1], eixo)}
             />
             <Tooltip
               cursor={{ fill: "var(--color-text)", fillOpacity: 0.05 }}

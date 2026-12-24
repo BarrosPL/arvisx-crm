@@ -73,6 +73,24 @@ export function temDado(rotulos: readonly string[], series: readonly SerieDoPain
 }
 
 /** Largura do eixo Y em px, pelo rótulo mais longo (protótipo: 6,4px por caractere + 10). */
+/**
+ * Marcas inteiras e uniformes do eixo de valores: passo 1, 2 ou 5 × 10ⁿ, no
+ * máximo 5 intervalos, de 0 até o primeiro múltiplo do passo que cobre o
+ * máximo. Sem isto o recharts gera marcas fracionadas para máximos pequenos e
+ * o `allowDecimals={false}` descarta uma (eixo 4, 2, 1, 0).
+ */
+export function marcasDoEixo(maximo: number): { ticks: number[]; domain: [number, number] } {
+  const alvo = Math.max(1, Math.ceil(maximo));
+  const base = 10 ** Math.floor(Math.log10(alvo));
+  const passo =
+    [1, 2, 5, 10].map((m) => m * base).find((p) => Math.ceil(alvo / p) <= 5) ?? 10 * base;
+  const passoInteiro = Math.max(1, passo);
+  const teto = Math.ceil(alvo / passoInteiro) * passoInteiro;
+  const ticks: number[] = [];
+  for (let v = 0; v <= teto; v += passoInteiro) ticks.push(v);
+  return { ticks, domain: [0, teto] };
+}
+
 export function larguraDoEixo(maximo: number, formatar: (v: number) => string): number {
   return Math.ceil(Math.max(formatar(0).length, formatar(maximo).length) * 6.4 + 14);
 }
