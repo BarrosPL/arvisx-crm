@@ -448,6 +448,9 @@ export function Faturamento({
           // moeda que ordena os blocos acima. A `currency` gravada na linha ainda
           // nasce no padrão do banco, BRL (ver #3379).
           moeda={moedaDaOrg}
+          // Com o Faturamento filtrado por um cliente/negócio, o lançamento
+          // nasce DELE — senão some da lista que a tela está mostrando.
+          vinculo={vinculo}
           onCriar={(corpo) => criar.mutate(corpo)}
         />
       ) : null}

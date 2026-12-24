@@ -14331,6 +14331,8 @@ export const DICIONARIO: Traducoes = {
   "Ver no Faturamento": { es: "Ver en Facturación" },
   "Ver os {n} no Faturamento": { es: "Ver los {n} en Facturación" },
   "Lançamentos vencidos do cliente": { es: "Movimientos vencidos del cliente" },
+  "Sem negócio": { es: "Sin negocio" },
+  "Escolha o cliente primeiro": { es: "Elija primero el cliente" },
   "Lançamentos vencidos do negócio": { es: "Movimientos vencidos del negocio" },
   "Lançamentos vencidos": { es: "Movimientos vencidos" },
   "Lançamentos do cliente": { es: "Movimientos del cliente" },
