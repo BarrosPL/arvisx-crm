@@ -14286,6 +14286,8 @@ export const DICIONARIO: Traducoes = {
   "Saiu": { es: "Salió" },
   "Saldo": { es: "Saldo" },
   "Ticket médio": { es: "Ticket promedio" },
+  "Entrou, saiu e saldo": { es: "Entró, salió y saldo" },
+  "Os três cartões acima lado a lado, na mesma escala.": { es: "Las tres tarjetas de arriba lado a lado, en la misma escala." },
   "comanda(s) finalizada(s)": { es: "orden(es) de servicio finalizada(s)" },
   "estornada(s)": { es: "anulada(s)" },
   "faturado": { es: "facturado" },
