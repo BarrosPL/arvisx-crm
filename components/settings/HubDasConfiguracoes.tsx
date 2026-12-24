@@ -21,11 +21,11 @@ function idDaSecao(titulo: string): string {
 /**
  * O índice de Configurações IGUAL ao protótipo (`#/configuracoes`): título
  * "Configurações", a frase "<empresa> · tudo que dá para ajustar, em um lugar",
- * a busca "Buscar uma configuração…" e um cartão por grupo (`.cfg-hub`), com os
- * itens em lista (ícone de 16px e o nome).
+ * a busca "Buscar uma configuração…" e, na versão A (24/12/2026), os grupos com
+ * nome e contagem, cada configuração num cartão com ícone, nome e frase curta.
  *
- * A busca filtra os itens pelo nome, na própria tela; grupo sem item que case
- * some enquanto a busca está preenchida.
+ * A busca filtra os itens pelo nome e pela frase, na própria tela; grupo sem
+ * item que case some enquanto a busca está preenchida.
  */
 export function HubDasConfiguracoes({
   secoes,
@@ -41,7 +41,13 @@ export function HubDasConfiguracoes({
   const visiveis = secoes
     .map((s) => ({
       ...s,
-      itens: termo ? s.itens.filter((i) => t(rotuloDoItem(i)).toLocaleLowerCase().includes(termo)) : s.itens,
+      itens: termo
+        ? s.itens.filter((i) =>
+            `${t(rotuloDoItem(i))} ${i.frase ? t(i.frase) : ""}`
+              .toLocaleLowerCase()
+              .includes(termo),
+          )
+        : s.itens,
     }))
     .filter((s) => s.itens.length > 0);
 
@@ -50,9 +56,13 @@ export function HubDasConfiguracoes({
       {/* Celular (protótipo mobile-novo `#/configuracoes`): o título fica na barra do topo
           (aqui só para leitor de tela) e a frase da empresa aparece, em 13px. */}
       <header>
-        <h1 className="font-display text-4xl leading-[1.05] font-[650] tracking-[-0.03em] max-lg:sr-only">{t("Configurações")}</h1>
+        <h1 className="font-display text-4xl leading-[1.05] font-[650] tracking-[-0.03em] max-lg:sr-only">
+          {t("Configurações")}
+        </h1>
         <p className="mt-1.5 text-base text-text-muted max-lg:mt-0 max-lg:text-[13px]">
-          {nomeDaEmpresa ? `${nomeDaEmpresa} · ${frase}` : frase.charAt(0).toUpperCase() + frase.slice(1)}
+          {nomeDaEmpresa
+            ? `${nomeDaEmpresa} · ${frase}`
+            : frase.charAt(0).toUpperCase() + frase.slice(1)}
         </p>
       </header>
 
@@ -79,30 +89,51 @@ export function HubDasConfiguracoes({
       {visiveis.length === 0 ? (
         <p className="text-text-muted">{t("Nenhuma configuração com esse nome.")}</p>
       ) : (
-        <div className="grid gap-3 [grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))]">
+        <div className="grid gap-7 max-lg:gap-5">
           {visiveis.map((secao) => {
             const id = idDaSecao(secao.titulo);
             return (
-              <section
-                key={secao.titulo}
-                // Celular: o nome do grupo sai do cartão (rótulo mono em caixa alta) e os
-                // itens viram linhas de 56px num cartão de raio 16px, com a seta à direita.
-                className="grid gap-2.5 rounded-md border border-border bg-surface p-5 max-lg:gap-1.5 max-lg:border-0 max-lg:bg-transparent max-lg:p-0"
-                aria-labelledby={id}
-              >
-                <h2 id={id} className="font-display text-base leading-[1.2] font-[650] max-lg:pt-1.5 max-lg:font-mono max-lg:text-xs max-lg:font-semibold max-lg:tracking-[0.04em] max-lg:text-text-subtle max-lg:uppercase">
+              // Versão A (24/12/2026): o grupo é um título com a contagem, e cada
+              // configuração um cartão com ícone, nome e frase. 3 colunas no
+              // computador; no celular, um cartão por linha com a seta à direita.
+              <section key={secao.titulo} className="grid gap-3 max-lg:gap-2" aria-labelledby={id}>
+                <h2
+                  id={id}
+                  className="flex items-baseline gap-2 font-display text-[15px] leading-[1.2] font-[650] text-text max-lg:font-sans max-lg:text-[13px] max-lg:font-semibold max-lg:tracking-[0.05em] max-lg:text-text-subtle max-lg:uppercase"
+                >
                   {t(secao.titulo)}
+                  <small className="font-sans text-[13px] font-medium tracking-normal text-text-subtle normal-case">
+                    {secao.itens.length}
+                  </small>
                 </h2>
-                <ul className="m-0 grid list-none gap-0.5 p-0 max-lg:gap-0 max-lg:overflow-hidden max-lg:rounded-2xl max-lg:border max-lg:border-border max-lg:bg-surface max-lg:py-1">
+                <ul className="m-0 grid list-none grid-cols-1 gap-3 p-0 max-lg:gap-2 md:grid-cols-2 xl:grid-cols-3">
                   {secao.itens.map((item) => (
-                    <li key={item.href}>
+                    <li key={item.href} className="min-w-0">
                       <Link
                         href={item.href}
-                        className="flex min-h-10 items-center gap-2.5 rounded-sm px-2 font-medium text-text-muted no-underline transition-colors hover:bg-surface-elevated hover:text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-md:min-h-11 max-lg:min-h-14 max-lg:gap-3.5 max-lg:rounded-none max-lg:px-3 max-lg:text-base max-lg:font-normal max-lg:text-text"
+                        className="flex h-full min-h-16 items-start gap-3 rounded-md border border-border bg-surface p-3.5 text-text no-underline shadow-xs transition-[border-color,box-shadow,transform] duration-150 hover:-translate-y-px hover:border-border-strong hover:shadow-md focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden max-lg:items-center max-lg:p-3 max-lg:hover:translate-y-0"
                       >
-                        <IconeDoMenu nome={item.icone} pequeno />
-                        <span className="max-lg:min-w-0 max-lg:flex-1">{t(rotuloDoItem(item))}</span>
-                        <CaretRight size={16} aria-hidden className="shrink-0 text-text-subtle lg:hidden" />
+                        <span
+                          aria-hidden
+                          className="grid size-[38px] shrink-0 place-items-center rounded-[10px] bg-surface-elevated text-text-muted"
+                        >
+                          <IconeDoMenu nome={item.icone} />
+                        </span>
+                        <span className="grid min-w-0 flex-1 gap-0.5">
+                          <b className="text-[14.5px] leading-snug font-[650]">
+                            {t(rotuloDoItem(item))}
+                          </b>
+                          {item.frase ? (
+                            <small className="text-[13px] leading-[1.35] text-text-subtle">
+                              {t(item.frase)}
+                            </small>
+                          ) : null}
+                        </span>
+                        <CaretRight
+                          size={16}
+                          aria-hidden
+                          className="shrink-0 self-center text-text-subtle lg:hidden"
+                        />
                       </Link>
                     </li>
                   ))}

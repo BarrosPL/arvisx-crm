@@ -41,72 +41,225 @@ export interface SecaoDasConfiguracoes {
 const ATUALIZACAO = "/app/settings/atualizacao";
 const ORGANIZACOES_CLIENTES = "/app/settings/organizacoes";
 
-const DO_PROTOTIPO: ReadonlyArray<{ titulo: string; itens: ReadonlyArray<ItemDasConfiguracoes> }> = [
-  {
-    titulo: "Você",
-    itens: [
-      { href: "/app/settings/profile", label: "Meu perfil", icone: "user", frase: "Nome, foto e idioma" },
-      { href: "/app/settings/security", label: "Segurança", icone: "shield", frase: "Senha e verificação em duas etapas" },
-      { href: "/app/settings/notifications", label: "Notificações", icone: "bell", frase: "O que te avisa e por onde" },
-      { href: "/app/settings/aplicativo", label: "App no celular", icone: "mobile", frase: "Instalar o CRM no telefone" },
-    ],
-  },
-  {
-    titulo: "Empresa",
-    itens: [
-      { href: "/app/settings/tenant", label: "Organização", icone: "building", frase: "Dados da empresa e fuso" },
-      { href: "/app/settings/marca", label: "Marca", icone: "palette", frase: "Logo e cores" },
-      { href: "/app/settings/billing", label: "Plano e cobrança", icone: "card", frase: "Plano, faturas e forma de pagamento" },
-      { href: "/app/settings/recursos", label: "Recursos opcionais", icone: "puzzle", frase: "Ligar o que sua empresa usa" },
-      { href: "/app/settings/tenant/modelos-prontos", label: "Modelos prontos", icone: "sparkle", frase: "Tudo configurado para o seu tipo de negócio" },
-      { href: "/app/settings/modulos", label: "Módulos desta empresa", icone: "puzzle", frase: "Módulos ativos nesta conta" },
-      { href: "/app/settings/aparencia", label: "Aparência", icone: "palette", frase: "Claro, escuro e densidade" },
-      { href: ATUALIZACAO, label: "Atualização do sistema", icone: "download", frase: "Versão instalada e novidades" },
-      { href: "/app/settings/hotelaria", label: "Configurar hotelaria", icone: "building", frase: "Hotel, quartos e reservas" },
-      { href: ORGANIZACOES_CLIENTES, label: "Organizações clientes", icone: "building", frase: "Empresas que sua agência atende" },
-    ],
-  },
-  {
-    titulo: "Vendas e propostas",
-    itens: [
-      { href: "/app/settings/tenant/proposals", label: "Propostas", icone: "propostas", frase: "Numeração, validade e textos" },
-      { href: "/app/settings/tenant/proposals/modelos", label: "Modelos de proposta", icone: "propostas", frase: "Modelos prontos para enviar" },
-      { href: "/app/settings/metas", label: "Meta de vendas", icone: "target", frase: "Meta do mês por pessoa" },
-      { href: "/app/settings/tenant/financeiro", label: "Financeiro", icone: "money", frase: "Contas, categorias e moeda" },
-      { href: "/app/settings/conversoes", label: "Conversões", icone: "chart", frase: "O que conta como venda" },
-    ],
-  },
-  {
-    titulo: "Agenda",
-    itens: [
-      { href: "/app/settings/tenant/agenda", label: "Tipos de agendamento", icone: "agenda", frase: "Duração e horários de cada tipo" },
-      { href: "/app/agenda/avisos", label: "Aviso de agendamento", icone: "bell", frase: "Lembrete enviado ao cliente" },
-    ],
-  },
-  {
-    titulo: "Atendimento e contatos",
-    itens: [
-      { href: "/app/settings/followup-por-etapa", label: "Follow-up por etapa", icone: "route", frase: "Retorno automático em cada etapa" },
-      { href: "/app/settings/tags", label: "Tags", icone: "tag", frase: "Etiquetas de contatos e conversas" },
-      { href: "/app/settings/links-de-contato", label: "Tipos de link do contato", icone: "link", frase: "Instagram, site e outros links" },
-      { href: "/app/settings/cadencias", label: "Configurar cadências", icone: "mail", frase: "Sequências de e-mail" },
-      { href: "/app/settings/materiais", label: "Materiais da empresa", icone: "file", frase: "Arquivos para enviar no atendimento" },
-    ],
-  },
-  {
-    titulo: "Integrações",
-    itens: [
-      { href: "/app/settings/meta-ads", label: "Meta Ads", icone: "megaphone", frase: "Conta de anúncios ligada" },
-      { href: "/app/settings/voip-trunk", label: "Trunk SIP", icone: "phone", frase: "Telefonia para chamadas" },
-      { href: "/app/settings/api-tokens", label: "API Tokens", icone: "key", frase: "Chaves para outros sistemas" },
-      { href: "/app/settings/servidor-mcp-externo", label: "Servidor MCP externo", icone: "server", frase: "Ligar ferramentas de IA de fora" },
-    ],
-  },
-  {
-    titulo: "Ajuda",
-    itens: [{ href: "/app/ajuda/treinamento", label: "Guia de uso", icone: "help", frase: "Aprenda a usar o CRM passo a passo" }],
-  },
-];
+const DO_PROTOTIPO: ReadonlyArray<{ titulo: string; itens: ReadonlyArray<ItemDasConfiguracoes> }> =
+  [
+    {
+      titulo: "Você",
+      itens: [
+        {
+          href: "/app/settings/profile",
+          label: "Meu perfil",
+          icone: "user",
+          frase: "Nome, foto e idioma",
+        },
+        {
+          href: "/app/settings/security",
+          label: "Segurança",
+          icone: "shield",
+          frase: "Senha e verificação em duas etapas",
+        },
+        {
+          href: "/app/settings/notifications",
+          label: "Notificações",
+          icone: "bell",
+          frase: "O que te avisa e por onde",
+        },
+        {
+          href: "/app/settings/aplicativo",
+          label: "App no celular",
+          icone: "mobile",
+          frase: "Instalar o CRM no telefone",
+        },
+      ],
+    },
+    {
+      titulo: "Empresa",
+      itens: [
+        {
+          href: "/app/settings/tenant",
+          label: "Organização",
+          icone: "building",
+          frase: "Dados da empresa e fuso",
+        },
+        { href: "/app/settings/marca", label: "Marca", icone: "palette", frase: "Logo e cores" },
+        {
+          href: "/app/settings/billing",
+          label: "Plano e cobrança",
+          icone: "card",
+          frase: "Plano, faturas e forma de pagamento",
+        },
+        {
+          href: "/app/settings/recursos",
+          label: "Recursos opcionais",
+          icone: "puzzle",
+          frase: "Ligar o que sua empresa usa",
+        },
+        {
+          href: "/app/settings/tenant/modelos-prontos",
+          label: "Modelos prontos",
+          icone: "sparkle",
+          frase: "Tudo configurado para o seu tipo de negócio",
+        },
+        {
+          href: "/app/settings/modulos",
+          label: "Módulos desta empresa",
+          icone: "puzzle",
+          frase: "Módulos ativos nesta conta",
+        },
+        {
+          href: "/app/settings/aparencia",
+          label: "Aparência",
+          icone: "palette",
+          frase: "Claro, escuro e densidade",
+        },
+        {
+          href: ATUALIZACAO,
+          label: "Atualização do sistema",
+          icone: "download",
+          frase: "Versão instalada e novidades",
+        },
+        {
+          href: "/app/settings/hotelaria",
+          label: "Configurar hotelaria",
+          icone: "building",
+          frase: "Hotel, quartos e reservas",
+        },
+        {
+          href: ORGANIZACOES_CLIENTES,
+          label: "Organizações clientes",
+          icone: "building",
+          frase: "Empresas que sua agência atende",
+        },
+      ],
+    },
+    {
+      titulo: "Vendas e propostas",
+      itens: [
+        {
+          href: "/app/settings/tenant/proposals",
+          label: "Propostas",
+          icone: "propostas",
+          frase: "Numeração, validade e textos",
+        },
+        {
+          href: "/app/settings/tenant/proposals/modelos",
+          label: "Modelos de proposta",
+          icone: "propostas",
+          frase: "Modelos prontos para enviar",
+        },
+        {
+          href: "/app/settings/metas",
+          label: "Meta de vendas",
+          icone: "target",
+          frase: "Meta do mês por pessoa",
+        },
+        {
+          href: "/app/settings/tenant/financeiro",
+          label: "Financeiro",
+          icone: "money",
+          frase: "Contas, categorias e moeda",
+        },
+        {
+          href: "/app/settings/conversoes",
+          label: "Conversões",
+          icone: "chart",
+          frase: "O que conta como venda",
+        },
+      ],
+    },
+    {
+      titulo: "Agenda",
+      itens: [
+        {
+          href: "/app/settings/tenant/agenda",
+          label: "Tipos de agendamento",
+          icone: "agenda",
+          frase: "Duração e horários de cada tipo",
+        },
+        {
+          href: "/app/agenda/avisos",
+          label: "Aviso de agendamento",
+          icone: "bell",
+          frase: "Lembrete enviado ao cliente",
+        },
+      ],
+    },
+    {
+      titulo: "Atendimento e contatos",
+      itens: [
+        {
+          href: "/app/settings/followup-por-etapa",
+          label: "Follow-up por etapa",
+          icone: "route",
+          frase: "Retorno automático em cada etapa",
+        },
+        {
+          href: "/app/settings/tags",
+          label: "Tags",
+          icone: "tag",
+          frase: "Etiquetas de contatos e conversas",
+        },
+        {
+          href: "/app/settings/links-de-contato",
+          label: "Tipos de link do contato",
+          icone: "link",
+          frase: "Instagram, site e outros links",
+        },
+        {
+          href: "/app/settings/cadencias",
+          label: "Configurar cadências",
+          icone: "mail",
+          frase: "Sequências de e-mail",
+        },
+        {
+          href: "/app/settings/materiais",
+          label: "Materiais da empresa",
+          icone: "file",
+          frase: "Arquivos para enviar no atendimento",
+        },
+      ],
+    },
+    {
+      titulo: "Integrações",
+      itens: [
+        {
+          href: "/app/settings/meta-ads",
+          label: "Meta Ads",
+          icone: "megaphone",
+          frase: "Conta de anúncios ligada",
+        },
+        {
+          href: "/app/settings/voip-trunk",
+          label: "Trunk SIP",
+          icone: "phone",
+          frase: "Telefonia para chamadas",
+        },
+        {
+          href: "/app/settings/api-tokens",
+          label: "API Tokens",
+          icone: "key",
+          frase: "Chaves para outros sistemas",
+        },
+        {
+          href: "/app/settings/servidor-mcp-externo",
+          label: "Servidor MCP externo",
+          icone: "server",
+          frase: "Ligar ferramentas de IA de fora",
+        },
+      ],
+    },
+    {
+      titulo: "Ajuda",
+      itens: [
+        {
+          href: "/app/ajuda/treinamento",
+          label: "Guia de uso",
+          icone: "help",
+          frase: "Aprenda a usar o CRM passo a passo",
+        },
+      ],
+    },
+  ];
 
 export function rotuloDoItem(item: ItemDasConfiguracoes): string {
   return item.label;
@@ -127,7 +280,14 @@ export function secoesDasConfiguracoes(
   atualizacao = false,
 ): SecaoDasConfiguracoes[] {
   const visiveis = new Map<string, NavDestination>();
-  for (const { items } of hubSections("organizacao", isPlatformAdmin, role, settings, modulos, capacidades)) {
+  for (const { items } of hubSections(
+    "organizacao",
+    isPlatformAdmin,
+    role,
+    settings,
+    modulos,
+    capacidades,
+  )) {
     for (const d of items) visiveis.set(d.href, d);
   }
   visiveis.delete(ORGANIZACOES_CLIENTES);
@@ -138,7 +298,9 @@ export function secoesDasConfiguracoes(
   const usados = new Set<string>();
   const secoes: SecaoDasConfiguracoes[] = [];
   for (const grupo of DO_PROTOTIPO) {
-    const itens = grupo.itens.filter((i) => (i.href === ATUALIZACAO ? atualizacao : visiveis.has(i.href)));
+    const itens = grupo.itens.filter((i) =>
+      i.href === ATUALIZACAO ? atualizacao : visiveis.has(i.href),
+    );
     for (const i of itens) usados.add(i.href);
     if (itens.length > 0) secoes.push({ titulo: grupo.titulo, itens });
   }

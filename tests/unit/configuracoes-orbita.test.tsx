@@ -3,14 +3,19 @@
  * subtelas mostram os grupos do protótipo ("Você", "Empresa"), na ordem dele,
  * sem perder nenhuma porta do registro.
  */
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 const { caminho } = vi.hoisted(() => ({ caminho: { atual: "/app/settings/tenant/financeiro" } }));
 vi.mock("next/navigation", () => ({ usePathname: () => caminho.atual }));
 
+import { HubDasConfiguracoes } from "@/components/settings/HubDasConfiguracoes";
 import { MolduraDasConfiguracoes } from "@/components/settings/MolduraDasConfiguracoes";
-import { itemAtivo, rotuloDoItem, secoesDasConfiguracoes } from "@/components/settings/secoes-das-configuracoes";
+import {
+  itemAtivo,
+  rotuloDoItem,
+  secoesDasConfiguracoes,
+} from "@/components/settings/secoes-das-configuracoes";
 import { MODULOS_OPCIONAIS } from "@/lib/instalacao/modulos";
 import { hrefsDoMenuLateral } from "@/lib/navigation/menu-lateral";
 import { hubSections } from "@/lib/navigation/registry";
@@ -33,7 +38,12 @@ describe("secoesDasConfiguracoes", () => {
       "Integrações",
       "Ajuda",
     ]);
-    expect(secoes[0]!.itens.map((i) => i.label)).toEqual(["Meu perfil", "Segurança", "Notificações", "App no celular"]);
+    expect(secoes[0]!.itens.map((i) => i.label)).toEqual([
+      "Meu perfil",
+      "Segurança",
+      "Notificações",
+      "App no celular",
+    ]);
     expect(secoes[1]!.itens[0]!.href).toBe("/app/settings/tenant");
     expect(rotuloDoItem(secoes[0]!.itens[0]!)).toBe("Meu perfil");
     const integracoes = secoes.find((s) => s.titulo === "Integrações")!;
@@ -48,8 +58,12 @@ describe("secoesDasConfiguracoes", () => {
   });
 
   it("nenhuma porta do registro some: ou está nas Configurações ou no menu lateral", () => {
-    const doRegistro = hubSections("organizacao", ...args).flatMap((s) => s.items.map((i) => i.href));
-    const mostradas = new Set(secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href)));
+    const doRegistro = hubSections("organizacao", ...args).flatMap((s) =>
+      s.items.map((i) => i.href),
+    );
+    const mostradas = new Set(
+      secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href)),
+    );
     const noMenu = new Set(hrefsDoMenuLateral());
     expect(doRegistro.filter((h) => !mostradas.has(h) && !noMenu.has(h))).toEqual([]);
     for (const h of mostradas) expect(doRegistro).toContain(h);
@@ -63,16 +77,18 @@ describe("secoesDasConfiguracoes", () => {
   });
 
   it("Organizações clientes só para a agência, no fim da Empresa", () => {
-    expect(secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href))).not.toContain(
-      "/app/settings/organizacoes",
-    );
+    expect(
+      secoesDasConfiguracoes(...args).flatMap((s) => s.itens.map((i) => i.href)),
+    ).not.toContain("/app/settings/organizacoes");
     const empresa = secoesDasConfiguracoes(...args, true).find((s) => s.titulo === "Empresa")!;
     expect(empresa.itens.at(-1)!.href).toBe("/app/settings/organizacoes");
   });
 
   it("o item ativo é o de prefixo mais longo", () => {
     const secoes = secoesDasConfiguracoes(...args);
-    expect(itemAtivo(secoes, "/app/settings/tenant/financeiro")).toBe("/app/settings/tenant/financeiro");
+    expect(itemAtivo(secoes, "/app/settings/tenant/financeiro")).toBe(
+      "/app/settings/tenant/financeiro",
+    );
     expect(itemAtivo(secoes, "/app/settings/tenant")).toBe("/app/settings/tenant");
     // Etapas do funil mora debaixo de /app/settings/tenant, mas é do grupo CRM.
     expect(itemAtivo(secoes, "/app/settings/tenant/pipelines")).toBeNull();
@@ -97,9 +113,13 @@ describe("MolduraDasConfiguracoes", () => {
       </MolduraDasConfiguracoes>,
     );
     const menu = screen.getByTestId("menu-das-configuracoes");
-    const atual = within(menu).getAllByRole("link").filter((a) => a.getAttribute("aria-current") === "page");
+    const atual = within(menu)
+      .getAllByRole("link")
+      .filter((a) => a.getAttribute("aria-current") === "page");
     expect(atual.map((a) => a.getAttribute("href"))).toEqual(["/app/settings/profile"]);
-    expect(screen.getByRole("link", { name: /Todas as configurações/ }).getAttribute("href")).toBe("/app/settings");
+    expect(screen.getByRole("link", { name: /Todas as configurações/ }).getAttribute("href")).toBe(
+      "/app/settings",
+    );
     expect(screen.getByText("conteúdo")).toBeTruthy();
   });
 
@@ -140,5 +160,28 @@ describe("MolduraDasConfiguracoes", () => {
       </MolduraDasConfiguracoes>,
     );
     expect(screen.getByTestId("moldura-das-configuracoes")).toBeTruthy();
+  });
+});
+
+describe("HubDasConfiguracoes (versão A: cartões com frase)", () => {
+  it("cada cartão mostra nome e frase, e a busca acha pela frase", () => {
+    render(
+      <HubDasConfiguracoes
+        secoes={secoesDasConfiguracoes(...args)}
+        nomeDaEmpresa="Empresa Exemplo"
+      />,
+    );
+    const seguranca = screen.getByRole("link", { name: /Segurança/ });
+    expect(seguranca.getAttribute("href")).toBe("/app/settings/security");
+    expect(within(seguranca).getByText("Senha e verificação em duas etapas")).toBeTruthy();
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "senha" } });
+    expect(screen.getAllByRole("link").map((a) => a.getAttribute("href"))).toEqual([
+      "/app/settings/security",
+    ]);
+
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "zzz nada" } });
+    expect(screen.queryAllByRole("link")).toEqual([]);
+    expect(screen.getByText("Nenhuma configuração com esse nome.")).toBeTruthy();
   });
 });
