@@ -222,14 +222,24 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
             <CartaoDeNumero
               testId="cartao-valor"
               rotulo={t("Valor vendido")}
-              valor={f.dinheiro(painel.vendido_centavos, painel.moeda)}
+              valor={
+                // No celular o cartão tem ~150px: o número desce um tamanho e pode
+                // quebrar, para nunca passar do recuo do cartão (nem a curva junto).
+                <span data-valor-que-cabe className="max-lg:text-[1.375rem] [overflow-wrap:anywhere]">
+                  {f.dinheiro(painel.vendido_centavos, painel.moeda)}
+                </span>
+              }
               destaque
               curva={serie.map((p) => p.centavos)}
             />
             <CartaoDeNumero
               testId="cartao-ticket"
               rotulo={t("Ticket médio")}
-              valor={painel.ticket_medio_centavos === null ? null : f.dinheiro(painel.ticket_medio_centavos, painel.moeda)}
+              valor={
+                painel.ticket_medio_centavos === null ? null : (
+                  <span className="[overflow-wrap:anywhere]">{f.dinheiro(painel.ticket_medio_centavos, painel.moeda)}</span>
+                )
+              }
             />
             <CartaoDeNumero
               testId="cartao-conversao"
@@ -357,8 +367,8 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
                   <tr>
                     <th className="py-1.5 pr-3 font-semibold">{t("Data")}</th>
                     <th className="py-1.5 pr-3 font-semibold">{t("Cliente")}</th>
-                    <th className="py-1.5 pr-3 font-semibold max-md:hidden">{t("Negócio")}</th>
-                    <th className="py-1.5 pr-3 font-semibold max-md:hidden">{t("Funil")}</th>
+                    <th className="py-1.5 pr-3 font-semibold">{t("Negócio")}</th>
+                    <th className="py-1.5 pr-3 font-semibold">{t("Funil")}</th>
                     <th className="py-1.5 pr-3 font-semibold">{t("Vendedor")}</th>
                     <th className="py-1.5 pr-3 font-semibold">{t("Tags")}</th>
                     <th className="py-1.5 text-right font-semibold">{t("Valor")}</th>
@@ -369,13 +379,13 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
                     <tr key={`${v.origem}-${v.id}`} className="border-t border-border" data-origem={v.origem}>
                       <td className="py-2 pr-3 tabular-nums">{rotuloDoPonto(v.dia)}</td>
                       <td className="py-2 pr-3">{nomeDoContato(v.contact_id ? painel.contatos[v.contact_id] : undefined, t)}</td>
-                      <td className="py-2 pr-3 max-md:hidden">
+                      <td className="py-2 pr-3">
                         {v.titulo ?? "—"}
                         <small className="ml-1 text-xs text-text-subtle">
                           · {v.origem === "registrada" ? t("venda registrada") : t("card ganho")}
                         </small>
                       </td>
-                      <td className="py-2 pr-3 max-md:hidden">
+                      <td className="py-2 pr-3">
                         {v.pipeline_id ? (painel.nomes_dos_funis[v.pipeline_id] ?? t("Funil sem nome")) : "—"}
                       </td>
                       <td className="py-2 pr-3" data-testid="vendedor-da-venda">
@@ -396,7 +406,8 @@ export function PainelDeVendas({ periodoInicial, tz }: { periodoInicial: Periodo
                           </div>
                         )}
                       </td>
-                      <td className="py-2 text-right font-semibold tabular-nums">
+                      {/* No celular o valor vai numa linha própria, sem o "·" solto no começo. */}
+                      <td className="py-2 text-right font-semibold tabular-nums max-lg:basis-full max-lg:text-left max-lg:before:content-none!">
                         {v.centavos === null ? (
                           <span className="font-normal text-text-muted">{t("outra moeda")}</span>
                         ) : v.centavos === 0 ? (

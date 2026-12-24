@@ -236,6 +236,24 @@ describe("PainelDeVendas — recorte, rankings e lista", () => {
     expect(vi.mocked(usePainelDeVendas)).toHaveBeenLastCalledWith({ ...NOVEMBRO, pipelineId: "", tag: "" });
   });
 
+  it("no celular o cartão da venda mostra TODAS as colunas (Negócio e Funil não somem) e o valor não sai do cartão", () => {
+    responder(resposta());
+    render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
+
+    const lista = screen.getByTestId("lista-do-painel");
+    // Nenhuma célula ou cabeçalho escondido em largura nenhuma.
+    expect(lista.querySelector('[class*="hidden"]:is(td, th)')).toBeNull();
+    const celulas = [...lista.querySelectorAll("tbody tr:first-child td")];
+    expect(celulas).toHaveLength(7);
+    // O valor vai numa linha própria, sem o "·" do separador antes.
+    expect(celulas[6]!.className).toContain("max-lg:basis-full");
+    expect(celulas[6]!.className).toContain("max-lg:before:content-none!");
+    // O número em destaque pode quebrar e desce um tamanho no celular.
+    const valor = screen.getByTestId("cartao-valor").querySelector("[data-valor-que-cabe]")!;
+    expect(valor.className).toContain("[overflow-wrap:anywhere]");
+    expect(valor.className).toContain("max-lg:text-[1.375rem]");
+  });
+
   it("a lista diz quem vendeu cada venda", () => {
     const base = resposta();
     responder(resposta({
