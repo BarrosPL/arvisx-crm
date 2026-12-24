@@ -6011,6 +6011,7 @@
   "Sem negócio": "No deal",
   "Escolha o cliente primeiro": "Choose the customer first",
   "As propostas comerciais estão desligadas nesta empresa. Ligue em Configurações › Propostas.": "Sales proposals are turned off for this company. Turn them on in Settings › Proposals.",
+  "Sua proposta {numero} está pronta. Abra o PDF por este link: {link}": "Your proposal {numero} is ready. Open the PDF at this link: {link}",
   "Negócio sem título": "Untitled deal",
   "Lançamentos vencidos do negócio": "Deal's overdue entries",
   "Lançamentos vencidos": "Overdue entries",

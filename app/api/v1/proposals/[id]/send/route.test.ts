@@ -37,6 +37,7 @@ const mocks: Record<string, any> = vi.hoisted(() => ({
   decidirVersao: vi.fn(),
   renderDocumentoPdf: vi.fn(),
   salvarPdfDaProposta: vi.fn(),
+  linkDoPdfParaOCliente: vi.fn(),
   marcaDaSaida: vi.fn(),
   marcaDaOrganizacaoParaPdf: vi.fn(),
   emitLeadActivity: vi.fn(),
@@ -58,7 +59,12 @@ vi.mock("@/lib/automation/throttle", () => ({ checkDailyLimit: mocks.checkDailyL
 vi.mock("@/lib/propostas/numeracao", () => ({ alocarNumero: mocks.alocarNumero }));
 vi.mock("@/lib/propostas/versao", () => ({ decidirVersao: mocks.decidirVersao }));
 vi.mock("@/lib/propostas/documento/pdf-do-documento", () => ({ renderDocumentoPdf: mocks.renderDocumentoPdf }));
-vi.mock("@/lib/propostas/storage", () => ({ salvarPdfDaProposta: mocks.salvarPdfDaProposta }));
+vi.mock("@/lib/propostas/storage", async (original) => ({
+  // A validade do link é conta pura: a real, para o caso do chat no site medir o prazo.
+  validadeDoLinkDoClienteS: (await original<typeof import("@/lib/propostas/storage")>()).validadeDoLinkDoClienteS,
+  salvarPdfDaProposta: mocks.salvarPdfDaProposta,
+  linkDoPdfParaOCliente: mocks.linkDoPdfParaOCliente,
+}));
 vi.mock("@/lib/branding/saida", () => ({ marcaDaSaida: mocks.marcaDaSaida }));
 vi.mock("@/lib/propostas/marca-da-organizacao-para-pdf", () => ({ marcaDaOrganizacaoParaPdf: mocks.marcaDaOrganizacaoParaPdf }));
 vi.mock("@/lib/leads/activity-emitter", () => ({ emitLeadActivity: mocks.emitLeadActivity }));
@@ -114,6 +120,8 @@ interface MundoOpts {
   leadIdNulo?: boolean;
   /** O negócio já tem venda registrada (`valor_pelas_vendas = true`, #5254). */
   leadComVenda?: boolean;
+  /** O `provider` da conexão da conversa. Default: `waha` (envia documento). */
+  provedorDoCanal?: string;
 }
 
 interface Proposta {
@@ -145,6 +153,7 @@ function montarMundoDeEnvio(opts: MundoOpts = {}) {
   let propostaDeletadaId: string | null = null;
   const updatesCrmProposals: Array<{ id: string | null; dados: unknown }> = [];
   const atualizacoesDeMensagem: Array<{ id: string; patch: Record<string, unknown> }> = [];
+  const payloadsEnviados: Array<Record<string, unknown>> = [];
   const propostasNoMock: Record<string, Proposta> = {};
 
   const proposta: Proposta = {
@@ -390,6 +399,17 @@ function montarMundoDeEnvio(opts: MundoOpts = {}) {
           },
         };
       }
+      if (tabela === "channel_sessions") {
+        return {
+          select: () => ({
+            eq: () => ({
+              eq: () => ({
+                maybeSingle: async () => ({ data: { provider: opts.provedorDoCanal ?? "waha" }, error: null }),
+              }),
+            }),
+          }),
+        };
+      }
       if (tabela === "crm_leads") {
         return {
           select: () => ({
@@ -500,6 +520,7 @@ function montarMundoDeEnvio(opts: MundoOpts = {}) {
   });
 
   mocks.salvarPdfDaProposta.mockResolvedValue({ path: "/pdf", signedUrl: "https://url" });
+  mocks.linkDoPdfParaOCliente.mockResolvedValue("https://url-do-cliente");
 
   mocks.marcaDaSaida.mockResolvedValue({ nome: "App", accent: "#000", accentFg: "#fff", logoUrl: null });
 
@@ -509,6 +530,7 @@ function montarMundoDeEnvio(opts: MundoOpts = {}) {
     ordemDeChamadas.push("sendMessageHandler");
     mensagemEnviada = true;
     conversaUsadaNoEnvio = payload.conversation_id;
+    payloadsEnviados.push(payload as Record<string, unknown>);
     return opts.envioResultado ?? { id: "msg-123", status: "sent", error_message: null };
   });
 
@@ -545,6 +567,7 @@ function montarMundoDeEnvio(opts: MundoOpts = {}) {
     get propostaDeletadaId() { return propostaDeletadaId; },
     get updatesCrmProposals() { return updatesCrmProposals; },
     get atualizacoesDeMensagem() { return atualizacoesDeMensagem; },
+    get payloadsEnviados() { return payloadsEnviados; },
     obterProposta(id: string) { return propostasNoMock[id]; },
     async POST(corpo?: unknown) {
       const { POST } = await import("./route");
@@ -589,6 +612,34 @@ describe("POST /api/v1/proposals/[id]/send", () => {
     const res = await mundo.POST();
     expect(res.status).toBe(200);
     expect(mundo.atualizacoesDeMensagem).toContainEqual({ id: "msg-123", patch: { media_storage_path: "/pdf" } });
+  });
+
+  // Teste da conta modelo (24/12/2026): pelo chat no site o documento voltava
+  // `webchat_media_not_supported` e a proposta revertia a rascunho. Canal que só
+  // envia texto recebe o LINK do PDF numa mensagem de texto.
+  it("chat no site (só texto): manda o link do PDF em texto e a proposta vira enviada", async () => {
+    const mundo = montarMundoDeEnvio({ papel: "manager", provedorDoCanal: "webchat" });
+    const res = await mundo.POST();
+    expect(res.status).toBe(200);
+    expect(mundo.payloadsEnviados).toHaveLength(1);
+    expect(mundo.payloadsEnviados[0]).toMatchObject({ conversation_id: CONVERSA_ID, type: "text" });
+    expect(mundo.payloadsEnviados[0]).not.toHaveProperty("media_url");
+    expect(String(mundo.payloadsEnviados[0]!.body)).toContain("2026-042");
+    expect(String(mundo.payloadsEnviados[0]!.body)).toContain("https://url-do-cliente");
+    // O link vale até depois da validade (90 dias no mundo padrão), não 7 dias.
+    const pedido = mocks.linkDoPdfParaOCliente.mock.calls[0]![1] as { path: string; validadeS: number };
+    expect(pedido.path).toBe("/pdf");
+    expect(pedido.validadeS).toBeGreaterThan(60 * 60 * 24 * 89);
+    // Mensagem de texto não é anexo: sem `media_storage_path`.
+    expect(mundo.atualizacoesDeMensagem).toEqual([]);
+    expect(mundo.propostaEnviada?.status).toBe("enviada");
+  });
+
+  it("WhatsApp: continua mandando o PDF como documento", async () => {
+    const mundo = montarMundoDeEnvio({ papel: "manager" });
+    await mundo.POST();
+    expect(mundo.payloadsEnviados[0]).toMatchObject({ type: "document", media_url: "https://url" });
+    expect(mocks.linkDoPdfParaOCliente).not.toHaveBeenCalled();
   });
 
   it("WhatsApp confirma (sent): vira enviada, ganha sent_at e muda o valor do negocio", async () => {

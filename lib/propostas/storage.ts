@@ -22,6 +22,36 @@ export async function salvarPdfDaProposta(
   return { path, signedUrl: signed.signedUrl };
 }
 
+/** O piso do link que vai AO CLIENTE em texto: o mesmo prazo do anexo. */
+const DIA_S = 60 * 60 * 24;
+const PISO_DO_LINK_DO_CLIENTE_S = DIA_S * 7;
+/** O teto: um link de proposta não circula por mais de um ano. */
+const TETO_DO_LINK_DO_CLIENTE_S = DIA_S * 365;
+
+/**
+ * Quanto vale o link do PDF que vai ao cliente em TEXTO (canal que não envia
+ * arquivo, como o chat no site): até o fim do dia seguinte à validade da
+ * proposta, com piso de 7 dias (o mesmo do anexo) e teto de um ano. O anexo
+ * baixado pelo canal fica com o cliente; o link é o próprio documento, e
+ * expirar antes da validade seria a proposta sumir enquanto ainda vale.
+ */
+export function validadeDoLinkDoClienteS(validUntil: string | null | undefined, agora: Date = new Date()): number {
+  if (!validUntil || !/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return PISO_DO_LINK_DO_CLIENTE_S;
+  const fim = Date.parse(`${validUntil}T00:00:00Z`) + 2 * DIA_S * 1000;
+  const segundos = Math.ceil((fim - agora.getTime()) / 1000);
+  return Math.min(Math.max(segundos, PISO_DO_LINK_DO_CLIENTE_S), TETO_DO_LINK_DO_CLIENTE_S);
+}
+
+/** Link assinado do PDF já salvo, com a validade pedida. Lança se o Storage falhar. */
+export async function linkDoPdfParaOCliente(
+  admin: SupabaseClient,
+  input: { path: string; validadeS: number },
+): Promise<string> {
+  const { data, error } = await admin.storage.from(BUCKET).createSignedUrl(input.path, input.validadeS);
+  if (error || !data?.signedUrl) throw new Error(`proposta_pdf_signed_url_failed: ${error?.message ?? "no_url"}`);
+  return data.signedUrl;
+}
+
 /**
  * Validade do link de CONSULTA do PDF: curta, como a do link de anexo do
  * negócio. Serve para quem consulta abrir o documento agora, não para circular.

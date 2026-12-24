@@ -14334,6 +14334,7 @@ export const DICIONARIO: Traducoes = {
   "Sem negócio": { es: "Sin negocio" },
   "Escolha o cliente primeiro": { es: "Elija primero el cliente" },
   "As propostas comerciais estão desligadas nesta empresa. Ligue em Configurações › Propostas.": { es: "Las propuestas comerciales están desactivadas en esta empresa. Actívelas en Configuración › Propuestas." },
+  "Sua proposta {numero} está pronta. Abra o PDF por este link: {link}": { es: "Su propuesta {numero} está lista. Abra el PDF en este enlace: {link}" },
   "Lançamentos vencidos do negócio": { es: "Movimientos vencidos del negocio" },
   "Lançamentos vencidos": { es: "Movimientos vencidos" },
   "Lançamentos do cliente": { es: "Movimientos del cliente" },
