@@ -22151,6 +22151,14 @@ export const DICIONARIO: Traducoes = {
   "Erro ao ler o contato.": { es: "Error al leer el contacto." },
   // ─── RELATÓRIOS: A ABA "POR ETIQUETA" (#1891) ───
   "Por etiqueta": { es: "Por etiqueta" },
+  // ─── ATIVIDADES COMO PAINEL (visual/painel-atividades) ───
+  "Quem moveu a operação": { es: "Quién movió la operación" },
+  "As três fontes acima, em proporção.": { es: "Las tres fuentes de arriba, en proporción." },
+  "O dia de pico fica em destaque.": { es: "El día de mayor actividad queda destacado." },
+  "Acontecimentos por dia": { es: "Acontecimientos por día" },
+  "do total": { es: "del total" },
+  "Conversas por etiqueta": { es: "Conversaciones por etiqueta" },
+  "Abertas e resolvidas, da mesma tabela abaixo.": { es: "Abiertas y resueltas, de la misma tabla de abajo." },
   "Abertas": { es: "Abiertas" },
   "Resolvidas": { es: "Resueltas" },
   "Espera média": { es: "Espera media" },
