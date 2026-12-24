@@ -195,6 +195,14 @@ const ESCRITA_QUE_E_TRABALHO_DE_ATENDENTE: ReadonlyArray<string> = [
   // MESMO `createContactHandler` da rota. O poder vem do escopo `contacts:write`
   // do token; no turno de atendimento o handler recusa. Nunca envia mensagem.
   "crm_create_contact",
+  // 24/12/2026 — `POST /api/v1/financeiro/lancamentos` e o PATCH de baixa exigem
+  // `agent` (a RLS de escrita também). O poder extra não vem do papel: vem do
+  // escopo `area.financeiro.escrita` do token, e no turno de atendimento os
+  // três handlers recusam. O estorno é o contra-lançamento da regra atual — o
+  // mesmo papel de quem lança, sem apagar nada.
+  "financeiro_lancar",
+  "financeiro_dar_baixa",
+  "financeiro_estornar",
   // ⚠️ A rota da tela (`POST /api/v1/proposals/[id]/send`) exige `manager`, e
   // esta NÃO é paridade de papel: é decisão do dono do produto. O agente não
   // tem papel humano; quem autoriza o envio é o modo da empresa
