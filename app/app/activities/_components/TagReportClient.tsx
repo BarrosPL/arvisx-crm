@@ -1,18 +1,16 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect } from "react";
 
 import { EmptyState } from "@/components/empty";
-import { Skeleton } from "@/components/ui/skeleton";
-import { CartaoDaTela } from "@/components/operacao/kit";
 import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
+  CartaoDoPainel,
+  CelulaDoPainel,
+  EsqueletoDoPainel,
+  GradeDoPainel,
+  corDaSerie,
+} from "@/components/painel";
 import {
   Table,
   TableBody,
@@ -26,6 +24,8 @@ import { useTagReport } from "@/hooks/reports/useTagReport";
 import { esperaLegivel, type LinhaDeEtiqueta } from "@/lib/reports/etiquetas";
 import { Tag } from "@/lib/ui/icons";
 
+import { ConversasPorEtiqueta } from "./ConversasPorEtiqueta";
+
 /**
  * A PERGUNTA: qual assunto ocupou a operação neste período.
  *
@@ -36,59 +36,64 @@ import { Tag } from "@/lib/ui/icons";
  *
  * Sem CSV na primeira versão: o corpo da #1891 diz "não medido", então é
  * decisão de produto pendente, não código faltando.
+ *
+ * Painel (protótipo `dashboards/atividades.html?aba=etiquetas`): à esquerda as
+ * barras abertas x resolvidas por etiqueta, à direita a MESMA tabela, com a
+ * Fatia em barra. O Período e a contagem moram na fileira das abas
+ * (`Relatorios`): esta aba recebe `dias` e devolve a contagem por `aoContar`.
  */
-const PERIODOS = [7, 30, 90] as const;
 
 /**
  * Célula de número que, no celular, vira "Rótulo valor" dentro do cartão da
  * etiqueta: o cabeçalho some abaixo de `md` e o rótulo vem do `data-rotulo`.
  * Só classes `max-lg:` — no computador é a tabela de sempre.
  */
-const CELULA_DE_NUMERO = "text-right tabular-nums max-lg:p-0 max-lg:text-left max-lg:before:mr-1 max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-rotulo)]";
+const CELULA_DE_NUMERO =
+  "text-right tabular-nums max-lg:p-0 max-lg:text-left max-lg:before:mr-1 max-lg:before:text-muted-foreground max-lg:before:content-[attr(data-rotulo)]";
 
-export function TagReportClient() {
+export function TagReportClient({
+  dias = 7,
+  aoContar,
+}: {
+  dias?: number;
+  aoContar?: (total: number | null) => void;
+}) {
   const t = useT();
-  const [dias, setDias] = useState<number>(7);
   const { data, isLoading, isError } = useTagReport(dias);
 
   const relatorio = data?.data;
-
-  const seletor = (
-    <Select value={String(dias)} onValueChange={(v) => setDias(Number(v))}>
-      <SelectTrigger className="w-auto min-w-[150px] gap-6 border-border-control lg:h-9" aria-label={t("Período")}>
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {PERIODOS.map((p) => (
-          <SelectItem key={p} value={String(p)}>
-            {t("Últimos")} {p} {t("dias")}
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
-  );
+  // Período sem dado não tem contagem (como antes: a frase só aparecia com tabela).
+  const totalInformado = relatorio && !relatorio.sem_dados ? relatorio.total_etiquetagens : null;
+  useEffect(() => {
+    aoContar?.(totalInformado);
+  }, [aoContar, totalInformado]);
 
   if (isLoading) {
     return (
-      <div className="flex flex-col gap-6">
-        {seletor}
-        <Skeleton className="h-[260px] w-full" aria-busy="true" aria-label={t("Carregando…")} />
-      </div>
+      <GradeDoPainel>
+        <CelulaDoPainel colunas={5}>
+          <EsqueletoDoPainel forma="ranking" />
+        </CelulaDoPainel>
+        <CelulaDoPainel colunas={7}>
+          <EsqueletoDoPainel forma="ranking" />
+        </CelulaDoPainel>
+      </GradeDoPainel>
     );
   }
 
   if (isError || !relatorio) {
     return (
-      <div className="flex flex-col gap-6">
-        {seletor}
-        <p className="rounded-md border border-error-fg/30 bg-error-bg px-4 py-3 text-sm text-error-fg" role="alert">
-          {t("Erro ao carregar o relatório.")}
-        </p>
-      </div>
+      <p
+        className="rounded-md border border-error-fg/30 bg-error-bg px-4 py-3 text-sm text-error-fg"
+        role="alert"
+      >
+        {t("Erro ao carregar o relatório.")}
+      </p>
     );
   }
 
-  const { linhas, total_etiquetagens, sem_dados, motivo, truncado } = relatorio;
+  const { linhas, sem_dados, motivo, truncado } = relatorio;
+  const maiorFatia = Math.max(0, ...linhas.map((l) => l.fatia));
 
   if (sem_dados) {
     // Duas ausências, ditas pela rota: sem etiqueta em uso é vocabulário que
@@ -96,35 +101,33 @@ export function TagReportClient() {
     // Só o motivo escolhe a frase — adivinhar pelo tamanho da lista mentiria
     // num dos dois casos.
     return (
-      <div className="flex flex-col gap-6">
-        {seletor}
-        <EmptyState
-          icon={Tag}
-          headline={
-            motivo === "nenhuma_etiqueta_em_uso"
-              ? t("Nenhuma etiqueta em uso")
-              : t("Nenhuma conversa com etiqueta neste período")
-          }
-          subcopy={t(
-            "Aplique etiquetas às conversas ou aumente o período — é por etiqueta que se vê qual assunto ocupa a operação.",
-          )}
-          primary={{ label: t("Ver conversas"), href: "/app/inbox" }}
-        />
-      </div>
+      <EmptyState
+        icon={Tag}
+        headline={
+          motivo === "nenhuma_etiqueta_em_uso"
+            ? t("Nenhuma etiqueta em uso")
+            : t("Nenhuma conversa com etiqueta neste período")
+        }
+        subcopy={t(
+          "Aplique etiquetas às conversas ou aumente o período — é por etiqueta que se vê qual assunto ocupa a operação.",
+        )}
+        primary={{ label: t("Ver conversas"), href: "/app/inbox" }}
+      />
     );
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        {seletor}
-        <p className="text-sm text-muted-foreground" data-testid="total-de-etiquetagens">
-          {total_etiquetagens}{" "}
-          {total_etiquetagens === 1 ? t("etiquetagem") : t("etiquetagens")}
-        </p>
-      </div>
-
-      <CartaoDaTela titulo={t("O que mais ocupou a operação")}>
+    <GradeDoPainel>
+      <CelulaDoPainel colunas={5}>
+        <CartaoDoPainel
+          titulo={t("Conversas por etiqueta")}
+          subtitulo={t("Abertas e resolvidas, da mesma tabela abaixo.")}
+        >
+          <ConversasPorEtiqueta linhas={linhas} />
+        </CartaoDoPainel>
+      </CelulaDoPainel>
+      <CelulaDoPainel colunas={7}>
+        <CartaoDoPainel titulo={t("O que mais ocupou a operação")}>
           <Table data-testid="tabela-por-etiqueta" className="max-lg:block">
             <TableHeader className="max-lg:hidden">
               <TableRow>
@@ -172,13 +175,25 @@ export function TagReportClient() {
                   </TableCell>
                   <TableCell className="max-lg:col-span-2 max-lg:px-0">
                     <div className="flex items-center gap-2">
-                      <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-surface-elevated">
+                      {/* Fatia em barra (o `cellbar` do protótipo): a maior
+                          fatia enche o trilho, e o número continua escrito. */}
+                      <div
+                        className="relative h-2 flex-1 overflow-hidden rounded-[4px] bg-surface-3"
+                        aria-hidden
+                      >
                         <div
-                          className="h-full rounded-full bg-cta"
-                          style={{ width: `${linha.fatia}%` }}
+                          className="absolute inset-y-0 left-0 min-w-0.5 rounded-r-[4px]"
+                          data-largura={(maiorFatia > 0
+                            ? (100 * linha.fatia) / maiorFatia
+                            : 0
+                          ).toFixed(1)}
+                          style={{
+                            width: `${maiorFatia > 0 ? (100 * linha.fatia) / maiorFatia : 0}%`,
+                            background: corDaSerie(0),
+                          }}
                         />
                       </div>
-                      <span className="w-9 text-right text-xs tabular-nums text-muted-foreground">
+                      <span className="w-9 text-right text-xs text-muted-foreground tabular-nums">
                         {linha.fatia}%
                       </span>
                     </div>
@@ -192,10 +207,13 @@ export function TagReportClient() {
               {/* A tabela é AGREGADA: o corte não encurta uma lista, ele
                   deixa de fora as conversas mais antigas da conta (a rota
                   lê por service_started_at desc até o teto de páginas). */}
-              {t("O período passou do limite de leitura: os números contam só as conversas mais recentes.")}
+              {t(
+                "O período passou do limite de leitura: os números contam só as conversas mais recentes.",
+              )}
             </p>
           )}
-      </CartaoDaTela>
-    </div>
+        </CartaoDoPainel>
+      </CelulaDoPainel>
+    </GradeDoPainel>
   );
 }

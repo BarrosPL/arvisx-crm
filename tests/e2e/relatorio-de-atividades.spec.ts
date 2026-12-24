@@ -365,9 +365,11 @@ test.describe("Relatório de atividades — o período, pela tela", () => {
     expect(s.barras, "7 dias desenham 8 barras (a janela é inclusiva nas pontas)").toBe(8);
     expect(s.soma, "a soma das barras é o total do período").toBe(total);
 
-    // Os rankings e a lista existem e não estão vazios.
-    await expect(page.getByTestId("ranking-de-atores").locator("> div")).not.toHaveCount(0);
-    await expect(page.getByTestId("ranking-de-tipos").locator("> div")).not.toHaveCount(0);
+    // Os rankings e a lista existem e não estão vazios. (Desde o painel, os
+    // rankings são o `BarrasDeRanking` do kit: uma `<li>` por linha, onde antes
+    // era uma `<div>` — mesma medida, outra etiqueta.)
+    await expect(page.getByTestId("ranking-de-atores").locator("> li")).not.toHaveCount(0);
+    await expect(page.getByTestId("ranking-de-tipos").locator("> li")).not.toHaveCount(0);
     await expect(page.getByTestId("lista-de-atividades").locator("li")).not.toHaveCount(0);
     await captura(page, "02-numeros-e-serie");
   });
