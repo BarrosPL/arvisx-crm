@@ -14295,6 +14295,11 @@ export const DICIONARIO: Traducoes = {
   "Remover item": { es: "Quitar ítem" },
   "Total": { es: "Total" },
   "Ver em tabela": { es: "Ver en tabla" },
+  // Painel do Desempenho (dashboards/desempenho, 24/12/2026).
+  "Ganhos x perdidos": { es: "Ganados x perdidos" },
+  "Fixo no mês corrente; não segue o filtro de atendente.": { es: "Fijo en el mes actual; no sigue el filtro de asesor." },
+  "Ver em tabela (Período · Ganhos)": { es: "Ver en tabla (Período · Ganados)" },
+  "Ver em tabela (Anúncio · Contatos)": { es: "Ver en tabla (Anuncio · Contactos)" },
   "Serviço": { es: "Servicio" },
   "Avulso": { es: "Suelto" },
   "Incluir": { es: "Agregar" },

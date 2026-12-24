@@ -45,13 +45,17 @@ it("mostra o total, cada anúncio e a linha explícita `Sem anúncio`, fechando 
   );
 
   expect(screen.getByText("Contatos novos · 4")).toBeTruthy();
-  expect(screen.getByText("Promo de verão")).toBeTruthy();
+  // Painel (24/12/2026): o anúncio aparece nas barras E na tabela do "Ver em
+  // tabela"; a soma que fecha é a da tabela, então a prova lê dentro dela.
+  expect(screen.getAllByText("Promo de verão").length).toBeGreaterThan(0);
+  const tabela = within(screen.getByTestId("tabela-contatos-novos"));
+  expect(tabela.getByText("Promo de verão")).toBeTruthy();
 
-  const semAnuncio = screen.getByText("Sem anúncio").closest("tr");
+  const semAnuncio = tabela.getByText("Sem anúncio").closest("tr");
   expect(semAnuncio).toBeTruthy();
   expect(within(semAnuncio as HTMLElement).getByText("1")).toBeTruthy();
 
-  const total = screen.getByText("Total").closest("tr");
+  const total = tabela.getByText("Total").closest("tr");
   expect(total).toBeTruthy();
   const linhas = [3, 1];
   const soma = linhas.reduce((acc, n) => acc + n, 0);

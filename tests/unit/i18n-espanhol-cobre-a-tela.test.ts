@@ -1029,17 +1029,6 @@ const DADO_DO_OPERADOR_CONGELADO: { arquivo: string; expressao: string; motivo: 
       "texto de produto, não frase do operador",
   },
   {
-    arquivo: "app/app/metrics/_components/PerdasPanel.tsx",
-    expressao: "titulo",
-    motivo: "prop titulo do bloco interno, preenchida com literal na chamada (linhas 108-109)",
-  },
-  {
-    arquivo: "app/app/metrics/_components/PerdasPanel.tsx",
-    expressao: "coluna",
-    motivo:
-      "prop coluna do bloco interno, também preenchida com literal na chamada (linhas 108-109)",
-  },
-  {
     arquivo: "app/app/prospecting/_client.tsx",
     expressao: "label",
     motivo: "par do array as const literal declarado nas linhas 636-639",

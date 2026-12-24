@@ -117,8 +117,10 @@ describe("a evolução dos ganhos no Desempenho", () => {
 
     // A tabela dos baldes, com o dia PARADO (02) presente e zerado — não sumiu.
     // A célula mostra o rótulo no idioma da sessão (`02/10`), não a chave ISO.
+    // Painel (24/12/2026): a tabela mora no "Ver em tabela" do kit, cuja 1ª
+    // coluna é `<th scope="row">` — a linha é lida por `th, td`.
     const linhaParada = screen.getByText("02/10").closest("tr");
-    const celulas = Array.from(linhaParada?.querySelectorAll("td") ?? []).map(
+    const celulas = Array.from(linhaParada?.querySelectorAll("th, td") ?? []).map(
       (td) => td.textContent ?? "",
     );
     expect(celulas).toEqual(["02/10", "0"]);
@@ -127,8 +129,11 @@ describe("a evolução dos ganhos no Desempenho", () => {
     // Design "Folha": o `Card` base passou de `rounded-xl` para `rounded-lg`, e
     // na fidelidade ao protótipo (`.card`, `--r-md`) para `rounded-md`
     // (components/ui/card.tsx); o gancho acompanha, a garantia é a mesma.
-    const cartaoDoGrafico = grafico.closest("div.rounded-md.border");
-    const cartaoDaTabela = linhaParada?.closest("div.rounded-md.border");
+    // Painel (24/12/2026): o cartão agora é o `CartaoDoPainel` do kit, um
+    // `<section>` (o "Ver em tabela" tem a própria moldura `div.rounded-md`,
+    // por isso o gancho é a seção). A garantia é a mesma: um cartão só.
+    const cartaoDoGrafico = grafico.closest("section.rounded-md.border");
+    const cartaoDaTabela = linhaParada?.closest("section.rounded-md.border");
     expect(cartaoDoGrafico).not.toBeNull();
     expect(cartaoDaTabela).toBe(cartaoDoGrafico);
     // …e o Cartão é o da série, com o título e o total — não outro qualquer.
@@ -141,7 +146,7 @@ describe("a evolução dos ganhos no Desempenho", () => {
     render(<SeriePanel funis={FUNIS} janela={JANELA} />);
 
     const linhas = Array.from(document.querySelectorAll("tbody tr")).map((tr) =>
-      Array.from(tr.querySelectorAll("td")).map((td) => td.textContent ?? ""),
+      Array.from(tr.querySelectorAll("th, td")).map((td) => td.textContent ?? ""),
     );
     expect(linhas).toEqual([
       ["01/10", "2"],
@@ -259,7 +264,9 @@ describe("o ranking e Por canal no celular", () => {
 
         // O rótulo é o cabeçalho da coluna, palavra por palavra — e existe.
         expect(ranking.rotulos).toEqual(ranking.colunas);
-        expect(ranking.rotulos).toHaveLength(5);
+        // Painel (24/12/2026): a coluna "Ganhos x perdidos" (a barra com os
+        // mesmos dois números) entrou entre Perdidos e Conversas.
+        expect(ranking.rotulos).toHaveLength(6);
         expect(canais.rotulos).toEqual(canais.colunas);
         expect(canais.rotulos).toHaveLength(3);
 
@@ -267,11 +274,11 @@ describe("o ranking e Por canal no celular", () => {
         const esperado =
           lingua === "es"
             ? {
-                ranking: ["Ganados", "Con agente de IA", "Perdidos", "Conversaciones", "1ª respuesta (promedio / mediana)"],
+                ranking: ["Ganados", "Con agente de IA", "Perdidos", "Ganados x perdidos", "Conversaciones", "1ª respuesta (promedio / mediana)"],
                 canais: ["Conversaciones", "1ª respuesta (promedio)", "Aún sin respuesta"],
               }
             : {
-                ranking: ["Ganhos", "Com agente de IA", "Perdidos", "Conversas", "1ª resposta (média / mediana)"],
+                ranking: ["Ganhos", "Com agente de IA", "Perdidos", "Ganhos x perdidos", "Conversas", "1ª resposta (média / mediana)"],
                 canais: ["Conversas", "1ª resposta (média)", "Ainda sem resposta"],
               };
         expect(ranking.rotulos).toEqual(esperado.ranking);
@@ -306,5 +313,14 @@ describe("o ranking e Por canal no celular", () => {
       expect(doCartao, nome).toEqual([]);
     }
     expect(within(document.body).queryByText("Erro ao carregar os canais.")).toBeNull();
+  });
+
+  it("Por canal mostra o ícone OFICIAL da rede ao lado do nome (regra do dono, 24/12/2026)", async () => {
+    montarPainel();
+    const linha = (await screen.findByText("Loja Centro")).closest("tr")!;
+    const marca = linha.querySelector('[data-marca]');
+    expect(marca?.getAttribute("data-marca")).toBe("whatsapp");
+    expect(marca?.getAttribute("aria-label")).toBe("WhatsApp");
+    expect(marca?.querySelector("svg")).not.toBeNull();
   });
 });

@@ -119,7 +119,9 @@ it("mantém os painéis e consulta o padrão das outras rotas quando a leitura p
 
   montarPainel();
   expect(screen.getByText("Carregando o índice de atrito…")).toBeTruthy();
-  expect(screen.getByRole("combobox", { name: "Granularidade" })).toBeTruthy();
+  // Painel (24/12/2026): Dia/Semana/Mês virou o seletor segmentado do
+  // protótipo (um grupo de botões), não mais um combobox.
+  expect(screen.getByRole("group", { name: "Granularidade" })).toBeTruthy();
   expect(pedidos().map((url) => url.pathname)).toEqual(["/api/v1/metrics/attendants"]);
 
   rejeitarAtendentes(new Error("falha de teste"));
