@@ -100,23 +100,60 @@ describe("Connect rate na tela", () => {
 /**
  * A COLUNA DO NOME NO CELULAR (ADR-0006, F4). A 1ª coluna é `sticky` e tinha
  * `max-w-[22rem]` (352px): a 390px ela cobria a tela inteira e os números rolavam
- * por baixo dela. Abaixo de `md` o teto cai para 9rem. O teto vai também no
- * `<span>`, porque `max-width` em célula de tabela automática não tem efeito
- * definido pelo CSS — quem segura o `truncate` é o bloco de dentro.
+ * por baixo dela. O teto vai também no `<span>`, porque `max-width` em célula de
+ * tabela automática não tem efeito definido pelo CSS — quem segura o `truncate`
+ * é o bloco de dentro.
+ *
+ * Painel do Meta Ads (24/12/2026): abaixo de `lg` a tabela deixou de rolar para
+ * o lado e cada campanha virou um CARTÃO com as 16 métricas rotuladas (protótipo
+ * `dashboards/meta-ads.html`). O nome é o título do cartão, linha inteira: sem
+ * `sticky`, sem teto e sem `truncate` no celular — cortar o nome ali esconderia
+ * o único texto que diz de que campanha é o cartão. O que esta prova seguia
+ * medindo (nada cobre os números) continua valendo: o `sticky` e o teto de
+ * 22rem só existem de `lg` para cima, onde há tabela que rola.
  */
 describe("o nome da campanha no celular", () => {
-  it("a 1ª célula e o nome dentro dela param em 9rem abaixo de md e voltam a 22rem acima", () => {
+  it("só de lg para cima a 1ª célula fica presa e o nome para em 22rem", () => {
     render(<TabelaDeCampanhas linhas={[linha()]} moeda="BRL" />);
 
     const nome = screen.getByTitle("Cadastro: Agenda Cheia");
     const celula = nome.closest("td");
     if (!celula) throw new Error("esperava o nome dentro de uma célula");
 
+    expect(celula.classList.contains("lg:sticky")).toBe(true);
+    expect(celula.classList.contains("sticky")).toBe(false);
     for (const el of [celula, nome]) {
-      expect(el.classList.contains("max-w-[9rem]")).toBe(true);
-      expect(el.classList.contains("md:max-w-[22rem]")).toBe(true);
+      expect(el.classList.contains("lg:max-w-[22rem]")).toBe(true);
       expect(el.classList.contains("max-w-[22rem]")).toBe(false);
     }
-    expect(nome.classList.contains("truncate")).toBe(true);
+    expect(nome.classList.contains("lg:truncate")).toBe(true);
+    expect(nome.classList.contains("truncate")).toBe(false);
+  });
+
+  it("no celular cada célula de número leva o rótulo da coluna (cartão com 16 métricas)", () => {
+    render(<TabelaDeCampanhas linhas={[linha()]} moeda="BRL" />);
+    const corpo = screen.getAllByRole("row")[1];
+    if (!corpo) throw new Error("esperava a linha da campanha");
+    const rotulos = within(corpo)
+      .getAllByRole("cell")
+      .slice(1)
+      .map((c) => c.getAttribute("data-l"));
+    expect(rotulos).toEqual([
+      "Status",
+      "Veiculação",
+      "Início",
+      "Resultado",
+      "Custo por Resultado",
+      "Valor Gasto",
+      "Impressões",
+      "Alcance",
+      "CPM",
+      "CTR",
+      "Connect rate",
+      "Frequência",
+      "CPC",
+      "Hook Rate (reproduções)",
+      "ThruPlays",
+    ]);
   });
 });

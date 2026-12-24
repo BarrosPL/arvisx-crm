@@ -726,6 +726,17 @@ export const DICIONARIO: Traducoes = {
   // Filtro "Só ativas" da mesma tabela (#4412).
   "Só ativas": { es: "Solo activas" },
   "Nenhuma campanha ativa neste período.": { es: "Ninguna campaña activa en este período." },
+  // Painel do Meta Ads (números e barras somados das linhas da tabela).
+  "Números do período": { es: "Números del período" },
+  "Soma das {n} campanhas da tabela": { es: "Suma de las {n} campañas de la tabla" },
+  "Soma das campanhas": { es: "Suma de las campañas" },
+  "{n} com status Ativa": { es: "{n} con estado Activa" },
+  "Soma só das campanhas com este indicador": { es: "Suma solo de las campañas con este indicador" },
+  "Nenhuma campanha com indicador de resultado": { es: "Ninguna campaña con indicador de resultado" },
+  "Valor Gasto por campanha": { es: "Importe gastado por campaña" },
+  "Comparado só entre campanhas do mesmo indicador: {indicador}.": { es: "Comparado solo entre campañas del mismo indicador: {indicador}." },
+  "Nenhuma campanha com gasto no período.": { es: "Ninguna campaña con gasto en el período." },
+  "Nenhuma campanha com custo por resultado no período.": { es: "Ninguna campaña con coste por resultado en el período." },
   "Avisar também nas transferências para atendimento humano": { es: "Avisar también en las transferencias a atención humana" },
   "Cada transferência manda uma mensagem ao mesmo número e conta no limite diário dele. Desligue para receber só os avisos de casos.": { es: "Cada transferencia envía un mensaje al mismo número y cuenta en su límite diario. Desactívalo para recibir solo los avisos de casos." },
   "Incluir o primeiro nome do cliente na mensagem": { es: "Incluir el primer nombre del cliente en el mensaje" },
