@@ -6,6 +6,11 @@
  * a recusa chegar com nome e em português; se alguém contornar a rota, o banco
  * continua recusando.
  *
+ * ⚠️ A BAIXA LEVA A PROVA (migration 9850): `external_provider`, `external_ref` e
+ * `proof_url` são gravados no MESMO update que marca pago, e o trigger os trava
+ * dali em diante. A mesma referência do mesmo provedor não quita dois
+ * lançamentos (índice único) — a recusa chega como 409, nunca 500.
+ *
  * ⚠️ DELETE SÓ DE PENDENTE, e é o mesmo raciocínio do item de comanda aberta: um
  * lançamento pendente ainda não é dinheiro que passou. Depois de pago ele é
  * história, e o caminho de desfazer é um contra-lançamento — nunca o delete.
@@ -18,22 +23,16 @@
 import { randomUUID } from "node:crypto";
 
 import type { NextRequest } from "next/server";
-import { z } from "zod";
-
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
+import { darBaixa, darBaixaSchema } from "@/lib/financeiro/lancamentos";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { createClient } from "@/lib/supabase/server";
 
 export const dynamic = "force-dynamic";
 
 type Ctx = { params: Promise<{ id: string }> };
-
-const alterarSchema = z.object({
-  /** O único caminho de mudança: pendente vira pago. Nunca o contrário. */
-  pay: z.literal(true),
-});
 
 export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   const requestId = randomUUID();
@@ -43,38 +42,31 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
   const authz = await requireRole("agent", { requestId, resource: "financeiro" });
   if (!authz.ok) return authz.response;
 
-  const lido = alterarSchema.safeParse(await req.json().catch(() => ({})));
+  const corpo: unknown = await req.json().catch(() => ({}));
+  const lido = darBaixaSchema.safeParse(corpo);
   if (!lido.success) {
-    return fail("validation_failed", "Só é possível marcar como pago.", 422, { requestId });
+    // Sem `pay: true` a recusa é a de sempre; com ele, o problema é a prova.
+    const semPay = (corpo as { pay?: unknown } | null)?.pay !== true;
+    return fail(
+      "validation_failed",
+      semPay ? "Só é possível marcar como pago." : (lido.error.issues[0]?.message ?? "corpo inválido"),
+      422,
+      { requestId },
+    );
   }
 
   const { id } = await ctx.params;
   const supabase = await createClient();
 
-  const { data: atual } = await supabase
-    .from("financial_entries")
-    .select("id, status, origin, amount_cents, direction")
-    .eq("id", id)
-    // #4845 — o lançamento tem de ser desta empresa ANTES da escrita. O id chega
-    // de uma lista que vazou, e a RLS só conhece as empresas de que a pessoa é
-    // membro: marcar como pago o lançamento da outra empresa era um UPDATE que
-    // passava. A recusa é o mesmo 404 do lançamento inexistente.
-    .eq("organization_id", authz.org.orgId)
-    .maybeSingle();
-  if (!atual) return fail("not_found", "Lançamento não encontrado.", 404, { requestId });
+  // A regra (404 de outra empresa, duplo clique, 409 da prova que mudaria e da
+  // baixa dupla do mesmo pagamento) mora em `darBaixa`, a mesma do MCP.
+  const feito = await darBaixa(supabase, { orgId: authz.org.orgId, id, dados: lido.data });
+  if (!feito.ok) return fail(feito.code, feito.message, feito.status, { requestId });
 
-  if (atual.status === "paid") {
-    // Não é erro do usuário: ele clicou duas vezes. Devolver o mesmo desfecho é
-    // melhor que um 409 que a tela teria de explicar.
+  if (feito.data.ja_pago) {
+    // Não é erro do usuário: ele clicou duas vezes. Nada mudou, nada a auditar.
     return ok({ id, status: "paid", ja_pago: true }, { requestId });
   }
-
-  const { error } = await supabase
-    .from("financial_entries")
-    .update({ status: "paid", paid_at: new Date().toISOString(), updated_at: new Date().toISOString() })
-    .eq("id", id)
-    .eq("organization_id", authz.org.orgId);
-  if (error) return fail("internal_error", error.message, 500, { requestId });
 
   await audit({
     action: "financeiro.lancamento_pago",
@@ -83,10 +75,25 @@ export async function PATCH(req: NextRequest, ctx: Ctx): Promise<Response> {
     resourceType: "financial_entry",
     resourceId: id,
     requestId,
-    metadata: { amount_cents: atual.amount_cents, direction: atual.direction },
+    metadata: {
+      amount_cents: feito.data.amount_cents,
+      direction: feito.data.direction,
+      external_provider: feito.data.external_provider,
+      external_ref: feito.data.external_ref,
+      com_comprovante: feito.data.proof_url !== null,
+    },
   });
 
-  return ok({ id, status: "paid" }, { requestId });
+  return ok(
+    {
+      id,
+      status: "paid",
+      external_provider: feito.data.external_provider,
+      external_ref: feito.data.external_ref,
+      proof_url: feito.data.proof_url,
+    },
+    { requestId },
+  );
 }
 
 export async function DELETE(_req: NextRequest, ctx: Ctx): Promise<Response> {

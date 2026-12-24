@@ -10010,16 +10010,21 @@ export type Database = {
           account_id: string;
           account_plan_id: string | null;
           amount_cents: number;
+          contact_id: string | null;
           created_at: string;
           created_by_user_id: string | null;
+          crm_lead_id: string | null;
           currency: string;
           description: string | null;
           direction: string;
           entry_date: string;
+          external_provider: string | null;
+          external_ref: string | null;
           id: string;
           organization_id: string;
           origin: string;
           paid_at: string | null;
+          proof_url: string | null;
           recurring_entry_id: string | null;
           reverses_entry_id: string | null;
           sale_id: string | null;
@@ -10031,16 +10036,21 @@ export type Database = {
           account_id: string;
           account_plan_id?: string | null;
           amount_cents: number;
+          contact_id?: string | null;
           created_at?: string;
           created_by_user_id?: string | null;
+          crm_lead_id?: string | null;
           currency?: string;
           description?: string | null;
           direction: string;
           entry_date?: string;
+          external_provider?: string | null;
+          external_ref?: string | null;
           id?: string;
           organization_id: string;
           origin?: string;
           paid_at?: string | null;
+          proof_url?: string | null;
           recurring_entry_id?: string | null;
           reverses_entry_id?: string | null;
           sale_id?: string | null;
@@ -10051,16 +10061,21 @@ export type Database = {
           account_id?: string;
           account_plan_id?: string | null;
           amount_cents?: number;
+          contact_id?: string | null;
           created_at?: string;
           created_by_user_id?: string | null;
+          crm_lead_id?: string | null;
           currency?: string;
           description?: string | null;
           direction?: string;
           entry_date?: string;
+          external_provider?: string | null;
+          external_ref?: string | null;
           id?: string;
           organization_id?: string;
           origin?: string;
           paid_at?: string | null;
+          proof_url?: string | null;
           recurring_entry_id?: string | null;
           reverses_entry_id?: string | null;
           sale_id?: string | null;
@@ -10080,6 +10095,20 @@ export type Database = {
             columns: ["account_plan_id"];
             isOneToOne: false;
             referencedRelation: "account_plans";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "financial_entries_contact_id_fkey";
+            columns: ["contact_id"];
+            isOneToOne: false;
+            referencedRelation: "contacts";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "financial_entries_crm_lead_id_fkey";
+            columns: ["crm_lead_id"];
+            isOneToOne: false;
+            referencedRelation: "crm_leads";
             referencedColumns: ["id"];
           },
           {
