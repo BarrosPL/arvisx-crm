@@ -45,6 +45,15 @@ export const ESCOPO_CONVERSAS_ESCRITA = "conversations:write";
 export const ESCOPO_MENSAGENS_INSTITUCIONAIS = "messages:institutional";
 
 /**
+ * LANÇAR, DAR BAIXA E ESTORNAR NO FINANCEIRO (ferramentas `financeiro_*` do MCP,
+ * 24/12/2026). Mesmo nome da permissão de área (`area.financeiro.escrita`,
+ * `lib/extensions/capacidades.ts`), porque é a mesma decisão: quem emite o token
+ * escolhe à parte se a integração mexe em dinheiro. `mcp:write` sozinho não basta —
+ * um token de atendimento o recebe junto de tudo o mais.
+ */
+export const ESCOPO_FINANCEIRO_ESCRITA = "area.financeiro.escrita";
+
+/**
  * O token tem o escopo? `undefined` (sessão de navegador, que não tem escopos)
  * devolve `false` de propósito: quem pergunta isto está no ramo de TOKEN, e uma
  * resposta "sim" para quem não é token abriria a porta pelo caminho errado.

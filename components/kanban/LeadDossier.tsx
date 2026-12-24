@@ -50,6 +50,7 @@ import { BarraDeEtapas } from "./BarraDeEtapas";
 import { diasNaEtapa, type EtapaDaBarra } from "@/lib/kanban/barra-de-etapas";
 import { SecaoDoDossie, useSecoesRecolhidas } from "./SecaoDoDossie";
 import { VendasDoNegocio } from "@/components/vendas/VendasDoNegocio";
+import { FinanceiroDoVinculo } from "@/components/financeiro/FinanceiroDoVinculo";
 import { resolveLeadOwner } from "@/lib/kanban/owner";
 import type { AtalhoDoCard } from "@/lib/leads/atalhos-do-card";
 import { formatValorDoNegocio, MOEDA_PADRAO } from "@/lib/money";
@@ -507,6 +508,26 @@ export function LeadDossier({
     </SecaoDoDossie>
   );
 
+  /* O FINANCEIRO do negócio (migration 9850): o que está em aberto, o que foi
+     pago e o total por moeda dos lançamentos com `crm_lead_id` deste negócio.
+     Quem decide se aparece é o próprio bloco (a régua do Faturamento). */
+  const financeiro = (
+    <FinanceiroDoVinculo
+      org={activeOrg}
+      vinculo={{ crm_lead_id: lead.id }}
+      moldura={(conteudo) => (
+        <SecaoDoDossie
+          id="financeiro"
+          titulo={t("Financeiro")}
+          recolhida={fechadas.has("financeiro")}
+          aoAlternar={alternar}
+        >
+          {conteudo}
+        </SecaoDoDossie>
+      )}
+    />
+  );
+
   /* N1 — seção "Propostas", depois da linha do tempo. Some sozinha
      (null) quando a capacidade está desligada — ver PropostasDoNegocio. */
   const propostas = (
@@ -680,6 +701,7 @@ export function LeadDossier({
           {contato}
           {dadosDoNegocio}
           {vendas}
+          {financeiro}
           {classificacaoComercial}
           {tarefas}
           {linhaDoTempo}
@@ -818,6 +840,19 @@ export function LeadDossier({
             }}
           />
           <LinhaDoTelefoneEChance lead={lead} />
+          {/* Só com lançamento ligado: a gaveta segue o protótipo, e o bloco
+              vazio seria uma linha nova para todo negócio sem financeiro. */}
+          <FinanceiroDoVinculo
+            org={activeOrg}
+            vinculo={{ crm_lead_id: lead.id }}
+            ocultarVazio
+            moldura={(conteudo) => (
+              <div className="flex flex-col gap-2.5" data-testid="financeiro-da-gaveta">
+                <Sobretitulo>{t("Financeiro")}</Sobretitulo>
+                {conteudo}
+              </div>
+            )}
+          />
           <SugestaoDaIaNaGaveta lead={lead} pipelineId={pipelineId} />
           <div className="flex flex-col gap-2.5">
             <Sobretitulo>{t("Histórico")}</Sobretitulo>

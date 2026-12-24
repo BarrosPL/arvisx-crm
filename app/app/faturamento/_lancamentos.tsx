@@ -224,12 +224,20 @@ export function ListaDeLancamentos({
   ferramentas,
   onPagar,
   onRemover,
+  titulo,
+  textoVazio,
+  vencidos = false,
 }: {
   lancamentos: Lancamento[];
   contas?: Conta[];
   podeLancar: boolean;
   /** O "Lançar" pequeno no cabeçalho do cartão. */
   ferramentas?: ReactNode;
+  /** O título do cartão quando a lista não é a do período (filtro da URL ou "Vencidos"). */
+  titulo?: string;
+  textoVazio?: string;
+  /** Filtro "Vencidos": todo pendente da lista já venceu, e a etiqueta diz isso. */
+  vencidos?: boolean;
   onPagar: (id: string) => void;
   onRemover: (id: string) => void;
 }) {
@@ -240,13 +248,13 @@ export function ListaDeLancamentos({
   const th = "px-4 py-3 text-left text-xs font-semibold text-text-subtle";
   return (
     <CartaoDoPainel
-      titulo={t("Lançamentos do período")}
+      titulo={titulo ?? t("Lançamentos do período")}
       ferramentas={ferramentas}
       className="overflow-hidden"
       data-testid="lancamentos-do-periodo"
     >
       {lancamentos.length === 0 ? (
-        <EstadoVazio compacto texto={t("Nenhum lançamento no período.")} />
+        <EstadoVazio compacto texto={textoVazio ?? t("Nenhum lançamento no período.")} />
       ) : (
         <div className="-mx-3.5 overflow-x-auto border-t border-border lg:-mx-[18px]">
           {/* Abaixo de `lg` (o corte da casca) a linha vira cartão: descrição em
@@ -292,6 +300,8 @@ export function ListaDeLancamentos({
                   <td className="px-4 py-3 max-lg:px-0">
                     {l.status === "paid" ? (
                       <Badge variant="success">{t("Pago")}</Badge>
+                    ) : vencidos ? (
+                      <Badge variant="error">{t("Vencido")}</Badge>
                     ) : (
                       <Badge variant="warning">{t("A pagar")}</Badge>
                     )}

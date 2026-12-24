@@ -356,6 +356,11 @@ const DECISOES: Record<string, Decisao> = {
     razao:
       "Trava de corrida do dreno da automacao (#3267): guarda so identificadores (organizacao, regra, contato, evento) e o dado pessoal mora em `contacts`, que a cascata anonimiza. Apagar a linha aqui nao protege ninguem e destruiria a prova de que a regra ja executou — a chave unica e o proprio registro da corrida.",
   },
+  financial_entries: {
+    decidida: "manter",
+    razao:
+      "Lancamento financeiro (migration 9850 acrescentou `contact_id`): e registro contabil — valor, conta, data, situacao e a referencia/comprovante do pagamento —, e o dado pessoal mora em `contacts`, que a cascata anonimiza; a linha passa a apontar para `Cliente Anonimizado #N`. A FK e `on delete set null`: no expurgo do contato o vinculo zera e o lancamento continua, porque pago e imutavel e o saldo e derivado das linhas. Apagar ou reescrever o lancamento na anonimizacao faria o extrato e o relatorio de ontem contarem outra historia, sem proteger ninguem.",
+  },
   automation_rule_runs: {
     decidida: "manter",
     razao:

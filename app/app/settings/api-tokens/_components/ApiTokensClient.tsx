@@ -107,6 +107,13 @@ const SCOPES: { id: string; label: string }[] = [
     label:
       "Marcar comparecimento na agenda (Realizado / Não compareceu) depois do horário, sem abrir a tela (exige também AGIR no CRM e tratar o token como gerente)",
   },
+  // Ferramentas `financeiro_*` (24/12/2026): lançar, dar baixa e estornar cobram
+  // este escopo além de `mcp:write` (`lib/api/escopos-do-token.ts`). Sem esta
+  // linha a permissão existiria na ferramenta e ninguém conseguiria concedê-la.
+  {
+    id: "area.financeiro.escrita",
+    label: "Lançar, dar baixa e estornar no financeiro (exige também AGIR no CRM)",
+  },
   { id: "audit:read", label: "Ler o log de auditoria" },
 ];
 

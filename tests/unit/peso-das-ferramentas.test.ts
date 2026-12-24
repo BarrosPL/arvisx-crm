@@ -42,6 +42,8 @@ const BASE = "linha de base, medida quando a cerca nasceu (2026-10-31)";
 /** Módulo opcional `amigo` (#4227): só entram no catálogo com o módulo instalado. */
 const AMIGO = "módulo amigo, fora do catálogo de quem não instalou";
 /** Módulo opcional `hotelaria` (T8 do plano da hotelaria): só entram com o módulo instalado E a empresa tendo ligado. */
+const FINANCEIRO =
+  "ferramentas do financeiro no MCP (spec Financeiro item 4, 24/12/2026), medidas na criação; ids e datas como string validada no handler (sem `.uuid()`, que pesa ~100 cada)";
 const HOTELARIA = "módulo hotelaria, fora do catálogo de quem não instalou ou não ligou (medida na criação, 2026-12-11)";
 /** Editar os assistentes de IA pelo ChatGPT: só admin, nunca montadas no turno do agente. */
 const EDITAR_ASSISTENTES = "editar assistentes (só admin, por aplicativo conectado); nunca montada no turno do agente";
@@ -247,6 +249,12 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
   "schedule_followup (com negócio)": { tokens: 314, motivo: BASE },
   "crm_hotelaria_reservas_do_hospede": { tokens: 272, motivo: HOTELARIA },
   "crm_hotelaria_disponibilidade": { tokens: 357, motivo: HOTELARIA },
+  "financeiro_contas_e_categorias": { tokens: 130, motivo: FINANCEIRO },
+  "financeiro_resumo": { tokens: 166, motivo: FINANCEIRO },
+  "financeiro_listar_lancamentos": { tokens: 320, motivo: FINANCEIRO },
+  "financeiro_lancar": { tokens: 443, motivo: FINANCEIRO },
+  "financeiro_dar_baixa": { tokens: 252, motivo: FINANCEIRO },
+  "financeiro_estornar": { tokens: 193, motivo: FINANCEIRO },
   "crm_amigo_attendance_cancel": { tokens: 312, motivo: AMIGO },
   "crm_amigo_attendance_create": { tokens: 460, motivo: AMIGO },
   "crm_amigo_attendance_reschedule": { tokens: 595, motivo: AMIGO },
@@ -376,7 +384,9 @@ const TETO: Readonly<Record<string, { tokens: number; motivo: string }>> = {
 // MEDIDO pelo próprio teste: 54271 = 54196 + 44 + 31.
 // +473 de `crm_create_contact` (21/12/2026). MEDIDO pelo próprio teste nesta árvore
 // (o total impresso na falha foi 54744): 54744 = 54271 + 473.
-const TETO_TOTAL = 54744;
+// +1504 das seis ferramentas do financeiro (24/12/2026). MEDIDO pelo próprio teste:
+// 56248 = 54744 + 130 + 166 + 320 + 443 + 252 + 193.
+const TETO_TOTAL = 56248;
 
 const VARIANTE = "schedule_followup (com negócio)";
 

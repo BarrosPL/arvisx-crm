@@ -31,6 +31,7 @@ import {
   EsqueletoDoPainel,
   FaixaDeNumeros,
   GradeDoPainel,
+  SeletorSegmentado,
   corDaSerie,
 } from "@/components/painel";
 import { Plus } from "@/lib/ui/icons";
@@ -39,7 +40,12 @@ import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { apiClient } from "@/lib/api/client";
 import { rotuloDoContato, type ContatoNomeavel } from "@/lib/contacts/rotulo-do-contato";
-import { formatCents } from "@/lib/money";
+import {
+  parametrosDoVinculo,
+  somaPorMoedaDaDirecao,
+  type FiltroDaUrlDoFaturamento,
+} from "@/lib/financeiro/resumo-do-vinculo";
+import { formatCents, formatSomaPorMoeda } from "@/lib/money";
 
 import { classeDoNumeroQueCabe } from "./_numero-que-cabe";
 import { ListaDeLancamentos, NovoLancamento, type Conta, type Lancamento } from "./_lancamentos";
@@ -109,18 +115,43 @@ function blocosPorMoeda(r: Relatorio, moedaDaOrg: string): Array<[string, Totais
   );
 }
 
+type Situacao = "todos" | "vencidos";
+
 export function Faturamento({
   podeLancar,
   moedaDaOrg,
+  filtroInicial = { vencidos: false, vinculo: null },
 }: {
   podeLancar: boolean;
   moedaDaOrg: string;
+  /** O filtro da URL, lido no servidor (`page.tsx`): os links do bloco "Financeiro". */
+  filtroInicial?: FiltroDaUrlDoFaturamento;
 }) {
   const t = useT();
   const qc = useQueryClient();
   const [lancando, setLancando] = useState(false);
   const [de, setDe] = useState(primeiroDoMes);
   const [ate, setAte] = useState(hoje);
+  const [situacao, setSituacao] = useState<Situacao>(filtroInicial.vencidos ? "vencidos" : "todos");
+  const [vinculo, setVinculo] = useState(filtroInicial.vinculo);
+
+  // A URL acompanha o filtro (o link continua valendo ao recarregar ou colar),
+  // sem navegação: `replaceState` não refaz a página nem as consultas.
+  const escreverNaUrl = (proxima: Situacao, proximoVinculo: typeof vinculo) => {
+    const partes = [
+      proximoVinculo ? parametrosDoVinculo(proximoVinculo) : null,
+      proxima === "vencidos" ? "situacao=vencidos" : null,
+    ].filter(Boolean);
+    window.history.replaceState(null, "", `/app/faturamento${partes.length ? `?${partes.join("&")}` : ""}`);
+  };
+  const mudarSituacao = (proxima: Situacao) => {
+    setSituacao(proxima);
+    escreverNaUrl(proxima, vinculo);
+  };
+  const limparVinculo = () => {
+    setVinculo(null);
+    escreverNaUrl(situacao, null);
+  };
 
   const relatorio = useQuery({
     queryKey: ["relatorio", "financeiro", de, ate],
@@ -169,15 +200,47 @@ export function Faturamento({
   });
   const nomeDoContato = (id: string) => rotuloDoContato(contatos.data?.[id], t);
 
+  // "VENCIDOS" NÃO TEM PERÍODO: é todo pendente com vencimento antes de hoje,
+  // no fuso da organização (`status=overdue` do GET). Recortar pelo mês
+  // esconderia justamente a conta que venceu no mês passado e segue em aberto.
+  // O cliente/negócio da URL também não: o link do bloco promete "todos os
+  // lançamentos dele", e o período é do relatório, não do vínculo.
+  const filtroDaLista = [
+    vinculo ? parametrosDoVinculo(vinculo) : null,
+    situacao === "vencidos" ? "status=overdue" : null,
+    !vinculo && situacao !== "vencidos" ? `de=${de}&ate=${ate}` : null,
+  ]
+    .filter(Boolean)
+    .join("&");
   const lancamentos = useQuery({
-    queryKey: ["lancamentos", de, ate],
+    queryKey: ["lancamentos", filtroDaLista],
     queryFn: async () =>
       (
         await apiClient.get<{ data: Lancamento[] }>(
-          `/api/v1/financeiro/lancamentos?de=${de}&ate=${ate}`,
+          `/api/v1/financeiro/lancamentos?${filtroDaLista}`,
         )
       ).data,
   });
+
+  // O total dos vencidos por moeda soma as linhas que a lista JÁ carregou (até
+  // o teto de 500 do GET), separado em a receber e a pagar.
+  const linhasDaLista = lancamentos.data ?? [];
+  const vencidosAReceber = somaPorMoedaDaDirecao(linhasDaLista, "in");
+  const vencidosAPagar = somaPorMoedaDaDirecao(linhasDaLista, "out");
+  const somaVencida = (mapa: Map<string, number>) =>
+    mapa.size === 0 ? formatCents(0, moedaDaOrg) : formatSomaPorMoeda(mapa, formatCents, { primeira: moedaDaOrg });
+  const tituloDaLista =
+    situacao === "vencidos"
+      ? vinculo
+        ? "contact_id" in vinculo
+          ? t("Lançamentos vencidos do cliente")
+          : t("Lançamentos vencidos do negócio")
+        : t("Lançamentos vencidos")
+      : vinculo
+        ? "contact_id" in vinculo
+          ? t("Lançamentos do cliente")
+          : t("Lançamentos do negócio")
+        : undefined;
 
   const contas = useQuery({
     queryKey: ["financeiro", "catalogo", "contas"],
@@ -271,12 +334,36 @@ export function Faturamento({
               className={campoDeData}
             />
           </label>
+          <div className="col-span-2 grid min-w-0 gap-1 text-xs font-semibold text-text-muted lg:col-span-1">
+            <span aria-hidden>{t("Situação")}</span>
+            <SeletorSegmentado<Situacao>
+              rotulo={t("Situação")}
+              testId="filtro-situacao"
+              valor={situacao}
+              aoMudar={mudarSituacao}
+              className="w-full lg:w-auto"
+              opcoes={[
+                { valor: "todos", rotulo: t("Todos"), testId: "filtro-todos" },
+                { valor: "vencidos", rotulo: t("Vencidos"), testId: "filtro-vencidos" },
+              ]}
+            />
+          </div>
           {podeLancar ? (
             <div className="col-span-2 flex gap-2 lg:ml-auto max-lg:[&>*]:flex-1">
               {botaoLancar(false, "abrir-lancamento")}
             </div>
           ) : null}
         </form>
+        {vinculo ? (
+          <p className="mt-2 flex flex-wrap items-center gap-x-2 text-sm text-text-muted" data-testid="filtro-do-vinculo">
+            {"contact_id" in vinculo
+              ? t("Mostrando os lançamentos de um cliente.")
+              : t("Mostrando os lançamentos de um negócio.")}
+            <Button size="sm" variant="ghost" onClick={limparVinculo} data-testid="limpar-filtro-do-vinculo">
+              {t("Limpar filtro")}
+            </Button>
+          </p>
+        ) : null}
       </CartaoDoPainel>
 
       {relatorio.isError ? (
@@ -315,10 +402,30 @@ export function Faturamento({
         );
       })}
 
+      {situacao === "vencidos" ? (
+        <FaixaDeNumeros colunas={2} rotulo={t("Vencidos")}>
+          <CartaoDeNumero
+            testId="numero-vencidos-a-receber"
+            rotulo={t("Vencidos a receber")}
+            valor={somaVencida(vencidosAReceber)}
+            carregando={lancamentos.isLoading}
+          />
+          <CartaoDeNumero
+            testId="numero-vencidos-a-pagar"
+            rotulo={t("Vencidos a pagar")}
+            valor={somaVencida(vencidosAPagar)}
+            carregando={lancamentos.isLoading}
+          />
+        </FaixaDeNumeros>
+      ) : null}
+
       <ListaDeLancamentos
-        lancamentos={lancamentos.data ?? []}
+        lancamentos={linhasDaLista}
         contas={contas.data ?? []}
         podeLancar={podeLancar}
+        titulo={tituloDaLista}
+        textoVazio={situacao === "vencidos" ? t("Nenhum lançamento vencido.") : tituloDaLista ? t("Nenhum lançamento.") : undefined}
+        vencidos={situacao === "vencidos"}
         ferramentas={botaoLancar(true)}
         onPagar={(id) => pagar.mutate(id)}
         onRemover={(id) => remover.mutate(id)}

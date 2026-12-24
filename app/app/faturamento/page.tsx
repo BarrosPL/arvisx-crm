@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
+import { filtroDaUrlDoFaturamento } from "@/lib/financeiro/resumo-do-vinculo";
 import { createClient } from "@/lib/supabase/server";
 
 import { Faturamento } from "./_client";
@@ -30,8 +31,16 @@ export const dynamic = "force-dynamic";
  * movimento — sem ela, um mês vazio não teria em que moeda escrever "0,00".
  * Enquanto a escrita não herdar a moeda da organização, as linhas nascem em
  * BRL: o limite está descrito em `blocosPorMoeda` (_client.tsx).
+ *
+ * O FILTRO DA URL (`?situacao=vencidos`, `?contact_id=`, `?crm_lead_id=`) é lido
+ * aqui, no servidor, para a primeira pintura já sair filtrada: são os links do
+ * bloco "Financeiro" da ficha do contato e do negócio.
  */
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
   const user = await requireAuth();
   const org = await resolveActiveOrg(user);
   if (!org) redirect("/app");
@@ -40,7 +49,11 @@ export default async function Page() {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-4">
-      <Faturamento podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent} moedaDaOrg={moedaDaOrg} />
+      <Faturamento
+        podeLancar={ROLE_RANK[org.role] >= ROLE_RANK.agent}
+        moedaDaOrg={moedaDaOrg}
+        filtroInicial={filtroDaUrlDoFaturamento(await searchParams)}
+      />
     </div>
   );
 }

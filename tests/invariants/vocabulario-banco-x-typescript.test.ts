@@ -693,6 +693,16 @@ const PARES: Array<{
     arquivo: "lib/external-db/types.ts",
     simbolo: "TipoBanco",
   },
+  {
+    tabela: "financial_entries",
+    coluna: "external_provider",
+    // lib/financeiro/lancamentos.ts → PROVEDORES_EXTERNOS (tupla `as const`).
+    // Migration 9850: por onde o pagamento da baixa passou. Coluna nova, sem
+    // valor legado em clone nenhum — por isso o CHECK entra. Um provedor só no
+    // TypeScript viraria `23514` na baixa; só no CHECK, provedor que o Zod recusa.
+    arquivo: "lib/financeiro/lancamentos.ts",
+    simbolo: "PROVEDORES_EXTERNOS",
+  },
 ];
 
 /** Tira um nível de parênteses externos, se ele envolver a expressão inteira. */

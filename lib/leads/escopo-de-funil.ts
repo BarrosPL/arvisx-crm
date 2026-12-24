@@ -229,6 +229,10 @@ export const ALVO_DE_FUNIL: Record<string, AlvoDeFunil> = {
   crm_update_contact: "sem_funil",
   // Criar contato por token (21/12/2026): grava só `contacts`, sem negócio nem funil.
   crm_create_contact: "sem_funil",
+  // Financeiro (24/12/2026): grava só `financial_entries`, nunca `crm_leads`.
+  financeiro_lancar: "sem_funil",
+  financeiro_dar_baixa: "sem_funil",
+  financeiro_estornar: "sem_funil",
   crm_save_org_memory: "sem_funil",
   crm_propose_contact_field: "sem_funil",
   // Equipe pronta v2: `crm_update_contact` (acima, #4517) grava só o cadastro

@@ -142,6 +142,10 @@ async function handle(req: NextRequest): Promise<Response> {
       entry_date: competencia,
       status: "pending",
       origin: "recurring",
+      // O NEGÓCIO e o CLIENTE não vão aqui de propósito: o trigger
+      // `fn_lancamento_vinculo_da_organizacao` (migration 9850) herda
+      // `crm_lead_id` do molde e `contact_id` do negócio no próprio INSERT —
+      // no banco, para valer em qualquer gerador, não só nesta rotina.
       recurring_entry_id: molde.id,
     });
 
