@@ -38,7 +38,7 @@ function instalacao(): InstalacaoDaEquipe {
     },
     roteador_confirmado: null,
     pausa: null,
-  } as InstalacaoDaEquipe;
+  } as unknown as InstalacaoDaEquipe;
 }
 
 /** Banco de mentira: a fonte sem preparo e os agentes que a leem, com o modo de cada um. */

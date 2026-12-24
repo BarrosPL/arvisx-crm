@@ -224,7 +224,7 @@ export async function itemDaBase(
       id: "base_indexada",
       ok: false,
       texto: TEXTO_SEM_CHAVE_DE_EMBEDDING,
-      link: emBusca.length === 1 ? `/app/ai/agents/${emBusca[0].id}` : "/app/ai/agents",
+      link: emBusca.length === 1 && emBusca[0] ? `/app/ai/agents/${emBusca[0].id}` : "/app/ai/agents",
     };
   }
   return {
