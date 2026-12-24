@@ -57,10 +57,13 @@ it("isola contas mesmo quando a leitura anterior termina por último", async () 
   expect(ler).toHaveBeenCalledWith({ de: "2026-10-17", ate: props.hoje }, conta);
   expect(screen.queryByRole("button", { name: "Conectar conta de leitura" })).toBeNull();
   fireEvent.change(screen.getByRole("combobox", { name: "Conta de anúncios" }), { target: { value: segunda.customerId } });
-  await screen.findByText("Campanha B");
+  // O nome aparece na tabela e nas barras "Investimento por campanha": mede na tabela.
+  const tabela = () => within(screen.getByRole("region", { name: "Tabela de campanhas do Google" }));
+  await screen.findByRole("region", { name: "Tabela de campanhas do Google" });
+  expect(tabela().getByText("Campanha B")).toBeTruthy();
   expect(await colunas("7")).toEqual(["—", "—"]);
   await act(async () => { concluirPrimeira(await carregar()); });
-  expect(screen.getByText("Campanha B")).toBeTruthy();
+  expect(tabela().getByText("Campanha B")).toBeTruthy();
   expect(screen.queryByText("Pesquisa")).toBeNull();
   expect(screen.queryAllByText(/€/)).toHaveLength(0);
 });
@@ -117,4 +120,25 @@ it("pede a primeira conta sem consultar o Google enquanto o cadastro está vazio
   expect(ler).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole("button", { name: "Conectar conta de leitura" }));
   expect(screen.getByRole("textbox", { name: "ID da conta de anúncios" })).toHaveProperty("readOnly", false);
+});
+
+it("desenha Investimento por campanha e Custo por ganho com os mesmos números da tabela", async () => {
+  const linhas = [linha, { ...linha, campanhaId: "8", ganhos: 3 }];
+  const lidas = [
+    { ...campanhas[0]!, nome: "Alfa", custo: 30 },
+    { ...campanhas[1]!, nome: "Beta", custo: 90 },
+    { ...campanhas[2]!, nome: "Gama", custo: 10 },
+  ];
+  render(<MidiaGoogleAds {...props} carregar={async () => ({ ok: true, contaId: conta, campanhas: lidas })} atribuicao={{ linhas, fuso }} />);
+  const investimento = within(await screen.findByRole("list", { name: "Investimento por campanha" }));
+  expect(investimento.getAllByRole("listitem").map((li) => li.textContent?.replace(/\s+/g, " "))).toEqual([
+    expect.stringContaining("Beta"), expect.stringContaining("Alfa"), expect.stringContaining("Gama"),
+  ]);
+  // Custo por ganho: só quem tem ganho no CRM, do menor para o maior (Beta 90/3 = 30, Alfa 30/1 = 30 → empate estável; Gama sem ganho fica de fora).
+  const custo = within(screen.getByRole("list", { name: "Custo por ganho" }));
+  const itens = custo.getAllByRole("listitem").map((li) => li.textContent?.replace(/\s+/g, " ") ?? "");
+  expect(itens).toHaveLength(2);
+  expect(itens.join("|")).not.toContain("Gama");
+  expect(itens.find((x) => x.includes("Beta"))).toContain("· 3 ganhos");
+  expect(itens.find((x) => x.includes("Alfa"))).toContain("· 1 ganho");
 });
