@@ -349,6 +349,8 @@ export const DICIONARIO: Traducoes = {
   "não registrado": { es: "no registrado" },
   "outros": { es: "otros" },
   "Nada nesta seção.": { es: "Nada en esta sección." },
+  "O dia em números": { es: "El día en números" },
+  "A contagem de cada seção abaixo — toque para ir até ela.": { es: "El conteo de cada sección de abajo: toca para ir a ella." },
   "Próxima ação": { es: "Próxima acción" },
   "Esperando": { es: "Esperando" },
   "buscou": { es: "buscó" },

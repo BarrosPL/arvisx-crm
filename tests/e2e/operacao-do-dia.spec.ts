@@ -153,6 +153,10 @@ test("o administrador acompanha o dia, salva o relatório e quem só lê não al
     await expect(admin.getByTestId("operacao-atualizado")).toContainText(/Atualizado às \d{2}:\d{2} \(Asia\/Beirut\)/);
     // A conversa de hoje conta como NOVA e como "com mensagem do cliente".
     await expect(admin.getByTestId("operacao-contador").first()).toContainText("1");
+    // Painel: "O dia em números" repete a contagem da seção e o toque leva até ela.
+    const resumoDeProjetos = admin.getByTestId("operacao-resumo-projetos");
+    await expect(resumoDeProjetos.locator("[data-valor]")).toHaveText("1");
+    await expect(resumoDeProjetos).toHaveAttribute("href", "#operacao-projetos");
 
     // ── 2. A conversa de projeto, com o link que abre a conversa ──
     const projetos = admin.getByTestId("operacao-secao-projetos");
