@@ -72,6 +72,8 @@ import { ApiError } from "@/lib/api/types";
 import { audit } from "@/lib/audit";
 import { canonicalPhoneBR } from "@/lib/channels/phone-variants";
 import { hashCpf } from "@/lib/contacts/cpf";
+import { fichaSemNome } from "@/lib/contacts/nome-informado";
+import { NOME_DO_VISITANTE } from "@/lib/contacts/nome-provisorio";
 import { camposQueMudaram, defsDoPadraoDaOrg, erroDePadrao, recusasDePadrao } from "@/lib/leads/padrao-do-campo";
 import { testaComPrazo } from "@/lib/leads/padrao-do-campo-no-servidor";
 import { perfilDaOrganizacao } from "@/lib/legal/perfil-do-pais";
@@ -136,6 +138,7 @@ interface ContatoAntes {
   cpf_hash: string | null;
   custom_fields: Record<string, unknown> | null;
   name: string | null;
+  display_name?: string | null;
   email: string | null;
   birthdate: string | null;
   zip_code: string | null;
@@ -187,7 +190,8 @@ export const crmUpdateContact: McpToolDefinition<typeof inputShape> = {
     const { data, error } = await ctx.supabase
       .from("contacts")
       .select(
-        "id, is_anonymized, is_personal, phone_number, cpf_hash, custom_fields, " + CAMPOS_DIRETOS.join(", "),
+        "id, is_anonymized, is_personal, phone_number, cpf_hash, custom_fields, display_name, " +
+          CAMPOS_DIRETOS.join(", "),
       )
       .eq("organization_id", ctx.organizationId)
       .eq("id", input.contact_id)
@@ -254,6 +258,17 @@ export const crmUpdateContact: McpToolDefinition<typeof inputShape> = {
     for (const campo of CAMPOS_DIRETOS) {
       const novo = input[campo as CampoDireto];
       if (novo === undefined || novo === (antes[campo] ?? null)) continue;
+      // O nome provisório do chat no site ("Visitante do site") não é nome: a
+      // ficha conta como sem nome, e o nome que a pessoa disse o substitui —
+      // só ele (teste da conta modelo, 24/12/2026). O rótulo de exibição e o
+      // título dos negócios abertos que levavam o provisório acompanham.
+      if (campo === "name" && fichaSemNome(antes.name) && !vazio(antes.name)) {
+        patch.name = novo as string;
+        if (antes.display_name?.trim() === NOME_DO_VISITANTE) patch.display_name = novo as string;
+        patch.sincronizar_negocios = true;
+        preenchidos.push(campo);
+        continue;
+      }
       if (!vazio(antes[campo])) {
         jaPreenchidos.push(campo);
         continue;
