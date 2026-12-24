@@ -20,13 +20,31 @@ afterEach(cleanup);
 const args = [false, "admin", undefined, [...MODULOS_OPCIONAIS], []] as const;
 
 describe("secoesDasConfiguracoes", () => {
-  it("segue o protótipo: Você, Empresa e Acesso por sistemas, nesta ordem", () => {
+  // Versão A aprovada em 24/12/2026 (docs/superpowers/specs/2026-12-24-configuracoes-cartoes-design.md):
+  // as 13 telas de "Outras configurações" e as de "Acesso por sistemas" ganharam grupos com nome.
+  it("grupos da versão A, nesta ordem, sem sobra em 'Outras configurações'", () => {
     const secoes = secoesDasConfiguracoes(...args);
-    expect(secoes.slice(0, 3).map((s) => s.titulo)).toEqual(["Você", "Empresa", "Acesso por sistemas"]);
+    expect(secoes.map((s) => s.titulo)).toEqual([
+      "Você",
+      "Empresa",
+      "Vendas e propostas",
+      "Agenda",
+      "Atendimento e contatos",
+      "Integrações",
+      "Ajuda",
+    ]);
     expect(secoes[0]!.itens.map((i) => i.label)).toEqual(["Meu perfil", "Segurança", "Notificações", "App no celular"]);
     expect(secoes[1]!.itens[0]!.href).toBe("/app/settings/tenant");
     expect(rotuloDoItem(secoes[0]!.itens[0]!)).toBe("Meu perfil");
-    expect(secoes[2]!.itens.map((i) => i.label)).toEqual(["API Tokens", "Servidor MCP externo"]);
+    const integracoes = secoes.find((s) => s.titulo === "Integrações")!;
+    expect(integracoes.itens.map((i) => i.label)).toContain("API Tokens");
+    expect(integracoes.itens.map((i) => i.label)).toContain("Servidor MCP externo");
+  });
+
+  it("todo item tem frase curta (texto do protótipo)", () => {
+    const secoes = secoesDasConfiguracoes(...args, true, true);
+    expect(secoes[0]!.itens[1]!.frase).toBe("Senha e verificação em duas etapas");
+    for (const i of secoes.flatMap((s) => s.itens)) expect(i.frase, i.href).toBeTruthy();
   });
 
   it("nenhuma porta do registro some: ou está nas Configurações ou no menu lateral", () => {
