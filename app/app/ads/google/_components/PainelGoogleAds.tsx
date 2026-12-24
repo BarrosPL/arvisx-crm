@@ -3,21 +3,24 @@
 import { Fragment, useMemo, useState } from "react";
 
 import type { LinhaPainelGoogle } from "@/lib/plataformas-de-anuncio/google/painel";
-import {
-  Buildings,
-  CalendarBlank,
-  CaretDown,
-  CaretRight,
-  ChartBar,
-  CheckCircle,
-  Gauge,
-  Kanban,
-  MagnifyingGlass,
-} from "@/lib/ui/icons";
+import { Buildings, CalendarBlank, CaretDown, CaretRight, MagnifyingGlass } from "@/lib/ui/icons";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import {
+  BarraDeProporcao,
+  BarrasDeRanking,
+  CartaoDeNumero,
+  CartaoDoPainel,
+  CelulaDoPainel,
+  COR_ANTERIOR,
+  FaixaDeNumeros,
+  GradeDoPainel,
+  useFormatosDoPainel,
+} from "@/components/painel";
+import { Button } from "@/components/ui/button";
+import { Chip } from "@/components/ui/chip";
 type Dimensao = "campanha" | "grupo" | "anuncio" | "palavraChave";
 const niveis = {
   campanha: { plural: "Campanhas", singular: "Campanha", sem: "Campanha não informada" },
@@ -155,6 +158,7 @@ interface Props {
 export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
   const t = useT();
   const locale = useTagDeIdioma();
+  const f = useFormatosDoPainel();
   const porcentagem = new Intl.NumberFormat(locale, { style: "percent", maximumFractionDigits: 1 });
   const numero = new Intl.NumberFormat(locale);
   const dataCurta = new Intl.DateTimeFormat(locale, {
@@ -216,199 +220,174 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
       ).includes(termo),
   );
   const paginas = Math.max(1, Math.ceil(visiveis.length / porPagina));
+  // Rosca virou barra de proporção + lista (protótipo dos painéis): mesmas três contagens.
   const situacoes = [
-    { nome: t("Ganhos"), valor: total.ganhos, classe: "bg-success" },
-    { nome: t("Em aberto"), valor: emAberto, classe: "bg-info" },
-    { nome: t("Perdidos"), valor: total.perdidos, classe: "bg-border-strong" },
+    { nome: t("Ganhos"), valor: total.ganhos, cor: "var(--color-success)" },
+    { nome: t("Em aberto"), valor: emAberto, cor: "var(--color-info)" },
+    { nome: t("Perdidos"), valor: total.perdidos, cor: COR_ANTERIOR },
   ];
   function voltarAoInicio() {
     setPagina(1);
     setAberto(null);
   }
-  const periodo = dataCurta.formatRange(
-    new Date(inicio + "T00:00:00Z"),
-    new Date(hoje + "T00:00:00Z"),
-  ).replace(/[\u2009\u202F]/g, " ");
+  const periodo = dataCurta
+    .formatRange(new Date(inicio + "T00:00:00Z"), new Date(hoje + "T00:00:00Z"))
+    .replace(/[\u2009\u202F]/g, " ");
+
+  const seletor =
+    "relative flex min-h-11 items-center gap-2 rounded-sm border border-border-control bg-surface px-2.5 text-muted-foreground lg:min-h-9 [&_svg]:pointer-events-none [&_svg]:absolute [&_svg:last-child]:right-2.5";
+  const caixaDoSeletor =
+    "-mx-2.5 w-full min-w-0 cursor-pointer appearance-none self-stretch border-0 bg-transparent py-2 pr-7 pl-8 text-[13px] text-text";
 
   return (
     <section
-      className="grid w-full min-w-0 gap-3 text-sm leading-[1.45] text-text tabular-nums sm:gap-[18px] [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-accent [&_button]:cursor-pointer"
+      className="grid w-full min-w-0 gap-3 text-sm leading-[1.45] text-text tabular-nums lg:gap-4 [&_:focus-visible]:outline-2 [&_:focus-visible]:outline-offset-2 [&_:focus-visible]:outline-accent [&_button]:cursor-pointer"
       data-superficie="clara"
       aria-label={t("Resultados no CRM")}
     >
-      <header className="flex flex-col items-start justify-between gap-4 min-[851px]:flex-row min-[851px]:items-end [&_h2]:text-[23px] [&_h2]:leading-tight [&_h2]:font-semibold [&_h2]:tracking-tight [&_p]:mt-1 [&_p]:text-[13px] [&_p]:text-muted-foreground">
-        <div>
-          <h2>{t("Resultados no CRM")}</h2>
-          <p>{t("Negócios criados a partir de anúncios do Google.")}</p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2.5 [&_label]:grid [&_label]:gap-1 [&_label>span:first-child]:text-[11px] [&_label>span:first-child]:font-semibold [&_label>span:first-child]:text-muted-foreground">
-          <label>
-            <span>{t("Conta de anúncios")}</span>
-            <span className="relative flex min-h-9 items-center gap-2 rounded-md border border-border-control bg-surface px-2.5 text-muted-foreground [&_svg]:pointer-events-none [&_svg]:absolute [&_svg:last-child]:right-2.5">
-              <Buildings size={17} aria-hidden />
-              <select
-                className="-mx-2.5 max-w-[17em] cursor-pointer appearance-none border-0 bg-transparent py-2 pr-6 pl-8 text-[13px] text-text"
-                value={conta}
-                onChange={(e) => {
-                  setConta(e.target.value);
-                  voltarAoInicio();
-                }}
-                aria-label={t("Conta de anúncios")}
-              >
-                <option value="">{t("Todas as contas")}</option>
-                {contas.map((c) => (
-                  <option key={c} value={c}>
-                    {nomeConta(c)}
-                  </option>
-                ))}
-              </select>
-              <CaretDown size={12} aria-hidden />
-            </span>
-          </label>
-          <label>
-            <span>{t("Período de criação")}</span>
-            <span className="relative flex min-h-9 items-center gap-2 rounded-md border border-border-control bg-surface px-2.5 text-muted-foreground [&_svg]:pointer-events-none [&_svg]:absolute [&_svg:last-child]:right-2.5">
-              <CalendarBlank size={17} aria-hidden />
-              <select
-                className="-mx-2.5 max-w-[17em] cursor-pointer appearance-none border-0 bg-transparent py-2 pr-6 pl-8 text-[13px] text-text"
-                value={dias}
-                onChange={(e) => {
-                  setDias(Number(e.target.value));
-                  voltarAoInicio();
-                }}
-                aria-label={t("Período de criação")}
-              >
-                {[7, 30, 90].map((n) => (
-                  <option key={n} value={n}>
-                    {t("Últimos {n} dias").replace("{n}", String(n))}
-                  </option>
-                ))}
-              </select>
-              <CaretDown size={12} aria-hidden />
-            </span>
-          </label>
-        </div>
+      <header>
+        <h2 className="font-display text-xl leading-tight font-[650] tracking-tight">
+          {t("Resultados no CRM")}
+        </h2>
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          {t("Negócios criados a partir de anúncios do Google.")}
+        </p>
       </header>
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 sm:gap-3">
-        {[
-          {
-            nome: t("Negócios atribuídos"),
-            valor: total.negocios,
-            nota: t("Criados no período"),
-            Icone: Kanban,
-          },
-          {
-            nome: t("Negócios ganhos"),
-            valor: total.ganhos,
-            nota: t("Marcados como ganhos"),
-            Icone: CheckCircle,
-          },
-          {
-            nome: t("Taxa de ganho"),
-            valor: taxa(total, porcentagem),
-            nota: t("Ganhos ÷ atribuídos"),
-            Icone: Gauge,
-          },
-          {
-            nome: t("Valor ganho"),
-            valor: dinheiro(total, locale, t),
-            nota: t("Valor dos ganhos no CRM"),
-            Icone: ChartBar,
-          },
-        ].map(({ nome, valor, nota, Icone }) => (
-          <div
-            className="min-w-0 rounded-xl border border-border bg-surface p-[13px] first:border-accent/30 first:bg-accent-soft sm:px-[18px] sm:pt-[15px] sm:pb-[14px] [&_small]:text-xs [&_small]:text-muted-foreground [&_strong]:mt-2 [&_strong]:mb-1 [&_strong]:block [&_strong]:text-[clamp(21px,2.4vw,32px)] [&_strong]:leading-tight [&_strong]:font-semibold [&_strong]:tracking-tight [&_strong]:wrap-anywhere [&_svg]:shrink-0 [&_svg]:text-accent [&>div]:flex [&>div]:items-center [&>div]:justify-between [&>div]:gap-2 [&>div]:text-[13px] [&>div]:font-semibold"
-            key={nome}
-          >
-            <div>
-              <span>{nome}</span>
-              <Icone size={19} aria-hidden />
-            </div>
-            <strong>{typeof valor === "number" ? numero.format(valor) : valor}</strong>
-            <small>{nota}</small>
-          </div>
-        ))}
-      </div>
-      <div className="grid grid-cols-1 gap-2.5 min-[851px]:grid-cols-[minmax(0,1.55fr)_minmax(270px,1fr)] sm:grid-cols-[minmax(0,1.2fr)_minmax(235px,1fr)] sm:gap-3">
-        <section className="min-w-0 rounded-xl border border-border bg-surface p-[13px] sm:px-5 sm:py-[18px] [&_h2]:text-base [&_h2]:leading-snug [&_h2]:font-semibold [&_h2]:tracking-tight">
-          <div className="flex items-center justify-between gap-4 [&_p]:mt-1 [&_p]:text-[13px] [&_p]:text-muted-foreground [&>svg]:text-accent">
-            <div>
-              <h2>{t("Campanhas com mais negócios")}</h2>
-              <p>{t("Até quatro campanhas, por volume de negócios atribuídos.")}</p>
-            </div>
-            <ChartBar size={21} aria-hidden />
-          </div>
-          {campanhas.length ? (
-            <ol className="mt-4 grid list-none gap-[11px] p-0 [&_li]:min-w-0">
-              {campanhas.slice(0, 4).map((c) => (
-                <li key={c.chave}>
-                  <div className="flex items-center justify-between gap-1.5 text-[13px] [&_b]:font-semibold [&_b]:wrap-anywhere [&_small]:text-[11px] [&_small]:text-muted-foreground [&_strong]:font-semibold [&_strong]:wrap-anywhere [&>div]:flex [&>div]:flex-wrap [&>div]:items-baseline [&>div]:gap-2 [&>div]:leading-tight">
-                    <div>
-                      <b>{c.titulo}</b>
-                      <small>{nomeConta(c.linha.conta)}</small>
-                    </div>
-                    <strong>{numero.format(c.totais.negocios)}</strong>
-                  </div>
-                  <div
-                    className="mt-1 h-1.5 overflow-hidden rounded-sm bg-surface-elevated [&>span]:block [&>span]:h-full [&>span]:bg-accent"
-                    aria-hidden
-                  >
-                    <span
-                      style={{
-                        width: `${(100 * c.totais.negocios) / campanhas[0]!.totais.negocios}%`,
-                      }}
-                    />
-                  </div>
-                </li>
-              ))}
-            </ol>
-          ) : (
-            <p className="px-3.5 py-6 text-center text-muted-foreground">
-              {t("Nenhuma campanha com negócios neste período.")}
-            </p>
-          )}
-        </section>
-        <section className="min-w-0 rounded-xl border border-border bg-surface p-[13px] sm:px-5 sm:py-[18px] [&_h2]:text-base [&_h2]:leading-snug [&_h2]:font-semibold [&_h2]:tracking-tight">
-          <div className="flex items-center justify-between gap-4 [&_p]:mt-1 [&_p]:text-[13px] [&_p]:text-muted-foreground [&>svg]:text-accent">
-            <div>
-              <h2>{t("Situação dos negócios")}</h2>
-              <p>{t("Resultado atual dos negócios criados no período.")}</p>
-            </div>
-          </div>
-          <div className="mt-3 flex items-center justify-start gap-3 min-[851px]:gap-[clamp(12px,2.2vw,28px)] sm:mt-6 sm:mb-2 sm:justify-center [&_i]:size-[9px] [&_i]:shrink-0 [&_i]:rounded-sm [&_li]:flex [&_li]:items-center [&_li]:gap-2 [&_li]:text-[13px] [&_li]:whitespace-nowrap [&_li_b]:ml-auto [&_ul]:grid [&_ul]:max-w-[190px] [&_ul]:flex-1 [&_ul]:list-none [&_ul]:gap-2.5 [&_ul]:p-0">
-            <div
-              className="grid aspect-square w-[clamp(83px,8vw,116px)] shrink-0 place-items-center rounded-full [&_b]:text-2xl [&_b]:leading-none [&_b]:tracking-tight [&_span]:mt-0.5 [&_span]:text-[10px] [&_span]:text-muted-foreground [&>div]:flex [&>div]:aspect-square [&>div]:w-[74%] [&>div]:flex-col [&>div]:items-center [&>div]:justify-center [&>div]:rounded-full [&>div]:bg-surface"
-              aria-hidden
-              style={{
-                background: total.negocios
-                  ? `conic-gradient(var(--color-success) 0 ${(100 * total.ganhos) / total.negocios}%, var(--color-info) 0 ${(100 * (total.ganhos + emAberto)) / total.negocios}%, var(--color-border-strong) 0)`
-                  : "var(--color-surface-elevated)",
+      <div className="grid grid-cols-1 gap-2.5 sm:flex sm:flex-wrap sm:items-end [&_label]:grid [&_label]:min-w-0 [&_label]:gap-1 [&_label>span:first-child]:text-[11px] [&_label>span:first-child]:font-semibold [&_label>span:first-child]:text-muted-foreground">
+        <label className="sm:w-[220px]">
+          <span>{t("Conta de anúncios")}</span>
+          <span className={seletor}>
+            <Buildings size={17} aria-hidden />
+            <select
+              className={caixaDoSeletor}
+              value={conta}
+              onChange={(e) => {
+                setConta(e.target.value);
+                voltarAoInicio();
               }}
+              aria-label={t("Conta de anúncios")}
             >
-              <div>
-                <b>{numero.format(total.negocios)}</b>
-                <span>{t("negócios")}</span>
-              </div>
+              <option value="">{t("Todas as contas")}</option>
+              {contas.map((c) => (
+                <option key={c} value={c}>
+                  {nomeConta(c)}
+                </option>
+              ))}
+            </select>
+            <CaretDown size={12} aria-hidden />
+          </span>
+        </label>
+        <label className="sm:w-[200px]">
+          <span>{t("Período de criação")}</span>
+          <span className={seletor}>
+            <CalendarBlank size={17} aria-hidden />
+            <select
+              className={caixaDoSeletor}
+              value={dias}
+              onChange={(e) => {
+                setDias(Number(e.target.value));
+                voltarAoInicio();
+              }}
+              aria-label={t("Período de criação")}
+            >
+              {[7, 30, 90].map((n) => (
+                <option key={n} value={n}>
+                  {t("Últimos {n} dias").replace("{n}", String(n))}
+                </option>
+              ))}
+            </select>
+            <CaretDown size={12} aria-hidden />
+          </span>
+        </label>
+      </div>
+      <FaixaDeNumeros colunas={4}>
+        <CartaoDeNumero
+          destaque
+          rotulo={t("Negócios atribuídos")}
+          valor={numero.format(total.negocios)}
+          nota={t("Criados no período")}
+        />
+        <CartaoDeNumero
+          rotulo={t("Negócios ganhos")}
+          valor={numero.format(total.ganhos)}
+          nota={t("Marcados como ganhos")}
+        />
+        <CartaoDeNumero
+          rotulo={t("Taxa de ganho")}
+          valor={taxa(total, porcentagem)}
+          nota={t("Ganhos ÷ atribuídos")}
+        />
+        <CartaoDeNumero
+          rotulo={t("Valor ganho")}
+          valor={dinheiro(total, locale, t)}
+          nota={t("Valor dos ganhos no CRM")}
+        />
+      </FaixaDeNumeros>
+      <GradeDoPainel>
+        <CelulaDoPainel colunas={7}>
+          <CartaoDoPainel
+            className="h-full"
+            titulo={t("Campanhas com mais negócios")}
+            subtitulo={t("Até quatro campanhas, por volume de negócios atribuídos.")}
+          >
+            <BarrasDeRanking
+              rotulo={t("Campanhas com mais negócios")}
+              linhas={campanhas.slice(0, 4).map((c) => ({
+                chave: c.chave,
+                rotulo: c.titulo,
+                sub: nomeConta(c.linha.conta),
+                valor: c.totais.negocios,
+                exibicao: numero.format(c.totais.negocios),
+              }))}
+              textoVazio={t("Nenhuma campanha com negócios neste período.")}
+            />
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+        <CelulaDoPainel colunas={5}>
+          <CartaoDoPainel
+            className="h-full"
+            titulo={t("Situação dos negócios")}
+            subtitulo={t("Resultado atual dos negócios criados no período.")}
+          >
+            <div className="flex items-baseline gap-1.5">
+              <b className="font-display text-[2rem] leading-none font-[650]">
+                {numero.format(total.negocios)}
+              </b>
+              <span className="text-[13px] text-muted-foreground">{t("negócios")}</span>
             </div>
-            <ul>
+            <BarraDeProporcao
+              alta
+              semLegenda
+              partes={situacoes.map((s) => ({ rotulo: s.nome, valor: s.valor, cor: s.cor }))}
+            />
+            <ul className="grid list-none p-0 text-[13px] [&>li]:flex [&>li]:min-h-9 [&>li]:items-center [&>li]:justify-between [&>li]:gap-3 [&>li:not(:last-child)]:border-b [&>li:not(:last-child)]:border-border">
               {situacoes.map((s) => (
                 <li key={s.nome}>
-                  <i className={s.classe} />
-                  <span>{s.nome}</span>
-                  <b>{numero.format(s.valor)}</b>
+                  <span className="flex items-center gap-2">
+                    <i
+                      className="size-[9px] shrink-0 rounded-full"
+                      style={{ background: s.cor }}
+                      aria-hidden
+                    />
+                    {s.nome}
+                  </span>
+                  <b className="font-semibold">
+                    {numero.format(s.valor)}{" "}
+                    <span className="font-medium text-muted-foreground">
+                      · {total.negocios ? f.porcentagem(s.valor / total.negocios, 0) : "—"}
+                    </span>
+                  </b>
                 </li>
               ))}
             </ul>
-          </div>
-        </section>
-      </div>
-      <section className="min-w-0 overflow-hidden rounded-xl border border-border bg-surface [&_h2]:text-base [&_h2]:leading-snug [&_h2]:font-semibold [&_h2]:tracking-tight">
-        <div className="flex flex-col items-start justify-between gap-2.5 p-3.5 sm:flex-row sm:items-center sm:gap-4 sm:px-5 sm:pt-[18px] sm:pb-3.5 [&_p]:mt-1 [&_p]:text-[13px] [&_p]:text-muted-foreground">
-          <div>
-            <h2>{t("Origem dos negócios")}</h2>
-            <p>{t("Abra uma linha para conferir de onde vieram os resultados.")}</p>
-          </div>
-          <label className="relative flex min-h-[33px] items-center gap-2 rounded-md border border-border-control bg-surface px-2.5 text-muted-foreground [&_input]:w-[145px] [&_input]:min-w-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:py-1 [&_input]:text-[13px] [&_input]:text-text [&_input::placeholder]:text-muted-foreground">
+          </CartaoDoPainel>
+        </CelulaDoPainel>
+      </GradeDoPainel>
+      <CartaoDoPainel
+        titulo={t("Origem dos negócios")}
+        subtitulo={t("Abra uma linha para conferir de onde vieram os resultados.")}
+        ferramentas={
+          <label className="relative flex min-h-11 min-w-0 flex-1 items-center gap-2 rounded-sm border border-border-control bg-surface px-2.5 text-muted-foreground lg:min-h-[34px] [&_input]:w-full [&_input]:min-w-0 [&_input]:border-0 [&_input]:bg-transparent [&_input]:py-1 [&_input]:text-[13px] [&_input]:text-text lg:[&_input]:w-[170px] [&_input::placeholder]:text-muted-foreground">
             <MagnifyingGlass size={16} aria-hidden />
             <input
               aria-label={t("Buscar na tabela")}
@@ -421,18 +400,14 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
               }}
             />
           </label>
-        </div>
-        <div
-          className="flex gap-3 overflow-x-auto border-b border-border px-3.5 sm:gap-4 sm:px-5"
-          role="group"
-          aria-label={t("Agrupar resultados por")}
-        >
+        }
+      >
+        <div className="flex flex-wrap gap-2" role="group" aria-label={t("Agrupar resultados por")}>
           {dimensoes.map((d) => (
-            <button
+            <Chip
               key={d}
-              type="button"
-              className="border-b-2 border-transparent bg-transparent pt-2 pb-2.5 text-[13px] whitespace-nowrap text-muted-foreground hover:text-accent aria-pressed:border-accent aria-pressed:font-semibold aria-pressed:text-accent"
-              aria-pressed={d === nivel}
+              ligado={d === nivel}
+              className="min-h-11 lg:min-h-8"
               onClick={() => {
                 setNivel(d);
                 setBusca("");
@@ -440,11 +415,13 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
               }}
             >
               {t(niveis[d].plural)}
-            </button>
+            </Chip>
           ))}
         </div>
-        <div className="min-w-0 overflow-x-auto">
-          <table className={`w-full border-collapse text-[13px] [&_td]:align-middle [&_td:not([colspan])]:px-4 [&_td:not([colspan])]:py-2.5 [&_td:not([colspan])]:text-right [&_th]:px-4 [&_th]:py-2.5 [&_th]:align-middle [&_th:first-child]:text-left [&_tr:not(:last-child)>*]:border-b [&_tr:not(:last-child)>*]:border-border [&_tr>*:last-child]:pr-5 ${TABELA_LISTA_NO_CELULAR} max-lg:[&_td]:text-left max-lg:[&_td]:whitespace-normal`}>
+        <div className="min-w-0 overflow-x-auto rounded-sm border border-border max-lg:border-0">
+          <table
+            className={`w-full border-collapse text-[13px] [&_td]:align-middle [&_td:not([colspan])]:px-4 [&_td:not([colspan])]:py-2.5 [&_td:not([colspan])]:text-right [&_th]:px-4 [&_th]:py-2.5 [&_th]:align-middle [&_th:first-child]:text-left [&_tr:not(:last-child)>*]:border-b [&_tr:not(:last-child)>*]:border-border [&_tr>*:last-child]:pr-5 ${TABELA_LISTA_NO_CELULAR} max-lg:[&_td]:text-left max-lg:[&_td]:whitespace-normal`}
+          >
             <thead className="bg-surface-elevated text-muted-foreground [&_th]:text-right [&_th]:text-[11px] [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th:first-child]:pl-[22px]">
               <tr>
                 <th scope="col">{t(niveis[nivel].singular)}</th>
@@ -481,7 +458,9 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
                             <b>{g.titulo}</b>
                             <small>
                               {contexto.join(" · ")}
-                              {id && g.linha[nivel] && !g.titulo.includes(`(${id})`) ? ` · ID ${id}` : ""}
+                              {id && g.linha[nivel] && !g.titulo.includes(`(${id})`)
+                                ? ` · ID ${id}`
+                                : ""}
                             </small>
                           </span>
                         </button>
@@ -549,41 +528,43 @@ export function PainelGoogleAds({ linhas, hoje, nomesDasContas }: Props) {
             </tbody>
           </table>
         </div>
-        <div className="flex flex-wrap items-center justify-between gap-4 border-t border-border px-5 py-2.5 text-[11px] text-muted-foreground [&_button]:rounded-md [&_button]:border [&_button]:border-border [&_button]:bg-surface [&_button]:px-2 [&_button]:py-1 [&_button]:text-text [&_button:disabled]:cursor-default [&_button:disabled]:opacity-45 [&>div]:flex [&>div]:items-center [&>div]:gap-2.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-muted-foreground">
           <span>
             {periodo} · {visiveis.length} {visiveis.length === 1 ? t("resultado") : t("resultados")}
           </span>
-          {paginas > 1 && (
-            <div>
-              <button
-                type="button"
-                disabled={pagina === 1}
-                onClick={() => {
-                  setPagina(pagina - 1);
-                  setAberto(null);
-                }}
-              >
-                {t("Anterior")}
-              </button>
-              <span>
-                {t("{atual} de {total}")
-                  .replace("{atual}", numero.format(pagina))
-                  .replace("{total}", numero.format(paginas))}
-              </span>
-              <button
-                type="button"
-                disabled={pagina >= paginas}
-                onClick={() => {
-                  setPagina(pagina + 1);
-                  setAberto(null);
-                }}
-              >
-                {t("Próxima")}
-              </button>
-            </div>
-          )}
+          <div className="flex items-center gap-1.5">
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={pagina === 1}
+              onClick={() => {
+                setPagina(pagina - 1);
+                setAberto(null);
+              }}
+            >
+              {t("Anterior")}
+            </Button>
+            <span>
+              {t("{atual} de {total}")
+                .replace("{atual}", numero.format(pagina))
+                .replace("{total}", numero.format(paginas))}
+            </span>
+            <Button
+              type="button"
+              variant="secondary"
+              size="sm"
+              disabled={pagina >= paginas}
+              onClick={() => {
+                setPagina(pagina + 1);
+                setAberto(null);
+              }}
+            >
+              {t("Próxima")}
+            </Button>
+          </div>
         </div>
-      </section>
+      </CartaoDoPainel>
     </section>
   );
 }

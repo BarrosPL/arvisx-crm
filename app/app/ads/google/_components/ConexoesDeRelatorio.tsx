@@ -3,11 +3,13 @@
 import { useState, useTransition } from "react";
 import { useT } from "@/hooks/i18n/useT";
 import type { ContaDeRelatorio } from "@/lib/plataformas-de-anuncio/google/contas-de-relatorio";
+import { Button } from "@/components/ui/button";
+import { Plus } from "@/lib/ui/icons";
 
 export type RemoverConta = (id: string) => Promise<{ ok: true } | { ok: false; detalhe: string }>;
 
-const campo = "min-h-9 rounded-md border border-border-control bg-surface px-3 text-sm text-text";
-const botao = "min-h-9 cursor-pointer rounded-md border border-border-control bg-surface px-3 text-sm font-semibold text-accent hover:bg-accent-soft disabled:opacity-60";
+const campo = "min-h-11 lg:min-h-9 rounded-md border border-border-control bg-surface px-3 text-sm text-text";
+const botao = "min-h-11 lg:min-h-9 cursor-pointer rounded-md border border-border-control bg-surface px-3 text-sm font-semibold text-accent hover:bg-accent-soft disabled:opacity-60";
 const padraoId = "[0-9]{10}|[0-9]{3}-[0-9]{3}-[0-9]{4}";
 const ROTA_DE_CONEXAO = "/api/v1/plataformas-de-anuncio/google/connect";
 
@@ -35,12 +37,16 @@ export function ConexoesDeRelatorio({ conta, remover }: { conta?: ContaDeRelator
   return (
     <div className="grid justify-items-start gap-3">
       {modo === null && (
+        // Ordem e peso do protótipo dos painéis: reconectar (contorno), remover e conectar (discretos).
         <div className="flex flex-wrap gap-2">
-          <button type="button" className={botao} onClick={() => setModo("nova")}>{t("Conectar conta de leitura")}</button>
-          {conta && <button type="button" className={botao} onClick={() => setModo("reconectar")}>
+          {conta && <Button type="button" variant="secondary" size="sm" onClick={() => setModo("reconectar")}>
             {conta.propria ? t("Reconectar para leitura") : t("Autorizar leitura desta conta")}
-          </button>}
-          {conta?.propria && <button type="button" className={botao} onClick={() => setModo("remover")}>{t("Remover acesso de leitura")}</button>}
+          </Button>}
+          {conta?.propria && <Button type="button" variant="ghost" size="sm" onClick={() => setModo("remover")}>{t("Remover acesso de leitura")}</Button>}
+          <Button type="button" variant="ghost" size="sm" onClick={() => setModo("nova")}>
+            <Plus aria-hidden />
+            {t("Conectar conta de leitura")}
+          </Button>
         </div>
       )}
       {(modo === "nova" || modo === "reconectar") && (

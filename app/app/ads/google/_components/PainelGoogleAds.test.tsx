@@ -55,3 +55,15 @@ it("exibe nome resolvido com ID sem duplicar o sufixo de ID no subtítulo da lin
   expect(tabela.getByText("Cartão de Visita — SP (24296418390)")).toBeTruthy();
   expect(tabela.queryByText(/ID 24296418390/)).toBeNull();
 });
+
+it("mostra a Situação dos negócios em barra de proporção com número e porcentagem (no lugar da rosca)", () => {
+  render(<PainelGoogleAds hoje="2026-10-09" linhas={[linha, { ...linha, campanha: "Campanha Beta", campanhaId: "21", ganhos: 0, perdidos: 1 }]} />);
+  // 4 negócios: 1 ganho, 1 perdido, 2 em aberto.
+  const barra = screen.getByRole("img", { name: "Ganhos 25%, Em aberto 50%, Perdidos 25%" });
+  expect(barra).toBeTruthy();
+  const itens = screen.getAllByRole("listitem").map((li) => li.textContent?.replace(/\s+/g, " ").trim());
+  expect(itens).toEqual(expect.arrayContaining(["Ganhos1 · 25%", "Em aberto2 · 50%", "Perdidos1 · 25%"]));
+  // As campanhas com mais negócios viram barras (ranking), na ordem do volume.
+  const ranking = within(screen.getByRole("list", { name: "Campanhas com mais negócios" }));
+  expect(ranking.getAllByRole("listitem")).toHaveLength(2);
+});
