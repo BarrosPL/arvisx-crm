@@ -25,6 +25,7 @@ import type {
 } from "@/lib/operacao/tipos";
 
 import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { BarraDeProporcao, CartaoDoPainel, COR_ANTERIOR, FaixaDeNumeros, Legenda } from "@/components/painel";
 const linkDaConversa = (id: string) => `/app/inbox?id=${encodeURIComponent(id)}`;
 
 /**
@@ -55,28 +56,95 @@ function Contato({ c }: { c: ContatoDaLinha }) {
 
 function Contador({ titulo, explicacao, c }: { titulo: string; explicacao: string; c: ContagemPorCanal }) {
   const t = useT();
+  const outros = t("outros");
+  const partes = [
+    { rotulo: "WhatsApp", valor: c.whatsapp, cor: "var(--color-canal-whatsapp)" },
+    { rotulo: "Instagram", valor: c.instagram, cor: "var(--color-canal-instagram)" },
+    { rotulo: outros, valor: c.outros, cor: COR_ANTERIOR },
+  ];
   return (
-    // Protótipo `#/operacao`: título, a explicação logo embaixo, o número e os canais.
-    <div className="rounded-lg border border-border bg-surface p-5" data-testid="operacao-contador">
-      <div className="text-[13px] font-semibold">{titulo}</div>
-      <p className="mt-0.5 text-[13px] text-text-muted">{explicacao}</p>
-      <div className="mt-1.5 text-xl font-bold tabular-nums">{c.total}</div>
-      <div className="mt-0.5 text-[13px] text-text-muted">
-        WhatsApp {c.whatsapp} · Instagram {c.instagram} · {t("outros")} {c.outros}
+    // Painel `operacao.html`: título, a explicação logo embaixo, o número, a barra
+    // por canal (cores de canal do app) e a legenda com a contagem de cada canal.
+    <div
+      className="grid min-w-0 content-start gap-2 rounded-md border border-border bg-surface p-3 lg:px-4 lg:pt-3.5 lg:pb-3"
+      data-testid="operacao-contador"
+    >
+      <div className="text-xs font-semibold text-text-muted lg:text-[13px]">{titulo}</div>
+      <p className="-mt-1 text-xs leading-[1.35] text-text-subtle">{explicacao}</p>
+      <div data-valor className="font-display text-2xl leading-[1.05] font-[650] tracking-[-0.02em] tabular-nums lg:text-[1.875rem]">
+        {c.total}
       </div>
+      <BarraDeProporcao partes={partes} semLegenda />
+      <Legenda itens={partes.map((p) => ({ rotulo: p.rotulo, cor: p.cor, valor: p.valor }))} />
     </div>
   );
 }
 
+/** Seções cuja contagem é espera ou falha: o número fica vermelho quando passa de zero. */
+const SECOES_DE_ALERTA = new Set(["aguardando", "reclamacoes", "falhas"]);
+const ancoraDaSecao = (id: string) => `operacao-${id}`;
+
 function Secao({ titulo, quantidade, children, id }: { titulo: string; quantidade: number; children: React.ReactNode; id: string }) {
+  const alerta = SECOES_DE_ALERTA.has(id) && quantidade > 0;
   return (
-    <section className="rounded-lg border border-border bg-surface" data-testid={`operacao-secao-${id}`}>
-      <header className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h2 className="text-[13px] font-semibold">{titulo}</h2>
-        <span className="rounded-full bg-surface-elevated px-2 py-0.5 text-xs font-semibold text-text-muted">{quantidade}</span>
+    <section
+      id={ancoraDaSecao(id)}
+      className="min-w-0 scroll-mt-4 rounded-md border border-border bg-surface"
+      data-testid={`operacao-secao-${id}`}
+    >
+      <header className="px-3.5 pt-3.5 pb-2 lg:px-[18px] lg:pt-4">
+        <h2 className="font-display text-base leading-tight font-[650]">
+          {titulo}{" "}
+          <span
+            className={`ml-1 inline-flex h-[22px] items-center rounded-full px-2 align-middle font-sans text-xs font-bold tabular-nums ${
+              alerta ? "bg-error-bg text-error" : "bg-surface-elevated text-text-muted"
+            }`}
+            data-alerta={alerta ? "" : undefined}
+          >
+            {quantidade}
+          </span>
+        </h2>
       </header>
       <div className="overflow-x-auto">{children}</div>
     </section>
+  );
+}
+
+/**
+ * "O dia em números": as MESMAS contagens que cada seção já mostra no título,
+ * juntas no topo. Tocar num número leva à seção dele.
+ */
+function ODiaEmNumeros({ itens }: { itens: { id: string; titulo: string; quantidade: number }[] }) {
+  const t = useT();
+  return (
+    <CartaoDoPainel
+      titulo={t("O dia em números")}
+      subtitulo={t("A contagem de cada seção abaixo — toque para ir até ela.")}
+      data-testid="operacao-resumo"
+    >
+      <FaixaDeNumeros colunas={4}>
+        {itens.map((i) => {
+          const alerta = SECOES_DE_ALERTA.has(i.id) && i.quantidade > 0;
+          return (
+            <a
+              key={i.id}
+              href={`#${ancoraDaSecao(i.id)}`}
+              className="grid min-h-11 min-w-0 content-start gap-1 rounded-md border border-border bg-surface px-3 py-2.5 text-text no-underline transition-colors hover:border-border-control"
+              data-testid={`operacao-resumo-${i.id}`}
+            >
+              <span className="text-xs leading-[1.3] font-semibold text-text-muted">{i.titulo}</span>
+              <span
+                data-valor
+                data-alerta={alerta ? "" : undefined}
+                className={`font-display text-2xl leading-[1.05] font-[650] tracking-[-0.02em] tabular-nums ${alerta ? "text-error" : ""}`}
+              >
+                {i.quantidade}
+              </span>
+            </a>
+          );
+        })}
+      </FaixaDeNumeros>
+    </CartaoDoPainel>
   );
 }
 
@@ -168,7 +236,7 @@ function TabelaDeConversas({
               <td className="px-4 py-3 tabular-nums">
                 {l.ultima_atividade_em ? horaCurtaNoFuso(l.ultima_atividade_em, fuso) : nr}
               </td>
-              <td className={`px-4 py-3 tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-red-500" : ""}`}>
+              <td className={`px-4 py-3 tabular-nums ${espera !== null && espera >= 30 ? "font-semibold text-error" : ""}`}>
                 {espera !== null ? duracaoCurta(espera) : "—"}
               </td>
               <td className="px-4 py-3">
@@ -258,6 +326,17 @@ export function SecoesDaOperacao({
   const tag = (s: string) => `#${s}`;
   const corte = corteDoDia(operacao);
   const doMomento = modo === "ao_vivo" ? t("agora") : t("no momento da geração");
+  const titulos = {
+    aguardando: `${t("Aguardando uma pessoa")} (${doMomento})`,
+    projetos: `${t("Projetos grandes")} (${tag(operacao.tags.projeto)})`,
+    reclamacoes: `${t("Reclamações e urgentes")} (${tag(operacao.tags.reclamacao)} · ${tag(operacao.tags.urgente)})`,
+    produtos: `${t("Pedidos de produto")} (${tag(operacao.tags.produto)})`,
+    ganhos: t("Negócios ganhos"),
+    perdidos: t("Negócios perdidos"),
+    emProposta: `${t("Negócios em proposta")} (${doMomento})`,
+    falhas: t("Falhas de operação"),
+  };
+  const totalDeFalhas = f.mensagens.length + f.execucoes_da_ia.length + f.canais.length + f.avisos.length;
   const notaDoMomento = (
     <p className="px-4 py-6 text-center text-sm text-text-muted" data-testid="operacao-so-hoje">
       {t("Estado do momento — só no dia de hoje.")}
@@ -273,11 +352,11 @@ export function SecoesDaOperacao({
         ({fuso})
       </p>
       {operacao.leitura_falhou && operacao.leitura_falhou.length > 0 && (
-        <p className="text-sm text-red-500" role="alert" data-testid="operacao-leitura-falhou">
+        <p className="text-sm text-error" role="alert" data-testid="operacao-leitura-falhou">
           {t("Não foi possível ler agora os nomes e resumos deste relatório. Os números e os links continuam valendo.")}
         </p>
       )}
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(272px,100%),1fr))] gap-3 lg:grid-cols-[repeat(auto-fill,272px)]">
+      <FaixaDeNumeros colunas={2}>
         <Contador
           titulo={t("Conversas novas no dia")}
           explicacao={t("A primeira mensagem do cliente nesta conversa chegou neste dia.")}
@@ -288,7 +367,20 @@ export function SecoesDaOperacao({
           explicacao={t("Novas ou antigas: o cliente escreveu pelo menos uma vez neste dia.")}
           c={operacao.contadores.com_entrada}
         />
-      </div>
+      </FaixaDeNumeros>
+
+      <ODiaEmNumeros
+        itens={[
+          { id: "aguardando", titulo: titulos.aguardando, quantidade: operacao.aguardando.length },
+          { id: "projetos", titulo: titulos.projetos, quantidade: operacao.projetos.length },
+          { id: "reclamacoes", titulo: titulos.reclamacoes, quantidade: operacao.reclamacoes.length },
+          { id: "produtos", titulo: titulos.produtos, quantidade: operacao.produtos.length },
+          { id: "ganhos", titulo: titulos.ganhos, quantidade: operacao.funil.ganhos.length },
+          { id: "perdidos", titulo: titulos.perdidos, quantidade: operacao.funil.perdidos.length },
+          { id: "em-proposta", titulo: titulos.emProposta, quantidade: operacao.funil.em_proposta.length },
+          { id: "falhas", titulo: titulos.falhas, quantidade: totalDeFalhas },
+        ]}
+      />
 
       {operacao.truncado.length > 0 && (
         <p className="text-xs text-text-muted">
@@ -296,49 +388,42 @@ export function SecoesDaOperacao({
         </p>
       )}
 
-      <Secao id="aguardando" titulo={`${t("Aguardando uma pessoa")} (${doMomento})`} quantidade={operacao.aguardando.length}>
+      <Secao id="aguardando" titulo={titulos.aguardando} quantidade={operacao.aguardando.length}>
         {corte.estadoDoMomento ? (
           <TabelaDeConversas linhas={operacao.aguardando} referencia={agora} fuso={fuso} />
         ) : (
           notaDoMomento
         )}
       </Secao>
-      <Secao id="projetos" titulo={`${t("Projetos grandes")} (${tag(operacao.tags.projeto)})`} quantidade={operacao.projetos.length}>
+      <Secao id="projetos" titulo={titulos.projetos} quantidade={operacao.projetos.length}>
         <TabelaDeConversas linhas={operacao.projetos} referencia={agora} fuso={fuso} />
       </Secao>
-      <Secao
-        id="reclamacoes"
-        titulo={`${t("Reclamações e urgentes")} (${tag(operacao.tags.reclamacao)} · ${tag(operacao.tags.urgente)})`}
-        quantidade={operacao.reclamacoes.length}
-      >
+      <Secao id="reclamacoes" titulo={titulos.reclamacoes} quantidade={operacao.reclamacoes.length}>
         <TabelaDeConversas linhas={operacao.reclamacoes} referencia={agora} fuso={fuso} />
       </Secao>
-      <Secao id="produtos" titulo={`${t("Pedidos de produto")} (${tag(operacao.tags.produto)})`} quantidade={operacao.produtos.length}>
+      <Secao id="produtos" titulo={titulos.produtos} quantidade={operacao.produtos.length}>
         <TabelaDeConversas linhas={operacao.produtos} referencia={agora} fuso={fuso} comProdutos />
       </Secao>
 
-      <Secao id="ganhos" titulo={t("Negócios ganhos")} quantidade={operacao.funil.ganhos.length}>
+      <Secao id="ganhos" titulo={titulos.ganhos} quantidade={operacao.funil.ganhos.length}>
         <TabelaDeNegocios linhas={operacao.funil.ganhos} />
       </Secao>
-      <Secao id="perdidos" titulo={t("Negócios perdidos")} quantidade={operacao.funil.perdidos.length}>
+      <Secao id="perdidos" titulo={titulos.perdidos} quantidade={operacao.funil.perdidos.length}>
         <TabelaDeNegocios linhas={operacao.funil.perdidos} perdidos />
       </Secao>
-      <Secao id="em-proposta" titulo={`${t("Negócios em proposta")} (${doMomento})`} quantidade={operacao.funil.em_proposta.length}>
+      <Secao id="em-proposta" titulo={titulos.emProposta} quantidade={operacao.funil.em_proposta.length}>
         {corte.estadoDoMomento ? <TabelaDeNegocios linhas={operacao.funil.em_proposta} /> : notaDoMomento}
+        {/* Painel: a nota das etapas fica dentro da seção de propostas. */}
+        <p className="px-3.5 pt-1 pb-3.5 text-xs text-text-muted lg:px-[18px]" data-testid="operacao-mudaram-de-etapa">
+          {t("Negócios que mudaram de etapa no dia")}:{" "}
+          {operacao.funil.mudaram_de_etapa === null ? nr : operacao.funil.mudaram_de_etapa}
+        </p>
       </Secao>
-      <p className="text-xs text-text-muted">
-        {t("Negócios que mudaram de etapa no dia")}:{" "}
-        {operacao.funil.mudaram_de_etapa === null ? nr : operacao.funil.mudaram_de_etapa}
-      </p>
 
-      <Secao
-        id="falhas"
-        titulo={t("Falhas de operação")}
-        quantidade={f.mensagens.length + f.execucoes_da_ia.length + f.canais.length + f.avisos.length}
-      >
-        <div className="grid grid-cols-1 gap-4 p-4 text-sm md:grid-cols-2">
+      <Secao id="falhas" titulo={titulos.falhas} quantidade={totalDeFalhas}>
+        <div className="grid grid-cols-1 gap-3 px-3.5 pt-1 pb-3.5 text-sm sm:grid-cols-2 lg:px-[18px] lg:pb-4 [&>div]:grid [&>div]:min-w-0 [&>div]:content-start [&>div]:gap-2 [&>div]:rounded-sm [&>div]:bg-surface-elevated [&>div]:px-3 [&>div]:py-2.5">
           <div>
-            <h3 className="mb-2 text-xs font-semibold text-text-muted">
+            <h3 className="text-xs font-semibold text-text-muted">
               {corte.estadoDoMomento ? t("Mensagens com falha ou presas") : t("Mensagens com falha")} ({f.mensagens.length})
             </h3>
             <ul className="space-y-1">
@@ -355,7 +440,7 @@ export function SecoesDaOperacao({
             </ul>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-semibold text-text-muted">
+            <h3 className="text-xs font-semibold text-text-muted">
               {t("Erros da IA")} ({f.execucoes_da_ia.length})
             </h3>
             <ul className="space-y-1">
@@ -375,7 +460,7 @@ export function SecoesDaOperacao({
             </ul>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-semibold text-text-muted">
+            <h3 className="text-xs font-semibold text-text-muted">
               {t("Canais fora do ar")} ({doMomento}) ({f.canais.length})
             </h3>
             {!corte.estadoDoMomento && notaDoMomento}
@@ -393,7 +478,7 @@ export function SecoesDaOperacao({
             </ul>
           </div>
           <div>
-            <h3 className="mb-2 text-xs font-semibold text-text-muted">
+            <h3 className="text-xs font-semibold text-text-muted">
               {t("Avisos abertos na Central")} ({doMomento}) ({f.avisos.length})
             </h3>
             {!corte.estadoDoMomento && notaDoMomento}
