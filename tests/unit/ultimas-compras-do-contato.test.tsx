@@ -31,6 +31,9 @@ import {
   type LeadGanhoRow,
 } from "@/lib/leads/compras-do-contato";
 
+// O bloco Financeiro tem teste proprio (components/financeiro/FinanceiroDoVinculo.test.tsx)
+// e le pela API; aqui ele sai do caminho como os outros blocos com consulta.
+vi.mock("@/components/financeiro/FinanceiroDoVinculo", () => ({ FinanceiroDoVinculo: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useLocaleDeData: () => undefined }));
 

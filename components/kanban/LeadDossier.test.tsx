@@ -42,6 +42,9 @@ const linhaDoTempo = vi.hoisted(() => ({ itens: [] as Array<{ id: string; type: 
 
 // O "Dossiê do lead" (protótipo) traz o "Configurar" da casca e as ações do lead, que leem a
 // sessão e o react-query; aqui não são o assunto.
+// O bloco Financeiro tem teste proprio (components/financeiro/FinanceiroDoVinculo.test.tsx)
+// e le pela API; aqui ele sai do caminho como os outros blocos com consulta.
+vi.mock("@/components/financeiro/FinanceiroDoVinculo", () => ({ FinanceiroDoVinculo: () => null }));
 vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
