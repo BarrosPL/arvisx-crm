@@ -8,6 +8,11 @@
  * O dado é o GET do Faturamento filtrado por `contact_id` ou `crm_lead_id`
  * (migration 9850); a conta é `resumirLancamentos` (só soma o que veio).
  *
+ * NUNCA DERRUBA A TELA QUE O HOSPEDA. O bloco é um acréscimo à ficha: sem o
+ * cliente de consulta (`QueryClientProvider`) ele não monta, e com a leitura
+ * falhando (rede, 5xx, recusa) ele some em vez de pôr um erro no meio do
+ * dossiê. Quem precisa conferir o financeiro abre o Faturamento.
+ *
  * QUEM VÊ é quem vê o Faturamento: membro da organização ativa, de `viewer`
  * para cima (`app/app/faturamento/page.tsx` e o `role: "viewer"` do GET). Sem
  * organização ativa, ou com o GET recusando (401/403), o bloco não aparece —
@@ -20,15 +25,14 @@
  * diz "Nenhum lançamento ligado." como o cartão irmão "Últimas compras".
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Component, useContext, type ReactNode } from "react";
+import { QueryClientContext } from "@tanstack/react-query";
 
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { useLancamentosDoVinculo } from "@/hooks/financeiro/useLancamentosDoVinculo";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeNoFuso } from "@/lib/agenda/semana-semente";
-import { ApiError } from "@/lib/api/types";
 import { roleAtLeast } from "@/lib/auth/types";
 import { diaMesAno } from "@/lib/i18n/datas";
 import {
@@ -43,17 +47,7 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 /** O pedaço da organização ativa que o bloco usa — quem chama já o tem em mãos. */
 export type OrgDoBloco = { role: string; timezone?: string | null; currency?: string | null };
 
-function semAcesso(erro: unknown): boolean {
-  return erro instanceof ApiError && (erro.status === 401 || erro.status === 403);
-}
-
-export function FinanceiroDoVinculo({
-  org,
-  vinculo,
-  moldura,
-  ocultarVazio = false,
-  agora,
-}: {
+type Props = {
   /** A organização ativa (`activeOrg`); `null` = sem organização, o bloco não aparece. */
   org: OrgDoBloco | null | undefined;
   vinculo: VinculoFinanceiro;
@@ -61,26 +55,54 @@ export function FinanceiroDoVinculo({
   ocultarVazio?: boolean;
   /** Só para teste: o instante que decide "hoje". */
   agora?: Date;
-}) {
+};
+
+/**
+ * A cerca do bloco: qualquer erro de renderização dentro dele (cliente de
+ * consulta ausente ou diferente do esperado, dado fora do formato) apaga só o
+ * bloco. Sem ela, um defeito no acréscimo derrubaria o dossiê inteiro.
+ */
+class CercaDoBloco extends Component<{ children: ReactNode }, { falhou: boolean }> {
+  state = { falhou: false };
+  static getDerivedStateFromError() {
+    return { falhou: true };
+  }
+  render() {
+    return this.state.falhou ? null : this.props.children;
+  }
+}
+
+export function FinanceiroDoVinculo(props: Props) {
+  return (
+    <CercaDoBloco>
+      <ComCliente {...props} />
+    </CercaDoBloco>
+  );
+}
+
+function ComCliente(props: Props) {
+  // Sem o cliente de consulta, `useQuery` lançaria e levaria a tela junto.
+  const cliente = useContext(QueryClientContext);
+  if (!cliente) return null;
+  return <BlocoFinanceiro {...props} />;
+}
+
+function BlocoFinanceiro({
+  org,
+  vinculo,
+  moldura,
+  ocultarVazio = false,
+  agora,
+}: Props) {
   const t = useT();
   const tag = useTagDeIdioma();
   const podeVer = Boolean(org && roleAtLeast(org.role, "viewer"));
   const q = useLancamentosDoVinculo(vinculo, podeVer);
 
   if (!podeVer) return null;
-  if (q.isError && semAcesso(q.error)) return null;
+  // Leitura que falhou (recusa, rede, 5xx): o bloco some e a ficha segue.
+  if (q.isError) return null;
   if (q.isLoading) return ocultarVazio ? null : moldura(null);
-
-  if (q.isError) {
-    return moldura(
-      <div className="grid justify-items-start gap-2" data-testid="financeiro-do-vinculo">
-        <p className="text-sm text-error-fg">{t("Não consegui ler os lançamentos.")}</p>
-        <Button size="sm" variant="outline" onClick={() => void q.refetch()}>
-          {t("Tentar de novo")}
-        </Button>
-      </div>,
-    );
-  }
 
   const linhas = q.data ?? [];
   if (linhas.length === 0) {

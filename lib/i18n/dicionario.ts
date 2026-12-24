@@ -14265,7 +14265,6 @@ export const DICIONARIO: Traducoes = {
   "Remover item": { es: "Quitar ítem" },
   "Total": { es: "Total" },
   "Ver em tabela": { es: "Ver en tabla" },
-  "Não consegui ler os lançamentos.": { es: "No pude leer los movimientos." },
   "Nenhum lançamento ligado.": { es: "Ningún movimiento vinculado." },
   "1 vencido": { es: "1 vencido" },
   "{n} vencidos": { es: "{n} vencidos" },

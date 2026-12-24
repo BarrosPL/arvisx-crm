@@ -7,7 +7,9 @@
  *  3. sem acesso: sem organização ativa, ou o GET recusando 403, não aparece.
  */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as renderCru, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 
 import { ApiError } from "@/lib/api/types";
 
@@ -25,6 +27,9 @@ vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 
 import { FinanceiroDoVinculo } from "./FinanceiroDoVinculo";
+
+const render = (ui: ReactElement) =>
+  renderCru(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
 
 // 24/12/2026 às 22h em São Paulo — em UTC já é 25/12. A conta que vence dia 24
 // NÃO pode aparecer vencida: "hoje" é o dia da organização.
@@ -95,6 +100,12 @@ describe("FinanceiroDoVinculo", () => {
     expect(screen.queryByTestId("moldura")).toBeNull();
   });
 
+  it("sem o cliente de consulta (QueryClientProvider): não aparece e não lança", () => {
+    consulta.atual = { isLoading: false, isError: false, data: [linha({ id: "1" })] };
+    renderCru(<FinanceiroDoVinculo org={org.atual} vinculo={{ crm_lead_id: "n1" }} moldura={moldura} />);
+    expect(screen.queryByTestId("moldura")).toBeNull();
+  });
+
   it("sem organização ativa: não aparece", () => {
     org.atual = null;
     render(<FinanceiroDoVinculo org={org.atual} vinculo={{ crm_lead_id: "n1" }} moldura={moldura} />);
@@ -112,15 +123,13 @@ describe("FinanceiroDoVinculo", () => {
     expect(screen.queryByTestId("moldura")).toBeNull();
   });
 
-  it("outro erro: avisa e oferece tentar de novo", () => {
+  it("outro erro (rede, 5xx): o bloco some e não derruba a ficha", () => {
     consulta.atual = {
       isLoading: false,
       isError: true,
       error: new ApiError(500, "internal_error", undefined, "req"),
-      refetch: vi.fn(),
     };
     render(<FinanceiroDoVinculo org={org.atual} vinculo={{ crm_lead_id: "n1" }} moldura={moldura} />);
-    expect(screen.getByText("Não consegui ler os lançamentos.")).toBeTruthy();
-    expect(screen.getByText("Tentar de novo")).toBeTruthy();
+    expect(screen.queryByTestId("moldura")).toBeNull();
   });
 });
