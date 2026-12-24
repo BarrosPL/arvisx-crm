@@ -334,3 +334,24 @@ it("a recusa do servidor ao mudar o modo aparece com a frase dele", async () => 
   fireEvent.change(await screen.findByTestId("modo-dos-comentarios"), { target: { value: "registrar" } });
   expect(await screen.findByText("Permissão insuficiente.")).toBeInTheDocument();
 });
+
+// ─── Celular (protótipo `#/conexoes/social`) ────────────────────────────────
+
+it("celular: Abrir atendimento, Desconectar e Acesso da IA ficam em 'Mais ações (3)'; Desconectar pela folha pede a mesma confirmação", async () => {
+  h.get.mockResolvedValue(conexoes(IG));
+  h.post.mockResolvedValue({ data: { desconectada: true } });
+  montar();
+  expect(await screen.findByText("@loja")).toBeInTheDocument();
+  // Os botões do computador seguem lá, marcados para sair no celular.
+  expect(screen.getByRole("button", { name: "Desconectar" }).className).toContain("max-lg:hidden");
+  expect(screen.getByRole("link", { name: "Abrir atendimento" }).className).toContain("max-lg:hidden");
+  const mais = screen.getByTestId("conexao-direta-mais-acoes-s1");
+  expect(mais).toHaveTextContent("Mais ações (3)");
+  fireEvent.click(mais);
+  const folha = await screen.findByTestId("conexao-direta-mais-acoes-s1-folha");
+  expect(Array.from(folha.querySelectorAll("a, button")).map((e) => e.textContent)).toEqual(
+    expect.arrayContaining(["Abrir atendimento", "Desconectar", "Acesso da IA"]),
+  );
+  fireEvent.click(Array.from(folha.querySelectorAll("button")).find((b) => b.textContent === "Desconectar")!);
+  expect(await screen.findByText("Desconectar esta conta?")).toBeInTheDocument();
+});

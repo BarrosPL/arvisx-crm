@@ -52,6 +52,9 @@ import {
 import type { InstanciaDeReceita } from "@/lib/external-db/receitas/tipos";
 import type { DefinicaoDeReceita } from "@/lib/external-db/receitas/tipos";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { FolhaDeOpcoes, type OpcaoDaFolha } from "@/components/area/FolhaDeOpcoes";
+import { DotsThree } from "@/lib/ui/icons";
 interface Props {
   connectionId: string;
   /** Só mostra para conexão mysql. */
@@ -1853,7 +1856,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                       {preview.truncado ? ` · ${t("truncado")}` : ""}
                     </p>
                     <div className="overflow-x-auto">
-                      <Table>
+                      <Table className={TABELA_LISTA_NO_CELULAR}>
                         <TableHeader>
                           <TableRow>
                             {preview.colunas.map((c) => (
@@ -1936,17 +1939,35 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                     </p>
                   )}
                 </div>
-                <div className="flex flex-wrap gap-1">
+                <div className="flex flex-wrap gap-1 max-lg:items-center">
                   <Badge variant={inst.ativa ? "success" : "secondary"}>
                     {inst.ativa ? t("Ativa") : t("Inativa")}
                   </Badge>
+                  {/* Celular (protótipo `#/integracao-dados/x1`): Editar, Pré-visualizar
+                      e Remover saem para o "…" do cartão ("Ações de <receita>"), que
+                      chama as MESMAS funções. A confirmação Sim/Não segue no cartão. */}
+                  {canWrite && confirmandoRemocao !== inst.id && (
+                    <AcoesDaReceitaNoCelular
+                      nome={String(inst.rotulo || (receita ? t(receita.rotulo) : inst.receita))}
+                      opcoes={[
+                        { chave: "editar", rotulo: t("Editar"), aoEscolher: () => editar(inst) },
+                        {
+                          chave: "previa",
+                          rotulo: previewando ? t("Pré-visualizando…") : t("Pré-visualizar"),
+                          desabilitada: previewando,
+                          aoEscolher: () => executarPreview(inst),
+                        },
+                        { chave: "remover", rotulo: t("Remover"), perigo: true, aoEscolher: () => remover(inst.id) },
+                      ]}
+                    />
+                  )}
                   {canWrite && (
-                    <Button size="sm" variant="outline" onClick={() => editar(inst)}>
+                    <Button size="sm" variant="outline" className="max-lg:hidden" onClick={() => editar(inst)}>
                       {t("Editar")}
                     </Button>
                   )}
                   {canWrite && (
-                    <Button size="sm" onClick={() => executarPreview(inst)} disabled={previewando}>
+                    <Button size="sm" className="max-lg:hidden" onClick={() => executarPreview(inst)} disabled={previewando}>
                       {previewando ? t("Pré-visualizando…") : t("Pré-visualizar")}
                     </Button>
                   )}
@@ -1962,7 +1983,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                           </Button>
                         </>
                       ) : (
-                        <Button size="sm" variant="destructive" onClick={() => remover(inst.id)}>
+                        <Button size="sm" variant="destructive" className="max-lg:hidden" onClick={() => remover(inst.id)}>
                           {t("Remover")}
                         </Button>
                       )}
@@ -1977,7 +1998,7 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
                     {preview.truncado ? ` · ${t("truncado")}` : ""}
                   </p>
                   <div className="overflow-x-auto">
-                    <Table>
+                    <Table className={TABELA_LISTA_NO_CELULAR}>
                       <TableHeader>
                         <TableRow>
                           {preview.colunas.map((c) => (
@@ -2005,5 +2026,30 @@ export default function ReceitasProntas({ connectionId, motor, canWrite }: Props
         })}
       </CardContent>
     </Card>
+  );
+}
+
+/**
+ * O "…" do cartão da receita no celular (protótipo `#/integracao-dados/x1`,
+ * "Ações de <receita>"): abre a folha com as mesmas ações dos botões do
+ * computador. Só abaixo de `lg`.
+ */
+function AcoesDaReceitaNoCelular({ nome, opcoes }: { nome: string; opcoes: OpcaoDaFolha[] }) {
+  const t = useT();
+  const [aberta, setAberta] = useState(false);
+  const titulo = t("Ações de {nome}").replace("{nome}", nome);
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={titulo}
+        data-testid="receita-acoes-no-celular"
+        onClick={() => setAberta(true)}
+        className="ml-auto grid size-9 cursor-pointer place-items-center rounded-full border-0 bg-transparent text-text-muted active:bg-surface-elevated focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden lg:hidden"
+      >
+        <DotsThree size={20} aria-hidden />
+      </button>
+      <FolhaDeOpcoes aberta={aberta} aoMudar={setAberta} titulo={titulo} opcoes={opcoes} />
+    </>
   );
 }

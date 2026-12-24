@@ -23,12 +23,21 @@ interface Props {
   conversationId: string;
   orgId: string;
   tags: string[];
+  /**
+   * No painel da conversa (protótipo, seção "Tags da conversa"): o título é o
+   * da seção, e o campo de nova tag fica atrás do botão "Adicionar tag" — a
+   * seção em repouso mostra só as etiquetas. Fora dele, o editor aberto de
+   * sempre.
+   */
+  noPainel?: boolean;
 }
 
 /** G3-05: aplica/remove tags de atendimento na conversa, com sugestão canônica. */
-export function ConversationTagsEditor({ conversationId, orgId, tags }: Props) {
+export function ConversationTagsEditor({ conversationId, orgId, tags, noPainel = false }: Props) {
   const t = useT();
   const [draft, setDraft] = useState("");
+  // No painel o campo nasce fechado; o botão "Adicionar tag" o abre.
+  const [campoAberto, setCampoAberto] = useState(!noPainel);
   // Issue #2718 — tom escolhido ANTES do "+": a etiqueta nasce colorida.
   const [cor, setCor] = useState<string | null>(null);
   const mutation = useUpdateConversationTags();
@@ -109,12 +118,14 @@ export function ConversationTagsEditor({ conversationId, orgId, tags }: Props) {
   const nova = opcaoDeCriar({ conhecidas, selecionadas: tags, digitado: draft });
 
   return (
-    <section>
-      <h3 className="text-xs font-semibold text-text">
-        {t("Tags da conversa")}
-      </h3>
+    <section className={noPainel ? "grid gap-2" : undefined}>
+      {noPainel ? null : (
+        <h3 className="text-xs font-semibold text-text">
+          {t("Tags da conversa")}
+        </h3>
+      )}
 
-      <div className="mt-2 flex flex-wrap gap-1">
+      <div className={noPainel ? "flex flex-wrap items-center gap-1" : "mt-2 flex flex-wrap gap-1"}>
         {tags.length > 0 ? (
           tags.map((tag) => (
             <Fragment key={tag}>
@@ -142,9 +153,24 @@ export function ConversationTagsEditor({ conversationId, orgId, tags }: Props) {
         ) : (
           <span className="text-xs text-muted-foreground">{t("Sem tags.")}</span>
         )}
+        {!campoAberto ? (
+          <Button
+            type="button"
+            size="sm"
+            variant="ghost"
+            className="px-2"
+            data-testid="abrir-nova-tag-da-conversa"
+            onClick={() => setCampoAberto(true)}
+            disabled={tags.length >= 20}
+          >
+            <Plus size={14} weight="regular" aria-hidden />
+            {t("Adicionar tag")}
+          </Button>
+        ) : null}
       </div>
 
-      <div className="mt-2 flex gap-1">
+      {campoAberto ? (<>
+      <div className={noPainel ? "flex gap-1" : "mt-2 flex gap-1"}>
         <Input
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
@@ -153,12 +179,16 @@ export function ConversationTagsEditor({ conversationId, orgId, tags }: Props) {
               e.preventDefault();
               add(draft);
             }
+            // No painel, Esc fecha o campo vazio e devolve a seção ao repouso.
+            if (e.key === "Escape" && noPainel && !draft.trim()) setCampoAberto(false);
           }}
           placeholder={t("Nova tag…")}
           maxLength={40}
           disabled={mutation.isPending || tags.length >= 20}
           className="h-7 text-xs"
           aria-label={t("Adicionar tag à conversa")}
+          // Aberto pelo botão do painel, o foco vai direto para o campo.
+          autoFocus={noPainel}
         />
         <SeletorDeCorDaEtiqueta
           cor={cor}
@@ -215,6 +245,8 @@ export function ConversationTagsEditor({ conversationId, orgId, tags }: Props) {
           )}
         </div>
       )}
+
+      </>) : null}
 
       {/* Montado só com a sugestão escolhida: cada abertura nasce com o tom do
           vocabulário pré-marcado, sem estado herdado da abertura anterior. */}

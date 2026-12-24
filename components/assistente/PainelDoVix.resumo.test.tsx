@@ -22,6 +22,7 @@ vi.mock("next/link", () => ({
 }));
 
 import { PainelDoVix } from "./PainelDoVix";
+import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 const json = (dados: unknown) =>
   new Response(JSON.stringify(dados), { status: 200, headers: { "content-type": "application/json" } });
@@ -67,7 +68,7 @@ beforeEach(() => {
 describe("balão da manhã", () => {
   it("mostra 3 números e “Ver o resumo” abre o panorama com por onde começar", async () => {
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     const balao = await screen.findByTestId("vix-balao-resumo");
     const numeros = within(balao).getAllByRole("listitem").map((li) => li.textContent);
     expect(numeros).toEqual(["6esperando resposta", "3negócios parados há mais de 7 dias", expect.stringMatching(/12\.400,00fechado na semana/)]);
@@ -88,42 +89,42 @@ describe("balão da manhã", () => {
   it("já visto hoje: sem balão, mas o resumo segue no cabeçalho do painel", async () => {
     window.localStorage.setItem("vix:resumo-visto:-", "2026-12-07");
     const user = userEvent.setup();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(pedidosDoResumo).toBe(1));
     expect(screen.queryByTestId("vix-balao-resumo")).toBeNull();
-    await user.click(screen.getByTestId("vix-botao"));
+    await user.click(screen.getByTestId("menu-perguntar-ao-vix"));
     await user.click(screen.getByTestId("vix-abrir-resumo"));
     expect(screen.getByTestId("vix-resumo")).toBeTruthy();
   });
 
   it("“Mais tarde” some nesta aba sem marcar como visto", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<PainelDoVix />);
+    const { unmount } = render(<><PainelDoVix /><PerguntarAoVix /></>);
     await user.click(within(await screen.findByTestId("vix-balao-resumo")).getByRole("button", { name: "Mais tarde" }));
     expect(screen.queryByTestId("vix-balao-resumo")).toBeNull();
     expect(window.localStorage.getItem("vix:resumo-visto:-")).toBeNull();
     unmount();
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(pedidosDoResumo).toBe(2));
     expect(screen.queryByTestId("vix-balao-resumo")).toBeNull();
   });
 
   it("desligado no painel: o balão não volta", async () => {
     const user = userEvent.setup();
-    const { unmount } = render(<PainelDoVix />);
+    const { unmount } = render(<><PainelDoVix /><PerguntarAoVix /></>);
     await user.click(within(await screen.findByTestId("vix-balao-resumo")).getByRole("button", { name: "Ver o resumo" }));
     await user.click(screen.getByTestId("vix-resumo-alternar"));
     expect(window.localStorage.getItem("vix:resumo-desligado:-")).toBe("1");
     unmount();
     window.localStorage.removeItem("vix:resumo-visto:-");
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await waitFor(() => expect(pedidosDoResumo).toBe(2));
     expect(screen.queryByTestId("vix-balao-resumo")).toBeNull();
   });
 
   it("implantação em curso: nem pede o resumo", async () => {
     implantacao = { completa: false, feitos: 1, total: 3, passos: [{ passo: "canal", situacao: "pendente" }] };
-    render(<PainelDoVix />);
+    render(<><PainelDoVix /><PerguntarAoVix /></>);
     await new Promise((r) => setTimeout(r, 40));
     expect(pedidosDoResumo).toBe(0);
   });

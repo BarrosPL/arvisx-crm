@@ -12,7 +12,7 @@ export default async function ModelosDePropostaPage() {
   if (!activeOrg) redirect("/app");
   return (
     <>
-      <div className="mx-auto w-full max-w-3xl px-6 pt-6">
+      <div className="w-full lg:hidden">
         <CabecalhoDaSubTela idioma={user.idioma} />
       </div>
       <ModelosDeProposta />

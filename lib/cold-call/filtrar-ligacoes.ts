@@ -15,23 +15,27 @@
  */
 import { termoSemAcento } from "@/lib/inbox/termo-de-busca";
 
-/** O mínimo que a busca enxerga do lead: o título do negócio e o telefone. */
+/** O mínimo que a busca enxerga do lead: o título do negócio, o nome do contato e o telefone. */
 export interface LigacaoBuscavel {
   titulo: string;
+  /** A coluna "Contatos" mostra o nome (protótipo `#/cold-call`): a busca procura nele também. */
+  contato_nome?: string | null;
   telefone: string | null;
 }
 
 /**
  * Filtra os leads pelo termo digitado, preservando a ordem recebida.
  *
- * Casa pelo título do negócio (sem acento, sem caixa) ou por um trecho do
- * telefone. Termo vazio devolve a lista inteira, na mesma referência.
+ * Casa pelo título do negócio ou pelo nome do contato (sem acento, sem caixa),
+ * ou por um trecho do telefone. Termo vazio devolve a lista inteira, na mesma referência.
  */
 export function filtrarLigacoes<T extends LigacaoBuscavel>(ligacoes: T[], busca: string): T[] {
   const termo = termoSemAcento(busca.trim());
   if (!termo) return ligacoes;
   return ligacoes.filter(
     (ligacao) =>
-      termoSemAcento(ligacao.titulo).includes(termo) || (ligacao.telefone ?? "").includes(termo),
+      termoSemAcento(ligacao.titulo).includes(termo) ||
+      termoSemAcento(ligacao.contato_nome ?? "").includes(termo) ||
+      (ligacao.telefone ?? "").includes(termo),
   );
 }

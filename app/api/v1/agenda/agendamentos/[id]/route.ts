@@ -11,6 +11,7 @@ import { tagDeIdioma } from "@/lib/i18n/datas";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { googleRpc } from "@/lib/agenda/google/sync-store";
 import { sincronizacaoNoOutlook } from "@/lib/agenda/microsoft/cartao";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
 
 export async function GET(_req: Request, context: { params: Promise<{ id: string }> }) {
   const requestId = randomUUID();
@@ -77,6 +78,41 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
     return fail("internal_error", "Não foi possível carregar as mensagens de confirmação.", 500, {
       requestId,
     });
+  // O CONTATO, para os atalhos da equipe no detalhe (ligar, e-mail) — fidelidade
+  // 22/12. Pela sessão: a RLS de `contacts` decide se esta pessoa o enxerga.
+  const contato = data.contact_id
+    ? await db
+        .from("contacts")
+        .select("name,display_name,phone_number,email")
+        .eq("organization_id", org)
+        .eq("id", data.contact_id)
+        .maybeSingle()
+    : { data: null, error: null };
+  if (contato.error)
+    return fail("internal_error", "Não foi possível carregar o contato.", 500, { requestId });
+  // O ÚLTIMO LEMBRETE QUE SAIU DE VERDADE para este compromisso. Não é o
+  // `reminder_sent_at`: aquele carimbo é gravado ANTES do envio e fica mesmo
+  // quando o envio falha (`app/api/v1/cron/agenda-reminder/route.ts`). A prova
+  // é a mensagem de saída que o cron grava com `actor_id` = o compromisso, e só
+  // com status de entregue a caminho (sent/delivered/read). Sem ela, a tela não
+  // mostra faixa nenhuma.
+  const lembrete = data.contact_id
+    ? await db
+        .from("messages")
+        .select("sent_at,status")
+        .eq("organization_id", org)
+        .eq("contact_id", data.contact_id)
+        .eq("direction", "outbound")
+        .eq("metadata->>actor_type", "webhook_source")
+        .eq("metadata->>actor_id", data.id)
+        .in("status", ["sent", "delivered", "read"])
+        .not("sent_at", "is", null)
+        .order("sent_at", { ascending: false })
+        .limit(1)
+    : { data: [], error: null };
+  const ultimoLembrete = lembrete.data?.[0] ?? null;
+  if (lembrete.error)
+    return fail("internal_error", "Não foi possível conferir o lembrete enviado.", 500, { requestId });
   const delivery = meetingDeliverySchema.safeParse(data.meeting_delivery);
   const deliveryJob = delivery.success && delivery.data.state === "queued" && data.meeting_delivery_job_id
     ? await db.from("job_queue").select("status").eq("organization_id",org).eq("id",data.meeting_delivery_job_id).maybeSingle()
@@ -103,5 +139,7 @@ export async function GET(_req: Request, context: { params: Promise<{ id: string
   const configured = !(data.service_occurrence_id || data.service_block) || data.service_publication_mode !== "none";
   const outlook_sync = await sincronizacaoNoOutlook(createAdminClient(), org, { id, owner_user_id: _ownerUserId });
   return ok({ ...detail, outlook_sync, principal_user_id: _ownerUserId, equipe_travada, responsaveis: (equipe ?? []).map((r) => r.user_id), meeting, google_sync: { revision: google_domain_revision, local_revision: String(google_local_revision), etag: google_etag, synced_at: google_synced_at, error: google_sync_error,
-    configured, pending: configured && BigInt(google_local_revision) > BigInt(google_synced_local_revision), conflict: conflict.success ? conflict.data : null, can_resolve: canResolve === true }, recovery: recovery.data ? {...recovery.data,enrollment_status:enrollment.data?.status??null,cancel_reason:enrollment.data?.cancel_reason??null} : null, evidence_messages: messages.data }, { requestId });
+    configured, pending: configured && BigInt(google_local_revision) > BigInt(google_synced_local_revision), conflict: conflict.success ? conflict.data : null, can_resolve: canResolve === true }, recovery: recovery.data ? {...recovery.data,enrollment_status:enrollment.data?.status??null,cancel_reason:enrollment.data?.cancel_reason??null} : null, evidence_messages: messages.data,
+    contato: contato.data ? { nome: nomeDoContato(contato.data), telefone: contato.data.phone_number ?? null, email: contato.data.email ?? null } : null,
+    lembrete_enviado: ultimoLembrete?.sent_at ? { sent_at: ultimoLembrete.sent_at, status: ultimoLembrete.status } : null }, { requestId });
 }

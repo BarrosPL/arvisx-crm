@@ -94,7 +94,7 @@ test("agent abre contexto, volta ainda aberto, resolve e reabre; RLS e menu ocul
   await page.setViewportSize({ width: 1440, height: 1000 });
   await login(page, "agent"); await central(page);
   const navigation = page.getByRole("navigation", { name: "Navegação principal" });
-  await expect(navigation.getByRole("link", { name: "Inbox", exact: true })).toHaveCount(0);
+  await expect(navigation.getByRole("link", { name: "Conversas", exact: true })).toHaveCount(0);
   for (const prefix of ["Conversa", "Negócio"]) {
     await expect(row(page, `${prefix} própria`).getByRole("link")).toBeVisible();
     await expect(row(page, `${prefix} sem responsável`).getByRole("link")).toBeVisible();
@@ -126,7 +126,8 @@ test("agent abre contexto, volta ainda aberto, resolve e reabre; RLS e menu ocul
   await page.goBack(); await abrirGruposDaCentral(page); await expect(row(page, "Contato para conferir")).toBeVisible();
   await row(page, "Negócio própria").getByRole("link", { name: "Abrir negócio" }).click();
   await expect(page).toHaveURL(new RegExp(`/app/pipelines/[^?]+\\?lead=${leads[0]}`));
-  await expect(page.getByRole("dialog").getByText("Negócio Avisos 0", { exact: true }).first()).toBeVisible();
+  // A gaveta do lead (protótipo) escreve o título do negócio junto da data: "Negócio Avisos 0 · desde …".
+  await expect(page.getByRole("dialog").getByText(/^Negócio Avisos 0( ·|$)/).first()).toBeVisible();
   await page.goBack(); await abrirGruposDaCentral(page); await expect(row(page, "Negócio própria")).toBeVisible();
   // Mudança de política vem do banco, sem implementar cópia no catálogo.
   const changed = await db.from("organizations").update({ settings: { visibility_mode: "own" } }).eq("id", orgs[0]); if (changed.error) throw changed.error;
@@ -211,6 +212,8 @@ test("devolver ao automático: qualquer atendente devolve a conversa do colega, 
     await login(page, "agent");
     await page.goto(`/app/inbox/${conversa}`);
     const devolvida = page.waitForResponse(r => r.url().endsWith(`/conversations/${conversa}/reactivate-bot`) && r.request().method() === "POST");
+    // Desde o cabeçalho "Órbita" (uma faixa de 64px) o devolver mora no ⋯.
+    await page.getByTestId("menu-de-acoes").click();
     await page.getByTestId("devolver-ao-automatico").click();
     expect((await devolvida).status()).toBe(200);
     await expect.poll(estado).toMatchObject({ assigned_to_user_id: null, assignee_kind: "ai", bot_silenced_until: null });

@@ -1,7 +1,9 @@
-import { expect, type Page } from "@playwright/test";
+import { type Page } from "@playwright/test";
+
+import { clicarNoIdioma, esperarIdiomaNoSeletor, idiomaEmVigor } from "./menu-da-conta";
 
 /**
- * Troca o idioma da pessoa logada pelo seletor do topo, como ela faria.
+ * Troca o idioma da pessoa logada pelo seletor, como ela faria.
  *
  * Por que pela tela, e não `auth.admin.updateUserById` no banco: o `getUser`
  * mora no cache curto da autorização (#3696). Quem troca pelo produto passa por
@@ -13,19 +15,18 @@ import { expect, type Page } from "@playwright/test";
  * o carimbo no `window` some só com a recarga — é ela que se espera aqui.
  */
 export async function trocarIdiomaPelaTela(page: Page, codigo: "pt-BR" | "es"): Promise<void> {
-  const curto = codigo === "es" ? "ES" : "PT";
-  const botao = page.getByTestId("seletor-de-idioma");
-  if ((await botao.innerText()).trim() === curto) return;
+  // Rodada de fidelidade: no computador o seletor mora no menu da conta (ver
+  // `menu-da-conta.ts`); os ajudantes de lá servem ao topo antigo e ao menu.
+  if ((await idiomaEmVigor(page)) === codigo) return;
   await page.evaluate(() => {
     (window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca = true;
   });
-  await botao.click();
-  await page.getByTestId(`idioma-${codigo}`).click();
+  await clicarNoIdioma(page, codigo);
   await page.waitForFunction(
     () => !(window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca,
     undefined,
     { timeout: 60_000 },
   );
   await page.waitForLoadState("networkidle", { timeout: 60_000 });
-  await expect(botao).toHaveText(curto);
+  await esperarIdiomaNoSeletor(page, codigo);
 }

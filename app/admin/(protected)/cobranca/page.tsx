@@ -21,6 +21,7 @@ import { EquipeCompletaAguardandoContato } from "./_equipe-completa";
 import { PlanosDaInstalacao, type PlanoDaTela } from "./_planos";
 import { ReguaDaCobranca } from "./_regua";
 import { FaixaDoModoDeTeste, VisaoGeral } from "./_visao-geral";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 export const metadata = { title: "Cobrança — Admin Plataforma" };
 export const dynamic = "force-dynamic";
@@ -132,12 +133,11 @@ export default async function CobrancaPage({ searchParams }: { searchParams: Pro
 
   return (
     <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Cobrança dos seus clientes")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Os planos que você vende e as empresas que pagam. Empresa sem plano é isenta: não paga e não tem limites.")}
-        </p>
-      </header>
+      {/* Protótipo `#/admin/cobranca`: o aviso de SMTP embaixo do título. */}
+      <CabecalhoDoAdmin
+        titulo={t("Cobrança dos seus clientes")}
+        sub={t("Os planos que você vende e as empresas que pagam. Empresa sem plano é isenta: não paga e não tem limites.")}
+      />
       <FaixaDoModoDeTeste modo={visao.modo} idioma={idioma} />
       <EquipeCompletaAguardandoContato avisos={aguardando} />
       <AbasDaCobranca

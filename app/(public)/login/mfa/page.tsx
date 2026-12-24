@@ -1,7 +1,17 @@
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 import { createClient } from "@/lib/supabase/server";
 import { MfaForm } from "@/components/auth/MfaForm";
+import {
+  CabecalhoDaEntrada,
+  CartaoDeEntrada,
+  classeDoLinkDaEntrada,
+  CorpoDaEntrada,
+  LinksDaEntrada,
+  SubtituloDaEntrada,
+} from "@/components/auth/CartaoDeEntrada";
+import { hrefDaRecuperacao } from "@/lib/auth/caminho-da-recuperacao";
 import { idiomaDoVisitante } from "@/lib/i18n/idiomaAnonimo";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { tituloDaTelaPublica } from "@/lib/i18n/titulo-da-tela-publica";
@@ -31,14 +41,24 @@ export default async function MfaChallengePage({
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1.5 text-center">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Verificação em duas etapas")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Digite o código de 6 dígitos do seu autenticador.")}
+    <>
+      <CartaoDeEntrada>
+        <CabecalhoDaEntrada titulo={t("Verificação em duas etapas")}>
+          <SubtituloDaEntrada>
+            {t("Digite o código de 6 dígitos do seu autenticador.")}
+          </SubtituloDaEntrada>
+        </CabecalhoDaEntrada>
+        <CorpoDaEntrada>
+          <MfaForm next={next} comLinkDeRecuperacao={false} />
+        </CorpoDaEntrada>
+      </CartaoDeEntrada>
+      <LinksDaEntrada>
+        <p>
+          <Link href={hrefDaRecuperacao(next)} className={classeDoLinkDaEntrada()}>
+            {t("Perdi acesso ao autenticador")}
+          </Link>
         </p>
-      </div>
-      <MfaForm next={next} />
-    </div>
+      </LinksDaEntrada>
+    </>
   );
 }

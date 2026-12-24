@@ -76,7 +76,16 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
     */
     <div data-casca="raiz" className="flex min-h-[calc(100dvh-var(--faixas-de-cima,0px))] w-full overflow-x-clip bg-background">
       <BarraDeProgressoNavegacao />
-      <div className="hidden md:block">
+      {/*
+        A coluna da barra tem a altura TODA da casca (item de flex esticado);
+        o `<aside>` dentro dela é sticky e mede uma tela. Com o fundo só no
+        aside, numa página longa a cor do menu acabava na altura da janela e
+        abaixo dela aparecia o fundo da página — no protótipo a coluna do
+        menu desce até o fim. Fundo e divisa descem pela coluna (a divisa é
+        sombra interna, para não somar 1px à largura de 236); a Aparência
+        (`data-casca="menu-coluna"`, `aparencia.css`) a deixa transparente.
+      */}
+      <div data-casca="menu-coluna" className="hidden bg-sidebar shadow-[inset_-1px_0_0_var(--color-sidebar-border)] lg:block">
         <Sidebar collapsed={sidebarCollapsed} />
       </div>
       {/*
@@ -99,15 +108,14 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
         cima da lista.
       */}
       {/*
-        Design "Folha": de `md` para cima esta coluna é a FOLHA — uma superfície
-        branca só, recuada 8px da janela, com fio fino e cantos de 14px. O menu
-        fica solto sobre a névoa (`bg-background`) ao lado. A classe `folha` e o
-        desconto `--folha-vao` moram no fim de `app/globals.css`; no celular a
-        folha ocupa a tela inteira, sem recuo.
+        Protótipo aprovado ("Órbita"): o conteúdo fica sobre `--color-bg` (o
+        cinza da paleta), com os cartões em `--color-surface` por cima; o menu é
+        a coluna branca ao lado. A classe `folha` e o desconto `--folha-vao`
+        continuam (ver o fim de `app/globals.css`), com recuo zero.
       */}
       <div
         data-casca="conteudo"
-        className="folha flex min-h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px))] min-w-0 flex-1 flex-col bg-surface"
+        className="folha flex min-h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px))] min-w-0 flex-1 flex-col bg-bg"
       >
         <TopBar />
         {/*
@@ -121,9 +129,9 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
           sem depender de o jsdom computar `var()` (ele não computa), e é o que
           aparece no inspetor quando alguém pergunta quanto o rodapé perdeu.
 
-          `p-4 sm:p-6`: 24px de margem em cada lado de uma tela de 360px come
-          13% da largura útil. O `AdminShell` já usava este par — aqui a casca
-          do tenant passa a usar o mesmo.
+          `respiro-da-pagina` (app/globals.css): o respiro do `.page` do
+          protótipo — 16px no celular, 32/40px de `lg` para cima. A tela que
+          ocupa tudo cancela com `tela-cheia`.
 
           `pb-area-segura` é o piso da faixa de baixo quando NÃO há peça fixa:
           `max(var(--space-6), env(safe-area-inset-bottom))`. Sem ela, no iOS em
@@ -131,7 +139,7 @@ export function AppShell({ sidebarCollapsed, podeAtender, children }: AppShellPr
           peça fixa quem cobre isso é o terceiro termo do `max()` do contrato.
         */}
         <main
-          className={[CLASSE_DA_SECAO, secao, "flex-1 overflow-auto p-4 pb-area-segura sm:p-6"]
+          className={[CLASSE_DA_SECAO, secao, "respiro-da-pagina flex-1 overflow-auto"]
             .filter(Boolean)
             .join(" ")}
           style={estiloDaReserva(ocupacaoDoRodape)}

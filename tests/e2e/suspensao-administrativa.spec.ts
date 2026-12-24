@@ -589,14 +589,22 @@ testDoPacote.describe(
           ).toBe(401);
 
           await page.goto(`/app/lgpd/requests/${a.pedido}`);
-          const cabecalho = page
-            .getByRole("heading", {
-              name: `#${a.pedido.slice(0, 8)}`,
-              exact: true,
-            })
-            .locator("..");
+          // Rodada de fidelidade (22/12/2026, `analise-admin`): o cabeçalho virou
+          // o do protótipo ("Solicitação LGPD #<8>", com o tipo e o titular
+          // embaixo), e o selo do status mudou para o campo "Status" do cartão
+          // Detalhes. A prova continua a mesma: ESTE pedido, em revisão pendente.
           await expect(
-            cabecalho.getByText("Revisão pendente", { exact: true }),
+            page.getByRole("heading", {
+              level: 1,
+              name: `Solicitação LGPD #${a.pedido.slice(0, 8)}`,
+              exact: true,
+            }),
+          ).toBeVisible();
+          const campoStatus = page
+            .locator("dl > div")
+            .filter({ has: page.locator("dt", { hasText: /^Status$/ }) });
+          await expect(
+            campoStatus.locator("dd").getByText("Revisão pendente", { exact: true }),
           ).toBeVisible();
           await expect(
             page.getByRole("link", { name: "Baixar PDF", exact: true }),

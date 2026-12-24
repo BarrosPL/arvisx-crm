@@ -4,6 +4,9 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { createClient } from "@/lib/supabase/server";
 import { marcaDaSaida } from "@/lib/branding/saida";
 import { RecoverOrganizationForm } from "@/components/auth/RecoverOrganizationForm";
+import { CabecalhoDaEntrada, CartaoDeEntrada } from "@/components/auth/CartaoDeEntrada";
+import { CascaDaEntrada } from "@/components/auth/CascaDaEntrada";
+import { LogoDaEntrada } from "@/components/auth/LogoDaEntrada";
 import { modoDeCadastro } from "@/lib/auth/politica-de-cadastro";
 import { estadoDoPedido } from "@/lib/auth/registration-requests";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -74,19 +77,24 @@ export default async function GetStartedPage() {
 
   return (
     <IdiomaProvider locale={user.idioma}>
-      <main className="bg-muted/40 flex min-h-screen items-center justify-center px-4 py-10">
-        <div className="w-full max-w-md space-y-6 rounded-lg border bg-background p-6 shadow-sm">
-          <div className="space-y-2">
-            <p className="text-xs text-muted-foreground">
-              {marca.nome}
-            </p>
-            <h1 className="text-2xl font-semibold tracking-tight">
-              {pedido === "pending"
+      {/* Direção D · Simples (protótipo de entrada, tela "org"): a casca do login,
+          com o nome da marca acima do título como antes. */}
+      <CascaDaEntrada logo={<LogoDaEntrada marca={marca} />} t={t}>
+        <CartaoDeEntrada>
+          <CabecalhoDaEntrada
+            titulo={
+              pedido === "pending"
                 ? t("Pedido enviado")
                 : pedido === "rejected"
                   ? t("Pedido não aprovado")
-                  : t("Configure sua organização")}
-            </h1>
+                  : t("Configure sua organização")
+            }
+            antes={
+              <p className="font-mono text-xs tracking-[0.08em] text-text-subtle uppercase">
+                {marca.nome}
+              </p>
+            }
+          >
             <p className="text-sm leading-relaxed text-muted-foreground">
               {pedido === "pending"
                 ? t(
@@ -97,26 +105,33 @@ export default async function GetStartedPage() {
                       "Quem administra esta instalação não aprovou o pedido. Se você recebeu um convite, use o link que chegou no seu e-mail.",
                     )
                   : semConfirmacao
-                    ? t("Confirme seu e-mail antes de criar a empresa. Abra o link que enviamos para o seu endereço.")
-                    : comAprovacao
                     ? t(
-                        "Sua conta foi confirmada. Nesta instalação, a empresa só é criada depois da aprovação de quem administra. Confira o nome da empresa e envie o pedido.",
+                        "Confirme seu e-mail antes de criar a empresa. Abra o link que enviamos para o seu endereço.",
                       )
-                    : t(
-                        "Sua conta foi confirmada, mas a organização inicial ainda não foi criada. Informe o nome da sua empresa para concluir o primeiro acesso e abrir o onboarding do CRM.",
-                      )}
+                    : comAprovacao
+                      ? t(
+                          "Sua conta foi confirmada. Nesta instalação, a empresa só é criada depois da aprovação de quem administra. Confira o nome da empresa e envie o pedido.",
+                        )
+                      : t(
+                          "Sua conta foi confirmada, mas a organização inicial ainda não foi criada. Informe o nome da sua empresa para concluir o primeiro acesso e abrir o onboarding do CRM.",
+                        )}
             </p>
-          </div>
+          </CabecalhoDaEntrada>
           {!aguardando && !semConfirmacao && (
-            <RecoverOrganizationForm nomeSugerido={nomeSugerido} comAprovacao={comAprovacao} planos={planos} planoInicial={planoInicial} />
+            <RecoverOrganizationForm
+              nomeSugerido={nomeSugerido}
+              comAprovacao={comAprovacao}
+              planos={planos}
+              planoInicial={planoInicial}
+            />
           )}
           <p className="text-xs leading-relaxed text-muted-foreground">
             {t(
               "Se você recebeu um convite, não crie uma organização nova. Use o link do convite ou peça ao administrador para reenviá-lo.",
             )}
           </p>
-        </div>
-      </main>
+        </CartaoDeEntrada>
+      </CascaDaEntrada>
     </IdiomaProvider>
   );
 }

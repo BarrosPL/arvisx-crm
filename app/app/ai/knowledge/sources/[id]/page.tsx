@@ -1,3 +1,4 @@
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { ArrowLeft } from "lucide-react";
@@ -50,7 +51,7 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
 
   if (!leitura.ok) {
     return (
-      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4 p-6">
+      <div className="mx-auto flex w-full max-w-3xl flex-col gap-4">
         <VoltarAoAcervo rotulo={t("Voltar ao acervo")} />
         <p className="text-sm text-error-fg" data-testid="material-erro">
           {t("Não consegui ler este material agora.")}
@@ -63,10 +64,14 @@ export default async function MaterialPage({ params }: { params: Promise<{ id: s
   const meta = TIPO_DE_FONTE_POR_ID.get(material.tipo);
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 p-6">
+    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <header className="space-y-2">
-        <VoltarAoAcervo rotulo={t("Voltar ao acervo")} />
-        <h1 className="text-2xl font-semibold tracking-tight" data-testid="material-nome">
+        {/* Celular (protótipo `#/agentes/conhecimento/<id>`): barra da sub-tela com voltar e o nome. */}
+        <BarraDaSubtela voltar={{ href: "/app/ai/knowledge/sources", rotulo: t("Voltar ao acervo") }} titulo={material.nome} />
+        <div className="max-lg:hidden">
+          <VoltarAoAcervo rotulo={t("Voltar ao acervo")} />
+        </div>
+        <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only" data-testid="material-nome">
           {material.nome}
         </h1>
         <p className="text-sm text-text-muted">{meta ? t(meta.rotulo) : material.tipo}</p>

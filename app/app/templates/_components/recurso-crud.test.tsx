@@ -37,7 +37,7 @@
  * vigia. A linha alheia da fixture é compartilhada (`owner_user_id: null`) para
  * ser gravável pelo papel `manager` caso o filtro desapareça.
  */
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 import { NextRequest } from "next/server";
@@ -347,7 +347,8 @@ function montarBarra(recursos: Recurso[]) {
 }
 
 const abrirNovo = () =>
-  fireEvent.click(screen.getByRole("button", { name: /nova resposta rápida/i }));
+  // A lista vazia tem o botão do vazio também (protótipo): o do cabeçalho é o primeiro.
+  fireEvent.click(screen.getAllByRole("button", { name: /nova resposta rápida/i })[0]!);
 
 const enviarFormulario = () =>
   fireEvent.submit(screen.getByLabelText("Título").closest("form")!);
@@ -442,7 +443,9 @@ describe("editar e desativar pela tela (#2833)", () => {
     montarTela();
     await waitFor(() => expect(screen.getByText("Saudação")).toBeInTheDocument());
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar resposta rápida" }));
+    // A edição mora no menu "⋯" da linha (2ª passada do visual, protótipo `#/respostas`).
+    fireEvent.keyDown(screen.getByRole("button", { name: "Ações de Saudação" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Editar resposta rápida/ }));
     fireEvent.change(screen.getByLabelText("Mensagem"), {
       target: { value: "Olá {{nome}}, seu pedido saiu para entrega." },
     });
@@ -467,7 +470,9 @@ describe("editar e desativar pela tela (#2833)", () => {
     // Controle: antes do interruptor, a resposta está na barra.
     expect(recursosDaBarra(await listar())).toHaveLength(1);
 
-    fireEvent.click(screen.getByRole("button", { name: "Editar resposta rápida" }));
+    // A edição mora no menu "⋯" da linha (2ª passada do visual, protótipo `#/respostas`).
+    fireEvent.keyDown(screen.getByRole("button", { name: "Ações de Saudação" }), { key: "Enter" });
+    fireEvent.click(await screen.findByRole("menuitem", { name: /Editar resposta rápida/ }));
     fireEvent.click(screen.getByRole("switch", { name: "Mostrar na barra do Inbox" }));
     fireEvent.click(screen.getByRole("button", { name: /^salvar$/i }));
 
@@ -477,7 +482,11 @@ describe("editar e desativar pela tela (#2833)", () => {
     // Sumiu da barra…
     expect(recursosDaBarra(lista)).toHaveLength(0);
     montarBarra(lista);
-    expect(screen.queryByTestId("barra-de-recursos")).toBeNull();
+    // Rodada de fidelidade: sem resposta na barra, a linha do protótipo
+    // (`.composer__res`) fica só com o "Ver todas" — nenhum chip de resposta.
+    const barra = screen.getByTestId("barra-de-recursos");
+    expect(within(barra).queryByText("Saudação")).toBeNull();
+    expect(within(barra).getByRole("link", { name: "Ver todas" })).toHaveAttribute("href", "/app/templates");
     // …mas a LINHA continua: nada foi excluído, e a listagem (o `/`) a entrega.
     expect(lista.map((t) => t.title)).toEqual(["Saudação"]);
     expect(h.disco.some((pedido) => pedido.startsWith("DELETE"))).toBe(false);

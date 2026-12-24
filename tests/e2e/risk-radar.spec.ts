@@ -19,7 +19,7 @@ const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
 interface Creds {
   password: string;
   users: Record<string, { email: string }>;
-  radar?: { at_risk_title: string };
+  radar?: { at_risk_title: string; contact_name?: string };
 }
 
 function loadCreds(): Creds {
@@ -52,8 +52,12 @@ async function gotoRadar(page: Page): Promise<void> {
   await expect(page.getByRole("heading", { name: "Radar de risco" })).toBeVisible();
 }
 
+// A linha do radar segue o protótipo `#/radar`: a coluna "Contato" mostra o
+// nome do CONTATO (o título do negócio só aparece quando não há contato).
 function radarItem(page: Page) {
-  return page.locator('[data-testid="radar-item"]', { hasText: creds.radar!.at_risk_title });
+  return page.locator('[data-testid="radar-item"]', {
+    hasText: creds.radar!.contact_name ?? creds.radar!.at_risk_title,
+  });
 }
 
 test("o atendente vê no Radar a demanda aberta que esfriou sem próximo passo", async ({ page }) => {
@@ -63,7 +67,7 @@ test("o atendente vê no Radar a demanda aberta que esfriou sem próximo passo",
   const item = radarItem(page);
   await expect(item).toBeVisible();
   await expect(item).toHaveAttribute("data-risk", "critico");
-  await expect(item.getByText("Crítico")).toBeVisible();
+  await expect(item.getByText("crítico", { exact: true })).toBeVisible();
   await expect(item.getByText(/Sem próximo passo/)).toBeVisible();
 });
 
@@ -77,7 +81,8 @@ test("o atendente assume a demanda direto do Radar e vira o responsável", async
 
   await item.getByTestId("radar-claim").click();
 
-  // Após assumir, o radar recarrega: a demanda passa a ter atendente e o botão some.
+  // Após assumir, o radar recarrega: a demanda passa a ter atendente. O botão
+  // "Assumir" continua na linha — o protótipo `#/radar` o mostra em toda linha,
+  // porque assumir também tira a demanda de outro atendente.
   await expect(radarItem(page).getByTestId("radar-assignee")).toHaveText("Com atendente");
-  await expect(radarItem(page).getByTestId("radar-claim")).toHaveCount(0);
 });

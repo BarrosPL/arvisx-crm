@@ -321,6 +321,8 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     await page.goto("/app/extensions");
     await trocarOrganizacao(page, atores!.organizacaoA);
     await page.goto("/app/extensions");
+    // Protótipo `#/extensoes`: o envio do catálogo mora na aba "Catálogo" (a tela abre em "Instaladas").
+    await page.getByRole("tab", { name: "Catálogo", exact: true }).click();
     await expect(page.getByTestId("extension-catalog-admission")).toBeVisible({ timeout: 30_000 });
     await page.getByTestId("extension-catalog-file").setInputFiles(catalogo!.catalogo);
     await expect(page.getByTestId("extension-catalog-submit")).toBeVisible();
@@ -357,7 +359,7 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     const operacao = page
       .locator('[data-testid^="extension-operation-"]')
       .filter({ hasText: catalogo!.pacoteAlterado.name });
-    await expect(operacao).toContainText("Falhou");
+    await expect(operacao).toContainText(/falhou/i);
     await expect(operacao).toContainText(/não corresponde|integridade/i);
     await page.screenshot({ path: `${EVIDENCE}/falha.png`, fullPage: true });
 
@@ -520,7 +522,8 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     observarErros(reconciliacao, "reconciliação do recibo", observacoes);
     await reconciliacao.goto("/app/extensions");
     await expect(reconciliacao.getByTestId(`extension-operation-${receiptId}`)).toContainText(
-      "Concluída",
+      // O estado sai em minúsculas na linha do recibo ("quando · concluída"), como no protótipo.
+      /concluída/i,
       { timeout: 30_000 },
     );
     await expect(reconciliacao.getByTestId(`extension-local-receipt-${receiptId}`)).toHaveCount(0);
@@ -847,7 +850,8 @@ test("pacote pós-build atravessa catálogo, tenants, guia e Tarefas com recuper
     await page.getByLabel("Detalhes").fill(`Criada pelo guia ${catalogo!.pacote.title}`);
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     await expect(page.getByText(taskTitle, { exact: true })).toBeVisible();
-    const linha = page.locator("div.group", {
+    // A linha da tarefa é um <li> da lista (protótipo `#/tarefas`).
+    const linha = page.getByRole("listitem").filter({
       has: page.getByText(taskTitle, { exact: true }),
     });
     await linha.getByRole("checkbox", { name: "Marcar como concluída" }).click();

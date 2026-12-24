@@ -37,7 +37,7 @@ describe("FunilDeEntradaDoNumero — interruptor de negócio desligado (#5142)",
     vi.mocked(apiClient.get).mockResolvedValue({ data: ENTRADA } as never);
   });
 
-  it("criaNegocio=false: botão desabilitado e a frase 'Contatos novos entram' some", async () => {
+  it("criaNegocio=false: botão desabilitado e a linha 'Sem efeito' embaixo do funil padrão (protótipo)", async () => {
     renderizar({ channelId: "canal-1", criaNegocio: false });
 
     const botao = await screen.findByRole("button", { name: "Funil de entrada" });
@@ -51,13 +51,17 @@ describe("FunilDeEntradaDoNumero — interruptor de negócio desligado (#5142)",
     expect(screen.getByTestId("funil-de-entrada-canal-1")).toHaveTextContent(
       "Sem efeito enquanto a opção acima estiver desligada",
     );
-    expect(screen.queryByText(/Contatos novos entram/)).not.toBeInTheDocument();
+    // Protótipo `#/conexoes` (Loja Batel): a frase do funil padrão fica, e a
+    // linha "Sem efeito…" embaixo diz que ela não vale enquanto está desligado.
+    expect(screen.getByTestId("funil-de-entrada-canal-1")).toHaveTextContent(
+      "Contatos novos entram no funil padrão",
+    );
   });
 
   it("criaNegocio=true: comportamento de hoje, com a frase e o botão habilitado", async () => {
     renderizar({ channelId: "canal-2", criaNegocio: true });
 
-    expect(await screen.findByText(/Contatos novos entram no funil Pedidos/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId(/^funil-de-entrada-/)).toHaveTextContent(/Contatos novos entram no funil Pedidos/));
     // Habilitado depois de a escolha carregar — mesmo desenho de antes.
     const botao = screen.getByRole("button", { name: "Funil de entrada" });
     await waitFor(() => expect(botao).toBeEnabled());
@@ -67,7 +71,7 @@ describe("FunilDeEntradaDoNumero — interruptor de negócio desligado (#5142)",
   it("sem a prop (Canal Parceiro, Redes Sociais): comportamento de hoje intacto", async () => {
     renderizar({ channelId: "canal-3" });
 
-    expect(await screen.findByText(/Contatos novos entram no funil Pedidos/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByTestId(/^funil-de-entrada-/)).toHaveTextContent(/Contatos novos entram no funil Pedidos/));
     const botao = screen.getByRole("button", { name: "Funil de entrada" });
     await waitFor(() => expect(botao).toBeEnabled());
     expect(screen.queryByText("Sem efeito enquanto a opção acima estiver desligada")).not.toBeInTheDocument();

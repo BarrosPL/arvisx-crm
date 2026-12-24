@@ -98,7 +98,10 @@ async function publicar(page: Page, n: number): Promise<void> {
   await page.getByRole("alertdialog").getByRole("button", { name: `Publicar v${n}` }).click();
   await expect(page.getByText(`v${n} publicada e ativa.`)).toBeVisible({ timeout: 30_000 });
   // O `router.refresh()` reinicia o formulário: mexer antes dele é mexer no que vai sumir.
-  await expect(page.getByText(`Publicado v${n}`, { exact: true })).toBeVisible({ timeout: 30_000 });
+  // Linha de estado do protótipo (`#/agentes/<id>`): "● Publicado" e, ao lado,
+  // "editando a vN" — sem o selo "Rascunho vN sem publicar".
+  await expect(page.getByText(`editando a v${n}`, { exact: true })).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByText(/sem publicar$/)).toHaveCount(0);
 }
 
 interface Medida {
@@ -138,11 +141,12 @@ test.describe("Ver as fotos que o cliente envia, por agente", () => {
   test("nasce ligada, desligar + salvar + publicar sobrevive ao recarregar, e o Diff mostra a troca", async ({
     page,
   }) => {
-    // O padrão de quem cria pela tela.
+    // O "Novo agente" (protótipo `#/agentes/novo`) tem só "Quem é este agente"
+    // e "As instruções dele": a chave de fotos não está nele, e o agente nasce
+    // com o padrão do formulário. A chave aparece no editor, logo abaixo.
     await page.goto("/app/ai/agents/new");
-    // Agente novo abre no modo simples (doc 434); a chave de fotos é do avançado.
-    await abrirConfiguracoesAvancadas(page);
-    await expect(page.locator("#image_vision_enabled")).toHaveAttribute("aria-checked", "true");
+    await expect(page.getByTestId("novo-agente")).toBeVisible({ timeout: 90_000 });
+    await expect(page.locator("#image_vision_enabled")).toHaveCount(0);
 
     const nome = `E2E Fotos ${Date.now()}`;
     const agentId = await criarAgente(page, nome);
@@ -179,8 +183,8 @@ test.describe("Ver as fotos que o cliente envia, por agente", () => {
       await foto(page, "fotos-02-desligada-depois-de-recarregar");
 
       // A comparação de versões: v2 publicada, v1 substituída.
-      // O Histórico de versões mora dentro da aba Desempenho.
-      await page.getByRole("tab", { name: "Desempenho" }).click();
+      // O Histórico de versões tem aba própria (2ª passada do visual).
+      await page.getByRole("tab", { name: "Histórico" }).click();
       const linhaV2 = page.locator("li").filter({ has: page.locator("span.font-mono", { hasText: /^v2$/ }) });
       await linhaV2.getByRole("button", { name: "Diff" }).click();
       const dialogo = page.getByRole("dialog");
@@ -198,8 +202,12 @@ test.describe("Ver as fotos que o cliente envia, por agente", () => {
       await page.reload();
       // A 375 px a fila de abas pode transbordar. Ir à última aba e voltar prova
       // que a PRIMEIRA aba continua alcançável (centralizada, ela ficava em
-      // left = -80 px, fora da rolagem — components/ui/tabs.tsx).
-      await page.getByRole("tab", { name: "Desempenho" }).click();
+      // left = -80 px, fora da rolagem — components/ui/tabs.tsx). No celular a
+      // fila é o segmentado do protótipo: a última aba (Propostas) mora no "…"
+      // (Mais abas), e Configuração fica no segmentado.
+      await page.getByTestId("agente-mais-abas").click();
+      await page.getByTestId("agente-mais-abas-folha").getByText("Propostas", { exact: true }).click();
+      await expect(page.getByRole("tab", { name: "Propostas", includeHidden: true })).toHaveAttribute("aria-selected", "true");
       const abaConfig = page.getByRole("tab", { name: "Configuração" });
       await abaConfig.click({ timeout: 15_000 });
       await expect(abaConfig).toHaveAttribute("aria-selected", "true");

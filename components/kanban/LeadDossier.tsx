@@ -11,8 +11,26 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { useLeadTimeline } from "@/hooks/leads/useLeadTimeline";
 import { useContatosRelacionados } from "@/hooks/leads/useContatosRelacionados";
 import type { Lead } from "@/lib/types/leads";
-import { ArrowLeft, ArrowsOutSimple } from "@/lib/ui/icons";
+import { PencilSimple } from "@/lib/ui/icons";
 import { ContatoDoNegocio } from "./ContatoDoNegocio";
+import { EditLeadDialog } from "./EditLeadDialog";
+import { FotoDoContato } from "./FotoDoContato";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
+import { KanbanCardActions, MoverEtapaNoCelular } from "./KanbanCardActions";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { cn } from "@/lib/utils";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useDestinosVisiveis } from "@/components/shell/areas-visiveis";
+import { CONFIGURAR_DA_AREA, itensVisiveis } from "@/lib/navigation/areas";
+import {
+  AcoesRapidasDaGaveta,
+  CabecalhoDaGaveta,
+  LinhaDoTelefoneEChance,
+  ProximoPassoDaGaveta,
+  Sobretitulo,
+  SugestaoDaIaNaGaveta,
+} from "./GavetaDoLead";
 import { AnotacoesDoCliente } from "@/components/inbox/AnotacoesDoCliente";
 import { podeEditarDiagnostico } from "@/lib/contacts/diagnostico-do-contato";
 import { NiveisDaOrigem } from "@/components/contacts/NiveisDaOrigem";
@@ -27,7 +45,6 @@ import { ClassificacaoComercial } from "./ClassificacaoComercial";
 import { LeadTimeline } from "./LeadTimeline";
 import { PropostasDoNegocio } from "./PropostasDoNegocio";
 import { TarefasDoNegocio } from "./TarefasDoNegocio";
-import { OwnerBadge } from "./OwnerBadge";
 import { EtapaNoDossie } from "./EtapaNoDossie";
 import { BarraDeEtapas } from "./BarraDeEtapas";
 import { diasNaEtapa, type EtapaDaBarra } from "@/lib/kanban/barra-de-etapas";
@@ -210,6 +227,10 @@ export function LeadDossier({
   // O atalho do cabeçalho precisa rolar DEPOIS de a seção estar aberta: rolar
   // num mesmo tique mediria a altura de antes, com os campos ainda escondidos.
   const [pedidoDeRolagem, setPedidoDeRolagem] = useState(0);
+  const [editando, setEditando] = useState(false);
+  /** Celular: onde o "⋯" (Mais ações do lead) entra, no topo da página do lead. */
+  const [alvoDoMenuDoLead, setAlvoDoMenuDoLead] = useState<HTMLElement | null>(null);
+  const celular = useTelaDeCelular();
   useEffect(() => {
     if (pedidoDeRolagem === 0) return;
     campos.current?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -277,70 +298,6 @@ export function LeadDossier({
    * existiria como uma segunda cópia desta composição — e a cópia que ninguém
    * revisita é a que diverge.
    */
-  const cabecalhoVivo = (
-    /* ① cabeçalho vivo */
-    <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-border pb-3 text-xs">
-      {/* A barra de etapas: o caminho do negócio no funil, no topo do
-          cabeçalho e em largura inteira. O clique usa o MESMO fio do seletor
-          abaixo (`onMudarEtapa`), e a mesma régua de permissão. */}
-      {etapas && (
-        <BarraDeEtapas
-          etapaAtual={lead.stage_id}
-          etapas={etapas}
-          podeMover={podeMoverCard}
-          onMudar={onMudarEtapa}
-          dias={diasNaEtapa(lead)}
-        />
-      )}
-      <span className="font-display text-sm font-semibold text-text tabular-nums">
-        {formatValor(lead.value_cents, lead.currency)}
-      </span>
-      {etapas && onMudarEtapa ? (
-        <EtapaNoDossie
-          etapaAtual={lead.stage_id}
-          etapas={etapas}
-          podeMover={podeMoverCard}
-          onMudar={onMudarEtapa}
-        />
-      ) : (
-        <span className="text-text-muted">{stageName}</span>
-      )}
-      <OwnerBadge
-        ownerKind={owner.kind}
-        ownerName={owner.name}
-        agentVersion={owner.agentVersion}
-        foraDaEquipe={owner.foraDaEquipe}
-      />
-      {score && (
-        // O MESMO componente do card, não uma cópia do medidor.
-        // "Superfície nova herda as decisões da antiga" só vale como
-        // mecanismo: herdar por cópia é como as duas listas do evidence —
-        // funciona hoje e diverge no mês em que alguém mudar um dos dois.
-        // De brinde, o rótulo honesto da âncora ("registro que sustenta",
-        // nunca "momento da conversa") vem junto, sem eu reescrever nada.
-        <ScoreSlot
-          probability={score.probability}
-          band={score.band}
-          reason={score.reason}
-          factors={score.factors.slice(0, 3)}
-        />
-      )}
-
-      <button
-        type="button"
-        onClick={() => {
-          // Se os campos estiverem recolhidos, o clique também os abre:
-          // rolar até um título fechado entregaria um destino vazio.
-          abrir("dados-do-negocio");
-          setPedidoDeRolagem((n) => n + 1);
-        }}
-        className="ml-auto text-text-muted underline-offset-2 hover:text-text hover:underline"
-      >
-        {t("Editar campos")}
-      </button>
-    </div>
-  );
-
   /**
    * AS ANOTAÇÕES DO CLIENTE (#5713) — no TOPO, e não numa seção no meio.
    *
@@ -446,7 +403,7 @@ export function LeadDossier({
   const dadosDoNegocio = (
     <SecaoDoDossie
       id="dados-do-negocio"
-      titulo={t("Dados do negócio")}
+      titulo={t("Dados do lead")}
       recolhida={fechadas.has("dados-do-negocio")}
       aoAlternar={alternar}
     >
@@ -573,72 +530,183 @@ export function LeadDossier({
    * depender de o negócio ter sido aberto na gaveta.
    */
   if (variante === "pagina") {
+    /* O "Dossiê do lead" do protótipo (`dossie()` em areas-crm.js): cabeçalho
+       com "‹ Funil", título, "contato · etapa" e as ações; um cartão com o
+       negócio (avatar, valor, etapa, responsável, chance, atalhos) e outro com
+       as seções, uma embaixo da outra, na ordem do protótipo. */
+    const nomeDoContato = lead.contact_label?.trim() || null;
     return (
       <div
-        className="mx-auto flex w-full max-w-6xl flex-col gap-4"
+        className={cn("flex w-full max-w-[780px] flex-col", celular ? "gap-4 pb-24" : "gap-6")}
         data-variante="pagina"
         data-realtime-status={timeline.realtimeStatus.toLowerCase()}
         data-refetch-divergencias={timeline.seguranca.divergencias}
       >
-        <header className="flex flex-col gap-2 border-b border-border pb-3">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <Link
-              href={voltarHref ?? "#"}
-              data-testid="negocio-voltar"
-              className="inline-flex items-center gap-1.5 text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
-            >
-              <ArrowLeft size={14} aria-hidden />
-              {t("Voltar")}
-            </Link>
-            {expandirHref && (
-              <Link
-                href={expandirHref}
-                data-testid="negocio-expandir"
-                className="text-xs text-text-muted underline-offset-2 hover:text-text hover:underline"
+        <header className="flex flex-col gap-3">
+          <Link
+            href={voltarHref ?? "#"}
+            data-testid="negocio-voltar"
+            className="max-lg:hidden inline-flex w-fit items-center gap-1.5 text-sm font-medium text-text hover:underline"
+          >
+            <IconeDoMenu nome="left" pequeno />
+            {t("Funil")}
+          </Link>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div className="min-w-0">
+              <h1
+                className="font-display text-[2.25rem] leading-[1.05] font-semibold tracking-tight max-lg:sr-only"
+                data-testid="negocio-titulo"
               >
-                {t("Expandir")}
-              </Link>
+                {t("Dossiê do lead")}
+              </h1>
+              <p className="mt-1 text-base text-text-muted">
+                {[nomeDoContato ?? lead.title, stageName].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            {celular ? (
+              <>
+                <BarraDoDossieNoCelular voltarHref={voltarHref ?? "/app/kanban"} />
+                {/* Marcar como perdido e Ganho presos embaixo (protótipo
+                    `mobile-novo`, `#/funil/dossie/d1`), por cima da barra de abas. */}
+                {podeMoverCard && (lead.status ?? "open") === "open" && (
+                <div
+                  className="fixed inset-x-0 z-30 grid grid-cols-2 gap-2 border-t border-border bg-surface px-4 py-3 [&_button]:w-full"
+                  // Logo acima da barra de abas (a mesma régua do botão flutuante).
+                  style={{ bottom: "max(var(--rodape-ocupado, 0px), env(safe-area-inset-bottom, 0px))" }}
+                  data-testid="desfecho-do-dossie-no-celular"
+                >
+                  <KanbanCardActions forma="pagina" lead={lead} pipelineId={pipelineId} />
+                </div>
+                )}
+              </>
+            ) : (
+            <div className="flex flex-wrap gap-2">
+              <BotaoConfigurarDaArea area="funil" className="h-10" />
+              <KanbanCardActions forma="pagina" lead={lead} pipelineId={pipelineId} />
+            </div>
             )}
           </div>
-          <h1
-            className="min-w-0 text-2xl leading-8 lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight break-words"
-            data-testid="negocio-titulo"
-          >
-            {lead.title}
-          </h1>
-          {cabecalhoVivo}
-          {carimboDoScore}
         </header>
 
-        {anotacoesDoCliente}
-        {atalhosDoNegocio}
-        {classificacaoComercial}
-        {conversa}
+        <section
+          className="flex flex-col gap-4 rounded-lg border border-border bg-surface p-5 shadow-sm"
+          data-testid="negocio-cabecalho"
+        >
+          <div className="flex items-start gap-3">
+            <FotoDoContato
+              contactId={lead.contact_id ?? null}
+              temFoto={lead.contact_has_avatar === true}
+              nome={nomeDoContato ?? lead.title}
+              tamanho="grande"
+              ia={lead.owner_kind === "ai"}
+            />
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-lg leading-6 font-semibold break-words">{lead.title}</p>
+              {nomeDoContato && <p className="text-[13px] text-text-muted">{nomeDoContato}</p>}
+            </div>
+            <div className="text-right">
+              <p className="text-xs text-text-muted">{t("Valor")}</p>
+              <p
+                data-testid="dossie-valor"
+                className="font-display text-[1.75rem] leading-tight font-semibold tracking-tight tabular-nums"
+              >
+                {formatValor(lead.value_cents, lead.currency)}
+              </p>
+            </div>
+          </div>
+          <div className={cn("grid gap-4", celular ? "grid-cols-2 gap-3" : "grid-cols-1 sm:grid-cols-2")}>
+            <div className="flex min-w-0 flex-col gap-1.5">
+              <p className="text-[13px] font-medium">{t("Etapa do funil")}</p>
+              {etapas && onMudarEtapa ? (
+                <EtapaNoDossie
+                  grande
+                  etapaAtual={lead.stage_id}
+                  etapas={etapas}
+                  podeMover={podeMoverCard}
+                  onMudar={onMudarEtapa}
+                />
+              ) : (
+                <span className="text-sm">{stageName}</span>
+              )}
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <p className="text-[13px] font-medium">{t("Responsável")}</p>
+              <KanbanCardActions
+                forma="responsavel"
+                lead={lead}
+                pipelineId={pipelineId}
+                rotuloDoResponsavel={owner.name}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {score && (
+              <ScoreSlot
+                forma="selo"
+                probability={score.probability}
+                band={score.band}
+                reason={score.reason}
+                factors={score.factors.slice(0, 3)}
+              />
+            )}
+            <button
+              type="button"
+              onClick={() => {
+                abrir("dados-do-negocio");
+                setPedidoDeRolagem((n) => n + 1);
+              }}
+              className="inline-flex h-8 items-center rounded-md border border-border-control bg-surface px-3 text-[13px] font-medium hover:bg-surface-elevated"
+            >
+              {t("Editar campos")}
+            </button>
+          </div>
+          {atalhosDoNegocio}
+          {carimboDoScore}
+        </section>
 
-        <div className="grid grid-cols-1 gap-x-6 gap-y-4 lg:grid-cols-2" data-testid="negocio-colunas">
-          {/* O que se lê e se preenche. */}
-          <div className="flex min-w-0 flex-col gap-4">
-            {contato}
-            {numeros}
-            {dadosDoNegocio}
-            {vendas}
-          </div>
-          {/* O que se acompanha. */}
-          <div className="flex min-w-0 flex-col gap-4">
-            {tarefas}
-            {linhaDoTempo}
-            {propostas}
-          </div>
-        </div>
+        <section
+          className={
+            celular
+              ? // No celular cada seção é um cartão (protótipo `mobile-novo`).
+                "flex flex-col gap-2.5 [&>*]:rounded-[16px] [&>*]:border [&>*]:border-border [&>*]:bg-surface [&>*]:px-4 [&>*]:py-3"
+              : "flex flex-col rounded-lg border border-border bg-surface px-5 pb-5 shadow-sm"
+          }
+          data-testid="negocio-colunas"
+        >
+          {/* As anotações do cliente ficam no topo (#5713); depois a ordem do protótipo. */}
+          {anotacoesDoCliente && <div className={celular ? undefined : "pt-5"}>{anotacoesDoCliente}</div>}
+          {conversa}
+          {numeros}
+          {contato}
+          {dadosDoNegocio}
+          {vendas}
+          {classificacaoComercial}
+          {tarefas}
+          {linhaDoTempo}
+          {propostas}
+        </section>
       </div>
     );
   }
 
+  /**
+   * A GAVETA (fidelidade ao protótipo, `openDealDrawer` + `dealBody`): cabeçalho
+   * "Lead" com o lápis e o fechar; o corpo na ordem do protótipo. Contato, dados
+   * do negócio, vendas, tarefas, propostas e anotações continuam inteiros no
+   * "Dossiê completo" (a variante `pagina` acima) — registrado no PLANO.md.
+   */
+  const etapaDeRetomada = etapas?.find((e) => !e.is_won && !e.is_lost)?.id ?? null;
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
         side="right"
-        className="flex w-full flex-col gap-0 overflow-y-auto sm:max-w-md"
+        className={
+          celular
+            ? // No celular a gaveta ocupa a tela (a página do lead do protótipo
+              // `mobile-novo`): o "voltar" do topo fecha, e o X da gaveta sai.
+              "flex w-full max-w-none flex-col gap-0 p-0 sm:max-w-none [&>button.absolute]:hidden"
+            : "flex w-full flex-col gap-0 p-0 sm:max-w-[480px]"
+        }
         // Observável pelo mesmo motivo do board: "a assinatura morreu" e "nada
         // aconteceu" têm a mesma aparência, que é silêncio.
         data-realtime-status={timeline.realtimeStatus.toLowerCase()}
@@ -647,45 +715,154 @@ export function LeadDossier({
         // negócio sem novidade é um estado normal.
         data-refetch-divergencias={timeline.seguranca.divergencias}
       >
-        {/*
-          O CABEÇALHO NÃO DISPUTA COM O X (#4151).
-
-          O fechar da gaveta é `absolute top-4 right-4` (`components/ui/sheet`),
-          com alvo de 44px: a borda esquerda dele fica a 60px da borda do painel
-          no celular. O `pr-12` (48px) do cabeçalho, somado ao `p-6` do SheetContent,
-          termina o conteúdo a 72px — o Expandir encosta no limite do texto e
-          nunca embaixo do alvo do fechar.
-        */}
-        <SheetHeader className="pb-3 pr-12">
-          <div className="flex items-start gap-3">
-            <SheetTitle className="min-w-0 flex-1 font-display text-lg leading-6">{lead.title}</SheetTitle>
-            {expandirHref && (
-              <Link
-                href={expandirHref}
-                data-testid="dossie-expandir"
-                className="inline-flex shrink-0 items-center gap-1 text-xs whitespace-nowrap text-text-muted underline-offset-2 hover:text-text hover:underline"
-              >
-                <ArrowsOutSimple size={12} aria-hidden />
-                {t("Expandir")}
-              </Link>
-            )}
-          </div>
+        {/* `.drawer__head`: título, lápis e o fechar (o X da gaveta fica em
+            `top-4 right-4`; o lápis para antes dele). */}
+        <SheetHeader
+          className={
+            celular
+              ? "flex-row items-center gap-1 space-y-0 px-2 py-2"
+              : "flex-row items-center gap-3 space-y-0 border-b border-border py-4 pr-14 pl-5"
+          }
+        >
+          {celular && (
+            <button
+              type="button"
+              onClick={() => onOpenChange?.(false)}
+              aria-label={t("Voltar")}
+              className="inline-grid h-11 w-11 place-items-center rounded-full text-text active:bg-surface-elevated"
+            >
+              <IconeDoMenu nome="left" />
+            </button>
+          )}
+          <SheetTitle
+            className={celular ? "sr-only" : "min-w-0 flex-1 font-display text-lg leading-[1.2]"}
+          >
+            {t("Lead")}
+          </SheetTitle>
+          {celular && <span className="flex-1" />}
+          <button
+            type="button"
+            onClick={() => setEditando(true)}
+            aria-label={t("Editar lead")}
+            className="inline-grid h-10 w-10 place-items-center rounded-md text-text hover:bg-surface-elevated"
+          >
+            <PencilSimple size={20} aria-hidden />
+          </button>
+          {celular && <span ref={setAlvoDoMenuDoLead} className="contents" />}
         </SheetHeader>
 
-        {cabecalhoVivo}
-        {carimboDoScore}
-        {anotacoesDoCliente}
-        {atalhosDoNegocio}
-        {classificacaoComercial}
-        {conversa}
-        {contato}
-        {numeros}
-        {dadosDoNegocio}
-        {vendas}
-        {tarefas}
-        {linhaDoTempo}
-        {propostas}
+        <div
+          className={cn(
+            "flex flex-1 flex-col overflow-y-auto",
+            celular ? "gap-3 px-4 pt-1 pb-6" : "gap-5 p-5",
+          )}
+          data-testid="gaveta-do-lead"
+        >
+          <CabecalhoDaGaveta lead={lead} centralizado={celular} />
+          <div
+            className={cn(
+              "flex flex-col",
+              celular ? "gap-3 rounded-[16px] border border-border bg-surface p-4" : "contents",
+            )}
+          >
+          <div className="flex flex-col gap-1">
+            <Sobretitulo>{t("Valor estimado")}</Sobretitulo>
+            <p
+              data-testid="dossie-valor"
+              className="font-display text-4xl leading-none font-semibold tracking-tight text-text tabular-nums"
+            >
+              {formatValor(lead.value_cents, lead.currency)}
+            </p>
+          </div>
+          {etapas && (
+            <div className="flex flex-col gap-2">
+              <Sobretitulo>
+                {podeMoverCard && onMudarEtapa ? t("Etapa — toque para mover") : t("Etapa")}
+              </Sobretitulo>
+              <BarraDeEtapas
+                forma="botoes"
+                etapaAtual={lead.stage_id}
+                etapas={etapas}
+                podeMover={podeMoverCard}
+                onMudar={onMudarEtapa}
+                dias={diasNaEtapa(lead)}
+              />
+            </div>
+          )}
+          {celular && etapas && podeMoverCard && onMudarEtapa && (
+            <MoverEtapaNoCelular
+              lead={lead}
+              etapas={etapas}
+              pipelineId={pipelineId}
+              onMudarEtapa={onMudarEtapa}
+            />
+          )}
+          </div>
+          <ProximoPassoDaGaveta
+            leadId={lead.id}
+            aberto={emFoco}
+            podeEditar={podeEditarTarefas}
+            nomes={ownerNames}
+          />
+          <AcoesRapidasDaGaveta lead={lead} />
+          <KanbanCardActions
+            forma="gaveta"
+            lead={lead}
+            pipelineId={pipelineId}
+            dossieHref={expandirHref}
+            etapaDeRetomada={etapaDeRetomada}
+            alvoDoMenuNoTopo={celular ? alvoDoMenuDoLead : null}
+            aoAbrirCampos={() => {
+              abrir("dados-do-negocio");
+              setPedidoDeRolagem((n) => n + 1);
+            }}
+          />
+          <LinhaDoTelefoneEChance lead={lead} />
+          <SugestaoDaIaNaGaveta lead={lead} pipelineId={pipelineId} />
+          <div className="flex flex-col gap-2.5">
+            <Sobretitulo>{t("Histórico")}</Sobretitulo>
+            <LeadTimeline
+              itens={timeline.itens}
+              chegouAoVivo={timeline.chegouAoVivo}
+              isLoading={timeline.isLoading}
+              isError={timeline.isError}
+            />
+          </div>
+          <KanbanCardActions forma="desfecho" lead={lead} pipelineId={pipelineId} />
+        </div>
+        {editando && (
+          <EditLeadDialog open onOpenChange={setEditando} lead={lead} pipelineId={pipelineId} />
+        )}
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * A barra da sub-tela do "Dossiê do lead" no celular (protótipo `mobile-novo`,
+ * `#/funil/dossie/d1`): voltar ao funil, o título no meio e o "⋯" com os mesmos
+ * itens do botão "Configurar" do computador. Só montada no celular.
+ */
+function BarraDoDossieNoCelular({ voltarHref }: { voltarHref: string }) {
+  const t = useT();
+  const { visiveis, doCatalogo } = useDestinosVisiveis();
+  const itens = itensVisiveis(CONFIGURAR_DA_AREA.funil.itens, visiveis, doCatalogo);
+  return (
+    <BarraDaSubtela
+      voltar={{ href: voltarHref, rotulo: t("Funil") }}
+      titulo={t("Dossiê do lead")}
+      tituloDoMenu={t("Configurar")}
+      menu={
+        itens.length > 0 ? (
+          <>
+            {itens.map((item) => (
+              <ItemDoMenuDaSubtela key={item.slug} icone="config" href={item.href}>
+                {t(item.label)}
+              </ItemDoMenuDaSubtela>
+            ))}
+          </>
+        ) : undefined
+      }
+    />
   );
 }

@@ -753,7 +753,7 @@
         {
           "id": "p2",
           "titulo": "Quando aplicar",
-          "texto": "Dê um nome à automação. Em \"QUANDO\", escolha o que dispara a regra. Aqui, \"Quando um negócio for ganho\": quando o paciente fecha o tratamento e o negócio é marcado como ganho no funil, a regra roda.",
+          "texto": "Dê um nome à automação. Em \"QUANDO\", escolha o que dispara a regra. Aqui, \"Quando um lead for ganho\": quando o paciente fecha o tratamento e o negócio é marcado como ganho no funil, a regra roda.",
           "antes": [
             {
               "acao": "click",
@@ -786,7 +786,7 @@
               "acao": "click",
               "alvo": {
                 "role": "option",
-                "nome": "Quando um negócio for ganho",
+                "nome": "Quando um lead for ganho",
                 "exato": true
               }
             }
@@ -801,7 +801,7 @@
             },
             {
               "alvo": {
-                "css": "button[role=combobox]:has-text('Quando um negócio for ganho')"
+                "css": "button[role=combobox]:has-text('Quando um lead for ganho')"
               },
               "rotulo": "O que dispara",
               "tipo": "caixa"

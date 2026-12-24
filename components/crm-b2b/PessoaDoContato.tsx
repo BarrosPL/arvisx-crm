@@ -4,9 +4,10 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { BuscarEEscolher, mensagemDeErro, type Opcao } from "@/components/crm-b2b/BuscarEEscolher";
 import { useT } from "@/hooks/i18n/useT";
+import { LinkIcon } from "@/lib/ui/icons";
 
 interface Estado {
   person: { id: string; full_name: string; email: string | null } | null;
@@ -102,30 +103,32 @@ export function PessoaDoContato({
 
   if (!estado) return null;
 
+  // Desenho do protótipo (`#/contatos/c1`, `cardsB2b`, fidelidade de
+  // 22/12/2026): título, a frase ou a pessoa, e as ações numa linha embaixo.
   return (
-    <Card className="space-y-2 p-4">
-      <div className="flex items-center justify-between gap-2">
-        <h2 className="font-medium">{t("Pessoa")}</h2>
-        {podeEditar ? (
-          <div className="flex gap-2">
-            <Button size="sm" variant="outline" onClick={() => setAberto(true)}>
-              {estado.person ? t("Trocar") : t("Ligar a uma pessoa")}
-            </Button>
-            {estado.person ? (
-              <Button size="sm" variant="ghost" onClick={() => void desligar()}>
-                {t("Desvincular")}
-              </Button>
+    <CartaoDoKit titulo={t("Pessoa")} data-testid="pessoa-do-contato">
+      {estado.person ? (
+        <>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <Link
+              href={`/app/people/${estado.person.id}`}
+              className="text-[13px] font-semibold hover:underline"
+            >
+              {estado.person.full_name}
+            </Link>
+            {podeEditar ? (
+              <>
+                <Button size="sm" variant="outline" onClick={() => setAberto(true)}>
+                  {t("Trocar")}
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => void desligar()}>
+                  {t("Desvincular")}
+                </Button>
+              </>
             ) : null}
           </div>
-        ) : null}
-      </div>
-      {estado.person ? (
-        <div className="space-y-1 text-sm">
-          <Link href={`/app/people/${estado.person.id}`} className="font-medium hover:underline">
-            {estado.person.full_name}
-          </Link>
           {estado.companies.length > 0 ? (
-            <ul className="space-y-1 text-muted-foreground">
+            <ul className="m-0 grid list-none gap-1 p-0 text-[13px] text-text-subtle">
               {estado.companies.map((l) => (
                 <li key={l.id} className="flex flex-wrap items-center gap-2">
                   {l.companies ? (
@@ -134,21 +137,31 @@ export function PessoaDoContato({
                     </Link>
                   ) : null}
                   {l.job_title ? <span>· {l.job_title}</span> : null}
-                  {l.is_decision_maker ? <Badge variant="secondary">{t("Decisor")}</Badge> : null}
+                  {l.is_decision_maker ? <Badge variant="neutral">{t("Decisor")}</Badge> : null}
                 </li>
               ))}
             </ul>
           ) : (
-            <p className="text-muted-foreground">{t("Sem vínculo empresarial.")}</p>
+            <p className="text-[13px] text-text-subtle">{t("Sem vínculo empresarial.")}</p>
           )}
-        </div>
+        </>
       ) : (
-        <p className="text-sm text-muted-foreground">
-          {t("Este telefone ainda não está ligado a uma pessoa.")}
-        </p>
+        <>
+          <p className="text-[13px] leading-[1.5] text-text-subtle">
+            {t("Este telefone ainda não está ligado a uma pessoa.")}
+          </p>
+          {podeEditar ? (
+            <div className="flex flex-wrap gap-2">
+              <Button size="sm" variant="outline" onClick={() => setAberto(true)}>
+                <LinkIcon size={16} weight="bold" aria-hidden />
+                {t("Ligar a uma pessoa")}
+              </Button>
+            </div>
+          ) : null}
+        </>
       )}
       {erro ? (
-        <p className="text-sm text-destructive" role="alert">
+        <p className="text-sm text-error-fg" role="alert">
           {erro}
         </p>
       ) : null}
@@ -168,6 +181,6 @@ export function PessoaDoContato({
           podeCriarPessoa ? { rotulo: t("Criar nova pessoa"), acao: criarPessoa } : undefined
         }
       />
-    </Card>
+    </CartaoDoKit>
   );
 }

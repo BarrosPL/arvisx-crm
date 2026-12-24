@@ -456,7 +456,7 @@ export function CartaoDeGuia({
       data-passo={passo}
       data-lugar={lugar ? "junto" : sinais.janela ? "alto" : "baixo"}
       style={lugar ?? undefined}
-      className="vix-hud vix-balao vix-hud-entra vix-hud-corte vix-cartao-guia fixed right-4 z-[46] w-[min(320px,calc(100vw-32px))] px-4 py-3 text-[13px] leading-relaxed md:right-6"
+      className="vix-hud vix-balao vix-hud-entra vix-hud-corte vix-cartao-guia fixed right-4 z-[46] w-[min(340px,calc(100vw-32px))] border border-ouro-linha shadow-lg px-4 py-3 text-[13px] leading-relaxed md:right-6"
     >
       <button
         type="button"

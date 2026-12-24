@@ -18,6 +18,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { useVoiceCall } from "@/components/voice/VoiceCallContext";
 import { useActiveOrg, useUser } from "@/hooks/auth/AuthProvider";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { BuscaDoKit, CabecalhoDaTela, CartaoDoKit } from "@/components/operacao/kit";
+import { Badge } from "@/components/ui/badge";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
 import { useTeamMembers } from "@/hooks/team/useTeamMembers";
@@ -40,7 +42,7 @@ import {
   type ResultadoDaLigacao,
 } from "@/lib/cold-call/regras";
 import { liberarSons, tocarAtendeu, tocarDiscando, tocarEncerrou, tocarRecusada } from "@/lib/cold-call/sons";
-import { GuiaDoColdCall, guiaJaVisto } from "./_guia";
+import { GuiaDoColdCall } from "./_guia";
 import {
   ArrowRight,
   CalendarCheck,
@@ -71,6 +73,7 @@ import {
 } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 interface Tentativa {
   resultado: ResultadoDaLigacao | null;
   em: string;
@@ -133,9 +136,11 @@ function Iniciais({ nome, tamanho = "size-8" }: { nome: string; tamanho?: string
   return (
     <span
       className={cn(
-        "flex shrink-0 items-center justify-center rounded-full border border-accent/30 bg-accent-soft text-[11px] font-bold text-accent",
+        "flex shrink-0 items-center justify-center rounded-full text-[11px] font-semibold",
         tamanho,
       )}
+      // `.avatar` do protótipo sem cor própria: fundo ardósia e letra branca, nos dois temas.
+      style={{ background: "var(--color-avatar-9)", color: "var(--color-avatar-fg)" }}
       aria-hidden
     >
       {iniciais(nome)}
@@ -200,7 +205,7 @@ function FotoDoLead({ lead, tamanho = "size-8" }: { lead: Lead; tamanho?: string
         <AvatarImage src={`/api/v1/contacts/${lead.contato_id}/avatar`} alt="" className="object-cover" />
       ) : null}
       <AvatarFallback className="bg-transparent">
-        <Iniciais nome={lead.titulo} tamanho={tamanho} />
+        <Iniciais nome={lead.contato_nome ?? lead.titulo} tamanho={tamanho} />
       </AvatarFallback>
     </Avatar>
   );
@@ -213,12 +218,9 @@ export function ColdCall() {
   const podeGerenciar = !!org && ROLE_RANK[org.role] >= ROLE_RANK.manager;
   const [sessao, setSessao] = useState<string[] | null>(null);
   const [editando, setEditando] = useState(false);
+  // Protótipo `#/cold-call`: o guia abre pela aba "Como configurar", não sozinho
+  // na primeira visita (rodada de fidelidade, 22/12).
   const [guia, setGuia] = useState(false);
-
-  // Depois de montar: o servidor não enxerga o armazenamento do navegador.
-  useEffect(() => {
-    if (!guiaJaVisto()) setGuia(true);
-  }, []);
 
   const consulta = useQuery({
     queryKey: CHAVE,
@@ -236,20 +238,25 @@ export function ColdCall() {
   if (consulta.isPending) {
     return (
       <div className="flex flex-col gap-4">
-        <h1>{t("Cold Call")}</h1>
-        <Skeleton className="h-96 w-full rounded-2xl" />
+        <CabecalhoDaTela titulo={t("Cold Call")} />
+        <Skeleton className="h-40 w-full rounded-md" />
       </div>
     );
   }
 
   if (consulta.isError || !dados) {
     return (
-      <div className="flex flex-col items-start gap-3">
-        <h1>{t("Cold Call")}</h1>
-        <p className="text-sm text-text-muted">{t("Não consegui carregar a fila de ligações.")}</p>
-        <Button variant="outline" onClick={() => void consulta.refetch()}>
-          {t("Tentar de novo")}
-        </Button>
+      <div className="flex flex-col gap-4">
+        <CabecalhoDaTela titulo={t("Cold Call")} />
+        {/* `K.notice('danger', ...)` do protótipo. */}
+        <div role="alert" className="grid gap-2 rounded-md border border-error-fg/30 bg-error-bg px-4 py-3 text-[13px] text-text">
+          <b className="font-semibold">{t("Não consegui carregar a fila de ligações.")}</b>
+          <div>
+            <Button variant="outline" size="sm" onClick={() => void consulta.refetch()}>
+              {t("Tentar de novo")}
+            </Button>
+          </div>
+        </div>
       </div>
     );
   }
@@ -257,25 +264,22 @@ export function ColdCall() {
   if (!dados.funil) {
     return (
       <div className="flex flex-col gap-4">
-        <h1>{t("Cold Call")}</h1>
-        <section className="flex max-w-2xl flex-col items-start gap-4 rounded-2xl border border-border/70 bg-surface p-6">
-          <span className="flex size-12 items-center justify-center rounded-xl bg-accent-soft text-accent">
-            <Phone size={24} weight="duotone" aria-hidden />
-          </span>
-          <div>
-            <h2 className="text-xl font-bold tracking-tight text-text">{t("Monte sua fila de ligações")}</h2>
-            <p className="mt-1 text-sm leading-relaxed text-text-muted">
-              {t("Criamos um funil só para o cold call, com as etapas e um roteiro para editar. Depois é importar a lista e começar a ligar, um lead por vez.")}
-            </p>
-          </div>
+        <CabecalhoDaTela titulo={t("Cold Call")} />
+        {/* `K.card('Monte sua fila de ligações', ...)` do protótipo. */}
+        <CartaoDoKit titulo={t("Monte sua fila de ligações")}>
+          <p className="text-[13px] text-text-subtle">
+            {t("Criamos um funil só para o cold call, com as etapas e um roteiro para editar. Depois é importar a lista e começar a ligar, um lead por vez.")}
+          </p>
           {podeGerenciar ? (
-            <Button onClick={() => criar.mutate()} disabled={criar.isPending} data-testid="criar-funil-cold-call">
-              {t("Criar funil de cold call")}
-            </Button>
+            <div>
+              <Button onClick={() => criar.mutate()} disabled={criar.isPending} data-testid="criar-funil-cold-call">
+                {t("Criar funil de cold call")}
+              </Button>
+            </div>
           ) : (
-            <p className="text-sm text-text-muted">{t("Peça a quem administra o CRM para criar o funil.")}</p>
+            <p className="text-[13px] text-text-subtle">{t("Peça a quem administra o CRM para criar o funil.")}</p>
           )}
-        </section>
+        </CartaoDoKit>
       </div>
     );
   }
@@ -367,37 +371,39 @@ function Fila({
   };
 
   const classeDoFiltro =
-    "h-10 rounded-lg border border-border bg-surface-elevated/40 px-3 text-sm text-text outline-hidden focus:border-accent";
+    "h-10 rounded-sm border border-border-control bg-surface px-3 text-sm text-text outline-hidden focus:border-accent";
 
   return (
-    <div className="flex flex-col gap-4" data-testid="fila-de-ligacoes">
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 border-b border-border/70 pb-3">
-        <h1>{t("Cold Call")}</h1>
-        <nav className="flex flex-wrap items-center gap-1 text-sm" aria-label={t("Cold Call")}>
-          <span className="border-b-2 border-accent px-3 py-1.5 font-semibold text-accent">{t("Ações manuais")}</span>
-          {podeGerenciar && (
-            <button type="button" onClick={aoEditarRoteiro} className="px-3 py-1.5 text-text-muted hover:text-text" data-testid="editar-roteiro">
-              {t("Roteiro")}
-            </button>
-          )}
-          <Link href={`/app/pipelines/${funil.id}`} className="px-3 py-1.5 text-text-muted hover:text-text">
-            {t("Funil")}
-          </Link>
-          <button type="button" onClick={aoAbrirGuia} className="px-3 py-1.5 text-text-muted hover:text-text" data-testid="abrir-guia">
-            {t("Como configurar")}
-          </button>
-        </nav>
-        <div className="ml-auto">
-          {/* O QueryClient não refaz a consulta no foco, e o staleTime é de 30 s: sem isto a fila
-              seguia "(0)" depois de importar, até recarregar a página. */}
+    <div className="flex flex-col gap-4 lg:gap-6" data-testid="fila-de-ligacoes">
+      {/* Protótipo `#/cold-call`: título da página com "Importar planilha" à
+          direita e, embaixo, as abas (Ações manuais · Roteiro · Funil · Como configurar). */}
+      <CabecalhoDaTela
+        titulo={t("Cold Call")}
+        acoes={
+          // O QueryClient não refaz a consulta no foco, e o staleTime é de 30 s: sem isto a fila
+          // seguia "(0)" depois de importar, até recarregar a página.
           <ImportarLeads funis={[funil]} onImportado={() => void qc.invalidateQueries({ queryKey: CHAVE })} />
-        </div>
-      </header>
+        }
+      />
+      <nav className="flex flex-wrap items-end gap-1 border-b border-border text-sm" aria-label={t("Cold Call")}>
+        <span aria-current="page" className="-mb-px border-b-2 border-text px-3 py-2.5 lg:py-3 font-semibold text-text">{t("Ações manuais")}</span>
+        {podeGerenciar && (
+          <button type="button" onClick={aoEditarRoteiro} className="px-3 py-2.5 lg:py-3 font-medium text-text-muted hover:text-text" data-testid="editar-roteiro">
+            {t("Roteiro")}
+          </button>
+        )}
+        <Link href={`/app/pipelines/${funil.id}`} className="px-3 py-2.5 lg:py-3 font-medium text-text-muted hover:text-text">
+          {t("Funil")}
+        </Link>
+        <button type="button" onClick={aoAbrirGuia} className="px-3 py-2.5 lg:py-3 font-medium text-text-muted hover:text-text" data-testid="abrir-guia">
+          {t("Como configurar")}
+        </button>
+      </nav>
 
       <section className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold tracking-tight text-text">{t("Ações manuais")}</h2>
-          <p className="mt-0.5 text-sm text-text-muted">
+          <h2 className="font-display text-base font-[650] leading-[1.2] text-text">{t("Ações manuais")}</h2>
+          <p className="mt-0.5 text-[13px] text-text-subtle">
             {t("Ligações para fazer, um contato por vez, com o roteiro e o resultado de cada uma.")}
           </p>
         </div>
@@ -406,8 +412,7 @@ function Fila({
         </Button>
       </section>
 
-      <section className="overflow-hidden rounded-2xl border border-border/70 bg-surface">
-        <div className="flex flex-wrap items-center gap-2 border-b border-border/60 p-3">
+      <div className="flex flex-wrap items-center gap-2">
           <select
             value={etapa}
             onChange={(e) => {
@@ -426,19 +431,15 @@ function Fila({
               </option>
             ))}
           </select>
-          <div className="relative min-w-52 flex-1 sm:max-w-72">
-            <MagnifyingGlass size={16} className="absolute top-1/2 left-3 -translate-y-1/2 text-text-muted" aria-hidden />
-            <Input
-              value={busca}
-              onChange={(e) => {
-                setBusca(e.target.value);
-                setPagina(0);
-              }}
-              placeholder={t("Buscar por nome ou telefone")}
-              aria-label={t("Buscar por nome ou telefone")}
-              className="h-10 pl-9"
-            />
-          </div>
+          <BuscaDoKit
+            rotulo={t("Buscar por nome ou telefone")}
+            valor={busca}
+            aoMudar={(valor) => {
+              setBusca(valor);
+              setPagina(0);
+            }}
+            className="min-w-52 flex-1"
+          />
           {podeGerenciar && (
             <select
               value={titular}
@@ -462,7 +463,9 @@ function Fila({
               {marcados.size} {t("selecionados")}
             </span>
           )}
-        </div>
+      </div>
+
+      <section className="overflow-hidden rounded-md border border-border bg-surface">
 
         {visiveis.length === 0 ? (
           <div className="flex flex-col items-center gap-2 px-6 py-16 text-center">
@@ -478,10 +481,10 @@ function Fila({
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[860px] text-left text-sm">
-              <thead className="border-b border-border/70 text-xs font-medium text-text-muted">
+            <table className={`w-full min-w-[860px] text-left text-sm ${TABELA_LISTA_NO_CELULAR}`}>
+              <thead className="border-b border-border text-xs font-semibold text-text-subtle">
                 <tr>
-                  <th className="w-10 py-3 pl-4">
+                  <th className="w-10 lg:py-[22px] py-3 pl-4">
                     <input
                       type="checkbox"
                       checked={tudoMarcado}
@@ -499,13 +502,13 @@ function Fila({
                       }
                     />
                   </th>
-                  <th className="px-3 py-3 font-medium">{t("Contatos")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Campanha/fluxo")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Atribuído a")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Tipo")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Status")}</th>
-                  <th className="px-3 py-3 font-medium">{t("Data da adição")}</th>
-                  <th className="w-10 px-3 py-3" />
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Contatos")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Campanha/fluxo")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Atribuído a")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Tipo")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Status")}</th>
+                  <th className="px-3 lg:py-[22px] py-3 font-medium">{t("Data da adição")}</th>
+                  <th className="w-10 px-3 lg:py-[22px] py-3" />
                 </tr>
               </thead>
               <tbody>
@@ -513,8 +516,8 @@ function Fila({
                   const naFila = ETAPAS_DA_FILA.includes(lead.etapa);
                   const dono = lead.responsavel_id ? nomes.get(lead.responsavel_id) : null;
                   return (
-                    <tr key={lead.id} className="border-b border-border/40 last:border-0 hover:bg-surface-elevated/50" data-testid="linha-da-fila">
-                      <td className="py-2.5 pl-4">
+                    <tr key={lead.id} className="border-b border-border last:border-0 hover:bg-surface-elevated" data-testid="linha-da-fila">
+                      <td className="py-2.5 lg:py-[15px] pl-4">
                         <input
                           type="checkbox"
                           checked={marcados.has(lead.id)}
@@ -530,63 +533,61 @@ function Fila({
                           }
                         />
                       </td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 lg:py-[15px]">
                         <button
                           type="button"
                           disabled={!naFila}
-                          className="flex items-center gap-2.5 text-left font-medium text-text enabled:hover:text-accent"
+                          className="flex items-center gap-2.5 text-left font-semibold text-text enabled:hover:text-accent"
                           onClick={() => {
                             const resto = fila.filter((l) => l.id !== lead.id && !l.nao_ligar).map((l) => l.id);
                             aoComecar([lead.id, ...resto]);
                           }}
                         >
-                          <FotoDoLead lead={lead} />
+                          <FotoDoLead lead={lead} tamanho="size-7" />
                           <span>
-                            <span className="block">{lead.titulo}</span>
-                            <span className="block text-xs font-normal tabular-nums text-text-muted">
+                            <span className="block">{lead.contato_nome ?? lead.titulo}</span>
+                            <span className="block text-[13px] font-normal tabular-nums text-text-subtle">
                               {telefoneNaTela(lead, t)}
                             </span>
                           </span>
                         </button>
                       </td>
-                      <td className="px-3 py-2.5 text-text">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">
                         <span className="inline-flex items-center gap-1.5">
-                          <Phone size={14} weight="fill" className="text-accent" aria-hidden /> {t("Cold Call")}
+                          <Phone size={14} aria-hidden /> {t("Cold Call")}
                         </span>
                       </td>
-                      <td className="px-3 py-2.5 text-text">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">
                         {dono ? (
-                          <span className="inline-flex items-center gap-2">
-                            <Iniciais nome={dono} tamanho="size-6" /> {dono}
-                          </span>
+                          <span>{dono}</span>
                         ) : (
                           <span className="text-text-muted">—</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 text-text">{t("Ligação")}</td>
-                      <td className="px-3 py-2.5 text-text">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">{t("Ligação")}</td>
+                      <td className="px-3 py-2.5 lg:py-[15px] text-text">
                         {lead.nao_ligar ? (
-                          <span className="font-medium text-error" data-testid="nao-ligar">
-                            {t("Não ligar")} · {t(ROTULO_DE_NAO_LIGAR[lead.nao_ligar])}
+                          <span className="text-[13px] text-error-fg" data-testid="nao-ligar">
+                            <b>{t("Não ligar")}</b> · {t(ROTULO_DE_NAO_LIGAR[lead.nao_ligar])}
                           </span>
                         ) : lead.tentativas === 0 && lead.etapa === "na-fila" ? (
-                          t("Não iniciada")
+                          <Badge variant="neutral">{t("Não iniciada")}</Badge>
                         ) : (
-                          t(lead.etapa_nome)
+                          <Badge variant={lead.etapa === "reuniao-pedida" ? "success" : "warning"}>{t(lead.etapa_nome)}</Badge>
                         )}
                         {lead.tentativas > 0 && (
                           <span className="ml-1.5 text-xs tabular-nums text-text-muted">· {lead.tentativas}x</span>
                         )}
                       </td>
-                      <td className="px-3 py-2.5 tabular-nums text-text-muted">{dataEHora(lead.criado_em, idioma)}</td>
-                      <td className="px-3 py-2.5">
+                      <td className="px-3 py-2.5 lg:py-[15px] text-[13px] tabular-nums text-text">{dataEHora(lead.criado_em, idioma)}</td>
+                      <td className="px-3 py-2.5 lg:py-[15px]">
                         <button
                           type="button"
                           title={t("Tirar da fila")}
                           aria-label={`${t("Tirar da fila")}: ${lead.titulo}`}
                           onClick={() => setRemovendo(lead)}
                           // 44 px de alvo no celular, como o Button size="icon"; compacto só a partir de lg.
-                          className="flex size-11 items-center justify-center rounded-md text-text-muted hover:text-error lg:size-8"
+                          className="flex size-11 items-center justify-center rounded-sm border border-border-control bg-surface text-text hover:text-error-fg lg:size-8"
                         >
                           <Trash size={17} aria-hidden />
                         </button>
@@ -599,9 +600,11 @@ function Fila({
           </div>
         )}
 
+      </section>
+
         {visiveis.length > 0 && (
-          <footer className="flex items-center justify-end gap-2 border-t border-border/60 p-3">
-            <span className="mr-auto pl-1 text-xs tabular-nums text-text-muted">
+          <footer className="flex flex-wrap items-center justify-end gap-2">
+            <span className="mr-auto text-[13px] tabular-nums text-text-subtle">
               {t("Página")} {atual + 1} {t("de")} {paginas}
             </span>
             <Button variant="outline" size="sm" disabled={atual === 0} onClick={() => setPagina(atual - 1)}>
@@ -612,7 +615,6 @@ function Fila({
             </Button>
           </footer>
         )}
-      </section>
 
       {removendo && (
         <Dialog open onOpenChange={(aberto) => !aberto && setRemovendo(null)}>

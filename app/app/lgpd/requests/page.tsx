@@ -4,6 +4,7 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { RequestsTable } from "./RequestsTable";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -22,13 +23,12 @@ export default async function LgpdRequestsPage() {
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Solicitações LGPD")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("Anonimizações e solicitações de dados de titulares. Apenas admins.")}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      <CabecalhoDaPagina
+        titulo={t("Solicitações LGPD")}
+        voltar={{ href: "/app/mais", rotulo: t("Mais") }}
+        sub={t("Anonimizações e solicitações de dados de titulares. Apenas admins.")}
+      />
       <RequestsTable />
     </div>
   );

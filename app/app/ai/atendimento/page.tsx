@@ -1,3 +1,4 @@
+import { numerosDaListaDeFluxos } from "@/lib/followup/numeros-da-lista";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -7,6 +8,8 @@ import { createClient } from "@/lib/supabase/server";
 import type { FollowupFlowPointerRow } from "@/hooks/followup/useFollowupFlows";
 import { FlowsList } from "../followups/_components/FlowsList";
 import { ComoUsar } from "./_components/ComoUsar";
+import { AbasDoAtendimento } from "./_components/AbasDoAtendimento";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -31,23 +34,30 @@ export default async function AtendimentoFlowsPage() {
     .eq("surface", "atendimento")
     .order("updated_at", { ascending: false });
 
-  const flows = (data ?? []) as unknown as FollowupFlowPointerRow[];
+  const linhas = (data ?? []) as unknown as FollowupFlowPointerRow[];
+  const numeros = await numerosDaListaDeFluxos(supabase, activeOrg.orgId, linhas, { etapas: true });
+  const flows = linhas.map((l) => ({ ...l, ...numeros[l.id] }));
   const canWrite = ROLE_RANK[activeOrg.role] >= ROLE_RANK.manager;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex flex-wrap items-end justify-between gap-2">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Fluxos de atendimento")}</h1>
-          <p className="text-sm text-text-muted">
-            {t(
-              "Perguntas que a IA faz durante a conversa, em ordem, e o que fazer ao concluir — os dados ficam guardados por cliente.",
-            )}
-          </p>
-        </div>
-      </header>
-      <ComoUsar t={t} />
-      <FlowsList initialData={flows} canWrite={canWrite} surface="atendimento" />
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/fluxos`: botões à direita do título, busca, o guia
+          rápido e a lista. */}
+      <CabecalhoDaPagina
+        titulo={t("Fluxos de atendimento")}
+        sub={t(
+          "Perguntas que a IA faz durante a conversa, em ordem, e o que fazer ao concluir — os dados ficam guardados por cliente.",
+        )}
+        acoes={<div id="acoes-dos-fluxos-de-atendimento" className="contents" />}
+      />
+      <AbasDoAtendimento />
+      <FlowsList
+        initialData={flows}
+        canWrite={canWrite}
+        surface="atendimento"
+        alvoDasAcoes="acoes-dos-fluxos-de-atendimento"
+        entreFiltrosELista={<ComoUsar t={t} />}
+      />
     </div>
   );
 }

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { useT } from "@/hooks/i18n/useT";
 
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
-import { Badge } from "@/components/ui/badge";
+import { Clock, Lock } from "@/lib/ui/icons";
 import {
   estadoDaJanela,
   formatarDecorrido,
@@ -56,6 +56,9 @@ export function JanelaSelo({
   const estado = estadoDaJanela(provider, lastInboundAt, agora);
   if (estado.tipo === "sem_restricao") return null;
 
+  // Design "Órbita": a faixa `.win` do protótipo, logo abaixo do cabeçalho —
+  // azul de informação enquanto há folga, âmbar quando aperta ou fecha. O
+  // texto é UM nó só: é ele que o leitor de tela e os testes leem inteiro.
   if (estado.tipo === "fechada") {
     // "Fechada há 3d" responde o que o operador realmente pergunta — "passei
     // muito?" —, e essa distância é o que decide se ainda vale insistir ou se a
@@ -63,31 +66,39 @@ export function JanelaSelo({
     const quanto =
       estado.fechadaHaMs === null
         ? t("O cliente nunca escreveu")
-        : `${t("Janela fechada há")} ${formatarDecorrido(estado.fechadaHaMs)}`;
+        : `${t("Janela de 24 h fechada há")} ${formatarDecorrido(estado.fechadaHaMs)}`;
     return (
-      <Badge
-        variant="outline"
-        className="h-4 border-amber-400 px-1.5 text-[10px] text-amber-700 dark:border-amber-700 dark:text-amber-300"
+      <div
+        role="status"
+        data-testid="janela-selo"
+        className={cn(FAIXA, "bg-warning-bg text-warning-fg")}
         title={usaModelos ? t(
           "Passaram 24h desde a última mensagem do cliente. Só um modelo aprovado sai daqui — texto livre é recusado pela plataforma.",
         ) : t("Aguarde uma nova mensagem do cliente para reabrir o atendimento nesta rede.")}
       >
-        {quanto} · {usaModelos ? t("só modelo") : t("aguardando o cliente")}
-      </Badge>
+        <Lock size={14} aria-hidden className="shrink-0" />
+        <span className="min-w-0">
+          {quanto} · {usaModelos ? t("só modelos aprovados") : t("aguardando o cliente")}
+        </span>
+      </div>
     );
   }
 
   const urgente = estado.restanteMs <= LIMIAR_URGENTE_MS;
   return (
-    <Badge
-      variant="outline"
-      className={cn(
-        "h-4 px-1.5 text-[10px]",
-        urgente && "border-amber-400 text-amber-700 dark:border-amber-700 dark:text-amber-300",
-      )}
+    <div
+      role="status"
+      data-testid="janela-selo"
+      className={cn(FAIXA, urgente ? "bg-warning-bg text-warning-fg" : "bg-info-bg text-info-fg")}
       title={usaModelos ? t("Tempo restante para escrever texto livre. Depois disso, só modelo aprovado.") : t("Tempo restante para responder. Uma nova mensagem do cliente reabre a janela.")}
     >
-      {t("Janela")} {formatarRestante(estado.restanteMs)}
-    </Badge>
+      <Clock size={14} aria-hidden className="shrink-0" />
+      <span className="min-w-0">
+        {t("Janela de 24 h aberta")} · {formatarRestante(estado.restanteMs)} {t("para responder livremente")}
+      </span>
+    </div>
   );
 }
+
+/** `.win` do protótipo: faixa fina, texto pequeno, borda de baixo. */
+const FAIXA = "flex flex-wrap items-center gap-2 border-b border-border px-4 py-1.5 text-xs font-medium";

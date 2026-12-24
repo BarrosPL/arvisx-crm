@@ -1,0 +1,15 @@
+# Filtro do branch visual/cel-crm-b: Agenda, Propostas, Tarefas, Radar, Campanhas e Prospecção no celular (protótipo mobile-novo).
+/app/agenda
+/app/agenda/historico
+/app/agenda/lista-de-espera
+/app/proposals
+/app/proposals/:id
+/app/proposals/novo
+/app/tasks
+/app/tasks/planos
+/app/radar
+/app/campaigns
+/app/campaigns/:id
+/app/campaigns/new
+/app/campaigns/settings
+/app/prospecting

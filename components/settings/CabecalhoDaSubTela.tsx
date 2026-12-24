@@ -1,6 +1,6 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 
+import { BarraDaSubtelaDeConfiguracoes } from "@/components/settings/BarraDaSubtelaDeConfiguracoes";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -25,12 +25,20 @@ import type { Idioma } from "@/lib/i18n/idiomas";
  *
  * O rótulo sai do dicionário: texto solto no JSX continuaria em português para
  * quem escolheu espanhol.
+ *
+ * ─── Desenho "Órbita" ──────────────────────────────────────────────────────
+ *
+ * Do `lg` para cima a moldura de Configurações (`MolduraDasConfiguracoes`)
+ * mostra o menu das seções e "Todas as configurações", então o caminho de volta
+ * fica só no celular: a barra da sub-tela (voltar + título, protótipo
+ * `mobile-novo`, `MX.page`), que entra no lugar do cabeçalho da casca. O título é o da seção
+ * (o "Configurações" grande é da moldura), no tamanho do `h2` do protótipo.
  */
 export function CabecalhoDaSubTela({
   titulo,
   idioma,
   className,
-  tituloClassName = "text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]",
+  tituloClassName = "text-2xl leading-tight font-semibold tracking-tight",
   children,
 }: {
   /** Título da subtela — já traduzido por quem conhece o idioma da sessão. */
@@ -44,14 +52,13 @@ export function CabecalhoDaSubTela({
 }) {
   return (
     <header className={className}>
-      <Link
-        href="/app/settings"
-        data-testid="voltar-para-configuracoes"
-        className="mb-2 flex w-fit items-center gap-1 text-sm text-muted-foreground underline underline-offset-4 hover:text-foreground"
-      >
-        <span aria-hidden="true">←</span>
-        {traduzir("Voltar para Configurações", idioma)}
-      </Link>
+      {/* Celular: a barra da sub-tela (voltar para Configurações + o título), no
+          lugar do cabeçalho da casca. No computador ela não desenha nada; ali a
+          moldura mostra o menu das seções. */}
+      <BarraDaSubtelaDeConfiguracoes
+        voltar={{ href: "/app/settings", rotulo: traduzir("Voltar para Configurações", idioma) }}
+        titulo={titulo}
+      />
       {titulo != null ? <h1 className={tituloClassName}>{titulo}</h1> : null}
       {children}
     </header>

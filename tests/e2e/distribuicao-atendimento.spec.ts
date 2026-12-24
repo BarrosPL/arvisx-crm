@@ -78,8 +78,13 @@ test.describe("distribuição de atendimento — a tela que liga o rodízio e a 
 
     // 1. A tela é ALCANÇÁVEL pela navegação — não só pela URL digitada. É o
     //    defeito da issue: a feature existia e não tinha porta.
-    await page.goto("/app/settings");
-    const porta = page.getByRole("link", { name: /Distribuição de atendimento/i });
+    //    Rodada de fidelidade: a porta é o item «Setores e distribuição» do
+    //    grupo Atendimento do menu lateral (protótipo), não mais um cartão das
+    //    Configurações.
+    await page.goto("/app/inbox");
+    const porta = page
+      .getByRole("navigation", { name: "Navegação principal" })
+      .getByRole("link", { name: "Setores e distribuição", exact: true });
     await expect(porta).toBeVisible();
     await porta.click();
     await page.waitForURL(/\/app\/settings\/atendimento/);

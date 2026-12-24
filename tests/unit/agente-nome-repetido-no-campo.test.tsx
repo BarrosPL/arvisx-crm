@@ -96,8 +96,7 @@ function abrirCriacao() {
 
 /** Preenche nome + modelo e escolhe a chave, na ordem em que a pessoa faria. */
 async function preencherOFormulario(nome: string) {
-  // Agente novo abre no modo simples (doc 434): o campo medido aqui é do avançado.
-  fireEvent.click(screen.getAllByRole("button", { name: "Abrir configurações avançadas" })[0]!);
+  // "Novo agente" é o formulário curto do protótipo (`#/agentes/novo`).
   fireEvent.change(document.querySelector("#name")!, { target: { value: nome } });
   // Com o catálogo vazio (ver `RESPOSTAS`), o seletor de modelo abre
   // como campo livre — o caminho que o próprio componente tem para esse caso.
@@ -112,9 +111,13 @@ async function preencherOFormulario(nome: string) {
   });
   fireEvent.change(modelo, { target: { value: "claude-sonnet-5" } });
 
-  fireEvent.click(document.querySelector("#credential_id")!);
-  const opcao = await screen.findByRole("option", { name: /chave da casa/ });
-  fireEvent.click(opcao);
+  // A chave só aparece no "Novo agente" quando a escolha automática não serve.
+  const chave = document.querySelector("#credential_id");
+  if (chave) {
+    fireEvent.click(chave);
+    const opcao = await screen.findByRole("option", { name: /chave da casa/ });
+    fireEvent.click(opcao);
+  }
 }
 
 async function criar() {
@@ -197,22 +200,6 @@ describe("criar agente com nome que já existe na organização", () => {
     fireEvent.change(document.getElementById("name")!, { target: { value: "Recepção 2" } });
     expect(screen.queryByTestId("erro-do-nome")).not.toBeInTheDocument();
     expect(document.getElementById("name")).toHaveAttribute("aria-invalid", "false");
-  });
-
-  it("no modo SIMPLES a frase também aparece no campo de nome (doc 434)", async () => {
-    abrirCriacao();
-    await preencherOFormulario("Recepção");
-    fireEvent.click(screen.getByRole("button", { name: "Usar modo simples" }));
-    await criar();
-
-    const frase = await screen.findByTestId("erro-do-nome");
-    expect(frase).toHaveTextContent("Já existe um agente com esse nome.");
-    const campoDoNome = document.getElementById("simple-agent-name")!;
-    expect(campoDoNome.getAttribute("aria-describedby")).toBe("erro-do-nome");
-    expect(campoDoNome).toHaveAttribute("aria-invalid", "true");
-
-    fireEvent.change(campoDoNome, { target: { value: "Recepção 2" } });
-    expect(screen.queryByTestId("erro-do-nome")).not.toBeInTheDocument();
   });
 
   it("a frase existe em pt (chave), es (dicionário) e en (catálogo)", () => {

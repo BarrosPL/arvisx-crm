@@ -168,7 +168,7 @@ describe("painel da conversa · sem interesse", () => {
     await u.click(botao);
     expect(cenario.post).not.toHaveBeenCalled();
     const dialogo = await screen.findByRole("alertdialog");
-    expect(within(dialogo).getByText(/Só um administrador desfaz, na aba LGPD/)).toBeInTheDocument();
+    expect(within(dialogo).getByText(/Só um administrador desfaz, na seção LGPD/)).toBeInTheDocument();
     await u.click(within(dialogo).getByRole("button", { name: "Marcar sem interesse" }));
 
     await waitFor(() => expect(cenario.post).toHaveBeenCalledTimes(1));
@@ -176,20 +176,26 @@ describe("painel da conversa · sem interesse", () => {
     await waitFor(() => expect(leiturasDoResumo()).toBeGreaterThan(antes));
   });
 
-  it("com a recusa 'sem interesse': o selo aparece e o botão some", async () => {
+  // Rodada de fidelidade: o selo saiu da seção Contato. A recusa aparece na seção
+  // Ofertas do protótipo (`sideSec('ofertas')`), como o interruptor ligado e travado.
+  it("com a recusa 'sem interesse': o interruptor de Ofertas aparece ligado e travado, e o botão some", async () => {
     cenario.recusa = "sem_interesse";
     montar();
     await esperarResumo();
-    expect(within(screen.getByTestId("inbox-contato")).getByText("Sem interesse em ofertas")).toBeInTheDocument();
+    const registrado = within(await screen.findByTestId("inbox-ofertas")).getByTestId("sem-interesse-registrado");
+    expect(registrado).toBeChecked();
+    expect(registrado).toBeDisabled();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
   });
 
-  it("com recusa de outra origem: nem selo nem botão por cima", async () => {
+  it("com recusa de outra origem: o interruptor fica ligado e travado, sem botão por cima", async () => {
     cenario.recusa = "outra";
     montar();
     await esperarResumo();
     expect(screen.queryByTestId("marcar-sem-interesse")).toBeNull();
-    expect(screen.queryByText("Sem interesse em ofertas")).toBeNull();
+    const registrado = within(await screen.findByTestId("inbox-ofertas")).getByTestId("sem-interesse-registrado");
+    expect(registrado).toBeChecked();
+    expect(registrado).toBeDisabled();
   });
 
   it("resumo em erro: o botão não aparece (a tela não conseguiu ver a recusa)", async () => {

@@ -1,8 +1,10 @@
 "use client";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useState, type FormEvent } from "react";
 
 import { Badge } from "@/components/ui/badge";
+import { Phone } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -31,6 +33,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { useCallsQuery, useDialCall, type CallRow } from "@/hooks/calls/useCallsQuery";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 function fmtDate(iso: string | null, idioma: string): string {
   if (!iso) return "—";
   try {
@@ -55,6 +59,17 @@ const STATUS_LABEL: Record<CallRow["status"], string> = {
   busy: "Ocupado",
   failed: "Falhou",
   canceled: "Cancelada",
+};
+
+/** A cor da etiqueta de cada estado, como no protótipo `#/chamadas`. */
+const TOM_DO_STATUS: Record<CallRow["status"], "success" | "warning" | "error" | "info" | "neutral"> = {
+  ringing: "info",
+  in_progress: "info",
+  completed: "success",
+  no_answer: "warning",
+  busy: "warning",
+  failed: "error",
+  canceled: "neutral",
 };
 
 /** Número de quem ligou/foi ligado — o CLIENTE, não a linha da clínica. */
@@ -93,39 +108,44 @@ function DialerDialog() {
   }
 
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button>{t("Nova ligação")}</Button>
-      </DialogTrigger>
-      <DialogContent className="max-w-sm">
-        <form onSubmit={handleSubmit}>
-          <DialogHeader>
-            <DialogTitle>{t("Nova ligação")}</DialogTitle>
-            <DialogDescription>
-              {t("A IA liga pra esse número e conduz a chamada — falar você mesmo ainda não está disponível.")}
-            </DialogDescription>
-          </DialogHeader>
-          <div className="grid gap-2 py-4">
-            <Label htmlFor="dialer-number">{t("Número")}</Label>
-            <Input
-              id="dialer-number"
-              type="tel"
-              placeholder={telefoneExemplo}
-              value={toNumber}
-              onChange={(e) => setToNumber(e.target.value)}
-              autoFocus
-              required
-              minLength={8}
-            />
-          </div>
-          <DialogFooter>
-            <Button type="submit" disabled={dial.isPending || toNumber.trim().length < 8}>
-              {dial.isPending ? t("Ligando…") : t("Ligar com IA")}
-            </Button>
-          </DialogFooter>
-        </form>
-      </DialogContent>
-    </Dialog>
+    <AcaoPrincipalNoCelular testId="rodape-das-chamadas">
+      <Dialog open={open} onOpenChange={setOpen}>
+        <DialogTrigger asChild>
+          <Button>
+            <Phone aria-hidden />
+            {t("Nova ligação")}
+          </Button>
+        </DialogTrigger>
+        <DialogContent className="max-w-sm">
+          <form onSubmit={handleSubmit}>
+            <DialogHeader>
+              <DialogTitle>{t("Nova ligação")}</DialogTitle>
+              <DialogDescription>
+                {t("A IA liga pra esse número e conduz a chamada — falar você mesmo ainda não está disponível.")}
+              </DialogDescription>
+            </DialogHeader>
+            <div className="grid gap-2 py-4">
+              <Label htmlFor="dialer-number">{t("Número")}</Label>
+              <Input
+                id="dialer-number"
+                type="tel"
+                placeholder={telefoneExemplo}
+                value={toNumber}
+                onChange={(e) => setToNumber(e.target.value)}
+                autoFocus
+                required
+                minLength={8}
+              />
+            </div>
+            <DialogFooter>
+              <Button type="submit" disabled={dial.isPending || toNumber.trim().length < 8}>
+                {dial.isPending ? t("Ligando…") : t("Ligar com IA")}
+              </Button>
+            </DialogFooter>
+          </form>
+        </DialogContent>
+      </Dialog>
+    </AcaoPrincipalNoCelular>
   );
 }
 
@@ -138,16 +158,12 @@ export function CallsClient() {
   const [selected, setSelected] = useState<CallRow | null>(null);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Chamadas")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Histórico de ligações (voz por IA) com transcrição.")}
-          </p>
-        </div>
-        <DialerDialog />
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      <CabecalhoDaTela
+        titulo={t("Chamadas")}
+        subtitulo={t("Histórico de ligações (voz por IA) com transcrição.")}
+        acoes={<DialerDialog />}
+      />
 
       <Card className="overflow-hidden">
         {isLoading ? (
@@ -157,7 +173,7 @@ export function CallsClient() {
             ))}
           </div>
         ) : (
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Data")}</TableHead>
@@ -175,11 +191,11 @@ export function CallsClient() {
                   className="cursor-pointer"
                   onClick={() => setSelected(call)}
                 >
-                  <TableCell>{fmtDate(call.started_at, idioma)}</TableCell>
+                  <TableCell className="font-semibold tabular-nums">{fmtDate(call.started_at, idioma)}</TableCell>
                   <TableCell>{call.direction === "outbound" ? t("Saída") : t("Entrada")}</TableCell>
-                  <TableCell className="font-medium">{counterpartLabel(call)}</TableCell>
+                  <TableCell className="font-semibold">{counterpartLabel(call)}</TableCell>
                   <TableCell>
-                    <Badge variant="outline">{t(STATUS_LABEL[call.status])}</Badge>
+                    <Badge variant={TOM_DO_STATUS[call.status]}>{t(STATUS_LABEL[call.status])}</Badge>
                   </TableCell>
                   <TableCell>{call.handled_by === "ai" ? t("IA") : t("Humano")}</TableCell>
                   <TableCell>{fmtDuration(call.duration_seconds)}</TableCell>

@@ -32,10 +32,10 @@ export default async function ConnectWhatsappPage() {
   // (and shows graceful banner if WAHA is not reachable).
 
   return (
-    <div className="space-y-6">
+    <div className="grid gap-4 [&>*]:min-w-0">
       <header>
-        <h2 className="text-2xl font-semibold tracking-tight">{traduzir(iaNoPlano ? "Dê um telefone a ele" : "Conecte o seu WhatsApp", idioma)}</h2>
-        <p className="text-[13px] text-muted-foreground">
+        <h2 className="font-display text-[28px] leading-[1.1] font-semibold tracking-[-0.025em]">{traduzir(iaNoPlano ? "Dê um telefone a ele" : "Conecte o seu WhatsApp", idioma)}</h2>
+        <p className="mt-1.5 text-text-muted">
           {traduzir(
             iaNoPlano
               ? "É por este número que ele vai atender seus clientes. Se você conecta pelo celular, tenha ele por perto."

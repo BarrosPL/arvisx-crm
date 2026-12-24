@@ -76,6 +76,8 @@ export interface AdminDestination {
   description: string;
   group: AdminGrupoId;
   icon: PhosphorIcon;
+  /** Nome do ícone do protótipo aprovado (`assets/icons.js`), desenhado por `IconeDoAdmin`. */
+  icone: string;
   /** Só aparece com este módulo da instalação ligado (spec da cobrança §9). */
   modulo?: ModuloOpcional;
 }
@@ -84,6 +86,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   // ── Operação ──────────────────────────────────────────────────────────────
   {
     href: "/admin/dashboard",
+    icone: "chart",
     label: "Dashboard",
     description: "Visão geral da instalação: números do dia e saúde dos serviços",
     group: "operacao",
@@ -91,6 +94,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/inbox",
+    icone: "inbox",
     label: "Inbox",
     description: "Conversas de todas as empresas da instalação numa caixa só",
     group: "operacao",
@@ -98,6 +102,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/incidents",
+    icone: "alert",
     label: "Incidents",
     description: "Incidentes da plataforma e o que foi feito em cada um",
     group: "operacao",
@@ -105,6 +110,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/chamados",
+    icone: "sparkle",
     label: "Chamados",
     description: "Pedidos de ajuda que as empresas abriram pelo assistente, com o diagnóstico anexado",
     group: "operacao",
@@ -112,6 +118,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/audit",
+    icone: "history",
     label: "Audit",
     description: "Trilha de auditoria: quem fez o quê e quando",
     group: "operacao",
@@ -119,6 +126,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/lgpd",
+    icone: "shield",
     label: "LGPD",
     description: "Pedidos de titular: exportar, anonimizar e prazos",
     group: "operacao",
@@ -128,6 +136,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   // ── Clientes ──────────────────────────────────────────────────────────────
   {
     href: "/admin/tenants",
+    icone: "building",
     label: "Tenants",
     description: "Empresas da instalação: criar, listar e abrir cada uma",
     group: "clientes",
@@ -135,6 +144,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/users",
+    icone: "users",
     label: "Users",
     description: "Usuários da instalação e os papéis de cada um",
     group: "clientes",
@@ -142,6 +152,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/platform-admins",
+    icone: "shield",
     label: "Platform Admins",
     description: "Quem tem poder de plataforma nesta instalação",
     group: "clientes",
@@ -149,6 +160,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/usage",
+    icone: "chart",
     label: "Usage",
     description: "Consumo de IA e de mensagens por empresa",
     group: "clientes",
@@ -158,6 +170,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   // ── Canais e integrações da instalação ────────────────────────────────────
   {
     href: "/admin/google",
+    icone: "google-agenda",
     label: "Google Agenda",
     description: "App OAuth do Google: cliente e segredo para a agenda",
     group: "canais",
@@ -165,6 +178,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/microsoft",
+    icone: "outlook",
     label: "Agenda do Outlook",
     description: "Aplicativo da Microsoft: cliente e segredo para a agenda",
     group: "canais",
@@ -172,6 +186,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/meta",
+    icone: "meta",
     label: "API Oficial (Meta)",
     description: "App da Meta: chave secreta e token do webhook do WhatsApp oficial",
     group: "canais",
@@ -179,6 +194,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/email",
+    icone: "mail",
     label: "E-mail",
     description: "Servidor SMTP: host, porta, remetente e senha",
     group: "canais",
@@ -186,6 +202,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/destinos-internos",
+    icone: "link",
     label: "Destinos internos",
     description: "Endereços da rede interna liberados para a instalação",
     group: "canais",
@@ -195,6 +212,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   // ── Plataforma (configuração da instalação) ───────────────────────────────
   {
     href: "/admin/marca",
+    icone: "palette",
     label: "Marca",
     description: "Nome, logo e cores da instalação",
     group: "plataforma",
@@ -202,6 +220,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/cadastro",
+    icone: "key",
     label: "Cadastro",
     description: "Quem pode criar conta nesta instalação",
     group: "plataforma",
@@ -209,6 +228,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/configuracao",
+    icone: "lock",
     label: "Credenciais",
     description: "Chaves e segredos guardados da instalação",
     group: "plataforma",
@@ -216,6 +236,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/sistema",
+    icone: "config",
     label: "Recursos opcionais",
     description: "Ligar e desligar módulos e comportamentos da instalação",
     group: "plataforma",
@@ -223,6 +244,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/extensoes",
+    icone: "puzzle",
     label: "Extensões",
     description: "Catálogo de extensões do servidor",
     group: "plataforma",
@@ -230,6 +252,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   },
   {
     href: "/admin/modulos",
+    icone: "layers",
     label: "Módulos",
     description: "Instalar e ligar módulos opcionais (honorários, cobrança…)",
     group: "plataforma",
@@ -239,6 +262,7 @@ export const ADMIN_DESTINATIONS: readonly AdminDestination[] = [
   // `/admin/cobranca` responde 404 e o menu do dono segue sem ela.
   {
     href: "/admin/cobranca",
+    icone: "receipt",
     label: "Cobrança",
     description: "Planos e cobrança do revendedor",
     group: "plataforma",

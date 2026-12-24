@@ -1,7 +1,9 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
 
-import { Kanban } from "@/lib/ui/icons";
+import Link from "next/link";
+
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
@@ -84,30 +86,61 @@ export default async function KanbanPickerPage({
   // Importar planilha é ESCRITA DE OPERAÇÃO, não configuração: quem atende
   // sobe a lista que recebeu. Espelha o `requireRole("agent")` da rota.
   const podeImportar = ROLE_RANK[activeOrg.role] >= ROLE_RANK.agent;
+  // "N leads abertos" por funil (protótipo `#/funil/funis`): UMA consulta, a
+  // contagem embutida do PostgREST pela FK `crm_leads_pipeline_id_fkey` — sem
+  // uma ida ao banco por funil. Falhou? A lista abre sem o número.
+  let contagens: unknown[] | null = null;
+  try {
+    const { data } = await supabase
+      .from("crm_pipelines")
+      .select("id, abertos:crm_leads!crm_leads_pipeline_id_fkey(count)")
+      .eq("organization_id", activeOrg.orgId)
+      .eq("abertos.status", "open")
+      .eq("abertos.organization_id", activeOrg.orgId);
+    contagens = data;
+  } catch {
+    contagens = null;
+  }
+  const abertos: Record<string, number> = {};
+  for (const linha of (contagens ?? []) as unknown as Array<{ id: string; abertos: Array<{ count: number }> | null }>) {
+    abertos[linha.id] = linha.abertos?.[0]?.count ?? 0;
+  }
+  const funilDoQuadro = funis.find((f) => f.is_default) ?? funis[0] ?? null;
+  const voltarAoQuadro = funilDoQuadro ? `/app/pipelines/${funilDoQuadro.id}` : null;
   const idioma = user.idioma;
   const t = (texto: string) => traduzir(texto, idioma);
 
   return (
-    <div className="flex h-full flex-col gap-4 p-6">
-      {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
-      <BlocoDoGuia segmento="funil" />
-      <header className="flex items-center gap-3">
-        <Kanban size={28} className="text-muted-foreground" weight="duotone" />
-        {/* Era "Pipelines" — nome de quem construiu o sistema, não de quem
-            vende. O comentário anterior aqui listava o preço de trocá-lo
-            (`rbac-roles.spec.ts` e `invite-lifecycle.spec.ts`) e dizia que
-            uniformizar era decisão do dono do produto. Ela foi tomada, e o preço
-            era maior do que o comentário contava: são QUATRO assertions em TRÊS
-            specs, e `pipelines-gestao.spec.ts` — a spec da própria feature que
-            gerou o comentário — é uma delas. Todas atualizadas junto. */}
-        <h1 className="text-2xl lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight">{t("Funis")}</h1>
-      </header>
-
+    <div className="flex h-full flex-col gap-4">
+      {/* "‹ Voltar ao quadro" do protótipo: o funil padrão (ou o primeiro). */}
+      {voltarAoQuadro && (
+        <Link
+          href={voltarAoQuadro}
+          className="inline-flex w-fit items-center gap-1.5 text-sm font-medium text-text hover:underline"
+          data-testid="funis-voltar"
+        >
+          <IconeDoMenu nome="left" pequeno />
+          {t("Voltar ao quadro")}
+        </Link>
+      )}
       <FunisClient
         funis={funis}
+        abertos={contagens ? abertos : undefined}
         arquivados={arquivados}
         podeGerenciar={podeGerenciar}
         podeImportar={podeImportar}
+        cabecalho={
+          <>
+            {/* Era "Pipelines" — nome de quem construiu o sistema, não de quem
+                vende; os specs que liam o título foram atualizados junto. */}
+            <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Funis")}</h1>
+            <p className="mt-1 text-base text-text-muted">
+              {t("Cada funil tem suas etapas, campos e motivos de perda.")}
+            </p>
+          </>
+        }
+        // Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez.
+        guia={<BlocoDoGuia segmento="funil" />}
       />
     </div>
   );

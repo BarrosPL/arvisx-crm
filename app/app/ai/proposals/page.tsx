@@ -4,11 +4,16 @@ import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { ProposalsList } from "./_components/ProposalsList";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
 /**
- * Propostas — as próximas ações que o assistente sugeriu, em lista.
+ * Sugestões da IA — as próximas ações que o assistente sugeriu, em lista.
+ *
+ * O título era "Propostas" e colidia com as propostas comerciais do CRM
+ * (`/app/proposals`): quem procurava o orçamento caía aqui. A rota segue a
+ * mesma; só o nome na tela mudou.
  *
  * Antes desta tela a sugestão só existia dentro do card, no board: quem não
  * passasse naquela coluna nunca a via, e ela apodrecia sem ninguém saber que
@@ -27,16 +32,12 @@ export default async function ProposalsPage() {
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Propostas", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Próximos passos que o assistente sugeriu e esperam sua decisão. Aprovar e ignorar são registrados — ignorar é uma decisão, não a falta dela.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Propostas da IA", idioma)}
+        sub={traduzir("Mudanças que os agentes sugerem", idioma)}
+      />
       <ProposalsList canDecide={canDecide} />
     </div>
   );

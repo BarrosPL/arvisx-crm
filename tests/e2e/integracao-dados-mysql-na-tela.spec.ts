@@ -112,10 +112,10 @@ test.describe("Motor e aviso na tela", () => {
   test("1. a lista mostra o selo do motor e o aviso só onde há aviso", async ({ page }) => {
     creds = await loginComoAdmin(page, creds);
     await page.goto("/app/integracao-dados");
-    const cartaoMysql = page.locator("div.p-4", { has: page.getByRole("link", { name: NOME_MYSQL }) });
+    const cartaoMysql = page.getByTestId("cartao-da-conexao").filter({ has: page.getByRole("link", { name: NOME_MYSQL }) });
     await expect(cartaoMysql.getByText("MySQL", { exact: true })).toBeVisible();
     await expect(cartaoMysql.getByText(AVISO_ESCRITA)).toBeVisible();
-    const cartaoPg = page.locator("div.p-4", { has: page.getByRole("link", { name: NOME_PG }) });
+    const cartaoPg = page.getByTestId("cartao-da-conexao").filter({ has: page.getByRole("link", { name: NOME_PG }) });
     await expect(cartaoPg.getByText("PostgreSQL", { exact: true })).toBeVisible();
     await expect(cartaoPg.getByText(AVISO_ESCRITA)).toHaveCount(0);
     await page.screenshot({ path: evidencia("01-lista.png") });
@@ -124,7 +124,7 @@ test.describe("Motor e aviso na tela", () => {
   test("2. editar mostra o motor travado e a porta dele", async ({ page }) => {
     creds = await loginComoAdmin(page, creds);
     await page.goto("/app/integracao-dados");
-    const cartaoMysql = page.locator("div.p-4", { has: page.getByRole("link", { name: NOME_MYSQL }) });
+    const cartaoMysql = page.getByTestId("cartao-da-conexao").filter({ has: page.getByRole("link", { name: NOME_MYSQL }) });
     await cartaoMysql.getByRole("button", { name: "Editar" }).click();
     await expect(page.locator("#ext-motor")).toBeDisabled();
     await expect(page.locator("#ext-motor")).toContainText("MySQL");
@@ -143,10 +143,10 @@ test.describe("Motor e aviso na tela", () => {
     await page.getByRole("option", { name: "MySQL" }).click();
     await expect(page.locator("#ext-port")).toHaveValue("3306");
     await expect(page.getByText(/No MySQL, conecte com um usuário só de leitura/)).toBeVisible();
-    await expect(page.getByTestId("como-criar-acesso")).toBeVisible();
-    await page.getByTestId("como-criar-acesso").locator("summary").click();
-    await expect(page.getByTestId("como-criar-acesso").getByText(/CREATE USER 'crm_leitura'/)).toBeVisible();
-    await expect(page.getByTestId("como-criar-acesso").getByText(/GRANT SELECT ON NOME_DO_BANCO/)).toBeVisible();
+    await expect(page.getByRole("dialog").getByTestId("como-criar-acesso")).toBeVisible();
+    await page.getByRole("dialog").getByTestId("como-criar-acesso").locator("summary").click();
+    await expect(page.getByRole("dialog").getByTestId("como-criar-acesso").getByText(/CREATE USER 'crm_leitura'/)).toBeVisible();
+    await expect(page.getByRole("dialog").getByTestId("como-criar-acesso").getByText(/GRANT SELECT ON NOME_DO_BANCO/)).toBeVisible();
     // Visível não é caber: com o guia aberto, o comando mais longo já empurrou o
     // formulário 104px para fora da janela (scrollWidth 639 > clientWidth 510).
     const largura = await page.getByRole("dialog").evaluate((d) => ({ scrollWidth: d.scrollWidth, clientWidth: d.clientWidth }));
@@ -155,7 +155,7 @@ test.describe("Motor e aviso na tela", () => {
     await page.locator("#ext-port").fill("3307");
     await page.locator("#ext-motor").click();
     await page.getByRole("option", { name: "PostgreSQL" }).click();
-    await expect(page.getByTestId("como-criar-acesso")).toHaveCount(0);
+    await expect(page.getByRole("dialog").getByTestId("como-criar-acesso")).toHaveCount(0);
     await expect(page.locator("#ext-port")).toHaveValue("3307");
     await page.screenshot({ path: evidencia("03-novo.png") });
   });

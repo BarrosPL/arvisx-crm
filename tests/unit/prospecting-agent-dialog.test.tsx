@@ -10,6 +10,7 @@ vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (text: string) => text }));
 import { ProspectingClient } from "@/app/app/prospecting/_client";
 import { ApiError } from "@/lib/api/types";
 import type { AgentSessionResponse } from "@/lib/prospecting/agent-session-schema";
+import { escolherCampanha } from "./helpers/escolher-campanha";
 
 const CAMPAIGN = "11111111-1111-4111-8111-111111111111";
 const OTHER_CAMPAIGN = "11111111-1111-4111-8111-111111111112";
@@ -256,10 +257,10 @@ describe("conversa principal para configurar o agente", () => {
       "0 de 6 definições preenchidas",
     );
     expect(screen.getByRole("button", { name: "Qualificar interessados" })).toBeVisible();
-    expect(screen.queryByLabelText("Agente de IA")).not.toBeInTheDocument();
-    expect(
-      screen.queryByRole("button", { name: "Iniciar abordagens com IA" }),
-    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText("Agente")).not.toBeInTheDocument();
+    // Protótipo: o formulário fica à vista embaixo da conversa, e o Iniciar
+    // só destrava quando a conversa entrega o agente.
+    expect(screen.getByRole("button", { name: "Iniciar abordagens com IA" })).toBeDisabled();
     expect(api.post).not.toHaveBeenCalled();
   });
 
@@ -269,7 +270,7 @@ describe("conversa principal para configurar o agente", () => {
     await say("Quero qualificar clínicas que precisam de automação.");
     const publish = await ready();
     expect(publish).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Manter a continuidade/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Manter a continuidade/ }));
     fireEvent.click(publish);
     await screen.findByRole("region", { name: "Agente selecionado" });
     expect(mutationCalls()[0]![1]).toMatchObject({
@@ -281,7 +282,8 @@ describe("conversa principal para configurar o agente", () => {
       "href",
       `/app/ai/agents/${NEW_AGENT}#voice-assistant`,
     );
-    expect(screen.getByLabelText("Máximo em 24 horas")).toHaveValue(10);
+    // O ritmo mora na janela "Editar ritmo"; a linha embaixo do Iniciar diz o valor.
+    expect(screen.getByText(/Ritmo: 10 abordagens em 24 horas/)).toBeVisible();
     expect(screen.getByLabelText("Referência da avaliação de legítimo interesse")).toHaveValue("");
     expect(api.post.mock.calls.some(([, body]) => body.action === "start")).toBe(false);
   });
@@ -341,14 +343,14 @@ describe("conversa principal para configurar o agente", () => {
     fireEvent.change(screen.getByLabelText("Mensagem para configurar o agente"), {
       target: { value: "Oferta só para clínicas" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Escritórios de contabilidade/ }));
+    await escolherCampanha(/Escritórios de contabilidade/);
     await builder();
     expect(screen.getByLabelText("Mensagem para configurar o agente")).toHaveValue("");
     await waitFor(() => expect(current().session.input).toBe("Oferta só para clínicas"));
     fireEvent.change(screen.getByLabelText("Mensagem para configurar o agente"), {
       target: { value: "Oferta para contadores" },
     });
-    fireEvent.click(screen.getByRole("button", { name: /Clínicas de estética/ }));
+    await escolherCampanha(/Clínicas de estética/);
     await builder();
     expect(screen.getByLabelText("Mensagem para configurar o agente")).toHaveValue(
       "Oferta só para clínicas",
@@ -450,7 +452,7 @@ describe("conversa principal para configurar o agente", () => {
     expect(prepareReply.mock.calls[1]![0]).toEqual(attempt);
     expect(mutationCalls()).toHaveLength(0);
     expect(screen.getByRole("button", { name: "Publicar e usar agente" })).toBeDisabled();
-    fireEvent.click(screen.getByRole("checkbox", { name: /Manter a continuidade/ }));
+    fireEvent.click(screen.getByRole("switch", { name: /Manter a continuidade/ }));
     fireEvent.click(screen.getByRole("button", { name: "Publicar e usar agente" }));
     await screen.findByRole("region", { name: "Agente selecionado" });
     expect(mutationCalls()[0]![1]).toMatchObject({
@@ -612,23 +614,34 @@ describe("conversa principal para configurar o agente", () => {
 });
 
 describe("alternativa manual e campanha existente", () => {
+  it("o Modo do assistente leva ao agente existente pelo segundo botão (protótipo)", async () => {
+    openPage();
+    await builder();
+    const modo = screen.getByRole("group", { name: "Modo do assistente" });
+    fireEvent.click(
+      within(modo).getByRole("button", { name: "Usar agente existente / configurar manualmente" }),
+    );
+    expect(await screen.findByLabelText("O que a IA deve oferecer e como iniciar")).toBeEnabled();
+    expect(screen.queryByRole("region", { name: "Configuração por conversa" })).toBeNull();
+  });
+
   it("mantém controles manuais como alternativa e preserva dados por campanha", async () => {
     openPage();
     await builder();
     fireEvent.click(
-      screen.getByRole("button", { name: "Usar agente existente / configurar manualmente" }),
+      screen.getByRole("tab", { name: "Usar agente existente" }),
     );
     const offer = () => screen.getByLabelText("O que a IA deve oferecer e como iniciar");
     fireEvent.change(offer(), { target: { value: "Oferecer avaliação para clínicas" } });
-    fireEvent.click(screen.getByRole("button", { name: /Escritórios de contabilidade/ }));
+    await escolherCampanha(/Escritórios de contabilidade/);
     await builder();
     fireEvent.click(
-      screen.getByRole("button", { name: "Usar agente existente / configurar manualmente" }),
+      screen.getByRole("tab", { name: "Usar agente existente" }),
     );
     expect(offer()).toHaveValue("");
-    fireEvent.click(screen.getByRole("button", { name: /Clínicas de estética/ }));
+    await escolherCampanha(/Clínicas de estética/);
     expect(offer()).toHaveValue("Oferecer avaliação para clínicas");
-    fireEvent.click(screen.getByRole("button", { name: "Configurar por conversa" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Configurar por conversa" }));
     await say("Complete o agente com essa oferta.");
     await ready();
     expect(chatReply.mock.calls[0]![0].draft.instruction).toBe("Oferecer avaliação para clínicas");
@@ -636,7 +649,7 @@ describe("alternativa manual e campanha existente", () => {
   it("preserva a configuração congelada de uma campanha que já preparou contatos", async () => {
     state.campaigns[0]!.config = CONFIG;
     openPage();
-    const select = await screen.findByLabelText("Agente de IA");
+    const select = await screen.findByLabelText("Agente");
     expect(select).toHaveValue(AGENT);
     expect(select).toBeDisabled();
     expect(

@@ -3,8 +3,9 @@ import { redirect } from "next/navigation";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { createClient } from "@/lib/supabase/server";
-import { BudgetCard } from "@/components/ai/BudgetCard";
+import { BudgetCard, EditarLimiteDoOrcamento } from "@/components/ai/BudgetCard";
 import { IaDoPlano } from "@/components/cobranca/IaDoPlano";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 import { Card } from "@/components/ui/card";
 import { lerIaDoPlanoParaATela } from "@/lib/cobranca/ia-do-plano";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -134,24 +135,21 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
   ).filter(({ aviso }) => aviso.avisa);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Uso de IA", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Quanto a inteligência artificial custou, quantas vezes foi chamada, quantos turnos o agente fez, quanto demora uma chamada e quantas vezes precisou chamar uma pessoa — nos últimos 30 dias.",
-            idioma,
-          )}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/uso`: o título e, à direita, "Editar limite" (o mesmo
+          diálogo do orçamento); o período aparece nos filtros. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Uso de IA", idioma)}
+        acoes={isAdmin ? <EditarLimiteDoOrcamento initialData={budget} /> : null}
+      />
       {iaDoPlano ? (
-        <Card className="max-w-xl p-6">
+        <Card className="p-5">
           <IaDoPlano ia={iaDoPlano} idioma={idioma} fuso={null} />
         </Card>
       ) : null}
       {avisos.length > 0 && (
         <Card
-          className="border-amber-500/40 bg-amber-500/5 p-4"
+          className="border-warning/30 bg-warning-bg p-4"
           data-testid="aviso-contexto-caro"
         >
           <p className="text-sm font-medium">{traduzir("Agente com contexto caro", idioma)}</p>
@@ -176,7 +174,7 @@ export default async function AiUsagePage({ searchParams }: PageProps) {
           </p>
         </Card>
       )}
-      <BudgetCard initialData={budget} isAdmin={isAdmin} />
+      <BudgetCard initialData={budget} isAdmin={isAdmin} botaoNoCabecalho />
       <UsageDashboardClient agents={agents} initial={initial} />
     </div>
   );

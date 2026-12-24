@@ -1,6 +1,8 @@
 "use client";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 import Link from "next/link";
 import { formatDistanceToNow, format } from "date-fns";
 import { Badge } from "@/components/ui/badge";
@@ -85,8 +87,10 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
 
   return (
     <div className="space-y-6">
+      {/* Celular: barra da sub-tela (voltar para Incidentes + o tipo), protótipo `#/admin/incidentes/<id>`. */}
+      <BarraDaSubtela voltar={{ href: "/admin/incidents", rotulo: t("Incidentes") }} titulo={incident.type} />
       {/* Back link */}
-      <div>
+      <div className="max-lg:hidden">
         <Link
           href="/admin/incidents"
           className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground transition-colors"
@@ -99,7 +103,7 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
       {/* Header */}
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
         <div className="min-w-0 space-y-2">
-          <h1 className="break-words text-2xl font-semibold tracking-tight font-mono">
+          <h1 className="break-words text-2xl font-semibold tracking-tight font-mono max-lg:sr-only">
             {incident.type}
           </h1>
           <div className="flex flex-wrap items-center gap-2">
@@ -130,7 +134,10 @@ export function IncidentDetailClient({ id }: IncidentDetailClientProps) {
 
         {status !== "resolved" && (
           <div className="shrink-0">
-            <ResolveIncidentDialog incidentId={id} />
+            {/* Celular: no rodapé fixo, como no protótipo `#/admin/incidentes/<id>`. */}
+            <AcaoPrincipalNoCelular testId="rodape-do-incidente">
+              <ResolveIncidentDialog incidentId={id} />
+            </AcaoPrincipalNoCelular>
           </div>
         )}
       </div>

@@ -85,9 +85,9 @@ describe("painel de previsão em Métricas", () => {
     // nele também — à parte, com o rótulo do que é.
     const texto = semNbsp(document.body.textContent ?? "");
     expect(texto).toContain(
-      "PYG: Gs. 125.000 · bruto Gs. 250.000 · 2 negócios · recorrência mensal: Ponderado Gs. 25.000 · Bruto Gs. 50.000",
+      "PYG: Gs. 125.000 · bruto Gs. 250.000 · 2 leads · recorrência mensal: Ponderado Gs. 25.000 · Bruto Gs. 50.000",
     );
-    expect(texto).toContain("PYG: Gs. 250.000 · 2 negócios");
+    expect(texto).toContain("PYG: Gs. 250.000 · 2 leads");
     expect(texto).not.toContain("12.500.000");
     expect(texto).not.toContain("25.000.000");
   });
@@ -120,7 +120,7 @@ describe("painel de previsão em Métricas", () => {
     render(<PrevisaoPanel />);
 
     const texto = semNbsp(document.body.textContent ?? "");
-    expect(texto).toContain("BRL: R$ 124,95 · bruto R$ 249,90 · 2 negócios");
+    expect(texto).toContain("BRL: R$ 124,95 · bruto R$ 249,90 · 2 leads");
   });
 
   it("recorrência que não é mensal aparece à parte, com o valor — não vira parcela mensal", () => {
@@ -132,7 +132,7 @@ describe("painel de previsão em Métricas", () => {
 
     const texto = semNbsp(document.body.textContent ?? "");
     expect(texto).toContain("Recorrência fora do mensal — não entra na projeção por mês");
-    expect(texto).toContain("BRL: R$ 1.200,00 · 1 negócios");
+    expect(texto).toContain("BRL: R$ 1.200,00 · 1 leads");
   });
 
   it("⭐ previsão de um recorte avisa na tela (#4322); a completa não ganha aviso", () => {

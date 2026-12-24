@@ -8,6 +8,7 @@
  * não roda. Cada consumidor lê a regra por `ActiveOrg.cliente_pela_agenda`, que
  * o layout monta; esta suíte prova os dois estados em cada um.
  */
+import userEvent from "@testing-library/user-event";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
@@ -23,6 +24,8 @@ let ligada = false;
 const ORG = { orgId: "org-1", name: "Clínica", role: "admin", cliente_pela_agenda: false };
 const USER = { id: "u-1", is_platform_admin: false, support: null };
 
+// O "Configurar" da casca lê a sessão; aqui não é o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ({ ...ORG, cliente_pela_agenda: ligada }),
   usePermission: () => true,
@@ -51,7 +54,6 @@ vi.mock("@/hooks/contacts/useContactList", () => ({
 }));
 vi.mock("@/components/contacts/NewContactDialog", () => ({ NewContactDialog: () => null }));
 vi.mock("@/components/contacts/ImportContactsDialog", () => ({ ImportContactsDialog: () => null }));
-vi.mock("@/components/contacts/MergeDialog", () => ({ MergeDialog: () => null }));
 vi.mock("@/hooks/pipelines/usePipelines", () => ({
   useCriarFunil: () => ({ isPending: false, mutate: vi.fn() }),
   useEditarFunil: () => ({ isPending: false, mutate: vi.fn() }),
@@ -178,9 +180,12 @@ describe("funil de clientes na tela de Funis", () => {
     { id: "f2", name: "Clientes", slug: "clientes", description: null, position: 2, is_default: false, is_client_pipeline: true },
   ];
 
-  it("desligada: sem botão, sem selo 'Clientes', e o rodapé aponta onde ligar", () => {
+  it("desligada: sem botão, sem selo 'Clientes', e o rodapé aponta onde ligar", async () => {
     render(comQuery(<FunisClient funis={FUNIS} arquivados={[]} podeGerenciar podeImportar />));
+    // As ações da linha moram no ⋯ (fidelidade ao protótipo).
+    await userEvent.click(screen.getByTestId("acoes-f1"));
     expect(screen.queryByTestId("clientes-f1")).toBeNull();
+    await userEvent.keyboard("{Escape}");
     expect(screen.queryByTestId("clientes-f2")).toBeNull();
     // "Clientes" é também o NOME do funil f2: o selo é o SEGUNDO texto igual.
     expect(screen.getAllByText("Clientes")).toHaveLength(1);
@@ -190,11 +195,15 @@ describe("funil de clientes na tela de Funis", () => {
     expect(screen.getByTestId("funis-rodape-ligar")).toHaveAttribute("href", "/app/settings/tenant/agenda");
   });
 
-  it("ligada: botão em cada funil, selo no marcado, e o rodapé do roteamento", () => {
+  it("ligada: botão em cada funil, selo no marcado, e o rodapé do roteamento", async () => {
     ligada = true;
     render(comQuery(<FunisClient funis={FUNIS} arquivados={[]} podeGerenciar podeImportar />));
+    await userEvent.click(screen.getByTestId("acoes-f1"));
     expect(screen.getByTestId("clientes-f1")).toHaveTextContent("Funil de clientes");
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(screen.getByTestId("acoes-f2"));
     expect(screen.getByTestId("clientes-f2")).toHaveTextContent("Deixar de ser funil de clientes");
+    await userEvent.keyboard("{Escape}");
     expect(screen.getAllByText("Clientes")).toHaveLength(2);
     expect(screen.getByTestId("funis-rodape-clientes")).toHaveTextContent(
       "Quem já tem atendimento marcado entra pelo funil de clientes.",

@@ -19,6 +19,8 @@ import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { requireRole } from "@/lib/auth/require-role";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
+import { nomeDoContato } from "@/lib/contacts/rotulo-do-contato";
+import { redigirContatoParaModulo } from "@/lib/modulo/redigir-contato";
 import { abrirComandaSchema } from "@/lib/financeiro/comanda";
 import { requireSupportWrite } from "@/lib/impersonate/support";
 import { moduloDaEmpresaLigado } from "@/lib/organizacao/capacidades";
@@ -112,6 +114,23 @@ export async function GET(req: NextRequest): Promise<Response> {
     }
   }
 
+  // O nome do cliente na coluna "Cliente" da lista (protótipo `#/comandas`). Lido
+  // com o mesmo filtro de organização da lista: a RLS de `contacts` libera toda
+  // empresa de que a pessoa é membro.
+  const idsDeContato = [...new Set(vendas.map((v) => v.contact_id).filter((id): id is string => Boolean(id)))];
+  const nomes = new Map<string, string>();
+  if (idsDeContato.length) {
+    const { data: contatos } = await supabase
+      .from("contacts")
+      .select("id, name, display_name")
+      .eq("organization_id", authz.organizationId)
+      .in("id", idsDeContato);
+    for (const c of (contatos ?? []) as Array<{ id: string; name: string | null; display_name: string | null }>) {
+      const nome = nomeDoContato(c);
+      if (nome) nomes.set(c.id, nome);
+    }
+  }
+
   // O total de uma comanda ABERTA é derivado dos itens, sempre. `total_cents` só
   // é gravado na finalização, e ler a coluna antes disso mostraria zero numa
   // comanda com itens — o tipo de número errado que o operador acredita.
@@ -122,13 +141,15 @@ export async function GET(req: NextRequest): Promise<Response> {
     const soma = meus.reduce((acc, i) => acc + Number(i.total_cents), 0);
     return {
       ...c,
+      contact_name: c.contact_id ? (nomes.get(c.contact_id) ?? null) : null,
       sale_items: meus,
       total_cents:
         c.status === "open" ? Math.max(soma - Number(c.discount_cents ?? 0), 0) : c.total_cents,
     };
   });
 
-  return ok(comandas, { requestId });
+  // O nome do cliente vem junto da lista: módulo sem a área `contatos` recebe-o redigido.
+  return ok(redigirContatoParaModulo(authz, comandas), { requestId });
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

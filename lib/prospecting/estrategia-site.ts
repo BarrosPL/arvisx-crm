@@ -15,7 +15,7 @@ import {
   trocarMarcadores,
   type TradutorDeTexto,
 } from "@/lib/prospecting/site-classify";
-import { usaFichaDigital, type OfertaDaCampanha } from "./schema";
+import { linhaDoMotivo, usaFichaDigital, type MotivoDoContato, type OfertaDaCampanha } from "./schema";
 import type { PreviaSalva } from "./previa";
 import { linhaDoTelefone, sinaisDaEmpresa } from "./sinais-da-empresa";
 import {
@@ -711,6 +711,7 @@ export function entradasDaAbordagem(args: {
     exit_offer?: "first_message" | "second_message";
     fonte_da_abordagem?: "estrategia" | "agente";
     usar_ficha_digital?: boolean | null;
+    motivo_do_contato?: MotivoDoContato;
   };
   data: Parameters<typeof montarDadosDeAbordagem>[0];
   site: Parameters<typeof montarDadosDeAbordagem>[1];
@@ -744,6 +745,11 @@ export function entradasDaAbordagem(args: {
     soCumprimenta,
     comContextoDaEquipe,
   );
-  const instrucao = peloAgente ? `${instrucaoBase}\n${LINHA_DA_FONTE_AGENTE}` : instrucaoBase;
+  // O motivo escolhido pelo operador só vale onde há ângulo de venda: pela estratégia
+  // do site, com a ficha digital e numa abertura que oferece algo.
+  const motivo =
+    peloAgente || semFichaDigital || soCumprimenta ? "" : linhaDoMotivo(args.config.motivo_do_contato);
+  const comMotivo = motivo ? `${instrucaoBase}\n${motivo}` : instrucaoBase;
+  const instrucao = peloAgente ? `${comMotivo}\n${LINHA_DA_FONTE_AGENTE}` : comMotivo;
   return { instrucao, dados, comContextoDaEquipe, semFichaDigital };
 }

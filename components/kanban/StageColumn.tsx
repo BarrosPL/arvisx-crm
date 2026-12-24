@@ -8,6 +8,10 @@ import type { Stage } from "@/lib/kanban/types";
 import { intervaloDaColuna } from "@/lib/kanban/selecao";
 import { cardsVisiveisDaColuna, limiteQueMostra, passoDaColuna } from "@/lib/kanban/limite-da-coluna";
 import { formatSomaPorMoeda, formatValorDoNegocio, MOEDA_PADRAO, somaPorMoeda } from "@/lib/money";
+
+/** O total da coluna do protótipo não tem centavos ("R$ 64.700"). */
+const semCentavos = (centavos: number, moeda: string) =>
+  formatValorDoNegocio(centavos, moeda, { semCentavos: true });
 import type { GestoDeSelecao } from "./KanbanCard";
 import { CardsDaColuna } from "./CardsDaColuna";
 import { bordaDaColuna, fundoDaColuna } from "@/lib/kanban/cor-da-coluna";
@@ -62,6 +66,15 @@ interface StageColumnProps {
    * navegador). Desligado, a cor fica só na bolinha do cabeçalho, como sempre foi.
    */
   corNaColuna?: boolean;
+  /**
+   * No celular o quadro mostra UMA etapa por vez (protótipo `mobile-novo`): a
+   * coluna ocupa a largura toda, sem o cabeçalho próprio (quem diz a etapa é a
+   * `NavegacaoDasEtapas`), e as outras etapas ficam montadas mas escondidas.
+   * `undefined` = computador, desenho de sempre.
+   */
+  noCelular?: "ativa" | "oculta";
+  /** Modo de seleção ligado na página (as caixas aparecem antes da 1ª marca). */
+  emSelecao?: boolean;
 }
 
 export function StageColumn({
@@ -85,6 +98,8 @@ export function StageColumn({
   denso = false,
   somenteLeitura = false,
   corNaColuna = false,
+  noCelular,
+  emSelecao = false,
 }: StageColumnProps) {
   const t = useT();
   // O TOTAL É POR MOEDA (#1531). Antes ele somava todos os `value_cents` e
@@ -203,12 +218,17 @@ export function StageColumn({
         `max-w-80` segura o crescimento no tablet: 85% de 1023px seriam 870px, e
         coluna de etapa não vira painel. De `md` para cima volta o `w-80` de
         sempre, onde a graça é justamente ver várias etapas ao mesmo tempo.
+        De `lg` para cima, 262px: a largura da `.col` do protótipo (areas.css).
       */
       // Design "Órbita": a coluna do protótipo (`.col`) — fundo `surface-2`
       // opaco, sem contorno próprio, cantos largos.
-      className="flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80"
-      // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel (a bolinha continua).
-      style={corNaColuna ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
+      className={
+        noCelular
+          ? cn("w-full flex-col", noCelular === "oculta" ? "hidden" : "flex")
+          : "flex min-h-full w-[85vw] max-w-80 shrink-0 snap-center flex-col rounded-lg border border-transparent bg-surface-elevated md:w-80 lg:w-[262px]"
+      }
+      // Com `corNaColuna`, a cor da etapa pinta a coluna em tom pastel e a bolinha aparece.
+      style={corNaColuna && !noCelular ? { ...fundoDaColuna(stage.color), ...bordaDaColuna(stage.color) } : undefined}
       data-etapa-do-quadro={stage.id}
     >
       {/* Cabeçalho e total PRESOS no alto do quadro enquanto os cards rolam: com
@@ -223,6 +243,7 @@ export function StageColumn({
           lados), o contorno de cima cobre exatamente a borda da coluna e viaja
           junto com o cabeçalho preso. */}
       <div
+        hidden={noCelular !== undefined}
         className="sticky top-0 z-10 -mx-px -mt-px rounded-t-lg border-x border-t border-transparent bg-surface-elevated"
         style={corNaColuna ? bordaDaColuna(stage.color) : undefined}
         data-cabecalho-da-etapa
@@ -264,11 +285,15 @@ export function StageColumn({
                 )}
               />
             )}
-            <span
-              className={cn("h-2 w-2 rounded-full", !stage.color && "bg-text-muted/40")}
-              style={accentStyle}
-              aria-hidden
-            />
+            {/* Protótipo: a cor da etapa só aparece com "Cor na coluna" ligada
+                (decisão do dono, 22/12); fora dela a coluna não tem bolinha. */}
+            {corNaColuna && (
+              <span
+                className={cn("h-2 w-2 rounded-full", !stage.color && "bg-text-muted/40")}
+                style={accentStyle}
+                aria-hidden
+              />
+            )}
             {podeRenomear && onRenomear ? (
               // `key` pelo nome: remonta (e descarta o rascunho) quando o nome
               // GRAVADO muda — mesmo contrato de `NomeDaEtapa` em Configurações,
@@ -297,12 +322,13 @@ export function StageColumn({
                 corNaColuna && stage.color ? "text-text" : "text-text-muted",
               )}
             >
-              {formatSomaPorMoeda(totais, formatValorDoNegocio, { primeira })}
+              {/* `.col__sum` do protótipo: total sem centavos; o ponderado
+                  numa linha menor embaixo. */}
+              {formatSomaPorMoeda(totais, semCentavos, { primeira })}
               {ponderados !== null && (
-                <span className="ml-2">
-                  · {t("ponderado")}{" "}
-                  {formatSomaPorMoeda(ponderados, formatValorDoNegocio, { primeira })}
-                </span>
+                <small className="block text-[11px]">
+                  {t("ponderado")} {formatSomaPorMoeda(ponderados, semCentavos, { primeira })}
+                </small>
               )}
             </div>
           )}
@@ -315,7 +341,8 @@ export function StageColumn({
             ref={provided.innerRef}
             {...provided.droppableProps}
             className={cn(
-              "flex flex-1 flex-col gap-2 p-2 transition-colors",
+              "flex flex-1 flex-col gap-2 transition-colors",
+              noCelular ? "px-0 pt-1 pb-2" : "p-2",
               snapshot.isDraggingOver && "bg-accent/5",
             )}
           >
@@ -337,22 +364,40 @@ export function StageColumn({
               onMoverPara={onMoverPara}
               denso={denso}
               somenteLeitura={somenteLeitura}
+              celular={noCelular !== undefined}
+              emSelecao={emSelecao}
             />
             {provided.placeholder}
             {escondidos > 0 && (
               <button
                 type="button"
                 onClick={() => setLimite((n) => n + passo)}
-                className="rounded-md border border-dashed border-border py-1.5 text-xs font-medium text-text-muted hover:bg-surface hover:text-text"
+                className={
+                  noCelular
+                    ? "mx-auto my-3 inline-flex min-h-10 items-center rounded-md border border-border-control bg-surface px-4 text-sm font-semibold text-text"
+                    : "rounded-md border border-dashed border-border py-1.5 text-xs font-medium text-text-muted hover:bg-surface hover:text-text"
+                }
                 data-testid="mostrar-mais-da-coluna"
                 title={`${mostrados.length} / ${leads.length}`}
               >
                 {t("Mostrar mais")} {Math.min(passo, escondidos)}
               </button>
             )}
-            {leads.length === 0 && !snapshot.isDraggingOver && (
-              <div className="flex h-20 items-center justify-center text-[11px] text-text-muted">
-                {t("vazio")}
+            {leads.length === 0 && noCelular && (
+              // No celular não se arrasta: o vazio é o `emptyBox` do protótipo.
+              <div className="grid justify-items-center gap-1 rounded-[12px] border border-dashed border-border px-6 py-8 text-center">
+                <b className="text-[15px] font-semibold text-text">
+                  {t("Nenhum lead em")} {stage.name}
+                </b>
+                <p className="text-[13px] text-text-subtle">
+                  {t("Quando um lead chegar a esta etapa, ele aparece aqui.")}
+                </p>
+              </div>
+            )}
+            {leads.length === 0 && !snapshot.isDraggingOver && !noCelular && (
+              // O `.deal--ghost` do protótipo: um cartão tracejado com o convite.
+              <div className="grid h-20 place-items-center rounded-md border border-dashed border-border text-[13px] text-text-muted">
+                {t("Arraste um lead para cá")}
               </div>
             )}
           </div>

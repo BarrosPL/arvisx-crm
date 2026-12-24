@@ -37,8 +37,9 @@ import { ChannelAiAccess } from "./ChannelAiAccess";
 import { ChannelAparelhoIgnorado } from "./ChannelAparelhoIgnorado";
 import { NegocioDaConversa } from "./NegocioDaConversa";
 import { FunilDeEntradaDoCartao } from "./FunilDeEntradaDoNumero";
-import { ParaIntegrar } from "./ParaIntegrar";
+import { CLASSE_DO_RECOLHIVEL, CLASSE_DO_RESUMO, ParaIntegrar } from "./ParaIntegrar";
 import { Badge } from "@/components/ui/badge";
+import { BolinhaDaEtiqueta } from "@/components/operacao/kit";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import {
@@ -48,25 +49,13 @@ import {
   DialogTitle,
   DialogDescription,
 } from "@/components/ui/dialog";
-import {
-  ArrowsClockwise,
-  CheckCircle,
-  CircleNotch,
-  Pause,
-  Phone,
-  Play,
-  Plus,
-  QrCode,
-  ShieldCheck,
-  Trash,
-  UsersThree,
-  Warning,
-} from "@/lib/ui/icons";
+import { ArrowsClockwise, CheckCircle, CircleNotch, Clock, Info, Pause, Phone, Play, Plus, QrCode, ShieldCheck, Trash, UsersThree, Warning, WhatsappLogo, Pulse, Copy } from "@/lib/ui/icons";
 import { canalDesativado } from "@/lib/channels/desativado";
 import { lerEstadoDoCanal } from "@/lib/channels/estado";
 import { fonteDeTemplates } from "@/lib/channels/templates-fonte";
 import { useT } from "@/hooks/i18n/useT";
 import { AgendaDePausa } from "@/components/connections/AgendaDePausa";
+import { BotaoMaisAcoes, type OpcaoDaFolha } from "@/components/area/FolhaDeOpcoes";
 import { RenomearConexao } from "./RenomearConexao";
 import { DefeitoDoNumero, numeroComDefeito } from "./DefeitoDoNumero";
 
@@ -234,8 +223,18 @@ export function ConnectionsClient({
   wahaConfigured,
   qrInicial,
   aoFecharQrInicial,
+  novoInicial,
+  aoAbrirNovoInicial,
 }: {
   wahaConfigured: boolean;
+  /**
+   * "WhatsApp pelo celular" do "Novo canal" (protótipo `#/conexoes/nova`):
+   * chega como `?novo=whatsapp` e abre o mesmo "Conectar novo WhatsApp" do
+   * botão da aba, uma vez só.
+   */
+  novoInicial?: boolean;
+  /** Tira o `?novo=` da URL assim que a conexão nova começa (recarregar não cria outra). */
+  aoAbrirNovoInicial?: () => void;
   /**
    * Sessão que chega pedindo QR pela URL (`/app/connections?qr=<id>`), vinda da
    * faixa de conexão caída. Abre o diálogo de pareamento direto, sem passar
@@ -281,6 +280,7 @@ export function ConnectionsClient({
   }, [qrInicial, aoFecharQrInicial]);
   const [antiBanId, setAntiBanId] = useState<string | null>(null);
   const [gruposId, setGruposId] = useState<string | null>(null);
+  const [agendaAberta, setAgendaAberta] = useState(false);
   const [toDelete, setToDelete] = useState<ChannelSession | null>(null);
   const pacingItems = usePacingKnobs().data?.items ?? [];
 
@@ -347,6 +347,15 @@ export function ConnectionsClient({
       setCreating(false);
     }
   }, [invalidate, t]);
+
+  const novoInicialFeito = useRef(false);
+  useEffect(() => {
+    if (!novoInicial || novoInicialFeito.current || !wahaConfigured) return;
+    novoInicialFeito.current = true;
+    aoAbrirNovoInicial?.();
+    void handleConnectNew();
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- uma vez por chegada
+  }, [novoInicial, wahaConfigured]);
 
   // Reconexão suave: a maioria das quedas é passageira (rede, container
   // reiniciado) e a credencial pareada continua boa, então o número volta sem
@@ -476,28 +485,33 @@ export function ConnectionsClient({
   }, [fecharQr, invalidate, t]);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="flex flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <p className="text-sm text-muted-foreground">
+        <p className="text-sm font-semibold text-text">
           {isError
             ? t("Não foi possível carregar seus números.")
             : list.length === 0
               ? t("Nenhum número conectado ainda.")
               : `${list.length} ${list.length === 1 ? t("número conectado") : t("números conectados")}.`}
         </p>
-        <div className="flex flex-wrap gap-2">
+        {/* Celular (protótipo `#/conexoes`): "Conectar novo WhatsApp" primeiro, de
+            largura toda; depois "Atualizar saúde"; os lotes e a janela de
+            manutenção no "Mais ações (n)" → folha (regra 637). Desktop igual. */}
+        <div className="flex flex-wrap gap-2 max-lg:grid max-lg:w-full max-lg:grid-cols-1">
           {list.length > 0 && (
             <Button
               variant="outline"
               size="sm"
+              className="max-lg:h-11"
               disabled={checking || !wahaConfigured}
               onClick={() => void runHealthCheck(list)}
             >
-              <ArrowsClockwise
-                size={14}
-                className={checking ? "animate-spin" : undefined}
-                aria-hidden
-              />
+              {/* O ícone do protótipo é o pulso; girando, o de carregar. */}
+              {checking ? (
+                <CircleNotch size={14} className="animate-spin" aria-hidden />
+              ) : (
+                <Pulse size={14} aria-hidden />
+              )}
               {t("Atualizar saúde")}
             </Button>
           )}
@@ -513,6 +527,7 @@ export function ConnectionsClient({
             <Button
               variant="outline"
               size="sm"
+              className="max-lg:hidden"
               disabled={loteOcupado}
               onClick={() => void handleLote(true)}
             >
@@ -528,6 +543,7 @@ export function ConnectionsClient({
             <Button
               variant="outline"
               size="sm"
+              className="max-lg:hidden"
               disabled={loteOcupado}
               onClick={() => void handleLote(false)}
             >
@@ -543,8 +559,18 @@ export function ConnectionsClient({
               automática. Ela fica ao lado dos dois botões de lote de propósito:
               os três são a mesma escrita (`metadata.disabled`), e a diferença é
               quando — agora, ou quando o operador escolher. */}
-          <AgendaDePausa canais={list} />
-          <Button size="sm" disabled={creating || !wahaConfigured} onClick={handleConnectNew}>
+          <AgendaDePausa
+            canais={list}
+            classeDoGatilho="max-lg:hidden"
+            aberto={agendaAberta}
+            aoMudarAberto={setAgendaAberta}
+          />
+          <Button
+            size="sm"
+            className="max-lg:order-first max-lg:h-11"
+            disabled={creating || !wahaConfigured}
+            onClick={handleConnectNew}
+          >
             {creating ? (
               <CircleNotch size={14} className="animate-spin" aria-hidden />
             ) : (
@@ -552,15 +578,54 @@ export function ConnectionsClient({
             )}
             {t("Conectar novo WhatsApp")}
           </Button>
+          <BotaoMaisAcoes
+            testId="conexoes-mais-acoes"
+            opcoes={[
+              ...(paraPausar.length > 0
+                ? [
+                    {
+                      chave: "pausar-todas",
+                      rotulo: `${t("Pausar todas")} (${paraPausar.length})`,
+                      icone: <Pause size={20} aria-hidden />,
+                      desabilitada: loteOcupado,
+                      aoEscolher: () => void handleLote(true),
+                    },
+                  ]
+                : []),
+              ...(paraRetomar.length > 0
+                ? [
+                    {
+                      chave: "retomar-todas",
+                      rotulo: `${t("Retomar todas")} (${paraRetomar.length})`,
+                      icone: <Play size={20} aria-hidden />,
+                      desabilitada: loteOcupado,
+                      aoEscolher: () => void handleLote(false),
+                    },
+                  ]
+                : []),
+              {
+                chave: "agendar-pausa",
+                rotulo: t("Agendar pausa"),
+                icone: <Clock size={20} aria-hidden />,
+                aoEscolher: () => setAgendaAberta(true),
+              },
+            ]}
+          />
         </div>
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        {t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}
-      </p>
+      {/* `.notice` (info) do protótipo `#/conexoes`. */}
+      <div className="flex items-start gap-3 rounded-md border border-info-fg/30 bg-info-bg px-4 py-3 text-[13px] text-text" role="note">
+        <Info size={18} className="mt-px shrink-0 text-info-fg" aria-hidden />
+        <p>{t("Novos canais começam em modo de teste, sem respostas automáticas até você autorizar números ou liberar o público.")}</p>
+      </div>
+      <div>
+  <Link href="/app/settings/atendimento" className="text-sm underline max-lg:flex max-lg:min-h-11 max-lg:items-center">{t("Configurar responsáveis por número")}</Link>
+      </div>
 
       {list.length > 0 ? (
         <ParaIntegrar
+          recolhivel
           campos={[]}
           ajuda={
             <div className="space-y-1.5">
@@ -584,11 +649,25 @@ export function ConnectionsClient({
           }
         />
       ) : null}
-      {connectionDetail && <details className="rounded-md border p-3 text-sm"><summary>{t("Detalhes para suporte")}</summary><pre className="mt-2 whitespace-pre-wrap break-words">{connectionDetail}</pre><Button variant="outline" size="sm" onClick={async () => {
-        if (await copyToClipboard(connectionDetail)) toast.success(t("Copiado!"));
-        else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
-      }}>{t("Copiar detalhes")}</Button></details>}
-      <Link href="/app/settings/atendimento" className="text-sm underline max-md:flex max-md:min-h-11 max-md:items-center">{t("Configurar responsáveis por número")}</Link>
+      {/* "Detalhes para suporte" do protótipo `#/conexoes`: sempre na aba, logo
+          abaixo de "Para integrar". Leva a sessão, o estado e o último evento de
+          cada número e, depois de uma falha ao conectar, o detalhe do erro. */}
+      {list.length > 0 || connectionDetail ? (
+        <DetalhesParaSuporte
+          texto={[
+            ...list.map((c) =>
+              [
+                `${t("sessão")}: ${c.waha_session_name ?? c.display_name ?? c.id}`,
+                `${t("estado")}: ${c.status}`,
+                `${t("último evento")}: ${
+                  c.last_status_change_at ? new Date(c.last_status_change_at).toLocaleString() : "—"
+                }`,
+              ].join("\n"),
+            ),
+            ...(connectionDetail ? [connectionDetail] : []),
+          ].join("\n\n")}
+        />
+      ) : null}
       {!wahaConfigured && (
         <div className="rounded-md border border-warning bg-warning-bg p-4 text-sm text-warning-fg">
           <p className="font-medium">{t("O serviço do WhatsApp não está configurado.")}</p>
@@ -653,7 +732,7 @@ export function ConnectionsClient({
           </p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
           {list.map((c) => {
             // De pé com defeito (não recebe, envio restrito): o selo deixa de
             // dizer "Conectado", e a linha logo abaixo diz o quê.
@@ -668,12 +747,42 @@ export function ConnectionsClient({
             // podendo ser excluído.
             const vivaNoTransporte = dependeDoTransporte(c);
             const podeExcluir = wahaConfigured || !vivaNoTransporte;
+            // Celular (protótipo `#/conexoes`, regra 637): ficam Renomear e a
+            // primeira ação do cartão; as outras vão para "Mais ações (n)" →
+            // folha, chamando as MESMAS funções dos botões do desktop.
+            const gerarQrNovo =
+              vivaNoTransporte && c.phone_number == null && (c.status === "FAILED" || c.status === "STOPPED");
+            const temGrupos =
+              capabilitiesOf((c.provider ?? DEFAULT_CHANNEL_PROVIDER) as ChannelProvider).groups !== "none";
+            const acoesDoCartao: (OpcaoDaFolha & { chave: string })[] = [
+              ...(vivaNoTransporte
+                ? [{ chave: "reconectar", rotulo: t("Reconectar"), icone: <ArrowsClockwise size={20} aria-hidden />, desabilitada: busyId === c.id || !wahaConfigured, aoEscolher: () => handleReconnect(c) }]
+                : []),
+              ...(gerarQrNovo
+                ? [{ chave: "gerar-qr", rotulo: t("Gerar novo QR"), icone: <QrCode size={20} aria-hidden />, desabilitada: busyId === c.id || !wahaConfigured, aoEscolher: () => void handleGerarQrNovo(c) }]
+                : []),
+              { chave: "protecao", rotulo: t("Proteção de envio"), icone: <ShieldCheck size={20} aria-hidden />, aoEscolher: () => setAntiBanId(c.id) },
+              { chave: "pausar", rotulo: pausado ? t("Retomar") : t("Pausar"), icone: pausado ? <Play size={20} aria-hidden /> : <Pause size={20} aria-hidden />, desabilitada: busyId === c.id, aoEscolher: () => void handleToggleDisabled(c) },
+              ...(temGrupos
+                ? [{ chave: "grupos", rotulo: t("Grupos"), icone: <UsersThree size={20} aria-hidden />, aoEscolher: () => setGruposId(c.id) }]
+                : []),
+              { chave: "excluir", rotulo: t("Excluir"), icone: <Trash size={20} aria-hidden />, perigo: true, desabilitada: !podeExcluir, aoEscolher: () => setToDelete(c) },
+            ];
+            const naFileira = acoesDoCartao[0]?.chave;
+            const noCelular = (chave: string) => (chave === naFileira ? undefined : "max-lg:hidden");
             return (
-              <Card key={c.id} className="flex flex-col gap-3 p-4">
+              <Card key={c.id} className="flex flex-col gap-3 rounded-md p-4">
+                {/* Topo do `.kitem` do protótipo `#/conexoes`: ícone num quadrado,
+                    nome em fonte de título e o telefone embaixo. */}
                 <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
+                  <span
+                    aria-hidden
+                    className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted"
+                  >
+                    <WhatsappLogo size={22} style={{ color: "var(--color-canal-whatsapp)" }} />
+                  </span>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <Phone size={16} className="text-muted-foreground" aria-hidden />
                       {c.label_color && (
                         // A cor ESCOLHIDA (#5469) à vista também na lista de
                         // Conexões: o mesmo tom que o rótulo da Inbox usa. O
@@ -685,15 +794,10 @@ export function ConnectionsClient({
                           style={{ backgroundColor: c.label_color }}
                         />
                       )}
-                      <span className="truncate text-sm font-medium">{channelLabel(c, t)}</span>
-                      {ehCanalOficial(c) && (
-                        <Badge variant="default" className="shrink-0">
-                          {t("API oficial")}
-                        </Badge>
-                      )}
+                      <span className="truncate font-display text-base font-[650] leading-tight">{channelLabel(c, t)}</span>
                     </div>
                     {c.phone_number && c.display_name && (
-                      <p className="mt-0.5 font-mono text-xs text-muted-foreground">
+                      <p className="mt-0.5 font-mono text-sm text-text-subtle">
                         {c.phone_number}
                       </p>
                     )}
@@ -713,13 +817,20 @@ export function ConnectionsClient({
                       <QrCode size={14} aria-hidden />
                       {t("Mostrar o QR")}
                     </Button>
-                  ) : (
-                    <Badge variant={info.variant}>{info.label}</Badge>
-                  )}
+                  ) : null}
+                </div>
+                {/* As etiquetas do protótipo, numa linha própria embaixo do nome:
+                    estado (com a bolinha), Pausado e API oficial. */}
+                <div className="flex flex-wrap gap-1.5">
+                  <Badge variant={info.variant}>
+                    <BolinhaDaEtiqueta />
+                    {info.label}
+                  </Badge>
                   {pausado && <Badge variant="neutral">{t("Pausado")}</Badge>}
+                  {ehCanalOficial(c) && <Badge variant="info">{t("API oficial")}</Badge>}
                 </div>
                 <DefeitoDoNumero status={c.status} motivo={c.status_reason} />
-                <p className="text-[11px] text-muted-foreground">
+                <p className="border-t border-border pt-3 text-[13px] text-text-subtle">
                   {c.last_health_check_at
                     ? `${t("Verificado")} ${new Date(c.last_health_check_at).toLocaleString(tagDoIdioma)}`
                     : t("Ainda não verificado")}
@@ -742,9 +853,14 @@ export function ConnectionsClient({
                 <FunilDeEntradaDoCartao channelId={c.id} />
                 {dependeDoTransporte(c) && <ChannelAcervo channelId={c.id} />}
                 {dependeDoTransporte(c) && <ProxyDoNumero channelId={c.id} status={c.status} />}
-                {dependeDoTransporte(c) && <ChannelHistorico channelId={c.id} />}
-                <p className="text-xs text-muted-foreground">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
-                <div className="mt-auto flex flex-wrap gap-2">
+                {dependeDoTransporte(c) && (
+                  // Seção própria do cartão no protótipo (fio em cima).
+                  <div className="border-t border-border pt-3">
+                    <ChannelHistorico channelId={c.id} />
+                  </div>
+                )}
+                <p className="border-t border-border pt-3 text-[13px] text-text-subtle">{t(!policy ? "Consulte os responsáveis em Atendimento." : policy.mode === "legacy_unconfigured" ? "Usa todos os atendentes elegíveis da organização." : policy.mode === "restricted_empty" ? "Ninguém configurado — as conversas ficarão na fila." : "Somente as pessoas selecionadas recebem este número.")}</p>
+                <div className="mt-auto flex flex-wrap gap-2 max-lg:grid max-lg:grid-cols-2 max-lg:[&>*]:min-w-0">
                   <RenomearConexao
                     channelId={c.id}
                     currentName={c.display_name}
@@ -759,6 +875,7 @@ export function ConnectionsClient({
                     <Button
                       variant="outline"
                       size="sm"
+                      className={noCelular("reconectar")}
                       disabled={busyId === c.id || !wahaConfigured}
                       onClick={() => handleReconnect(c)}
                     >
@@ -786,6 +903,7 @@ export function ConnectionsClient({
                     <Button
                       variant="outline"
                       size="sm"
+                      className={noCelular("gerar-qr")}
                       disabled={busyId === c.id || !wahaConfigured}
                       onClick={() => void handleGerarQrNovo(c)}
                     >
@@ -797,13 +915,14 @@ export function ConnectionsClient({
                       {t("Gerar novo QR")}
                     </Button>
                   )}
-                  <Button variant="outline" size="sm" onClick={() => setAntiBanId(c.id)}>
+                  <Button variant="outline" size="sm" className={noCelular("protecao")} onClick={() => setAntiBanId(c.id)}>
                     <ShieldCheck size={14} aria-hidden />
                     {t("Proteção de envio")}
                   </Button>
                   <Button
                     variant="outline"
                     size="sm"
+                    className={noCelular("pausar")}
                     disabled={busyId === c.id}
                     aria-label={
                       pausado
@@ -823,14 +942,15 @@ export function ConnectionsClient({
                   </Button>
                   {capabilitiesOf((c.provider ?? DEFAULT_CHANNEL_PROVIDER) as ChannelProvider).groups !==
                     "none" && (
-                    <Button variant="outline" size="sm" onClick={() => setGruposId(c.id)}>
+                    <Button variant="outline" size="sm" className={noCelular("grupos")} onClick={() => setGruposId(c.id)}>
                       <UsersThree size={14} aria-hidden />
                       {t("Grupos")}
                     </Button>
                   )}
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
+                    className={noCelular("excluir")}
                     disabled={!podeExcluir}
                     aria-label={
                       podeExcluir
@@ -840,7 +960,12 @@ export function ConnectionsClient({
                     onClick={() => setToDelete(c)}
                   >
                     <Trash size={14} aria-hidden />
+                    {t("Excluir")}
                   </Button>
+                  <BotaoMaisAcoes
+                    testId={`conexao-mais-acoes-${c.id}`}
+                    opcoes={acoesDoCartao.filter((a) => a.chave !== naFileira)}
+                  />
                 </div>
               </Card>
             );
@@ -1223,5 +1348,30 @@ function QrDialog({
         </div>
       </DialogContent>
     </Dialog>
+  );
+}
+
+/** `<details class="card card--pad">` "Detalhes para suporte" do protótipo, com "Copiar detalhes". */
+function DetalhesParaSuporte({ texto }: { texto: string }) {
+  const t = useT();
+  return (
+    <details className={CLASSE_DO_RECOLHIVEL}>
+      <summary className={CLASSE_DO_RESUMO}>{t("Detalhes para suporte")}</summary>
+      <div className="mt-3 flex flex-col gap-3">
+        <pre className="whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-3 font-mono text-[13px]">{texto}</pre>
+        <div>
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={async () => {
+              if (await copyToClipboard(texto)) toast.success(t("Copiado!"));
+              else toast.error(t("Não foi possível copiar. Selecione e copie manualmente."));
+            }}
+          >
+            <Copy size={14} aria-hidden /> {t("Copiar detalhes")}
+          </Button>
+        </div>
+      </div>
+    </details>
   );
 }

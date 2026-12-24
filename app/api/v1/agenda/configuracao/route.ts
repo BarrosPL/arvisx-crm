@@ -6,7 +6,7 @@ import { requireRole } from "@/lib/auth/require-role";
 import { createClient } from "@/lib/supabase/server";
 import { agendaSettingsSchema, agendaSettingsWriteSchema } from "@/lib/schemas/settings";
 import { ok, fail } from "@/lib/api/wrappers";
-import { audit } from "@/lib/audit";
+import { gravarPrazosDaAgenda } from "@/lib/agenda/prazos";
 
 export async function GET(req: NextRequest) {
   const requestId = randomUUID();
@@ -33,24 +33,13 @@ export async function PATCH(req: Request) {
     return fail("validation_failed", "Confira os prazos de confirmação e proteção.", 422, {
       requestId,
     });
-  const { data, error } = await (
-    await createClient()
-  ).rpc("fn_agenda_settings", { p_org: auth.org.orgId, p_config: parsed.data });
-  if (error)
-    return fail(
-      error.code === "42501" ? "forbidden" : "internal_error",
-      "Não foi possível alterar os prazos desta organização.",
-      error.code === "42501" ? 403 : 500,
-      { requestId },
-    );
-  void audit({
-    action: "agenda.settings_updated",
-    organizationId: auth.org.orgId,
-    actorUserId: auth.user.id,
-    requestId,
-    resourceType: "organization",
-    resourceId: auth.org.orgId,
-    metadata: parsed.data,
-  });
-  return ok(data, { requestId });
+  // A escrita (função do banco pela sessão + auditoria) mora em `lib/agenda/prazos.ts`:
+  // o Vix (`agenda_prazos_alterar`) grava pelo MESMO caminho.
+  const r = await gravarPrazosDaAgenda(
+    await createClient(),
+    { organizationId: auth.org.orgId, userId: auth.user.id, requestId },
+    parsed.data,
+  );
+  if (!r.ok) return fail(r.code, r.message, r.status, { requestId });
+  return ok(r.data, { requestId });
 }

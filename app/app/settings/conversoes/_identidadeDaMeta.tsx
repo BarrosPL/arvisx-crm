@@ -27,6 +27,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { AjudaDaChave } from "./_ajudaDaChave";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -70,51 +71,66 @@ export function IdentidadeDaConversao({
     });
   }
 
+  // Protótipo: cartão com título, os dois IDs lado a lado e Descartar/Salvar no rodapé.
   return (
-    <Card className="p-6">
-      <form onSubmit={salvar} className="flex flex-col gap-5">
-        <div className="flex flex-col gap-1">
-          <h3 className="text-sm font-semibold">
-            {t("Página e conta do WhatsApp Business das vendas de clique-para-WhatsApp")}
-          </h3>
-          <p className="max-w-2xl text-xs text-muted-foreground">
-            {t(
-              "Quando a venda vem de anúncio clique-para-WhatsApp, a Meta exige o ID da Página ou o ID da conta do WhatsApp Business junto do evento. Sem nenhum dos dois, ela recusa a venda e o motivo aparece na lista de pendências. Preencha o que estiver vinculado ao seu conjunto de dados.",
-            )}
-          </p>
-        </div>
+    <Card className="p-0">
+      <form onSubmit={salvar} className="flex flex-col">
+        <div className="flex flex-col gap-4 p-5">
+          <div className="flex flex-col gap-1">
+            <h3 className="font-display text-lg font-semibold">
+              {t("Página e conta do WhatsApp Business das vendas de clique-para-WhatsApp")}
+            </h3>
+            <AjudaDaChave recolhida rotulo={t("Saiba mais")}>
+              {t(
+                "Quando a venda vem de anúncio clique-para-WhatsApp, a Meta exige o ID da Página ou o ID da conta do WhatsApp Business junto do evento. Sem nenhum dos dois, ela recusa a venda e o motivo aparece na lista de pendências. Preencha o que estiver vinculado ao seu conjunto de dados.",
+              )}
+            </AjudaDaChave>
+          </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="meta_page_id">{t("ID da Página")}</Label>
-          <Input
-            id="meta_page_id"
-            inputMode="numeric"
-            value={pagina}
-            onChange={(e) => setPagina(e.target.value)}
-            placeholder="123456789012345"
-          />
-          <p className="text-xs text-muted-foreground">
-            {t("Só números. É o ID da página do Facebook que abre a conversa do anúncio.")}
-          </p>
-        </div>
+          <div className="grid gap-4 md:grid-cols-2">
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="meta_page_id">{t("ID da Página")}</Label>
+              <Input
+                id="meta_page_id"
+                inputMode="numeric"
+                value={pagina}
+                onChange={(e) => setPagina(e.target.value)}
+                placeholder="123456789012345"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t("Só números. É o ID da página do Facebook que abre a conversa do anúncio.")}
+              </p>
+            </div>
 
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="meta_waba_id">{t("ID da conta do WhatsApp Business")}</Label>
-          <Input
-            id="meta_waba_id"
-            inputMode="numeric"
-            value={waba}
-            onChange={(e) => setWaba(e.target.value)}
-            placeholder="104987654321098"
-          />
-          <p className="text-xs text-muted-foreground">
-            {t(
-              "Só números. Serve quando não há página a informar: a Meta aceita um ou outro, não os dois juntos.",
-            )}
-          </p>
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="meta_waba_id">{t("ID da conta do WhatsApp Business")}</Label>
+              <Input
+                id="meta_waba_id"
+                inputMode="numeric"
+                value={waba}
+                onChange={(e) => setWaba(e.target.value)}
+                placeholder="104987654321098"
+              />
+              <p className="text-xs text-muted-foreground">
+                {t(
+                  "Só números. Serve quando não há página a informar: a Meta aceita um ou outro, não os dois juntos.",
+                )}
+              </p>
+            </div>
+          </div>
         </div>
-
-        <div>
+        <div className="flex items-center justify-end gap-2 border-t border-border px-5 py-3 max-lg:grid max-lg:grid-cols-2 max-lg:px-4 max-lg:[&>*]:w-full max-lg:[&>*]:min-w-0">
+          <Button
+            type="button"
+            variant="outline"
+            disabled={isPending}
+            onClick={() => {
+              setPagina(pageId ?? "");
+              setWaba(whatsappBusinessAccountId ?? "");
+            }}
+          >
+            {t("Descartar")}
+          </Button>
           <Button type="submit" disabled={isPending}>
             {isPending ? t("Salvando…") : t("Salvar")}
           </Button>

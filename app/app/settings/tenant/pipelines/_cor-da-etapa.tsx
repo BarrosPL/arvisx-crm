@@ -32,6 +32,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useT } from "@/hooks/i18n/useT";
 import {
@@ -61,32 +62,46 @@ export function CorDaEtapa({ etapa, desabilitado, aoEscolher }: Props) {
 
   return (
     <Popover open={aberto} onOpenChange={setAberto}>
-      <PopoverTrigger asChild>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          className="h-8 gap-2 px-2"
+      {/* Protótipo (`K.field` tipo `color`): o quadradinho da cor e, ao lado, o
+          código em hexadecimal. O quadradinho abre a paleta; o código também,
+          porque a cor livre não entra (a paleta é a regra, ver acima). */}
+      <div className="flex items-center gap-2">
+        <PopoverTrigger asChild>
+          <button
+            type="button"
+            className={cn(
+              "inline-flex size-9 shrink-0 items-center justify-center rounded-md border border-border",
+              "outline-hidden focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+            )}
+            disabled={desabilitado}
+            aria-label={rotulo}
+            title={rotulo}
+            aria-expanded={aberto}
+            data-testid={`cor-${etapa.id}`}
+          >
+            {cor ? (
+              <span className="size-6 rounded-sm" style={{ backgroundColor: cor }} aria-hidden />
+            ) : (
+              <Palette size={16} weight="regular" aria-hidden className="text-text-subtle" />
+            )}
+            {/* O NOME do tom segue para o leitor de tela (a cor é reforço). */}
+            <span className="sr-only" data-testid={`cor-nome-${etapa.id}`}>
+              {cor ? t(NOME_DO_TOM_DA_ETAPA[cor] ?? "Cor escolhida") : t("Padrão")}
+            </span>
+          </button>
+        </PopoverTrigger>
+        <Input
+          readOnly
+          value={cor ? cor.toUpperCase() : ""}
+          placeholder={t("Padrão")}
+          aria-label={`${rotulo} ${t("em hexadecimal")}`}
           disabled={desabilitado}
-          aria-label={rotulo}
-          title={rotulo}
-          aria-expanded={aberto}
-          data-testid={`cor-${etapa.id}`}
-        >
-          {cor ? (
-            <span
-              className="size-3.5 rounded-full"
-              style={{ backgroundColor: cor }}
-              aria-hidden
-            />
-          ) : (
-            <Palette size={14} weight="regular" aria-hidden />
-          )}
-          <span className="text-xs" data-testid={`cor-nome-${etapa.id}`}>
-            {cor ? t(NOME_DO_TOM_DA_ETAPA[cor] ?? "Cor escolhida") : t("Padrão")}
-          </span>
-        </Button>
-      </PopoverTrigger>
+          spellCheck={false}
+          className="max-w-[140px] cursor-pointer"
+          data-testid={`cor-hex-${etapa.id}`}
+          onClick={() => !desabilitado && setAberto(true)}
+        />
+      </div>
       <PopoverContent align="start" className="w-auto max-w-[calc(100vw-2rem)] p-3">
         <p className="mb-2 text-xs font-semibold text-text">{rotulo}</p>
         <div className="flex flex-wrap items-center gap-2">

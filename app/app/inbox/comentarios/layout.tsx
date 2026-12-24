@@ -1,8 +1,12 @@
 import Link from "next/link";
+import { CaretLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { redirect } from "next/navigation";
 import type { ReactNode } from "react";
 
 import { AbasDosComentarios } from "@/components/comentarios/AbasDosComentarios";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { AtualizarComentarios } from "@/components/comentarios/AtualizarComentarios";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
 import { traduzir } from "@/lib/i18n/dicionario";
@@ -37,21 +41,31 @@ export default async function ComentariosLayout({ children }: { children: ReactN
   const idioma = user.idioma;
 
   return (
-    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6">
-      <header className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Comentários", idioma)}</h1>
-          <p className="text-sm text-muted-foreground">
-            {traduzir(
-              "O que as pessoas comentaram nas publicações do Instagram e da página do Facebook, e o que já foi respondido em público e em privado.",
-              idioma,
-            )}
-          </p>
-        </div>
-        <Link className="text-sm text-primary underline underline-offset-4" href="/app/inbox">
+    <div className="flex h-full flex-col gap-6 overflow-y-auto p-6 max-lg:gap-3 max-lg:p-4">
+      {/* No celular (`#/comentarios` do protótipo `mobile-novo`) a volta e o
+          título moram na barra de cima da casca (sub-tela). */}
+      <BarraDaSubtela
+        voltar={{ href: "/app/inbox", rotulo: traduzir("Voltar ao Inbox", idioma) }}
+        titulo={traduzir("Comentários do Instagram e do Facebook", idioma)}
+      />
+      {/* Protótipo `#/comentarios`: "Voltar ao Inbox" é a volta acima do título. */}
+      <div className="max-lg:hidden">
+        <Link
+          className="inline-flex items-center gap-1 text-sm font-medium text-text-muted hover:text-text"
+          href="/app/inbox"
+        >
+          <CaretLeft size={14} aria-hidden />
           {traduzir("Voltar ao Inbox", idioma)}
         </Link>
-      </header>
+      </div>
+      {/* O cabeçalho do protótipo: o título, "responda em público ou leve
+          para o privado" e o "Atualizar" no canto. O título diz Instagram e
+          Facebook porque a tela lista os dois (o protótipo só tem Instagram). */}
+      <CabecalhoDaTela
+        titulo={<span className="max-lg:sr-only">{traduzir("Comentários do Instagram e do Facebook", idioma)}</span>}
+        subtitulo={traduzir("Responda em público ou leve para o privado", idioma)}
+        acoes={<AtualizarComentarios />}
+      />
       <AbasDosComentarios />
       {children}
     </div>

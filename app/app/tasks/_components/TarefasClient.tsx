@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import { toast } from "sonner";
 
 import { definirFiltroDasTarefas } from "@/app/actions/settings/definirFiltroDasTarefas";
@@ -14,8 +15,14 @@ import {
 } from "@/components/ui/select";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowsClockwise, CalendarBlank, Kanban, ListChecks, Plus, Stack } from "@/lib/ui/icons";
+import { ArrowsClockwise, Plus, Stack } from "@/lib/ui/icons";
+import { Chip } from "@/components/ui/chip";
 import { cn } from "@/lib/utils";
+import { Folha } from "@/components/crm-celular/Folha";
+import { AcoesDoTopo, CLASSE_DO_BOTAO_DO_TOPO, PontoDoBotao } from "@/components/shell/AcoesDoTopo";
+import { BotaoFlutuante } from "@/components/shell/BotaoFlutuante";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { useTasks } from "@/hooks/tasks/useTasks";
 import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useSectors, type Sector } from "@/hooks/team/useSectors";
@@ -76,6 +83,9 @@ export function TarefasClient({
    */
   const [modo, setModo] = useState<"lista" | "calendario" | "quadro" | "cards">("lista");
   const [situacao, setSituacao] = useState<FiltroDeSituacao>("aberto");
+  // O desenho do celular só monta em tela estreita (servidor e jsdom: computador).
+  const celular = useTelaDeCelular();
+  const [folhaDeFiltros, setFolhaDeFiltros] = useState(false);
   const [responsavel, setResponsavel] = useState<FiltroDeResponsavel>(filtroInicial);
   // A gravação da preferência vai numa transição: trocar o filtro não pode
   // bloquear a lista, e a action é o que faz a escolha sobreviver à recarga.
@@ -193,196 +203,303 @@ export function TarefasClient({
     });
   }
 
-  return (
-    <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 p-4 sm:p-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tarefas")}</h1>
-          <p className="mt-1 text-sm text-muted-foreground">
-            {t(
-              "O que ficou combinado, com prazo. Tarefa presa a um negócio aparece na linha do tempo dele.",
-            )}
-          </p>
-          {escopoProprio && (
-            <p className="mt-1 text-xs text-muted-foreground" data-testid="tarefas-escopo-proprio">
-              {escopoProprio === "own"
-                ? t("Sua empresa mostra aqui as suas tarefas e as que você criou.")
-                : t("Sua empresa mostra aqui as suas tarefas, as que você criou e as que ainda não têm responsável.")}
-            </p>
-          )}
+  const filtros = (
+    <>
+      {/* Filtros na ordem do protótipo: os chips Todos / Minhas / Sem
+          responsável, o seletor de responsável, Situação, Setor, Funil. Os
+          chips e o seletor mexem no MESMO filtro. */}
+      <div
+        className={cn(
+          "flex flex-wrap items-center gap-2",
+          celular && "flex-col items-stretch gap-3 px-2 pb-2 [&_[role=combobox]]:w-full [&_[role=group]]:gap-2",
+        )}
+      >
+        <div role="group" aria-label={t("Responsável")} className="flex flex-wrap items-center gap-2">
+          <Chip ligado={responsavel === "todos"} onClick={() => mudarResponsavel("todos")}>
+            {t("Todos")}
+          </Chip>
+          <Chip ligado={responsavel === "eu"} onClick={() => mudarResponsavel("eu")}>
+            {t("Minhas")}
+          </Chip>
+          <Chip ligado={responsavel === "ninguem"} onClick={() => mudarResponsavel("ninguem")}>
+            {t("Sem responsável")}
+          </Chip>
         </div>
-
-        <div className="flex flex-wrap items-center gap-2">
-          {/* No QUADRO o filtro de situação não aparece: as colunas SÃO as
-              situações, e filtrar por uma delas deixaria três colunas vazias
-              ao lado da única escolhida. Os outros filtros continuam valendo. */}
-          {modo !== "quadro" && (
-            <Select
-              value={situacao}
-              onValueChange={(v) => setSituacao(v as FiltroDeSituacao)}
-            >
-              <SelectTrigger
-                aria-label={t("Situação")}
-                className="h-11 w-[168px] text-xs lg:h-9"
-                data-testid="tarefas-filtro-situacao"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="aberto">{t("Em aberto")}</SelectItem>
-                <SelectItem value="pending">{t("Pendente")}</SelectItem>
-                <SelectItem value="in_progress">{t("Em andamento")}</SelectItem>
-                <SelectItem value="done">{t("Concluída")}</SelectItem>
-                <SelectItem value="cancelled">{t("Cancelada")}</SelectItem>
-              </SelectContent>
-            </Select>
-          )}
-
-          {setores.length > 0 && (
-            <Select
-              value={setor}
-              onValueChange={setSetor}
-            >
-              <SelectTrigger
-                aria-label={t("Setor")}
-                className="h-11 w-[168px] text-xs lg:h-9"
-                data-testid="tarefas-filtro-setor"
-              >
-                <SelectValue placeholder={t("Todos os setores")} />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">{t("Todos os setores")}</SelectItem>
-                {setores.map((s) => (
-                  <SelectItem key={s.id} value={s.id}>
-                    {s.name}
+        <Select value={responsavel} onValueChange={(v) => mudarResponsavel(v as FiltroDeResponsavel)}>
+          <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[180px] text-sm lg:h-9" data-testid="tarefas-filtro-responsavel">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {/* Com o recorte do banco, os colegas não aparecem: a lista de
+                um colega viria só com o que esta pessoa criou para ele. */}
+            <SelectItem value="todos">{t("Responsável: todos")}</SelectItem>
+            <SelectItem value="eu">{t("Minhas")}</SelectItem>
+            {!escopoProprio &&
+              (membros ?? [])
+                .filter((m) => m.user_id !== usuario.id)
+                .map((m) => (
+                  <SelectItem key={m.user_id} value={m.user_id}>
+                    {rotuloDoMembro(m, t)}
                   </SelectItem>
                 ))}
-              </SelectContent>
-            </Select>
-          )}
+            <SelectItem value="ninguem">{t("Sem responsável")}</SelectItem>
+          </SelectContent>
+        </Select>
 
-          <Select value={responsavel} onValueChange={(v) => mudarResponsavel(v as FiltroDeResponsavel)}>
-            <SelectTrigger aria-label={t("Responsável")} className="h-11 w-[168px] text-xs lg:h-9" data-testid="tarefas-filtro-responsavel">
+        {modo !== "quadro" && (
+          <Select
+            value={situacao}
+            onValueChange={(v) => setSituacao(v as FiltroDeSituacao)}
+          >
+            <SelectTrigger
+              aria-label={t("Situação")}
+              className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm"
+              data-testid="tarefas-filtro-situacao"
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              {/* Com o recorte do banco, os colegas não aparecem: a lista de
-                  um colega viria só com o que esta pessoa criou para ele. */}
-              <SelectItem value="todos">{t("Todos")}</SelectItem>
-              <SelectItem value="eu">{t("Minhas")}</SelectItem>
-              {!escopoProprio &&
-                (membros ?? [])
-                  .filter((m) => m.user_id !== usuario.id)
-                  .map((m) => (
-                    <SelectItem key={m.user_id} value={m.user_id}>
-                      {rotuloDoMembro(m, t)}
-                    </SelectItem>
-                  ))}
-              <SelectItem value="ninguem">{t("Sem responsável")}</SelectItem>
+              <SelectItem value="aberto">{t("Em aberto")}</SelectItem>
+              <SelectItem value="pending">{t("Pendente")}</SelectItem>
+              <SelectItem value="in_progress">{t("Em andamento")}</SelectItem>
+              <SelectItem value="done">{t("Concluída")}</SelectItem>
+              <SelectItem value="cancelled">{t("Cancelada")}</SelectItem>
             </SelectContent>
           </Select>
+        )}
 
-          {/* Com um funil só não há o que escolher: o seletor aparece quando há dois ou mais. */}
-          {funis.length > 1 && (
-            <Select value={funil} onValueChange={setFunil}>
-              <SelectTrigger aria-label={t("Funil")} className="h-11 w-[168px] text-xs lg:h-9" data-testid="tarefas-filtro-funil">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="todos">{t("Todos os funis")}</SelectItem>
-                {funis.map((f) => (
-                  <SelectItem key={f.id} value={f.id}>
-                    {f.name}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
+        {setores.length > 0 && (
+          <Select
+            value={setor}
+            onValueChange={setSetor}
+          >
+            <SelectTrigger
+              aria-label={t("Setor")}
+              className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm"
+              data-testid="tarefas-filtro-setor"
+            >
+              <SelectValue placeholder={t("Todos os setores")} />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">{t("Todos os setores")}</SelectItem>
+              {setores.map((s) => (
+                <SelectItem key={s.id} value={s.id}>
+                  {s.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+
+        {/* Com um funil só não há o que escolher: o seletor aparece quando há dois ou mais. */}
+        {funis.length > 1 && (
+          <Select value={funil} onValueChange={setFunil}>
+            <SelectTrigger aria-label={t("Funil")} className="h-11 w-[168px] text-xs lg:h-9 lg:text-sm" data-testid="tarefas-filtro-funil">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="todos">{t("Todos os funis")}</SelectItem>
+              {funis.map((f) => (
+                <SelectItem key={f.id} value={f.id}>
+                  {f.name}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
+      </div>
+    </>
+  );
+
+  const abas = (
+    [
+      ["lista", t("Lista"), undefined],
+      ["calendario", t("Calendário"), undefined],
+      ["quadro", t("Quadro"), "tarefas-modo-quadro"],
+      ["cards", t("Por card"), "tarefas-modo-cards"],
+    ] as const
+  ).map(([valor, rotulo, testid]) => (
+    <Chip
+      key={valor}
+      ligado={modo === valor}
+      data-testid={testid}
+      onClick={() => setModo(valor)}
+      className="min-h-9 justify-center"
+    >
+      {rotulo}
+    </Chip>
+  ));
+
+  return (
+    <div className="flex w-full flex-col gap-4 lg:gap-6">
+      {celular && (
+        <>
+          {/* CELULAR (protótipo `mobile-novo`, `#/tarefas`): Planos de tarefa
+              (camadas), Filtrar e Atualizar no cabeçalho da casca; Nova tarefa
+              no botão flutuante; as quatro visões numa grade de 2×2. */}
+          <AcoesDoTopo>
+            <Link
+              href="/app/tasks/planos"
+              className={CLASSE_DO_BOTAO_DO_TOPO}
+              aria-label={t("Planos de tarefa")}
+              data-testid="tarefas-planos-no-celular"
+            >
+              <IconeDoMenu nome="layers" className="size-[22px]" />
+            </Link>
+            <button
+              type="button"
+              className={CLASSE_DO_BOTAO_DO_TOPO}
+              aria-label={t("Filtrar tarefas")}
+              data-testid="tarefas-filtrar-no-celular"
+              onClick={() => setFolhaDeFiltros(true)}
+            >
+              <IconeDoMenu nome="filter" className="size-[22px]" />
+              {(responsavel !== "todos" || situacao !== "aberto" || setor !== "todos" || funil !== "todos") && (
+                <PontoDoBotao />
+              )}
+            </button>
+            <button
+              type="button"
+              className={CLASSE_DO_BOTAO_DO_TOPO}
+              aria-label={t("Atualizar")}
+              onClick={() => recarregar()}
+              disabled={carregando}
+            >
+              <IconeDoMenu nome="refresh" className={cn("size-[22px]", carregando && "animate-spin")} />
+            </button>
+          </AcoesDoTopo>
+          <Folha
+            aberta={folhaDeFiltros}
+            aoMudar={setFolhaDeFiltros}
+            titulo={t("Filtrar tarefas")}
+            testid="folha-filtrar-tarefas"
+          >
+            {filtros}
+          </Folha>
+          {podeEditar && (
+            <BotaoFlutuante rotulo={t("Nova tarefa")} data-testid="nova-tarefa-no-celular" onClick={() => abrirNova()} />
           )}
+        </>
+      )}
+      {/* Cabeçalho do protótipo: título e frase à esquerda; Planos de tarefa,
+          Atualizar (só o ícone) e Nova tarefa à direita. */}
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div className="min-w-[240px] flex-1">
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Tarefas")}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
+            {t(
+              "O que ficou combinado, com prazo. Tarefa presa a um lead aparece na linha do tempo dele.",
+            )}
+          </p>
+        </div>
 
-          {/* O calendário tem 7 colunas e o quadro tem colunas de 320px: a
-              390px nenhum dos dois cabe, e no celular fica a lista. Os três
-              modos entram e saem juntos porque a régua é a MESMA `md` — um
-              botão visível sem a visão correspondente prenderia a tela. */}
-          <div className="hidden items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] md:flex">
-            <button
-              type="button"
-              onClick={() => setModo("lista")}
-              aria-pressed={modo === "lista"}
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
-                modo === "lista"
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <ListChecks size={14} aria-hidden />
-              {t("Lista")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setModo("calendario")}
-              aria-pressed={modo === "calendario"}
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
-                modo === "calendario"
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <CalendarBlank size={14} aria-hidden />
-              {t("Calendário")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setModo("quadro")}
-              aria-pressed={modo === "quadro"}
-              data-testid="tarefas-modo-quadro"
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
-                modo === "quadro"
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Kanban size={14} aria-hidden />
-              {t("Quadro")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setModo("cards")}
-              aria-pressed={modo === "cards"}
-              data-testid="tarefas-modo-cards"
-              className={cn(
-                "flex min-h-11 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors lg:min-h-8",
-                modo === "cards"
-                  ? "bg-surface text-foreground shadow-sm"
-                  : "text-muted-foreground hover:text-foreground",
-              )}
-            >
-              <Stack size={14} aria-hidden />
-              {t("Por card")}
-            </button>
-          </div>
-
+        {!celular && (
+        <div className="flex flex-wrap items-center gap-2 lg:flex-nowrap">
+          <Button variant="outline" asChild>
+            <Link href="/app/tasks/planos">
+              <Stack size={16} aria-hidden />
+              {t("Planos de tarefa")}
+            </Link>
+          </Button>
           <Button
             variant="outline"
-            size="sm"
-            className="gap-1.5 text-xs md:h-9"
+            size="icon"
+            aria-label={t("Atualizar")}
+            title={t("Atualizar")}
             onClick={() => recarregar()}
             disabled={carregando}
           >
-            <ArrowsClockwise size={14} className={cn(carregando && "animate-spin")} aria-hidden />
-            {t("Atualizar")}
+            <ArrowsClockwise size={16} className={cn(carregando && "animate-spin")} aria-hidden />
           </Button>
 
           {podeEditar && (
-            <Button size="sm" className="gap-1.5 text-xs md:h-9" onClick={() => abrirNova()}>
-              <Plus size={14} aria-hidden />
+            <Button onClick={() => abrirNova()}>
+              <Plus size={16} aria-hidden />
               {t("Nova tarefa")}
             </Button>
           )}
         </div>
+        )}
       </div>
+
+      {celular && (
+        <div role="group" aria-label={t("Visualização")} className="grid grid-cols-2 gap-2">
+          {abas}
+        </div>
+      )}
+
+      {/* O calendário tem 7 colunas e o quadro tem colunas de 320px: a
+          390px nenhum dos dois cabe, e no celular fica a lista. Os três
+          modos entram e saem juntos porque a régua é a MESMA `md` — um
+          botão visível sem a visão correspondente prenderia a tela. */}
+      {!celular && (
+      <div className="hidden items-end gap-1 border-b border-border lg:flex">
+        <button
+          type="button"
+          onClick={() => setModo("lista")}
+          aria-pressed={modo === "lista"}
+          className={cn(
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
+            modo === "lista"
+              ? "border-text text-text"
+              : "border-transparent text-text-muted hover:text-text",
+          )}
+        >
+          {t("Lista")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setModo("calendario")}
+          aria-pressed={modo === "calendario"}
+          className={cn(
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
+            modo === "calendario"
+              ? "border-text text-text"
+              : "border-transparent text-text-muted hover:text-text",
+          )}
+        >
+          {t("Calendário")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setModo("quadro")}
+          aria-pressed={modo === "quadro"}
+          data-testid="tarefas-modo-quadro"
+          className={cn(
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
+            modo === "quadro"
+              ? "border-text text-text"
+              : "border-transparent text-text-muted hover:text-text",
+          )}
+        >
+          {t("Quadro")}
+        </button>
+        <button
+          type="button"
+          onClick={() => setModo("cards")}
+          aria-pressed={modo === "cards"}
+          data-testid="tarefas-modo-cards"
+          className={cn(
+            "-mb-px flex min-h-11 items-center border-b-2 px-3 text-sm font-medium transition-colors",
+            modo === "cards"
+              ? "border-text text-text"
+              : "border-transparent text-text-muted hover:text-text",
+          )}
+        >
+          {t("Por card")}
+        </button>
+      </div>
+      )}
+
+      {!celular && filtros}
+
+      {escopoProprio && (
+        <p className="-mt-2 text-xs text-muted-foreground" data-testid="tarefas-escopo-proprio">
+          {escopoProprio === "own"
+            ? t("Sua empresa mostra aqui as suas tarefas e as que você criou.")
+            : t("Sua empresa mostra aqui as suas tarefas, as que você criou e as que ainda não têm responsável.")}
+        </p>
+      )}
 
       {falhou ? (
         <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-6 text-center">
@@ -407,7 +524,7 @@ export function TarefasClient({
           {/* O QUADRO: no celular continua a lista — as colunas têm 320px e a
               régua é a mesma `md` do seletor. */}
           {modo === "quadro" && (
-            <div data-testid="tarefas-quadro-wrap" className="hidden md:block">
+            <div data-testid="tarefas-quadro-wrap" className={cn(!celular && "hidden lg:block")}>
               <QuadroDeTarefas
                 podeEditar={podeEditar}
                 // A situação NÃO vai: no quadro as colunas são as situações.
@@ -423,7 +540,7 @@ export function TarefasClient({
             </div>
           )}
           {modo === "calendario" && (
-            <div data-testid="tarefas-calendario" className="hidden md:block">
+            <div data-testid="tarefas-calendario" className={cn(!celular && "hidden lg:block")}>
               <CalendarioDeTarefas
                 tarefas={tarefas}
                 podeEditar={podeEditar}
@@ -437,11 +554,11 @@ export function TarefasClient({
               própria leitura (`/api/v1/tasks/checklists`), porque a lista de
               tarefas não sabe a ordem do plano. */}
           {modo === "cards" && (
-            <div data-testid="tarefas-checklists" className="hidden md:block">
+            <div data-testid="tarefas-checklists" className={cn(!celular && "hidden lg:block")}>
               <ChecklistsPorCard podeEditar={podeEditar} aoMudarItem={() => void recarregar()} />
             </div>
           )}
-          <div data-testid="tarefas-lista" className={cn(modo !== "lista" && "md:hidden")}>
+          <div data-testid="tarefas-lista" className={cn(modo !== "lista" && (celular ? "hidden" : "lg:hidden"))}>
             <ListaDeTarefas
               tarefas={tarefas}
               podeEditar={podeEditar}
@@ -449,6 +566,7 @@ export function TarefasClient({
               aoEditar={abrirEdicao}
               aoApagar={(tarefa) => apagarTarefa(tarefa.id)}
               setores={setoresPorId}
+              emCartoes
             />
           </div>
         </>

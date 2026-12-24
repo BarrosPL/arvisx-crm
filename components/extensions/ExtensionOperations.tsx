@@ -1,8 +1,8 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { useT } from "@/hooks/i18n/useT";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import type { ExtensionOperationView } from "@/lib/extensions/view";
@@ -81,38 +81,38 @@ export function ExtensionOperations({
 }) {
   const t = useT();
   const locale = useIdioma();
+  // `K.card("Atividade recente", …)` do protótipo: subtítulo e a `K.list` com
+  // o recibo à esquerda, "Tipo · Alvo" no título e "quando · estado" embaixo.
   return (
-    <section aria-labelledby="extension-operations-title" className="space-y-3">
-      <div>
-        <h2 id="extension-operations-title" className="text-lg font-semibold">
-          {t("Atividade recente")}
-        </h2>
-        <p className="text-sm text-muted-foreground">
-          {t("Este histórico é compartilhado entre abas e mostra o resultado confirmado.")}
-        </p>
-      </div>
-      <div className="space-y-2">
+    <CartaoDoKit
+      aria-labelledby="extension-operations-title"
+      titulo={<span id="extension-operations-title">{t("Atividade recente")}</span>}
+      subtitulo={t("Este histórico é compartilhado entre abas e mostra o resultado confirmado.")}
+    >
+      <ul className="-mx-5 -mb-5 border-t border-border">
         {operations.map((operation) => {
           const status = OPERATION_STATUS[operation.status];
           const isUpdate = operation.kind === "update";
           const isDowngrade = isUpdate && ehTrocaParaVersaoMenor(operation);
           return (
-            <Card
+            <li
               key={operation.id}
-              className="p-4"
+              className="border-b border-border px-5 py-3 last:border-b-0"
               data-testid={`extension-operation-${operation.id}`}
+              title={operation.id}
             >
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div className="min-w-0">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <h3 className="text-sm font-semibold">{operationTitle(operation, t)}</h3>
-                    <Badge variant={status.variant}>{t(status.label)}</Badge>
-                  </div>
-                  <p className="mt-1 text-xs break-all text-muted-foreground">
-                    {operationSubject(operation, t)}
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                <div className="flex min-w-0 items-start gap-3">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
+                    <IconeDoMenu nome="receipt" />
+                  </span>
+                  <div className="min-w-0">
+                  <p className="text-sm font-semibold break-words">
+                    <span>{operationTitle(operation, t)}</span> · <span>{operationSubject(operation, t)}</span>
                   </p>
-                  <p className="mt-1 font-mono text-[11px] text-text-subtle">
-                    {operation.id} · {new Date(operation.updated_at).toLocaleString(locale)}
+                  <p className="mt-0.5 text-[13px] text-text-subtle">
+                    {new Date(operation.updated_at).toLocaleString(locale)} ·{" "}
+                    <span data-estado={status.variant}>{t(status.label).toLocaleLowerCase(locale)}</span>
                   </p>
                   {operation.error_message ? (
                     <div className="mt-3 rounded-md bg-error-bg p-3 text-sm">
@@ -128,6 +128,7 @@ export function ExtensionOperations({
                       </p>
                     </div>
                   ) : null}
+                  </div>
                 </div>
                 {operation.status === "preparing" ? (
                   <div className="flex shrink-0 flex-col gap-2 sm:flex-row sm:items-start">
@@ -177,10 +178,10 @@ export function ExtensionOperations({
                   </div>
                 ) : null}
               </div>
-            </Card>
+            </li>
           );
         })}
-      </div>
-    </section>
+      </ul>
+    </CartaoDoKit>
   );
 }

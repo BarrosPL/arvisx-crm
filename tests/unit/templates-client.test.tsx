@@ -102,23 +102,33 @@ describe("TemplatesClient", () => {
   it("agent (não-manager) só vê ações no próprio pessoal, não no compartilhado nem no de outro", () => {
     busca = "";
     render(wrap(<TemplatesClient canShare={false} currentUserId="u1" />));
-    // 5 templates listados, mas só 1 editável → 1 par de ações editar/excluir.
+    // 5 templates listados, mas só 1 editável → 1 menu "⋯" de ações (Editar /
+    // Excluir), como no protótipo `#/respostas` (2ª passada do visual).
     expect(screen.getByText("Meu Pessoal")).toBeInTheDocument();
     expect(screen.getByText("Política da Equipe")).toBeInTheDocument();
     expect(screen.getByText("Pessoal do Outro")).toBeInTheDocument();
-    expect(screen.getAllByRole("button", { name: "Editar resposta rápida" })).toHaveLength(1);
-    expect(screen.getAllByRole("button", { name: "Excluir resposta rápida" })).toHaveLength(1);
+    expect(screen.getAllByRole("button", { name: /^Ações de / })).toHaveLength(1);
+    expect(screen.getByRole("button", { name: "Ações de Meu Pessoal" })).toBeInTheDocument();
   });
 
   it("manager vê ações no próprio E no compartilhado, mas não no pessoal de outro", () => {
     busca = "";
     render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
-    // próprio (u1) + 3 compartilhados (null) editáveis; pessoal de u2 não → 4 pares.
-    expect(screen.getAllByRole("button", { name: "Editar resposta rápida" })).toHaveLength(4);
-    expect(screen.getAllByRole("button", { name: "Excluir resposta rápida" })).toHaveLength(4);
+    // próprio (u1) + 3 compartilhados (null) editáveis; pessoal de u2 não → 4 menus.
+    expect(screen.getAllByRole("button", { name: /^Ações de / })).toHaveLength(4);
+    expect(screen.queryByRole("button", { name: "Ações de Pessoal do Outro" })).toBeNull();
   });
 
-  it("recurso de áudio leva o selo 🎧 e NÃO o de imagens; o de imagem leva o de imagens", () => {
+  it("o menu ⋯ da linha traz Editar e Excluir, e Editar abre o formulário", async () => {
+    busca = "";
+    render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
+    fireEvent.keyDown(screen.getByRole("button", { name: "Ações de Meu Pessoal" }), { key: "Enter" });
+    expect(await screen.findByRole("menuitem", { name: /Excluir resposta rápida/ })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("menuitem", { name: /Editar resposta rápida/ }));
+    expect(await screen.findByDisplayValue("Meu Pessoal")).toBeInTheDocument();
+  });
+
+  it("recurso de áudio leva o selo de áudio e NÃO o de imagens; o de imagem leva o de imagens", () => {
     busca = "";
     render(wrap(<TemplatesClient canShare={true} currentUserId="u1" />));
     const itemDe = (titulo: string) => screen.getByText(titulo).closest("li") as HTMLElement;

@@ -1,8 +1,18 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { ArrowClockwise, CaretLeft, Check, Copy, DownloadSimple, Eye, PaperPlaneTilt, Sparkle, X } from "@phosphor-icons/react";
+import { toast } from "sonner";
+
+import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { ConfigurarNaFolha } from "@/components/crm-celular/ConfigurarNaFolha";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { cn } from "@/lib/utils";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { copyToClipboard } from "@/lib/clipboard";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -14,12 +24,14 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { Badge, type BadgeProps } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import type { ApiSuccess } from "@/lib/api/wrappers";
-import { formatCents } from "@/lib/money";
+import { formatCentsSemCentavos as formatCents } from "@/lib/money";
+import { temWhatsAppConectado } from "@/lib/propostas/whatsapp-para-enviar";
 import type { ProposalStatus } from "@/lib/propostas/tipos";
 import { AssistantPanel } from "./_components/AssistantPanel";
 import { DocumentoCanvas } from "./_components/DocumentoCanvas";
@@ -55,7 +67,27 @@ interface Proposta {
   aprovada_em?: string | null;
   /** A revisão aprovada: a aprovação só vale enquanto for a revisão atual. */
   aprovada_na_revisao?: number | null;
+  /** Número oficial: nasce no envio (spec 33). Nulo no rascunho. */
+  numero?: number | null;
+  ano?: number | null;
+  versao?: number;
+  /** Nome do contato da proposta (sub do cabeçalho). */
+  cliente?: { name: string | null } | null;
+  /** Situação da mensagem da proposta: `read` = o cliente abriu. */
+  mensagem?: { status: string | null } | null;
 }
+
+/** A mesma cor de etiqueta da lista de propostas (desenho "Órbita"). */
+const VARIANTE_DO_STATUS: Record<ProposalStatus, NonNullable<BadgeProps["variant"]>> = {
+  rascunho: "neutral",
+  enviando: "neutral",
+  enviada: "info",
+  aceita: "success",
+  recusada: "error",
+  vencida: "warning",
+  cancelada: "neutral",
+  substituida: "neutral",
+};
 
 /** O que `POST /approve` devolve: a proposta e o que aconteceu com o envio. */
 interface RespostaDaAprovacao {
@@ -161,6 +193,12 @@ export function ProposalEditorClient({
 }: {
   id: string;
   podeEditar: boolean;
+  /**
+   * Gestor ou administrador (com o suporte liberando escrita). É o papel que as
+   * rotas de enviar, descartar (DELETE) e revisar cobram: sem ele, os botões
+   * ficam desligados com o motivo escrito, em vez de responder 403 depois do
+   * clique.
+   */
   podeRevisar?: boolean;
   /** Gestor numa empresa com o agente de Propostas instalado: mostra "Aprovar e deixar o agente enviar". */
   podeAprovarParaOAgente?: boolean;
@@ -179,6 +217,10 @@ export function ProposalEditorClient({
   // Salvar prazo/itens muda o documento (prazo e investimento): o canvas recarrega.
   const [versaoDoDocumento, setVersaoDoDocumento] = useState(0);
   const [gerandoPrevia, setGerandoPrevia] = useState(false);
+  // Celular (protótipo `mobile-novo`): o "…" do cabeçalho e a barra de envio embaixo.
+  const celular = useTelaDeCelular();
+  // `null` = ainda não sabe (ou a leitura falhou): aí a tela não afirma nada.
+  const [whatsAppConectado, setWhatsAppConectado] = useState<boolean | null>(null);
   const abortController = useRef<AbortController | null>(null);
   /**
    * O que estava GRAVADO na última gravação. `null` = ainda não carregou, e aí
@@ -192,6 +234,24 @@ export function ProposalEditorClient({
    * exatamente o que acabei de gravar".
    */
   const revisaoGravada = useRef<number | null>(null);
+
+  // Só quem pode enviar precisa saber se há WhatsApp no ar; para os outros o
+  // aviso não muda nada e a leitura seria gasto à toa.
+  useEffect(() => {
+    if (!podeRevisar) return;
+    let vivo = true;
+    apiClient
+      .get<{ data: unknown }>("/api/v1/channel-sessions")
+      .then((res) => {
+        if (vivo) setWhatsAppConectado(temWhatsAppConectado(res?.data));
+      })
+      .catch(() => {
+        if (vivo) setWhatsAppConectado(null);
+      });
+    return () => {
+      vivo = false;
+    };
+  }, [podeRevisar]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -539,18 +599,155 @@ export function ProposalEditorClient({
   }
 
   const editavel = podeEditar && proposta.status === "rascunho";
+  // Os mesmos rótulos da lista de propostas.
+  const rotuloDoStatus: Record<ProposalStatus, string> = {
+    rascunho: t("Rascunho"),
+    enviando: t("Enviando"),
+    enviada: t("Enviada"),
+    aceita: t("Aceita"),
+    recusada: t("Recusada"),
+    vencida: t("Vencida"),
+    cancelada: t("Cancelada"),
+    substituida: t("Substituída"),
+  };
+
+  // "2026-148" do protótipo; a versão só aparece a partir da segunda.
+  const numeroOficial =
+    proposta.numero != null && proposta.ano != null
+      ? `${proposta.ano}-${String(proposta.numero).padStart(3, "0")}${proposta.versao && proposta.versao > 1 ? ` v${proposta.versao}` : ""}`
+      : null;
+
+  /**
+   * "PDF" do cabeçalho: baixa o mesmo arquivo da prévia (a rota de leitura que
+   * monta o PDF do envio), em vez de abrir numa aba.
+   */
+  async function baixarPdf() {
+    setGerandoPrevia(true);
+    setErro(null);
+    try {
+      const res = await fetch(`/api/v1/proposals/${id}/previa`, { credentials: "same-origin" });
+      if (!res.ok) {
+        const corpo = (await res.json().catch(() => null)) as { error?: { message?: string } } | null;
+        setErro(corpo?.error?.message ?? t("Não foi possível gerar a prévia agora."));
+        return;
+      }
+      const url = URL.createObjectURL(await res.blob());
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `${(proposta?.titulo.trim() || t("Proposta")).replace(/[\/:*?"<>|]+/g, "-")}.pdf`;
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 60_000);
+    } catch {
+      setErro(t("Não foi possível gerar a prévia agora."));
+    } finally {
+      setGerandoPrevia(false);
+    }
+  }
+
+  /** "Copiar link": o endereço desta proposta no CRM, para mandar a um colega. */
+  async function copiarLink() {
+    // `copyToClipboard` cobre o endereço sem HTTPS (VPS por IP), onde a API crua falha.
+    if (await copyToClipboard(window.location.href)) toast.success(t("Link copiado"));
+    else toast.error(t("Não consegui copiar o link."));
+  }
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 p-6">
-      <header>
-        <input
-          className="w-full rounded-sm border border-border-control bg-surface px-2 py-1 font-display text-2xl font-semibold tracking-tight"
-          value={proposta.titulo}
-          disabled={!editavel}
-          onChange={(e) => setProposta((p) => p && { ...p, titulo: e.target.value })}
-          placeholder={t("Título da proposta")}
-        />
-      </header>
+    <div className={cn("w-full space-y-4 lg:space-y-6", celular && proposta.status === "rascunho" && "pb-32")}>
+      {celular && (
+        <>
+          {/* CELULAR (protótipo `mobile-novo`, `#/propostas/p6`): a barra da
+              sub-tela da casca, com PDF, Copiar link, Marcar aceita/recusada e
+              Configurar no "…". */}
+          <BarraDaSubtela
+            voltar={{ href: "/app/proposals", rotulo: t("Propostas") }}
+            titulo={proposta.titulo.trim() || t("Título da proposta")}
+            tituloDoMenu={t("Proposta")}
+            menu={
+              <>
+                <ItemDoMenuDaSubtela icone="download" disabled={gerandoPrevia} onClick={() => void baixarPdf()}>
+                  {t("PDF")}
+                </ItemDoMenuDaSubtela>
+                <ItemDoMenuDaSubtela icone="link" onClick={() => void copiarLink()}>
+                  {t("Copiar link")}
+                </ItemDoMenuDaSubtela>
+                {proposta.status === "enviada" && (
+                  <>
+                    <ItemDoMenuDaSubtela icone="check" disabled={!podeEditar} onClick={() => void decidir("aceita")}>
+                      {t("Marcar como aceita")}
+                    </ItemDoMenuDaSubtela>
+                    <ItemDoMenuDaSubtela
+                      icone="x"
+                      disabled={!podeEditar}
+                      onClick={() => {
+                        const motivo = prompt(t("Motivo da recusa (opcional):")) ?? undefined;
+                        void decidir("recusada", motivo);
+                      }}
+                    >
+                      {t("Marcar como recusada")}
+                    </ItemDoMenuDaSubtela>
+                  </>
+                )}
+                <ConfigurarNaFolha area="propostas" />
+              </>
+            }
+          />
+          {proposta.status === "rascunho" && (
+            <div
+              data-testid="barra-da-proposta-no-celular"
+              className="fixed inset-x-0 z-30 flex flex-col gap-2 border-t border-border bg-bg px-4 pt-3 pb-3"
+              style={{ bottom: "max(var(--rodape-ocupado, 0px), env(safe-area-inset-bottom, 0px))" }}
+            >
+              {podeAprovarParaOAgente && (
+                <Button onClick={aprovar} disabled={salvando || !proposta.template_slug} variant="outline">
+                  <Sparkle size={16} aria-hidden />
+                  {t("Aprovar e deixar o agente enviar")}
+                </Button>
+              )}
+              <Button onClick={enviar} disabled={!podeRevisar || salvando || !proposta.template_slug}>
+                <PaperPlaneTilt size={16} aria-hidden />
+                {t("Enviar ao cliente")}
+              </Button>
+            </div>
+          )}
+        </>
+      )}
+      {/* Cabeçalho do protótipo: volta para a lista, título grande e o número. */}
+      <div className="space-y-3">
+        <Link
+          href="/app/proposals"
+          className={cn("inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated", celular && "hidden")}
+        >
+          <CaretLeft size={14} weight="bold" aria-hidden />
+          {t("Propostas")}
+        </Link>
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <div className="min-w-[240px] flex-1">
+            <h1 className={cn("font-display text-2xl font-semibold tracking-tight break-words lg:text-4xl lg:leading-[1.05]", celular && "sr-only")}>
+              {proposta.titulo.trim() || t("Título da proposta")}
+            </h1>
+            {proposta.cliente?.name || numeroOficial ? (
+              <p className="mt-1.5 text-text-muted lg:text-lg">
+                {proposta.cliente?.name ?? null}
+                {proposta.cliente?.name && numeroOficial ? " · " : null}
+                {numeroOficial ? `${t("nº")} ${numeroOficial}` : null}
+              </p>
+            ) : null}
+          </div>
+          {!celular && (
+          <div className="flex flex-wrap items-center gap-2">
+            <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
+            <Button variant="outline" onClick={() => void baixarPdf()} disabled={gerandoPrevia}>
+              <DownloadSimple size={16} aria-hidden />
+              {t("PDF")}
+            </Button>
+            <Button variant="outline" onClick={() => void copiarLink()}>
+              <Copy size={16} aria-hidden />
+              {t("Copiar link")}
+            </Button>
+          </div>
+          )}
+        </header>
+      </div>
 
       {erro && (
         <div role="alert" className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
@@ -558,39 +755,33 @@ export function ProposalEditorClient({
         </div>
       )}
 
-      <DocumentoCanvas
-        propostaId={id}
-        podeRevisar={podeRevisar}
-        emRascunho={proposta.status === "rascunho"}
-        versao={versaoDoDocumento}
-        onModeloConfirmado={(slug) => setProposta((p) => p && { ...p, template_slug: slug })}
-        onDocumentoGravado={() => void relerRevisao()}
-      />
-
-      <div className="space-y-2">
-        <label className="block text-sm font-medium">{t("Condições")}</label>
-        <textarea
-          className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
-          value={proposta.condicoes ?? ""}
-          disabled={!editavel}
-          onChange={(e) => setProposta((p) => p && { ...p, condicoes: e.target.value || null })}
-          placeholder={t("Ex: Prazo de 30 dias, 50% adiantado")}
-          rows={3}
-        />
-      </div>
-
-      <div className="space-y-2">
-        <label className="block text-sm font-medium">{t("Válido até")}</label>
-        <input
-          type="date"
-          className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
-          value={proposta.valid_until ?? ""}
-          disabled={!editavel}
-          onChange={(e) => setProposta((p) => p && { ...p, valid_until: e.target.value || null })}
-        />
-      </div>
-
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(300px,424px)] lg:items-start">
+      <div className="min-w-0 space-y-6">
+      <section className="rounded-lg border border-border bg-surface">
+      <div className="space-y-4 p-5">
+        <h2 className="font-display text-lg font-semibold">{t("Dados")}</h2>
+        <div className="space-y-2">
+          <label htmlFor="titulo-da-proposta" className="block text-sm font-medium">{t("Título da proposta")}</label>
+          <input
+            id="titulo-da-proposta"
+            className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
+            value={proposta.titulo}
+            disabled={!editavel}
+            onChange={(e) => setProposta((p) => p && { ...p, titulo: e.target.value })}
+            placeholder={t("Título da proposta")}
+          />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="space-y-2">
+          <label className="block text-sm font-medium">{t("Válido até")}</label>
+          <input
+            type="date"
+            className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
+            value={proposta.valid_until ?? ""}
+            disabled={!editavel}
+            onChange={(e) => setProposta((p) => p && { ...p, valid_until: e.target.value || null })}
+          />
+        </div>
         <div className="space-y-2">
           <label htmlFor="prazo-dias-uteis" className="block text-sm font-medium">{t("Prazo (dias úteis)")}</label>
           <input
@@ -620,8 +811,22 @@ export function ProposalEditorClient({
             placeholder={t("Ex: 50% no aceite e 50% na entrega")}
           />
         </div>
+        </div>
+        <div className="space-y-2">
+          <label className="block text-sm font-medium">{t("Condições")}</label>
+          <textarea
+            className="w-full rounded-md border p-2 text-sm disabled:bg-muted"
+            value={proposta.condicoes ?? ""}
+            disabled={!editavel}
+            onChange={(e) => setProposta((p) => p && { ...p, condicoes: e.target.value || null })}
+            placeholder={t("Ex: Prazo de 30 dias, 50% adiantado")}
+            rows={3}
+          />
+        </div>
       </div>
 
+      <div className="space-y-4 border-t border-border p-5">
+        <h2 className="font-display text-lg font-semibold">{t("Itens")}</h2>
       {editavel && itensComDrift.length > 0 && !driftIgnorado && (
         <div className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg">
           <p>
@@ -670,25 +875,26 @@ export function ProposalEditorClient({
         </div>
       )}
 
-      <div className="overflow-x-auto rounded-lg border">
-        <table className="w-full text-sm">
-          <thead className="bg-muted">
-            <tr className="border-b">
-              <th scope="col" className="p-3 text-left">{t("Descrição")}</th>
-              <th scope="col" className="p-3 text-right">{t("Qtd")}</th>
-              <th scope="col" className="p-3 text-right">{t("Preço unit.")}</th>
-              <th scope="col" className="p-3 text-right">{t("Desconto")}</th>
-              <th scope="col" className="p-3 text-right">{t("Subtotal")}</th>
+      {/* `.table` do protótipo: cabeçalho no fundo do cartão, 12px/600 cinza. */}
+      <div className="overflow-x-auto rounded-md border border-border bg-surface">
+        <table className="w-full text-sm max-lg:block">
+          <thead className="max-lg:hidden [&_th]:px-4 [&_th]:py-2.5 [&_th]:text-xs [&_th]:font-semibold [&_th]:whitespace-nowrap [&_th]:text-text-subtle">
+            <tr className="border-b border-border">
+              <th scope="col" className="text-left">{t("Descrição")}</th>
+              <th scope="col" className="text-right">{t("Qtd")}</th>
+              <th scope="col" className="text-right">{t("Preço unit.")}</th>
+              <th scope="col" className="text-right">{t("Desconto")}</th>
+              <th scope="col" className="text-right">{t("Subtotal")}</th>
             </tr>
           </thead>
-          <tbody className="divide-y">
+          <tbody className="divide-y max-lg:block">
             {proposta.itens.map((it, idx) => {
               const subtotal = it.preco_unitario_cents === null
                 ? null
                 : Math.round(it.quantidade * it.preco_unitario_cents) - it.desconto_cents;
               return (
-                <tr key={it.id ?? idx}>
-                  <td className="p-3">
+                <tr key={it.id ?? idx} className="max-lg:grid max-lg:grid-cols-3 max-lg:gap-x-2 max-lg:gap-y-1 max-lg:p-3 [&>td]:max-lg:block [&>td]:max-lg:p-0">
+                  <td className="p-3 max-lg:col-span-3 max-lg:pb-1">
                     <input
                       className="w-full border rounded-md px-2 py-1 text-sm disabled:bg-muted"
                       value={it.descricao}
@@ -698,6 +904,7 @@ export function ProposalEditorClient({
                     />
                   </td>
                   <td className="p-3">
+                    {celular && <span className="mb-1 block text-xs text-text-subtle">{t("Qtd")}</span>}
                     <input
                       type="number"
                       className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
@@ -709,6 +916,7 @@ export function ProposalEditorClient({
                     />
                   </td>
                   <td className="p-3">
+                    {celular && <span className="mb-1 block text-xs text-text-subtle">{t("Preço unit.")}</span>}
                     <input
                       type="number"
                       className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
@@ -726,6 +934,7 @@ export function ProposalEditorClient({
                     />
                   </td>
                   <td className="p-3">
+                    {celular && <span className="mb-1 block text-xs text-text-subtle">{t("Desconto")}</span>}
                     <input
                       type="number"
                       className="w-full border rounded-md px-2 py-1 text-sm text-right disabled:bg-muted"
@@ -738,7 +947,8 @@ export function ProposalEditorClient({
                       step="0.01"
                     />
                   </td>
-                  <td className="p-3 text-right font-medium tabular-nums">
+                  <td className="p-3 text-right font-medium tabular-nums max-lg:col-span-3 max-lg:pt-1 max-lg:text-left">
+                    {celular && <span className="mr-1 font-normal text-text-subtle">{t("Subtotal")}</span>}
                     {subtotal === null ? t("A definir") : formatCents(Math.max(0, subtotal), proposta.moeda)}
                   </td>
                 </tr>
@@ -747,23 +957,6 @@ export function ProposalEditorClient({
           </tbody>
         </table>
       </div>
-
-      {editavel && (
-        <AssistantPanel
-          propostaId={id}
-          revision={proposta.revision}
-          onAplicado={(r) => {
-            setProposta((p) => p && { ...p, revision: r.revision, total_cents: r.total_cents });
-            // recarrega a proposta inteira para refletir os itens que o assistente mudou
-            apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`).then((res) => {
-              // O assistente grava no servidor: o que voltou É o que está
-              // gravado, e `sujo` precisa saber disso.
-              ultimaGravacao.current = assinaturaDoRascunho(res.data);
-              setProposta(res.data);
-            });
-          }}
-        />
-      )}
 
       {editavel && (
         <div className="flex flex-wrap gap-2">
@@ -808,6 +1001,56 @@ export function ProposalEditorClient({
           <div className="font-display text-2xl font-semibold tabular-nums">{formatCents(total, proposta.moeda)}</div>
         </div>
       )}
+      {editavel && (
+        <div className="flex justify-end">
+          <Button onClick={salvar} disabled={salvando} className="w-full sm:w-auto">
+            {salvando ? t("Salvando…") : t("Salvar")}
+          </Button>
+        </div>
+      )}
+      </div>
+      </section>
+
+      <DocumentoCanvas
+        propostaId={id}
+        podeRevisar={podeRevisar}
+        emRascunho={proposta.status === "rascunho"}
+        versao={versaoDoDocumento}
+        onModeloConfirmado={(slug) => setProposta((p) => p && { ...p, template_slug: slug })}
+        onDocumentoGravado={() => void relerRevisao()}
+      />
+
+      {editavel && (
+        <AssistantPanel
+          propostaId={id}
+          revision={proposta.revision}
+          onAplicado={(r) => {
+            setProposta((p) => p && { ...p, revision: r.revision, total_cents: r.total_cents });
+            // recarrega a proposta inteira para refletir os itens que o assistente mudou
+            apiClient.get<ApiSuccess<Proposta>>(`/api/v1/proposals/${id}`).then((res) => {
+              // O assistente grava no servidor: o que voltou É o que está
+              // gravado, e `sujo` precisa saber disso.
+              ultimaGravacao.current = assinaturaDoRascunho(res.data);
+              setProposta(res.data);
+            });
+          }}
+        />
+      )}
+      </div>
+
+      {/* "Situação": a etiqueta, o valor e tudo que decide o destino da proposta. */}
+      <aside className="space-y-3 rounded-lg border border-border bg-surface p-5 max-lg:order-first lg:sticky lg:top-6" aria-label={t("Situação")}>
+        <h2 className="font-display text-lg font-semibold">{t("Situação")}</h2>
+        <div className="flex items-center justify-between gap-3">
+          {proposta.status === "enviada" && proposta.mensagem?.status === "read" ? (
+            <Badge variant="neutral" className="border-transparent bg-ouro-fundo text-ouro-texto">
+              {t("Vista pelo cliente")}
+            </Badge>
+          ) : (
+            <Badge variant={VARIANTE_DO_STATUS[proposta.status]}>{rotuloDoStatus[proposta.status]}</Badge>
+          )}
+          <b className="font-semibold tabular-nums">{formatCents(total, proposta.moeda)}</b>
+        </div>
 
       {proposta.status === "rascunho" && proposta.ultima_falha_envio && (
         <div className="rounded-lg border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
@@ -836,19 +1079,38 @@ export function ProposalEditorClient({
           {avisoDaAprovacao}
         </div>
       )}
+      {proposta.status === "rascunho" && podeRevisar && whatsAppConectado === false && (
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning-bg p-3 text-sm text-warning-fg">
+          {t("Nenhum WhatsApp conectado agora. A proposta sai como PDF na conversa do cliente pelo WhatsApp: conecte um número em Conexões antes de enviar.")}
+        </p>
+      )}
+      {proposta.status === "rascunho" && !podeRevisar && (
+        <p className="text-sm text-muted-foreground">{t("Só gerente ou administrador envia ou descarta a proposta.")}</p>
+      )}
+      {proposta.status === "enviada" && !podeRevisar && (
+        <p className="text-sm text-muted-foreground">{t("Só gerente ou administrador revisa uma proposta enviada.")}</p>
+      )}
+      <div className="flex flex-col gap-2">
       {proposta.status === "rascunho" && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={enviar} disabled={salvando || !proposta.template_slug} className="flex-1">
+        <div className="contents">
+          {!celular && (
+          <>
+          <Button onClick={enviar} disabled={!podeRevisar || salvando || !proposta.template_slug} className="flex-1">
+            <PaperPlaneTilt size={16} aria-hidden />
             {t("Enviar ao cliente")}
           </Button>
           {podeAprovarParaOAgente && (
             <Button onClick={aprovar} disabled={salvando || !proposta.template_slug} variant="outline" className="flex-1">
+              <Sparkle size={16} aria-hidden />
               {t("Aprovar e deixar o agente enviar")}
             </Button>
           )}
+          </>
+          )}
+          <div className="order-last flex flex-col">
           <AlertDialog>
             <AlertDialogTrigger asChild>
-              <Button disabled={salvando} variant="outline">
+              <Button disabled={!podeRevisar || salvando} variant="ghost">
                 {t("Descartar rascunho")}
               </Button>
             </AlertDialogTrigger>
@@ -865,31 +1127,41 @@ export function ProposalEditorClient({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
+          </div>
         </div>
       )}
       {/* C2 — a prévia é leitura: serve em qualquer status, e o arquivo sai da
           MESMA função que monta o do envio. */}
-      <div className="flex justify-end">
+      <div className="contents">
         <Button onClick={verPrevia} disabled={gerandoPrevia} variant="outline">
+          <Eye size={16} aria-hidden />
           {t("Ver como o cliente recebe")}
         </Button>
       </div>
       {proposta.status === "enviada" && (
-        <div className="flex flex-wrap gap-2">
-          <Button onClick={() => decidir("aceita")}>
+        <div className="contents">
+          {!celular && (
+          <>
+          <Button variant="outline" onClick={() => decidir("aceita")} disabled={!podeEditar}>
+            <Check size={16} aria-hidden />
             {t("Marcar como aceita")}
           </Button>
           <Button
             variant="outline"
+            disabled={!podeEditar}
             onClick={() => {
               const motivo = prompt(t("Motivo da recusa (opcional):")) ?? undefined;
               void decidir("recusada", motivo);
             }}
           >
+            <X size={16} aria-hidden />
             {t("Marcar como recusada")}
           </Button>
+          </>
+          )}
           <Button
             variant="outline"
+            disabled={!podeRevisar}
             onClick={async () => {
               try {
                 const resp = await apiClient.post<ApiSuccess<{ id: string }>>(`/api/v1/proposals/${proposta.id}/revise`, {});
@@ -899,15 +1171,14 @@ export function ProposalEditorClient({
               }
             }}
           >
+            <ArrowClockwise size={16} aria-hidden />
             {t("Revisar esta proposta")}
           </Button>
         </div>
       )}
-      {editavel && (
-        <Button onClick={salvar} disabled={salvando} className="w-full">
-          {salvando ? t("Salvando…") : t("Salvar")}
-        </Button>
-      )}
+      </div>
+      </aside>
+      </div>
     </div>
   );
 }

@@ -25,7 +25,7 @@
  * configuração a algo que a pessoa já viu acontecer no negócio dela.
  */
 import Link from "next/link";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 
 import { apiClient } from "@/lib/api/client";
@@ -54,6 +54,8 @@ import { ConsumoDoAssistente } from "./ConsumoDoAssistente";
 import { OndeOTextoEProcessado } from "../../_components/OndeOTextoEProcessado";
 import { CartaoDeMapas } from "./CartaoDeMapas";
 import { CartaoDoJev, jevNoPonto, useDadosDoJev, type DadosDoJev } from "./CartaoDoJev";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 
 interface Ponto {
   id: string;
@@ -123,7 +125,7 @@ interface Dados {
   podeEditar: boolean;
 }
 
-export function PainelDeProvedores() {
+export function PainelDeProvedores({ abas }: { abas?: ReactNode } = {}) {
   const t = useT();
   const [dados, setDados] = useState<Dados | null>(null);
   const [erro, setErro] = useState<string | null>(null);
@@ -185,7 +187,7 @@ export function PainelDeProvedores() {
 
   if (erro) {
     return (
-      <div className="p-6">
+      <div>
         <Card className="border-destructive/40 p-6">
           <h2 className="font-medium">{t("Não consegui carregar a configuração de IA")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">{erro}</p>
@@ -198,20 +200,26 @@ export function PainelDeProvedores() {
   }
 
   if (!dados) {
-    return <div className="p-6 text-sm text-muted-foreground">{t("Carregando…")}</div>;
+    return <div className="text-sm text-muted-foreground">{t("Carregando…")}</div>;
   }
 
   const semChave = dados.credenciais.length === 0;
 
   return (
-    <div className="mx-auto w-full max-w-5xl p-6" data-testid="painel-de-provedores">
-      <header className="mb-6">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Provedores de IA")}</h1>
-        <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
-          {t("Seu sistema usa inteligência artificial em")} {dados.pontos.length}{" "}
-          {t("lugares diferentes. Aqui você vê qual está atendendo cada um — e troca, se quiser.")}
-        </p>
-      </header>
+    <div className="w-full" data-testid="painel-de-provedores">
+      <div className="mb-6">
+        <CabecalhoDaPagina
+          titulo={t("Provedores de IA")}
+          sub={
+            <>
+              {t("Seu sistema usa inteligência artificial em")} {dados.pontos.length}{" "}
+              {t("lugares diferentes. Aqui você vê qual está atendendo cada um — e troca, se quiser.")}
+            </>
+          }
+          acoes={<ConfigurarAgentes />}
+        />
+      </div>
+      {abas ? <div className="-mt-2 mb-6">{abas}</div> : null}
 
       {/*
         Sem chave própria, duas situações diferentes, e só uma é problema.

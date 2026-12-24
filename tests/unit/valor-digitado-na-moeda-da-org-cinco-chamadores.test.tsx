@@ -61,7 +61,7 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
 
 import { Comandas } from "@/app/app/comandas/_client";
-import { ListaDeLancamentos } from "@/app/app/faturamento/_lancamentos";
+import { NovoLancamento } from "@/app/app/faturamento/_lancamentos";
 import { Parcelas } from "@/app/app/honorarios/_parcelas";
 import { Recorrencias } from "@/app/app/settings/tenant/financeiro/_recorrencias";
 import {
@@ -157,14 +157,12 @@ describe("faturamento — o lançamento avulso é lido na moeda da organização
   const montar = (moeda: string) => {
     const onCriar = vi.fn();
     renderRTL(
-      <ListaDeLancamentos
-        lancamentos={[]}
+      <NovoLancamento
+        aberto
+        onAbertoChange={vi.fn()}
         contas={[{ id: "conta-1", name: "Caixa" }]}
         moeda={moeda}
-        podeLancar
         onCriar={onCriar}
-        onPagar={vi.fn()}
-        onRemover={vi.fn()}
       />,
     );
     return onCriar;
@@ -199,8 +197,10 @@ describe("honorários — a parcela é lida na moeda da organização (#3367)", 
       url.includes("/parcelas") ? { data: [] } : { data: [{ id: "conta-1", name: "Caixa" }] },
     );
     const usuario = userEvent.setup();
-    renderTela(<Parcelas contratoId="contrato-1" podeGerenciar />);
+    renderTela(<Parcelas contratoId="contrato-1" nomeDoContrato="Contrato de teste" podeGerenciar />);
 
+    // "Adicionar parcela" abre um modal (protótipo `#/honorarios`).
+    await usuario.click(await screen.findByTestId("abrir-adicionar-parcela"));
     await usuario.type(await screen.findByTestId("parcela-valor"), "1,300");
     // `type="date"` não aceita digitação caractere a caractere no jsdom.
     fireEvent.change(screen.getByTestId("parcela-vencimento"), {
@@ -236,6 +236,8 @@ describe("agenda — o preço padrão do serviço é lido na moeda da organizaç
       />,
     );
 
+    // Editar mora no menu "Ações do tipo" (fidelidade 22/12).
+    await usuario.click(await screen.findByRole("button", { name: "Ações do tipo" }));
     await usuario.click(await screen.findByTestId(`editar-${TIPO_ID}`));
     const preco = screen.getByTestId(`editar-preco-${TIPO_ID}`);
     await usuario.clear(preco);

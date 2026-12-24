@@ -2,16 +2,39 @@
 
 import { Check, MoreHorizontal, Sparkles } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useEffect, useRef, useState, useTransition } from "react";
 
 import { pularModelo } from "@/app/actions/onboarding/modelo";
 import { IconeDoModelo } from "@/components/modelos-prontos/partes";
 import { CorpoDaPeca, pecasDoModelo } from "@/components/modelos-prontos/pecas";
 import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 import { useT } from "@/hooks/i18n/useT";
 import type { PacoteDeRamo } from "@/lib/pacotes-de-ramo/esquema";
 
 const OUTRO = "outro";
+
+/**
+ * Quem respondeu "Outro" no cadastro: o passo segue como quando se escolhe
+ * "Outro tipo de negócio" aqui (fica resolvido sem modelo e o onboarding
+ * continua), sem fazer a pergunta de novo. Um envio só, mesmo com efeito duplo.
+ */
+export function SeguirComoOutro() {
+  const t = useT();
+  const enviado = useRef(false);
+  useEffect(() => {
+    if (enviado.current) return;
+    enviado.current = true;
+    void pularModelo("outro");
+  }, []);
+  return (
+    <div className="space-y-3" role="status" aria-live="polite" data-testid="passo-modelo-seguindo">
+      <Skeleton className="h-7 w-2/3" />
+      <Skeleton className="h-24 rounded-lg" />
+      <p className="text-sm text-text-muted">{t("Preparando os próximos passos…")}</p>
+    </div>
+  );
+}
 
 export function EscolherModelo({ modelos }: { modelos: PacoteDeRamo[] }) {
   const t = useT();

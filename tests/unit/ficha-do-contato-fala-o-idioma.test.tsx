@@ -89,20 +89,23 @@ function abrirFicha(locale: "pt-BR" | "es") {
 const rotulos = () => screen.getAllByText(/./, { selector: "dt" }).map((dt) => dt.textContent);
 
 describe("a ficha do contato fala o idioma da tela", () => {
-  it("em espanhol: a aba e os rótulos traduzidos", () => {
+  it("em espanhol: o título da linha do tempo e os rótulos traduzidos", () => {
     abrirFicha("es");
-    expect(screen.getByRole("tab", { name: "Línea de tiempo" })).toBeInTheDocument();
-    expect(screen.queryByRole("tab", { name: "Timeline" })).toBeNull();
+    // Sem abas (protótipo): a linha do tempo é um cartão com título.
+    expect(screen.getByRole("heading", { level: 2, name: "Línea de tiempo" })).toBeInTheDocument();
+    expect(screen.queryByRole("heading", { level: 2, name: "Timeline" })).toBeNull();
     expect(rotulos()).toContain("Correo");
     expect(rotulos()).toContain("Etiquetas");
     expect(rotulos()).not.toContain("Email");
+    expect(rotulos()).not.toContain("E-mail");
     expect(rotulos()).not.toContain("Tags");
   });
 
-  it("em português: a aba diz Linha do tempo, e Email e Tags continuam", () => {
+  it("em português: o cartão diz Linha do tempo, e E-mail e Tags continuam", () => {
     abrirFicha("pt-BR");
-    expect(screen.getByRole("tab", { name: "Linha do tempo" })).toBeInTheDocument();
-    expect(rotulos()).toContain("Email");
+    expect(screen.getByRole("heading", { level: 2, name: "Linha do tempo" })).toBeInTheDocument();
+    // Fidelidade (22/12/2026): o rótulo do protótipo é "E-mail".
+    expect(rotulos()).toContain("E-mail");
     expect(rotulos()).toContain("Tags");
   });
 });

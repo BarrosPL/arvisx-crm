@@ -38,6 +38,10 @@ import { ChatThread } from "./ChatThread";
 import { Composer, type ComposerHandle, type RascunhoDoComposer } from "./Composer";
 import { ConversationHeader } from "./ConversationHeader";
 import { BotaoIniciarConversa } from "./PainelIniciarConversa";
+import { NovaConversaNoCabecalho } from "./CabecalhoDaLista";
+import { CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import { AtalhoDosComentarios } from "./AtalhoDosComentarios";
 import { RetentionNotice } from "./RetentionNotice";
 import { CRMSidePanel } from "./CRMSidePanel";
@@ -53,9 +57,10 @@ import { EncaminharDialog } from "./EncaminharDialog";
 import { useEncaminharMensagem } from "@/hooks/inbox/useEncaminharMensagem";
 import { OpenConversationProvider } from "@/hooks/notifications/OpenConversationContext";
 // ADR-05: ícone de feature sai do mapa canônico, nunca do pacote direto.
-import { CaretLeft, ChatCircle, IdentificationCard, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { CaretLeft, ChatCircle, Checks, MagnifyingGlass, X } from "@/lib/ui/icons";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle } from "@/components/ui/sheet";
+import { Sheet, SheetClose, SheetContent, SheetTitle } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
 import { comandosDaFila } from "@/lib/inbox/comando-da-conversa";
 import { togglePainelDoContato } from "@/app/actions/inbox/togglePainelDoContato";
@@ -478,6 +483,20 @@ function InboxNoEscopo({
     botaoBuscaRef.current?.focus();
   }, []);
   /**
+   * O campo nasce com o foco. Desde o cabeçalho "Órbita" a busca abre por um
+   * item do menu ⋯, e o menu, ao fechar, devolve o foco ao gatilho DEPOIS do
+   * `autoFocus` do campo: o foco vai ao campo no quadro seguinte, quando o menu
+   * já terminou de fechar.
+   */
+  const campoBuscaRef = useRef<HTMLInputElement | null>(null);
+  useEffect(() => {
+    if (!buscaAberta) return;
+    const quadro = requestAnimationFrame(() => {
+      requestAnimationFrame(() => campoBuscaRef.current?.focus());
+    });
+    return () => cancelAnimationFrame(quadro);
+  }, [buscaAberta]);
+  /**
    * A mensagem escolhida para responder "em cima".
    *
    * Mora aqui, e não no composer, porque quem ESCOLHE é a lista de mensagens e
@@ -803,6 +822,10 @@ function InboxNoEscopo({
     (user.is_platform_admin && !user.support) || roleAtLeast(activeOrg?.role, "agent");
   const selecao = useSelecaoEmLote();
   const lote = useBulkConversations();
+  // "SELECIONAR VÁRIAS" (protótipo `data-inbox-select`): o botão do cabeçalho
+  // liga o modo em que as caixas de todos os cartões ficam à vista. Marcar
+  // continua possível sem ele (caixa no passar do mouse, toque longo, #5589).
+  const [modoSelecao, setModoSelecao] = useState(false);
 
   const rodarLote = useCallback(
     (action: AcaoEmLote, toUserId?: string, reason?: string) => {
@@ -890,6 +913,22 @@ function InboxNoEscopo({
       lote.mutate({ ids: [id], action: naoLida ? "mark-unread" : "mark-read" });
     },
     [lote, selectedId, handleSelect],
+  );
+  // O deslize da linha no celular: as MESMAS ações do computador (assumir pela
+  // rota de assumir, lida e arquivar pelo lote de uma conversa só).
+  const acaoDoDeslize = useCallback(
+    (id: string, acao: "assumir" | "lida" | "arquivar") => {
+      if (acao === "assumir") {
+        const conversa = conversasDaLista.find((c) => c.id === id);
+        claim.mutate({ conversation_id: id, expected_assignee: conversa?.assigned_to_user_id ?? null });
+        return;
+      }
+      lote.mutate(
+        { ids: [id], action: acao === "lida" ? "mark-read" : "archive" },
+        { onSuccess: () => toast.success(acao === "lida" ? t("Conversa marcada como lida") : t("Conversa arquivada")) },
+      );
+    },
+    [claim, lote, conversasDaLista, t],
   );
   const handleFocusReply = useCallback(() => composerRef.current?.focus(), []);
   const handleClaim = useCallback(() => {
@@ -1107,7 +1146,10 @@ function InboxNoEscopo({
   // Altura da grade: a conta desconta TUDO que fica acima e abaixo dela.
   //   --faixas-de-cima  as faixas do topo (canal caído etc., `FaixasDeCima`)
   //   3.5rem            TopBar (`h-14`, em components/shell/TopBar.tsx)
-  //   2 * --space-6     padding do <main> do AppShell (`p-6`, em cima e embaixo)
+  //   rodapé            a reserva de baixo do <main> (`max(--space-6, --rodape-ocupado)`),
+  //                     menos o padding que a margem negativa da grade cancela
+  //                     (`--space-4` no celular, `--space-6` do `sm` para cima).
+  //                     O padding de cima não entra: a margem o anula inteiro.
   //
   // Com `100vh-3.5rem` o padding ficava de fora e a grade media 48px a MAIS que a
   // tela. Quem pagava a diferença era o composer, que fica no rodapé: nascia
@@ -1153,14 +1195,27 @@ function InboxNoEscopo({
     <div
       ref={gradeRef}
       className={cn(
-        "grid relative h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] w-full grid-cols-1 md:grid-cols-[300px_1fr]",
+        // TELA INTEIRA, SEM RESPIRO (protótipo aprovado: `.inbox` com
+        // `height: 100dvh` e as colunas encostadas na borda). O `tela-cheia`
+        // cancela o padding do <main> da casca nos quatro lados — o mesmo
+        // recurso de `app/app/ads/meta/page.tsx`; sem `w-full`, a largura
+        // automática do bloco cresce junto com as margens — e a altura devolve o que a
+        // margem negativa de baixo cancelou: em cima não se desconta mais nada,
+        // embaixo continua valendo a reserva do rodapé (`max(...)`) menos o
+        // padding que a margem já anulou.
+        "tela-cheia relative grid grid-cols-1 md:grid-cols-[300px_1fr]",
+        "h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-max(var(--respiro-da-pagina-fim),var(--rodape-ocupado,0px))+var(--respiro-da-pagina-fim))]",
         // Recolhido (issue #3004), a terceira trilha vira o trilho estreito do
         // botão de expandir e a conversa fica com o que era da ficha. Duas
         // listas em vez de uma classe com valor em variável: o Tailwind precisa
-        // do literal para gerar o CSS.
+        // do literal para gerar o CSS. As medidas são as do protótipo (ver
+        // `FAIXAS` em `lib/inbox/larguras-do-inbox.ts`): 380/340 a partir de
+        // 1360px (`85rem`: em rem, como o `xl`, para o Tailwind ordenar as duas
+        // regras — com `px` a de 1360 saía antes e perdia), 320/300 entre 1280
+        // e 1359.
         painelRecolhido
-          ? "xl:grid-cols-[272px_1fr_2.75rem] 2xl:grid-cols-[300px_1fr_2.75rem]"
-          : "xl:grid-cols-[272px_1fr_296px] 2xl:grid-cols-[300px_1fr_320px]",
+          ? "xl:grid-cols-[320px_1fr_2.75rem] min-[85rem]:grid-cols-[380px_1fr_2.75rem]"
+          : "xl:grid-cols-[320px_1fr_300px] min-[85rem]:grid-cols-[380px_1fr_340px]",
       )}
       style={estiloDaGrade}
       /*
@@ -1210,23 +1265,121 @@ function InboxNoEscopo({
           colunas.lista,
         )}
       >
-        {/* Design "Órbita": o cabeçalho da lista do protótipo (`.inbox__listhead`)
-            — o título da tela e a ação principal na mesma linha. No celular a
-            caixa some (`contents`): o título já está no cabeçalho do celular e o
-            botão vira o flutuante. */}
-        <div className="flex items-center justify-between gap-2 px-4 pt-4 pb-2 max-md:contents">
-          <h1 className="font-display text-2xl leading-tight font-semibold tracking-tight max-md:hidden">
-            {t("Conversas")}
-          </h1>
+        {/* O `.inbox__listhead` DO PROTÓTIPO APROVADO, inteiro: 16px de respiro,
+            12px entre as linhas e o fio embaixo. Primeira linha: o título
+            "Conversas" à esquerda e, à direita, os ícones (configurar, os
+            comentários do Instagram, "Selecionar várias") e o botão principal
+            "Nova". Depois, a barra de filtros (busca, abas, ordem). No celular
+            o título fica (o protótipo em 390 o mostra; a barra de cima do
+            celular não diz em que tela se está) e o "Nova" vira o botão
+            flutuante de sempre (#5465). */}
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-3 border-b border-border p-4 pb-3" data-testid="cabecalho-da-lista">
+          {/* No celular (abaixo de `lg`) o título vai para o cabeçalho da casca
+              e os ícones também (`acoesDoTopo*` da barra de filtros, abaixo):
+              a linha some e devolve os 12px do vão. */}
+          <div className="flex min-w-0 items-center justify-between gap-2 max-lg:-mb-3">
+            <h1 className="min-w-0 truncate font-display text-[1.375rem] leading-[1.1] font-semibold tracking-[-0.02em]">
+              {t("Conversas")}
+            </h1>
+            <div className="flex shrink-0 items-center gap-1 max-md:ml-auto max-lg:hidden">
+              {/* O "Configurar" da área (protótipo `cfgButton`, só o ícone na
+                  lista): o MESMO botão da casca em todas as áreas. */}
+              <BotaoConfigurarDaArea area="inbox" compacto />
+              <AtalhoDosComentarios />
+              {podeAgirEmLote && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  aria-pressed={modoSelecao}
+                  aria-label={t("Selecionar várias")}
+                  title={t("Selecionar várias")}
+                  data-testid="selecionar-varias"
+                  onClick={() => {
+                    // Desligar o modo limpa a seleção: a barra de lote some
+                    // junto, e nenhuma conversa fica marcada sem caixa à vista.
+                    if (modoSelecao) selecao.limpar();
+                    setModoSelecao((v) => !v);
+                  }}
+                  className="lg:h-8 lg:w-8"
+                >
+                  <Checks size={18} aria-hidden />
+                </Button>
+              )}
+              <NovaConversaNoCabecalho />
+            </div>
+          </div>
+          <InboxFilters
+            value={filterValue}
+            onChange={setFilterValue}
+            // O `.top__row` do protótipo `mobile-novo`: Comentários, filtros
+            // (da própria barra), Selecionar várias e Configurar, antes do Vix.
+            acoesDoTopoAntes={<AtalhoDosComentarios noTopo />}
+            acoesDoTopoDepois={
+              <>
+                {podeAgirEmLote && (
+                  <button
+                    type="button"
+                    aria-pressed={modoSelecao}
+                    aria-label={t("Selecionar várias")}
+                    title={t("Selecionar várias")}
+                    data-testid="selecionar-varias-no-topo"
+                    onClick={() => {
+                      if (modoSelecao) selecao.limpar();
+                      setModoSelecao((v) => !v);
+                    }}
+                    className={CLASSE_DO_BOTAO_DO_TOPO}
+                  >
+                    <IconeDoMenu nome="checks" className="size-[22px]" />
+                  </button>
+                )}
+                <BotaoConfigurarDaArea area="inbox" compacto className={CLASSE_DO_BOTAO_DO_TOPO} />
+              </>
+            }
+            filas={filasDaOrganizacao?.data ?? []}
+            abasIniciais={abasDaInbox}
+            controleDaOrdem={
+              filterValue.tab === "unassigned" ? (
+                // A ORDEM DA FILA, no lugar do protótipo (`.inbox-ctl__ord`):
+                // "Ordem:" e um seletor. Só na Fila — é a única aba em que a
+                // lista aceita outra ordem (`ordem_fila`), e um seletor que não
+                // muda nada nas outras abas seria um controle morto.
+                <div
+                  className="flex shrink-0 items-center gap-1.5"
+                  data-testid="ordem-da-fila"
+                >
+                  <span className="shrink-0 text-xs text-text-muted" id="rotulo-da-ordem-da-fila">
+                    {t("Ordem:")}
+                  </span>
+                  <Select
+                    value={ordemDaFila}
+                    onValueChange={(v) => escolherOrdemDaFila(v === "recentes" ? "recentes" : "espera")}
+                  >
+                    <SelectTrigger
+                      aria-label={t("Ordem da fila")}
+                      className="h-11 w-auto shrink-0 gap-1.5 px-2.5 text-[13px] lg:h-8"
+                    >
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="recentes" data-testid="ordem-da-fila-recentes">
+                        {t("Mais recentes")}
+                      </SelectItem>
+                      <SelectItem value="espera" data-testid="ordem-da-fila-espera">
+                        {t("Esperando há mais tempo")}
+                      </SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              ) : undefined
+            }
+          />
+        </div>
+        {/* O "Nova conversa" do celular: o botão flutuante (#5465). No
+            computador ele fica no cabeçalho acima, como "Nova". */}
+        <div className="md:hidden">
           <BotaoIniciarConversa />
         </div>
-        <AtalhoDosComentarios />
-        <InboxFilters
-          value={filterValue}
-          onChange={setFilterValue}
-          filas={filasDaOrganizacao?.data ?? []}
-          abasIniciais={abasDaInbox}
-        />
         {podeAgirEmLote && (
           <BarraDeAcoesEmLote
             quantidade={selecao.quantidade}
@@ -1240,43 +1393,6 @@ function InboxNoEscopo({
             onLimpar={selecao.limpar}
           />
         )}
-        {filterValue.tab === "unassigned" && (
-          <div
-            className="flex flex-wrap items-center gap-1 border-b border-border px-3 py-1.5 text-xs"
-            role="group"
-            aria-label={t("Ordem da fila")}
-            data-testid="ordem-da-fila"
-          >
-            <span className="mr-1 text-text-muted">{t("Ordem:")}</span>
-            {(
-              [
-                ["recentes", t("Mais recentes")],
-                ["espera", t("Esperando há mais tempo")],
-              ] as const
-            ).map(([valor, rotulo]) => (
-              <button
-                key={valor}
-                type="button"
-                aria-pressed={ordemDaFila === valor}
-                data-testid={`ordem-da-fila-${valor}`}
-                onClick={() => escolherOrdemDaFila(valor)}
-                className={cn(
-                  // Mesma altura de toque dos chips "Não lidos"/"Grupos" (32 px);
-                  // o rótulo não quebra — quem quebra é a faixa, entre os botões.
-                  "h-8 shrink-0 whitespace-nowrap rounded-full px-3 transition-colors",
-                  "focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
-                  // Ouro, como a escolha ativa do protótipo: o `text-accent`
-                  // sobre `accent-soft` ficava em 4,1:1 no escuro (axe do e2e).
-                  ordemDaFila === valor
-                    ? "bg-ouro-fundo font-semibold text-ouro-texto"
-                    : "text-text-muted hover:bg-surface-elevated hover:text-text",
-                )}
-              >
-                {rotulo}
-              </button>
-            ))}
-          </div>
-        )}
         <div className="min-h-0 flex-1 overflow-hidden">
           <ConversationList
             listQuery={listQ}
@@ -1286,6 +1402,20 @@ function InboxNoEscopo({
             onVisibleChange={handleVisibleChange}
             podeAgirNaLinha={podeAgir}
             onLimparFiltros={limparFiltrosAuxiliares}
+            aba={tab}
+            onVerTodas={
+              // A régua da aba Todas de `visibleInboxTabs` (InboxFilters): o
+              // atendente sem escopo amplo não tem a aba, então o vazio não
+              // oferece o botão.
+              activeOrg &&
+              !(
+                activeOrg.role === "agent" &&
+                activeOrg.visibility_mode !== "all" &&
+                activeOrg.visibility_mode !== "own_and_sector"
+              )
+                ? () => setFilterValue({ ...filterValue, tab: "all" })
+                : undefined
+            }
             selecionados={selecao.selecionados}
             onAlternarSelecao={podeAgirEmLote ? selecao.alternar : undefined}
             // Toque longo no cartão (#5589): entra no modo seleção já marcando
@@ -1308,6 +1438,9 @@ function InboxNoEscopo({
             }
             podeMarcarExemplo={podeMarcarExemplo}
             onMarcarLeitura={podeAgirEmLote ? marcarLeitura : undefined}
+            modoSelecao={podeAgirEmLote && modoSelecao}
+            idDeQuemOlha={user.id}
+            onAcaoDoDeslize={podeAgirEmLote ? acaoDoDeslize : undefined}
           />
         </div>
       </ColunaDaInbox>
@@ -1341,7 +1474,14 @@ function InboxNoEscopo({
           que ele é a única saída. A porta da ficha, essa sim, depende da
           conversa, e só aparece quando há uma.
         */}
-        {selectedId && (
+        {/*
+          No celular, com a conversa carregada, a volta e a porta da ficha moram
+          no próprio cabeçalho da conversa (`.chat__head` do protótipo
+          `mobile-novo`: voltar, quem — que abre a ficha —, telefone e "…").
+          Esta barra fica só para quando não há conversa a mostrar (o instante
+          do deep-link, conversa fora do acesso): aí ela é a única saída.
+        */}
+        {selectedId && !selectedConversation && (
           <div className="flex items-center gap-1 border-b border-border px-1 py-1 md:hidden">
             <Button
               variant="ghost"
@@ -1352,22 +1492,6 @@ function InboxNoEscopo({
               <CaretLeft size={16} />
               {t("Conversas")}
             </Button>
-            <div className="flex-1" />
-            {selectedConversation && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="gap-1 px-2 xl:hidden"
-                data-testid="ficha-no-celular"
-                title={t("Ficha do contato")}
-                aria-haspopup="dialog"
-                aria-expanded={fichaAberta}
-                onClick={(e) => abrirFicha(e.currentTarget)}
-              >
-                <IdentificationCard size={16} aria-hidden />
-                {t("Ficha")}
-              </Button>
-            )}
           </div>
         )}
         {/* ─── A GAVETA DA FICHA É UMA SÓ (#4822) ───────────────────────────────
@@ -1388,13 +1512,35 @@ function InboxNoEscopo({
           <Sheet open={fichaAberta} onOpenChange={setFichaAberta}>
             <SheetContent
               side="right"
-              className="w-[min(22rem,90vw)] overflow-y-auto p-0"
+              // No celular a ficha é a tela inteira (`#/conversas/c/{id}/contato`
+              // do protótipo `mobile-novo`): voltar no topo, seções em cartões e
+              // as secundárias recolhidas (regra em `app/globals.css`).
+              data-ficha-no-celular=""
+              className="w-[min(22rem,90vw)] overflow-y-auto p-0 max-md:w-full max-md:max-w-none"
               onCloseAutoFocus={(e) => {
                 e.preventDefault();
                 portaDaFicha.current?.focus();
               }}
+              onEscapeKeyDown={(e) => {
+                // O Esc do campo de nome só cancela a edição: o Radix ouve o
+                // Esc no documento antes do campo, então a gaveta fica aberta.
+                const alvo = e.target as HTMLElement | null;
+                if (alvo?.closest?.('[data-testid="inbox-nome-editando"]')) e.preventDefault();
+              }}
             >
               <SheetTitle className="sr-only">{t("Ficha do contato")}</SheetTitle>
+              <div className="sticky top-0 z-10 flex h-14 items-center bg-bg px-1 md:hidden">
+                <SheetClose asChild>
+                  <button
+                    type="button"
+                    aria-label={t("Voltar para a conversa")}
+                    data-testid="voltar-da-ficha"
+                    className="grid size-11 place-items-center rounded-full text-text-muted active:bg-surface-elevated"
+                  >
+                    <CaretLeft size={22} aria-hidden />
+                  </button>
+                </SheetClose>
+              </div>
               <CRMSidePanel conversation={selectedConversation} modulosIniciais={modulosDaLateral} />
             </SheetContent>
           </Sheet>
@@ -1419,11 +1565,15 @@ function InboxNoEscopo({
               botaoBuscaRef={botaoBuscaRef}
               onAbrirFicha={abrirFicha}
               fichaAberta={fichaAberta}
+              onMarcarNaoLida={podeAgirEmLote ? (id) => marcarLeitura(id, true) : undefined}
+              onAtalhos={() => setHelpOpen(true)}
+              onVoltar={() => handleSelect(null)}
             />
             {buscaAberta && (
               <div className="flex items-center gap-2 border-b border-border px-4 py-1.5">
                 <MagnifyingGlass size={16} className="shrink-0 text-muted-foreground" aria-hidden />
                 <input
+                  ref={campoBuscaRef}
                   type="search"
                   autoFocus
                   className="min-w-0 flex-1 bg-transparent py-1 text-base outline-hidden placeholder:text-muted-foreground md:text-sm"

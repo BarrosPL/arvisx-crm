@@ -1,3 +1,4 @@
+import { AbasDosAgentes, ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -6,6 +7,7 @@ import { avisoDeVazioDeCasos, lerLiberacaoDeCasos } from "@/lib/ai/cases/liberac
 import { traduzir } from "@/lib/i18n/dicionario";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { CaseList } from "./_components/CaseList";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -30,18 +32,15 @@ export default async function CasesPage() {
   });
 
   return (
-    <div className="flex h-[calc(100dvh-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-0 flex-col sm:p-6">
+    <div className="flex h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--respiro-da-pagina-topo)-max(var(--respiro-da-pagina-fim),var(--rodape-ocupado,0px)))] min-h-0 flex-col">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
       <CaseList aviso={aviso} heading={
-        <header>
-          <h1 className="text-2xl font-semibold tracking-tight">{traduzir("Casos", idioma)}</h1>
-          <p className="text-sm text-muted-foreground">
-            {traduzir(
-              "Quando a IA trava em algo que só um humano resolve, ela abre um caso aqui — e continua conversando com o cliente enquanto espera sua resposta.",
-              idioma,
-            )}
-          </p>
-        </header>
-      } />
+        <CabecalhoDaPagina
+          titulo={traduzir("Casos", idioma)}
+          sub={traduzir("Quando a IA trava e precisa de alguém", idioma)}
+          acoes={<ConfigurarAgentes />}
+        />
+      } abas={<AbasDosAgentes atual="/app/ai/cases" />} />
     </div>
   );
 }

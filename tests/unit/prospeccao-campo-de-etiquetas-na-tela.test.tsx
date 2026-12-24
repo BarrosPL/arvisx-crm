@@ -50,6 +50,7 @@ vi.mock("@/app/app/prospecting/_create-agent", () => ({
 }));
 
 import { ProspectingClient } from "@/app/app/prospecting/_client";
+import { escolherCampanha } from "./helpers/escolher-campanha";
 
 const campanha = (id: string, name: string, niche: string) => ({
   id,
@@ -107,7 +108,7 @@ function abrir(...campanhas: ReturnType<typeof campanha>[]) {
 
 /** Do modo padrão até o formulário: abre a campanha e recebe o agente pela conversa. */
 async function formularioPorConversa(nome: string) {
-  fireEvent.click(await screen.findByRole("button", { name: new RegExp(nome) }));
+  await escolherCampanha(new RegExp(nome));
   fireEvent.click(await screen.findByRole("button", { name: "Entregar agente" }));
   await screen.findByRole("region", { name: "Agente selecionado" });
 }
@@ -164,7 +165,7 @@ describe("o texto digitado é da campanha, não da tela", () => {
     fireEvent.change(campo(), { target: { value: "odonto, vip" } });
     expect(aviso()).toBeNull();
 
-    fireEvent.click(screen.getByRole("button", { name: /Clínicas A/ }));
+    await escolherCampanha(/Clínicas A/);
     expect(await screen.findByRole("alert")).toHaveTextContent("até 40 caracteres");
     expect(campo()).toHaveValue(longa);
     expect(iniciar()).toBeDisabled();

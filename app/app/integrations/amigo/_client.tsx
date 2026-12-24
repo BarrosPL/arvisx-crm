@@ -5,6 +5,9 @@ import { useCallback, useState, useLayoutEffect } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { BotaoMaisAbas, listaDeAbasSegmentadaNoCelular } from "@/components/area/FolhaDeOpcoes";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { cn } from "@/lib/utils";
 import { AmigoConfig } from "./_config";
 import { AmigoMutationBoundary } from "./_mutation-boundary";
 import { AmigoAgenda } from "./_agenda";
@@ -43,12 +46,28 @@ export function AmigoClient({
     ["pacientes", t("Pacientes")],
     ["catalogos", t("Catálogos")],
   ];
+  const trocarDeAba = (value: string) => {
+    const next = value as Tab;
+    setTab(next);
+    setVisited((current) => (current.includes(next) ? current : [...current, next]));
+  };
   return (
-    <div className="w-full min-w-0 space-y-6 p-4 sm:p-6">
+    <div className="w-full min-w-0 space-y-6">
       <AmigoMutationBoundary key={config.connection_id}>
+        {/* Celular (protótipo `#/integracoes/amigo`): barra da sub-tela com voltar
+            para o Mais, "Amigo" no meio e "Abrir agenda" no "…". */}
+        <BarraDaSubtela
+          voltar={{ href: "/app/mais", rotulo: t("Mais") }}
+          titulo={t("Amigo")}
+          menu={
+            <ItemDoMenuDaSubtela icone="agenda" href="/app/agenda">
+              {t("Abrir agenda")}
+            </ItemDoMenuDaSubtela>
+          }
+        />
         <header className="flex flex-wrap items-start justify-between gap-4">
           <div>
-            <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Amigo")}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Amigo")}</h1>
             <p className="mt-1 text-sm text-muted-foreground">
               {t("Pacientes, recursos da clínica e consultas na mesma operação.")}
             </p>
@@ -61,7 +80,7 @@ export function AmigoClient({
                   ? t("Conexão configurada")
                   : t("Aguardando configuração")}
             </span>
-            <Button asChild variant="outline">
+            <Button asChild variant="outline" className="max-lg:hidden">
               <Link href="/app/agenda">{t("Abrir agenda")}</Link>
             </Button>
           </div>
@@ -87,13 +106,11 @@ export function AmigoClient({
         )}
         <Tabs
           value={tab}
-          onValueChange={(value) => {
-            const next = value as Tab;
-            setTab(next);
-            setVisited((current) => (current.includes(next) ? current : [...current, next]));
-          }}
+          onValueChange={trocarDeAba}
         >
-          <TabsList className="grid h-auto w-full grid-cols-2 sm:inline-flex sm:w-auto sm:flex-wrap">
+          {/* Celular: segmentado com 3 abas e o resto em "Mais abas" (regra 619).
+              Do `lg` para cima vale o mesmo de antes (inline-flex, largura do texto). */}
+          <TabsList className={cn("h-auto lg:inline-flex lg:w-auto lg:flex-wrap", listaDeAbasSegmentadaNoCelular(3))}>
             {tabs.map(([value, label]) => (
               <TabsTrigger
                 key={value}
@@ -104,6 +121,11 @@ export function AmigoClient({
                 {label}
               </TabsTrigger>
             ))}
+            <BotaoMaisAbas
+              testId="amigo-mais-abas"
+              aoEscolher={trocarDeAba}
+              abas={tabs.map(([value, label]) => ({ valor: value, rotulo: label, atual: tab === value }))}
+            />
           </TabsList>
         </Tabs>
         {visited.some((value) => value !== "config") && config.configured && (

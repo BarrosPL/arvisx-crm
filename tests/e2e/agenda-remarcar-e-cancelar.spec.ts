@@ -92,6 +92,19 @@ async function entrar(page: import("@playwright/test").Page, creds: Creds): Prom
   return irParaASemanaSeguinte(page);
 }
 
+/**
+ * O histórico (com Remarcar e Cancelar) mora na página própria desde a
+ * fidelidade ao protótipo (`#/agenda/historico`), alcançada pelo link
+ * "Histórico" no topo da Agenda — os mesmos painéis de remarcar e cancelar.
+ */
+async function abrirHistorico(page: import("@playwright/test").Page) {
+  await page.getByRole("link", { name: "Histórico", exact: true }).click();
+  await expect(page).toHaveURL(/\/app\/agenda\/historico/, { timeout: 20_000 });
+  const historico = page.getByTestId("historico-da-agenda");
+  await expect(historico).toBeVisible({ timeout: 20_000 });
+  return historico;
+}
+
 /** Marca um compromisso pela tela e devolve o rótulo do horário escolhido. */
 async function marcarUm(
   page: import("@playwright/test").Page,
@@ -124,7 +137,7 @@ test("cancelar pela tela: o motivo é exigido, e o compromisso sai dos próximos
   const diasDaSemana = await entrar(page, creds);
   await marcarUm(page, creds.agenda.tipo_nome, diasDaSemana);
 
-  const historico = page.getByTestId("historico-da-agenda");
+  const historico = await abrirHistorico(page);
   const cancelarBotao = historico.getByRole("button", { name: /^Cancelar$/ }).first();
 
   // ── A asserção que nomeia o defeito ────────────────────────────────────
@@ -174,7 +187,7 @@ test("remarcar pela tela: o painel abre em modo remarcar e o horário muda", asy
   const diasDaSemana = await entrar(page, creds);
   const rotuloOriginal = await marcarUm(page, creds.agenda.tipo_nome, diasDaSemana);
 
-  const historico = page.getByTestId("historico-da-agenda");
+  const historico = await abrirHistorico(page);
   const remarcarBotao = historico.getByRole("button", { name: /^Remarcar$/ }).first();
   await expect(
     remarcarBotao,

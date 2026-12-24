@@ -6,11 +6,12 @@
  * dizia que era o estado. E mandava olhar "as abas Regras e Atividade" numa tela
  * cuja aba se chama "Automações".
  */
-import { readdirSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
 
+import { ABAS_DA_AREA } from "../../lib/navigation/areas";
 import {
   TELAS_DA_DEMONSTRACAO,
   textoDoResumo,
@@ -31,11 +32,17 @@ function abasDaRota(rota: string): string[] {
   const dir = path.join(RAIZ, "app", ...rota.split("/").filter(Boolean));
   const arquivos = [
     path.join(dir, "page.tsx"),
-    ...readdirSync(path.join(dir, "_components"))
+    ...(existsSync(path.join(dir, "_components")) ? readdirSync(path.join(dir, "_components")) : [])
       .filter((n) => n.endsWith(".tsx"))
       .map((n) => path.join(dir, "_components", n)),
   ];
-  const abas: string[] = [];
+  // Rodada de fidelidade: as abas internas de Webhooks subiram para a faixa da
+  // área Automações (`ABAS_DA_AREA`, protótipo `#/automacoes`). Uma aba da faixa
+  // conta como aba desta rota quando é ELA que decide o item (`decidePor`).
+  const abas: string[] = Object.values(ABAS_DA_AREA)
+    .flatMap((area) => area.abas)
+    .filter((aba) => aba.decidePor === rota)
+    .map((aba) => aba.label);
   for (const arquivo of arquivos) {
     const fonte = readFileSync(arquivo, "utf8");
     for (const m of fonte.matchAll(/<TabsTrigger\b[^>]*>\s*(?:\{t\("([^"]+)"\)\}|([^<{]+?))\s*<\/TabsTrigger>/g)) {
@@ -72,7 +79,7 @@ describe("resumo do seed de demonstração", () => {
   it("o instrumento lê as abas das telas (controle)", () => {
     // Sem isto, uma regex que deixasse de casar devolveria lista vazia e o caso
     // abaixo reprovaria por outro motivo — ou, afrouxado, passaria medindo nada.
-    expect(abasDaRota("/app/webhooks")).toEqual(expect.arrayContaining(["Receber dados", "Automações"]));
+    expect(abasDaRota("/app/webhooks")).toEqual(expect.arrayContaining(["Webhooks", "Automações"]));
     expect(abasDaRota("/app/webhooks")).not.toContain("Regras");
   });
 

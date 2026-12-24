@@ -1,36 +1,29 @@
 "use client";
+import * as React from "react";
 import Link from "next/link";
 import { useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 
+import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useT } from "@/hooks/i18n/useT";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { BolinhaDaEtiqueta, CartaoDoKit, Contadores } from "@/components/operacao/kit";
 import { useClaimConversation } from "@/hooks/inbox/useClaimConversation";
 import { useAtRiskLeads, type AtRiskLead } from "@/hooks/leads/useAtRiskLeads";
 import type { RiskBucket } from "@/lib/leads/risk-radar";
-import {
-  ArrowRight,
-  CheckCircle,
-  ClockCountdown,
-  PaperPlaneTilt,
-  Warning,
-} from "@/lib/ui/icons";
+import type { DemandaSemProximoPasso } from "@/lib/leads/radar-de-risco";
+import { CheckCircle, FileText, Sparkle } from "@/lib/ui/icons";
 
 const RISK_META: Record<
   Exclude<RiskBucket, "em_dia">,
-  { label: string; variant: "error" | "warning" | "info" }
+  { label: string; variant: "error" | "warning" | "success" }
 > = {
-  critico: { label: "Crítico", variant: "error" },
-  em_risco: { label: "Em risco", variant: "warning" },
-  em_voo: { label: "Em voo", variant: "info" },
+  critico: { label: "crítico", variant: "error" },
+  em_risco: { label: "em risco", variant: "warning" },
+  em_voo: { label: "em voo", variant: "success" },
 };
-
-function coldFor(hours: number, t: (texto: string) => string): string {
-  if (hours < 48) return `${t("parado há")} ${hours}h`;
-  return `${t("parado há")} ${Math.round(hours / 24)}d`;
-}
 
 function followupWhen(iso: string, t: (texto: string) => string): string {
   const diffMs = new Date(iso).getTime() - Date.now();
@@ -57,10 +50,23 @@ export function destinoDaDemandaSemPasso(demanda: {
 export function RiskRadarList() {
   const t = useT();
   const { data, isLoading } = useAtRiskLeads();
+  // O nome de quem atende (a linha de baixo de "Com atendente" no protótipo),
+  // pela mesma lista de membros que o quadro usa para o dono do negócio.
+  const { data: membros } = useAssignableMembers(true);
+  const nomesDosAtendentes = React.useMemo(
+    () => new Map((membros ?? []).map((m) => [m.user_id, m.full_name])),
+    [membros],
+  );
 
   if (isLoading) {
+    // O esqueleto do próprio layout (protótipo `#/radar`): contadores e cartão.
     return (
-      <div className="space-y-2">
+      <div className="space-y-4" aria-busy="true">
+        <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4 lg:gap-4">
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
+          <Skeleton className="h-24 w-full" />
+        </div>
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-16 w-full" />
         <Skeleton className="h-16 w-full" />
@@ -78,146 +84,307 @@ export function RiskRadarList() {
   if (!data || (data.total === 0 && semPasso.length === 0 && vencidas.length === 0 && esperandoRevisao.length === 0)) {
     return (
       <div
-        className="flex flex-1 flex-col items-center justify-center gap-2 py-16 text-center"
+        className="flex items-start gap-3 rounded-md border border-success-fg/30 bg-success-bg px-4 py-3"
         data-testid="radar-empty"
+        role="status"
       >
-        <CheckCircle size={28} className="text-success-fg/70" aria-hidden />
-        <p className="text-sm font-medium">{t("Nenhuma demanda em risco")}</p>
-        <p className="text-xs text-muted-foreground">
-          {t("Toda demanda aberta teve atividade recente ou já tem um retorno agendado.")}
-        </p>
+        <CheckCircle size={20} className="mt-0.5 shrink-0 text-success-fg" aria-hidden />
+        <div>
+          <p className="text-sm font-semibold">{t("Nenhuma demanda em risco")}</p>
+          <p className="text-sm text-text-muted">
+            {t("Toda demanda aberta teve atividade recente ou já tem um retorno agendado.")}
+          </p>
+        </div>
       </div>
     );
   }
 
+  // Fidelidade ao protótipo `#/radar`: a tabela de risco mora DENTRO do cartão
+  // "N demandas abertas sem próximo passo", junto com as demandas sem próximo
+  // passo (as duas listas do app viram linhas da mesma tabela, como no
+  // protótipo). O título conta as linhas que a tabela mostra.
+  const linhasDaTabela = data.items.length + semPasso.length;
+
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-4">
+    <div className="flex min-h-0 flex-1 flex-col gap-6">
+      {/* Os contadores do protótipo (`.stats`): crítico, em risco, em voo. */}
+      <div data-testid="radar-counts">
+        <Contadores
+          // `K.stats` do protótipo é `.stats--auto`: cartões de 150px no mínimo.
+          // No celular (protótipo `mobile-novo`, `#/radar`): três blocos numa
+          // linha, o número em cima do rótulo.
+          className="grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] max-lg:grid-cols-3 max-lg:gap-2 max-lg:[&>div]:content-start max-lg:[&>div]:px-3 max-lg:[&>div>b]:order-first lg:grid-cols-[repeat(auto-fill,minmax(150px,1fr))]"
+          itens={[
+            { rotulo: t("crítico"), valor: data.counts.critico },
+            { rotulo: t("em risco"), valor: data.counts.em_risco },
+            { rotulo: t("em voo"), valor: data.counts.em_voo, nota: t("andando bem"), tom: "alta" },
+          ]}
+        />
+      </div>
+
       {/* INVARIANTE 4 em forma acionável: o índice de atrito publica a CONTAGEM
           ("N demandas abertas sem próximo passo"); contagem sem lugar para agir
           viola o invariante 5. Esta é a lista que responde "e daí?". */}
-      {semPasso.length > 0 ? (
-        <section
-          className="rounded-lg border border-warning-border bg-warning-bg/40 p-3"
+      {linhasDaTabela > 0 ? (
+        <CartaoDoKit
           data-testid="radar-sem-proximo-passo"
-        >
-          <p className="text-sm font-medium">
-            {semPasso.length}{" "}
-            {semPasso.length === 1
+          titulo={`${linhasDaTabela} ${
+            linhasDaTabela === 1
               ? t("demanda aberta sem próximo passo")
-              : t("demandas abertas sem próximo passo")}
-          </p>
-          <p className="mb-2 text-xs text-muted-foreground">
-            {t(
-              "Ninguém marcou o que acontece a seguir. Cada uma é alguém esperando sem que nada esteja combinado.",
-            )}
-          </p>
-          <ul className="flex flex-col gap-1">
-            {semPasso.slice(0, 8).map((d) => (
-              <li key={d.id} className="flex items-baseline justify-between gap-3 text-xs max-md:items-center">
-                <Link
-                  href={destinoDaDemandaSemPasso(d)}
-                  className="truncate hover:underline max-md:block max-md:min-w-0 max-md:flex-1 max-md:py-3.5"
-                  data-testid="radar-sem-passo-link"
-                >
-                  {d.contact_name ?? t("Contato sem nome")}
-                </Link>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {t("aberta há")} {d.horas_aberta}h
-                </span>
-              </li>
-            ))}
-          </ul>
-        </section>
+              : t("demandas abertas sem próximo passo")
+          }`}
+          subtitulo={t(
+            "Ninguém marcou o que acontece a seguir. Cada uma é alguém esperando sem que nada esteja combinado.",
+          )}
+        >
+          <div className="overflow-hidden rounded-md border border-border">
+            <div
+              className="hidden grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_14rem] gap-4 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle lg:grid"
+              aria-hidden
+            >
+              <span>{t("Contato")}</span>
+              <span>{t("Com quem está")}</span>
+              <span>{t("Próximo passo")}</span>
+              <span>{t("Nível")}</span>
+              <span />
+            </div>
+            <ul className="divide-y divide-border">
+              {data.items.map((lead) => (
+                <RadarRow key={lead.id} lead={lead} nomes={nomesDosAtendentes} />
+              ))}
+              {semPasso.slice(0, 8).map((d) => (
+                <LinhaDaDemanda key={d.id} demanda={d} nomes={nomesDosAtendentes} />
+              ))}
+            </ul>
+          </div>
+        </CartaoDoKit>
       ) : null}
 
       {/* N3 — proposta VENCIDA sem proposta mais nova: o cliente recebeu, não
-          decidiu, e ninguém retomou. Mesma estrutura da seção de cima (lista
-          paralela, não misturada nos itens do radar). */}
+          decidiu, e ninguém retomou. Lista paralela, não misturada nos itens. */}
       {vencidas.length > 0 ? (
-        <section
-          className="rounded-lg border border-warning-border bg-warning-bg/40 p-3"
+        <CartaoDoKit
           data-testid="radar-propostas-vencidas"
-        >
-          <p className="text-sm font-medium">
-            {vencidas.length}{" "}
-            {vencidas.length === 1
+          titulo={`${vencidas.length} ${
+            vencidas.length === 1
               ? t("proposta vencida sem retomada")
-              : t("propostas vencidas sem retomada")}
-          </p>
-          <p className="mb-2 text-xs text-muted-foreground">
-            {t("O cliente recebeu e não decidiu. Retome antes que esfrie de vez.")}
-          </p>
-          <ul className="flex flex-col gap-1">
+              : t("propostas vencidas sem retomada")
+          }`}
+          subtitulo={t("O cliente recebeu e não decidiu. Retome antes que esfrie de vez.")}
+        >
+          <ul>
             {vencidas.slice(0, 8).map((p) => (
-              <li key={p.proposal_id} className="flex items-baseline justify-between gap-3 text-xs max-md:items-center">
-                <Link href={`/app/proposals/${p.proposal_id}`} className="truncate hover:underline max-md:block max-md:min-w-0 max-md:flex-1 max-md:py-3.5">
-                  {p.numero != null && p.ano != null ? `${String(p.numero).padStart(4, "0")}/${p.ano}` : t("Proposta sem número")}
-                </Link>
-                <span className="shrink-0 tabular-nums text-muted-foreground">
-                  {t("venceu em")} {p.valid_until ?? "—"}
-                </span>
-              </li>
+              <LinhaDeProposta
+                key={p.proposal_id}
+                href={`/app/proposals/${p.proposal_id}`}
+                titulo={`${
+                  p.numero != null ? `P-${String(p.numero).padStart(4, "0")}` : t("Proposta sem número")
+                } · ${p.titulo ?? t("Proposta sem título")}`}
+                detalhe={[
+                  p.contact_name ?? t("Contato sem nome"),
+                  `${t("venceu em")} ${diaEMes(p.valid_until)}`,
+                  ...(diasDesde(p.valid_until) > 0
+                    ? [`${t("parado")} ${haQuanto(diasDesde(p.valid_until) * 24, t)}`]
+                    : []),
+                ].join(" · ")}
+              />
             ))}
           </ul>
-        </section>
+        </CartaoDoKit>
       ) : null}
 
       {/* C6 — rascunho com aviso de revisão ABERTO: a IA terminou, ninguém
-          conferiu. Mesma estrutura das seções paralelas acima (lista própria,
-          não misturada nos itens do radar). */}
+          conferiu. Lista própria, não misturada nos itens do radar. */}
       {esperandoRevisao.length > 0 ? (
-        <section
-          className="rounded-lg border border-warning-border bg-warning-bg/40 p-3"
+        <CartaoDoKit
           data-testid="radar-propostas-esperando-revisao"
-        >
-          <p className="text-sm font-medium">
-            {esperandoRevisao.length}{" "}
-            {esperandoRevisao.length === 1
+          titulo={`${esperandoRevisao.length} ${
+            esperandoRevisao.length === 1
               ? t("proposta esperando revisão")
-              : t("propostas esperando revisão")}
-          </p>
-          <p className="mb-2 text-xs text-muted-foreground">
-            {t("Rascunhos que a IA terminou e ninguém revisou. Confira antes de enviar.")}
-          </p>
-          <ul className="flex flex-col gap-1">
+              : t("propostas esperando revisão")
+          }`}
+          subtitulo={t("Rascunhos que a IA terminou e ninguém revisou. Confira antes de enviar.")}
+        >
+          <ul>
             {esperandoRevisao.slice(0, 8).map((p) => (
-              <li key={p.proposal_id} className="flex items-baseline justify-between gap-3 text-xs max-md:items-center">
-                <Link href={`/app/proposals/${p.proposal_id}`} className="truncate hover:underline max-md:block max-md:min-w-0 max-md:flex-1 max-md:py-3.5">
-                  {p.titulo ?? t("Proposta sem título")}
-                </Link>
-                <span className="shrink-0 truncate text-muted-foreground">
-                  {p.contact_name ?? "—"}
-                </span>
-              </li>
+              <LinhaDeProposta
+                key={p.proposal_id}
+                href={`/app/proposals/${p.proposal_id}`}
+                titulo={p.titulo ?? t("Proposta sem título")}
+                detalhe={[
+                  p.contact_name ?? t("Contato sem nome"),
+                  t("Rascunho da IA"),
+                  ...(diasDesde(p.created_at) > 0
+                    ? [`${t("parado")} ${haQuanto(diasDesde(p.created_at) * 24, t)}`]
+                    : []),
+                ].join(" · ")}
+                icone="ia"
+              />
             ))}
           </ul>
-        </section>
+        </CartaoDoKit>
       ) : null}
-
-      <div className="flex flex-wrap gap-2" data-testid="radar-counts">
-        <Badge variant="error">
-          {data.counts.critico} {t("crítico")}
-        </Badge>
-        <Badge variant="warning">
-          {data.counts.em_risco} {t("em risco")}
-        </Badge>
-        <Badge variant="info">
-          {data.counts.em_voo} {t("em voo")}
-        </Badge>
-      </div>
-
-      <ul className="divide-y divide-border rounded-lg border border-border">
-        {data.items.map((lead) => (
-          <RadarRow key={lead.id} lead={lead} />
-        ))}
-      </ul>
     </div>
   );
 }
 
-function RadarRow({ lead }: { lead: AtRiskLead }) {
+/** "2026-12-03" → "03/12" (o protótipo mostra o dia e o mês). */
+function diaEMes(iso: string | null): string {
+  if (!iso) return "—";
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(iso);
+  return m ? `${m[3]}/${m[2]}` : iso;
+}
+
+/** Dias inteiros desde a data (0 quando é hoje, futura ou ausente). */
+function diasDesde(iso: string | null): number {
+  if (!iso) return 0;
+  const dias = Math.floor((Date.now() - new Date(iso).getTime()) / 86_400_000);
+  return dias > 0 ? dias : 0;
+}
+
+/** Horas desde o instante (0 quando ausente). */
+function horasDesde(iso: string | null): number {
+  if (!iso) return 0;
+  return Math.max(0, (Date.now() - new Date(iso).getTime()) / 3_600_000);
+}
+
+/** "há 2 dias" / "há 1 dia" / "há 5 h" a partir das horas. */
+function haQuanto(horas: number, t: (texto: string) => string): string {
+  // "há {tempo}" é uma chave com lacuna: em inglês o "ago" vem DEPOIS do tempo.
+  if (horas < 24) return t("há {tempo}").replace("{tempo}", `${Math.max(1, Math.round(horas))} h`);
+  const dias = Math.round(horas / 24);
+  return t("há {tempo}").replace("{tempo}", `${dias} ${dias === 1 ? t("dia") : t("dias")}`);
+}
+
+/** `.list__item` com ícone, título, linha de baixo e "Abrir" à direita. */
+function LinhaDeProposta({
+  href,
+  titulo,
+  detalhe,
+  icone = "proposta",
+}: {
+  href: string;
+  titulo: string;
+  detalhe: string;
+  icone?: "proposta" | "ia";
+}) {
   const t = useT();
-  const meta = RISK_META[lead.risk as Exclude<RiskBucket, "em_dia">] ?? RISK_META.em_risco;
+  return (
+    <li className="flex min-h-14 items-center gap-3 border-b border-border px-4 py-3 last:border-b-0">
+      <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted" aria-hidden>
+        {icone === "ia" ? <Sparkle size={18} /> : <FileText size={18} />}
+      </span>
+      <div className="min-w-0 flex-1">
+        <Link href={href} className="block truncate font-semibold hover:underline">
+          {titulo}
+        </Link>
+        <p className="truncate text-[13px] tabular-nums text-text-subtle">{detalhe}</p>
+      </div>
+      <Button asChild size="sm" variant="outline" className="shrink-0">
+        <Link href={href} aria-hidden tabIndex={-1}>
+          {t("Abrir")}
+        </Link>
+      </Button>
+    </li>
+  );
+}
+
+// No celular (protótipo `mobile-novo`): nome em cima, "com quem está" e o
+// nível na mesma linha, o próximo passo embaixo e os botões do mesmo tamanho.
+const GRADE_DA_LINHA =
+  "flex flex-wrap items-center gap-x-4 max-lg:gap-x-1.5 transition-colors hover:bg-surface-elevated lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,0.75fr)_14rem] lg:px-4";
+
+function EtiquetaDoNivel({ risco }: { risco: Exclude<RiskBucket, "em_dia"> }) {
+  const t = useT();
+  const meta = RISK_META[risco] ?? RISK_META.em_risco;
+  return (
+    <Badge variant={meta.variant} className="shrink-0">
+      <BolinhaDaEtiqueta />
+      {t(meta.label)}
+    </Badge>
+  );
+}
+
+/** A coluna "Com quem está" do protótipo: etiqueta e, embaixo, o nome. */
+function ComQuemEsta({ rotulo, detalhe }: { rotulo: "user" | "ai" | null; detalhe: string | null }) {
+  const t = useT();
+  const texto =
+    rotulo === "user" ? t("Com atendente") : rotulo === "ai" ? t("Assistente na conversa") : t("Sem dono");
+  return (
+    <div className="px-4 pt-2 max-lg:flex max-lg:items-center max-lg:gap-1.5 max-lg:pr-0 lg:p-0">
+      <Badge variant={rotulo === null ? "error" : "info"} data-testid="radar-assignee">
+        {texto}
+      </Badge>
+      {detalhe ? <p className="mt-0.5 text-[13px] text-text-subtle max-lg:mt-0">{detalhe}</p> : null}
+    </div>
+  );
+}
+
+/** Demanda aberta sem próximo passo, como linha da tabela do protótipo. */
+function LinhaDaDemanda({
+  demanda,
+  nomes,
+}: {
+  demanda: DemandaSemProximoPasso;
+  nomes: Map<string, string | null>;
+}) {
+  const t = useT();
+  const claim = useClaimConversation();
+  const qc = useQueryClient();
+  function handleClaim() {
+    if (!demanda.conversation_id) return;
+    claim.mutate(
+      { conversation_id: demanda.conversation_id },
+      {
+        onSuccess: () => {
+          qc.invalidateQueries({ queryKey: ["leads-at-risk"] });
+          toast.success(t("Você assumiu a demanda"));
+        },
+      },
+    );
+  }
+  const detalhe =
+    demanda.assignee_kind === "user" && demanda.assigned_user_id
+      ? (nomes.get(demanda.assigned_user_id) ?? null)
+      : null;
+  return (
+    <li data-testid="radar-demanda" className={GRADE_DA_LINHA}>
+      <div className="min-w-0 flex-1 px-4 pt-3 max-lg:basis-full lg:p-0 lg:py-3">
+        {/* No celular o nome é o alvo do toque: 44px de altura sem mexer no
+            desenho (o padding de 12px some no fluxo pela margem negativa). */}
+        <Link
+          href={destinoDaDemandaSemPasso(demanda)}
+          className="block truncate font-semibold hover:underline max-lg:-my-3 max-lg:py-3"
+          data-testid="radar-sem-passo-link"
+        >
+          {demanda.contact_name ?? t("Contato sem nome")}
+        </Link>
+        <p className="truncate text-[13px] tabular-nums text-text-subtle">
+          {t("aberta")} {haQuanto(demanda.horas_aberta, t)}
+        </p>
+      </div>
+      <ComQuemEsta rotulo={demanda.assignee_kind ?? null} detalhe={detalhe} />
+      <div className="w-full px-4 pt-1 text-[13px] max-lg:order-1 lg:w-auto lg:p-0">{t("Sem próximo passo agendado")}</div>
+      <div className="px-4 pt-2 max-lg:px-0 lg:p-0">
+        <EtiquetaDoNivel risco="critico" />
+      </div>
+      <div
+        className={`flex shrink-0 flex-wrap items-center justify-end gap-2 ${
+          demanda.conversation_id ? "max-lg:order-2 max-lg:w-full max-lg:flex-nowrap max-lg:px-4 max-lg:pb-3 max-lg:pt-2 max-lg:[&>*]:flex-1" : "max-lg:hidden"
+        }`}
+      >
+        {demanda.conversation_id ? (
+          <Button size="sm" disabled={claim.isPending} onClick={handleClaim} data-testid="radar-claim">
+            {t("Assumir")}
+          </Button>
+        ) : null}
+      </div>
+    </li>
+  );
+}
+
+function RadarRow({ lead, nomes }: { lead: AtRiskLead; nomes: Map<string, string | null> }) {
+  const t = useT();
   // Sem conversa não há inbox para abrir: o destino é o QUADRO do funil onde o
   // negócio está — e com o `?lead=` junto, porque sem ele o board abre no funil
   // certo mas no card errado (a pessoa tinha de procurá-lo no quadro).
@@ -233,19 +400,20 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
   // como "Sem dono" e mandava um humano resgatar o que já estava sendo tocado.
   // A distinção é a MESMA do card (OwnerBadge): geométrica, nunca ícone de robô —
   // uma fonte de verdade para "quem é o dono", em todas as telas.
-  const dono =
+  const comAtendente = Boolean(lead.owner_user_id) || lead.assignee_kind === "user";
+  const dono: "user" | "ai" | null =
+    lead.owner_kind === "ai" ? "ai" : comAtendente ? "user" : lead.assignee_kind === "ai" ? "ai" : null;
+  // A linha de baixo do protótipo: o nome de quem está com a demanda.
+  const nomeDoAtendente = lead.owner_user_id ? (nomes.get(lead.owner_user_id) ?? null) : null;
+  const detalheDoDono =
     lead.owner_kind === "ai"
       ? `${t("Agente:")} ${lead.owner_agent_name ?? t("sem nome")}`
-      : lead.owner_user_id || lead.assignee_kind === "user"
-        ? t("Com atendente")
-        : lead.assignee_kind === "ai"
-          ? t("Assistente na conversa")
-          : t("Sem dono");
+      : nomeDoAtendente;
 
   // "Assumir" é tirar da IA e trazer para si: continua valendo enquanto não há
   // dono HUMANO — dono agente não bloqueia o handoff, é justamente o caso dele.
-  const ownedByHuman = Boolean(lead.owner_user_id) || lead.assignee_kind === "user";
-  const canClaim = Boolean(lead.conversation_id) && !ownedByHuman;
+  // O protótipo mostra "Assumir" em toda linha: assumir também tira de outro atendente.
+  const canClaim = Boolean(lead.conversation_id);
 
   function handleClaim() {
     if (!lead.conversation_id) return;
@@ -260,58 +428,46 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
     );
   }
 
+  const proximoPasso = lead.agenda?.appointment_id
+    ? t(
+        lead.agenda.motivo === "presenca_vencida"
+          ? "Presença não confirmada · revise o compromisso"
+          : lead.agenda.motivo === "presenca_pendente"
+            ? "Confirme a presença · cobrança aguardando"
+            : "Compromisso agendado · cobrança aguardando",
+      )
+    : lead.in_flight && lead.next_followup_at
+      ? `${t("Assistente retorna")} ${followupWhen(lead.next_followup_at, t)}`
+      : t("Sem próximo passo agendado");
+
+  // A linha da tabela do protótipo `#/radar` (Contato · Com quem está ·
+  // Próximo passo · Nível · ações) na tela larga, e um cartão empilhado no
+  // celular. O link da linha continua sendo o contato.
   return (
-    <li
-      data-testid="radar-item"
-      data-risk={lead.risk}
-      className="flex items-start gap-2 pr-3 transition-colors hover:bg-accent/50 max-md:flex-wrap"
-    >
-      <Link href={href} className="flex min-w-0 flex-1 items-start gap-3 px-4 py-3">
-        <Badge variant={meta.variant} className="mt-0.5 shrink-0">
-          {t(meta.label)}
-        </Badge>
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm font-medium">{lead.title}</p>
-          <p className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
-            {lead.contact_name ? <span className="truncate">{lead.contact_name}</span> : null}
-            <span className="inline-flex items-center gap-1">
-              <ClockCountdown size={13} aria-hidden />
-              {coldFor(lead.hours_since_activity, t)}
-            </span>
-            <span className="inline-flex items-center gap-1" data-testid="radar-assignee">
-              {dono}
-            </span>
-          </p>
-          {lead.agenda?.appointment_id ? (
-            <p className="mt-1 text-xs text-info-fg">{t(lead.agenda.motivo === "presenca_vencida" ? "Presença não confirmada · revise o compromisso" : lead.agenda.motivo === "presenca_pendente" ? "Confirme a presença · cobrança aguardando" : "Compromisso agendado · cobrança aguardando")}</p>
-          ) : lead.in_flight && lead.next_followup_at ? (
-            <p className="mt-1 inline-flex items-center gap-1 text-xs text-info-fg">
-              <PaperPlaneTilt size={13} aria-hidden />
-              {t("Assistente retorna")} {followupWhen(lead.next_followup_at, t)}
-            </p>
-          ) : (
-            <p className="mt-1 inline-flex items-center gap-1 text-xs text-warning-fg">
-              <Warning size={13} aria-hidden />
-              {t("Sem próximo passo agendado")}
-            </p>
-          )}
-        </div>
+    <li data-testid="radar-item" data-risk={lead.risk} className={GRADE_DA_LINHA}>
+      <Link href={href} className="min-w-0 flex-1 px-4 pt-3 max-lg:basis-full lg:p-0 lg:py-3">
+        <p className="truncate text-sm font-semibold">{lead.contact_name ?? lead.title}</p>
+        <p className="mt-0.5 truncate text-[13px] tabular-nums text-text-subtle">
+          {t("aberta")} {haQuanto(horasDesde(lead.created_at ?? lead.last_activity_at), t)}
+        </p>
       </Link>
-      {/* No celular a seta some, então sem compromisso nem "Assumir" a faixa de
-          ações ficaria vazia e ainda somaria o `pb-3`: ela some junto. As
-          classes de computador são as mesmas nos dois casos. */}
+      <ComQuemEsta rotulo={dono} detalhe={detalheDoDono} />
+      <div className="w-full px-4 pt-1 text-[13px] max-lg:order-1 lg:w-auto lg:p-0">{proximoPasso}</div>
+      <div className="px-4 pt-2 max-lg:px-0 lg:p-0">
+        <EtiquetaDoNivel risco={lead.risk as Exclude<RiskBucket, "em_dia">} />
+      </div>
+      {/* No celular, sem compromisso nem "Assumir" a faixa de ações ficaria
+          vazia e ainda somaria o `pb-3`: ela some junto. */}
       <div
-        className={`flex shrink-0 items-center gap-2 self-center ${
+        className={`flex shrink-0 flex-wrap items-center justify-end gap-2 ${
           lead.agenda?.appointment_id || canClaim
-            ? "max-md:w-full max-md:justify-end max-md:self-auto max-md:px-4 max-md:pb-3"
-            : "max-md:hidden"
+            ? "max-lg:order-2 max-lg:w-full max-lg:flex-nowrap max-lg:px-4 max-lg:pb-3 max-lg:pt-2 max-lg:[&>*]:flex-1"
+            : "max-lg:hidden"
         }`}
       >
-        {lead.agenda?.appointment_id ? <Link className="text-xs underline max-md:inline-flex max-md:min-h-11 max-md:items-center" href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}>{t("Ver compromisso")}</Link> : null}
         {canClaim ? (
           <Button
             size="sm"
-            variant="outline"
             disabled={claim.isPending}
             onClick={handleClaim}
             data-testid="radar-claim"
@@ -319,7 +475,13 @@ function RadarRow({ lead }: { lead: AtRiskLead }) {
             {t("Assumir")}
           </Button>
         ) : null}
-        <ArrowRight size={16} className="text-muted-foreground max-md:hidden" aria-hidden />
+        {lead.agenda?.appointment_id ? (
+          <Button asChild size="sm" variant="outline">
+            <Link href={`/app/agenda?compromisso=${lead.agenda.appointment_id}`}>
+              {t("Ver compromisso")}
+            </Link>
+          </Button>
+        ) : null}
       </div>
     </li>
   );

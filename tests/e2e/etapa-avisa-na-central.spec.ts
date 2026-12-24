@@ -125,17 +125,20 @@ test.afterAll(async () => {
 });
 
 /**
- * A tela de Etapas nasce com cada funil RECOLHIDO quando a empresa tem mais de
- * um (#4083) — e esta organização tem o funil semeado no onboarding MAIS o
- * «Pedidos» criado aqui. O cabeçalho é o que abre; com um funil só ele já vem
- * aberto, e um clique cego FECHARIA, daí a checagem do `aria-expanded`.
+ * Rodada de fidelidade: a tela de Etapas mostra UM funil por vez, escolhido no
+ * seletor «Funil» do protótipo (não há mais cabeçalho que abre e fecha). A
+ * âncora `#etapas-<id>` — o destino do «Mudar isso» — escolhe o funil na
+ * chegada e sobrevive ao reload. Cada etapa abre o seu detalhe ao ser clicada,
+ * e é no detalhe que mora a chave «Avisar a equipe na Central».
  */
 async function abrirOFunil(page: Page, pipelineId: string): Promise<void> {
-  const cabecalho = page.getByTestId(`abrir-funil-${pipelineId}`);
-  if ((await cabecalho.getAttribute("aria-expanded")) === "false") {
-    await cabecalho.click();
-    await expect(cabecalho).toHaveAttribute("aria-expanded", "true");
-  }
+  await page.goto(`/app/settings/tenant/pipelines#etapas-${pipelineId}`);
+  await expect(page.getByTestId(`etapas-lista-${pipelineId}`)).toBeVisible({ timeout: ESPERA });
+}
+
+async function abrirAEtapa(page: Page, etapaId: string): Promise<void> {
+  await page.getByTestId(`etapa-${etapaId}`).click();
+  await expect(page.getByTestId(`etapa-selecionada-${etapaId}`)).toBeVisible({ timeout: ESPERA });
 }
 
 test("a etapa marcada avisa a equipe na Central; a vizinha, sem a marca, não", async ({ page }) => {
@@ -144,22 +147,35 @@ test("a etapa marcada avisa a equipe na Central; a vizinha, sem a marca, não", 
   await entrar(page);
 
   // ---- 1. a chave, pela tela ----
-  await page.goto("/app/settings/tenant/pipelines");
   await abrirOFunil(page, funilId);
+  await abrirAEtapa(page, etapaEnviado);
+  await expect(page.getByTestId(`avisar-${etapaEnviado}`), "a vizinha vem desligada").toHaveAttribute(
+    "aria-checked",
+    "false",
+  );
+  await abrirAEtapa(page, etapaConfirmado);
   const chave = page.getByTestId(`avisar-${etapaConfirmado}`);
   await expect(chave).toBeVisible({ timeout: ESPERA });
   await expect(chave, "vem desligada").toHaveAttribute("aria-checked", "false");
-  await expect(page.getByTestId(`avisar-${etapaEnviado}`)).toHaveAttribute("aria-checked", "false");
-  await expect(page.getByTestId(`etapa-${etapaConfirmado}`)).toContainText(
-    "Avisar a equipe na Central quando um negócio entrar aqui",
+  await expect(page.getByTestId(`etapa-selecionada-${etapaConfirmado}`)).toContainText(
+    "Avisar a equipe na Central quando um lead entrar aqui",
   );
   await chave.click();
   await expect(chave).toHaveAttribute("aria-checked", "true", { timeout: ESPERA });
+  // O detalhe da etapa é um formulário: a chave só grava com «Salvar».
+  const gravou = page.waitForResponse(
+    (r) => r.url().includes(`/stages/${etapaConfirmado}`) && r.request().method() === "PATCH",
+  );
+  await page.getByTestId(`salvar-etapa-${etapaConfirmado}`).click();
+  expect((await gravou).ok(), "a etapa grava a chave").toBe(true);
   await page.screenshot({ path: path.join(EVIDENCIA, "01-chave-ligada-na-etapa.png"), fullPage: true });
 
   // A chave ficou gravada: recarregar a tela mostra a mesma coisa.
   await page.reload();
+  await expect(page.getByTestId(`etapas-lista-${funilId}`)).toBeVisible({ timeout: ESPERA });
+  await abrirAEtapa(page, etapaConfirmado);
   await expect(page.getByTestId(`avisar-${etapaConfirmado}`)).toHaveAttribute("aria-checked", "true", { timeout: ESPERA });
+  await abrirAEtapa(page, etapaEnviado);
   await expect(page.getByTestId(`avisar-${etapaEnviado}`)).toHaveAttribute("aria-checked", "false");
 
   // ---- 2. o negócio entra na etapa marcada ----

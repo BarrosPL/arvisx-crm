@@ -26,6 +26,7 @@ import { useT } from "@/hooks/i18n/useT";
  */
 import Link from "next/link";
 import { useState } from "react";
+import { MenuDaLinhaNoCelular, useCelularDaCasca } from "@/components/area/MenuDaLinhaNoCelular";
 import {
   BookOpen,
   FileText,
@@ -104,6 +105,7 @@ export function KnowledgeSourceCard({
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const [vendoTrechos, setVendoTrechos] = useState(false);
+  const celular = useCelularDaCasca();
   const [editando, setEditando] = useState(false);
   const [editandoTexto, setEditandoTexto] = useState(false);
 
@@ -179,7 +181,25 @@ export function KnowledgeSourceCard({
         ) : null}
       </CardContent>
 
-      <CardFooter className="flex flex-wrap gap-2">
+      {/* Celular (protótipo `#/agentes/conhecimento`, regra 621): as MESMAS
+          ações do rodapé do cartão numa folha "Mais ações". O rodapé de botões
+          sai da vista abaixo de `lg` (os diálogos abrem por portal). */}
+      <MenuDaLinhaNoCelular
+        testId={`material-mais-acoes-${source.id}`}
+        titulo={source.name}
+        className="mr-3 mb-2 self-end"
+        opcoes={[
+          { chave: "reindexar", rotulo: t("Preparar de novo"), desabilitada: arquivado || isReindexing, aoEscolher: onReindex },
+          ...(href ? [{ chave: "ler", rotulo: t("Ler o material"), href }] : []),
+          ...(temTrechos ? [{ chave: "trechos", rotulo: t("Ver o que ele aprendeu"), aoEscolher: () => setVendoTrechos(true) }] : []),
+          ...(ePerguntaEResposta(tipo) && !arquivado ? [{ chave: "editar", rotulo: t("Editar conteúdo"), aoEscolher: () => setEditando(true) }] : []),
+          ...(veioDeTextoColado(source.source_type, source.source_metadata) && !arquivado
+            ? [{ chave: "texto", rotulo: t("Editar texto"), aoEscolher: () => setEditandoTexto(true) }]
+            : []),
+          ...(!arquivado ? [{ chave: "arquivar", rotulo: t("Arquivar"), perigo: true, aoEscolher: onArquivar }] : []),
+        ]}
+      />
+      <CardFooter className={celular ? "hidden" : "flex flex-wrap gap-2"}>
         <Button
           variant="secondary"
           size="sm"

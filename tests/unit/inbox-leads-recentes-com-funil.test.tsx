@@ -97,12 +97,11 @@ describe("painel do inbox — leads recentes dizem funil, etapa e status traduzi
     ]));
     renderPainel();
 
-    const linha = (await screen.findByTestId("inbox-lead-l-1")).querySelector<HTMLElement>(
-      "[title]",
-    );
-    expect(linha?.title).toBe(`${longo} · Proposta enviada`);
-    expect(linha?.className).toContain("line-clamp-2");
-    expect(linha?.className).not.toContain("truncate");
+    // Rodada de fidelidade: a linha do protótipo mostra título e valor; o
+    // funil e a etapa inteiros vão na dica (`title`) e no texto do leitor.
+    const linha = await screen.findByTestId("inbox-lead-l-1");
+    expect(linha.title).toContain(`${longo} · Proposta enviada`);
+    expect(linha.textContent).toContain(`${longo} · Proposta enviada`);
   });
 
   /**

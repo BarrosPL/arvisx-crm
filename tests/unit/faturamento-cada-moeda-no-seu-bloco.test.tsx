@@ -146,8 +146,10 @@ describe("faturamento com UMA moeda — a tela de antes", () => {
     expect(cartao(document.body, "Entrou")).toBe("R$ 150,00");
     expect(cartao(document.body, "Saldo")).toBe("R$ 120,00");
     expect(cartao(document.body, "Ticket médio")).toBe("R$ 75,00");
+    // O resumo das comandas mora no cartão Faturado (`.stat__delta` do protótipo).
+    expect(cartao(document.body, "Faturado")).toContain("R$ 150,00");
     expect(semNbsp(screen.getByTestId("resumo-de-comandas").textContent ?? "")).toContain(
-      "R$ 150,00 faturado",
+      "comanda(s) finalizada(s)",
     );
     expect(screen.queryByTestId("bloco-BRL")).toBeNull();
     expect(
@@ -205,9 +207,10 @@ describe("faturamento com DUAS moedas — um bloco para cada, nada somado", () =
     const real = await screen.findByTestId("bloco-BRL");
 
     // Pix é todo o faturado em real. Sobre os 350 misturados, sairia 43%.
-    const pix = within(real).getByText("Pix").closest("tr");
-    expect(pix?.textContent).toContain("100%");
-    expect(pix?.textContent).not.toContain("43%");
+    // A fatia que o protótipo não mostra fica na dica da linha.
+    const pix = within(real).getByText("Pix").closest("li");
+    expect(pix?.getAttribute("title")).toContain("100%");
+    expect(pix?.getAttribute("title")).not.toContain("43%");
   });
 
   it("a moeda da organização vem primeiro; sem ela na lista, ordem alfabética", async () => {

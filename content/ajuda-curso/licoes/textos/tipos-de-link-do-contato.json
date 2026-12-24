@@ -1,0 +1,120 @@
+{
+  "id": "tipos-de-link-do-contato",
+  "titulo": "Tipos de link do contato",
+  "tela": "/app/settings/links-de-contato",
+  "resumo": "Escolha quais tipos de link (Instagram, site, Google Meu Negócio e outros) aparecem na ficha do contato e no funil, para a equipe só ver os campos que a sua empresa usa.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo os Tipos de link do contato",
+      "objetivo": "Achar a tela e entender o que ela muda na ficha do contato e no funil.",
+      "papel": "admin",
+      "busca": [
+        "tipos de link do contato",
+        "esconder instagram da ficha",
+        "campos de link do contato",
+        "tirar tiktok do cadastro",
+        "links da ficha do contato",
+        "redes sociais do contato"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica a tela",
+          "texto": "Abra \"Configurações\", no rodapé do menu lateral. Na parte \"Sua empresa\" está o cartão \"Tipos de link do contato\". Clique nele.",
+          "dica": "Só quem é administrador da empresa vê este cartão.",
+          "rota": "/app/settings/links-de-contato",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Para que serve",
+          "texto": "A ficha do contato e o cartão do funil têm lugar para vários tipos de link. Nem toda empresa usa todos: uma clínica pode não usar TikTok, um escritório pode não usar Google Meu Negócio. Aqui você escolhe quais tipos aparecem para a equipe.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Os tipos disponíveis",
+          "texto": "No quadro \"Quais tipos a ficha mostra\" estão os tipos que o sistema conhece: \"Instagram\", \"Link na bio\", \"Site\", \"Google Meu Negócio\", \"Facebook\", \"LinkedIn\", \"TikTok\", \"YouTube\" e \"Outro\". Cada um tem uma caixinha de marcar.",
+          "dica": "Enquanto ninguém mexeu nesta tela, todos os tipos aparecem.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "escolher-os-tipos",
+      "titulo": "Escolher os tipos que aparecem",
+      "objetivo": "Marcar só os tipos de link que a equipe usa e salvar.",
+      "papel": "admin",
+      "busca": [
+        "escolher links da ficha",
+        "mostrar só site e instagram",
+        "salvar tipos de link",
+        "desmarcar tipo de link"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Marcar e desmarcar",
+          "texto": "Deixe marcados os tipos que a sua equipe preenche e desmarque os que não usa. Os desmarcados somem do formulário e da exibição da ficha do contato e do funil.",
+          "rota": "/app/settings/links-de-contato",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Salvar",
+          "texto": "Clique em \"Salvar tipos\". Aparece a mensagem \"Tipos de link salvos.\" e a ficha e o funil passam a mostrar só os tipos marcados.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Pelo menos um tipo",
+          "texto": "A tela não deixa salvar com tudo desmarcado: aparece o aviso \"Marque pelo menos um tipo de link.\". Marque ao menos um e salve de novo.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-comuns",
+      "titulo": "Dúvidas comuns sobre os tipos de link",
+      "objetivo": "Saber o que acontece com o que já foi preenchido quando um tipo é desmarcado.",
+      "papel": "admin",
+      "busca": [
+        "desmarquei e perdi o link",
+        "link do contato sumiu",
+        "voltar a mostrar instagram",
+        "apaga o link preenchido"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Desmarcar não apaga nada",
+          "texto": "Desmarcar um tipo não apaga o que já foi preenchido nele. O valor fica guardado no contato e volta a aparecer se você marcar o tipo de novo.",
+          "rota": "/app/settings/links-de-contato",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Um link sumiu da ficha",
+          "texto": "Se um colega diz que o Instagram ou o site de um contato sumiu, confira nesta tela se o tipo está marcado. Marque, clique em \"Salvar tipos\" e o link volta a aparecer.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Erro ao salvar",
+          "texto": "Se aparecer \"Não foi possível salvar. Tente novamente.\" abaixo das caixinhas, nada foi gravado. Espere um instante e clique em \"Salvar tipos\" outra vez.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

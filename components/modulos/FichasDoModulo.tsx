@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useT } from "@/hooks/i18n/useT";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /**
  * O que um módulo de dados guarda sobre ESTE contato, na ficha dele.
  *
@@ -143,7 +144,7 @@ export function FichasDoModulo({
         {dados.fichas.length === 0 ? (
           <p className="text-sm text-muted-foreground">{t("Nada guardado aqui ainda.")}</p>
         ) : (
-          <table className="w-full text-sm">
+          <table className={`w-full text-sm ${TABELA_LISTA_NO_CELULAR}`}>
             <thead>
               <tr className="text-left text-muted-foreground">
                 {dados.campos.map((c) => (

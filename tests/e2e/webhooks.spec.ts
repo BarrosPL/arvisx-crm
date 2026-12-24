@@ -25,6 +25,7 @@ import * as path from "node:path";
 
 import { esperarARevelacaoNasCargas, test, expect, type Page, type Locator } from "./helpers/test";
 import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
+import { abaDaArea, irParaAbaDaArea } from "./helpers/abas-da-area";
 import { carregarEnvLocal, credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { resultadoParaRecibo } from "../../lib/automation/resultado-para-recibo";
 import { slugDeFunil } from "../../lib/pipelines/pipeline-editing";
@@ -132,16 +133,19 @@ test.describe("webhooks & automações — fluxo completo", () => {
     try {
       // --- Step 1: login como manager; sidebar mostra "Webhooks" ---
       await login(page, creds.users.manager!.email);
-      await abrirGrupoDoMenu(page, "Canais");
-      await expect(page.getByRole("link", { name: "Webhooks" })).toBeVisible();
-      await page.getByRole("link", { name: "Webhooks" }).click();
-      await page.waitForURL(/\/app\/webhooks/);
+      // Webhooks mora no grupo Automações do menu (protótipo); o endereço antigo
+      // `/app/webhooks` leva à tela na área Automações (`/app/automacoes/webhooks`).
+      await abrirGrupoDoMenu(page, "Automações");
+      const portaDosWebhooks = page
+        .getByRole("navigation", { name: "Navegação principal" })
+        .getByRole("link", { name: "Webhooks", exact: true });
+      await expect(portaDosWebhooks).toBeVisible();
+      await portaDosWebhooks.click();
+      await page.waitForURL(/\/app\/(automacoes\/)?webhooks/);
 
       // --- Step 2: aba "Receber dados" — criar fonte ---
-      await expect(page.getByRole("tab", { name: "Receber dados" })).toHaveAttribute(
-        "data-state",
-        "active",
-      );
+      // A parte "Receber dados" é a aba Webhooks da faixa da área Automações.
+      await expect(abaDaArea(page, "automacoes", "Webhooks")).toHaveAttribute("aria-current", "page");
       await page.getByRole("button", { name: /Nova fonte|Criar primeira fonte/ }).click();
       await expect(page.getByRole("dialog")).toBeVisible();
       await page.locator("#src-name").fill(SOURCE_NAME);
@@ -175,7 +179,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
       await page.keyboard.press("Escape");
 
       // --- Step 4: aba Automações — criar regra + ligar ---
-      await page.getByRole("tab", { name: "Automações" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Automações");
       await page.getByRole("button", { name: /Nova automação|Criar primeira automação/ }).click();
       const ruleSheet = page.getByRole("dialog");
       await expect(ruleSheet).toBeVisible();
@@ -297,7 +301,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
       // A regra não tem condição — dispara tanto pro "Lead de Teste" (passo 3)
       // quanto pro lead real (passo 5), logo pode haver 2 cards com esse nome;
       // .first() basta pra confirmar que a automação rodou com sucesso.
-      await page.getByRole("tab", { name: "Atividade" }).click();
+      await irParaAbaDaArea(page, "automacoes", "Atividade");
       const runTitle = page.getByText(RULE_NAME, { exact: true }).first();
       const runCard = cardOf(runTitle);
       let found = false;
@@ -371,8 +375,8 @@ test.describe("webhooks & automações — fluxo completo", () => {
       // no finally substitui a exceção pendente) — só loga e segue.
       try {
         if (ruleCreated) {
-          await page.goto(`${APP_URL}/app/webhooks`);
-          await page.getByRole("tab", { name: "Automações" }).click();
+          await page.goto(`${APP_URL}/app/webhooks?aba=automacoes`);
+          await expect(abaDaArea(page, "automacoes", "Automações")).toHaveAttribute("aria-current", "page", { timeout: 30_000 });
           const ruleTitle = page.getByText(RULE_NAME, { exact: true });
           // waitFor (não .count() imediato): a lista busca via rede após a
           // troca de aba — um count() síncrono aqui pegava 0 e pulava o
@@ -388,7 +392,7 @@ test.describe("webhooks & automações — fluxo completo", () => {
           }
         }
         if (sourceId) {
-          await page.getByRole("tab", { name: "Receber dados" }).click();
+          await irParaAbaDaArea(page, "automacoes", "Webhooks");
           const sourceTitle = page.getByText(SOURCE_NAME, { exact: true });
           const sourceVisible = await sourceTitle
             .waitFor({ state: "visible", timeout: 10_000 })
@@ -463,7 +467,7 @@ testSemGravacao.describe("#3267 — uma vez por contato e o mesmo recibo nos doi
       } });
       expect(criada.ok()).toBe(true); regra = (await criada.json()).data.id;
       await page.goto(`${APP_URL}/app/webhooks`);
-      await page.getByRole("tab", { name: "Automações", exact: true }).click();
+      await irParaAbaDaArea(page, "automacoes", "Automações");
       const card = cardOf(page.getByText(nome, { exact: true }));
       await card.getByRole("button", { name: "Editar automação" }).click();
       const editor = page.getByRole("dialog");
@@ -529,7 +533,7 @@ testSemGravacao.describe("#3267 — uma vez por contato e o mesmo recibo nos doi
       expect(listaB.isError).not.toBe(true);
       expect(JSON.parse(listaB.content[0]!.text).execucoes).toEqual([]);
       expect((await lerMcp(tokenB, regra)).isError).toBe(true);
-      await page.getByRole("tab", { name: "Atividade", exact: true }).click();
+      await irParaAbaDaArea(page, "automacoes", "Atividade");
       await expect(page.getByText("Detalhe técnico: TypeError · ECONNRESET", { exact: false })).toBeVisible();
       await expect(page.getByText(/este contato já passou por ela/)).toBeVisible();
       await expect(page.locator("body")).not.toContainText(pessoal);

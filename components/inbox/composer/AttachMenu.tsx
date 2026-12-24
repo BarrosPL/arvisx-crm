@@ -5,7 +5,14 @@ import { useT } from "@/hooks/i18n/useT";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Button } from "@/components/ui/button";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
-import { CalendarDots, FileText, ImageSquare, Plus, Storefront, UserCircle } from "@/lib/ui/icons";
+import { Clock, FileText, ImageSquare, Paperclip, Storefront, UserCircle } from "@/lib/ui/icons";
+
+/**
+ * O item do menu "Anexar", do jeito do `.menu__item` do protótipo: ícone em
+ * tinta apagada, 38px de alvo no computador e 44px no toque.
+ */
+const ITEM =
+  "flex min-h-11 w-full items-center gap-2.5 rounded-sm px-2.5 text-left text-sm text-text hover:bg-surface-elevated focus-visible:bg-surface-elevated focus-visible:outline-hidden lg:min-h-[38px]";
 
 interface Props {
   disabled?: boolean;
@@ -21,17 +28,33 @@ interface Props {
   onPickContact?: () => void;
   onPickProduct?: () => void;
   /**
-   * Abre as mensagens agendadas (#4131). O item aparece em qualquer largura:
-   * é a porta garantida. O botão de calendário ao lado do Enviar só aparece
-   * quando a linha do campo tem largura para ele (container query em
-   * MensagensAgendadas.tsx), e o conteúdo deste popover é renderizado fora
-   * dessa linha, então não teria como esconder-se pela mesma medida.
+   * Abre as mensagens agendadas (#4131). Desde o design "Órbita" este item é a
+   * ÚNICA porta, em qualquer largura: o ícone de calendário que ficava ao lado
+   * do Enviar saiu, e a contagem de pendentes que ele mostrava veio para cá.
    */
   onAgendar?: () => void;
+  /**
+   * O número ao lado do item "Mensagens agendadas" (quantas esperam o horário).
+   * Vem pronto de fora, como nó, porque quem consulta é o `MensagensAgendadas`;
+   * só é montado quando o menu abre.
+   */
+  contagemDasAgendadas?: React.ReactNode;
 }
 
-/** Menu "+" do composer (padrão WhatsApp): Fotos e vídeos / Documento / Contato. */
-export function AttachMenu({ disabled, onPick, onPickContact, onPickProduct, onAgendar }: Props) {
+/**
+ * O clipe do composer (design "Órbita"): Fotos e vídeos / Documento / Contato /
+ * Produto do catálogo / Mensagens agendadas — a ordem do menu "Anexar" do
+ * protótipo. As mensagens agendadas moram aqui, e não num ícone solto ao lado
+ * do Enviar: a caixa do protótipo tem só clipe, emoji, campo, microfone e Enviar.
+ */
+export function AttachMenu({
+  disabled,
+  onPick,
+  onPickContact,
+  onPickProduct,
+  onAgendar,
+  contagemDasAgendadas,
+}: Props) {
   const t = useT();
   const mediaRef = useRef<HTMLInputElement | null>(null);
   const docRef = useRef<HTMLInputElement | null>(null);
@@ -64,57 +87,58 @@ export function AttachMenu({ disabled, onPick, onPickContact, onPickProduct, onA
                   aria-label={t("Anexar")}
                   disabled={disabled}
                 >
-                  <Plus size={18} weight="regular" aria-hidden />
+                  <Paperclip size={18} weight="regular" aria-hidden />
                 </Button>
               </PopoverTrigger>
             </TooltipTrigger>
             <TooltipContent>{t("Anexar")}</TooltipContent>
           </Tooltip>
-          <PopoverContent align="start" side="top" className="w-52 p-1">
+          <PopoverContent align="start" side="top" className="w-56 p-1.5">
             <button
               type="button"
-              className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:min-h-0"
+              className={ITEM}
               onClick={() => mediaRef.current?.click()}
             >
-              <ImageSquare size={18} weight="duotone" className="text-primary" aria-hidden />
+              <ImageSquare size={18} className="text-text-subtle" aria-hidden />
               {t("Fotos e vídeos")}
             </button>
             <button
               type="button"
-              className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:min-h-0"
+              className={ITEM}
               onClick={() => docRef.current?.click()}
             >
-              <FileText size={18} weight="duotone" className="text-primary" aria-hidden />
+              <FileText size={18} className="text-text-subtle" aria-hidden />
               {t("Documento")}
             </button>
             {onPickContact && (
               <button
                 type="button"
-                className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:min-h-0"
+                className={ITEM}
                 onClick={onPickContact}
               >
-                <UserCircle size={18} weight="duotone" className="text-primary" aria-hidden />
+                <UserCircle size={18} className="text-text-subtle" aria-hidden />
                 {t("Contato")}
               </button>
             )}
             {onPickProduct && (
               <button
                 type="button"
-                className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:min-h-0"
+                className={ITEM}
                 onClick={onPickProduct}
               >
-                <Storefront size={18} weight="duotone" className="text-primary" aria-hidden />
+                <Storefront size={18} className="text-text-subtle" aria-hidden />
                 {t("Produto do catálogo")}
               </button>
             )}
             {onAgendar && (
               <button
                 type="button"
-                className="flex min-h-11 w-full items-center gap-2 rounded-md px-2 py-2 text-sm hover:bg-muted lg:min-h-0"
+                className={ITEM}
                 onClick={onAgendar}
               >
-                <CalendarDots size={18} weight="duotone" className="text-primary" aria-hidden />
+                <Clock size={18} className="text-text-subtle" aria-hidden />
                 {t("Mensagens agendadas")}
+                {contagemDasAgendadas}
               </button>
             )}
           </PopoverContent>

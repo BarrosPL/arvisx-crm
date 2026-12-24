@@ -29,6 +29,9 @@
 // client e o lê de onde já está. Ele não faz nada de servidor: é Link e prosa.
 import Link from "next/link";
 
+import { Aviso } from "@/components/ui/aviso";
+import { Button } from "@/components/ui/button";
+
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -57,37 +60,36 @@ export function ConexaoCaidaBanner({ caidas }: { caidas: ConexaoCaida[] }) {
   // lista, e a faixa fica de pé até o estado mudar.
   const escanearAgora = caidas.find((c) => c.status === "SCAN_QR_CODE");
 
+  // Desenho do protótipo (`#/estados`): o `.notice` de perigo, com título
+  // ("WhatsApp Pós-venda desconectado"), a frase "Clientes não estão recebendo
+  // respostas." e os dois botões, Escanear o QR e Ver conexões.
   return (
-    <div
-      role="alert"
-      aria-live="assertive"
-      className="sticky top-0 z-50 flex flex-wrap items-center justify-between gap-3 border-b border-red-300 bg-red-100/95 px-4 py-2 text-sm text-red-950 backdrop-blur dark:border-red-800/60 dark:bg-red-950/70 dark:text-red-50"
-    >
-      <div className="flex items-center gap-2">
-        <span aria-hidden>🔌</span>
-        <span>
-          {uma ? (
-            <>
-              WhatsApp <strong className="font-semibold">{uma.apelido}</strong>{" "}
-              {t("está desconectado")}
-            </>
-          ) : (
-            <>
-              <strong className="font-semibold">
-                {caidas.length} {t("conexões")}
-              </strong>{" "}
-              {t("de WhatsApp estão desconectadas")}
-            </>
-          )}
-          {` — ${t("nenhuma mensagem entra nem sai.")}`}
-        </span>
-      </div>
-      {podeAbrirConexoes ? <Link
-        href={precisaEscanear && escanearAgora ? `/app/connections?qr=${escanearAgora.id}` : "/app/connections"}
-        className="rounded-md border border-red-400 bg-white/70 px-3 py-1 font-medium max-md:inline-flex max-md:min-h-11 max-md:items-center text-red-950 hover:bg-white dark:border-red-700 dark:bg-red-900/40 dark:text-red-50 dark:hover:bg-red-900/70"
+    <div className="bg-bg px-4 pt-3 last:pb-3">
+      <Aviso
+        tipo="danger"
+        role="alert"
+        aria-live="assertive"
+        titulo={uma
+          ? t("WhatsApp {nome} desconectado").replace("{nome}", uma.apelido)
+          : t("{n} conexões de WhatsApp desconectadas").replace("{n}", String(caidas.length))}
+        acoes={podeAbrirConexoes ? (
+          <>
+            {precisaEscanear && escanearAgora ? (
+              <Button asChild size="sm" variant="secondary">
+                <Link href={`/app/connections?qr=${escanearAgora.id}`}>{t("Escanear o QR")}</Link>
+              </Button>
+            ) : null}
+            <Button asChild size="sm" variant="secondary">
+              <Link href="/app/connections">{t("Ver conexões")}</Link>
+            </Button>
+          </>
+        ) : undefined}
       >
-        {precisaEscanear ? t("Escanear o QR") : t("Ver conexões")}
-      </Link> : <span>{t("Peça a quem administra para revisar a conexão do WhatsApp.")}</span>}
+        <p>{t("Clientes não estão recebendo respostas.")}</p>
+        {podeAbrirConexoes ? null : (
+          <p className="mt-1 text-text-muted">{t("Peça a quem administra para revisar a conexão do WhatsApp.")}</p>
+        )}
+      </Aviso>
     </div>
   );
 }

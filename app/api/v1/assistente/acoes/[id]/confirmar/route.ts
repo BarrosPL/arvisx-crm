@@ -43,6 +43,7 @@ const RECUSA: Record<MotivoDaConfirmacao, { frase: string; status: number; codig
   escritas_desligadas: { frase: FRASES_DA_CONFIRMACAO.desligadas, status: 403, codigo: "assistente_escritas_desligadas" },
   lote_acima_do_limite: { frase: FRASES_DA_CONFIRMACAO.lote, status: 422, codigo: "assistente_lote_acima_do_limite" },
   proibida: { frase: FRASES_DA_CONFIRMACAO.papel, status: 403, codigo: "assistente_acao_proibida" },
+  alcanca_cliente_final: { frase: FRASES_DA_CONFIRMACAO.clienteFinal, status: 403, codigo: "assistente_alcanca_cliente_final" },
   capacidade_inexistente: { frase: FRASES_DA_CONFIRMACAO.falhou, status: 422, codigo: "assistente_acao_invalida" },
   nivel_errado: { frase: FRASES_DA_CONFIRMACAO.falhou, status: 422, codigo: "assistente_acao_invalida" },
   entrada_invalida: { frase: FRASES_DA_CONFIRMACAO.falhou, status: 422, codigo: "assistente_acao_invalida" },

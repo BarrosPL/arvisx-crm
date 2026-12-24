@@ -133,7 +133,9 @@ function montar() {
 async function autorDa(razao: string): Promise<string> {
   const motivo = await screen.findByText(razao);
   const item = motivo.closest("li");
-  const rodape = item?.lastElementChild?.textContent ?? "";
+  // A linha do tempo do protótipo: marcador à esquerda, texto à direita — o
+  // rodapé é o último trecho do texto, marcado no próprio painel.
+  const rodape = item?.querySelector("[data-rodape-da-atividade]")?.textContent ?? "";
   return rodape.split(" · ").slice(0, -1).join(" · ");
 }
 

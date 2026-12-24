@@ -8,6 +8,7 @@ import {
   AuditTableSkeleton,
 } from "@/components/admin/audit/AuditTable";
 import { useT } from "@/hooks/i18n/useT";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 export function AuditClient() {
   const t = useT();
@@ -29,15 +30,14 @@ export function AuditClient() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Audit Log")}</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          {isLoading
+      <CabecalhoDoAdmin
+        titulo={t("Audit Log")}
+        sub={
+          isLoading
             ? t("Carregando...")
-            : `${total} ${total !== 1 ? t("eventos") : t("evento")}${hasNextPage ? "+" : ""}`}
-        </p>
-      </div>
+            : `${total} ${total !== 1 ? t("eventos") : t("evento")}${hasNextPage ? "+" : ""}`
+        }
+      />
 
       {/* Filters */}
       <AuditFiltersAdmin filters={filters} onChange={setFilters} tenants={tenants} />

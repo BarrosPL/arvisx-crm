@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { headers } from "next/headers";
 
+import { Aviso } from "@/components/ui/aviso";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -34,41 +35,49 @@ export default async function ForaDoPlanoPage() {
   const tela = destino ? NAV_CATALOG.find((d) => d.href === destino) : undefined;
   const administra = !!org && (roleAtLeast(org.role, "admin") || (user.is_platform_admin && !user.support));
 
+  const frase = tela
+    ? t("A tela {tela} não faz parte do plano da sua empresa.").replace("{tela}", t(tela.label))
+    : t("Esta tela não faz parte do plano da sua empresa.");
+
   return (
-    <div className="flex h-full items-start justify-center p-6">
-      <Card className="w-full max-w-xl space-y-4 p-6" role="status" data-testid="fora-do-plano">
-        <h1 className="text-2xl font-semibold tracking-tight">{t("Isso não está no seu plano")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {tela
-            ? t("A tela {tela} não faz parte do plano da sua empresa.").replace("{tela}", t(tela.label))
-            : t("Esta tela não faz parte do plano da sua empresa.")}{" "}
+    // Desenho do protótipo (`#/fora-do-plano`): título de página, e um cartão
+    // estreito com a frase e os botões alinhados à esquerda.
+    <div className="flex h-full w-full max-w-[560px] flex-col gap-6">
+      <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+        {t("Isso não está no seu plano")}
+      </h1>
+      <Card className="flex flex-col gap-4 p-5" role="status" data-testid="fora-do-plano">
+        <p className="text-sm leading-normal text-text">
+          {frase}{" "}
           {t("Nada foi apagado: o que já existe continua guardado e volta quando o plano incluir esta tela.")}
         </p>
-        {destino === DESTINO_DA_EQUIPE_PRONTA ? (
-          <p className="text-sm" data-testid="fora-do-plano-equipe-pronta">
-            {t(
-              "A Equipe de IA pronta traz SDR, Agendamento, Proposta e Recuperador de vendas — você responde o questionário e ativa. Ela vem nos planos que incluem esta tela.",
-            )}
-          </p>
-        ) : null}
         {administra ? (
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <Link href="/app/settings/billing">{t("Ver planos e assinatura")}</Link>
             </Button>
-            <Button asChild variant="outline">
+            <Button asChild variant="secondary">
               <Link href="/app">{t("Voltar ao início")}</Link>
             </Button>
           </div>
         ) : (
-          <div className="space-y-3">
-            <p className="text-sm">{t("Peça a quem administra a empresa para mudar o plano.")}</p>
-            <Button asChild variant="outline">
-              <Link href="/app">{t("Voltar ao início")}</Link>
-            </Button>
-          </div>
+          <>
+            <p className="text-sm text-text-muted">{t("Peça a quem administra a empresa para mudar o plano.")}</p>
+            <div className="flex flex-wrap gap-2">
+              <Button asChild size="sm" variant="secondary">
+                <Link href="/app">{t("Voltar ao início")}</Link>
+              </Button>
+            </div>
+          </>
         )}
       </Card>
+      {destino === DESTINO_DA_EQUIPE_PRONTA ? (
+        <Aviso tipo="gold" data-testid="fora-do-plano-equipe-pronta">
+          {t(
+            "A Equipe de IA pronta traz SDR, Agendamento, Proposta e Recuperador de vendas — você responde o questionário e ativa. Ela vem nos planos que incluem esta tela.",
+          )}
+        </Aviso>
+      ) : null}
     </div>
   );
 }

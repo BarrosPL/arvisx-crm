@@ -4,6 +4,15 @@ import { describe, expect, it, vi } from "vitest";
 import { ConversationHeader } from "./ConversationHeader";
 import type { ConversationWithContact } from "@/hooks/inbox/useConversationsRealtime";
 
+// O "Usar como exemplo para a IA" mora no "…" do cabeçalho (rodada de fidelidade).
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
+  useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
+}));
+// O ícone de ligar do cabeçalho lê a voz da organização; sem voz, ele é um `tel:`.
+vi.mock("@/hooks/voice/useVoiceSessionStatus", () => ({
+  useVoiceSessionStatus: () => ({ data: undefined }),
+}));
+
 /**
  * PARIDADE E GUIA DA BARRA DE AÇÕES DO CABEÇALHO (#3003).
  *
@@ -42,6 +51,9 @@ const estado = vi.hoisted(() => ({
   automaticoDaOrg: true as boolean | undefined,
 }));
 
+// As etiquetas ao lado do nome têm teste próprio (`EtiquetasNoCabecalho.test.tsx`)
+// e gravam por `useMutation`: aqui, sem QueryClientProvider, elas saem.
+vi.mock("@/components/inbox/EtiquetasNoCabecalho", () => ({ EtiquetasNoCabecalho: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useAuth: () => estado.auth,
   usePermission: () => true,
@@ -81,7 +93,7 @@ vi.mock("@/hooks/ai/useAutomaticoAtivo", () => ({
 vi.mock("@/hooks/inbox/useEnderecoDaResposta", () => ({
   useEnderecoDaResposta: () => ({ data: undefined }),
 }));
-vi.mock("@/components/kanban/OwnerBadge", () => ({ OwnerBadge: () => null }));
+vi.mock("@/components/kanban/OwnerBadge", async (original) => ({ ...(await original<Record<string, unknown>>()), OwnerBadge: () => null }));
 vi.mock("@/components/inbox/FaixaDaCarteira", () => ({ FaixaDaCarteira: () => null }));
 vi.mock("@/components/inbox/ReassignDialog", () => ({ ReassignDialog: () => null }));
 vi.mock("@/components/inbox/JanelaSelo", () => ({ JanelaSelo: () => null }));
@@ -107,14 +119,14 @@ vi.mock("@/components/inbox/SnoozeButton", () => ({
  */
 const INVENTARIO = [
   "Buscar nesta conversa",
-  "Assumir",
-  "Liberar",
+  "Assumir conversa",
+  "Liberar conversa",
   "Devolver ao automático",
   "Pausar o automático",
-  "Transferir",
+  "Transferir…",
   "Lembrar",
-  "Fechar",
-  "Reabrir",
+  "Fechar conversa",
+  "Reabrir conversa",
   "Arquivar",
   "Marcar como pessoal",
   "Desmarcar pessoal",
@@ -168,13 +180,13 @@ const CENARIO_MAIS_COMPLETO: Cenario = {
     bot_silenced_until: new Date(Date.now() + 10 * 60_000).toISOString(),
   },
   esperadas: [
-    // Sem "Assumir": desde o #3003 o cabeçalho não oferece assumir a conversa
-    // que já é sua — era um no-op ao lado de "Liberar" (dois botões, um slot).
-    "Liberar",
+    // Sem "Assumir conversa": desde o #3003 o cabeçalho não oferece assumir a conversa
+    // que já é sua — era um no-op ao lado de "Liberar conversa" (dois botões, um slot).
+    "Liberar conversa",
     "Devolver ao automático",
-    "Transferir",
+    "Transferir…",
     "Lembrar",
-    "Fechar",
+    "Fechar conversa",
     "Arquivar",
     "Marcar como pessoal",
     "Ver contato",
@@ -188,10 +200,10 @@ const CENARIOS: Cenario[] = [
     comBusca: true,
     esperadas: [
       "Buscar nesta conversa",
-      "Assumir",
-      "Transferir",
+      "Assumir conversa",
+      "Transferir…",
       "Lembrar",
-      "Fechar",
+      "Fechar conversa",
       "Arquivar",
       "Marcar como pessoal",
       "Ver contato",
@@ -203,11 +215,11 @@ const CENARIOS: Cenario[] = [
     nome: "com dono e o automático de pé — pausar é gesto PRÓPRIO aqui",
     conversa: { assigned_to_user_id: "u2", assignee_kind: "user" },
     esperadas: [
-      "Assumir",
+      "Assumir conversa",
       "Pausar o automático",
-      "Transferir",
+      "Transferir…",
       "Lembrar",
-      "Fechar",
+      "Fechar conversa",
       "Arquivar",
       "Marcar como pessoal",
       "Ver contato",
@@ -217,22 +229,22 @@ const CENARIOS: Cenario[] = [
   {
     nome: "encerrada — o par Fechar/Reabrir vira Reabrir",
     conversa: { status: "closed" },
-    esperadas: ["Assumir", "Reabrir", "Arquivar", "Marcar como pessoal", "Ver contato", "Exportar conversa"],
+    esperadas: ["Assumir conversa", "Reabrir conversa", "Arquivar", "Marcar como pessoal", "Ver contato", "Exportar conversa"],
   },
   {
     nome: "arquivada — arquivar de novo não é gesto que exista",
     conversa: { status: "archived" },
-    esperadas: ["Assumir", "Reabrir", "Marcar como pessoal", "Ver contato", "Exportar conversa"],
+    esperadas: ["Assumir conversa", "Reabrir conversa", "Marcar como pessoal", "Ver contato", "Exportar conversa"],
   },
   {
     nome: "contato marcado como pessoal — o par inverte",
     contato: { is_personal: true },
     auth: { user: { id: "u1", support: null, is_platform_admin: true } },
     esperadas: [
-      "Assumir",
-      "Transferir",
+      "Assumir conversa",
+      "Transferir…",
       "Lembrar",
-      "Fechar",
+      "Fechar conversa",
       "Arquivar",
       "Desmarcar pessoal",
       "Ver contato",
@@ -383,15 +395,15 @@ describe("#3003 — guia curta: todo botão da barra diz o que faz", () => {
     });
   }
 
-  it("a guia não renomeou nenhum botão — o nome acessível continua sendo o rótulo visível", () => {
+  it("a guia não renomeou nenhum item — o nome acessível continua sendo o rótulo visível", async () => {
     montar(CENARIO_MAIS_COMPLETO);
-    const barra = barraDeAcoes();
-    // "Assumir" saiu desta lista porque ele deixou de ser oferecido a quem já é
-    // o dono (#3003): neste cenário a conversa é MINHA, e o botão era um no-op.
-    // O rótulo dele continua vigiado no cenário "aberta e sem dono", acima.
-    for (const rotulo of ["Liberar", "Devolver ao automático", "Transferir", "Fechar"]) {
-      const botao = within(barra).getByRole("button", { name: rotulo });
-      expect(botao.textContent?.trim()).toBe(rotulo);
+    // Desde o protótipo "Órbita" as ações de atendimento moram no ⋯ (só ícones
+    // ficam na barra). A régua é a mesma: a guia vai em `title`, e o nome
+    // acessível de cada item continua sendo o rótulo que se lê.
+    const menu = await abrirOMenu();
+    for (const rotulo of ["Liberar conversa", "Devolver ao automático", "Transferir…", "Fechar conversa"]) {
+      const item = within(menu).getByRole("menuitem", { name: rotulo });
+      expect(item.textContent?.trim()).toBe(rotulo);
     }
   });
 });
@@ -425,9 +437,10 @@ describe("#3003 — a guia de Liberar não promete o automático quando ele não
   ];
 
   for (const caso of casos) {
-    it(caso.nome, () => {
+    it(caso.nome, async () => {
       montar({ nome: caso.nome, esperadas: [], ...caso.cenario });
-      expect(screen.getByRole("button", { name: "Liberar" }).getAttribute("title")).toBe(caso.guia);
+      const menu = await abrirOMenu();
+      expect(within(menu).getByTestId("acao-liberar").getAttribute("title")).toBe(caso.guia);
     });
   }
 });

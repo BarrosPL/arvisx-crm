@@ -5,14 +5,16 @@ import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 
 import { Button } from "@/components/ui/button";
-import { Label } from "@/components/ui/label";
-import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import { marcarTesteFeito, pularTeste } from "@/app/actions/onboarding/marcarTeste";
+import { BotaoVoltar } from "../_components/Voltar";
 
 interface Props {
   nome: string | null;
   agenteId: string | null;
   versaoId: string | null;
+  /** O último ensaio que respondeu (gravado pelo próprio ensaio), se houver. */
+  ultimoEnsaio?: { pergunta: string; resposta: string } | null;
 }
 
 /** O que o ensaio devolveu — ou por que ele não aconteceu. */
@@ -22,11 +24,15 @@ type Desfecho =
 
 const EXEMPLO = "Oi! Vocês atendem hoje? Queria saber o preço.";
 
-export function TestarClient({ nome, agenteId, versaoId }: Props) {
+export function TestarClient({ nome, agenteId, versaoId, ultimoEnsaio = null }: Props) {
   const t = useT();
-  const [mensagem, setMensagem] = useState(EXEMPLO);
-  const [desfecho, setDesfecho] = useState<Desfecho | null>(null);
+  const [mensagem, setMensagem] = useState(ultimoEnsaio ? "" : EXEMPLO);
+  const [desfecho, setDesfecho] = useState<Desfecho | null>(
+    ultimoEnsaio ? { tipo: "resposta", texto: ultimoEnsaio.resposta } : null,
+  );
   const [carregando, setCarregando] = useState(false);
+  // A mensagem do ensaio que foi enviada — vira o balão do cliente na conversa.
+  const [enviada, setEnviada] = useState<string | null>(ultimoEnsaio?.pergunta ?? null);
   const [pending, startTransition] = useTransition();
 
   const funcionario = nome ?? t("seu funcionário");
@@ -41,6 +47,7 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
     if (!agenteId || !versaoId) return;
     setCarregando(true);
     setDesfecho(null);
+    setEnviada(mensagem);
     try {
       const res = await fetch(`/api/v1/ai/agents/${agenteId}/versions/${versaoId}/test`, {
         method: "POST",
@@ -94,9 +101,9 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
   }
 
   return (
-    <div className="space-y-4">
+    <div className="grid gap-4 [&>*]:min-w-0">
       {semAgente && (
-        <div className="rounded-lg border bg-background p-6" role="status">
+        <div className="rounded-md border border-border bg-surface p-5" role="status">
           <p className="text-[13px] font-medium">{t("Você ainda não montou seu funcionário.")}</p>
           <p className="mt-1 text-[13px] text-muted-foreground">
             {t(
@@ -107,7 +114,7 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
       )}
 
       {rascunho && (
-        <div className="rounded-lg border bg-background p-6" role="status">
+        <div className="rounded-md border border-border bg-surface p-5" role="status">
           <p className="text-[13px] font-medium">
             {funcionario} {t("está como")} <strong>{t("rascunho")}</strong> — {t("ainda não foi para o ar.")}
           </p>
@@ -120,39 +127,55 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
       )}
 
       {!semAgente && !rascunho && (
-        <div className="space-y-4 rounded-lg border bg-background p-6">
-          <div className="space-y-2">
-            <Label htmlFor="mensagem">{t("Escreva como se fosse um cliente")}</Label>
-            <Textarea
+        <section className="flex flex-col gap-3 rounded-md border border-border bg-surface p-5">
+          {/* Protótipo: a conversa do ensaio em balões, a nota e, embaixo, o
+              campo numa linha com o botão. */}
+          {enviada && (desfecho?.tipo === "resposta" || carregando) ? (
+            <div className="grid gap-1.5">
+              <div className="flex w-[min(72%,560px)] flex-col gap-[3px]">
+                <p className="rounded-[14px] rounded-bl-[4px] border border-border bg-surface px-3 py-[9px] text-sm leading-[1.45] [overflow-wrap:anywhere]">
+                  {enviada}
+                </p>
+              </div>
+              {desfecho?.tipo === "resposta" ? (
+                <div className="flex w-[min(72%,560px)] flex-col items-end gap-[3px]">
+                  <span className="px-1 text-[11px] font-semibold text-ouro-texto">
+                    {funcionario} {t("respondeu")}
+                  </span>
+                  <p className="w-full rounded-[14px] rounded-br-[4px] border border-cta bg-cta px-3 py-[9px] text-sm leading-[1.45] whitespace-pre-wrap text-cta-foreground [overflow-wrap:anywhere]">
+                    {desfecho.texto}
+                  </p>
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          <p className="text-[13px] text-muted-foreground">
+            {t("Esta conversa não foi enviada a ninguém e não aparece no seu inbox.")}
+          </p>
+          <form
+            className="flex flex-wrap gap-2 sm:flex-nowrap"
+            onSubmit={(e) => {
+              e.preventDefault();
+              void ensaiar();
+            }}
+          >
+            <Input
               id="mensagem"
+              aria-label={t("Escreva como se fosse um cliente")}
+              placeholder={t("Escreva como se fosse um cliente")}
               value={mensagem}
               onChange={(e) => setMensagem(e.target.value)}
-              rows={3}
               maxLength={4000}
+              className="min-w-0 flex-1"
             />
-          </div>
-          <div className="flex sm:justify-end">
             <Button
-              type="button"
-              onClick={ensaiar}
+              type="submit"
               disabled={carregando || mensagem.trim() === ""}
               className="w-full sm:w-auto"
             >
               {carregando ? t("Ele está pensando...") : t("Mandar mensagem")}
             </Button>
-          </div>
-
-          {desfecho?.tipo === "resposta" && (
-            <div className="space-y-2 rounded-md border border-brand/40 bg-surface p-4">
-              <p className="text-xs font-medium text-text-subtle">
-                {funcionario} {t("respondeu")}
-              </p>
-              <p className="whitespace-pre-wrap text-[13px]">{desfecho.texto}</p>
-              <p className="text-xs text-muted-foreground">
-                {t("Esta conversa não foi enviada a ninguém e não aparece no seu inbox.")}
-              </p>
-            </div>
-          )}
+          </form>
 
           {desfecho?.tipo === "erro" && (
             <div
@@ -164,7 +187,7 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
                   "Ele não conseguiu responder — e é melhor descobrir isso agora do que com um cliente de verdade.",
                 )}
               </p>
-              <p className="text-xs text-muted-foreground">
+              <p className="text-[13px] text-muted-foreground">
                 {t("Motivo:")} <code className="break-all">{desfecho.mensagem}</code>
               </p>
               <p className="text-[13px]">
@@ -176,13 +199,15 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
               </p>
             </div>
           )}
-        </div>
+        </section>
       )}
 
-      <div className="flex flex-wrap justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <BotaoVoltar atual="testar" />
+        <span className="flex flex-wrap gap-2">
         <Button
           type="button"
-          variant="ghost"
+          variant="secondary"
           disabled={pending}
           onClick={() => startTransition(() => void pularTeste())}
         >
@@ -210,6 +235,7 @@ export function TestarClient({ nome, agenteId, versaoId }: Props) {
         >
           {t("Continuar")}
         </Button>
+        </span>
       </div>
     </div>
   );

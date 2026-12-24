@@ -4,7 +4,7 @@ import { useAssignableMembers } from "@/hooks/inbox/useAssignableMembers";
 import { useCarteiraDoContato } from "@/hooks/contacts/useCarteiraDoContato";
 import { useT } from "@/hooks/i18n/useT";
 import { estadoDaCarteira, faixaDaCarteiraAparece } from "@/lib/carteira/tela";
-import { UsersThree } from "@/lib/ui/icons";
+import { UserCircle as User } from "@/lib/ui/icons";
 
 interface Props {
   contactId: string;
@@ -49,15 +49,20 @@ export function FaixaDaCarteira({ contactId, quemAtendeId }: Props) {
   const membro = (membros.data ?? []).find((m) => m.user_id === donoId) ?? null;
   const nomeDoDono = membro?.full_name ?? t("outro vendedor");
 
+  // Design "Órbita": a faixa `.chat__owner` do protótipo — fina, neutra, logo
+  // abaixo do cabeçalho, com o nome do dono em negrito.
+  const [antes, depois] = t("Este cliente pertence à carteira de {nome}.").split("{nome}");
   return (
     <div
       role="status"
       data-testid="faixa-da-carteira"
-      className="flex w-full items-center gap-2 rounded-md border border-warning-fg/30 bg-warning-bg px-3 py-2 text-sm text-warning-fg"
+      className="flex w-full items-center gap-1.5 border-b border-border bg-surface-elevated px-4 py-1.5 text-[13px] text-text-muted"
     >
-      <UsersThree size={16} weight="duotone" aria-hidden />
+      <User size={14} aria-hidden className="shrink-0" />
       <span className="min-w-0 break-words">
-        {t("Este cliente pertence à carteira de {nome}.").replace("{nome}", nomeDoDono)}
+        {antes}
+        <b className="font-semibold text-foreground">{nomeDoDono}</b>
+        {depois}
       </span>
     </div>
   );

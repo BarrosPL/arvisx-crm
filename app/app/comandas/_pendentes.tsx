@@ -95,9 +95,9 @@ export function AtendimentosSemComanda({
   const escolhida = formas.find((f) => f.id === formaId);
 
   return (
-    <section className="rounded-md border border-border p-3">
-      <h2 className="mb-1 text-sm font-semibold">{t("Atendimentos sem comanda")}</h2>
-      <p className="mb-2 text-xs text-text-muted">
+    <section className="rounded-md border border-border bg-surface p-5">
+      <h2 className="mb-4 font-display text-base leading-tight font-semibold">{t("Atendimentos sem comanda")}</h2>
+      <p className="mb-3 text-[13px] text-text-muted">
         {t("Já aconteceram e ninguém faturou. Marque o que quer cobrar.")}
       </p>
 

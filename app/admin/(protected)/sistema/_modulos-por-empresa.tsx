@@ -104,20 +104,20 @@ export function FormularioDeModulosPorEmpresa({
   return (
     <Card id="modulos-por-empresa" data-testid="modulos-por-empresa">
       <CardHeader>
-        <CardTitle>{t("Módulos por empresa")}</CardTitle>
+        <CardTitle className="font-display text-base leading-tight font-semibold">{t("Módulos por empresa")}</CardTitle>
         <CardDescription>
           {t(
             "Aqui você abre a exceção de UMA empresa sobre o que está ligado acima. Quem ficar em “Herdar” segue a instalação — e desligar não apaga nada: o que a empresa já tem volta ao religar.",
           )}
         </CardDescription>
       </CardHeader>
-      <CardContent className="space-y-4">
+      <CardContent className="space-y-2.5">
         <div className="flex flex-wrap items-start justify-between gap-4 rounded-lg border p-4">
           <div className="min-w-0 flex-1 space-y-1">
-            <Label htmlFor="empresa-dos-modulos" className="text-base">
+            <Label htmlFor="empresa-dos-modulos" className="text-sm font-semibold">
               {t("Empresa")}
             </Label>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-[13px] text-muted-foreground">
               {t("O módulo ligado acima continua valendo para todas; aqui você abre exceções.")}
             </p>
           </div>
@@ -169,10 +169,10 @@ export function FormularioDeModulosPorEmpresa({
                   data-testid={`modulo-da-empresa-${m.modulo}`}
                 >
                   <div className="min-w-0 flex-1 space-y-1">
-                    <Label htmlFor={`empresa-${m.modulo}`} className="text-base">
+                    <Label htmlFor={`empresa-${m.modulo}`} className="text-sm font-semibold">
                       {t(linha.rotulo)}
                     </Label>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-[13px] text-muted-foreground">
                       {m.bloqueadoPelaInstalacao
                         ? t(
                             "Desligado nesta instalação: nenhuma empresa tem este módulo, e não dá para ligá-lo só para uma. Ligue-o em “Módulos”, acima.",

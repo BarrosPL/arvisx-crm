@@ -482,16 +482,19 @@ test("nenhum controle do painel fica abaixo de 44px de altura em 360px", async (
   await page.setViewportSize({ width: 360, height: 844 });
   await abrir(page, "/app/metrics");
 
-  // O "Salvar" da régua de abandono só aparece com o campo alterado, e era ele
-  // o controle de 28px (`h-7` derrubava o `h-11` do botão). Sem alterar o
-  // campo, este caso media o painel SEM o botão. Não salva: só faz aparecer.
+  // O "Salvar" da régua de abandono era o controle de 28px (`h-7` derrubava o
+  // `h-11` do botão). Rodada de fidelidade (22/12/2026, `analise-admin`): no
+  // desenho do protótipo ele fica SEMPRE na tela, desabilitado até o campo
+  // mudar — antes só aparecia com o campo alterado. A régua mede o botão nos
+  // dois estados: ele tem de estar lá e, com o campo alterado, ATIVO (é o
+  // estado em que a pessoa toca nele). Não salva: só o habilita.
   const regua = page.locator('main input[inputmode="numeric"]');
   await expect(regua, "o campo da régua de abandono não está no painel").toHaveCount(1);
-  const botoes = page.locator("main button");
-  const antes = await botoes.count();
+  const salvarDaRegua = regua.locator("..").getByRole("button", { name: "Salvar", exact: true });
+  await expect(salvarDaRegua, "o Salvar da régua não está ao lado do campo").toHaveCount(1);
   const horas = Number(await regua.inputValue());
   await regua.fill(String(horas >= 2160 ? horas - 1 : horas + 1));
-  await expect.poll(() => botoes.count(), { message: "o Salvar da régua não apareceu" }).toBe(antes + 1);
+  await expect(salvarDaRegua, "o Salvar da régua não ficou ativo com o campo alterado").toBeEnabled();
 
   const curtos = await page.evaluate((piso) => {
     const fora: Array<{ marca: string; texto: string; w: number; h: number }> = [];
@@ -637,6 +640,20 @@ test("ao alargar a janela SEM recarregar, a barra que sai de vista devolve o rod
     `--rodape-ocupado ficou preso em ${largo.variavel || "(vazio)"} depois de a barra sair de vista`,
   ).toBe(true);
   expect(largo.atributo, "o <main> continua descontando a barra que sumiu").toBe("0");
-  // E o que a pessoa vê: o piso do `p-6` da casca, não os 54px da barra.
-  expect(largo.descontado).toBe(24);
+  // E o que a pessoa vê: o piso do respiro da casca, não os 54px da barra.
+  // Rodada de fidelidade (22/12/2026): o `p-6` (24px) virou `respiro-da-pagina`
+  // (`app/globals.css`), o `.page` do protótipo — 40px de fim de 64rem para
+  // cima, e 1440px está nessa faixa. Lido da variável, e não escrito à mão,
+  // para a régua continuar provando "voltou ao piso" e não "vale 40".
+  const pisoDoRespiro = await page.evaluate(() => {
+    const sonda = document.createElement("div");
+    sonda.style.paddingBottom = "var(--respiro-da-pagina-fim)";
+    document.body.appendChild(sonda);
+    const px = Math.round(parseFloat(getComputedStyle(sonda).paddingBottom));
+    sonda.remove();
+    return px;
+  });
+  expect(pisoDoRespiro, "a sonda do respiro da casca não mediu nada").toBeGreaterThan(0);
+  expect(pisoDoRespiro, "o respiro de baixo da casca não pode valer a barra").not.toBe(estreito.alturaDaBarra);
+  expect(largo.descontado).toBe(pisoDoRespiro);
 });

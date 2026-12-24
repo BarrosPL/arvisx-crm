@@ -38,17 +38,16 @@ import { requireSupportWrite } from "@/lib/impersonate/support";
  * (`owner_user_id` nulo) — a pessoal é de uma pessoa, e token não tem pessoa.
  */
 import { randomUUID } from "node:crypto";
-import { isDeepStrictEqual } from "node:util";
 import { type NextRequest } from "next/server";
 
 import { audit } from "@/lib/audit";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
 import { fail, ok, noContent } from "@/lib/api/wrappers";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
-import { snapshotDeMidiasSchema, updateTemplateSchema } from "@/lib/schemas/templates";
+import { updateTemplateSchema } from "@/lib/schemas/templates";
+import { alterarTemplate } from "@/lib/templates/alterar-template";
 import { traduzir } from "@/lib/i18n/dicionario";
 import { logger } from "@/lib/logger";
-import { grupoDaOrganizacao } from "@/lib/templates/grupo-da-resposta";
 import { apagarMidiasDoTemplate } from "@/lib/templates/midias-no-bucket";
 import {
   conferirMidias,
@@ -97,102 +96,17 @@ export async function PATCH(req: NextRequest, { params }: RouteParams): Promise<
     });
   }
 
-  const supabase = authz.supabase;
-
-  // O GRUPO (#3245): `undefined` não mexe no vínculo; `null` DESVINCULA (volta
-  // à lista plana); um id só vale se for de grupo da organização ativa.
-  if (parsed.data.grupo_id !== undefined) {
-    try {
-      if (!(await grupoDaOrganizacao(supabase, orgId, parsed.data.grupo_id))) {
-        return fail("validation_failed", t("Dados inválidos."), 422, {
-          requestId,
-          details: { grupo_id: [t("Grupo que não pertence a esta organização.")] },
-        });
-      }
-    } catch {
-      return fail("internal_error", "Erro ao atualizar template.", 500, { requestId });
-    }
-  }
-
-  // A lista ATUAL vem antes do update: é dela que sai o diff. Sem esta leitura
-  // um PATCH que só remove apagaria o arquivo errado — ou nenhum.
-  let leitura = supabase
-    .from("message_templates")
-    .select("midias")
-    .eq("id", id)
-    .eq("organization_id", orgId);
-  // No token só o compartilhado (`owner_user_id` nulo) é alcançável.
-  if (authz.via === "token") leitura = leitura.is("owner_user_id", null);
-  const { data: linha, error: erroLeitura } = await leitura.maybeSingle();
-  if (erroLeitura) {
-    logger.error("[message-templates] falha ao ler midias", { detalhe: erroLeitura.message, requestId });
-    return fail("internal_error", "Erro ao atualizar template.", 500, { requestId });
-  }
-  if (!linha) return fail("not_found", t("Template não encontrado."), 404, { requestId });
-
-  const atuais = (linha as { midias: MidiaDeTemplate[] }).midias;
-  const { midias_esperadas: esperadas, ...campos } = parsed.data;
-  if (!snapshotDeMidiasSchema.safeParse(atuais).success || (esperadas !== undefined && !isDeepStrictEqual(atuais, esperadas))) {
-    return fail("conflict", t("As mídias mudaram. Recarregue a página."), 409, { requestId });
-  }
-  const novas = campos.midias;
-  let removidas: string[] = [];
-  let mantidas: MidiaDeTemplate[] | undefined;
-  if (novas !== undefined) {
-    if (novas.some((m) => !midiaPertenceAoTemplate(m.storage_path, orgId, id))) {
-      return fail("validation_failed", t("Dados inválidos."), 422, {
-        requestId,
-        details: { midias: ["Imagem que não pertence a este template."] },
-      });
-    }
-    const conferida = conferirMidias(atuais, novas);
-    if (!conferida.ok) {
-      // A tela está atrás da linha (outra aba mexeu) ou o corpo foi forjado.
-      return fail("conflict", t("As imagens mudaram. Recarregue a página."), 409, { requestId });
-    }
-    removidas = conferida.removidas;
-    mantidas = conferida.mantidas;
-  }
-
-  let atualizar = supabase
-    .from("message_templates")
-    // `midias` sai da LINHA conferida, nunca do corpo: o mime e o tamanho de
-    // cada imagem são do upload que conferiu os bytes.
-    .update({
-      ...campos,
-      ...(mantidas ? { midias: mantidas } : {}),
-      updated_at: new Date().toISOString(),
-    }, { count: "exact" })
-    .eq("id", id)
-    .eq("organization_id", orgId)
-    // Todos os escritores da lista usam a mesma precondição, inclusive o PATCH
-    // legado sem snapshot esperado. O valor bruto é JSONB, não objeto implícito.
-    .eq("midias", JSON.stringify(atuais));
-  if (authz.via === "token") atualizar = atualizar.is("owner_user_id", null);
-  const { data, error, count } = await Promise.resolve(atualizar
-    .select(COLS)
-    .maybeSingle()).catch(() => ({ data: null, error: { message: "write_failed" }, count: null }));
-  if (error || (!data && count !== 0)) {
-    return fail("internal_error", t("Não foi possível confirmar a gravação. Recarregue a página antes de tentar de novo."), 500, { requestId });
-  }
-  if (!data) return fail("conflict", t("As mídias mudaram. Recarregue a página."), 409, { requestId });
-
-  // Só depois da linha gravada, e nunca derruba o PATCH: o pedido do operador
-  // (remover a imagem) já foi atendido, o log é o que falta para a limpeza.
-  const apagaveis = removidas.filter((caminho) => midiaPertenceAoTemplate(caminho, orgId, id));
-  if (apagaveis.length) await apagarMidiasDoTemplate(apagaveis, requestId);
-
-  void audit({
-    action: "template.updated",
-    actorUserId: autor,
-    actorApiTokenId: authz.apiTokenId ?? null,
-    organizationId: orgId,
-    resourceType: "message_template",
-    resourceId: data.id,
-    requestId,
-    metadata: { fields: Object.keys(campos), removidas: removidas.length },
-  });
-  return ok(data, { requestId });
+  // A escrita (grupo, conferência das mídias, precondição, bucket, auditoria)
+  // mora em `lib/templates/alterar-template.ts`: o Vix (`resposta_rapida_editar`)
+  // altera pelo MESMO caminho.
+  const r = await alterarTemplate(
+    authz.supabase,
+    { organizationId: orgId, autor, apiTokenId: authz.apiTokenId ?? null, viaToken: authz.via === "token", requestId, t },
+    id,
+    parsed.data,
+  );
+  if (!r.ok) return fail(r.code, r.message, r.status, { requestId, ...(r.details ? { details: r.details } : {}) });
+  return ok(r.data, { requestId });
 }
 
 export async function DELETE(req: NextRequest, { params }: RouteParams): Promise<Response> {

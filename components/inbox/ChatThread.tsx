@@ -396,7 +396,10 @@ export function ChatThread({
         data-paginas-do-historico={q.data?.pages.length ?? 0}
         onScroll={scroll.onScroll} onWheel={scroll.onWheel} onTouchMove={scroll.onTouchMove}
         onPointerDown={scroll.onPointerDown} onKeyDown={scroll.onKeyDown}
-        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-2">
+        // Design "Órbita": o `.chat__thread` do protótipo — 16px de respiro em
+        // volta (24px em cima/embaixo a partir do `lg`); as laterais (16/32px)
+        // e o vão de 10px entre itens moram em cada item do fio.
+        className="min-h-0 min-w-0 flex-1 overflow-y-auto overscroll-contain py-3 lg:py-5">
         <div ref={contentRef}>
         {q.hasNextPage && (
           <div className="flex justify-center py-2">
@@ -412,9 +415,12 @@ export function ChatThread({
         )}
 
         {groups.map((g) => (
-          <div key={g.key} className="space-y-1">
-            <div className="sticky top-0 z-10 flex justify-center py-1">
-              <span className="rounded-full bg-background/80 px-2.5 py-0.5 text-[11px] font-medium text-muted-foreground backdrop-blur">
+          <div key={g.key}>
+            {/* O separador de dia é o `.day-sep` do protótipo: pílula em fonte
+                mono, caixa alta, sobre a superfície elevada. Continua grudado no
+                topo enquanto o dia rola. */}
+            <div className="sticky top-0 z-10 flex justify-center py-[5px]">
+              <span className="rounded-full bg-surface-elevated px-2.5 py-1.5 font-mono text-[11px] leading-none font-semibold tracking-[0.06em] text-text-subtle uppercase">
                 {dayLabel(g.date, t, localeDaData)}
               </span>
             </div>

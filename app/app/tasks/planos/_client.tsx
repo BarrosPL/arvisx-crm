@@ -19,11 +19,18 @@
  * mão e a confiar na marca de idempotência só metade das vezes.
  */
 import Link from "next/link";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -41,7 +48,8 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
 import { randomId } from "@/lib/random-id";
-import { ArrowBendUpLeft } from "@/lib/ui/icons";
+import { CaretLeft, DotsThree, PencilSimple, Plus, Stack, Trash } from "@/lib/ui/icons";
+import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { camposDeDataDoNegocio } from "@/lib/leads/campos-do-funil";
 import { LIMITES_DO_PLANO } from "@/lib/tarefas/limites-do-plano";
 import type { PassoDePlano, PlanoDeTarefas } from "@/lib/tarefas/plano";
@@ -122,6 +130,26 @@ function resumoDoPrazo(t: (s: string) => string, prazo: PassoDePlano["prazo"]): 
   return (prazo.dias < 0 ? t("{n} dia(s) antes do campo «{c}»") : t("{n} dia(s) depois do campo «{c}»"))
     .replace("{n}", String(dias))
     .replace("{c}", prazo.campo);
+}
+
+/**
+ * O resumo do plano no cartão, como no protótipo: "5 passos · de D+1 a D+30"
+ * quando todos os prazos contam do dia em que o plano é aplicado; senão o
+ * prazo do primeiro passo preso a um campo de data.
+ */
+function resumoDoPlano(t: (s: string) => string, plano: PlanoDeTarefas): string {
+  const n = plano.passos.length;
+  const quantos = n === 1 ? t("1 passo") : t("{n} passos").replace("{n}", String(n));
+  const prazos = plano.passos.map((p) => prazoNaTela(p));
+  const presoACampo = prazos.find((p) => p.modo !== "dias_a_partir_de_hoje");
+  if (presoACampo) return `${quantos} · ${resumoDoPrazo(t, presoACampo)}`;
+  const dias = prazos.map((p) => p.dias);
+  if (dias.length === 0) return quantos;
+  const menor = Math.min(...dias);
+  const maior = Math.max(...dias);
+  return menor === maior
+    ? `${quantos} · D+${menor}`
+    : `${quantos} · ${t("de {a} a {b}").replace("{a}", `D+${menor}`).replace("{b}", `D+${maior}`)}`;
 }
 
 /**
@@ -252,56 +280,86 @@ export function PlanosDeTarefa() {
   }
 
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
-      <div>
+    <div className="w-full space-y-4 lg:space-y-6">
+      {/* Cabeçalho do protótipo: volta para Tarefas, título, frase e Novo plano. */}
+      {/* Celular (protótipo `mobile-novo`, `#/tarefas/planos`): a barra da
+          sub-tela da casca no lugar do "‹ Tarefas" e do título; Novo plano
+          fica preso embaixo, na zona do polegar. */}
+      <BarraDaSubtela voltar={{ href: "/app/tasks", rotulo: t("Tarefas") }} titulo={t("Planos de tarefa")} />
+      <div className="max-lg:hidden">
         <Link
           href="/app/tasks"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-text"
+          className="inline-flex min-h-9 items-center gap-1.5 rounded-sm px-2 text-sm font-semibold text-text hover:bg-surface-elevated"
         >
-          <ArrowBendUpLeft size={14} aria-hidden />
+          <CaretLeft size={14} weight="bold" aria-hidden />
           {t("Tarefas")}
         </Link>
       </div>
 
-      <header className="flex flex-wrap items-start justify-between gap-3">
+      <header className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Planos de tarefa")}</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{t("Planos de tarefa")}</h1>
+          <p className="mt-1.5 text-sm text-muted-foreground lg:text-base">
             {t(
-              "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao negócio.",
+              "Monte a sequência uma vez; a ação Aplicar um plano de tarefas aplica o plano ao lead.",
             )}
           </p>
         </div>
         <Button
           type="button"
           disabled={!listaLida}
+          className="max-lg:fixed max-lg:right-4 max-lg:bottom-[calc(max(var(--rodape-ocupado,0px),env(safe-area-inset-bottom,0px))+12px)] max-lg:z-30 max-lg:shadow-md"
           onClick={() => {
             setErro(null);
             setRascunho(novoPlano());
           }}
         >
+          <Plus size={16} weight="bold" aria-hidden />
           {t("Novo plano")}
         </Button>
       </header>
 
-      {erro ? (
+      {erro && !rascunho ? (
         <p role="alert" className="rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
           {erro}
         </p>
       ) : null}
 
-      {rascunho ? (
-        <Editor
-          plano={rascunho}
-          onChange={setRascunho}
-          onCancelar={() => {
+      {/* Protótipo: o plano abre numa gaveta larga, "Plano de tarefa". */}
+      <Sheet
+        open={rascunho !== null}
+        onOpenChange={(aberto) => {
+          if (!aberto) {
             setRascunho(null);
             setErro(null);
-          }}
-          onGuardar={guardar}
-          ocupado={salvar.isPending || !listaLida}
-        />
-      ) : null}
+          }
+        }}
+      >
+        <SheetContent side="right" className="w-full overflow-y-auto sm:max-w-2xl">
+          <SheetHeader>
+            <SheetTitle>{t("Plano de tarefa")}</SheetTitle>
+          </SheetHeader>
+          {erro ? (
+            <p role="alert" className="mx-4 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm">
+              {erro}
+            </p>
+          ) : null}
+          {rascunho ? (
+            <div className="px-4 pb-4">
+              <Editor
+                plano={rascunho}
+                onChange={setRascunho}
+                onCancelar={() => {
+                  setRascunho(null);
+                  setErro(null);
+                }}
+                onGuardar={guardar}
+                ocupado={salvar.isPending || !listaLida}
+              />
+            </div>
+          ) : null}
+        </SheetContent>
+      </Sheet>
 
       {q.isLoading ? <Skeleton className="h-40 w-full" /> : null}
 
@@ -324,44 +382,50 @@ export function PlanosDeTarefa() {
         </Card>
       ) : null}
 
-      {planos.map((plano) => (
-        <Card key={plano.id} className="space-y-2 p-4">
-          <div className="flex flex-wrap items-start justify-between gap-3">
-            <div className="min-w-0">
-              <h2 className="truncate font-medium">{plano.nome}</h2>
-              {plano.descricao ? (
-                <p className="break-words text-sm text-muted-foreground">{plano.descricao}</p>
-              ) : null}
-            </div>
-            <div className="flex shrink-0 gap-2">
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={() => {
-                  setErro(null);
-                  setRascunho({
-                    ...plano,
-                    descricao: plano.descricao,
-                    passos: plano.passos.map((p) => ({ ...p, prazo: prazoNaTela(p) })),
-                  });
-                }}
-              >
-                {t("Editar")}
-              </Button>
-              <Button type="button" variant="ghost" onClick={() => excluir(plano)}>
-                {t("Excluir")}
-              </Button>
-            </div>
-          </div>
-          <ol className="space-y-1 text-sm text-muted-foreground">
-            {plano.passos.map((passo) => (
-              <li key={passo.ordem}>
-                {passo.ordem}. {passo.titulo} — {resumoDoPrazo(t, prazoNaTela(passo))}
-              </li>
-            ))}
-          </ol>
-        </Card>
-      ))}
+      {/* Os planos em grade, como no protótipo: ícone, nome, o resumo
+          ("5 passos · de D+1 a D+30") e o menu "…" com Editar e Excluir. A
+          descrição e os passos por extenso moram no Editar. */}
+      {planos.length > 0 ? (
+        <div className="grid gap-3 sm:grid-cols-[repeat(auto-fill,minmax(270px,1fr))]">
+          {planos.map((plano) => (
+            <Card key={plano.id} className="flex items-start gap-3 p-4">
+              <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-elevated text-text-muted">
+                <Stack size={18} aria-hidden />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="break-words font-display text-[15px] leading-[1.35] font-[650]">{plano.nome}</h2>
+                <p className="break-words text-[13px] leading-[1.45] text-text-subtle">{resumoDoPlano(t, plano)}</p>
+              </div>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button type="button" variant="ghost" size="icon" aria-label={t("Ações do plano")}>
+                    <DotsThree size={18} weight="bold" aria-hidden />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem
+                    onSelect={() => {
+                      setErro(null);
+                      setRascunho({
+                        ...plano,
+                        descricao: plano.descricao,
+                        passos: plano.passos.map((p) => ({ ...p, prazo: prazoNaTela(p) })),
+                      });
+                    }}
+                  >
+                    <PencilSimple size={16} aria-hidden />
+                    {t("Editar")}
+                  </DropdownMenuItem>
+                  <DropdownMenuItem className="text-error" onSelect={() => excluir(plano)}>
+                    <Trash size={16} aria-hidden />
+                    {t("Excluir")}
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </Card>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 }
@@ -397,7 +461,7 @@ function Editor({
   }
 
   return (
-    <Card className="space-y-4 p-4">
+    <div className="space-y-4">
       <div className="space-y-1">
         <Label htmlFor="plano-nome">{t("Nome do plano")}</Label>
         <Input
@@ -627,6 +691,6 @@ function Editor({
           {ocupado ? t("Salvando…") : t("Salvar plano")}
         </Button>
       </div>
-    </Card>
+    </div>
   );
 }

@@ -18,6 +18,7 @@
  * "já que estou lendo a linha, leio o token junto" é exatamente como ele
  * vazaria para um prop de client component.
  */
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -51,30 +52,22 @@ export default async function MetaAdsPage() {
 
   return (
     /*
-      Superfície clara — mesmo escopo de Desempenho, a vizinha no menu. `-m-6`
-      cancela o respiro do `<main>` do AppShell para o Paper alcançar a borda, e
-      o `p-6` o repõe. Abaixo de `sm` o respiro do `<main>` é `p-4`, e um `-m-6`
-      ali alargava a página 16px além da tela: o par acompanha o do AppShell.
+      Superfície clara — mesmo escopo de Desempenho, a vizinha no menu.
+      `tela-cheia` cancela o respiro do `<main>` do AppShell para o Paper
+      alcançar a borda, e `respiro-da-pagina` o repõe (app/globals.css).
     */
     <div
       data-superficie="clara"
-      className="-m-4 flex min-h-[calc(100%+2rem)] flex-col gap-6 bg-bg p-4 text-text sm:-m-6 sm:min-h-[calc(100%+3rem)] sm:p-6"
+      className="tela-cheia respiro-da-pagina flex min-h-[calc(100%+var(--respiro-da-pagina-topo)+var(--respiro-da-pagina-fim))] flex-col gap-6 bg-bg text-text"
     >
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Meta Ads")}</h1>
-        <p className="max-w-3xl text-sm text-muted-foreground">
-          {t(
-            "O desempenho das campanhas que estão trazendo gente para cá. Os números vêm da plataforma no momento em que você clica em Atualizar — nada fica guardado aqui.",
-          )}
-        </p>
-      </header>
+      <CabecalhoDaTela titulo={t("Meta Ads")} subtitulo={t("Resultados dos anúncios do Facebook e Instagram")} />
 
       {conexao.conectada ? (
         <MetaAdsClient contaPadrao={conexao.contaPadrao} idioma={idioma} />
       ) : (
-        <div className="rounded-md border p-6 text-sm">
+        <div className="rounded-md border border-border bg-surface p-5 text-sm">
           <p className="font-medium">{t("Nenhuma conta de anúncios conectada.")}</p>
-          <p className="mt-1 text-muted-foreground">
+          <p className="mt-1 text-text-muted">
             {podeConectar
               ? t(
                   "Conecte um token de acesso com permissão de leitura de anúncios para ver as campanhas aqui.",
@@ -85,7 +78,7 @@ export default async function MetaAdsPage() {
           </p>
           {podeConectar && (
             <a
-              className="mt-4 inline-block rounded-md border px-4 py-2 font-medium underline-offset-2 hover:bg-muted"
+              className="mt-4 inline-flex min-h-9 items-center rounded-sm border border-border bg-surface px-3.5 text-sm font-semibold hover:bg-surface-elevated"
               href="/app/settings/meta-ads"
             >
               {t("Conectar conta de anúncios")}

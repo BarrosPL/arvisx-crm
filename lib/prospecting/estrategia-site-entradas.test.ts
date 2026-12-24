@@ -187,3 +187,44 @@ describe("entradasDaAbordagem — sem ficha digital (#4829)", () => {
     ).toBe(false);
   });
 });
+
+describe("motivo do primeiro contato (protótipo, 22/12)", () => {
+  const LINHA = "Motivo do primeiro contato escolhido pelo operador: Sem site.";
+
+  it("o motivo escolhido entra na instrução da primeira mensagem", () => {
+    const { instrucao } = entradasDaAbordagem(
+      base({
+        config: { instruction: INSTRUCAO, qualification: QUALIFICACAO, motivo_do_contato: "sem_site" },
+      }),
+    );
+    expect(instrucao).toContain(LINHA);
+  });
+
+  it("sem motivo, a instrução é a de antes, byte a byte", () => {
+    const sem = entradasDaAbordagem(base()).instrucao;
+    expect(sem).not.toContain("Motivo do primeiro contato");
+    expect(sem).toBe(
+      instrucaoDeAbordagemFria(INSTRUCAO, QUALIFICACAO, VOZ, ESTRATEGIA, false, false),
+    );
+  });
+
+  it("pelo prompt do agente, sem ficha digital ou só cumprimentando, o motivo fica de fora", () => {
+    for (const extra of [
+      { fonte_da_abordagem: "agente" as const },
+      { usar_ficha_digital: false },
+      { exit_offer: "second_message" as const },
+    ]) {
+      const { instrucao } = entradasDaAbordagem(
+        base({
+          config: {
+            instruction: INSTRUCAO,
+            qualification: QUALIFICACAO,
+            motivo_do_contato: "sem_site",
+            ...extra,
+          },
+        }),
+      );
+      expect(instrucao).not.toContain("Motivo do primeiro contato");
+    }
+  });
+});

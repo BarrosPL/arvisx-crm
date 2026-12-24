@@ -420,8 +420,7 @@ describe("#4796 — o formulário oferece o funil", () => {
     fireEvent.change(alvo, { target: { value: "5" } });
     fireEvent.submit(alvo.closest("form")!);
     await waitFor(() => expect(form.definir).toHaveBeenCalledTimes(1));
-    fireEvent.click(screen.getByRole("combobox", { name: "Indicador" }));
-    fireEvent.click(await screen.findByRole("option", { name: /Valor vendido/ }));
+    fireEvent.click(screen.getByRole("radio", { name: /Valor vendido/ }));
     await waitFor(() => expect(alvo.value).toBe("900.00"));
     fireEvent.change(alvo, { target: { value: "1800" } });
     expect(screen.getByRole("button", { name: "Salvando…" })).toBeDisabled();

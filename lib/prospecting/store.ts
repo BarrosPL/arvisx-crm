@@ -20,6 +20,7 @@ import {
   type CampaignConfig,
   type CampaignBriefing,
   type FonteDaAbordagem,
+  type MotivoDoContato,
   type CampaignPace,
   type SearchInput,
   type BuscaDaPlanilha,
@@ -1940,6 +1941,10 @@ export const EDICAO_DA_FICHA_DIGITAL_SQL =
 export const EDICAO_DA_FONTE_DA_ABORDAGEM_SQL =
   "update prospecting_campaigns set config = config || jsonb_build_object('fonte_da_abordagem', $3::text) where organization_id = $1 and id = $2 and status = 'paused' and config is not null";
 
+// "nenhum" tira a chave: sem motivo, a auditoria escolhe o argumento de cada empresa.
+export const EDICAO_DO_MOTIVO_DO_CONTATO_SQL =
+  "update prospecting_campaigns set config = case when $3::text = 'nenhum' then config - 'motivo_do_contato' else config || jsonb_build_object('motivo_do_contato', $3::text) end where organization_id = $1 and id = $2 and status = 'paused' and config is not null";
+
 export const DESCARTA_PREVIAS_DA_FILA_SQL =
   "update prospecting_candidates set data = data - 'previa', updated_at = now() where organization_id = $1 and campaign_id = $2 and status in ('new','queued') and data ? 'previa'";
 
@@ -1950,7 +1955,10 @@ export async function editBriefing(
   pool: pg.Pool,
   org: string,
   id: string,
-  briefing: CampaignBriefing & { fonte_da_abordagem?: FonteDaAbordagem },
+  briefing: CampaignBriefing & {
+    fonte_da_abordagem?: FonteDaAbordagem;
+    motivo_do_contato?: MotivoDoContato | "nenhum";
+  },
 ) {
   return withProspectingLock(pool, org, async (db) => {
     const c = (
@@ -1992,6 +2000,8 @@ export async function editBriefing(
         await db.query(EDICAO_DA_FICHA_DIGITAL_SQL, [org, id, briefing.usar_ficha_digital]);
       if (briefing.fonte_da_abordagem !== undefined)
         await db.query(EDICAO_DA_FONTE_DA_ABORDAGEM_SQL, [org, id, briefing.fonte_da_abordagem]);
+      if (briefing.motivo_do_contato !== undefined)
+        await db.query(EDICAO_DO_MOTIVO_DO_CONTATO_SQL, [org, id, briefing.motivo_do_contato]);
       await db.query(CONGELA_BRIEFING_DOS_ABORDADOS_SQL, [org, id, JSON.stringify(anterior)]);
       await db.query(DESCARTA_PREVIAS_DA_FILA_SQL, [org, id]);
       await db.query("commit");
@@ -2003,11 +2013,15 @@ export async function editBriefing(
     // abordado, e a fonte só decide a primeira mensagem. Na auditoria ela aparece quando
     // a edição a mandou; ausente na config = `estrategia`, o padrão do schema.
     const trocouFonte = briefing.fonte_da_abordagem !== undefined;
+    const trocouMotivo = briefing.motivo_do_contato !== undefined;
     return {
       previous: {
         ...anterior,
         ...(trocouFonte
           ? { fonte_da_abordagem: (c.config.fonte_da_abordagem as string | undefined) ?? "estrategia" }
+          : {}),
+        ...(trocouMotivo
+          ? { motivo_do_contato: (c.config.motivo_do_contato as string | undefined) ?? "nenhum" }
           : {}),
       },
       next: {
@@ -2020,6 +2034,7 @@ export async function editBriefing(
           ? {}
           : { usar_ficha_digital: briefing.usar_ficha_digital }),
         ...(trocouFonte ? { fonte_da_abordagem: briefing.fonte_da_abordagem } : {}),
+        ...(trocouMotivo ? { motivo_do_contato: briefing.motivo_do_contato } : {}),
       },
     };
   });

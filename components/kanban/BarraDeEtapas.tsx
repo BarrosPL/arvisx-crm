@@ -50,6 +50,18 @@ const FUNDO: Record<EstadoDaEtapaNaBarra, string> = {
   seguinte: "bg-surface-elevated",
 };
 
+/**
+ * A FORMA DE BOTÕES (2ª passada do visual, `.stage-pick` do protótipo): a
+ * gaveta do negócio mostra as etapas como botões do mesmo tamanho, lado a lado,
+ * com a atual preenchida na tinta da ação principal. O Inbox continua com as
+ * setas — lá o protótipo tem outro desenho.
+ */
+const BOTAO: Record<EstadoDaEtapaNaBarra, string> = {
+  anterior: "border-transparent bg-surface-elevated text-text",
+  atual: "border-cta bg-cta text-cta-foreground",
+  seguinte: "border-border-control bg-surface text-text-muted",
+};
+
 const TEXTO: Record<EstadoDaEtapaNaBarra, string> = {
   anterior: "text-accent",
   atual: "font-medium text-accent-foreground",
@@ -62,7 +74,10 @@ export function BarraDeEtapas({
   podeMover,
   onMudar,
   dias,
+  forma = "setas",
 }: {
+  /** `botoes` é a gaveta do negócio; `setas` (padrão) é o Inbox. */
+  forma?: "setas" | "botoes";
   etapaAtual: string;
   etapas: readonly EtapaDaBarra[];
   podeMover: boolean;
@@ -114,37 +129,52 @@ export function BarraDeEtapas({
       </p>
       <ol
         ref={faixa}
-        className="flex w-full min-w-0 items-stretch gap-0.5 overflow-x-auto pb-1 [scrollbar-width:thin]"
+        className={
+          forma === "botoes"
+            ? "flex w-full min-w-0 items-stretch gap-1 overflow-x-auto pb-1 [scrollbar-width:thin]"
+            : "flex w-full min-w-0 items-stretch gap-0.5 overflow-x-auto pb-1 [scrollbar-width:thin]"
+        }
       >
         {barra.passos.map((passo, i) => {
           const ehAtual = passo.estado === "atual";
           const rotulo = ehAtual && textoDosDias ? `${passo.nome} (${textoDosDias})` : passo.nome;
-          const conteudo = (
-            <>
-              <span
-                aria-hidden
-                className={`absolute inset-0 transition-colors duration-150 ${FUNDO[passo.estado]} ${
-                  clicavel && !ehAtual ? "group-hover:bg-border" : ""
-                }`}
-                style={{ clipPath: i === 0 ? SETA_PRIMEIRA : SETA }}
-              />
-              <span
-                className={`relative block whitespace-nowrap ${ehAtual ? "" : "max-w-[8rem] truncate"} ${
-                  TEXTO[passo.estado]
-                }`}
-              >
+          const conteudo =
+            forma === "botoes" ? (
+              <span className="line-clamp-2 break-words">
                 {passo.estado === "anterior" && <span className="sr-only">{`${t("concluída")}: `}</span>}
                 {rotulo}
               </span>
-            </>
-          );
-          const caixa = `group relative flex h-7 items-center text-xs ${i === 0 ? "pl-3" : "pl-4"} pr-4`;
+            ) : (
+              <>
+                <span
+                  aria-hidden
+                  className={`absolute inset-0 transition-colors duration-150 ${FUNDO[passo.estado]} ${
+                    clicavel && !ehAtual ? "group-hover:bg-border" : ""
+                  }`}
+                  style={{ clipPath: i === 0 ? SETA_PRIMEIRA : SETA }}
+                />
+                <span
+                  className={`relative block whitespace-nowrap ${ehAtual ? "" : "max-w-[8rem] truncate"} ${
+                    TEXTO[passo.estado]
+                  }`}
+                >
+                  {passo.estado === "anterior" && <span className="sr-only">{`${t("concluída")}: `}</span>}
+                  {rotulo}
+                </span>
+              </>
+            );
+          const caixa =
+            forma === "botoes"
+              ? `flex min-h-11 w-full items-center justify-center rounded-[6px] border px-1 py-1 text-center text-[11px] leading-tight font-semibold transition-colors ${
+                  BOTAO[passo.estado]
+                } ${clicavel && !ehAtual ? "hover:border-text-muted hover:text-text" : ""}`
+              : `group relative flex h-7 items-center text-xs ${i === 0 ? "pl-3" : "pl-4"} pr-4`;
 
           return (
             <li
               key={passo.id}
               ref={ehAtual ? atual : undefined}
-              className="flex shrink-0"
+              className={forma === "botoes" ? "flex min-w-[5.5rem] flex-1" : "flex shrink-0"}
               data-estado={passo.estado}
               aria-current={ehAtual ? "step" : undefined}
             >
@@ -153,7 +183,7 @@ export function BarraDeEtapas({
                   type="button"
                   title={passo.nome}
                   onClick={() => onMudar(passo.id)}
-                  className={`${caixa} cursor-pointer rounded-xs focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-hidden`}
+                  className={`${caixa} cursor-pointer ${forma === "botoes" ? "" : "rounded-xs"} focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:ring-offset-2 focus-visible:ring-offset-bg focus-visible:outline-hidden`}
                   data-testid={`barra-de-etapas-${passo.id}`}
                 >
                   {conteudo}

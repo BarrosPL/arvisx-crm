@@ -5,6 +5,7 @@ import { estadoDosDestinosInternos } from "@/lib/automation/destinos-internos-au
 import { traduzir } from "@/lib/i18n/dicionario";
 
 import { FormularioDeDestinosInternos } from "./_form";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 export const metadata = { title: "Destinos internos" };
 export const dynamic = "force-dynamic";
@@ -45,18 +46,13 @@ export default async function Page() {
   const estado = await estadoDosDestinosInternos();
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-          {traduzir("Destinos internos", usuario.idioma)}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Endereços da rede deste servidor que a instalação pode alcançar.",
-            usuario.idioma,
-          )}
-        </p>
-      </div>
+    // `X.V.destinos` do protótipo: largura estreita e o aviso de SMTP embaixo
+    // do título (`CabecalhoDoAdmin`).
+    <div className="flex max-w-[680px] flex-col gap-6">
+      <CabecalhoDoAdmin
+        titulo={traduzir("Destinos internos", usuario.idioma)}
+        sub={traduzir("Endereços da rede deste servidor que a instalação pode alcançar.", usuario.idioma)}
+      />
       <FormularioDeDestinosInternos
         listaInicial={[...estado.lista]}
         vemDoPiso={estado.vemDoPiso}

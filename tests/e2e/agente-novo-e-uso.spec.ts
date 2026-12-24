@@ -50,19 +50,22 @@ test.describe("Criar um agente pela tela", () => {
   test("o formulário abre e diz o que falta antes de deixar criar", async ({ page }) => {
     await page.goto("/app/ai/agents/new");
     await expect(page.getByRole("heading", { name: /novo agent/i })).toBeVisible();
-    // Agente novo abre no modo simples (doc 434); as exigências medidas aqui são do avançado.
-    await abrirConfiguracoesAvancadas(page);
 
-    // O botão nasce bloqueado: a tela não deixa criar um agente pela metade.
+    // Protótipo `#/agentes/novo`: o formulário abre limpo, sem vermelho, e o que
+    // falta aparece na primeira tentativa de criar — sem criar nada pela metade.
+    for (const exigencia of [/escolha o modelo/i, /escolha a chave de acesso/i]) {
+      await expect(page.getByText(exigencia)).toHaveCount(0);
+    }
     const criar = page.getByRole("button", { name: /criar agent/i });
-    await expect(criar).toBeDisabled();
+    await criar.click();
 
     // E ela diz o que falta — as exigências que o servidor também impõe.
-    // Escritas como instrução, não como acusação — um formulário recém-aberto
-    // que já diz "obrigatório" em vermelho trata o usuário como quem errou.
+    // Escritas como instrução, não como acusação.
     for (const exigencia of [/escolha o modelo/i, /escolha a chave de acesso/i]) {
       await expect(page.getByText(exigencia).first()).toBeVisible();
     }
+    // Nada nasceu: a tela continua no formulário de criação.
+    await expect(page).toHaveURL(/\/app\/ai\/agents\/new/);
 
     // ⚠️ O NÚMERO DE WHATSAPP NÃO ESTÁ NESSA LISTA, e a ausência é o teste.
     //
@@ -86,12 +89,11 @@ test.describe("Criar um agente pela tela", () => {
   }) => {
     await page.goto("/app/ai/agents/new");
     const nome = `Recepção da Clínica ${Date.now()}`;
-    await abrirConfiguracoesAvancadas(page);
+    await expect(page.getByTestId("novo-agente")).toBeVisible({ timeout: 90_000 });
 
     await page.locator("#name").fill(nome);
     await page
-      .locator("textarea")
-      .first()
+      .locator("#agent-prompt")
       .fill(
         "Você é a recepção de uma clínica odontológica. Atenda com educação, responda dúvidas sobre horários e ajude a marcar consulta.",
       );
@@ -108,13 +110,15 @@ test.describe("Criar um agente pela tela", () => {
       const quantas = await opcoes.count();
       expect(quantas, `o campo "${id}" abriu sem nenhuma opção para escolher`).toBeGreaterThan(0);
       await opcoes.first().click();
-      await expect(gatilho).not.toContainText(/^Selecione/);
+      // Na página "Novo agente" a chave de acesso só aparece enquanto falta
+      // (desvio registrado no PLANO): escolhida, o campo SAI da tela. As duas
+      // saídas provam a escolha; o que não pode é ficar em "Selecione".
+      await expect
+        .poll(async () =>
+          (await gatilho.count()) === 0 ? "escolhida e o campo saiu" : ((await gatilho.textContent()) ?? "").trim(),
+        )
+        .not.toMatch(/^Selecione/);
     }
-
-    // Liga uma jornada de trabalho — o caminho que a W1 entregou.
-    await page.getByTestId("switch-pacote-atender").click();
-    await expect(page.getByTestId("pacote-atender")).toHaveAttribute("data-estado", "ligado");
-    const ligadas = await page.getByTestId("consumo-teto").textContent();
 
     await page.screenshot({
       path: path.join(EVIDENCIA, "w1-nova-02-preenchido.png"),
@@ -129,8 +133,19 @@ test.describe("Criar um agente pela tela", () => {
     await page.waitForURL(/\/app\/ai\/agents\/[0-9a-f-]{36}/, { timeout: 30_000 });
     await expect(page.getByText(nome).first()).toBeVisible();
 
-    // E as capacidades que liguei ANTES de criar sobreviveram ao nascimento —
-    // é aqui que uma tela de criação costuma perder metade do formulário.
+    // Protótipo `#/agentes/novo`: o formulário de criação tem só "Quem é este
+    // agente" e "As instruções dele"; as capacidades se ligam no editor, logo
+    // depois de nascer. Liga uma jornada de trabalho ali, salva e confere que
+    // ela sobrevive ao recarregar — é aqui que uma tela costuma perder o que se ligou.
+    await abrirConfiguracoesAvancadas(page);
+    await page.getByTestId("tool-picker").waitFor({ state: "visible", timeout: 60_000 });
+    await page.getByTestId("switch-pacote-atender").click();
+    await expect(page.getByTestId("pacote-atender")).toHaveAttribute("data-estado", "ligado");
+    const ligadas = await page.getByTestId("consumo-teto").textContent();
+    await page.getByRole("button", { name: /salvar rascunho/i }).first().click();
+    await expect(page.getByText(/rascunho v\d+ salvo/i).first()).toBeVisible({ timeout: 30_000 });
+    await page.reload();
+    await abrirConfiguracoesAvancadas(page);
     await page.getByTestId("tool-picker").waitFor({ state: "visible", timeout: 60_000 });
     await expect(page.getByTestId("consumo-teto")).toHaveText(ligadas!.trim());
     await expect(page.getByTestId("pacote-atender")).toHaveAttribute("data-estado", "ligado");
@@ -150,7 +165,6 @@ test.describe("Criar um agente pela tela", () => {
   }) => {
     await page.goto("/app/ai/agents/new");
     await expect(page.getByRole("heading", { name: /novo agent/i })).toBeVisible();
-    await abrirConfiguracoesAvancadas(page);
 
     // ⚠️ O QUE ESTE CASO NÃO CONSEGUE MEDIR, declarado em vez de fingido: o
     // estado "instalei agora e não tenho credencial nem número". A primeira

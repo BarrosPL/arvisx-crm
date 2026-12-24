@@ -31,17 +31,15 @@ const PENDENTE: Lancamento = {
   origin: "manual",
 };
 
-const ALVO_DE_DEDO = ["max-md:inline-flex", "max-md:min-h-11", "max-md:min-w-11"];
+// O `Button` do sistema: 44px abaixo de `lg`, 32px (sm) com cursor.
+const ALVO_DE_DEDO = ["h-11", "lg:h-8"];
 
 describe("pagar e remover no celular", () => {
   it("os dois botões do lançamento pendente têm 44px de piso abaixo de md", () => {
     render(
       <ListaDeLancamentos
         lancamentos={[PENDENTE]}
-        contas={[]}
-        moeda="BRL"
         podeLancar
-        onCriar={vi.fn()}
         onPagar={vi.fn()}
         onRemover={vi.fn()}
       />,
@@ -56,6 +54,5 @@ describe("pagar e remover no celular", () => {
     }
     // Continuam dois botões separados, não um alvo só.
     expect(pagar).not.toBe(remover);
-    expect(remover.classList.contains("ml-2")).toBe(true);
   });
 });

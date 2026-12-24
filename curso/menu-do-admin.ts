@@ -10,17 +10,21 @@
  * A lista morava em components/admin/AdminSidebar.tsx e mudou de endereço
  * quando a busca (⌘K) do painel virou o segundo consumidor dela — mesma fonte
  * para o menu e para a busca, em vez de duas cópias que divergem.
+ *
+ * Cada item pode trazer `icone` entre `href` e `label` (a casca do admin da
+ * rodada de fidelidade): a leitura aceita os dois formatos.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
-const ARQUIVO = path.join(path.dirname(new URL(import.meta.url).pathname), "..", "lib", "admin", "navegacao.ts");
+const ARQUIVO = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "lib", "admin", "navegacao.ts");
 
 export type ItemDoAdmin = { href: string; rotulo: string };
 
 export function menuDoAdmin(): ItemDoAdmin[] {
   const fonte = readFileSync(ARQUIVO, "utf8");
-  const itens = [...fonte.matchAll(/\{\s*href:\s*"(\/admin\/[a-z0-9/-]+)",\s*label:\s*"([^"]+)"/g)].map((m) => ({
+  const itens = [...fonte.matchAll(/\{\s*href:\s*"(\/admin\/[a-z0-9/-]+)",\s*(?:icone:\s*"[^"]*",\s*)?label:\s*"([^"]+)"/g)].map((m) => ({
     href: m[1]!,
     rotulo: m[2]!,
   }));

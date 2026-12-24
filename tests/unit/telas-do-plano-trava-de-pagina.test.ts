@@ -49,12 +49,14 @@ describe("classificação das páginas", () => {
     expect(classeDaPagina("/app/coisa-nova")).toEqual({ tipo: "desconhecida" });
   });
 
-  it("liberada pelo plano: Essencial abre o Inbox e o Guia, fecha IA e o hub de IA", () => {
+  it("liberada pelo plano: Essencial abre o Inbox, o Guia e o hub de IA (só com o Vix), fecha as telas de IA", () => {
     const essencial = destinosDoPlano({ tipo: "plano", interface: { preset: "simplificada" } });
     expect(paginaLiberada("/app/inbox/123", essencial)).toBe(true);
     expect(paginaLiberada("/app/ajuda/treinamento/inbox", essencial)).toBe(true);
     expect(paginaLiberada("/app/ai/agents/1", essencial)).toBe(false);
-    expect(paginaLiberada("/app/ai", essencial)).toBe(false);
+    // Decisão do dono (22/12/2026): o cartão do Vix aparece no hub de IA em todo plano.
+    expect(paginaLiberada("/app/ai", essencial)).toBe(true);
+    expect(paginaLiberada("/app/ai/vix", essencial)).toBe(true);
     expect(paginaLiberada("/app/settings", essencial)).toBe(true);
     expect(paginaLiberada("/app/ai/agents/1", null)).toBe(true);
   });

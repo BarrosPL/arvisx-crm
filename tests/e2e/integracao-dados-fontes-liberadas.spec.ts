@@ -241,7 +241,7 @@ test.describe("Painel — o que o assistente pode ver", () => {
     await simularCatalogo(page);
     creds = await loginComoAdmin(page, creds);
     await page.goto("/app/integracao-dados");
-    const cartao = page.locator("div.p-4", { has: page.getByRole("link", { name: NOME_DA_CONEXAO }) });
+    const cartao = page.getByTestId("cartao-da-conexao").filter({ has: page.getByRole("link", { name: NOME_DA_CONEXAO }) });
     await expect(cartao.getByText("1 tabela liberada")).toBeVisible();
   });
 });

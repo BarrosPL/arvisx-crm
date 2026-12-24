@@ -1,6 +1,8 @@
 "use client";
 import { senderRoutesSchema, type SenderRoute } from "@/lib/ai/agents/sender-routes";
 import * as React from "react";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { useRouter as useNextRouter } from "next/navigation";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
@@ -403,11 +405,24 @@ export function RouterEditorClient({
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Celular (protótipo `#/agentes/roteadores/<id>`): barra da sub-tela com
+          voltar, o nome e o "…" com Excluir; Salvar no rodapé fixo. */}
+      <BarraDaSubtela
+        voltar={{ href: "/app/ai/routers", rotulo: t("Roteadores") }}
+        titulo={router.name}
+        menu={
+          canManage ? (
+            <ItemDoMenuDaSubtela icone="trash" perigo onClick={() => setDeleteOpen(true)}>
+              {t("Excluir roteador")}
+            </ItemDoMenuDaSubtela>
+          ) : undefined
+        }
+      />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-3">
           <Link
             href="/app/ai/routers"
-            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground max-lg:hidden"
           >
             <CaretLeft size={14} aria-hidden /> {t("Roteadores")}
           </Link>
@@ -425,7 +440,7 @@ export function RouterEditorClient({
             variant="ghost"
             size="sm"
             onClick={() => setDeleteOpen(true)}
-            className="text-destructive"
+            className="text-destructive max-lg:hidden"
           >
             <Trash /> {t("Excluir roteador")}
           </Button>
@@ -817,13 +832,15 @@ export function RouterEditorClient({
 
           {canManage && (
             <div className="flex sm:justify-end">
-              <Button
-                onClick={handleSave}
-                disabled={!dirty || !isValid || saving}
-                className="w-full sm:w-auto"
-              >
-                {saving ? t("Salvando…") : t("Salvar")}
-              </Button>
+              <AcaoPrincipalNoCelular testId="rodape-do-roteador">
+                <Button
+                  onClick={handleSave}
+                  disabled={!dirty || !isValid || saving}
+                  className="w-full sm:w-auto max-lg:w-auto"
+                >
+                  {saving ? t("Salvando…") : t("Salvar")}
+                </Button>
+              </AcaoPrincipalNoCelular>
             </div>
           )}
         </div>

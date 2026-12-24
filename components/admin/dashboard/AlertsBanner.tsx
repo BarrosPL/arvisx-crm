@@ -1,57 +1,43 @@
 "use client";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { CheckCircle, Warning } from "@/lib/ui/icons";
 import { AlertItem } from "./AlertItem";
 import type { AlertItem as AlertItemType } from "@/app/api/v1/admin/dashboard/kpis/route";
 import { useT } from "@/hooks/i18n/useT";
 
-interface AlertsBannerProps {
-  alerts: AlertItemType[];
-}
-
-export function AlertsBanner({ alerts }: AlertsBannerProps) {
+/**
+ * "Alertas ativos" como o cartão do protótipo aprovado: título com o selo
+ * vermelho "N alertas" e a lista (ícone em caixa, nome, etiquetas de
+ * gravidade e tipo, mensagem e a seta). Sem alerta, o mesmo cartão diz
+ * "Nenhum alerta crítico no momento. Tudo certo!" (estado do protótipo).
+ */
+export function AlertsBanner({ alerts }: { alerts: AlertItemType[] }) {
   const t = useT();
-  if (alerts.length === 0) {
-    return (
-      <Card>
-        <CardContent className="flex items-center gap-3 py-5">
-          <CheckCircle className="h-5 w-5 text-emerald-500 shrink-0" />
-          <p className="text-sm text-muted-foreground">
-            {t("Nenhum alerta crítico no momento. Tudo certo!")}
-          </p>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  const hasCritical = alerts.some((a) => a.severity === "critical");
   const visible = alerts.slice(0, 10);
-
   return (
-    <Card>
-      <CardHeader className="pb-2">
-        <CardTitle className="flex items-center gap-2 text-base">
-          <Warning
-            className={`h-4 w-4 ${hasCritical ? "text-red-500" : "text-amber-500"}`}
-          />
-          {t("Alertas ativos")}
-          <span className="ml-auto text-xs font-normal text-muted-foreground">
+    <section className="rounded-md border border-border bg-surface p-5" aria-labelledby="alertas-ativos">
+      <h2 id="alertas-ativos" className="flex items-center gap-1 font-display text-lg leading-tight font-semibold">
+        {t("Alertas ativos")}
+        {alerts.length > 0 ? (
+          <span className="inline-grid h-5 min-w-5 place-items-center rounded-full bg-error px-1.5 font-sans text-[11px] leading-none font-bold text-white tabular-nums">
             {alerts.length} {alerts.length === 1 ? t("alerta") : t("alertas")}
           </span>
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="p-0">
-        <div className="max-h-80 overflow-y-auto divide-y divide-border">
+        ) : null}
+      </h2>
+      {alerts.length === 0 ? (
+        <p className="mt-3 text-sm text-text-muted">{t("Nenhum alerta crítico no momento. Tudo certo!")}</p>
+      ) : (
+        <ul className="mt-3">
           {visible.map((alert) => (
-            <AlertItem key={alert.id} alert={alert} />
+            <li key={alert.id}>
+              <AlertItem alert={alert} />
+            </li>
           ))}
-        </div>
-        {alerts.length > 10 && (
-          <p className="px-3 py-2 text-xs text-muted-foreground border-t">
-            +{alerts.length - 10} {t("alertas adicionais")}
-          </p>
-        )}
-      </CardContent>
-    </Card>
+        </ul>
+      )}
+      {alerts.length > 10 && (
+        <p className="pt-2 text-xs text-text-muted">
+          +{alerts.length - 10} {t("alertas adicionais")}
+        </p>
+      )}
+    </section>
   );
 }

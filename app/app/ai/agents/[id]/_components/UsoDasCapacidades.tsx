@@ -54,11 +54,11 @@ const SINAL: Record<SinalDeUso, { rotulo: string; classe: string }> = {
   },
   fora_da_configuracao: {
     rotulo: "usada sem estar ligada",
-    classe: "border-amber-500/40 text-amber-700 dark:text-amber-400",
+    classe: "border-warning/30 text-warning-fg",
   },
   nunca_usada: {
     rotulo: "nunca usada",
-    classe: "border-amber-500/40 text-amber-700 dark:text-amber-400",
+    classe: "border-warning/30 text-warning-fg",
   },
   recem_ligada: {
     rotulo: "ligada agora",
@@ -70,7 +70,7 @@ const SINAL: Record<SinalDeUso, { rotulo: string; classe: string }> = {
   },
   saudavel: {
     rotulo: "funcionando",
-    classe: "border-emerald-500/40 text-emerald-700 dark:text-emerald-400",
+    classe: "border-success/30 text-success-fg",
   },
 };
 
@@ -169,7 +169,7 @@ export function UsoDasCapacidades({ agentId, active }: Props) {
       {termosSemResultado.length > 0 ? (
         <div
           data-testid="buscas-sem-resultado"
-          className="rounded-md border border-amber-500/40 bg-amber-500/5 p-3"
+          className="rounded-md border border-warning/30 bg-warning-bg p-3"
         >
           <p className="text-sm font-medium">{t(AVISO_DE_BUSCA_VAZIA.painelTitulo)}</p>
           <p className="pt-1 text-xs text-muted-foreground">{t(AVISO_DE_BUSCA_VAZIA.painelCorpo)}</p>

@@ -28,8 +28,13 @@ export type MotivoDeIndisponibilidade =
   | "rede";
 
 export interface UsoDeTokens {
+  /** Toda a entrada, inclusive o que foi lido ou gravado no cache. */
   entrada: number;
   saida: number;
+  /** Tokens de entrada lidos do cache de prompt (cobrados a ~10%). */
+  cacheLeitura?: number;
+  /** Tokens de entrada gravados no cache de prompt. */
+  cacheEscrita?: number;
 }
 
 export interface ProvedorPronto {

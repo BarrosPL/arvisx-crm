@@ -124,7 +124,15 @@ export async function processCompaniesPeopleImport(
       const statusDaLinha = veredito.status === "sem_telefone" || veredito.status === "invalida" ? "failed" : "conflict";
       await supabase
         .from("import_rows")
-        .update({ status: statusDaLinha, error: veredito.motivo })
+        // O dono do que já existe vai junto: a tela do lote mostra "De quem é"
+        // (protótipo `#/importacoes/i1`), como o CSV da prévia já mostrava.
+        .update({
+          status: statusDaLinha,
+          error: veredito.motivo,
+          ...(veredito.existente?.donoId
+            ? { normalized_data: { ...mapped, dono_id: veredito.existente.donoId } }
+            : {}),
+        })
         .eq("id", rowId)
         .eq("organization_id", organizationId);
       if (statusDaLinha === "conflict") conflict += 1;

@@ -24,6 +24,10 @@ import type { Lead } from "@/lib/types/leads";
  * Por isso as peças são substituídas por marcadores, como em `LeadDossier.test`.
  */
 
+// O "Dossiê do lead" (protótipo) traz o "Configurar" da casca e as ações do lead, que leem a
+// sessão e o react-query; aqui não são o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
+vi.mock("@/components/kanban/KanbanCardActions", () => ({ KanbanCardActions: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
@@ -132,10 +136,11 @@ describe("a página do negócio (#4151)", () => {
     window.localStorage.clear();
   });
 
-  it("⭐ o negócio é o título da página, e o cabeçalho traz a etapa", () => {
+  it("⭐ 'Dossiê do lead' é o título (protótipo), o negócio vem no cartão, e a etapa num seletor", () => {
     montar();
 
-    expect(screen.getByRole("heading", { level: 1, name: "Viagem Rio" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Dossiê do lead" })).toBeInTheDocument();
+    expect(screen.getByTestId("negocio-cabecalho")).toHaveTextContent("Viagem Rio");
     // O seletor de etapa do dossiê, montado com as etapas do funil: "mudar
     // etapa" funciona na página pelo MESMO bloco do painel.
     expect(screen.getByTestId("dossie-etapa")).toBeInTheDocument();
@@ -154,39 +159,20 @@ describe("a página do negócio (#4151)", () => {
 
     const voltar = screen.getByTestId("negocio-voltar");
     expect(voltar).toHaveAttribute("href", "/app/pipelines/funil-1?tag=quente");
-    expect(voltar).toHaveTextContent("Voltar");
+    expect(voltar).toHaveTextContent("Funil");
     // Expandir é do PAINEL; numa página inteira o botão não teria destino.
     expect(screen.queryByTestId("dossie-expandir")).toBeNull();
   });
 
-  it("⭐ nasce de UMA coluna e vira duas só no desktop", () => {
+  it("as seções vêm numa coluna só, na ordem do protótipo", () => {
     montar();
 
-    const classes = classesDoLayout();
-    // Uma coluna por padrão — é o comportamento de hoje, preservado na tela
-    // estreita (e é o que o `grid-cols-1` garante, não o acaso do conteúdo).
-    expect(classes).toContain("grid-cols-1");
-    for (const duasColunas of ["grid-cols-2", "sm:grid-cols-2", "md:grid-cols-2"]) {
-      expect(classes, `duas colunas em tela estreita por ${duasColunas}`).not.toContain(duasColunas);
+    const secoes = screen.getByTestId("negocio-colunas");
+    const ordem = ["contato", "campos", "tarefas", "linha-do-tempo"].map(
+      (peca) => secoes.querySelector(`[data-peca="${peca}"]`) ?? within(secoes).getByText("Linha do tempo"),
+    );
+    for (let i = 1; i < ordem.length; i++) {
+      expect(ordem[i - 1]!.compareDocumentPosition(ordem[i]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     }
-    // Duas, a partir do breakpoint grande.
-    expect(classes).toContain("lg:grid-cols-2");
-  });
-
-  it("dados e descrição à esquerda; tarefas e linha do tempo à direita", () => {
-    montar();
-
-    const colunas = screen.getByTestId("negocio-colunas");
-    const esquerda = colunas.children[0] as HTMLElement;
-    const direita = colunas.children[1] as HTMLElement;
-
-    expect(within(esquerda).getByText("Contato")).toBeInTheDocument();
-    expect(within(esquerda).getByText("Dados do negócio")).toBeInTheDocument();
-    expect(within(esquerda).queryByText("Linha do tempo")).toBeNull();
-    expect(within(direita).queryByText("Dados do negócio")).toBeNull();
-    // Tarefas e propostas são blocos próprios (aqui substituídos por
-    // marcadores); a linha do tempo tem o título da seção.
-    expect(direita.querySelector('[data-peca="tarefas"]')).not.toBeNull();
-    expect(within(direita).getByText("Linha do tempo")).toBeInTheDocument();
   });
 });

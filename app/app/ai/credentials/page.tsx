@@ -1,3 +1,4 @@
+import { AbasDosAgentes, ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
 import { redirect } from "next/navigation";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
@@ -35,6 +36,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { tagDeIdioma } from "@/lib/i18n/datas";
 import { CredentialsList } from "./_components/CredentialsList";
 import { PainelDeLoginCodex } from "./_components/PainelDeLoginCodex";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 
@@ -233,23 +235,14 @@ export default async function CredentialsPage() {
     ambiente.gateway || Object.values(ambiente.chavesDeProvedor).some(Boolean);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Chaves de acesso à IA", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {/* Os provedores saem da lista única: escritos à mão, a frase citava
-              três quando já eram cinco. */}
-          {traduzir(
-            "A conta de inteligência artificial é sua: você contrata direto com {provedores} e cola a chave aqui. A chave fica guardada criptografada e nunca mais aparece na tela depois de salva — nem para você. O Jev (TypeSafe) não conversa com o cliente: a chave dele serve só para decisões rápidas.",
-            idioma,
-          ).replace(
-            "{provedores}",
-            new Intl.ListFormat(tagDeIdioma(idioma), { type: "disjunction" }).format(
-              PROVEDORES.map((p) => p.rotulo),
-            ),
-          )}
-        </p>
-      </header>
+    <div className="flex h-full flex-col gap-6">
+      {/* Protótipo `#/ia/*`: título e frase do cabeçalho iguais aos do protótipo. */}
+      <CabecalhoDaPagina
+        titulo={traduzir("Credenciais de IA", idioma)}
+        sub={traduzir("Chaves das empresas de IA e de voz", idioma)}
+        acoes={<ConfigurarAgentes />}
+      />
+      <AbasDosAgentes atual="/app/ai/credentials" />
       {/* O AVISO DE QUEM NÃO VÊ O PAINEL (#4438). O #1672 decidiu que,
           desligado, o login por assinatura não aparece — e a tela ficava muda:
           quem procurava a assinatura do ChatGPT concluía que o produto não tem

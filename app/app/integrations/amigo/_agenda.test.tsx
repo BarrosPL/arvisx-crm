@@ -187,3 +187,16 @@ it("exibe turno e intervalo quando ordem de chegada vem na configuração do mé
     "13:00",
   );
 });
+it("celular: Remarcar e Cancelar consulta ficam em 'Mais ações (2)' e chamam o mesmo que os botões", async () => {
+  render(<AmigoAgenda initialConfig={config} />);
+  expect(await screen.findByText("Ana")).toBeVisible();
+  // Os botões do computador seguem lá, marcados para sair no celular.
+  expect(screen.getByRole("button", { name: "Remarcar" })).toHaveClass("max-lg:hidden");
+  expect(screen.getByRole("button", { name: "Cancelar consulta" })).toHaveClass("max-lg:hidden");
+  const mais = screen.getByTestId("amigo-consulta-mais-acoes-75271");
+  expect(mais).toHaveTextContent("Mais ações (2)");
+  fireEvent.click(mais);
+  const folha = await screen.findByTestId("amigo-consulta-mais-acoes-75271-folha");
+  fireEvent.click(Array.from(folha.querySelectorAll("button")).find((b) => b.textContent === "Cancelar consulta")!);
+  expect(await screen.findByText("Cancelar esta consulta no Amigo?")).toBeVisible();
+});

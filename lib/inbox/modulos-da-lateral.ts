@@ -64,27 +64,34 @@ import type { CapacidadeDaOrganizacao } from "@/lib/organizacao/capacidades";
  * no metadata gravado — nome estável, nunca rótulo traduzido.
  */
 export const MODULOS_DA_LATERAL = [
+  // A ordem do protótipo aprovado (`contactPanel`): contato (com a carteira
+  // dentro), tags da conversa, o lead em destaque, demandas, tarefas,
+  // follow-up, anúncio, memória, roteiro, empresa, compras e pedidos,
+  // atividade — e, no fim, os blocos que o protótipo acrescenta depois da
+  // atividade (anotações, hospedagem, ofertas) e o acervo. A "Agenda" (o
+  // próximo horário do contato) vem logo depois das tarefas, como no protótipo.
   "contato",
-  "anotacoes",
-  // As duas fontes de etiqueta num bloco só (#5212, item 3), na posição em que
-  // as do contato já estavam: agrupar não reordena a lateral.
-  "tags",
   "carteira",
-  "anuncio",
-  "perfil-enriquecido",
+  "tags",
+  "leads",
   "demandas",
   "tarefas",
+  "agenda",
   "followup",
+  "anuncio",
   "memoria",
   "roteiros",
-  "leads",
+  "perfil-enriquecido",
   "compras",
-  // A estadia do contato (módulo opcional Hotelaria, T7). O bloco só desenha
-  // com a capacidade `hotelaria` ligada, e o diálogo só o oferece nesse caso
-  // (`CAPACIDADE_DO_MODULO`): para quem não é hotel, a lateral é a de sempre.
-  "hospedagem",
   "pedidos",
   "atividade",
+  // Rodada de fidelidade (22/12): as tags do lead e o checklist do card como
+  // seções próprias, na ordem do protótipo (tags, anotações, checklist).
+  "tags-do-lead",
+  "anotacoes",
+  "checklist",
+  "hospedagem",
+  "ofertas",
   "acervo",
 ] as const;
 
@@ -102,7 +109,7 @@ export const CHAVE_DOS_MODULOS = "modulos_da_lateral";
 export const ROTULO_DO_MODULO: Record<IdModuloDaLateral, string> = {
   contato: "Contato",
   anotacoes: "Anotações do cliente",
-  tags: "Tags",
+  tags: "Tags da conversa",
   carteira: "Carteira",
   anuncio: "Anúncio de origem",
   "perfil-enriquecido": "Sobre a empresa",
@@ -110,13 +117,17 @@ export const ROTULO_DO_MODULO: Record<IdModuloDaLateral, string> = {
   tarefas: "Tarefas desta demanda",
   followup: "Follow-up",
   memoria: "Memória do contato",
-  roteiros: "Respostas dos roteiros de atendimento",
-  leads: "Negócios recentes",
-  compras: "Últimas compras",
+  roteiros: "Respostas do roteiro",
+  leads: "Lead em destaque",
+  compras: "Últimas compras e pedidos",
   hospedagem: "Hospedagem",
+  agenda: "Agenda",
+  ofertas: "Ofertas",
   pedidos: "Pedidos recentes",
   atividade: "Atividade",
-  acervo: "Acervo",
+  "tags-do-lead": "Tags do lead",
+  checklist: "Checklist do card",
+  acervo: "Perguntar ao acervo",
 };
 
 /**

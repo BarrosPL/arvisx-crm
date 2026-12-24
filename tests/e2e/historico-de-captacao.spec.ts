@@ -125,7 +125,12 @@ test.describe("histórico de leads captados", () => {
 
       // ── A TELA ───────────────────────────────────────────────────────────
       await page.goto(`${APP_URL}/app/webhooks`);
-      await page.getByRole("tab", { name: "Leads recebidos" }).click();
+      // Rodada de fidelidade: "Leads recebidos" subiu para a faixa de abas da
+      // área Automações (lib/navigation/areas.ts), como link.
+      await page
+        .getByRole("navigation", { name: "Automações" })
+        .getByRole("link", { name: "Leads recebidos", exact: true })
+        .click();
 
       const linhaDoLead = page.getByRole("row", { name: new RegExp(LEAD_NAME) });
       await expect(linhaDoLead).toBeVisible({ timeout: 20_000 });

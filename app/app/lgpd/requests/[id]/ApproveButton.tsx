@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
-import { CheckCircle } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import {
   AlertDialog,
@@ -31,7 +30,7 @@ interface ApproveButtonProps {
 
 const VARIANT_LABELS: Record<LgpdRequestType, { button: string; title: string; description: string }> = {
   data_request: {
-    button: "Aprovar export",
+    button: "Aprovar exportação",
     title: "Aprovar exportação de dados",
     description:
       "Ao confirmar, os dados do titular são exportados e enviados para o e-mail abaixo. Confira se é a pessoa certa: o envio não pode ser desfeito.",
@@ -82,8 +81,7 @@ export function ApproveButton({ requestId, requestType, status, titular }: Appro
   return (
     <AlertDialog open={open} onOpenChange={setOpen}>
       <AlertDialogTrigger asChild>
-        <Button size="sm" className="gap-2">
-          <CheckCircle size={16} aria-hidden />
+        <Button>
           {t(labels.button)}
         </Button>
       </AlertDialogTrigger>

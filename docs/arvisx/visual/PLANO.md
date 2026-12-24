@@ -45,6 +45,91 @@ Decisão do Lucas. O desenho Órbita fica; mudam só as cores. Branco e cinza do
 
 Etapas 24, 26, 27, 28 e 29: conferidas em 16/12 — as telas já pintam pelos tokens, então a paleta nova chega nelas sem mudança de componente. A segunda passada das etapas 8 a 25 contra os prints ficou para depois da entrada em produção (decisão do Lucas, 16/12).
 
+## Desvio aprovado: lápis no nome do contato no painel do inbox (21/12/2026)
+
+Aprovado pelo Lucas em 21/12/2026. O protótipo `frontend-novo` (e o `ATENDIMENTO-PROTOTIPO-EXATO.md`) não tem edição de nome; o painel do contato no inbox ganha um lápis ao lado do nome, e clicar no nome ou no lápis abre o campo ali mesmo (`components/inbox/NomeDoContatoEditavel.tsx`). Salvar também renomeia o título dos negócios abertos que levavam o nome antigo. É o único desvio do protótipo nessa tela; qualquer redesign do painel mantém o componente no lugar do nome.
+
+## Desvios da rodada de fidelidade — casca (21/12/2026)
+
+Menu lateral, barra do celular, "Mais", Configurações e `components/ui` seguem o protótipo aprovado (`reorg.js`, `app.js`, `ds.css`/`app.css`/`areas.css`). O que mudou de lugar:
+
+| Antes | Agora |
+| --- | --- |
+| Configurações, Guia de uso e Ajuda no rodapé fixo do menu | Configurações e "Ajuda e treinamento" no grupo Organização (protótipo); o Guia de uso segue dentro de Ajuda |
+| Respostas rápidas, Casos e Roteadores no menu | Fora do menu, como no protótipo: Respostas rápidas pelo "Configurar" de Conversas; Casos e Roteadores nas abas de Agentes de IA e no hub de IA; todos no Ctrl K |
+| "Setores e distribuição" não existia | Item do grupo Atendimento, leva a `/app/settings/atendimento` (funciona com o módulo Setores desligado) |
+| "Painel" era "Painel de atendimento" no hub | Item "Painel" de Análise → `/app/painel` |
+| Idioma e tema ao lado do avatar | Dentro do menu "…" da conta (Idioma em submenu; Alternar tema com o atalho de sempre) |
+| Admin da plataforma só pelo Modo administrador | Item "Admin da plataforma" no menu "…" (só dono do servidor) → `/admin/dashboard` |
+| Configurações listava as telas de toda área | Você, Empresa e Acesso por sistemas (protótipo). Equipe, LGPD, Ouvidoria, Extensões, Automações e Setores moram no menu; as telas que o protótipo põe no "Configurar" da área ficam também em "Outras configurações", no fim do índice, até cada frente encaixar o `BotaoConfigurarDaArea` |
+| Busca do índice de Configurações | Filtra os itens pelo nome, na própria tela |
+| Bolinha de pendência em grupo fechado | Não entrou: pediria uma consulta a mais por grupo |
+| Borda de controle (botão secundário, campo) em `--c-line-strong`, 1,6:1 | Fica em `border-control` (3:1, WCAG 1.4.11, cerca `contraste-dos-tokens-de-base`): a borda do protótipo some para quem tem vista cansada |
+| Respiro do conteúdo 24px (`p-6` do `<main>`) | Igual ao `.page`: 16px no celular, 32/40px de 1024px para cima (`respiro-da-pagina`); Inbox, editor de canvas e Meta Ads saem com `tela-cheia` |
+| Celular abaixo de 768px (`md`) | Celular abaixo de 1024px (`lg`), o corte do protótipo: menu lateral só de 1024px para cima; abaixo, cabeçalho e barra de abas |
+| Cabeçalho do celular com hambúrguer, organização, busca, sino, idioma, tema e conta | `.mhead` do protótipo: título da tela, busca e orbe do Vix. A organização ("Trocar de empresa"), os avisos, o idioma, o tema, o Admin da plataforma e o Sair estão na tela "Mais"; o título vem do `<h1>` da tela, que sai da vista no celular como o `.page__head` |
+| Gaveta de navegação no celular (hambúrguer) | Tela "Mais" (`/app/mais`), aberta pela quinta aba; os atalhos externos da empresa aparecem nela, depois dos grupos do menu |
+
+## Desvios da rodada de fidelidade — operação (21/12/2026)
+
+Respostas rápidas, Radar, Conexões, Campanhas, Cadências, Webhooks/Automações, Cold Call, Nuvemshop, Atividades, Chamadas, Importações e Produtos seguem o protótipo aprovado (`completo-*.js`, `kit.js`, `reorg.js`). O que mudou de lugar ou ficou diferente:
+
+| Antes | Agora |
+| --- | --- |
+| Webhooks em `/app/webhooks`, com abas internas (Receber dados · Leads recebidos · Automações · Atividade) | Área Automações do protótipo: `/app/automacoes` (Automações), `/app/automacoes/webhooks` (Receber dados, `?aba=leads`, `?aba=atividade`) e `/app/automacoes/followups` (Follow-ups, `?aba=fila`). As abas internas subiram para as abas da área (`ABAS_DA_AREA.automacoes`); `/app/webhooks` redireciona, e `/app/ai/followups` continua valendo |
+| Fila de Follow-ups com contador na aba ("Fila 42") | A aba da área não tem contador: `AbasDaArea` (casca) não recebe número. Pendente da casca |
+| Excluir grupo de respostas sem confirmação | Confirmação "As respostas dele continuam na lista." (texto do protótipo) |
+| Campanha: chip "Entregues" no filtro de destinatários | Saiu do filtro: o contador "Entregues" do Progresso do envio vira botão e filtra a lista (22/12) |
+| Conexões: "Detalhes para suporte" só com erro | Recolhível sempre que há número ou erro: sessão, estado e último evento por número, e o botão "Copiar detalhes" (22/12) |
+| Conexões: "Proxy de saída" como recolhível | Seção do cartão com título, origem e o botão com escudo; o formulário abre embaixo do botão |
+| Conexões: "Contatos novos entram no funil padrão (nome)" | Sem o nome do funil padrão (o protótipo não mostra); com o interruptor desligado, a frase fica e a linha "Sem efeito…" vem embaixo |
+| Conexões: "Conversas novas criam negócio no funil" | "Conversas novas criam lead no funil" (texto do protótipo) |
+| Produtos: Editar, Fotos (n) e Desativar à vista na linha | No menu "⋯" da linha. O protótipo tem "Excluir"; o app só desativa, então fica "Desativar/Reativar" |
+| Produtos: "Baixar planilha modelo" e a regra da coluna foto soltos na tela | Na janela "Importar planilha de produtos" |
+| Produtos: texto explicativo no cartão "Catálogo por feed" | Saiu (o protótipo não tem); o cartão vem depois da paginação |
+| Importações: arquivo e conferência num cartão na tela | Na gaveta "Importar arquivo" (botão do cabeçalho), com a conferência e o dono da carteira |
+| Importações: cartão "Progresso da importação" | Não entrou: o app não guarda lotes enviados por lote; o estado aparece na etiqueta da linha |
+| Status cru das importações (`completed`) | Etiquetas "Lote processado", "Processando", "Falhou" |
+| Radar: "Com atendente" sem nome | Nome de quem atende embaixo, pela lista de membros |
+| Cold Call sem funil: título solto e cartão com ícone | Cabeçalho do kit e `K.card("Monte sua fila de ligações")` |
+| Telas com `p-6` próprio dentro do `<main>` | Sem respiro próprio: vale o `respiro-da-pagina` da casca |
+| Layout de celular abaixo de 768px (`md:`) | Abaixo de 1024px (`lg:`) nas telas da operação, como a casca pediu. Celular: aguarda protótipo mobile (nenhum outro ajuste de celular) |
+| Radar: linha do lead com título do negócio e "parado há" | "aberta há X" (protótipo); o título do negócio sai da linha e segue no card do funil (22/12) |
+| Radar: "Assumir" só em demanda sem dono | "Assumir" em toda demanda com conversa, como no protótipo; "Ver compromisso" só aparece quando há compromisso (22/12) |
+| Radar: proposta vencida só com o título | "P-NNNN · título" e "contato · venceu em dd/mm · parado há N dias", do banco (22/12) |
+| Conexões: "Gerar novo QR" em todo número parado | Só no número que nunca pareou e está em FAILED/STOPPED (segurança: não derruba sessão viva) (22/12) |
+| Automações: ícone FlowArrow em "Montar no designer" | Ícone `route` do protótipo (22/12) |
+| Gatilho "Quando um negócio for ganho/perdido" | "Quando um lead for ganho/perdido" (texto do protótipo) (22/12) |
+| Extensões: cartão "Admitir catálogo" no topo da tela, em duas colunas, com texto explicativo | Primeiro cartão da aba Catálogo (`K.card("Oriente o trabalho com novos guias")`), sem o parágrafo explicativo, com "Antes de admitir" recolhido (22/12) |
+| Extensões: dica "SHA-256 conferido ao escolher" do protótipo | Não entrou: o app confere o SHA-256 ao admitir, não ao escolher; a frase seria falsa (22/12) |
+| Extensões: "Atividade recente" com o id do pedido à vista | Cartão com lista (recibo, "Tipo · alvo", "quando · estado"); o id do pedido fica no `title` da linha (22/12) |
+| Extensões: categoria "Todas as categorias" | "Todas" (protótipo); as categorias seguem as do app (Produtividade, Vendas, Atendimento) (22/12) |
+| Equipe (`/app/team`) com `md:p-6` próprio | Sem respiro próprio (achado da casca; nenhuma frente era dona) (22/12) |
+| Atividades: contadores em 4 colunas | `kgrid` de 180px do protótipo (3 cartões de ~215px), número 22px (22/12) |
+| Extensões › Admitir catálogo: dica "SHA-256 conferido ao escolher" no campo do arquivo | Sem a dica: o app não confere o arquivo ao escolher (o resumo SHA-256 só vira a chave do pedido ao admitir); a frase seria falsa (decisão do dono, 22/12) |
+| Cold Call: coluna "Contatos" mostrava o título do negócio | Mostra o nome do contato, como o protótipo; a busca procura no nome do contato E no título do negócio (decisão do dono, 22/12) |
+| Cold Call: guia "Como deixar o Cold Call funcionando" abria sozinho na primeira visita | Abre pela aba "Como configurar", como no protótipo (a marca "visto" do navegador segue gravada ao fechar) (22/12) |
+| Novo canal: ícones de traço (WhatsApp, Instagram) e sem Configurar | Logotipos oficiais (WhatsApp em verde da marca, Instagram em gradiente), "Configurar" da área no cabeçalho e largura de 780px (22/12) |
+| Prospecção | Topo refeito como o protótipo: "Configurar busca" em cartão sempre aberto (chave em meia largura, "Salvar chave" pequeno), Voz e vocabulário em 2 colunas, Pausa da IA recolhível, "1. Encontrar empresas" em largura toda com abas sublinhadas, "Suas campanhas" em cartão com o vazio dentro, etapas 2 e 3 empilhadas. Conferir pela foto o miolo (2. Preparar / 3. Acompanhar) |
+| Prospecção: lista de campanhas em botões agrupados por nicho, com "Arquivar" em cada uma | Seletor "Campanha aberta" no título de "Suas campanhas", com um grupo por nicho (#4956); Arquivar/Desarquivar no menu ⋯ da campanha. O protótipo só mostra uma campanha (22/12, operacao-prospeccao) |
+| Prospecção: etiqueta "Prioridade média" ao lado do nome da campanha (protótipo) | Etiqueta da situação da campanha (Pausada, Em andamento…): o app não tem prioridade de campanha (22/12) |
+| Prospecção: botões soltos no cartão (Pausar, Editar ritmo, Usar lista, Editar instrução, Adicionar, Retomar, Baixar lista) e formulários abertos no cartão | Fileira Pausar · Retomar · Editar ritmo · Ver arquivadas sempre à vista (desabilitada quando não vale) e menu ⋯ com Pausar, Retomar, Editar ritmo, Editar instrução e critérios, Adicionar empresas, Usar lista em outra campanha, Baixar lista e Arquivar; cada um abre janela (`prosp-ritmo`, `xc2-prosp-*`) (22/12) |
+| Prospecção: "Voz: nome" na linha do ritmo | Saiu da linha (o protótipo não tem); a voz continua no cartão "Voz e vocabulário" (22/12) |
+| Prospecção: janela em texto "Seg, Ter, Qua, Qui, Sex, 7h–12h" | "seg a sex, 7h às 12h" (protótipo); dias soltos continuam separados por vírgula (22/12) |
+| Prospecção: ritmo (máximo em 24 h e intervalo) como campos da etapa 2 do rascunho | Botão "Editar ritmo" abre a mesma janela do ritmo da campanha pausada; no rascunho ela edita o formulário, que só vai ao servidor no "Iniciar" (22/12) |
+| Prospecção: rascunho em conversa sem agente escondia o formulário e o "Iniciar" | Formulário à vista embaixo da conversa (protótipo); o "Iniciar" fica desabilitado até a conversa entregar o agente (22/12) |
+| Prospecção: blocos da etapa 2 abertos | Recolhíveis do protótipo (horário próprio, entrada no funil, opção de parar, etiquetas/base legal/arquivo); abrem sozinhos quando há problema dentro, para o "Iniciar" desabilitado ter motivo à vista (22/12) |
+| Prospecção: colunas Empresa e Informações com categoria, telefone, endereço, avaliações, e-mails e link do site | Linha curta do protótipo ("site · Instagram · WhatsApp verificado", "Sem site"); a ficha inteira foi para a gaveta "Detalhes da empresa" (`prosp-auditoria`), aberta pelo botão "Score N" (ou "A verificar") (22/12) |
+| Prospecção: "Prioridade N", veredito e "Ver detalhes" na coluna Auditoria | Botão "Score N" (veredito no `title`); "Prioridade N" e o veredito ficam no topo da gaveta (22/12) |
+| Prospecção: filtros em chips que somam (E) | Botão "Filtrar:" com a cara do seletor do protótipo; abre um menu com marcas, os filtros somam (E) e o botão diz "Todas", o nome do filtro ou "N filtros" (decisão do dono, 22/12) |
+| Prospecção: sem "Motivo do primeiro contato" | Seletor do protótipo na etapa 2 (e na janela Editar instrução e critérios), com "Pela auditoria de cada empresa" como padrão. Grava `motivo_do_contato` na `config` (sem migration); a escolha entra na instrução da primeira mensagem e no contexto das respostas; fica de fora (e o seletor desabilitado) com "Prompt do agente" ou sem a ficha digital (decisão do dono, 22/12) |
+| Prospecção: construtor com o modo em abas (Configurar conversando / Testar como cliente) e o Publicar dentro do resumo | "Modo do assistente" em segmento do protótipo (Configurar conversando · Usar agente existente / configurar manualmente, que leva ao modo manual); "Testar como cliente" e "Publicar e usar agente" na fileira de baixo; continuidade em interruptor; "Resumo do agente" em cartão com as definições em 2 colunas (22/12) |
+| Prospecção: "Marcar todas" | Saiu (o protótipo não tem): a caixa do cabeçalho da tabela marca e desmarca todas (22/12) |
+| Prospecção: contagens nos rótulos ("Sites verificados: 3 de 4", "Verificar agora (2)", "Mostrar desmarcadas (1)", "Excluir desmarcadas (1)") | Mantidas: o protótipo mostra só o número, mas o total e as contagens dizem o que o botão vai fazer (22/12) |
+| Prospecção: excluir desmarcadas com confirmação na linha | Janela "Excluir desmarcadas" com "Confirmar exclusão" (22/12) |
+| Prospecção: planilha com o campo "Público ou segmento" | Mantido (o protótipo não tem): é o nicho da campanha, que agrupa a lista e preenche as etiquetas (22/12) |
+| Prospecção: ordenar "Prioridade" | "Score" (mesmo critério) (22/12) |
+
 ## Etapa 1 — fundação (feita)
 
 - **Tokens** (`app/globals.css`):
@@ -94,10 +179,10 @@ PR #52 (base `visual/integracao`).
 
 O que ficou diferente do protótipo:
 
-- O botão de recolher o menu continua na linha da logo (no protótipo ele fica na linha da busca). Os testes `sidebar-botao-recolher` prendem esse lugar.
-- O menu da conta tem os mesmos itens de antes (nome e e-mail, Modo administrador, Sair). Idioma e tema ficam como botões ao lado do avatar, e não dentro do menu: "trocar de idioma em dois cliques de qualquer tela" é contrato do `SeletorDeIdioma`, e os e2e de idioma clicam nele direto. Os itens a mais do menu do protótipo (Meu perfil, Notificações, Trocar de empresa, Ajuda) não entraram, para não criar porta nova.
-- A organização não mostra o nome do plano embaixo (o protótipo mostra "Plano Profissional"): a casca não tem esse dado.
-- O botão do Vix e o aviso de nova versão ficaram onde já estavam.
+- ~~O botão de recolher o menu continua na linha da logo (no protótipo ele fica na linha da busca). Os testes `sidebar-botao-recolher` prendem esse lugar.~~ → resolvido na fidelidade
+- ~~O menu da conta tem os mesmos itens de antes (nome e e-mail, Modo administrador, Sair). Idioma e tema ficam como botões ao lado do avatar, e não dentro do menu: "trocar de idioma em dois cliques de qualquer tela" é contrato do `SeletorDeIdioma`, e os e2e de idioma clicam nele direto. Os itens a mais do menu do protótipo (Meu perfil, Notificações, Trocar de empresa, Ajuda) não entraram, para não criar porta nova.~~ → resolvido na fidelidade
+- ~~A organização não mostra o nome do plano embaixo (o protótipo mostra "Plano Profissional"): a casca não tem esse dado.~~ → resolvido na fidelidade
+- ~~O botão do Vix e o aviso de nova versão ficaram onde já estavam.~~ → resolvido na fidelidade
 
 ## Etapas seguintes
 
@@ -225,6 +310,67 @@ Telas do inventário: Atendimento › Inbox.
 - [ ] Módulo Atividade (linha do tempo) — ``/app/inbox`` (`components/inbox/CRMSidePanel.tsx`) · protótipo ``#/inbox``
 - [ ] Módulo Acervo: Perguntar ao acervo (busca RAG com origem dos trechos) — ``/app/inbox`` (`components/inbox/AcervoSearch.tsx`) · protótipo ``#/inbox``
 
+#### Desvios da 2ª passada (Conversas, 21/12/2026)
+
+Mudanças de lugar (nenhuma função saiu):
+
+| Função | Antes | Agora |
+|---|---|---|
+| Etiquetas do contato e da conversa | chips no cartão da lista | cabeçalho da conversa, ao lado do nome (decisão de 21/12, "Opção 2"); continuam no painel e no filtro da lista |
+| Pôr/tirar etiqueta | só no painel do contato | também no cabeçalho: "+" (busca, "Contato" ou "Só esta conversa"), "x" no chip, "+N" com a lista inteira |
+| Selo do ciclo de vida ("Aberta"/"Fechada") | linha do nome | à direita, antes dos ícones (protótipo `.chat__head`); some no celular como no protótipo |
+| Porta "Ver dados de …" | avatar + nome + sublinha, um botão só | o nome (o avatar continua atalho de mouse); os chips têm botões próprios |
+| Editar o nome do contato (PR #90) | — | lápis no nome, topo do painel do contato (`NomeDoContatoEditavel`, `h2`) |
+
+O que o protótipo mostra e ainda não está igual:
+
+- ~~Ícone "Abrir lead" (funil) no cabeçalho: o cabeçalho não tem o negócio aberto em mãos (ele vem do `crm-summary`, lido só pelo painel, que já mede mais de 1 s). Fica no painel ("Abrir no funil") até existir uma leitura leve do negócio aberto.~~ → resolvido na fidelidade (o ícone leva a `/app/contacts/<id>/lead-aberto`, que acha o negócio aberto só no clique).
+
+#### Decisão aprovada: cabeçalho F1 da conversa (16/12/2026)
+
+Aprovado pelo Lucas em 16/12/2026: "no cabeçalho, chip do canal ao lado de 'Aberta' e na sublinha responsável · telefone. Ações (Assumir/Reabrir/Transferir/Fechar) saem do cabeçalho para o '…' e a faixa de estado; cabeçalho de altura fixa em todos os estados." O resto do cabeçalho segue o `#/inbox/c/v1`: etiquetas ao lado do nome, ícones ligar, vídeo, agenda, funil (Abrir lead) e "…"; a faixa "A resposta sai por" logo abaixo.
+
+#### Desvios da rodada de fidelidade (Conversas, 21/12/2026)
+
+Nenhuma função saiu; mudaram de lugar para o ponto mais próximo que o protótipo sugere:
+
+| Função | Antes | Agora |
+|---|---|---|
+| Chip do canal ("Entrou por") | linha do nome; na lista, só com mais de um canal | cabeçalho: ao lado do selo "Aberta" (F1); lista: sempre à vista no cartão |
+| Selo do motivo do atendimento humano / "IA com o dono" | sublinha do cabeçalho | faixa de estado logo abaixo do cabeçalho (mesmos `data-testid`) |
+| Usar como exemplo para a IA | botão na linha da lista | menu "…" da conversa (como no `convMenu` do protótipo); a lista mostra só a estrela |
+| Marcar como não lida | menu de contexto/lote da lista | também no "…" da conversa |
+| Atalhos de teclado | tecla `?` | também no "…" da conversa |
+| Faixa "A resposta sai por" | só com mais de um número | sempre que há número de resposta |
+| "Marcar sem interesse" e o selo "Sem interesse em ofertas" | botão e selo na seção Contato | seção nova "Ofertas": interruptor "Sem interesse em ofertas" com a dica "Fica fora de campanhas e ofertas." (a mesma confirmação; com recusa registrada fica ligado e travado) |
+| Dono da carteira no painel | "Dono da carteira: <nome>" / "Sem vendedor dono. O atendimento segue o fluxo de sempre." | "Carteira: <nome>" + "Trocar" / "Carteira: sem dono" (a ficha do contato continua com o texto longo) |
+| Sugestão da IA (rascunho assistido) | campo editável dentro do bloco + campo de feedback | o texto com "Sugestão da IA:", botão "Usar" (leva ao campo de mensagem, onde se edita) e o feedback no modal "Rejeitar sugestão" (chips do que estava errado + comentário); o comentário OPCIONAL ao aprovar voltou (decisão do Lucas, 23/12) na revisão aberta por "Editar", embaixo do texto, e vai junto com "Aprovar e enviar" |
+| Dica do ícone de ligar | — | "Ligar para o contato" (a chave "Ligar" do dicionário já quer dizer "ativar") |
+| Aprovar e enviar / Rejeitar da sugestão | à direita do texto (espremia a sugestão numa coluna estreita) | debaixo do texto; à direita fica só o "Usar", como no `.composer__suggest` |
+| Comentários: título e "Atualizar" | "Comentários" + frase longa; "Atualizar" no cartão de filtros | "Comentários do Instagram e do Facebook" (o protótipo só tem Instagram; a tela lista os dois) + "Responda em público ou leve para o privado"; "Atualizar" no canto do título |
+| Chip do canal no cabeçalho com a coluna estreita | sempre à vista (empurrava o nome para 2 letras) | sai abaixo de 34rem de cabeçalho (painel do contato aberto); o canal segue em "A resposta sai por" e no cartão da lista |
+| Lixeira da nota interna | só no hover onde há mouse | sempre à vista, como na `.msg--note` |
+| Configurar da lista de conversas | menu local (`ConfigurarConversas`) | o `BotaoConfigurarDaArea` da casca (`area="inbox"`), mesmos itens |
+| Comentários: filtros | cartão com rótulos "Conexão"/"Estado" | barra sem cartão: os dois seletores, "Só desta publicação" (ligado quando a lista está presa a uma publicação) e "Mostrar todas as publicações" à direita; as abas Para aprovar/Todos/Com a equipe continuam (o protótipo não as tem) |
+| Registrar venda (22/12) | bloco "Vendas" com botão largo e "Nenhuma venda registrada neste negócio." | botão "Registrar venda" (ícone de dinheiro) na linha Abrir no funil · Levar para outro funil · Novo negócio; as vendas registradas aparecem logo abaixo só quando existem |
+| Campos do lead (22/12) | seção recolhível com todos os campos e "Salvar" largo | bloco do protótipo (`CAMPOS_BLOCO`): título em negrito, "N de M preenchidos", "Gerenciar campos" (leva a Configurações › Funis), campos preenchidos à vista, "Campos vazios (N)" recolhidos, "Salvar campos" à direita |
+| Demandas abertas (22/12) | "<Estado> · há Nh"; próximo passo solto; "Marcar compromisso" no fim da seção | "<Assunto> · aberta há N h" (sem assunto, o estado), "Próximo passo: …", "Responder à nova mensagem do cliente" como botão que leva ao campo de mensagem; "Marcar compromisso" na linha de ações da demanda vigente, entre "Marcar próximo passo" e "Encerrar demanda" (as ações continuam por demanda) |
+| Anotações do cliente no painel (22/12) | botão largo "+ Adicionar anotação" que abre a edição; lápis no título | a anotação à vista com o lápis ao lado; embaixo, o campo e "Adicionar anotação", que acrescenta uma linha ao fim do mesmo texto (o dossiê do funil continua como era) |
+| Cartão da passagem (22/12) | "Por que a IA passou para você", ícone de robô; resumo depois das últimas palavras | "A IA passou a conversa para a equipe" (a passagem não grava o nome do agente), ícone da mão, ordem do protótipo. O motivo continua numa linha logo abaixo do título: a faixa do app mostra o motivo do silêncio, não o da passagem |
+| Usar como exemplo para a IA (22/12) | item do "…" sem dica | com dica curta (`title`), como os outros itens do menu |
+| Lista vazia (22/12) | "Sem conversas por aqui" em toda aba | o `empty()` do protótipo: arte da órbita, "Ninguém esperando na fila" / "Nada em <aba>", a frase de cada aba e "Ver todas as conversas" (some para quem não tem a aba Todas) |
+| Leads recentes (22/12, função que mudou de lugar) | lista de cartões dentro de "Lead em destaque" (título, funil · etapa, tags, status e valor) | a lista do protótipo dentro de "Últimas compras e pedidos": título e valor; tocar num lead continua escolhendo o lead em destaque (#943), com funil, etapa e status na dica e no texto do leitor de tela |
+| Tags do lead (22/12) | só leitura, "Tags do lead:" no pé do lead em destaque | seção própria do protótipo depois da Atividade: chip com "×" e "Adicionar tag", gravando em `crm_leads.tags` (o PATCH do lead que já existia, `tags_adicionar`/`tags_remover`) |
+| Checklist do card (22/12) | dentro de "Tarefas desta demanda"; sumia sem plano aplicado | seção própria depois de Anotações, como no protótipo; sem plano aplicado mostra o vazio com o botão "Planos de tarefa" (a ação mais próxima: é lá que o plano é montado) |
+| Botão de criar lead no painel (22/12) | "Novo negócio" | "Novo lead", como o protótipo (o título do diálogo é da frente funil-contatos) |
+| "Perguntar" do acervo (22/12) | apagado com o campo vazio | aceso, como no protótipo; com o campo vazio, o clique leva o foco ao campo e não envia |
+| Cartão de comentário (22/12) | conexão · data em cima, @usuário, a linha "Publicação: TIPO · id" e quatro botões de contorno | avatar com iniciais, nome (ou @usuário), "Publicação: TIPO · há X · conexão" (a data inteira na dica), Responder e Responder em privado com ícone, Ocultar e Ignorar sem contorno; "Publicação: TIPO" no cabeçalho é o próprio atalho "Só desta publicação" (o protótipo não tem botão por cartão); avatar na cor do protótipo (avatar 3) e cartão com 20px de respiro |
+
+Progresso (21/12, fim do dia): desktop 1440 conferido contra o protótipo com o banco completo das fotos (lista, conversa, painel, comentários). **Celular: aguarda protótipo mobile** — o que já mudou no celular nesta rodada fica; a troca do corte md→lg (InboxLayout, ConversationHeader, ConversationList, Composer, InboxFilters `matchMedia(768)`, porta "Ficha" de 768–1279) espera o protótipo exclusivo de celular.
+
+Construídos (o protótipo mostra, o app não tinha): ícones ligar (voz pelo navegador quando pareada, senão `tel:`), vídeo (desligado com aviso quando a instalação não tem servidor de vídeo) e Abrir lead no cabeçalho; "Carregar mais conversas" sempre no fim da lista; linha de e-mail e cidade sob o nome no painel (lidos de `contacts` pelo `crm-summary`); seção "Agenda" (próximo horário do contato pela rota da Agenda + "Marcar"); seção "Ofertas"; "Ver todas" na linha das respostas rápidas mesmo sem resposta cadastrada.
+- Medida em 1280 com o painel aberto: o nome tem piso de 48px e as etiquetas cedem antes de ele ficar abaixo de ~130px (`EtiquetasNoCabecalho`); a prova é de browser (o jsdom não mede).
+
 ### Etapa 3 — Funil (83 funções)
 
 **Estado: feita no PR #55** (base `visual/integracao`), primeira passada. Só aparência: nenhuma das 83 funções abaixo mudou.
@@ -248,7 +394,7 @@ Diferente do protótipo, de propósito:
 - **O resumo do funil (`.funnel-sum`) não entrou.** "R$ em aberto · N negócios", "ganho no mês" e "com próximo passo atrasado" não existem no app hoje; pôr os três números seria informação nova, não reorganização.
 - **O dossiê continua gaveta**, com a página do negócio (`Expandir`) como hoje. Os botões "Marcar como perdido" e "Ganho" no alto do dossiê do protótipo não entraram: essas ações continuam no menu do card, sem porta nova.
 - A barra de filtros continua com os controles de hoje (Responsável, Tag, Status, Motivo, Apenas atrasados, Limpar filtros). Os atalhos "Meus", "Atrasados", "Com IA" e "Mais filtros" do protótipo seriam controles novos.
-- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje.
+- O calendário não ganhou o título "Funil — calendário" nem a nota "Funil sem campo de data?"; as mensagens de vazio continuam as de hoje. → resolvido na fidelidade (22/12, frente funil-calendario).
 
 Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quadro, CRM › Funil - Card, CRM › Funil - Novo negócio, CRM › Funil - Lote, CRM › Funil - Lista, CRM › Funil - Calendário, CRM › Dossiê do negócio, CRM › Negócio (link).
 
@@ -336,6 +482,82 @@ Telas do inventário: CRM › Funis (lista), CRM › Funil, CRM › Funil - Quad
 - [ ] Propostas do negócio: lista, Rascunho, Nova proposta (some se capacidade desligada) — ``/app/pipelines/[id]?lead=`` (`components/kanban/PropostasDoNegocio.tsx`) · protótipo ``#/funil/dossie/d1``
 - [ ] Redireciona para o funil com o dossiê aberto; 404 se não existir — ``/app/leads/[id]`` (`app/app/leads/[id]/page.tsx`) · protótipo ``#/funil/dossie/d1``
 
+#### Desvios da 2ª passada (branch `visual2/funil-contatos`)
+
+O que mudou para ficar igual ao protótipo: o segmento do cabeçalho tem só Quadro e Lista (com ícone), e o Calendário virou o botão "Calendário" da barra de baixo (a mesma visão, com `?visao=calendario`); a barra `.fbar` ficou na ordem do protótipo (Calendário, Compacta como interruptor de trilho, Cor na coluna, Tag, Responsável, Status, Motivo e Categoria quando o status é Perdidos, Limpar filtros, Funis), sem moldura; a busca desceu para a segunda linha com a lupa e o fundo da superfície 2, e "Apenas atrasados" virou o chip ao lado dela; o link da lista de funis se chama "Funis" (ícone de lista) e mora no fim da barra. Cartão: nome em 600, valor em 16px, respiro de 12px. Gaveta do negócio: "Valor estimado" grande, as etapas como os botões do `.stage-pick` ("Etapa — toque para mover"; a atual na tinta da ação principal) e o atalho da página inteira com o nome "Dossiê completo". Lista: a etapa na etiqueta `.tag`.
+
+Ficou diferente, de propósito:
+
+- **Título "Funil de vendas" com o funil embaixo.** O título continua sendo o nome do funil (o seletor "Trocar de funil"): um título fixo "Funil de vendas" seria falso num funil de pós-venda, suporte ou recompra. O resumo `.funnel-sum` segue fora (sem dado). → resolvido na fidelidade (título é "Funil de vendas", o funil (seletor/link) é o subtítulo; resumo `.funnel-sum` calculado dos negócios).
+- **"Selecionar", "Meus", "Atrasados" (com contagem), "Com IA" e "Mais filtros".** Não existem no app: a seleção é pela caixa de cada cartão (e Ctrl/Shift+clique), e os outros seriam atalhos novos. "Apenas atrasados" ocupa o lugar do chip "Atrasados", sem contagem. O "⋯ Importar planilha" do protótipo continua na lista de Funis. → resolvido na fidelidade (os quatro chips e o "Selecionar" (modo de seleção) existem; motivo/categoria da perda foram para "Mais filtros"; "⋯ Importar planilha" na barra).
+- **Cor na coluna** fica logo depois de Compacta, como no protótipo; "Limpar filtros" só aparece com filtro ligado. → resolvido na fidelidade ("Limpar filtros" sempre à vista).
+- **Link "Funis" só com um funil.** Com vários, o seletor do título já é a saída (regra do #5769, com teste). → resolvido na fidelidade ("Funis" sempre na barra (agent+)).
+- **Cartão sem avatar de iniciais.** O cartão mostra a foto do contato quando ela existe; sem foto, nada (o disco de iniciais do rodapé é o do responsável). O título do cartão é o do negócio (que segue o nome do contato, PR #90), não o nome do contato em cima do título. → resolvido na fidelidade (avatar (foto ou iniciais na cor do contato, anel se IA), nome do contato em destaque e o título do negócio embaixo).
+- **Gaveta: título é o do negócio**, e não "Negócio"; não há o bloco "Próximo passo / Feito", nem os botões grandes Conversar / Marcar / Proposta, nem Editar / Responsável / Outro funil no topo: essas ações continuam no menu do cartão, na conversa e nas propostas do dossiê. O histórico é a seção "Linha do tempo" recolhível.
+- **Calendário** segue sem o título próprio "Funil — calendário" (é uma visão da mesma página). → resolvido na fidelidade (página própria `/app/pipelines/:id/calendario` com "‹ Quadro", título, subtítulo, "Fechamento previsto" como campo padrão e o aviso "Funil sem campo de data?").
+
+#### Desvios da rodada de fidelidade (frente funil-contatos, 21/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Motivo e Categoria da perda na barra (só com Perdidos) | Dentro do chip "Mais filtros"; escolher um leva o status para Perdidos |
+| "Importar etiquetas do WhatsApp" e o filtro "Origem" na barra de Contatos | No "⋯" do cabeçalho de Contatos (o protótipo não tem lugar para eles) |
+| "⋯ Importar planilha" do funil | Leva à lista de Funis, onde a importação escolhe o funil |
+| Cartão: empresa na linha de identidade | Segue na linha de baixo, depois do título do negócio |
+| Cartão: chip do canal, prévia da última mensagem, telefone/e-mail, responsável, fechamento previsto e tempo na etapa | Na gaveta e na página do lead (Conversa, Contato, Dados do negócio); o cartão mostra "N tarefas abertas · N arquivo · sem ler" e o próximo passo (tarefa aberta mais próxima, ou a sugestão da IA) com o botão Mover |
+| Cartão: "+" de registrar venda na face | Item "Registrar venda" no "⋯" do cartão |
+| Total da coluna com centavos e "· ponderado" na mesma linha | Sem centavos; o ponderado numa linha menor embaixo |
+| Filtro Status começava em "Todos" | Começa em "Abertos"; "Todos" vai na URL (`?status=all`) |
+| Gaveta do lead: anotações, atalhos, classificação comercial, conversa, contato, números, dados do negócio, vendas, tarefas e propostas empilhados | Gaveta igual ao `dealBody` do protótipo (contato e "desde", valor, etapas, próximo passo com Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil/Dossiê completo/⋯, telefone e Chance, sugestão da IA, Histórico, Perdido/Ganho); as outras seções ficam inteiras no "Dossiê completo" (`/app/leads/:id/pagina`) |
+| Gaveta: título do negócio no cabeçalho e "Dossiê completo" ao lado | Cabeçalho "Lead" com lápis (Editar) e fechar; "Dossiê completo" na fileira de ações |
+| Gaveta: "Registrar venda" e "Retomar como novo" | No "⋯" da gaveta ("Retomar como novo" só para negócio encerrado); "Campos obrigatórios" do protótipo é a janela que abre sozinha ao mover sem os campos, não um item de menu |
+| Cartão compacto com dono, tempo e faixa da IA | Como o `.deal--compact`: nome, linha de baixo e valor |
+| Cartão: bloco com os nomes dos arquivos | "N arquivos" no corpo do cartão (abre o anexo mais recente); a lista inteira fica nos campos do dossiê |
+| "⋯" do cartão sem "Abrir dossiê" e "Abrir conversa" | Os dois entram (protótipo); "Mover para…" continua no "⋯" além do botão Mover, por ser o caminho do teclado/celular |
+| Dossiê do lead: as seções em duas colunas | Uma coluna só, na ordem do protótipo (Conversa, números, Contato, Dados, Vendas, Classificação, Tarefas, Linha do tempo, Propostas); as anotações do cliente (#5713) seguem no topo do cartão. A barra de etapas virou o seletor "Etapa do funil"; "dias na etapa" fica no cartão do quadro |
+| Ficha do contato com abas (Visão geral, Linha do tempo, Diagnóstico, LGPD) | Sem abas: Linha do tempo e Diagnóstico viram cartões na coluna da esquerda; LGPD (acessos externos, recusa de ofertas, anonimizar) e "Foto do contato" (trocar/remover imagem) vão para o fim da coluna da direita. Textos "na aba LGPD" viraram "na seção LGPD" |
+| Barra da ficha com 7 a 10 botões (Desbloquear, Pessoal, Sempre humano, Sem interesse, Juntar, Agenda do celular) | Cabeçalho como o protótipo: Conversar (abre ou inicia a conversa, com o seletor de canal), Chamar, Editar e ⋯; o resto mora no ⋯ com os mesmos gates e as mesmas confirmações |
+| Cartão: faixa do agente sempre reservada | Só aparece quando há o que mostrar (proposta, reativação, esfriando, chance), como o `.deal__ai` |
+| Contatos: subtítulo "N pessoas · N novas", "Etiquetas: todas", "Duplicados (N)" | Voltou à versão final do protótipo (`completo-nucleo.js`): "Customer 360 — …", "Tag: todas", "Duplicados" com o número num selo; telefone escrito "+55 41 99812-4471" (`telefoneLegivel`); setas de ordenar só na coluna ordenada ou no hover |
+| Diálogo de criação "Novo negócio" | "Novo lead", "Criar lead", "Lead criado" (decisão do coordenador, protótipo vence); o botão do painel da Inbox também diz "Novo lead" |
+| Ações por funil na lista de Funis | Renomear, tornar padrão, funil de clientes e arquivar foram para o ⋯ de cada linha, como o protótipo (confirmado pelo dono em 22/12) |
+| "N leads abertos" na lista de Funis | Leitura nova: contagem embutida do PostgREST pela FK `crm_leads_pipeline_id_fkey`, uma consulta só; falhou, a linha sai sem o número |
+| Bolinha da cor da etapa na coluna | Só aparece com "Cor na coluna" ligada, como o protótipo (decisão do dono em 22/12) |
+| Meta de vendas | Os dois números lado a lado: o do indicador escolhido é obrigatório e o outro é opcional; preenchido e mudado, grava a meta do outro indicador no mesmo salvar. Tabela "Metas deste mês" lista o que o mês já tem. Os textos de explicação fora do protótipo saíram da tela |
+| Conversões | Segunda fileira de abas dentro de Configuração (Meta, Google Ads, Quem chegou pelo site, Pendências, `?sub=`); a volta da autorização do Google abre a aba Google. "Deduzir a origem do site pelo horário do clique" saiu de Links rastreáveis e foi para o cartão "Outros envios à Meta", como o protótipo (decisão do dono, 22/12) |
+| Lista do funil (`?visao=lista`) | Colunas do protótipo (Lead com foto e nome do contato, Etapa, Valor, Próximo passo, Responsável). A descrição e o fechamento previsto (#5825) ficaram embaixo do lead e do valor, e a última atividade embaixo do responsável. A rota `/api/v1/pipelines/:id/leads` passou a anexar contato e tarefas da página com os mesmos anexadores do quadro: duas consultas por página |
+| Conversões (cartões da Meta) | Cartões como o protótipo: "Meta (API de Conversões)" em duas colunas, "Página e conta do WhatsApp Business…" lado a lado, "Outros envios à Meta" num cartão só e a tabela "O que cada etapa do funil informa à Meta"; Descartar volta ao gravado. As chaves de "Outros envios" gravam ao mudar, como antes, então esse cartão não tem rodapé Descartar/Salvar. Nas chaves, só o nome (como o protótipo); o texto longo de cada uma fica atrás de "Saiba mais" (decisão do dono, 22/12). Também atrás de "Saiba mais": a explicação do cartão da Página/WhatsApp Business e os dois textos da tabela de regras. Os textos de ajuda dos campos de texto ficaram |
+| Dossiê — Contato | Seção "Dados do lead" (antes "Dados do negócio", decisão do dono 22/12). Contato: Nome, Telefone, E-mail e Cidade em colunas (o protótipo não mostra o Nome, que está no cabeçalho; o bloco também é usado sem cabeçalho). "Trocar contato" abre o mesmo seletor do "Vincular contato" e grava pelo mesmo PATCH de `contact_id` (sem função nova). A cidade vem do cadastro do contato (cidade e bairro). A descrição do lead ficou embaixo da grade dos dados (o protótipo não mostra) |
+| Contatos — etiquetas | As etiquetas mantêm a cor escolhida pelo cliente (dado, não estilo; o protótipo usa cinza) — decisão do dono, 22/12. Ficam lado a lado: as duas primeiras e um "+N" cuja dica (e o leitor de tela) lista as outras. O e-mail longo corta com reticências; o endereço inteiro fica na dica e no leitor de tela — decisão do dono, 22/12 |
+| Lista do funil — destino | No protótipo final, o botão "Lista" do quadro leva a Funis; o app mantém a vista de lista de negócios (`?visao=lista`) para nada sumir — decisão do dono, 22/12 |
+
+#### Desvios da rodada de fidelidade (frente funil-etapas, 22/12/2026)
+
+Configurar do Funil › Etapas (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`). Nenhuma função saiu; o que mudou de lugar:
+
+| Antes | Agora |
+|---|---|
+| Sanfona: cada funil com cabeçalho que abre e fecha, um aberto por vez (#4083) | Seletor "Funil" no topo; só o funil escolhido aparece, os outros ficam escondidos sem desmontar (o rascunho não salvo continua). Âncoras `#etapas-<id>`/`#mapeamento-<id>` escolhem o funil |
+| Busca "Buscar funis" acima dos cartões, escondia os que não casam (#4593) | Busca "Buscar por nome ou etapa…" entre a lista e "Etapas deste funil" (protótipo); tira do seletor os que não casam e leva ao primeiro que casa. Sem nada, aviso e o funil de antes |
+| "Novo funil" só na lista de Funis | Também no topo desta tela, em diálogo ("Nome do funil", "Criar funil") |
+| Ganho e Perdido como linhas numeradas da lista, com seletor de papel na linha | Linha fixa no fim da lista (protótipo); tocar abre a etapa em "Etapa selecionada", onde está o "Papel da etapa" |
+| Cada campo da linha gravava ao sair (nome, chance, janela, aviso, agente, critério, cor) | Lista curta (nome e dias) com "Descartar"/"Salvar etapas"; o resto em "Etapa selecionada", com "Descartar"/"Salvar etapa" (um PATCH só, com o que mudou). O Escape que desfazia o rascunho virou "Descartar" |
+| Janela de esfriando em dois campos (dias + horas) | Um número e a unidade (dias ou horas); nos dias da lista, só dias |
+| Setas subir/descer em cada linha | Alça com setas do teclado na linha (grava na hora, como o arrasto) e "Mover uma coluna para trás/frente" na etapa selecionada |
+| Arquivar, marcar papel e acrescentar etapa abriam painel embaixo da linha | Diálogos (protótipo `etapa-arquivar`, `etapa-papel`, `etapa-nova`); lixeira na linha e "Arquivar" na etapa selecionada |
+| Taxa histórica e tempo na etapa ao lado do campo de cada linha | Na dica do campo "Chance de fechamento" da etapa selecionada; "Usar N%?" põe o número no campo (grava no "Salvar etapa") |
+| Explicações dos passos do mapeamento visíveis em cada linha | No `title` do rótulo "Etapa para <passo>" (grade de 2 colunas do protótipo) |
+| Subtítulo da página e exportar/importar no topo | Subtítulo sai (o protótipo não tem); "Exportar e importar funis" vira o cartão do fim da tela |
+| Editor de vocabulário fechado até "Editar vocabulário e campos deste funil" | Nasce aberto no funil escolhido (protótipo), em seções: Vocabulário e campos, Motivos de ganho e de perda, Categorias de perda, Regras do funil, Campos do lead, Atalhos do card; "Recolher" esconde sem desmontar. Botões "Vocabulário" e "Campos do lead" no topo levam às seções |
+| Caixas de marcar (reabrir perdido, encerrado abre novo, comanda, exigir motivo) | Interruptores em linha (protótipo) |
+| "Esconder do quadro encerrados" = caixa + dias | Só o campo de dias: vazio é não esconder (salvar vazio manda 0) |
+| Categorias de perda como chips editáveis no lugar | Lista do protótipo com Renomear/Esconder por ícone e diálogo "Categoria de perda"; "em uso: N" virou "N motivos" |
+| Atalhos do card em grade de 4 colunas | Grade de 2 campos por atalho; a lista de marcadores aceitos fica na dica (title) do endereço |
+| "negócio" nos textos desta tela | "lead", como no protótipo (vocabulário do card: Contato / Lead / Ganho / Perdido) |
+
+
+Progresso (21/12, 17h40): celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos). Pendentes no desktop: gaveta e página do lead (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Perdido/Ganho), ficha do contato sem abas, coluna do nome/telefone/etiqueta em Contatos, conferência foto a foto de Lista, Calendário, Funis, Configurar etapas, arquivado, duplicados, Empresas/Pessoas.
+
 ### Etapa 4 — Contatos (38 funções)
 
 **Estado: PR da branch `visual/etapa-4-contatos`** (base `visual/integracao`). Só aparência: nenhuma das 38 funções abaixo mudou.
@@ -387,6 +609,18 @@ Telas do inventário: CRM › Contatos, CRM › Ficha do contato.
 - [ ] Anonimizar contato (LGPD): Justificativa (≥10 caracteres), digitar confirmação, Anonimizar permanentemente — ``/app/contacts/[id]`` (`components/contacts/AnonymizeDialog.tsx`) · protótipo ``#/contatos/c1``
 - [ ] Contato anonimizado — edição bloqueada; erro ao carregar; 404 — ``/app/contacts/[id]`` (`app/app/contacts/[id]/_client.tsx`) · protótipo ``#/contatos/c1``
 
+#### Desvios da 2ª passada (branch `visual2/funil-contatos`)
+
+O que mudou: a barra de filtros perdeu a moldura, a busca ficou com 360px, lupa e fundo da superfície 2, e "Limpar filtros" foi para o fim da linha; o menu de exportar virou o "⋯" do protótipo (nome acessível e dica continuam "Exportar"); a tabela ganhou o avatar (foto ou iniciais) ao lado do nome, o cabeçalho "E-mail" e o botão de conversa com contorno; a Visão geral da ficha passou para as duas colunas do protótipo (à esquerda dados, campos, pessoa/empresa e roteiros; à direita Carteira, Últimas compras e painéis dos módulos).
+
+Ficou diferente, de propósito:
+
+- **"Tags" e "Tag: todas" em vez de "Etiquetas".** A lição de Contatos do curso (`content/ajuda-curso/licoes/textos/contatos.json`) cita os dois textos e clica no botão "Tag: todas"; trocar pede atualizar o curso junto (pedido registrado). → resolvido na fidelidade ("Etiquetas: todas", "Combinar" (E/OU) à vista e coluna "Etiquetas").
+- **Linha: lápis e lixeira continuam à vista** em vez do "⋯" (Editar / Excluir). O curso e o e2e `contatos-em-cartao-no-celular` clicam nesses botões direto. → resolvido na fidelidade (Editar/Excluir no "⋯" da linha).
+- **"Pessoais" continua botão-interruptor**, não caixa de seleção (o curso descreve "ligado, ele fica colorido"). "Origem" e "Importar etiquetas do WhatsApp" seguem na tela (o protótipo não tem lugar para eles; continuam ao lado dos vizinhos de hoje). → resolvido na fidelidade ("Pessoais" é caixa de seleção; Origem e Importar etiquetas do WhatsApp foram para o "⋯" do cabeçalho).
+- **Duplicados sem contagem** e subtítulo sem "N pessoas · N novas" (sem dado). → resolvido na fidelidade ("Duplicados (N)" e "N pessoas · N novas esta semana" contados do banco).
+- **Ficha: abas continuam** (Visão geral, Linha do tempo, Diagnóstico, LGPD): Diagnóstico e LGPD não têm lugar no protótipo. O cabeçalho continua com a foto e os botões de foto acima do nome, e as ações (Desbloquear, Pessoal, Sempre humano, Juntar, Editar, Salvar na agenda) seguem à vista em vez do "⋯": os e2e as acham pelos `data-testid` na barra. Sem o link "‹ Contatos" (a ficha tem o contrato de zero links). Origem continua dentro do cartão de Visão geral.
+
 ### Etapa 5 — Agenda (29 funções)
 
 **Estado: PR da branch `visual/etapa-5-agenda`** (base `visual/integracao`). Só aparência: nenhuma das 29 funções abaixo mudou.
@@ -429,6 +663,18 @@ Telas do inventário: Atendimento › Agenda, Atendimento › Aviso de agendamen
 - [ ] Últimos avisos (Novo, Remarcado, Cancelado, Resumo do dia) — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
 - [ ] Sem número conectado; erro ao abrir — ``/app/agenda/avisos`` (`app/app/agenda/avisos/_components/AvisoDeAgendamento.tsx`) · protótipo ``#/configuracoes/avisos-agendamento``
 
+#### Desvios da 2ª passada (Agenda)
+
+- ~~Coluna da esquerda como no protótipo (minicalendário, Pessoas, Google, Outlook, Datas dos negócios, Hoje). No celular ela desce para DEPOIS da grade: nada some, só muda de lugar.~~ → resolvido na fidelidade
+- ~~O minicalendário só move a grade para o dia escolhido (a mesma navegação de "Hoje" e das setas); o ponto embaixo do dia vem dos compromissos já carregados na janela visível, não de uma busca do mês inteiro.~~ → resolvido na fidelidade
+- ~~"Histórico" do cabeçalho leva à lista do histórico, que continua abaixo da grade na mesma tela (não virou página própria, porque remarcar/cancelar de lá abrem o painel da Agenda).~~ → resolvido na fidelidade
+- ~~"Lista de espera" no cabeçalho só aparece com o módulo `lista_de_espera` instalado (sem ele a rota é 404).~~ → resolvido na fidelidade
+- ~~Cartão do Google: sem "Meus horários" e sem a frase "horários ocupados aparecem como Ocupado" (o app não tem esse botão; a frase não existia). "Configurar suas agendas" virou botão discreto ao lado de Desconectar. O ícone é o "G" oficial do Google.~~ → resolvido na fidelidade
+- Celular: o protótipo mostra uma fileira de dias + lista do dia; o app mantém a grade com o alternador de visão (mesma função) e a coluna abaixo. Não refeito nesta passada. (PENDENTE na fidelidade)
+- ~~O alternador ainda tem "Quadro" (quando há mais de uma pessoa que atende): função do app que o protótipo não mostra.~~ → resolvido na fidelidade
+- Novo agendamento: o painel de marcação já mostra só horários livres e não mudou de estrutura nesta passada (continua Sheet lateral, não modal), porque é largo (três colunas) e os testes de largura medem o Sheet. (PENDENTE na fidelidade)
+
+
 ### Etapa 6 — Propostas (23 funções)
 
 **Estado: PR da branch `visual/etapa-6-propostas`** (base `visual/integracao`), primeira passada. Só aparência: nenhuma das 23 funções abaixo mudou.
@@ -463,6 +709,16 @@ Telas do inventário: CRM › Propostas, CRM › Nova proposta, CRM › Proposta
 - [ ] Seções: título, texto, Obrigatória, Só aparece se tiver dado, Subir/Descer, Remover, + Seção — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
 - [ ] Campos usados ({{campo}}) e "Este modelo vai pedir ao cliente" — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
 - [ ] Modelo da plataforma somente leitura / importado expirado — ``/app/settings/tenant/proposals/modelos/[slug]`` (`app/app/settings/tenant/proposals/modelos/[slug]/_client.tsx`) · protótipo ``#/configuracoes/modelos-proposta/cozinha``
+
+#### Desvios da 2ª passada (Propostas)
+
+- ~~Lista: sem os números "Abertas pelo cliente" e "Aceitas no mês" (o app não registra abertura nem guarda a data do aceite na rota da lista). Ficaram "Em aberto" (soma só quando todas as propostas abertas têm a mesma moeda) e "Vencem esta semana".~~ → resolvido na fidelidade
+- ~~Lista: sem a busca e os chips de situação (seriam função nova); sem o nome do cliente e sem a coluna "Atualizada" (a rota não traz esses dados); sem o sub "Acompanhe quem abriu…" (o app não registra abertura).~~ → resolvido na fidelidade
+- ~~Proposta: sem o nome do cliente no sub (a rota não traz). Sem PDF e Copiar link no cabeçalho; a prévia continua em "Ver como o cliente recebe", na coluna Situação.~~ → resolvido na fidelidade
+- ~~Proposta: os avisos (falha, fila, modelo, aprovação) ficam dentro de "Situação", acima dos botões. "Descartar" continua contorno e vai por último. O texto de papel/desconto do protótipo não entrou.~~ → resolvido na fidelidade
+- ~~Proposta: o modelo do documento e o assistente ficam abaixo do cartão Dados + Itens, na coluna da esquerda.~~ → resolvido na fidelidade
+- ~~Nova proposta: a descrição do cartão virou o sub da página.~~ → resolvido na fidelidade
+
 
 ### Etapa 7 — Agentes de IA (106 funções)
 
@@ -585,6 +841,16 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] SystemPromptEditor: prompt de 20 a 10.000 caracteres, inserir Placeholders — ``/app/ai/agents/[id]`` (`components/ai/SystemPromptEditor.tsx`) · protótipo ``#/agentes/lia``
 - [ ] GuardrailsEditor: adicionar/remover guardrail (conteúdo sensível, exigir citação, termo proibido, janela 7h-22h, pular se pediu humano) — ``/app/ai/agents/[id]`` (`components/ai/GuardrailsEditor.tsx`) · protótipo ``#/agentes/lia``
 
+#### Desvios da 2ª passada (Etapa 7, frente agentes-ia)
+
+~~Cartão do agente: o protótipo mostra conversas, versão, "atualizado" e canais; o app não tem esses números na lista. Ficaram de fora (nada inventado) e o cartão mostra Tipo e Prioridade, que já existiam.~~ → resolvido na fidelidade
+~~Lista: o seletor "Tipo do agente" continua na barra (o protótipo não tem; sem ele o filtro sumiria). Status virou pílulas.~~ → resolvido na fidelidade
+~~Aviso "equipe pausada pelo plano": sem o botão "Ver planos" (não existe no app).~~ → resolvido na fidelidade
+- Editor: os botões (Descartar, Salvar rascunho, Publicar) e as etiquetas de estado moram no cabeçalho, mas só aparecem na aba Configuração, porque são o estado do formulário.
+- Abas com endereço por `?aba=` (configuracao, teste, capacidades, execucoes, historico, propostas), não por segmento de caminho. A antiga aba "Desempenho" virou Execuções, Histórico e Propostas.
+- ~~Papéis do agente continuam escolha única (pílulas com o mesmo comportamento das abas antigas).~~ → resolvido na fidelidade
+- ~~Modo de operação virou dois cartões de rádio (Automático / Assistido); o salvamento é o mesmo PATCH.~~ → resolvido na fidelidade
+
 ### Etapa 8 — Atendimento (27 funções)
 
 **Estado: PR da branch `visual/etapa-8-atendimento`** (base `visual/integracao`), primeira passada: títulos de Comentários, Respostas rápidas, Radar de risco e Atividades no tamanho do `.page__title` (36px na tela larga). O resto destas telas já herda os tokens e os componentes base da etapa 1 (superfícies, botões, campos, etiquetas, abas); nenhuma função mudou. Pendente: conferir cartão a cartão contra os prints `inbox_comentarios`, `respostas`, `radar` e `atividades` do protótipo.
@@ -630,6 +896,15 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Por etiqueta: Conversas, Abertas, Resolvidas, Espera média, Fatia, Ver conversas — ``/app/activities`` (`app/app/activities/_components/TagReportClient.tsx`) · protótipo ``#/atividades``
 - [ ] Por etiqueta: nenhuma em uso; limite de leitura atingido — ``/app/activities`` (`app/app/activities/_components/TagReportClient.tsx`) · protótipo ``#/atividades``
 
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- ~~**Respostas rápidas:** o campo "Buscar resposta…" do protótipo ficou de fora: o app não tem busca nessa tela (nada de função nova). Editar e Excluir foram para o menu "⋯" da linha ("Ações de <título>"). Excluir grupo segue sem confirmação, como antes. Exportar e Importar continuam só para gerente ou acima. O selo de vídeo perdeu a contagem (o app não conta vídeos). O botão de importar passou a dizer "Importar respostas rápidas", e o envio do diálogo continua "Importar".~~ → resolvido na fidelidade
+- ~~**Radar de risco:** no protótipo, "sem próximo passo" e a tabela de risco estão num cartão só. No app são dados diferentes, então a tabela de itens vem sem título logo depois dos contadores, e "N demandas abertas sem próximo passo" ficou num cartão próprio (contato e "aberta há"). O subtítulo virou o texto do protótipo. O nível aparece em minúsculo, e "em voo" ficou verde.~~ → resolvido na fidelidade
+- ~~**Atividades:** os cabeçalhos da tabela "Por etiqueta" seguem sem "#".~~ → resolvido na fidelidade
+- **Comentários:** "Voltar ao Inbox" virou a volta acima do título, e o cabeçalho passou para o kit. O título segue "Comentários" com o subtítulo do app: o do protótipo ("Comentários do Instagram · @conta") é dado de exemplo de uma conta só. A lista não foi mexida.
+- **Distribuição/rodízio:** a tela mora em Configurações › Distribuição de atendimento (Etapa 18, frente config-casca). Não foi tocada aqui.
+
+
 ### Etapa 9 — Tarefas (11 funções)
 
 **Estado: PR da branch `visual/etapa-9-tarefas`** (base `visual/integracao`), primeira passada: título de Tarefas e de Planos de tarefa no tamanho do `.page__title`; Lista / Calendário / Quadro / Cartões no segmento `.seg`. O resto herda os tokens e componentes da etapa 1; nenhuma função mudou.
@@ -650,6 +925,14 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Novo plano, Editar, Excluir — ``/app/tasks/planos`` (`app/app/tasks/planos/_client.tsx`) · protótipo ``#/tarefas/planos``
 - [ ] Plano: Nome, Descrição, Passos (Título, Vence em dias, Prioridade, Atribuir a) — ``/app/tasks/planos`` (`app/app/tasks/planos/_client.tsx`) · protótipo ``#/tarefas/planos``
 - [ ] Vazio; erro trava criação — ``/app/tasks/planos`` (`app/app/tasks/planos/_client.tsx`) · protótipo ``#/tarefas/planos``
+
+#### Desvios da 2ª passada (Tarefas)
+
+- ~~Responsável continua num seletor só (Todos, Minhas, colegas, Sem responsável); o protótipo separa em chips + seletor. Os testes de "Minhas tarefas no celular" medem esse seletor.~~ → resolvido na fidelidade
+- ~~As visões Lista / Calendário / Quadro / Por card viraram abas com fio de ouro numa linha própria; no celular seguem escondidas (lá fica só a lista, como antes).~~ → resolvido na fidelidade
+- ~~"Atualizar" ficou só com o ícone (com nome acessível), entre "Planos de tarefa" e "Nova tarefa".~~ → resolvido na fidelidade
+- ~~Planos de tarefa: cartões em grade com Editar e Excluir no menu "…"; os passos continuam à vista no cartão (o protótipo só resume).~~ → resolvido na fidelidade
+
 
 ### Etapa 10 — Telefonia (19 funções)
 
@@ -679,6 +962,12 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Painel: Resumo, Roteiro/Abertura editável, histórico — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
 - [ ] Conversa WhatsApp do lead e tarefas — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
 - [ ] Fila vazia/concluída, sem telefone, erros — ``/app/cold-call`` (`app/app/cold-call/_client.tsx`) · protótipo ``#/cold-call``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- ~~**Chamadas:** cabeçalho pelo kit, com "Nova ligação" (o discador) como ação. A tabela não mudou.~~ → resolvido na fidelidade
+- ~~**Cold Call:** não mexido. A tela tem visual próprio (fila, sessão de ligação) em 1.555 linhas; trocar exigiria reescrever o arquivo.~~ → resolvido na fidelidade
+
 
 ### Etapa 11 — Financeiro (16 funções)
 
@@ -771,6 +1060,13 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 
 - [ ] Resumo certas/conflitos/falhas + filtro "Só conflitos"; linhas com Status/Erro — ``/app/imports/[id]`` (`app/app/imports/[id]/_client.tsx`) · protótipo ``#/importacoes/i1``
 
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- ~~**Empresas, Pessoas, Importações, Produtos:** cabeçalho pelo kit, com os textos do protótipo. O subtítulo de Importações virou "Empresas, pessoas e contatos em lote (CSV/XLSX)". A busca e as tabelas seguem como estavam.~~ → resolvido na fidelidade
+- **Ficha da empresa, da pessoa e da importação:** a volta virou o link com seta do protótipo, e o título passou para o kit. As ações da empresa (Enriquecer CNPJ, Editar, Excluir) seguem à vista; o protótipo não mostra um menu para elas.
+- **Hub do CRM:** usa o `NavHub` da casca, então não foi tocado.
+
+
 ### Etapa 14 — Marketing (37 funções)
 
 **Estado: PR da branch `visual/etapa-14-marketing`** (base `visual/integracao`), primeira passada: títulos de Prospecção, Campanhas (lista, nova, campanha, editar, configuração) e Meta Ads no tamanho do `.page__title` (36px na tela larga, 24px no celular). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
@@ -833,6 +1129,15 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Conta de anúncios; Período 7/14/30/90 dias/Personalizado (De/Até); Atualizar — ``/app/ads/meta`` (`app/app/ads/meta/_components/MetaAdsClient.tsx`) · protótipo ``#/meta-ads``
 - [ ] Campanha, Status, Veiculação, Resultado, Custo/Resultado, Gasto, Impressões, Alcance, CPM, CTR, Connect rate, Frequência, CPC, Hook Rate, ThruPlays; Ordenar por — ``/app/ads/meta`` (`app/app/ads/meta/_components/TabelaDeCampanhas.tsx`) · protótipo ``#/meta-ads``
 
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- ~~**Campanhas (lista):** cartões `.kitem` em grade, com os textos finais do protótipo (`completo-crm.js`). A data mostrada é a que o app já calcula pelo estado ("começou/terminou/criada …"), e não um intervalo "de a até": o app não guarda o fim previsto.~~ → resolvido na fidelidade
+- ~~**Campanha:** "Enviar teste" e "Editar" ficam à vista. Preparar lista, Iniciar envio, Agendar, Pausar, Retomar, Duplicar e Cancelar foram para o menu "⋯" ("Ações da campanha"), mostrando só as que cabem no estado. Iniciar, Cancelar e Enviar teste viraram modais pequenos (antes eram cartões dentro da página). O filtro "Quem está na lista" virou chips, sem a contagem por chip (o app não tem contagem por situação de destinatário) e sem a coluna "Quando" (o destinatário não traz a hora na lista). "Quem responder" e "Números desta campanha" só aparecem quando a campanha declarou algo, como antes.~~ → resolvido na fidelidade
+- **Nova / Editar / Configuração:** cabeçalho, volta e cartões nos tokens. Os formulários mantêm os campos e a ordem do app.
+- **Prospecção:** só o cabeçalho (o rótulo "CRM" acima do título saiu). "Configurar busca" continua atrás do botão no cabeçalho, e não como cartão sempre aberto. O resto da tela (3.500 linhas) ficou só nos tokens nesta passada.
+- **Meta Ads:** o subtítulo virou o do protótipo. O botão "Atualizar" continua na barra de filtros do cliente, e não no cabeçalho, porque o estado da busca mora ali.
+
+
 ### Etapa 15 — Integrações (18 funções)
 
 **Estado: PR da branch `visual/etapa-15-integracoes`** (base `visual/integracao`), primeira passada: títulos de Nuvemshop, Dados externos, Extensões e do Guia da extensão no tamanho do `.page__title`. O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
@@ -869,6 +1174,13 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 #### Guia da extensão (1)
 
 - [ ] Guia com cards (?card=), ações; indisponível/card inexistente; Voltar às extensões — ``/app/extensions/[id]`` (`components/extensions/ExtensionGuide.tsx`) · protótipo ``#/extensoes``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- **Extensões:** o cabeçalho decorado (cartão com ícone) virou o cabeçalho simples do protótipo, com o subtítulo "Jornadas de nicho que se encaixam no CRM.". O texto antigo, sobre os dados e a conferência do acesso, saiu do topo. Catálogo e cartões não foram mexidos.
+- **Dados externos:** cabeçalho pelo kit na lista e na conexão. O aviso de conexão desativada usa o token de alerta no lugar do âmbar solto.
+- ~~**Nuvemshop:** não mexida. O subtítulo tem um link dentro dele, e o cabeçalho já usa os tokens.~~ → resolvido na fidelidade
+
 
 ### Etapa 16 — IA (177 funções)
 
@@ -1111,13 +1423,23 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Indicadores: custo, chamadas, turnos, custo médio, cache, passaram para pessoa, tempo de chamada — ``/app/ai/usage`` (`app/app/ai/usage/_client.tsx`) · protótipo ``#/ia/uso``
 - [ ] Gráficos diários: custo, tokens, latência, handoff (%); "Sem dados no período" — ``/app/ai/usage`` (`components/ai/UsageChart.tsx`) · protótipo ``#/ia/uso``
 
+#### Desvios da 2ª passada (Etapa 16, frente agentes-ia)
+
+~~Hub `/app/ai`: variante local do NavHub (`app/app/ai/_components/HubDaIa.tsx`) com as seções Montar, Ensinar e Acompanhar na ordem do protótipo. A descrição do cartão saiu da vista e ficou no `title`. "Evolução" vem do grupo Análise do catálogo. "Aviso no WhatsApp" (não está no protótipo) entra no fim de Acompanhar. O NavHub compartilhado não mudou.~~ → resolvido na fidelidade
+~~Follow-ups: abas Fluxos/Fila com `?aba=fila`; a aba Fila sem contador (o app não tem o número sem abrir a fila). O seletor de status continua ao lado da busca. A coluna "Versão publicada" mostra "publicada" ou "—": a lista não carrega o número da versão. As ações da linha (Renomear, Duplicar, Exportar, Excluir) continuam como botões, não menu "⋯".~~ → resolvido na fidelidade
+~~Fluxos de atendimento: a tabela do protótipo tem a coluna "Etapas"; a lista não carrega a contagem, então usa a mesma tabela dos follow-ups. O guia "Como usar" fica entre a busca e a lista.~~ → resolvido na fidelidade
+- O que o agente sabe: "Quem prepara a base" (chave de conhecimento) vem logo depois do estado da base; arquivados viram "Arquivados (N) no acervo.".
+~~Uso de IA: o botão de editar o orçamento continua dentro do cartão de orçamento (o mesmo modal de antes), não no cabeçalho como "Editar limite"; a frase longa do cabeçalho saiu (o protótipo só tem o título).~~ → resolvido na fidelidade
+
 ### Etapa 17 — Assistente Vix (27 funções)
 
 **Estado: sem mudança nesta passada.** O Vix (lançador, painel HUD, orbe, missão) já segue o desenho próprio mesclado no PR #35 e herda os tokens da etapa 1; nada foi refeito, para não desfazer o onboarding nem a chave do assistente no cartão do Vix. Pendente: conferir contra `#/inbox/c/v1?vix` e `#/ia/vix/missao`.
 
+**Decisão do dono (21/12/2026, integração):** o lançador flutuante do Vix saiu. Fica só a entrada "Perguntar ao Vix" do pé do menu (`components/shell/PerguntarAoVix.tsx`); no celular ela está na gaveta do "Mais"/hambúrguer, que monta o mesmo menu e agora fecha antes de abrir o Vix. Continuam a paleta (⌘K) e o atalho Ctrl/⌘+J. Os balões (convite, aviso da conta, resumo do dia) e a faixa de passo feito ficaram, em `components/assistente/AvisosDoVix.tsx` (era `LancadorDoVix.tsx`), no canto de baixo sem o botão. Saíram com o botão: o anel "Implantação X/Y", o ponto âmbar de aviso e o rótulo "Pensando…"/"Resposta pronta"; o andamento continua no painel aberto. Não havia reserva de espaço para o lançador no rodapé do inbox no código integrado (procurado em `components/inbox`, `InboxLayout` e `lib/ui/rodape-ocupado.tsx`), então nada a desfazer ali.
+
 #### Lançador do Vix (1)
 
-- [ ] Botão "Abrir o assistente" com progresso "Implantação X/Y"; atalho Ctrl/Cmd+J — ``(global)`` (`components/assistente/LancadorDoVix.tsx`) · protótipo ``#/estados``
+- [x] ~~Botão "Abrir o assistente" com progresso "Implantação X/Y"~~ saiu (decisão acima); atalho Ctrl/Cmd+J continua — ``(global)`` (`components/shell/PerguntarAoVix.tsx`, `components/assistente/AvisosDoVix.tsx`) · protótipo ``#/estados``
 
 #### Painel do Vix (17)
 
@@ -1153,6 +1475,43 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] "Por onde começar": abrir conversa, conversa sem dono, negócio parado, tarefas; ou "Nada urgente agora" — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
 - [ ] Perguntas sugeridas: o que responder primeiro, retornos de hoje, desde ontem, semana vs. passada — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
 - [ ] Não mostrar / voltar a mostrar o resumo de manhã; Voltar para a conversa — ``(global)`` (`components/assistente/ResumoDoDia.tsx`) · protótipo ``#/ia/vix/resumo``
+
+#### Desvios da 2ª passada (Etapa 17, visual do Vix "opção A", frente agentes-ia)
+
+- O painel virou tela cheia (HUD): cabeçalho com as mesmas ações, orbe de partículas em canvas no centro, conversa embaixo dele, cartões da conta (implantação) à esquerda e avisos à direita. Esc volta ao CRM e o Tab fica preso no Vix.
+~~Cartões do protótipo sem dado no app ficaram de fora: "Seu teste", "Saúde do sistema", "Agentes" (com gráfico), "Últimos pedidos ao Vix" (o histórico continua no botão do cabeçalho) e as categorias de "O que posso pedir" (os atalhos continuam nas boas-vindas).~~ → resolvido na fidelidade
+- "Ampliar o painel" continua: em tela cheia alarga a coluna da conversa.
+- O modo guia já existia com anel de 4 px e cartão no canto; o CRM continua livre. Só o cartão ganhou a largura e a borda do protótipo.
+- Os estados "fechado com aviso" e "dica" do botão continuam os do lançador atual ("Perguntar ao Vix" não mudou).
+
+#### Desvios da rodada de fidelidade (frente ia-vix, 21/12/2026)
+
+Progresso: telas conferidas em 1440. **celular: aguarda protótipo mobile** (nada de layout de celular mudou nesta rodada).
+
+| Antes | Agora |
+|---|---|
+| Cartão do agente com Tipo e Prioridade | Conversas, versão publicada, "atualizado há" e canais, lidos do banco (`lib/ai/agents/numeros-dos-agentes.ts`). "Conversas" = conversas que o agente está atendendo agora (`conversations.active_ai_agent_id`). Tipo e Prioridade continuam no editor do agente |
+| Seletor "Tipo do agente" na barra da lista | Saiu da barra (o protótipo não tem); o filtro continua pela busca: "comentários" acha os agentes de comentários |
+| Aviso de equipe pausada sem saída | Botão "Ver planos" → `/app/settings/billing` |
+| Hub da IA com NavHub local (`HubDaIa`) | NavHub da casca com `estilo="eyebrow"`; "Sugestões da IA" virou "Propostas da IA" como no protótipo |
+| Telas da IA sem as abas da área | Abas da área Agentes (Agentes · Conhecimento · Skills · Memória · Roteadores · Follow-ups · Credenciais · Provedores · Casos · Execuções) nas 9 telas, cada aba no endereço que já existia; aba que o papel ou os módulos escondem no menu não aparece. Como cada tela tem um endereço só, as abas aparecem também quando ela é aberta pelo hub (no protótipo, `#/ia/*` não tem abas) |
+| Credenciais e Provedores só nas abas | Também no menu "Configurar" do topo de Agentes, como no protótipo |
+| Follow-ups: abas Fluxos/Fila | Abas da área Automações (Automações · Webhooks · Leads recebidos · Atividade levam às abas de `/app/webhooks`; Follow-ups e Fila ficam nesta página, `?aba=fila`). A Fila mostra o contador da fila em andamento. "Configurar" leva a Configurações › Automações |
+| Seletor de status dos follow-ups | Saiu da barra; o status entra na busca ("rascunho", "publicado", "pausado") |
+| Coluna "Versão publicada" com "publicada" ou "—" | `vN`: a posição da versão ativa entre as versões do fluxo (`lib/followup/numeros-da-lista.ts`) |
+| Status "Ativo" do fluxo | "Publicado", como no protótipo |
+| Ações da linha como botões | Menu "⋯" (Renomear, Duplicar, Exportar (.json), Excluir) |
+| Fluxos de atendimento com a tabela dos follow-ups | Tabela Fluxo · Etapas · ⋯; Etapas = perguntas e skills do grafo publicado (ou do rascunho). Abas Setores (`/app/team?aba=setores`, com o módulo ligado) · Distribuição de atendimento (`/app/settings/atendimento`, gerente em diante) · Fluxos de atendimento |
+| "Editar limite" dentro do cartão do orçamento | No cabeçalho de Uso de IA (o mesmo diálogo); o cartão mostra "US$ X gastos este mês · limite US$ Y" e o percentual à direita; o mês do gasto ficou no `title` da frase |
+| Indicadores de uso em cartões | Sem caixa, com fio em cima; filtros sem rótulo visível (o nome fica para o leitor de tela) e datas com "De"/"Até" |
+| HUD do Vix sem os cartões da conta | "Seu teste" (assinatura em teste: dias restantes e fim, "Ver planos"), "O que posso pedir" (4 assuntos com perguntas ao Vix, de qualquer nicho), "Saúde do sistema", "Agentes" (com o gráfico das conversas que um agente assumiu nos 7 dias) e "Últimos pedidos ao Vix" (abre a conversa). Lidos de `GET /api/v1/assistente/painel`; cartão sem dado não aparece. Teste, saúde e agentes de gerente em diante |
+| — | Saúde do sistema: o anel do protótipo "WhatsApp" virou "Canais" (conta todos os canais, não só WhatsApp). ~~o anel "Agenda" não entrou; a linha do agente mostra "Atualizado: dd/mm"~~ → resolvido na fidelidade (22/12): anel "Agenda" (tipos de agendamento ativos + contas do Google Agenda; conta com problema ou nenhum tipo ativo = aviso) e "Simulador: hoje, 14:32" (última prévia do agente, `ai_agent_runs.is_dry_run`) |
+| Modo de operação em dois cartões de rádio | Seletor "Automático: responder com as regras do agente" / "Assistido: revisar antes de enviar" com "Pausar automático" à direita, como no protótipo; grava na hora (mesmo PATCH) |
+| Papéis do agente em pílulas dentro de um cartão com título | Faixa de abas com fio embaixo da atual, sem cartão, como no protótipo |
+| Aba "Melhorias sugeridas" no agente | "Propostas", como no protótipo; a seção dentro dela continua "Melhorias sugeridas", e no menu "Propostas" segue só o orçamento |
+| Cabeçalhos de Skills, Memória, Roteadores, Credenciais, Casos, Propostas da IA, Central de avisos, Evolução e Equipe pronta com o texto antigo | Título e frase do protótipo (`CabecalhoDaPagina`); nas telas da área Agentes, "Configurar" no topo. A frase longa de Credenciais (provedores aceitos, chave nunca reaparece) saiu do cabeçalho: o protótipo só tem "Chaves das empresas de IA e de voz" |
+| Abas e "Configurar" próprios da frente | Componentes da casca: `AbasDaArea` (áreas agentes e atendimento) e `BotaoConfigurarDaArea` (agentes e automações) |
+| — | ~~Rodapé do HUD ("Mandar um print", "Diagnóstico completo", "Central de ajuda") não entrou~~ → resolvido na fidelidade (22/12): "Mandar um print" anexa uma imagem (escolhida ou colada com Ctrl+V) à próxima pergunta, que vai ao modelo só naquele turno e não é gravada; "Diagnóstico completo" pede ao Vix o diagnóstico da conta (as leituras de diagnóstico que ele já tem); "Central de ajuda" abre `/app/ajuda`; "Esc fecha" volta ao CRM |
 
 ### Etapa 18 — Configurações (165 funções)
 
@@ -1404,6 +1763,21 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Emails (até 20, um por linha) e Papel — ``/app/team/invite`` (`app/app/team/invite/_components/InviteForm.tsx`) · protótipo ``#/equipe``
 - [ ] Enviar convites + resultado Enviados/Falhas (link copiável sem Resend) — ``/app/team/invite`` (`app/app/team/invite/_components/InviteForm.tsx`) · protótipo ``#/equipe``
 
+#### Desvios da 2ª passada (etapa 18)
+
+- **Distribuição de atendimento** (`#/atendimento/distribuicao`, 2ª rodada): cartões na largura toda, títulos no tamanho do protótipo e a opção marcada com a borda escura e o fundo elevado. As legendas "Modo" e "Visão" em volta das opções e o "s" ao lado do campo de espera não foram criados (o rótulo "Espera entre tentativas (segundos)" já diz a unidade). A descrição embaixo de cada opção continua.
+
+Feito: o índice `/app/settings` virou um cartão por grupo com a lista das telas (`#/configuracoes`), e toda subtela ganhou a moldura do protótipo (`#/configuracoes/<seção>`): "Configurações" com o nome da empresa, "Todas as configurações" à direita e o menu das seções à esquerda, com a atual marcada. No celular a moldura some e fica o caminho de volta, como no protótipo. Código em `app/app/settings/layout.tsx` e `components/settings/`.
+
+- ~~**A lista é a do registro, não a do protótipo.** O protótipo (rodada 4) tirou de Configurações o que foi para o "Configurar" de cada área (Etapas, Tipos de agendamento, Propostas, Meta Ads, Trunk SIP etc.). Essa mudança de lugar é a etapa de navegação, fora desta passada; até lá essas telas continuam no grupo Empresa, depois das que o protótipo lista, na ordem dele.~~ → resolvido na fidelidade
+- ~~**Nomes dos grupos:** "Sua conta" aparece como "Você" e "Sua empresa" como "Empresa" (mapeados na tela; o registro e os testes do menu seguem com os nomes antigos). "Dados e acesso" e "Ajuda" ficam com o nome de hoje: o protótipo só tem "Acesso por sistemas" (API Tokens e Servidor MCP), e LGPD, Ouvidoria, Trunk SIP e Dados externos não cabem nesse nome.~~ → resolvido na fidelidade
+- **"Perfil" aparece como "Meu perfil"**, o texto do protótipo, só em Configurações.
+- ~~**Busca "Buscar uma configuração…" não entrou:** o app não tem esse filtro (seria função nova); o Ctrl K acha qualquer tela de Configurações pelo nome.~~ → resolvido na fidelidade
+- ~~**"Atualização do sistema" não está no menu:** no app ela não tem porta em Configurações: é do administrador da instalação, fica desligada por padrão (`ATUALIZACAO_PELA_TELA`) e se chega a ela pelo rodapé de versão do menu e pela Ajuda. Pôr a porta é decisão de navegação, não de visual.~~ → resolvido na fidelidade
+- **Organizações clientes** saiu do cartão solto acima do índice e entrou no fim do grupo Empresa, como no protótipo. Continua só para a agência com o módulo ligado.
+- ~~**As descrições das telas** (frase embaixo de cada cartão do hub antigo) viraram dica ao passar o mouse; o protótipo mostra só o nome.~~ → resolvido na fidelidade
+- **Telas de outro grupo que moram em `/app/settings`** (ex.: Etapas do funil, do grupo CRM) também ganham a moldura, mas nenhum item do menu fica marcado nelas.
+
 ### Etapa 19 — Canais (43 funções)
 
 **Estado: PR da branch `visual/etapa-17-19-vix-canais`** (base `visual/integracao`), primeira passada: título de Webhooks no tamanho do `.page__title` (o de Conexões entrou na etapa 18). O resto herda os tokens e componentes da etapa 1. Nenhuma função mudou.
@@ -1487,6 +1861,12 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Novo número: E.164, Rótulo, Agente de voz, Modo de atendimento, Ativo — ``/app/connections`` (`components/connections/TelefoniaClient.tsx`) · protótipo ``#/conexoes/telefone``
 - [ ] "Nenhum número cadastrado ainda." / sem agente de voz publicado — ``/app/connections`` (`components/connections/TelefoniaClient.tsx`) · protótipo ``#/conexoes/telefone``
 
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- ~~**Conexões:** a ordem virou a do protótipo (cabeçalho, roteiro guiado, abas). O botão "Adicionar canal" do cabeçalho não entrou: o app não tem esse fluxo (a criação mora em cada aba). O protótipo leva boa parte do conteúdo dos cartões a um menu "⋯" e a painéis; isso fica para uma próxima passada (ver o item dos cartões abaixo).~~ → resolvido na fidelidade
+- ~~**Cartões de número:** o topo virou o do `.kitem` (ícone do WhatsApp num quadrado, nome em fonte de título, telefone embaixo), e "Verificado …" virou etiqueta. Todo o resto do cartão segue à vista, como antes.~~ → resolvido na fidelidade
+
+
 ### Etapa 20 — Automação (24 funções)
 
 **Estado: mesma branch da etapa 19**, primeira passada: título de Cadências no tamanho do `.page__title`. Nenhuma função mudou.
@@ -1532,6 +1912,15 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 - [ ] Painel da caixa: gatilho, condições (até 10), instrução para IA, Editar pelo formulário — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/PainelDaCaixa.tsx`) · protótipo ``#/webhooks/designer``
 - [ ] Salvar alterações, Ligar/Pausar, Excluir caixa/ligação, Voltar para as automações — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/CanvasDaAutomacao.tsx`) · protótipo ``#/webhooks/designer``
 - [ ] Alterações não salvas, erros por caixa, automação inexistente — ``/app/webhooks/automacoes/[id]`` (`app/app/webhooks/automacoes/[id]/_components/DesignerDeAutomacao.tsx`) · protótipo ``#/webhooks/designer``
+
+#### Desvios da 2ª passada (frente operação, 21/12/2026)
+
+- ~~**Webhooks › Automações:** a grade de cartões virou a tabela do protótipo (Automação · Quando · Estado · Ações), com interruptor, "Abrir no designer", "Editar automação" e "Excluir automação" na linha. O selo de quem mexeu por último fica embaixo do nome (o protótipo não tem lugar para ele). No celular, a linha empilha.~~ → resolvido na fidelidade
+- ~~**Webhooks › Receber dados:** fontes em `.kitem` (ícone de link, nome, último recebimento, estado e selo de autoria no rodapé). O vazio virou cartão alinhado à esquerda.~~ → resolvido na fidelidade
+- ~~**Cadências (lista):** grade de `.kitem`, com estado e segmento como etiquetas, "Editada em" no rodapé e "Excluir cadência" no menu "⋯" ("Ações de <nome>"). O construtor (canvas) não foi mexido.~~ → resolvido na fidelidade
+- **Leads recebidos e Atividade:** já seguem a ordem do protótipo (filtros em cartão e tabela; linha do tempo). Nada mudou.
+- **Designer de automação:** não mexido, porque exigiria reescrever o canvas.
+
 
 ### Etapa 21 — Privacidade (13 funções)
 
@@ -1655,6 +2044,62 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 > Feito na etapa 1 (fundação); conferir de novo ao fim de cada etapa.
 
 - [ ] Troca de organização e barra de progresso — ``/app/*`` (`components/shell/OrganizationTransitionProvider.tsx`) · protótipo ``#/estados``
+
+#### Desvios da 2ª passada (etapa 24)
+
+Feito: as faixas do topo (WhatsApp desconectado, suporte à organização, saldo da IA) deixaram as cores soltas (`red-*`, `amber-*`) e passaram aos tokens de estado: erro, informação e aviso, claro e escuro. O plugue da faixa de conexão virou o ícone de alerta do protótipo, e o botão dela é o secundário. Novas peças compartilhadas em `components/ui`: `aviso.tsx` (`.notice`), `chip.tsx` (`.chip`) e `cabecalho-da-pagina.tsx` (`.page__title`); o `NavHub` aceita `secoes` prontas para o hub cujo protótipo tem seções próprias.
+
+- ~~**Os textos das faixas ficam os do app** ("WhatsApp X está desconectado — nenhuma mensagem entra nem sai."). O "Clientes não estão recebendo respostas" do `#/estados` é texto de exemplo; o do app diz também quando são várias conexões.~~ → resolvido na fidelidade (textos do `#/estados`: "WhatsApp X desconectado", "Clientes não estão recebendo respostas.", "Escanear o QR", "Ver conexões").
+- ~~**A faixa de suporte usa o azul claro de informação** (o protótipo mostra uma tarja azul cheia com texto branco): não há token de tarja cheia, e criar um mexeria na régua de contraste da marca própria.~~ → resolvido na fidelidade (tarja azul cheia, mono maiúsculo, texto branco).
+- ~~**Menu lateral, cabeçalho do celular e barra inferior** seguem como a etapa 1b os deixou (desvios anotados lá: plano embaixo da organização, itens a mais do menu da conta, botão de recolher na linha da logo).~~ → resolvido na fidelidade
+- **Conferência contra o protótipo (2ª rodada).** O grupo Módulos (gerado, só com módulo conectado) passou para antes de Análise, como no protótipo. "Perguntar ao Vix · Seu assistente" entrou no pé do menu (`components/shell/PerguntarAoVix.tsx`): é a mesma ação da entrada "Perguntar ao assistente" da paleta (`abrirOVix`), só aparece quando o painel do Vix está montado, e o lançador flutuante do Vix continua onde está até a integração com a frente de IA decidir. A barra inferior do celular já era Conversas, Funil, Agenda, Contatos e Mais; a busca (Buscar ⌘K) já ficava no alto do menu.
+- ~~**O grupo "Automações" do protótipo não existe no menu**: Automações, Webhooks e Follow-ups continuam nos grupos de hoje. Criar o grupo é mudança do registro de navegação (com testes de completude e de interface por vínculo), não de visual; fica como pedido.~~ → resolvido na fidelidade
+- **Tokens de cor do avatar** (`--color-avatar-1` a `--color-avatar-12` e `--color-avatar-fg`, em `:root`): as doze cores do `.avatar` do protótipo, iguais nos dois temas (o branco passa AA em todas). Para a frente da Inbox trocar o hex fixo de `lib/ui/cor-do-avatar.ts` por `var(--color-avatar-N)`.
+
+#### Desvios da 2ª passada (etapas 11, 12, 21, 22, 23 e 25)
+
+- ~~**Faturamento**: cinco números (Faturado, Entrou, Saiu, Saldo, Ticket médio) e os quatro rankings em grade de 2, na ordem do protótipo, com barra proporcional. A quantidade e a fatia continuam no fim de cada linha (o protótipo não as mostra; tirar seria perder função). O resumo de comandas e o aviso "os dois não precisam bater" ficam. "Comissão por pessoa" virou "Comissão" e "Serviços/Clientes que mais..." viraram "Serviços" e "Clientes", como no protótipo. O botão "Lançar" segue no bloco de Lançamentos, onde já estava (o protótipo o põe no cabeçalho).~~ → resolvido na fidelidade ("Lançar" no cabeçalho abre o modal "Novo lançamento"; títulos "Por forma de pagamento", "Comissão por pessoa", "Serviços que mais faturaram", "Clientes que mais gastaram", como a camada final do protótipo; lançamentos em tabela; bloco "Leads ganhos" em cartão com as duas frases).
+- **Comandas e Honorários**: subtítulo do protótipo e cartões em superfície. A lista em tabela com colunas Contrato/Modelo/Fixo/Êxito/Parcelas e as abas com contagem de Comandas não foram feitas: o contrato não tem nome nem contagem de parcelas pagas no dado de hoje (não inventar dado), e as abas pedem reescrever o mestre-detalhe da tela.
+- ~~**Fora do plano**: título acima do cartão, cartão centralizado com ícone. O nome do plano no título do cartão ("Cold Call não está no plano Essencial") e o botão "Pedir ao administrador" não existem no app e não foram criados; fica o texto de hoje.~~ → resolvido na fidelidade (a camada final do protótipo, `completo-operacao.js`, não tem nome do plano nem "Pedir ao administrador": coluna de 560px, título, cartão com o texto e os botões, sem ícone).
+- **Plano e cobrança**: sem mudança além da moldura das Configurações; o painel da assinatura já usa os componentes do sistema.
+- ~~**LGPD e Ouvidoria**: cores soltas (vermelho, amarelo, verde) das faixas de prazo, da linha do tempo do SLA e da prévia passaram aos tokens de estado; subtítulo do protótipo ("Pedidos de titulares: exportar ou anonimizar dados").~~ → resolvido na fidelidade (subtítulo "Anonimizações e solicitações de dados de titulares. Apenas admins.", colunas Sujeito/Tipo/Status/Recebido/Vence/SLA, selos "N d restantes", as duas faixas de prazo, paginação sempre visível, detalhe com cartões Detalhes e Prazo).
+- ~~**Análise**: o `NavHub` (Análise e CRM) passou ao desenho do protótipo: cada seção num cartão com o título dentro, destinos em até 4 colunas com ícone ao lado. Subtítulo do protótipo. Análise de leads e de conversas: cores soltas das origens e das barras passaram aos tokens (a origem "Outras", que era violeta, usa o ouro).~~ → resolvido na fidelidade (seções na ordem do protótipo, subtítulo "Como o negócio foi no período — e o histórico para quando alguém perguntar por quê."; Desempenho com o período, "Período exibido", atendente e "Exportar vendas" na linha do protótipo e o custo de cada par num painel cinza).
+- ~~**Ajuda**: treinamento num cartão largo com ícone, blocos em cartões de até 4 colunas com a seta em quadrado; subtítulo do protótipo. O título fica "Ajuda" (nome do item de menu; o protótipo diz "Ajuda e treinamento"). O detalhe de cada atalho continua embaixo do nome.~~ → resolvido na fidelidade (título "Ajuda e treinamento", ordem treinamento, blocos, nota, papel em dois cartões).
+- ~~**Admin**: só as cores soltas (faixas de suspensão, risco LGPD, aviso de DBA, saúde do tenant, cartões de KPI, cadastro, planos) passaram aos tokens de estado. A tarja "Modo plataforma" listrada do protótipo e o resto do desenho do admin não foram refeitos nesta rodada.~~ → resolvido na fidelidade (tarja listrada "Modo plataforma" com o botão de tema e "Sair pra app pessoal"; o desenho das telas do admin espera as fotos do app com admin aal2).
+
+#### Desvios da rodada de fidelidade (frente analise-admin, 21/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Faturamento: quantidade e fatia no fim de cada linha dos rankings | Na dica da linha (`title`); a linha mostra nome, barra e valor como o protótipo |
+| Faturamento: data de cada lançamento na linha | Na dica da linha; o campo Conta continua no modal "Novo lançamento" |
+| LGPD: coluna ID na lista | ID no `title` da linha e no cartão Detalhes ("ID completo") |
+| LGPD: uma aprovação e prévia em diálogo | Ficam: aprovar depende do tipo do pedido e a prévia lê dados do titular sob demanda |
+| Faixa de suporte: nome da organização visível | Só para leitor de tela; a tarja diz o texto do protótipo |
+| Auditoria: tipo de recurso em texto livre | Seletor Todos/Lead/Contato/Agente/Conexão; o filtro por ação segue livre |
+| Ajuda: detalhe de cada atalho embaixo do nome | Na dica do atalho |
+| Desempenho: fuso ao lado do período exibido | Na dica do "Período exibido" |
+| Desempenho: régua do silêncio no cabeçalho do Atrito | Abaixo dos cartões, com "Salvar" sempre visível |
+| Login, MFA, esqueci e trocar senha | Ficam como estão: decisão de 14/12 ("tela de entrada só muda as cores") |
+| Admin › Inbox: contagem de não lidas na linha | Na dica da linha ("N não lidas") |
+| Desempenho: nota com `visibility_mode='own'` | Texto simples: "Quem vê só as próprias conversas tem aqui só os números delas." |
+| Desempenho: cartão "Contenção" (vetos, envios por integração e por automação) | Fica como 4º par do Atrito, depois de "Custo humano" |
+| Admin › LGPD: contagem do prazo ("vence em 3 dias") na coluna "Vence em" | Na dica da data de vencimento; a célula mostra a data, como no protótipo |
+| Admin › LGPD: nome do tenant | Na dica do slug |
+| Comandas: faturar atendimentos em lote (marcar vários e escolher a forma) | Fica no cartão "Atendimentos sem comanda", no lugar do "Faturar" por linha |
+| Comandas: estornar a comanda finalizada | Dentro da gaveta da comanda ("Abrir"), não no menu ⋯ da linha |
+| Conta suspensa: nome da empresa que parou (quem participa de várias) | No subtítulo, embaixo de "Conta suspensa" |
+| Conta suspensa: painel completo da assinatura (Pagar agora, trocar forma, escolher plano, histórico) | Fica na seção Pagamento da caixa larga, com as ações que já existiam |
+| Contratação: contato do suporte quando a leitura falha | Linha pequena acima de "Precisa de ajuda?" / "Sair" |
+| Contratação: o protótipo junta CPF/CNPJ, "Retomar pagamento" e "Já paguei" numa tela só | O app mostra o que vale para o estado: sem cliente no provedor, CPF/CNPJ e "Continuar para pagamento"; com fatura já gerada, "Retomar pagamento" (link da fatura) e "Já paguei". Os botões ocupam a largura toda, como no protótipo |
+| Onboarding, telefone: o protótipo mostra a pergunta e o QR ao mesmo tempo | A pergunta "Como você já usa esse número?" fica sempre em cima; o cartão do caminho só abre depois da escolha (nada é criado antes de a pessoa responder). "Escolher outra forma" fica no cartão do caminho. A nota de canais em modo de teste fica acima, em letra pequena |
+| Onboarding, loja: o protótipo tem "Continuar" na linha de baixo | "Continuar" segue sem marcar a loja como conectada (o mesmo efeito de pular); a conexão é marcada por "Já conectei" ou pela volta da autorização |
+| Onboarding, treinar: com a chave já guardada | O cartão "Ele ainda não tem cérebro" (provedor + chave) só aparece sem chave; com chave aparece o aviso verde "O cérebro dele: … · final …" com o resultado do teste de crédito |
+| Onboarding, funil: os avisos de origem do quadro | A frase "Seu funcionário montou este quadro…" (ou a do plano sem IA) é a 1ª linha do cartão; o aviso de quando a IA não respondeu fica acima do cartão. "O que veio na instalação" só aparece quando a instalação trouxe um quadro |
+| Onboarding, ensaio: a conversa de exemplo do protótipo | Os balões só aparecem depois de mandar uma mensagem (a do cliente e a resposta de verdade); sem agente ou em rascunho, o cartão de aviso fica no lugar do ensaio |
+| Onboarding, equipe: o aviso "Esta instalação ainda não envia e-mail" | Fica acima do cartão quando a instalação não envia e-mail; os links para copiar aparecem num aviso depois do envio |
+| Onboarding, "Tudo pronto!": um "Como funciona" no fim do cartão | Cada peça de "O que mais tem aqui" tem o seu "Como funciona" (os passos de cada uma); o ícone de cada peça é o do menu. A linha de plano sem IA fica abaixo da frase |
+| Onboarding: "Voltar" | Construído: fantasma à esquerda da linha de baixo, a partir do 2º passo, levando ao passo visível anterior (pula o que a instalação não oferece) |
 
 ### Etapa 25 — Admin da plataforma (168 funções)
 
@@ -2105,3 +2550,503 @@ Telas do inventário: IA › Hub de IA, IA › Agentes, IA › Novo agente, IA �
 #### Acompanhamento encerrado (1)
 
 - [ ] "Encerre o acompanhamento para continuar"; banner "Sair do acompanhamento" — ``/support-ended`` (`app/support-ended/page.tsx`) · protótipo ``#/acompanhamento-encerrado``
+
+## Progresso da fidelidade — 21/12 (ia-vix)
+
+Branch `fidelidade/ia-vix`. Só o desktop (1440) foi conferido. **celular: aguarda protótipo mobile.**
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| `/app/ai` ↔ `#/ia` | em andamento: NavHub eyebrow da casca, seções Montar/Ensinar/Acompanhar; falta conferir a foto depois do respiro novo e o cartão do Vix (`#/ia/vix`, sem tela no app) |
+| `/app/ai/agents` ↔ `#/agentes` | em andamento: estrutura igual na foto do run 50891654855 (Configurar, abas, cartão com conversas, versão, "há X"); falta o retoque fino de espaçamento |
+| Editor do agente ↔ `#/agentes/lia`, `#/agentes/a2` | em andamento: seletor de operação, papéis em abas e aba "Propostas" feitos; falta a foto depois da correção |
+| Novo agente ↔ `#/agentes/novo` | não começado |
+| Agente de voz ↔ `#/agentes/voz` | não começado |
+| Conhecimento ↔ `#/agentes/conhecimento`, `#/ia/conhecimento` | em andamento: abas e Configurar feitos; falta conferir com material (estado com dados) |
+| Follow-ups e Fila ↔ `#/ia/followups` | em andamento: estrutura igual na foto do run 50882052354 (abas de Automações, Fila com contador, menu ⋯, vN); falta a foto com o banco completo |
+| Fluxos de atendimento ↔ `#/atendimento/fluxos` | em andamento: coluna Etapas, menu ⋯ e abas Setores/Distribuição/Fluxos feitos; falta a foto |
+| Uso de IA ↔ `#/ia/uso` | em andamento: quase igual no run 50882052354 (Editar limite no cabeçalho, indicadores sem caixa); falta a largura dos seletores |
+| Skills, Memória, Roteadores, Credenciais, Provedores, Casos, Execuções ↔ `#/agentes/*` | em andamento: título e frase do protótipo, Configurar e abas da área feitos; falta a foto |
+| Propostas da IA, Central de avisos, Evolução, Equipe pronta ↔ `#/ia/*` | em andamento: título e frase do protótipo feitos; falta a foto |
+| Vix aberto e modo guia ↔ `vix-hud` | em andamento: cartões Saúde do sistema e Agentes com dado real no run 50891654855 (claro e escuro); "O que posso pedir" fica abaixo da implantação, fora da área visível; falta "Seu teste" com assinatura em teste e o cabeçalho/rodapé do desenho |
+
+## Progresso da fidelidade — 22/12 (ia-vix)
+
+Construído o que a 2ª rodada tinha deixado de fora (regra "construir o que falta"):
+
+| Elemento do protótipo | Agora no app | Função ligada |
+|---|---|---|
+| Anel "Agenda" da Saúde do sistema (HUD) | terceiro anel, valor em %, legenda "Em ordem" / "N aviso(s)" / "Nenhum ainda" | `saudeDaAgenda` em `lib/assistente/painel-do-hud.ts`: tipos de agendamento ativos + contas do Google Agenda (`calendar_connections.status`) |
+| "Simulador: hoje, 14:32" na linha do agente (HUD) | hora da última prévia do agente; "sem teste" sem prévia | `ai_agent_runs` com `is_dry_run = true` (o teste do editor) |
+| Rodapé do HUD: Mandar um print · Diagnóstico completo · Central de ajuda · Esc fecha | linha de atalhos abaixo do campo (tela larga) | print: campo `imagem` em `POST /api/v1/assistente/mensagens` (PNG/JPEG/WebP, ~2 MB, reduzido no navegador a 1600 px), junto da última fala, sem gravar; diagnóstico: pergunta ao Vix; ajuda: `/app/ajuda` |
+| Página `#/ia/vix` | `/app/ai/vix`, cartão "Vix" no hub de IA logo depois de Equipe pronta, com o subtítulo | abas Conversas anteriores (abre a conversa no HUD), Implantação (a trilha do Vix; Me leva até lá / Faz comigo / Faz pra mim abrem o HUD no passo) e Resumo do dia (números, por onde começar, perguntas, "Mostrar o resumo de manhã"). "Abrir o Vix" abre o HUD. `abrirOVix(pedido)` em `components/assistente/presenca.ts` |
+
+Desvios desta rodada:
+
+| Antes (protótipo) | Agora |
+|---|---|
+| Aba "Estados e ações" em `#/ia/vix` | Não entrou: é a vitrine dos estados do painel (botões de demonstração, sem função); os mesmos estados aparecem no próprio HUD. **Desvio aprovado pelo dono em 22/12** |
+| "Ver na tela (protótipo)" e o cartão "Fechamento" na aba Implantação | Não entraram: são cenas do protótipo; o fechamento real aparece no HUD quando a implantação termina |
+| Página do Vix nos planos | **Decisão do dono (22/12): vale em todo plano.** `/app/ai/vix` é página livre (`PAGINAS_LIVRES`) e entra na lista de todo plano (`TELAS_LIVRES_DO_CATALOGO` em `destinosDoPlano`), como as essenciais: o cartão aparece no hub de IA de todo plano, inclusive os de lista fixa, e o editor de /admin/cobranca não a mostra para marcar. Não conta como "o plano tem IA" (`planoIncluiGrupo`), então o motor de IA não liga por causa dela. Efeito: no Essencial o hub de IA abre só com o cartão do Vix, e o grupo Agente de IA do menu mostra só o Vix |
+| Selo do modelo no cartão do agente com o nível ("Equilibrado") | O modelo real ("anthropic · claude-sonnet-4-6"): o app não tem nível de modelo |
+| Editor do agente abre no modo simples com o aviso de ajustes avançados | Abre no avançado quando o agente já tem ajuste avançado (doc 434); sem ajuste, simples como no protótipo. O aviso usa o `Aviso` da casca |
+| Novo agente com chave sempre à vista, bases, passagem e follow-up no formulário | "Quem é este agente" (Nome, Descrição, Empresa de IA, Modelo) e "As instruções dele" (Instruções, Número conectado), como no protótipo; "Chave de acesso" só quando a empresa de IA pede; bases, passagem para pessoa e follow-up ficam no editor depois de criar |
+| Agente de voz com aba RAG | Campos numéricos do RAG dentro de "Modelo" (o protótipo não tem a aba) |
+| Hub da IA sem "Aviso no WhatsApp" | O cartão continua (função que existe no app, no bloco Acompanhar) |
+| Telas com dados de exemplo (agentes, follow-ups, fluxos, uso) | O banco das fotos é neutro: listas vazias mostram o aviso do vazio; nada de exemplo do protótipo no app |
+
+Conferência por foto (1440, claro e escuro), run 51060053339 (HEAD 071ae0398) e 51062764998 (HEAD 1fb091795, hub e voz):
+
+| Tela (app ↔ protótipo) | Estado |
+|---|---|
+| `/app/ai` ↔ `#/ia` (NavHub novo da casca, `eyebrow`) | IGUAL: blocos Montar / Ensinar / Acompanhar, ordem e nomes; ícones do protótipo passam ao NavHub (`icon` do cartão) |
+| `/app/ai/agents` ↔ `#/agentes` | IGUAL: avatar colorido com a órbita quando publicado, busca em `surface-2`, filtros, cartão |
+| `/app/ai/agents/:id` ↔ `#/agentes/lia` | IGUAL: barra Publicado · editando a vN · rascunho sem publicar, operação, abas de papel; desvio do modo avançado acima |
+| `/app/ai/agents/new` ↔ `#/agentes/novo` | IGUAL (desvio da chave acima) |
+| `/app/ai/agents/<agente de voz>` ↔ `#/agentes/voz` | IGUAL: abas Geral · Modelo · Voz · Guardrails, "Agent ativo" à direita, subtítulo "Liga e atende por telefone" |
+| `/app/ai/followups` e `?aba=fila` ↔ `#/ia/followups` | IGUAL: abas no peso do protótipo, contador da Fila, vazio só com o título |
+| `/app/ai/usage` ↔ `#/ia/uso` | IGUAL: cartão do orçamento do kit com a régua de 6px em ouro |
+| `/app/ai/atendimento` ↔ `#/atendimento/fluxos` | IGUAL: "Importar", guia rápido |
+| HUD `vix-aberto` claro | Tema certo na foto com a espera de 1500 ms; o conteúdo segue o estado do banco das fotos (implantação em andamento) |
+
+Celular: aguarda o protótipo mobile (sem mudança de celular).
+## Progresso da fidelidade — 21/12 (inbox)
+
+Branch `fidelidade/inbox`. As fotos são do workflow `fotos-visual`, tiradas com o banco completo da infra-fotos.
+
+| Tela (app ↔ protótipo) | Estado | Run conferido / o que falta |
+| `/app/inbox` ↔ `#/inbox` (lista, 1440) | IGUAL | run 50889658288. Fica de diferente só o rodapé F1 do cartão (responsável + chip do canal), que foi aprovado, no lugar de "Entrou por…". |
+| `/app/inbox/<id>` ↔ `#/inbox/c/v1` (cabeçalho, faixas, composer, 1440) | IGUAL | run 50889658288. As faixas, a sugestão com "Usar", os chips de respostas rápidas (com grupos) e a nota com a lixeira foram conferidos. |
+| Conversa: cartão de passagem, imagem e áudio no meio do fio | em andamento | As fotos com o fio rolado (`inbox-rolagem`, run disparado em 63f67eb9cc) ainda não foram conferidas. |
+| Painel do contato (topo até o Lead em destaque, 1440) | IGUAL | run 50889658288. |
+| Painel do contato (Demandas para baixo: Agenda, Ofertas, Atividade…) | em andamento | Falta conferir as fotos do painel rolado (`inbox-rolagem`). |
+| `/app/inbox/comentarios` ↔ `#/comentarios` (1440) | em andamento | Cabeçalho, "Atualizar" e filtros estão iguais (run 50882742463). Falta conferir o cartão de comentário: o banco das fotos não tem comentários. |
+| Estados: sem conversa, vazia, carregando | não começado | — |
+| Celular (390) | aguarda protótipo mobile | O que já mudou no celular nesta rodada fica. A troca md→lg foi desfeita e espera o protótipo. |
+## Progresso da fidelidade — 21/12 (funil-contatos)
+
+Branch `fidelidade/funil-contatos`. Último run de fotos conferido: 50889719466 (antes do cartão novo). Nenhuma tela está IGUAL com foto conferida ainda.
+
+| Funil, cabeçalho/barra/chips/resumo (`/app/pipelines/:id` ↔ `#/funil`) | Em andamento: feito; falta conferir no escuro pela foto |
+| Funil, cartão | Em andamento: corpo novo (tarefas · arquivo · sem ler, próximo passo, Mover; "+" de venda no ⋯) sem foto do app conferida; testes de cartão antigos ainda a atualizar (ConversaSlot, ContatoNoCard, fechamento no cartão) |
+| Funil, total da coluna sem centavos / ponderado embaixo | Em andamento: código feito; testes de total (`total-da-coluna-respeita-a-moeda`, `previsao-respeita-a-moeda`) a atualizar |
+| Funil, Status começa em "Abertos" | Em andamento: código feito; testes de filtro a conferir |
+| Gaveta do lead (`?lead=` ↔ `#/funil/n`) | Não começado (título "Lead", Próximo passo/Feito, Conversar/Marcar/Proposta, Editar/Responsável/Outro funil) |
+| Página do lead (`/app/leads/:id` ↔ `#/funil/dossie`) | Não começado (Perdido/Ganho no cabeçalho, cartão com avatar/valor, seções) |
+| Lista (`?visao=lista`) | Não começado (conferência foto a foto) |
+| Calendário (`?visao=calendario`) | Não começado |
+| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Não começado |
+| Configurar etapas (`#/configuracoes/etapas`, `#/funil/configurar`) | Não começado |
+| Arquivado, Duplicados | Não começado |
+| Contatos (`/app/contacts` ↔ `#/contatos`) | Em andamento: quase igual; falta nome sem quebrar, telefone formatado, etiqueta com BolinhaDaEtiqueta |
+| Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Não começado (sem abas, "‹ Contatos", avatar grande, selos, Conversar/Chamar/Editar/⋯) |
+| Empresas, Pessoas e detalhes | Em andamento: sem conferir com dado |
+| Celular (390) | celular: aguarda protótipo mobile (abas de etapa e botão "Novo" do funil não feitos) |
+## Progresso da fidelidade — 22/12 (funil-contatos)
+
+Branch `fidelidade/funil-contatos`, casca mesclada até `ee4f19cb1`. Fotos conferidas: runs `51058312653`, `51061022372` e `51067916354`. Empresas, Pessoas, Duplicados e Arquivado passaram para a frente funil-contatos-b em 22/12.
+
+| Funil (`/app/pipelines/:id` ↔ `#/funil`) | Quase igual: cartão sem faixa vazia, ícone Mover, filtros com seta e bolinha da etapa só com "Cor na coluna". Falta conferir a foto nova |
+| Gaveta do lead (`?lead=` ↔ `#/funil/n/d1`) | Quase igual na foto clara; o telefone legível entrou depois dela |
+| Dossiê do lead (`/app/leads/:id/pagina` ↔ `#/funil/dossie/d1`) | Estrutura igual; o subtítulo com o nome do contato e a coluna à esquerda entraram depois da foto. O corpo das seções ainda é o do app |
+| Funis (`/app/kanban?lista=1` ↔ `#/funil/funis`) | Quase igual, claro e escuro: "N leads abertos" no ar. A faixa do Roteiro guiado depende do estado do guia |
+| Contatos (`/app/contacts` ↔ `#/contatos`) | Quase igual; nome e telefone sem quebra entraram depois da foto |
+| Ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`) | Sem abas, com a barra do protótipo; a foto não foi comparada célula por célula |
+| Meta de vendas (`/app/settings/metas` ↔ `#/funil/configurar/metas`) | Quase igual na foto clara: dois números, indicador em rádios, Descartar/Salvar no rodapé, tabela "Metas deste mês" (vazia no banco das fotos) |
+| Conversões (`/app/settings/conversoes` ↔ `#/funil/configurar/conversoes`) | Abas Meta/Google Ads/Quem chegou pelo site/Pendências feitas, falta foto. O corpo de cada cartão (Descartar/Salvar em rodapé, "Outros envios à Meta") ainda é o do app |
+| Etapas do funil (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`) | Pendente. O protótipo é outra tela: seletor de funil, lista de etapas com dias, Ganho/Perdido, "Etapa selecionada". Um rascunho do seletor quebrou 19 testes da sanfona (#4083) e da busca (#4593) e foi guardado fora do branch |
+| Lista (`?visao=lista`) | Colunas do protótipo, falta foto |
+| Calendário (`?visao=calendario` ↔ `#/funil/calendario`) | Pendente. O protótipo é uma página própria ("Funil — calendário", "Fechamento previsto" como campo padrão, Mês/Semana); o app pede campo de data personalizado |
+| Celular (390) | Aguarda o protótipo mobile |
+
+## Desvios da rodada de fidelidade — frente agenda-propostas (21/12/2026)
+
+Só o que o protótipo não mostra no mesmo lugar; nenhuma função saiu.
+
+| Tela | Antes | Agora |
+| Agenda | "Quadro" (uma linha por pessoa) no alternador Dia/Semana/Mês | Botão "Ver em quadro" no cartão Pessoas da coluna (o alternador fica Dia/Semana/Mês, como no protótipo) |
+| Agenda | Histórico abaixo da grade, na mesma tela | Página própria `/app/agenda/historico` (mesmos painéis de remarcar/cancelar/confirmar, sem a grade) |
+| Agenda | "Lista de espera" só com o módulo instalado (404 sem ele) | Botão sempre à vista; sem o módulo a página explica como ligá-lo |
+| Agenda | Turmas e reservas coletivas abaixo do cabeçalho da Agenda | Na página do Histórico, como no protótipo |
+| Agenda | Filtro de pessoas em avatares | Seletor "Todos" / pessoa no cartão Pessoas |
+| Propostas | Sem link público da proposta | "Copiar link" copia o endereço interno da proposta (o app não tem link público) |
+| Propostas | PDF só pela prévia | "PDF" baixa a mesma prévia (`/previa`) |
+| Configurar › Propostas / Modelos | Telas em Configurações | Mesmas URLs, com o topo do protótipo ("Propostas › Configurar", Voltar, abas); o menu Configurar da área leva a elas |
+| Tarefas | Visões escondidas no celular | Continuam escondidas abaixo de `md` (calendário e quadro não cabem em 390px); o celular mostra a lista |
+| Planos de tarefa | Passos por extenso no cartão; editor no meio da página | Cartão com o resumo do protótipo ("N passos · de D+a a D+b"); editor na gaveta "Plano de tarefa"; descrição e passos no Editar |
+| Agenda (22/12) | Novo agendamento em gaveta | Modal pequeno (560px) sobre a Agenda, "Marcar horário"; o formulário fica numa coluna |
+| Agenda (22/12) | Escolha "Horários livres de" (tipo) numa barra acima da grade | Cartão "Horários livres de" na coluna da esquerda, abaixo de Pessoas (o protótipo não tem a barra) |
+| Agenda (22/12) | Detalhe do compromisso em gaveta | Modal sobre a grade (como o `e3`); o conteúdo é o mesmo |
+| Agenda (22/12) | Cancelar compromisso em gaveta | Modal "Cancelar agendamento" com "Motivo do cancelamento" |
+| Tarefas (22/12) | Descrição da tarefa visível na linha; Editar e Apagar como ícones | Descrição no título (dica ao passar o mouse); Concluir/Reabrir, Editar e Apagar no menu "⋯" (Apagar pede confirmação) |
+| Tipos de agendamento (22/12) | Configurar, Editar e Desativar como botões na linha; categoria e local na linha | Menu "⋯" da linha (Reativar segue à vista, como no protótipo); categoria e local no Editar |
+| Tipos de agendamento (22/12) | Título da tela = título da agenda ("Agendamentos") | "Tipos de agendamento · Agenda › Configurar" com as abas Tipos / Aviso; o título da agenda continua em Regras gerais |
+| Aviso de agendamento (22/12) | "Usar o mesmo número" como interruptor; frase da noite solta abaixo do cartão | Caixa de marcar em "Quem recebe"; a frase da noite entra no aviso azul do topo, junto da frase do que chega |
+| Nova proposta (22/12) | Quadro "Como funciona" no topo | Saiu (o protótipo não tem); a dica "A proposta será vinculada ao lead e ao contato correspondente." diz a quem ela fica ligada |
+| Agenda, grade (22/12) | Semana sempre com 7 dias | Só os dias em que a empresa atende: a união das jornadas da equipe (`attendant_availability`); sem jornada nenhuma, seg–sex como o protótipo. Hoje e dia com compromisso aparecem mesmo fora da lista (nada some). O app não tem "horário de funcionamento" da organização; a jornada é a fonte |
+| Marcar horário (22/12) | Protótipo: "O cliente recebe a confirmação e um lembrete no dia anterior." e "Marcar e avisar" sempre | O app não manda confirmação ao marcar; manda o LEMBRETE do tipo. A frase diz o lembrete com a antecedência real do tipo e o botão vira "Marcar e avisar" só com lembrete ligado, cliente vinculado e cliente que aceita mensagem; senão, sem frase e "Confirmar". O botão segue ao lado do horário escolhido (ele só existe depois de escolher o horário) |
+| Detalhe do compromisso (22/12) | Protótipo: faixa "Confirmação enviada ontem. Fulano confirmou…" | A faixa diz "Lembrete enviado ao cliente em …" e só aparece com a mensagem do lembrete gravada como enviada/entregue/lida (não o carimbo `reminder_sent_at`, que é gravado antes do envio). Atalhos da equipe ao lado do contato: ligar (`tel:`), abrir a conversa (só com conversa vinculada) e e-mail (só com e-mail) |
+| Tipos de agendamento, cartão Lembretes (22/12) | Protótipo: um cartão com a lista de lembretes e "Adicionar lembrete" | No app o lembrete é por tipo. O cartão lista cada tipo com o resumo do que está gravado (antecedências, texto próprio/padrão, modelo fora das 24 h) e o botão leva ao Editar daquele tipo ("Ligar lembrete" quando está desligado) |
+| Detalhe do compromisso, cancelar (22/12) | Motivo e "Cancelar agendamento" no meio do corpo | No rodapé do modal, como o protótipo: "Cancelar horário" abre o motivo; cancelar continua exigindo o motivo e a mesma revisão |
+| Tarefas, frase do topo (22/12) | — | Sem mudança: a frase só aparece para quem a RLS recorta (`escopoDaTelaDeTarefas`, espelho de `crm_tasks_select`), e o texto segue o modo: "as suas e as que você criou" (own) ou "…e as que ainda não têm responsável" (own_and_unassigned). Conferido no código |
+
+Progresso da frente agenda-propostas (21/12/2026, 17:45): celular: aguarda protótipo mobile. Os itens de celular da Agenda (fileira de dias + lista do dia) e o Novo agendamento em modal seguem PENDENTES.
+
+## Progresso da fidelidade — 21/12 (agenda-propostas)
+
+Branch `fidelidade/agenda-propostas`. Fotos do app conferidas no run 50891638767 (banco completo), só desktop 1440 claro. O run 50895265375 (HEAD aa41e86854) não foi conferido.
+
+**celular: aguarda protótipo mobile.** Nada de celular foi ajustado depois do aviso de 21/12.
+
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL no desktop (run 50891638767) |
+| `/app/proposals` ↔ `#/propostas` | Em andamento. Números, busca, chips, cliente e "Atualizada" prontos. Falta a altura do cartão dos números (componente `Contadores`, da casca) e conferir a largura de 172px no run novo |
+| `/app/agenda` ↔ `#/agenda` | Em andamento. Cabeçalho, barra e coluna prontos. Falta o cabeçalho da grade (`AgendaInterativa`) e o Novo agendamento em modal (ainda gaveta) |
+| `/app/tasks` ↔ `#/tarefas` | Em andamento. Chips, seletor, abas e frase prontos. Falta a linha da tarefa (etiquetas à direita, menu ⋯) |
+| `/app/proposals/:id` ↔ p2 / p6 | Em andamento. PDF, Copiar link, cliente e número feitos; foto não conferida |
+| `/app/proposals/novo` ↔ `#/propostas/nova` | Em andamento. Feito; foto não conferida |
+| Configurar › Propostas e Modelos de proposta | Em andamento. Feito; foto não conferida |
+| `/app/agenda/lista-de-espera` | Em andamento. Feito (aviso sem o módulo); foto não conferida |
+| `/app/tasks/planos` ↔ `#/tarefas/planos` | Em andamento. Resumo e gaveta feitos; foto não conferida |
+| `/app/agenda/avisos`, detalhe `#/agenda/e/e3`, `#/agendar`, tipos (`#/configuracoes/tipos-agendamento`) | Não começado nesta rodada |
+| Escuro e 390 de todas as telas | Não conferido; celular aguarda protótipo mobile |
+
+## Progresso da fidelidade — 22/12 (agenda-propostas)
+
+Branch `fidelidade/agenda-propostas`. Casca mesclada (96319ba7b2): `Contadores` da casca no lugar da variante local, Dialog 520px. Fotos: run 51045946753 conferido (claro, 1440); o run do HEAD do fim do dia está no relatório. Celular: aguarda protótipo mobile.
+
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL (run 50891638767) |
+| `/app/agenda` ↔ `#/agenda` | Grade como o protótipo (hora 56px, cabeçalho do dia com número grande, hoje em ouro, cartão do evento com a barra e "início–fim · nome"). Novo agendamento em modal (run 51045946753) |
+| Detalhe `#/agenda/e/e3` | Modal sobre a grade; falta conferir a foto |
+| `/app/agenda/lista-de-espera` | Coluna de 880px, formulário com Descartar, inscrição em duas colunas, fila em tabela |
+| `/app/agenda/avisos` ↔ `#/agenda/configurar/avisos` | Topo de Configurar com abas, aviso azul, seções Quem recebe / Opções, teste e últimos avisos em cartões |
+| `/app/settings/tenant/agenda` ↔ `#/agenda/configurar/tipos` | Topo de Configurar, tabela com situação e menu ⋯. Pendente: a moldura de Configurações em volta (pedido à casca); o cartão "Lembretes" do protótipo é por tipo no app (fica no Editar) |
+| `/app/proposals` | Contadores da casca (~102px), valores sem centavos |
+| `/app/proposals/:id`, `/novo`, Configurar | Itens sem centavos, tabela como o protótipo; Nova proposta com os textos "Lead" |
+| `/app/tasks`, `/app/tasks/planos` | Linha da tarefa como o protótipo, menu ⋯; cartão do plano no tamanho certo |
+| `#/agendar` | O protótipo não desenha a rota (fica em branco); o Novo agendamento é o modal |
+| Escuro e 390 | Escuro: conferir no run final; celular aguarda protótipo mobile |
+
+## Progresso da fidelidade — 22/12, fim do dia (agenda-propostas)
+
+Fotos conferidas lado a lado com o protótipo (paleta "Cinza claro"), 1440, claro e escuro: runs 51076080270 (9eac8c38a) e 51080224226 (41b874648). Celular: aguarda protótipo mobile.
+
+| `/app/agenda/historico` ↔ `#/agenda/historico` | IGUAL |
+| `/app/proposals` ↔ `#/propostas` | IGUAL (claro e escuro) |
+| `/app/proposals/:id`, `/app/proposals/novo` | IGUAL (claro e escuro) |
+| Configurar › Propostas e Modelos | IGUAL (dicas em 13px a partir de 745ddbeb5) |
+| `/app/tasks` ↔ `#/tarefas` | IGUAL a partir de 745ddbeb5 (subtítulo 16px, contagem do grupo 12px). "Todos os setores" e a frase do topo dependem do dado, como no protótipo |
+| `/app/tasks/planos` | IGUAL (subtítulo 16px a partir de 745ddbeb5) |
+| `/app/agenda/lista-de-espera` | IGUAL |
+| `/app/agenda/avisos` ↔ `#/agenda/configurar/avisos` | IGUAL (rótulos e dicas 13px a partir de 745ddbeb5). Abas 7px mais altas no protótipo: peça da casca (`CabecalhoDeConfigurar`) |
+| `/app/settings/tenant/agenda` ↔ tipos | IGUAL, com o cartão Lembretes por tipo (desvio registrado) |
+| `/app/agenda` ↔ `#/agenda` | IGUAL; a semana mostra os dias de atendimento (seg–sex sem jornada; sábado aparece porque há compromisso nele). " · hoje" cabe a partir do commit seguinte |
+| Detalhe `#/agenda/e/e3` | IGUAL na ordem do protótipo (contato com atalhos, presença, quem conduz, Meet e sincronização, cancelar no rodapé); faixa só com lembrete enviado de verdade |
+| Novo agendamento (modal) | IGUAL; "Marcar e avisar" e a frase só quando o tipo avisa (desvio registrado) |
+| `#/agendar` | O protótipo não desenha a rota |
+
+## Progresso da fidelidade — 21/12 (operacao)
+
+Branch `fidelidade/operacao`. Fotos do app com o banco completo: run 50885360053 (antes dos últimos ajustes). Nenhuma tela foi dada como IGUAL: os ajustes depois desse run ainda não têm foto conferida.
+
+| --- | --- |
+| `/app/radar` ↔ `#/radar` | em andamento: contadores 150px, nome de quem atende e linha 14px feitos; falta conferir a foto nova |
+| `/app/templates` ↔ `#/respostas` | em andamento: busca, confirmação de Excluir grupo e atalho sem "//" feitos; falta o ícone do vazio e a foto nova |
+| `/app/connections` (+`/nova`) ↔ `#/conexoes`, `#/conexoes/nova` | em andamento: Adicionar canal, Novo canal, Configurar da área e seções do cartão (títulos, ícones, interruptor à direita) feitos; falta conferir a foto; oficial, social, voz e modelos não começados |
+| `/app/campaigns` (+`:id`) ↔ `#/campanhas`, `#/campanhas/c3` | em andamento: etiquetas com bolinha, datas dd/mm, select, contadores 150px, "Progresso do envio", chips do kit feitos; nova e configuração não começados |
+| `/app/cadencias` ↔ `#/cadencias` | em andamento: etiquetas, aviso e "Desativada" conferidos no run 50885360053; título do `.kitem` 18px (é do `ItemDaGrade` da casca, o protótipo usa 16px); construtor `c1` não começado |
+| `/app/automacoes`, `/automacoes/webhooks`, `/automacoes/followups` ↔ `#/automacoes…` | em andamento: rotas, redirects, abas e Configurar da área feitos; falta a foto; designer não começado |
+| `/app/cold-call` ↔ `#/cold-call` | em andamento: fila e estados sem funil/erro no kit; o banco das fotos não tem funil de cold call, então a fila não tem foto; ligar e concluída não começados |
+| `/app/integrations/nuvemshop` ↔ `#/integracoes/nuvemshop` | em andamento: cabeçalho e ícone feitos; falta a foto |
+| `/app/activities` ↔ `#/atividades` | em andamento: contadores `.stat` e cartões do kit feitos; falta a foto |
+| `/app/calls` ↔ `#/chamadas` | em andamento: ícone em Nova ligação e etiquetas coloridas feitos; o banco das fotos não tem chamadas; `k1` não começado |
+| `/app/imports` ↔ `#/importacoes` | em andamento: Importar arquivo em gaveta, etiquetas e números à direita feitos; detalhe `i1` não começado |
+| `/app/products` ↔ `#/produtos` | em andamento: tabela com ⋯, busca, janela de importar e cartão do feed feitos; falta a foto |
+| `/app/prospecting` ↔ `#/prospeccao` | não começado (só a foto) |
+| `/app/ads/meta`, `/app/integracao-dados`, `/app/extensions`, `/app/comandas`, `/app/honorarios`, `/app/operacao` | não começados |
+
+Celular: aguarda protótipo mobile.
+## Progresso da fidelidade — 21/12 (analise-admin)
+
+Branch `fidelidade/analise-admin`. Fotos do app: run 50891251355 (HEAD 52791bed3c); o run do HEAD com a casca nova do admin (50895364165) ainda não foi conferido. Nenhuma tela está IGUAL com foto conferida.
+
+**celular: aguarda protótipo mobile** (nada de layout de celular mexido de propósito; a casca nova do admin tirou a busca da barra do hambúrguer no celular, ela segue dentro da gaveta).
+
+| Tela (app ↔ protótipo) | Status |
+| /admin (Dashboard) ↔ #/admin | em andamento: casca (menu OPERAÇÃO/CLIENTES/CANAIS/PLATAFORMA em mono, tarja, aviso sem SMTP no conteúdo), KPIs e "Alertas ativos" refeitos pelo protótipo (2db0b8ca1a); falta conferir a foto do run 50895364165 |
+| /app/audit ↔ #/auditoria | em andamento: coluna Ator mostra o nome (2db0b8ca1a); falta conferir a foto |
+| /app/metrics ↔ #/desempenho | em andamento: estrutura igual no run 50891251355; sobra o texto técnico `visibility_mode="own"` na nota de "Clientes que repetiram depois da passagem" |
+| /app/ajuda ↔ #/ajuda | em andamento: perto de igual, falta conferir com dado |
+| /app/faturamento ↔ #/faturamento | em andamento: dado da infra chegou (ccdfd15d7b), falta conferir |
+| /app/crm ↔ #/crm | casca `164bc375a` mesclada (51070301198): contagens e ícones batem; pendente da casca: "Funis"/"Negócios por etapa" no lugar de "Funil"/"Leads por etapa" e a ordem dos atalhos depois da 2ª linha |
+| /app/analise ↔ #/analise | em andamento: falta conferir com dado |
+| /app/analise/leads ↔ #/analise/leads | em andamento: falta conferir com dado |
+| /app/fora-do-plano ↔ #/fora-do-plano | em andamento: falta conferir com dado |
+| /app/lgpd/requests ↔ #/lgpd | em andamento: falta conferir com dado |
+| /admin/tenants, users, sistema, modulos, cobranca, incidents, audit, inbox, email, meta, google, microsoft, destinos-internos, cadastro, lgpd ↔ #/admin/* | não começado (só herdam a casca nova; falta o conteúdo do completo-admin.js e o aviso SMTP abaixo do título via `CabecalhoDoAdmin`) |
+| /app/analise/conversas ↔ #/analise/conversas | não começado |
+| /app/painel ↔ #/painel e #/inicio | não começado |
+| /app/settings/billing ↔ #/cobranca/contratar | não começado |
+| /onboarding ↔ #/onboarding/* | não começado |
+| notificações ↔ #/notificacoes | não começado |
+| /account-suspended ↔ #/conta-suspensa | não começado (linha `suspensa` já no filtro das fotos) |
+| login, MFA, esqueci e trocar senha | fora do escopo (decisão do dono em 14/12: só as cores) |
+
+## Progresso da fidelidade — 21/12 (casca)
+
+Fotos do app pelo CI `fotos-visual` (banco neutro do infra-fotos), comparadas com o protótipo na paleta "Cinza claro".
+
+| Tela (app ↔ protótipo) | Estado |
+| --- | --- |
+| Menu lateral (todas as telas, 1440) ↔ `nav` do protótipo | IGUAL — run 50892589682: grupos, ordem, nomes, ícones de 24px, busca, sino, recolher, "Perguntar ao Vix", cartão da conta. Itens a mais vêm do dado (módulos ligados) |
+| `/app/settings` ↔ `#/configuracoes` | IGUAL — run 50892589682: título, respiro, busca que filtra, grade de 3 colunas (Você, Empresa, Acesso por sistemas). "Outras configurações" é desvio registrado |
+| Moldura das subtelas `/app/settings/*` ↔ `#/configuracoes/<seção>` | IGUAL — run 50892589682: cabeçalho, "Todas as configurações", menu das seções com a atual marcada |
+| `/app/settings/profile` ↔ `#/configuracoes/perfil` | em andamento: a moldura está igual; o conteúdo ainda é o do app. Falta a foto com "Trocar foto" (envio de arquivo), Nome e E-mail lado a lado, WhatsApp pessoal para avisos, Assinatura nas mensagens, Status de atendimento, Aparência e o rodapé Descartar / Salvar alterações |
+| `/app/settings/tenant`, `billing`, `notifications`, `atendimento` | em andamento: moldura igual (run 50892589682); conteúdo de cada uma não conferido item a item |
+| `/app/crm` (NavHub `estilo="grade"`) ↔ `#/crm` | em andamento: a peça está pronta na casca; a página ainda passa as seções antigas (troca é da frente analise-admin) |
+| Respiro da página (`respiro-da-pagina` / `tela-cheia`) ↔ `.page` | IGUAL — run 50892589682 (32/40px de 1024px para cima) |
+| Peças de área: `BotaoConfigurarDaArea`, `AbasDaArea`, `lib/navigation/areas.ts` ↔ `reorg.js` | prontas e testadas; o encaixe em cada tela é das frentes donas |
+| `components/ui` (botão, menu suspenso, campo, área de texto, cartão) ↔ `ds.css` | em andamento: botão, menu suspenso, campo, área de texto e cartão ajustados; chips, abas internas, selos, tabelas e modal não começados |
+| celular | aguarda protótipo mobile (o corte em 1024px, o cabeçalho `.mhead` e a tela "Mais" ficam no branch como estão) |
+
+
+## Progresso da fidelidade — 22/12 (casca)
+
+Fotos do app: run 51047567108 (`fotos-visual`), comparadas com o protótipo na paleta "Cinza claro".
+
+| Item | Estado |
+| --- | --- |
+| Testes da casca (`dialog-base-roda-e-tem-teto`, `branding-contraste`, `branding-regua-do-produto`) | verdes. O do diálogo só falhava no Windows (globals.css com CRLF na árvore). Os de marca falhavam porque o `::selection` tinha virado `ouro-fundo`: volta para a rampa do accent (mesmo verde), que é o par que a marca do cliente recalcula |
+| i18n `t(rotulo)` em `AbasDaArea` | já resolvido na casca (`t(daArea.rotulo)`, d88eed5ba2); o ia-vix acusava porque mesclou uma casca anterior: basta `git merge origin/fidelidade/casca` lá |
+| `Contadores` (`.stat`) | 22/28px, rótulo e nota 12px/1.5: ~102px com nota, como o protótipo |
+| `AbasDaArea` | aceita `contadores` (por `href`) e mostra o número como o `.chip__count` ("Fila 42") |
+| `ItemDaGrade` (`.kitem`) | título 650 16px/1.25; subtítulo e meta 13px. IGUAL em `/app/campaigns` (run 51047567108) no que é da peça |
+| Abas internas (`components/ui/tabs.tsx`, `.tabs__tab`) | 44px em qualquer tela, 600 14px, `ink-3` fora da vez, fio verde de 2px a 12px das bordas. Foto: `/app/team`, `/app/ai/proposals` |
+| Tabela (`.table`) | th 600 12px sem quebra, td 14px, selecionada em `ouro-fundo`. Foto: `/app/team` |
+| Modal (`.modal`) | até 520px, 20px de respiro, sem borda, título 650 18px na fonte de título, descrição em `text-muted` |
+| Chip (`.chip__count`) | número em mono 600 11px, 3px 6px |
+| Aviso (`.notice`) e fundos de status | `--color-{success,warning,error,info}-bg` opacos = `--c-*-soft` da b-cinza-verde (claro e escuro); corpo do aviso 13px. Foto: faixa "Sem SMTP configurado" em `/admin/dashboard` |
+| `CabecalhoDaPagina` | subtítulo 16px de 1024px para cima (`.page__sub`) |
+| Configurações | `/app/settings` segue IGUAL (os itens espaçados na coluna "Você" também estão assim no protótipo) |
+
+Observado nas fotos e fora da casca: `/app/campaigns`, `/app/team` e `/app/ai/proposals` somam 24px de respiro próprio por cima do da casca (título em x=300 em vez de 276): é a página que ainda tem `p-6`.
+
+Fotos (22/12): run 51051484254 (antes: 51049377843). Conferidas a 1440: `/app/ai/vix` e as abas Implantação e Resumo do dia (claro e escuro), o HUD aberto no escuro (3 anéis, "Simulador: …", rodapé de atalhos) e `/app/ai/proposals` e `/app/team` sem o respiro de 24px a mais (título em x=276). A foto "vix-aberto" no CLARO sai com os cartões ainda escuros e o texto apagado: a página abre no escuro guardado da foto anterior e a troca de tema tem só 250 ms antes da foto, no meio da transição e da entrada do HUD (pedido à infra das fotos: esperar mais na troca de tema do HUD). A página Vix no CI não tem conversas com o Vix (estado vazio).
+
+Mudança na infra das fotos (22/12, ia-vix): `tests/fotos/passada-2.spec.ts` espera 1500 ms (em vez de 250) depois de trocar o tema nas fotos `vix-aberto` e `vix-modo-guia`; as outras fotos seguem com 250 ms.
+Decisão aberta do dono: borda de botão/campo/chip em `border-control` (3:1, WCAG 1.4.11) em vez do `line-strong` do protótipo.
+
+## Progresso da fidelidade — 22/12 (operacao)
+
+Branch `fidelidade/operacao`. Casca mesclada até `e099d7943` (abas de 44px, `ItemDaGrade`, avisos opacos, tabela 14px, seta do select, interruptor 40x24): as variantes locais de abas, `ItemDaGrade`, tabela e seta saíram. Banco das fotos ganhou automações, fontes de webhook e um funil de Cold Call com 4 leads (`scripts/seed-fotos.ts`). Runs de foto conferidos: 51044311066, 51047439854, 51052307640, 51054274676 e 51056903086 (o último sem falhas).
+
+| Tela (app ↔ protótipo) | Estado |
+| --- | --- |
+| `/app/radar` ↔ `#/radar` | igual na forma (run 51052307640, claro e escuro); coluna do próximo passo ajustada depois, sem foto nova |
+| `/app/templates` ↔ `#/respostas` | igual na forma (run 51044311066); diferenças só de dado |
+| `/app/connections` ↔ `#/conexoes` | quase: abas, aviso, detalhes e cartões conferidos (run 51052307640); respiro de 24px e ícone de funil sem foto nova. Oficial, social, voz e modelos não começados |
+| `/app/connections/nova` ↔ `#/conexoes/novo` | logotipos oficiais, Configurar da área e 780px; sem foto conferida |
+| `/app/campaigns` (+`:id`) ↔ `#/campanhas`, `#/campanhas/c3` | lista igual (run 51047439854); detalhe com voltar e contador "Entregues" |
+| `/app/cadencias` ↔ `#/cadencias` | igual na forma (run 51052307640); o ⋯ de 32px veio depois |
+| `/app/automacoes` ↔ `#/webhooks/automacoes` | igual na forma (run 51056903086): colunas, botões `sm`, linhas de 69px; contador da aba "Fila" vindo da fila de follow-ups (run 51066343622) |
+| `/app/automacoes/webhooks` ↔ `#/webhooks` | igual na forma (run 51056903086): botão a 32px das abas, bolinha na etiqueta; a linha "alterado por" depende de dado |
+| `/app/activities` ↔ `#/atividades` | igual na forma (run 51056903086, claro e escuro) |
+| `/app/products` ↔ `#/produtos` | colunas medidas no protótipo (run 51052307640); diferenças de dado (sem foto do produto no banco das fotos) |
+| `/app/imports` ↔ `#/importacoes` | igual na forma (run 51052307640) |
+| `/app/cold-call` ↔ `#/cold-call` | quase (run 51066343622, claro e escuro): nome do contato na coluna "Contatos" e busca por nome do contato ou título do negócio. O ícone de upload em "Importar planilha" é do botão do Kanban: pedido à frente funil-contatos (decisão do coordenador 22/12) |
+| `/app/extensions` ↔ `#/extensoes` | refeita (run 51054274676): abas da casca, busca e select do kit, Atividade recente em cartão |
+| `/app/operacao` ↔ `#/operacao` | quase (run 51061326700): cabeçalho, linha do dia, botões, contadores e tabelas na medida do protótipo; "Esperando" em 14px veio depois |
+| `/app/settings/meta-ads`, `/voip-trunk`, `/automacoes` ↔ `#/conexoes/configurar/*`, `#/automacoes/configurar/geral` | Configurar da área (run 51061326700): `CabecalhoDeConfigurar` da casca, fora da moldura, abas do registro. O conteúdo de cada uma não foi comparado item a item |
+| `/app/integrations/nuvemshop` | só o estado "não configurada" (depende de env) |
+| `/app/calls` ↔ `#/chamadas` | igual (run 51070616505, claro e escuro): "Quem é" com o nome do contato (a rota agora manda o contato). `k1` do protótipo antigo virou o modal `ec-chamada-*`, que o app já tem |
+| `/app/integracao-dados` ↔ `#/integracao-dados` | igual na forma (run 51070616505, claro e escuro): motor antes do estado com bolinha, endereço em mono, aviso do teste em largura toda com ícone, Testar em contorno, guia rápido embaixo (sem o ícone de info desde o run 51073041684). A linha laranja "Nas conversas…" aparece no ERP porque o seed não tem coluna do cliente |
+| `/app/ads/meta` ↔ `#/ads/meta` | conferido no estado vazio; números dependem da API da Meta |
+| `/app/team` | sem `md:p-6` (achado da casca) |
+| `/app/honorarios` ↔ `#/honorarios` | igual na forma (run 51073041684, claro e escuro): "Criar contrato" em modal, tabela com nome do contrato e "x de y pagas" (calculados na rota), "R$ 6.000", cartão "Parcelas — <contrato>" com "Pagar com conta" e "Adicionar parcela" em modal. A lista inteira fica em "Ver todas as parcelas" (desvio abaixo) |
+| `/app/comandas` ↔ `#/comandas` | da frente analise-admin (decisão do coordenador): não mexida aqui |
+| `/app/prospecting` | topo como o protótipo (run 51066343622); o resto passou para a frente operacao-prospeccao (dd922c0b4) |
+| `/app/imports/:id` ↔ `#/importacoes/i1` | igual na forma (run 51070616505, claro e escuro): "Importação de <data>", contadores Certas/Conflitos/Falhas, "Só conflitos", tabela Linha · Empresa · Status · Erro · De quem é (o dono passa a ser gravado na linha em conflito), "Baixar linhas com erro (.csv)" |
+| `/app/cadencias/:id` ↔ `#/cadencias/c1` | igual na forma (run 51084436281, claro e escuro; o texto do "Fim da cadência" segue as paradas ligadas no seed): construtor refeito como o protótipo: voltar, título com Pausar e "Revisar e ativar", "Nome da cadência" e "A cadência está" em duas colunas, aviso azul, abas sublinhadas, fluxo numa coluna de 760px com cartões (ícone de 40px, "n. Tipo", resumo, ⋯), "Adicionar passo aqui", Sim/Não lado a lado, "Fim deste caminho", "Fim da cadência" tracejado e "Adicionar passo". Desvios abaixo |
+
+A régua `volta-das-subtelas-de-configuracoes` aceita o `CabecalhoDeConfigurar` nas rotas de `ROTAS_DE_CONFIGURAR_DA_AREA`.
+
+Celular: aguarda protótipo mobile.
+
+Desvios desta passada (operacao):
+
+| Antes (protótipo) | Agora (app) | Por quê |
+|---|---|---|
+| Integração de dados: o protótipo não mostra o usuário do banco na linha do endereço | o usuário saiu da linha e continua em Editar | o protótipo mostra só host:porta/banco |
+| Importação `i1`: "Mostrando 3 de 12 — baixe a lista completa." | "Mostrando N de M." | o CSV baixa só as linhas carregadas (até 500): prometer a lista completa seria falso |
+| Honorários: o cartão de parcelas mostra só a próxima | igual ao protótipo; a lista inteira (pagas e futuras) mudou de lugar para "Ver todas as parcelas (N)", que expande no próprio cartão | decisão do coordenador 22/12: protótipo vence, nenhuma função some |
+| Meta Ads (`/app/ads/meta`) | conferido no estado vazio | os números dependem da API da Meta (sem conta ligada no banco das fotos) |
+| Cadência: zoom do canvas à esquerda (+, −, ajustar, "100%") | "Aproximar" (+), "Afastar" (⌄) e "Tamanho original" na fileira acima do fluxo, como o protótipo; o percentual mudou de lugar para a dica do "Tamanho original" | função mudou de lugar |
+| Cadência: "Ações ▾" no cabeçalho colorido do cartão | ⋯ à direita do cartão com Editar, Duplicar, Excluir e, novos no menu, "Adicionar passo antes/depois" | o protótipo não tem "+" antes do primeiro passo de cada lado do ramo nem depois do último; inserir ali mudou de lugar para o ⋯ |
+| Cadência: editar o passo | painel lateral do construtor, agora em cartão fixo ao lado do fluxo | o protótipo abre um modal por tipo; o painel tem validação e prévia que não cabem no modal, então ficou ao lado (só aparece ao editar) |
+| Cadência: numeração única (o lado "Não" do ramo virava 5 e 6) | cada lado do ramo continua a partir do ramo (Sim: 4; Não: 4, 5), como o protótipo | só a exibição; a ordem interna não muda |
+| Cadência: Pausar só aparece com a cadência ativa | Pausar e "Revisar e ativar" sempre à vista; o que não vale no estado atual fica desabilitado | o protótipo mostra os dois |
+| Cadência ativa: botões de inserir somem | "Adicionar passo aqui" aparece como no protótipo; clicar com a cadência no ar avisa "pause primeiro" e não muda nada | a regra de não editar cadência no ar continua |
+
+## Progresso da fidelidade — 22/12 (analise-admin)
+
+Branch `fidelidade/analise-admin`, casca `e099d7943` mesclada (NavHub e Switch). Fotos: run 51056821259 (HEAD 5fa53f974) e 51061242942 (HEAD 8600b9e3f), claro e escuro, 1440. **Celular: aguarda protótipo mobile.**
+
+| Tela (app ↔ protótipo) | Status |
+|---|---|
+| /admin/destinos-internos ↔ #/admin/destinos | IGUAL (51056821259); a caixa "vem do arquivo" e "Lista salva." são estados |
+| /admin/cadastro ↔ #/admin/cadastro | IGUAL (51056821259); aviso de troca de modo e pedidos são estados que o seed não tem |
+| /admin/lgpd ↔ #/admin/lgpd | IGUAL (51056821259) no estado vazio; seed sem pedidos |
+| /admin/cobranca ↔ #/admin/cobranca | IGUAL (51061242942): aviso SMTP abaixo do título; faixa de teste e Equipe Completa são estados |
+| /admin/sistema ↔ #/admin/sistema | IGUAL (51061242942) com o Switch 40x24 da casca |
+| /app/analise ↔ #/analise | IGUAL na estrutura e medidas (51061242942); Meta Ads e Conversas já com o ícone do protótipo; o de Google Ads ainda não (casca) |
+| /app/crm ↔ #/crm | casca `164bc375a` mesclada (51070301198): contagens e ícones batem; pendente da casca: "Funis"/"Negócios por etapa" no lugar de "Funil"/"Leads por etapa" e a ordem dos atalhos depois da 2ª linha |
+| /app/painel ↔ #/painel | IGUAL (51061242942) |
+| /app/analise/conversas, leads, metrics, comandas, fora-do-plano, lgpd/requests | IGUAL (51056821259); ajustes finos de leads e comandas conferidos no 51061242942 |
+| /app/audit, faturamento, ajuda | IGUAL (51061242942): espaço de 24px, KPI 24px, coluna de ação sem alinhar à direita, itens da Ajuda com recuo |
+| /account-suspended ↔ #/conta-suspensa | IGUAL na estrutura (51061242942): moldura pública larga, motivo em cartão, Pagamento, LGPD, saídas; o seed mostra o estado "sem pagamento pendente" |
+| /cobranca/contratar ↔ #/cobranca/contratar | IGUAL na estrutura (51072344117, conta `fotos_contratar` com provedor asaas e cliente criado): moldura, plano, textos, botões e saídas; a combinação de botões segue o estado (ver desvio) |
+| /onboarding ↔ #/onboarding | IGUAL (51070301198, conta `fotos_onboarding`): moldura pública, empresa, etapas em linha (`.ksteps`), boas-vindas 28px, "já está de pé" em lista com ícone, formulário em cartão e "Continuar" fora dele. "Ir para outra organização" só aparece para quem tem outra; "Pular tudo (DEV)" só fora de produção. Passos seguintes (telefone, treinar, funil, ensaio, equipe, Tudo pronto) IGUAL na run 51081140369 + ajustes (botão "Guardar a chave" largo, opções de forma em 220px, balões do ensaio, quadro do "jeito dele falar"); loja e ensaio com balões IGUAL na run 51087015790 (loja ligada com dados fictícios no job das fotos; ensaio já gravado no banco, a tela mostra o último ensaio gravado). "Mandar mensagem" fica desabilitado com o campo vazio. Diferenças de estado e de lugar no quadro de desvios |
+| Notificações (#/notificacoes) | é /app/ai/inbox, da frente ia-vix |
+
+Desvio aprovado pelo dono em 22/12 ("Deixa assim, ficou bom"):
+
+| Antes (protótipo) | Agora (app) | Por quê |
+| --- | --- | --- |
+| Borda de botão, campo, chip e interruptor em `line-strong` | `border-control` (3:1 contra os fundos) | WCAG 1.4.11: controle precisa de 3:1 para ser visto; aprovado pelo Lucas |
+
+## Progresso da fidelidade — 22/12 (inbox)
+
+Branch `fidelidade/inbox`. As fotos vêm do workflow `fotos-visual`, com o banco completo da infra-fotos, a 1440, no claro e no escuro. Cada uma foi conferida lado a lado com a foto do protótipo (`app-cores.html?p=b-cinza-verde`).
+
+| Tela (app ↔ protótipo) | Estado | Run conferido / o que falta |
+|---|---|---|
+| `/app/inbox` ↔ `#/inbox` (lista) | IGUAL | run 50889658288 (21/12). O rodapé F1 do cartão é um desvio aprovado. |
+| `/app/inbox/<id>` ↔ `#/inbox/c/v1` (cabeçalho, faixas, composer) | IGUAL | run 50889658288. |
+| Fio rolado (passagem, imagem, áudio, notas) | IGUAL | run 51055895426, claro e escuro. O cartão de passagem segue a ordem do protótipo. A linha do motivo continua, porque o e2e `passagem-com-contexto` a exige. O selo fixo do dia ("HOJE") passa por cima do topo do cartão enquanto se rola, que é o comportamento do selo fixo. |
+| Painel do contato (topo até o Lead em destaque) | IGUAL | run 50889658288. |
+| Painel rolado (Demandas → Acervo) | IGUAL | run 51067278257, claro e escuro: o interruptor de Ofertas aparece (casca 164bc375a) e o Perguntar fica aceso. O checklist mostra o vazio porque o lead fotografado não tem plano aplicado. Antes: em andamento. run 51055895426: Demandas, Agenda, Memória, Atividade, Ofertas e Acervo batem nos dois temas. Este push corrige quatro pontos que o run mostrou: a fonte dos títulos "Campos do lead" e "Pedidos recentes", a contagem dos campos à direita, o "Adicionar anotação" aceso como no protótipo, e as seções novas "Tags do lead" e "Checklist do card". "Leads recentes" foi para dentro de compras. Falta a foto do próximo run. |
+| Lista vazia (Arquivadas, Pessoal) ↔ `empty()` do protótipo | em andamento | run 51055895426: arte, título, frase e botão iguais. O bloco estava centrado na altura; agora fica no alto, com a largura de texto do protótipo. Falta a foto do próximo run. |
+| `/app/inbox/comentarios` ↔ `#/comentarios` | IGUAL (cartão) | run 51067278257, claro e escuro. O selo "Novo" passou a ser azul (info), como no protótipo; a foto dessa mudança vem no próximo run. Antes: em andamento. Cabeçalho e filtros iguais. O seed das fotos ganhou conexões do Instagram e do Facebook, com 5 comentários, e o run 51060845086 já mostra os cartões. O cartão foi refeito como no protótipo: avatar, nome, "Ao vivo", a linha "Publicação · há X" e os botões com ícone. A conexão continua na mesma linha, e o id da publicação fica na dica do "Só desta publicação". Falta a foto do próximo run. |
+| Estado "carregando" ↔ `skeleton("inbox")` | conferido por medidas do código contra o skeleton("inbox"), sem foto do app (motivo registrado) | `app/app/inbox/loading.tsx` segue o esqueleto do protótipo: título, barra de 40px e 7 linhas (círculo de 40px e linhas de 60% e 77%), com o espaçamento do `.sk-page`. O `fotos-visual` não fotografa o estado de carregamento, então a comparação com foto do app ainda não foi feita. | Captura nova em `tests/fotos/passada-2.spec.ts` (`carregando:/app/inbox`, commit fidel(infra-fotos)). Run 51071113563: segurar o pedido de navegação não mostra o esqueleto. O roteador fica na tela anterior (a Agenda), com a barra de progresso no alto. Motivo provável: o layout `/app` é dinâmico, então a pré-carga para no segmento `/` e não traz o `loading.tsx` da inbox. A foto da falha está no artefato (`carregando-falhou_app_inbox-*`). A captura continua no spec, mas a linha saiu de `rotas-inbox.txt` para a run não ficar com uma falha permanente. Decisão: não deixar o app lento de propósito.
+| Celular (390) | aguarda protótipo mobile | — |
+
+Pendências com outras frentes:
+
+- Título do diálogo "Novo lead" (`NewLeadDialog`): com a funil-contatos.
+- Interruptor desligado: a casca resolveu na e099d7943, mesclada aqui.
+## Progresso da fidelidade — 22/12 (funil-calendario)
+
+Branch `fidelidade/funil-calendario` (a partir de `fidelidade/funil-contatos` 34891bac1, com `fidelidade/casca` mesclada). Fotos do app: runs `51074906269`, `51076891318` e `51078637337` (`fotos-visual`, filtro `tests/fotos/rotas-funil-calendario.txt`), comparadas com `#/funil/calendario` na paleta "Cinza claro", claro e escuro, 1440.
+
+| Tela (app ↔ protótipo) | Situação |
+|---|---|
+| Funil — calendário (`/app/pipelines/:id/calendario` ↔ `#/funil/calendario`) | IGUAL na foto clara e escura do run 51078637337: "‹ Quadro" (botão fantasma de 32px), título e subtítulo, "Configurar", barra com "Fechamento previsto" / "Sem intervalo" / Mês·Semana à esquerda e setas de 32px com "Dezembro de 2026" à direita, grade de semanas inteiras com dias do mês vizinho em cinza, hoje no círculo da ação principal, lead na etiqueta verde com "nome · valor curto", "+N mais", aviso "Funil sem campo de data?". Posições medidas iguais (24px entre blocos). O rótulo do período é `<b>` na fonte do texto, como o protótipo. A largura do seletor "Sem intervalo" depende das opções (o `<select>` do protótipo mede a opção mais longa) |
+| Entrada pelo quadro (botão "Calendário" da barra) | Vira link para a página, levando os filtros da URL (sem `?lead=`). `?visao=calendario` antigo redireciona para a página com os mesmos filtros |
+| Semana | Sem desenho próprio no protótipo (os botões são estáticos): mesma grade com uma linha alta e todos os leads do dia |
+| Celular (390) | Aguarda o protótipo mobile |
+
+Função mantida e lugar novo:
+
+| Antes | Agora |
+|---|---|
+| Calendário como visão `?visao=calendario` dentro do quadro | Página própria `/app/pipelines/:id/calendario`; o endereço antigo redireciona |
+| Só campos de data personalizados ("Este funil não tem campo de data…" sem eles) | "Fechamento previsto" (`expected_close_date`) é o campo padrão; os campos de data personalizados seguem na mesma lista, e o campo final ainda monta o intervalo |
+| Três leads por dia e "+N mais" em texto | Dois por dia (como o protótipo); "+N mais" abre a semana daquele dia, que mostra todos |
+| Filtros da barra do quadro valendo no calendário | Continuam valendo: chegam pela URL e voltam pelo "‹ Quadro" (a página não tem a barra, como o protótipo) |
+| Funil arquivado: calendário escondido | A página volta ao quadro em leitura |
+## Progresso da fidelidade — 22/12 (funil-contatos-b)
+
+Branch `fidelidade/funil-contatos-b` (a partir de `fidelidade/funil-contatos`, com a casca até `ca5430d15`). Telas: Empresas, Pessoas, Contatos duplicados e Funil arquivado. Fotos: run `51074654461` (e o run do último push). Peças novas do kit em `components/crm-b2b/kit-da-ficha.tsx` (`VoltarPara`, `ItemDaLista`, `ParesDoKit`, `MaisAcoesDoKit`, `VazioDoKit`, `useDataCurta`).
+
+| Empresas (`/app/companies` ↔ `#/empresas`) | IGUAL (foto claro e escuro 1440): cabeçalho, busca do kit, tabela (linha 49px como o protótipo), selo Ativa/Baixada, "hoje/ontem/dd/mm"; vazio = arte da órbita com "Nova empresa". Diálogo Nova empresa com CNPJ primeiro |
+| Ficha da empresa (`/app/companies/:id` ↔ `#/empresas/e1`) | IGUAL (claro e escuro): "‹ Empresas", Enriquecer CNPJ/Editar/Excluir, Dados cadastrais, Enriquecimento (Atividade, Abertura, Capital social do banco), Pessoas/decisores com ⋯, Telefones e e-mails |
+| Pessoas (`/app/people` ↔ `#/pessoas`) | IGUAL: mesma estrutura da lista de Empresas |
+| Ficha da pessoa (`/app/people/:id` ↔ `#/pessoas/p1`) | IGUAL (claro e escuro): Empresas com ⋯ e "Adicionar a uma empresa"; Telefones e e-mails com Desvincular, Vincular contato, Criar contato, Juntar ao contato |
+| Contatos duplicados (`/app/contacts/duplicados` ↔ `#/contatos/duplicados`) | Página nova (antes diálogo). Foto conferida: grupos por motivo com cartões de rádio, Juntar; "Parecidos — confira" com a comparação lado a lado. Ajustado depois da foto: telefone legível e colunas iguais |
+| Funil arquivado (`/app/pipelines/:id` arquivado ↔ `#/funil/arquivado`) | Página nova de leitura. Foto conferida: "‹ Funis", título, "Funil arquivado · somente leitura", aviso, tabela Lead/Etapa/Valor/Última atividade (linha de texto simples 46px). Ajustado depois da foto: botão Configurar |
+| Celular (390) | Aguarda protótipo mobile |
+
+#### Desvios da rodada de fidelidade (frente funil-contatos-b, 22/12/2026)
+
+| Duplicados num diálogo sobre Contatos | Página própria `/app/contacts/duplicados`; o botão "Duplicados (N)" de Contatos é link. Função inteira mantida: escolher quem fica, Juntar com confirmação, "Não são a mesma empresa", teto da varredura, aviso da sugestão por nome desligada |
+| Parágrafo "não há como desfazer" no cartão do grupo | Só na confirmação do Juntar (que nomeia quem fica e quem é absorvido) — o cartão do protótipo não tem o parágrafo |
+| Comparação de fichas em lista | Tabela do protótipo (também no "Juntar com outra ficha" da ficha). O rádio "quem fica" vai no cabeçalho da coluna (o protótipo não tem escolha ali; a função existe no app) |
+| Funil arquivado abria o quadro em leitura | Abre a página de leitura do protótipo (mesma leitura do quadro; nada grava). Tirar do arquivo continua em Funis |
+| Editar vínculo / Remover como botões na linha | No "⋯" da linha (Empresa e Pessoa) |
+| Telefones da empresa agrupados por pessoa | Lista plana como o protótipo; ícone de telefone/e-mail em todos (o app não sabe qual número é WhatsApp) |
+| Estado do enriquecimento (consultando/falhou) em bloco separado | Linha dentro do cartão Enriquecimento; CEP no fim do Endereço |
+| "Juntar ao contato" ao lado do e-mail | Na fileira de botões do cartão Telefones e e-mails (só aparece quando há e-mail da ficha e contato para recebê-lo) |
+| Menu lateral "Funis" aceso no funil arquivado | Não acende (regra do menu é da casca) — pendente |
+
+Banco das fotos (`scripts/seed-fotos.ts`, commit `fidel(infra-fotos)`): empresas com situação, porte, CNAE, endereço, abertura e capital; pessoas com e-mail, decisor e contato; par de duplicados (mesmo celular sem o nono dígito) e par de nome parecido (liga `settings.crm.duplicados_por_nome`); funil "Funil antigo" arquivado com 2 leads. A passada 2 ganhou a linha `funil-arquivado`.
+## Progresso da fidelidade — 22/12 (funil-etapas)
+
+Branch `fidelidade/funil-etapas`. Run de fotos conferido: 51086869619 (commit b93368d48), claro e escuro a 1440, ao lado de `#/funil/configurar/etapas`.
+
+| Tela | Estado |
+| Etapas do funil (`/app/settings/tenant/pipelines` ↔ `#/funil/configurar/etapas`) | IGUAL, claro e escuro: seletor + Novo funil/Vocabulário/Campos do lead, lista com dias e linha Ganho/Perdido, busca entre a lista e "Etapas deste funil", "Etapa selecionada" em 2 colunas (cor com quadradinho + hex, o quadradinho abre a paleta), mapeamento com o subtítulo do protótipo e a explicação do «não mover» na dica ⓘ, editor em seções com "Recolher" embaixo do subtítulo, "Editar vocabulário e campos deste funil" + "Novo campo" em Campos do lead, cartão Exportar e importar no fim. O que difere é só dado (o banco das fotos não tem fluxos, motivos nem atalhos) |
+| Celular (390) | Não mexido nesta frente (aguarda o protótipo mobile) |
+
+Desvios confirmados pelo dono em 22/12: "Esconder encerrados" com campo vazio = desligado; "lead" no lugar de "negócio"; editor de vocabulário nasce aberto.
+
+Testes: 17 arquivos, 328 testes verdes (pasta `pipelines` + os 8 de `tests/unit` que tocam a tela); tsc limpo.
+
+## Progresso da fidelidade — 22/12 (funil-contatos-ficha)
+
+Branch `fidelidade/funil-contatos-ficha` (a partir de `fidelidade/funil-contatos`, com a casca e a `funil-contatos-b` mescladas). Tela: ficha do contato (`/app/contacts/:id` ↔ `#/contatos/c1`). Peças locais em `app/app/contacts/[id]/` (`EtiquetasDaFicha`, `LinksDaFicha`, `UltimasComprasDaFicha`).
+
+| Parte (app ↔ protótipo) | Situação |
+|---|---|
+| Cabeçalho (`.detail-hero`) | "‹ Contatos", avatar de 72px na cor do contato, nome, "cidade — bairro · cliente desde", selos, etiquetas com "×" e "+ Etiqueta"; Conversar, Chamar, Editar, ⋯ |
+| Coluna esquerda | Visão geral (pares do `K.kv`), "O assistente ouviu", Campos personalizados, Roteiros, Linha do tempo |
+| Coluna direita | Carteira, Empresa da prospecção, Pessoa, Origem, Últimas compras, Acessos a sistemas externos, painéis de módulo |
+| Segunda fileira (`.ct-extra`) | Telefones, Links e Diagnóstico à esquerda; Foto do contato e LGPD à direita |
+
+#### Desvios da rodada de fidelidade (frente funil-contatos-ficha, 22/12/2026)
+
+| Antes | Agora |
+|---|---|
+| Faixa "Abrir conversa no Inbox" no topo da ficha, com a última mensagem e o número de sem-ler | Saiu (o protótipo não a tem). O "Conversar" do cabeçalho abre a mesma conversa e leva o número de sem-ler no botão e a última mensagem como dica (`title`). Sem conversa, o "Conversar" inicia uma, como antes |
+| Subtítulo "e-mail • telefone" | "Cidade — Bairro · cliente desde dd/mm/aaaa" (só o que o cadastro tem; "cliente desde" segue a regra "Clientes pela agenda"). E-mail e telefone continuam na Visão geral |
+| "Nome · WhatsApp" sempre na Visão geral | Linha a mais que o protótipo não tem, só quando o nome do WhatsApp difere do nome |
+| Origem, níveis do anúncio, Última atividade, Criado em e Cliente desde na Visão geral | Cartão "Origem" na coluna da direita; a linha "Origem" virou "Veio por". O nome na agenda também aparece ali ("Salvo como …"), como no protótipo |
+| Telefones editáveis dentro da Visão geral (botões na linha e formulário aberto) | Visão geral só resume os números; o cartão "Telefones" tem o ⋯ de cada número (Editar, Tornar principal, Remover — no principal, desabilitado com a dica quando há extra) e "Adicionar telefone", em modal pequeno. "Principal" aparece sempre no número principal |
+| Diagnóstico como formulário aberto | Cartão em leitura (selo "Escrito pela IA", data, pares) com "Editar", que abre o MESMO formulário num modal (o protótipo usa gaveta; a regra é modal). A releitura antes do PATCH continua |
+| Links só dentro do formulário do Diagnóstico | Cartão "Links" do protótipo: um campo por tipo QUE TEM VALOR, "Abrir" (link direto ou menu quando há vários), "Salvar links" e a linha "Adicionar link", que abre um modal pequeno com os 9 tipos (decisão do dono, 22/12). Mesma gravação segura (relê e toca só o link mudado). O formulário do Diagnóstico continua com os links, como a gaveta do protótipo |
+| Etiquetas só pelo "Editar contato" | "×" em cada etiqueta do cabeçalho e "+ Etiqueta" (modal com o mesmo campo do Editar: vocabulário, busca no servidor, cor para gerente). Mesmo PATCH e mesma normalização |
+| Últimas compras: a seção do painel do Inbox, sumia sem compra | Cartão "Últimas compras" do protótipo (troféu, título, "Ganho em · valor", seta para o negócio); sem compra diz "Nenhuma compra ainda.". Os campos escolhidos pela organização vão na linha de baixo |
+| Acessos a sistemas externos dentro do bloco LGPD | Na coluna da direita, depois de Últimas compras (continua só para administrador) |
+| Pessoa antes de Empresa da prospecção | Empresa da prospecção antes de Pessoa (ordem do protótipo) |
+| Etiquetas cinza do protótipo | Continuam com a cor que a organização escolheu (dado real de Configurações › Tags; decisão do dono, 22/12) |
+| Selo "Enviada pela equipe" e rótulo "Foto do contato" ao lado da foto | Linha pequena "Enviada pela equipe" acima dos botões; avatar de 48px na cor do contato |
+| Campos personalizados só em leitura (editáveis pelo "Editar contato") | Editáveis no próprio cartão, como no protótipo (decisão do dono, 22/12), com o mesmo editor, o mesmo portão do padrão e o mesmo PATCH do "Editar contato" (que continua); salvar relê a ficha e toca só as chaves mudadas. O protótipo não desenha botão de salvar: "Salvar" e "Cancelar" aparecem só quando algo mudou. Quem só lê vê a leitura de antes. "Como criar campos do contato" fica dentro do cartão, para administrador |
+| Carteira com ícone, "Escolha o vendedor dono" e botão ao lado | Na ficha, o desenho do protótipo (prop `doKit`, só a ficha usa): frase, "Dono da carteira:" com o dono selecionado no campo e "Salvar carteira" na largura do cartão. O painel do Inbox não mudou. Dono fora da lista de membros continua no campo, com o aviso "Não conta" |
+| Pessoa e Empresa da prospecção com título `font-medium` e botão no cabeçalho | Cartões do kit, como `cardsB2b` do protótipo: frase e ação embaixo ("Ligar a uma pessoa" com ícone de link; "Transformar em empresa" com ícone de prédio). Com pessoa ligada: nome, Trocar, Desvincular, e as empresas com o selo Decisor na linha da empresa |
+| Telefone cru (`+5531955554444`) na ficha | `telefoneLegivel` (`+55 31 95555-4444`), o mesmo formato do protótipo |
+| Rótulo "Documento" do protótipo | Rótulo do país da organização (`CPF` no Brasil), como já era |
+| Links da Visão geral como siglas (IG, Site) | O endereço por extenso (`instagram.com/…`), como o protótipo: prop `porExtenso` de `ListaDeLinks`, só na ficha; o card do funil segue com as siglas; o Diagnóstico (só na ficha) também escreve o endereço |
+| Data do campo personalizado no `<input type="date">` (idioma do navegador: `01/20/2027`) | Na ficha, `CampoDeDataNoIdioma` (prop `dataNoIdioma` do `CustomFieldsEditor`, só a ficha passa): escreve e lê `dd/mm/aaaa` pela etiqueta do idioma da organização (`diaMesAno`/`lerDiaMesAno`); grava o mesmo `AAAA-MM-DD`. Sem o calendário nativo |
+| Botão de salvar dos Campos personalizados (o protótipo não desenha) | "Salvar" e "Cancelar" só quando algo mudou (aceito pelo dono, 22/12) |
+
+Banco das fotos (`scripts/seed-fotos.ts`, commit `fidel(infra-fotos)`): o 1º contato da lista ganha cidade e bairro, nome na agenda, nascimento, origem de anúncio (campanha, conjunto, anúncio, posicionamento), links, diagnóstico, um telefone fixo extra vindo de junção e uma compra ganha.
+
+Comparação foto a foto (1440, claro e escuro), o que ainda difere e por quê:
+- "Chamar" só aparece com telefonia ligada; "Escrito pela IA" e "cliente desde" só com o dado real (o banco das fotos não tem).
+- Fundo da barra lateral termina na altura da tela (~840px) em página longa: é da casca.
+## Progresso da fidelidade — 22/12 (operacao-prospeccao)
+
+Frente própria para o miolo de `/app/prospecting`, a partir de `origin/fidelidade/operacao` (dd922c0b4). As subtelas `c1` (cadências) e `i1` (importações) são da operação; `k1` virou a janela `ec-chamada-*` (fora desta frente).
+
+- Banco das fotos (`scripts/seed-fotos.ts`, commit c95b75d35): chave da Apify, voz e vocabulário, uma campanha pausada com id fixo (`0b5e55ed-0000-4000-8000-00000000a001`, 3 empresas, janela seg a sex) e um rascunho com a busca pronta (3 empresas, a mais recente, abre por padrão).
+- Link direto `?campanha=<id>` abre a campanha (8387f77bf); filtro das fotos em `tests/fotos/rotas-operacao-prospeccao.txt`.
+- Miolo (6201f32d1): "Suas campanhas" com seletor, linha do ritmo, menu ⋯, seis contadores pela largura do cartão (2/3/6) e a fileira de botões; janelas Editar ritmo, Editar instrução e critérios, Adicionar empresas, Usar lista em outra campanha, Baixar lista (opções em rádio) e Excluir desmarcadas; "2. Preparar" com abas, chips, rádios em caixa e recolhíveis; "3. Acompanhar" com Filtrar/Ordenar, progresso colorido e gaveta "Detalhes da empresa"; "1. Encontrar" com rótulos 13px/600, caixas de 44px, mapa no recolhível, fileira Baixar modelo · Conferir · Importar e linhas de fora em tabela.
+- Peças locais da tela em `app/app/prospecting/_pecas.tsx` (rótulo, dica, caixa, recolhível, grupo de rádios, rádio em caixa, abas). Nada em `components/ui`.
+- Construtor da conversa (`_create-agent.tsx`, `_agent-summary.tsx`) como o protótipo: "Modo do assistente" em segmento, resumo em cartão, botões embaixo.
+- "3. Acompanhar": Filtrar e Ordenar à esquerda e a fileira de botões na mesma linha (quebra para a linha de baixo só quando não cabe).
+- Fotos das janelas: passo `::abrir=<seletor>` no spec das fotos (clica, fotografa, fecha com Esc), usado em `rotas-operacao-prospeccao.txt` para o menu ⋯, Baixar lista, Adicionar empresas, Editar ritmo, a gaveta da empresa, o menu do Filtrar, Editar instrução, Usar lista em outra campanha e Excluir desmarcadas.
+
+- Fotos: run 51153311422 (1440 e 390, claro e escuro), sem falhas; nove janelas fotografadas abertas. Comparadas lado a lado com `#/prospeccao` do protótipo em 1440: etapas 1, 2 e 3, o construtor e o cartão da campanha batem, com os desvios da tabela acima. Seletores no fundo do cartão (`bg-card`), como o protótipo.
+
+Decisões do dono (respondidas em 22/12):
+1. "Motivo do primeiro contato": construir como o protótipo, com efeito real. Feito: `motivo_do_contato` na `config` (sem migration), editável também com a campanha pausada (`edit_briefing`, "nenhum" tira o motivo), e lido pela instrução da primeira mensagem (`entradasDaAbordagem`) e pelo contexto das respostas (`prospectingConversationContext`).
+2. Filtro: manter a cara do protótipo sem perder a soma. Feito: menu com marcas, várias escolhas, contagem no botão.
+

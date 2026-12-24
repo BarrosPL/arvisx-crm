@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import Link from "next/link";
 
 import { useActiveOrg } from "@/hooks/auth/AuthProvider";
@@ -8,6 +8,10 @@ import { useT } from "@/hooks/i18n/useT";
 import { ImportarLeads } from "./_components/ImportarLeads";
 import { TransferirNegocios } from "./_transferir-negocios";
 import { EmptyPipeline } from "@/components/empty";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { MaisAcoesDoTopo } from "@/components/area/FolhaDeOpcoes";
+import { MenuDaLinhaNoCelular } from "@/components/area/MenuDaLinhaNoCelular";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -21,17 +25,25 @@ import {
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { Input } from "@/components/ui/input";
 import { ApiError } from "@/lib/api/types";
 import {
   Archive,
   ArrowBendUpLeft,
-  CaretDown,
-  CaretUp,
+  ArrowDown,
+  ArrowUp,
   Check,
+  DotsThree,
   PencilSimple,
   Plus,
   Trash,
+  UploadSimple,
 } from "@/lib/ui/icons";
 import { useArquivarFunil, useCriarFunil, useEditarFunil } from "@/hooks/pipelines/usePipelines";
 
@@ -88,11 +100,20 @@ function textoDoErro(e: unknown, t: (texto: string) => string): string {
 
 export function FunisClient({
   funis: funisDoServidor,
+  abertos,
   arquivados: arquivadosDoServidor,
   podeGerenciar,
   podeImportar,
+  cabecalho,
+  guia,
 }: {
+  /** Título e subtítulo da página (o servidor traduz); as ações vêm daqui, ao lado. */
+  cabecalho?: ReactNode;
+  /** O roteiro guiado, logo abaixo do cabeçalho, como no protótipo. */
+  guia?: ReactNode;
   funis: FunilDaLista[];
+  /** Leads abertos por funil (id → quantidade); ausente quando a contagem falhou. */
+  abertos?: Record<string, number>;
   /**
    * O que foi arquivado (#979) — SEPARADO dos vivos, nunca concatenado. É
    * `funis` que alimenta a lista de trabalho e o seletor de destino da
@@ -153,6 +174,8 @@ export function FunisClient({
   const [arquivando, setArquivando] = useState<{ id: string; erro: string | null } | null>(null);
   const [excluindo, setExcluindo] = useState<{ id: string; erro: string | null } | null>(null);
   const [arquivoAberto, setArquivoAberto] = useState(false);
+  // O "…" do topo do celular abre o MESMO diálogo de importar planilha.
+  const [importarAberto, setImportarAberto] = useState(false);
   const [erro, setErro] = useState<{ id: string | null; texto: string } | null>(null);
 
   const ocupado = criar.isPending || editar.isPending || arquivar.isPending;
@@ -260,6 +283,20 @@ export function FunisClient({
     </Card>
   );
 
+  /** "Funis arquivados (N)": o botão do cabeçalho que abre a gaveta (protótipo). */
+  const botaoDosArquivados = podeGerenciar && arquivados.length > 0 && (
+    <Button
+      variant="outline"
+      onClick={() => setArquivoAberto((aberto) => !aberto)}
+      aria-expanded={arquivoAberto}
+      aria-controls={ID_DA_LISTA_DE_ARQUIVADOS}
+      data-testid="arquivados-abrir"
+    >
+      <Archive size={16} className="mr-2" aria-hidden />
+      {t("Funis arquivados")} ({arquivados.length})
+    </Button>
+  );
+
   /**
    * A GAVETA DO ARQUIVO (#979) — a porta de volta que não existia.
    *
@@ -275,23 +312,6 @@ export function FunisClient({
    */
   const gavetaDeArquivados = podeGerenciar && arquivados.length > 0 && (
     <div className="flex flex-col gap-2" data-testid="arquivados">
-      <Button
-        variant="ghost"
-        size="sm"
-        className="self-start text-muted-foreground"
-        onClick={() => setArquivoAberto((aberto) => !aberto)}
-        aria-expanded={arquivoAberto}
-        aria-controls={ID_DA_LISTA_DE_ARQUIVADOS}
-        data-testid="arquivados-abrir"
-      >
-        <Archive size={16} className="mr-2" aria-hidden />
-        {t("Funis arquivados")} ({arquivados.length})
-        {arquivoAberto ? (
-          <CaretUp size={16} className="ml-2" aria-hidden />
-        ) : (
-          <CaretDown size={16} className="ml-2" aria-hidden />
-        )}
-      </Button>
 
       {arquivoAberto && (
         <>
@@ -486,6 +506,7 @@ export function FunisClient({
         {/* Sem nenhum funil vivo, a gaveta é a ÚNICA saída de quem tem tudo
             arquivado — e sem ela a tela mandaria criar um funil novo por cima
             de um arquivo que o usuário não consegue ver. */}
+        {botaoDosArquivados}
         {gavetaDeArquivados}
       </div>
     );
@@ -493,20 +514,48 @@ export function FunisClient({
 
   return (
     <div className="flex flex-col gap-4">
-      {(podeGerenciar || podeImportar) && (
-        <div className="flex flex-col gap-2 sm:flex-row sm:justify-end">
+      {/* Cabeçalho do protótipo (`#/funil/funis`): título e subtítulo à
+          esquerda; Configurar, Funis arquivados (N), Importar planilha e Novo
+          funil à direita. */}
+      <header className="flex flex-wrap items-end justify-between gap-3">
+        <div className="min-w-0">{cabecalho}</div>
+        <div className="flex flex-wrap items-center gap-2">
+          <BotaoConfigurarDaArea area="funil" />
+          {/* Celular (protótipo `#/funil/funis`): Funis arquivados (N) e Importar
+              planilha no "…" do topo (as MESMAS funções); Novo funil no rodapé fixo. */}
+          <span className="contents max-lg:hidden">{botaoDosArquivados}</span>
           {/* A porta da importação fica AQUI, e não numa tela própria: é desta
-              lista que se escolhe o funil, e a planilha precisa de um destino.
-              Uma rota nova exigiria um item de menu para uma coisa que se faz
-              uma vez por mês — ruído permanente para um gesto ocasional. */}
-          {podeImportar ? <ImportarLeads funis={funis} /> : null}
+              lista que se escolhe o funil, e a planilha precisa de um destino. */}
+          {podeImportar ? (
+            <ImportarLeads
+              funis={funis}
+              aberto={importarAberto}
+              aoMudarAberto={setImportarAberto}
+              classeDoGatilho="max-lg:hidden"
+            />
+          ) : null}
+          <MaisAcoesDoTopo
+            testId="mais-acoes-dos-funis"
+            opcoes={[
+              ...(podeGerenciar && arquivados.length > 0
+                ? [{ chave: "arquivados", rotulo: `${t("Funis arquivados")} (${arquivados.length})`, icone: <Archive size={20} aria-hidden />, aoEscolher: () => setArquivoAberto(true) }]
+                : []),
+              ...(podeImportar
+                ? [{ chave: "importar", rotulo: t("Importar planilha"), icone: <UploadSimple size={20} aria-hidden />, aoEscolher: () => setImportarAberto(true) }]
+                : []),
+            ]}
+          />
           {podeGerenciar && novo === null ? (
-            <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil" className="w-full sm:w-auto">
-              <Plus size={16} className="mr-2" aria-hidden /> {t("Novo funil")}
-            </Button>
+            <AcaoPrincipalNoCelular testId="rodape-dos-funis">
+              <Button onClick={() => setNovo("")} disabled={ocupado} data-testid="novo-funil">
+                <Plus size={16} className="mr-2" aria-hidden /> {t("Novo funil")}
+              </Button>
+            </AcaoPrincipalNoCelular>
           ) : null}
         </div>
-      )}
+      </header>
+
+      {guia}
 
       {formularioDeCriacao}
 
@@ -537,26 +586,28 @@ export function FunisClient({
                   a permissão de quebrar. */}
               <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center">
                 {podeGerenciar && (
-                  <div className="flex shrink-0 flex-wrap gap-1">
+                  <div className="flex shrink-0 flex-col">
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-7 w-7"
                       aria-label={`${t("Subir")} «${funil.name}» ${t("na lista")}`}
                       data-testid={`subir-${funil.id}`}
                       disabled={ocupado || i === 0}
                       onClick={() => aplicar(funil.id, { depois_de: vizinhoAoMover(funis, i, "subir") })}
                     >
-                      <CaretUp size={16} aria-hidden />
+                      <ArrowUp size={16} aria-hidden />
                     </Button>
                     <Button
                       variant="ghost"
                       size="icon"
+                      className="h-7 w-7"
                       aria-label={`${t("Descer")} «${funil.name}» ${t("na lista")}`}
                       data-testid={`descer-${funil.id}`}
                       disabled={ocupado || i === funis.length - 1}
                       onClick={() => aplicar(funil.id, { depois_de: vizinhoAoMover(funis, i, "descer") })}
                     >
-                      <CaretDown size={16} aria-hidden />
+                      <ArrowDown size={16} aria-hidden />
                     </Button>
                   </div>
                 )}
@@ -603,7 +654,7 @@ export function FunisClient({
                       data-testid={`abrir-${funil.id}`}
                     >
                       <span className="flex items-center gap-2">
-                        <span className="font-display text-[15px] font-semibold group-hover:underline">{funil.name}</span>
+                        <span className="font-display text-[15px] font-semibold underline underline-offset-2">{funil.name}</span>
                         {funil.is_default && (
                           <Badge variant="secondary" className="border-transparent bg-ouro-fundo text-ouro-texto">
                             {t("Padrão")}
@@ -615,14 +666,20 @@ export function FunisClient({
                           </Badge>
                         )}
                       </span>
-                      {funil.description && (
-                        <span className="text-[13px] text-muted-foreground">{funil.description}</span>
-                      )}
+                      {/* "descrição · /slug", numa linha só (protótipo). */}
+                      <span className="text-[13px] text-muted-foreground">
+                        {funil.description ? `${funil.description} · ` : ""}
+                        <span className="font-mono text-xs">/{funil.slug}</span>
+                        {abertos && (
+                          <span data-testid={`abertos-${funil.id}`}>
+                            {" · "}
+                            {abertos[funil.id] ?? 0} {t((abertos[funil.id] ?? 0) === 1 ? "lead aberto" : "leads abertos")}
+                          </span>
+                        )}
+                      </span>
                     </Link>
                   )}
                 </div>
-
-                <span className="shrink-0 font-mono text-xs text-muted-foreground">/{funil.slug}</span>
 
                 {/*
                   SEM `shrink-0`, que era a CAUSA: com ele o grupo exigia a
@@ -632,63 +689,97 @@ export function FunisClient({
                   espaço na linha, a própria linha quebra (`sm:flex-wrap`) e ele
                   desce inteiro, dentro do cartão.
                 */}
+                {/* As ações da linha moram no ⋯, como no protótipo: o menu não
+                    disputa largura com o nome (o defeito do #3127 some na causa). */}
                 {podeGerenciar && !renomeandoAqui && (
-                  <div className="flex min-w-0 flex-wrap gap-1">
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => setRenomeando({ id: funil.id, nome: funil.name })}
-                      disabled={ocupado}
-                      data-testid={`renomear-${funil.id}`}
-                    >
-                      <PencilSimple size={16} className="mr-1" aria-hidden /> {t("Renomear")}
-                    </Button>
-                    {!funil.is_default && (
+                  <DropdownMenu>
+                    <DropdownMenuTrigger asChild>
                       <Button
                         variant="ghost"
-                        size="sm"
-                        onClick={() => aplicar(funil.id, { is_default: true })}
+                        size="icon"
+                        className="self-end sm:self-auto max-lg:hidden"
+                        aria-label={`${t("Ações do funil")} «${funil.name}»`}
+                        data-testid={`acoes-${funil.id}`}
                         disabled={ocupado}
-                        data-testid={`padrao-${funil.id}`}
                       >
-                        <Check size={16} className="mr-1" aria-hidden /> {t("Tornar padrão")}
+                        <DotsThree size={20} weight="bold" aria-hidden />
                       </Button>
-                    )}
-                    {/*
-                      Ligar e desligar no MESMO lugar, ao contrário de "Tornar
-                      padrão", que só liga: toda organização precisa de um funil
-                      padrão, nenhuma precisa de um funil de clientes. Quem
-                      experimentou tem de conseguir desfazer sem pedir ajuda.
-                    */}
-                    {clientesLigado && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() =>
-                          aplicar(funil.id, { is_client_pipeline: !funil.is_client_pipeline })
-                        }
-                        disabled={ocupado}
-                        data-testid={`clientes-${funil.id}`}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="end">
+                      <DropdownMenuItem
+                        onSelect={() => setRenomeando({ id: funil.id, nome: funil.name })}
+                        data-testid={`renomear-${funil.id}`}
                       >
-                        <Check size={16} className="mr-1" aria-hidden />{" "}
-                        {funil.is_client_pipeline
-                          ? t("Deixar de ser funil de clientes")
-                          : t("Funil de clientes")}
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => {
-                        setErro(null);
-                        setArquivando({ id: funil.id, erro: null });
-                      }}
-                      disabled={ocupado}
-                      data-testid={`arquivar-${funil.id}`}
-                    >
-                      <Archive size={16} className="mr-1" aria-hidden /> {t("Arquivar")}
-                    </Button>
-                  </div>
+                        <PencilSimple size={16} className="mr-1" aria-hidden /> {t("Renomear")}
+                      </DropdownMenuItem>
+                      {!funil.is_default && (
+                        <DropdownMenuItem
+                          onSelect={() => aplicar(funil.id, { is_default: true })}
+                          data-testid={`padrao-${funil.id}`}
+                        >
+                          <Check size={16} className="mr-1" aria-hidden /> {t("Tornar padrão")}
+                        </DropdownMenuItem>
+                      )}
+                      {/* Ligar e desligar no MESMO lugar, ao contrário de "Tornar
+                          padrão", que só liga: nenhuma organização precisa de um
+                          funil de clientes, e quem experimentou desfaz sozinho. */}
+                      {clientesLigado && (
+                        <DropdownMenuItem
+                          onSelect={() =>
+                            aplicar(funil.id, { is_client_pipeline: !funil.is_client_pipeline })
+                          }
+                          data-testid={`clientes-${funil.id}`}
+                        >
+                          <Check size={16} className="mr-1" aria-hidden />{" "}
+                          {funil.is_client_pipeline
+                            ? t("Deixar de ser funil de clientes")
+                            : t("Funil de clientes")}
+                        </DropdownMenuItem>
+                      )}
+                      <DropdownMenuItem
+                        onSelect={() => {
+                          setErro(null);
+                          setArquivando({ id: funil.id, erro: null });
+                        }}
+                        data-testid={`arquivar-${funil.id}`}
+                      >
+                        <Archive size={16} className="mr-1" aria-hidden /> {t("Arquivar")}
+                      </DropdownMenuItem>
+                    </DropdownMenuContent>
+                  </DropdownMenu>
+                )}
+                {/* Celular (regra 621): as mesmas ações da linha numa folha. */}
+                {podeGerenciar && !renomeandoAqui && (
+                  <MenuDaLinhaNoCelular
+                    testId={`acoes-no-celular-${funil.id}`}
+                    titulo={funil.name}
+                    className="self-end sm:self-auto"
+                    opcoes={[
+                      { chave: "renomear", rotulo: t("Renomear"), icone: <PencilSimple size={20} aria-hidden />, desabilitada: ocupado, aoEscolher: () => setRenomeando({ id: funil.id, nome: funil.name }) },
+                      ...(!funil.is_default
+                        ? [{ chave: "padrao", rotulo: t("Tornar padrão"), icone: <Check size={20} aria-hidden />, desabilitada: ocupado, aoEscolher: () => aplicar(funil.id, { is_default: true }) }]
+                        : []),
+                      ...(clientesLigado
+                        ? [{
+                            chave: "clientes",
+                            rotulo: funil.is_client_pipeline ? t("Deixar de ser funil de clientes") : t("Funil de clientes"),
+                            icone: <Check size={20} aria-hidden />,
+                            desabilitada: ocupado,
+                            aoEscolher: () => aplicar(funil.id, { is_client_pipeline: !funil.is_client_pipeline }),
+                          }]
+                        : []),
+                      {
+                        chave: "arquivar",
+                        rotulo: t("Arquivar funil"),
+                        icone: <Archive size={20} aria-hidden />,
+                        desabilitada: ocupado,
+                        aoEscolher: () => {
+                          setErro(null);
+                          setArquivando({ id: funil.id, erro: null });
+                        },
+                      },
+                    ]}
+                  />
                 )}
               </div>
 

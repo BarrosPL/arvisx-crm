@@ -1,60 +1,171 @@
 "use client";
-import { AlertsBell } from "./AlertsBell";
-import { AvisoDePropostaEmDestaque } from "./AvisoDePropostaEmDestaque";
-import { MobileSidebar } from "./MobileSidebar";
-import { TenantSwitcher } from "./TenantSwitcher";
-import { UserMenu } from "./UserMenu";
-import { SearchTrigger } from "./SearchTrigger";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+
+import { abrirOVix, useVixPresente } from "@/components/assistente/presenca";
+import { useT } from "@/hooks/i18n/useT";
+import { HREF_DO_MAIS, ehTelaDeTopoDoMais } from "@/lib/navigation/tela-de-topo-do-mais";
+import { tituloDaTela } from "@/lib/navigation/titulo-da-tela";
 import { useTelaLarga } from "@/lib/ui/tela-larga";
+import { cn } from "@/lib/utils";
+
+import { ALVO_DAS_ACOES_DO_TOPO, CLASSE_DO_BOTAO_DO_TOPO, OrbeDoVix } from "./AcoesDoTopo";
+import { IconeDoMenu } from "./IconeDoMenu";
+import { ALVO_DA_BARRA_DA_SUBTELA } from "./BarraDaSubtela";
+
+import { AvisoDePropostaEmDestaque } from "./AvisoDePropostaEmDestaque";
+import { SearchTrigger } from "./SearchTrigger";
+
+/** Marca o `<h1>` da tela que o cabeçalho do celular está mostrando. */
+const ATRIBUTO = "data-titulo-no-topo";
 
 /**
- * O CABEÇALHO DO CELULAR.
+ * Lê o título da tela: o primeiro `<h1>` do conteúdo (a tela de detalhe põe ali
+ * o nome do registro) e, sem ele, o nome da seção pelo endereço. O `<h1>`
+ * emprestado ganha `data-titulo-no-topo` e some da vista abaixo de `lg`
+ * (app/globals.css), como o `.page__head` do protótipo: no celular o título
+ * mora no cabeçalho. Continua na árvore de acessibilidade.
+ */
+function useTituloDaTela(ativo: boolean): {
+  doH1: string | null;
+  daSecao: { label: string } | null;
+} {
+  const pathname = usePathname() ?? "";
+  const [doH1, setDoH1] = useState<string | null>(null);
+  useEffect(() => {
+    if (!ativo || typeof document === "undefined") return;
+    const main = document.querySelector('[data-casca="conteudo"] main');
+    if (!main) return;
+    let quadro = 0;
+    const ler = () => {
+      quadro = 0;
+      const h1 = main.querySelector("h1");
+      main.querySelectorAll(`[${ATRIBUTO}]`).forEach((el) => {
+        if (el !== h1) el.removeAttribute(ATRIBUTO);
+      });
+      const texto = h1?.textContent?.trim() || null;
+      if (h1 && texto) h1.setAttribute(ATRIBUTO, "");
+      setDoH1(texto);
+    };
+    ler();
+    const obs = new MutationObserver(() => {
+      if (!quadro) quadro = requestAnimationFrame(ler);
+    });
+    obs.observe(main, { childList: true, subtree: true, characterData: true });
+    return () => {
+      obs.disconnect();
+      if (quadro) cancelAnimationFrame(quadro);
+    };
+  }, [ativo, pathname]);
+  return { doH1, daSecao: doH1 ? null : tituloDaTela(pathname) };
+}
+
+/**
+ * O título encolhe quando a tela rola (`.top--scrolled` do protótipo
+ * `mobile-novo`: 30px parado, 20px rolando, com o fio embaixo). Quem rola pode
+ * ser o documento ou o `<main>` da casca; a escuta é na fase de captura, que é
+ * onde o `scroll` de qualquer caixa passa pelo documento.
+ */
+function useRolou(ativo: boolean): boolean {
+  const [rolou, setRolou] = useState(false);
+  const pathname = usePathname();
+  useEffect(() => {
+    if (!ativo) return;
+    setRolou(false);
+    const main = document.querySelector<HTMLElement>('[data-casca="conteudo"] main');
+    const ler = (e?: Event) => {
+      const alvo = e?.target;
+      if (alvo && alvo !== document && alvo !== main) return;
+      const y = Math.max(window.scrollY, main?.scrollTop ?? 0);
+      setRolou(y > 8);
+    };
+    document.addEventListener("scroll", ler, { capture: true, passive: true });
+    return () => document.removeEventListener("scroll", ler, { capture: true });
+  }, [ativo, pathname]);
+  return rolou;
+}
+
+/**
+ * O CABEÇALHO DO CELULAR, igual ao `.top` do protótipo `mobile-novo`
+ * (`assets/m.css`, `m-refino.css`): o título da tela à esquerda (Familjen 650,
+ * 30px, que encolhe para 20px quando a tela rola), os botões da própria tela e
+ * o orbe do Vix à direita, em botões de 40px. Fundo `--color-bg`, sem fio até a
+ * tela rolar. Some de `lg` para cima, onde o menu lateral assume.
  *
- * Design "Órbita" (etapa 1b): no computador não há barra no topo — os controles
- * globais moram na coluna do menu (`ControlesDoMenu.tsx`). Este cabeçalho só
- * aparece abaixo de `md`, e só monta os controles quando a casca sabe que a tela
- * é estreita (`useTelaLarga() === false`): cada controle existe UMA vez na
- * página. Enquanto a largura é desconhecida, o cabeçalho desenha só o
- * hambúrguer, na mesma altura.
+ * Os botões da tela entram pelo `<AcoesDoTopo>` (`components/shell/AcoesDoTopo.tsx`),
+ * que os desenha aqui só no celular. A busca geral (a paleta, Ctrl K no
+ * computador) fica no lugar deles quando a tela não traz botões próprios —
+ * o celular não perde a busca que o menu lateral tem.
  *
- * O cartão de proposta em destaque continua montado aqui em qualquer largura:
- * ele é um portal flutuante no `body`, então o `md:hidden` do cabeçalho não o
- * esconde. O painel do módulo foi com o botão para a barra lateral (`Sidebar`).
+ * O que morava aqui (organização, sino, menu da conta, idioma e tema) está na
+ * tela "Mais", como no protótipo. O cartão de proposta em destaque continua
+ * montado aqui em qualquer largura: é um portal flutuante no `body`.
  */
 export function TopBar() {
+  const t = useT();
   const telaLarga = useTelaLarga();
   const comControles = telaLarga === false;
+  const titulo = useTituloDaTela(comControles);
+  const rolou = useRolou(comControles);
+  const vix = useVixPresente();
+  // Tela de topo aberta pelo "Mais" (Cadências, Produtos, Chamadas…): o voltar
+  // para o Mais à esquerda do título, como no protótipo (`MX.page({ back: '#/mais' })`).
+  // Os botões da tela e a busca continuam no lugar: nenhuma função sai do topo.
+  const voltarAoMais = ehTelaDeTopoDoMais(usePathname());
   return (
-    <header className="folha-topo sticky top-[var(--faixas-de-cima,0px)] z-20 flex h-14 items-center justify-between gap-2 border-b bg-surface px-3 md:hidden" data-casca="topo">
-      <div className="flex min-w-0 items-center gap-2">
-        <MobileSidebar />
-        {comControles ? <TenantSwitcher /> : null}
-      </div>
-      {/*
-        A BUSCA NUNCA FICA COM 0 px DE COLUNA.
-
-        Em 320px o grupo da direita (avisos + menu do usuário) ocupa 200px
-        fixos e o da esquerda 92px: sobravam 0px para esta coluna, e o botão
-        de 42px transbordava 13px sobre o seletor de organização e 13px
-        sobre o sino (medido com `getBoundingClientRect`, issue #5096).
-        `min-w-11` só abaixo de 360px: é o piso de largura que o botão
-        precisa, e o desenho de 360px para cima continua idêntico.
-      */}
+    <header
+      className="folha-topo sticky top-[var(--faixas-de-cima,0px)] z-20 flex h-14 items-center gap-0 pt-1.5 pr-2 pl-4 transition-shadow duration-[220ms] data-rolou:shadow-[0_1px_0_var(--color-border)] lg:hidden"
+      data-casca="topo"
+      data-rolou={rolou ? "" : undefined}
+    >
+      {/* A barra da sub-tela (`BarraDaSubtela`) entra aqui e, com ela, o resto
+          do cabeçalho some (regra em `app/globals.css`). */}
+      <div className="contents" data-barra-da-subtela="" id={ALVO_DA_BARRA_DA_SUBTELA} />
+      {voltarAoMais ? (
+        <Link
+          href={HREF_DO_MAIS}
+          aria-label={t("Voltar para Mais")}
+          className={cn(CLASSE_DO_BOTAO_DO_TOPO, "-ml-3 h-11 w-11 before:hidden")}
+          data-testid="voltar-para-o-mais"
+        >
+          <IconeDoMenu nome="left" className="size-[22px]" />
+        </Link>
+      ) : null}
       <div
-        className="flex min-w-0 flex-1 justify-center max-[359px]:min-w-11 md:max-w-md"
-        data-testid="topo-busca"
+        className={cn(
+          "min-w-0 flex-1 truncate font-display leading-[1.05] font-[650] tracking-[-0.025em] text-text transition-[font-size] duration-[220ms] ease-[cubic-bezier(.2,.8,.2,1)]",
+          rolou ? "text-[20px]" : "text-[30px]",
+        )}
+        data-testid="titulo-do-topo"
+        aria-hidden
       >
-        {comControles ? <SearchTrigger /> : null}
+        {titulo.doH1 ?? (titulo.daSecao ? t(titulo.daSecao.label) : null)}
       </div>
-      <div className="flex shrink-0 items-center gap-2">
+      <div className="flex shrink-0 items-center" data-testid="topo-busca">
+        <div
+          className="flex items-center empty:hidden"
+          data-acoes-da-tela=""
+          id={ALVO_DAS_ACOES_DO_TOPO}
+        />
         {comControles ? (
-          <>
-            <AlertsBell />
-            <UserMenu />
-          </>
+          <span className="contents" data-busca-geral="">
+            <SearchTrigger />
+          </span>
         ) : null}
-        <AvisoDePropostaEmDestaque />
+        {comControles && vix ? (
+          <button
+            type="button"
+            onClick={() => abrirOVix()}
+            aria-label={t("Abrir o Vix, seu assistente")}
+            className="relative grid h-11 w-11 cursor-pointer place-items-center rounded-full text-ouro-texto focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden active:bg-surface-elevated"
+            data-testid="orbe-do-topo"
+          >
+            <OrbeDoVix />
+          </button>
+        ) : null}
       </div>
+      <AvisoDePropostaEmDestaque />
     </header>
   );
 }

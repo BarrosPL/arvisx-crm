@@ -33,7 +33,11 @@ test("desktop: menus e diálogo preservam a posição da barra lateral", async (
   mkdirSync(evidencia, { recursive: true });
 
   const medidas: Array<{ controle: string; antes: number; depois: number }> = [];
-  for (const rotulo of [/^Menu do usuário:/, /^Organização:/, /Buscar/]) {
+  // Rodada de fidelidade (22/12/2026): no computador a conta virou o rodapé do
+  // menu do protótipo, e o gatilho do menu da conta se rotula "Menu do usuário"
+  // (o nome e as iniciais estão à vista ao lado), sem o ": <iniciais>" do
+  // avatar antigo do topo. O controle segue o mesmo: o menu da conta.
+  for (const rotulo of [/^Menu do usuário$/, /^Organização:/, /Buscar/]) {
     await page.getByRole("button", { name: rotulo }).click();
     await expect(page.locator("body")).toHaveAttribute("data-scroll-locked");
     await expect
@@ -63,16 +67,14 @@ test("desktop: menus e diálogo preservam a posição da barra lateral", async (
   );
 });
 
-test("celular: a gaveta abre sem rolagem horizontal", async ({ page }) => {
+test("celular: a tela Mais abre sem rolagem horizontal", async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await loginComoDono(page, lerCreds());
   await page.goto("/app/settings");
   await semEstouro(page);
-  await page.getByRole("button", { name: "Abrir navegação", exact: true }).click();
-  await expect(page.getByRole("dialog")).toBeVisible();
+  await page.getByRole("navigation", { name: "Navegação rápida" }).getByRole("link", { name: /Mais/ }).click();
+  await page.waitForURL(/\/app\/mais/);
   await semEstouro(page);
   mkdirSync(evidencia, { recursive: true });
   await page.screenshot({ path: join(evidencia, "celular-navegacao.png") });
-  await page.keyboard.press("Escape");
-  await expect(page.getByRole("dialog")).not.toBeVisible();
 });

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { useT } from "@/hooks/i18n/useT";
 import { useOrganizationTransition } from "./OrganizationTransitionProvider";
 import { CaretDown, Storefront } from "@/lib/ui/icons";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { useUser, useActiveOrg } from "@/hooks/auth/AuthProvider";
 import {
   DropdownMenu,
@@ -23,7 +24,11 @@ import { setActiveOrg } from "@/app/actions/shell/setActiveOrg";
  * menu recolhido de 64px (só as iniciais). É sempre UMA montagem — quem decide
  * o lugar é a casca (`useTelaLarga`).
  */
-export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "trilho" }) {
+export function TenantSwitcher({
+  lugar = "topo",
+}: {
+  lugar?: "topo" | "menu" | "trilho" | "linha";
+}) {
   const t = useT();
   const user = useUser();
   const active = useActiveOrg();
@@ -50,7 +55,10 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
   };
 
   const agencia = !!active && !user.support && (user.agency_org_ids ?? []).includes(active.orgId);
-  if (user.organizations.length <= 1 && !user.is_platform_admin && !agencia) return null;
+  // No menu do computador o bloco da empresa aparece SEMPRE (protótipo "Órbita":
+  // nome, plano e "Trocar de empresa"); com uma empresa só, o menu lista só ela.
+  if (lugar !== "menu" && user.organizations.length <= 1 && !user.is_platform_admin && !agencia)
+    return null;
 
   return (
     <DropdownMenu>
@@ -75,7 +83,21 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
           texto, mas a 18px visíveis o nome vira "M…", e as colisões de 13px com
           a busca continuam. O espaço é que não existe.
         */}
-        {lugar === "topo" ? (
+        {lugar === "linha" ? (
+          // A linha "Trocar de empresa" da tela Mais (protótipo `mobile-novo`:
+          // `.opt.mais__i`, ícone solto e a seta à direita).
+          <button
+            type="button"
+            disabled={isPending || !!user.support}
+            aria-label={`${t("Trocar de empresa")}: ${active?.name ?? t("Selecionar org")}`}
+            data-testid="tenant-switcher"
+            className="flex min-h-14 w-full items-center gap-3 rounded-[12px] px-2 text-left text-base text-text active:bg-surface-elevated disabled:opacity-60"
+          >
+            <IconeDoMenu nome="building" className="text-text-muted" />
+            <span className="min-w-0 flex-1">{t("Trocar de empresa")}</span>
+            <IconeDoMenu nome="right" pequeno className="shrink-0 text-text-subtle" />
+          </button>
+        ) : lugar === "topo" ? (
           <Button
             variant="ghost"
             size="sm"
@@ -95,7 +117,14 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
           <button
             type="button"
             disabled={isPending || !!user.support}
-            aria-label={`${t("Organização")}: ${active?.name ?? t("Selecionar org")}`}
+            // No menu o nome e o plano ficam VISÍVEIS: o nome acessível sai do próprio
+            // conteúdo (com o prefixo "Organização:" só para leitor de tela), senão o
+            // texto visível ficaria fora do nome (axe `label-content-name-mismatch`).
+            aria-label={
+              lugar === "menu"
+                ? undefined
+                : `${t("Organização")}: ${active?.name ?? t("Selecionar org")}`
+            }
             title={
               user.support
                 ? "Saia do acompanhamento para trocar de organização"
@@ -107,27 +136,41 @@ export function TenantSwitcher({ lugar = "topo" }: { lugar?: "topo" | "menu" | "
             className={
               lugar === "trilho"
                 ? "mx-auto flex h-10 w-10 items-center justify-center rounded-md transition-colors hover:bg-sidebar-hover disabled:opacity-60"
-                : "flex min-h-11 w-full min-w-0 items-center gap-2.5 rounded-md border border-sidebar-border bg-surface px-2.5 py-1.5 text-left transition-colors hover:border-border-strong disabled:opacity-60"
+                : "mb-3 flex w-full min-w-0 items-center gap-2.5 rounded-sm border border-sidebar-border bg-bg p-2 text-left disabled:opacity-60"
             }
           >
             <span
               aria-hidden
-              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-accent text-[11px] font-semibold text-accent-foreground"
+              className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-cta font-display text-[10.5px] font-semibold text-cta-foreground"
             >
               {iniciais(active?.name ?? "")}
             </span>
             {lugar === "menu" ? (
               <>
-                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold text-sidebar-active-foreground">
-                  {active?.name ?? "Selecionar org"}
+                <span className="min-w-0 flex-1">
+                  <span className="sr-only">{`${t("Organização")}: `}</span>
+                  <span className="block text-[13px] leading-[1.2] font-semibold text-sidebar-active-foreground">
+                    {active?.name ?? "Selecionar org"}
+                  </span>
+                  {active?.plano_nome ? (
+                    <span className="block text-xs text-sidebar-muted">
+                      {/^plano/i.test(active.plano_nome)
+                        ? active.plano_nome
+                        : `${t("Plano")} ${active.plano_nome}`}
+                    </span>
+                  ) : null}
                 </span>
-                <CaretDown size={12} aria-hidden className="shrink-0 text-sidebar-muted" />
+                <IconeDoMenu nome="down" pequeno className="text-sidebar-foreground" />
               </>
             ) : null}
           </button>
         )}
       </DropdownMenuTrigger>
-      <DropdownMenuContent align="start" side={lugar === "trilho" ? "right" : undefined} className="min-w-[220px]">
+      <DropdownMenuContent
+        align="start"
+        side={lugar === "trilho" ? "right" : undefined}
+        className="min-w-[220px]"
+      >
         {user.organizations.map((org) => (
           <DropdownMenuItem
             key={org.organization_id}

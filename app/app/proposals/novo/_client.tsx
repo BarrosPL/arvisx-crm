@@ -3,7 +3,13 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Loader2, Search } from "lucide-react";
+import { CaretLeft } from "@phosphor-icons/react";
+import { Loader2 } from "lucide-react";
+
+import { CONFIGURAR_PROPOSTAS, ConfigurarDaArea } from "@/components/area/ConfigurarDaArea";
+import { ConfigurarNaFolha } from "@/components/crm-celular/ConfigurarNaFolha";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import {
@@ -20,10 +26,7 @@ import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
-  CardDescription,
   CardFooter,
-  CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -180,72 +183,90 @@ export function NewProposalClient({
     await criar();
   }
 
+  const celular = useTelaDeCelular();
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-6 p-6">
-      <div className="flex items-center gap-3">
-        <Button variant="ghost" size="sm" asChild>
-          <Link href="/app/proposals" className="flex items-center gap-1.5 text-muted-foreground">
-            <ArrowLeft className="h-4 w-4" />
+    <div className="w-full max-w-[680px] space-y-6 max-lg:pb-24">
+      {/* Cabeçalho do protótipo: volta à lista e o título grande da página. */}
+      <div className="space-y-3">
+        <Button variant="ghost" size="sm" asChild className={celular ? "hidden" : undefined}>
+          <Link href="/app/proposals" className="flex items-center gap-1.5 font-semibold text-text">
+            <CaretLeft size={14} weight="bold" aria-hidden />
             <span>{t("Voltar às propostas")}</span>
           </Link>
         </Button>
+        <header className="flex flex-wrap items-end justify-between gap-x-6 gap-y-3">
+          <h1 className={celular ? "sr-only" : "min-w-[240px] flex-1 font-display text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]"}>
+            {t("Nova Proposta Comercial")}
+          </h1>
+          <div className="max-lg:hidden">
+            <ConfigurarDaArea itens={CONFIGURAR_PROPOSTAS} area="Propostas" />
+          </div>
+          {/* Celular: a barra da sub-tela da casca (voltar, título no meio) e
+              Configurar no "…", a mesma porta do computador. */}
+          {celular && (
+            <BarraDaSubtela
+              voltar={{ href: "/app/proposals", rotulo: t("Voltar às propostas") }}
+              titulo={t("Nova proposta comercial")}
+              menu={<ConfigurarNaFolha area="propostas" />}
+            />
+          )}
+        </header>
       </div>
 
       <Card>
-        <CardHeader>
-          <CardTitle className="text-xl">{t("Nova Proposta Comercial")}</CardTitle>
-          <CardDescription>
-            {t(
-              "Preencha as informações básicas para iniciar o rascunho da proposta. Os itens, produtos e valores poderão ser adicionados no editor a seguir.",
-            )}
-          </CardDescription>
-        </CardHeader>
 
         <form onSubmit={handleSubmit}>
-          <CardContent className="space-y-5">
+          <CardContent className="space-y-4 p-5 pt-6">
+            {/* Fidelidade 22/12: o quadro "Como funciona" saiu (o protótipo não
+                tem); a mesma ideia está na dica de "Lead encontrado". */}
             {semNegocios ? (
               <div
                 role="alert"
-                className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+                className="rounded-lg border border-warning/40 bg-warning-bg p-4 text-sm text-text"
               >
                 <p className="font-medium">
                   {t("Nenhum negócio elegível encontrado")}
                 </p>
                 <p className="mt-1">
                   {t(
-                    "Para criar uma proposta, é necessário ter pelo menos um negócio ativo com um contato vinculado na organização.",
+                    "A proposta nasce de um negócio do funil com um cliente (contato) ligado. Crie o negócio no funil primeiro e depois volte aqui.",
                   )}
                 </p>
+                <Link href="/app/kanban" className="mt-2 inline-block font-medium underline underline-offset-4">
+                  {t("Abrir os funis")}
+                </Link>
               </div>
             ) : null}
 
             {/* Seleção do Negócio (Lead) */}
             <div className="space-y-2">
-              <Label htmlFor="lead-select">
-                {t("Negócio (Lead)")} <span className="text-destructive">*</span>
-              </Label>
+              <Label htmlFor="lead-busca" className="text-[13px] font-semibold">{t("Lead")}</Label>
 
               {!semNegocios ? (
-                <div className="relative mb-2">
-                  <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <div>
                   <Input
+                    id="lead-busca"
                     type="search"
-                    placeholder={t("Filtrar negócio por título, cliente ou telefone…")}
+                    placeholder={t("Filtrar lead por título, cliente ou telefone…")}
                     value={buscaLead}
                     onChange={(e) => aoDigitarBusca(e.target.value)}
-                    className="pl-8 text-sm"
+                    className="text-sm"
                     disabled={criando}
                   />
                 </div>
               ) : null}
 
+            </div>
+
+            <div className="space-y-2">
+              <Label htmlFor="lead-select" className="text-[13px] font-semibold">{t("Lead encontrado")}</Label>
               <Select
                 value={leadId}
                 onValueChange={(id) => setSelecionado(opcoes.find((l) => l.id === id) ?? null)}
                 disabled={criando || semNegocios}
               >
                 <SelectTrigger id="lead-select" className="w-full">
-                  <SelectValue placeholder={t("Selecione o negócio...")} />
+                  <SelectValue placeholder={t("Selecione o lead...")} />
                 </SelectTrigger>
                 <SelectContent className="max-h-60">
                   {opcoes.map((lead) => (
@@ -270,14 +291,14 @@ export function NewProposalClient({
                 </p>
               ) : null}
               <p className="text-xs text-muted-foreground">
-                {t("A proposta será vinculada ao negócio e ao contato correspondente.")}
+                {t("A proposta será vinculada ao lead e ao contato correspondente.")}
               </p>
             </div>
 
             {/* Título da Proposta */}
             <div className="space-y-2">
-              <Label htmlFor="titulo-input">
-                {t("Título da proposta")} <span className="text-destructive">*</span>
+              <Label htmlFor="titulo-input" className="text-[13px] font-semibold">
+                {t("Título da proposta")}
               </Label>
               <Input
                 id="titulo-input"
@@ -297,7 +318,7 @@ export function NewProposalClient({
 
             {/* Data de Validade */}
             <div className="space-y-2">
-              <Label htmlFor="valid-until-input">{t("Validade da proposta")}</Label>
+              <Label htmlFor="valid-until-input" className="text-[13px] font-semibold">{t("Validade da proposta")}</Label>
               <Input
                 id="valid-until-input"
                 type="date"
@@ -312,7 +333,7 @@ export function NewProposalClient({
 
             {/* Condições e Observações */}
             <div className="space-y-2">
-              <Label htmlFor="condicoes-input">{t("Condições de pagamento / Observações")}</Label>
+              <Label htmlFor="condicoes-input" className="text-[13px] font-semibold">{t("Condições de pagamento / Observações")}</Label>
               <Textarea
                 id="condicoes-input"
                 rows={3}
@@ -327,9 +348,11 @@ export function NewProposalClient({
             </div>
           </CardContent>
 
-          <CardFooter className="flex items-center justify-between border-t p-6">
+          {/* Celular (protótipo `mobile-novo`, `#/propostas/nova`): a barra de
+              baixo fixa, os dois botões do mesmo tamanho na zona do polegar. */}
+          <CardFooter className="flex items-center justify-end gap-2 border-t px-5 py-3 max-lg:fixed max-lg:inset-x-0 max-lg:bottom-[max(var(--rodape-ocupado,0px),env(safe-area-inset-bottom,0px))] max-lg:z-30 max-lg:bg-bg max-lg:px-4 max-lg:[&>*]:flex-1">
             <Button variant="outline" type="button" asChild disabled={criando}>
-              <Link href="/app/proposals">{t("Cancelar")}</Link>
+              <Link href="/app/proposals">{t("Descartar")}</Link>
             </Button>
 
             <Button

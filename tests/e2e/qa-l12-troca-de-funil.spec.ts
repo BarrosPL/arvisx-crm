@@ -152,9 +152,24 @@ test.describe("Lote 12 — #936 a troca de funil", () => {
     const textoClone = await dossie.innerText();
     registra(`#936 · dossiê do CLONE = ${JSON.stringify(textoClone.slice(0, 900))}`);
 
+    await captura(page, "936-03-linha-do-tempo-do-clone");
+
     // Os campos personalizados aparecem na tela do DESTINO — e eles moram em
     // <input>, cujo valor `innerText` não enxerga. A régua é `inputValue()`.
-    const campos = await dossie.locator("input").evaluateAll((els) =>
+    // A gaveta do lead segue o protótipo (`dealBody`) e não traz os dados do
+    // negócio: eles moram no "Dossiê completo" (a página do negócio).
+    await dossie.getByTestId("dossie-expandir").click();
+    await expect(page).toHaveURL(/\/app\/leads\/[^/]+\/pagina/, { timeout: 30_000 });
+    const pagina = page.getByRole("main");
+    const secao = pagina.getByRole("button", { name: /Dados do (lead|negócio)/ });
+    await expect(secao).toBeVisible({ timeout: 30_000 });
+    if ((await secao.getAttribute("aria-expanded")) === "false") await secao.click();
+    await expect
+      .poll(async () => pagina.locator("input").evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value)), {
+        timeout: 30_000,
+      })
+      .toContain("R$ 42.000");
+    const campos = await pagina.locator("input").evaluateAll((els) =>
       els.map((e) => ({
         nome: (e as HTMLInputElement).name || (e as HTMLInputElement).id,
         valor: (e as HTMLInputElement).value,
@@ -164,8 +179,6 @@ test.describe("Lote 12 — #936 a troca de funil", () => {
     const valores = campos.map((c) => c.valor);
     expect(valores, "o orçamento copiado tem de aparecer na tela do destino").toContain("R$ 42.000");
     expect(valores, "e o bairro também").toContain("Savassi");
-    await captura(page, "936-03-linha-do-tempo-do-clone");
-    await page.keyboard.press("Escape");
 
     // ── A LINHA DO TEMPO da ORIGEM ────────────────────────────────────────
     await page.goto(`/app/pipelines/${origemId}?status=all`);

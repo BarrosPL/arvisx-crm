@@ -8,6 +8,7 @@ import { traduzir } from "@/lib/i18n/dicionario";
 
 import { FormularioDeCadastro } from "./_form";
 import { PedidosPendentes } from "./_pedidos";
+import { CabecalhoDoAdmin } from "@/components/admin/CabecalhoDoAdmin";
 
 export const metadata = { title: "Cadastro na instalação" };
 export const dynamic = "force-dynamic";
@@ -58,19 +59,17 @@ export default async function Page() {
   const alvoDoGoTrue = modo === "so_convite" ? "true" : "false";
 
   return (
-    <div className="space-y-6">
-      <div className="space-y-1">
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
-          {traduzir("Cadastro", usuario.idioma)}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir("Quem pode criar uma conta nesta instalação.", usuario.idioma)}
-        </p>
-      </div>
+    // `X.V.cadastro` do protótipo: largura estreita e o aviso de SMTP embaixo
+    // do título.
+    <div className="flex max-w-[680px] flex-col gap-6">
+      <CabecalhoDoAdmin
+        titulo={traduzir("Cadastro", usuario.idioma)}
+        sub={traduzir("Quem pode criar uma conta nesta instalação.", usuario.idioma)}
+      />
       {aviso && (
         <div
           role="status"
-          className="rounded-md border border-amber-300/60 bg-amber-50 px-4 py-3 text-sm dark:border-amber-500/30 dark:bg-amber-950/20"
+          className="rounded-md border border-warning/40 bg-warning-bg px-3.5 py-3 text-[13px] text-text"
         >
           <p className="font-medium">
             {traduzir("A troca de modo ainda não chegou ao servidor.", usuario.idioma)}
@@ -86,7 +85,7 @@ export default async function Page() {
               <p className="mt-2">
                 {traduzir("Para aplicar agora, rode isto na VPS:", usuario.idioma)}
               </p>
-              <code className="mt-1 block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
+              <code className="mt-1 block overflow-x-auto rounded-md bg-surface px-2 py-2 font-mono text-xs">
                 bash hostgator-setup-kit/update.sh
               </code>
             </>
@@ -112,7 +111,7 @@ export default async function Page() {
               <p className="mt-2">
                 {traduzir("Em GoTrue próprio, a chave equivalente é:", usuario.idioma)}
               </p>
-              <code className="mt-1 block overflow-x-auto rounded-md bg-muted px-3 py-2 font-mono text-xs">
+              <code className="mt-1 block overflow-x-auto rounded-md bg-surface px-2 py-2 font-mono text-xs">
                 DISABLE_SIGNUP={alvoDoGoTrue}
               </code>
             </>

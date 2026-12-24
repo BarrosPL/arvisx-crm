@@ -279,3 +279,34 @@ describe("#3026 — definir a carteira pela MESMA porta da ficha", () => {
     expect(urlsPedidas().some((u) => u.includes("/carteira"))).toBe(false);
   });
 });
+
+/**
+ * O NOME EDITÁVEL NO PAINEL (21/12/2026) usa o mesmo portão de escrita do valor
+ * do negócio. Vive aqui porque este arquivo já monta o painel com o papel da
+ * sessão variando; o comportamento da edição em si está em
+ * `NomeDoContatoEditavel.test.tsx`.
+ */
+describe("o nome do contato editável no painel", () => {
+  it("com permissão (agent+), o nome tem o lápis e abre o campo com o nome CRU (vazio quando não há)", async () => {
+    cenario.papel = "agent";
+    montar();
+
+    const lapis = await screen.findByTestId("inbox-nome-lapis");
+    expect(lapis).toBeInTheDocument();
+    await userEvent.click(screen.getByTestId("inbox-nome-editar"));
+    const campo = screen.getByTestId("inbox-nome-input") as HTMLInputElement;
+    // `name` é null: o campo começa vazio, e o rótulo ("Fulana") é só o placeholder.
+    expect(campo.value).toBe("");
+    expect(campo.placeholder).toBe("Fulana");
+  });
+
+  it("CONTROLE: 'viewer' vê o nome como texto, sem lápis", async () => {
+    cenario.papel = "viewer";
+    montar();
+
+    await screen.findByTestId("inbox-demandas");
+    expect(within(screen.getByTestId("inbox-identidade-do-contato")).getByText("Fulana")).toBeInTheDocument();
+    expect(screen.queryByTestId("inbox-nome-lapis")).toBeNull();
+    expect(screen.queryByTestId("inbox-nome-editar")).toBeNull();
+  });
+});

@@ -194,7 +194,9 @@ test.describe("responder citando", () => {
       const barra = page.getByRole("toolbar", { name: "Respostas rápidas" });
       const botao = barra.getByRole("button", { name: titulo, exact: true });
       const campo = page.getByRole("textbox", { name: "Mensagem", exact: true });
-      await page.getByRole("button", { name: "Assumir", exact: true }).click();
+      // O Assumir mora no ⋯ desde o cabeçalho "Órbita" (uma faixa de 64px).
+      await page.getByTestId("menu-de-acoes").click();
+      await page.getByTestId("acao-assumir").click();
       await expect(campo).toBeEditable();
       await expect(botao).toBeEnabled();
       const rascunho = "Já confirmo o horário com a equipe";

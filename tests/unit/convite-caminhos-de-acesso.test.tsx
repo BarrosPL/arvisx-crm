@@ -46,7 +46,11 @@ describe("convite acompanha os dois caminhos", () => {
     const doc = new DOMParser().parseFromString(html, "text/html");
     const links = doc.querySelectorAll("a");
     expect(links[0]?.textContent).toBe("Criar minha conta");
-    expect(links[0]?.className).toContain("bg-primary");
+    // O destaque é o do botão primário do produto (`Button`, variante primary =
+    // token `cta`). Até 23/12/2026 o link pintava `bg-primary` à mão; a tela D
+    // usa o `Button`, e a prova continua a mesma: "Criar minha conta" é o destacado.
+    expect(links[0]?.className).toContain("bg-cta");
+    expect(links[1]?.className).not.toContain("bg-cta");
     expect(links[0]?.getAttribute("href")).toBe(`/signup?invite=${encodeURIComponent(token)}`);
     expect(links[1]?.textContent).toBe("Já tenho conta? Entrar");
     expect(links[1]?.getAttribute("href")).toBe(`/login?next=${encodeURIComponent(destino)}`);

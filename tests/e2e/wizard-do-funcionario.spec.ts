@@ -129,9 +129,10 @@ test.describe("o wizard monta um funcionário", () => {
     // O layout do wizard é compartilhado entre os passos e não re-renderizava:
     // o cabeçalho seguia dizendo "Minha Empresa" o onboarding inteiro, mesmo
     // com o banco já gravado.
-    // `.first()`: há dois <header> na página — o do wizard (com a marca e o
-    // nome do negócio) e o do passo. O do layout é o que congelava.
-    const cabecalho = page.locator("header").first();
+    // No desenho do protótipo (`#/onboarding`) o nome do negócio saiu da barra
+    // da marca e foi para o topo da caixa das etapas — ainda no LAYOUT
+    // compartilhado, que é o que congelava.
+    const cabecalho = page.getByTestId("onboarding-nome-da-organizacao");
     await expect(cabecalho).toContainText("Clínica Bem Viver");
     await expect(cabecalho).not.toContainText("Minha Empresa");
   });
@@ -312,7 +313,9 @@ test.describe("o wizard monta um funcionário", () => {
     await login(page);
     await page.waitForURL(/\/onboarding\/funil/, { timeout: 30_000 });
 
-    await page.getByRole("button", { name: /modelo pronto/i }).click();
+    // No protótipo, "Prefiro começar de um modelo pronto" é um cartão que abre
+    // (<details>/<summary>, que não tem papel de botão); os modelos são botões dentro dele.
+    await page.getByText("Prefiro começar de um modelo pronto", { exact: true }).click();
     await page.getByRole("button", { name: /clínica, consultório ou salão/i }).click();
 
     await expect(page.locator("#nome_do_quadro")).toHaveValue("Agendamentos");

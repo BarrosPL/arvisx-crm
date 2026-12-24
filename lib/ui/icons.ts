@@ -19,6 +19,12 @@ export {
   NavigationArrow,
   SunHorizon,
   WarningCircle,
+  // Vix: os cartões do HUD (saúde do sistema, sugestões do "O que posso pedir").
+  Heartbeat,
+  ArrowElbowDownRight,
+  // Órbita (2ª passada): o "sliders" do protótipo (filtros e ajustes);
+  // o SlidersHorizontal já vem mais abaixo (painel do contato no Inbox).
+  Sliders,
   // navigation (inbox icon = Tray in Phosphor)
   Tray as Inbox,
   ListChecks,
@@ -192,7 +198,7 @@ export {
   ArrowsInSimple,
   // Construtor de cadências — mesma família da interface. (`Lightning` já sai
   // abaixo, com o painel do Vix: exportar duas vezes é erro de compilação.)
-  Hourglass, Minus, StopCircle, CheckSquare, ArrowLeft,
+  Hourglass, HandPalm, Minus, StopCircle, CheckSquare, ArrowLeft,
   // /admin/modulos: módulo opcional com tabela própria (ADR-0002)
   Stack,
   // atalhos do card (#3487): carrinho do app de pedidos e o link genérico.
@@ -203,6 +209,29 @@ export {
   LinkSimple as LinkIcon,
   // painel do Vix (HUD): enviar, cartão de ação e convite do próximo passo
   ArrowUp,
+  // lista de Funis (fidelidade): subir e descer o funil, como o protótipo
+  ArrowDown,
   Lightning,
   RocketLaunch,
+  // painel do contato no Inbox (protótipo): "Personalizar lateral" e a
+  // linha "Carteira" da seção Contato.
+  SlidersHorizontal,
+  User,
+  // grupo Análise como no protótipo (#/analise): cédula, troféu, carteira,
+  // estrela e pulso.
+  Money,
+  Trophy,
+  Wallet,
+  Star,
+  Pulse,
+  // Vix: "Diagnóstico completo" no rodapé do HUD.
+  Stethoscope,
+  // Hub da IA (fidelidade ia-vix): os ícones dos cartões do protótipo `#/ia`.
+  StarFour,
+  Path,
+  ArrowClockwise,
+  ListBullets,
+  Book,
+  Cpu,
+  Hand,
 } from "@phosphor-icons/react/dist/ssr";

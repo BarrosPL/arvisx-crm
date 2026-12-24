@@ -122,9 +122,8 @@ function montar(
   );
 }
 
-/** O corpo recolhível de um funil — o que o cabeçalho abre e fecha. */
+/** O corpo de um funil — o que o seletor mostra e esconde. */
 const corpoDe = (id: string) => screen.getByTestId(`corpo-do-funil-${id}`);
-const cabecalhoDe = (id: string) => screen.getByTestId(`abrir-funil-${id}`);
 
 function comMovimentoReduzido(reduzido: boolean) {
   window.matchMedia = vi.fn(() => ({ matches: reduzido })) as never;
@@ -145,110 +144,93 @@ afterEach(() => {
   window.history.replaceState(null, "", "/");
 });
 
-describe("a tela dos funis — recolhido é o padrão, aberto é um por vez", () => {
-  it("com mais de um funil, todos nascem RECOLHIDOS — nome à vista, corpo escondido", async () => {
+/**
+ * UM FUNIL POR VEZ (#4083), agora pelo SELETOR do topo (protótipo
+ * `#/funil/configurar/etapas`, 22/12). O pedido continua atendido do mesmo
+ * jeito: com muitos funis a tela não vira um rolo, porque só o escolhido
+ * aparece; o resto fica escondido (sem desmontar) até alguém escolhê-lo.
+ */
+async function escolherFunil(nome: string, user = userEvent.setup()) {
+  await user.click(screen.getByRole("combobox", { name: "Funil" }));
+  await user.click(await screen.findByRole("option", { name: nome }));
+}
+
+describe("a tela dos funis — um funil à vista por vez, pelo seletor", () => {
+  it("com mais de um funil, só o primeiro aparece — o outro fica escondido", async () => {
     montar();
 
-    // ⚠️ A LINHA DO DEFEITO: hoje (antes desta mudança) os dois funis vêm
-    // ABERTOS — o campo de nome da primeira etapa de cada um está à vista, e é
-    // isso que empurra o resto da tela para baixo. Depois, nenhum dos dois.
     await waitFor(() => expect(screen.getByTestId("nome-d-1")).toBeInTheDocument());
-    expect(screen.getByTestId("nome-d-1")).not.toBeVisible();
+    expect(screen.getByTestId("nome-d-1")).toBeVisible();
+    // ⚠️ A LINHA DO DEFEITO (#4083): os dois funis abertos empurravam a tela
+    // para baixo. O segundo não aparece.
     expect(screen.getByTestId("nome-f-1")).not.toBeVisible();
+    expect(corpoDe(DONO).hidden).toBe(false);
+    expect(corpoDe(FILIAL).hidden).toBe(true);
 
-    // O NOME continua na tela: é o que identifica o funil recolhido.
-    expect(screen.getByText("Vendas")).toBeVisible();
-    expect(screen.getByText("Locação")).toBeVisible();
-
-    for (const id of [DONO, FILIAL]) {
-      expect(cabecalhoDe(id)).toHaveAttribute("aria-expanded", "false");
-      // `aria-controls` amarra controle e corpo: sem ele o leitor de tela
-      // anuncia «recolhido» sem dizer o que foi recolhido.
-      expect(cabecalhoDe(id)).toHaveAttribute("aria-controls", `corpo-do-funil-${id}`);
-      expect(corpoDe(id).hidden).toBe(true);
-    }
-
-    // O mapeamento do agente vai junto: é o segundo bloco que fazia o rolo.
-    expect(within(corpoDe(DONO)).getByTestId("mapeamento-do-agente")).not.toBeVisible();
+    // O NOME do funil à vista está no seletor.
+    expect(screen.getByRole("combobox", { name: "Funil" })).toHaveTextContent("Vendas");
+    // O mapeamento do agente do escondido vai junto.
+    expect(within(corpoDe(FILIAL)).getByTestId("mapeamento-do-agente")).not.toBeVisible();
   });
 
-  it("abrir um funil RECOLHE o outro — nunca dois abertos", async () => {
+  it("escolher outro funil ESCONDE o anterior — nunca dois à vista", async () => {
     montar();
     const user = userEvent.setup();
 
-    await user.click(cabecalhoDe(DONO));
-    expect(corpoDe(DONO).hidden).toBe(false);
-    expect(corpoDe(FILIAL).hidden).toBe(true);
-    expect(cabecalhoDe(DONO)).toHaveAttribute("aria-expanded", "true");
-
-    await user.click(cabecalhoDe(FILIAL));
-    // O primeiro fechou sozinho: é acordeão, não gaveta independente.
+    await escolherFunil("Locação", user);
     expect(corpoDe(FILIAL).hidden).toBe(false);
     expect(corpoDe(DONO).hidden).toBe(true);
-    expect(cabecalhoDe(DONO)).toHaveAttribute("aria-expanded", "false");
+
+    await escolherFunil("Vendas", user);
+    expect(corpoDe(DONO).hidden).toBe(false);
+    expect(corpoDe(FILIAL).hidden).toBe(true);
     expect([corpoDe(DONO), corpoDe(FILIAL)].filter((c) => !c.hidden)).toHaveLength(1);
   });
 
-  it("clicar de novo no cabeçalho FECHA — o funil não fica travado aberto", async () => {
+  it("o seletor oferece TODOS os funis, pelo nome", async () => {
     montar();
-    const user = userEvent.setup();
-
-    await user.click(cabecalhoDe(DONO));
-    await user.click(cabecalhoDe(DONO));
-
-    expect(corpoDe(DONO).hidden).toBe(true);
-    expect(corpoDe(FILIAL).hidden).toBe(true);
-    expect(cabecalhoDe(DONO)).toHaveAttribute("aria-expanded", "false");
+    await userEvent.setup().click(screen.getByRole("combobox", { name: "Funil" }));
+    const lista = await screen.findByRole("listbox");
+    expect(within(lista).getAllByRole("option").map((o) => o.textContent)).toEqual([
+      "Vendas",
+      "Locação",
+    ]);
   });
 
-  it("com UM funil só, ele nasce aberto — e ainda assim fecha no clique", async () => {
+  it("com UM funil só, ele está à vista", async () => {
     montar([VENDAS]);
-    const user = userEvent.setup();
-
-    // Sem outro funil não há com o que competir: a tela fica como era antes de
-    // recolher existir, e o dono do funil não ganha um clique a mais.
-    expect(cabecalhoDe(DONO)).toHaveAttribute("aria-expanded", "true");
     expect(corpoDe(DONO).hidden).toBe(false);
     expect(within(corpoDe(DONO)).getByTestId("mapeamento-do-agente")).toBeVisible();
-
-    await user.click(cabecalhoDe(DONO));
-    expect(corpoDe(DONO).hidden).toBe(true);
   });
 
-  it("o cabeçalho é botão de verdade: Enter abre, Espaço fecha, aria-expanded acompanha", async () => {
+  it("o seletor funciona pelo teclado: Enter abre, seta escolhe, Enter confirma", async () => {
     montar();
     const user = userEvent.setup();
-    const botao = cabecalhoDe(DONO);
+    const seletor = screen.getByRole("combobox", { name: "Funil" });
 
-    // O nome acessível do controle é o nome do funil — nenhuma string nova.
-    expect(botao).toHaveAccessibleName(/Vendas/);
-    expect(botao.tagName).toBe("BUTTON");
-
-    botao.focus();
+    seletor.focus();
     await user.keyboard("{Enter}");
-    expect(botao).toHaveAttribute("aria-expanded", "true");
-    expect(corpoDe(DONO).hidden).toBe(false);
+    await screen.findByRole("listbox");
+    await user.keyboard("{ArrowDown}{Enter}");
 
-    await user.keyboard(" ");
-    expect(botao).toHaveAttribute("aria-expanded", "false");
+    await waitFor(() => expect(corpoDe(FILIAL).hidden).toBe(false));
     expect(corpoDe(DONO).hidden).toBe(true);
   });
 
-  it("com o funil aberto, editar etapa continua gravando (o corpo não vira vitrine)", async () => {
+  it("no funil escolhido, editar etapa continua gravando (o corpo não vira vitrine)", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { etapas: [] } });
     montar();
     const user = userEvent.setup();
 
-    await user.click(cabecalhoDe(DONO));
+    await escolherFunil("Vendas", user);
     const campo = await within(corpoDe(DONO)).findByTestId("nome-d-1");
     expect(campo).toBeVisible();
 
     await user.clear(campo);
     await user.type(campo, "Primeiro contato");
-    await user.tab();
+    await user.click(within(corpoDe(DONO)).getByTestId("salvar-etapas"));
 
-    // O mesmo PATCH de antes do recolhimento, na mesma rota: esconder não
-    // desliga nada.
+    // O mesmo PATCH, na mesma rota: esconder os outros não desliga nada.
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
     expect(vi.mocked(apiClient.patch).mock.calls[0]).toEqual([
       `/api/v1/pipelines/${DONO}/stages/d-1`,
@@ -256,8 +238,8 @@ describe("a tela dos funis — recolhido é o padrão, aberto é um por vez", ()
     ]);
   });
 
-  it("a âncora #mapeamento-<id> ABRE o funil que ela aponta", async () => {
-    // O hash do «Mudar isso» sobrevive a recarregar a página. Recolhido, o alvo
+  it("a âncora #mapeamento-<id> ESCOLHE o funil que ela aponta", async () => {
+    // O hash do «Mudar isso» sobrevive a recarregar a página. Escondido, o alvo
     // estaria `hidden` e o link não levaria a lugar nenhum.
     window.location.hash = `#mapeamento-${FILIAL}`;
     montar();
@@ -266,29 +248,33 @@ describe("a tela dos funis — recolhido é o padrão, aberto é um por vez", ()
     expect(corpoDe(DONO).hidden).toBe(true);
   });
 
-  it("a âncora #etapas-<id> também abre o funil", async () => {
-    window.location.hash = `#etapas-${DONO}`;
+  it("a âncora #etapas-<id> também escolhe o funil", async () => {
+    window.location.hash = `#etapas-${FILIAL}`;
     montar();
 
-    await waitFor(() => expect(corpoDe(DONO).hidden).toBe(false));
-    expect(corpoDe(FILIAL).hidden).toBe(true);
+    await waitFor(() => expect(corpoDe(FILIAL).hidden).toBe(false));
+    expect(corpoDe(DONO).hidden).toBe(true);
   });
 });
 
-describe("a tela dos funis — o editor de vocabulário não some quando o funil recolhe", () => {
-  it("o botão «Editar vocabulário e campos deste funil» continua na tela", () => {
+describe("a tela dos funis — o editor de vocabulário do funil escolhido", () => {
+  it("nasce aberto no funil à vista; «Recolher» esconde e «Editar vocabulário…» volta", async () => {
     montar([VENDAS, LOCACAO], { podeEditarConfig: true });
-    // Ele é irmão do corpo recolhido, não filho: quem só quer editar campos não
-    // precisa abrir as etapas (e a #3176 continua valendo, com o editor montando
-    // sob demanda).
-    expect(
-      screen.getAllByRole("button", { name: /Editar vocabulário e campos deste funil/i }),
-    ).toHaveLength(2);
+    const user = userEvent.setup();
+    const area = () => screen.getByTestId(`area-do-editor-${DONO}`);
+    expect(area().hidden).toBe(false);
+
+    await user.click(screen.getByTestId(`abrir-editor-${DONO}`)); // Recolher
+    expect(area().hidden).toBe(true);
+    await user.click(
+      within(corpoDe(DONO)).getByRole("button", { name: /Editar vocabulário e campos deste funil/i }),
+    );
+    expect(area().hidden).toBe(false);
   });
 });
 
-describe("a tela dos funis — o que acontece depois de abrir", () => {
-  it("salvar o funil (lista nova, hash velho na URL) não troca o funil aberto", async () => {
+describe("a tela dos funis — o que acontece depois de escolher", () => {
+  it("salvar o funil (lista nova, hash velho na URL) não troca o funil escolhido", async () => {
     // `updatePipelineConfig` revalida a rota e a lista chega como array NOVO; o
     // hash do «Mudar isso» continua na URL. A âncora vale só na chegada à tela.
     window.location.hash = `#mapeamento-${FILIAL}`;
@@ -301,7 +287,7 @@ describe("a tela dos funis — o que acontece depois de abrir", () => {
     const { rerender } = render(tela([VENDAS, LOCACAO]));
     await waitFor(() => expect(corpoDe(FILIAL).hidden).toBe(false));
 
-    await userEvent.setup().click(cabecalhoDe(DONO));
+    await escolherFunil("Vendas");
     expect(corpoDe(DONO).hidden).toBe(false);
 
     rerender(tela([{ ...VENDAS }, { ...LOCACAO }]));
@@ -311,22 +297,19 @@ describe("a tela dos funis — o que acontece depois de abrir", () => {
     expect(corpoDe(FILIAL).hidden).toBe(true);
   });
 
-  it("nome recusado ao clicar direto no cabeçalho avisa fora do corpo recolhido", async () => {
-    // O clique no cabeçalho tira o foco do campo: é esse blur que grava. A
-    // recusa chega com o corpo já `hidden`, onde o aviso da linha ninguém vê.
-    vi.mocked(apiClient.patch).mockRejectedValue(new Error("recusado"));
+  it("trocar de funil não joga fora o rascunho não salvo do anterior", async () => {
     montar();
     const user = userEvent.setup();
-
-    await user.click(cabecalhoDe(DONO));
     const campo = await within(corpoDe(DONO)).findByTestId("nome-d-1");
     await user.clear(campo);
     await user.type(campo, "Em conversa");
-    await user.click(cabecalhoDe(DONO));
 
-    await waitFor(() => expect(apiClient.patch).toHaveBeenCalledTimes(1));
-    expect(corpoDe(DONO).hidden).toBe(true);
-    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1));
+    await escolherFunil("Locação", user);
+    await escolherFunil("Vendas", user);
+
+    expect(within(corpoDe(DONO)).getByTestId("nome-d-1")).toHaveValue("Em conversa");
+    expect(apiClient.patch).not.toHaveBeenCalled();
+    expect(toast.error).not.toHaveBeenCalled();
   });
 });
 
@@ -334,6 +317,12 @@ describe("a tela dos funis — chegar por âncora leva até a seção", () => {
   const rolagem = vi.mocked(window.HTMLElement.prototype.scrollIntoView);
   /** Quem foi rolado até agora: o `id` de cada elemento alvo de `scrollIntoView`. */
   const alvosDaRolagem = () => rolagem.mock.contexts.map((alvo) => (alvo as HTMLElement).id);
+  /**
+   * Só as rolagens de CHEGADA (até uma seção do funil). O seletor do topo é um
+   * Radix Select, que rola a opção escolhida para a vista ao abrir — essa não
+   * move a página e não conta.
+   */
+  const rolagensDeChegada = () => alvosDaRolagem().filter((id) => /^(mapeamento|etapas)-/.test(id));
 
   /** A leitura do funil fica presa até `soltar()`: é a janela em que a seção ainda não existe. */
   function leituraPresa(trechoDaRota: string) {
@@ -493,34 +482,34 @@ describe("a tela dos funis — chegar por âncora leva até a seção", () => {
     expect(corpoDe(FILIAL).hidden).toBe(false);
   });
 
-  it("abrir outro funil enquanto carrega cancela: nada recolhe nem rola, nem ao reabrir o da âncora", async () => {
+  it("escolher outro funil enquanto carrega cancela: nada esconde nem rola, nem ao voltar ao da âncora", async () => {
     const usuario = userEvent.setup();
     const soltar = leituraPresa(FILIAL);
     window.location.hash = `#mapeamento-${FILIAL}`;
     montar();
     await waitFor(() => expect(corpoDe(FILIAL).hidden).toBe(false));
 
-    await usuario.click(cabecalhoDe(DONO));
+    await escolherFunil("Vendas", usuario);
     soltar();
     await screen.findByTestId(`etapas-${FILIAL}`);
     await assentar();
 
     expect(corpoDe(DONO).hidden).toBe(false);
     expect(corpoDe(FILIAL).hidden).toBe(true);
-    expect(rolagem).not.toHaveBeenCalled();
+    expect(rolagensDeChegada()).toEqual([]);
 
-    await usuario.click(cabecalhoDe(FILIAL));
+    await escolherFunil("Locação", usuario);
     await assentar();
     expect(corpoDe(FILIAL).hidden).toBe(false);
-    expect(rolagem).not.toHaveBeenCalled();
+    expect(rolagensDeChegada()).toEqual([]);
   });
 
-  it("sem âncora na URL, abrir um funil não move a página", async () => {
+  it("sem âncora na URL, escolher um funil não move a página", async () => {
     montar();
-    await userEvent.setup().click(cabecalhoDe(FILIAL));
+    await escolherFunil("Locação");
     await screen.findByTestId(`etapas-${FILIAL}`);
     await assentar();
 
-    expect(rolagem).not.toHaveBeenCalled();
+    expect(rolagensDeChegada()).toEqual([]);
   });
 });

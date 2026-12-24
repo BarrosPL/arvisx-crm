@@ -316,11 +316,23 @@ test.describe("cuidar da equipe pelo celular", () => {
     const etiqueta = page.locator("tbody tr").filter({ hasText: ETIQUETA });
     await expect(etiqueta).toBeVisible({ timeout: 30_000 });
     expect(await rolagemDoMain(page), "etiquetas: o <main> rola para o lado").toBeLessThanOrEqual(1);
-    for (const acao of ["Cor", "Renomear", "Juntar", "Excluir"]) {
-      const r = await medir(etiqueta.getByRole("button", { name: acao, exact: true }));
+    // Protótipo mobile-novo (`#/inbox/configurar/tags`, regra 621): no celular as
+    // quatro ações da etiqueta moram no "…" da linha, numa folha. O teste segue
+    // provando que cada ação está ao alcance, inteira e com alvo de toque.
+    const maisAcoes = etiqueta.getByRole("button", { name: "Mais ações", exact: true });
+    {
+      const r = await medir(maisAcoes);
+      expect(r.right, "etiquetas: «Mais ações» cortado pela direita").toBeLessThanOrEqual(LARGURA);
+      expect(r.height, "etiquetas: «Mais ações» altura").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    }
+    await maisAcoes.tap();
+    const folha = page.getByRole("dialog");
+    for (const acao of ["Renomear", "Juntar em outra", "Cor", "Excluir"]) {
+      const r = await medir(folha.getByRole("button", { name: acao, exact: true }));
       expect(r.right, `etiquetas: «${acao}» cortado pela direita`).toBeLessThanOrEqual(LARGURA);
       expect(r.height, `etiquetas: «${acao}» altura`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     }
+    await page.keyboard.press("Escape");
     await page.screenshot({ path: path.join(EVIDENCIA, "05-etiquetas.png"), fullPage: true });
 
     // ── Controle: no computador as colunas de contagem voltam ──────────────

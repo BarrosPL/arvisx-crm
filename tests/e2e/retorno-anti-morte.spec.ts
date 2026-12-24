@@ -78,7 +78,8 @@ test("o retorno marcado pelo agente aparece no Radar e na linha do tempo", async
   await page.goto("/app/radar");
   await expect(page.getByRole("heading", { name: "Radar de risco" })).toBeVisible();
 
-  const linha = page.locator('[data-testid="radar-item"]', { hasText: creds.retorno.lead_title });
+  // Rodada de fidelidade: a linha do radar se identifica pelo CONTATO (protótipo).
+  const linha = page.locator('[data-testid="radar-item"]', { hasText: creds.retorno.contact_name });
   await expect(linha).toBeVisible();
   // "Em voo" é a afirmação de que a demanda NÃO está morrendo: alguém prometeu
   // voltar. Sem o retorno, este mesmo negócio apareceria como crítico.
@@ -108,7 +109,14 @@ test("a linha do tempo do negócio mostra o retorno em português de gente", asy
   await login(page, creds.users.manager!.email);
   await page.goto(`/app/pipelines/${creds.retorno.pipeline_id}`);
 
-  await page.getByRole("button", { name: creds.retorno.lead_title, exact: true }).click();
+  // Rodada de fidelidade: o cartão mostra o CONTATO no título; o negócio é o
+  // grupo "Negócio: <título> — <contato>", e o botão do título abre o dossiê.
+  const tituloEscapado = creds.retorno.lead_title.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  await page
+    .getByRole("group", { name: new RegExp(`^Negócio: ${tituloEscapado}`) })
+    .getByRole("heading")
+    .getByRole("button")
+    .click();
   const dossie = page.getByRole("dialog").first();
   await expect(dossie.getByText("Retorno agendado", { exact: true }).first()).toBeVisible();
 

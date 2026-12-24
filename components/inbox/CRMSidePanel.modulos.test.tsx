@@ -41,46 +41,49 @@ const CONVERSA = "cv-1";
 
 /** A lateral de HOJE, escrita à mão: é o controle do "usuário novo". */
 const LATERAL_DE_HOJE = [
+  // A ordem do protótipo aprovado (`contactPanel`): o contato, com a carteira
+  // DENTRO da seção, as tags da conversa e o lead em destaque no alto.
   "contato",
-  // O bloco de notas da equipe: logo abaixo do contato, à mão.
-  "anotacoes",
-  // Um bloco para as duas fontes de etiqueta (#5212, item 3).
-  "tags",
   "carteira",
-  "anuncio",
-  "perfil-enriquecido",
+  "tags",
+  "leads",
   "demandas",
   "tarefas",
+  // A agenda do contato (o próximo horário) vem logo depois das tarefas.
+  "agenda",
   "followup",
+  "anuncio",
   "memoria",
   "roteiros",
-  "leads",
+  "perfil-enriquecido",
   "compras",
-  // A estadia do contato (hotelaria, T7): só desenha com a capacidade ligada.
-  "hospedagem",
+  // Os pedidos moram dentro de "Últimas compras e pedidos".
   "pedidos",
   "atividade",
+  // O bloco de notas da equipe e a estadia (hotelaria, T7: só desenha com a
+  // capacidade ligada) vêm depois da atividade; o acervo fecha a lateral.
+  // As tags do lead vêm antes das anotações e o checklist logo depois.
+  "tags-do-lead",
+  "anotacoes",
+  "checklist",
+  "hospedagem",
+  // As ofertas (propostas do contato) fecham a lista antes do acervo.
+  "ofertas",
   "acervo",
 ];
 
 /**
- * A ORDEM EM QUE A LATERAL DESENHA, na árvore do DOM (#5472).
+ * A ORDEM EM QUE A LATERAL DESENHA, na árvore do DOM.
  *
- * Desde as abas do painel do contato a carteira vive no TOPO FIXO — ela é o
- * primeiro `[data-modulo]` do documento, e não o quarto. O resto segue a ordem
- * do catálogo, porque as quatro abas cortam essa ordem em pedaços contíguos
- * (é o contrato de `lib/inbox/abas-do-contato.ts`): agrupar não reordena.
+ * O painel é uma pilha de seções (protótipo), sem abas: a ordem do DOM é a do
+ * catálogo. A carteira mora DENTRO da seção Contato e os pedidos dentro de
+ * "Últimas compras e pedidos" — como os dois vêm logo depois de quem os
+ * hospeda, a ordem de leitura do documento é a mesma da lista.
  */
 /** O que o diálogo oferece a uma empresa SEM a capacidade `hotelaria`. */
 const OFERECIDOS_SEM_HOTELARIA = LATERAL_DE_HOJE.filter((id) => id !== "hospedagem");
 
-const DESENHO_NO_DOM = ["carteira", ...LATERAL_DE_HOJE.filter((id) => id !== "carteira")];
-
-/** Os módulos desenhados DENTRO de uma aba, na ordem do DOM. */
-const modulosNaAba = (aba: string) =>
-  Array.from(document.querySelectorAll(`[data-aba="${aba}"] [data-modulo]`)).map((el) =>
-    el.getAttribute("data-modulo"),
-  );
+const DESENHO_NO_DOM = LATERAL_DE_HOJE;
 
 /**
  * O "servidor" da preferência: o que a action gravou e o que a próxima carga
@@ -335,9 +338,8 @@ describe("#3008 — desligar um módulo o tira da lateral, e a escolha sobrevive
 });
 
 describe("#3008 — reordenar persiste", () => {
-  it("a ordem gravada desenha os blocos na ordem escolhida DENTRO da aba", async () => {
-    // Desde as abas (#5472) a ordem é a da aba: três módulos da aba Negócio,
-    // gravados de trás para frente, têm de sair nessa ordem lá dentro.
+  it("a ordem gravada desenha as seções na ordem escolhida", async () => {
+    // Três módulos gravados de trás para frente saem nessa ordem, no topo.
     h.gravado = normalizarModulos([
       { id: "memoria", visivel: true },
       { id: "demandas", visivel: true },
@@ -346,7 +348,7 @@ describe("#3008 — reordenar persiste", () => {
     montar();
 
     await screen.findByTestId("inbox-contato");
-    expect(modulosNaAba("negocio").slice(0, 3)).toEqual(["memoria", "demandas", "leads"]);
+    expect(modulosNaTela().slice(0, 3)).toEqual(["memoria", "demandas", "leads"]);
     // Nada foi perdido na ida e volta pelo metadata.
     const naTela = modulosNaTela();
     expect(naTela).toHaveLength(MODULOS_DA_LATERAL.length);
@@ -360,14 +362,13 @@ describe("#3008 — reordenar persiste", () => {
     const { u, dialogo } = await abrirDialogo();
     await waitFor(() => expect(h.capturado.onDragEnd).not.toBeNull());
 
-    // "pedidos" (o último da aba Negócio) é solto no topo: o gesto do operador,
-    // não um atalho. Desde as abas (#5472) o que se vê é a ordem DENTRO da aba.
+    // "atividade" é solta no topo: o gesto do operador, não um atalho.
     await act(async () => {
       h.capturado.onDragEnd?.({
-        draggableId: "pedidos",
+        draggableId: "atividade",
         // O índice é o da lista que o diálogo DESENHA: esta empresa não tem a
         // hotelaria, então "Hospedagem" não é oferecido (e não conta no índice).
-        source: { droppableId: "modulos-da-lateral", index: OFERECIDOS_SEM_HOTELARIA.indexOf("pedidos") },
+        source: { droppableId: "modulos-da-lateral", index: OFERECIDOS_SEM_HOTELARIA.indexOf("atividade") },
         destination: { droppableId: "modulos-da-lateral", index: 0 },
         reason: "DROP",
         type: "DEFAULT",
@@ -379,13 +380,33 @@ describe("#3008 — reordenar persiste", () => {
     await waitFor(() => expect(h.salvar).toHaveBeenCalledTimes(1));
 
     const enviado = h.salvar.mock.calls[0]![0] as ModuloDaLateral[];
-    expect(enviado[0]).toEqual({ id: "pedidos", visivel: true });
+    expect(enviado[0]).toEqual({ id: "atividade", visivel: true });
     expect(enviado).toHaveLength(MODULOS_DA_LATERAL.length);
     expect(new Set(enviado.map((m) => m.id)).size).toBe(MODULOS_DA_LATERAL.length);
     expect(enviado.map((m) => m.id)).not.toEqual(LATERAL_DE_HOJE);
 
-    // E a aba redesenha na nova ordem, sem recarregar a página.
-    await waitFor(() => expect(modulosNaAba("negocio")[0]).toBe("pedidos"));
+    // E a lateral redesenha na nova ordem, sem recarregar a página.
+    await waitFor(() => expect(modulosNaTela()[0]).toBe("atividade"));
+  });
+
+  it("um bloco EMBUTIDO continua dentro de quem o hospeda, mesmo reordenado", async () => {
+    // A carteira mora na seção Contato (protótipo): mover a carteira na lista
+    // não a arranca de lá enquanto o Contato estiver ligado.
+    h.gravado = normalizarModulos([
+      { id: "carteira", visivel: true },
+      { id: "acervo", visivel: true },
+    ]);
+    montar();
+    await screen.findByTestId("inbox-contato");
+    expect(screen.getByTestId("inbox-contato").querySelector('[data-modulo="carteira"]')).not.toBeNull();
+  });
+
+  it("com o Contato desligado, a carteira ganha seção própria e não some", async () => {
+    h.gravado = normalizarModulos([{ id: "contato", visivel: false }]);
+    montar();
+    await screen.findByTestId("inbox-demandas");
+    expect(screen.queryByTestId("inbox-contato")).toBeNull();
+    expect(screen.getByTestId("carteira-do-contato")).toBeInTheDocument();
   });
 
   it("os botões movem para quem não arrasta — subir o último módulo o põe em primeiro", async () => {
@@ -396,7 +417,7 @@ describe("#3008 — reordenar persiste", () => {
     const subir = within(within(dialogo).getByTestId("modulo-acervo")).getByRole("button", {
       name: /Mover para cima/,
     });
-    // Um clique por posição: `acervo` é o último de dezesseis.
+    // Um clique por posição: `acervo` é o último da lista.
     for (let i = 0; i < LATERAL_DE_HOJE.length - 1; i += 1) {
       await u.click(within(within(dialogo).getByTestId("modulo-acervo")).getByRole("button", { name: /Mover para cima/ }));
     }
@@ -443,19 +464,19 @@ describe("#3008 — falha de gravação não mente para quem configurou", () => 
 });
 
 /**
- * (g) DA PROVA PELA TELA: no celular a lateral mora num `Sheet`, e a faixa
- * `sticky` da engrenagem cobria o X de fechar — `document.elementFromPoint` no
+ * (g) DA PROVA PELA TELA: no celular a lateral mora num `Sheet`, e uma faixa
+ * `sticky` da lateral já cobriu o X de fechar — `document.elementFromPoint` no
  * centro do X devolvia a faixa, e o toque no X não fechava a gaveta.
  *
- * O jsdom não calcula empilhamento, então este caso mede a REGRA que decide o
- * empilhamento: o X e a faixa são posicionados no mesmo contexto (o conteúdo
- * do Sheet), o X vem ANTES no DOM, então só um `z-index` estritamente maior
- * põe o X por cima. A medida em pixel (elementFromPoint) é a da prova (g).
+ * O topo do painel (identidade, tags do contato, "Personalizar lateral") hoje
+ * rola com o resto, como no protótipo. O jsdom não calcula empilhamento, então
+ * este caso mede a REGRA: o topo não é posicionado (nada de `sticky`/`fixed`)
+ * e, se um dia voltar a ser, precisa de `z-index` abaixo do X.
  */
-describe("#3008 — no celular, a faixa da engrenagem não cobre o X do Sheet", () => {
+describe("#3008 — no celular, o topo do painel não cobre o X do Sheet", () => {
   const zIndex = (el: Element) => Number(/(?:^|\s)z-(\d+)(?:\s|$)/.exec(el.className)?.[1] ?? 0);
 
-  it("o X de fechar fica acima da faixa sticky, montado como no InboxLayout", async () => {
+  it("o X de fechar fica acima do topo, montado como no InboxLayout", async () => {
     const { Sheet, SheetContent, SheetTitle } = await import("@/components/ui/sheet");
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
@@ -469,13 +490,12 @@ describe("#3008 — no celular, a faixa da engrenagem não cobre o X do Sheet", 
       </QueryClientProvider>,
     );
 
-    // O elemento `sticky` do painel virou o TOPO FIXO inteiro (#5472: faixa,
-    // identidade, carteira e abas), então é ele que precisa ficar sob o X.
-    const faixa = await screen.findByTestId("inbox-topo-do-contato");
+    const topo = await screen.findByTestId("inbox-topo-do-contato");
     const fechar = screen.getByRole("button", { name: "Fechar" });
 
-    expect(zIndex(faixa)).toBeGreaterThan(0);
-    expect(zIndex(fechar)).toBeGreaterThan(zIndex(faixa));
+    const posicionado = /(?:^|\s)(sticky|fixed|absolute)(?:\s|$)/.test(topo.className);
+    if (posicionado) expect(zIndex(fechar)).toBeGreaterThan(zIndex(topo));
+    else expect(zIndex(topo)).toBe(0);
   });
 });
 
@@ -495,11 +515,11 @@ describe("Hotelaria T7 — o bloco \"Hospedagem\" só existe para quem tem a hot
     expect(enviado.map((m) => m.id)).toEqual(LATERAL_DE_HOJE);
   });
 
-  it("com a capacidade `hotelaria`, o bloco aparece na aba Negócio e o diálogo o oferece", async () => {
+  it("com a capacidade `hotelaria`, o bloco aparece no painel e o diálogo o oferece", async () => {
     h.capacidades = ["hotelaria"];
     montar();
     const bloco = await screen.findByTestId("hospedagem-do-contato");
-    expect(bloco.closest("[data-aba]")?.getAttribute("data-aba")).toBe("negocio");
+    expect(bloco.closest('[data-modulo="hospedagem"]')).not.toBeNull();
     expect(h.get.mock.calls.some(([url]) => String(url).startsWith("/api/v1/hotelaria/reservas?contato_id="))).toBe(true);
 
     const { dialogo } = await abrirDialogo();

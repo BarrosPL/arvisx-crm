@@ -42,6 +42,7 @@ import {
   CONGELA_BRIEFING_DOS_ABORDADOS_SQL,
   DESCARTA_PREVIAS_DA_FILA_SQL,
   EDICAO_DO_BRIEFING_SQL,
+  EDICAO_DO_MOTIVO_DO_CONTATO_SQL,
   MENSAGEM_DE_CAMPANHA_PAUSADA_PARA_EDITAR,
   editBriefing,
 } from "@/lib/prospecting/store";
@@ -331,5 +332,46 @@ describe("doc 358 › 1A: o texto novo não alcança quem já foi abordado, nem 
     expect(previaDoAgente(previa(), AGENTE, agora)).toBeNull();
     expect(previaDoAgente(previa("2026-11-10T12:00:00.000Z"), AGENTE, agora)).toBeNull();
     expect(previaDoAgente(previa(agora), AGENTE, agora)).not.toBeNull();
+  });
+});
+
+describe("editBriefing: motivo do primeiro contato (protótipo, 22/12)", () => {
+  const PAUSADA = {
+    status: "paused",
+    config: { instruction: "Texto antigo.", qualification: "Critério antigo.", ofertas: ["site"] },
+  };
+
+  it("sem motivo no pedido, nada toca a chave", async () => {
+    const { pool, consultas } = poolDeMentira(PAUSADA);
+    const r = await editBriefing(pool, ORG, CAMPANHA, { ...NOVO, ofertas: [...NOVO.ofertas] });
+    expect(consultas.some((q) => q.texto === EDICAO_DO_MOTIVO_DO_CONTATO_SQL)).toBe(false);
+    expect(r.next).not.toHaveProperty("motivo_do_contato");
+  });
+
+  it("com motivo, grava na mesma configuração e a auditoria diz de qual para qual", async () => {
+    const { pool, consultas } = poolDeMentira(PAUSADA);
+    const r = await editBriefing(pool, ORG, CAMPANHA, {
+      ...NOVO,
+      ofertas: [...NOVO.ofertas],
+      motivo_do_contato: "so_rede_social",
+    });
+    expect(consultas.find((q) => q.texto === EDICAO_DO_MOTIVO_DO_CONTATO_SQL)?.params).toEqual([
+      ORG,
+      CAMPANHA,
+      "so_rede_social",
+    ]);
+    expect(r.previous).toMatchObject({ motivo_do_contato: "nenhum" });
+    expect(r.next).toMatchObject({ motivo_do_contato: "so_rede_social" });
+  });
+
+  it("o schema da rota aceita \"nenhum\" (tirar o motivo) e recusa outro valor", () => {
+    const pedido = {
+      action: "edit_briefing",
+      id: CAMPANHA,
+      ...NOVO,
+      ofertas: [...NOVO.ofertas],
+    };
+    expect(prospectingInputSchema.safeParse({ ...pedido, motivo_do_contato: "nenhum" }).success).toBe(true);
+    expect(prospectingInputSchema.safeParse({ ...pedido, motivo_do_contato: "outro" }).success).toBe(false);
   });
 });

@@ -83,6 +83,8 @@ function makeAdmin(
   linhas: Linha[],
   canais: Array<Record<string, unknown>> = [],
   modelos: Array<Record<string, unknown>> = [],
+  /** Erros que os próximos INSERTs devolvem, um por INSERT (ex.: a corrida do 23505). */
+  errosDeInsert: Array<{ code: string; message: string }> = [],
 ) {
   const escritas: Escrita[] = [];
 
@@ -91,9 +93,11 @@ function makeAdmin(
     let op: "insert" | "update" | null = null;
     let campos: Record<string, unknown> = {};
 
-    function resolver(): { data: unknown; error: null } {
+    function resolver(): { data: unknown; error: { code: string; message: string } | null } {
       if (op === "insert") {
         escritas.push({ op, campos, filtros });
+        const erro = errosDeInsert.shift();
+        if (erro) return { data: null, error: erro };
         const nova = linha({
           id: "66666666-6666-4666-8666-666666666666",
           organization_id: String(campos.organization_id),
@@ -133,6 +137,14 @@ function makeAdmin(
       },
       single: async () => resolver(),
       maybeSingle: async () => resolver(),
+      // Leitura de lista (`await from().select().eq()`), com os filtros aplicados:
+      // é por ela que o POST descobre quais slugs a organização já ocupa.
+      then(ok: (v: { data: unknown; error: null }) => unknown) {
+        const lidas = linhas.filter((l) =>
+          Object.entries(filtros).every(([k, v]) => (l as Record<string, unknown>)[k] === v),
+        );
+        return Promise.resolve({ data: lidas, error: null }).then(ok);
+      },
     };
     return api;
   }
@@ -246,6 +258,151 @@ describe("POST /api/v1/agenda/tipos — o lembrete no nascimento do tipo", () =>
 
     expect(Object.keys(db.escritas[0]?.campos ?? {})).not.toContain("reminder_enabled");
     expect(Object.keys(db.escritas[0]?.campos ?? {})).not.toContain("reminder_minutes_before");
+  });
+});
+
+/**
+ * O NOME DE VOLTA — quem desativa a "Consulta" presencial para criar uma
+ * "Consulta" online recebia 409 "Já existe um tipo com o nome...", porque o
+ * índice único do slug não olha `is_active`. O slug velho continua do tipo
+ * velho (é endereço de playbook e de MCP); o novo ganha sufixo.
+ */
+describe("POST /api/v1/agenda/tipos — nome de tipo desativado ou renomeado", () => {
+  const CORPO = { name: "Consulta", category: "consulta", duration_minutes: 30, location_kind: "google_meet" };
+
+  it("nome igual ao de um tipo DESATIVADO: cria com slug de sufixo, sem tocar no antigo", async () => {
+    authOk();
+    const antigo = linha({ id: TIPO_DA_ORG, organization_id: ORG, name: "Consulta", slug: "consulta", is_active: false });
+    const linhas: Linha[] = [antigo];
+    const db = makeAdmin(linhas);
+    const { POST } = await import("./route");
+
+    const res = await POST(req("POST", CORPO));
+
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { data: { slug: string } }).data.slug).toBe("consulta-2");
+    expect(db.escritas.filter((e) => e.op === "insert")).toHaveLength(1);
+    expect(db.escritas.some((e) => e.op === "update")).toBe(false);
+    expect(antigo.slug).toBe("consulta");
+  });
+
+  it("pula os sufixos já ocupados", async () => {
+    authOk();
+    const linhas: Linha[] = [
+      linha({ id: TIPO_DA_ORG, organization_id: ORG, name: "Consulta", slug: "consulta", is_active: false }),
+      linha({ id: "77777777-7777-4777-8777-777777777777", organization_id: ORG, name: "Consulta", slug: "consulta-2", is_active: false }),
+    ];
+    makeAdmin(linhas);
+    const { POST } = await import("./route");
+
+    const res = await POST(req("POST", CORPO));
+
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { data: { slug: string } }).data.slug).toBe("consulta-3");
+  });
+
+  it("slug ocupado por um ATIVO que foi renomeado: o nome visível está livre, então cria com sufixo", async () => {
+    authOk();
+    const linhas: Linha[] = [
+      linha({ id: TIPO_DA_ORG, organization_id: ORG, name: "Consulta presencial", slug: "consulta", is_active: true }),
+    ];
+    makeAdmin(linhas);
+    const { POST } = await import("./route");
+
+    const res = await POST(req("POST", CORPO));
+
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { data: { slug: string } }).data.slug).toBe("consulta-2");
+  });
+
+  it("tipo ATIVO com o mesmo nome: 409 que diz que ele está ativo, sem escrever", async () => {
+    authOk();
+    const linhas: Linha[] = [
+      linha({ id: TIPO_DA_ORG, organization_id: ORG, name: "Consulta", slug: "consulta", is_active: true }),
+    ];
+    const db = makeAdmin(linhas);
+    const { POST } = await import("./route");
+
+    const res = await POST(req("POST", CORPO));
+
+    expect(res.status).toBe(409);
+    expect((await corpoDeErro(res)).error.message).toBe(
+      'Já existe um tipo ativo chamado "Consulta". Escolha outro nome, ou desative o que já existe e crie de novo.',
+    );
+    expect(db.escritas).toHaveLength(0);
+  });
+
+  it("tipo ativo de OUTRA organização com o mesmo nome não atrapalha", async () => {
+    authOk();
+    const linhas: Linha[] = [
+      linha({ id: TIPO_DA_OUTRA, organization_id: OUTRA_ORG, name: "Consulta", slug: "consulta", is_active: true }),
+    ];
+    makeAdmin(linhas);
+    const { POST } = await import("./route");
+
+    const res = await POST(req("POST", CORPO));
+
+    expect(res.status).toBe(201);
+    expect(((await res.json()) as { data: { slug: string } }).data.slug).toBe("consulta");
+  });
+
+  it("corrida: o INSERT leva 23505, a rota relê e tenta de novo em vez de recusar", async () => {
+    authOk();
+    const linhas: Linha[] = [];
+    const db = makeAdmin(linhas, [], [], [{ code: "23505", message: "duplicate key" }]);
+    const { POST } = await import("./route");
+
+    const res = await POST(req("POST", CORPO));
+
+    expect(res.status).toBe(201);
+    expect(db.escritas.filter((e) => e.op === "insert")).toHaveLength(2);
+  });
+
+  it("23505 em toda tentativa: 409 com mensagem, sem laço infinito", async () => {
+    authOk();
+    const erro = { code: "23505", message: "duplicate key" };
+    const db = makeAdmin([], [], [], [erro, erro, erro, erro, erro, erro]);
+    const { POST } = await import("./route");
+
+    const res = await POST(req("POST", CORPO));
+
+    expect(res.status).toBe(409);
+    expect(db.escritas.filter((e) => e.op === "insert")).toHaveLength(5);
+  });
+});
+
+describe("PATCH /api/v1/agenda/tipos — trocar onde acontece", () => {
+  it("presencial vira Google Meet, e o endereço antigo pode ser limpo no mesmo pedido", async () => {
+    authOk();
+    const tipo = linha({
+      id: TIPO_DA_ORG,
+      organization_id: ORG,
+      location_kind: "in_person",
+      location_details: "Rua A, 10, sala 2",
+    });
+    makeAdmin([tipo]);
+    const { PATCH } = await import("./route");
+
+    const res = await PATCH(
+      req("PATCH", { id: TIPO_DA_ORG, location_kind: "google_meet", location_details: null }),
+    );
+
+    expect(res.status).toBe(200);
+    expect(tipo.location_kind).toBe("google_meet");
+    expect(tipo.location_details).toBeNull();
+  });
+
+  it("recusa modalidade fora da lista sem escrever", async () => {
+    authOk();
+    const tipo = linha({ id: TIPO_DA_ORG, organization_id: ORG, location_kind: "in_person" });
+    const db = makeAdmin([tipo]);
+    const { PATCH } = await import("./route");
+
+    const res = await PATCH(req("PATCH", { id: TIPO_DA_ORG, location_kind: "zoom" }));
+
+    expect(res.status).toBe(422);
+    expect(db.escritas).toHaveLength(0);
+    expect(tipo.location_kind).toBe("in_person");
   });
 });
 

@@ -6,11 +6,34 @@ import { PASSOS_DO_QUESTIONARIO } from "@/lib/ai/equipe-pronta/questionario";
 import { NAV_CATALOG } from "@/lib/navigation/catalogo";
 
 import { descreverCadastro, lerCadastroDaEmpresa } from "./cadastro-da-empresa";
-import { montarPrompt } from "./prompt";
+import { montarPrompt, montarPromptEmPartes } from "./prompt";
 
 const base = { papel: "admin" as const, idioma: "pt-BR" as never, nomeDoUsuario: "Ana", telaAtual: "/app/inbox", podePropor: false };
 
 describe("o prompt do Vix", () => {
+  it("busca de novo com os nomes do produto e, sem achar, é honesto e oferece chamado; nunca inventa caminho", () => {
+    const p = montarPrompt(base);
+    expect(p).toMatch(/busque DE NOVO com os nomes do produto/);
+    expect(p).toContain("tipo de agendamento");
+    expect(p).toMatch(/ofereça abrir um chamado/);
+    expect(p).toMatch(/NUNCA invente caminho de tela/);
+  });
+
+  it("sabe onde a pessoa está: título e resumo da tela atual, curtos", () => {
+    const p = montarPrompt({ ...base, sobreATelaAtual: { titulo: "Tipos de agendamento", resumo: "x".repeat(900) } });
+    const linha = p.split(/\r?\n/).find((l) => l.startsWith("Sobre essa tela"))!;
+    expect(linha).toContain("Tipos de agendamento");
+    expect(linha.length).toBeLessThan(500);
+    expect(montarPrompt(base)).not.toMatch(/Sobre essa tela/);
+  });
+
+  it("a pista da ajuda entra só quando há, e manda ler o passo a passo pela ajuda", () => {
+    const p = montarPrompt({ ...base, pistaDaAjuda: ["Tipos de agendamento › Criar um tipo de agendamento"] });
+    expect(p).toContain('"Tipos de agendamento › Criar um tipo de agendamento"');
+    expect(p).toMatch(/chame ajuda_buscar/);
+    expect(montarPrompt({ ...base, pistaDaAjuda: [] })).not.toMatch(/PISTA PARA ESTA PERGUNTA/);
+  });
+
   it("manda falar pelo que a pessoa vê e proíbe rota, Guia e mandar procurar material", () => {
     const p = montarPrompt(base);
     expect(p).toMatch(/COMO VOCÊ FALA/);
@@ -82,6 +105,30 @@ describe("o prompt do Vix", () => {
   it("só pede texto de fala quando a resposta será lida em voz alta", () => {
     expect(montarPrompt(base)).not.toMatch(/LIDA EM VOZ ALTA/);
     expect(montarPrompt({ ...base, respostaEmVoz: true })).toMatch(/LIDA EM VOZ ALTA/);
+  });
+});
+
+describe("o prompt em duas partes (cache)", () => {
+  it("⭐ a parte fixa não leva nada que muda por pessoa ou por mensagem", () => {
+    const cadastro = descreverCadastro({ nome: "Clínica Sorriso", oQueFaz: "Odontologia" });
+    const { fixo, variavel } = montarPromptEmPartes({
+      ...base,
+      nomeDoUsuario: "Zuleica",
+      implantacao: "- Criar o primeiro agente de IA: FALTA",
+      cadastro,
+      cartoes: "- cartão X: executada",
+    });
+    for (const dinamico of ["Zuleica", "Ela está agora na tela", "Criar o primeiro agente de IA: FALTA", "Clínica Sorriso", "cartão X"]) {
+      expect(fixo).not.toContain(dinamico);
+      expect(variavel).toContain(dinamico);
+    }
+  });
+
+  it("duas pessoas do mesmo papel, em telas diferentes, têm a MESMA parte fixa", () => {
+    const a = montarPromptEmPartes({ ...base, nomeDoUsuario: "Ana", telaAtual: "/app/inbox" });
+    const b = montarPromptEmPartes({ ...base, nomeDoUsuario: "Beto", telaAtual: "/app/agenda" });
+    expect(a.fixo).toBe(b.fixo);
+    expect(a.variavel).not.toBe(b.variavel);
   });
 });
 

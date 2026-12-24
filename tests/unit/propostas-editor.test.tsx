@@ -17,6 +17,8 @@ vi.mock("@/lib/auth/server", () => ({
 }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: mocks.showApiError }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (text: string) => text }));
+// O botão "Configurar" da área lê a sessão (useAuth); aqui não interessa.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("next/navigation", () => ({
   redirect: (href: string) => { throw new Error(`redirect:${href}`); },
 }));
@@ -83,7 +85,7 @@ describe("editor de propostas", () => {
     await user.type(quantidadeInputs[0]!, "20");
     await waitFor(() => {
       const totalText = screen.getByText(/Total/).parentElement;
-      expect(totalText?.textContent || "").toContain("1.000,00");
+      expect(totalText?.textContent || "").toMatch(/R\$\s*1\.000(?![,\d])/); // sem centavos zerados, como o protótipo
     });
   });
 
@@ -102,7 +104,7 @@ describe("editor de propostas", () => {
     await user.type(priceInputs[0]!, "100");
     await waitFor(() => {
       const totalText = screen.getByText(/Total/).parentElement;
-      expect(totalText?.textContent || "").toContain("1.000,00");
+      expect(totalText?.textContent || "").toMatch(/R\$\s*1\.000(?![,\d])/); // sem centavos zerados, como o protótipo
     });
   });
 
@@ -120,7 +122,7 @@ describe("editor de propostas", () => {
     await user.type(descontoInputs[0]!, "10");
     await waitFor(() => {
       const totalText = screen.getByText(/Total/).parentElement;
-      expect(totalText?.textContent || "").toContain("490,00");
+      expect(totalText?.textContent || "").toMatch(/R\$\s*490(?![,\d])/); // sem centavos zerados, como o protótipo
     });
   });
 

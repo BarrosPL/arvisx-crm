@@ -221,6 +221,8 @@ describe("fatia S4 — vocabulário de tags (contrato do que foi escrito)", () =
     expect(rota).toMatch(/from "@\/lib\/api\/wrappers"/);
     expect(rota).toContain('requireRole("manager"');
     expect(rota).toContain('rpc("fn_vocabulario_de_tags", {');
-    expect(rota).toContain('rpc("fn_vocabulario_de_tags_operar"');
+    // A escrita mora em `lib/tags/operar-vocabulario.ts` (a rota e o Vix chamam a mesma função).
+    expect(rota).toContain("operarVocabularioDeTags(");
+    expect(ler("lib/tags/operar-vocabulario.ts")).toContain('rpc("fn_vocabulario_de_tags_operar"');
   });
 });

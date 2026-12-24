@@ -1,7 +1,6 @@
 "use client";
 
 import { useT } from "@/hooks/i18n/useT";
-import { Info } from "@/lib/ui/icons";
 import { SQL_MYSQL_CRIAR_E_LIBERAR_VIEW, SQL_MYSQL_CRIAR_USUARIO } from "@/lib/external-db/guia-de-acesso";
 
 /**
@@ -15,9 +14,9 @@ export function ComoCriarAcesso({ motor }: { motor: "postgres" | "mysql" }) {
   if (motor !== "mysql") return null;
 
   return (
-    <details className="group rounded-md border border-border bg-surface p-4" data-testid="como-criar-acesso">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-        <Info size={16} aria-hidden className="text-accent" />
+    // Protótipo `#/integracao-dados`: cartão recolhível com o triângulo do details.
+    <details className="group rounded-md border border-border bg-surface p-5" data-testid="como-criar-acesso">
+      <summary className="cursor-pointer text-sm font-semibold">
         {t("Como criar um acesso só de leitura (guia rápido)")}
       </summary>
       <div className="mt-3 space-y-3 text-sm text-text-muted">

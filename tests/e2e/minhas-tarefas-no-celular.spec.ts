@@ -68,11 +68,9 @@ async function limparFixtures(): Promise<void> {
     .like("title", `${PREFIXO} %`);
 }
 
-/** A linha da tarefa: o ancestral mais próximo com a classe `group` (ver `ListaDeTarefas.tsx`). */
+/** A linha da tarefa: o `<li>` da linha do protótipo (ver `LinhaDoPrototipo` em `ListaDeTarefas.tsx`). */
 function linha(page: Page, titulo: string): Locator {
-  return page
-    .getByText(titulo, { exact: true })
-    .locator("xpath=ancestor::div[contains(concat(' ', normalize-space(@class), ' '), ' group ')][1]");
+  return page.getByText(titulo, { exact: true }).locator("xpath=ancestor::li[1]");
 }
 
 async function altura(alvo: Locator): Promise<number> {
@@ -137,15 +135,26 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
       "o navegador precisa se apresentar como toque (pointer: coarse, hover: none)",
     ).toBe(true);
 
-    const seletor = tela.getByRole("combobox", { name: "Responsável" });
-    await expect(seletor).toContainText("Minhas");
-    const hSeletor = await altura(seletor);
-    expect(hSeletor, `"Responsável" com ${hSeletor}px de altura — alvo de dedo é 44px`).toBeGreaterThanOrEqual(44);
-    for (const nome of ["Atualizar", "Nova tarefa"]) {
-      const h = await altura(tela.getByRole("button", { name: nome, exact: true }));
+    // Desenho do protótipo `mobile-novo` (`#/tarefas`): Filtrar e Atualizar no
+    // cabeçalho da casca, Nova tarefa no botão flutuante, e o seletor
+    // "Responsável" na folha "Filtrar tarefas". A régua cobra a MESMA coisa de
+    // antes: cada um desses alvos tem 44px de altura no toque.
+    const topo = page.locator('[data-casca="topo"]');
+    const filtrar = topo.getByRole("button", { name: "Filtrar tarefas", exact: true });
+    for (const [nome, alvo] of [
+      ["Filtrar tarefas", filtrar],
+      ["Atualizar", topo.getByRole("button", { name: "Atualizar", exact: true })],
+      ["Nova tarefa", page.getByTestId("nova-tarefa-no-celular")],
+    ] as const) {
+      const h = await altura(alvo);
       expect(h, `"${nome}" com ${h}px de altura — alvo de dedo é 44px`).toBeGreaterThanOrEqual(44);
     }
-    await expect(tela.getByRole("button", { name: "Calendário", exact: true })).toBeHidden();
+    // No celular as quatro visões ficam à mão (grade 2×2 do protótipo); antes só
+    // havia a lista. Nenhuma some.
+    const visoes = tela.getByRole("group", { name: "Visualização" });
+    for (const nome of ["Lista", "Calendário", "Quadro", "Por card"]) {
+      await expect(visoes.getByRole("button", { name: nome, exact: true })).toBeVisible();
+    }
 
     const minha = linha(page, MINHA);
     const caixa = minha.getByRole("checkbox", { name: "Marcar como concluída" });
@@ -161,20 +170,25 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
       ];
       return {
         desenho: r.width,
-        acertos: pontos.map(([x, y]) => document.elementFromPoint(x, y)?.closest("button") === el),
+        // O alvo é a própria caixa ou o rótulo de 44px que a envolve.
+        acertos: pontos.map(([x, y]) => {
+          const alvo = document.elementFromPoint(x, y);
+          return alvo === el || (alvo?.closest("label")?.contains(el) ?? false);
+        }),
       };
     });
     expect(alcance.desenho, "o desenho da caixa continua pequeno").toBeLessThan(24);
     expect(alcance.acertos, "a 20px do centro, o toque ainda cai na caixa").toEqual([true, true, true, true]);
 
-    const lapis = minha.getByRole("button", { name: "Editar a tarefa" });
-    const medidaDoLapis = await lapis.evaluate((el) => {
+    // Editar mora no menu "⋯" da linha (protótipo); o botão do menu é o alvo.
+    const acoes = minha.getByRole("button", { name: "Ações da tarefa" });
+    const medidaDoLapis = await acoes.evaluate((el) => {
       const r = el.getBoundingClientRect();
       return { w: r.width, h: r.height, opacidade: Number(getComputedStyle(el.parentElement!).opacity) };
     });
     expect(medidaDoLapis.w).toBeGreaterThanOrEqual(44);
     expect(medidaDoLapis.h).toBeGreaterThanOrEqual(44);
-    expect(medidaDoLapis.opacidade, "sem hover, o lápis precisa estar à vista").toBeGreaterThan(0.9);
+    expect(medidaDoLapis.opacidade, "sem hover, o menu da linha precisa estar à vista").toBeGreaterThan(0.9);
 
     const sobra = await page.evaluate(
       () => document.body.scrollWidth - document.documentElement.clientWidth,
@@ -186,8 +200,19 @@ test.describe("Minhas tarefas no celular — o que o lembrete abre", () => {
     const sobraNoMain = await tela.evaluate((el) => el.scrollWidth - el.clientWidth);
     expect(sobraNoMain, `o conteúdo rola ${sobraNoMain}px para o lado dentro do <main>`).toBeLessThanOrEqual(1);
 
+    // O filtro mora na folha "Filtrar tarefas": a URL do lembrete chega com "Minhas".
+    await filtrar.tap();
+    const folha = page.getByTestId("folha-filtrar-tarefas");
+    const seletor = folha.getByRole("combobox", { name: "Responsável" });
+    await expect(seletor).toContainText("Minhas");
+    const hSeletor = await altura(seletor);
+    expect(hSeletor, `"Responsável" com ${hSeletor}px de altura — alvo de dedo é 44px`).toBeGreaterThanOrEqual(44);
     await seletor.tap();
-    await page.getByRole("option", { name: "Todos", exact: true }).tap();
+    // O item do seletor diz "Responsável: todos" desde a fidelidade ao protótipo
+    // (o chip "Todos" ao lado mexe no MESMO filtro).
+    await page.getByRole("option", { name: "Responsável: todos", exact: true }).tap();
+    await page.keyboard.press("Escape");
+    await expect(folha).toBeHidden();
     await expect(tela.getByText(ALHEIA, { exact: true })).toBeVisible({ timeout: 30_000 });
     await expect(tela.getByText(MINHA, { exact: true })).toBeVisible();
     await captura(page, "02-todos");

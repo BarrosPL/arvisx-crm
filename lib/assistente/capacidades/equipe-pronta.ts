@@ -188,6 +188,8 @@ const equipeProntaInstalar = capacidade({
   descricao:
     "Propõe MONTAR a Equipe pronta (4 agentes de IA: Atendimento, Agendamento, Propostas e Recuperação, mais funil e agenda) com o que o dono JÁ contou na conversa: o botão 'Montar minha equipe em minutos' da tela Agentes, sem ele precisar preencher o questionário. Use quando o dono quiser a equipe de atendimento pronta e você já souber o nome e o que a empresa faz, o nome da atendente, e o primeiro passo (agendar, enviar proposta ou passar para uma pessoa). NÃO pergunte de novo o que ele já disse; pergunte só o que faltar. `perguntas_frequentes` e `formas_de_pagamento` são o que o dono escreveu, em texto corrido (nunca invente política, preço ou horário). PREÇO: o valor mora no catálogo (tela Produtos), nunca no FAQ; não ponha preço em `perguntas_frequentes`. Se o dono citou valores, ou antes de propor, PERGUNTE se a atendente pode informar preço pelo WhatsApp e passe a resposta em `informa_preco_por_mensagem` (sem resposta, deixe de fora: ela não informa). Se for sim, diga que ele precisa cadastrar os valores em Produtos (o Vix não cadastra produto) e que a atendente só cita o que estiver lá. Nada é criado até o dono confirmar no cartão. A equipe nasce em ENSAIO: não fala com cliente e não liga o WhatsApp; depois de instalar, ofereça testar cada agente (`agente_testar`) e explique que ativar exige conectar o WhatsApp pela tela Conexões.",
   nivel: "escrever",
+  // O questionário inteiro vai num passo só (perguntas frequentes e pagamento em texto corrido).
+  saidaMaxima: 3000,
   papelMinimo: "admin",
   rotaDaTela: { caminho: "/api/v1/ai/equipe-pronta/instalar", metodo: "POST" },
   entrada: entradaDaEquipe,

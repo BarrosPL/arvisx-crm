@@ -166,7 +166,7 @@ test.describe("nó de espera — o modo Adaptativo tem de decidir de verdade", (
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible({ timeout: PRAZO_SOB_CARGA });
 
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/[0-9a-f-]+$/);
     const flowId = page.url().split("/").pop()!;
     await expect(page.locator(".react-flow")).toBeVisible({ timeout: PRAZO_SOB_CARGA });
@@ -221,10 +221,10 @@ test.describe("nó de espera — o modo Adaptativo tem de decidir de verdade", (
     await page.getByRole("button", { name: "Salvar" }).click();
     await expect(page.getByTestId("dirty-indicator")).toHaveCount(0, { timeout: PRAZO_SOB_CARGA });
     await page.getByTestId("publish-button").click();
-    // O selo do fluxo passa a "Ativo" (FlowStatusBadge) e a barra confirma
+    // O selo do fluxo passa a "Publicado" (FlowStatusBadge) e a barra confirma
     // "Fluxo publicado." — não existe rótulo "Publicado" em lugar nenhum.
     await expect(page.getByText("Fluxo publicado.")).toBeVisible({ timeout: PRAZO_SOB_CARGA });
-    await expect(page.getByText("Ativo", { exact: true }).first()).toBeVisible({ timeout: PRAZO_SOB_CARGA });
+    await expect(page.getByText("Publicado", { exact: true }).first()).toBeVisible({ timeout: PRAZO_SOB_CARGA });
 
     // ─── 5. um contato entra no fluxo (sem tela própria: via API) ────────
     const contactRes = await page.request.post("/api/v1/contacts", { data: { display_name: contactName } });

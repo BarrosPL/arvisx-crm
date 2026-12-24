@@ -4,7 +4,7 @@ import { useRef, useState } from "react";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
-import { Badge } from "@/components/ui/badge";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
 import { Button } from "@/components/ui/button";
 import { useT } from "@/hooks/i18n/useT";
 import { ApiError } from "@/lib/api/types";
@@ -63,7 +63,18 @@ function iniciaisDe(nome: string): string {
   return (primeira + ultima).toUpperCase();
 }
 
-export function AvatarDoContato({ contactId, nome, origem, versao, podeEditar, onMudou }: Props) {
+export function AvatarDoContato({
+  contactId,
+  nome,
+  origem,
+  versao,
+  podeEditar,
+  onMudou,
+  soFoto = false,
+}: Props & {
+  /** Só o círculo grande do cabeçalho da ficha (protótipo); os controles ficam no cartão "Foto do contato". */
+  soFoto?: boolean;
+}) {
   const t = useT();
   const input = useRef<HTMLInputElement>(null);
   const [ocupado, setOcupado] = useState(false);
@@ -73,7 +84,9 @@ export function AvatarDoContato({ contactId, nome, origem, versao, podeEditar, o
   // `?v=0` a cada vez que a ficha abria, e a foto removida ou trocada voltava
   // do cache — medido na prova pela tela do #5751. Com a versão do banco, toda
   // troca de foto é uma URL que o browser nunca viu.
-  const src = versao ? `/api/v1/contacts/${contactId}/avatar?v=${encodeURIComponent(versao)}` : null;
+  const src = versao
+    ? `/api/v1/contacts/${contactId}/avatar?v=${encodeURIComponent(versao)}`
+    : null;
   // A falha fica presa à URL que falhou: quando a versão muda, tenta de novo.
   const [srcSemArquivo, setSrcSemArquivo] = useState<string | null>(null);
   const semArquivo = srcSemArquivo === src;
@@ -147,11 +160,40 @@ export function AvatarDoContato({ contactId, nome, origem, versao, podeEditar, o
     }
   }
 
-  return (
-    <div className="flex items-center gap-3">
-      <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted">
+  if (soFoto) {
+    return (
+      // `.avatar--xl` do protótipo: 72px, iniciais em 600 a 38% do diâmetro, na
+      // cor do contato (a mesma régua da lista de Contatos e do Inbox).
+      <div
+        className="relative flex size-[72px] shrink-0 items-center justify-center overflow-hidden rounded-full bg-cta text-cta-foreground"
+        style={estiloDoAvatar(contactId)}
+      >
         {src === null || semArquivo ? (
-          <span className="text-sm font-semibold text-muted-foreground" aria-hidden>
+          <span className="font-display text-[27px] leading-none font-semibold" aria-hidden>
+            {iniciaisDe(nome)}
+          </span>
+        ) : (
+          // eslint-disable-next-line @next/next/no-img-element -- imagem vinda de rota autenticada; next/image exigiria otimizador e allowlist
+          <img
+            src={src}
+            alt={t("Foto do contato")}
+            className="h-full w-full object-cover"
+            onError={() => setSrcSemArquivo(src)}
+          />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-wrap items-center gap-3">
+      {/* `.avatar--lg` do protótipo (48px), na cor do contato. */}
+      <div
+        className="relative flex size-12 shrink-0 items-center justify-center overflow-hidden rounded-full bg-muted"
+        style={estiloDoAvatar(contactId)}
+      >
+        {src === null || semArquivo ? (
+          <span className="font-display text-lg leading-none font-semibold" aria-hidden>
             {iniciaisDe(nome)}
           </span>
         ) : (
@@ -167,12 +209,10 @@ export function AvatarDoContato({ contactId, nome, origem, versao, podeEditar, o
       </div>
 
       <div className="flex min-w-0 flex-col gap-1">
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="text-xs text-muted-foreground">{t("Foto do contato")}</span>
-          {/* O selo: mesma régua da coluna, como os de "Bloqueado" e "Pessoal"
-              na ficha — não some por a imagem ter sido trocada. */}
-          {manual && <Badge variant="secondary">{t("Enviada pela equipe")}</Badge>}
-        </div>
+        {/* O selo: mesma régua da coluna, como os de "Bloqueado" e "Pessoal"
+            na ficha — não some por a imagem ter sido trocada. No protótipo é a
+            linha pequena acima dos botões (o título do cartão já diz "Foto"). */}
+        {manual && <span className="text-[13px] text-text-subtle">{t("Enviada pela equipe")}</span>}
 
         {podeEditar && (
           <div className="flex flex-wrap items-center gap-2">

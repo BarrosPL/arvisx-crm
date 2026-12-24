@@ -1,8 +1,14 @@
 "use client";
 /**
  * Tabs do detalhe de agent. Wave 12 (S-13.12) entrega Test, Runs e History.
+ *
+ * 2ª passada do visual (protótipo `#/agentes/<id>/<aba>`): seis abas — a antiga
+ * "Desempenho" virou Execuções, Histórico e Melhorias sugeridas, cada uma sua — e cada
+ * aba tem endereço próprio (`?aba=`), para voltar, recarregar e compartilhar.
  */
 import * as React from "react";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { BotaoMaisAbas, listaDeAbasSegmentadaNoCelular } from "@/components/area/FolhaDeOpcoes";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useT } from "@/hooks/i18n/useT";
 import { AgentForm, type ChannelSessionLite } from "./AgentForm";
@@ -57,33 +63,80 @@ interface Props {
   organizationTimezone?: string;
   /** Módulo opcional `mcp_por_agente` ligado — ver `AgentForm`. */
   mcpPorAgente?: boolean;
+  /**
+   * O que o protótipo põe no topo da Configuração, antes do formulário
+   * (Operação do agente e, quando cabe, a recuperação do agente legado).
+   */
+  antesDaConfiguracao?: React.ReactNode;
+}
+
+const ABAS = ["configuracao", "teste", "capacidades", "execucoes", "historico", "propostas"] as const;
+type Aba = (typeof ABAS)[number];
+const ROTULO_DA_ABA: Record<Aba, string> = {
+  configuracao: "Configuração",
+  teste: "Teste",
+  capacidades: "Capacidades",
+  execucoes: "Execuções",
+  historico: "Histórico",
+  propostas: "Propostas",
+};
+
+/** `?aba=` → aba; endereço desconhecido cai na Configuração. */
+export function abaDoEndereco(valor: string | null | undefined): Aba {
+  return (ABAS as readonly string[]).includes(valor ?? "") ? (valor as Aba) : "configuracao";
 }
 
 export function AgentTabs(props: Props) {
   const t = useT();
-  const [tab, setTab] = React.useState<
-    "configuration" | "test" | "capacidades" | "desempenho"
-  >("configuration");
+  const router = useRouter();
+  const pathname = usePathname();
+  const busca = useSearchParams();
   const hasVersion = !!(props.draft || props.published);
+  const doEndereco = abaDoEndereco(busca?.get("aba"));
+  // Teste sem versão fica desabilitado: o endereço não abre aba desabilitada.
+  const [tab, setTab] = React.useState<Aba>(doEndereco === "teste" && !hasVersion ? "configuracao" : doEndereco);
+
+  function trocar(v: string) {
+    const aba = abaDoEndereco(v);
+    setTab(aba);
+    const qs = new URLSearchParams(busca?.toString() ?? "");
+    if (aba === "configuracao") qs.delete("aba");
+    else qs.set("aba", aba);
+    const sufixo = qs.toString();
+    router.replace(`${pathname}${sufixo ? `?${sufixo}` : ""}`, { scroll: false });
+  }
 
   return (
-    <Tabs
-      value={tab}
-      onValueChange={(v) => setTab(v as typeof tab)}
-      className="flex flex-col gap-4"
-    >
-      <TabsList>
-        <TabsTrigger value="configuration">{t("Configuração")}</TabsTrigger>
-        <TabsTrigger value="test" disabled={!hasVersion}>
+    <Tabs value={tab} onValueChange={trocar} className="flex flex-col gap-6">
+      {/* Celular (protótipo `#/agentes/<id>`): segmentado com Configuração, Teste e
+          Capacidades; as outras abas no "…" (Mais abas) → folha. Desktop igual. */}
+      <TabsList aria-label={t("Seções do agente")} className={listaDeAbasSegmentadaNoCelular(3)}>
+        <TabsTrigger value="configuracao">{t("Configuração")}</TabsTrigger>
+        <TabsTrigger value="teste" disabled={!hasVersion}>
           {t("Teste")}
         </TabsTrigger>
         <TabsTrigger value="capacidades">{t("Capacidades")}</TabsTrigger>
-        <TabsTrigger value="desempenho">{t("Desempenho")}</TabsTrigger>
+        <TabsTrigger value="execucoes">{t("Execuções")}</TabsTrigger>
+        <TabsTrigger value="historico">{t("Histórico")}</TabsTrigger>
+        <TabsTrigger value="propostas">{t("Propostas")}</TabsTrigger>
+        <BotaoMaisAbas
+          testId="agente-mais-abas"
+          titulo={t("Seções do agente")}
+          aoEscolher={trocar}
+          abas={ABAS.map((aba) => ({
+            valor: aba,
+            rotulo: t(ROTULO_DA_ABA[aba]),
+            atual: tab === aba,
+            desabilitada: aba === "teste" && !hasVersion,
+          }))}
+        />
       </TabsList>
 
-      <TabsContent value="configuration" className="m-0">
+      <TabsContent value="configuracao" className="m-0 flex flex-col gap-4">
+        {props.antesDaConfiguracao}
         <AgentForm
           mode="edit"
+          cabecalhoNaPagina
           agent={props.agent}
           draft={props.draft}
           published={props.published}
@@ -108,7 +161,7 @@ export function AgentTabs(props: Props) {
         />
       </TabsContent>
 
-      <TabsContent value="test" className="m-0">
+      <TabsContent value="teste" className="m-0">
         <TestPanel
           agent={props.agent}
           draft={props.draft}
@@ -122,18 +175,23 @@ export function AgentTabs(props: Props) {
         <UsoDasCapacidades agentId={props.agent.id} active={tab === "capacidades"} />
       </TabsContent>
 
-      <TabsContent value="desempenho" className="m-0 space-y-4">
-        <section className="space-y-2" aria-label={t("Execuções")}>
-          <h3 className="text-sm font-semibold">{t("Execuções")}</h3>
-          <RunsTable agentId={props.agent.id} active={tab === "desempenho"} />
+      <TabsContent value="execucoes" className="m-0">
+        <section aria-label={t("Execuções")} className="rounded-lg border border-border bg-card p-5">
+          <RunsTable agentId={props.agent.id} active={tab === "execucoes"} />
         </section>
-        <section className="space-y-2" aria-label={t("Histórico de versões")}>
-          <h3 className="text-sm font-semibold">{t("Histórico de versões")}</h3>
+      </TabsContent>
+
+      <TabsContent value="historico" className="m-0">
+        <section aria-label={t("Histórico de versões")} className="rounded-lg border border-border bg-card p-5">
           <VersionHistory agentId={props.agent.id} versions={props.versions} readOnly={props.readOnly} />
         </section>
-        <section className="space-y-2" aria-label={t("Propostas")}>
-          <h3 className="text-sm font-semibold">{t("Propostas")}</h3>
-          <ProposalsPanel agentId={props.agent.id} active={tab === "desempenho"} readOnly={props.readOnly} />
+      </TabsContent>
+
+      {/* "Melhorias sugeridas", e não "Propostas": o nome colidia com as
+          propostas comerciais do CRM. */}
+      <TabsContent value="propostas" className="m-0">
+        <section aria-label={t("Melhorias sugeridas")} className="rounded-lg border border-border bg-card p-5">
+          <ProposalsPanel agentId={props.agent.id} active={tab === "propostas"} readOnly={props.readOnly} />
         </section>
       </TabsContent>
     </Tabs>

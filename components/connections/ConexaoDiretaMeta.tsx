@@ -50,6 +50,7 @@ import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { canalDesativado } from "@/lib/channels/desativado";
 
+import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import { ChannelAiAccess } from "./ChannelAiAccess";
 import { RenomearConexao } from "./RenomearConexao";
 
@@ -245,6 +246,8 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
   const [pagina, setPagina] = useState<string>("");
   const [redes, setRedes] = useState<Rede[]>(["facebook", "instagram"]);
   const [desconectando, setDesconectando] = useState<Conexao | null>(null);
+  // Celular: o painel "Acesso da IA" aberto pela folha "Mais ações" do cartão.
+  const [acessoDaIaAberto, setAcessoDaIaAberto] = useState<string | null>(null);
   const [ligandoDeVerdade, setLigandoDeVerdade] = useState<Conexao | null>(null);
   /** `achou`: a página da conexão reautorizada veio entre as autorizadas. */
   const [reautorizando, setReautorizando] = useState<{ achou: boolean } | null>(null);
@@ -585,18 +588,29 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
                   {canalDesativado(c.metadata) && <Badge variant="neutral">{t("Pausado")}</Badge>}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              {/* Celular (protótipo `#/conexoes/social`, regra 637): Renomear e Pausar
+                  lado a lado; Abrir atendimento, Desconectar e Acesso da IA em
+                  "Mais ações (3)", com as MESMAS funções. No computador nada muda. */}
+              <div className="flex flex-wrap gap-2 max-lg:grid max-lg:grid-cols-2 max-lg:[&>*]:min-w-0">
                 <RenomearConexao channelId={c.id} currentName={c.display_name} onSaved={() => query.refetch()} />
                 <Button variant="outline" disabled={!!ocupado} onClick={() => void alternarPausa(c)}>
                   {canalDesativado(c.metadata) ? t("Retomar") : t("Pausar")}
                 </Button>
-                <Button asChild variant="outline">
+                <Button asChild variant="outline" className="max-lg:hidden">
                   <Link href="/app/inbox">{t("Abrir atendimento")}</Link>
                 </Button>
-                <Button variant="destructive" disabled={!!ocupado} onClick={() => setDesconectando(c)}>
+                <Button variant="destructive" className="max-lg:hidden" disabled={!!ocupado} onClick={() => setDesconectando(c)}>
                   {t("Desconectar")}
                 </Button>
               </div>
+              <BotaoMaisAcoes
+                testId={`conexao-direta-mais-acoes-${c.id}`}
+                opcoes={[
+                  { chave: "atendimento", rotulo: t("Abrir atendimento"), href: "/app/inbox" },
+                  { chave: "desconectar", rotulo: t("Desconectar"), perigo: true, desabilitada: !!ocupado, aoEscolher: () => setDesconectando(c) },
+                  { chave: "acesso-da-ia", rotulo: t("Acesso da IA"), aoEscolher: () => setAcessoDaIaAberto(c.id) },
+                ]}
+              />
               {c.status !== "WORKING" && (
                 <p className="text-xs text-muted-foreground">
                   {t("A Meta não confirmou o recebimento desta conta. Clique em Conectar de novo e escolha a mesma página.")}
@@ -657,7 +671,13 @@ export function ConexaoDiretaMeta({ emHomologacao = false }: { emHomologacao?: b
                   </div>
                 </div>
               )}
-              <ChannelAiAccess channelId={c.id} phoneTesting={false} />
+              <ChannelAiAccess
+                channelId={c.id}
+                phoneTesting={false}
+                aberto={acessoDaIaAberto === c.id}
+                aoMudarAberto={(v) => setAcessoDaIaAberto(v ? c.id : null)}
+                classeDoBotao="max-lg:hidden"
+              />
             </div>
           ))}
         </div>

@@ -1,0 +1,17 @@
+# Filtro do branch fidelidade/agenda-propostas
+/app/proposals
+/app/proposals/:id
+/app/proposals/novo
+/app/settings/tenant/proposals
+/app/settings/tenant/proposals/modelos
+/app/tasks
+/app/tasks/planos
+/app/agenda
+/app/agenda?view=day
+/app/agenda?view=month
+/app/agenda/avisos
+/app/agenda/lista-de-espera
+/app/settings/tenant/agenda
+/app/agenda/historico
+/app/agenda ::clicar=[data-testid=novo-agendamento]:visible ::rolar=[data-testid=modal-de-marcacao]
+/app/agenda?view=week ::clicar=[data-testid^=agendamento-]:visible ::rolar=[data-testid=detalhe-do-compromisso]

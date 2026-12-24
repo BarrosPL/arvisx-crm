@@ -155,9 +155,11 @@ test("[P0] Equipe de IA pronta: Premium instala pelo questionário; Standard nã
 
     await test.step("o atalho em IA › Agentes leva à tela", async () => {
       await page.goto("/app/ai/agents");
-      await page.getByTestId("atalho-equipe-pronta").getByRole("link", { name: /Montar minha equipe em minutos|Abrir a equipe pronta/ }).click();
+      // Protótipo `#/agentes`: o atalho aparece no topo ("Abrir a equipe pronta") e no
+      // destaque ("Montar minha equipe em minutos"); os dois levam à mesma tela.
+      await page.getByTestId("atalho-equipe-pronta").getByRole("link", { name: /Montar minha equipe em minutos|Abrir a equipe pronta/ }).first().click();
       await page.waitForURL(`**${TELA}`);
-      await expect(page.getByRole("heading", { name: "Equipe pronta", level: 1 })).toBeVisible();
+      await expect(page.getByRole("heading", { name: "Equipe de IA pronta", level: 1 })).toBeVisible();
     });
 
     await test.step("passo 1 — o negócio; sair e voltar não perde o que foi salvo", async () => {

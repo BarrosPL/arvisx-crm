@@ -20,6 +20,28 @@ import { useState } from "react";
 import { EstadoDaCampanha } from "@/components/campanhas/EstadoDaCampanha";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { CabecalhoDaTela, CartaoDoKit as CartaoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { BarraDaSubtela, ItemDoMenuDaSubtela } from "@/components/shell/BarraDaSubtela";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -39,7 +61,8 @@ import { useAgentesPublicados, useFunis } from "@/hooks/campanhas/useDestinoDaCa
 import { channelLabel, useChannelSessions } from "@/hooks/channels/useChannelSessions";
 import { useContactList } from "@/hooks/contacts/useContactList";
 import { useT } from "@/hooks/i18n/useT";
-import { ArrowBendUpLeft } from "@/lib/ui/icons";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
+import { DotsThree, PaperPlaneTilt, PencilSimple } from "@/lib/ui/icons";
 import { rotuloDoContato } from "@/lib/contacts/rotulo-do-contato";
 import { TEXTO_DA_EXCLUSAO } from "@/lib/campanhas/tipos";
 import { oQueSegura } from "@/lib/campanhas/o-que-segura";
@@ -55,6 +78,9 @@ import {
 } from "../_components/VelocidadeDaCampanha";
 
 export function DetalheDaCampanha({ id }: { id: string }) {
+  // O desenho do celular só monta em tela estreita (servidor e jsdom: computador).
+  const celular = useTelaDeCelular();
+  const tagDeIdioma = useTagDeIdioma();
   const t = useT();
   const campanha = useCampanha(id);
   const metricas = useMetricasDaCampanha(id, campanha.data?.status);
@@ -72,7 +98,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
 
   if (campanha.isLoading) {
     return (
-      <div className="space-y-3 p-6">
+      <div className="space-y-3">
         <Skeleton className="h-8 w-64" />
         <Skeleton className="h-32 w-full" />
       </div>
@@ -80,7 +106,7 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   }
   if (campanha.isError || !campanha.data) {
     return (
-      <div className="p-6">
+      <div>
         <Card className="p-6 text-center">
           <p className="text-sm text-error-fg">{t("Não foi possível carregar a campanha.")}</p>
           <Button size="sm" variant="outline" className="mt-2" onClick={() => campanha.refetch()}>
@@ -121,118 +147,217 @@ export function DetalheDaCampanha({ id }: { id: string }) {
   }
   disponiveis.push("duplicar");
 
-  return (
-    <div className="space-y-4 p-6">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-text"
-        >
-          <ArrowBendUpLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
-      </div>
+  // O protótipo `#/campanhas/c1`: Enviar teste e Editar à vista, o resto das
+  // ações no menu "⋯" (Cancelar por último, separado). As ações continuam as
+  // que cabem NO ESTADO — o menu só mostra as disponíveis.
+  const doMenu = disponiveis.filter((a) => a !== "testar" && a !== "cancelar");
+  const podeCancelar = disponiveis.includes("cancelar");
+  const progresso = m ? Math.round(m.progresso * 100) : null;
 
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-        <div className="min-w-0">
-          <div className="flex flex-wrap items-center gap-2">
-            <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{c.name}</h1>
+  return (
+    <div className="space-y-6 max-lg:space-y-4">
+      {/* Celular (protótipo `mobile-novo`, `#/campanhas/c1`): a barra da
+          sub-tela da casca, com as ações do "⋯" numa folha de baixo. */}
+      {celular && (
+        <BarraDaSubtela
+          voltar={{ href: "/app/campaigns", rotulo: t("Campanhas") }}
+          titulo={c.name}
+          tituloDoMenu={t("Ações da campanha")}
+          menu={
+            doMenu.length > 0 || podeCancelar ? (
+              <>
+                {doMenu.map((a) => (
+                  <ItemDoMenuDaSubtela
+                    key={a}
+                    disabled={acao.isPending}
+                    onClick={() => {
+                      if (a === "iniciar") setConfirmando(a);
+                      else acao.mutate({ acao: a });
+                    }}
+                  >
+                    {t(ROTULO_DA_ACAO[a])}
+                  </ItemDoMenuDaSubtela>
+                ))}
+                {podeCancelar && (
+                  <ItemDoMenuDaSubtela perigo icone="x" disabled={acao.isPending} onClick={() => setConfirmando("cancelar")}>
+                    {t(ROTULO_DA_ACAO.cancelar)}
+                  </ItemDoMenuDaSubtela>
+                )}
+              </>
+            ) : undefined
+          }
+        />
+      )}
+      {!celular && <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />}
+
+      <CabecalhoDaTela
+        className={celular ? "gap-3 [&_h1]:sr-only [&>div:last-child]:grid [&>div:last-child]:grid-cols-2" : undefined}
+        titulo={c.name}
+        subtitulo={
+          // Protótipo `#/campanhas/c3`: a etiqueta do estado e, ao lado, a data
+          // que importa para ele ("criada 10/12").
+          <span className="inline-flex flex-wrap items-center gap-1.5">
             <EstadoDaCampanha status={c.status} />
-          </div>
-          {c.failure_code && (
-            <p className="mt-1 text-sm text-warning-fg" data-testid="motivo-da-pausa">
-              {t("Último problema")}: {c.failure_detail ? t(c.failure_detail) : c.failure_code}
-              {c.status === "paused" && c.failure_detail
-                ? ` ${t("Corrija a causa e use Retomar.")}`
-                : ""}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {c.status === "draft" && (
-            <Button variant="outline" asChild>
-              <Link href={`/app/campaigns/${c.id}/edit`}>{t("Editar")}</Link>
-            </Button>
-          )}
-          {disponiveis.map((a) => (
-            <Button
-              key={a}
-              variant={a === "cancelar" ? "outline" : "default"}
-              disabled={acao.isPending}
-              onClick={() => {
-                // Iniciar e cancelar mexem com gente de verdade: confirmação
-                // explícita (PRD §34). As outras não pedem cerimônia.
-                if (a === "iniciar" || a === "cancelar") setConfirmando(a);
+            <span>· {dataDoEstado(c, t, tagDeIdioma)}</span>
+          </span>
+        }
+        acoes={
+          <>
+            {disponiveis.includes("testar") && (
+              <Button
+                variant="outline"
+                disabled={acao.isPending}
                 // O teste precisa saber PARA QUEM: mandar para o primeiro da
                 // lista transformaria um teste num envio real a um prospect.
-                else if (a === "testar") setTestando(true);
-                else acao.mutate({ acao: a });
-              }}
-            >
-              {t(ROTULO_DA_ACAO[a])}
-            </Button>
-          ))}
+                onClick={() => setTestando(true)}
+              >
+                <PaperPlaneTilt aria-hidden />
+                {t(ROTULO_DA_ACAO.testar)}
+              </Button>
+            )}
+            {c.status === "draft" && (
+              <Button variant="outline" asChild>
+                <Link href={`/app/campaigns/${c.id}/edit`}>
+                  <PencilSimple aria-hidden />
+                  {t("Editar")}
+                </Link>
+              </Button>
+            )}
+            {!celular && (doMenu.length > 0 || podeCancelar) ? (
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" aria-label={t("Ações da campanha")} disabled={acao.isPending}>
+                    <DotsThree weight="bold" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  {doMenu.map((a) => (
+                    <DropdownMenuItem
+                      key={a}
+                      onSelect={() => {
+                        // Iniciar mexe com gente de verdade: confirmação
+                        // explícita (PRD §34). As outras não pedem cerimônia.
+                        if (a === "iniciar") setConfirmando(a);
+                        else acao.mutate({ acao: a });
+                      }}
+                    >
+                      {t(ROTULO_DA_ACAO[a])}
+                    </DropdownMenuItem>
+                  ))}
+                  {podeCancelar && (
+                    <>
+                      {doMenu.length > 0 && <DropdownMenuSeparator />}
+                      <DropdownMenuItem className="text-error-fg" onSelect={() => setConfirmando("cancelar")}>
+                        {t(ROTULO_DA_ACAO.cancelar)}
+                      </DropdownMenuItem>
+                    </>
+                  )}
+                </DropdownMenuContent>
+              </DropdownMenu>
+            ) : null}
+          </>
+        }
+      />
+
+      {c.failure_code && (
+        <div
+          role="note"
+          className="rounded-md border border-border bg-error-bg px-4 py-3 text-sm text-error-fg"
+          data-testid="motivo-da-pausa"
+        >
+          <b className="font-semibold">{t("Último problema")}</b>:{" "}
+          {c.failure_detail ? t(c.failure_detail) : c.failure_code}
+          {c.status === "paused" && c.failure_detail ? ` ${t("Corrija a causa e use Retomar.")}` : ""}
         </div>
-      </header>
+      )}
 
       {/* O aviso do modo de teste fica ao lado dos botões, não depois do clique:
           quem vai apertar "Iniciar envio" precisa saber ANTES que a fila inteira
           vai falhar por causa do número (#5386, saída 2). */}
       {c.modo_de_teste && <AvisoDeModoDeTeste numero={nomeDoNumero} vaoFalhar={c.modo_de_teste.vao_falhar} />}
 
-      {confirmando && (
-        <Card className="space-y-3 border-warning-fg p-4">
-          <p className="text-sm">
-            {confirmando === "iniciar"
-              ? `${t("Começar a enviar para")} ${c.snapshot_eligible} ${c.snapshot_eligible === 1 ? t("pessoa?") : t("pessoas?")} ${
-                  c.velocidade === "transmissao"
-                    ? t("Broadcast: a lista inteira vai para o provedor de uma vez e sai em poucos minutos.")
-                    : c.velocidade === "rapida"
-                      ? t("Envio rápido: sai tudo em cerca de {n} min.").replace(
-                          "{n}",
-                          String(minutosParaEnviar(c.snapshot_eligible ?? 0, "rapida")),
-                        )
-                      : t("O envio segue o ritmo do número e pode levar horas.")
-                }`
-              : t(
-                  "Cancelar é definitivo: quem ainda não recebeu não recebe mais, e a campanha não volta a rodar.",
-                )}
-          </p>
-          <div className="flex gap-2">
-            <Button
+      {/* Iniciar e cancelar pedem confirmação em modal pequeno sobre a tela. */}
+      <AlertDialog open={confirmando !== null} onOpenChange={(aberto) => !aberto && setConfirmando(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmando === "iniciar"
+                ? `${t("Começar a enviar para")} ${c.snapshot_eligible} ${c.snapshot_eligible === 1 ? t("pessoa?") : t("pessoas?")}`
+                : t(ROTULO_DA_ACAO.cancelar)}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmando === "iniciar"
+                ? c.velocidade === "transmissao"
+                  ? t("Broadcast: a lista inteira vai para o provedor de uma vez e sai em poucos minutos.")
+                  : c.velocidade === "rapida"
+                    ? t("Envio rápido: sai tudo em cerca de {n} min.").replace(
+                        "{n}",
+                        String(minutosParaEnviar(c.snapshot_eligible ?? 0, "rapida")),
+                      )
+                    : t("O envio segue o ritmo do número e pode levar horas.")
+                : t(
+                    "Cancelar é definitivo: quem ainda não recebeu não recebe mais, e a campanha não volta a rodar.",
+                  )}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("Voltar")}</AlertDialogCancel>
+            <AlertDialogAction
               disabled={acao.isPending}
+              className={confirmando === "cancelar" ? "bg-error-fg text-bg hover:bg-error-fg/90" : undefined}
               onClick={() => {
-                acao.mutate({ acao: confirmando });
+                if (confirmando) acao.mutate({ acao: confirmando });
                 setConfirmando(null);
               }}
             >
               {t("Confirmar")}
-            </Button>
-            <Button variant="outline" onClick={() => setConfirmando(null)}>
-              {t("Voltar")}
-            </Button>
-          </div>
-        </Card>
-      )}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
-      {testando && (
-        <TesteDaCampanha
-          numero={nomeDoNumero}
-          vaoFalhar={c.modo_de_teste?.vao_falhar ?? 0}
-          onCancelar={() => setTestando(false)}
-          onEnviar={(contactId) => {
-            acao.mutate({ acao: "testar", corpo: { contact_id: contactId } });
-            setTestando(false);
-          }}
-          enviando={acao.isPending}
-        />
-      )}
+      <Dialog open={testando} onOpenChange={setTestando}>
+        <DialogContent className="sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{t("Enviar teste")}</DialogTitle>
+          </DialogHeader>
+          {testando && (
+            <TesteDaCampanha
+              numero={nomeDoNumero}
+              vaoFalhar={c.modo_de_teste?.vao_falhar ?? 0}
+              onCancelar={() => setTestando(false)}
+              onEnviar={(contactId) => {
+                acao.mutate({ acao: "testar", corpo: { contact_id: contactId } });
+                setTestando(false);
+              }}
+              enviando={acao.isPending}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
 
-      <div className="grid gap-4 sm:grid-cols-4">
+      {/* `.stats.stats--auto` do protótipo: cartões de no mínimo 150px, e a
+          fatia de quem respondeu (sobre as enviadas) embaixo do número. */}
+      <div className="grid grid-cols-[repeat(auto-fill,minmax(min(150px,100%),1fr))] gap-2.5 lg:gap-4">
         <Numero titulo={t("Na lista")} valor={c.snapshot_eligible} />
         <Numero titulo={t("Enviadas")} valor={m?.contagem.enviados ?? null} />
-        <Numero titulo={t("Entregues")} valor={m?.contagem.entregues ?? null} />
-        <Numero titulo={t("Responderam")} valor={m?.contagem.responderam ?? null} />
+        {/* O filtro "Entregues" não tem chip no protótipo: mora no próprio contador. */}
+        <Numero
+          titulo={t("Entregues")}
+          valor={m?.contagem.entregues ?? null}
+          aoClicar={() => setFiltroDeStatus(filtroDeStatus === "delivered" ? "" : "delivered")}
+          ativo={filtroDeStatus === "delivered"}
+          rotuloDoClique={t("Mostrar só as entregues na lista")}
+        />
+        <Numero
+          titulo={t("Responderam")}
+          valor={m?.contagem.responderam ?? null}
+          nota={
+            m && m.contagem.enviados > 0
+              ? `${Math.round((m.contagem.responderam / m.contagem.enviados) * 100)}%`
+              : undefined
+          }
+        />
       </div>
 
       {metricas.isError && (
@@ -244,144 +369,187 @@ export function DetalheDaCampanha({ id }: { id: string }) {
         </div>
       )}
 
-      {m && (
-        <Card className="space-y-2 p-4">
-          <div className="flex items-baseline justify-between">
-            <h2 className="font-medium">{t("Progresso")}</h2>
-            <span className="text-sm text-muted-foreground">{Math.round(m.progresso * 100)}%</span>
+      {m && progresso !== null && (
+        // `.meter` do protótipo: rótulo e porcentagem em cima, a barra embaixo
+        // e a linha pequena de quem ainda falta.
+        <section className="grid gap-2" aria-label={t("Progresso")}>
+          <div className="flex items-baseline justify-between text-[13px]">
+            <h2 className="font-sans text-[13px] font-normal">{t("Progresso do envio")}</h2>
+            <b className="font-semibold tabular-nums">{progresso}%</b>
           </div>
-          <div className="h-2 w-full overflow-hidden rounded-full bg-surface-elevated">
+          <div className="h-1.5 w-full overflow-hidden rounded-full bg-surface-elevated">
             <div
-              className="h-full bg-accent-500"
-              style={{ width: `${Math.round(m.progresso * 100)}%` }}
+              className="h-full rounded-full bg-ouro"
+              style={{ width: `${progresso}%` }}
               role="progressbar"
-              aria-valuenow={Math.round(m.progresso * 100)}
+              aria-valuenow={progresso}
               aria-valuemin={0}
               aria-valuemax={100}
               aria-label={t("Progresso do envio")}
             />
           </div>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] text-text-subtle">
             {m.contagem.pendentes} {t("ainda não enviadas")} · {m.contagem.falharam} {t("falharam")}{" "}
             · {m.contagem.optOut} {t("pediram para parar")}
           </p>
           <OQueSeguraOEnvio campanha={c} metricas={m} />
-        </Card>
+        </section>
       )}
 
-      <DestinoDaCampanha campanha={c} />
+      {/* `K.kv` do protótipo: Mensagem · Assunto · Base legal · Modelo aprovado. */}
+      <CartaoDaTela titulo={t("Mensagem")}>
+        <dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2 lg:grid-cols-4">
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Mensagem")}</dt>
+            <dd className="mt-1 whitespace-pre-wrap break-words">
+              {c.message_mode === "template" ? "—" : c.message_body || "—"}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Assunto")}</dt>
+            <dd className="mt-1 break-words">{c.email_subject || "—"}</dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Base legal")}</dt>
+            <dd className="mt-1 break-words">
+              {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
+              {c.lia_ref ? ` · ${c.lia_ref}` : ""}
+            </dd>
+          </div>
+          <div className="min-w-0">
+            <dt className="text-xs font-semibold text-text-subtle">{t("Modelo aprovado")}</dt>
+            <dd className="mt-1 break-words">
+              {c.message_mode === "template" ? <ModeloDaCampanhaNoDetalhe campanha={c} /> : "—"}
+            </dd>
+          </div>
+        </dl>
+      </CartaoDaTela>
 
-      <NumerosDaCampanha campanha={c} />
+      <CartaoDaTela titulo={t("Quem está na lista")}>
+        <div className="space-y-3">
+          {/* Chips do protótipo no lugar do seletor: o mesmo filtro, um toque. */}
+          <div className="flex flex-wrap gap-2" role="group" aria-label={t("Filtrar destinatários")}>
+            {([
+            ["", t("Todos")],
+            ["pending", t("Ainda não enviadas")],
+            ["sent", t("Enviadas")],
+            ["read", t("Lidas")],
+            ["replied", t("Responderam")],
+            ["skipped", t("Fora da lista")],
+            ["failed", t("Falharam")],
+          ] as ReadonlyArray<readonly [string, string]>).map(([valor, rotulo]) => {
+              // A contagem do chip (protótipo `K.chips(..., true)`) sai das
+              // métricas da campanha, que já contam cada situação.
+              const contagem = m ? contagemDoChip(valor, m.contagem) : null;
+              return (
+              <button
+                key={valor || "todos"}
+                type="button"
+                aria-pressed={filtroDeStatus === valor}
+                onClick={() => setFiltroDeStatus(valor)}
+                className={
+                  filtroDeStatus === valor
+                    ? "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-text bg-text px-3 text-[13px] font-medium text-bg"
+                    : "inline-flex min-h-8 items-center gap-1.5 rounded-full border border-border-control bg-surface px-3 text-[13px] font-medium text-text-muted hover:border-text-subtle hover:text-text"
+                }
+              >
+                {rotulo}
+                {contagem !== null ? (
+                  <span
+                    className={`rounded-full px-1.5 font-mono text-[11px] tabular-nums ${
+                      filtroDeStatus === valor ? "bg-bg/20" : "bg-surface-elevated"
+                    }`}
+                  >
+                    {contagem}
+                  </span>
+                ) : null}
+              </button>
+              );
+            })}
+          </div>
+
+          {c.snapshot_total === 0 ? (
+            <p className="text-sm text-text-subtle">
+              {t("A lista ainda não foi montada. Use Preparar para ver quem entra.")}
+            </p>
+          ) : (
+            <div className="overflow-hidden rounded-md border border-border">
+              <div className="hidden grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)] gap-3 border-b border-border px-4 py-2.5 text-xs font-semibold text-text-subtle sm:grid">
+                <span>{t("Contato")}</span>
+                <span>{t("Situação")}</span>
+                <span>{t("Quando")}</span>
+              </div>
+              <div className="divide-y divide-border">
+                {linhas.map((d) => (
+                  // Em tela estreita a linha empilha: lado a lado, o status (com o motivo
+                  // de até 320 px) passava da largura do cartão em 375 px e cortava a
+                  // instrução e o link de Conexões (prova do #5440).
+                  <div
+                    key={d.id}
+                    className="flex flex-col gap-1 px-4 py-3 text-sm sm:grid sm:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_minmax(0,0.8fr)] sm:items-center sm:gap-3"
+                  >
+                    <span className="min-w-0 truncate">{rotuloDoContato(d.contacts, t)}</span>
+                    <span className="min-w-0 text-text-muted">
+                      <Badge variant={tomDoDestinatario(d.eligibility_status === "excluded" ? "skipped" : d.status)}>
+                        {d.eligibility_status === "excluded"
+                          ? t(d.legenda_da_exclusao ?? rotuloDoMotivo(d.exclusion_reason))
+                          : t(ROTULO_DO_DESTINATARIO[d.status] ?? d.status)}
+                      </Badge>
+                      {d.codigo_da_falha === "pre_go_live" || d.codigo_da_falha === "pre_go_live_indisponivel" ? (
+                        // A falha do MODO DE TESTE DO CANAL não se explica sozinha: o
+                        // texto cru dizia "bloqueado pelo modo de teste" e deixava a
+                        // pessoa sem saber de quem é o modo nem onde liberar (#5386).
+                        // A frase diz o número, a regra e o caminho; o link leva à
+                        // conexão da campanha.
+                        <span
+                          className="block text-xs whitespace-normal text-warning-fg sm:max-w-xs"
+                          data-testid="motivo-da-falha"
+                        >
+                          {t(
+                            d.codigo_da_falha === "pre_go_live"
+                              ? "O número {numero} desta campanha está em modo de teste: só os números da lista de teste recebem. Libere em Conexões › esse número › “Configurar acesso da IA”."
+                              : "Não foi possível verificar o acesso do número {numero}: nenhuma mensagem foi enviada. Confira em Conexões › esse número › “Configurar acesso da IA”.",
+                          ).replace("{numero}", nomeDoNumero)}{" "}
+                          <Link href="/app/connections" className="underline">
+                            {t("Abrir Conexões")}
+                          </Link>
+                        </span>
+                      ) : (
+                        d.motivo_da_falha && (
+                          <span
+                            className="block text-xs whitespace-normal text-warning-fg sm:max-w-xs"
+                            data-testid="motivo-da-falha"
+                          >
+                            {t(d.motivo_da_falha)}
+                          </span>
+                        )
+                      )}
+                    </span>
+                    <span className="min-w-0 tabular-nums text-text-muted">{quandoDoDestinatario(d, tagDeIdioma, t)}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+          {c.snapshot_total !== 0 && destinatarios.hasNextPage && (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => destinatarios.fetchNextPage()}
+              disabled={destinatarios.isFetchingNextPage}
+            >
+              {t("Carregar mais")}
+            </Button>
+          )}
+        </div>
+      </CartaoDaTela>
+
+      <div className="grid gap-6 lg:grid-cols-2 [&>*:only-child]:lg:col-span-2">
+        <DestinoDaCampanha campanha={c} />
+        <NumerosDaCampanha campanha={c} />
+      </div>
 
       <RitmoDaCampanha campanha={c} />
-
-      <Card className="space-y-2 p-4">
-        <h2 className="font-medium">{t("Mensagem")}</h2>
-        {c.message_mode === "template" ? (
-          <ModeloDaCampanhaNoDetalhe campanha={c} />
-        ) : (
-          <>
-            {c.email_subject && (
-              <p className="text-sm">
-                <strong>{t("Assunto")}</strong>: {c.email_subject}
-              </p>
-            )}
-            <p className="text-sm whitespace-pre-wrap">{c.message_body}</p>
-          </>
-        )}
-        <p className="text-xs text-muted-foreground">
-          {t("Base legal")}:{" "}
-          {c.base_legal === "consent" ? t("consentimento") : t("interesse legítimo")}
-          {c.lia_ref ? ` (${c.lia_ref})` : ""}
-        </p>
-      </Card>
-
-      <Card className="space-y-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="font-medium">{t("Quem está na lista")}</h2>
-          <select
-            className="h-9 rounded-md border border-border bg-surface px-2 text-sm"
-            value={filtroDeStatus}
-            onChange={(e) => setFiltroDeStatus(e.target.value)}
-            aria-label={t("Filtrar destinatários")}
-          >
-            <option value="">{t("Todos")}</option>
-            <option value="pending">{t("Ainda não enviadas")}</option>
-            <option value="sent">{t("Enviadas")}</option>
-            <option value="delivered">{t("Entregues")}</option>
-            <option value="read">{t("Lidas")}</option>
-            <option value="replied">{t("Responderam")}</option>
-            <option value="skipped">{t("Fora da lista")}</option>
-            <option value="failed">{t("Falharam")}</option>
-          </select>
-        </div>
-
-        {c.snapshot_total === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            {t("A lista ainda não foi montada. Use Preparar para ver quem entra.")}
-          </p>
-        ) : (
-          <div className="divide-y divide-border">
-            {linhas.map((d) => (
-              // Em tela estreita a linha empilha: lado a lado, o status (com o motivo
-              // de até 320 px) passava da largura do cartão em 375 px e cortava a
-              // instrução e o link de Conexões (prova do #5440).
-              <div
-                key={d.id}
-                className="flex flex-col gap-1 py-2 text-sm sm:flex-row sm:items-center sm:justify-between sm:gap-3"
-              >
-                <span className="min-w-0 truncate">{rotuloDoContato(d.contacts, t)}</span>
-                <span className="min-w-0 text-muted-foreground sm:shrink-0 sm:text-right">
-                  {d.eligibility_status === "excluded"
-                    ? t(d.legenda_da_exclusao ?? rotuloDoMotivo(d.exclusion_reason))
-                    : t(ROTULO_DO_DESTINATARIO[d.status] ?? d.status)}
-                  {d.codigo_da_falha === "pre_go_live" || d.codigo_da_falha === "pre_go_live_indisponivel" ? (
-                    // A falha do MODO DE TESTE DO CANAL não se explica sozinha: o
-                    // texto cru dizia "bloqueado pelo modo de teste" e deixava a
-                    // pessoa sem saber de quem é o modo nem onde liberar (#5386).
-                    // A frase diz o número, a regra e o caminho; o link leva à
-                    // conexão da campanha.
-                    <span
-                      className="block text-xs whitespace-normal text-warning-fg sm:max-w-xs"
-                      data-testid="motivo-da-falha"
-                    >
-                      {t(
-                        d.codigo_da_falha === "pre_go_live"
-                          ? "O número {numero} desta campanha está em modo de teste: só os números da lista de teste recebem. Libere em Conexões › esse número › “Configurar acesso da IA”."
-                          : "Não foi possível verificar o acesso do número {numero}: nenhuma mensagem foi enviada. Confira em Conexões › esse número › “Configurar acesso da IA”.",
-                      ).replace("{numero}", nomeDoNumero)}{" "}
-                      <Link href="/app/connections" className="underline">
-                        {t("Abrir Conexões")}
-                      </Link>
-                    </span>
-                  ) : (
-                    d.motivo_da_falha && (
-                      <span
-                        className="block text-xs whitespace-normal text-warning-fg sm:max-w-xs"
-                        data-testid="motivo-da-falha"
-                      >
-                        {t(d.motivo_da_falha)}
-                      </span>
-                    )
-                  )}
-                </span>
-              </div>
-            ))}
-            {destinatarios.hasNextPage && (
-              <div className="pt-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => destinatarios.fetchNextPage()}
-                  disabled={destinatarios.isFetchingNextPage}
-                >
-                  {t("Carregar mais")}
-                </Button>
-              </div>
-            )}
-          </div>
-        )}
-      </Card>
     </div>
   );
 }
@@ -415,9 +583,8 @@ function TesteDaCampanha({
   const encontrados = contatos.data?.pages.flatMap((p) => p.data) ?? [];
 
   return (
-    <Card className="space-y-3 p-4">
-      <h2 className="font-medium">{t("Enviar teste")}</h2>
-      <p className="text-sm text-muted-foreground">
+    <div className="space-y-3">
+      <p className="text-sm text-text-muted">
         {t(
           "Sai pelo mesmo número e com o mesmo texto do envio real — inclusive o horário da saudação. Não entra nos números da campanha.",
         )}
@@ -448,7 +615,7 @@ function TesteDaCampanha({
       <Button variant="outline" size="sm" onClick={onCancelar}>
         {t("Fechar")}
       </Button>
-    </Card>
+    </div>
   );
 }
 
@@ -469,8 +636,7 @@ function DestinoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   const agente = (agentes.data ?? []).find((a) => a.id === campanha.agent_id);
 
   return (
-    <Card className="space-y-2 p-4">
-      <h2 className="font-medium">{t("Quem responder")}</h2>
+    <CartaoDaTela titulo={t("Quem responder")}>
       {campanha.pipeline_id && (
         <p className="text-sm">
           {t("Vira card no funil")}: <strong>{funil?.name ?? t("funil removido")}</strong>
@@ -481,7 +647,7 @@ function DestinoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
           {t("Quem atende a resposta")}: <strong>{agente?.name ?? t("agente indisponível")}</strong>
         </p>
       )}
-    </Card>
+    </CartaoDaTela>
   );
 }
 
@@ -506,8 +672,15 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   };
 
   return (
-    <Card className="space-y-2 p-4">
-      <h2 className="font-medium">{t("Números desta campanha")}</h2>
+    <CartaoDaTela
+      titulo={t("Números desta campanha")}
+      acao={
+        <Button variant="ghost" size="sm" asChild>
+          <Link href="/app/connections">{t("Abrir Conexões")}</Link>
+        </Button>
+      }
+     
+    >
       <p className="text-sm text-muted-foreground">
         {t(
           "A cada envio, a campanha usa o número com mais folga no teto do dia — e o número que a pessoa já conhece, quando ela já conversou com algum deles.",
@@ -518,7 +691,7 @@ function NumerosDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
           <li key={id}>• {nome(id)}</li>
         ))}
       </ul>
-    </Card>
+    </CartaoDaTela>
   );
 }
 
@@ -625,9 +798,8 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
   if (encerrada) return null;
 
   return (
-    <Card className="space-y-4 p-4">
+    <CartaoDaTela titulo={t("Ritmo desta campanha")}>
       <div>
-        <h2 className="font-medium">{t("Ritmo desta campanha")}</h2>
         <p className="text-sm text-muted-foreground">
           {t(
             "Em branco, vale o ritmo do número (Conexões › Proteção de envio). O que você puser aqui só pode deixar mais devagar.",
@@ -726,7 +898,7 @@ function RitmoDaCampanha({ campanha }: { campanha: CampanhaDetalhada }) {
           <span className="text-sm text-success-fg">{t("Ritmo salvo.")}</span>
         )}
       </div>
-    </Card>
+    </CartaoDaTela>
   );
 }
 
@@ -767,13 +939,58 @@ function numero(valor: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
-function Numero({ titulo, valor }: { titulo: string; valor: number | null }) {
-  return (
-    <Card className="p-4">
-      <p className="text-sm text-muted-foreground">{titulo}</p>
-      <p className="text-2xl font-semibold">{valor ?? "—"}</p>
-    </Card>
+function Numero({
+  titulo,
+  valor,
+  nota,
+  aoClicar,
+  ativo,
+  rotuloDoClique,
+}: {
+  titulo: string;
+  valor: number | null;
+  nota?: string;
+  aoClicar?: () => void;
+  ativo?: boolean;
+  rotuloDoClique?: string;
+}) {
+  const conteudo = (
+    <>
+      <p className="text-xs font-medium text-text-subtle">{titulo}</p>
+      <p className="font-display text-2xl font-[650] leading-[1.05] tracking-tight tabular-nums lg:text-3xl">
+        {valor ?? "—"}
+      </p>
+      {nota ? <em className="text-xs font-semibold not-italic text-success-fg">{nota}</em> : null}
+    </>
   );
+  const classe = "grid gap-1 rounded-md border bg-surface px-4 py-3.5 text-left";
+  if (aoClicar) {
+    return (
+      <button
+        type="button"
+        onClick={aoClicar}
+        aria-pressed={ativo}
+        title={rotuloDoClique}
+        className={`${classe} ${ativo ? "border-text" : "border-border hover:border-border-strong"}`}
+      >
+        {conteudo}
+      </button>
+    );
+  }
+  return <div className={`${classe} border-border`}>{conteudo}</div>;
+}
+
+/** A data que importa para o estado (a mesma régua da lista de campanhas). */
+function dataDoEstado(
+  c: { status: string; scheduled_at?: string | null; started_at?: string | null; completed_at?: string | null; created_at: string },
+  t: (s: string) => string,
+  idioma: string,
+): string {
+  const fmt = (iso: string) => new Date(iso).toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" });
+  if (c.status === "scheduled" && c.scheduled_at) return `${t("começa")} ${fmt(c.scheduled_at)}`;
+  if (c.completed_at) return `${t("terminou")} ${fmt(c.completed_at)}`;
+  if (c.started_at) return `${t("começou")} ${fmt(c.started_at)}`;
+  return `${t("criada")} ${fmt(c.created_at)}`;
 }
 
 const ROTULO_DA_ACAO: Record<AcaoDeCampanha, string> = {
@@ -804,4 +1021,55 @@ const ROTULO_DO_DESTINATARIO: Record<string, string> = {
 function rotuloDoMotivo(motivo: string | null): string {
   if (!motivo) return "Fora da lista";
   return (TEXTO_DA_EXCLUSAO as Record<string, string>)[motivo] ?? motivo;
+}
+
+/** O tom da etiqueta da situação, como no protótipo (respondeu verde, lida azul, falhou vermelho). */
+function tomDoDestinatario(status: string): "success" | "info" | "error" | "warning" | "neutral" {
+  if (status === "replied") return "success";
+  if (status === "read" || status === "delivered" || status === "sent") return "info";
+  if (status === "failed") return "error";
+  if (status === "opted_out") return "warning";
+  return "neutral";
+}
+
+/** Quantos o chip do filtro conta, pelas métricas da campanha. */
+function contagemDoChip(
+  valor: string,
+  c: { total: number; excluidos: number; pendentes: number; naFila: number; enviados: number; entregues: number; lidos: number; responderam: number; falharam: number },
+): number {
+  switch (valor) {
+    case "":
+      return c.total;
+    case "pending":
+      return c.pendentes + c.naFila;
+    case "sent":
+      return c.enviados;
+    case "delivered":
+      return c.entregues;
+    case "read":
+      return c.lidos;
+    case "replied":
+      return c.responderam;
+    case "skipped":
+      return c.excluidos;
+    case "failed":
+      return c.falharam;
+    default:
+      return 0;
+  }
+}
+
+/** "Quando" do protótipo: o último marco do destinatário ("hoje 10:12" ou "03/12 10:12"). */
+function quandoDoDestinatario(
+  d: { sent_at?: string | null; delivered_at?: string | null; read_at?: string | null; replied_at?: string | null },
+  idioma: string,
+  t: (texto: string) => string,
+): string {
+  const iso = d.replied_at ?? d.read_at ?? d.delivered_at ?? d.sent_at;
+  if (!iso) return "—";
+  const quando = new Date(iso);
+  const hora = quando.toLocaleTimeString(idioma, { hour: "2-digit", minute: "2-digit" });
+  const hoje = new Date();
+  if (quando.toDateString() === hoje.toDateString()) return `${t("hoje")} ${hora}`;
+  return `${quando.toLocaleDateString(idioma, { day: "2-digit", month: "2-digit" })} ${hora}`;
 }

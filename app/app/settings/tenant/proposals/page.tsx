@@ -10,7 +10,7 @@ export default async function ProposalsSettingsPage() {
   if (!activeOrg) redirect("/app");
   return (
     <>
-      <div className="mx-auto w-full max-w-2xl px-6 pt-6">
+      <div className="w-full lg:hidden">
         <CabecalhoDaSubTela idioma={user.idioma} />
       </div>
       <ProposalsSettingsClient />

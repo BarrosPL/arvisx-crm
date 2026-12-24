@@ -10,6 +10,7 @@ const get = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({ apiClient: { get, post: vi.fn(), patch: vi.fn() } }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: vi.fn() }));
+vi.mock("@/components/area/ConfigurarDaArea", () => ({ CONFIGURAR_PROPOSTAS: [], ConfigurarDaArea: () => null }));
 vi.mock("./_components/AssistantPanel", () => ({ AssistantPanel: () => null }));
 
 const PROPOSTA_BASE = {
@@ -143,14 +144,14 @@ describe("ProposalEditorClient — drift de preço do catálogo (N4)", () => {
 describe("ProposalEditorClient — C1: enviar exige modelo confirmado", () => {
   it("sem template_slug: o botão 'Enviar ao cliente' fica desabilitado e o motivo aparece na tela", async () => {
     responderProposta({ data: { ...PROPOSTA_BASE, status: "rascunho", ultima_falha_envio: null, template_slug: null } });
-    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
     await waitFor(() => expect(screen.getByRole("button", { name: /enviar ao cliente/i })).toBeDisabled());
     expect(screen.getByText(/escolha e confirme o modelo da proposta antes de enviar/i)).toBeInTheDocument();
   });
 
   it("com template_slug: o botão fica disponível e o aviso some", async () => {
     responderProposta({ data: { ...PROPOSTA_BASE, status: "rascunho", ultima_falha_envio: null, template_slug: "site_institucional" } });
-    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
     await waitFor(() => expect(screen.getByRole("button", { name: /enviar ao cliente/i })).toBeEnabled());
     expect(screen.queryByText(/escolha e confirme o modelo da proposta antes de enviar/i)).not.toBeInTheDocument();
   });
@@ -226,14 +227,14 @@ describe("ProposalEditorClient — C2: ver como o cliente recebe", () => {
 describe("ProposalEditorClient — revisar cria a v2 (D4)", () => {
   it("proposta enviada mostra o botão 'Revisar esta proposta'", async () => {
     responderProposta({ data: { ...PROPOSTA_BASE, status: "enviada", ultima_falha_envio: null } });
-    render(<ProposalEditorClient id="prop-1" podeEditar={false} />);
+    render(<ProposalEditorClient id="prop-1" podeEditar={false} podeRevisar={true} />);
     expect(await screen.findByRole("button", { name: /revisar esta proposta/i })).toBeInTheDocument();
   });
 
   it("clicar em 'Revisar esta proposta' chama a rota e navega para a v2", async () => {
     responderProposta({ data: { ...PROPOSTA_BASE, id: "prop-1", status: "enviada", ultima_falha_envio: null } });
     const mockPost = vi.mocked(apiClient.post).mockResolvedValue({ data: { id: "v2-id" } } as never);
-    render(<ProposalEditorClient id="prop-1" podeEditar={false} />);
+    render(<ProposalEditorClient id="prop-1" podeEditar={false} podeRevisar={true} />);
     const botao = await screen.findByRole("button", { name: /revisar esta proposta/i });
     fireEvent.click(botao);
     await waitFor(() => expect(mockPost).toHaveBeenCalledWith("/api/v1/proposals/prop-1/revise", {}));
@@ -242,7 +243,7 @@ describe("ProposalEditorClient — revisar cria a v2 (D4)", () => {
   it("proposta rascunho/aceita/recusada/vencida: NÃO mostra o botão de revisar", async () => {
     for (const status of ["rascunho", "aceita", "recusada", "vencida"]) {
       responderProposta({ data: { ...PROPOSTA_BASE, status, ultima_falha_envio: null } });
-      const { unmount } = render(<ProposalEditorClient id="prop-1" podeEditar={false} />);
+      const { unmount } = render(<ProposalEditorClient id="prop-1" podeEditar={false} podeRevisar={true} />);
       await waitFor(() => expect(screen.getByDisplayValue("Proposta X")).toBeInTheDocument());
       expect(screen.queryByRole("button", { name: /revisar esta proposta/i })).not.toBeInTheDocument();
       unmount();
@@ -371,7 +372,7 @@ describe("ProposalEditorClient — Enviar envia o que está NA TELA", () => {
       return { data: { id: "p1", numero: 1, ano: 2026, message_id: "m1" } } as never;
     });
 
-    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
     fireEvent.change(await screen.findByPlaceholderText("A definir"), { target: { value: "1200" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar ao cliente" }));
 
@@ -390,7 +391,7 @@ describe("ProposalEditorClient — Enviar envia o que está NA TELA", () => {
       return { data: { id: "p1", numero: 1, ano: 2026, message_id: "m1" } } as never;
     });
 
-    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
     fireEvent.click(await screen.findByRole("button", { name: "Enviar ao cliente" }));
 
     await waitFor(() => expect(post).toHaveBeenCalled());
@@ -405,7 +406,7 @@ describe("ProposalEditorClient — Enviar envia o que está NA TELA", () => {
     );
     const post = vi.mocked(apiClient.post);
 
-    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
     fireEvent.change(await screen.findByPlaceholderText("A definir"), { target: { value: "1200" } });
     fireEvent.click(screen.getByRole("button", { name: "Enviar ao cliente" }));
 
@@ -503,7 +504,7 @@ describe("ProposalEditorClient — descartar e total", () => {
     Object.assign(apiClient, { delete: apagar });
     const nativo = vi.spyOn(window, "confirm");
     responderProposta({ data: { ...PROPOSTA_BASE, status: "rascunho", ultima_falha_envio: null } });
-    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
 
     fireEvent.click(await screen.findByRole("button", { name: "Descartar rascunho" }));
     fireEvent.click(await screen.findByRole("button", { name: "Cancelar" }));
@@ -521,5 +522,82 @@ describe("ProposalEditorClient — descartar e total", () => {
     render(<ProposalEditorClient id="p1" podeEditar={true} />);
     await screen.findByDisplayValue("Proposta X");
     expect(screen.queryByText("Total")).not.toBeInTheDocument();
+  });
+});
+
+/**
+ * Clareza das propostas: quem atende via "Enviar ao cliente" e "Descartar",
+ * clicava, e o servidor recusava por papel (send, DELETE e revise cobram
+ * gestor). Agora o botão fica desligado com o motivo escrito. E o envio sai
+ * pelo WhatsApp: sem número conectado, a tela avisa antes do clique.
+ */
+describe("ProposalEditorClient — papel e WhatsApp antes de enviar", () => {
+  const RASCUNHO = { ...PROPOSTA_BASE, status: "rascunho", ultima_falha_envio: null, template_slug: "site_institucional" };
+
+  function responderCom(proposta: unknown, canais: unknown) {
+    get.mockImplementation(async (url: string) => {
+      if (url.includes("/settings/proposal-templates")) return { data: [{ slug: "site_institucional", nome: "Site institucional" }] };
+      if (url.includes("/channel-sessions")) return { data: canais };
+      return { data: proposta };
+    });
+  }
+
+  it("atendente: Enviar e Descartar desligados, com o motivo escrito", async () => {
+    responderCom(RASCUNHO, []);
+    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    expect(await screen.findByRole("button", { name: "Enviar ao cliente" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Descartar rascunho" })).toBeDisabled();
+    expect(screen.getByText("Só gerente ou administrador envia ou descarta a proposta.")).toBeInTheDocument();
+  });
+
+  it("atendente não recebe o aviso de WhatsApp (nem lê os canais)", async () => {
+    get.mockClear();
+    responderCom(RASCUNHO, []);
+    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    await screen.findByRole("button", { name: "Enviar ao cliente" });
+    expect(get.mock.calls.some(([url]) => String(url).includes("/channel-sessions"))).toBe(false);
+    expect(screen.queryByText(/Nenhum WhatsApp conectado agora/)).not.toBeInTheDocument();
+  });
+
+  it("gestor: Enviar ligado e sem a frase de permissão", async () => {
+    responderCom(RASCUNHO, [{ id: "c1", status: "WORKING", metadata: null }]);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
+    await waitFor(() => expect(screen.getByRole("button", { name: "Enviar ao cliente" })).toBeEnabled());
+    expect(screen.getByRole("button", { name: "Descartar rascunho" })).toBeEnabled();
+    expect(screen.queryByText("Só gerente ou administrador envia ou descarta a proposta.")).not.toBeInTheDocument();
+    expect(screen.queryByText(/Nenhum WhatsApp conectado agora/)).not.toBeInTheDocument();
+  });
+
+  it("gestor sem nenhum WhatsApp no ar: aviso antes de enviar", async () => {
+    responderCom(RASCUNHO, [{ id: "c1", status: "STOPPED", metadata: null }]);
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
+    expect(await screen.findByText(/Nenhum WhatsApp conectado agora/)).toBeInTheDocument();
+  });
+
+  it("leitura dos canais falhou: a tela não afirma que não há WhatsApp", async () => {
+    get.mockImplementation(async (url: string) => {
+      if (url.includes("/channel-sessions")) throw new Error("caiu");
+      if (url.includes("/settings/proposal-templates")) return { data: [] };
+      return { data: RASCUNHO };
+    });
+    render(<ProposalEditorClient id="p1" podeEditar={true} podeRevisar={true} />);
+    await screen.findByRole("button", { name: "Enviar ao cliente" });
+    expect(screen.queryByText(/Nenhum WhatsApp conectado agora/)).not.toBeInTheDocument();
+  });
+
+  it("proposta enviada, atendente: aceita/recusada ligados, revisar desligado com o motivo", async () => {
+    responderCom({ ...RASCUNHO, status: "enviada" }, []);
+    render(<ProposalEditorClient id="p1" podeEditar={true} />);
+    expect(await screen.findByRole("button", { name: "Marcar como aceita" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Marcar como recusada" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Revisar esta proposta" })).toBeDisabled();
+    expect(screen.getByText("Só gerente ou administrador revisa uma proposta enviada.")).toBeInTheDocument();
+  });
+
+  it("proposta enviada, só leitura: nem aceitar nem recusar (a rota cobra atendente)", async () => {
+    responderCom({ ...RASCUNHO, status: "enviada" }, []);
+    render(<ProposalEditorClient id="p1" podeEditar={false} />);
+    expect(await screen.findByRole("button", { name: "Marcar como aceita" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Marcar como recusada" })).toBeDisabled();
   });
 });

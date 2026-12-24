@@ -100,7 +100,11 @@ describe("o card diz a verdade sobre o PERÍODO", () => {
     const agora = new Date();
     const mes = new Date(Date.UTC(agora.getUTCFullYear(), agora.getUTCMonth(), 1))
       .toLocaleDateString("pt-BR", { month: "long", year: "numeric", timeZone: "UTC" });
-    expect(screen.getByText(new RegExp(`Gasto de ${mes}`, "iu"))).toBeInTheDocument();
+    // Fidelidade (22/12): o protótipo escreve "gastos este mês" na barra; o
+    // nome do mês, do mesmo relógio da régua, fica no title dessa frase.
+    const gasto = screen.getByTestId("gasto-do-mes");
+    expect(gasto).toHaveTextContent(/gastos este mês/iu);
+    expect(gasto).toHaveAttribute("title", `Gasto de ${mes}`);
   });
 });
 

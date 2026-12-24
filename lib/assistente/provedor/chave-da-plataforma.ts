@@ -45,8 +45,8 @@ export function chaveDaPlataforma(): ProvedorDoVix {
       costCents(MODELO_DA_CHAVE_DA_PLATAFORMA, {
         inputTokens: uso.entrada,
         outputTokens: uso.saida,
-        cacheReadTokens: 0,
-        cacheWriteTokens: 0,
+        cacheReadTokens: uso.cacheLeitura ?? 0,
+        cacheWriteTokens: uso.cacheEscrita ?? 0,
       }) ?? 0,
     classificarFalha: classificar,
   };

@@ -62,14 +62,14 @@ function montar() {
 }
 
 describe("a barra de abas do celular", () => {
-  it("existe só abaixo de `md` — acima dela quem navega é a barra lateral", () => {
+  it("existe só abaixo de `lg` (1024px, o corte do protótipo) — acima dela quem navega é a barra lateral", () => {
     estado.role = "admin";
     montar();
     const barra = screen.getByRole("navigation", { name: "Navegação rápida" });
-    // `md:hidden` é o MESMO corte do `hidden md:block` da barra lateral no
+    // `lg:hidden` é o MESMO corte do `hidden lg:block` da barra lateral no
     // `AppShell`. Se os dois divergirem, existe uma largura com duas navegações
     // na tela ou com nenhuma.
-    expect(barra.className).toContain("md:hidden");
+    expect(barra.className).toContain("lg:hidden");
   });
 
   it("cabem quatro abas mais o `Mais`, e não mais que isso", () => {
@@ -78,26 +78,45 @@ describe("a barra de abas do celular", () => {
     // Cinco vagas: quatro destinos e a gaveta. Numa tela de 360px cada vaga tem
     // ~72px — a sexta aba não teria onde escrever o rótulo.
     expect(screen.getAllByRole("listitem")).toHaveLength(5);
-    expect(screen.getByTestId("mais").getAttribute("data-como-aba")).toBe("true");
+    // A quinta é "Mais", que leva à tela `/app/mais` (protótipo `#/mais`).
+    expect(screen.getByRole("link", { name: /Mais/ }).getAttribute("href")).toBe("/app/mais");
   });
 
   it("a aba da conversa continua acesa dentro de `/app/inbox/[id]`", () => {
     estado.role = "admin";
     estado.caminho = "/app/inbox/abc-123";
     montar();
-    const inbox = screen.getByRole("link", { name: /Inbox/ });
+    const inbox = screen.getByRole("link", { name: /Conversas/ });
     // Igualdade de caminho apagaria a barra inteira justamente na tela de
     // conversa, que é onde se passa mais tempo no celular.
     expect(inbox.getAttribute("aria-current")).toBe("page");
     estado.caminho = "/app/inbox";
   });
 
-  it("o contador do Inbox é um PONTO, não um número ao lado do rótulo", () => {
+  it("Empresas e Pessoas acendem a aba Contatos (como em `/app/contacts`), não o Mais", () => {
+    estado.role = "admin";
+    for (const caminho of ["/app/contacts", "/app/companies", "/app/companies/emp-1", "/app/people", "/app/people/p-1"]) {
+      estado.caminho = caminho;
+      const { unmount } = montar();
+      expect(screen.getByRole("link", { name: /Contatos/ }).getAttribute("aria-current"), caminho).toBe("page");
+      expect(screen.getByRole("link", { name: /Mais/ }).getAttribute("aria-current"), caminho).toBeNull();
+      unmount();
+    }
+    // E uma tela fora das quatro abas continua acendendo o Mais.
+    estado.caminho = "/app/proposals";
+    montar();
+    expect(screen.getByRole("link", { name: /Mais/ }).getAttribute("aria-current")).toBe("page");
+    estado.caminho = "/app/inbox";
+  });
+
+  it("o contador de Conversas é o selo com número no canto do ícone, como no protótipo", () => {
     estado.role = "admin";
     montar();
-    // `compacto` é o que troca o número por um ponto de 8px. Numa aba de ~72px o
-    // número não caberia junto do texto.
-    expect(screen.getByTestId("contador-fila").getAttribute("data-compacto")).toBe("true");
+    // Protótipo `.tabbar .badge`: o número fica sobre o ícone (posição absoluta),
+    // não ao lado do rótulo.
+    const contador = screen.getByTestId("contador-fila");
+    expect(contador.getAttribute("data-compacto")).toBe("false");
+    expect((contador.parentElement as HTMLElement).className).toContain("absolute");
   });
 
   it("declara a ocupação do rodapé encostada na borda, e não um `bottom` próprio", () => {
@@ -125,12 +144,13 @@ describe("a barra de abas do celular", () => {
     expect(BARRA_INFERIOR.altura).toBe(0);
   });
 
-  it("sem nenhuma aba visível, a barra não desenha nada", () => {
-    // Papel nulo: ninguém resolveu a organização ainda. Uma barra só com o
-    // "Mais" tomaria altura da tela para repetir o hambúrguer da barra de cima.
+  it("sem nenhuma aba visível, sobra só o Mais — a única porta da navegação no celular", () => {
+    // Papel nulo: ninguém resolveu a organização ainda. Sem hambúrguer no topo
+    // (o cabeçalho é o `.mhead` do protótipo), o "Mais" não pode sumir.
     estado.role = null;
-    const { container } = montar();
-    expect(container.firstChild).toBeNull();
+    montar();
+    expect(screen.getAllByRole("listitem")).toHaveLength(1);
+    expect(screen.getByRole("link", { name: /Mais/ })).toBeTruthy();
     estado.role = "admin";
   });
 });

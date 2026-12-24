@@ -1,43 +1,31 @@
 /**
- * CATRACA — as abas da Inbox não podem voltar a ser cortadas na coluna (#2745).
+ * CATRACA — nenhuma aba da Inbox fica inalcançável na coluna (#2745).
  *
- * São SETE desde a #4434: a aba "Pessoal" fecha a faixa. Ela nasce DEPOIS das
- * seis medidas em #2745, e é a sétima que a coluna de 272px precisa acomodar —
- * a `flex-wrap` abaixo é o que impede a ponta direita de ficar atrás da seta.
+ * São SETE desde a #4434: a aba "Pessoal" fecha a faixa.
  *
  * ## O defeito, medido
  *
- * A faixa de abas do Inbox é `overflow-x-auto` com gatilhos `shrink-0` e
- * `whitespace-nowrap`: rótulo não encolhe, então quando as seis não cabem na
- * coluna a faixa ROLA — e quem está na ponta direita fica atrás da seta. Em
- * browser real, com o CSS do produto compilado e a fonte verdadeira, medido
- * contra a largura da coluna (`tests/sonda-abas-inbox-1280.test.tsx`):
+ * A faixa de abas é de gatilhos `shrink-0` e `whitespace-nowrap`: rótulo não
+ * encolhe, então quando as sete não cabem na coluna a faixa ROLA. Medido em
+ * browser real (`tests/sonda-abas-inbox-1280.test.tsx`), numa coluna de 272px
+ * rolavam 191px, e "Fechadas"/"Arquivadas" só existiam para quem rolava a
+ * faixa no escuro — a seta só aparecia quando havia rolagem.
  *
- *   coluna 272px (padrão da faixa `xl`, janela de 1280) → rolava 191px
- *   coluna 380px → rolava  83px  ("Fechadas" cortada)
- *   coluna 450px → rolava  13px  ("Arquivadas" atrás da seta)
+ * ## O desenho aprovado, e o que esta catraca cobra agora
  *
- * 272px é o padrão do Inbox em 1280px de janela (`LIMITES_LISTA` e
- * `largurasPadrao`, em `lib/inbox/larguras-do-inbox.ts`: a coluna da lista é
- * arrastável entre 240 e 520). Ou seja: na resolução comum, três das seis
- * abas só existiam para quem rolava a faixa no escuro.
+ * A #2745 resolveu com `flex-wrap` (duas linhas de abas). O protótipo aprovado
+ * pelo dono (`.qtabs` + `INBOX_X.listCtl` do frontend-novo) pede UMA linha que
+ * rola de lado, com as setas "Aba anterior"/"Próxima aba" SEMPRE à vista na
+ * linha de controles logo abaixo. O que protege a aba da ponta direita deixa
+ * de ser a quebra e passa a ser:
  *
- * ## Por que este teste é o que é (e o que ele NÃO é)
+ *   1. a faixa ROLA (`overflow-x-auto`) em vez de cortar (`overflow-hidden`);
+ *   2. as duas setas existem sempre, e a "Próxima aba" leva a aba seguinte
+ *      mesmo que ela esteja fora da área visível;
+ *   3. as sete abas continuam na faixa, com o rótulo inteiro.
  *
- * Este teste olha CLASSE, não pixel — e isso é limitação declarada, não
- * descuido: largura de rótulo e quebra de flex são cálculo de layout, e o
- * jsdom não tem engine de layout. Medir largura aqui devolveria zero em tudo
- * e passaria feliz: verde por ausência de motor, o pior falso verde que
- * existe. A medição de verdade é a sonda acima, que roda em Chromium e afere
- * as seis larguras da faixa de arraste.
- *
- * Esta catraca existe porque aquela sonda NÃO roda no CI (precisa de browser e
- * compila o Tailwind inteiro), e a regressão específica — alguém tirar
- * `flex-wrap` da faixa "para voltar ao visual de uma linha só" — é textual e
- * barata de pegar. O segundo bloco vigia o outro lado do mesmo defeito: a
- * saída fácil seria encurtar rótulo ou tirar aba, e "Automático" é contrato
- * (comentário em `InboxFilters.tsx`) — a largura não se paga mudando o
- * significado do filtro.
+ * Este teste olha CLASSE e comportamento, não pixel: o jsdom não tem engine de
+ * layout. A medição de verdade é a sonda, que roda em Chromium.
  */
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
@@ -81,26 +69,32 @@ function faixa(): HTMLElement {
   return list;
 }
 
-describe("faixa da Inbox — quebra em vez de esconder aba (#2745)", () => {
-  it("a faixa tem `flex-wrap` — sem ele ela ROLA e a ponta direita fica atrás da seta", () => {
+describe("faixa da Inbox — uma linha que rola, com setas, sem esconder aba (#2745)", () => {
+  it("a faixa rola de lado (`overflow-x-auto`) — nunca corta a ponta direita", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    // A regressão que esta catraca existe para pegar: `flex-wrap` removido
-    // devolve o corte medido — 191px de rolagem na coluna de 272px, com
-    // "Fechadas" cortada e "Arquivadas" escondida.
+    const classes = faixa().className.split(/\s+/);
     expect(
-      faixa().className.split(/\s+/),
-      "`flex-wrap` sumiu da faixa: as abas voltam a rolar para fora da coluna em 1280px (#2745)",
-    ).toContain("flex-wrap");
+      classes,
+      "a faixa deixou de rolar: as abas da ponta direita ficam inalcançáveis na coluna (#2745)",
+    ).toContain("overflow-x-auto");
+    expect(classes).not.toContain("overflow-hidden");
   });
 
-  it("`gap-x-1` acompanha — é o que deixa 272px em 2 linhas em vez de 3", () => {
+  it("as setas existem sempre e andam aba a aba, inclusive para a que está fora da vista", () => {
+    const onChange = vi.fn();
+    render(<InboxFilters value={{ ...VALUE, tab: "all" }} onChange={onChange} />);
+    // "Todas" é a última que cabe na coluna padrão; a seguinte, "Fechadas",
+    // fica fora da vista — e a seta tem de alcançá-la.
+    fireEvent.click(screen.getByRole("button", { name: "Próxima aba" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...VALUE, tab: "closed" });
+    fireEvent.click(screen.getByRole("button", { name: "Aba anterior" }));
+    expect(onChange).toHaveBeenLastCalledWith({ ...VALUE, tab: "mine" });
+  });
+
+  it("na ponta da faixa a seta desliga em vez de sumir", () => {
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
-    // Sem a folga de 4px, a coluna de 272px (o PADRÃO em 1280) quebra em 3
-    // linhas / 106px; com ela, 2 linhas / 68px. Medido na sonda.
-    expect(
-      faixa().className.split(/\s+/),
-      "`gap-x-1` sumiu: a faixa padrão em 1280px ganha uma terceira linha de abas (#2745)",
-    ).toContain("gap-x-1");
+    expect(screen.getByRole("button", { name: "Aba anterior" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Próxima aba" })).toBeEnabled();
   });
 
   it("as SETE abas estão na faixa, com os rótulos inteiros", () => {
@@ -126,10 +120,10 @@ describe("faixa da Inbox — quebra em vez de esconder aba (#2745)", () => {
     }
   });
 
-  it("quebrar a linha não muda o FILTRO: clicar em Arquivadas manda tab=archived", () => {
+  it("a linha única não muda o FILTRO: clicar em Arquivadas manda tab=archived", () => {
     const onChange = vi.fn();
     render(<InboxFilters value={VALUE} onChange={onChange} />);
-    // A quebra é de layout; o valor continua o MESMO contrato de antes.
+    // A faixa é layout; o valor continua o MESMO contrato de antes.
     // O Radix `TabsTrigger` aciona no `mousedown`, não no `click`.
     fireEvent.mouseDown(screen.getByRole("tab", { name: /Arquivadas/ }));
     expect(onChange).toHaveBeenCalledWith({ ...VALUE, tab: "archived" });

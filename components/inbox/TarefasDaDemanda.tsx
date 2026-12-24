@@ -4,12 +4,14 @@ import { useState } from "react";
 
 import { FormularioDeTarefa } from "@/app/app/tasks/_components/FormularioDeTarefa";
 import { ListaDeTarefas } from "@/app/app/tasks/_components/ListaDeTarefas";
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
 import { useUser } from "@/hooks/auth/AuthProvider";
 import { useT } from "@/hooks/i18n/useT";
 import { useTasks } from "@/hooks/tasks/useTasks";
 import { resumoDasTarefas, type NovaTarefa, type Tarefa } from "@/lib/tarefas/tipos";
 import { Plus } from "@/lib/ui/icons";
+
+import { SecaoDoPainel } from "./SecaoDoPainel";
 
 interface Props {
   /** A demanda vigente do atendimento (#2818). Sem ela, a seção mostra as tarefas do contato (#4630). */
@@ -48,15 +50,12 @@ export function TarefasDaDemanda({ demandaId, contactId, leadId, podeEditar }: P
   // vem ANTES dos hooks: conversa sem contato não monta `useUser` nem `useTasks`.
   if (!demandaId && !contactId) return null;
   return (
-    <>
-      <Separator />
-      <SecaoDeTarefasDaDemanda
-        demandaId={demandaId}
-        contactId={contactId}
-        leadId={leadId}
-        podeEditar={podeEditar}
-      />
-    </>
+    <SecaoDeTarefasDaDemanda
+      demandaId={demandaId}
+      contactId={contactId}
+      leadId={leadId}
+      podeEditar={podeEditar}
+    />
   );
 }
 
@@ -96,9 +95,11 @@ function SecaoDeTarefasDaDemanda({ demandaId, contactId, leadId, podeEditar }: P
   }
 
   return (
-    <section data-testid="inbox-tarefas-da-demanda">
-      <div className="mb-2 flex items-center justify-between gap-2">
-        <h3 className="text-xs font-semibold text-text">
+    <SecaoDoPainel
+      id="tarefas"
+      testId="inbox-tarefas-da-demanda"
+      titulo={
+        <>
           {demandaId ? t("Tarefas desta demanda") : t("Tarefas do contato")}
           {resumo.abertas > 0 ? (
             <span className="ml-1.5 font-normal text-muted-foreground">
@@ -112,19 +113,9 @@ function SecaoDeTarefasDaDemanda({ demandaId, contactId, leadId, podeEditar }: P
               ) : null}
             </span>
           ) : null}
-        </h3>
-        {podeEditar ? (
-          <button
-            type="button"
-            data-testid="inbox-nova-tarefa"
-            onClick={abrirNova}
-            className="flex items-center gap-1 text-xs font-medium text-accent hover:underline"
-          >
-            <Plus size={12} aria-hidden />
-            {t("Nova tarefa")}
-          </button>
-        ) : null}
-      </div>
+        </>
+      }
+    >
 
       {falhou ? (
         <p className="text-xs text-destructive">{t("Não foi possível carregar as tarefas.")}</p>
@@ -160,6 +151,20 @@ function SecaoDeTarefasDaDemanda({ demandaId, contactId, leadId, podeEditar }: P
         contactId={contactId}
         responsavelPadrao={usuario.id}
       />
-    </section>
+      {/* "Nova tarefa" no pé da seção, como no protótipo. */}
+      {podeEditar ? (
+        <Button
+          type="button"
+          size="sm"
+          variant="ghost"
+          data-testid="inbox-nova-tarefa"
+          onClick={abrirNova}
+          className="justify-self-start px-2"
+        >
+          <Plus size={14} aria-hidden />
+          {t("Nova tarefa")}
+        </Button>
+      ) : null}
+    </SecaoDoPainel>
   );
 }

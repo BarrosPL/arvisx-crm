@@ -352,3 +352,38 @@ describe("Receitas prontas — comportamento da lista", () => {
     expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining("Descrição"));
   });
 });
+
+describe("Receitas prontas no celular (protótipo `#/integracao-dados/x1`)", () => {
+  it("o '…' do cartão abre 'Ações de <receita>' com Editar, Pré-visualizar e Remover, as mesmas funções", async () => {
+    renderComQuery([INSTANCIA_SALVA], true);
+
+    // Os botões do computador seguem lá, marcados para sair no celular.
+    expect(screen.getByRole("button", { name: "Editar" }).className).toContain("max-lg:hidden");
+    expect(screen.getByRole("button", { name: "Remover" }).className).toContain("max-lg:hidden");
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ações de Produtos salvos" }));
+    });
+    const folha = await screen.findByRole("dialog");
+    const opcoes = Array.from(folha.querySelectorAll("button")).map((b) => b.textContent);
+    expect(opcoes).toEqual(expect.arrayContaining(["Editar", "Pré-visualizar", "Remover"]));
+
+    await act(async () => {
+      fireEvent.click(Array.from(folha.querySelectorAll("button")).find((b) => b.textContent === "Pré-visualizar")!);
+    });
+    expect(deps.previewReceita).toHaveBeenCalledWith("conn-1", "inst-salva-1", expect.objectContaining({ limite: 5 }));
+  });
+
+  it("Remover pela folha pede o mesmo Sim/Não no cartão", async () => {
+    renderComQuery([INSTANCIA_SALVA], true);
+    await act(async () => {
+      fireEvent.click(screen.getByRole("button", { name: "Ações de Produtos salvos" }));
+    });
+    const folha = await screen.findByRole("dialog");
+    await act(async () => {
+      fireEvent.click(Array.from(folha.querySelectorAll("button")).find((b) => b.textContent === "Remover")!);
+    });
+    expect(screen.getByRole("button", { name: "Sim" })).toBeTruthy();
+    expect(screen.queryByRole("button", { name: "Ações de Produtos salvos" })).toBeNull();
+  });
+});

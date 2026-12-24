@@ -1,10 +1,10 @@
 /**
  * A FICHA MOSTRA OS TELEFONES EXTRAS (Spec 31, B1, item 3; tela de B2, item 7).
  *
- * Com extra, o bloco "Telefones" lista o principal e cada extra com tipo,
- * WhatsApp, rótulo e, quando veio de uma junção de fichas, a origem. Sem extra,
- * a linha "Telefone" segue como hoje, com o tipo ao lado do número. Quem tem
- * papel `agent` ou acima vê as ações de editar; quem só lê, não.
+ * O cartão "Telefones" lista o principal e cada extra com tipo, WhatsApp, rótulo
+ * e, quando veio de uma junção de fichas, a origem; a linha "Telefones" da
+ * Visão geral resume os números. Quem tem papel `agent` ou acima vê as ações
+ * (no "⋯" de cada número, como no protótipo); quem só lê, não.
  *
  * Mesmo molde de `ficha-mostra-a-origem-da-campanha.test.tsx`: a ficha renderiza
  * com um contato controlado pelo teste, e o controle de vacuidade garante que o
@@ -17,7 +17,7 @@
  * - Editar o bloco (B2): os casos de papel e de "Tornar principal" abaixo caem.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, within } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
@@ -98,8 +98,21 @@ function digitosDoTextoDe(elemento: HTMLElement): string {
   return (elemento.textContent ?? "").replace(/\D/g, "");
 }
 
+/** O cartão "Telefones" (protótipo `#/contatos/c1`). */
+const cartao = () => screen.getByTestId("telefones-da-ficha");
+
+/** A linha "Telefones" da Visão geral. */
+const resumo = () => screen.getByText("Telefones", { selector: "dt" }).parentElement as HTMLElement;
+
+/** Abre o "⋯" do N-ésimo número do cartão (0 = principal) e devolve o menu. */
+function abrirAcoes(indice: number): HTMLElement {
+  const gatilho = within(cartao()).getAllByRole("button", { name: "Ações do telefone" })[indice]!;
+  fireEvent.pointerDown(gatilho, { button: 0, ctrlKey: false, pointerType: "mouse" });
+  return screen.getByRole("menu");
+}
+
 describe("a ficha do contato mostra os telefones extras", () => {
-  it("com extra: o bloco Telefones lista o principal e o extra, com tipo, WhatsApp, rótulo e origem", () => {
+  it("com extra: o cartão Telefones lista o principal e o extra, com tipo, WhatsApp, rótulo e origem", () => {
     abrirFicha({
       additional_phones: [
         {
@@ -114,16 +127,16 @@ describe("a ficha do contato mostra os telefones extras", () => {
       ],
     });
 
-    const titulo = screen.getByText("Telefones", { selector: "dt" });
-    const bloco = titulo.parentElement as HTMLElement;
+    const bloco = cartao();
     expect(digitosDoTextoDe(bloco)).toContain("5511999998888");
     expect(digitosDoTextoDe(bloco)).toContain("5521977776666");
     expect(bloco).toHaveTextContent("Principal");
     expect(bloco).toHaveTextContent("Trabalho");
     expect(bloco).toHaveTextContent("WhatsApp: não sabemos");
     expect(bloco).toHaveTextContent("Veio da junção de fichas");
-    // A linha "Telefone" sozinha não aparece quando há extra.
-    expect(screen.queryByText("Telefone", { selector: "dt" })).toBeNull();
+    // A Visão geral resume os dois números.
+    expect(digitosDoTextoDe(resumo())).toContain("5511999998888");
+    expect(digitosDoTextoDe(resumo())).toContain("5521977776666");
   });
 
   it("o rótulo do extra promovido aparece no principal (#4242, item 2)", () => {
@@ -131,19 +144,17 @@ describe("a ficha do contato mostra os telefones extras", () => {
     // `phone_label` ele sumia, porque o principal não tinha onde guardá-lo.
     abrirFicha({ phone_label: "Casa", additional_phones: [] });
 
-    const bloco = screen.getByText("Telefone", { selector: "dt" }).parentElement as HTMLElement;
     // Sabotagem: deixar de renderizar `contato.phone_label` faz este caso cair.
-    expect(bloco).toHaveTextContent("Casa");
+    expect(cartao()).toHaveTextContent("Casa");
   });
 
-  it("sem extra: a linha Telefone segue como hoje, com o tipo ao lado do número", () => {
+  it("sem extra: o número aparece com o tipo, no cartão e na Visão geral", () => {
     abrirFicha({ additional_phones: [] });
 
-    const titulo = screen.getByText("Telefone", { selector: "dt" });
-    const linha = titulo.parentElement as HTMLElement;
-    expect(digitosDoTextoDe(linha)).toContain("5511999998888");
-    expect(linha).toHaveTextContent("Celular");
-    expect(screen.queryByText("Telefones", { selector: "dt" })).toBeNull();
+    expect(digitosDoTextoDe(cartao())).toContain("5511999998888");
+    expect(cartao()).toHaveTextContent("Celular");
+    expect(digitosDoTextoDe(resumo())).toContain("5511999998888");
+    expect(resumo()).toHaveTextContent("Celular");
   });
 });
 
@@ -167,34 +178,32 @@ describe("a ficha editável por papel (Spec 31, B2, item 7)", () => {
     ORG.role = "agent";
     abrirFicha({ additional_phones: [extraBase] });
 
-    // Sabotagem: mostrar "Tornar principal" também no principal faz este caso contar dois botões.
-    expect(screen.getAllByRole("button", { name: "Tornar principal" })).toHaveLength(1);
-    expect(screen.getByRole("button", { name: "Adicionar telefone" })).toBeInTheDocument();
+    expect(within(cartao()).getByRole("button", { name: "Adicionar telefone" })).toBeInTheDocument();
+    // Sabotagem: mostrar "Tornar principal" também no principal faz este caso cair.
+    expect(within(abrirAcoes(0)).queryByRole("menuitem", { name: "Tornar principal" })).toBeNull();
+    fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" });
+    expect(within(abrirAcoes(1)).getByRole("menuitem", { name: "Tornar principal" })).toBeInTheDocument();
   });
 
-  it("remover o principal com extra existente: botão desabilitado, com a dica", () => {
+  it("remover o principal com extra existente: item desabilitado, com a dica", () => {
     ORG.role = "agent";
     abrirFicha({ additional_phones: [extraBase] });
 
-    // O primeiro "Remover" da lista é o do principal (ele vem antes dos extras).
-    const [removerDoPrincipal] = screen.getAllByRole("button", { name: "Remover" });
-    // Sabotagem: tirar o `disabled` do botão do principal faz este caso cair.
-    expect(removerDoPrincipal).toBeDisabled();
-    expect(
-      screen.getByText("Torne outro número principal antes de remover este."),
-    ).toBeInTheDocument();
+    const menu = abrirAcoes(0);
+    const remover = within(menu).getByRole("menuitem", { name: /Remover/ });
+    // Sabotagem: tirar o `disabled` do item do principal faz este caso cair.
+    expect(remover).toHaveAttribute("aria-disabled", "true");
+    expect(remover).toHaveTextContent("Torne outro número principal antes de remover este.");
   });
 
   it("só leitura (viewer): nenhuma ação de editar aparece", () => {
     ORG.role = "viewer";
     abrirFicha({ additional_phones: [extraBase] });
 
-    // Só o bloco de telefones: a ficha tem outros botões "Editar" fora dele.
-    const bloco = screen.getByText("Telefones", { selector: "dt" }).parentElement as HTMLElement;
+    const bloco = cartao();
     // Sabotagem: deixar de checar o papel na ficha faz este caso encontrar botões.
-    expect(within(bloco).queryByRole("button", { name: "Tornar principal" })).toBeNull();
+    expect(within(bloco).queryByRole("button", { name: "Ações do telefone" })).toBeNull();
     expect(within(bloco).queryByRole("button", { name: "Adicionar telefone" })).toBeNull();
-    expect(within(bloco).queryByRole("button", { name: "Editar" })).toBeNull();
     expect(bloco).toHaveTextContent("Trabalho");
   });
 });

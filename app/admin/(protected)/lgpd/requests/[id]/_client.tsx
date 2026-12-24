@@ -1,6 +1,7 @@
 "use client";
 
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { format } from "date-fns";
 import { CaretLeft } from "@/lib/ui/icons";
@@ -43,7 +44,7 @@ function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelinePro
   const daysElapsed = Math.floor(elapsed / (1000 * 60 * 60 * 24));
 
   const progressColor =
-    progress >= 1 ? "bg-red-500" : progress >= 0.75 ? "bg-yellow-500" : "bg-emerald-500";
+    progress >= 1 ? "bg-error-fg" : progress >= 0.75 ? "bg-warning-fg" : "bg-success-fg";
 
   const milestones =
     request_type === "data_request"
@@ -91,7 +92,7 @@ function SlaTimelineInline({ received_at, due_at, request_type }: SlaTimelinePro
           const isPast = milestoneDate.getTime() < now.getTime();
           const isLast = idx === milestones.length - 1;
           const dotColor = isPast
-            ? "bg-emerald-500 border-emerald-500"
+            ? "bg-success-fg border-success-fg/30"
             : "bg-muted border-border";
 
           return (
@@ -257,8 +258,10 @@ export function LgpdRequestAdminDetail({ id }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
+      {/* Celular: barra da sub-tela (voltar para LGPD + o número), protótipo `#/admin/lgpd/<id>`. */}
+      <BarraDaSubtela voltar={{ href: "/admin/lgpd", rotulo: t("LGPD Cross-tenant") }} titulo={`#${shortId}`} />
       {/* Back nav */}
-      <div>
+      <div className="max-lg:hidden">
         <Button
           variant="ghost"
           size="sm"
@@ -275,7 +278,7 @@ export function LgpdRequestAdminDetail({ id }: Props) {
       {/* Header */}
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold tracking-tight font-mono">#{shortId}</h1>
+          <h1 className="text-xl font-semibold tracking-tight font-mono max-lg:sr-only">#{shortId}</h1>
           <Badge variant={STATUS_VARIANT[request.status] ?? "secondary"}>{statusLabel}</Badge>
           <Badge variant="outline">{typeLabel}</Badge>
           {request.emergency && <Badge variant="destructive">{t("Urgente")}</Badge>}

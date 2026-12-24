@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 
 import { showApiError } from "@/components/feedback/ApiErrorToast";
+import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -13,8 +14,10 @@ import { InterfaceEditor } from "@/components/team/InterfaceEditor";
 import { useT } from "@/hooks/i18n/useT";
 import { apiClient } from "@/lib/api/client";
 import { cadastroExigeEscolhaDePlano } from "@/lib/cobranca/cadastro";
+import { TELAS_LIVRES_DO_CATALOGO } from "@/lib/cobranca/rotas-do-plano";
 import { MOEDAS, type Intervalo, type Moeda } from "@/lib/cobranca/vocabulario";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
+import { cn } from "@/lib/utils";
 import { formatCents, simboloDaMoeda } from "@/lib/money";
 import { INTERFACE_COMPLETA, interfaceTemDestino, lerInterface, type InterfaceSettings } from "@/lib/navigation/interface";
 import { novoPlanoSchema, PRECO_MINIMO_CENTS, TETOS_DOS_TEXTOS } from "@/lib/schemas/cobranca-plano";
@@ -323,9 +326,14 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
         <div className="space-y-1">
           <p className="text-sm font-medium">{t("Telas liberadas no plano")}</p>
           <p className="text-xs text-muted-foreground">
-            {t("O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso e Ajuda valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.")}
+            {t("O que a empresa deste plano pode usar. Perfil, segurança, equipe, plano e cobrança, Guia de uso, Ajuda e a página do Vix valem em todo plano. Tela fora do plano some do menu e é recusada no servidor; nada é apagado.")}
           </p>
-          <InterfaceEditor value={campos.telas} onChange={(telas) => setCampos({ ...campos, telas })} role="admin" />
+          <InterfaceEditor
+            value={campos.telas}
+            onChange={(telas) => setCampos({ ...campos, telas })}
+            role="admin"
+            ocultar={TELAS_LIVRES_DO_CATALOGO}
+          />
         </div>
         <fieldset className="space-y-3 rounded-md border p-4">
           <legend className="px-1 text-sm font-medium">{t("Textos do plano")}</legend>
@@ -409,7 +417,7 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
           padraoId: planos.find((p) => p.padrao_no_cadastro && !p.arquivado_em)?.id ?? null,
           oferecidos: planos.filter((p) => p.oferecido_ao_cliente && !p.arquivado_em),
         }) && (
-          <p role="status" className="rounded-md border border-amber-300/60 bg-amber-50 px-3 py-2 text-sm dark:border-amber-500/30 dark:bg-amber-950/20">
+          <p role="status" className="rounded-md border border-warning-fg/30 bg-warning-bg px-3 py-2 text-sm">
             {t("Nenhum plano está marcado para o cadastro. Quem se cadastra precisa escolher um plano, o “Entrar com Google” some da tela de cadastro e empresas criadas sem plano pela integração são recusadas. Use “Usar no cadastro” em um plano.")}
           </p>
         )}
@@ -481,7 +489,10 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
                     {t("Telas")}: {resumoDasTelas(p.interface_settings, t)}
                   </p>
                 </div>
-                <div className="flex flex-wrap gap-2">
+                {/* Celular (regra 637, protótipo `#/admin/cobranca/planos`): com 4
+                    botões, Editar e o do cadastro ficam lado a lado e os outros dois
+                    vão para "Mais ações (2)". Plano arquivado tem só 2: nada muda. */}
+                <div className={cn("flex flex-wrap gap-2", !p.arquivado_em && "max-lg:grid max-lg:w-full max-lg:grid-cols-2 max-lg:[&>button]:w-full")}>
                   <Button size="sm" variant="outline" onClick={() => { setEditando(p.id); setCampos(camposDe(p)); }}>
                     {t("Editar")}
                   </Button>
@@ -491,14 +502,31 @@ export function PlanosDaInstalacao({ planos, stripeConectada = false }: { planos
                     </Button>
                   )}
                   {!p.arquivado_em && (
-                    <Button size="sm" variant="outline" onClick={() => mudar(p.id, { oferecido_ao_cliente: !p.oferecido_ao_cliente })}>
+                    <Button size="sm" variant="outline" className="max-lg:hidden" onClick={() => mudar(p.id, { oferecido_ao_cliente: !p.oferecido_ao_cliente })}>
                       {p.oferecido_ao_cliente ? t("Esconder das empresas") : t("Mostrar às empresas")}
                     </Button>
                   )}
-                  <Button size="sm" variant="outline" onClick={() => mudar(p.id, { arquivado: !p.arquivado_em })}>
+                  <Button size="sm" variant="outline" className={cn(!p.arquivado_em && "max-lg:hidden")} onClick={() => mudar(p.id, { arquivado: !p.arquivado_em })}>
                     {p.arquivado_em ? t("Desarquivar") : t("Arquivar")}
                   </Button>
                 </div>
+                {!p.arquivado_em && (
+                  <BotaoMaisAcoes
+                    testId={`plano-mais-acoes-${p.id}`}
+                    opcoes={[
+                      {
+                        chave: "oferecido",
+                        rotulo: p.oferecido_ao_cliente ? t("Esconder das empresas") : t("Mostrar às empresas"),
+                        aoEscolher: () => void mudar(p.id, { oferecido_ao_cliente: !p.oferecido_ao_cliente }),
+                      },
+                      {
+                        chave: "arquivar",
+                        rotulo: t("Arquivar"),
+                        aoEscolher: () => void mudar(p.id, { arquivado: true }),
+                      },
+                    ]}
+                  />
+                )}
               </li>
             ))}
           </ul>

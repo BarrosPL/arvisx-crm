@@ -30,6 +30,7 @@ import * as path from "node:path";
 import { esperarARevelacaoNasCargas, test, expect, type Page } from "./helpers/test";
 
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
+import { abrirGrupoDoMenu } from "./helpers/menu-lateral";
 
 let creds = lerCreds();
 const EVIDENCE = path.join(process.cwd(), ".superpowers", "evidence");
@@ -135,7 +136,12 @@ test("o menu da empresa encolhe pela tela — e a porta que desfaz continua lá"
   // link do HUB (`/app/settings`). Procurá-lo dentro do `nav` devolve "não
   // encontrado" com a porta intacta — foi assim que este caso reprovou na
   // primeira rodada, e a mensagem acusava trancamento que não existia.
-  const portaDeVolta = page.getByRole("link", { name: /configurações/i }).last();
+  //
+  // Rodada de fidelidade (22/12/2026): o rodapé fixo saiu. No menu do protótipo
+  // "Configurações" mora no grupo Organização, que começa fechado fora das telas
+  // dele — a pessoa abre o grupo pelo título, como faria, e a porta tem de estar lá.
+  await abrirGrupoDoMenu(page, "Organização");
+  const portaDeVolta = menuLateral(page).getByRole("link", { name: "Configurações", exact: true });
   await expect(
     portaDeVolta,
     "a empresa encolheu o menu e perdeu a porta que desfaz a escolha — trancada do lado de fora",

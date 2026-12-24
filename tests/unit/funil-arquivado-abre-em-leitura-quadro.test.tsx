@@ -14,6 +14,12 @@ import { render, screen } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Pipeline, Stage } from "@/lib/kanban/types";
+// Import ESTÁTICO (o vitest sobe os `vi.mock` abaixo para antes dele): a carga fria do módulo
+// da página — centenas de arquivos — acontece na coleta do arquivo, uma vez.
+// Com o `import()` dentro de cada `it`, o 1º caso pagava essa carga dentro do
+// próprio prazo de 15 s e estourava em máquina ocupada (o 2º, que esperava a
+// mesma promessa, caía junto). O que cada caso mede continua igual.
+import { PipelinePageClient } from "@/app/app/pipelines/[id]/_client";
 
 /** O que o dublê do quadro registrou — é assim que se mede a prop, não a cor. */
 const visto = vi.hoisted(() => ({
@@ -58,7 +64,16 @@ vi.mock("@/hooks/kanban/useBoard", () => ({
     seguranca: { divergencias: 0, ultimaVerificacao: null },
   }),
 }));
-vi.mock("@/components/kanban/FilterBar", () => ({ FilterBar: () => null }));
+// O FilterBar é dublado, mas os controles da TELA que moram na barra dele
+// (Calendário, Compacta, Cor na coluna, Funis) continuam desenhados.
+vi.mock("@/components/kanban/FilterBar", () => ({
+  FilterBar: ({ antes, depois }: { antes?: import("react").ReactNode; depois?: import("react").ReactNode }) => (
+    <>
+      {antes}
+      {depois}
+    </>
+  ),
+}));
 vi.mock("@/components/kanban/NewLeadDialog", () => ({ NewLeadDialog: () => null }));
 vi.mock("@/components/kanban/BulkActionBar", () => ({ BulkActionBar: () => null }));
 vi.mock("@/components/kanban/ListaDoFunil", () => ({ ListaDoFunil: () => null }));
@@ -71,6 +86,8 @@ vi.mock("@/components/kanban/KanbanBoard", () => ({
   },
 }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (texto: string) => texto }));
+// O "Configurar" do cabeçalho (protótipo) é da casca e lê a sessão; aqui não importa.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 
 const FUNIL_LEVE = {
   id: "p-1",
@@ -83,18 +100,16 @@ const ETAPAS = [
   { id: "e-1", name: "Prospecção", position: 0, is_won: false, is_lost: false },
 ] as unknown as Stage[];
 
-function montarPagina() {
-  return import("@/app/app/pipelines/[id]/_client").then(({ PipelinePageClient }) =>
-    render(
-      <PipelinePageClient
-        pipelineId="p-1"
-        initialName="Comercial 2025"
-        role="admin"
-        funis={[]}
-        funilInicial={FUNIL_LEVE}
-        etapasIniciais={ETAPAS}
-      />,
-    ),
+async function montarPagina() {
+  return render(
+    <PipelinePageClient
+      pipelineId="p-1"
+      initialName="Comercial 2025"
+      role="admin"
+      funis={[]}
+      funilInicial={FUNIL_LEVE}
+      etapasIniciais={ETAPAS}
+    />,
   );
 }
 
@@ -124,7 +139,7 @@ describe("a página de um funil arquivado (#1298, item 1)", () => {
   it("não oferece criar negócio nem as abas que escrevem (Lista e Calendário)", async () => {
     await montarPagina();
 
-    expect(screen.queryByRole("button", { name: /Novo negócio/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Novo lead/ })).toBeNull();
     expect(screen.queryByTestId("visao-quadro")).toBeNull();
     expect(screen.queryByTestId("visao-lista")).toBeNull();
     expect(screen.queryByTestId("visao-calendario")).toBeNull();
@@ -150,7 +165,7 @@ describe("a página de um funil arquivado (#1298, item 1)", () => {
     await montarPagina();
 
     expect(screen.getByTestId("funil-arquivado-aviso")).toBeTruthy();
-    expect(screen.queryByRole("button", { name: /Novo negócio/ })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Novo lead/ })).toBeNull();
     expect(screen.queryByTestId("visao-lista")).toBeNull();
   });
 
@@ -159,7 +174,7 @@ describe("a página de um funil arquivado (#1298, item 1)", () => {
     await montarPagina();
 
     expect(screen.queryByTestId("funil-arquivado-aviso")).toBeNull();
-    expect(screen.getByRole("button", { name: /Novo negócio/ })).toBeTruthy();
+    expect(screen.getByRole("button", { name: /Novo lead/ })).toBeTruthy();
     expect(screen.getByTestId("visao-quadro")).toBeTruthy();
     expect(visto.somenteLeitura).toBe(false);
     expect(visto.podeRenomearEtapa).toBe(true);

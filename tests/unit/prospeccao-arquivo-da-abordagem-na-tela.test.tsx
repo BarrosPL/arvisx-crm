@@ -62,6 +62,7 @@ vi.mock("@/app/app/prospecting/_create-agent", () => ({
 }));
 
 import { ProspectingClient } from "@/app/app/prospecting/_client";
+import { escolherCampanha } from "./helpers/escolher-campanha";
 
 const ESTADO = {
   configured: true,
@@ -124,7 +125,7 @@ function abrir() {
 }
 
 async function formulario() {
-  fireEvent.click(await screen.findByRole("button", { name: /Clínicas A/ }));
+  await escolherCampanha(/Clínicas A/);
   fireEvent.click(await screen.findByRole("button", { name: "Entregar agente" }));
   await screen.findByRole("region", { name: "Agente selecionado" });
 }

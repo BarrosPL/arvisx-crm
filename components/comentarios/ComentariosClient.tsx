@@ -57,6 +57,7 @@ import { CHANNEL_PROVIDER_SOCIAL_DIRETO } from "@/lib/channels/capabilities";
 import type { Comentario, RespostaPrivada, RespostaPublica } from "@/lib/comentarios/schemas";
 import { useIdioma } from "@/lib/i18n/IdiomaProvider";
 import { tagDeIdioma } from "@/lib/i18n/datas";
+import { ChatCircle, Lock } from "@/lib/ui/icons";
 
 type Estado = Comentario["estado"];
 type Resposta = RespostaPublica | RespostaPrivada;
@@ -71,8 +72,9 @@ const ROTULO_DO_ESTADO: Record<Estado, string> = {
   sugerido: "Sugestão do agente",
   com_a_equipe: "Com a equipe",
 };
-const SELO_DO_ESTADO: Record<Estado, "default" | "success" | "neutral"> = {
-  novo: "default",
+// "Novo" é o selo azul (info) do protótipo; "Respondido", o verde.
+const SELO_DO_ESTADO: Record<Estado, "default" | "success" | "neutral" | "info"> = {
+  novo: "info",
   respondido: "success",
   sem_acao: "neutral",
   ignorado: "neutral",
@@ -124,6 +126,19 @@ const TEXTOS_DA_REDE: Record<
 /** A rede do comentário. Ausente (servidor anterior ao Facebook) = Instagram. */
 function textosDe(c: Pick<Comentario, "rede"> | null | undefined) {
   return TEXTOS_DA_REDE[c?.rede === "facebook" ? "facebook" : "instagram"];
+}
+
+/** O que o cartão escreve em destaque: o nome, quando a rede o manda; senão o @usuário. */
+function nomeVisivel(c: Comentario): string | null {
+  return c.author?.name ?? (c.author?.username ? `@${c.author.username}` : null);
+}
+
+/** As iniciais do avatar do cartão (duas letras do nome ou do usuário). */
+function iniciaisDoAutor(c: Comentario): string {
+  const base = (c.author?.name ?? c.author?.username ?? "?").replace(/^@/, "").trim();
+  const partes = base.split(/[\s._-]+/).filter(Boolean);
+  const duas = partes.length > 1 ? `${partes[0]![0]}${partes[1]![0]}` : base.slice(0, 2);
+  return duas.toUpperCase();
 }
 
 /** Quem comentou: `@usuario` (Instagram) ou o nome (Facebook). */
@@ -295,6 +310,15 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
 
   const recarregar = () => cache.invalidateQueries({ queryKey: ["social-comments"] });
   const data = (iso: string) => new Date(iso).toLocaleString(tagDeIdioma(idioma));
+  // "há 12 min", "há 1 h", "ontem" — como o protótipo; a data inteira fica na dica.
+  const haQuanto = (iso: string) => {
+    const minutos = Math.max(0, Math.round((lidoEm - Date.parse(iso)) / 60_000));
+    if (minutos < 60) return t("há {tempo}").replace("{tempo}", t("{n} min").replace("{n}", String(minutos)));
+    const horas = Math.round(minutos / 60);
+    if (horas < 24) return t("há {tempo}").replace("{tempo}", t("{n} h").replace("{n}", String(horas)));
+    if (horas < 48) return t("ontem");
+    return new Date(iso).toLocaleDateString(tagDeIdioma(idioma));
+  };
   const nomeDoCanal = (id: string) => {
     const s = canais.find((c) => c.id === id);
     return s ? channelLabel(s, t) : t("Conexão removida");
@@ -385,48 +409,71 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
     }
   }
 
-  const seletor = "w-full rounded-md border bg-background p-2 text-sm";
+  const seletor = "h-11 rounded-md border border-border-control bg-card px-3 text-sm lg:h-9 max-lg:mb-1 max-lg:h-10 max-lg:w-full max-lg:text-base";
+  // No celular (`#/comentarios` do protótipo `mobile-novo`) os filtros ficam
+  // em coluna, com o rótulo à vista acima de cada seletor.
+  const rotuloDoFiltro = "sr-only max-lg:not-sr-only max-lg:text-[13px] max-lg:font-semibold max-lg:text-text-muted";
 
   return (
     <div className="flex flex-col gap-4" data-testid="tela-de-comentarios">
-      <Card className="flex flex-wrap items-end gap-3 p-4">
-        <div className="min-w-48 flex-1 space-y-2">
-          <Label htmlFor="comentarios-canal">{t("Conexão")}</Label>
-          <select id="comentarios-canal" className={seletor} value={canal} onChange={(e) => setCanal(e.target.value)}>
-            <option value="">{t("Todas as conexões")}</option>
-            {canal && !canais.some((c) => c.id === canal) && <option value={canal}>{t("Conexão removida")}</option>}
-            {canais.map((c) => (
-              <option key={c.id} value={c.id}>
-                {channelLabel(c, t)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="min-w-48 flex-1 space-y-2">
-          <Label htmlFor="comentarios-estado">{t("Estado")}</Label>
-          <select
-            id="comentarios-estado"
-            className={seletor}
-            value={estado}
-            onChange={(e) => setEstado(e.target.value as Estado | "")}
-          >
-            <option value="">{t("Todos os estados")}</option>
-            {ESTADOS.map((e) => (
-              <option key={e} value={e}>
-                {t(ROTULO_DO_ESTADO[e])}
-              </option>
-            ))}
-          </select>
-        </div>
-        {midia && (
-          <Button variant="outline" onClick={() => setMidia("")} data-testid="limpar-filtro-de-publicacao">
-            {t("Mostrar todas as publicações")}
-          </Button>
-        )}
-        <Button variant="outline" disabled={lista.isFetching} onClick={() => void lista.refetch()}>
-          {t("Atualizar")}
+      {/* A barra de filtros do protótipo, sem cartão: os dois seletores, "Só
+          desta publicação" e, à direita, "Mostrar todas as publicações". O
+          "Atualizar" subiu para o canto do título (`AtualizarComentarios`). */}
+      <div className="flex flex-wrap items-center gap-2 max-lg:flex-col max-lg:items-stretch max-lg:gap-1.5" data-testid="filtros-dos-comentarios">
+        <Label htmlFor="comentarios-canal" className={rotuloDoFiltro}>{t("Conexão")}</Label>
+        <select id="comentarios-canal" className={seletor} value={canal} onChange={(e) => setCanal(e.target.value)}>
+          <option value="">{t("Todas as conexões")}</option>
+          {canal && !canais.some((c) => c.id === canal) && <option value={canal}>{t("Conexão removida")}</option>}
+          {canais.map((c) => (
+            <option key={c.id} value={c.id}>
+              {channelLabel(c, t)}
+            </option>
+          ))}
+        </select>
+        <Label htmlFor="comentarios-estado" className={rotuloDoFiltro}>{t("Estado")}</Label>
+        <select
+          id="comentarios-estado"
+          className={seletor}
+          value={estado}
+          onChange={(e) => setEstado(e.target.value as Estado | "")}
+        >
+          <option value="">{t("Todos os estados")}</option>
+          {ESTADOS.map((e) => (
+            <option key={e} value={e}>
+              {t(ROTULO_DO_ESTADO[e])}
+            </option>
+          ))}
+        </select>
+        {/* Ligado quando a lista está presa a uma publicação (escolhida pelo
+            "Só desta publicação" de um comentário); desligar volta a todas. */}
+        <label
+          className="inline-flex min-h-11 items-center gap-2 px-1 text-sm lg:min-h-0 max-lg:mb-1 max-lg:min-h-10 max-lg:rounded-md max-lg:border max-lg:border-border-control max-lg:bg-surface max-lg:px-3 max-lg:text-base"
+          title={midia ? undefined : t("Escolha a publicação pelo \"Só desta publicação\" de um comentário.")}
+        >
+          <input
+            type="checkbox"
+            className="size-4"
+            checked={Boolean(midia)}
+            disabled={!midia}
+            onChange={(e) => {
+              if (!e.target.checked) setMidia("");
+            }}
+            data-testid="so-desta-publicacao"
+          />
+          {t("Só desta publicação")}
+        </label>
+        <Button
+          variant="ghost"
+          className="ml-auto font-semibold max-lg:ml-0 max-lg:h-9 max-lg:self-start max-lg:border max-lg:border-border-control max-lg:bg-surface"
+          aria-disabled={!midia}
+          onClick={() => {
+            if (midia) setMidia("");
+          }}
+          data-testid="limpar-filtro-de-publicacao"
+        >
+          {t("Mostrar todas as publicações")}
         </Button>
-      </Card>
+      </div>
 
       {lista.isError &&
         (semPermissao(lista.error) ? (
@@ -466,20 +513,68 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
           const publicaSubstituivel = simuladaSubstituivel(c.public_reply, c);
           const privadaSubstituivel = simuladaSubstituivel(c.private_reply, c);
           return (
-            <Card key={c.id} className="flex flex-col gap-3 p-4" data-testid="comentario">
+            <Card key={c.id} className="flex flex-col gap-2.5 p-5" data-testid="comentario">
+              {/* O cabeçalho do protótipo (`#/comentarios`): avatar com as
+                  iniciais, o nome (ou @usuário), "Ao vivo" ao lado, a linha da
+                  publicação com o tempo e a conexão, e "Resposta a outro
+                  comentário" embaixo. */}
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-muted-foreground">
-                    {nomeDoCanal(c.channel_session_id)} · {data(c.commented_at)}
-                  </p>
-                  <p className="truncate font-semibold">{autor}</p>
+                <div className="flex min-w-0 items-start gap-2.5">
+                  <span
+                    aria-hidden
+                    className="mt-0.5 grid size-7 shrink-0 place-items-center rounded-full font-display text-[11px] leading-none font-semibold"
+                    // A cor do protótipo (`--_c:#8E4F8B`), que é a do avatar 3.
+                    style={{ background: "var(--color-avatar-3)", color: "var(--color-avatar-fg)" }}
+                  >
+                    {iniciaisDoAutor(c)}
+                  </span>
+                  <div className="grid min-w-0 gap-0.5">
+                    <p className="flex flex-wrap items-center gap-1.5">
+                      <span className="truncate text-[15px] font-semibold">{nomeVisivel(c) ?? autor}</span>
+                      {c.ao_vivo && (
+                        <span className="inline-flex items-center gap-1 rounded-sm bg-error-bg px-1.5 py-0.5 text-xs font-medium text-error-fg">
+                          <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                          {t("Ao vivo")}
+                        </span>
+                      )}
+                    </p>
+                    <p className="text-[13px] text-muted-foreground" title={data(c.commented_at)}>
+                      {/* A publicação é o próprio atalho "Só desta publicação":
+                          o protótipo não tem um botão por cartão, e o filtro
+                          continua a um clique, no texto que diz qual é. */}
+                      {c.media_id && midia !== c.media_id ? (
+                        <button
+                          type="button"
+                          className="rounded-sm text-inherit hover:text-text hover:underline focus-visible:outline-2 focus-visible:outline-ring"
+                          aria-label={t("Só desta publicação")}
+                          title={`${t("Só desta publicação")} · ${c.media_id}`}
+                          onClick={() => setMidia(c.media_id ?? "")}
+                        >
+                          {c.ad_title ? `${t("Anúncio:")} ${c.ad_title}` : `${t("Publicação:")} ${c.media_product_type ?? t("não informada")}`}
+                        </button>
+                      ) : c.ad_title ? (
+                        <>
+                          {t("Anúncio:")} {c.ad_title}
+                        </>
+                      ) : (
+                        <>
+                          {t("Publicação:")} {c.media_product_type ?? t("não informada")}
+                        </>
+                      )}
+                      {" · "}
+                      {haQuanto(c.commented_at)}
+                      {" · "}
+                      {nomeDoCanal(c.channel_session_id)}
+                    </p>
+                    {c.parent_comment_id && (
+                      <p className="text-[13px] text-muted-foreground">{t("Resposta a outro comentário")}</p>
+                    )}
+                  </div>
                 </div>
                 <div className="flex flex-wrap gap-1">
                   <Badge variant={SELO_DO_ESTADO[c.estado]} data-testid="estado-do-comentario">
                     {t(ROTULO_DO_ESTADO[c.estado])}
                   </Badge>
-                  {c.ao_vivo && <Badge variant="neutral">{t("Ao vivo")}</Badge>}
-                  {c.parent_comment_id && <Badge variant="neutral">{t("Resposta a outro comentário")}</Badge>}
                   {oculto && <Badge variant="neutral">{t(c.hidden?.simulada ? "Oculto (simulado)" : "Oculto")}</Badge>}
                   {!oculto && c.oculto_na_rede_em && (
                     <Badge variant="neutral" data-testid="oculto-na-rede">
@@ -494,26 +589,10 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 </div>
               </div>
 
-              <p className="whitespace-pre-wrap break-words text-sm" data-testid="texto-do-comentario">
+              <p className="whitespace-pre-wrap break-words text-[15px]" data-testid="texto-do-comentario">
                 {c.text ?? t("(sem texto)")}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-                <span>
-                  {t("Publicação:")} {c.media_product_type ? `${c.media_product_type} · ` : ""}
-                  {c.media_id ?? t("não informada")}
-                </span>
-                {c.ad_title && (
-                  <span>
-                    {t("Anúncio:")} {c.ad_title}
-                  </span>
-                )}
-                {c.media_id && midia !== c.media_id && (
-                  <Button variant="ghost" size="sm" onClick={() => setMidia(c.media_id ?? "")}>
-                    {t("Só desta publicação")}
-                  </Button>
-                )}
-              </div>
 
               {c.public_reply && (
                 <BlocoDaResposta
@@ -543,26 +622,37 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                 </p>
               )}
 
-              <div className="flex flex-wrap gap-2">
+              {/* No celular as quatro ações descem em coluna de largura toda
+                  (o rótulo nunca quebra linha). */}
+              <div className="flex flex-wrap gap-2 max-lg:flex-col">
                 <Button
+                  size="sm"
+                  variant="outline"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="responder-em-publico"
                   aria-label={`${t("Responder")} — ${autor}`}
                   disabled={ocupado || apagado || (c.public_reply !== null && !publicaSubstituivel)}
                   onClick={() => abrirResposta(c, "publica")}
                 >
+                  <ChatCircle size={16} aria-hidden />
                   {t("Responder")}
                 </Button>
                 <Button
+                  size="sm"
                   variant="outline"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="responder-em-privado"
                   aria-label={`${t("Responder em privado")} — ${autor}`}
                   disabled={ocupado || apagado || (c.private_reply !== null && !privadaSubstituivel) || prazoVencido}
                   onClick={() => abrirResposta(c, "privada")}
                 >
+                  <Lock size={16} aria-hidden />
                   {t("Responder em privado")}
                 </Button>
                 <Button
-                  variant="outline"
+                  size="sm"
+                  variant="ghost"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="ocultar-comentario"
                   aria-label={`${t("Ocultar")} — ${autor}`}
                   disabled={ocupado || apagado || (oculto && !ocultacaoSubstituivel)}
@@ -571,7 +661,9 @@ export function ComentariosClient({ canalInicial = null }: { canalInicial?: stri
                   {t("Ocultar")}
                 </Button>
                 <Button
-                  variant="outline"
+                  size="sm"
+                  variant="ghost"
+                  className="max-lg:h-10 max-lg:w-full max-lg:justify-center max-lg:border max-lg:border-border-control max-lg:bg-surface"
                   data-testid="ignorar-comentario"
                   aria-label={`${t("Ignorar")} — ${autor}`}
                   disabled={ocupado || c.estado === "respondido" || c.estado === "sem_acao"}

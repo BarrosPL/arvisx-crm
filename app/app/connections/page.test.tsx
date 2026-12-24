@@ -33,6 +33,7 @@ vi.mock("next/navigation", () => ({
   useSearchParams: () => new URLSearchParams("aba=chat"),
 }));
 vi.mock("@/components/connections/RedesSociaisClient", () => ({ RedesSociaisClient: () => null }));
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/components/connections/CanalBotClient", () => ({ CanalBotClient: () => null }));
 vi.mock("@/components/connections/CanalChatClient", () => ({ CanalChatClient: () => null }));
 vi.mock("@/components/connections/CanalGraphParceiroClient", () => ({

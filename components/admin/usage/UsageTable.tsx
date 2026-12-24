@@ -15,6 +15,7 @@ import type { UsageRange } from "@/hooks/useAdminUsage";
 import { formatCentsUSD } from "@/lib/money";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Formatters
 // ---------------------------------------------------------------------------
@@ -105,7 +106,7 @@ export function UsageTable({ tenants, range }: UsageTableProps) {
       </div>
 
       <div className="rounded-md border">
-        <Table>
+        <Table className={TABELA_LISTA_NO_CELULAR}>
           <TableHeader>
             <TableRow>
               <TableHead>Tenant</TableHead>

@@ -27,6 +27,7 @@ vi.mock("@/components/connections/ConnectionHealthDot", () => ({
 }));
 // O contador de casos lê a fila pelo React Query; aqui não há provider, e o
 // número não é o objeto destes casos (o dele mora em contador-de-casos.test.tsx).
+vi.mock("@/components/shell/ContadorDeAlertas", () => ({ ContadorDeAlertas: () => null }));
 vi.mock("@/components/shell/ContadorDeCasos", () => ({ ContadorDeCasos: () => null }));
 vi.mock("@/components/shell/ContadorDaFila", () => ({ ContadorDaFila: () => null }));
 // O de tarefas lê a lista pelo React Query, e sem provider ele lança: o número
@@ -165,7 +166,9 @@ describe("o cabeçalho do onboarding segue a mesma regra do favicon", () => {
     expect(layout).toMatch(
       /iconeUrl === ICONE_DESENHADO &&\s*marcaEhADoProduto\(\{ name: marcaDoIcone\.nome, logoUrl: marcaDoIcone\.logoUrl \}\)/,
     );
-    expect(layout).toMatch(/simboloDoProduto \? \(\s*<SimboloDoProduto[^>]*decorativo/);
+    // A barra do protótipo (`.pub__top`) mostra o logotipo do produto, que
+    // também acompanha o tema; o <img> continua só para marca própria.
+    expect(layout).toMatch(/simboloDoProduto \? \(\s*<LogotipoDoProduto/);
   });
 
   it("o ícone é decorativo: o nome já está escrito ao lado", () => {

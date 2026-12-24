@@ -4,6 +4,15 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 import { ConversationHeader } from "@/components/inbox/ConversationHeader";
 
+// O "Usar como exemplo para a IA" mora no "…" do cabeçalho (rodada de fidelidade).
+vi.mock("@/hooks/inbox/useMarcarComoExemplo", () => ({
+  useMarcarComoExemplo: () => ({ alternar: vi.fn(), salvando: false }),
+}));
+// O ícone de ligar do cabeçalho lê a voz da organização; sem voz, ele é um `tel:`.
+vi.mock("@/hooks/voice/useVoiceSessionStatus", () => ({
+  useVoiceSessionStatus: () => ({ data: undefined }),
+}));
+
 /**
  * CATRACA: o header do inbox não pode voltar a travar a largura da tela.
  *
@@ -84,13 +93,9 @@ function renderHeader(conv = conversation) {
   );
 }
 
-// A barra é quem segura os botões, não um índice fixo: desde o #1625 o
-// `children[1]` do header é a coluna que empilha a barra e o selo do automático.
-//
-// Desde o #3003 a âncora é o gatilho do menu ⋯, e não o rótulo "Transferir":
-// ela precisa existir em TODO estado do cabeçalho (é o que garante que nenhuma
-// ação secundária fique sem casa), enquanto os rótulos entram e saem com o
-// estado da conversa.
+// Desde o cabeçalho "Órbita" (protótipo `frontend-novo`, `.chat__head`) a
+// "barra de ações" é a ponta direita da faixa de 64px: só ícones e o ⋯. A
+// âncora continua o gatilho do menu — ele existe em TODO estado do cabeçalho.
 function barraDeAcoes() {
   const barra = screen.getByTestId("menu-de-acoes").parentElement;
   expect(barra, "a barra de ações não renderizou").toBeTruthy();
@@ -110,49 +115,53 @@ function abrirOMenu(): HTMLElement {
 }
 
 describe("header do inbox — não trava a largura da tela", () => {
-  it("a barra de ações NÃO é shrink-0 — era isso que impunha o piso de 707px", () => {
-    const { container } = renderHeader();
-    const header = container.firstElementChild as HTMLElement;
-    // Guarda de vacuidade: sem header renderizado, todas as asserções abaixo
-    // passariam por não haver o que verificar.
-    expect(header, "o header não renderizou").toBeTruthy();
-
-    const coluna = header.children[1] as HTMLElement;
-    expect(coluna, "a coluna de ações não renderizou").toBeTruthy();
-    for (const el of [coluna, barraDeAcoes()]) {
-      expect(
-        el.className.split(/\s+/),
-        "`shrink-0` de volta na barra de ações: o header volta a travar em 707px e o painel de CRM sai da tela em 1280px",
-      ).not.toContain("shrink-0");
-      expect(el.className).toContain("min-w-0");
-    }
-  });
-
-  it("o header pode reorganizar em vez de esconder ação", () => {
-    const { container } = renderHeader();
-    const header = container.firstElementChild as HTMLElement;
-    const acoes = barraDeAcoes();
-    // As duas pontas: o container quebra E a barra quebra internamente. Só uma
-    // das duas não basta — sem a de dentro, a barra desce inteira e continua
-    // pedindo a largura toda.
-    expect(header.className).toContain("flex-wrap");
-    expect(acoes.className).toContain("flex-wrap");
-    expect(acoes.className).toContain("min-w-0");
-  });
-
-  it("as ações continuam TODAS no header — reorganizar não é esconder", () => {
+  // ─── A RÉGUA MUDOU DE FORMA, NÃO DE OBJETIVO ─────────────────────────────
+  //
+  // O defeito medido continua o mesmo: um `min-content` de 707px no header
+  // empurrava o painel de CRM 311px para fora da tela em 1280px. O conserto
+  // antigo era deixar a barra de botões de TEXTO quebrar em fileiras. O
+  // desenho "Órbita" (escolhido pelo dono) tira o texto da barra: a faixa
+  // tem 64px fixos, a identidade encolhe e trunca, e à direita só sobram
+  // ícones — cujo `min-content` é pequeno e não cresce com o idioma.
+  it("a identidade encolhe e trunca; a ponta direita só tem ícones, sem rótulo de texto", () => {
     renderHeader();
-    // Se um dia alguém "resolver" o aperto colapsando ações num menu, este caso
-    // reprova. Esconder ação de quem atende é pior que uma segunda linha.
-    for (const rotulo of ["Assumir", "Transferir", "Fechar"]) {
-      expect(screen.getByText(rotulo), `a ação "${rotulo}" sumiu do header`).toBeTruthy();
+    const faixa = screen.getByTestId("cabecalho-da-conversa");
+    const classes = faixa.className.split(/\s+/);
+    expect(classes, "a faixa do cabeçalho deixou de ter altura fixa").toContain("h-16");
+    expect(classes, "a faixa voltou a quebrar em fileiras").not.toContain("flex-wrap");
+    expect(classes).toContain("overflow-hidden");
+
+    const nome = screen.getByRole("heading", { name: "Fulana" });
+    expect(nome.className.split(/\s+/), "o nome deixou de truncar").toContain("truncate");
+    // A porta (link do contato aqui) é o NOME, e é ele quem cede espaço: desde
+    // as etiquetas ao lado do nome (21/12/2026) ela encolhe até um piso de
+    // 48px, e a identidade inteira ocupa o que sobra da faixa.
+    const porta = nome.closest("a") as HTMLElement;
+    expect(porta, "a identidade deixou de ser uma porta").toBeTruthy();
+    expect(porta.className.split(/\s+/)).toContain("shrink");
+    expect(porta.className.split(/\s+/)).toContain("min-w-12");
+    expect(screen.getByTestId("identidade-da-conversa").className.split(/\s+/)).toContain("flex-1");
+
+    // Nenhum botão de TEXTO na ponta direita: botão de texto é o que fazia o
+    // `min-content` crescer (e crescer mais em espanhol).
+    const botoes = within(barraDeAcoes()).queryAllByRole("button");
+    expect(botoes.length, "a ponta direita não tem nem o ⋯").toBeGreaterThan(0);
+    for (const b of botoes) {
+      expect(b.getAttribute("aria-label"), "ícone sem nome acessível").toBeTruthy();
+      expect(b.textContent?.trim() ?? "", `botão de texto na faixa: "${b.textContent}"`).toBe("");
     }
   });
 
-  it("com o selo do automático, nenhuma ação some e o selo não divide linha com nome nem ações (#1625)", () => {
-    // O defeito do #1625: o selo morava na linha do nome, alargava a identidade
-    // e jogava a barra inteira para baixo. O conserto recusado escondia ações
-    // num menu "Mais ações"; o aceito tira o selo das duas linhas.
+  it("as ações continuam TODAS no cabeçalho — no ⋯, que é o menu do protótipo", () => {
+    renderHeader();
+    // Se uma ação some do componente, este caso reprova: o ⋯ é a casa dela.
+    const menu = abrirOMenu();
+    for (const rotulo of ["Assumir conversa", "Transferir…", "Lembrar", "Fechar conversa", "Arquivar"]) {
+      expect(within(menu).queryAllByText(rotulo).length, `a ação "${rotulo}" sumiu do cabeçalho`).toBeGreaterThan(0);
+    }
+  });
+
+  it("com o selo do automático, nenhuma ação some e o selo não divide linha com o nome (#1625)", () => {
     renderHeader({
       ...conversation,
       assigned_to_user_id: "u-1",
@@ -163,75 +172,44 @@ describe("header do inbox — não trava a largura da tela", () => {
 
     const selo = screen.getByTestId("badge-atendimento-humano");
     expect(selo.textContent).toBe("Automático volta em instantes");
-
-    const barra = barraDeAcoes();
-    expect(barra.contains(selo), "o selo voltou para a linha das ações").toBe(false);
-    const linhaDoNome = screen.getByRole("heading", { name: "Fulana" }).parentElement as HTMLElement;
+    expect(barraDeAcoes().contains(selo), "o selo foi para a ponta das ações").toBe(false);
+    const linhaDoNome = screen.getByRole("heading", { name: "Fulana" }).closest("a")?.parentElement as HTMLElement;
     expect(linhaDoNome.contains(selo), "o selo voltou para a linha do nome").toBe(false);
 
-    // ─── A RÉGUA MUDOU DE LUGAR, NÃO DE TAMANHO (#3003) ────────────────────
-    //
-    // Este caso dizia "as seis ações estão DENTRO da barra" e proibia um menu.
-    // Desde o #3003 a regra é a do doc de decisão 251 (03/11, opção A):
-    // "nenhuma ação some da conversa: as do dia a dia ficam à vista e o resto
-    // fica no ⋯". É o que o caso sempre quis proteger — NENHUMA AÇÃO SOME. Cada
-    // um dos seis rótulos continua alcançável no cabeçalho, e as que saíram da
-    // barra têm de estar no menu (não basta não estarem em lugar nenhum).
+    // NENHUMA AÇÃO SOME (doc de decisão 251): as seis do estado "minha, com o
+    // automático calado" estão no ⋯, com nome.
     const menu = abrirOMenu();
-    for (const rotulo of ["Liberar", "Devolver ao automático", "Transferir", "Lembrar", "Fechar", "Arquivar"]) {
-      expect(
-        screen.queryAllByText(rotulo).length,
-        `a ação "${rotulo}" sumiu do cabeçalho — nem na barra, nem no menu`,
-      ).toBeGreaterThan(0);
-    }
-    // As do dia a dia seguem à vista...
-    for (const rotulo of ["Liberar", "Devolver ao automático", "Transferir", "Fechar"]) {
-      expect(
-        within(barra).queryAllByText(rotulo).length,
-        `a ação "${rotulo}" saiu da barra sem ser do dia a dia`,
-      ).toBeGreaterThan(0);
-    }
-    // ...e as secundárias estão no menu, com nome.
-    for (const rotulo of ["Lembrar", "Arquivar"]) {
-      expect(
-        within(menu).queryAllByText(rotulo).length,
-        `"${rotulo}" saiu da barra e não está no menu: ação de quem atende escondida`,
-      ).toBeGreaterThan(0);
+    for (const rotulo of [
+      "Liberar conversa",
+      "Devolver ao automático",
+      "Transferir…",
+      "Lembrar",
+      "Fechar conversa",
+      "Arquivar",
+    ]) {
+      expect(within(menu).queryAllByText(rotulo).length, `a ação "${rotulo}" sumiu do cabeçalho`).toBeGreaterThan(0);
     }
   });
 
-  it("no celular a barra é UMA fileira que rola, não três ou quatro que comem a conversa", () => {
-    // Relato de quem atende pelo telefone: com ~390px a barra quebrava em várias
-    // fileiras e sobrava pouca altura para as mensagens. Abaixo do `md` ela não
-    // quebra — rola na horizontal — e nenhum botão encolhe até virar ilegível.
+  it("com o teclado aberto no celular as faixas saem e a de 64px fica (F2)", () => {
+    // Antes a coluna das ações sumia com o teclado. Agora o que come altura do
+    // fio são as faixas de baixo (estado, janela, carteira) — elas saem; o
+    // cabeçalho de 64px fica, porque é dele o ⋯ e o caminho de volta.
     renderHeader();
-    const classes = barraDeAcoes().className.split(/\s+/);
-    for (const c of ["max-md:flex-nowrap", "max-md:overflow-x-auto", "max-md:[&>*]:shrink-0"]) {
-      expect(classes, `sem \`${c}\` a barra volta a empilhar fileiras no celular`).toContain(c);
-    }
-  });
-
-  it("no celular Assumir vem primeiro, a fileira mostra que rola e some com o teclado (F2)", () => {
-    // Só CSS: a ordem do DOM (a do computador e a do teclado) não muda.
-    renderHeader();
-    const assumir = screen.getByRole("button", { name: "Assumir" });
-    expect(assumir.className.split(/\s+/)).toContain("max-md:order-first");
-
-    const barra = barraDeAcoes();
-    expect(barra.className, "sem a máscara nada indica que há botões à direita").toMatch(
-      /max-md:\[mask-image:linear-gradient\(/,
-    );
-    // Com o teclado aberto a coluna das ações sai, e o fio fica com a altura.
+    const faixas = screen.getByTestId("faixas-da-conversa");
+    expect(faixas.className.split(/\s+/)).toContain("max-md:group-data-[teclado-aberto]/conversa:hidden");
     // `max-md:` é obrigatório: no computador encolher a janela não é teclado.
-    const coluna = barra.parentElement as HTMLElement;
-    expect(coluna.className.split(/\s+/)).toContain("max-md:group-data-[teclado-aberto]/conversa:hidden");
-    expect(coluna.className).not.toMatch(/(?:^|\s)group-data-\[teclado-aberto\]/);
+    expect(faixas.className).not.toMatch(/(?:^|\s)group-data-\[teclado-aberto\]/);
+    expect(faixas.contains(screen.getByTestId("cabecalho-da-conversa"))).toBe(false);
   });
 
-  it("no celular o telefone sai do cabeçalho (continua na Ficha)", () => {
+  it("a sublinha (responsável · telefone) é UMA linha que não quebra", () => {
     renderHeader();
-    const telefone = screen.getByText(/5511999|\+55/).closest("p") as HTMLElement;
-    expect(telefone.className.split(/\s+/)).toContain("max-md:hidden");
+    // O telefone aparece também na faixa "A resposta sai por"; a sublinha é a
+    // linha do `comando-da-conversa`.
+    const linha = screen.getByTestId("comando-da-conversa").parentElement as HTMLElement;
+    expect(linha.className.split(/\s+/), "a sublinha voltou a quebrar").toContain("whitespace-nowrap");
+    expect(linha.className).toContain("min-w-0");
   });
 
   it('"Ver contato" existe no DOM — agora no menu ⋯, em qualquer largura', () => {

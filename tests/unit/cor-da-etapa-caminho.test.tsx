@@ -124,7 +124,9 @@ describe("① a tela de etapas: mostra a cor de hoje e grava pela rota da etapa"
     await waitFor(() => expect(screen.getByTestId(`cor-${ETAPA}`)).toBeTruthy());
     expect(screen.getByTestId(`cor-nome-${ETAPA}`).textContent).toBe("Azul");
     // Etapa sem cor é «Padrão» — o valor de hoje (`NULL`), não um tom inventado.
-    expect(screen.getByTestId("cor-nome-e2").textContent).toBe("Padrão");
+    // A cor mora em «Etapa selecionada» (protótipo): toca-se a etapa para vê-la.
+    await userEvent.setup().click(screen.getByTestId("etapa-e2"));
+    expect((await screen.findByTestId("cor-nome-e2")).textContent).toBe("Padrão");
   });
 
   it("escolher um tom manda `color` no PATCH da etapa — o campo que o quadro lê", async () => {
@@ -134,6 +136,8 @@ describe("① a tela de etapas: mostra a cor de hoje e grava pela rota da etapa"
 
     await user.click(screen.getByTestId(`cor-${ETAPA}`));
     await user.click(await screen.findByTestId("tom-3e63dd"));
+    // O tom entra no rascunho da etapa; grava no «Salvar etapa».
+    await user.click(screen.getByTestId(`salvar-etapa-${ETAPA}`));
 
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith(
@@ -150,6 +154,7 @@ describe("① a tela de etapas: mostra a cor de hoje e grava pela rota da etapa"
 
     await user.click(screen.getByTestId(`cor-${ETAPA}`));
     await user.click(await screen.findByTestId(`padrao-${ETAPA}`));
+    await user.click(screen.getByTestId(`salvar-etapa-${ETAPA}`));
 
     await waitFor(() =>
       expect(apiClient.patch).toHaveBeenCalledWith(
@@ -271,7 +276,8 @@ describe("③ o quadro pinta o MESMO campo que a tela gravou", () => {
     expected_duration_hours: null,
   };
 
-  /** O ponto do cabeçalho é o único `rounded-full` antes do nome da coluna. */
+  /** O ponto do cabeçalho é o único `rounded-full` antes do nome da coluna; desde
+   * 22/12 ele só existe com "Cor na coluna" ligada (protótipo). */
   function pontoDaColuna(container: HTMLElement): HTMLElement {
     const cabecalho = container.querySelector("[data-cabecalho-da-etapa]")!;
     const ponto = cabecalho.querySelector("span.rounded-full");
@@ -286,7 +292,7 @@ describe("③ o quadro pinta o MESMO campo que a tela gravou", () => {
     const linhaGravada = { ...base, color: enviadoPelaTela.color };
 
     const { container } = render(
-      <StageColumn stage={linhaGravada} leads={[]} pipelineId={PIPE} />,
+      <StageColumn stage={linhaGravada} leads={[]} pipelineId={PIPE} corNaColuna />,
     );
 
     // jsdom normaliza hex para rgb — o valor é o mesmo, conferido por conversão.
@@ -294,7 +300,7 @@ describe("③ o quadro pinta o MESMO campo que a tela gravou", () => {
   });
 
   it("sem cor (o padrão de hoje) o ponto sai NEUTRO, sem estilo inline", () => {
-    const { container } = render(<StageColumn stage={base} leads={[]} pipelineId={PIPE} />);
+    const { container } = render(<StageColumn stage={base} leads={[]} pipelineId={PIPE} corNaColuna />);
     expect(pontoDaColuna(container).style.backgroundColor).toBe("");
   });
 });

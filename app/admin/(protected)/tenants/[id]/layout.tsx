@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import Link from "next/link";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { requirePlatformAdmin } from "@/lib/auth/requirePlatformAdmin";
@@ -74,10 +75,15 @@ export default async function TenantDetailLayout({ children, params }: TenantLay
 
   return (
     <div className="space-y-6">
+      {/* Celular: barra da sub-tela (voltar para Tenants + o nome), protótipo `#/admin/tenants/<slug>`. */}
+      <BarraDaSubtela
+        voltar={{ href: "/admin/tenants", rotulo: traduzir("Tenants", idioma) }}
+        titulo={org?.display_name ?? id}
+      />
       {/* Back nav */}
       <Link
         href="/admin/tenants"
-        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+        className="inline-flex items-center gap-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground max-lg:hidden"
       >
         <CaretLeft size={14} aria-hidden />
         {traduzir("Tenants", idioma)}
@@ -86,7 +92,7 @@ export default async function TenantDetailLayout({ children, params }: TenantLay
       {/* Header */}
       <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{org?.display_name ?? id}</h1>
+          <h1 className="text-2xl font-semibold tracking-tight max-lg:sr-only lg:text-4xl lg:leading-[1.05]">{org?.display_name ?? id}</h1>
           {org?.slug && (
             <code className="rounded-md bg-muted px-2 py-0.5 font-mono text-xs text-muted-foreground">
               {org.slug}

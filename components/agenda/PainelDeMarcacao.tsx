@@ -92,6 +92,8 @@ export function PainelDeMarcacao({
   permiteEncaixe = false,
   onConfirmar,
   onVerNaAgenda,
+  empilhado = false,
+  avisaOCliente = false,
   className,
 }: {
   ancora: Date;
@@ -252,6 +254,18 @@ export function PainelDeMarcacao({
    * argumento; o painel nunca marcou por conta própria e continua não marcando.
    */
   onConfirmar?: (instante: string, duracaoMin: number) => void | Promise<unknown>;
+  /**
+   * EMPILHADO EM TODO BREAKPOINT — para quem hospeda o painel num modal
+   * pequeno (o "Marcar horário" de 560px da Agenda). As três colunas somam
+   * 980px e não cabem ali; empilhado, o painel é o mesmo de abaixo de `lg`.
+   */
+  empilhado?: boolean;
+  /**
+   * O tipo avisa o cliente (lembrete ligado e cliente vinculado). Só então o
+   * botão diz "Marcar e avisar", como o protótipo; senão segue "Confirmar".
+   * Quem pediu para não receber mensagens também volta a "Confirmar".
+   */
+  avisaOCliente?: boolean;
   className?: string;
 }) {
   const localeDaData = useLocaleDeData();
@@ -865,7 +879,9 @@ export function PainelDeMarcacao({
         // esta base já fazia no celular.
         // `lg:min-h-0`: de `lg` para cima o painel tem a altura do conteúdo e
         // quem rola é o Sheet (`_client.tsx`); o piso de 450px é do empilhado.
-        "flex min-h-[450px] flex-col overflow-hidden rounded-lg border border-border bg-surface lg:min-h-0 lg:w-fit lg:flex-row",
+        empilhado
+          ? "flex flex-col overflow-hidden rounded-lg border border-border bg-surface"
+          : "flex min-h-[450px] flex-col overflow-hidden rounded-lg border border-border bg-surface lg:min-h-0 lg:w-fit lg:flex-row",
         className,
       )}
     >
@@ -873,7 +889,11 @@ export function PainelDeMarcacao({
           formulário cego: a pessoa escolhe um horário sem lembrar de quê. */}
       <aside
         data-testid="contexto-da-marcacao"
-        className="shrink-0 border-b border-border bg-surface-elevated/50 p-4 lg:w-[280px] lg:border-b-0 lg:border-r"
+        className={
+          empilhado
+            ? "shrink-0 border-b border-border bg-surface-elevated/50 p-4"
+            : "shrink-0 border-b border-border bg-surface-elevated/50 p-4 lg:w-[280px] lg:border-b-0 lg:border-r"
+        }
       >
         <div className="flex items-center gap-2">
           <AvatarDaPessoa pessoa={responsavel} tamanho="sm" />
@@ -965,7 +985,7 @@ export function PainelDeMarcacao({
       */}
       <div
         data-testid="corpo-da-marcacao"
-        className="flex min-w-0 flex-1 flex-col p-4 lg:min-w-[420px]"
+        className={empilhado ? "flex min-w-0 flex-1 flex-col p-4" : "flex min-w-0 flex-1 flex-col p-4 lg:min-w-[420px]"}
       >
         <div className="mb-3 flex items-center justify-between">
           <span className="text-sm font-semibold first-letter:uppercase">
@@ -1230,7 +1250,9 @@ export function PainelDeMarcacao({
                   }
                 }}
               >
-                {t("Confirmar")}
+                {avisaOCliente && !(quemSeraAtendido && !quemSeraAtendido.aceitaMensagem)
+                  ? t("Marcar e avisar")
+                  : t("Confirmar")}
               </Button>
             </div>
           </div>
@@ -1248,12 +1270,20 @@ export function PainelDeMarcacao({
         //
         // Era `md:`, e é o que punha 980px de colunas dentro de um Sheet de
         // 768px em toda tela de notebook.
-        className="agenda-coluna-horarios lg:shrink-0"
+        className={empilhado ? "agenda-coluna-horarios border-t border-border" : "agenda-coluna-horarios lg:shrink-0"}
+        // Empilhado, a coluna ocupa a largura toda também de `lg` para cima e
+        // não desenha a borda de coluna (o CSS da casca põe 280px + borda
+        // esquerda em `lg`; o estilo em linha vence).
+        style={
+          empilhado
+            ? ({ "--agenda-largura-horarios-lg": "100%", "--agenda-largura-horarios": "100%", borderLeftWidth: 0 } as React.CSSProperties)
+            : undefined
+        }
       >
         {/* `w-full` empilhado, largura fixa só quando é coluna de verdade. A
             largura fixa em qualquer breakpoint era o que impedia o painel de
             caber: o conteúdo segurava 240px mesmo quando o pai não os tinha. */}
-        <div className="flex h-full w-full flex-col p-3 lg:w-[280px]">
+        <div className={empilhado ? "flex h-full w-full flex-col p-3" : "flex h-full w-full flex-col p-3 lg:w-[280px]"}>
           <p className="mb-2 shrink-0 text-xs font-semibold text-text-muted first-letter:uppercase">
             {dia ? format(dia, t("EEEE, d 'de' MMM"), { locale: localeDaData }) : ""}
           </p>

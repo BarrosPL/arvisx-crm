@@ -250,7 +250,7 @@ test.describe("followup — jornada completa (Task 8.3)", () => {
     await dialog.getByLabel("Nome").fill(flowName);
     await dialog.getByRole("button", { name: "Criar fluxo" }).click();
     await expect(dialog).not.toBeVisible();
-    await page.locator("li", { hasText: flowName }).getByRole("link").click();
+    await page.locator("tr", { hasText: flowName }).getByRole("link").click();
     await page.waitForURL(/\/app\/ai\/followups\/([0-9a-f-]+)$/);
     const flowId = page.url().match(/\/app\/ai\/followups\/([0-9a-f-]+)$/)![1]!;
     await expect(page.locator(".react-flow")).toBeVisible();
@@ -340,7 +340,7 @@ test.describe("followup — jornada completa (Task 8.3)", () => {
 
     await page.getByTestId("publish-button").click();
     await expect(page.getByText("Fluxo publicado.")).toBeVisible();
-    await expect(page.locator('[aria-label="status: Ativo"]')).toBeVisible();
+    await expect(page.locator('[aria-label="status: Publicado"]')).toBeVisible();
     await page.screenshot({ path: path.join(ARTIFACTS_DIR, "followup-8.3-01-flow-published.png"), fullPage: true });
 
     // A partir daqui o pointer é `status='active'` com `trigger_config.kind=

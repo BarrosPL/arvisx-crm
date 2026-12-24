@@ -28,7 +28,7 @@ import { provarTranscricaoOpenRouter } from "./helpers/openrouter-stt-real";
  *        numa tela longa, a barra de cima gruda abaixo da faixa;
  *   A-7  com o teclado aberto (modelo Android: a janela encolhe) o composer e o
  *        último balão continuam visíveis e a fileira de ações sai;
- *   A-8  a ficha do contato, aberta pelo "Ficha", tem os botões e o campo de
+ *   A-8  a ficha do contato, aberta pelo nome no cabeçalho, tem os botões e o campo de
  *        etiqueta com 44px (antes `h-7`, 28px, por cima do primitivo).
  *
  * E o composer de toque (PR B da F2):
@@ -172,7 +172,10 @@ async function entrar(page: Page): Promise<void> {
 
 const linha = (page: Page) => page.locator(`button[data-conversation-id="${conversa}"]`);
 const fio = (page: Page) => page.getByTestId("chat-thread");
-const voltar = (page: Page) => page.getByRole("button", { name: "Conversas", exact: true });
+// A volta mora no cabeçalho da conversa (`.chat__head` do protótipo mobile-novo).
+const voltar = (page: Page) => page.getByRole("button", { name: "Voltar para a lista", exact: true });
+// A porta da ficha no celular é a identidade do contato no cabeçalho ("Ver dados de …").
+const portaDaFicha = (page: Page) => page.getByTestId("acao-abrir-ficha");
 
 /** Abre a lista "Todas", acha a conversa pela busca (16px) e toca nela. */
 async function abrirPelaLista(page: Page): Promise<void> {
@@ -264,33 +267,36 @@ test.describe("atender pelo celular", () => {
     await page.goto(`/app/inbox?filter=all&id=${conversa}`);
     await esperarConversa(page);
 
-    for (const nome of ["Conversas", "Ficha"]) {
-      const r = await page.getByRole("button", { name: nome, exact: true }).boundingBox();
+    for (const [nome, alvo] of [["Voltar para a lista", voltar(page)], ["Ver dados de", portaDaFicha(page)]] as const) {
+      const r = await alvo.boundingBox();
       expect(r, `"${nome}" não está na tela`).not.toBeNull();
       expect(r!.height, `"${nome}" com ${r!.height}px de altura`).toBeGreaterThanOrEqual(44);
       expect(r!.width, `"${nome}" com ${r!.width}px de largura`).toBeGreaterThanOrEqual(44);
     }
 
-    const fileira = await page
-      .getByRole("button", { name: "Transferir", exact: true })
-      .evaluate((botao) => {
-        const barra = botao.parentElement!;
-        const filhos = Array.from(barra.children)
-          .map((f) => ({ texto: (f as HTMLElement).innerText.trim(), r: f.getBoundingClientRect() }))
-          .filter((f) => f.r.width > 0 && f.r.height > 0);
-        return filhos.map((f) => ({ texto: f.texto, esquerda: f.r.left, direita: f.r.right, altura: f.r.height }));
-      });
-    const baixos = fileira.filter((f) => f.altura < 44);
-    expect(baixos, "botão da fileira de ações abaixo de 44px").toEqual([]);
-    const assumir = fileira.find((f) => f.texto === "Assumir");
-    expect(assumir, "Assumir não está na fileira").toBeTruthy();
-    expect(assumir!.esquerda).toBeGreaterThanOrEqual(0);
-    expect(assumir!.direita).toBeLessThanOrEqual(LARGURA);
-    const maisAEsquerda = Math.min(...fileira.map((f) => f.esquerda));
-    expect(Math.abs(assumir!.esquerda - maisAEsquerda), "Assumir não é o primeiro da fileira").toBeLessThanOrEqual(1);
+    // Desde o protótipo "Órbita" o cabeçalho é UMA faixa de 64px que nunca
+    // quebra: identidade + ícones + "Mais ações". As ações de texto (Assumir,
+    // Transferir, Fechar…) moram no ⋯ — o gatilho é alvo de dedo e o Assumir
+    // é o primeiro item de atendimento, dentro da tela.
+    const cabecalho = await page.getByTestId("cabecalho-da-conversa").boundingBox();
+    expect(cabecalho, "o cabeçalho da conversa não está na tela").not.toBeNull();
+    expect(Math.round(cabecalho!.height), "o cabeçalho deixou de ter 64px").toBe(64);
+    const mais = page.getByRole("button", { name: "Mais ações", exact: true });
+    const rMais = await mais.boundingBox();
+    expect(rMais, "o ⋯ não está na tela").not.toBeNull();
+    expect(rMais!.height).toBeGreaterThanOrEqual(44);
+    expect(rMais!.width).toBeGreaterThanOrEqual(44);
+    expect(rMais!.x + rMais!.width).toBeLessThanOrEqual(LARGURA);
+    await mais.tap();
+    const assumir = page.getByRole("menuitem", { name: "Assumir conversa", exact: true });
+    await expect(assumir).toBeVisible();
+    const rAssumir = await assumir.boundingBox();
+    expect(rAssumir!.x).toBeGreaterThanOrEqual(0);
+    expect(rAssumir!.x + rAssumir!.width).toBeLessThanOrEqual(LARGURA);
+    await page.keyboard.press("Escape");
   });
 
-  // A FICHA DO CONTATO, aberta pelo "Ficha" no celular. Os primitivos já têm
+  // A FICHA DO CONTATO, aberta pelo nome no cabeçalho do celular. Os primitivos já têm
   // 44px abaixo de `lg` (`Button` e `Input`), mas a ficha os sobrescrevia com
   // `h-7` — 28px em qualquer largura, porque o `twMerge` troca o `h-11` da
   // variante pelo `h-7` do chamador. É a ficha lateral desenhada para mouse,
@@ -302,15 +308,16 @@ test.describe("atender pelo celular", () => {
     await page.goto(`/app/inbox?filter=all&id=${conversa}`);
     await esperarConversa(page);
 
-    await page.getByRole("button", { name: "Ficha", exact: true }).tap();
+    await portaDaFicha(page).tap();
     const ficha = page.getByRole("dialog");
-    await expect(ficha.getByRole("button", { name: "Novo negócio", exact: true })).toBeVisible({ timeout: 20_000 });
-    await ficha.getByRole("button", { name: "Tags do contato", exact: true }).tap();
+    await expect(ficha.getByRole("button", { name: "Novo lead", exact: true })).toBeVisible({ timeout: 20_000 });
+    // O "+" das tags do contato (topo do painel, protótipo): aberto, vira "Fechar".
+    await ficha.getByRole("button", { name: "Adicionar tag ao contato", exact: true }).tap();
     await expect(ficha.getByPlaceholder("Nova tag…").first()).toBeVisible();
 
     const alvos = [
-      { nome: "Tags do contato", local: ficha.getByRole("button", { name: "Tags do contato", exact: true }), largura: false },
-      { nome: "Novo negócio", local: ficha.getByRole("button", { name: "Novo negócio", exact: true }), largura: false },
+      { nome: "Fechar tags do contato", local: ficha.getByRole("button", { name: "Fechar tags do contato", exact: true }), largura: true },
+      { nome: "Novo lead", local: ficha.getByRole("button", { name: "Novo lead", exact: true }), largura: false },
       { nome: "Ver contato", local: ficha.getByRole("link", { name: "Ver contato" }), largura: false },
       { nome: "Adicionar tag", local: ficha.getByRole("button", { name: "Adicionar tag", exact: true }), largura: true },
       { nome: "Nova tag…", local: ficha.getByPlaceholder("Nova tag…"), largura: false },
@@ -384,7 +391,14 @@ test.describe("atender pelo celular", () => {
     try {
       await entrar(page);
       await page.goto("/app/inbox?filter=all");
-      const faixa = page.getByRole("alert").filter({ hasText: "nenhuma mensagem entra nem sai" });
+      // Rodada de fidelidade (22/12/2026): a faixa virou o `.notice` de perigo do
+      // protótipo (`#/estados`): título "WhatsApp <apelido> desconectado" e a frase
+      // "Clientes não estão recebendo respostas." — saiu o "nenhuma mensagem entra
+      // nem sai". Filtra pelo apelido desta sessão, para não pegar outra faixa.
+      const faixa = page
+        .getByRole("alert")
+        .filter({ hasText: `WhatsApp Caído ${SUFIXO} desconectado` })
+        .filter({ hasText: "Clientes não estão recebendo respostas." });
       await expect(faixa).toBeVisible({ timeout: 30_000 });
 
       const rolagem = await page.evaluate(() => {
@@ -461,14 +475,16 @@ test.describe("atender pelo celular", () => {
     await entrar(page);
     await page.goto(`/app/inbox?filter=all&id=${conversa}`);
     await esperarConversa(page);
-    await expect(page.getByRole("button", { name: "Transferir", exact: true })).toBeVisible();
+    // O cabeçalho (64px) fica; o que sai com o teclado aberto são as faixas de
+    // baixo dele (estado, janela, carteira), que comeriam a altura do fio.
+    await expect(page.getByTestId("faixas-da-conversa")).toBeAttached();
 
     await page.getByLabel("Mensagem", { exact: true }).tap();
     try {
       // Modelo Android (`interactive-widget=resizes-content`): o teclado encolhe a janela.
       await page.setViewportSize({ width: LARGURA, height: 500 });
       await expect(page.locator("[data-teclado-aberto]")).toHaveCount(1);
-      await expect(page.getByRole("button", { name: "Transferir", exact: true })).toBeHidden();
+      await expect(page.getByTestId("faixas-da-conversa")).toBeHidden();
 
       await expect
         .poll(
@@ -495,7 +511,8 @@ test.describe("atender pelo celular", () => {
     await esperarConversa(page);
     // A busca nas mensagens só existe aberta: abre antes de varrer, senão o
     // campo dela passaria sem medida.
-    await page.getByRole("button", { name: "Buscar nesta conversa", exact: true }).tap();
+    await page.getByRole("button", { name: "Mais ações", exact: true }).tap();
+    await page.getByRole("menuitem", { name: "Buscar nesta conversa", exact: true }).tap();
     await expect(page.getByLabel("Buscar nas mensagens carregadas")).toBeVisible();
     // Só o que está DENTRO da camada da conversa: a lista e a barra de cima
     // ficam por baixo dela (invisíveis ou cobertas) e não são alcançáveis.
@@ -563,8 +580,13 @@ test.describe("atender pelo celular", () => {
     };
     await medir("Anexar", true);
     await medir("Gravar áudio", true);
+    // Protótipo `mobile-novo`: no celular a nota interna é o ícone dentro da
+    // caixa, e o "Responder" volta pela faixa "Nota interna · só o time vê".
+    // Os dois modos seguem alcançáveis com alvo de 44px.
+    await medir("Nota interna", true);
+    await page.getByRole("button", { name: "Nota interna", exact: true }).tap();
     await medir("Responder", false);
-    await medir("Nota interna", false);
+    await page.getByRole("button", { name: "Responder", exact: true }).tap();
     await expect(page.getByRole("button", { name: "Emoji", exact: true })).toBeHidden();
 
     await page.getByLabel("Mensagem", { exact: true }).fill("oi");

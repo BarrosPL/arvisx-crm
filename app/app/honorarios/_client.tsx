@@ -6,20 +6,31 @@
  * `module_not_installed`. A tela não trata isso como erro genérico — mostra o
  * mesmo texto que a rota manda (quem resolve é o administrador da instalação,
  * em Configurações da instalação › Módulos, não quem está nesta tela).
+ *
+ * Desenho do protótipo `#/honorarios`: "Criar contrato" no topo abre um modal;
+ * os contratos em tabela (Contrato · Modelo · Fixo · Êxito · Parcelas); embaixo,
+ * o cartão "Parcelas — <contrato>" do contrato escolhido e "Só gerentes editam.".
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useQuery, useQueryClient, useMutation } from "@tanstack/react-query";
 
+import { CabecalhoDaTela } from "@/components/operacao/kit";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
-import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
 import { ApiError } from "@/lib/api/types";
-import { formatCents } from "@/lib/money";
+import { Plus } from "@/lib/ui/icons";
 
+import { CLASSE_DO_CONTROLE as CLASSE, valorSemCentavosZerados } from "./_controle";
 import { Parcelas } from "./_parcelas";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 type Modelo = "fixo" | "exito" | "misto";
 
 export type Contrato = {
@@ -30,26 +41,35 @@ export type Contrato = {
   percentual_exito: number | null;
   repasse_advogado_pct: number | null;
   created_at: string;
+  /** Título do negócio ligado; `null` quando o contrato não tem negócio. */
+  nome: string | null;
+  parcelas_total: number | null;
+  parcelas_pagas: number | null;
 };
 
 function rotuloDoModelo(modelo: Modelo, t: (s: string) => string): string {
   if (modelo === "fixo") return t("Fixo");
   if (modelo === "exito") return t("Êxito");
-  return t("Misto");
+  return t("Fixo + êxito");
 }
 
-function resumoDoValor(c: Contrato, t: (s: string) => string): string {
-  const partes: string[] = [];
-  if (c.valor_fixo_cents != null) partes.push(formatCents(c.valor_fixo_cents, "BRL"));
-  if (c.percentual_exito != null) partes.push(`${c.percentual_exito}% ${t("de êxito")}`);
-  return partes.join(" + ") || "—";
+export function nomeDoContrato(c: Contrato, t: (s: string) => string): string {
+  return c.nome ?? t("Contrato sem negócio");
 }
 
-export function Honorarios({ podeGerenciar }: { podeGerenciar: boolean }) {
+export function Honorarios({
+  podeGerenciar,
+  titulo,
+  subtitulo,
+}: {
+  podeGerenciar: boolean;
+  titulo: string;
+  subtitulo: string;
+}) {
   const t = useT();
-  const tagDoIdioma = useTagDeIdioma();
   const qc = useQueryClient();
   const [selecionado, setSelecionado] = useState<string | null>(null);
+  const [criando, setCriando] = useState(false);
 
   const contratos = useQuery({
     queryKey: ["honorarios", "contratos"],
@@ -57,12 +77,19 @@ export function Honorarios({ podeGerenciar }: { podeGerenciar: boolean }) {
     retry: false,
   });
 
+  const lista = contratos.data ?? [];
+  // O protótipo abre já com as parcelas de um contrato: o primeiro da lista.
+  useEffect(() => {
+    if (!selecionado && lista[0]) setSelecionado(lista[0].id);
+  }, [lista, selecionado]);
+
   const criar = useMutation({
     mutationFn: (corpo: Record<string, unknown>) =>
       apiClient.post<{ data: Contrato }>("/api/v1/honorarios/contratos", corpo),
     onSuccess: (res) => {
       void qc.invalidateQueries({ queryKey: ["honorarios", "contratos"] });
       setSelecionado(res.data.id);
+      setCriando(false);
     },
     onError: showApiError,
   });
@@ -70,67 +97,113 @@ export function Honorarios({ podeGerenciar }: { podeGerenciar: boolean }) {
   const naoInstalado =
     contratos.error instanceof ApiError && contratos.error.code === "module_not_installed";
 
+  const cabecalho = (
+    <CabecalhoDaTela
+      titulo={titulo}
+      subtitulo={subtitulo}
+      acoes={
+        podeGerenciar && !naoInstalado ? (
+          <AcaoPrincipalNoCelular testId="rodape-dos-honorarios">
+            <Button onClick={() => setCriando(true)} data-testid="abrir-criar-contrato">
+              <Plus aria-hidden />
+              {t("Criar contrato")}
+            </Button>
+          </AcaoPrincipalNoCelular>
+        ) : null
+      }
+    />
+  );
+
   if (naoInstalado) {
     return (
-      <p className="rounded-md border border-border p-3 text-sm text-text-muted" role="status">
-        {(contratos.error as ApiError).message}
-      </p>
+      <div className="flex flex-col gap-6">
+        {cabecalho}
+        <p className="rounded-md border border-border p-3 text-sm text-text-muted" role="status">
+          {(contratos.error as ApiError).message}
+        </p>
+      </div>
     );
   }
 
-  if (contratos.isError) {
-    return (
-      <p className="text-sm text-destructive">{t("Não foi possível carregar os contratos.")}</p>
-    );
-  }
+  const escolhido = lista.find((c) => c.id === selecionado) ?? null;
 
   return (
-    <div className="flex flex-col gap-4">
-      {podeGerenciar ? (
-        <FormularioDeContrato
-          criando={criar.isPending}
-          onCriar={(corpo) => criar.mutate(corpo)}
+    <div className="flex flex-col gap-6">
+      {cabecalho}
+
+      {contratos.isError ? (
+        <p className="text-sm text-destructive">{t("Não foi possível carregar os contratos.")}</p>
+      ) : lista.length === 0 && !contratos.isLoading ? (
+        <p className="text-sm text-text-muted">{t("Nenhum contrato ainda.")}</p>
+      ) : (
+        <Card className="overflow-hidden">
+          <Table className={TABELA_LISTA_NO_CELULAR}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Contrato")}</TableHead>
+                <TableHead>{t("Modelo")}</TableHead>
+                <TableHead className="text-right">{t("Fixo")}</TableHead>
+                <TableHead>{t("Êxito")}</TableHead>
+                <TableHead>{t("Parcelas")}</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {lista.map((c) => (
+                <TableRow
+                  key={c.id}
+                  className="cursor-pointer"
+                  onClick={() => setSelecionado(c.id)}
+                  aria-selected={selecionado === c.id}
+                  data-testid={`contrato-${c.id}`}
+                >
+                  <TableCell>{nomeDoContrato(c, t)}</TableCell>
+                  <TableCell>{rotuloDoModelo(c.modelo, t)}</TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {c.valor_fixo_cents != null ? valorSemCentavosZerados(c.valor_fixo_cents, "BRL") : "—"}
+                  </TableCell>
+                  <TableCell className="tabular-nums">
+                    {c.percentual_exito != null ? `${c.percentual_exito}%` : "—"}
+                  </TableCell>
+                  <TableCell>
+                    {c.parcelas_total == null
+                      ? "—"
+                      : `${c.parcelas_pagas ?? 0} ${t("de")} ${c.parcelas_total} ${t("pagas")}`}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </Card>
+      )}
+
+      {escolhido ? (
+        <Parcelas
+          contratoId={escolhido.id}
+          nomeDoContrato={nomeDoContrato(escolhido, t)}
+          podeGerenciar={podeGerenciar}
         />
       ) : null}
 
-      <section className="rounded-md border border-border p-3">
-        <h2 className="mb-2 text-sm font-semibold">{t("Contratos")}</h2>
-        {(contratos.data ?? []).length === 0 ? (
-          <p className="text-sm text-text-muted">{t("Nenhum contrato ainda.")}</p>
-        ) : (
-          <table className="w-full text-sm">
-            <tbody>
-              {(contratos.data ?? []).map((c) => (
-                <tr
-                  key={c.id}
-                  className={`cursor-pointer border-b border-border/60 ${
-                    selecionado === c.id ? "bg-surface-elevated" : ""
-                  }`}
-                  onClick={() => setSelecionado(c.id)}
-                  data-testid={`contrato-${c.id}`}
-                >
-                  <td className="py-2">{rotuloDoModelo(c.modelo, t)}</td>
-                  <td className="py-2 tabular-nums">{resumoDoValor(c, t)}</td>
-                  <td className="py-2 text-right text-xs text-text-muted">
-                    {new Date(c.created_at).toLocaleDateString(tagDoIdioma)}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-      </section>
+      <p className="text-[13px] text-text-subtle">{t("Só gerentes editam.")}</p>
 
-      {selecionado ? <Parcelas contratoId={selecionado} podeGerenciar={podeGerenciar} /> : null}
+      {criando ? (
+        <ModalDeContrato
+          criando={criar.isPending}
+          onFechar={() => setCriando(false)}
+          onCriar={(corpo) => criar.mutate(corpo)}
+        />
+      ) : null}
     </div>
   );
 }
 
-function FormularioDeContrato({
+function ModalDeContrato({
   criando,
+  onFechar,
   onCriar,
 }: {
   criando: boolean;
+  onFechar: () => void;
   onCriar: (corpo: Record<string, unknown>) => void;
 }) {
   const t = useT();
@@ -151,92 +224,110 @@ function FormularioDeContrato({
     (!precisaExito || (percentualExito !== null && percentualExito > 0));
 
   return (
-    <form
-      className="flex flex-wrap items-end gap-2 rounded-md border border-border p-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!pode) return;
-        onCriar({
-          lead_id: leadId.trim() || null,
-          modelo,
-          valor_fixo_cents: precisaFixo ? valorFixoCents : null,
-          percentual_exito: precisaExito ? percentualExito : null,
-          repasse_advogado_pct: repasse ? Number(repasse.replace(",", ".")) : null,
-        });
-        setLeadId("");
-        setValorFixo("");
-        setPercentual("");
-        setRepasse("");
-      }}
-    >
-      <label className="flex flex-col gap-1 text-xs text-text-muted">
-        {t("Modelo")}
-        <select
-          value={modelo}
-          data-testid="contrato-modelo"
-          onChange={(e) => setModelo(e.target.value as Modelo)}
-          className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
+    <Dialog open onOpenChange={(aberto) => (aberto ? undefined : onFechar())}>
+      <DialogContent className="sm:max-w-[560px]">
+        <DialogHeader>
+          <DialogTitle>{t("Criar contrato")}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="grid gap-4 sm:grid-cols-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!pode) return;
+            onCriar({
+              lead_id: leadId.trim() || null,
+              modelo,
+              valor_fixo_cents: precisaFixo ? valorFixoCents : null,
+              percentual_exito: precisaExito ? percentualExito : null,
+              repasse_advogado_pct: repasse ? Number(repasse.replace(",", ".")) : null,
+            });
+          }}
         >
-          <option value="fixo">{t("Fixo")}</option>
-          <option value="exito">{t("Êxito")}</option>
-          <option value="misto">{t("Misto")}</option>
-        </select>
-      </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+            {t("Modelo")}
+            <select
+              value={modelo}
+              data-testid="contrato-modelo"
+              onChange={(e) => setModelo(e.target.value as Modelo)}
+              className={CLASSE}
+            >
+              <option value="fixo">{t("Fixo")}</option>
+              <option value="exito">{t("Êxito")}</option>
+              <option value="misto">{t("Fixo + êxito")}</option>
+            </select>
+          </label>
 
-      {precisaFixo ? (
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          {t("Valor fixo")}
-          <input
-            value={valorFixo}
-            inputMode="decimal"
-            placeholder="0,00"
-            data-testid="contrato-valor-fixo"
-            onChange={(e) => setValorFixo(e.target.value)}
-            className="w-28 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-          />
-        </label>
-      ) : null}
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+            {t("Valor fixo")}
+            <span className="relative">
+              <span className="pointer-events-none absolute inset-y-0 left-3 flex items-center text-sm font-normal text-text-subtle">
+                R$
+              </span>
+              <Input
+                value={valorFixo}
+                inputMode="decimal"
+                disabled={!precisaFixo}
+                data-testid="contrato-valor-fixo"
+                onChange={(e) => setValorFixo(e.target.value)}
+                className="pl-10 font-normal"
+              />
+            </span>
+          </label>
 
-      {precisaExito ? (
-        <label className="flex flex-col gap-1 text-xs text-text-muted">
-          {t("% de êxito")}
-          <input
-            value={percentual}
-            inputMode="decimal"
-            placeholder="10"
-            data-testid="contrato-percentual-exito"
-            onChange={(e) => setPercentual(e.target.value)}
-            className="w-20 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-          />
-        </label>
-      ) : null}
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+            {t("% de êxito")}
+            <span className="relative">
+              <Input
+                value={percentual}
+                inputMode="decimal"
+                disabled={!precisaExito}
+                data-testid="contrato-percentual-exito"
+                onChange={(e) => setPercentual(e.target.value)}
+                className="pr-8 font-normal"
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-normal text-text-subtle">
+                %
+              </span>
+            </span>
+          </label>
 
-      <label className="flex flex-col gap-1 text-xs text-text-muted">
-        {t("Repasse ao advogado (%)")}
-        <input
-          value={repasse}
-          inputMode="decimal"
-          placeholder={t("opcional")}
-          data-testid="contrato-repasse"
-          onChange={(e) => setRepasse(e.target.value)}
-          className="w-24 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-        />
-      </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+            {t("Repasse ao advogado (%)")}
+            <span className="relative">
+              <Input
+                value={repasse}
+                inputMode="decimal"
+                data-testid="contrato-repasse"
+                onChange={(e) => setRepasse(e.target.value)}
+                className="pr-8 font-normal"
+              />
+              <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-sm font-normal text-text-subtle">
+                %
+              </span>
+            </span>
+          </label>
 
-      <label className="flex flex-col gap-1 text-xs text-text-muted">
-        {t("ID do lead (opcional)")}
-        <input
-          value={leadId}
-          placeholder={t("cole o ID do lead")}
-          data-testid="contrato-lead-id"
-          onChange={(e) => setLeadId(e.target.value)}
-          className="w-48 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-        />
-      </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold sm:col-span-2">
+            {t("ID do lead (opcional)")}
+            <Input
+              value={leadId}
+              placeholder={t("cole o ID do lead")}
+              data-testid="contrato-lead-id"
+              onChange={(e) => setLeadId(e.target.value)}
+              className="font-mono font-normal"
+            />
+          </label>
 
-      <Button type="submit" disabled={!pode} data-testid="criar-contrato">
-        {t("Criar contrato")}
-      </Button>
-    </form>
+          <DialogFooter className="sm:col-span-2">
+            <Button type="button" variant="outline" onClick={onFechar}>
+              {t("Cancelar")}
+            </Button>
+            <Button type="submit" disabled={!pode} data-testid="criar-contrato">
+              {t("Criar")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

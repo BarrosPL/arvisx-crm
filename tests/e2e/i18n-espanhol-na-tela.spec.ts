@@ -47,6 +47,7 @@ import { test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
 import { DICIONARIO } from "../../lib/i18n/dicionario";
 import { lerCreds, loginComoAdmin } from "./helpers/login-admin";
+import { abrirMenuDaConta, clicarNoIdioma, esperarIdiomaNoSeletor, idiomaEmVigor } from "./helpers/menu-da-conta";
 
 const creds = lerCreds();
 const EVIDENCIA = path.join(process.cwd(), "evidence", "i18n-es");
@@ -85,6 +86,11 @@ const TELAS = ["/app/inbox", "/app/kanban?lista=1", "/app/contacts", "/app/metri
  */
 const DADO_DO_TENANT = new Set([
   "Entregue", // crm_stages.name, do seed de e2e
+  // crm_stages.name do funil padrão semeado na organização (baseline,
+  // `fn_seed_default_pipeline_for_org`: "Pago -> won"). O Desempenho do
+  // protótipo mostra o funil por etapa com o nome que o tenant cadastrou
+  // (MetricsClient, `s.stage_name`), visto no trace do run 51190004620.
+  "Pago",
 ]);
 
 const CHAVES_QUE_MUDAM = new Set(
@@ -140,6 +146,25 @@ async function textosVisiveis(page: Page): Promise<string[]> {
 }
 
 /**
+ * A agenda na visão Dia: o título do período é a data por extenso
+ * ("segunda-feira, 22 de dezembro"). É a régua de data do controle positivo.
+ *
+ * Rodada de fidelidade (22/12/2026): as cinco telas de TELAS deixaram de
+ * escrever data por extenso no desenho do protótipo (a hora da conversa é
+ * "21:24", o período do Desempenho é "Últimos 30 dias"), e o controle positivo
+ * abaixo, honesto, passou a dizer que a régua não tinha o que medir. Em vez de
+ * desligá-lo, a régua ganhou uma tela que sempre escreve a data — e a mesma
+ * tela é conferida depois em espanhol.
+ */
+async function retratoDaAgendaNoDia(page: Page): Promise<string[]> {
+  await page.goto("/app/agenda");
+  await page.waitForLoadState("networkidle", { timeout: PRAZO });
+  await page.getByTestId("visao-dia").click();
+  await page.waitForLoadState("networkidle", { timeout: PRAZO });
+  return textosVisiveis(page);
+}
+
+/**
  * Põe a interface no idioma pedido, clicando como uma pessoa clicaria.
  *
  * Independente do estado inicial DE PROPÓSITO: o banco do e2e é compartilhado e
@@ -150,9 +175,10 @@ async function textosVisiveis(page: Page): Promise<string[]> {
  * O botão mostra o código em vigor ("PT"/"ES"), então ele é a própria sonda.
  */
 async function porIdiomaEm(page: Page, codigo: "pt-BR" | "es" | "en"): Promise<void> {
-  const curto = codigo === "es" ? "ES" : codigo === "en" ? "EN" : "PT";
-  const botao = page.getByTestId("seletor-de-idioma");
-  if ((await botao.innerText()).trim() === curto) return;
+  // Rodada de fidelidade: no computador o seletor mora no menu da conta
+  // ("Idioma: <nome>"), não mais no botão "PT"/"ES" do topo. A sonda continua
+  // sendo o próprio controle (`idiomaEmVigor`, `helpers/menu-da-conta.ts`).
+  if ((await idiomaEmVigor(page)) === codigo) return;
 
   // Carimba o documento ATUAL. O seletor grava e recarrega a página (o porquê
   // está no comentário dele), e a recarga cria um documento novo — o carimbo
@@ -164,15 +190,14 @@ async function porIdiomaEm(page: Page, codigo: "pt-BR" | "es" | "en"): Promise<v
   await page.evaluate(() => {
     (window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca = true;
   });
-  await botao.click();
-  await page.getByTestId(`idioma-${codigo}`).click();
+  await clicarNoIdioma(page, codigo);
   await page.waitForFunction(
     () => !(window as unknown as { __antesDaTroca?: boolean }).__antesDaTroca,
     undefined,
     { timeout: PRAZO },
   );
   await page.waitForLoadState("networkidle", { timeout: PRAZO });
-  await expect(botao, `o seletor não passou a mostrar ${curto} depois da troca`).toHaveText(curto);
+  await esperarIdiomaNoSeletor(page, codigo, `o seletor não passou a mostrar ${codigo} depois da troca`);
 }
 
 /**
@@ -299,6 +324,7 @@ test.describe("o idioma escolhido chega à tela", () => {
       await page.waitForLoadState("networkidle", { timeout: PRAZO });
       antes.set(tela, await textosVisiveis(page));
     }
+    const agendaAntes = await retratoDaAgendaNoDia(page);
 
     // ── 2. Troca pelo topo — é o seletor que se está provando, não a API ────
     await page.goto(TELAS[0]!);
@@ -335,7 +361,7 @@ test.describe("o idioma escolhido chega à tela", () => {
     const DATA_EM_PORTUGUES =
       /\b(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro|domingo|segunda-feira|terça-feira|quarta-feira|quinta-feira|sexta-feira|sábado|ontem|hoje)\b[^]*\sàs\s|\sde\s(janeiro|fevereiro|março|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\b/i;
 
-    const achouEmPortugues = [...antes.values()]
+    const achouEmPortugues = [...antes.values(), agendaAntes]
       .flat()
       .filter((txt) => DATA_EM_PORTUGUES.test(txt));
     expect(
@@ -346,6 +372,10 @@ test.describe("o idioma escolhido chega à tela", () => {
         "dois casos a asserção de espanhol abaixo passaria sem medir nada.",
     ).toBeGreaterThan(0);
 
+    expect(
+      (await retratoDaAgendaNoDia(page)).filter((txt) => DATA_EM_PORTUGUES.test(txt)),
+      "/app/agenda (Dia): a data continua em português com a interface em espanhol",
+    ).toEqual([]);
     for (const tela of TELAS) {
       await page.goto(tela);
       await page.waitForLoadState("networkidle", { timeout: PRAZO });
@@ -450,9 +480,14 @@ test.describe("o idioma escolhido chega à tela", () => {
     // `rotulosDeInterface` filtra pelas CHAVES do dicionário, que são o
     // português: o inglês sai dessa conta. A sonda do inglês é o texto cru, e
     // "Idioma" só existe no `aria-label` do seletor, nunca num nó de texto.
-    expect(emIngles).toContain("Settings");
+    // Rodada de fidelidade: "Configurações" mora no grupo Organização do menu,
+    // que começa fechado no Inbox; o título do grupo é o que fica à vista.
+    expect(emIngles).toContain("Organization");
     expect(emIngles).toContain("Contacts");
-    await expect(page.getByTestId("seletor-de-idioma")).toHaveAttribute("aria-label", /^Language:/);
+    // O item do idioma no menu da conta se rotula no idioma em vigor ("Language: English").
+    await abrirMenuDaConta(page);
+    await expect(page.getByRole("menu").getByTestId("seletor-de-idioma")).toHaveText(/^Language:/);
+    await page.keyboard.press("Escape");
 
     await page.goto("/app/settings/profile");
     await page.waitForLoadState("networkidle", { timeout: PRAZO });

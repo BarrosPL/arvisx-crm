@@ -12,6 +12,7 @@ import { definirOrigemPorHorario } from "@/app/actions/settings/definirOrigemPor
 import { Card } from "@/components/ui/card";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
+import { AjudaDaChave } from "./_ajudaDaChave";
 import { traduzir } from "@/lib/i18n/dicionario";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
@@ -22,7 +23,16 @@ const ERRO: Record<string, string> = {
   mfa_required: "Confirme o segundo fator para salvar esta mudança.",
 };
 
-export function OrigemPorHorario({ ligada, idioma }: { ligada: boolean; idioma: Idioma }) {
+export function OrigemPorHorario({
+  ligada,
+  idioma,
+  semCartao = false,
+}: {
+  ligada: boolean;
+  idioma: Idioma;
+  /** Dentro do cartão "Outros envios à Meta" (protótipo): só a linha, sem moldura. */
+  semCartao?: boolean;
+}) {
   const t = (texto: string) => traduzir(texto, idioma);
   const router = useRouter();
   const [valor, setValor] = useState(ligada);
@@ -42,18 +52,19 @@ export function OrigemPorHorario({ ligada, idioma }: { ligada: boolean; idioma: 
     });
   }
 
+  const Moldura = semCartao ? "div" : Card;
   return (
-    <Card className="p-6">
+    <Moldura className={semCartao ? undefined : "p-6"}>
       <div className="flex items-start justify-between gap-4">
         <div className="flex flex-col gap-1">
           <Label htmlFor="site_origin_by_click_time">
             {t("Deduzir a origem do site pelo horário do clique")}
           </Label>
-          <p className="max-w-2xl text-xs text-muted-foreground">
+          <AjudaDaChave recolhida={semCartao} rotulo={t("Saiba mais")}>
             {t(
               "Quando o cliente apaga o código da mensagem, a origem se perde. Ligada, o primeiro contato novo que escrever até 10 minutos depois de um clique sem dono num link deste número recebe a origem desse clique. É um palpite, não uma prova: quem escreve na mesma hora sem ter visto o site pode receber a campanha de outra pessoa. A ficha do contato marca a origem como provável. Vem desligada.",
             )}
-          </p>
+          </AjudaDaChave>
         </div>
         <Switch
           id="site_origin_by_click_time"
@@ -62,6 +73,6 @@ export function OrigemPorHorario({ ligada, idioma }: { ligada: boolean; idioma: 
           onCheckedChange={mudar}
         />
       </div>
-    </Card>
+    </Moldura>
   );
 }

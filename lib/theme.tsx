@@ -166,3 +166,12 @@ export function useTheme(): ThemeContextValue {
   }
   return ctx;
 }
+
+/**
+ * O mesmo contexto, sem lançar fora do `ThemeProvider`: devolve `null`. Para
+ * peça que também aparece em página renderizada sozinha (ex.: o botão de tema
+ * da barra pública), sem `try/catch` em volta de hook.
+ */
+export function useThemeOpcional(): ThemeContextValue | null {
+  return React.useContext(ThemeContext);
+}

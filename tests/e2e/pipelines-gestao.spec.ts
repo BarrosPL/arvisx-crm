@@ -78,6 +78,15 @@ async function idDoFunil(page: Page, nome: string): Promise<string> {
   return testid.replace(/^funil-/, "");
 }
 
+/**
+ * Rodada de fidelidade: renomear, tornar padrão e arquivar moram no menu ⋯ da
+ * linha ("Ações do funil"), como no protótipo. Abre o menu e escolhe o item.
+ */
+async function acaoDoFunil(page: Page, acao: "renomear" | "padrao" | "arquivar", id: string): Promise<void> {
+  await page.getByTestId(`acoes-${id}`).click();
+  await page.getByTestId(`${acao}-${id}`).click();
+}
+
 test.describe("gestão de funis", () => {
   test.beforeEach(async ({ page }) => {
     await login(page, creds.users.manager!.email);
@@ -123,7 +132,7 @@ test.describe("gestão de funis", () => {
 
     // ---- renomear ----
     const id = await idDoFunil(page, NOME);
-    await page.getByTestId(`renomear-${id}`).click();
+    await acaoDoFunil(page, "renomear", id);
     await page.getByTestId(`nome-${id}`).fill(RENOMEADO);
     await page.getByTestId(`salvar-nome-${id}`).click();
     await expect(linhaDoFunil(page, RENOMEADO)).toBeVisible();
@@ -133,12 +142,12 @@ test.describe("gestão de funis", () => {
     await expect(page.locator('li[data-testid^="funil-"]').first()).toContainText(RENOMEADO);
 
     // ---- tornar padrão ----
-    await page.getByTestId(`padrao-${id}`).click();
+    await acaoDoFunil(page, "padrao", id);
     await expect(linhaDoFunil(page, RENOMEADO).getByText("Padrão")).toBeVisible();
     await page.screenshot({ path: path.join(EVIDENCIA, "funis-03-padrao.png"), fullPage: true });
 
     // ---- recusa: arquivar o funil padrão ----
-    await page.getByTestId(`arquivar-${id}`).click();
+    await acaoDoFunil(page, "arquivar", id);
     await page.getByTestId(`arquivar-confirmar-${id}`).click();
     await expect(page.getByTestId(`arquivar-erro-${id}`)).toContainText(/padrão/i);
     await page.screenshot({
@@ -148,15 +157,15 @@ test.describe("gestão de funis", () => {
 
     // ---- devolve o padrão e arquiva de verdade ----
     const idPedidos = await idDoFunil(page, "Pedidos");
-    await page.getByTestId(`padrao-${idPedidos}`).click();
+    await acaoDoFunil(page, "padrao", idPedidos);
     await expect(linhaDoFunil(page, "Pedidos").getByText("Padrão")).toBeVisible();
 
-    await page.getByTestId(`arquivar-${id}`).click();
+    await acaoDoFunil(page, "arquivar", id);
     await page.getByTestId(`arquivar-confirmar-${id}`).click();
     await expect(linhaDoFunil(page, RENOMEADO)).toHaveCount(0);
 
     // ---- recusa: arquivar o último funil ----
-    await page.getByTestId(`arquivar-${idPedidos}`).click();
+    await acaoDoFunil(page, "arquivar", idPedidos);
     await page.getByTestId(`arquivar-confirmar-${idPedidos}`).click();
     await expect(page.getByTestId(`arquivar-erro-${idPedidos}`)).toContainText(/único/i);
     await page.screenshot({
@@ -181,4 +190,6 @@ test("quem não pode gerenciar vê a lista sem os controles de escrita", async (
   await expect(page.getByText("Pedidos", { exact: true })).toHaveCount(1);
   await expect(page.getByTestId("novo-funil")).toHaveCount(0);
   await expect(page.locator('[data-testid^="arquivar-"]')).toHaveCount(0);
+  // As ações de escrita moram no ⋯ da linha: para agent o próprio menu não existe.
+  await expect(page.locator('li[data-testid^="funil-"] [data-testid^="acoes-"]')).toHaveCount(0);
 });

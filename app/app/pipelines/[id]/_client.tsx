@@ -25,7 +25,6 @@ function formatError(err: unknown, t: (texto: string) => string): string {
   return String(err);
 }
 import { KanbanBoard } from "@/components/kanban/KanbanBoard";
-import { CalendarioDoFunil } from "@/components/kanban/CalendarioDoFunil";
 import { ListaDoFunil } from "@/components/kanban/ListaDoFunil";
 import { FilterBar } from "@/components/kanban/FilterBar";
 import { BulkActionBar } from "@/components/kanban/BulkActionBar";
@@ -38,7 +37,26 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Plus } from "@/lib/ui/icons";
+import {
+  CalendarBlank,
+  CaretDown,
+  Check,
+  DotsThree,
+  Funnel,
+  Kanban,
+  List,
+  Plus,
+} from "@/lib/ui/icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { ResumoDoFunil } from "@/components/kanban/ResumoDoFunil";
+import { TopoDoFunilNoCelular } from "@/components/kanban/celular/TopoDoFunilNoCelular";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
 import type { LeadFilters } from "@/lib/kanban/filters";
 import { applyFilters, filtersFromParams, filtersToParams } from "@/lib/kanban/filters";
 import type { Pipeline, Stage } from "@/lib/kanban/types";
@@ -53,7 +71,7 @@ import { cn } from "@/lib/utils";
  * Quadro é o padrão — é o que todo mundo já conhece, e a aba nova não pode
  * sequestrar a tela de quem só quer mover card.
  */
-type Visao = "quadro" | "calendario" | "lista";
+type Visao = "quadro" | "lista";
 
 /**
  * A VISÃO PEDIDA NA URL (#3172, item 4 do CR).
@@ -66,8 +84,15 @@ type Visao = "quadro" | "calendario" | "lista";
  * cai no `e` (`lib/kanban/filters.ts`): a URL é deep-link, e um parâmetro colado
  * à mão não derruba a tela.
  */
+/** O `.seg__btn` do protótipo: trilho em `surface-elevated`, marcado na superfície. */
+const SEGMENTO =
+  "inline-flex min-h-8 items-center gap-1.5 rounded-[4px] px-3 text-[13px] font-semibold transition-colors";
+const SEGMENTO_LIGADO = "bg-surface text-foreground shadow-sm";
+const SEGMENTO_DESLIGADO = "text-muted-foreground hover:text-foreground";
+
 function visaoDoParam(bruto: string | null): Visao {
-  return bruto === "lista" || bruto === "calendario" ? bruto : "quadro";
+  // `?visao=calendario` não chega aqui: `page.tsx` o leva à página própria.
+  return bruto === "lista" ? bruto : "quadro";
 }
 
 export function PipelinePageClient({
@@ -98,6 +123,7 @@ export function PipelinePageClient({
   etapasIniciais: Stage[];
 }) {
   const t = useT();
+  const celular = useTelaDeCelular();
   /**
    * A VISÃO DO FUNIL (#2770, #3172, item 4 do CR).
    *
@@ -157,6 +183,14 @@ export function PipelinePageClient({
    * página devolve. O quadro só recebe a função pronta: ele conhece o lead, não
    * o endereço (ver `hrefDaPaginaDoNegocio`).
    */
+  /** O calendário leva os filtros do quadro; a visão e o lead aberto ficam. */
+  const hrefDoCalendario = useMemo(() => {
+    const p = new URLSearchParams(searchParams.toString());
+    p.delete("visao");
+    p.delete("lead");
+    const qs = p.toString();
+    return `/app/pipelines/${pipelineId}/calendario${qs ? `?${qs}` : ""}`;
+  }, [pipelineId, searchParams]);
   const hrefDoNegocio = useCallback(
     (leadId: string) => hrefDaPaginaDoNegocio(leadId, pathname, searchParams),
     [pathname, searchParams],
@@ -226,6 +260,7 @@ export function PipelinePageClient({
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
   const [newOpen, setNewOpen] = useState(false);
+  const [modoSelecao, setModoSelecao] = useState(false);
   /**
    * A densidade dos cards do quadro (issue #3461, item 2). Preferência de quem
    * olha, gravada no navegador — ver `useDensidadeDoQuadro` para por que não é
@@ -300,6 +335,47 @@ export function PipelinePageClient({
    * importação. Para viewer, que não importa nem gerencia, é ruído.
    */
   const verTodosOsFunis = !podeTrocar && !arquivado && ROLE_RANK[role] >= ROLE_RANK.agent;
+  // Fidelidade: o "Funis" da barra aparece sempre (para agent+), com um ou vários funis.
+  const podeVerFunis = !arquivado && ROLE_RANK[role] >= ROLE_RANK.agent;
+
+  const seletorDoFunil =
+    podeTrocar ? (
+      <Select
+        value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
+        onValueChange={(id) => {
+          if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
+        }}
+      >
+        <SelectTrigger
+          aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
+          data-testid="trocar-funil"
+          className="mt-1 h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 text-base text-text-muted underline underline-offset-4 shadow-none hover:text-text focus:ring-1 focus:ring-ring [&>span]:truncate"
+        >
+          <SelectValue placeholder={nomeAtual} />
+        </SelectTrigger>
+        <SelectContent>
+          {funis.map((f) => (
+            <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
+              {f.name}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+    ) : verTodosOsFunis ? (
+      <Link
+        href="/app/kanban?lista=1"
+        aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
+        data-testid="nome-do-funil"
+        className="mt-1 inline-flex max-w-full items-center gap-1.5 text-base text-text-muted underline underline-offset-4 hover:text-text"
+      >
+        <span className="truncate">{nomeAtual}</span>
+        <CaretDown size={14} aria-hidden />
+      </Link>
+    ) : (
+      <p className="mt-1 truncate text-base text-text-muted" data-testid="nome-do-funil">
+        {nomeAtual}
+      </p>
+    );
 
   return (
     // #5469: a cor de cada número nasce UMA vez por tela e desce por contexto
@@ -324,11 +400,20 @@ export function PipelinePageClient({
       // mora a barra de rolagem horizontal, a razão desta linha existir —
       // passava a correr POR BAIXO das abas.
       //
-      // `max(var(--space-6), var(--rodape-ocupado, 0px))` é a mesma fórmula do
+      // A parcela de cima e a de baixo são o respiro do `<main>`
+      // (`respiro-da-pagina`: 16/24px no celular, 32/40px de `lg` para cima);
+      // com o `var(--space-6)` antigo a página rolava 24px no computador.
+      // `max(var(--respiro-da-pagina-fim), var(--rodape-ocupado, 0px))` é a mesma fórmula do
       // `components/inbox/InboxLayout.tsx`, e é o que o gate
       // `tests/unit/altura-fixa-le-a-reserva-do-rodape.test.ts` cobra: altura
       // fixa não desconta número próprio, lê a reserva.
-      className="flex h-[calc(100dvh-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--space-6)-max(var(--space-6),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-4"
+      // No celular a página rola inteira (uma etapa por vez, protótipo
+      // `mobile-novo`): sem altura fixa, o topo sobe junto com a lista.
+      className={
+        celular
+          ? "flex flex-col gap-4"
+          : "flex h-[calc(100dvh-var(--faixas-de-cima,0px)-var(--folha-vao,0px)-var(--altura-do-topo,3.5rem)-var(--respiro-da-pagina-topo)-max(var(--respiro-da-pagina-fim),var(--rodape-ocupado,0px)))] min-h-[28rem] flex-col gap-4"
+      }
       // OBSERVÁVEL de propósito, e é a razão de existir desta linha: "a
       // assinatura morreu" e "nada aconteceu" produzem o MESMO silêncio na
       // tela, e sem este valor nem o produto nem o teste conseguem separar as
@@ -347,123 +432,84 @@ export function PipelinePageClient({
       // reprovar.
       data-refetch-divergencias={seguranca.divergencias}
       data-refetch-em={seguranca.ultimaVerificacao ?? ""}
+      data-modo-selecao={modoSelecao ? "true" : undefined}
     >
       {/* `flex-col` no mobile: nome de funil comprido (é texto livre, sem
           limite curto) + botão na mesma linha sem quebra empurrava o botão pra
           fora da viewport em telas estreitas. De `sm:` pra cima volta a ser
           uma linha só, como sempre foi. */}
-      <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        {/*
-          O TÍTULO É O SELETOR. Com um funil só, `h1` puro (nada para trocar);
-          com vários, o gatilho do `Select` veste o título e o `h1` real vai
-          para `sr-only` — botão dentro de `h1` é HTML inválido, e sem o `h1`
-          o leitor de tela perde o título da página. Trocar zera a query
-          string: filtro de um funil aplicado no outro é resultado fantasma.
-        */}
-        <h1
-          className={
-            podeTrocar ? "sr-only" : "min-w-0 truncate text-2xl lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight"
+      {/* Fidelidade ao protótipo: o título é "Funil de vendas" e o funil aberto
+          vem embaixo, como subtítulo — é ele que troca de funil (o seletor com
+          vários; o link para a lista de Funis com um só). */}
+      {celular ? (
+        <TopoDoFunilNoCelular
+          seletorDoFunil={
+            <div className="min-w-0 [&_*]:mt-0 [&_*]:text-text-subtle [&_*]:no-underline">{seletorDoFunil}</div>
           }
-        >
-          {nomeAtual}
-        </h1>
-        {podeTrocar && (
-          <Select
-            value={funis.some((f) => f.id === pipelineId) ? pipelineId : undefined}
-            onValueChange={(id) => {
-              if (id !== pipelineId) router.push(`/app/pipelines/${id}`);
-            }}
-          >
-            <SelectTrigger
-              aria-label={`${t("Trocar de funil")}: ${nomeAtual}`}
-              data-testid="trocar-funil"
-              className="h-auto w-auto max-w-full min-w-0 gap-1.5 border-0 bg-transparent p-0 font-display text-2xl lg:text-4xl lg:leading-[1.05] font-semibold tracking-tight shadow-none focus:ring-1 focus:ring-ring sm:max-w-[60%] [&>span]:truncate"
-            >
-              <SelectValue placeholder={nomeAtual} />
-            </SelectTrigger>
-            <SelectContent>
-              {funis.map((f) => (
-                <SelectItem key={f.id} value={f.id} data-testid={`trocar-funil-opcao-${f.id}`}>
-                  {f.name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        )}
-        {/*
-          AS ABAS DO FUNIL (#2770, #3172), ao lado do quadro. O seletor fica no
-          cabeçalho e não dentro do conteúdo: quem troca de visão está mudando
-          COMO olha o funil, e a pergunta é anterior a qualquer filtro ou card —
-          é a mesma lógica do interruptor Lista/Calendário da tela de Tarefas.
-          As três olham o MESMO funil e não discordam sobre quem está nele.
-
-          A troca passa por `mudarVisao` e não por `setVisao`: a visão é da URL
-          (#3172, item 4 do CR), e é o endereço que faz a aba ser alcançável sem
-          passar pelo quadro.
-        */}
+          resumo={
+            data ? (
+              <ResumoDoFunil
+                leads={data.leads}
+                celular
+                atrasadosLigado={!!filters.overdueOnly}
+                onAlternarAtrasados={() => setFilters({ ...filters, overdueOnly: !filters.overdueOnly })}
+              />
+            ) : null
+          }
+          barraDeFiltros={
+            <FilterBar
+              filters={filters}
+              onChange={setFilters}
+              leads={data?.leads ?? []}
+              settings={data?.pipeline.settings}
+              emFolha
+            />
+          }
+          leads={data?.leads ?? []}
+          filtros={filters}
+          aoFiltrar={setFilters}
+          visao={visao}
+          aoMudarVisao={mudarVisao}
+          hrefDoCalendario={hrefDoCalendario}
+          arquivado={arquivado}
+          modoSelecao={modoSelecao}
+          aoAlternarSelecao={() => {
+            if (modoSelecao) setSelectedIds([]);
+            setModoSelecao(!modoSelecao);
+          }}
+          compacta={cardsCompactos}
+          aoAlternarCompacta={alternarDensidade}
+          corNaColuna={corNaColuna}
+          aoAlternarCor={alternarCorNaColuna}
+          podeVerFunis={podeVerFunis}
+          hrefDoNegocio={hrefDoNegocio}
+          aoNovoLead={() => setNewOpen(true)}
+          podeCriar={!arquivado && etapasIniciais.length > 0 && !modoSelecao && selectedIds.length === 0}
+        />
+      ) : (
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">
+            {t("Funil de vendas")}
+          </h1>
+          {seletorDoFunil}
+        </div>
         <div className="flex shrink-0 flex-wrap items-center justify-end gap-2">
-          {verTodosOsFunis && (
-            <Link
-              href="/app/kanban?lista=1"
-              data-testid="ir-para-todos-os-funis"
-              className="text-sm text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
-            >
-              {t("Todos os funis")}
-            </Link>
-          )}
-          {/* A DENSIDADE DOS CARDS (issue #3461, item 2) mora AO LADO das abas
-              da visão, e só no Quadro: é a mesma família de escolha ("como eu
-              olho este funil"), mas ela não muda o que se vê — muda quanto cabe.
-              Um interruptor (`aria-pressed`) e não um par de botões: são dois
-              estados e o nome do controle é o estado que ele LIGA, que é a
-              forma que o leitor de tela anuncia sem inventar vocabulário. */}
-          {visao === "quadro" && (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-pressed={cardsCompactos}
-              title={t("Cards compactos")}
-              data-testid="densidade-do-quadro"
-              onClick={alternarDensidade}
-            >
-              {t("Compacta")}
-            </Button>
-          )}
-          {/* A COR DA ETAPA NA COLUNA: mesma família da densidade ("como eu olho
-              este funil"), mesmo molde — interruptor, só no Quadro, preferência
-              gravada no navegador. Desligado é a bolinha de sempre. */}
-          {visao === "quadro" && (
-            <Button
-              variant="outline"
-              size="sm"
-              aria-pressed={corNaColuna}
-              title={t("Pintar a coluna com a cor da etapa")}
-              data-testid="cor-da-etapa-no-quadro"
-              onClick={alternarCorNaColuna}
-            >
-              {t("Cor na coluna")}
-            </Button>
-          )}
+          {/* "Configurar" do protótipo: o botão da área, da casca. */}
+          <BotaoConfigurarDaArea area="funil" className="h-10 max-lg:hidden" />
           {/* Funil arquivado abre só no quadro, e o quadro é leitura (#1298):
-              a Lista e o Calendário têm ações de negócio, e oferecê-las num
-              funil que não recebe mais escrita seria a mesma promessa falsa
-              que o "Novo negócio" apagado. Por isso as abas nem aparecem. */}
+              as abas e o "Novo lead" nem aparecem. */}
           {!arquivado && (
-            // Design "Órbita": o segmento `.seg` do protótipo — trilho em
-            // `surface-elevated`, botão marcado na superfície com sombra leve.
-            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px]">
+            // No celular o protótipo não tem a Lista (só o quadro): o segmento some.
+            <div className="flex items-center gap-0.5 rounded-sm bg-surface-elevated p-[3px] max-lg:hidden">
               <button
                 type="button"
                 data-testid="visao-quadro"
                 aria-pressed={visao === "quadro"}
                 onClick={() => mudarVisao("quadro")}
-                className={cn(
-                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                  visao === "quadro"
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                className={cn(SEGMENTO, visao === "quadro" ? SEGMENTO_LIGADO : SEGMENTO_DESLIGADO)}
               >
+                <Kanban size={14} aria-hidden />
                 {t("Quadro")}
               </button>
               <button
@@ -471,46 +517,27 @@ export function PipelinePageClient({
                 data-testid="visao-lista"
                 aria-pressed={visao === "lista"}
                 onClick={() => mudarVisao("lista")}
-                className={cn(
-                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                  visao === "lista"
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
+                className={cn(SEGMENTO, visao === "lista" ? SEGMENTO_LIGADO : SEGMENTO_DESLIGADO)}
               >
+                <Funnel size={14} aria-hidden />
                 {t("Lista")}
-              </button>
-              <button
-                type="button"
-                data-testid="visao-calendario"
-                aria-pressed={visao === "calendario"}
-                onClick={() => mudarVisao("calendario")}
-                className={cn(
-                  "inline-flex min-h-8 items-center rounded-[4px] px-3 text-[13px] font-semibold transition-colors",
-                  visao === "calendario"
-                    ? "bg-surface text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground",
-                )}
-              >
-                {t("Calendário")}
               </button>
             </div>
           )}
-          {/* O portão do diálogo é a EXISTÊNCIA DE ETAPA, não a de quadro: numa
-              tela aberta direto na Lista (#3172, item 4 do CR) não há quadro, e
-              um botão apagado ao lado de uma lista que abriu seria dizer que a
-              aba não funciona. As etapas vêm da leitura leve. */}
+          {/* O portão do diálogo é a EXISTÊNCIA DE ETAPA (#3172, item 4 do CR). */}
           {!arquivado && (
             <Button
               onClick={() => setNewOpen(true)}
               disabled={etapasIniciais.length === 0}
               className="shrink-0"
             >
-              <Plus size={16} className="mr-2" /> {t("Novo negócio")}
+              <Plus size={16} className="mr-2" /> {t("Novo lead")}
             </Button>
           )}
         </div>
       </header>
+      )}
+      {data && !celular && <ResumoDoFunil leads={data.leads} />}
       {arquivado && (
         <p
           className="rounded-md border border-border bg-surface-elevated/40 p-3 text-sm leading-relaxed text-text-muted"
@@ -543,12 +570,119 @@ export function PipelinePageClient({
           settings={data?.pipeline.settings ?? funilInicial.settings}
         />
       )}
-      <FilterBar
-        filters={filters}
-        onChange={setFilters}
-        leads={data?.leads ?? []}
-        settings={data?.pipeline.settings}
-      />
+      {!celular && (
+        <FilterBar
+          filters={filters}
+          onChange={setFilters}
+          leads={data?.leads ?? []}
+          settings={data?.pipeline.settings}
+          antes={
+            <>
+              {!arquivado && (
+                // Fidelidade: o calendário é a página própria "Funil — calendário"
+                // (`./calendario`), levando os filtros do quadro.
+                <Button variant="outline" size="sm" asChild>
+                  <Link href={hrefDoCalendario} data-testid="visao-calendario">
+                    <CalendarBlank size={16} aria-hidden />
+                    {t("Calendário")}
+                  </Link>
+                </Button>
+              )}
+              {/* A DENSIDADE DOS CARDS (issue #3461, item 2), só no Quadro:
+                  muda quanto cabe, não o que se vê. Continua um interruptor
+                  (`aria-pressed`), agora com a cara do `.switch` do protótipo —
+                  trilho e bolinha, o rótulo ao lado. */}
+              {visao === "quadro" && (
+                <button
+                  type="button"
+                  aria-pressed={cardsCompactos}
+                  title={t("Cards compactos")}
+                  data-testid="densidade-do-quadro"
+                  onClick={alternarDensidade}
+                  className="inline-flex min-h-9 items-center gap-2 rounded-md px-1 text-sm text-text focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
+                >
+                  <span
+                    aria-hidden
+                    className={cn(
+                      "relative h-6 w-10 shrink-0 rounded-full border transition-colors",
+                      cardsCompactos ? "border-success bg-success" : "border-border-control bg-surface-elevated",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "absolute top-0.5 left-0.5 h-[18px] w-[18px] rounded-full bg-surface shadow-sm transition-transform",
+                        cardsCompactos && "translate-x-4",
+                      )}
+                    />
+                  </span>
+                  {t("Compacta")}
+                </button>
+              )}
+              {/* A COR DA ETAPA NA COLUNA: mesma família da densidade, logo ao
+                  lado dela, como no protótipo. Desligado é a bolinha de sempre. */}
+              {visao === "quadro" && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  aria-pressed={corNaColuna}
+                  title={t("Pintar a coluna com a cor da etapa")}
+                  data-testid="cor-da-etapa-no-quadro"
+                  onClick={alternarCorNaColuna}
+                >
+                  {t("Cor na coluna")}
+                </Button>
+              )}
+            </>
+          }
+          meio={
+            // "Selecionar" do protótipo: liga o modo de seleção (a caixa de cada
+            // cartão fica à vista). Desligar limpa a seleção.
+            !arquivado && visao === "quadro" ? (
+              <Button
+                variant="outline"
+                size="sm"
+                aria-pressed={modoSelecao}
+                data-testid="modo-selecao"
+                onClick={() => {
+                  if (modoSelecao) setSelectedIds([]);
+                  setModoSelecao(!modoSelecao);
+                }}
+              >
+                <Check size={16} aria-hidden />
+                {modoSelecao ? t("Cancelar seleção") : t("Selecionar")}
+              </Button>
+            ) : null
+          }
+          depois={
+            podeVerFunis ? (
+              <>
+                {/* O "Funis" do protótipo (botão fantasma com o ícone de lista). */}
+                <Link
+                  href="/app/kanban?lista=1"
+                  data-testid="ir-para-todos-os-funis"
+                  className="inline-flex min-h-9 items-center gap-1.5 rounded-md px-3 text-sm font-semibold text-text hover:bg-surface-elevated"
+                >
+                  <List size={16} aria-hidden />
+                  {t("Funis")}
+                </Link>
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" aria-label={t("Mais ações do funil")}>
+                      <DotsThree size={18} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {/* Importar planilha mora na lista de Funis (com a escolha do funil). */}
+                    <DropdownMenuItem asChild>
+                      <Link href="/app/kanban?lista=1">{t("Importar planilha")}</Link>
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              </>
+            ) : null
+          }
+  />
+      )}
       {visaoEfetiva === "lista" ? (
         /**
          * ⭐ A LISTA NÃO ESPERA O QUADRO (#3172, item 4 do CR) — e é por isso
@@ -583,15 +717,6 @@ export function PipelinePageClient({
         <div className="flex flex-1 animate-pulse items-center justify-center text-muted-foreground">
           {t("Carregando…")}
         </div>
-      ) : visaoEfetiva === "calendario" ? (
-        // A MESMA lista filtrada do quadro: as duas abas olham o mesmo funil,
-        // e discordar sobre quem está nele seria pior do que não ter filtro.
-        <CalendarioDoFunil
-          pipelineId={pipelineId}
-          pipeline={data.pipeline}
-          stages={data.stages}
-          leads={filteredLeads}
-        />
       ) : (
         <KanbanBoard
           pipelineId={pipelineId}
@@ -607,6 +732,7 @@ export function PipelinePageClient({
           denso={cardsCompactos}
           corNaColuna={corNaColuna}
           somenteLeitura={arquivado}
+          modoSelecao={modoSelecao}
         />
       )}
       {!arquivado && (

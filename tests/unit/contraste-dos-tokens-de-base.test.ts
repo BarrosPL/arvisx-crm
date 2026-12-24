@@ -112,6 +112,11 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     motivo: "anel tracejado do avatar sem dono: espaço reservado, não controle",
   },
   {
+    arquivo: "components/shell/SearchTrigger.tsx",
+    usos: 1,
+    motivo: "a tecla `Ctrl K` desenhada ao lado de \"Buscar\" no menu (`kbd`): o controle é o botão inteiro, que já tem contorno próprio",
+  },
+  {
     arquivo: "components/agenda/QuemConduz.tsx",
     usos: 1,
     motivo: "pílula ESTÁTICA de quem conduz (o botão ao lado é controle e usa `border-control`)",
@@ -125,6 +130,22 @@ const DECORATIVOS: readonly { arquivo: string; usos: number; motivo: string }[] 
     arquivo: "components/inbox/CRMSidePanel.tsx",
     usos: 1,
     motivo: "selo tracejado que marca a atividade no painel do inbox, sem interação",
+  },
+  {
+    arquivo: "components/inbox/EtiquetasNoCabecalho.tsx",
+    usos: 2,
+    motivo:
+      "contorno tracejado da etiqueta que vale só para esta conversa (no cabeçalho e na lista do menu): marca o alcance, o alvo de clique é o botão em volta",
+  },
+  {
+    arquivo: "components/admin/AdminSidebar.tsx",
+    usos: 1,
+    motivo: "a tecla `Ctrl K` desenhada no menu do admin (`kbd`), como em SearchTrigger: o controle é o botão inteiro",
+  },
+  {
+    arquivo: "app/app/settings/metas/_form.tsx",
+    usos: 1,
+    motivo: "moldura do `fieldset` Indicador (protótipo): agrupa as opções; cada opção é um controle com borda própria",
   },
   {
     arquivo: "components/modelos-prontos/ListaDeModelos.tsx",

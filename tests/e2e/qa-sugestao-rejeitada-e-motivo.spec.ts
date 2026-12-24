@@ -228,10 +228,12 @@ test("rejeitar tira a sugestão da tela e diz que rejeitou; sem agente publicado
     // `invalidateQueries` do cliente e o poll de 4s do painel. Sob carga a
     // janela estoura, e o vermelho que sai é "o ambiente estava lento", não
     // "a tela não mostrou" — medido numa rodada em que cada caso levou 60s.
-    await expect(painel(page).getByText("Sugestão para revisar", { exact: true })).toBeVisible({
+    // Protótipo `.composer__suggest`: "Assistência do agente · Resposta sugerida"
+    // e o texto com "Sugestão da IA:" (não é mais uma caixa de texto).
+    await expect(painel(page).getByText("Resposta sugerida", { exact: true })).toBeVisible({
       timeout: 20_000,
     });
-    await expect(painel(page).getByLabel("Resposta sugerida")).toBeVisible({ timeout: 20_000 });
+    await expect(painel(page).getByTestId("texto-sugerido")).toBeVisible({ timeout: 20_000 });
     await page.screenshot({
       path: "evidence/triagem-14set/740-a-sugestao-na-tela.png",
       fullPage: false,
@@ -241,10 +243,12 @@ test("rejeitar tira a sugestão da tela e diz que rejeitou; sem agente publicado
     //
     // Antes do conserto a rejeitada continuava sendo `drafts[0]` e ficava na
     // tela para sempre — caixa desabilitada, sem botão de fechar.
-    await painel(page)
-      .getByLabel("Feedback para a próxima sugestão")
-      .fill("Muito formal para esta cliente.");
+    // Rejeitar abre o diálogo do protótipo (o que estava errado + feedback).
     await painel(page).getByRole("button", { name: "Rejeitar", exact: true }).click();
+    const rejeitar = page.getByRole("dialog", { name: "Rejeitar sugestão" });
+    await expect(rejeitar).toBeVisible();
+    await rejeitar.getByLabel("Feedback para a próxima sugestão").fill("Muito formal para esta cliente.");
+    await rejeitar.getByRole("button", { name: "Rejeitar", exact: true }).click();
 
     // A confirmação vem PRIMEIRO nesta ordem de propósito: ela é um toast, que
     // some sozinho — esperar antes por outros elementos poderia encontrá-lo já
@@ -257,7 +261,7 @@ test("rejeitar tira a sugestão da tela e diz que rejeitou; sem agente publicado
     ).toBeVisible({ timeout: 20_000 });
 
     await expect(
-      page.getByLabel("Resposta sugerida"),
+      page.getByTestId("texto-sugerido"),
       "cliquei em Rejeitar e o texto recusado continua na tela",
     ).toHaveCount(0, { timeout: 20_000 });
     await expect(

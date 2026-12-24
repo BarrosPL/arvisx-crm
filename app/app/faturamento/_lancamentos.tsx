@@ -13,7 +13,15 @@
  */
 import { useState } from "react";
 
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { useT } from "@/hooks/i18n/useT";
 import { diaDeHojeLocal } from "@/lib/ai/pacing-knobs";
 import { formatCents, parseReaisToCents } from "@/lib/money";
@@ -39,16 +47,20 @@ export type Conta = { id: string; name: string };
  */
 export const hoje = () => diaDeHojeLocal();
 
-export function ListaDeLancamentos({
-  lancamentos,
+/**
+ * O "Novo lançamento" do protótipo (`#/faturamento`): abre pelo "Lançar" do
+ * cabeçalho. Tipo (Entrada/Saída), Descrição, Valor, Vencimento e Já pago,
+ * como lá; a Conta continua, porque o lançamento não nasce sem ela.
+ */
+export function NovoLancamento({
+  aberto,
+  onAbertoChange,
   contas,
   moeda,
-  podeLancar,
   onCriar,
-  onPagar,
-  onRemover,
 }: {
-  lancamentos: Lancamento[];
+  aberto: boolean;
+  onAbertoChange: (aberto: boolean) => void;
   contas: Conta[];
   /**
    * A moeda em que o valor é digitado (#3367): a da organização, que é a régua
@@ -57,15 +69,12 @@ export function ListaDeLancamentos({
    * gravadas seguem a `currency` da própria linha (#1531).
    */
   moeda: string;
-  podeLancar: boolean;
   onCriar: (corpo: Record<string, unknown>) => void;
-  onPagar: (id: string) => void;
-  onRemover: (id: string) => void;
 }) {
   const t = useT();
   const [descricao, setDescricao] = useState("");
   const [valor, setValor] = useState("");
-  const [direcao, setDirecao] = useState<"in" | "out">("out");
+  const [direcao, setDirecao] = useState<"in" | "out">("in");
   const [contaId, setContaId] = useState("");
   const [data, setData] = useState(hoje);
   const [jaPago, setJaPago] = useState(true);
@@ -75,15 +84,19 @@ export function ListaDeLancamentos({
   // devolve null no que não é dinheiro, e o botão fica desabilitado — em vez de
   // mandar NaN para uma rota que escreve no extrato.
   const cents = parseReaisToCents(valor, moeda);
-  const pode = podeLancar && descricao.trim().length > 0 && cents !== null && contaId !== "";
+  const pode = descricao.trim().length > 0 && cents !== null && contaId !== "";
+  const campo = "h-10 w-full rounded-sm border border-border-control bg-surface px-3 text-sm text-text";
+  const rotulo = "flex flex-col gap-1.5 text-sm font-semibold text-text";
 
   return (
-    <section className="rounded-md border border-border p-3">
-      <h2 className="mb-2 text-sm font-semibold">{t("Lançamentos do período")}</h2>
-
-      {podeLancar ? (
+    <Dialog open={aberto} onOpenChange={onAbertoChange}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>{t("Novo lançamento")}</DialogTitle>
+        </DialogHeader>
         <form
-          className="mb-3 flex flex-wrap items-end gap-2 border-b border-border pb-3"
+          id="novo-lancamento"
+          className="grid gap-4 sm:grid-cols-2"
           onSubmit={(e) => {
             e.preventDefault();
             if (!pode) return;
@@ -97,28 +110,67 @@ export function ListaDeLancamentos({
             });
             setDescricao("");
             setValor("");
+            onAbertoChange(false);
           }}
         >
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Tipo")}
-            <select
-              value={direcao}
-              data-testid="lancamento-direcao"
-              onChange={(e) => setDirecao(e.target.value as "in" | "out")}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-            >
-              <option value="out">{t("Saída")}</option>
-              <option value="in">{t("Entrada")}</option>
-            </select>
+          <fieldset className="sm:col-span-2">
+            <legend className="mb-1.5 text-sm font-semibold text-text">{t("Tipo")}</legend>
+            <div role="radiogroup" className="inline-flex rounded-sm border border-border-control bg-surface-elevated p-0.5" data-testid="lancamento-direcao">
+              {(["in", "out"] as const).map((d) => (
+                <button
+                  key={d}
+                  type="button"
+                  role="radio"
+                  aria-checked={direcao === d}
+                  onClick={() => setDirecao(d)}
+                  className="h-9 rounded-[4px] px-4 text-sm font-semibold text-text-muted aria-checked:bg-surface aria-checked:text-text aria-checked:shadow-xs"
+                >
+                  {d === "in" ? t("Entrada") : t("Saída")}
+                </button>
+              ))}
+            </div>
+          </fieldset>
+
+          <label className={`${rotulo} sm:col-span-2`}>
+            {t("Descrição")}
+            <input
+              value={descricao}
+              data-testid="lancamento-descricao"
+              onChange={(e) => setDescricao(e.target.value)}
+              className={campo}
+            />
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
+          <label className={rotulo}>
+            {t("Valor")}
+            <input
+              value={valor}
+              inputMode="decimal"
+              placeholder="0,00"
+              data-testid="lancamento-valor"
+              onChange={(e) => setValor(e.target.value)}
+              className={campo}
+            />
+          </label>
+
+          <label className={rotulo}>
+            {t("Vencimento")}
+            <input
+              type="date"
+              value={data}
+              data-testid="lancamento-data"
+              onChange={(e) => setData(e.target.value)}
+              className={campo}
+            />
+          </label>
+
+          <label className={`${rotulo} sm:col-span-2`}>
             {t("Conta")}
             <select
               value={contaId}
               data-testid="lancamento-conta"
               onChange={(e) => setContaId(e.target.value)}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
+              className={campo}
             >
               <option value="">{t("Escolha")}</option>
               {contas.map((c) => (
@@ -129,40 +181,7 @@ export function ListaDeLancamentos({
             </select>
           </label>
 
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Descrição")}
-            <input
-              value={descricao}
-              data-testid="lancamento-descricao"
-              onChange={(e) => setDescricao(e.target.value)}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Valor")}
-            <input
-              value={valor}
-              inputMode="decimal"
-              placeholder="0,00"
-              data-testid="lancamento-valor"
-              onChange={(e) => setValor(e.target.value)}
-              className="w-28 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-            />
-          </label>
-
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Data")}
-            <input
-              type="date"
-              value={data}
-              data-testid="lancamento-data"
-              onChange={(e) => setData(e.target.value)}
-              className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text max-md:min-h-11"
-            />
-          </label>
-
-          <label className="flex items-center gap-2 text-xs text-text-muted max-md:min-h-11">
+          <label className="flex items-center gap-2 text-sm text-text max-md:min-h-11">
             <input
               type="checkbox"
               checked={jaPago}
@@ -172,65 +191,98 @@ export function ListaDeLancamentos({
             />
             {t("Já pago")}
           </label>
-
-          <Button type="submit" disabled={!pode} data-testid="incluir-lancamento">
+        </form>
+        <DialogFooter>
+          <Button type="button" variant="secondary" onClick={() => onAbertoChange(false)}>
+            {t("Cancelar")}
+          </Button>
+          <Button type="submit" form="novo-lancamento" disabled={!pode} data-testid="incluir-lancamento">
             {t("Lançar")}
           </Button>
-        </form>
-      ) : null}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
 
+/**
+ * "Lançamentos do período" no `.table` do protótipo: Descrição (com a etiqueta
+ * "de comanda"), Valor, Situação e a ação. A data fica na dica da linha.
+ */
+export function ListaDeLancamentos({
+  lancamentos,
+  podeLancar,
+  onPagar,
+  onRemover,
+}: {
+  lancamentos: Lancamento[];
+  podeLancar: boolean;
+  onPagar: (id: string) => void;
+  onRemover: (id: string) => void;
+}) {
+  const t = useT();
+  const th = "px-4 py-3 text-left text-xs font-semibold text-text-subtle";
+  return (
+    <section className="overflow-hidden rounded-md border border-border bg-surface">
+      <h2 className="px-5 pt-4 pb-3 text-base font-semibold">{t("Lançamentos do período")}</h2>
       {lancamentos.length === 0 ? (
-        <p className="text-sm text-text-muted">{t("Nenhum lançamento no período.")}</p>
+        <p className="px-5 pb-4 text-sm text-text-muted">{t("Nenhum lançamento no período.")}</p>
       ) : (
-        <table className="w-full text-sm max-md:block">
-          <tbody className="max-md:block">
-            {lancamentos.map((l) => (
-              <tr
-                key={l.id}
-                className="border-b border-border/60 max-md:flex max-md:flex-wrap max-md:items-center max-md:gap-x-3 max-md:py-2"
-              >
-                <td className="py-1 text-text-muted">{l.entry_date}</td>
-                <td className="py-1 max-md:order-first max-md:basis-full">
-                  {l.description ?? "—"}
-                  {l.origin !== "manual" ? (
-                    <span className="ml-2 text-xs text-text-muted">{t("de comanda")}</span>
-                  ) : null}
-                </td>
-                <td className="py-1 text-right tabular-nums">
-                  {l.direction === "out" ? "-" : "+"}
-                  {formatCents(l.amount_cents, l.currency)}
-                </td>
-                <td className="py-1 text-right text-xs text-text-muted">
-                  {l.status === "paid" ? t("pago") : t("pendente")}
-                </td>
-                <td className="py-1 text-right max-md:ml-auto md:w-24">
-                  {podeLancar && l.status === "pending" ? (
-                    <>
-                      <button
-                        type="button"
-                        onClick={() => onPagar(l.id)}
-                        className="text-xs text-accent max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                        data-testid={`pagar-${l.id}`}
-                      >
-                        {t("Pagar")}
-                      </button>
-                      {l.origin === "manual" ? (
-                        <button
-                          type="button"
-                          aria-label={t("Remover lançamento")}
-                          onClick={() => onRemover(l.id)}
-                          className="ml-2 text-text-muted hover:text-text max-md:inline-flex max-md:min-h-11 max-md:min-w-11 max-md:items-center max-md:justify-center"
-                        >
-                          ×
-                        </button>
-                      ) : null}
-                    </>
-                  ) : null}
-                </td>
+        <div className="overflow-x-auto border-t border-border">
+          {/* Abaixo de `lg` (o corte da casca) a linha vira cartão: descrição em
+              cima, valor/situação e as ações (44px cada) embaixo, sem rolar de lado. */}
+          <table className="w-full text-sm max-lg:block">
+            <thead className="bg-surface-elevated max-lg:hidden">
+              <tr>
+                <th className={th}>{t("Descrição")}</th>
+                <th className={`${th} text-right`}>{t("Valor")}</th>
+                <th className={th}>{t("Situação")}</th>
+                <th className={th}><span className="sr-only">{t("Ações")}</span></th>
               </tr>
-            ))}
-          </tbody>
-        </table>
+            </thead>
+            <tbody className="max-lg:block">
+              {lancamentos.map((l) => (
+                <tr
+                  key={l.id}
+                  title={l.entry_date}
+                  className="border-t border-border max-lg:flex max-lg:flex-wrap max-lg:items-center max-lg:gap-x-3 max-lg:py-2"
+                >
+                  <td className="px-4 py-3 max-lg:basis-full max-lg:pb-1">
+                    {l.description ?? "—"}
+                    {l.origin !== "manual" ? (
+                      <Badge variant="info" className="ml-2 align-middle">{t("de comanda")}</Badge>
+                    ) : null}
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap tabular-nums">
+                    {l.direction === "out" ? "− " : ""}
+                    {formatCents(l.amount_cents, l.currency)}
+                  </td>
+                  <td className="px-4 py-3">
+                    {l.status === "paid" ? (
+                      <Badge variant="success">{t("Pago")}</Badge>
+                    ) : (
+                      <Badge variant="warning">{t("A pagar")}</Badge>
+                    )}
+                  </td>
+                  <td className="px-4 py-3 text-right whitespace-nowrap max-lg:ml-auto">
+                    {podeLancar && l.status === "pending" ? (
+                      <div className="inline-flex items-center gap-2">
+                        <Button size="sm" variant="secondary" onClick={() => onPagar(l.id)} data-testid={`pagar-${l.id}`}>
+                          {t("Pagar")}
+                        </Button>
+                        {l.origin === "manual" ? (
+                          <Button size="sm" variant="ghost" onClick={() => onRemover(l.id)}>
+                            {t("Remover lançamento")}
+                          </Button>
+                        ) : null}
+                      </div>
+                    ) : null}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       )}
     </section>
   );

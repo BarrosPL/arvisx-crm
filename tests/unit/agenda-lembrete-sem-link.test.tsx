@@ -14,6 +14,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { TiposDeAgendamentoClient, type TipoRow } from "@/app/app/settings/tenant/agenda/_client";
 import { apiClient } from "@/lib/api/client";
 
+/** Editar mora no menu "⋯" da linha (fidelidade ao protótipo, 22/12). */
+async function abrirEdicao() {
+  await userEvent.click(screen.getByRole("button", { name: "Ações do tipo" }));
+  await userEvent.click(await screen.findByTestId(`editar-${ID}`));
+}
+
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn() }) }));
 vi.mock("sonner", () => ({ toast: { success: vi.fn() } }));
@@ -83,7 +89,7 @@ afterEach(() => {
 describe("o interruptor de link por degrau (#5154)", () => {
   it("aparece nos tipos com link da reunião, e chega marcado conforme o banco", async () => {
     renderizar(COM_MEET);
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     const principal = screen.getByTestId(`editar-lembrete-link-${ID}`);
     const extra = screen.getByTestId(`editar-lembrete-link-${ID}-1`);
@@ -94,7 +100,7 @@ describe("o interruptor de link por degrau (#5154)", () => {
 
   it("tipo presencial não mostra um interruptor que não muda nada", async () => {
     renderizar({ ...COM_MEET, location_kind: "in_person", reminder_sem_link_offsets_minutes: [] });
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     expect(screen.queryByTestId(`editar-lembrete-link-${ID}`)).toBeNull();
   });
@@ -104,14 +110,14 @@ describe("o interruptor de link por degrau (#5154)", () => {
     // pronto — o mesmo texto de "Link da reunião". Esconder o interruptor só
     // aqui deixaria uma lista gravada que ninguém vê nem consegue desfazer.
     renderizar({ ...COM_MEET, location_kind: "video_link" });
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     expect(screen.getByTestId(`editar-lembrete-link-${ID}`)).toBeChecked();
   });
 
   it("desmarcar e salvar grava o degrau na lista que vai ao PATCH", async () => {
     renderizar(COM_MEET);
-    await userEvent.click(screen.getByTestId(`editar-${ID}`));
+    await abrirEdicao();
 
     // O principal estava ligado; desliga. O extra já vinha desligado do banco.
     await userEvent.click(screen.getByTestId(`editar-lembrete-link-${ID}`));

@@ -15,9 +15,16 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { PencilSimple, Trash, DragHandle } from "@/lib/ui/icons";
+import { MenuDaLinhaNoCelular, useCelularDaCasca } from "@/components/area/MenuDaLinhaNoCelular";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
+import { CaretDown, CaretUp, DotsThree, PencilSimple, Trash, DragHandle } from "@/lib/ui/icons";
 import type { MessageTemplate, GrupoDeRespostas } from "@/hooks/inbox/useMessageTemplates";
 import { lerRespostaRapidaGravada } from "@/lib/inbox/resposta-rapida";
 import { secoesDeRespostas } from "@/lib/templates/grupos";
@@ -76,6 +83,7 @@ function ItemDeResposta({
   draggableProps: Record<string, unknown>;
 }) {
   const t = useT();
+  const celular = useCelularDaCasca();
   /**
    * A MESMA régua da barra e do envio (#3009). Aqui ela vira ETIQUETA: quantas
    * mídias de cada tipo a resposta leva — e o texto do lugar do corpo quando a
@@ -91,73 +99,94 @@ function ItemDeResposta({
         : leitura.videos > 0
           ? t("Resposta rápida de vídeo")
           : t("Resposta rápida de imagem");
+  // 2ª passada do visual: a linha é a `.list__item` do protótipo `#/respostas`
+  // — alça, "/atalho · Título", o texto embaixo, as etiquetas à direita e as
+  // ações no menu "⋯" (Editar / Excluir), como no protótipo.
+  const [confirmarExclusao, setConfirmarExclusao] = React.useState(false);
   return (
     <li
       ref={innerRef}
       {...draggableProps}
-      className={`flex items-start justify-between gap-4 rounded-md border bg-card p-4 ${
+      className={`flex min-h-14 items-center gap-3 border-b border-border bg-surface px-4 py-3 last:border-b-0 hover:bg-surface-elevated ${
         arrastando ? "shadow-md ring-1 ring-accent/40" : ""
       }`}
     >
-      <div className="flex min-w-0 items-start gap-2">
-        {podeMover && (
-          <span
-            {...dragHandleProps}
-            aria-label={t("Arrastar para reordenar")}
-            className="mt-0.5 shrink-0 cursor-grab text-muted-foreground"
-          >
-            <DragHandle />
-          </span>
-        )}
-        <div className="min-w-0 space-y-1">
-          <div className="flex items-center gap-2">
-            <span className="font-medium">{template.title}</span>
-            <Badge variant={template.owner_user_id ? "neutral" : "default"}>
-              {t(template.owner_user_id ? "Pessoal" : "Compartilhado")}
-            </Badge>
-            {leitura.ok && leitura.audios > 0 && <Badge variant="neutral">🎧 {t("Áudio")}</Badge>}
-            {/* #5277 — o vídeo tem ícone próprio: 🎬 e não 🖼, para a lista não
-                anunciar como foto um arquivo que o cliente vê em movimento. */}
-            {leitura.ok && leitura.videos > 0 && (
-              <Badge variant="neutral">
-                🎬 {t("Vídeo")} {leitura.videos}
-              </Badge>
-            )}
-            {/* A resposta rápida que leva imagem do próprio operador (#2526) se
-                anuncia na lista: sem isto, quem usa o menu "/" do composer não
-                tem como saber qual script não é só texto até escolher. Com a
-                régua da #3009, a resposta que leva os DOIS anuncia os dois. */}
-            {leitura.ok && leitura.imagens > 0 && (
-              <Badge variant="neutral">
-                {t("Imagens")} {leitura.imagens}
-              </Badge>
-            )}
-          </div>
-          <p className="line-clamp-2 text-sm text-muted-foreground">{descricao}</p>
+      {podeMover && (
+        <span
+          {...dragHandleProps}
+          aria-label={t("Arrastar para reordenar")}
+          title={t("Arrastar para reordenar")}
+          className="shrink-0 cursor-grab text-text-subtle"
+        >
+          <DragHandle />
+        </span>
+      )}
+      <div className="min-w-0 flex-1">
+        {/* `.list__title` do protótipo: 14px/600, o atalho em mono na cor ouro. */}
+        <div className="truncate text-sm font-semibold">
+          {template.shortcut ? (
+            <>
+              <span className="font-mono font-semibold text-ouro-texto">/{template.shortcut.replace(/^\/+/, "")}</span>
+              {" · "}
+            </>
+          ) : null}
+          <span>{template.title}</span>
         </div>
+        <p className="truncate text-[13px] text-text-subtle">{descricao}</p>
+      </div>
+      <div className="hidden shrink-0 items-center gap-1.5 sm:flex">
+        <Badge variant={template.owner_user_id ? "neutral" : "info"}>
+          {t(template.owner_user_id ? "Pessoal" : "Compartilhado")}
+        </Badge>
+        {/* A resposta rápida que leva imagem do próprio operador (#2526) se
+            anuncia na lista: sem isto, quem usa o menu "/" do composer não
+            tem como saber qual script não é só texto até escolher. Com a
+            régua da #3009, a resposta que leva os DOIS anuncia os dois. */}
+        {leitura.ok && leitura.imagens > 0 && (
+          <Badge variant="neutral">
+            {leitura.imagens} {t("Imagens")}
+          </Badge>
+        )}
+        {leitura.ok && leitura.audios > 0 && <Badge variant="neutral">{t("Áudio")}</Badge>}
+        {/* #5277 — o vídeo tem etiqueta própria, para a lista não anunciar como
+            foto um arquivo que o cliente vê em movimento. */}
+        {leitura.ok && leitura.videos > 0 && <Badge variant="neutral">{t("Vídeo")}</Badge>}
       </div>
       {podeMover && (
-        <div className="flex shrink-0 gap-1">
-          <Button
-            type="button"
-            variant="ghost"
-            size="icon"
-            aria-label={t("Editar resposta rápida")}
-            onClick={() => onEditar(template)}
-          >
-            <PencilSimple />
-          </Button>
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
+        <>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
               <Button
                 type="button"
                 variant="ghost"
-                size="icon"
-                aria-label={t("Excluir resposta rápida")}
+                size="sm"
+                className={celular ? "hidden" : "w-10 shrink-0 px-0 lg:w-8"}
+                aria-label={t("Ações de {nome}").replace("{nome}", template.title)}
               >
-                <Trash />
+                <DotsThree weight="bold" />
               </Button>
-            </AlertDialogTrigger>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onSelect={() => onEditar(template)}>
+                <PencilSimple /> {t("Editar resposta rápida")}
+              </DropdownMenuItem>
+              <DropdownMenuItem
+                className="text-error-fg"
+                onSelect={() => setConfirmarExclusao(true)}
+              >
+                <Trash /> {t("Excluir resposta rápida")}
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+          {/* Celular (regra 621): as mesmas duas ações numa folha de baixo. */}
+          <MenuDaLinhaNoCelular
+            titulo={t("Ações de {nome}").replace("{nome}", template.title)}
+            opcoes={[
+              { chave: "editar", rotulo: t("Editar resposta rápida"), icone: <PencilSimple size={20} />, aoEscolher: () => onEditar(template) },
+              { chave: "excluir", rotulo: t("Excluir resposta rápida"), icone: <Trash size={20} />, perigo: true, aoEscolher: () => setConfirmarExclusao(true) },
+            ]}
+          />
+          <AlertDialog open={confirmarExclusao} onOpenChange={setConfirmarExclusao}>
             <AlertDialogContent>
               <AlertDialogHeader>
                 <AlertDialogTitle>{t("Excluir esta resposta rápida?")}</AlertDialogTitle>
@@ -173,7 +202,7 @@ function ItemDeResposta({
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>
-        </div>
+        </>
       )}
     </li>
   );
@@ -189,7 +218,11 @@ export function ListaPlana({ templates, podeMover, onEditar, onExcluir, aoSoltar
     <DragDropContext onDragEnd={aoSoltar}>
       <Droppable droppableId="respostas-rapidas">
         {(provided) => (
-          <ul ref={provided.innerRef} {...provided.droppableProps} className="space-y-2">
+          <ul
+            ref={provided.innerRef}
+            {...provided.droppableProps}
+            className="overflow-hidden rounded-md border border-border bg-surface"
+          >
             {templates.map((template, indice) => {
               // Só o que a RLS deixa escrever pode ser arrastado: mover uma
               // resposta COMPARTILHADA exige manager+, e o `agent` que arrastasse
@@ -261,7 +294,10 @@ export function ListaAgrupada({
   onMoverGrupo,
 }: PropsAgrupada) {
   const t = useT();
+  const celular = useCelularDaCasca();
   const secoes = secoesDeRespostas(templates, grupos);
+  // "Excluir grupo" pede confirmação, como o modal do protótipo `#/respostas`.
+  const [grupoParaExcluir, setGrupoParaExcluir] = React.useState<GrupoDeRespostas | null>(null);
   // Defesa: quem chama já conferiu que há grupo. Sem grupo, a lista de hoje.
   if (!secoes) return <ListaPlana {...{ templates, podeMover, onEditar, onExcluir, aoSoltar }} />;
 
@@ -273,53 +309,88 @@ export function ListaAgrupada({
           const primeiro = posicaoDaSecao === 0;
           const ultimo = posicaoDaSecao === secoes.length - 1 || secao.grupo === null;
           return (
-            <section key={chave} data-testid="secao-de-respostas" data-secao={chave}>
-              <div className="mb-2 flex items-center justify-between gap-2 border-b border-border pb-1">
-                <h2 className="text-sm font-semibold tracking-tight">
-                  {secao.grupo ? secao.grupo.name : t("Sem grupo")}
+            <section
+              key={chave}
+              data-testid="secao-de-respostas"
+              data-secao={chave}
+              className="overflow-hidden rounded-md border border-border bg-surface"
+            >
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-4 py-3">
+                <h2 className="font-display text-base font-[650] leading-[1.2]">
+                  {secao.grupo ? secao.grupo.name : t("Sem grupo")}{" "}
+                  <span className="font-sans text-[13px] font-normal text-text-subtle">
+                    ({secao.respostas.length})
+                  </span>
                 </h2>
                 {secao.grupo && podeGerirGrupos && (
-                  <div className="flex shrink-0 gap-1">
-                    <button
+                  /* Celular: as quatro ações do grupo numa folha "Ações" só. */
+                  <MenuDaLinhaNoCelular
+                    titulo={secao.grupo.name}
+                    opcoes={[
+                      { chave: "cima", rotulo: t("Mover grupo para cima"), icone: <CaretUp size={20} />, desabilitada: primeiro, aoEscolher: () => onMoverGrupo(secao.grupo!, -1) },
+                      { chave: "baixo", rotulo: t("Mover grupo para baixo"), icone: <CaretDown size={20} />, desabilitada: ultimo, aoEscolher: () => onMoverGrupo(secao.grupo!, 1) },
+                      { chave: "renomear", rotulo: t("Renomear grupo"), icone: <PencilSimple size={20} />, aoEscolher: () => onRenomearGrupo(secao.grupo!) },
+                      { chave: "excluir", rotulo: t("Excluir grupo"), icone: <Trash size={20} />, perigo: true, aoEscolher: () => setGrupoParaExcluir(secao.grupo) },
+                    ]}
+                  />
+                )}
+                {secao.grupo && podeGerirGrupos && (
+                  <div className={celular ? "hidden" : "flex shrink-0 items-center gap-2"}>
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="w-10 px-0 lg:w-8"
                       aria-label={t("Mover grupo para cima")}
+                      title={t("Mover grupo para cima")}
                       disabled={primeiro}
                       onClick={() => onMoverGrupo(secao.grupo!, -1)}
-                      className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
                     >
-                      ↑
-                    </button>
-                    <button
+                      <CaretUp />
+                    </Button>
+                    <Button
                       type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="w-10 px-0 lg:w-8"
                       aria-label={t("Mover grupo para baixo")}
+                      title={t("Mover grupo para baixo")}
                       disabled={ultimo}
                       onClick={() => onMoverGrupo(secao.grupo!, 1)}
-                      className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground disabled:opacity-40"
                     >
-                      ↓
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t("Renomear grupo")}
-                      onClick={() => onRenomearGrupo(secao.grupo!)}
-                      className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
-                    >
-                      <PencilSimple />
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={t("Excluir grupo")}
-                      onClick={() => onExcluirGrupo(secao.grupo!)}
-                      className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-destructive"
-                    >
-                      <Trash />
-                    </button>
+                      <CaretDown />
+                    </Button>
+                    <DropdownMenu>
+                      <DropdownMenuTrigger asChild>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="sm"
+                      className="w-10 px-0 lg:w-8"
+                          aria-label={t("Ações do grupo {nome}").replace("{nome}", secao.grupo.name)}
+                        >
+                          <DotsThree weight="bold" />
+                        </Button>
+                      </DropdownMenuTrigger>
+                      <DropdownMenuContent align="end">
+                        <DropdownMenuItem onSelect={() => onRenomearGrupo(secao.grupo!)}>
+                          <PencilSimple /> {t("Renomear grupo")}
+                        </DropdownMenuItem>
+                        <DropdownMenuSeparator />
+                        <DropdownMenuItem
+                          className="text-error-fg"
+                          onSelect={() => setGrupoParaExcluir(secao.grupo)}
+                        >
+                          <Trash /> {t("Excluir grupo")}
+                        </DropdownMenuItem>
+                      </DropdownMenuContent>
+                    </DropdownMenu>
                   </div>
                 )}
               </div>
               <Droppable droppableId={chave}>
                 {(provided) => (
-                  <ul ref={provided.innerRef} {...provided.droppableProps} className="space-y-2">
+                  <ul ref={provided.innerRef} {...provided.droppableProps}>
                     {secao.respostas.map((template, indice) => {
                       const movel = podeMover(template);
                       return (
@@ -351,12 +422,38 @@ export function ListaAgrupada({
                 )}
               </Droppable>
               {secao.respostas.length === 0 && (
-                <p className="text-xs text-muted-foreground">{t("Nenhuma resposta neste grupo.")}</p>
+                <p className="px-4 py-3 text-sm text-text-subtle">{t("Nenhuma resposta neste grupo.")}</p>
               )}
             </section>
           );
         })}
       </div>
+      <AlertDialog
+        open={grupoParaExcluir !== null}
+        onOpenChange={(aberto) => {
+          if (!aberto) setGrupoParaExcluir(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{t("Excluir grupo")}</AlertDialogTitle>
+            <AlertDialogDescription>
+              {t("As respostas dele continuam na lista.")}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("Cancelar")}</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                if (grupoParaExcluir) onExcluirGrupo(grupoParaExcluir);
+                setGrupoParaExcluir(null);
+              }}
+            >
+              {t("Excluir")}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </DragDropContext>
   );
 }

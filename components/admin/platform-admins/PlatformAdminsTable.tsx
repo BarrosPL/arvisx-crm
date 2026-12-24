@@ -23,6 +23,7 @@ import {
 import type { PlatformAdminEntry } from "@/hooks/useAdminPlatformAdmins";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
@@ -51,7 +52,7 @@ export function PlatformAdminsTableSkeleton() {
   const t = useT();
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table className={TABELA_LISTA_NO_CELULAR}>
         <TableHeader>
           <TableRow>
             {[t("Usuário"), t("Concedido em"), t("Concedido por"), t("Escopo"), "MFA", t("Status"), t("Motivo")].map(
@@ -134,7 +135,7 @@ export function PlatformAdminsTable({ data }: PlatformAdminsTableProps) {
 
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table className={TABELA_LISTA_NO_CELULAR}>
         <TableHeader>
           <TableRow>
             <TableHead className="min-w-[200px]">{t("Usuário")}</TableHead>
@@ -206,7 +207,7 @@ export function PlatformAdminsTable({ data }: PlatformAdminsTableProps) {
                   ) : (
                     <Badge
                       variant="outline"
-                      className="border-green-500 text-[10px] text-green-700"
+                      className="border-success-fg/30 text-[10px] text-success-fg"
                     >
                       {t("Ativo")}
                     </Badge>

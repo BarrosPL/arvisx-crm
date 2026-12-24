@@ -40,12 +40,15 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { FunisClient, type FunilDaLista } from "@/app/app/kanban/_client";
 
 /** A regra "Clientes pela agenda" LIGADA: sem ela o selo/botão de clientes some. */
+// O "Configurar" da casca lê a sessão; aqui não é o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
   useActiveOrg: () => ({
     orgId: "org-1",
@@ -131,21 +134,16 @@ const linha = (id: string) =>
 /** A COLUNA do nome: o pai do `Link` do nome. */
 const colunaDoNome = (id: string) => screen.getByTestId(`abrir-${id}`).parentElement!;
 
-/** O GRUPO de ações: o pai do botão "Renomear" do funil. */
-const grupoDeAcoes = (id: string) => screen.getByTestId(`renomear-${id}`).parentElement!;
+/** O ⋯ da linha: as ações moram nele desde a rodada de fidelidade (protótipo). */
+const maisAcoes = (id: string) => screen.getByTestId(`acoes-${id}`);
 
 const BOTOES_DE_ACAO = ["renomear", "padrao", "clientes", "arquivar"] as const;
 
-describe("linha do funil — o nome não some e os botões não vazam (#3127)", () => {
+describe("linha do funil — o nome não some e as ações não vazam (#3127)", () => {
   it("com ~900px (a classe está lá), a linha do funil PODE quebrar", () => {
     abrir();
-    // ⚠️ A classe, e não a medida: o jsdom não tem geometria. Em ~900px é esta
-    // permissão de quebrar que faz o grupo de ações descer em vez de empurrar a
-    // coluna do nome a 0. Não há breakpoint novo — a linha quebra em qualquer
-    // largura onde não couber, e em janela cheia segue ao lado, como antes.
     for (const id of [PADRAO.id, SIMPLES.id]) {
       expect(classes(linha(id))).toContain("sm:flex-wrap");
-      // O empilhado do celular continua: `flex-col` na base, `sm:flex-row` acima.
       expect(classes(linha(id))).toContain("sm:flex-row");
     }
   });
@@ -154,87 +152,58 @@ describe("linha do funil — o nome não some e os botões não vazam (#3127)", 
     abrir();
     for (const id of [PADRAO.id, SIMPLES.id]) {
       const coluna = classes(colunaDoNome(id));
-      // Nenhuma largura mínima explícita: nem o `min-w-0` que CAUSAVA o
-      // colapso, nem um piso fixo como `min-w-40`, menor que nome + selos.
-      // Sem override, o min-width volta a ser automático (o conteúdo).
       expect(coluna.filter((c) => /(^|:)min-w-/.test(c)), `coluna do nome do ${id}`).toEqual([]);
-      // A coluna ainda cresce para ocupar o que sobra.
       expect(coluna).toContain("flex-1");
     }
   });
 
-  it("⭐ o grupo de ações NÃO tem `shrink-0` (a causa) e pode encolher/quebrar", () => {
+  it("⭐ as ações são UM botão ⋯ na linha — nada de grupo largo disputando com o nome", () => {
     abrir();
-    // Esta é a asserção que a sabotagem derruba: devolver `shrink-0` ao grupo
-    // refaz o defeito. `shrink-0` exige a largura de todos os botões numa linha
-    // só e é a coluna do nome que encolhe — por isso ele não pode estar aqui.
+    // A causa do #3127 era o grupo de quatro botões rotulados exigir ~419px na
+    // linha. No ⋯ (protótipo), a linha tem um botão de ícone só, o último item.
     for (const id of [PADRAO.id, SIMPLES.id]) {
-      const grupo = classes(grupoDeAcoes(id));
-      expect(grupo, `grupo de ações do ${id}`).not.toContain("shrink-0");
-      // Segue podendo quebrar por dentro (vários botões → várias linhas).
-      expect(grupo).toContain("flex-wrap");
-      // E pode encolher abaixo do conteúdo (`min-w-0`), que o `shrink-0` proibia.
-      expect(grupo).toContain("min-w-0");
+      expect(cartao(id)).toContainElement(maisAcoes(id));
+      const filhos = Array.from(linha(id).children);
+      expect(filhos.at(-1)).toBe(maisAcoes(id));
+      for (const acao of BOTOES_DE_ACAO) expect(screen.queryByTestId(`${acao}-${id}`)).toBeNull();
     }
   });
 
   it("nome e selos aparecem INTEIROS, dentro da coluna do nome", () => {
     abrir();
-
-    // (a) o nome está no documento...
     expect(screen.getByText("Pedidos")).toBeTruthy();
     expect(screen.getByText("Comercial")).toBeTruthy();
-    // ...dentro da COLUNA do nome (o `Link`), que é quem ganhou o piso.
     expect(colunaDoNome(PADRAO.id)).toContainElement(screen.getByText("Pedidos"));
-
-    // Os dois selos, no funil que é padrão E de clientes — inteiros no documento
-    // (o jsdom não mede se estão sobrepostos; mede-se no navegador).
     const linhaPadrao = colunaDoNome(PADRAO.id);
     expect(linhaPadrao).toHaveTextContent("Padrão");
     expect(linhaPadrao).toHaveTextContent("Clientes");
   });
 
-  it("os QUATRO botões de ação existem e estão DENTRO do cartão, no mesmo grupo", () => {
+  it("o ⋯ abre as QUATRO ações (o padrão, três)", async () => {
     abrir();
-
-    // O funil não-padrão oferece os quatro (o outro, por ser padrão, três).
+    await userEvent.click(maisAcoes(SIMPLES.id));
     for (const acao of BOTOES_DE_ACAO) {
-      const botao = screen.getByTestId(`${acao}-${SIMPLES.id}`);
-      // Dentro do CARTÃO (o `<li>`): nada vaza para fora dele.
-      expect(cartao(SIMPLES.id)).toContainElement(botao);
-      // E dentro do MESMO grupo de ações — o que quebra junto quando não cabe.
-      expect(grupoDeAcoes(SIMPLES.id)).toContainElement(botao);
+      expect(screen.getByTestId(`${acao}-${SIMPLES.id}`)).toBeInTheDocument();
     }
-    // O padrão não oferece "Tornar padrão" — as quatro ações do outro continuam.
+    await userEvent.keyboard("{Escape}");
+    await userEvent.click(maisAcoes(PADRAO.id));
     expect(screen.queryByTestId(`padrao-${PADRAO.id}`)).toBeNull();
     for (const acao of ["renomear", "clientes", "arquivar"] as const) {
-      expect(grupoDeAcoes(PADRAO.id)).toContainElement(screen.getByTestId(`${acao}-${PADRAO.id}`));
+      expect(screen.getByTestId(`${acao}-${PADRAO.id}`)).toBeInTheDocument();
     }
   });
 
-  it("a ordem é nome → slug → ações: o grupo fica à direita, quebra para baixo", () => {
+  it("o slug fica na linha de baixo do nome, junto da descrição", () => {
     abrir();
-    const filhos = Array.from(linha(SIMPLES.id).children);
-    const nome = colunaDoNome(SIMPLES.id);
-    const grupo = grupoDeAcoes(SIMPLES.id);
-    // A coluna do nome vem ANTES do grupo de ações no DOM — é o que faz o grupo
-    // ser o ÚLTIMO item da linha e, ao quebrar, descer em vez de cobrir o nome.
-    expect(filhos.indexOf(nome)).toBeLessThan(filhos.indexOf(grupo));
-    // O slug fica entre os dois.
-    const slug = filhos.find((f) => f.textContent?.startsWith("/comercial"));
-    expect(slug).toBeTruthy();
-    expect(filhos.indexOf(nome)).toBeLessThan(filhos.indexOf(slug!));
-    expect(filhos.indexOf(slug!)).toBeLessThan(filhos.indexOf(grupo));
+    expect(colunaDoNome(SIMPLES.id)).toHaveTextContent("/comercial");
   });
 
-  it("CONTROLE: sem permissão de gerenciar não há botão nenhum para vazar", () => {
-    // Sem este controle, "os botões estão dentro do cartão" passaria também com
-    // uma tela que não desenha botão algum — o teste estaria medindo o nada.
+  it("CONTROLE: sem permissão de gerenciar não há ⋯ nem ação", () => {
     abrir(false);
+    expect(screen.queryByTestId(`acoes-${SIMPLES.id}`)).toBeNull();
     for (const acao of BOTOES_DE_ACAO) {
       expect(screen.queryByTestId(`${acao}-${SIMPLES.id}`)).toBeNull();
     }
-    // O nome continua lá: a lista é leitura aberta, a escrita é manager+.
     expect(screen.getByText("Comercial")).toBeTruthy();
   });
 });

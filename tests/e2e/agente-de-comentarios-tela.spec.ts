@@ -164,7 +164,7 @@ test("cria pelo tipo, configura, testa sem efeito e publica o agente de comentá
 
   // 6. A lista mostra o tipo, e o agente não vira destino de conversa.
   await page.goto("/app/ai/agents");
-  await page.getByTestId("filtro-tipo-do-agente").selectOption("comentarios");
+  await page.getByLabel("Buscar agentes").fill("comentários");
   await expect(page.getByText(nome)).toBeVisible();
   const assignable = await page.request.get("/api/v1/ai/agents/assignable");
   const corpo = (await assignable.json()) as { data: Array<{ agent_id: string }> };

@@ -1,4 +1,5 @@
 "use client";
+import { CLASSE_DO_RECOLHIVEL, CLASSE_DO_RESUMO } from "./ParaIntegrar";
 
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -80,8 +81,8 @@ export function ProxyPadraoDaEmpresa() {
   }
 
   return (
-    <details className="rounded-md border p-3 text-sm">
-      <summary className="cursor-pointer font-medium">{t("Proxy padrão da empresa")}</summary>
+    <details className={CLASSE_DO_RECOLHIVEL}>
+      <summary className={CLASSE_DO_RESUMO}>{t("Proxy padrão da empresa")}</summary>
       <p className="mt-2 text-[11px] text-muted-foreground">
         {t("Usado pelos números que não têm proxy próprio. Sem ele, cada número conectado por QR sai pelo IP público desta instalação. Salvar aqui não reinicia nenhuma conexão: vale para números novos e na próxima reconexão de cada número.")}
       </p>

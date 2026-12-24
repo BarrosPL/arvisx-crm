@@ -25,6 +25,7 @@
  * a linha de aviso abaixo da tela promete — e o que `canal-pausado.test.ts` +
  * o cron de retomada garantem nos dois lados.
  */
+import { Clock } from "@/lib/ui/icons";
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -78,11 +79,27 @@ export function paredeParaInstante(valor: string, fuso: string): string | null {
   ).toISOString();
 }
 
-export function AgendaDePausa({ canais }: { canais: CanalDaLista[] }) {
+export function AgendaDePausa({
+  canais,
+  classeDoGatilho,
+  aberto: abertoDeFora,
+  aoMudarAberto,
+}: {
+  canais: CanalDaLista[];
+  /** Celular: o gatilho some (`max-lg:hidden`) e a folha "Mais ações" abre o diálogo. */
+  classeDoGatilho?: string;
+  aberto?: boolean;
+  aoMudarAberto?: (aberto: boolean) => void;
+}) {
   const t = useT();
   const tag = useTagDeIdioma();
   const qc = useQueryClient();
-  const [aberto, setAberto] = useState(false);
+  const [abertoAqui, setAbertoAqui] = useState(false);
+  const aberto = abertoDeFora ?? abertoAqui;
+  const setAberto = (v: boolean) => {
+    setAbertoAqui(v);
+    aoMudarAberto?.(v);
+  };
   const [inicio, setInicio] = useState("");
   const [fim, setFim] = useState("");
   const [escopo, setEscopo] = useState<string>(TODOS);
@@ -170,7 +187,8 @@ export function AgendaDePausa({ canais }: { canais: CanalDaLista[] }) {
   return (
     <Dialog open={aberto} onOpenChange={setAberto}>
       <DialogTrigger asChild>
-        <Button variant="outline" size="sm">
+        <Button variant="outline" size="sm" className={classeDoGatilho}>
+          <Clock size={14} aria-hidden />
           {t("Agendar pausa")}
         </Button>
       </DialogTrigger>

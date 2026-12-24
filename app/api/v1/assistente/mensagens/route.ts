@@ -45,7 +45,9 @@ import type { ModelMessage } from "ai";
 import { z } from "zod";
 
 import { checkRateLimit } from "@/lib/ai/dispatcher/rate-limit";
+import { sobreATela } from "@/lib/ajuda/treinamento/conteudo";
 import { fail, ok } from "@/lib/api/wrappers";
+import { pistaDaAjuda } from "@/lib/assistente/ajuda-da-pergunta";
 import { TAMANHO_MAXIMO_ABSOLUTO, concluirUso, registrarMensagem } from "@/lib/assistente/custo";
 import { escritasDoVixLigadas, estadoDoVix } from "@/lib/assistente/disponibilidade";
 import { detectarSegredo } from "@/lib/assistente/filtro-de-segredo";
@@ -55,7 +57,7 @@ import { FRASES } from "@/lib/assistente/frases";
 import { descreverCadastro, lerCadastroDaEmpresa } from "@/lib/assistente/cadastro-da-empresa";
 import { paraMensagensDoModelo } from "@/lib/assistente/historico";
 import { descreverImplantacao, lerImplantacao } from "@/lib/assistente/implantacao";
-import { montarPrompt } from "@/lib/assistente/prompt";
+import { montarPromptEmPartes } from "@/lib/assistente/prompt";
 import { provedorDoVix } from "@/lib/assistente/provedor";
 import { abrirConversa, auditarVix, dependenciasReais, gravarMensagem, historicoCurto } from "@/lib/assistente/servidor";
 import { MODOS, RANK_DO_PAPEL, type ContextoDoAssistente, type PapelHumano } from "@/lib/assistente/tipos";
@@ -70,6 +72,8 @@ import { createClient } from "@/lib/supabase/server";
 export const dynamic = "force-dynamic";
 
 const JANELA_SEGUNDOS = 60;
+/** O print chega reduzido pelo painel (lado maior de 1600 px, JPEG); este teto (~2 MB) é a trava do servidor. */
+const TAMANHO_MAXIMO_DO_PRINT = 2_800_000;
 /** O teto por empresa é este múltiplo do teto por usuário. */
 const FATOR_DA_EMPRESA = 10;
 
@@ -90,9 +94,30 @@ const corpoDoPost = z
     // A resposta será lida em voz alta: o Vix escreve como se fala.
     resposta_em_voz: z.boolean().optional(),
     tela_atual: z.string().trim().startsWith("/app").max(200).optional(),
+    // "Mandar um print": uma imagem da tela, só para este turno. Vai ao modelo junto da
+    // pergunta e NÃO é gravada (nem no histórico, nem no Storage): o histórico guarda o texto.
+    imagem: z
+      .object({
+        tipo: z.enum(["image/png", "image/jpeg", "image/webp"]),
+        base64: z.string().min(1).max(TAMANHO_MAXIMO_DO_PRINT).regex(/^[A-Za-z0-9+/]+={0,2}$/),
+      })
+      .strict()
+      .optional(),
   })
   .strict()
   .refine((c) => (c.texto === undefined) !== (c.acao_id === undefined) && (c.acao_id === undefined || c.conversa_id !== undefined));
+
+/** Junta o print à última fala da pessoa (só neste turno; o histórico segue só com texto). */
+function comPrint(mensagens: ModelMessage[], imagem: { tipo: string; base64: string } | undefined): ModelMessage[] {
+  if (!imagem) return mensagens;
+  const ultima = mensagens[mensagens.length - 1];
+  if (!ultima || ultima.role !== "user") return mensagens;
+  const texto = typeof ultima.content === "string" ? [{ type: "text" as const, text: ultima.content }] : ultima.content;
+  return [
+    ...mensagens.slice(0, -1),
+    { role: "user", content: [...texto, { type: "image", image: imagem.base64, mediaType: imagem.tipo }] },
+  ];
+}
 
 function linhaSse(dados: unknown): string {
   return `data: ${JSON.stringify(dados)}\n\n`;
@@ -132,6 +157,7 @@ export async function POST(req: NextRequest): Promise<Response> {
     idioma: user.idioma,
     requestId,
     db: await createClient(),
+    telaAtual: corpo.tela_atual ?? null,
   };
 
   const estado = await estadoDoVix(admin, org.orgId);
@@ -263,18 +289,18 @@ export async function POST(req: NextRequest): Promise<Response> {
   auditarVix("assistente.pedido", ctx, {
     recursoTipo: "assistente_conversa",
     recursoId: conversa.id,
-    metadata: { turn_id: turnoId, modo: conversa.modo, tamanho: textoDaPessoa.length, origem: corpo.origem_da_entrada, ...(corpo.acao_id ? { aviso_de_cartao: true } : {}) },
+    metadata: { turn_id: turnoId, modo: conversa.modo, tamanho: textoDaPessoa.length, origem: corpo.origem_da_entrada, ...(corpo.acao_id ? { aviso_de_cartao: true } : {}), ...(corpo.imagem ? { com_print: true } : {}) },
   });
 
   const escritasLigadas = await escritasDoVixLigadas(admin);
   const deps = await dependenciasReais(admin, ctx, { escritasLigadas, limiteDeLote: config.limiteDeLote });
 
   const cartoes = descreverCartoes(await lerCartoesDaConversa(admin, ctx, conversa.id));
-  const mensagens: ModelMessage[] = paraMensagensDoModelo([
-    ...historico,
-    { autor: "usuario", corpo: falaDoAviso ?? textoDaPessoa },
-  ]);
-  const system = montarPrompt({
+  const mensagens: ModelMessage[] = comPrint(
+    paraMensagensDoModelo([...historico, { autor: "usuario", corpo: falaDoAviso ?? textoDaPessoa }]),
+    corpo.acao_id ? undefined : corpo.imagem,
+  );
+  const system = montarPromptEmPartes({
     papel,
     idioma: user.idioma,
     implantacao: emImplantacao && implantacao ? descreverImplantacao(implantacao) : null,
@@ -282,6 +308,9 @@ export async function POST(req: NextRequest): Promise<Response> {
     respostaEmVoz: corpo.resposta_em_voz === true,
     nomeDoUsuario: user.full_name,
     telaAtual: corpo.tela_atual ?? null,
+    sobreATelaAtual: sobreATela(corpo.tela_atual ?? null),
+    // O aviso de cartão não é pergunta da pessoa: não leva pista.
+    pistaDaAjuda: falaDoAviso ? null : pistaDaAjuda(textoDaPessoa, corpo.tela_atual ?? null),
     podePropor: escritasLigadas && RANK_DO_PAPEL[papel] >= RANK_DO_PAPEL.agent,
     cartoes,
   });
@@ -299,7 +328,7 @@ export async function POST(req: NextRequest): Promise<Response> {
       enviar({ tipo: "inicio", conversa_id: conversa.id, modo: conversa.modo });
       let texto = "";
       let falha: string | null = null;
-      let uso = { entrada: 0, saida: 0 };
+      let uso: { entrada: number; saida: number; cacheLeitura?: number; cacheEscrita?: number } = { entrada: 0, saida: 0 };
       try {
         const r = await rodarTurno({
           ctx,

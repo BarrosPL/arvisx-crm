@@ -1,0 +1,193 @@
+{
+  "id": "aparencia",
+  "titulo": "Aparência",
+  "tela": "/app/settings/aparencia",
+  "resumo": "O visual do sistema para toda a equipe: escolha um template, veja a prévia antes de salvar e ajuste fonte, cantos, densidade e efeitos.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-tela",
+      "titulo": "Conhecendo a Aparência",
+      "objetivo": "Achar a tela, entender o que ela muda e o que ela não muda, e ler os cartões de template.",
+      "papel": "admin",
+      "busca": [
+        "aparência do sistema",
+        "mudar o visual do crm",
+        "trocar o tema da empresa",
+        "template visual",
+        "mudar as cores do sistema",
+        "deixar o sistema mais bonito",
+        "onde muda a aparência"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Onde fica a tela",
+          "texto": "Abra \"Configurações\", no rodapé do menu lateral. Na parte \"Sua empresa\" está o cartão \"Aparência\". Clique nele.",
+          "dica": "Só quem é administrador da empresa vê este cartão. Outra pessoa que abrir o endereço direto cai numa página de acesso negado.",
+          "rota": "/app/settings/aparencia",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "O que esta tela muda",
+          "texto": "Aqui você escolhe o visual do sistema para toda a sua equipe: o fundo, o menu, a tipografia, as cores, os cantos e as sombras. É só aparência: nenhuma tela, regra ou dado muda quando você troca o visual.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Os cartões de template",
+          "texto": "Na seção \"Templates\", cada cartão mostra uma miniatura do sistema no modo claro e no escuro, o nome do template (como Obsidiana, Aurora ou Safira), o estilo dele e uma descrição curta. O cartão \"Padrão do sistema\" é o visual de fábrica, sem template.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Os selos Em uso e Em prévia",
+          "texto": "O selo \"Em uso\" marca o template que está valendo para a equipe. O selo \"Em prévia\" marca o que você está experimentando agora e ainda não salvou.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "experimentar-e-aplicar",
+      "titulo": "Experimentar e aplicar um template",
+      "objetivo": "Ver como o sistema fica com outro template antes de decidir, e depois salvar para a equipe ou desistir.",
+      "papel": "admin",
+      "busca": [
+        "testar um template",
+        "ver como fica antes de salvar",
+        "prévia da aparência",
+        "aplicar template",
+        "salvar para a equipe",
+        "desfazer a troca de visual"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Visualizar sem salvar",
+          "texto": "No cartão do template, clique em \"Visualizar\". O sistema inteiro em volta, com menu, topo, fundo e cartões, passa a aparecer como ficaria. No alto da tela surge a faixa \"Prévia\" com o aviso \"Só você está vendo. Nada foi salvo ainda.\"",
+          "dica": "Enquanto você só visualiza, a equipe continua vendo o visual de antes.",
+          "rota": "/app/settings/aparencia",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Salvar ou descartar a prévia",
+          "texto": "Gostou? Clique em \"Salvar para a equipe\" na faixa de prévia. Não gostou? Clique em \"Descartar\" e tudo volta ao que está salvo. Sair da tela sem salvar também devolve o visual salvo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Aplicar direto",
+          "texto": "Se já sabe qual quer, clique em \"Aplicar\" no cartão. O template é salvo na hora para toda a equipe, aparece a mensagem \"Aparência salva para toda a equipe.\" e o botão do cartão passa a dizer \"Aplicado\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Voltar ao visual de fábrica",
+          "texto": "Para tirar o template e voltar ao visual original, clique em \"Aplicar\" no cartão \"Padrão do sistema\". Os ajustes da seção \"Personalizar\" continuam valendo.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "personalizar",
+      "titulo": "Personalizar por cima do template",
+      "objetivo": "Ajustar cor secundária, fonte, cantos, densidade e efeitos, e entender que o modo claro ou escuro é de cada pessoa.",
+      "papel": "admin",
+      "busca": [
+        "mudar a fonte do sistema",
+        "modo escuro",
+        "modo claro",
+        "deixar mais compacto",
+        "cor secundária",
+        "cantos arredondados",
+        "tirar efeitos do fundo",
+        "sistema lento no computador"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "A seção Personalizar",
+          "texto": "Abaixo dos templates fica a seção \"Personalizar\". Os ajustes dela passam por cima do template e continuam valendo se você trocar de template depois.",
+          "rota": "/app/settings/aparencia",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Modo claro, escuro ou automático",
+          "texto": "Em \"Modo\", escolha \"Claro\", \"Escuro\" ou \"Automático\". Essa escolha é de cada pessoa, vale só neste navegador e muda na hora, sem precisar salvar. Ela não muda o que os colegas veem.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Cores",
+          "texto": "Em \"Cor principal e logotipo\" a tela só mostra a cor que está valendo; ela não é trocada aqui. Quando a empresa não tem cor própria definida, vale a cor do template. Em \"Cor secundária\" você escolhe a cor que aparece no fundo e nos detalhes do menu, nunca em texto. O botão \"Usar a do template\" volta para a cor original do template.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Fonte, cantos, densidade e efeitos",
+          "texto": "Em \"Fonte\" escolha a letra dos textos e títulos, ou deixe \"A do template\". Em \"Arredondamento\" escolha entre \"Do template\", \"Compacto\", \"Médio\" e \"Arredondado\". Em \"Densidade\", \"Espaçosa\" dá mais respiro e \"Compacta\" mostra mais informação por tela. Em \"Intensidade dos efeitos\", \"Sutil\" suaviza o fundo e o brilho e \"Desligado\" usa cores sólidas.",
+          "dica": "Se o sistema parece pesado num computador mais simples, experimente \"Intensidade dos efeitos\" em \"Desligado\".",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p5",
+          "titulo": "Salvar os ajustes",
+          "texto": "Cada ajuste aparece primeiro como prévia, só para você. Clique em \"Salvar para a equipe\" no fim da seção para gravar. O botão \"Voltar ao padrão do template\" desfaz os ajustes; depois dele, salve de novo para valer para todos.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "duvidas-comuns",
+      "titulo": "Dúvidas comuns sobre a Aparência",
+      "objetivo": "Resolver as dúvidas mais frequentes sobre quem vê a mudança e quem pode fazê-la.",
+      "papel": "admin",
+      "busca": [
+        "colega não gosta do modo escuro",
+        "aparência não salvou",
+        "quem pode mudar o visual",
+        "trocar tema sem ser administrador",
+        "atalho para modo escuro"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Cada pessoa troca o próprio modo",
+          "texto": "Quem não é administrador não abre esta tela, mas pode trocar entre claro, escuro e automático no próprio navegador: pelo botão de tema no topo, ao lado do menu da pessoa, ou pelo atalho Ctrl+Shift+L (Cmd+Shift+L no Mac).",
+          "rota": "/app/settings/aparencia",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "A equipe não viu a mudança",
+          "texto": "Confira se você clicou em \"Salvar para a equipe\" ou em \"Aplicar\". Enquanto a faixa \"Prévia\" está na tela, nada foi salvo. Depois de salvo, quem já estava com o sistema aberto vê o visual novo ao recarregar a página.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Mensagem de erro ao salvar",
+          "texto": "Se aparecer \"Só quem administra a empresa pode trocar a aparência.\", a sua conta não é administradora desta empresa. Se aparecer \"Confirme a verificação em duas etapas para salvar esta mudança.\", confirme a verificação em duas etapas e tente de novo.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

@@ -175,7 +175,7 @@ test("o dono cria o plano, os limites valem pela tela, e prazo e desligar a chav
     pB.setDefaultTimeout(20_000);
     await entrar(pB, adminB.email);
     await pB.goto("/app/team/invite");
-    await expect(pB.getByText(/Seu teste grátis termina em 5 dias\./)).toBeVisible();
+    await expect(pB.getByText(/Seu teste grátis termina em 5 dias/)).toBeVisible();
     await pB.locator("#emails").fill(`nova-${sufixo}@invariant.test`);
     await pB.getByRole("button", { name: "Enviar convites" }).click();
     await expect(pB.getByTestId("convite-limite-do-plano")).toContainText("Seu plano permite 1 pessoa e a vaga está ocupada.");

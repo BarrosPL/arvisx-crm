@@ -42,7 +42,8 @@ const VIEW = "calendar_selected_external_events";
 const DONO = "lib/agenda/ocupacao-externa.ts";
 
 /** Os consumidores que precisam continuar chamando a leitura única. */
-const CONSUMIDORES = ["app/app/agenda/page.tsx", "app/api/v1/agenda/agendamentos/route.ts"];
+// A tela do servidor monta em `app/app/agenda/_montar.tsx` (a page só delega).
+const CONSUMIDORES = ["app/app/agenda/_montar.tsx", "app/api/v1/agenda/agendamentos/route.ts"];
 
 const raiz = process.cwd();
 

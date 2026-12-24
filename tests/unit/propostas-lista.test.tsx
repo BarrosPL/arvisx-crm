@@ -15,6 +15,8 @@ vi.mock("@/lib/auth/server", () => ({
 }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError: mocks.showApiError }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (text: string) => text }));
+// O botão "Configurar" da área lê a sessão (useAuth); aqui não interessa.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("next/navigation", () => ({
   redirect: (href: string) => { throw new Error(`redirect:${href}`); },
 }));
@@ -32,7 +34,10 @@ describe("lista de propostas", () => {
   it("permite ao atendente acessar a criação", async () => {
     render(await ProposalsPage());
     await screen.findByText("Nenhuma proposta cadastrada ainda.");
-    expect(screen.getByRole("link", { name: "Nova proposta" })).toHaveAttribute("href", "/app/proposals/novo");
+    // Duas portas, como no protótipo: o botão do cabeçalho e o do estado vazio.
+    const links = screen.getAllByRole("link", { name: "Nova proposta" });
+    expect(links.length).toBeGreaterThan(0);
+    for (const link of links) expect(link).toHaveAttribute("href", "/app/proposals/novo");
   });
 
   it("mantém leitura sem oferecer criação ao viewer", async () => {
@@ -60,13 +65,15 @@ describe("lista de propostas", () => {
 
   it("mostra número, versão, status legível e valor na moeda da proposta", async () => {
     mocks.get.mockResolvedValue({ data: [{
-      id: "proposta-a", titulo: "Consultoria", status: "enviada", total_cents: 24990,
+      id: "proposta-a", titulo: "Consultoria", status: "enviada", total_cents: 25000,
       moeda: "MXN", numero: 7, ano: 2026, versao: 2, created_at: "2026-09-17T00:00:00Z",
     }] });
     render(await ProposalsPage());
-    expect(await screen.findByText("0007/2026 v2")).toBeInTheDocument();
+    // Protótipo `#/propostas`: número "ano-NNN vV" e valor sem centavos.
+    expect(await screen.findByText("2026-007 v2")).toBeInTheDocument();
     expect(screen.getByText("Enviada")).toBeInTheDocument();
-    expect(screen.getByText("$249.90")).toBeInTheDocument();
+    // O valor aparece na linha e no número "Em aberto" do topo (a proposta foi enviada).
+    expect(screen.getAllByText("$250")).toHaveLength(2);
     expect(screen.getByRole("link", { name: "Consultoria" })).toHaveAttribute("href", "/app/proposals/proposta-a");
   });
 

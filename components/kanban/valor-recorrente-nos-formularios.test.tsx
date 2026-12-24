@@ -4,7 +4,7 @@
  * Dois defeitos que só a prova pela tela pegou, porque o teste da régua
  * (`tests/unit/negocio-valor-recorrente.test.ts`) não monta formulário:
  *
- *  D1. depois de criar um negócio com mensalidade, reabrir o "Novo negócio" SEM
+ *  D1. depois de criar um negócio com mensalidade, reabrir o "Novo lead" SEM
  *      recarregar mostrava a mensalidade e a duração do negócio anterior — o
  *      `form.reset` pós-criação não conhecia os dois campos novos, e o próximo
  *      negócio nascia com a mensalidade do outro;
@@ -140,8 +140,8 @@ describe("D1 — o Novo negócio reaberto sem recarregar nasce sem a mensalidade
     await user.type(screen.getByLabelText("Título"), "Plano clínica");
     await user.type(screen.getByLabelText(/^Valor recorrente \(mensal\)/), "500");
     await user.type(screen.getByLabelText("Duração (meses)"), "12");
-    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Negócio criado"));
+    await user.click(screen.getByRole("button", { name: "Criar lead" }));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Lead criado"));
     await waitFor(() => expect(screen.queryByLabelText("Título")).not.toBeInTheDocument());
 
     await user.click(screen.getByRole("button", { name: "reabrir" }));

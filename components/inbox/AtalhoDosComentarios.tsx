@@ -15,6 +15,7 @@
  */
 import Link from "next/link";
 
+import { CLASSE_DO_BOTAO_DO_TOPO } from "@/components/shell/AcoesDoTopo";
 import { Button } from "@/components/ui/button";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { useChannelSessions } from "@/hooks/channels/useChannelSessions";
@@ -23,8 +24,14 @@ import { useT } from "@/hooks/i18n/useT";
 import { roleAtLeast } from "@/lib/auth/types";
 import { CHANNEL_PROVIDER_SOCIAL_DIRETO } from "@/lib/channels/capabilities";
 import { ChatCircle } from "@/lib/ui/icons";
+import { marcaDoCanal } from "@/lib/channels/marca-do-canal";
 
-export function AtalhoDosComentarios() {
+/**
+ * `noTopo`: a cópia do cabeçalho do celular (protótipo `mobile-novo`,
+ * `.top__row`): o `.iconbtn` de 40px, o ícone de 22px e o próprio `data-testid`
+ * — a original segue na linha da lista, escondida abaixo de `lg`.
+ */
+export function AtalhoDosComentarios({ noTopo = false }: { noTopo?: boolean } = {}) {
   const t = useT();
   const { activeOrg } = useAuth();
   const { data: sessoes } = useChannelSessions();
@@ -33,23 +40,45 @@ export function AtalhoDosComentarios() {
   const temConexaoDireta = (sessoes ?? []).some((s) => s.provider === CHANNEL_PROVIDER_SOCIAL_DIRETO);
   if (!podeVer || !temConexaoDireta) return null;
 
+  // Design do protótipo aprovado (`.inbox__listhead`): o atalho é um ÍCONE no
+  // cabeçalho da lista, ao lado de "Selecionar várias" e "Nova" — não mais
+  // uma linha inteira acima da busca. O ícone é a marca real do Instagram
+  // (`marcaDoCanal`), e o nome acessível continua sendo a frase inteira,
+  // porque o atalho leva aos comentários do Instagram E do Facebook.
+  const nome = t("Comentários do Instagram e do Facebook");
+  const instagram = marcaDoCanal("instagram");
+  const Icone = instagram.Icone ?? ChatCircle;
   return (
-    <div className="px-3 pt-2" data-testid="atalho-dos-comentarios">
-      <Button asChild variant="ghost" size="sm" className="w-full justify-center gap-2">
-        {/* Com sugestões do agente esperando, o atalho leva direto à fila e mostra o número (P3). */}
-        <Link href={aguardando > 0 ? "/app/inbox/comentarios/aprovar" : "/app/inbox/comentarios"}>
-          <ChatCircle size={16} weight="regular" aria-hidden />
-          {t("Comentários do Instagram e do Facebook")}
-          {aguardando > 0 && (
-            <span
-              data-testid="atalho-dos-comentarios-contador"
-              className="ml-1 h-[18px] min-w-[18px] rounded-full bg-error-bg px-[5px] text-center text-[11px] leading-[18px] font-semibold text-error-fg tabular-nums"
-            >
-              {aguardando}
-            </span>
-          )}
-        </Link>
-      </Button>
-    </div>
+    <Button
+      asChild
+      variant="ghost"
+      size="icon"
+      className={noTopo ? CLASSE_DO_BOTAO_DO_TOPO : "relative shrink-0 lg:h-8 lg:w-8"}
+      data-testid={noTopo ? "atalho-dos-comentarios-no-topo" : "atalho-dos-comentarios"}
+    >
+      {/* Com sugestões do agente esperando, o atalho leva direto à fila e mostra o número (P3). */}
+      <Link
+        href={aguardando > 0 ? "/app/inbox/comentarios/aprovar" : "/app/inbox/comentarios"}
+        // O número fica no nome quando aparece na tela: quem ouve a página
+        // recebe o mesmo "4 esperando" que quem vê o selo.
+        aria-label={aguardando > 0 ? `${nome} · ${aguardando}` : nome}
+        title={nome}
+      >
+        <Icone
+          size={noTopo ? 22 : 18}
+          weight="regular"
+          style={{ color: instagram.cor }}
+          aria-hidden
+        />
+        {aguardando > 0 && (
+          <span
+            data-testid="atalho-dos-comentarios-contador"
+            className="absolute -top-1 -right-1 h-[18px] min-w-[18px] rounded-full bg-error px-[5px] text-center text-[11px] leading-[18px] font-bold text-on-status tabular-nums"
+          >
+            {aguardando}
+          </span>
+        )}
+      </Link>
+    </Button>
   );
 }

@@ -113,6 +113,15 @@ export function useAuth(): AuthCtx {
   return ctx;
 }
 
+/**
+ * O contexto de autenticação sem lançar fora do provider (`null`). Para peça
+ * de tela que também é desenhada em teste de página sem provider (ex.: as abas
+ * da área Agentes de IA): fora dele, quem chama mostra o mínimo.
+ */
+export function useAuthOpcional(): AuthCtx | null {
+  return useContext(Ctx);
+}
+
 export function useUser(): AuthUser {
   return useAuth().user;
 }

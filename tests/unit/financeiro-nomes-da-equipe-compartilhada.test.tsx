@@ -103,15 +103,13 @@ describe("nomes financeiros no contrato compartilhado com o atendimento", () => 
   it("Faturamento nomeia a pessoa pelo full_name; null e desconhecido seguem «Sem responsável»", async () => {
     const view = await atendimentoNoMesmoCache();
     view.rerender(<Faturamento podeLancar={false} moedaDaOrg="BRL" />);
-    const nome = await screen.findByRole("cell", { name: /^Técnica Azul$/ });
-    const tabela = nome.closest("table")!;
+    // Comissão por pessoa é a lista de barras do protótipo (`.bars`): nome,
+    // barra e valor em cada item.
+    const nome = await screen.findByText("Técnica Azul", { selector: "span" });
+    const lista = nome.closest("ul")!;
     // `null` e id fora da equipe continuam "Sem responsável" (2 linhas); a
     // pessoa CONHECIDA sem nome ganha o rótulo do helper, não o genérico.
-    expect(
-      within(tabela).getAllByRole("cell", { name: /^Sem responsável$/ }),
-    ).toHaveLength(2);
-    expect(
-      within(tabela).getAllByRole("cell", { name: /^Atendente CIHS$/ }),
-    ).toHaveLength(1);
+    expect(within(lista).getAllByText("Sem responsável", { selector: "span" })).toHaveLength(2);
+    expect(within(lista).getAllByText("Atendente CIHS", { selector: "span" })).toHaveLength(1);
   });
 });

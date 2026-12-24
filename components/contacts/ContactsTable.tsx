@@ -9,10 +9,16 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { format, formatRelative, isToday, isYesterday } from "date-fns";
+import { format } from "date-fns";
 import { toast } from "sonner";
 import { apiClient } from "@/lib/api/client";
-import { CaretDown, CaretUp, ChatCircle, Check, PencilSimple, Trash } from "@/lib/ui/icons";
+import { CaretDown, CaretUp, Check, DotsThree, PencilSimple, Trash } from "@/lib/ui/icons";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -22,6 +28,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { ChipDeEtiqueta } from "@/components/tags/ChipDeEtiqueta";
+import { estiloDoAvatar } from "@/lib/ui/cor-do-avatar";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -40,9 +48,15 @@ import { useDeleteContact, mensagemDeBloqueioPorVinculo, destinoDoBloqueio } fro
 import type { ContactOrderBy } from "@/lib/schemas/contacts";
 import type { Contact } from "@/lib/types/contacts";
 import { rotuloParaAEquipe } from "@/lib/contacts/rotulo-do-contato";
-import { phoneForDisplay } from "@/lib/channels/phone-variants";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
+import { cn } from "@/lib/utils";
+import { telefoneLegivel } from "@/lib/channels/phone-variants";
 import { useConversaNovaComEscolhaDeCanal } from "@/components/channels/SeletorDeCanalParaConversa";
 import { EditContactDialog } from "@/components/contacts/EditContactDialog";
+import { Folha, OpcaoDaFolha } from "@/components/crm-celular/Folha";
+
+/** Quantas etiquetas cabem na linha da tabela; o resto vai no "+N". */
+const ETIQUETAS_VISIVEIS = 2;
 
 interface Props {
   contacts: Contact[];
@@ -58,6 +72,15 @@ interface Props {
   selecionados?: Set<string>;
   onAlternarSelecao?: (id: string) => void;
   onSelecionarTodosVisiveis?: () => void;
+  /**
+   * O desenho do celular (protótipo `mobile-novo`, `#/contatos`): um cartão por
+   * contato, com a caixa de marcação só no modo de seleção (`modoSelecao`) e o
+   * "⋯" abrindo uma folha de baixo com Editar e Excluir. As janelas (editar,
+   * excluir, escolher canal) são as MESMAS da tabela. Quem decide é a página
+   * (`useTelaDeCelular`): no computador e nos testes de unidade, a tabela.
+   */
+  celular?: boolean;
+  modoSelecao?: boolean;
 }
 
 function displayName(c: Contact, t: (texto: string) => string = (texto) => texto): string {
@@ -68,12 +91,18 @@ function displayName(c: Contact, t: (texto: string) => string = (texto) => texto
 // `locale` ANTES de `now`, e não depois: `now` tem default, e um parâmetro
 // obrigatório atrás de um opcional obriga todo chamador a passar os dois. O
 // codemod acrescentou no fim, que é o certo em 22 dos 23 casos e o errado aqui.
-function formatUltimaAtividade(iso: string, locale: Locale, now = new Date()): string {
-  const d = new Date(iso);
-  if (isToday(d) || isYesterday(d)) {
-    return formatRelative(d, now, { locale: locale });
-  }
-  return format(d, "dd/MM/yyyy", { locale: locale });
+/** As iniciais do avatar da linha: primeira e última palavra do nome. */
+function iniciais(nome: string): string {
+  const partes = nome.trim().split(/\s+/).filter(Boolean);
+  if (partes.length === 0) return "?";
+  const primeira = partes[0]?.[0] ?? "";
+  const ultima = partes.length > 1 ? (partes[partes.length - 1]?.[0] ?? "") : "";
+  return (primeira + ultima).toUpperCase();
+}
+
+/** Fidelidade: a data curta do protótipo ("04/12/2026"); a hora fica no `title`. */
+function formatUltimaAtividade(iso: string, locale: Locale): string {
+  return format(new Date(iso), "dd/MM/yyyy", { locale: locale });
 }
 
 function SortableHead({
@@ -100,11 +129,19 @@ function SortableHead({
       <button
         type="button"
         onClick={() => onSort(column)}
-        className="inline-flex items-center gap-1 font-medium hover:text-foreground"
+        className="group/ordem inline-flex items-center gap-1 font-[inherit] hover:text-foreground"
         aria-sort={active ? (orderDir === "asc" ? "ascending" : "descending") : "none"}
       >
         {label}
-        <span className="inline-flex flex-col -space-y-1" aria-hidden>
+        {/* O protótipo não desenha setas no cabeçalho: elas só aparecem na
+            coluna que está ordenando (e no hover, para dizer que ordena). */}
+        <span
+          className={cn(
+            "inline-flex flex-col -space-y-1",
+            active ? "opacity-100" : "opacity-0 group-hover/ordem:opacity-100",
+          )}
+          aria-hidden
+        >
           <CaretUp
             size={12}
             weight="bold"
@@ -129,6 +166,8 @@ export function ContactsTable({
   selecionados,
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
+  celular = false,
+  modoSelecao = false,
 }: Props) {
   const localeDaData = useLocaleDeData();
   const t = useT();
@@ -142,6 +181,8 @@ export function ContactsTable({
   const vocabularioDeEtiquetas = useContactTagVocabulary(orgAtiva?.orgId ?? null);
   const del = useDeleteContact();
   const [alvo, setAlvo] = useState<Contact | null>(null);
+  /** O contato cujo "⋯" abriu a folha de ações (só no celular). */
+  const [acoesDe, setAcoesDe] = useState<Contact | null>(null);
   // Issue #2715 — editar pela linha, sem abrir a ficha.
   // Issue #4929 — e com os MESMOS campos personalizados da ficha: a lista não
   // tem funil único, então o conjunto é a união dos campos de CONTATO de todos
@@ -211,8 +252,185 @@ export function ContactsTable({
   // nome, que começa depois da caixa de seleção quando ela existe.
   const recuoSobONome = onAlternarSelecao ? "max-md:pl-7.5" : "max-md:pl-0";
 
+  const botaoDaConversa = (c: Contact, classe: string) =>
+    c.conversa ? (
+      <Link
+        href={`/app/inbox?id=${c.conversa.id}`}
+        title={t("Abrir conversa no Inbox")}
+        aria-label={`${t("Abrir conversa com")} ${displayName(c, t)} ${t("no Inbox")}`}
+        className={classe}
+      >
+        <IconeDoMenu nome="inbox" />
+        {c.conversa.unread > 0 && (
+          <span className="sr-only">{c.conversa.unread} {t("sem ler")}</span>
+        )}
+      </Link>
+    ) : c.phone_number ? (
+      <button
+        type="button"
+        title={t("Iniciar conversa no Inbox")}
+        aria-label={`${t("Iniciar conversa com")} ${displayName(c, t)} ${t("no Inbox")}`}
+        disabled={abrindo}
+        onClick={() => void iniciarConversa(c)}
+        className={classe}
+      >
+        <IconeDoMenu nome="inbox" />
+      </button>
+    ) : null;
+
+  const selosDoStatus = (c: Contact) => (
+    <>
+      {c.is_anonymized && <Badge variant="destructive">{t("Anonimizado")}</Badge>}
+      {c.is_blocked && <Badge variant="error">{t("Bloqueado")}</Badge>}
+      {c.is_personal && <Badge variant="secondary">{t("Pessoal")}</Badge>}
+      {clientesLigado && c.first_service_at && <Badge variant="success">{t("Cliente")}</Badge>}
+      {!c.is_anonymized && !c.is_blocked && !c.is_personal && (
+        <Badge variant="info">{t("Ativo")}</Badge>
+      )}
+    </>
+  );
+
+  const ICONE_DO_CARTAO =
+    "relative inline-grid h-11 w-11 shrink-0 place-items-center rounded-full text-text-muted no-underline active:bg-surface-elevated disabled:opacity-50";
+
+  const cartoes = (
+    <ul className="flex flex-col gap-2.5" data-testid="contatos-em-cartao">
+      {contacts.map((c) => {
+        const nome = displayName(c, t);
+        const marcado = selecionados?.has(c.id) ?? false;
+        return (
+          <li
+            key={c.id}
+            data-testid={`cartao-do-contato-${c.id}`}
+            className={cn(
+              "relative flex items-start gap-3 rounded-[16px] border bg-surface py-3 pr-1.5 pl-3.5",
+              marcado ? "border-accent" : "border-border",
+            )}
+          >
+            {modoSelecao && onAlternarSelecao && (
+              <button
+                type="button"
+                role="checkbox"
+                aria-checked={marcado}
+                aria-label={`${t("Selecionar contato")} ${nome}`}
+                data-testid={`selecionar-contato-${c.id}`}
+                onClick={() => onAlternarSelecao(c.id)}
+                className="relative mt-2 flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-[6px] border-[1.5px] border-border-control bg-surface before:absolute before:-inset-3 aria-checked:border-accent aria-checked:bg-accent aria-checked:text-accent-foreground"
+              >
+                {marcado && <Check size={14} weight="bold" aria-hidden />}
+              </button>
+            )}
+            <Avatar className="mt-0.5 h-9 w-9 shrink-0" aria-hidden>
+              {c.avatar_updated_at ? (
+                <AvatarImage
+                  src={`/api/v1/contacts/${c.id}/avatar?v=${encodeURIComponent(c.avatar_updated_at)}`}
+                  alt=""
+                />
+              ) : null}
+              <AvatarFallback
+                className="bg-surface-elevated text-[12px] font-semibold text-text"
+                style={estiloDoAvatar(c.id)}
+              >
+                {iniciais(nome)}
+              </AvatarFallback>
+            </Avatar>
+            <div className="grid min-w-0 flex-1 gap-0.5">
+              {modoSelecao && onAlternarSelecao ? (
+                <button
+                  type="button"
+                  onClick={() => onAlternarSelecao(c.id)}
+                  className="min-w-0 text-left text-[16px] leading-snug font-semibold wrap-anywhere text-text"
+                >
+                  {nome}
+                </button>
+              ) : (
+                // O cartão inteiro leva à ficha (o `after` do nome cobre o cartão);
+                // a conversa e o "⋯" ficam por cima dele.
+                <Link
+                  href={`/app/contacts/${c.id}`}
+                  className="min-w-0 text-[16px] leading-snug font-semibold wrap-anywhere text-text no-underline after:absolute after:inset-0 after:rounded-[16px] after:content-['']"
+                >
+                  {nome}
+                </Link>
+              )}
+              <span className="text-[14px] text-text-muted tabular-nums">
+                {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
+              </span>
+              {c.email && (
+                <span className="truncate text-[14px] text-text-muted" title={c.email}>
+                  {c.email}
+                </span>
+              )}
+              <div className="mt-1 flex flex-wrap gap-1">
+                {c.tags.map((tag) => (
+                  <ChipDeEtiqueta key={tag} tag={tag} className="whitespace-nowrap" />
+                ))}
+                {selosDoStatus(c)}
+              </div>
+              <span className="mt-0.5 text-[14px] text-text-muted">
+                {t("Última atividade")}{" "}
+                {c.last_activity_at ? formatUltimaAtividade(c.last_activity_at, localeDaData) : "—"}
+              </span>
+            </div>
+            {!modoSelecao && (
+              <div className="relative z-[1] flex shrink-0 flex-col items-center">
+                {botaoDaConversa(c, ICONE_DO_CARTAO)}
+                <button
+                  type="button"
+                  aria-label={`${t("Ações de")} ${nome}`}
+                  title={t("Ações")}
+                  data-testid={`acoes-do-contato-${c.id}`}
+                  onClick={() => setAcoesDe(c)}
+                  className={ICONE_DO_CARTAO}
+                >
+                  <IconeDoMenu nome="more" />
+                </button>
+              </div>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+
   return (
     <>
+    {celular ? (
+      <>
+        {cartoes}
+        <Folha
+          aberta={acoesDe !== null}
+          aoMudar={(aberta) => {
+            if (!aberta) setAcoesDe(null);
+          }}
+          titulo={acoesDe ? displayName(acoesDe, t) : t("Ações")}
+        >
+          {acoesDe && !acoesDe.is_anonymized && (
+            <OpcaoDaFolha
+              icone={<IconeDoMenu nome="edit" />}
+              rotulo={t("Editar contato")}
+              ariaLabel={`${t("Editar contato")} ${displayName(acoesDe, t)}`}
+              aoTocar={() => {
+                setContatoEmEdicao(acoesDe);
+                setAcoesDe(null);
+              }}
+            />
+          )}
+          {acoesDe && (
+            <OpcaoDaFolha
+              perigo
+              icone={<IconeDoMenu nome="trash" />}
+              rotulo={t("Excluir contato")}
+              ariaLabel={`${t("Excluir contato")} ${displayName(acoesDe, t)}`}
+              aoTocar={() => {
+                setAlvo(acoesDe);
+                setAcoesDe(null);
+              }}
+            />
+          )}
+        </Folha>
+      </>
+    ) : (
     <Table className="max-md:block">
       <TableHeader className="max-md:hidden">
         <TableRow>
@@ -249,7 +467,7 @@ export function ContactsTable({
             onSort={onSort}
           />
           <SortableHead
-            label={t("Email")}
+            label={t("E-mail")}
             column="email"
             orderBy={orderBy}
             orderDir={orderDir}
@@ -262,7 +480,7 @@ export function ContactsTable({
             orderDir={orderDir}
             onSort={onSort}
           />
-          <TableHead>{t("Tags")}</TableHead>
+          <TableHead>{t("Etiquetas")}</TableHead>
           <SortableHead
             label={t("Última atividade")}
             column="last_activity_at"
@@ -298,32 +516,77 @@ export function ContactsTable({
               </TableCell>
             )}
             <TableCell className="font-semibold max-md:min-w-0 max-md:flex-1 max-md:p-0 max-md:wrap-anywhere">
-              <Link
-                href={`/app/contacts/${c.id}`}
-                className="hover:underline max-md:flex max-md:min-h-11 max-md:items-center"
-              >
-                {displayName(c)}
-              </Link>
+              {/* 2ª passada do visual: o avatar do protótipo ao lado do nome —
+                  a foto do contato quando existe, as iniciais quando não. */}
+              <div className="flex min-w-0 items-center gap-2.5">
+                <Avatar className="h-7 w-7 shrink-0 max-md:hidden" aria-hidden>
+                  {c.avatar_updated_at ? (
+                    <AvatarImage
+                      src={`/api/v1/contacts/${c.id}/avatar?v=${encodeURIComponent(c.avatar_updated_at)}`}
+                      alt=""
+                    />
+                  ) : null}
+                  <AvatarFallback
+                    className="bg-surface-elevated text-[11px] font-semibold text-text"
+                    // A cor do contato (a mesma régua da Inbox), como o `.avatar` do protótipo.
+                    style={estiloDoAvatar(c.id)}
+                  >
+                    {iniciais(displayName(c))}
+                  </AvatarFallback>
+                </Avatar>
+                <Link
+                  href={`/app/contacts/${c.id}`}
+                  className="min-w-0 hover:underline max-md:flex max-md:min-h-11 max-md:items-center md:whitespace-nowrap"
+                >
+                  {displayName(c)}
+                </Link>
+              </div>
             </TableCell>
+            {/* Decisão do dono (22/12): o e-mail longo corta com reticências para a
+                linha caber; o endereço inteiro fica na dica (`title`) e no texto
+                do DOM, que o leitor de tela lê completo. Nada some. */}
             <TableCell className="text-muted-foreground max-md:hidden">
-              {c.email ?? "—"}
+              {c.email ? (
+                <span className="block truncate md:max-w-48" title={c.email}>
+                  {c.email}
+                </span>
+              ) : (
+                "—"
+              )}
             </TableCell>
             <TableCell
-              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              className={`text-muted-foreground max-md:basis-full max-md:py-0 max-md:pr-0 max-md:text-xs md:min-w-32 ${recuoSobONome}`}
             >
-              {c.phone_number ? phoneForDisplay(c.phone_number) : "—"}
+              {c.phone_number ? telefoneLegivel(c.phone_number) : "—"}
             </TableCell>
+            {/* Protótipo: as etiquetas lado a lado, numa linha só. Decisão do dono
+                (22/12): mostram as que cabem (duas) e um "+N" cuja dica lista
+                as outras; o leitor de tela lê a lista inteira. Nada some. */}
             <TableCell className="max-md:hidden">
               <div className="flex flex-wrap gap-1">
-                {c.tags.length === 0
-                  ? <span className="text-muted-foreground text-xs">—</span>
-                  : c.tags.map((tag) => (
-                      <ChipDeEtiqueta key={tag} tag={tag} />
+                {c.tags.length === 0 ? (
+                  <span className="text-muted-foreground text-xs">—</span>
+                ) : (
+                  <>
+                    {c.tags.slice(0, ETIQUETAS_VISIVEIS).map((tag) => (
+                      <ChipDeEtiqueta key={tag} tag={tag} className="whitespace-nowrap" />
                     ))}
+                    {c.tags.length > ETIQUETAS_VISIVEIS && (
+                      <span
+                        className="inline-flex items-center rounded-md border border-border px-1.5 text-xs font-medium text-text-muted"
+                        title={c.tags.slice(ETIQUETAS_VISIVEIS).join(", ")}
+                        data-testid="etiquetas-a-mais"
+                      >
+                        <span aria-hidden>+{c.tags.length - ETIQUETAS_VISIVEIS}</span>
+                        <span className="sr-only">{c.tags.slice(ETIQUETAS_VISIVEIS).join(", ")}</span>
+                      </span>
+                    )}
+                  </>
+                )}
               </div>
             </TableCell>
             <TableCell
-              className={`text-muted-foreground text-sm max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
+              className={`text-muted-foreground text-sm whitespace-nowrap max-md:py-0 max-md:pr-0 max-md:text-xs ${recuoSobONome}`}
             >
               {c.last_activity_at
                 ? formatUltimaAtividade(c.last_activity_at, localeDaData)
@@ -357,16 +620,18 @@ export function ContactsTable({
                 )}
               </div>
             </TableCell>
-            <TableCell className="max-md:p-0">
-              <div className="flex items-center justify-end gap-0.5">
+            <TableCell className="max-md:p-0 md:pr-4">
+              <div className="flex items-center justify-end gap-1">
                 {c.conversa ? (
-                  <Button variant="ghost" size="icon" className="md:h-8 md:w-8" asChild>
+                  // A conversa é o botão com contorno do protótipo; editar e
+                  // excluir seguem fantasmas ao lado.
+                  <Button variant="outline" size="icon" className="md:h-8 md:w-8" asChild>
                     <Link
                       href={`/app/inbox?id=${c.conversa.id}`}
                       title={t("Abrir conversa no Inbox")}
                       aria-label={`${t("Abrir conversa com")} ${displayName(c, t)} ${t("no Inbox")}`}
                     >
-                      <ChatCircle size={16} weight="regular" aria-hidden />
+                      <IconeDoMenu nome="inbox" pequeno />
                       {c.conversa.unread > 0 && (
                         <span className="sr-only">{c.conversa.unread} {t("sem ler")}</span>
                       )}
@@ -374,7 +639,7 @@ export function ContactsTable({
                   </Button>
                 ) : c.phone_number ? (
                   <Button
-                    variant="ghost"
+                    variant="outline"
                     size="icon"
                     className="md:h-8 md:w-8"
                     title={t("Iniciar conversa no Inbox")}
@@ -382,39 +647,53 @@ export function ContactsTable({
                     disabled={abrindo}
                     onClick={() => void iniciarConversa(c)}
                   >
-                    <ChatCircle size={16} weight="regular" aria-hidden />
+                    <IconeDoMenu nome="inbox" pequeno />
                   </Button>
                 ) : null}
                 {/* Issue #2715 — atalho de edição na linha: o MESMO diálogo da ficha (EditContactDialog), sem formulário novo. A lista já é invalidada pelo useUpdateContact (["contacts"]).
                     Anonimizado não ganha lápis, como na ficha: o servidor recusa com lgpd_anonymization_irreversible. */}
-                {!c.is_anonymized && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="md:h-8 md:w-8"
-                    title={t("Editar contato")}
-                    aria-label={`${t("Editar contato")} ${displayName(c, t)}`}
-                    onClick={() => setContatoEmEdicao(c)}
-                  >
-                    <PencilSimple size={16} weight="regular" aria-hidden />
-                  </Button>
-                )}
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="text-muted-foreground hover:text-error-fg md:h-8 md:w-8"
-                  title={t("Excluir contato")}
-                  aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
-                  onClick={() => setAlvo(c)}
-                >
-                  <Trash size={16} weight="regular" aria-hidden />
-                </Button>
+                {/* Fidelidade: Editar e Excluir moram no "⋯" da linha, como no
+                    protótipo. Anonimizado não ganha "Editar" (o servidor recusa). */}
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="md:h-8 md:w-8"
+                      title={t("Ações")}
+                      aria-label={`${t("Ações de")} ${displayName(c, t)}`}
+                      data-testid={`acoes-do-contato-${c.id}`}
+                    >
+                      <DotsThree size={18} weight="bold" aria-hidden />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    {!c.is_anonymized && (
+                      <DropdownMenuItem
+                        aria-label={`${t("Editar contato")} ${displayName(c, t)}`}
+                        onClick={() => setContatoEmEdicao(c)}
+                      >
+                        <PencilSimple size={16} aria-hidden />
+                        {t("Editar contato")}
+                      </DropdownMenuItem>
+                    )}
+                    <DropdownMenuItem
+                      aria-label={`${t("Excluir contato")} ${displayName(c, t)}`}
+                      className="text-error-fg focus:text-error-fg"
+                      onClick={() => setAlvo(c)}
+                    >
+                      <Trash size={16} aria-hidden />
+                      {t("Excluir contato")}
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
               </div>
             </TableCell>
           </TableRow>
         ))}
       </TableBody>
     </Table>
+    )}
 
     <AlertDialog open={alvo !== null} onOpenChange={(open) => { if (!open) setAlvo(null); }}>
       <AlertDialogContent>

@@ -14,7 +14,7 @@
  */
 import type { CustomFieldDef } from "@/lib/schemas/settings";
 import { linhasDosCamposEmLeitura } from "@/lib/contacts/campos-do-contato-em-leitura";
-import { Card } from "@/components/ui/card";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
 import { useT } from "@/hooks/i18n/useT";
 
 interface Props {
@@ -34,16 +34,15 @@ export function CamposPersonalizadosDaFicha({ campos, valores, moeda }: Props) {
   if (linhas.length === 0) return null;
 
   return (
-    <Card className="mt-4 p-4" data-testid="campos-personalizados">
-      <h2 className="text-lg font-semibold">{t("Campos personalizados")}</h2>
-      <dl className="mt-2 space-y-2 text-sm">
+    <CartaoDoKit titulo={t("Campos personalizados")} data-testid="campos-personalizados">
+      <dl className="m-0 grid grid-cols-[repeat(auto-fill,minmax(min(200px,100%),1fr))] gap-x-5 gap-y-2.5 leading-[1.5]">
         {linhas.map((linha) => (
           <div key={linha.chave}>
-            <dt className="text-xs uppercase text-muted-foreground">{linha.rotulo}</dt>
-            <dd className="mt-0.5 break-words">{linha.valor}</dd>
+            <dt className="text-xs font-semibold text-text-subtle">{linha.rotulo}</dt>
+            <dd className="mt-0.5 text-sm [overflow-wrap:anywhere]">{linha.valor}</dd>
           </div>
         ))}
       </dl>
-    </Card>
+    </CartaoDoKit>
   );
 }

@@ -1,4 +1,6 @@
-import { render, screen } from "@testing-library/react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { render as renderBase, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it, vi } from "vitest";
 
 const PEDIDO = "aaaaaaaa-0000-4000-8000-000000000001";
@@ -35,6 +37,12 @@ vi.mock("@/hooks/useLgpdRequests", () => ({
 }));
 
 import { RequestsTable } from "./RequestsTable";
+
+// A tabela busca o nome do titular (useQuery): cada teste ganha o seu cliente.
+function render(ui: ReactElement) {
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  return renderBase(<QueryClientProvider client={cliente}>{ui}</QueryClientProvider>);
+}
 
 describe("RequestsTable: para onde o Ver leva", () => {
   it("por padrão, abre o detalhe em /app", () => {

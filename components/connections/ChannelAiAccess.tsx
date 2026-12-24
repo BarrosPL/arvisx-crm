@@ -1,7 +1,8 @@
 "use client";
 
+import { Sparkle } from "@/lib/ui/icons";
 import { redeSocial } from "@/lib/channels/social/catalog";
-import { useId, useState } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
@@ -42,14 +43,54 @@ function rotuloDaIdentidade(identidade: string): string {
  * acessíveis só a administradores. `socialTesting` (Instagram/Facebook): o
  * modo de teste libera a IA só para contas escolhidas entre os contatos do canal.
  */
-export function ChannelAiAccess({ channelId, phoneTesting = true, socialTesting = false }: { channelId: string; phoneTesting?: boolean; socialTesting?: boolean }) {
+export function ChannelAiAccess({
+  channelId,
+  phoneTesting = true,
+  socialTesting = false,
+  aberto,
+  aoMudarAberto,
+  classeDoBotao,
+}: {
+  channelId: string;
+  phoneTesting?: boolean;
+  socialTesting?: boolean;
+  /**
+   * Celular: quem desenha a opção "Acesso da IA" numa folha ("Mais ações") abre
+   * o MESMO painel por aqui; `classeDoBotao` tira o botão do cartão no celular.
+   * Sem estas props, nada muda.
+   */
+  aberto?: boolean;
+  aoMudarAberto?: (aberto: boolean) => void;
+  classeDoBotao?: string;
+}) {
   const t = useT();
-  const [open, setOpen] = useState(false);
+  const [openInterno, setOpenInterno] = useState(false);
+  const controlado = aberto !== undefined;
+  const open = controlado ? aberto : openInterno;
+  const setOpen = (valor: boolean) => {
+    if (!controlado) setOpenInterno(valor);
+    aoMudarAberto?.(valor);
+  };
   const query = useQuery({
     queryKey: socialTesting ? ["channel-ai-access", channelId, "sociais"] : ["channel-ai-access", channelId],
     queryFn: () => apiClient.get<{ data: Access }>(`/api/v1/channel-sessions/${channelId}/ai-access${socialTesting ? "?candidatos=sociais" : ""}`),
     refetchOnWindowFocus: !open,
   });
+  // Aberto de fora (a opção da folha): relê, como o clique do botão faz.
+  // O botão já relê no próprio clique; a marca evita a segunda leitura.
+  const refetchRef = useRef(query.refetch);
+  useLayoutEffect(() => {
+    refetchRef.current = query.refetch;
+  });
+  const abertoPeloBotao = useRef(false);
+  useEffect(() => {
+    if (!controlado || !aberto) return;
+    if (abertoPeloBotao.current) {
+      abertoPeloBotao.current = false;
+      return;
+    }
+    void refetchRef.current();
+  }, [controlado, aberto]);
   const mode = query.data?.data.mode;
   const contasDeTeste = query.data?.data.test_social_identities?.length ?? 0;
   // Canal social com conta de teste está EM TESTE, não pausado: a IA responde a alguém.
@@ -65,7 +106,7 @@ export function ChannelAiAccess({ channelId, phoneTesting = true, socialTesting 
           concordância. E montar por pedaços não sobrevive à tradução: em
           espanhol a forma muda junto. Lista vazia é o estado inicial de todo
           canal novo e merece a frase que diz o que fazer, não um "0". */}
-      {mode === "pre_go_live" && <p className="text-xs text-muted-foreground">
+      {mode === "pre_go_live" && <p className="text-[13px] text-text-subtle">
         {(() => {
           if (socialTesting && contasDeTeste > 0) {
             return contasDeTeste === 1 ? t("1 conta de teste autorizada") : `${contasDeTeste} ${t("contas de teste autorizadas")}`;
@@ -77,7 +118,8 @@ export function ChannelAiAccess({ channelId, phoneTesting = true, socialTesting 
           return `${n} ${t("números de teste autorizados")}`;
         })()}
       </p>}
-      <Button variant="outline" size="sm" onClick={() => { setOpen(true); void query.refetch(); }}>
+      <Button variant="outline" size="sm" className={classeDoBotao} onClick={() => { abertoPeloBotao.current = controlado; setOpen(true); void query.refetch(); }}>
+        <Sparkle aria-hidden />
         {t("Configurar acesso da IA")}
       </Button>
       <Sheet open={open} onOpenChange={setOpen}>

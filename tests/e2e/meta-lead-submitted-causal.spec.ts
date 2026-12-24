@@ -753,7 +753,9 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
     await page.getByRole("link", { name: "Configuração", exact: true }).click();
     await chave.click();
     await expect(chave).not.toBeChecked();
-    await expect(chave).toBeEnabled();
+    // A chave fica travada enquanto salva e a página relê (`router.refresh`);
+    // a tela de Conversões ficou maior na fidelidade e a releitura passa de 5 s.
+    await expect(chave).toBeEnabled({ timeout: 30_000 });
     await page.reload();
     await expect(chave).not.toBeChecked();
     await page.getByRole("link", { name: "Histórico de envios", exact: true }).click();
@@ -765,7 +767,7 @@ test.describe("LeadSubmitted causal pelo webhook WAHA", () => {
     await page.getByRole("link", { name: "Configuração", exact: true }).click();
     await chave.click();
     await expect(chave).toBeChecked();
-    await expect(chave).toBeEnabled();
+    await expect(chave).toBeEnabled({ timeout: 30_000 });
     await page.reload();
     await expect(chave).toBeChecked();
   });

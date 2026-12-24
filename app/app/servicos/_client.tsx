@@ -38,6 +38,7 @@ import {
 import { formatCents } from "@/lib/money";
 import { precoParaCentavos } from "@/lib/schemas/produtos";
 import type { RegraDoServico } from "@/lib/schemas/servicos";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 const CHAVE = ["catalogo", "servicos"];
 const CAMPO = "min-h-11 w-full rounded-md border border-border bg-background px-2 text-sm";
@@ -556,7 +557,9 @@ export function ServicosClient({ podeEditar, moeda }: { podeEditar: boolean; moe
     <div className="flex flex-col gap-4" data-testid="tela-servicos">
       {podeEditar && !criando ? (
         <div>
-          <Button onClick={() => setCriando(true)}>{t("Novo serviço")}</Button>
+          <AcaoPrincipalNoCelular testId="rodape-dos-servicos">
+            <Button onClick={() => setCriando(true)}>{t("Novo serviço")}</Button>
+          </AcaoPrincipalNoCelular>
         </div>
       ) : null}
       {criando ? <FormularioDoServico aoFechar={() => setCriando(false)} /> : null}

@@ -51,7 +51,10 @@ describe("grupo Módulos gerado: com módulos", () => {
   it("aparece um grupo Módulos com um item /app/m/<slug> por módulo, e o resto fica igual", () => {
     const base = sidebarGroups(false, "viewer");
     const com = sidebarGroups(false, "viewer", undefined, [], [], DOIS);
-    expect(com.slice(0, base.length)).toEqual(base);
+    expect(com.filter((x) => x.group.id !== "modulos")).toEqual(base);
+    // Ordem do protótipo "Órbita": Módulos entra logo antes de Análise.
+    const ids = com.map((x) => x.group.id);
+    expect(ids.indexOf("modulos")).toBe(ids.indexOf("analise") - 1);
     const g = com.find((x) => x.group.id === "modulos");
     expect(g?.group.label).toBe("Módulos");
     expect(g?.items.map((i) => i.href)).toEqual(["/app/m/acme-comanda", "/app/m/acme-fidelidade"]);

@@ -34,6 +34,9 @@ nem texto de plano escrito. A exceção é a oferta fixa da página
   opcional. Quando a franquia acaba, a IA do plano para até o próximo ciclo.
 - Todas as telas em todos os planos (`interface_settings = {"preset":"completa"}`):
   o que muda de um plano para outro é número de canais, pessoas e franquia de IA.
+- A página do Vix vale em todo plano e não aparece no seletor de telas (decisão do
+  dono em 22/12/2026: o cartão dele aparece no hub de IA de todo plano; quem decide
+  se o assistente vale é a trava do Vix, e ele não liga o motor de IA).
 - Nenhum plano marca "Inclui os agentes de IA feitos sob medida": os Agentes
   Arvisx são contratados fora do plano.
 - Sem garantia de reembolso: a página não anuncia garantia (decisão do dono em

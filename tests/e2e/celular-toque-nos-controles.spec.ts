@@ -175,28 +175,16 @@ test.describe("no celular, com o dedo", () => {
     expect(pilha.passo, "passo entre interruptores empilhados abaixo de 44 px").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     expect(pilha.a21, "o toque 21 px abaixo do centro do interruptor de cima caiu no de baixo").toBe("de cima");
 
-    // 2. O menu do usuário.
-    await page.getByRole("button", { name: "Menu do usuário" }).tap();
-    const itens = await alturas(page, '[role="menuitem"]');
-    expect(itens.length, "o menu do usuário não abriu").toBeGreaterThan(0);
-    for (const { texto, h } of itens) expect(h, `item de menu "${texto}"`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
-    await page.screenshot({ path: path.join(EVIDENCIA, "02-menu-do-usuario.png") });
-    await page.keyboard.press("Escape");
-    await expect(page.locator('[role="menu"]')).toHaveCount(0);
-
-    // 3. A gaveta "Mais" da barra de abas.
-    await page.locator("nav[data-barra-inferior]").getByRole("button", { name: "Mais" }).tap();
-    const gaveta = page.getByRole("dialog");
-    await expect(gaveta).toBeVisible();
-    const links = await alturas(page, '[role="dialog"] a[href]');
-    expect(links.length, "a gaveta abriu sem links").toBeGreaterThan(0);
-    for (const { texto, h } of links) expect(h, `link da gaveta "${texto}"`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
-    for (const { texto, h } of await alturas(page, '[role="dialog"] h2 > button')) {
-      expect(h, `cabeçalho de grupo "${texto}"`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
-    }
-    await page.screenshot({ path: path.join(EVIDENCIA, "03-gaveta.png") });
-    await page.keyboard.press("Escape");
-    await expect(gaveta).toHaveCount(0);
+    // 2 e 3. A tela "Mais" da barra de abas (protótipo `#/mais`): no celular a
+    // conta, a organização, o idioma e o tema moram nela, e não mais no topo.
+    await page.locator("nav[data-barra-inferior]").getByRole("link", { name: /Mais/ }).tap();
+    await page.waitForURL(/\/app\/mais/);
+    // A URL troca antes de a tela desenhar as linhas: mede depois da primeira.
+    await expect(page.locator("main li > a[href]").first()).toBeVisible({ timeout: 15_000 });
+    const linhas = await alturas(page, "main li > a[href], main li > button");
+    expect(linhas.length, "a tela Mais abriu sem linhas").toBeGreaterThan(0);
+    for (const { texto, h } of linhas) expect(h, `linha da tela Mais "${texto}"`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    await page.screenshot({ path: path.join(EVIDENCIA, "03-tela-mais.png") });
 
     // 4. A aba, perto das bordas.
     await page.goto("/app/team");

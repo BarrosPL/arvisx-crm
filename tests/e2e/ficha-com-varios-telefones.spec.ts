@@ -20,7 +20,7 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
-import { expect, test, type Page } from "./helpers/test";
+import { expect, test, type Locator, type Page } from "./helpers/test";
 import { createClient } from "@supabase/supabase-js";
 
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
@@ -130,8 +130,16 @@ async function abrirFicha(page: Page, id: string): Promise<void> {
  * O bloco "Telefones" da ficha, e só ele: a ficha tem outras listas, e "Principal"
  * e "Remover" também podem aparecer fora dele.
  */
+// Rodada de fidelidade: os telefones moram no cartão "Telefones" da ficha
+// (protótipo), e as ações de cada número ficam no menu "Ações do telefone".
 function blocoDeTelefones(page: Page) {
-  return page.locator("dt", { hasText: /^Telefones?$/ }).locator("xpath=..");
+  return page.getByTestId("telefones-da-ficha");
+}
+
+/** Abre o menu "Ações do telefone" da linha e escolhe a ação. */
+async function acaoDoTelefone(page: Page, linha: Locator, acao: string): Promise<void> {
+  await linha.getByRole("button", { name: "Ações do telefone" }).click();
+  await page.getByRole("menuitem", { name: acao, exact: true }).click();
 }
 
 test.describe("Ficha com vários telefones — editar pela tela", () => {
@@ -173,7 +181,7 @@ test.describe("Ficha com vários telefones — editar pela tela", () => {
 
     // Relido da tela depois de recarregar: a lista da ficha fica em cache.
     await page.reload();
-    await expect(page.locator("dt", { hasText: /^Telefones$/ })).toBeVisible({ timeout: 20_000 });
+    await expect(blocoDeTelefones(page)).toBeVisible({ timeout: 20_000 });
     const linhaDoExtra = blocoDeTelefones(page).getByRole("listitem").filter({ hasText: ROTULO_EXTRA });
     await expect(linhaDoExtra).toBeVisible();
     expect(digitos(await linhaDoExtra.innerText())).toContain(digitos(NUMERO_EXTRA));
@@ -192,12 +200,15 @@ test.describe("Ficha com vários telefones — editar pela tela", () => {
     await abrirFicha(page, idFicha);
 
     // Enquanto há extra, remover o principal está desabilitado e diz por quê.
-    const removerDoPrincipal = blocoDeTelefones(page)
+    await blocoDeTelefones(page)
       .getByRole("listitem")
       .filter({ has: page.getByText("Principal", { exact: true }) })
-      .getByRole("button", { name: "Remover", exact: true });
+      .getByRole("button", { name: "Ações do telefone" })
+      .click();
+    const removerDoPrincipal = page.getByRole("menuitem", { name: /^Remover/ });
     await expect(removerDoPrincipal).toBeDisabled();
-    await expect(page.getByText("Torne outro número principal antes de remover este.")).toBeVisible();
+    await expect(removerDoPrincipal).toContainText("Torne outro número principal antes de remover este.");
+    await page.keyboard.press("Escape");
 
     // O extra é a linha sem o selo "Principal". `hasNotText` não serve: ele não diferencia
     // maiúscula e casaria com o botão "Tornar principal", que só o extra tem.
@@ -209,7 +220,7 @@ test.describe("Ficha com vários telefones — editar pela tela", () => {
     );
     // #4242 — desde a 9354 o rótulo acompanha o número: a troca é direta, sem aviso
     // de descarte, e o rótulo aparece ao lado do principal.
-    await linhaDoExtra.getByRole("button", { name: "Tornar principal", exact: true }).click();
+    await acaoDoTelefone(page, linhaDoExtra, "Tornar principal");
     expect((await resposta).status()).toBeLessThan(300);
     await expect(
       blocoDeTelefones(page)
@@ -231,7 +242,7 @@ test.describe("Ficha com vários telefones — editar pela tela", () => {
     const resposta2 = page.waitForResponse(
       (r) => r.url().includes("/primary") && r.request().method() === "POST",
     );
-    await linhaDoAntigo.getByRole("button", { name: "Tornar principal", exact: true }).click();
+    await acaoDoTelefone(page, linhaDoAntigo, "Tornar principal");
     expect((await resposta2).status()).toBeLessThan(300);
     expect(digitos((await principalNoBanco(idFicha)) ?? "")).toBe(digitos(NUMERO_PRINCIPAL));
   });
@@ -248,7 +259,7 @@ test.describe("Ficha com vários telefones — editar pela tela", () => {
     const resposta = page.waitForResponse(
       (r) => r.url().includes("/phones/") && r.request().method() === "DELETE",
     );
-    await linhaDoExtra.getByRole("button", { name: "Remover", exact: true }).click();
+    await acaoDoTelefone(page, linhaDoExtra, "Remover");
     expect((await resposta).status()).toBeLessThan(300);
 
     await page.reload();
@@ -274,7 +285,8 @@ test.describe("Ficha com vários telefones — editar pela tela", () => {
     await page.getByRole("button", { name: "Salvar", exact: true }).click();
     expect((await resposta).status()).toBe(409);
 
-    await expect(blocoDeTelefones(page).getByRole("alert")).toContainText("Este número já está em outra ficha.");
+    // O erro aparece no modal de adicionar, que continua aberto.
+    await expect(page.getByRole("dialog").getByRole("alert")).toContainText("Este número já está em outra ficha.");
     // Nada foi gravado: a ficha de teste continua sem extra desse número.
     const extras = await extrasNoBanco(idFicha);
     expect(extras.map((e) => digitos(e.phone_number))).not.toContain(digitos(NUMERO_DE_OUTRA_FICHA));

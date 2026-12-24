@@ -1,5 +1,12 @@
 import type { Metadata } from "next";
+import { CabecalhoDaTela } from "@/components/operacao/kit";
+import { BotaoConfigurarDaArea } from "@/components/shell/BotaoConfigurarDaArea";
+import { RodapeDoCelular } from "@/components/area/RodapeDoCelular";
+import Link from "next/link";
 import { redirect } from "next/navigation";
+
+import { Button } from "@/components/ui/button";
+import { Plus } from "@/lib/ui/icons";
 
 import { requireAuth, resolveActiveOrg } from "@/lib/auth/server";
 import { ROLE_RANK } from "@/lib/auth/types";
@@ -37,18 +44,31 @@ export default async function ConnectionsPage() {
   const chatLigado = await chatNoSiteLigado(createAdminClient(), activeOrg.orgId);
 
   return (
-    <div className="flex h-full flex-col gap-6 p-6">
+    <div className="flex h-full flex-col gap-6">
+      {/* Ordem do protótipo `#/conexoes`: cabeçalho, o roteiro guiado e as abas. */}
+      <CabecalhoDaTela
+        titulo={traduzir("Conexões", idioma)}
+        subtitulo={traduzir(
+          "Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um.",
+          idioma,
+        )}
+        acoes={
+          // "Adicionar canal" (protótipo `#/conexoes`): abre a escolha do tipo
+          // de canal, que leva ao fluxo que cada aba já tem.
+          <>
+            {/* O "Configurar" da área Conexões (casca, `reorg.js`). */}
+            <BotaoConfigurarDaArea area="conexoes" />
+            {/* No celular, "Adicionar canal" mora no rodapé fixo (fim da tela). */}
+            <Button asChild className="max-lg:hidden">
+              <Link href="/app/connections/nova">
+                <Plus aria-hidden /> {traduzir("Adicionar canal", idioma)}
+              </Link>
+            </Button>
+          </>
+        }
+      />
       {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
       <BlocoDoGuia segmento="connect-whatsapp" />
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{traduzir("Conexões", idioma)}</h1>
-        <p className="text-sm text-muted-foreground">
-          {traduzir(
-            "Por onde seu negócio fala com o cliente. Conecte números por QR ou o número oficial da Meta, e acompanhe a saúde de cada um.",
-            idioma,
-          )}
-        </p>
-      </header>
       <ConexoesShell
         wahaConfigured={wahaConfigured}
         wacallsConfigured={wacallsConfigured}
@@ -59,6 +79,12 @@ export default async function ConnectionsPage() {
         bot={roboLigado ? { label: ROTULO_DO_ROBO } : null}
         chat={chatLigado ? { label: traduzir("Chat no site", idioma) } : null}
       />
+      {/* Celular (protótipo `#/conexoes`, regra 616): a ação principal no rodapé fixo. */}
+      <RodapeDoCelular className="lg:hidden max-lg:justify-end max-lg:[&>*]:flex-none" testId="rodape-das-conexoes">
+        <Button asChild>
+          <Link href="/app/connections/nova">{traduzir("Adicionar canal", idioma)}</Link>
+        </Button>
+      </RodapeDoCelular>
     </div>
   );
 }

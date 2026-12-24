@@ -21,6 +21,8 @@ import { decideMotivoDaPerda } from "@/lib/leads/motivo-da-perda";
 import type { Lead } from "@/lib/types/leads";
 import type { BoardData, Pipeline, Stage } from "@/lib/kanban/types";
 import { StageColumn } from "./StageColumn";
+import { NavegacaoDasEtapas } from "./celular/NavegacaoDasEtapas";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
 import { LeadDossier } from "./LeadDossier";
 import { RetomarComoNovoNegocioDialog } from "./RetomarComoNovoNegocioDialog";
 import { atalhosDoFunil } from "@/lib/leads/atalhos-do-card";
@@ -70,6 +72,8 @@ interface KanbanBoardProps {
    * É a razão de o funil arquivado ser abrível sem desarquivar.
    */
   somenteLeitura?: boolean;
+  /** "Selecionar" ligado na página (no celular mostra a caixa de cada cartão). */
+  modoSelecao?: boolean;
 }
 
 function groupLeadsByStage(stages: Stage[], leads: Lead[]): Map<string, Lead[]> {
@@ -121,8 +125,10 @@ export function KanbanBoard({
   denso = false,
   corNaColuna = false,
   somenteLeitura = false,
+  modoSelecao = false,
 }: KanbanBoardProps) {
   const t = useT();
+  const celular = useTelaDeCelular();
   const useExternal = stagesProp !== undefined && leadsProp !== undefined;
   const queryResult = useBoard(useExternal ? null : pipelineId);
   // O funil INTEIRO, sem o filtro da página: com `leads` vindo de fora esse
@@ -232,6 +238,23 @@ export function KanbanBoard({
     () => ordenarEtapasDoFunil(data?.stages ?? []).filter((e) => !e.is_archived),
     [data?.stages],
   );
+  /**
+   * A ETAPA À VISTA NO CELULAR (uma por vez). Abre na etapa do lead pedido no
+   * endereço (`?lead=`), senão na primeira. Guardada por id: a etapa continua a
+   * mesma quando o funil recarrega ou uma etapa nova entra antes dela.
+   */
+  const [etapaNoCelular, setEtapaNoCelular] = useState<string | null>(() =>
+    leadInicial ? (data?.leads.find((l) => l.id === leadInicial)?.stage_id ?? null) : null,
+  );
+  const indiceNoCelular = Math.max(
+    0,
+    etapasDoQuadro.findIndex((e) => e.id === etapaNoCelular),
+  );
+  const irParaEtapa = useCallback(
+    (k: number) => setEtapaNoCelular(etapasDoQuadro[k]?.id ?? null),
+    [etapasDoQuadro],
+  );
+  const toqueInicial = useRef<{ x: number; y: number } | null>(null);
   const isLoading = useExternal ? false : queryResult.isLoading;
   const isError = useExternal ? false : queryResult.isError;
   const error = useExternal ? null : queryResult.error;
@@ -402,8 +425,26 @@ export function KanbanBoard({
     );
   }
 
+  const etapaAtivaNoCelular = etapasDoQuadro[indiceNoCelular];
+  const idsDaEtapaAtiva = (etapaAtivaNoCelular ? grouped.get(etapaAtivaNoCelular.id) : null)?.map((l) => l.id) ?? [];
+  const todosDaEtapaAtiva =
+    idsDaEtapaAtiva.length > 0 && idsDaEtapaAtiva.every((id) => selectedLeadIds.has(id));
+
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
+      {celular && (
+        <NavegacaoDasEtapas
+          etapas={etapasDoQuadro}
+          leadsPorEtapa={grouped}
+          indice={indiceNoCelular}
+          onIr={irParaEtapa}
+          podeRenomear={podeRenomearEtapa && !somenteLeitura}
+          onRenomear={(stageId, nome) => renameStage.mutate({ stageId, name: nome })}
+          emSelecao={!somenteLeitura && (modoSelecao || selectedLeadIds.size > 0)}
+          todosSelecionados={todosDaEtapaAtiva}
+          onAlternarTodos={() => handleSelectMany(idsDaEtapaAtiva, !todosDaEtapaAtiva)}
+        />
+      )}
       {/* UM contêiner de rolagem só, nos dois eixos. Rolar cada coluna por
           conta própria seria o desenho "Trello", mas o @hello-pangea/dnd não
           suporta Droppable rolável dentro de outro contêiner rolável ("nested
@@ -420,8 +461,39 @@ export function KanbanBoard({
           "o quadro cabe na tela"). O respiro até os filtros vem do `gap-4` da
           página. */}
       <div
-        className="flex min-h-0 flex-1 items-start gap-3 overflow-auto px-4 pb-4"
+        className={
+          celular
+            ? "flex min-h-0 flex-1 flex-col pb-24"
+            : "flex min-h-0 flex-1 items-start gap-3 overflow-auto px-4 pb-4"
+        }
         data-quadro-do-funil
+        aria-label={celular && etapaAtivaNoCelular ? `${t("Leads em")} ${etapaAtivaNoCelular.name}` : undefined}
+        onTouchStart={
+          celular
+            ? (e) => {
+                const ini = e.touches[0];
+                toqueInicial.current = ini ? { x: ini.clientX, y: ini.clientY } : null;
+              }
+            : undefined
+        }
+        onTouchEnd={
+          celular
+            ? (e) => {
+                const ini = toqueInicial.current;
+                toqueInicial.current = null;
+                const fim = e.changedTouches[0];
+                if (!ini || !fim) return;
+                const dx = fim.clientX - ini.x;
+                const dy = fim.clientY - ini.y;
+                // Mesma régua do protótipo: 70px de lado e bem mais lado que altura.
+                if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
+                  irParaEtapa(
+                    Math.max(0, Math.min(etapasDoQuadro.length - 1, indiceNoCelular + (dx < 0 ? 1 : -1))),
+                  );
+                }
+              }
+            : undefined
+        }
       >
         {/* A FAIXA entre o rolo e as colunas (#3030). O contêiner de fora é o
             único que rola; esta faixa é quem dá altura às colunas. Com o
@@ -434,10 +506,10 @@ export function KanbanBoard({
             então o `@hello-pangea/dnd` segue com a rolagem automática do
             arraste (Droppable dentro de outro rolável ele não suporta). */}
         <div
-          className="flex min-h-full w-max items-stretch gap-3"
+          className={celular ? "flex w-full flex-col" : "flex min-h-full w-max items-stretch gap-3"}
           data-faixa-das-etapas
         >
-          {etapasDoQuadro.map((stage) => (
+          {etapasDoQuadro.map((stage, k) => (
             <StageColumn
               key={stage.id}
               stage={stage}
@@ -460,6 +532,8 @@ export function KanbanBoard({
               denso={denso}
               corNaColuna={corNaColuna}
               somenteLeitura={somenteLeitura}
+              noCelular={celular ? (k === indiceNoCelular ? "ativa" : "oculta") : undefined}
+              emSelecao={celular && modoSelecao}
             />
           ))}
         </div>

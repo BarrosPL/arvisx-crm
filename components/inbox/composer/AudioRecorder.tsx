@@ -29,10 +29,16 @@ interface Props {
   conversationId: string;
   disabled?: boolean;
   suspenso?: boolean;
+  /**
+   * Avisa quando a gravação começa e termina. O compositor esconde o Enviar do
+   * texto enquanto grava: a gravação traz o próprio "Enviar áudio", e dois
+   * aviões de papel lado a lado não diriam qual deles manda o quê.
+   */
+  onGravandoChange?: (gravando: boolean) => void;
 }
 
 /** Gravação de voz estilo WhatsApp: mic → timer + cancelar/enviar → PTT. */
-export function AudioRecorder({ conversationId, disabled, suspenso = false }: Props) {
+export function AudioRecorder({ conversationId, disabled, suspenso = false, onGravandoChange }: Props) {
   const t = useT();
   const [recording, setRecording] = useState(false);
   const [elapsed, setElapsed] = useState(0);
@@ -52,6 +58,10 @@ export function AudioRecorder({ conversationId, disabled, suspenso = false }: Pr
     if (suspenso && recorder?.state === "recording") recorder.pause();
     if (!suspenso && recorder?.state === "paused") recorder.resume();
   }, [suspenso]);
+
+  useEffect(() => {
+    onGravandoChange?.(recording);
+  }, [recording, onGravandoChange]);
 
   useEffect(() => {
     if (!recording || suspenso) return;
@@ -152,15 +162,18 @@ export function AudioRecorder({ conversationId, disabled, suspenso = false }: Pr
 
   if (!recording) {
     return (
+      // Design "Órbita": o microfone é ícone FANTASMA dentro da caixa; o botão
+      // cheio da caixa é só o Enviar.
       <Button
         type="button"
         size="icon"
+        variant="ghost"
         className="shrink-0"
         aria-label={t("Gravar áudio")}
         onClick={start}
         disabled={disabled}
       >
-        <Microphone size={16} weight="fill" aria-hidden />
+        <Microphone size={18} weight="regular" aria-hidden />
       </Button>
     );
   }

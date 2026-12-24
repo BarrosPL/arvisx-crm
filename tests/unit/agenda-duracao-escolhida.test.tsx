@@ -187,7 +187,7 @@ describe("valor fora de 5…1440 é barrado AQUI, não no banco", () => {
  */
 describe("num serviço a tela não oferece nem envia duração", () => {
   const tela = readFileSync("app/app/agenda/_client.tsx", "utf8");
-  const pagina = readFileSync("app/app/agenda/page.tsx", "utf8");
+  const pagina = readFileSync("app/app/agenda/_montar.tsx", "utf8");
 
   it("a página marca TODO serviço, não só o coletivo", () => {
     expect(pagina).toContain("servico: t.service_enabled,");

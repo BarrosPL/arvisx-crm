@@ -1,0 +1,142 @@
+{
+  "id": "ouvidoria",
+  "titulo": "Ouvidoria",
+  "tela": "/app/ouvidoria",
+  "resumo": "Reclamações, denúncias e outras manifestações recebidas pela empresa, cada uma com protocolo, separadas do funil de vendas.",
+  "licoes": [
+    {
+      "id": "conhecendo-a-ouvidoria",
+      "titulo": "Conhecendo a Ouvidoria",
+      "objetivo": "Saber quem vê a tela, como ligar o recebimento e o que a lista de manifestações mostra.",
+      "papel": "admin",
+      "busca": [
+        "ouvidoria",
+        "reclamações dos clientes",
+        "denúncia",
+        "manifestação com protocolo",
+        "ligar a ouvidoria",
+        "onde vejo as reclamações"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Quem vê a Ouvidoria",
+          "texto": "Ouvidoria é um módulo opcional. A tela só existe quando o módulo está instalado no seu CRM, e só administradores da empresa entram nela. Ela fica nas Configurações, em \"Dados e acesso\".",
+          "rota": "/app/ouvidoria",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Ligar o recebimento",
+          "texto": "No topo da tela, a chave \"Receber manifestações nesta empresa\" decide se a empresa passa a receber relatos. Desligar fecha só a entrada de novas manifestações: a lista continua aberta para leitura.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "A lista de manifestações",
+          "texto": "Cada linha mostra o \"Protocolo\", o \"Canal\" por onde chegou, o \"Status\" e a data em \"Recebida em\". Use os filtros \"Todas\", \"Recebidas\", \"Em análise\" e \"Concluídas\", e \"Anterior\" e \"Próxima\" para passar de página. Clique em \"Ver\" para abrir uma manifestação.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Lista vazia",
+          "texto": "Enquanto ninguém se manifestar, aparece \"Nenhuma manifestação registrada.\". As manifestações entram na lista assim que alguém fala com a empresa pelo canal da ouvidoria.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "como-chega-pelo-whatsapp",
+      "titulo": "Como a manifestação chega pelo WhatsApp",
+      "objetivo": "Entender o que acontece quando um cliente pede a ouvidoria numa conversa de WhatsApp.",
+      "papel": "admin",
+      "busca": [
+        "cliente quer fazer reclamação no whatsapp",
+        "protocolo da ouvidoria pelo whatsapp",
+        "reclamação não vira negócio",
+        "como o cliente registra uma denúncia",
+        "palavras que abrem a ouvidoria"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "O pedido do cliente",
+          "texto": "Com a ouvidoria ligada, quando o cliente escreve no WhatsApp palavras como \"ouvidoria\", \"manifestação\", \"reclamação\" ou \"denúncia\", a conversa passa para o fluxo da ouvidoria. Ele recebe uma mensagem pedindo o relato, em quantas mensagens precisar, e que responda PRONTO ao terminar.",
+          "dica": "\"Elogio\" e \"sugestão\" soltos não abrem a ouvidoria, porque aparecem muito em conversa comercial.",
+          "rota": "/app/ouvidoria",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Resumo e confirmação",
+          "texto": "Ao responder PRONTO, o cliente recebe o resumo do relato e escolhe CONFIRMAR para registrar ou CANCELAR para descartar.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "O protocolo só depois de gravar",
+          "texto": "O número de protocolo só é enviado depois que a manifestação foi gravada. Se a gravação falhar, o cliente recebe o aviso de que nada foi gravado e pode confirmar de novo.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Fora do funil",
+          "texto": "Mensagens de uma conversa da ouvidoria não criam negócio no funil e não acordam o agente de IA. Um relato abandonado expira em 24 horas: quem voltar depois disso começa de novo.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    },
+    {
+      "id": "tratar-uma-manifestacao",
+      "titulo": "Tratar uma manifestação",
+      "objetivo": "Ler o relato e andar com o status até a conclusão, reabrindo com motivo quando preciso.",
+      "papel": "admin",
+      "busca": [
+        "mudar status da manifestação",
+        "concluir reclamação",
+        "reabrir manifestação",
+        "em análise ouvidoria",
+        "ler o relato do cliente"
+      ],
+      "passos": [
+        {
+          "id": "p1",
+          "titulo": "Abrir a manifestação",
+          "texto": "Na lista, clique em \"Ver\". A página mostra o \"Protocolo\", o \"Canal\", o \"Status\", as datas \"Recebida em\" e \"Última atualização\", e o \"Relato\" completo. \"Voltar para a lista\" leva de volta.",
+          "rota": "/app/ouvidoria",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p2",
+          "titulo": "Andar uma etapa por vez",
+          "texto": "O quadro \"Mudar status\" mostra o \"Status atual\" e um botão para cada status permitido a partir dele. Clique no próximo e depois em \"Salvar\". O caminho é Recebida, depois Em análise, depois Concluída: não aparece botão para pular a análise.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p3",
+          "titulo": "Reabrir com motivo",
+          "texto": "Para voltar uma manifestação concluída, clique no status anterior e preencha o \"Motivo da mudança\", explicando por que ela está sendo reaberta. O motivo precisa ter pelo menos 10 caracteres e no máximo 500.",
+          "antes": [],
+          "destaques": []
+        },
+        {
+          "id": "p4",
+          "titulo": "Quando duas pessoas mexem juntas",
+          "texto": "Se outra pessoa mudar a manifestação enquanto você decidia, aparece \"A manifestação mudou enquanto você decidia. Recarregue a página.\". Recarregue e confira o status novo antes de salvar.",
+          "antes": [],
+          "destaques": []
+        }
+      ]
+    }
+  ]
+}

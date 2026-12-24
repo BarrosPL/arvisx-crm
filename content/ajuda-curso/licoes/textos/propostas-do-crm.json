@@ -17,7 +17,9 @@
         "aguardando revisão",
         "proposta que a ia fez",
         "proposta aceita",
-        "proposta recusada"
+        "proposta recusada",
+        "orçamento",
+        "cotação"
       ],
       "passos": [
         {
@@ -132,14 +134,20 @@
         "fazer orçamento",
         "proposta para um negócio",
         "validade da proposta",
-        "nenhum negócio elegível"
+        "nenhum negócio elegível",
+        "gerar proposta",
+        "cadastrar proposta",
+        "proposta unificada",
+        "uma proposta para vários clientes",
+        "orçamento",
+        "cotação"
       ],
       "passos": [
         {
           "id": "p1",
           "titulo": "O botão Nova proposta",
           "rota": "/app/proposals",
-          "texto": "Para começar uma proposta, clique em \"Nova proposta\", no alto da tela.",
+          "texto": "A proposta é gerada a cada venda, para um negócio: não é um cadastro pronto que se reaproveita. O que se cadastra uma vez são os padrões e os modelos, em Configurações. Para começar uma proposta, clique em \"Nova proposta\", no alto da tela.",
           "dica": "Quem só tem permissão de leitura vê a lista, mas o botão não aparece para ele.",
           "destaques": [
             {
@@ -177,7 +185,7 @@
               }
             }
           ],
-          "texto": "Toda proposta nasce de um negócio do funil que tenha um paciente ligado a ele. Em \"Negócio (Lead)\", a lista mostra cada negócio assim: o nome do negócio e, depois do traço, o paciente. A proposta fica guardada nesse negócio e vai para esse paciente. Se a lista estiver vazia, a tela avisa \"Nenhum negócio elegível encontrado\": antes, crie o negócio do paciente no funil.",
+          "texto": "No alto da tela, o quadro \"Como funciona\" resume o caminho. Toda proposta nasce de um negócio do funil que tenha um paciente ligado a ele. Em \"Negócio (Lead)\", a lista mostra cada negócio assim: o nome do negócio e, depois do traço, o paciente. A proposta fica guardada nesse negócio e vai para esse paciente. Se a lista estiver vazia, a tela avisa \"Nenhum negócio elegível encontrado\" e mostra o link \"Abrir os funis\": crie ali o negócio do paciente e volte.",
           "destaques": [
             {
               "alvo": {
@@ -189,7 +197,8 @@
           ],
           "clicar": {
             "rotulo": "Negócio (Lead)"
-          }
+          },
+          "dica": "Não existe proposta unificada para vários pacientes: cada proposta é de um negócio só. Para juntar vários serviços ou produtos, coloque todos como itens da mesma proposta, e o total soma tudo. Para vários pacientes, crie uma proposta no negócio de cada um."
         },
         {
           "id": "p3",
@@ -247,7 +256,7 @@
               "valor": "Pagamento em até 3x no cartão."
             }
           ],
-          "texto": "\"Validade da proposta\" já vem com 15 dias a partir de hoje: é até quando o preço e as condições valem. Mude a data se quiser outro prazo. Em \"Condições de pagamento / Observações\", escreva como o paciente pode pagar e qualquer aviso importante. Este campo é opcional.",
+          "texto": "\"Validade da proposta\" já vem com a validade padrão da clínica, contada a partir de hoje (15 dias, se ninguém mudou em Configurações › Propostas): é até quando o preço e as condições valem. Mude a data se quiser outro prazo. Em \"Condições de pagamento / Observações\", escreva como o paciente pode pagar e qualquer aviso importante. Este campo é opcional: em branco, entram as condições padrão da clínica, se houver.",
           "destaques": [
             {
               "alvo": {
@@ -313,7 +322,10 @@
         "itens da proposta",
         "marcar proposta como aceita",
         "paciente recusou a proposta",
-        "revisar proposta enviada"
+        "revisar proposta enviada",
+        "só gerente envia proposta",
+        "whatsapp desconectado",
+        "orçamento"
       ],
       "passos": [
         {
@@ -375,8 +387,8 @@
         {
           "id": "p3",
           "titulo": "Salvar e enviar",
-          "texto": "Mudou alguma coisa? Clique em \"Salvar\", no fim da página. \"Enviar ao cliente\" manda a proposta pelo WhatsApp, na conversa do paciente. Ele fica apagado enquanto o modelo não for confirmado, e a tela avisa: \"Escolha e confirme o modelo da proposta antes de enviar.\". \"Ver como o cliente recebe\" mostra o documento como o paciente vai ver, sem enviar nada.",
-          "dica": "Enviar e descartar um rascunho são tarefas de gerente ou administrador: os botões aparecem para todos, mas para quem atende o sistema recusa com um aviso de permissão. No quadro \"Assistente\", você escreve o que quer mudar e clica em \"Gerar\": a IA sugere as mudanças e você escolhe se aplica. Ele usa a IA e gasta crédito do provedor.",
+          "texto": "Mudou alguma coisa? Clique em \"Salvar\", no fim da página. \"Enviar ao cliente\" manda a proposta como PDF pelo WhatsApp, na conversa do paciente. Para sair, é preciso um número de WhatsApp conectado (sem nenhum, a tela avisa antes do clique) e uma conversa com o paciente. Ele fica apagado enquanto o modelo não for confirmado, e a tela avisa: \"Escolha e confirme o modelo da proposta antes de enviar.\". \"Ver como o cliente recebe\" mostra o documento como o paciente vai ver, sem enviar nada.",
+          "dica": "Enviar e descartar um rascunho são tarefas de gerente ou administrador: para quem atende, os dois botões ficam apagados e a tela avisa \"Só gerente ou administrador envia ou descarta a proposta.\". No quadro \"Assistente\", você escreve o que quer mudar e clica em \"Gerar\": a IA sugere as mudanças e você escolhe se aplica. Ele usa a IA e gasta crédito do provedor.",
           "destaques": [
             {
               "alvo": {
@@ -410,7 +422,7 @@
           "id": "p4",
           "titulo": "Registrar a resposta do paciente",
           "rota": "/app/proposals/f1b00002-0000-4000-8000-000000000002",
-          "texto": "Depois de enviada, a proposta não muda mais: os campos ficam travados. Quando o paciente responder, registre aqui. \"Marcar como aceita\" e \"Marcar como recusada\" guardam a resposta. Na recusa, o sistema pergunta o motivo, que é opcional. Se o paciente pedir uma mudança, \"Revisar esta proposta\" cria uma versão nova para você editar e enviar de novo.",
+          "texto": "Depois de enviada, a proposta não muda mais: os campos ficam travados. Quando o paciente responder, registre aqui. \"Marcar como aceita\" e \"Marcar como recusada\" guardam a resposta. Na recusa, o sistema pergunta o motivo, que é opcional. Se o paciente pedir uma mudança, \"Revisar esta proposta\" cria uma versão nova para editar e enviar de novo; revisar também é com gerente ou administrador.",
           "destaques": [
             {
               "alvo": {

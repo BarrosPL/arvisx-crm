@@ -5,10 +5,12 @@ import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import Link from "next/link";
 import { format } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
-import { CaretLeft } from "@/lib/ui/icons";
+import { CaretLeft, DownloadSimple } from "@/lib/ui/icons";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useLgpdRequest } from "@/hooks/useLgpdRequest";
 import { prazoEmBr } from "@/lib/lgpd/sla";
@@ -25,28 +27,32 @@ interface Props {
 }
 
 const TYPE_LABELS: Record<LgpdRequestType, string> = {
-  redact: "Anonimização cliente",
-  data_request: "Solicitação de dados",
-  store_redact: "Anonimização tenant",
+  redact: "Anonimização",
+  data_request: "Exportação",
+  store_redact: "Anonimização da empresa",
+};
+
+/** O subtítulo do protótipo: "Exportação de dados · Rodrigo Teixeira". */
+const SUB_LABELS: Record<LgpdRequestType, string> = {
+  redact: "Anonimização de dados",
+  data_request: "Exportação de dados",
+  store_redact: "Anonimização da empresa",
 };
 
 const STATUS_LABELS: Record<LgpdRequestStatus, string> = {
   received: "Recebido",
-  processing: "Processando",
-  completed: "Concluído",
+  processing: "Em análise",
+  completed: "Entregue",
   failed: "Falhou",
   pending_review: "Revisão pendente",
 };
 
-const STATUS_VARIANT: Record<
-  LgpdRequestStatus,
-  "default" | "secondary" | "destructive" | "outline"
-> = {
-  received: "secondary",
-  processing: "default",
-  completed: "outline",
-  failed: "destructive",
-  pending_review: "secondary",
+const STATUS_VARIANT: Record<LgpdRequestStatus, "neutral" | "info" | "success" | "error" | "warning"> = {
+  received: "neutral",
+  processing: "info",
+  completed: "success",
+  failed: "error",
+  pending_review: "warning",
 };
 
 export function LgpdRequestDetail({ id, hrefDaLista = "/app/lgpd/requests" }: Props) {
@@ -79,171 +85,133 @@ export function LgpdRequestDetail({ id, hrefDaLista = "/app/lgpd/requests" }: Pr
   const shortId = request.id.slice(0, 8);
   const typeLabel = t(TYPE_LABELS[request.request_type] ?? request.request_type);
   const statusLabel = t(STATUS_LABELS[request.status] ?? request.status);
+  const quando = (iso: string | null) =>
+    iso ? format(new Date(iso), "dd/MM HH:mm", { locale: localeDaData }) : "—";
 
+  // Desenho do protótipo (`#/lgpd/418`): voltar, título com o número, o tipo e
+  // o titular embaixo, a aprovação no cabeçalho; Detalhes e Prazo lado a lado;
+  // depois a prévia, os arquivos e a trilha de auditoria.
   return (
     <div className="flex flex-col gap-6">
-      {/* Header */}
-      <div className="flex flex-col gap-1">
-        <div className="flex items-center gap-2">
-          <Button variant="ghost" size="sm" asChild className="-ml-2 gap-1 text-muted-foreground">
+      <CabecalhoDaPagina
+        antes={
+          <Button variant="ghost" size="sm" asChild className="-ml-2 self-start gap-1 text-text">
             <Link href={hrefDaLista}>
               <CaretLeft size={14} aria-hidden />
               {t("Solicitações")}
             </Link>
           </Button>
-        </div>
+        }
+        voltar={{ href: hrefDaLista, rotulo: t("Solicitações") }}
+        titulo={`${t("Solicitação LGPD")} #${shortId}`}
+        sub={`${t(SUB_LABELS[request.request_type] ?? typeLabel)} · ${titular?.nome ?? t("Sem nome no cadastro")}`}
+        acoes={
+          // Celular (protótipo `#/lgpd/418`): a aprovação vai para o rodapé fixo.
+          // O MESMO botão; só aparece quando a solicitação ainda pode ser aprovada.
+          request.status === "received" ? (
+            <AcaoPrincipalNoCelular testId="rodape-da-solicitacao-lgpd">
+              <ApproveButton
+                requestId={request.id}
+                requestType={request.request_type}
+                status={request.status}
+                titular={titular}
+              />
+            </AcaoPrincipalNoCelular>
+          ) : null
+        }
+      />
 
-        <div className="flex flex-wrap items-center gap-3">
-          <h1 className="text-xl font-semibold tracking-tight font-mono">
-            #{shortId}
-          </h1>
-          <Badge variant={STATUS_VARIANT[request.status] ?? "secondary"}>
-            {statusLabel}
-          </Badge>
-          <Badge variant="outline">{typeLabel}</Badge>
-          {request.emergency && (
-            <Badge variant="destructive">{t("Urgente")}</Badge>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="p-5">
+          <h2 className="mb-4 text-base font-semibold">{t("Detalhes")}</h2>
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
+            <Campo rotulo={t("Tipo")}>{typeLabel}</Campo>
+            <Campo rotulo={t("Status")}>
+              <Badge variant={STATUS_VARIANT[request.status] ?? "neutral"}>{statusLabel}</Badge>
+              {request.emergency ? <Badge variant="error" className="ml-1">{t("Urgente")}</Badge> : null}
+            </Campo>
+            <Campo rotulo={t("Escopo")}>{request.scope}</Campo>
+            <Campo rotulo={t("Origem")}>{request.source ?? "—"}</Campo>
+            <Campo rotulo={t("ID completo")} mono>{request.id}</Campo>
+            {request.contact_id ? <Campo rotulo={t("ID do contato")} mono>{request.contact_id}</Campo> : null}
+            {request.external_customer_id ? (
+              <Campo rotulo={t("ID do cliente na loja")} mono>{request.external_customer_id}</Campo>
+            ) : null}
+            <Campo rotulo={t("Tentativas")}>{String(request.attempts)}</Campo>
+            <Campo rotulo={t("Recebido em")}>{quando(request.received_at)}</Campo>
+            <Campo rotulo={t("Concluído em")}>{quando(request.completed_at)}</Campo>
+            {request.due_at ? <Campo rotulo={t("Vence em")}>{prazoEmBr(request.due_at)}</Campo> : null}
+          </dl>
+          {request.error_message && (
+            <div className="mt-3 rounded-md border border-error/30 bg-error-bg px-2 py-1">
+              <p className="text-xs text-text-muted">{t("Erro")}</p>
+              <p className="text-xs text-error-fg">{request.error_message}</p>
+            </div>
           )}
-        </div>
+        </Card>
 
-        <p className="text-sm text-muted-foreground">
-          {t("Recebido em")}{" "}
-          {format(new Date(request.received_at), `dd/MM/yyyy '${t("às")}' HH:mm`, { locale: localeDaData })}
-          {request.due_at && (
-            <>
-              {" · "}
-              {t("Vence em")} {prazoEmBr(request.due_at)}
-            </>
+        <Card className="p-5">
+          <h2 className="mb-4 text-base font-semibold">{t("Prazo (SLA)")}</h2>
+          {request.due_at ? (
+            <SlaTimeline
+              received_at={request.received_at}
+              due_at={request.due_at}
+              request_type={request.request_type}
+            />
+          ) : (
+            <p className="text-sm text-muted-foreground">{t("SLA não definido.")}</p>
           )}
-        </p>
+        </Card>
       </div>
 
-      {/* Export download: delivered (completed) or for the operator to deliver by
-          hand (pending_review). São DOIS arquivos: o PDF e a cópia que ele resume
-          (issue #2341) — o manual entregava só o primeiro. */}
+      <Card className="p-5">
+        <h2 className="mb-4 text-base font-semibold">{t("Prévia de dados do titular")}</h2>
+        <PreviewPanel requestId={request.id} />
+      </Card>
+
+      {/* Os DOIS arquivos: o PDF e a cópia que ele resume (issue #2341). */}
       {(signed_pdf_url || signed_json_url) && (
-        <div className="rounded-md border bg-muted/30 px-4 py-3 text-sm flex flex-wrap items-center justify-between gap-4">
-          <span>{t("Relatório de exportação disponível (expira em 72h).")}</span>
-          <div className="flex flex-wrap items-center gap-2">
+        <Card className="p-5">
+          <h2 className="mb-3 text-base font-semibold">{t("Arquivos")}</h2>
+          <p className="text-sm">{t("Relatório de exportação disponível (expira em 72h).")}</p>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
             {signed_pdf_url && (
-              <Button size="sm" variant="outline" asChild className="shrink-0">
+              <Button size="sm" variant="secondary" asChild>
                 <a href={signed_pdf_url} download>
+                  <DownloadSimple aria-hidden />
                   {t("Baixar PDF")}
                 </a>
               </Button>
             )}
             {signed_json_url && (
-              <Button size="sm" variant="outline" asChild className="shrink-0">
+              <Button size="sm" variant="secondary" asChild>
                 <a href={signed_json_url} download>
+                  <DownloadSimple aria-hidden />
                   {t("Baixar arquivo de dados (data.json)")}
                 </a>
               </Button>
             )}
           </div>
-        </div>
+          <p className="mt-3 text-sm text-text-muted">
+            {t("Disponíveis por 72 horas. O PDF nomeia o controlador e o DPO.")}
+          </p>
+        </Card>
       )}
 
-      {/* Action row */}
-      <div className="flex flex-wrap items-center gap-3">
-        <PreviewPanel requestId={request.id} />
-        <ApproveButton
-          requestId={request.id}
-          requestType={request.request_type}
-          status={request.status}
-          titular={titular}
-        />
-      </div>
-
-      {/* 2-col grid */}
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        {/* SLA Timeline */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">{t("Linha do tempo SLA")}</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {request.due_at ? (
-              <SlaTimeline
-                received_at={request.received_at}
-                due_at={request.due_at}
-                request_type={request.request_type}
-              />
-            ) : (
-              <p className="text-sm text-muted-foreground">{t("SLA não definido.")}</p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Request info */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">{t("Detalhes")}</CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-sm">
-            <Row label={t("ID completo")} value={request.id} mono />
-            <Row label={t("Tipo")} value={typeLabel} />
-            <Row label={t("Status")} value={statusLabel} />
-            <Row label={t("Origem")} value={request.source ?? "—"} />
-            <Row label={t("Escopo")} value={request.scope} />
-            <Row label={t("Tentativas")} value={String(request.attempts)} />
-            {request.contact_id && (
-              <Row label="Contact ID" value={request.contact_id} mono />
-            )}
-            {request.external_customer_id && (
-              <Row label="External customer ID" value={request.external_customer_id} />
-            )}
-            {request.completed_at && (
-              <Row
-                label={t("Concluído em")}
-                value={format(new Date(request.completed_at), "dd/MM/yyyy HH:mm", { locale: localeDaData })}
-              />
-            )}
-            {request.error_message && (
-              <div className="rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1">
-                <p className="text-xs text-muted-foreground">{t("Erro")}</p>
-                <p className="text-destructive text-xs">{request.error_message}</p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* Audit trail (spans both cols) */}
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="text-sm font-medium">
-              {t("Trilha de auditoria")} ({audit_trail.length})
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <AuditTrail entries={audit_trail} />
-          </CardContent>
-        </Card>
-      </div>
+      <Card className="p-5">
+        <h2 className="mb-4 text-base font-semibold">{t("Trilha de auditoria")}</h2>
+        <AuditTrail entries={audit_trail} />
+      </Card>
     </div>
   );
 }
 
-function Row({
-  label,
-  value,
-  mono = false,
-}: {
-  label: string;
-  value: string;
-  mono?: boolean;
-}) {
+/** Um par rótulo/valor do `.kv` do protótipo: rótulo pequeno em cima, valor embaixo. */
+function Campo({ rotulo, mono = false, children }: { rotulo: string; mono?: boolean; children: React.ReactNode }) {
   return (
-    <div className="flex justify-between gap-4">
-      <span className="text-muted-foreground shrink-0">{label}</span>
-      {/* `title` dá o valor completo em hover — sem isso um uuid truncado
-          (id do contato, id externo) virava informação irrecuperável na
-          tela, justo num relatório que existe pra ser conferido. */}
-      <span
-        className={`text-right truncate ${mono ? "font-mono text-xs" : ""}`}
-        title={value}
-      >
-        {value}
-      </span>
+    <div className="min-w-0">
+      <dt className="text-xs font-semibold text-text-subtle">{rotulo}</dt>
+      <dd className={`mt-0.5 break-words ${mono ? "font-mono text-[13px]" : ""}`}>{children}</dd>
     </div>
   );
 }

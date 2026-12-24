@@ -1,7 +1,7 @@
 "use client";
 
 import { useT } from "@/hooks/i18n/useT";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Plus, RefreshCw } from "lucide-react";
 
@@ -26,16 +26,25 @@ import {
 } from "@/components/ai/ChaveDeConhecimento";
 import { StatusDaBase } from "@/components/ai/StatusDaBase";
 import type { AgenteQueUsa } from "@/lib/ai/knowledge/agentes-que-usam";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { ConfigurarAgentes } from "@/app/app/ai/_components/AbasDosAgentes";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
+import { MaisAcoesDoTopo } from "@/components/area/FolhaDeOpcoes";
 
 export type { AgenteQueUsa };
 
 interface Props {
+  /** Título e frase da página: o cabeçalho mora aqui por causa dos botões (protótipo `#/ia/conhecimento`). */
+  titulo?: string;
+  /** Abas da área Agentes de IA (servidor). */
+  abas?: ReactNode;
+  sub?: string;
   initialSources: SourceRow[];
   initialChave: EstadoDaChave;
   agentes: AgenteQueUsa[];
 }
 
-export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
+export function AcervoClient({ titulo, sub, initialSources, initialChave, agentes, abas }: Props) {
   const t = useT();
   const qc = useQueryClient();
   const [novoAberto, setNovoAberto] = useState(false);
@@ -70,38 +79,62 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
     return agentes.filter((a) => a.materiais.includes(sourceId)).map((a) => a.nome);
   }
 
+  const botoes = (
+    <>
+      {/* Protótipo: "Configurar" (Credenciais e Provedores) abre a fila de ações. */}
+      <ConfigurarAgentes />
+      {/* Celular (protótipo `#/agentes/conhecimento`): Preparar tudo de novo no
+          "…" do topo (a MESMA função); Adicionar material no rodapé fixo. */}
+      {lista.length > 0 ? (
+        <MaisAcoesDoTopo
+          testId="acervo-mais-acoes"
+          opcoes={[
+            {
+              chave: "reindexar-tudo",
+              rotulo: reindexAll.isPending ? t("Preparando…") : t("Preparar tudo de novo"),
+              icone: <RefreshCw className="h-5 w-5" aria-hidden />,
+              desabilitada: reindexAll.isPending || !estado.pode_indexar,
+              aoEscolher: () => reindexAll.mutate(),
+            },
+          ]}
+        />
+      ) : null}
+      {lista.length > 0 ? (
+        <Button
+          variant="outline"
+          className="max-lg:hidden"
+          onClick={() => reindexAll.mutate()}
+          disabled={reindexAll.isPending || !estado.pode_indexar}
+          data-testid="acervo-reindexar-tudo"
+        >
+          <RefreshCw
+            className={`mr-2 h-4 w-4 ${reindexAll.isPending ? "animate-spin" : ""}`}
+            aria-hidden
+          />
+          {reindexAll.isPending ? t("Preparando…") : t("Preparar tudo de novo")}
+        </Button>
+      ) : null}
+      <AcaoPrincipalNoCelular testId="rodape-do-acervo">
+        <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
+          <Plus className="mr-2 h-4 w-4" aria-hidden />
+          {t("Adicionar material")}
+        </Button>
+      </AcaoPrincipalNoCelular>
+    </>
+  );
+
+  // Ordem do protótipo `#/ia/conhecimento`: cabeçalho com os dois botões,
+  // estado da base, quem prepara a base, os materiais e os arquivados.
   return (
     <div className="space-y-5">
-      <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
+      {titulo ? (
+        <CabecalhoDaPagina titulo={titulo} sub={sub} acoes={botoes} />
+      ) : (
+        <div className="flex flex-wrap items-center justify-end gap-2">{botoes}</div>
+      )}
+      {abas}
       <StatusDaBase materiais={lista} podeIndexar={estado.pode_indexar} />
-
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <p className="text-sm text-text-muted">
-          {lista.length === 0
-            ? t("Nenhum material ainda.")
-            : `${lista.length} ${lista.length === 1 ? t("material") : t("materiais")} ${t("no acervo.")}`}
-        </p>
-        <div className="flex flex-wrap items-center gap-2">
-          {lista.length > 0 ? (
-            <Button
-              variant="outline"
-              onClick={() => reindexAll.mutate()}
-              disabled={reindexAll.isPending || !estado.pode_indexar}
-              data-testid="acervo-reindexar-tudo"
-            >
-              <RefreshCw
-                className={`mr-2 h-4 w-4 ${reindexAll.isPending ? "animate-spin" : ""}`}
-                aria-hidden
-              />
-              {reindexAll.isPending ? t("Preparando…") : t("Preparar tudo de novo")}
-            </Button>
-          ) : null}
-          <Button onClick={() => setNovoAberto(true)} data-testid="acervo-adicionar">
-            <Plus className="mr-2 h-4 w-4" aria-hidden />
-            {t("Adicionar material")}
-          </Button>
-        </div>
-      </div>
+      <ChaveDeConhecimento estado={estado} onChaveCadastrada={recarregar} />
 
       <NovoMaterialDialog
         aberto={novoAberto}
@@ -116,6 +149,7 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
           data-testid="acervo-vazio"
         >
           <p className="text-sm font-medium">{t("O agente ainda não conhece o seu negócio")}</p>
+          <p className="mt-1 text-sm text-text-muted">{t("Nenhum material ainda.")}</p>
           <p className="mx-auto mt-1 max-w-prose text-sm text-text-muted">
             {t(
               "Comece pelo que ele mais vai precisar: as perguntas que se repetem, e a política que você mais explica. Ele passa a consultar isso antes de responder, em vez de improvisar.",
@@ -123,7 +157,7 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
           </p>
         </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3">
           {/* Cada cartão LINKAR para a leitura do material: era o que faltava
               para a equipe não precisar de um sistema externo para consultar o
               que já está guardado aqui. */}
@@ -143,10 +177,9 @@ export function AcervoClient({ initialSources, initialChave, agentes }: Props) {
       )}
 
       {arquivados.length > 0 ? (
-        <details className="rounded-lg border border-border p-4" data-testid="acervo-arquivados">
-          <summary className="cursor-pointer text-sm font-medium">
-            {arquivados.length}{" "}
-            {arquivados.length === 1 ? t("arquivado") : t("arquivados")}
+        <details className="rounded-lg border border-border bg-card p-5" data-testid="acervo-arquivados">
+          <summary className="cursor-pointer text-sm font-semibold">
+            {t("Arquivados")} ({arquivados.length}) {t("no acervo.")}
           </summary>
           <p className="mt-2 text-xs text-text-muted">
             {t(

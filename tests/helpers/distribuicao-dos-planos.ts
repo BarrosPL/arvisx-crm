@@ -22,7 +22,7 @@ export const ESSENCIAL = [
   "/app/lgpd/requests", // Organização › LGPD (obrigação legal: nunca fica de fora)
 ] as const;
 
-/** STANDARD — mais 27: automatizar com IA e organizar a operação (total 40). */
+/** STANDARD — mais 27: automatizar com IA e organizar a operação (total 40). A página do Vix vale em todo plano (fora do seletor). */
 export const STANDARD_A_MAIS = [
   "/app/radar", // Atendimento › Radar
   "/app/companies", // CRM › Empresas

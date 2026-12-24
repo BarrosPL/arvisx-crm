@@ -43,7 +43,7 @@ export const ALVOS_DE_BOTAO: readonly AlvoDeBotao[] = [
   { tela: "/app/contacts", rotulo: "Novo contato", arquivo: "app/app/contacts/_client.tsx" },
   { tela: "/app/contacts", rotulo: "Importar CSV", arquivo: "app/app/contacts/_client.tsx" },
   { tela: "/app/team", rotulo: "Convidar membros", arquivo: "app/app/team/page.tsx" },
-  { tela: "/app/settings/tenant/agenda", rotulo: "Novo tipo de agendamento", arquivo: "app/app/settings/tenant/agenda/_client.tsx" },
+  { tela: "/app/settings/tenant/agenda", rotulo: "Novo tipo", arquivo: "app/app/settings/tenant/agenda/_client.tsx" },
   { tela: "/app/agenda", rotulo: "Novo agendamento", arquivo: "app/app/agenda/_client.tsx" },
 ];
 

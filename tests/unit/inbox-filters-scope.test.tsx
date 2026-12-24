@@ -152,7 +152,10 @@ describe("InboxFilters render — 3 visões + escopo", () => {
       rerender(<InboxFilters value={{ ...VALUE, tab: "archived" }} onChange={onChange} />);
       expect(list.scrollLeft).toBe(260);
       expect(screen.getByRole("button", { name: "Aba anterior" })).toBeInTheDocument();
-      expect(screen.queryByRole("button", { name: "Próxima aba" })).not.toBeInTheDocument();
+      // As setas ficam sempre à vista (desenho aprovado): andam pela ORDEM das
+      // abas, não pela rolagem — a ponta desligada é coberta em
+      // `inbox-abas-da-faixa-cabem.test.tsx`.
+      expect(screen.getByRole("button", { name: "Próxima aba" })).toBeInTheDocument();
       expect(screen.getByRole("tab", { name: /Arquivadas/ })).toHaveAttribute("data-state", "active");
     } finally {
       vi.unstubAllGlobals();
@@ -183,6 +186,14 @@ describe("InboxFilters render — 3 visões + escopo", () => {
   });
 });
 
+/**
+ * Os seletores da lista moram na gaveta "Filtros" (o funil ao lado da busca,
+ * desenho aprovado do protótipo): abre-se a gaveta antes de procurá-los.
+ */
+function abrirGavetaDeFiltros(): void {
+  fireEvent.click(screen.getByTestId("abrir-filtros"));
+}
+
 describe("InboxFilters — seletor de número e o filtro órfão", () => {
   it("um número só: não há o que alternar, o seletor não aparece", () => {
     setOrg("manager", "all");
@@ -195,6 +206,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     canaisRef.current = [canal(), canal({ id: "canal-2", display_name: "Suporte" })];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(screen.getByLabelText(SELETOR)).toBeInTheDocument();
   });
 
@@ -210,6 +222,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     render(
       <InboxFilters value={{ ...VALUE, channel_session_id: "canal-excluido" }} onChange={() => {}} />,
     );
+    abrirGavetaDeFiltros();
     const seletor = screen.getByLabelText(SELETOR);
     expect(seletor).toBeInTheDocument();
     expect(seletor).toHaveTextContent("Número removido");
@@ -229,6 +242,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     render(
       <InboxFilters value={{ ...VALUE, tag: "etiqueta-orfa" }} onChange={() => {}} />,
     );
+    abrirGavetaDeFiltros();
     // ⚠️ `getByLabelText` continua valendo (#1274): o seletor deixou de ser um
     // `Select` (que era `role="combobox"`) e virou um botão de menu, mas o RÓTULO
     // ACESSÍVEL é o mesmo — e é por ele que se procura o controle, e por ele que
@@ -248,6 +262,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     tagsDoContatoRef.current = ["vip"];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(screen.getByLabelText("Filtrar por tag")).toBeInTheDocument();
   });
 
@@ -255,6 +270,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     tagsRef.current = ["reclamacao"];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(screen.getByLabelText("Filtrar por tag")).toBeInTheDocument();
   });
 
@@ -264,6 +280,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     tagsRef.current = [];
     render(<InboxFilters value={VALUE} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     expect(screen.queryByLabelText("Filtrar por tag")).not.toBeInTheDocument();
   });
 
@@ -271,6 +288,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     setOrg("manager", "all");
     canaisRef.current = [canal(), canal({ id: "canal-2", display_name: "Suporte" })];
     render(<InboxFilters value={{ ...VALUE, channel_session_id: "canal-2" }} onChange={() => {}} />);
+    abrirGavetaDeFiltros();
     const seletor = screen.getByLabelText(SELETOR);
     expect(seletor).toHaveTextContent("Suporte");
     expect(seletor).not.toHaveTextContent("Número removido");
@@ -288,6 +306,7 @@ describe("InboxFilters — seletor de número e o filtro órfão", () => {
     render(
       <InboxFilters value={{ ...VALUE, channel_session_id: "canal-1" }} onChange={() => {}} />,
     );
+    abrirGavetaDeFiltros();
     expect(screen.queryByText("Número removido")).not.toBeInTheDocument();
   });
 });

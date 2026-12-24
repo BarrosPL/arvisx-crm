@@ -607,19 +607,43 @@ describe("os textos do orçamento nomeiam botões que existem", () => {
    * também) ganhou suas próprias chamadas `t(...)` antes do texto visível, e
    * pegar a primeira ocorrência passou a capturar o tooltip em vez do rótulo.
    */
-  function rotuloDoBotaoDeVolta(): string {
-    const bloco = fonteCabecalho.slice(fonteCabecalho.indexOf('data-testid="devolver-ao-automatico"'));
-    const fechamento = bloco.indexOf("</Button>");
-    const corpoDoBotao = fechamento === -1 ? bloco : bloco.slice(0, fechamento);
+  function fimDoControle(bloco: string): number {
+    const fins = ["</Button>", "</DropdownMenuItem>"].map((f) => bloco.indexOf(f)).filter((i) => i !== -1);
+    return fins.length === 0 ? -1 : Math.min(...fins);
+  }
+
+  /**
+   * O rótulo VISÍVEL do controle de volta, lido da fonte dada. Desde o celular
+   * (folha de ações), o item embrulha o rótulo em `comDica(rótulo, dica)`: a dica
+   * é a linha de explicação embaixo, não o nome do botão. Então, com `comDica`,
+   * o rótulo é o último `t()` do PRIMEIRO argumento; o `title=` e a dica ficam de
+   * fora (antes, "o último `t()` do controle" pegava a dica).
+   */
+  function rotuloNoFonte(fonte: string): string | undefined {
+    const bloco = fonte.slice(fonte.indexOf('data-testid="devolver-ao-automatico"'));
+    // O botão pode ser um <Button> ou, desde a 2ª passada do visual do inbox, um
+    // item do menu "⋯" do cabeçalho (<DropdownMenuItem>): fecha no que vier antes.
+    const fechamento = fimDoControle(bloco);
+    let corpoDoBotao = fechamento === -1 ? bloco : bloco.slice(0, fechamento);
+    const inicioDaDica = corpoDoBotao.indexOf("comDica(");
+    if (inicioDaDica !== -1) {
+      const argumentos = corpoDoBotao.slice(inicioDaDica + "comDica(".length);
+      const virgula = argumentos.indexOf(",");
+      corpoDoBotao = virgula === -1 ? argumentos : argumentos.slice(0, virgula);
+    }
     const ocorrencias = [...corpoDoBotao.matchAll(/t\("([^"]+)"\)/g)];
-    const ultima = ocorrencias[ocorrencias.length - 1];
-    if (ultima === undefined) {
+    return ocorrencias[ocorrencias.length - 1]?.[1];
+  }
+
+  function rotuloDoBotaoDeVolta(): string {
+    const rotulo = rotuloNoFonte(fonteCabecalho);
+    if (rotulo === undefined) {
       throw new Error(
         "não achei o rótulo do botão de volta em ConversationHeader.tsx — o extrator perdeu o alvo. " +
           "Perder o alvo NÃO é aprovação: conserte o extrator, nunca apague o caso.",
       );
     }
-    return ultima[1]!;
+    return rotulo;
   }
 
   it("o botão de volta existe e tem um rótulo legível (guarda de vacuidade)", () => {
@@ -646,12 +670,7 @@ describe("os textos do orçamento nomeiam botões que existem", () => {
       't("Voltar para a IA")',
     );
     expect(renomeado).not.toBe(fonteCabecalho);
-    const blocoRenomeado = renomeado.slice(renomeado.indexOf('data-testid="devolver-ao-automatico"'));
-    const fechamentoRenomeado = blocoRenomeado.indexOf("</Button>");
-    const corpoRenomeado =
-      fechamentoRenomeado === -1 ? blocoRenomeado : blocoRenomeado.slice(0, fechamentoRenomeado);
-    const ocorrenciasRenomeadas = [...corpoRenomeado.matchAll(/t\("([^"]+)"\)/g)];
-    const novo = ocorrenciasRenomeadas[ocorrenciasRenomeadas.length - 1]?.[1];
+    const novo = rotuloNoFonte(renomeado);
     expect(novo).toBe("Voltar para a IA");
     expect(corpoDoBloqueio(15_000, 10_000)).not.toContain(novo as string);
   });

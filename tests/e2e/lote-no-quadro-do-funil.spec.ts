@@ -171,9 +171,13 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
     if (erroFunil) throw new Error(`funil: ${erroFunil.message}`);
     pipelineId = (funil as { id: string }).id;
 
+    // "Reserva 1" e "Reserva 2" só existem para o quadro passar da largura da
+    // tela no caso "o quadro cabe na tela" (a 1024px, com a barra lateral do app).
     for (const [nome, posicao] of [
       ["Origem", 1000],
       ["Destino", 2000],
+      ["Reserva 1", 3000],
+      ["Reserva 2", 4000],
     ] as [string, number][]) {
       const { data, error } = await admin
         .from("crm_stages")
@@ -181,14 +185,14 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
           organization_id: creds.org_id,
           pipeline_id: pipelineId,
           name: nome,
-          slug: `${nome.toLowerCase()}-${SUFIXO}`,
+          slug: `${nome.toLowerCase().replace(/\s+/g, "-")}-${SUFIXO}`,
           position: posicao,
         })
         .select("id")
         .single();
       if (error) throw new Error(`etapa ${nome}: ${error.message}`);
       if (nome === "Origem") etapaOrigemId = (data as { id: string }).id;
-      else etapaDestinoId = (data as { id: string }).id;
+      else if (nome === "Destino") etapaDestinoId = (data as { id: string }).id;
     }
 
     const linhas = Array.from({ length: QUANTOS }, (_, i) => ({
@@ -485,13 +489,15 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
    * da etapa sumia do alto no caminho (pedido de quem opera, 25/09/2026). Agora
    * quem rola é o quadro, nos dois eixos, e o cabeçalho da etapa fica preso.
    *
-   * 820×600 de propósito: com a barra lateral do app aberta, duas etapas de
-   * 20rem não cabem lado a lado, e a etapa de origem tem mais cards do que a
-   * altura do quadro — as duas rolagens existem, e o teste diz isso antes de
-   * medir (senão "a barra está à vista" passaria por não haver barra).
+   * 1024×600 de propósito: é a menor largura com a barra lateral do app aberta
+   * (o corte da casca passou de md para lg na rodada de fidelidade; a 820px a
+   * tela já é a do celular). Com a barra aberta, as quatro etapas do funil não
+   * cabem lado a lado, e a etapa de origem tem mais cards do que a altura do
+   * quadro — as duas rolagens existem, e o teste diz isso antes de medir
+   * (senão "a barra está à vista" passaria por não haver barra).
    */
   test.describe("o quadro cabe na tela", () => {
-    test.use({ viewport: { width: 820, height: 600 } });
+    test.use({ viewport: { width: 1024, height: 600 } });
 
     test("a barra lateral fica no pé da tela e o nome da etapa não some ao rolar", async ({ page }) => {
       await login(page, creds.users.manager!.email, creds.password);
@@ -506,7 +512,7 @@ test.describe("Quadro do funil — agir em vários cards de uma vez", () => {
         rolaParaBaixo: el.scrollHeight > el.clientHeight,
         paginaRola: document.documentElement.scrollHeight - document.documentElement.clientHeight,
       }));
-      expect(medida.rolaDeLado, "fixture: em 820px as duas etapas não cabem lado a lado").toBe(true);
+      expect(medida.rolaDeLado, "fixture: em 1024px as quatro etapas não cabem lado a lado").toBe(true);
       expect(medida.rolaParaBaixo, "fixture: a etapa de origem passa da altura do quadro").toBe(true);
       expect(medida.pe, "o pé do quadro — onde mora a barra lateral — está dentro da tela").toBeLessThanOrEqual(
         medida.janela,

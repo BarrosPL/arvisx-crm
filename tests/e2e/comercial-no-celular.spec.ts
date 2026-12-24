@@ -220,18 +220,48 @@ test.describe("vendas e dinheiro no celular", () => {
     await expect(conectar).toBeVisible({ timeout: 30_000 });
     await semRolagemNoMain(page, "Conexões");
     await dentroDaTela(conectar, "Conectar novo WhatsApp");
-    await dentroDaTela(page.getByRole("button", { name: "Agendar pausa" }), "Agendar pausa");
+    // No celular (protótipo `mobile-novo`, `#/conexoes`) os lotes e a janela de
+    // manutenção moram em "Mais ações (n)": o botão cabe na tela e leva ao
+    // "Agendar pausa", que abre a mesma janela do computador.
+    const maisAcoes = page.getByTestId("conexoes-mais-acoes");
+    await dentroDaTela(maisAcoes, "Mais ações das Conexões");
+    expect((await medir(maisAcoes)).height, "Mais ações: altura").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+    await maisAcoes.tap();
+    const agendar = page.getByRole("dialog").getByText("Agendar pausa", { exact: true });
+    await expect(agendar).toBeVisible();
+    await dentroDaTela(agendar, "Agendar pausa");
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
     const responsaveis = page.getByRole("link", { name: "Configurar responsáveis por número" });
     expect((await medir(responsaveis)).height, "link de responsáveis").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
     await foto("01-conexoes");
 
-    // 2. Webhooks: as quatro abas na tela, nenhuma rolando escondida.
+    // 2. Webhooks: as abas da área Automações (protótipo `#/automacoes`:
+    // Automações · Webhooks · Leads recebidos · Atividade · Follow-ups · Fila).
+    // Desde a fidelidade ao protótipo as abas internas de Webhooks subiram para
+    // a faixa da área, e seis não cabem em 390px: a faixa ROLA de lado (é o
+    // padrão do protótipo). O que este passo cobra é que NENHUMA fique
+    // inalcançável: cada aba, levada à vista, cabe na tela inteira e recebe o
+    // toque na borda de cima.
     await page.goto("/app/webhooks");
-    const fila = page.getByRole("tablist").first();
-    await expect(fila.getByRole("tab")).toHaveCount(4, { timeout: 30_000 });
-    expect(await fila.evaluate((el) => el.scrollWidth - el.clientWidth), "a fila de abas rola por dentro").toBeLessThanOrEqual(1);
-    for (const aba of await fila.getByRole("tab").all()) {
+    const fila = page.getByTestId("abas-da-area-automacoes");
+    // As quatro de Webhooks sempre; as duas de Follow-ups seguem a permissão.
+    // A aba existe na faixa mesmo quando saiu da linha (fica `hidden`, e o papel
+    // "link" ignora elemento escondido): procura-se pelo destino dela.
+    await expect(fila.locator('a[data-aba-da-area][href*="aba=atividade"]')).toBeAttached({ timeout: 30_000 });
+    // Protótipo `mobile-novo` (`.qseg.dseg`): no celular a faixa é um
+    // segmentado; o que não cabe sai da linha e mora no "…" ("Mais abas"). O
+    // passo cobra a MESMA coisa de antes: nenhuma aba inalcançável. As que
+    // ficam na linha são medidas aqui; as que saíram, no menu, logo abaixo.
+    const todas = fila.locator("a[data-aba-da-area]");
+    expect(await todas.count(), "abas da área Automações").toBeGreaterThanOrEqual(4);
+    const hrefsDeTodas = await todas.evaluateAll((els) =>
+      els.map((el) => el.getAttribute("href") ?? ""),
+    );
+    for (const aba of await fila.getByRole("link").all()) {
       const nome = (await aba.textContent()) ?? "aba";
+      await aba.scrollIntoViewIfNeeded();
+      expect((await medir(aba)).height, `${nome}: altura da aba`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
       await dentroDaTela(aba, nome);
       // A borda de cima recebe o toque: a fila não recorta a aba de 44px.
       //
@@ -255,6 +285,20 @@ test.describe("vendas e dinheiro no celular", () => {
       expect(toque.acima, `${nome}: controle — 1px acima da aba ainda acerta a aba`).toBe(false);
       expect(toque.borda, `${nome}: a borda de cima não recebe o toque`).toBe(true);
     }
+    // As que saíram da linha: o "…" aparece e o menu leva a TODAS as abas da área.
+    if ((await fila.getByRole("link").count()) < hrefsDeTodas.length) {
+      const maisAbas = fila.getByRole("button", { name: "Mais abas", exact: true });
+      await expect(maisAbas).toBeVisible();
+      expect((await medir(maisAbas)).height, "Mais abas: altura").toBeGreaterThanOrEqual(
+        PISO_DE_TOQUE,
+      );
+      await maisAbas.tap();
+      const menu = page.getByRole("menu");
+      for (const href of hrefsDeTodas) {
+        await expect(menu.locator(`a[href="${href}"]`), `Mais abas: ${href}`).toBeVisible();
+      }
+      await page.keyboard.press("Escape");
+    }
     // A lista de fontes chega depois das abas (busca no navegador, esqueleto
     // antes). Medir no esqueleto é medir outra tela: o vermelho dependia de
     // quem chegava primeiro (5 de 14 runs da parte 7, com fonte de nome longo).
@@ -265,12 +309,13 @@ test.describe("vendas e dinheiro no celular", () => {
     // 3. Radar.
     await page.goto("/app/radar");
     const radar = JSON.parse(readFileSync(path.join(process.cwd(), ".e2e-creds.json"), "utf8")) as {
-      radar: { at_risk_title: string };
+      radar: { at_risk_title: string; contact_name: string };
     };
-    const item = page.getByTestId("radar-item").filter({ hasText: radar.radar.at_risk_title });
+    // A linha do radar mostra o CONTATO (protótipo `#/radar`), não o título do negócio.
+    const item = page.getByTestId("radar-item").filter({ hasText: radar.radar.contact_name });
     await expect(item).toBeVisible({ timeout: 30_000 });
     await dentroDaTela(item.getByTestId("radar-claim"), "Assumir");
-    const titulo = item.getByText(radar.radar.at_risk_title, { exact: true });
+    const titulo = item.getByText(radar.radar.contact_name, { exact: true });
     expect((await medir(titulo)).width, "o título do item espremido pelos botões").toBeGreaterThanOrEqual(150);
     const semPasso = page.getByTestId("radar-sem-passo-link").first();
     await expect(semPasso).toBeVisible();
@@ -282,11 +327,11 @@ test.describe("vendas e dinheiro no celular", () => {
     await page.goto("/app/proposals");
     const linkDaProposta = page.getByRole("link", { name: TITULO });
     await expect(linkDaProposta).toBeVisible({ timeout: 30_000 });
-    expect(await page.locator("thead").evaluate((el) => getComputedStyle(el).display)).toBe("none");
-    const caixa = await page
-      .locator("table")
-      .evaluate((tabela) => tabela.parentElement!.scrollWidth - tabela.parentElement!.clientWidth);
-    expect(caixa, "a caixa da tabela de propostas rola para o lado").toBeLessThanOrEqual(1);
+    // Protótipo mobile-novo (`#/propostas`): no celular a lista é de cartões
+    // (`propostas-no-celular`), sem tabela nenhuma — não há cabeçalho de
+    // coluna para esconder nem caixa de tabela que role para o lado.
+    await expect(page.getByTestId("propostas-no-celular")).toBeVisible();
+    await expect(page.locator("table")).toHaveCount(0);
     // A altura da PRIMEIRA caixa do link, não a do retângulo inteiro: sem o
     // conserto o link é `inline` numa coluna estreita, o título longo quebra em
     // várias linhas e o `getBoundingClientRect` somaria todas (passaria de
@@ -300,12 +345,25 @@ test.describe("vendas e dinheiro no celular", () => {
 
     // 5. Detalhe da proposta enviada.
     await page.goto(`/app/proposals/${ids.proposta}`);
-    const aceitar = page.getByRole("button", { name: "Marcar como aceita" });
-    await expect(aceitar).toBeVisible({ timeout: 30_000 });
-    for (const rotulo of ["Marcar como aceita", "Marcar como recusada", "Revisar esta proposta"]) {
-      await dentroDaTela(page.getByRole("button", { name: rotulo }), rotulo);
-    }
+    // Protótipo mobile-novo (`#/propostas/p6`): Revisar fica no corpo; Marcar
+    // aceita/recusada moram no "…" da barra da sub-tela. As linhas da folha
+    // ocupam a largura dela (realce de toque de ponta a ponta), então mede-se
+    // o RÓTULO de cada linha contra as margens, e a linha só contra a tela.
+    const revisar = page.getByRole("button", { name: "Revisar esta proposta" });
+    await expect(revisar).toBeVisible({ timeout: 30_000 });
+    await dentroDaTela(revisar, "Revisar esta proposta");
     await semRolagemNoMain(page, "Detalhe da proposta");
+    await page.getByTestId("mais-acoes-da-subtela").tap();
+    for (const rotulo of ["Marcar como aceita", "Marcar como recusada"]) {
+      const linha = page.getByRole("dialog").getByRole("button", { name: rotulo });
+      await expect(linha).toBeVisible();
+      const caixa = await medir(linha);
+      expect(caixa.left, `${rotulo}: linha sai da tela`).toBeGreaterThanOrEqual(0);
+      expect(caixa.right, `${rotulo}: linha sai da tela`).toBeLessThanOrEqual(390);
+      expect((await medir(linha)).height, `${rotulo}: alvo de toque`).toBeGreaterThanOrEqual(PISO_DE_TOQUE);
+      await dentroDaTela(linha.getByText(rotulo, { exact: true }), rotulo);
+    }
+    await page.keyboard.press("Escape");
     await foto("05-proposta-enviada");
 
     // 6. Meta Ads, sem conta conectada.

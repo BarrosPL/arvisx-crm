@@ -51,7 +51,7 @@ export function WelcomeForm({
 
   return (
     <form
-      className="space-y-5 rounded-lg border border-border bg-surface p-6"
+      className="grid gap-4"
       action={(formData) => {
         if (!accepted) {
           toast.error(t("Aceite os termos para continuar."));
@@ -69,6 +69,8 @@ export function WelcomeForm({
         });
       }}
     >
+      {/* Protótipo: os campos num cartão e, fora dele, a linha do "Continuar". */}
+      <div className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
       <div className="space-y-2">
         <Label htmlFor="display_name">{t("Como se chama o seu negócio?")}</Label>
         <Input
@@ -80,7 +82,7 @@ export function WelcomeForm({
           maxLength={120}
           required
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {t(
             "É o nome que aparece para o seu time e nos relatórios. Pode ser clínica, loja, escritório — o que for seu.",
           )}
@@ -104,7 +106,7 @@ export function WelcomeForm({
           maxLength={280}
           placeholder={t("Ex.: clínica odontológica, ou venda de roupa fitness pelo WhatsApp")}
         />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {t(
             iaNoPlano
               ? "Uma linha basta. É com isso que seu funcionário aprende com quem ele está falando — e que a gente monta o quadro de clientes do seu jeito."
@@ -132,7 +134,7 @@ export function WelcomeForm({
             resolve por ela (validada como membership), não pela org ativa do
             momento — que outra aba pode ter trocado. */}
         <input type="hidden" name="organization_id" value={orgId} />
-        <p className="text-xs text-muted-foreground">
+        <p className="text-[13px] text-muted-foreground">
           {t(
             iaNoPlano
               ? "Decide o horário em que seu funcionário pode falar com clientes."
@@ -161,6 +163,8 @@ export function WelcomeForm({
           .
         </span>
       </label>
+
+      </div>
 
       <div className="flex sm:justify-end">
         <Button type="submit" disabled={pending || !accepted} className="w-full sm:w-auto">

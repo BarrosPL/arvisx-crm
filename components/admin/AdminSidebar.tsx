@@ -1,36 +1,35 @@
 "use client";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowRight } from "@/lib/ui/icons";
+import { useHotkeys } from "react-hotkeys-hook";
 import { cn } from "@/lib/utils";
-import { SimboloDoProduto } from "@/components/branding/MarcaDoProduto";
+import { LogotipoDoProduto } from "@/components/branding/MarcaDoProduto";
 import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { useT } from "@/hooks/i18n/useT";
 import type { ModuloOpcional } from "@/lib/instalacao/modulos";
-import { destinosDoAdmin } from "@/lib/admin/navegacao";
+import { ADMIN_GROUPS, destinosDoAdmin } from "@/lib/admin/navegacao";
+import { IconeDoAdmin } from "./IconeDoAdmin";
+import { AdminCommandPalette } from "./AdminCommandPalette";
 
 /**
- * Menu do administrador da instalação.
+ * Menu do administrador da instalação — RODADA DE FIDELIDADE (21/12/2026):
+ * desenhado como o `navAdmin` do protótipo aprovado (`assets/completo-admin.js`):
+ * logo, "Admin Plataforma" em verde, a busca "Buscar..." com Ctrl K, os grupos
+ * OPERAÇÃO / CLIENTES / CANAIS / PLATAFORMA em mono maiúsculo (o `.nav__group`
+ * do protótipo envolve os itens, que herdam a mesma fonte) e, no pé,
+ * "Voltar pra app" com o e-mail de quem está entrando.
  *
- * A LISTA não mora mais aqui: saiu para `lib/admin/navegacao.ts` quando a busca
- * (⌘K) do painel virou seu segundo consumidor. Duas cópias divergem no primeiro
- * item novo que alguém esquece de duplicar — e a busca passaria a levar a telas
- * que o menu não mostra.
- *
- * Ela continua fora de `lib/navigation/registry.ts` de propósito: aquele
- * registro descreve a navegação do TENANT (`app/app/**`) e o teste de
- * completude que o vigia varre só aquela raiz. O administrador de plataforma
- * tem navegação própria. Quem vigia a completude DESTA lista é
- * `tests/unit/admin-navegacao-completude.test.ts`.
+ * A LISTA continua em `lib/admin/navegacao.ts` (fonte única do menu e da
+ * busca), vigiada por `tests/unit/admin-navegacao-completude.test.ts`.
  */
 
 interface AdminSidebarProps {
   userEmail: string;
   /** Módulos ligados na instalação: decidem as entradas com `modulo`. Padrão: nenhum. */
   modulosLigados?: readonly ModuloOpcional[];
-  /** "mobile" = conteúdo desta MESMA navegação dentro do drawer que `AdminShell`
-   * abre abaixo de `lg` — mesmo padrão de `components/shell/Sidebar.tsx`. */
+  /** "mobile" = a mesma navegação dentro da gaveta que `AdminShell` abre no celular. */
   variant?: "desktop" | "mobile";
 }
 
@@ -38,72 +37,97 @@ export function AdminSidebar({ userEmail, variant = "desktop", modulosLigados = 
   const t = useT();
   const isMobile = variant === "mobile";
   const pathname = usePathname();
-  // Por PROP do servidor, e nunca `branding()`: aquela função lê fontes
-  // diferentes nos dois lados da fronteira (`window.__PUBLIC_ENV__` no
-  // navegador, `process.env` no servidor), e desde que o layout raiz passou a
-  // injetar a marca do BANCO as duas divergem — o nome renderizado no SSR não
-  // batia com o hidratado, que é hydration mismatch. Ver `lib/branding/contexto.tsx`.
   const marca = useMarcaDaInstalacao();
   const destinos = destinosDoAdmin(modulosLigados);
+  const [buscaAberta, setBuscaAberta] = useState(false);
+  useHotkeys("mod+k", () => setBuscaAberta(true), {
+    preventDefault: true,
+    enableOnFormTags: true,
+    enabled: !isMobile,
+  });
 
   return (
-    // Design "Folha": o menu fica SOLTO sobre a névoa (`bg-sidebar`), sem borda
-    // à direita e sem fios internos — quem delimita o trabalho é a folha branca
-    // ao lado (`AdminShell`). Mesmos estilos de item de `components/shell/Sidebar.tsx`.
     <aside
       className={cn(
-        "flex flex-col bg-sidebar text-sidebar-foreground",
-        isMobile ? "h-full w-full" : "hidden w-60 shrink-0 lg:flex",
+        "flex flex-col gap-1 bg-[color-mix(in_srgb,var(--color-ouro-fundo)_35%,var(--color-surface))] px-3 py-4 text-sidebar-foreground",
+        isMobile
+          ? "h-full w-full"
+          : "sticky top-0 hidden h-dvh w-[236px] shrink-0 border-r border-sidebar-border lg:flex",
       )}
     >
-      <div className="flex h-16 items-center gap-3 px-4 pt-2">
-        {/* O nome já está escrito ao lado — o símbolo é reforço, não legenda. */}
-        {marcaEhADoProduto(marca) && (
-          <SimboloDoProduto nome={marca.name} decorativo className="h-8 w-8" />
-        )}
-        <div className="flex min-w-0 flex-col">
-          <span className="truncate text-xs font-medium text-sidebar-muted">
+      <div className="flex shrink-0 items-center px-2 pt-1 pb-3.5">
+        {marcaEhADoProduto(marca) ? (
+          <LogotipoDoProduto nome={marca.name} className="h-[22px] w-auto max-w-[185px]" />
+        ) : (
+          <span className="min-w-0 truncate font-semibold tracking-tight text-text" title={marca.name}>
             {marca.name}
           </span>
-          <span className="text-[13px] font-semibold tracking-tight text-sidebar-active-foreground">
-            {t("Admin Plataforma")}
-          </span>
-        </div>
+        )}
       </div>
-      <nav className="flex-1 space-y-0.5 overflow-y-auto px-2 py-1" aria-label={t("Navegação plataforma")}>
-        {destinos.map((item) => {
-          const isActive =
-            pathname === item.href || pathname.startsWith(item.href + "/");
-          const Icon = item.icon;
+      <p className="px-2.5 text-[13px] font-semibold text-ouro-texto">{t("Admin Plataforma")}</p>
+      <button
+        type="button"
+        onClick={() => setBuscaAberta(true)}
+        aria-label={t("Buscar telas da instalação")}
+        className="mb-1 flex min-h-[38px] w-full cursor-pointer items-center gap-2 rounded-sm border border-sidebar-border bg-bg px-2.5 text-sidebar-muted"
+      >
+        <IconeDoAdmin nome="search" pequeno />
+        <span className="min-w-0 truncate text-left">{t("Buscar...")}</span>
+        <kbd className="ml-auto inline-flex h-[22px] min-w-[22px] shrink-0 items-center rounded-[5px] border border-b-2 border-border-strong bg-surface px-1.5 font-mono text-[11px] leading-none font-medium text-text-muted">
+          Ctrl K
+        </kbd>
+      </button>
+      <AdminCommandPalette open={buscaAberta} onOpenChange={setBuscaAberta} modulosLigados={modulosLigados} />
+      <nav
+        className="-mx-1.5 min-h-0 flex-1 overflow-y-auto px-1.5 [scrollbar-width:thin]"
+        aria-label={t("Navegação plataforma")}
+      >
+        {ADMIN_GROUPS.map((grupo) => {
+          const itens = destinos.filter((d) => d.group === grupo.id);
+          if (itens.length === 0) return null;
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              aria-current={isActive ? "page" : undefined}
-              className={cn(
-                "flex h-[34px] items-center gap-2.5 rounded-full px-3 text-[13px] font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-active font-semibold text-sidebar-active-foreground shadow-xs ring-1 ring-border"
-                  : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
-              )}
+            <div
+              key={grupo.id}
+              className="px-2.5 pt-3.5 pb-1.5 font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-sidebar-muted uppercase"
             >
-              <Icon size={18} weight={isActive ? "regular" : "light"} aria-hidden />
-              <span className="truncate">{t(item.label)}</span>
-            </Link>
+              <p>{t(grupo.label)}</p>
+              <div className="grid">
+                {itens.map((item) => {
+                  const ativo = pathname === item.href || pathname.startsWith(item.href + "/");
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      title={t(item.description)}
+                      aria-current={ativo ? "page" : undefined}
+                      className={cn(
+                        "relative flex min-h-[38px] items-center gap-2.5 rounded-sm px-2.5 font-medium no-underline",
+                        ativo
+                          ? "bg-ouro-fundo font-semibold text-text before:absolute before:top-2 before:bottom-2 before:-left-3 before:w-[3px] before:rounded-r-[3px] before:bg-ouro [&>[data-icone]]:text-ouro-texto"
+                          : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
+                      )}
+                    >
+                      <IconeDoAdmin nome={item.icone} className="size-6" />
+                      <span className="min-w-0 truncate">{t(item.label)}</span>
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
           );
         })}
       </nav>
-      <div className="space-y-2 p-3">
+      <div className="mt-2 grid gap-1 border-t border-sidebar-border px-2 pt-2.5 pb-2.5">
         <Link
           href="/app"
-          className="flex items-center gap-2 rounded-md px-2 py-1.5 text-xs font-medium text-sidebar-muted transition-colors hover:bg-sidebar-hover hover:text-sidebar-active-foreground"
+          className="-mx-2 flex min-h-[38px] items-center gap-2.5 rounded-sm px-2.5 font-medium text-sidebar-foreground no-underline hover:bg-sidebar-hover"
         >
-          <ArrowRight size={14} aria-hidden />
+          <IconeDoAdmin nome="right" />
           <span>{t("Voltar pra app")}</span>
         </Link>
-        <p className="truncate px-2 text-xs text-sidebar-muted" title={userEmail}>
+        <span className="truncate px-0.5 text-[13px] text-text-muted" title={userEmail}>
           {userEmail}
-        </p>
+        </span>
       </div>
     </aside>
   );

@@ -1,19 +1,51 @@
+"use client"
+
 import * as React from "react"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * A caixa da tabela rola para o lado quando a tabela não cabe (ex.: ao lado do
+ * menu das Configurações). Caixa que rola precisa ser alcançável pelo teclado
+ * (axe `scrollable-region-focusable`, WCAG 2.1.1): ela entra na ordem de
+ * tabulação SÓ enquanto rola — tabela que cabe não ganha parada de Tab à toa.
+ */
+function useFocavelQuandoRola() {
+  const caixa = React.useRef<HTMLDivElement>(null)
+  React.useEffect(() => {
+    const el = caixa.current
+    if (!el || typeof ResizeObserver === "undefined") return
+    const medir = () => {
+      if (el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1) {
+        el.tabIndex = 0
+      } else {
+        el.removeAttribute("tabindex")
+      }
+    }
+    medir()
+    const observador = new ResizeObserver(medir)
+    observador.observe(el)
+    if (el.firstElementChild) observador.observe(el.firstElementChild)
+    return () => observador.disconnect()
+  }, [])
+  return caixa
+}
+
 const Table = React.forwardRef<
   HTMLTableElement,
   React.HTMLAttributes<HTMLTableElement>
->(({ className, ...props }, ref) => (
-  <div className="relative w-full overflow-auto">
-    <table
-      ref={ref}
-      className={cn("w-full caption-bottom text-sm", className)}
-      {...props}
-    />
-  </div>
-))
+>(({ className, ...props }, ref) => {
+  const caixa = useFocavelQuandoRola()
+  return (
+    <div ref={caixa} className="relative w-full overflow-auto">
+      <table
+        ref={ref}
+        className={cn("w-full caption-bottom text-sm", className)}
+        {...props}
+      />
+    </div>
+  )
+})
 Table.displayName = "Table"
 
 const TableHeader = React.forwardRef<
@@ -58,7 +90,8 @@ const TableRow = React.forwardRef<
   <tr
     ref={ref}
     className={cn(
-      "border-b transition-colors hover:bg-muted data-[state=selected]:bg-muted",
+      // Protótipo `.table tbody tr`: hover em `surface-2`, selecionada em `gold-soft`.
+      "border-b transition-colors hover:bg-muted data-[state=selected]:bg-ouro-fundo",
       className
     )}
     {...props}
@@ -73,7 +106,8 @@ const TableHead = React.forwardRef<
   <th
     ref={ref}
     className={cn(
-      "h-10 px-4 text-left align-middle text-xs font-medium text-text-subtle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      // Protótipo `.table th`: 600 12px/1.5 em `ink-3`, 10px 16px, sem quebra (39px com a borda).
+      "px-4 py-2.5 text-left align-middle text-xs leading-[1.5] font-semibold whitespace-nowrap text-text-subtle [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}
@@ -88,7 +122,8 @@ const TableCell = React.forwardRef<
   <td
     ref={ref}
     className={cn(
-      "px-4 py-3 align-middle text-[13px] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
+      // Protótipo `.table td`: 12px 16px, 14px/1.5 (linha de 46px com a borda).
+      "px-4 py-3 align-middle text-sm leading-[1.5] [&:has([role=checkbox])]:pr-0 [&>[role=checkbox]]:translate-y-[2px]",
       className
     )}
     {...props}

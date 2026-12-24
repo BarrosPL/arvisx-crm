@@ -20,7 +20,7 @@ import type { DependenciasDoExecutor } from "./executor";
 import { MARCA_DE_SEGREDO } from "./filtro-de-segredo";
 import type { ProvedorPronto } from "./provedor/tipos";
 import { capacidade, type Capacidade, type ContextoDoAssistente, type PapelHumano } from "./tipos";
-import { rodarTurno, type CartaoDoTurno } from "./turno";
+import { rodarTurno, TETO_DE_SAIDA_PADRAO, tetoDeSaida, type CartaoDoTurno } from "./turno";
 
 const execLer = vi.fn(async (..._a: unknown[]): Promise<unknown> => ({ leads: [{ id: "a", title: "Negócio" }] }));
 const execEscrever = vi.fn(async (..._a: unknown[]) => ({ feito: true }));
@@ -86,6 +86,7 @@ async function rodar(
     deps?: Partial<DependenciasDoExecutor>;
     ferramentasPorTurno?: number;
     provedor?: (base: ProvedorPronto) => ProvedorPronto;
+    system?: { fixo: string; variavel: string };
   } = {},
 ) {
   const simulado = modeloRoteirizado(roteiro);
@@ -96,7 +97,7 @@ async function rodar(
     ctx: ctx(opcoes.papel),
     conversaId: "conversa",
     modo: "suporte",
-    system: "sistema",
+    system: opcoes.system ?? { fixo: "sistema", variavel: "" },
     mensagens: [{ role: "user", content: "pergunta" }],
     provedor: opcoes.provedor ? opcoes.provedor(base) : base,
     ferramentasPorTurno: opcoes.ferramentasPorTurno ?? 8,
@@ -119,7 +120,7 @@ describe("resposta em stream", () => {
     expect(resultado.falha).toBeUndefined();
     expect(resultado.texto).toBe(texto);
     expect(escrito).toBe(texto);
-    expect(resultado.uso).toEqual({ entrada: 100, saida: 20 });
+    expect(resultado.uso).toMatchObject({ entrada: 100, saida: 20 });
   });
 
   it("segredo no texto do modelo sai mascarado, mesmo chegando partido em pedaços", async () => {
@@ -276,5 +277,33 @@ describe("falha do provedor: indisponível, sem outro caminho", () => {
 
   it("o erro do helper tem a forma que o turno lê", () => {
     expect((erroDoProvedor(401) as { statusCode?: number }).statusCode).toBe(401);
+  });
+});
+
+describe("custo do turno (onda 1)", () => {
+  it("a parte fixa do prompt vai com o ponto de cache de 1 h; a variável vem depois, sem ponto", async () => {
+    const { simulado } = await rodar([{ texto: "Oi." }], { system: { fixo: "REGRAS FIXAS", variavel: "A pessoa se chama Ana." } });
+    const prompt = simulado.recebidos()[0] as { role: string; content: unknown; providerOptions?: unknown }[];
+    expect(prompt[0]).toMatchObject({
+      role: "system",
+      content: "REGRAS FIXAS",
+      providerOptions: { anthropic: { cacheControl: { type: "ephemeral", ttl: "1h" } } },
+    });
+    expect(prompt[1]).toMatchObject({ role: "system", content: "A pessoa se chama Ana." });
+    expect(prompt[1]!.providerOptions).toBeUndefined();
+  });
+
+  it("parte variável vazia não vira mensagem de sistema em branco", async () => {
+    const { simulado } = await rodar([{ texto: "Oi." }]);
+    const prompt = simulado.recebidos()[0] as { role: string }[];
+    expect(prompt.filter((m) => m.role === "system")).toHaveLength(1);
+  });
+
+  it("cada passo tem teto de saída: o padrão, ou o que a ferramenta mais pesada declara", async () => {
+    const { simulado } = await rodar([{ texto: "Oi." }]);
+    const chamadas = (simulado.model as unknown as { doStreamCalls: { maxOutputTokens?: number }[] }).doStreamCalls;
+    expect(chamadas[0]!.maxOutputTokens).toBe(TETO_DE_SAIDA_PADRAO);
+    expect(tetoDeSaida([{}, { saidaMaxima: 2500 }])).toBe(2500);
+    expect(tetoDeSaida([{ saidaMaxima: 100 }])).toBe(TETO_DE_SAIDA_PADRAO);
   });
 });

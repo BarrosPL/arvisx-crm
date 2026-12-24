@@ -1,0 +1,2 @@
+# Frente funil-contatos-ficha (rodada de fidelidade): a ficha do contato
+/app/contacts/:id

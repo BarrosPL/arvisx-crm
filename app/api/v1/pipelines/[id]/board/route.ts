@@ -550,7 +550,7 @@ async function withTarefas(
     (lote, inicio, fim, contar) =>
       supabase
         .from("crm_tasks")
-        .select("lead_id, due_date, status", contar ? { count: "exact" } : undefined)
+        .select("lead_id, title, due_date, status", contar ? { count: "exact" } : undefined)
         .eq("organization_id", organizationId)
         .in("lead_id", lote)
         .in("status", ["pending", "in_progress"])

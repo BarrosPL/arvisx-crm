@@ -58,6 +58,14 @@ const TELEFONE = `+55169${Date.now().toString().slice(-8)}`;
 const PESSOA_NOVA = `Carlos Novo ${sufixo}`;
 const DIGITOS_NOVOS = (Number(Date.now().toString().slice(-8)) + 1).toString().padStart(8, "0");
 const TELEFONE_NOVO = `+55169${DIGITOS_NOVOS}`;
+/**
+ * O número como a tela o mostra: desde a rodada de fidelidade o telefone sai
+ * legível ("+55 16 97127-5567"), então o nome do link casa pelos dígitos, com
+ * qualquer separação entre eles.
+ */
+function numeroNaTela(numero: string): RegExp {
+  return new RegExp(`^\\+?${numero.replace(/\D/g, "").split("").join("\\D*")}$`);
+}
 const EMAIL_NOVO = `carlos.${sufixo}@exemplo.test`;
 
 let creds: CredsE2E;
@@ -200,13 +208,19 @@ test("módulo ligado: liga contato e empresa pela ficha da pessoa e desfaz pela 
   await dialogoContato.getByRole("button", { name: new RegExp(CONTATO) }).click();
   await dialogoContato.getByRole("button", { name: "Vincular", exact: true }).click();
   await expect(dialogoContato).toHaveCount(0);
-  await expect(page.getByRole("link", { name: TELEFONE })).toBeVisible({ timeout: ESPERA });
+  await expect(page.getByRole("link", { name: numeroNaTela(TELEFONE) })).toBeVisible({ timeout: ESPERA });
 
   // 2b. O e-mail que só existia na ficha da pessoa vai para o contato do
   //     telefone: vira clicável e o banco grava no contato.
-  await expect(page.getByText("da ficha da pessoa")).toBeVisible();
+  // Aparece no telefone sem e-mail (como o protótipo) e no e-mail da ficha.
+  await expect(page.getByText("da ficha da pessoa").first()).toBeVisible();
   await page.getByRole("button", { name: "Juntar ao contato" }).click();
-  await expect(page.getByRole("link", { name: EMAIL_DA_FICHA })).toBeVisible({ timeout: ESPERA });
+  // Como o protótipo (`#/pessoas/p1`): o e-mail juntado vira a linha de baixo
+  // do TELEFONE (o item cujo link abre o contato), não um item à parte.
+  const itemDoTelefone = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: numeroNaTela(TELEFONE) }) });
+  await expect(itemDoTelefone.getByText(EMAIL_DA_FICHA, { exact: true })).toBeVisible({ timeout: ESPERA });
   await expect(page.getByText("da ficha da pessoa")).toHaveCount(0);
   const comEmail = await db.from("contacts").select("email").eq("id", contatoId).single();
   expect(comEmail.data?.email).toBe(EMAIL_DA_FICHA);
@@ -252,7 +266,9 @@ test("módulo ligado: liga contato e empresa pela ficha da pessoa e desfaz pela 
   // O nome aparece duas vezes: no cartão das pessoas e no grupo dos telefones.
   await expect(page.getByRole("link", { name: PESSOA }).first()).toBeVisible({ timeout: ESPERA });
   await page.screenshot({ path: `${EVIDENCIA}/6-empresa-com-pessoa.png`, fullPage: true });
-  await page.getByRole("button", { name: "Remover" }).click();
+  // Fidelidade (22/12/2026): "Remover" fica no "⋯" da linha da pessoa.
+  await page.getByRole("button", { name: `Ações de ${PESSOA}` }).click();
+  await page.getByRole("menuitem", { name: "Remover" }).click();
   await expect(page.getByText("Nenhuma pessoa vinculada.")).toBeVisible({ timeout: ESPERA });
 
   const depois = await db.from("company_people").select("id").eq("person_id", pessoaId);
@@ -289,7 +305,9 @@ test("cadastro manual: pessoa nova pela empresa, editar decisor e contato novo p
   pessoaNovaId = (criada.data as { id: string }).id;
 
   // 2. Esqueceu o decisor: "Editar" corrige sem remover e ligar de novo.
-  await page.getByRole("button", { name: `Editar vínculo: ${PESSOA_NOVA}` }).click();
+  // Fidelidade (22/12/2026): "Editar vínculo" fica no "⋯" da linha da pessoa.
+  await page.getByRole("button", { name: `Ações de ${PESSOA_NOVA}` }).click();
+  await page.getByRole("menuitem", { name: "Editar vínculo" }).click();
   const edicao = page.getByRole("dialog");
   await expect(edicao.getByLabel("Cargo")).toHaveValue("Gerente comercial");
   await edicao.getByRole("switch").click();
@@ -320,7 +338,7 @@ test("cadastro manual: pessoa nova pela empresa, editar decisor e contato novo p
   await novo.getByRole("button", { name: "Criar contato", exact: true }).click();
   await expect(novo).toHaveCount(0);
 
-  await expect(page.getByRole("link", { name: TELEFONE_NOVO })).toBeVisible({ timeout: ESPERA });
+  await expect(page.getByRole("link", { name: numeroNaTela(TELEFONE_NOVO) })).toBeVisible({ timeout: ESPERA });
   await expect(page.getByText(EMAIL_NOVO, { exact: true })).toBeVisible();
   await page.screenshot({ path: `${EVIDENCIA}/10b-pessoa-telefone-e-email.png`, fullPage: true });
 
@@ -332,11 +350,22 @@ test("cadastro manual: pessoa nova pela empresa, editar decisor e contato novo p
     { phone_number: TELEFONE_NOVO, email: EMAIL_NOVO, name: PESSOA_NOVA, organization_id: orgId },
   ]);
 
-  // 4. Ficha da empresa: o número e o e-mail aparecem no grupo da pessoa.
+  // 4. Ficha da empresa: o número e o e-mail aparecem, cada um com o dono
+  // embaixo. No desenho do protótipo o cartão "Telefones e e-mails" é uma lista
+  // com um item por telefone ou e-mail (e não um grupo por pessoa); o que se
+  // prova continua igual: os dois são DESTA pessoa, escritos no item.
   await page.goto(`/app/companies/${empresaId}`);
-  const grupo = page.getByRole("listitem", { name: `Telefones e e-mails: ${PESSOA_NOVA}` });
-  await expect(grupo.getByRole("link", { name: TELEFONE_NOVO })).toBeVisible({ timeout: ESPERA });
-  await expect(grupo.getByText(EMAIL_NOVO)).toBeVisible();
+  const donoNaTela = `${PESSOA_NOVA} · da ficha da pessoa`;
+  const itemDoTelefone = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: numeroNaTela(TELEFONE_NOVO) }) });
+  await expect(itemDoTelefone).toBeVisible({ timeout: ESPERA });
+  await expect(itemDoTelefone).toContainText(donoNaTela);
+  const itemDoEmail = page
+    .getByRole("listitem")
+    .filter({ has: page.getByRole("link", { name: EMAIL_NOVO, exact: true }) });
+  await expect(itemDoEmail).toBeVisible();
+  await expect(itemDoEmail).toContainText(donoNaTela);
   await page.screenshot({ path: `${EVIDENCIA}/10c-empresa-agrupada-por-pessoa.png`, fullPage: true });
 });
 

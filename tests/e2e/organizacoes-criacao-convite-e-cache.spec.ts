@@ -3,6 +3,7 @@ import { mkdirSync } from "node:fs";
 import { createClient } from "@supabase/supabase-js";
 import { esperarARevelacaoNasCargas, test, expect, type Page } from "./helpers/test";
 import { credenciaisSupabaseDeTeste } from "../../scripts/lib/env-de-teste";
+import { abrirMenuDaConta } from "./helpers/menu-da-conta";
 
 const credentials = credenciaisSupabaseDeTeste();
 const db = createClient(credentials.url, credentials.serviceRole, { auth: { persistSession: false } });
@@ -134,7 +135,8 @@ test("org única oferece criação, responsável aceita e A→B→A não mistura
     await conversation(orgB, `Cliente B ${suffix}`);
     await page.getByRole("link", { name: "Voltar ao aplicativo" }).click();
     await page.waitForURL("**/app/inbox", { waitUntil: "load" });
-    await expect(page.locator("[data-conversation-id]").getByText(`Cliente A ${suffix}`, { exact: true })).toBeVisible();
+    // A linha da conversa escreve o nome duas vezes (título e contato da linha, desenho da inbox).
+    await expect(page.locator("[data-conversation-id]").getByText(`Cliente A ${suffix}`, { exact: true }).first()).toBeVisible();
     const cookieBeforeFailure = (await page.context().cookies()).find(cookie => cookie.name === "active_org")?.value;
     await page.route("**/app/**", async route => {
       if (route.request().method() === "POST" && route.request().headers()["next-action"]) return route.abort("failed");
@@ -145,7 +147,7 @@ test("org única oferece criação, responsável aceita e A→B→A não mistura
     await expect(page.getByText("Não foi possível trocar de organização. Seu acesso pode ter mudado. Tente novamente.")).toBeVisible();
     await expect(page.getByTestId("organization-transition")).toHaveCount(0);
     await expect(page.getByTestId("tenant-switcher")).toContainText(`Empresa A ${suffix}`);
-    await expect(page.locator("[data-conversation-id]").getByText(`Cliente A ${suffix}`, { exact: true })).toBeVisible();
+    await expect(page.locator("[data-conversation-id]").getByText(`Cliente A ${suffix}`, { exact: true }).first()).toBeVisible();
     expect((await page.context().cookies()).find(cookie => cookie.name === "active_org")?.value).toBe(cookieBeforeFailure);
     await page.screenshot({ path: "evidence/comunidade-360/troca-falhou-contexto-preservado.png" });
     await page.unroute("**/app/**");
@@ -175,7 +177,7 @@ test("org única oferece criação, responsável aceita e A→B→A não mistura
       await page.unroute("**/app/**");
       await expect(page.getByTestId("tenant-switcher")).toContainText(`Empresa ${own} ${suffix}`);
       expect(await page.evaluate(() => (window as unknown as Record<string, unknown>).__oldDocument)).toBeUndefined();
-      await expect(page.locator("[data-conversation-id]").getByText(`Cliente ${own} ${suffix}`, { exact: true })).toBeVisible();
+      await expect(page.locator("[data-conversation-id]").getByText(`Cliente ${own} ${suffix}`, { exact: true }).first()).toBeVisible();
       await expect(page.locator("[data-conversation-id]").getByText(`Cliente ${foreign} ${suffix}`, { exact: true })).toHaveCount(0);
     }
     await page.screenshot({ path: "evidence/comunidade-360/inbox-volta-a.png" });
@@ -183,12 +185,17 @@ test("org única oferece criação, responsável aceita e A→B→A não mistura
     guestContext.on("page", esperarARevelacaoNasCargas);
     const guest = await guestContext.newPage();
     await login(guest, guestEmail);
-    // Usuário comum não ganha porta de administração de plataforma.
-    await expect(guest.getByTestId("tenant-switcher")).toHaveCount(0);
+    // Usuário comum não ganha porta de administração de plataforma. O bloco da
+    // empresa no menu do computador aparece sempre (protótipo "Órbita"), então a
+    // prova é a ausência de qualquer porta para /admin, e não a do seletor.
+    await abrirMenuDaConta(guest);
+    await expect(guest.getByRole("menuitem", { name: /Trocar de empresa/ })).toBeVisible();
+    await expect(guest.getByTestId("porta-modo-administrador")).toHaveCount(0);
+    await guest.keyboard.press("Escape");
     await guest.goto(new URL(link).pathname);
     await guest.getByRole("button", { name: "Aceitar convite", exact: true }).click();
     await expect(guest.getByTestId("tenant-switcher")).toContainText(`Empresa B ${suffix}`);
-    await expect(guest.locator("[data-conversation-id]").getByText(`Cliente B ${suffix}`, { exact: true })).toBeVisible();
+    await expect(guest.locator("[data-conversation-id]").getByText(`Cliente B ${suffix}`, { exact: true }).first()).toBeVisible();
     const membership = await db.from("user_organizations").select("invited_by,role").eq("organization_id", orgB).eq("user_id", users[1]).single();
     expect(membership.data).toEqual({ invited_by: users[0], role: "admin" });
     await guest.screenshot({ path: "evidence/comunidade-360/aceite-na-org-b.png" });

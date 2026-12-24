@@ -163,7 +163,9 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
   const linha = (titulo: string) => page.getByRole("listitem").filter({ has: page.getByText(titulo, { exact: true }) });
   async function editar(modelo: Modelo) {
     await navegar("/app/templates");
-    await linha(modelo.title).getByRole("button", { name: "Editar resposta rápida" }).click();
+    // As ações da linha moram no menu "⋯" (protótipo `#/respostas`).
+    await linha(modelo.title).getByRole("button", { name: `Ações de ${modelo.title}` }).click();
+    await page.getByRole("menuitem", { name: "Editar resposta rápida" }).click();
     await expect(page.getByRole("dialog")).toBeVisible();
   }
   async function salvar() {
@@ -174,7 +176,10 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
   }
   async function cadastrar(titulo: string, texto: string, imagens: number, audio: boolean): Promise<Modelo> {
     await navegar("/app/templates");
-    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).click();
+    // Com a lista vazia a tela tem DOIS "Nova resposta rápida" (o do cabeçalho
+    // e o do estado vazio, como no protótipo `#/respostas`); os dois abrem o
+    // mesmo diálogo. O primeiro é o do cabeçalho, que existe sempre.
+    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).first().click();
     const dialogo = page.getByRole("dialog");
     await dialogo.getByLabel("Título", { exact: true }).fill(titulo);
     await dialogo.getByLabel("Mensagem", { exact: true }).fill(texto);
@@ -472,6 +477,9 @@ test("sete combinações e edição de áudio no teto5 conservam bytes e snapsho
     await expect(page.getByText("Pessoa sintética", { exact: true }).first()).toBeVisible();
     const barra = page.getByRole("toolbar", { name: "Respostas rápidas" });
     await expect(barra).toBeVisible();
+    // Sem resposta carregada a barra já existe, só com o "Ver todas" (protótipo
+    // `.composer__res`): espera as respostas chegarem antes de decidir se há "mais".
+    await expect(barra.locator("[data-recurso-id]").first()).toBeVisible();
     const mais = barra.getByRole("button", { name: /^mais \(/ });
     if (await mais.count()) await mais.click();
     // #3875 — a barra é UMA linha, inclusive ABERTA (o pior caso): sem quebra de

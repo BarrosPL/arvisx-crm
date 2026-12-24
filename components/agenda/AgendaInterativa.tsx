@@ -16,6 +16,8 @@ import { ApiError } from "@/lib/api/types";
 import type { MotivoDaGradeTravada } from "@/lib/agenda/grade-interativa";
 import { cn } from "@/lib/utils";
 
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { ListaDaAgendaNoCelular } from "./celular/ListaDaAgendaNoCelular";
 import { GradeDaAgenda, JANELA_DA_GRADE } from "./GradeDaAgenda";
 import { QuadroPorProfissional } from "./QuadroPorProfissional";
 import type { Agendamento, Pessoa, VisaoDaAgenda } from "./tipos";
@@ -70,11 +72,15 @@ export function AgendaInterativa({
   tipos,
   tipo,
   onEscolherTipo,
+  escolhaDeTipoFora = false,
+  diasDeAtendimento,
   onMarcarEm,
   onAbrirAgendamento,
   donoId,
   onMarcarComProfissional,
   ocupacao,
+  onEscolherDia,
+  onNovo,
   className,
 }: {
   visao: VisaoDaAgenda;
@@ -132,6 +138,13 @@ export function AgendaInterativa({
   tipos: Array<{ id: string; nome: string; duracaoMin: number }>;
   onEscolherTipo: (id: string) => void;
   /**
+   * A tela desenha a escolha "Horários livres de" em outro lugar (a coluna da
+   * Agenda, fidelidade 22/12: o protótipo não tem barra acima da grade).
+   */
+  escolhaDeTipoFora?: boolean;
+  /** Repassado à grade: a semana mostra só os dias em que a empresa atende. */
+  diasDeAtendimento?: number[];
+  /**
    * O clique num bloco livre da grade. OPCIONAL de propósito: quem só lê não
    * recebe esta prop, e a AUSÊNCIA dela é o que desmonta a interação inteira
    * abaixo — oferecer o gesto a quem não pode executá-lo é oferecer um 403, que
@@ -163,11 +176,18 @@ export function AgendaInterativa({
    * fora do filtro (#4450). Ausente = `agendamentos`.
    */
   ocupacao?: Agendamento[];
+  /** Celular, visão Dia: a faixa dos sete dias leva a outro dia. */
+  onEscolherDia?: (dia: Date) => void;
+  /** Celular, dia livre: "Marcar horário" abre a marcação sem horário escolhido. */
+  onNovo?: () => void;
   className?: string;
 }) {
   const localeDaData = useLocaleDeData();
   const t = useT();
   const ehQuadro = visao === "quadro";
+  // No celular, Dia e Semana viram LISTA (protótipo `mobile-novo`); o mês e o
+  // quadro seguem com o desenho de sempre. No computador nada muda.
+  const celular = useTelaDeCelular();
   // As linhas do quadro obedecem ao MESMO filtro de pessoas que a grade — com a
   // Ana isolada, o quadro tem uma linha só —, POR CIMA do recorte do tipo
   // escolhido (#5291): `pessoasDoQuadro` já vem sem quem não atende o tipo.
@@ -517,7 +537,7 @@ export function AgendaInterativa({
   return (
     <div className={cn("flex min-h-0 flex-col gap-2", className)}>
       {horarios?.google_cobertura_parcial && <p role="status" className="text-xs text-warning">{t("Ocupação da agenda externa ainda não verificada neste período.")}</p>}
-      {tipos.length > 1 && (
+      {tipos.length > 1 && !escolhaDeTipoFora && (
         <div
           data-testid="tipo-da-grade"
           className="flex flex-wrap items-center gap-1.5 text-xs text-text-muted"
@@ -721,6 +741,21 @@ export function AgendaInterativa({
           onMarcarEm={tipo ? onMarcarComProfissional : undefined}
           onAbrirAgendamento={onAbrirAgendamento}
         />
+      ) : celular && (visao === "dia" || visao === "semana") ? (
+        <ListaDaAgendaNoCelular
+          visao={visao}
+          ancora={ancora}
+          agora={agora}
+          fuso={fuso}
+          pessoas={pessoas}
+          agendamentos={desenhados}
+          diasDeAtendimento={diasDeAtendimento}
+          horariosPorDia={horariosPorDia}
+          onAbrirAgendamento={onAbrirAgendamento}
+          onMarcarEm={tipo && onMarcarEm && !motivo ? onMarcarEm : undefined}
+          onEscolherDia={onEscolherDia}
+          onNovo={tipo && onMarcarEm ? onNovo : undefined}
+        />
       ) : (
       <GradeDaAgenda
         visao={visao}
@@ -731,6 +766,7 @@ export function AgendaInterativa({
         agendamentos={desenhados}
         fechamentos={fechamentos}
         onAbrirAgendamento={onAbrirAgendamento}
+        diasDeAtendimento={diasDeAtendimento}
         className="min-h-0 flex-1"
         interacao={
           tipo && onMarcarEm

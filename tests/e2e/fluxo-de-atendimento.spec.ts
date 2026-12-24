@@ -212,7 +212,7 @@ test("liga o módulo, cria um roteiro pela tela, o cliente responde pelo WhatsAp
       await dialogo.getByLabel("Nome").fill(NOME_DO_ROTEIRO);
       await dialogo.getByRole("button", { name: "Criar fluxo" }).click();
       await expect(dialogo).not.toBeVisible();
-      await page.locator("li", { hasText: NOME_DO_ROTEIRO }).getByRole("link").click();
+      await page.locator("tr", { hasText: NOME_DO_ROTEIRO }).getByRole("link").click();
       await page.waitForURL(/\/app\/ai\/atendimento\/[0-9a-f-]+$/);
       await expect(page.locator(".react-flow")).toBeVisible();
 
@@ -268,7 +268,7 @@ test("liga o módulo, cria um roteiro pela tela, o cliente responde pelo WhatsAp
       // Publicar salva o rascunho antes (PublishBar.onPublish).
       await page.getByTestId("publish-button").click();
       await expect(page.getByText("Fluxo publicado.")).toBeVisible({ timeout: 15_000 });
-      await expect(page.locator('[aria-label="status: Ativo"]')).toBeVisible();
+      await expect(page.locator('[aria-label="status: Publicado"]')).toBeVisible();
       await page.screenshot({ path: evidencia("02-roteiro-publicado.png"), fullPage: true });
 
       // O que foi salvo pela tela é o que o motor vai ler: gatilho e perguntas.

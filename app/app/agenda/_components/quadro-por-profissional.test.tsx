@@ -289,7 +289,7 @@ describe("Quadro por profissional — uma visão da mesma agenda", () => {
   it("'Quadro' está no alternador e desenha uma linha por profissional", async () => {
     montar();
 
-    expect(screen.getByTestId("visao-quadro").textContent).toBe("Quadro");
+    expect(screen.getByTestId("visao-quadro").textContent).toBe("Ver em quadro");
     const quadro = await abrirQuadro();
 
     expect(screen.getByTestId("visao-quadro").getAttribute("aria-pressed")).toBe("true");
@@ -315,7 +315,7 @@ describe("Quadro por profissional — uma visão da mesma agenda", () => {
     montar();
     await abrirQuadro();
 
-    await userEvent.click(screen.getByTestId("botao-pessoa-ana"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
 
     expect(screen.getByTestId("linha-profissional-ana")).toBeTruthy();
     expect(screen.queryByTestId("linha-profissional-bruno")).toBeNull();
@@ -492,7 +492,7 @@ describe("Quadro por profissional — só quem atende o tipo escolhido", () => {
     });
     await abrirQuadro();
 
-    await userEvent.click(screen.getByTestId("botao-pessoa-ana"));
+    await userEvent.selectOptions(screen.getByTestId("filtro-de-pessoas"), "ana");
 
     expect(linhasDesenhadas()).toEqual(["linha-profissional-ana"]);
   });

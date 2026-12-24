@@ -1,23 +1,16 @@
 "use client";
+import type React from "react";
 import Link from "next/link";
 import { useT } from "@/hooks/i18n/useT";
 import { usePathname } from "next/navigation";
 import { useEffect, useState, useTransition } from "react";
-import {
-  ArrowRight,
-  ArrowSquareOut,
-  BookOpen,
-  CaretDoubleLeft,
-  CaretDoubleRight,
-  CaretDown,
-  Gear,
-  Question,
-} from "@/lib/ui/icons";
+import { ArrowSquareOut, CaretDoubleLeft, CaretDoubleRight } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { toggleSidebar } from "@/app/actions/shell/toggleSidebar";
 import { useAuth } from "@/hooks/auth/AuthProvider";
 import { ConnectionHealthDot } from "@/components/connections/ConnectionHealthDot";
-import { ContadorDeCasos } from "@/components/shell/ContadorDeCasos";
+import { ContadorDeAlertas } from "@/components/shell/ContadorDeAlertas";
+import { IconeDoMenu, type NomeDoIcone } from "@/components/shell/IconeDoMenu";
 import { ContadorDeComentarios } from "@/components/shell/ContadorDeComentarios";
 import { ContadorDaFila } from "@/components/shell/ContadorDaFila";
 import { ContadorDeTarefas } from "@/components/shell/ContadorDeTarefas";
@@ -27,17 +20,19 @@ import { marcaEhADoProduto } from "@/lib/branding";
 import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
 import { useAtalhosDoMenu } from "@/lib/branding/atalhos-contexto";
 import { hostDoAtalho } from "@/lib/branding/atalhos-do-menu";
-import { GRUPO_NO_RODAPE, comItemDosComentarios, sidebarGroups } from "@/lib/navigation/registry";
+import { casaComOItem, menuLateral } from "@/lib/navigation/menu-lateral";
 import { useMostrarItemDosComentarios } from "@/hooks/comentarios/useMostrarItemDosComentarios";
 import {
   CLASSE_DO_ITEM_ATIVO,
   classeDoGrupo,
   classeDoItem,
 } from "@/lib/navigation/classes-estaveis";
+import type { usePrefetchPorIntencao as UsePrefetch } from "@/hooks/navigation/prefetchPorIntencao";
 import { usePrefetchPorIntencao } from "@/hooks/navigation/prefetchPorIntencao";
 import { useTelaLarga } from "@/lib/ui/tela-larga";
 import { PainelDoModuloProvider } from "@/components/modulo/PainelDoModulo";
 import { ContaNoRodapeDoMenu, ControlesDoAltoDoMenu } from "@/components/shell/ControlesDoMenu";
+import { PerguntarAoVix } from "@/components/shell/PerguntarAoVix";
 
 /**
  * Design "Órbita" (etapa 1b): os grupos começam como no protótipo — abertos só
@@ -48,6 +43,55 @@ import { ContaNoRodapeDoMenu, ControlesDoAltoDoMenu } from "@/components/shell/C
  */
 const CHAVE_GRUPOS = "sidebar-grupos-abertos";
 const GRUPOS_ABERTOS_POR_PADRAO = new Set(["atendimento", "crm"]);
+
+/**
+ * Um item do menu, como o `.nav__item` do protótipo: 38px, ícone de 20px, 14px
+ * de texto; o da tela aberta com o fundo e o ícone do destaque.
+ */
+function ItemDoMenuLateral({
+  href,
+  label,
+  icone,
+  ativo,
+  collapsed,
+  onNavigate,
+  intencao,
+  children,
+}: {
+  href: string;
+  /** Já traduzido por quem chama (`t(item.label)`). */
+  label: string;
+  icone: NomeDoIcone;
+  ativo: boolean;
+  collapsed: boolean;
+  onNavigate?: () => void;
+  intencao: ReturnType<typeof UsePrefetch>;
+  children?: React.ReactNode;
+}) {
+  return (
+    <Link
+      href={href}
+      {...intencao(href)}
+      title={collapsed ? label : undefined}
+      aria-current={ativo ? "page" : undefined}
+      onClick={onNavigate}
+      className={cn(
+        // A classe do DESTINO é contrato estável para o CSS da tela Marca (#4463).
+        classeDoItem(href),
+        ativo && CLASSE_DO_ITEM_ATIVO,
+        "relative flex min-h-[38px] items-center gap-2.5 rounded-sm px-2.5 text-sm font-medium no-underline",
+        ativo
+          ? "bg-sidebar-active font-semibold text-sidebar-active-foreground [&>[data-icone]]:text-ouro-texto"
+          : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
+        collapsed && "justify-center px-0",
+      )}
+    >
+      <IconeDoMenu nome={icone} className="size-6" />
+      {collapsed ? <span className="sr-only">{label}</span> : <span className="min-w-0 truncate">{label}</span>}
+      {children}
+    </Link>
+  );
+}
 
 interface SidebarContentProps {
   collapsed: boolean;
@@ -88,39 +132,23 @@ export function SidebarContent({
    * por intenção (ponteiro/foco) — ver `hooks/navigation/prefetchPorIntencao.ts`.
    */
   const intencao = usePrefetchPorIntencao();
-  const todos = sidebarGroups(
+  // Comentários entra só com conexão direta com a Meta (ver `useMostrarItemDosComentarios`).
+  const mostrarComentarios = useMostrarItemDosComentarios();
+  const grupos = menuLateral(
     user.is_platform_admin && !user.support,
     activeOrg?.role ?? null,
     activeOrg?.interface_settings,
     activeOrg?.modulos_ligados ?? [],
     activeOrg?.capacidades_ligadas ?? [],
     activeOrg?.modulos_conectados ?? [],
-  );
-  // Configurações sai da área que rola e vai para o rodapé fixo: medido em
-  // 1280x768, ele caía fora da dobra mesmo em telas de 1080px.
-  // Comentários entra só com conexão direta com a Meta (ver `comItemDosComentarios`).
-  const mostrarComentarios = useMostrarItemDosComentarios();
-  const grupos = comItemDosComentarios(
-    todos.filter((g) => g.group.id !== GRUPO_NO_RODAPE),
     mostrarComentarios,
   );
-  const grupoDoRodape = todos.find((g) => g.group.id === GRUPO_NO_RODAPE);
-  const rodape = grupoDoRodape?.group.hub;
-  /**
-   * "Ajuda" é o ÚLTIMO item do rodapé fixo (issue #3567), e chega por `href` em
-   * vez de uma segunda lista escrita aqui: a entrada vive no `NAV_CATALOG` com
-   * `sidebar: true`, então atravessa o mesmo filtro de papel, de módulo e de
-   * área personalizada que todo o resto do menu. Um `Link` de Ajuda escrito à
-   * mão aqui faria o link sobreviver a uma empresa que tirou a tela das áreas
-   * dela — e a pessoa cairia num 403 saindo do socorro.
-   *
-   * O comentário NÃO pode citar a tag com os sinais: a cerca
-   * `menu-prefetch-so-por-intencao` lê o TEXTO do arquivo, comentário incluído,
-   * e uma tag de exemplo aqui é indistinguível de um link de verdade para ela.
-   */
-  const ajuda = grupoDoRodape?.items.find((d) => d.href === "/app/ajuda");
-  /** ArvisX: o "Guia de uso" (treinamento do cliente) chega pelo mesmo caminho. */
-  const guia = grupoDoRodape?.items.find((d) => d.href === "/app/ajuda/treinamento");
+  /** O item marcado é o de endereço mais longo que contém a tela atual (como `navMatch` do protótipo). */
+  const hrefAtivo = grupos
+    .flatMap((g) => g.items)
+    .map((item) => ({ href: item.href, casou: casaComOItem(item, pathname) }))
+    .filter((c) => c.casou > 0)
+    .sort((a, b) => b.casou - a.casou)[0]?.href;
 
   /**
    * Grupo aberto ou fechado é preferência POR NAVEGADOR, não por conta. Sem nada
@@ -130,7 +158,7 @@ export function SidebarContent({
    */
   const grupoAtual = grupos.find(({ group, items }) =>
     [...items.map((i) => i.href), ...(group.hub ? [group.hub.href] : [])].some(
-      (href) => pathname === href || pathname.startsWith(href + "/"),
+      (href) => href === hrefAtivo || pathname === href,
     ),
   )?.group.id;
   const [escolhas, setEscolhas] = useState<Record<string, boolean>>({});
@@ -221,9 +249,11 @@ export function SidebarContent({
   return (
     <>
       <div
+        data-casca="linha-da-logo"
         className={cn(
-          "flex h-16 items-center px-4 pt-2",
-          collapsed ? "justify-center" : "justify-start",
+          // Protótipo `.nav__brand`: 4px 8px 14px, logo de 22px de altura.
+          "flex shrink-0 items-center px-2 pt-1 pb-3.5",
+          collapsed ? "justify-center px-0" : "justify-start",
         )}
       >
         {(logo || logoEscuro) && !collapsed ? (
@@ -298,7 +328,7 @@ export function SidebarContent({
           collapsed ? (
             <SimboloDoProduto nome={nome} className="h-8 w-8" />
           ) : (
-            <LogotipoDoProduto nome={nome} className="h-auto w-full max-w-[170px]" />
+            <LogotipoDoProduto nome={nome} className="h-[22px] w-auto max-w-[185px]" />
           )
         ) : (
           <span
@@ -333,7 +363,7 @@ export function SidebarContent({
         ) : null}
         {/* Issue #2722 — o controle de recolher mora no ALTO, como no
             mercado: na linha da logo, à direita, quando a barra está aberta. */}
-        {showCollapseControl && !collapsed && (
+        {showCollapseControl && !collapsed && !controles && (
           // `shrink-0`: sem isso o botão é o primeiro a ser espremido quando a
           // marca é larga — e ele é o controle, não sobra.
           <div className="ml-auto shrink-0 pl-2">
@@ -358,82 +388,43 @@ export function SidebarContent({
         </div>
       )}
       {controles && (
-        <ControlesDoAltoDoMenu collapsed={collapsed} reservado={controlesReservados} />
+        <ControlesDoAltoDoMenu
+          collapsed={collapsed}
+          reservado={controlesReservados}
+          botaoDeRecolher={
+            showCollapseControl && !collapsed ? (
+              <BotaoDeRecolher
+                collapsed={false}
+                isPending={isPending}
+                soIcone
+                naLinhaDaBusca
+                onClick={() => startTransition(() => toggleSidebar(collapsed))}
+              />
+            ) : null
+          }
+        />
       )}
       {/*
-        A DENSIDADE É MEDIDA, NÃO ESTÉTICA.
-
-        O e2e `navegacao.spec.ts` exige que o menu inteiro caiba em 1280×900 sem
-        rolar — porque um grupo abaixo da dobra é indistinguível de um grupo que
-        não existe. Com 18 links a margem era de ~4px: a tela nova de Produtos
-        estourou a dobra por uma linha, e reprovou no CI.
-
-        `py-1.5` → `py-1` (linha de 32px para 28px) e o intervalo entre grupos de
-        12px para 8px devolvem ~90px — folga para o próximo item, em vez de
-        deixar a próxima tela nova repetir esta corrida.
-
-        ⚠️ Isto é remendo de densidade, não conserto estrutural. O menu vai
-        estourar de novo: a saída existente é o HUB (o grupo IA já a usa — nove
-        das treze telas dele moram atrás do "Ver tudo em IA"), e o CRM ainda não
-        tem um. Quando o quinto destino de CRM aparecer, é hub que se cria, não
-        mais 4px que se raspa.
-
-        ✅ O QUINTO APARECEU, e a promessa foi paga. Tarefas (PR #546) levou o
-        CRM a cinco telas e a dobra estourou em 13px — medido em 1280×900,
-        `scrollHeight` 776 contra 763 de altura. O conserto foi `/app/crm`, o
-        hub do grupo: Produtos e Etapas do funil saíram do menu para dentro
-        dele, e nenhum valor deste arquivo mudou por causa disso.
-
-        Fica valendo o mesmo, agora para o próximo grupo: com hub em CRM, IA e
-        Organização, tela nova de qualquer um dos três não pressiona mais o
-        menu. Quem pressionar é um grupo SEM hub — Atendimento (4), Canais (3)
-        ou Análise (3). Quando um deles passar de quatro, a resposta é a mesma:
-        cria-se o hub, não se raspa densidade.
-
-        ✅ ANÁLISE FOI A SEGUINTE, e a regra valeu igual. Atividades (PR #583)
-        levou o grupo a cinco telas e a dobra estourou de novo — medido em
-        1280×900, logado como admin: `scrollHeight` 776 contra 763 de altura
-        visível, 13px de excesso, com o link "Audit Log" 13px abaixo da caixa de
-        conteúdo da nav. O conserto foi `/app/analise`, o hub do grupo: Evolução
-        da IA e Audit Log saíram do menu para dentro dele, e NENHUM valor deste
-        arquivo mudou por causa disso. Sobrou 19px de folga — a mesma que havia
-        antes de Atividades chegar.
-
-        Ficam sem hub Atendimento e Canais (4 e 2 destinos quando isto foi
-        medido) — em qualquer um deles, o quinto destino é que cria o hub, nunca
-        mais densidade raspada. A conta é fechada e vale conferir antes de abrir
-        o PR: cada linha custa 32px (28px de altura + 4px de `space-y-1`), e
-        trocar N destinos do menu por um único link de hub devolve (N-1)×32px.
-        ✅ O RODAPÉ TAMBÉM PESA — e ele não tem hub. O link da Ajuda (#3567) entrou
-        na coluna fixa embaixo: uma linha de 32px (28px de item + `mb-1`) que sai
-        direto da altura desta nav. Medido em 1280×900, o conteúdo daqui NÃO mudou
-        — 744px —, mas a caixa visível caiu de 763 para 731 e o `navegacao.spec.ts`
-        reprovou por 13px. Os 16px devolvidos vieram da MOLDURA, não de item:
-        4px no topo/rodapé desta nav (`p-2` → `px-2 py-1`), 4px no rodapé fixo e
-        2px entre os dois links fixos (`mb-1` → `mb-0.5`). Os `py-1`/`text-sm` de
-        cada destino continuam os mesmos: a regra do hub vale para destino novo,
-        e nenhum destino novo apareceu aqui.
+        RODADA DE FIDELIDADE (21/12/2026): o menu é o do protótipo aprovado —
+        grupos, nomes, ordem e ícones de `lib/navigation/menu-lateral.ts`. A
+        área dos grupos rola (como no protótipo, `.nav__scroll`); o pé fixo tem
+        "Perguntar ao Vix", o aviso de versão nova e o cartão da conta.
       */}
       <nav
-        className="flex-1 space-y-2 overflow-y-auto px-2 py-1"
+        className="-mx-1.5 min-h-0 flex-1 overflow-y-auto px-1.5 [scrollbar-width:thin]"
         aria-label={t("Navegação principal")}
       >
         {grupos.map(({ group, items }) => {
           const tituloId = `nav-grupo-${group.id}`;
-          // Recolhido o sidebar inteiro (rail de 64px), o grupo sempre mostra
+          // Recolhido o sidebar inteiro (trilho), o grupo sempre mostra
           // seus itens — não há onde desenhar cabeçalho nem seta para fechá-lo.
           const aberto = collapsed || estaAberto(group.id);
           return (
             // `nav-grupo` (comum a todo grupo) e `nav-grupo-<id>` são contrato
-            // público: é por elas que o CSS personalizado de /admin/marca, que só
-            // aceita seletor de classe, dá cor ao menu inteiro ou a uma seção dele
-            // (#4463). Renomear quebra a folha de quem já instalou; documentado em
-            // docs/white-label.md.
-            <div key={group.id} className={cn("space-y-1 nav-grupo", classeDoGrupo(group.id))}>
-              {/* Colapsado, o sidebar tem 64px: seis rótulos ali seriam ilegíveis.
-                  Vira um filete separador, que preserva o agrupamento sem texto. */}
+            // público do CSS personalizado de /admin/marca (#4463).
+            <div key={group.id} className={cn("mt-0.5 first:mt-0 nav-grupo", classeDoGrupo(group.id))}>
               {collapsed ? (
-                <div aria-hidden className="mx-2 border-t first:hidden" />
+                <div aria-hidden className="mx-2 my-1.5 border-t border-sidebar-border first:hidden" />
               ) : (
                 <h2 id={tituloId}>
                   <button
@@ -441,179 +432,67 @@ export function SidebarContent({
                     onClick={() => toggleGrupo(group.id)}
                     aria-expanded={aberto}
                     aria-controls={`${tituloId}-itens`}
-                    className="flex w-full items-center justify-between rounded-sm px-2.5 py-1.5 font-mono text-[11px] font-semibold tracking-[0.08em] text-sidebar-muted uppercase transition-colors hover:text-sidebar-active-foreground"
+                    className="flex w-full cursor-pointer items-center gap-1.5 rounded-sm px-2.5 pt-3 pb-1.5 font-mono text-[11px] leading-none font-semibold tracking-[0.08em] text-sidebar-muted uppercase hover:text-text"
                   >
                     {t(group.label)}
-                    <CaretDown
-                      size={12}
-                      weight="bold"
-                      className={cn(
-                        "shrink-0 text-sidebar-muted transition-transform",
-                        !aberto && "-rotate-90",
-                      )}
-                      aria-hidden
+                    <IconeDoMenu
+                      nome="down"
+                      className={cn("ml-auto size-3.5 transition-transform motion-reduce:transition-none", !aberto && "-rotate-90")}
                     />
                   </button>
                 </h2>
               )}
-              {/* Fechado, o grupo continua na árvore com `hidden` (como no
-                  protótipo): some da tela e da árvore acessível, e volta sem
-                  remontar os contadores. */}
-              {(
-                <ul
-                  id={`${tituloId}-itens`}
-                  hidden={!aberto}
-                  aria-labelledby={collapsed ? undefined : tituloId}
-                  aria-label={collapsed ? t(group.label) : undefined}
-                  className="space-y-1"
-                >
-                  {items.map((item) => {
-                    const isActive = pathname === item.href || pathname.startsWith(item.href + "/");
-                    const Icon = item.icon;
-                    return (
-                      <li key={item.href}>
-                        <Link
-                          href={item.href}
-                          {...intencao(item.href)}
-                          title={collapsed ? t(item.label) : undefined}
-                          aria-current={isActive ? "page" : undefined}
-                          onClick={onNavigate}
-                          className={cn(
-                            // A classe do DESTINO é contrato estável para o CSS da
-                            // tela Marca (#4463): `nav-item-inbox`, `nav-item-kanban`…
-                            classeDoItem(item.href),
-                            // O item da tela aberta é o único com fundo na cor de
-                            // destaque; a classe estável é o que deixa o dono
-                            // pintá-lo — ou tirá-lo da regra do grupo — sem
-                            // atributo e sem `:not()` (#4463).
-                            isActive && CLASSE_DO_ITEM_ATIVO,
-                            "relative flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
-                            isActive
-                              ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
-                              : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
-                            collapsed && "justify-center px-2",
-                          )}
-                        >
-                          <Icon size={18} weight={isActive ? "regular" : "light"} aria-hidden />
-                          {!collapsed && <span className="truncate">{t(item.label)}</span>}
-                          {item.healthDot && (
-                            <ConnectionHealthDot
-                              className={cn(collapsed ? "absolute top-1.5 right-1.5" : "ml-auto")}
-                            />
-                          )}
-                          {item.contador === "casos" && <ContadorDeCasos compacto={collapsed} />}
-                          {item.contador === "fila" && <ContadorDaFila compacto={collapsed} />}
-                          {item.contador === "comentarios" && <ContadorDeComentarios compacto={collapsed} />}
-                          {item.contador === "tarefas" && (
-                            <ContadorDeTarefas compacto={collapsed} />
-                          )}
-                        </Link>
-                      </li>
-                    );
-                  })}
-                  {group.hub && (
-                    <li>
-                      <Link
-                        href={group.hub.href}
-                        {...intencao(group.hub.href)}
-                        title={collapsed ? t(group.hub.label) : undefined}
-                        aria-current={pathname === group.hub.href ? "page" : undefined}
-                        onClick={onNavigate}
-                        className={cn(
-                          // O hub é destino como qualquer outro: leva a classe do
-                          // próprio href (`nav-item-crm`, `nav-item-ai`…). Sem ela,
-                          // "Ver tudo em …" — a única porta de três grupos — ficava
-                          // fora do contrato que a doc promete (#4463).
-                          classeDoItem(group.hub.href),
-                          pathname === group.hub.href && CLASSE_DO_ITEM_ATIVO,
-                          "relative flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-xs font-medium transition-colors",
-                          pathname === group.hub.href
-                            ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
-                            : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
-                          collapsed && "justify-center px-2",
-                        )}
-                      >
-                        <ArrowRight size={18} aria-hidden />
-                        {!collapsed && <span className="truncate">{t(group.hub.label)}</span>}
-                      </Link>
-                    </li>
-                  )}
-                </ul>
-              )}
+              <ul
+                id={`${tituloId}-itens`}
+                hidden={!aberto}
+                aria-labelledby={collapsed ? undefined : tituloId}
+                aria-label={collapsed ? t(group.label) : undefined}
+                className="grid gap-px"
+              >
+                {items.map((item) => (
+                  <li key={item.href}>
+                    <ItemDoMenuLateral
+                      href={item.href}
+                      label={t(item.label)}
+                      icone={item.icone}
+                      ativo={hrefAtivo === item.href}
+                      collapsed={collapsed}
+                      onNavigate={onNavigate}
+                      intencao={intencao}
+                    >
+                      {item.saude && (
+                        <ConnectionHealthDot className={cn(collapsed ? "absolute top-1.5 right-1.5" : "ml-auto")} />
+                      )}
+                      {item.contador === "fila" && <ContadorDaFila compacto={collapsed} />}
+                      {item.contador === "alertas" && <ContadorDeAlertas compacto={collapsed} />}
+                      {item.contador === "comentarios" && <ContadorDeComentarios compacto={collapsed} />}
+                      {item.contador === "tarefas" && <ContadorDeTarefas compacto={collapsed} />}
+                    </ItemDoMenuLateral>
+                  </li>
+                ))}
+                {group.hub && (
+                  <li>
+                    <ItemDoMenuLateral
+                      href={group.hub.href}
+                      label={t(group.hub.label)}
+                      icone="right"
+                      ativo={pathname === group.hub.href}
+                      collapsed={collapsed}
+                      onNavigate={onNavigate}
+                      intencao={intencao}
+                    />
+                  </li>
+                )}
+              </ul>
             </div>
           );
         })}
         <AtalhosExternos collapsed={collapsed} onNavigate={onNavigate} />
       </nav>
-      <div className={cn("p-2 nav-grupo", classeDoGrupo(GRUPO_NO_RODAPE))}>
-        {rodape && (
-          <Link
-            href={rodape.href}
-            {...intencao(rodape.href)}
-            title={collapsed ? t(rodape.label) : undefined}
-            aria-current={pathname.startsWith(rodape.href) ? "page" : undefined}
-            onClick={onNavigate}
-            className={cn(
-              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
-              classeDoItem(rodape.href),
-              pathname.startsWith(rodape.href) && CLASSE_DO_ITEM_ATIVO,
-              pathname.startsWith(rodape.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
-                : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
-              collapsed && "justify-center px-2",
-            )}
-          >
-            <Gear size={18} aria-hidden />
-            {!collapsed && <span className="truncate">{t(rodape.label)}</span>}
-          </Link>
-        )}
-        {guia && (
-          // ArvisX: mesmas classes do link de Configurações acima.
-          <Link
-            href={guia.href}
-            {...intencao(guia.href)}
-            title={collapsed ? t(guia.label) : undefined}
-            aria-current={pathname.startsWith(guia.href) ? "page" : undefined}
-            onClick={onNavigate}
-            className={cn(
-              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
-              classeDoItem(guia.href),
-              pathname.startsWith(guia.href) && CLASSE_DO_ITEM_ATIVO,
-              pathname.startsWith(guia.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
-                : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
-              collapsed && "justify-center px-2",
-            )}
-          >
-            <Question size={18} aria-hidden />
-            {!collapsed && <span className="truncate">{t(guia.label)}</span>}
-          </Link>
-        )}
-        {ajuda && (
-          // Último link do rodapé, como pedido na issue #3567: é o que se
-          // procura quando o resto não respondeu. Mesmas classes do link de
-          // Configurações acima — rodapé com dois pesos diferentes lê-se como
-          // dois assuntos diferentes.
-          <Link
-            href={ajuda.href}
-            {...intencao(ajuda.href)}
-            title={collapsed ? t(ajuda.label) : undefined}
-            aria-current={pathname.startsWith(ajuda.href) ? "page" : undefined}
-            onClick={onNavigate}
-            className={cn(
-              "relative mb-0.5 flex h-[34px] items-center gap-2.5 rounded-sm px-3 text-[13px] font-medium transition-colors",
-              classeDoItem(ajuda.href),
-              pathname.startsWith(ajuda.href) && CLASSE_DO_ITEM_ATIVO,
-              pathname.startsWith(ajuda.href)
-                ? "bg-sidebar-active font-semibold text-sidebar-active-foreground before:absolute before:inset-y-2 before:left-0 before:w-[3px] before:rounded-r-sm before:bg-ouro [&>svg]:text-ouro-texto"
-                : "text-sidebar-foreground hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
-              collapsed && "justify-center px-2",
-            )}
-          >
-            <BookOpen size={18} aria-hidden />
-            {!collapsed && <span className="truncate">{t(ajuda.label)}</span>}
-          </Link>
-        )}
+      {/* Organização virou grupo do menu (protótipo); o pé fixo não é grupo. */}
+      <div className="shrink-0 pt-2">
+        {/* Protótipo "Órbita": o atalho do Vix abre o pé do menu. */}
+        <PerguntarAoVix collapsed={collapsed} aoAbrir={onNavigate} />
         <VersionFooter collapsed={collapsed} onNavigate={onNavigate} />
         {controles && (
           <ContaNoRodapeDoMenu collapsed={collapsed} reservado={controlesReservados} />
@@ -726,6 +605,7 @@ function BotaoDeRecolher({
   isPending,
   onClick,
   soIcone = false,
+  naLinhaDaBusca = false,
 }: {
   collapsed: boolean;
   isPending: boolean;
@@ -739,6 +619,8 @@ function BotaoDeRecolher({
    * e o `title` cobre o hover para quem só enxerga o desenho.
    */
   soIcone?: boolean;
+  /** Protótipo: `.btn--ghost.btn--icon.btn--sm` (32px) no fim da linha da busca. */
+  naLinhaDaBusca?: boolean;
 }) {
   const t = useT();
   // Um rótulo só para `aria-label` e `title`: os dois nomeiam a MESMA ação.
@@ -749,13 +631,17 @@ function BotaoDeRecolher({
       onClick={onClick}
       disabled={isPending}
       className={cn(
-        "flex w-full items-center gap-2 rounded-sm px-3 py-2 text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
-        (collapsed || soIcone) && "justify-center px-2",
+        naLinhaDaBusca
+          ? "inline-flex h-8 w-[22px] shrink-0 items-center justify-center rounded-sm text-text hover:bg-surface-elevated"
+          : "flex w-full items-center gap-2 rounded-sm px-3 py-2 text-xs text-sidebar-muted hover:bg-sidebar-hover hover:text-sidebar-active-foreground",
+        !naLinhaDaBusca && (collapsed || soIcone) && "justify-center px-2",
       )}
       aria-label={rotulo}
       title={collapsed || soIcone ? rotulo : undefined}
     >
-      {collapsed ? (
+      {naLinhaDaBusca ? (
+        <IconeDoMenu nome="left" pequeno />
+      ) : collapsed ? (
         <CaretDoubleRight size={14} aria-hidden />
       ) : (
         <CaretDoubleLeft size={14} aria-hidden />
@@ -813,8 +699,9 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         // `duration-base` em vez do `duration-200` literal: 200ms é o mesmo
         // número, mas vindo de `--duration-base`. A Lei de movimento fecha a
         // tabela de durações, e número solto é o que a faz apodrecer.
-        "sticky top-[var(--faixas-de-cima,0px)] z-30 flex h-[calc(100dvh-var(--faixas-de-cima,0px))] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground transition-[width] duration-base",
-        collapsed ? "w-16" : "w-60",
+        "sticky top-[var(--faixas-de-cima,0px)] z-30 flex h-[calc(100dvh-var(--faixas-de-cima,0px))] shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sm text-sidebar-foreground transition-[width] duration-base",
+        // Protótipo: `--nav-w: 236px`; recolhido, 72px (`.nav-collapsed`).
+        collapsed ? "w-[72px]" : "w-[236px]",
       )}
     >
       {/*
@@ -823,7 +710,7 @@ export function Sidebar({ collapsed }: { collapsed: boolean }) {
         altura do `<aside>` (e do menu inteiro, medido por `navegacao.spec.ts`)
         não muda. Sem template, é uma coluna flex que só repassa os filhos.
       */}
-      <div data-casca="menu-painel" className="flex h-full min-h-0 flex-col">
+      <div data-casca="menu-painel" className="flex h-full min-h-0 flex-col gap-1 px-3 py-4">
         <SidebarContent collapsed={collapsed} comControles />
       </div>
     </aside>

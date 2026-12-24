@@ -1,6 +1,7 @@
 "use client";
 import { useT } from "@/hooks/i18n/useT";
 import { useCallback, useState, useLayoutEffect } from "react";
+import { BotaoMaisAcoes } from "@/components/area/FolhaDeOpcoes";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { amigoRequest, errorText, read, pinAmigoConnection } from "./_api";
@@ -91,6 +92,14 @@ function AttendanceRow({
   const mutation = useAmigoMutation();
   const [cancel, setCancel] = useState(false);
   const [reschedule, setReschedule] = useState(false);
+  const alternarRemarcar = () => {
+    setReschedule((atual) => !atual);
+    setCancel(false);
+  };
+  const pedirCancelamento = () => {
+    setCancel(true);
+    setReschedule(false);
+  };
   const patientId = item.patient_id ?? item.patient?.id;
   const arrivalWindow =
     item.arrival_start_time && item.arrival_end_time
@@ -143,7 +152,10 @@ function AttendanceRow({
           </p>
         </div>
       </div>
-      <div className="flex flex-wrap gap-2">
+      {/* Celular (protótipo `#/integracoes/amigo/agenda`, regra 637): Confirmar e
+          Registrar chegada lado a lado; Remarcar e Cancelar consulta vão para
+          "Mais ações (2)", que chama as MESMAS funções. No computador nada muda. */}
+      <div className="flex flex-wrap gap-2 max-lg:grid max-lg:grid-cols-2">
         <Button
           size="sm"
           variant="outline"
@@ -176,10 +188,8 @@ function AttendanceRow({
           size="sm"
           variant="outline"
           disabled={frozen}
-          onClick={() => {
-            setReschedule(!reschedule);
-            setCancel(false);
-          }}
+          className="max-lg:hidden"
+          onClick={alternarRemarcar}
         >
           {t("Remarcar")}
         </Button>
@@ -187,14 +197,19 @@ function AttendanceRow({
           size="sm"
           variant="outline"
           disabled={frozen}
-          onClick={() => {
-            setCancel(true);
-            setReschedule(false);
-          }}
+          className="max-lg:hidden"
+          onClick={pedirCancelamento}
         >
           {t("Cancelar consulta")}
         </Button>
       </div>
+      <BotaoMaisAcoes
+        testId={`amigo-consulta-mais-acoes-${item.id}`}
+        opcoes={[
+          { chave: "remarcar", rotulo: t("Remarcar"), desabilitada: frozen, aoEscolher: alternarRemarcar },
+          { chave: "cancelar", rotulo: t("Cancelar consulta"), desabilitada: frozen, perigo: true, aoEscolher: pedirCancelamento },
+        ]}
+      />
       {cancel && (
         <div className="flex flex-wrap items-center gap-3 rounded-md bg-muted/40 p-3 text-sm">
           <p>{t("Cancelar esta consulta no Amigo?")}</p>

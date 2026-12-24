@@ -13,9 +13,12 @@ import { desmarcarConversaMencionada } from "@/lib/notifications/mencao-na-lista
 import { mesmoDiaDaLista, rotuloDoDiaDaLista } from "@/lib/inbox/dias-da-lista";
 
 import { useAutomaticoAtivo } from "@/hooks/ai/useAutomaticoAtivo";
-import { useMarcarComoExemplo } from "@/hooks/inbox/useMarcarComoExemplo";
+
+import { cn } from "@/lib/utils";
 
 import { ConversationListItem } from "./ConversationListItem";
+import type { InboxTab } from "./InboxFilters";
+import { VazioDaAba } from "./VazioDaAba";
 import { EmptyInbox } from "@/components/empty";
 import { EmptyPorFiltro } from "./EmptyPorFiltro";
 import { filtrosAuxiliaresAtivos } from "@/lib/inbox/filtros-ativos";
@@ -58,14 +61,34 @@ interface Props {
    */
   onToqueLongoSelecao?: (id: string) => void;
   /**
-   * Quem a rota `usable-for-rag` aceita (atendente para cima, ou admin de
-   * plataforma fora do suporte). Sem isto a linha mostra o selo e não o
-   * controle: o leitor veria um botão que só devolve 403.
+   * OBSOLETO na rodada de fidelidade (21/12/2026): marcar como exemplo para a
+   * IA saiu da linha e virou item do "…" do cabeçalho da conversa, como no
+   * protótipo. A linha só mostra o selo. Fica para não quebrar quem passa.
    */
   podeMarcarExemplo?: boolean;
+  /**
+   * A aba aberta: decide o vazio do protótipo ("Ninguém esperando na fila",
+   * "Nada em Arquivadas"…). Sem ela, o vazio genérico de antes.
+   */
+  aba?: InboxTab;
+  /** "Ver todas as conversas" do vazio: leva à aba Todas. */
+  onVerTodas?: () => void;
   podeAgirNaLinha?: (id: string) => boolean;
   /** Botão direito na linha. Ver `ConversationListItem`. */
   onMarcarLeitura?: (id: string, naoLida: boolean) => void;
+  /**
+   * O modo "Selecionar várias" do cabeçalho (protótipo `data-inbox-select`):
+   * ligado, as caixas de todos os cartões ficam à vista mesmo sem nenhuma
+   * marcada — o mesmo efeito de uma seleção em curso.
+   */
+  modoSelecao?: boolean;
+  /** Quem olha a lista: a pílula da linha diz "Com você" nas conversas dele. */
+  idDeQuemOlha?: string | null;
+  /**
+   * Deslizar a linha no celular (protótipo `mobile-novo`): Assumir, Lida e
+   * Arquivar. Ausente = a linha não desliza.
+   */
+  onAcaoDoDeslize?: (id: string, acao: "assumir" | "lida" | "arquivar") => void;
 }
 
 export function ConversationList({
@@ -79,9 +102,13 @@ export function ConversationList({
   onAlternarSelecao,
   onSelecionarTodosVisiveis,
   onToqueLongoSelecao,
-  podeMarcarExemplo = false,
+  aba,
+  onVerTodas,
   podeAgirNaLinha,
   onMarcarLeitura,
+  modoSelecao = false,
+  idDeQuemOlha = null,
+  onAcaoDoDeslize,
 }: Props) {
   const t = useT();
   const localeDaData = useLocaleDeData();
@@ -126,7 +153,6 @@ export function ConversationList({
    * derrubaria todos com "No QueryClient set". Mesma razão do `automaticoDaOrg`
    * logo acima.
    */
-  const { alternar: alternarExemplo } = useMarcarComoExemplo();
 
   // Sem filtro de cliente: TODO filtro é parâmetro do schema e roda no banco.
   // `clientFilter` era o mecanismo que permitia um filtro existir fora do contrato
@@ -258,8 +284,8 @@ export function ConversationList({
   const filtrosAtivos = filtrosAuxiliaresAtivos(filters);
   if (items.length === 0 && filtrosAtivos.length === 0) {
     return (
-      <div className="flex h-full items-center justify-center p-6">
-        <EmptyInbox />
+      <div className={cn("flex h-full justify-center", aba ? "items-start" : "items-center p-6")}>
+        {aba ? <VazioDaAba aba={aba} onVerTodas={onVerTodas} /> : <EmptyInbox />}
       </div>
     );
   }
@@ -312,7 +338,9 @@ export function ConversationList({
       <div
         // `data-selecionando`: com alguma conversa marcada, as caixas de todos
         // os cartões ficam à vista (#5472, "ou no modo seleção").
-        data-selecionando={selecionados && selecionados.size > 0 ? "" : undefined}
+        data-selecionando={
+          modoSelecao || (selecionados && selecionados.size > 0) ? "" : undefined
+        }
         className="group/lista flex-1 overflow-y-auto max-md:pb-[calc(4rem_+_env(safe-area-inset-bottom,0px))]"
       >
         {/* Vazio por FILTRO: fica DENTRO do return, nunca como `return` precoce —
@@ -338,13 +366,15 @@ export function ConversationList({
         {onAlternarSelecao && items.length > 0 && (
           <div
             // A linha fixa em cima de toda a lista era o segundo peso de
-            // formulário da coluna (#5472). Ela continua no DOM e ocupa o
-            // mesmo espaço; só aparece com o ponteiro sobre a lista, com o
-            // foco dentro dela ou com uma seleção em curso. O toque em si
-            // deixou de revelá-la no CELULAR no #5589: lá quem entra no modo é
-            // o toque longo no cartão, e é `data-selecionando` que a traz. O
-            // tablet (`md:` para cima, sem hover) segue vendo-a (#5472).
-            className="flex items-center gap-2 border-b border-border/70 px-3 py-1.5 opacity-0 transition-opacity focus-within:opacity-100 group-hover/lista:opacity-100 md:pointer-coarse:opacity-100 group-data-[selecionando]/lista:opacity-100"
+            // formulário da coluna (#5472). No desenho aprovado ela só EXISTE
+            // no modo seleção (`data-selecionando`): quem o liga é "Selecionar
+            // várias" no cabeçalho, o toque longo no celular (#5589) ou a
+            // primeira caixa marcada — a caixa de cada cartão continua
+            // alcançável por ponteiro e por Tab. Fora do modo ela não ocupa a
+            // faixa vazia de 29px entre o cabeçalho e a primeira conversa. O
+            // tablet (`md:` com toque, sem hover) segue vendo-a sempre, como o
+            // #5472 pediu; a opacidade é a régua de antes para quando ela existe.
+            className="hidden items-center gap-2 border-b border-border/70 px-3 py-1.5 opacity-0 transition-opacity group-data-[selecionando]/lista:flex md:pointer-coarse:flex focus-within:opacity-100 group-hover/lista:opacity-100 md:pointer-coarse:opacity-100 group-data-[selecionando]/lista:opacity-100"
           >
             <button
               type="button"
@@ -365,6 +395,17 @@ export function ConversationList({
               )}
             </button>
             <span className="text-xs text-text-muted">{t("Selecionar todas")}</span>
+          </div>
+        )}
+        {/* `.list__section` do protótipo `mobile-novo`: na Fila, em ordem de
+            espera, o celular diz o que a lista é antes da primeira conversa. */}
+        {isQueue && filters.ordem_fila !== "recentes" && items.length > 0 && (
+          <div
+            data-testid="secao-da-fila"
+            className="flex justify-between px-4 pt-3.5 pb-1.5 font-mono text-[12px] leading-none font-semibold tracking-[0.04em] text-text-subtle uppercase md:hidden"
+          >
+            <span>{t("Precisa de você")}</span>
+            <span>{t("ordem de chegada")}</span>
           </div>
         )}
         {items.map((c, i) => {
@@ -414,23 +455,48 @@ export function ConversationList({
                 automaticoDaOrg={automaticoDaOrg.data}
                 selecionado={selecionados?.has(c.id)}
                 onAlternarSelecao={podeAgir ? onAlternarSelecao : undefined}
-                onAlternarExemplo={podeAgir && podeMarcarExemplo ? alternarExemplo : undefined}
                 onMarcarLeitura={podeAgir ? onMarcarLeitura : undefined}
                 onToqueLongo={podeAgir ? onToqueLongoSelecao : undefined}
-                emModoSelecao={!!selecionados && selecionados.size > 0}
+                // "Selecionar várias" liga o modo sem marcar nada: o toque já
+                // marca em vez de abrir, como depois do toque longo.
+                emModoSelecao={modoSelecao || (!!selecionados && selecionados.size > 0)}
+                idDeQuemOlha={idDeQuemOlha}
+                acoesDoDeslize={
+                  podeAgir && onAcaoDoDeslize
+                    ? {
+                        // "Assumir" só onde a conversa não é de quem olha (`.row-act--take`).
+                        assumir:
+                          c.assigned_to_user_id && c.assigned_to_user_id === idDeQuemOlha
+                            ? undefined
+                            : () => onAcaoDoDeslize(c.id, "assumir"),
+                        lida: () => onAcaoDoDeslize(c.id, "lida"),
+                        arquivar: () => onAcaoDoDeslize(c.id, "arquivar"),
+                      }
+                    : undefined
+                }
               />
             </Fragment>
           );
         })}
-        {q.hasNextPage && (
+        {(q.hasNextPage || items.length > 0) && (
+          // O fim da lista do protótipo: um botão discreto, centrado, com 12px
+          // de respiro — "Carregar mais conversas". Sempre no fim da lista,
+          // como no protótipo; sem mais páginas ele fica desligado.
           <div className="flex justify-center p-3">
             <Button
               size="sm"
-              variant="outline"
-              onClick={() => q.fetchNextPage()}
-              disabled={q.isFetchingNextPage}
+              variant="ghost"
+              // Sem mais páginas o botão fica com a cara do protótipo e só
+              // não faz nada (`aria-disabled`): o `disabled` apagava o texto.
+              className="font-semibold text-text aria-disabled:cursor-default"
+              data-testid="carregar-mais-conversas"
+              onClick={() => {
+                if (q.hasNextPage && !q.isFetchingNextPage) void q.fetchNextPage();
+              }}
+              aria-disabled={q.isFetchingNextPage || !q.hasNextPage}
+              title={q.hasNextPage ? undefined : t("Todas as conversas desta aba já estão na lista.")}
             >
-              {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
+              {q.isFetchingNextPage ? t("Carregando…") : t("Carregar mais conversas")}
             </Button>
           </div>
         )}

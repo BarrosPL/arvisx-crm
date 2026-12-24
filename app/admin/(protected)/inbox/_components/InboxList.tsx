@@ -7,17 +7,11 @@ import { useState, useCallback, useMemo, useEffect, useRef } from "react";
 import { useRouter, useParams } from "next/navigation";
 import { useAdminInbox, type AdminConversationRow } from "@/hooks/useAdminInbox";
 import { useAdminInboxRealtime } from "@/hooks/useAdminInboxRealtime";
-import { TenantBadge } from "@/components/admin/inbox/TenantBadge";
-import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
-import { Badge } from "@/components/ui/badge";
-import { CircleNotch, MagnifyingGlass } from "@/lib/ui/icons";
+import { BuscaDoAdmin } from "@/components/admin/kit-do-admin";
+import { IconeDoAdmin } from "@/components/admin/IconeDoAdmin";
+import { Chip } from "@/components/ui/chip";
+import { Button } from "@/components/ui/button";
+import { CircleNotch } from "@/lib/ui/icons";
 import { cn } from "@/lib/utils";
 import { format, formatDistanceToNowStrict } from "date-fns";
 import { useT } from "@/hooks/i18n/useT";
@@ -108,117 +102,96 @@ export function InboxList() {
     [router],
   );
 
+  // `K.search` + `K.chips` + `K.list` do protótipo: busca cinza, os quatro
+  // status em chips (um só ligado) e cada conversa numa linha com o nome, a
+  // etiqueta da empresa, a prévia, a hora e a seta.
   return (
-    <div className="flex h-full flex-col">
-      {/* ── Filters ── */}
-      <div className="flex flex-col gap-2 border-b border-border p-3">
-        <div className="relative">
-          <MagnifyingGlass
-            size={14}
-            className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground"
-            aria-hidden
-          />
-          <Input
-            value={rawSearch}
-            onChange={(e) => setRawSearch(e.target.value)}
-            placeholder={t("Buscar mensagem...")}
-            className="h-8 pl-8 text-xs"
-          />
+    <div className="flex flex-col gap-4">
+      <BuscaDoAdmin
+        rotulo={t("Buscar mensagem...")}
+        exemplo={t("Buscar mensagem...")}
+        valor={rawSearch}
+        aoMudar={setRawSearch}
+        className="flex-none basis-auto sm:max-w-[360px]"
+      />
+      <div className="flex gap-2 overflow-x-auto [scrollbar-width:none]" role="group" aria-label={t("Status")}>
+        {STATUS_OPTIONS.map((opt) => (
+          <Chip key={opt.value} ligado={statusFilter === opt.value} onClick={() => setStatusFilter(opt.value)}>
+            {t(opt.label)}
+          </Chip>
+        ))}
+      </div>
+
+      {isLoading && (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <CircleNotch size={20} className="animate-spin" aria-label={t("Carregando")} />
         </div>
-        <Select
-          value={statusFilter}
-          onValueChange={(v) =>
-            setStatusFilter(v as "all" | "pending" | "open" | "resolved")
-          }
-        >
-          <SelectTrigger className="h-8 text-xs">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {STATUS_OPTIONS.map((opt) => (
-              <SelectItem key={opt.value} value={opt.value} className="text-xs">
-                {t(opt.label)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-      </div>
+      )}
 
-      {/* ── List ── */}
-      <div className="flex-1 overflow-y-auto">
-        {isLoading && (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
-            <CircleNotch size={20} className="animate-spin" aria-label={t("Carregando")} />
-          </div>
-        )}
+      {isError && (
+        <p className="p-4 text-center text-sm text-destructive">{t("Falha ao carregar conversas.")}</p>
+      )}
 
-        {isError && (
-          <p className="p-4 text-center text-xs text-destructive">
-            {t("Falha ao carregar conversas.")}
-          </p>
-        )}
+      {!isLoading && rows.length === 0 && (
+        <p className="p-4 text-center text-sm text-muted-foreground">{t("Nenhuma conversa encontrada.")}</p>
+      )}
 
-        {!isLoading && rows.length === 0 && (
-          <p className="p-4 text-center text-xs text-muted-foreground">
-            {t("Nenhuma conversa encontrada.")}
-          </p>
-        )}
+      {rows.length > 0 && (
+        <ul className="mt-1 list-none">
+          {rows.map((row) => {
+            const isSelected = selectedId === row.id;
+            const name = contactName(row, t);
+            const org = row.organizations;
+            const preview = row.last_message_preview?.trim() || t("Sem mensagens");
+            const time = relativeTime(row.last_message_at, localeDaData);
+            return (
+              <li key={row.id}>
+                <button
+                  type="button"
+                  onClick={() => handleSelect(row.id)}
+                  aria-current={isSelected ? "true" : undefined}
+                  // O protótipo não mostra a contagem de não lidas na linha: ela
+                  // fica na dica (desvio registrado no PLANO, 22/12/2026).
+                  title={
+                    (row.unread_count_for_assignee ?? 0) > 0
+                      ? `${row.unread_count_for_assignee} ${t("não lidas")}`
+                      : undefined
+                  }
+                  className={cn(
+                    "flex min-h-14 w-full items-center gap-3 border-b border-border px-4 py-3 text-left hover:bg-surface-elevated",
+                    isSelected && "bg-ouro-fundo",
+                  )}
+                >
+                  <span className="min-w-0 flex-1">
+                    <span className="flex min-w-0 items-center gap-1.5">
+                      <span className="truncate font-semibold">{name}</span>
+                      {org ? (
+                        <span
+                          className="inline-flex h-6 shrink-0 items-center rounded-[5px] bg-surface-elevated px-2 text-xs font-semibold text-text-muted"
+                          title={org.display_name}
+                        >
+                          {org.slug}
+                        </span>
+                      ) : null}
+                    </span>
+                    <span className="block truncate text-[13px] text-text-subtle">{preview}</span>
+                  </span>
+                  {time ? <span className="shrink-0 text-[13px] text-text-subtle">{time}</span> : null}
+                  <IconeDoAdmin nome="right" pequeno className="shrink-0 text-text-muted" />
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
 
-        {rows.map((row) => {
-          const isSelected = selectedId === row.id;
-          const name = contactName(row, t);
-          const org = row.organizations;
-          const unread = row.unread_count_for_assignee ?? 0;
-          const preview = row.last_message_preview?.trim() || t("Sem mensagens");
-          const time = relativeTime(row.last_message_at, localeDaData);
-
-          return (
-            <button
-              key={row.id}
-              type="button"
-              onClick={() => handleSelect(row.id)}
-              className={cn(
-                "group flex w-full flex-col gap-1 border-b border-border px-3 py-2.5 text-left transition-colors hover:bg-accent/40",
-                isSelected && "bg-accent/60",
-              )}
-              aria-current={isSelected ? "true" : undefined}
-            >
-              <div className="flex items-center justify-between gap-2">
-                <span className="truncate text-sm font-medium">{name}</span>
-                <span className="shrink-0 text-[10px] text-muted-foreground">{time}</span>
-              </div>
-
-              {org && (
-                <div className="flex items-center gap-1">
-                  <TenantBadge name={org.display_name} slug={org.slug} size="sm" />
-                </div>
-              )}
-
-              <div className="flex items-center justify-between gap-2">
-                <p className="truncate text-xs text-muted-foreground">
-                  {preview.length > 55 ? `${preview.slice(0, 55)}…` : preview}
-                </p>
-                {unread > 0 && (
-                  <Badge className="h-4 min-w-4 shrink-0 px-1.5 text-[10px]">{unread}</Badge>
-                )}
-              </div>
-            </button>
-          );
-        })}
-
-        {hasNextPage && (
-          <div className="flex justify-center p-3">
-            <button
-              type="button"
-              onClick={() => void fetchNextPage()}
-              disabled={isFetchingNextPage}
-              className="text-xs text-muted-foreground underline-offset-2 hover:underline disabled:opacity-50"
-            >
-              {isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
-            </button>
-          </div>
-        )}
-      </div>
+      {hasNextPage && (
+        <div className="flex justify-center">
+          <Button variant="ghost" size="sm" onClick={() => void fetchNextPage()} disabled={isFetchingNextPage}>
+            {isFetchingNextPage ? t("Carregando…") : t("Carregar mais")}
+          </Button>
+        </div>
+      )}
     </div>
   );
 }

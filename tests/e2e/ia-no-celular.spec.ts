@@ -365,6 +365,7 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
       await operacao.evaluate((el) => el.scrollWidth - el.clientWidth),
       "o seletor de operação empurra a caixa para o lado",
     ).toBeLessThanOrEqual(1);
+    // Fidelidade ao protótipo: o modo é um seletor (combobox), como em `#/agentes/<id>`.
     const seletor = operacao.getByRole("combobox", { name: "Modo de operação" });
     const s = await medir(seletor);
     expect(s.height, "altura do seletor").toBeGreaterThanOrEqual(PISO_DE_TOQUE);
@@ -380,8 +381,12 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
   });
 
   await test.step("3. execuções em cartão", async () => {
-    // Execuções mora dentro da aba Desempenho, numa região própria.
-    await page.getByRole("tab", { name: "Desempenho" }).tap();
+    // Execuções tem aba própria (2ª passada do visual), numa região própria.
+    // No celular (protótipo `#/agentes/<id>`) o segmentado mostra Configuração,
+    // Teste e Capacidades; Execuções mora no "…" (Mais abas), que troca para a
+    // MESMA aba.
+    await page.getByTestId("agente-mais-abas").tap();
+    await page.getByTestId("agente-mais-abas-folha").getByText("Execuções", { exact: true }).tap();
     const painel = page.getByRole("region", { name: "Execuções" });
     const linhas = painel.locator("tbody tr");
     await expect(linhas).toHaveCount(2, { timeout: 30_000 });
@@ -391,15 +396,24 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
       // Só a borda: a altura vem do `size="sm"` (h-11) com ou sem o cartão.
       expect(detalhes.right, "«Detalhes» passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
     }
-    // O cabeçalho sumiu: o rótulo do número vem do próprio cartão, pelo `::before`.
+    // O cabeçalho sumiu. No desenho do protótipo (linha de meta com "·" entre os
+    // números) o nome de cada número vai no próprio cartão, para leitor de tela;
+    // o `::before` desenha o separador.
     const rotulos = await linhas
       .first()
       .locator("td[data-rotulo]")
       .evaluateAll((tds) =>
-        tds.map((td) => ({ rotulo: td.getAttribute("data-rotulo"), content: getComputedStyle(td, "::before").content })),
+        tds.map((td) => ({
+          rotulo: td.getAttribute("data-rotulo"),
+          content: getComputedStyle(td, "::before").content,
+          nome: td.querySelector(".sr-only")?.textContent ?? "",
+        })),
       );
     expect(rotulos.map((r) => r.rotulo)).toEqual(["Custo", "Latência"]);
-    for (const r of rotulos) expect(["none", "normal", ""], `${r.rotulo} sem rótulo desenhado`).not.toContain(r.content);
+    for (const r of rotulos) {
+      expect(["none", "normal", ""], `${r.rotulo} sem separador desenhado`).not.toContain(r.content);
+      expect(r.nome, `${r.rotulo} sem nome no cartão`).toContain(r.rotulo as string);
+    }
     expect(await rolagemDoMain(page), "a aba de execuções rola para o lado").toBeLessThanOrEqual(1);
     await page.screenshot({ path: path.join(EVIDENCIA, "02-execucoes-em-cartao.png") });
   });
@@ -414,15 +428,39 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
     expect(await rolagemDoMain(page), "a Central rola para o lado").toBeLessThanOrEqual(1);
   });
 
-  await test.step("5. O que o agente sabe: os dois botões cabem", async () => {
+  // Protótipo mobile-novo (`#/agentes/conhecimento`): no celular "Preparar tudo
+  // de novo" mora no "…" do topo e "Adicionar material" no rodapé fixo. O teste
+  // continua provando o mesmo: as duas ações estão ao alcance e cabem na tela.
+  await test.step("5. O que o agente sabe: as duas ações cabem (… do topo e rodapé)", async () => {
     await page.goto("/app/ai/knowledge/sources");
     const adicionar = page.getByTestId("acervo-adicionar");
-    await expect(page.getByTestId("acervo-reindexar-tudo")).toBeVisible({ timeout: 30_000 });
-    for (const botao of [page.getByTestId("acervo-reindexar-tudo"), adicionar]) {
-      const r = await medir(botao);
+    const maisAcoes = page.getByTestId("acervo-mais-acoes");
+    await expect(maisAcoes).toBeVisible({ timeout: 30_000 });
+    {
+      const r = await medir(adicionar);
       expect(r.left).toBeGreaterThanOrEqual(15);
       expect(r.right, "botão do acervo passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
     }
+    {
+      // O "…" é o último botão do topo: a caixa de toque de 44px avança sobre
+      // o respiro (como o "voltar" à esquerda, `-ml-3`) para o DESENHO ficar
+      // alinhado à margem de 16px. Mede-se o ícone contra a margem e a caixa
+      // contra a tela.
+      const caixa = await medir(maisAcoes);
+      expect(caixa.right, "caixa do … sai da tela").toBeLessThanOrEqual(390);
+      const icone = await medir(maisAcoes.locator("svg"));
+      expect(icone.right, "ícone do … passa da margem").toBeLessThanOrEqual(BORDA_DIREITA);
+    }
+    await maisAcoes.tap();
+    const preparar = page.getByTestId("acervo-mais-acoes-folha").getByRole("button", { name: "Preparar tudo de novo" });
+    await expect(preparar).toBeVisible();
+    // A linha da folha vai de ponta a ponta (realce de toque); o rótulo é que
+    // respeita a margem de 16px.
+    const r = await medir(preparar);
+    expect(r.right, "linha da folha sai da tela").toBeLessThanOrEqual(390);
+    const rotulo = await medir(preparar.getByText("Preparar tudo de novo", { exact: true }));
+    expect(rotulo.right, "rótulo da folha passa da margem").toBeLessThanOrEqual(BORDA_DIREITA);
+    await page.keyboard.press("Escape");
     expect(await rolagemDoMain(page), "o acervo rola para o lado").toBeLessThanOrEqual(1);
   });
 
@@ -431,7 +469,9 @@ test("[P1] o gestor pausa o agente, abre o aviso e acompanha a IA pelo celular",
     await page.getByRole("tab", { name: "Fila" }).tap();
     const linha = page.getByTestId("queue-row").filter({ hasText: NOME_DO_CONTATO });
     await expect(linha).toBeVisible({ timeout: 30_000 });
-    await provaOCartao(page.getByRole("tabpanel", { name: "Fila" }).locator("table"), "fila");
+    // A Fila é sub-tela da faixa de abas da área Automações (protótipo), sem
+    // `tabpanel`: a tabela é a que carrega as linhas da fila.
+    await provaOCartao(page.locator("table").filter({ has: page.getByTestId("queue-row") }), "fila");
     const r = await medir(linha);
     expect(r.right, "o cartão da fila passa da borda").toBeLessThanOrEqual(BORDA_DIREITA);
     const cancelar = await medir(linha.getByTestId("cancelar-item-da-fila"));

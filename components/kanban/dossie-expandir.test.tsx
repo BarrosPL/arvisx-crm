@@ -1,4 +1,5 @@
 // components/kanban/dossie-expandir.test.tsx
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
@@ -25,6 +26,11 @@ import type { Lead } from "@/lib/types/leads";
 // A seção de vendas tem consulta própria (TanStack Query); aqui ela não é o assunto.
 vi.mock("@/components/vendas/VendasDoNegocio", () => ({ VendasDoNegocio: () => null }));
 vi.mock("./ClassificacaoComercial", () => ({ ClassificacaoComercial: () => null }));
+vi.mock("@/hooks/tasks/useTasks", () => ({
+  useTasks: () => ({ tarefas: [], alternarConcluida: vi.fn() }),
+}));
+vi.mock("@/hooks/inbox/useAssignableMembers", () => ({ useAssignableMembers: () => ({ data: [] }) }));
+vi.mock("@/hooks/kanban/useAssignableAgents", () => ({ useAssignableAgents: () => ({ data: [] }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
@@ -84,7 +90,9 @@ const LEAD = {
 } as unknown as Lead;
 
 function montar(opcoes: { expandirHref?: string; onOpenChange?: (v: boolean) => void } = {}) {
+  const cliente = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   return render(
+    <QueryClientProvider client={cliente}>
     <LeadDossier
       open
       onOpenChange={opcoes.onOpenChange ?? (() => undefined)}
@@ -98,18 +106,19 @@ function montar(opcoes: { expandirHref?: string; onOpenChange?: (v: boolean) => 
       ]}
       onMudarEtapa={() => undefined}
       expandirHref={opcoes.expandirHref}
-    />,
+    />
+    </QueryClientProvider>,
   );
 }
 
 describe("o botão Expandir (#4151)", () => {
-  it("aparece no cabeçalho do painel e aponta para a página do negócio", () => {
+  it("aparece nas ações da gaveta e aponta para a página do negócio", () => {
     const href = "/app/leads/lead-1/pagina?voltar=%2Fapp%2Fpipelines%2Ffunil-1%3Ftag%3Dquente";
     montar({ expandirHref: href });
 
     const link = screen.getByTestId("dossie-expandir");
     expect(link).toHaveAttribute("href", href);
-    expect(link).toHaveTextContent("Expandir");
+    expect(link).toHaveTextContent("Dossiê completo");
   });
 
   it("NÃO aparece sem endereço — a lista e o calendário seguem só com o painel", () => {
@@ -125,11 +134,12 @@ describe("o drawer continua abrindo e fechando (#4151, regressão)", () => {
     const onOpenChange = vi.fn();
     montar({ onOpenChange });
 
-    // A gaveta é a mesma de antes: diálogo modal, com o título do negócio.
+    // A gaveta do protótipo: diálogo modal com o título "Lead" e o negócio.
     const painel = await screen.findByRole("dialog");
+    expect(painel).toHaveTextContent("Lead");
     expect(painel).toHaveTextContent("Viagem Rio");
-    // E o conteúdo montou dentro dela — não sumiu na variante "painel".
-    expect(screen.getByText("Dados do negócio")).toBeInTheDocument();
+    // E o corpo montou dentro dela — não sumiu na variante "painel".
+    expect(screen.getByText("Valor estimado")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "Fechar" }));
 

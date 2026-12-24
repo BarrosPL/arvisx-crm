@@ -1,11 +1,5 @@
 "use client";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { TenantForm } from "@/app/app/settings/tenant/_form";
 import { useUpdateTenantData } from "@/hooks/useUpdateTenantData";
 import type { TenantOrganization } from "@/hooks/useTenantDetail";
@@ -48,23 +42,25 @@ export function EditTenantDialog({ open, onClose, organization }: EditTenantDial
   const salvar = useUpdateTenantData(organization.id);
 
   return (
-    <Dialog
+    // `tenant-editar` do protótipo é gaveta (`kind: 'drawer'`) com o título
+    // "Editar dados" — na lista e na ficha do tenant.
+    <Sheet
       open={open}
       onOpenChange={(aberto) => {
         if (!aberto) onClose();
       }}
     >
-      <DialogContent className="max-h-[90vh] max-w-3xl overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>{t("Editar dados do tenant")}</DialogTitle>
-          <DialogDescription>
+      <SheetContent className="overflow-y-auto sm:max-w-lg">
+        <SheetHeader>
+          <SheetTitle>{t("Editar dados")}</SheetTitle>
+          <SheetDescription>
             {t("Os mesmos dados que o administrador da empresa vê em Configurações › Empresa.")}
-          </DialogDescription>
-        </DialogHeader>
+          </SheetDescription>
+        </SheetHeader>
         {open && (
           <TenantForm initial={valoresIniciais(organization)} onSave={salvar} onSaved={onClose} />
         )}
-      </DialogContent>
-    </Dialog>
+      </SheetContent>
+    </Sheet>
   );
 }

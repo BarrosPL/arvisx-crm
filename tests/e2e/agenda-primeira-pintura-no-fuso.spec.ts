@@ -114,6 +114,13 @@ function domingoNoFuso(agora: Date, fuso: string): string {
   return dia.toISOString().slice(0, 10);
 }
 
+/** `yyyy-MM-dd` + n dias, em aritmética de calendário UTC. */
+function somarDiasUTC(chave: string, n: number): string {
+  const dia = new Date(`${chave}T00:00:00Z`);
+  dia.setUTCDate(dia.getUTCDate() + n);
+  return dia.toISOString().slice(0, 10);
+}
+
 test.afterAll(async () => {
   for (const org of orgs) await db.from("organizations").delete().eq("id", org);
   for (const id of usuarios) await db.auth.admin.deleteUser(id);
@@ -136,13 +143,17 @@ test("o servidor pinta a semana do fuso configurado — sem o JavaScript da apli
       els.map((el) => el.getAttribute("data-testid")!.replace("coluna-dia-", "")).sort(),
     );
 
+  // A semana do protótipo desenha só os dias de atendimento (seg–sex, mais hoje e
+  // os dias com compromisso): de uma a sete colunas, todas na MESMA semana.
+  expect(dias.length, "o servidor não desenhou a semana — sem coluna não há o que medir").toBeGreaterThan(0);
+  expect(dias.length).toBeLessThanOrEqual(7);
+  const domingo = domingoNoFuso(abertaEm, FUSO_DA_ORG);
+  const sabado = somarDiasUTC(domingo, 6);
   expect(
-    dias,
-    "o servidor não desenhou a semana — sem sete colunas não há o que medir",
-  ).toHaveLength(7);
-  expect(dias[0], `a primeira pintura veio na semana do SERVIDOR, não na de ${FUSO_DA_ORG}`).toBe(
-    domingoNoFuso(abertaEm, FUSO_DA_ORG),
-  );
+    dias.every((d) => d >= domingo && d <= sabado),
+    `a primeira pintura veio na semana do SERVIDOR, não na de ${FUSO_DA_ORG} ` +
+      `(${domingo}…${sabado}): ${dias.join(", ")}`,
+  ).toBe(true);
 });
 
 test("fuso inutilizável no banco não derruba a tela — ela abre no padrão do produto", async ({
@@ -190,9 +201,9 @@ test.describe("com o navegador em outro fuso que a organização", () => {
         els.map((el) => el.getAttribute("data-testid")!.replace("coluna-dia-", "")).sort(),
       );
     expect(
-      doServidor,
+      doServidor.length,
       "o servidor não desenhou a semana — sem ela não há o que comparar",
-    ).toHaveLength(7);
+    ).toBeGreaterThan(0);
 
     // 2) o que a GRADE mostra com a página viva.
     await page.unroute("**/_next/static/chunks/**");
@@ -210,9 +221,9 @@ test.describe("com o navegador em outro fuso que a organização", () => {
                 els.map((el) => el.getAttribute("data-testid")!.replace("coluna-dia-", "")).sort(),
               )
           ).join(","),
-        { timeout: 20_000, message: "a grade não chegou a desenhar sete dias com a página viva" },
+        { timeout: 20_000, message: "com a página viva, a grade não desenhou a MESMA semana que o servidor pintou (#1350)" },
       )
-      .toMatch(/^(\d{4}-\d{2}-\d{2},){6}\d{4}-\d{2}-\d{2}$/);
+      .toBe(doServidor.join(","));
 
     const doNavegador = await page
       .locator('[data-testid^="coluna-dia-"]')

@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import type { CartaoDaPassagem } from "@/lib/escalacao/cartao-da-passagem";
-import { Robot, Warning } from "@/lib/ui/icons";
+import { Check, HandPalm, Warning } from "@/lib/ui/icons";
 
 interface Props {
   cartao: CartaoDaPassagem;
@@ -71,9 +71,9 @@ export function PassagemCard({ cartao, contatoId, onAssumir, assumindo }: Props)
 
   if (cartao.recolhido) {
     return (
-      <div className="flex w-full justify-center px-4 py-1">
+      <div className="flex w-full px-4 py-[5px] lg:px-8">
         <details
-          className="w-full max-w-[85%] rounded-xl border border-border bg-muted/40 px-3 py-2 text-sm"
+          className="w-full rounded-[10px] border border-border bg-surface-elevated px-3.5 py-2.5 text-[13px]"
           data-testid="cartao-passagem"
           data-passagem-recolhido="true"
         >
@@ -92,7 +92,9 @@ export function PassagemCard({ cartao, contatoId, onAssumir, assumindo }: Props)
   const emAberto = cartao.estado === "aberta";
 
   return (
-    <div className="flex w-full justify-center px-4 py-2">
+    // Design "Órbita": o `.handoff` do protótipo — cartão de ouro na largura do
+    // fio, raio 10, 14px de respiro, cabeçalho com a hora à direita.
+    <div className="flex w-full px-4 py-[5px] lg:px-8">
       <article
         aria-labelledby={tituloId}
         data-testid="cartao-passagem"
@@ -100,16 +102,17 @@ export function PassagemCard({ cartao, contatoId, onAssumir, assumindo }: Props)
         className={
           emAberto
             ? // Design "Órbita": a passagem em aberto é o cartão de ouro do protótipo.
-              "w-full max-w-[85%] rounded-lg border border-ouro-linha bg-ouro-fundo px-4 py-3 text-sm shadow-sm"
-            : "w-full max-w-[85%] rounded-xl border border-border bg-muted/40 px-3 py-2.5 text-sm shadow-sm"
+              "w-full rounded-[10px] border border-ouro-linha bg-ouro-fundo p-3.5 text-[13px]"
+            : "w-full rounded-[10px] border border-border bg-surface-elevated p-3.5 text-[13px]"
         }
       >
-        <div className="flex items-start justify-between gap-2">
-          <h3 id={tituloId} className="flex items-center gap-1.5 text-[13px] font-semibold">
-            <Robot size={14} weight="fill" aria-hidden />
+        <div className="flex items-center gap-2 text-ouro-texto">
+          {/* O `hand` do `.handoff__h` do protótipo. */}
+          <HandPalm size={18} aria-hidden className="shrink-0" />
+          <h3 id={tituloId} className="min-w-0 flex-1 text-sm font-semibold text-foreground">
             {t(cartao.titulo)}
           </h3>
-          <span className="shrink-0 text-[11px] text-muted-foreground">{hora}</span>
+          <span className="shrink-0 text-xs text-text-subtle">{hora}</span>
         </div>
 
         <Corpo cartao={cartao} tituloId={tituloId} />
@@ -163,17 +166,8 @@ function Corpo({ cartao, tituloId }: { cartao: CartaoDaPassagem; tituloId: strin
         </Secao>
       )}
 
-      {/* Aspas e itálico separam a PALAVRA DO CLIENTE da conclusão da IA. Quem lê
-          precisa saber o que foi dito de quem interpretou — é a mitigação de
-          injeção pelo histórico levada para a tela, não só para o prompt. */}
-      {cartao.falaDoCliente !== null && (
-        <Secao rotulo={t("Últimas palavras do cliente")}>
-          <blockquote className="whitespace-pre-wrap break-words border-l-2 border-border pl-2 italic">
-            {`“${cartao.falaDoCliente}”`}
-          </blockquote>
-        </Secao>
-      )}
-
+      {/* A ordem do `.handoff` do protótipo: o que o cliente quer, o que a IA
+          tentou, o resumo, as últimas palavras e o que escreveu quem passou. */}
       {/* "(confira)" no rótulo, e não numa nota de rodapé: é a IA resumindo, e
           quem vai responder assume o que disser. Esconder a seção quando ela é o
           piso evita o cabeçalho órfão — três linhas para dizer nada. */}
@@ -182,6 +176,17 @@ function Corpo({ cartao, tituloId }: { cartao: CartaoDaPassagem; tituloId: strin
           <p className="whitespace-pre-wrap break-words" data-testid="passagem-resumo">
             {cartao.resumo}
           </p>
+        </Secao>
+      )}
+
+      {/* Aspas e itálico separam a PALAVRA DO CLIENTE da conclusão da IA. Quem lê
+          precisa saber o que foi dito de quem interpretou — é a mitigação de
+          injeção pelo histórico levada para a tela, não só para o prompt. */}
+      {cartao.falaDoCliente !== null && (
+        <Secao rotulo={t("Últimas palavras do cliente")}>
+          <blockquote className="whitespace-pre-wrap break-words border-l-2 border-border pl-2 italic">
+            {`“${cartao.falaDoCliente}”`}
+          </blockquote>
         </Secao>
       )}
 
@@ -203,7 +208,10 @@ function Corpo({ cartao, tituloId }: { cartao: CartaoDaPassagem; tituloId: strin
           data-testid="passagem-aviso-ao-cliente"
         >
           {cartao.aviso.avisado ? (
-            <span>{t("O cliente já foi avisado de que uma pessoa vai assumir.")}</span>
+            <span className="inline-flex items-start gap-1.5 text-success-fg">
+              <Check size={14} weight="bold" aria-hidden className="mt-0.5 shrink-0" />
+              {t("O cliente já foi avisado de que uma pessoa vai assumir.")}
+            </span>
           ) : (
             <>
               <Warning size={13} weight="fill" aria-hidden className="mt-0.5 shrink-0" />
@@ -222,10 +230,10 @@ function Corpo({ cartao, tituloId }: { cartao: CartaoDaPassagem; tituloId: strin
 function Secao({ rotulo, children }: { rotulo: string; children: React.ReactNode }) {
   return (
     <div className="mt-2">
-      <p className="text-[11px] font-semibold text-ouro-texto">
+      <p className="text-xs font-semibold text-text-subtle">
         {rotulo}
       </p>
-      <div className="mt-0.5">{children}</div>
+      <div className="mt-0.5 wrap-anywhere">{children}</div>
     </div>
   );
 }
@@ -269,7 +277,7 @@ function Rodape({
   switch (cartao.acao.tipo) {
     case "assumir_e_responder":
       return (
-        <div className="mt-2.5 flex justify-end">
+        <div className="mt-2.5 flex justify-start">
           <Button size="sm" onClick={onAssumir} disabled={assumindo} data-testid="passagem-assumir">
             {assumindo ? t("Assumindo...") : t("Assumir e responder")}
           </Button>
@@ -280,7 +288,7 @@ function Rodape({
       // responder" empurra alguém a escrever para quem acabou de pedir para
       // parar de receber mensagens.
       return (
-        <div className="mt-2.5 flex justify-end">
+        <div className="mt-2.5 flex justify-start">
           {contatoId !== null ? (
             <Button size="sm" variant="outline" asChild data-testid="passagem-abrir-contato">
               <Link href={`/app/contacts/${contatoId}`}>

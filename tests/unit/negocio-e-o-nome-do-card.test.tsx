@@ -135,10 +135,10 @@ const LEAD = {
  * uma frase que não esteja na fonte única.
  */
 const TEXTOS_DO_CARD = [
-  "Novo negócio",
-  "Abra um negócio para um contato neste funil.",
-  "Negócio criado",
-  "Criar negócio",
+  "Novo lead",
+  "Abra um lead para um contato neste funil.",
+  "Lead criado",
+  "Criar lead",
   "Sem contato, este negócio não recebe WhatsApp nem entra nas automações.",
   "Nenhum negócio neste funil ainda.",
   "Negócio",
@@ -214,11 +214,11 @@ describe("o funil chama o card de NEGÓCIO (#3811)", () => {
   it("o diálogo de criação: título, subtítulo, botão e texto sem contato", () => {
     const { container } = montarDialogo();
 
-    expect(screen.getByRole("dialog", { name: "Novo negócio" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Novo lead" })).toBeInTheDocument();
     expect(
-      screen.getByText("Abra um negócio para um contato neste funil."),
+      screen.getByText("Abra um lead para um contato neste funil."),
     ).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Criar negócio" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Criar lead" })).toBeInTheDocument();
     expect(
       screen.getByText("Sem contato, este negócio não recebe WhatsApp nem entra nas automações."),
     ).toBeInTheDocument();
@@ -231,18 +231,18 @@ describe("o funil chama o card de NEGÓCIO (#3811)", () => {
   it("em espanhol o MESMO diálogo mostra o texto do dicionário (fonte única)", () => {
     montarDialogo("es");
 
-    expect(screen.getByRole("dialog", { name: "Nuevo negocio" })).toBeInTheDocument();
-    expect(screen.getByRole("button", { name: "Crear negocio" })).toBeInTheDocument();
+    expect(screen.getByRole("dialog", { name: "Lead nuevo" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Crear lead" })).toBeInTheDocument();
   });
 
-  it("o toast de criação diz 'Negócio criado'", async () => {
+  it("o toast de criação diz 'Lead criado'", async () => {
     const user = userEvent.setup();
     montarDialogo();
 
     await user.type(screen.getByLabelText("Título"), "Renovação ACME");
-    await user.click(screen.getByRole("button", { name: "Criar negócio" }));
+    await user.click(screen.getByRole("button", { name: "Criar lead" }));
 
-    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Negócio criado"));
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith("Lead criado"));
   });
 
   it("o card se anuncia como 'Negócio: <título>' e o menu como 'Ações do negócio'", () => {
@@ -273,7 +273,10 @@ describe("o funil chama o card de NEGÓCIO (#3811)", () => {
     // O nome é UM só: toda frase do card diz "negócio", e o português é a
     // própria chave (`traduzir` devolver outra coisa significaria dicionário
     // mentindo sobre o que a tela mostra).
-    const semONome = TEXTOS_DO_CARD.filter((texto) => !/negócio/i.test(texto));
+    // Exceção decidida na rodada de fidelidade (protótipo vence): o diálogo de
+    // CRIAÇÃO diz "lead" ("Novo lead", "Criar lead", "Lead criado"), como o
+    // protótipo e o botão do quadro; o resto do card segue "negócio".
+    const semONome = TEXTOS_DO_CARD.filter((texto) => !/negócio|\blead\b/i.test(texto));
     expect(semONome, `textos do card sem o nome novo: ${semONome.join(" | ")}`).toEqual([]);
 
     const ptDivergente = TEXTOS_DO_CARD.filter((texto) => traduzir(texto, "pt-BR") !== texto);

@@ -40,6 +40,9 @@ import type { Lead } from "@/lib/types/leads";
 
 const linhaDoTempo = vi.hoisted(() => ({ itens: [] as Array<{ id: string; type: string }> }));
 
+// O "Dossiê do lead" (protótipo) traz o "Configurar" da casca e as ações do lead, que leem a
+// sessão e o react-query; aqui não são o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
@@ -81,6 +84,11 @@ vi.mock("./ScoreSlot", () => ({ ScoreSlot: () => null }));
 vi.mock("./OwnerBadge", () => ({ OwnerBadge: () => null }));
 vi.mock("@/components/vendas/VendasDoNegocio", () => ({ VendasDoNegocio: () => <div data-peca="vendas" /> }));
 vi.mock("./ClassificacaoComercial", () => ({ ClassificacaoComercial: () => null }));
+// A gaveta: ações e próximo passo têm consulta própria; aqui o assunto é a barra.
+vi.mock("./KanbanCardActions", () => ({ KanbanCardActions: () => null }));
+vi.mock("@/hooks/tasks/useTasks", () => ({
+  useTasks: () => ({ tarefas: [], alternarConcluida: vi.fn() }),
+}));
 vi.mock("./LeadTimeline", () => ({
   LeadTimeline: ({ itens }: { itens: Array<{ id: string; type: string }> }) => (
     <ul data-peca="linha-do-tempo">
@@ -109,9 +117,13 @@ const LEAD = {
   owner_agent: null,
 } as unknown as Lead;
 
+// Fidelidade ao protótipo: as seções (contato, dados, vendas, linha do tempo
+// recolhível) moram no "Dossiê completo" — a variante `pagina`. A gaveta segue
+// o `dealBody` do protótipo e tem testes próprios (gaveta-do-lead.test.tsx).
 function montarDossie(lead = LEAD) {
   return render(
     <LeadDossier
+      variante="pagina"
       open
       onOpenChange={() => undefined}
       lead={lead}
@@ -160,7 +172,7 @@ describe("a ordem das seções do dossiê (#3181)", () => {
     linhaDoTempo.itens = seisAtividades();
   });
 
-  it("⭐ a ordem padrão é Contato, Dados do negócio, Vendas, Linha do tempo", () => {
+  it("⭐ a ordem padrão é Contato, Dados do lead, Vendas, Linha do tempo", () => {
     montarDossie();
 
     expect(ordemDasSecoes()).toEqual(["contato", "dados-do-negocio", "vendas", "linha-do-tempo"]);
@@ -170,7 +182,7 @@ describe("a ordem das seções do dossiê (#3181)", () => {
     // primeiro `<span>` do cabeçalho — o segundo é o sinal `+`/`−`, que é
     // `aria-hidden` mas continua no `textContent` do `<h3>`.
     const titulos = ordemDasSecoes().map((id) => secao(id).querySelector("h3 button span")?.textContent);
-    expect(titulos).toEqual(["Contato", "Dados do negócio", "Vendas", "Linha do tempo"]);
+    expect(titulos).toEqual(["Contato", "Dados do lead", "Vendas", "Linha do tempo"]);
 
     // E os campos do negócio vêm ANTES de a linha do tempo começar: era
     // exatamente isso que a ordem antiga não entregava.
@@ -383,7 +395,7 @@ describe("a barra de etapas no topo do negócio", () => {
     expect(within(barra()).queryByRole("button")).not.toBeInTheDocument();
   });
 
-  it("na página inteira, o MESMO cabeçalho traz a barra", () => {
+  it("na página inteira (Dossiê do lead), a etapa é um seletor, como no protótipo", () => {
     render(
       <LeadDossier
         variante="pagina"
@@ -394,7 +406,9 @@ describe("a barra de etapas no topo do negócio", () => {
         onMudarEtapa={() => undefined}
       />,
     );
-    expect(within(barra()).getByText("Etapa B (4 dias)")).toBeInTheDocument();
+    expect(screen.queryByRole("navigation", { name: "Etapas do funil" })).not.toBeInTheDocument();
+    // Sem permissão de mover (o mock), o seletor mostra só o nome da etapa.
+    expect(screen.getAllByText("Etapa B").length).toBeGreaterThan(0);
   });
 
   it("sem a lista de etapas (calendário, lista), não há barra", () => {

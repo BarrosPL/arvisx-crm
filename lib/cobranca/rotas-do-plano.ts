@@ -44,7 +44,18 @@ export const PAGINAS_LIVRES: Readonly<Record<string, string>> = {
   "/app/settings/atualizacao": "do dono do servidor (platform admin), não da empresa; tem gate próprio",
   "/app/settings/canal-oficial": "rota antiga: só redireciona para Conexões, que o plano decide",
   "/app/settings/templates": "rota antiga: só redireciona para Conexões, que o plano decide",
+  "/app/ai/vix": "a página do Vix: quem decide se o assistente vale para a empresa é a trava dele (estadoDoVix), como no 'Perguntar ao Vix' do menu",
+  "/app/mais": "tela 'Mais' do celular: só lista as portas do menu, cada uma com a trava da própria tela",
 };
+
+/**
+ * As telas do CATÁLOGO que também são livres (hoje só a página do Vix): o plano
+ * não decide, então elas entram em todo plano (`destinosDoPlano`) e não aparecem
+ * para marcar no editor de planos em /admin/cobranca. Decisão do dono, 22/12/2026.
+ */
+export const TELAS_LIVRES_DO_CATALOGO: readonly NavDestinationId[] = NAV_CATALOG.map((d) => d.href).filter(
+  (h) => h in PAGINAS_LIVRES,
+);
 
 /**
  * Páginas fora do catálogo que pertencem a uma tela dele (as filhas de um
@@ -57,6 +68,10 @@ export const PAGINAS_COM_DESTINO: Readonly<Record<string, NavDestinationId>> = {
   "/app/pipelines": "/app/kanban",
   // A tela de um módulo conectado (`/app/m/<slug>`) é parte de Extensões.
   "/app/m": "/app/extensions",
+  // A área Automações do protótipo (`#/automacoes`, `#/automacoes/webhooks`,
+  // `#/automacoes/followups`) mostra as MESMAS telas de Webhooks e Follow-ups.
+  "/app/automacoes": "/app/webhooks",
+  "/app/automacoes/followups": "/app/ai/followups",
 };
 
 export type ClasseDaPagina =

@@ -130,14 +130,18 @@ beforeEach(() => {
 });
 
 describe("card compacto × confortável (#3461, item 2)", () => {
-  it("o confortável mostra a conversa e o contato", () => {
-    const { container } = montar(false);
-    expect(container.querySelector('[data-densidade="confortavel"]')).toBeTruthy();
-    expect(screen.getByText("Quero saber o preço")).toBeInTheDocument();
-    expect(screen.getByTestId("contato-no-card")).toBeInTheDocument();
+  it("o confortável mostra as contagens e o rodapé do protótipo", () => {
+    const { container } = montar(false, {
+      ...LEAD,
+      tarefas: { abertas: 2, atrasadas: 0, proxima: null },
+    } as unknown as Lead);
+    const cartao = container.querySelector('[data-densidade="confortavel"]') as HTMLElement;
+    expect(cartao).toBeTruthy();
+    expect(within(cartao).getByTestId("meta-do-card")).toHaveTextContent("2 tarefas abertas");
+    expect(within(cartao).getByTestId("rodape-do-card")).toBeInTheDocument();
   });
 
-  it("o compacto mantém título, valor, dono e tempo na etapa", () => {
+  it("o compacto mantém nome e valor (`.deal--compact` do protótipo)", () => {
     const { container } = montar(true);
     const cartao = container.querySelector('[data-densidade="compacta"]') as HTMLElement;
     expect(cartao).toBeTruthy();
@@ -147,26 +151,26 @@ describe("card compacto × confortável (#3461, item 2)", () => {
     const cabecalho = cartao.querySelector("h3");
     expect(cabecalho).toHaveTextContent(LEAD.title);
     expect(cabecalho).toHaveAttribute("title", LEAD.title);
-    // Valor e dono continuam no card.
     expect(within(cartao).getByText(/2\.500/)).toBeInTheDocument();
-    expect(within(cartao).getByText(/Marcos/)).toBeInTheDocument();
-    // O tempo na etapa continua. O nome da etapa não: a coluna já o mostra.
-    expect(within(cartao).getByText("5d")).toBeInTheDocument();
     expect(within(cartao).queryByText(/Negociação/)).toBeNull();
   });
 
-  it("o compacto tira do card a conversa e o contato — e é isto que o PR declara", () => {
-    const { container } = montar(true);
+  it("o compacto tira as contagens, o próximo passo e o Mover — como o protótipo", () => {
+    const { container } = montar(true, {
+      ...LEAD,
+      tarefas: { abertas: 2, atrasadas: 0, proxima: null },
+    } as unknown as Lead);
     const cartao = container.querySelector('[data-densidade="compacta"]') as HTMLElement;
+    expect(within(cartao).queryByTestId("meta-do-card")).toBeNull();
+    expect(within(cartao).queryByTestId("rodape-do-card")).toBeNull();
     expect(within(cartao).queryByText("Quero saber o preço")).toBeNull();
-    expect(within(cartao).queryByTestId("contato-no-card")).toBeNull();
   });
 
   it("o que sai do card compacto continua no dossiê (a decisão, lida na fonte)", () => {
     const raiz = process.cwd();
     const dossie = readFileSync(join(raiz, "components/kanban/LeadDossier.tsx"), "utf8");
-    // As duas linhas que o compacto esconde têm lugar próprio no dossiê: a
-    // última mensagem em `ConversaNoDossie`, telefone/e-mail/links em
+    // O que o cartão não mostra tem lugar próprio no dossiê: a última
+    // mensagem em `ConversaNoDossie`, telefone/e-mail/links em
     // `ContatoDoNegocio`. Sem estas duas, "sai para o detalhe" seria desculpa.
     expect(dossie).toContain("ConversaNoDossie");
     expect(dossie).toContain("ContatoDoNegocio");

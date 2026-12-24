@@ -39,12 +39,14 @@ const passos = dados.modulos.flatMap((m) =>
 );
 
 describe("o pacote do treinamento", () => {
-  it("tem os 58 módulos, os 1.101 passos e as 26 histórias do relatório", () => {
-    expect(dados.modulos).toHaveLength(58);
+  it("tem os 82 módulos, os 1.369 passos e as 26 histórias do relatório", () => {
+    expect(dados.modulos).toHaveLength(82);
     // 1.090 no pacote; 1.089 desde 12/11/2026, quando o passo "Provedor parceiro"
     // (conexoes › outros-canais › p3) saiu junto com a aba. 1.101 desde 15/12/2026: as três
     // lições do agente de comentários (agentes › agente-de-comentarios-*, 12 passos com foto).
-    expect(passos).toHaveLength(1101);
+    // 1.369 desde 21/12/2026: 24 módulos novos das telas que não tinham lição (268 passos,
+    // ainda sem foto, com aviso em AVISOS-MODULOS-TECNICOS.json).
+    expect(passos).toHaveLength(1369);
     expect(dados.nichos.flatMap((n) => n.jornadas)).toHaveLength(26);
     expect(dados.nichos.flatMap((n) => n.jornadas.flatMap((j) => j.cenas))).toHaveLength(104);
   });
@@ -61,7 +63,7 @@ describe("o pacote do treinamento", () => {
     expect(todasAsFotos).toHaveLength(1091 + 104);
   });
 
-  it("(b) todo passo tem foto ou aviso, nunca os dois, e os sem foto são os 10 do pacote", () => {
+  it("(b) todo passo tem foto ou aviso, nunca os dois, e os sem foto são os do AVISOS", () => {
     const vazios = passos.filter(({ p }) => !p.foto && !p.aviso).map(({ chave }) => chave);
     const ambos = passos.filter(({ p }) => p.foto && p.aviso).map(({ chave }) => chave);
     expect(vazios).toEqual([]);
@@ -72,7 +74,8 @@ describe("o pacote do treinamento", () => {
     const esperados = Object.values(avisos).flatMap((a) => a.passos).sort();
     const semFoto = passos.filter(({ p }) => !p.foto).map(({ chave }) => chave).sort();
     expect(semFoto).toEqual(esperados);
-    expect(semFoto).toHaveLength(10);
+    // 10 do pacote + 268 dos módulos novos de 21/12/2026, que esperam a bancada para as fotos.
+    expect(semFoto).toHaveLength(278);
   });
 
   it("(c) todos os links história → lição resolvem", () => {
@@ -103,6 +106,9 @@ describe("o pacote do treinamento", () => {
       "/app/ajuda/treinamento/inbox#passo-conhecendo-a-tela-p1",
     );
     expect(buscar(indice, "advocacia").some((r) => r.tipo === "historia")).toBe(true);
+    // As telas que ganharam módulo em 21/12/2026 também respondem (o Vix busca por aqui).
+    expect(buscar(indice, "lista de espera")[0]?.href).toMatch(/^\/app\/ajuda\/treinamento\/lista-de-espera#/);
+    expect(buscar(indice, "equipe pronta questionario").some((r) => r.ids?.modulo === "equipe-pronta")).toBe(true);
     expect(buscar(indice, "x")).toEqual([]);
   });
 

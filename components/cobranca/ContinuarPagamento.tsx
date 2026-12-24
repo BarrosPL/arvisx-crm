@@ -129,7 +129,7 @@ export function ContinuarPagamento(p: Props) {
             <Input id="documento-da-contratacao" autoComplete="off" maxLength={32} value={documento}
               onChange={(e) => setDocumento(e.target.value)} aria-invalid={erroDocumento}
               aria-describedby="documento-da-contratacao-ajuda" disabled={ocupado} />
-            <p id="documento-da-contratacao-ajuda" className="text-sm text-muted-foreground">
+            <p id="documento-da-contratacao-ajuda" className="text-[13px] text-muted-foreground">
               {t(erroDocumento ? "Confira o CPF ou CNPJ: os dígitos não batem." : "Necessário para emitir a cobrança no Asaas. O documento vai ao provedor e não é guardado aqui além do CNPJ já cadastrado da empresa.")}
             </p>
           </div>
@@ -142,12 +142,12 @@ export function ContinuarPagamento(p: Props) {
           </Button>
         )}
       </form>
-      {link && <Button asChild variant="outline"><a href={link}>{t("Retomar pagamento")}</a></Button>}
+      {link && <Button asChild variant="outline" className="w-full"><a href={link}>{t("Retomar pagamento")}</a></Button>}
       {(p.clienteExiste || link || p.voltou) && (
-        <Button type="button" variant="outline" disabled={ocupado} onClick={() => void conferir()}>{t("Já paguei: conferir pagamento")}</Button>
+        <Button type="button" variant="outline" className="w-full" disabled={ocupado} onClick={() => void conferir()}>{t("Já paguei: conferir pagamento")}</Button>
       )}
       {recado && <p role={falhou ? "alert" : "status"} aria-live="polite" className="text-sm">{recado}</p>}
-      {p.provedor === "asaas" && <p className="text-sm text-muted-foreground">{t("Pagamento processado pelo Asaas. Escolha entre as formas disponíveis na fatura; as próximas cobranças seguem as condições apresentadas pelo provedor.")}</p>}
+      {p.provedor === "asaas" && <p className="text-[13px] text-muted-foreground">{t("Pagamento processado pelo Asaas. Escolha entre as formas disponíveis na fatura; as próximas cobranças seguem as condições apresentadas pelo provedor.")}</p>}
     </div>
   );
 }

@@ -6,19 +6,33 @@
  * a rota cria um `financial_entries` do caixa núcleo e liga por
  * `financial_entry_id`. Por isso pagar pede uma CONTA, a mesma lista do
  * catálogo financeiro usada em Faturamento.
+ *
+ * Desenho do protótipo `#/honorarios`: cartão "Parcelas — <contrato>" com a
+ * tabela Parcela · Valor · Vence e, na linha, "Pagar com conta" (modal que pede
+ * a conta); embaixo, "Adicionar parcela" em largura toda (modal também).
  */
 import { useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import { useMoedaDaOrgAtiva } from "@/hooks/auth/AuthProvider";
+import { BolinhaDaEtiqueta } from "@/components/ui/kit-do-prototipo";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { showApiError } from "@/components/feedback/ApiErrorToast";
 import { useT } from "@/hooks/i18n/useT";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { apiClient } from "@/lib/api/client";
-import { MOEDA_PADRAO, formatCents, parseReaisToCents } from "@/lib/money";
+import { MOEDA_PADRAO, parseReaisToCents } from "@/lib/money";
 import { randomId } from "@/lib/random-id";
+import { Plus } from "@/lib/ui/icons";
 
+import { CLASSE_DO_CONTROLE, valorSemCentavosZerados } from "./_controle";
+
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 type Parcela = {
   id: string;
   contrato_id: string;
@@ -35,15 +49,21 @@ type Conta = { id: string; name: string };
 
 export function Parcelas({
   contratoId,
+  nomeDoContrato,
   podeGerenciar,
 }: {
   contratoId: string;
+  nomeDoContrato: string;
   podeGerenciar: boolean;
 }) {
   const t = useT();
   const tagDoIdioma = useTagDeIdioma();
   const qc = useQueryClient();
-  const [contaId, setContaId] = useState("");
+  const [adicionando, setAdicionando] = useState(false);
+  // Protótipo `#/honorarios`: o cartão mostra só a próxima parcela a pagar. As
+  // demais (pagas e futuras) mudaram de lugar para "Ver todas as parcelas".
+  const [todas, setTodas] = useState(false);
+  const [pagando, setPagando] = useState<Parcela | null>(null);
 
   const parcelas = useQuery({
     queryKey: ["honorarios", "parcelas", contratoId],
@@ -61,13 +81,20 @@ export function Parcelas({
     enabled: podeGerenciar,
   });
 
+  // A tabela de contratos mostra "x de y pagas": ela relê junto.
   const recarregar = () =>
-    qc.invalidateQueries({ queryKey: ["honorarios", "parcelas", contratoId] });
+    Promise.all([
+      qc.invalidateQueries({ queryKey: ["honorarios", "parcelas", contratoId] }),
+      qc.invalidateQueries({ queryKey: ["honorarios", "contratos"] }),
+    ]);
 
   const criar = useMutation({
     mutationFn: (corpo: Record<string, unknown>) =>
       apiClient.post(`/api/v1/honorarios/contratos/${contratoId}/parcelas`, corpo),
-    onSuccess: recarregar,
+    onSuccess: async () => {
+      setAdicionando(false);
+      await recarregar();
+    },
     onError: showApiError,
   });
 
@@ -75,7 +102,7 @@ export function Parcelas({
   // clique, ou o retry depois de a rede cair, leva a MESMA chave e o servidor
   // devolve o recibo do primeiro em vez de lançar de novo no caixa.
   const chavesDoPagamento = useRef(new Map<string, string>());
-  const chaveDoPagamento = (id: string) => {
+  const chaveDoPagamento = (id: string, contaId: string) => {
     const alvo = `${id}:${contaId}`;
     let chave = chavesDoPagamento.current.get(alvo);
     if (!chave) {
@@ -86,97 +113,192 @@ export function Parcelas({
   };
 
   const pagar = useMutation({
-    mutationFn: (id: string) =>
+    mutationFn: ({ id, contaId }: { id: string; contaId: string }) =>
       apiClient.post(
         `/api/v1/honorarios/parcelas/${id}/pagar`,
         { account_id: contaId },
-        { idempotencyKey: chaveDoPagamento(id) },
+        { idempotencyKey: chaveDoPagamento(id, contaId) },
       ),
-    onSuccess: (_resposta, id) => {
+    onSuccess: async (_resposta, { id, contaId }) => {
       chavesDoPagamento.current.delete(`${id}:${contaId}`);
-      return recarregar();
+      setPagando(null);
+      await recarregar();
     },
     onError: showApiError,
   });
 
   const lista = parcelas.data ?? [];
+  const proxima = lista.find((p) => p.status !== "pago") ?? null;
+  // Tudo pago: não há "próxima", e o cartão mostra a lista inteira.
+  const visiveis = todas || !proxima ? lista : [proxima];
+  const total = lista.length;
   const proximoNumero = lista.reduce((max, p) => Math.max(max, p.numero), 0) + 1;
+  const diaMes = (iso: string) =>
+    new Date(`${iso.slice(0, 10)}T12:00:00`).toLocaleDateString(tagDoIdioma, { day: "2-digit", month: "2-digit" });
 
   return (
-    <section className="rounded-md border border-border p-3">
-      <h2 className="mb-2 text-sm font-semibold">{t("Parcelas")}</h2>
+    <Card className="flex flex-col gap-4 p-5">
+      <h2 className="text-base font-bold">
+        {t("Parcelas")} — {nomeDoContrato}
+      </h2>
+
+      {lista.length === 0 ? (
+        <p className="text-sm text-text-muted">{t("Nenhuma parcela ainda.")}</p>
+      ) : (
+        <div className="overflow-hidden rounded-md border border-border">
+          <Table className={TABELA_LISTA_NO_CELULAR}>
+            <TableHeader>
+              <TableRow>
+                <TableHead>{t("Parcela")}</TableHead>
+                <TableHead className="text-right">{t("Valor")}</TableHead>
+                <TableHead>{t("Vence")}</TableHead>
+                <TableHead />
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {visiveis.map((p) => (
+                <TableRow key={p.id} data-testid={`parcela-${p.id}`}>
+                  <TableCell className="tabular-nums">
+                    {p.numero}/{Math.max(total, p.numero)}
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">{valorSemCentavosZerados(p.valor_cents, p.currency)}</TableCell>
+                  <TableCell className="tabular-nums">{diaMes(p.vencimento)}</TableCell>
+                  <TableCell>
+                    {p.status === "pago" ? (
+                      <Badge variant="success">
+                        <BolinhaDaEtiqueta />
+                        {t("Pago")}
+                      </Badge>
+                    ) : podeGerenciar ? (
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setPagando(p)}
+                        data-testid={`pagar-parcela-${p.id}`}
+                      >
+                        {t("Pagar com conta")}
+                      </Button>
+                    ) : null}
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
+
+      {proxima && lista.length > 1 ? (
+        <button
+          type="button"
+          onClick={() => setTodas((v) => !v)}
+          className="self-start text-[13px] font-semibold text-text underline underline-offset-2"
+          data-testid="ver-todas-as-parcelas"
+        >
+          {todas ? t("Ver só a próxima parcela") : `${t("Ver todas as parcelas")} (${lista.length})`}
+        </button>
+      ) : null}
 
       {podeGerenciar ? (
-        <FormularioDeParcela
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          className="w-full"
+          onClick={() => setAdicionando(true)}
+          data-testid="abrir-adicionar-parcela"
+        >
+          <Plus aria-hidden />
+          {t("Adicionar parcela")}
+        </Button>
+      ) : null}
+
+      {adicionando ? (
+        <ModalDeParcela
           proximoNumero={proximoNumero}
           criando={criar.isPending}
+          onFechar={() => setAdicionando(false)}
           onCriar={(corpo) => criar.mutate(corpo)}
         />
       ) : null}
 
-      {podeGerenciar ? (
-        <label className="mb-2 flex flex-col gap-1 text-xs text-text-muted">
+      {pagando ? (
+        <ModalDePagamento
+          titulo={`${t("Pagar parcela")} ${pagando.numero}/${Math.max(total, pagando.numero)}`}
+          contas={contas.data ?? []}
+          pagando={pagar.isPending}
+          onFechar={() => setPagando(null)}
+          onPagar={(contaId) => pagar.mutate({ id: pagando.id, contaId })}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
+function ModalDePagamento({
+  titulo,
+  contas,
+  pagando,
+  onFechar,
+  onPagar,
+}: {
+  titulo: string;
+  contas: Conta[];
+  pagando: boolean;
+  onFechar: () => void;
+  onPagar: (contaId: string) => void;
+}) {
+  const t = useT();
+  const [contaId, setContaId] = useState("");
+  return (
+    <Dialog open onOpenChange={(aberto) => (aberto ? undefined : onFechar())}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>{titulo}</DialogTitle>
+        </DialogHeader>
+        <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
           {t("Conta para receber o pagamento")}
           <select
             value={contaId}
             data-testid="parcela-conta"
             onChange={(e) => setContaId(e.target.value)}
-            className="w-64 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
+            className={CLASSE_DO_CONTROLE}
           >
             <option value="">{t("Escolha")}</option>
-            {(contas.data ?? []).map((c) => (
+            {contas.map((c) => (
               <option key={c.id} value={c.id}>
                 {c.name}
               </option>
             ))}
           </select>
         </label>
-      ) : null}
-
-      {lista.length === 0 ? (
-        <p className="text-sm text-text-muted">{t("Nenhuma parcela ainda.")}</p>
-      ) : (
-        <table className="w-full text-sm">
-          <tbody>
-            {lista.map((p) => (
-              <tr key={p.id} className="border-b border-border/60" data-testid={`parcela-${p.id}`}>
-                <td className="py-1 text-text-muted">#{p.numero}</td>
-                <td className="py-1">{new Date(p.vencimento).toLocaleDateString(tagDoIdioma)}</td>
-                <td className="py-1 text-right tabular-nums">
-                  {formatCents(p.valor_cents, p.currency)}
-                </td>
-                <td className="py-1 text-right text-xs text-text-muted">
-                  {p.status === "pago" ? t("pago") : t("pendente")}
-                </td>
-                <td className="w-24 py-1 text-right">
-                  {podeGerenciar && p.status === "pendente" ? (
-                    <button
-                      type="button"
-                      disabled={!contaId || pagar.isPending}
-                      onClick={() => pagar.mutate(p.id)}
-                      className="text-xs text-accent disabled:opacity-50"
-                      data-testid={`pagar-parcela-${p.id}`}
-                    >
-                      {t("Pagar")}
-                    </button>
-                  ) : null}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-    </section>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onFechar}>
+            {t("Cancelar")}
+          </Button>
+          <Button
+            type="button"
+            disabled={!contaId || pagando}
+            onClick={() => onPagar(contaId)}
+            data-testid="confirmar-pagamento"
+          >
+            {t("Pagar")}
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
 
-function FormularioDeParcela({
+function ModalDeParcela({
   proximoNumero,
   criando,
+  onFechar,
   onCriar,
 }: {
   proximoNumero: number;
   criando: boolean;
+  onFechar: () => void;
   onCriar: (corpo: Record<string, unknown>) => void;
 }) {
   const t = useT();
@@ -194,55 +316,61 @@ function FormularioDeParcela({
   const pode = !criando && Number(numero) > 0 && vencimento !== "" && cents !== null;
 
   return (
-    <form
-      className="mb-3 flex flex-wrap items-end gap-2 border-b border-border pb-3"
-      onSubmit={(e) => {
-        e.preventDefault();
-        if (!pode) return;
-        onCriar({ numero: Number(numero), vencimento, valor_cents: cents });
-        setNumero(String(proximoNumero + 1));
-        setVencimento("");
-        setValor("");
-      }}
-    >
-      <label className="flex flex-col gap-1 text-xs text-text-muted">
-        {t("Número")}
-        <input
-          value={numero}
-          type="number"
-          min={1}
-          data-testid="parcela-numero"
-          onChange={(e) => setNumero(e.target.value)}
-          className="w-16 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1 text-xs text-text-muted">
-        {t("Vencimento")}
-        <input
-          type="date"
-          value={vencimento}
-          data-testid="parcela-vencimento"
-          onChange={(e) => setVencimento(e.target.value)}
-          className="rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-        />
-      </label>
-
-      <label className="flex flex-col gap-1 text-xs text-text-muted">
-        {t("Valor")}
-        <input
-          value={valor}
-          inputMode="decimal"
-          placeholder="0,00"
-          data-testid="parcela-valor"
-          onChange={(e) => setValor(e.target.value)}
-          className="w-28 rounded-md border border-border bg-surface-elevated p-2 text-sm text-text"
-        />
-      </label>
-
-      <Button type="submit" disabled={!pode} data-testid="criar-parcela">
-        {t("Adicionar parcela")}
-      </Button>
-    </form>
+    <Dialog open onOpenChange={(aberto) => (aberto ? undefined : onFechar())}>
+      <DialogContent className="sm:max-w-[480px]">
+        <DialogHeader>
+          <DialogTitle>{t("Adicionar parcela")}</DialogTitle>
+        </DialogHeader>
+        <form
+          className="grid gap-4 sm:grid-cols-3"
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (!pode) return;
+            onCriar({ numero: Number(numero), vencimento, valor_cents: cents });
+          }}
+        >
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+            {t("Número")}
+            <Input
+              value={numero}
+              type="number"
+              min={1}
+              data-testid="parcela-numero"
+              onChange={(e) => setNumero(e.target.value)}
+              className="font-normal"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+            {t("Vencimento")}
+            <Input
+              type="date"
+              value={vencimento}
+              data-testid="parcela-vencimento"
+              onChange={(e) => setVencimento(e.target.value)}
+              className="font-normal"
+            />
+          </label>
+          <label className="flex flex-col gap-1.5 text-[13px] font-semibold">
+            {t("Valor")}
+            <Input
+              value={valor}
+              inputMode="decimal"
+              placeholder="0,00"
+              data-testid="parcela-valor"
+              onChange={(e) => setValor(e.target.value)}
+              className="font-normal"
+            />
+          </label>
+          <DialogFooter className="sm:col-span-3">
+            <Button type="button" variant="outline" onClick={onFechar}>
+              {t("Cancelar")}
+            </Button>
+            <Button type="submit" disabled={!pode} data-testid="criar-parcela">
+              {t("Adicionar parcela")}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }

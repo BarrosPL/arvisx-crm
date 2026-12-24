@@ -6,6 +6,7 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { createClient } from "@/lib/supabase/server";
 
 import { MetricsClient } from "./_components/MetricsClient";
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Desempenho" };
@@ -39,14 +40,10 @@ export default async function MetricsPage() {
 
   return (
     <div className="flex h-full flex-col gap-6 md:p-6">
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Desempenho")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {canCompare
-            ? t("Atrito, funil e desempenho por atendente.")
-            : t("Atrito, seu funil e seu desempenho.")}
-        </p>
-      </header>
+      <CabecalhoDaPagina
+        titulo={t("Desempenho")}
+        sub={canCompare ? t("Atrito, funil e desempenho por atendente.") : t("Atrito, seu funil e seu desempenho.")}
+      />
 
       {canRead ? (
         <MetricsClient

@@ -16,6 +16,7 @@ import { fusoUtilizavel } from "@/lib/tempo/fusos";
 import { moduloLigado } from "@/lib/instalacao/modulos";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import { AcaoPrincipalNoCelular } from "@/components/area/AcaoPrincipalNoCelular";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = { title: "Equipe" };
@@ -75,7 +76,7 @@ export default async function TeamPage({
       : undefined;
 
   return (
-    <div className="flex h-full flex-col gap-6 md:p-6">
+    <div className="flex h-full flex-col gap-6">
       {/* Roteiro guiado (ArvisX): o passo desta tela, enquanto ele é o da vez. */}
       <BlocoDoGuia segmento="invite-team" />
       <header className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -95,9 +96,11 @@ export default async function TeamPage({
                 <Link href="/app/team/novo">{t("Criar usuário com senha")}</Link>
               </Button>
             ) : null}
-            <Button asChild>
-              <Link href="/app/team/invite">{t("Convidar membros")}</Link>
-            </Button>
+            <AcaoPrincipalNoCelular testId="rodape-da-equipe">
+              <Button asChild>
+                <Link href="/app/team/invite">{t("Convidar membros")}</Link>
+              </Button>
+            </AcaoPrincipalNoCelular>
           </div>
         ) : null}
       </header>

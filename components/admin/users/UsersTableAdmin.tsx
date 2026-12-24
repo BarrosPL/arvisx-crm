@@ -1,10 +1,9 @@
 "use client";
 
-import { useLocaleDeData } from "@/hooks/i18n/useLocaleDeData";
+import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 
-import type { Locale } from "date-fns";
 import Link from "next/link";
-import { formatDistanceToNow } from "date-fns";
+import { CAIXA_DA_TABELA, dataDoAdmin } from "@/components/admin/kit-do-admin";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -20,19 +19,10 @@ import { Users } from "@/lib/ui/icons";
 import type { AdminUserRow } from "@/hooks/useAdminUsers";
 import { useT } from "@/hooks/i18n/useT";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // ---------------------------------------------------------------------------
 // Role badge
 // ---------------------------------------------------------------------------
-
-const ROLE_VARIANTS: Record<
-  string,
-  "success" | "info" | "warning" | "error" | "neutral"
-> = {
-  admin: "error",
-  manager: "warning",
-  agent: "info",
-  viewer: "neutral",
-};
 
 const ROLE_LABELS: Record<string, string> = {
   admin: "Admin",
@@ -41,30 +31,11 @@ const ROLE_LABELS: Record<string, string> = {
   viewer: "Viewer",
 };
 
-function RoleBadge({ role }: { role: string }) {
-  const t = useT();
-  return (
-    <Badge variant={ROLE_VARIANTS[role] ?? "neutral"}>
-      {t(ROLE_LABELS[role] ?? role)}
-    </Badge>
-  );
-}
 
 // ---------------------------------------------------------------------------
 // Helpers
 // ---------------------------------------------------------------------------
 
-function relativeDate(iso: string | null, locale: Locale): string {
-  if (!iso) return "—";
-  try {
-    return formatDistanceToNow(new Date(iso), {
-      addSuffix: true,
-      locale: locale,
-    });
-  } catch {
-    return iso;
-  }
-}
 
 // ---------------------------------------------------------------------------
 // Skeleton
@@ -74,7 +45,7 @@ export function UsersTableAdminSkeleton() {
   const t = useT();
   return (
     <div className="rounded-md border">
-      <Table>
+      <Table className={TABELA_LISTA_NO_CELULAR}>
         <TableHeader>
           <TableRow>
             {[t("E-mail"), t("Nome"), "Tenant", t("Papel"), t("Último acesso"), t("Status"), ""].map(
@@ -117,7 +88,7 @@ export function UsersTableAdmin({
   isFetchingNextPage,
   onLoadMore,
 }: UsersTableAdminProps) {
-  const localeDaData = useLocaleDeData();
+  const tagDoIdioma = useTagDeIdioma();
   const t = useT();
   if (data.length === 0) {
     return (
@@ -133,8 +104,8 @@ export function UsersTableAdmin({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-md border">
-        <Table>
+      <div className={CAIXA_DA_TABELA}>
+        <Table className={`text-sm ${TABELA_LISTA_NO_CELULAR}`}>
           <TableHeader>
             <TableRow>
               <TableHead>{t("E-mail")}</TableHead>
@@ -149,40 +120,26 @@ export function UsersTableAdmin({
           <TableBody>
             {data.map((row) => (
               <TableRow key={`${row.user_id}:${row.organization_id}`}>
-                <TableCell className="font-mono text-xs">
-                  {row.email ?? "—"}
+                <TableCell className="text-sm">{row.email ?? "—"}</TableCell>
+                <TableCell className="text-sm">{row.full_name ?? "—"}</TableCell>
+                <TableCell className="text-sm whitespace-nowrap" title={row.tenant_slug ?? undefined}>
+                  {row.tenant_name}
                 </TableCell>
-                <TableCell className="font-medium">
-                  {row.full_name ?? <span className="text-muted-foreground">—</span>}
-                </TableCell>
-                <TableCell>
-                  <div className="flex flex-col gap-0.5">
-                    <span className="text-xs font-medium">{row.tenant_name}</span>
-                    <span className="font-mono text-[10px] text-muted-foreground">
-                      {row.tenant_slug}
-                    </span>
-                  </div>
-                </TableCell>
-                <TableCell>
-                  <RoleBadge role={row.role} />
-                </TableCell>
-                <TableCell className="text-xs text-muted-foreground">
-                  {relativeDate(row.last_sign_in_at, localeDaData)}
+                <TableCell className="text-sm">{t(ROLE_LABELS[row.role] ?? row.role)}</TableCell>
+                <TableCell className="text-sm">
+                  {dataDoAdmin(row.last_sign_in_at, tagDoIdioma, t("hoje"))}
                 </TableCell>
                 <TableCell>
                   {row.revoked_at ? (
-                    <Badge variant="error">{t("Revogado")}</Badge>
+                    <Badge variant="neutral">{t("Revogado")}</Badge>
                   ) : (
                     <Badge variant="success">{t("Ativo")}</Badge>
                   )}
                 </TableCell>
-                <TableCell>
-                  <Link
-                    href={`/admin/users/${row.user_id}`}
-                    className="text-xs font-medium text-accent hover:underline"
-                  >
-                    {t("Ver")}
-                  </Link>
+                <TableCell className="text-right">
+                  <Button variant="secondary" size="sm" asChild>
+                    <Link href={`/admin/users/${row.user_id}`}>{t("Ver")}</Link>
+                  </Button>
                 </TableCell>
               </TableRow>
             ))}
@@ -193,7 +150,7 @@ export function UsersTableAdmin({
       {hasNextPage && (
         <div className="flex justify-center">
           <Button
-            variant="outline"
+            variant="ghost"
             size="sm"
             onClick={onLoadMore}
             disabled={isFetchingNextPage}

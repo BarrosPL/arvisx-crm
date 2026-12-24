@@ -28,9 +28,16 @@ import { join } from "node:path";
 
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
 import { TiposDeAgendamentoClient, type TipoRow } from "./_client";
+
+/** Editar mora no menu "⋯" da linha (fidelidade ao protótipo, 22/12). */
+async function abrirEdicao() {
+  await userEvent.click(screen.getByRole("button", { name: "Ações do tipo" }));
+  await userEvent.click(await screen.findByTestId(`editar-${TIPO.id}`));
+}
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh: vi.fn(), push: vi.fn() }) }));
 vi.mock("@/lib/api/client", () => ({
@@ -130,7 +137,7 @@ describe("canal dos lembretes pela tela", () => {
   it("seleção explícita chega ao PATCH e o texto explica a prioridade", async () => {
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: TIPO.id } } as never);
     montar({ tiposIniciais: [{ ...TIPO, reminder_enabled: true }], canais: [{ id: "clinica", nome: "Clínica · 2218" }, { id: "cursos", nome: "Cursos · 9274" }] });
-    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+    await abrirEdicao();
     const seletor = screen.getByTestId(`editar-lembrete-canal-${TIPO.id}`) as HTMLSelectElement;
     expect(seletor.value).toBe("");
     fireEvent.change(seletor, { target: { value: "clinica" } });
@@ -138,9 +145,9 @@ describe("canal dos lembretes pela tela", () => {
     fireEvent.submit(screen.getByTestId(`form-editar-${TIPO.id}`));
     await waitFor(() => expect(apiClient.patch).toHaveBeenCalledWith("/api/v1/agenda/tipos", expect.objectContaining({ reminder_channel_session_id: "clinica" })));
   });
-  it("falha de leitura preserva o canal guardado, sem voltar ao automático", () => {
+  it("falha de leitura preserva o canal guardado, sem voltar ao automático", async () => {
     montar({ tiposIniciais: [{ ...TIPO, reminder_enabled: true, reminder_channel_session_id: "clinica" }], erroCanais: "falha" });
-    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+    await abrirEdicao();
     const seletor = screen.getByTestId(`editar-lembrete-canal-${TIPO.id}`) as HTMLSelectElement;
     expect(seletor.value).toBe("clinica"); expect(seletor.disabled).toBe(true);
     const dados = new FormData(screen.getByTestId(`form-editar-${TIPO.id}`) as HTMLFormElement);
@@ -161,7 +168,7 @@ describe("modelo do lembrete fora da janela, pela tela", () => {
     vi.mocked(apiClient.patch).mockClear();
     vi.mocked(apiClient.patch).mockResolvedValue({ data: { id: TIPO.id } } as never);
     montar({ tiposIniciais: [{ ...TIPO, reminder_enabled: true }], modelos: MODELOS });
-    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+    await abrirEdicao();
     const seletor = screen.getByTestId(`editar-lembrete-modelo-${TIPO.id}`) as HTMLSelectElement;
     expect(seletor.value).toBe("");
     fireEvent.change(seletor, { target: { value: "modelo-a" } });
@@ -175,20 +182,20 @@ describe("modelo do lembrete fora da janela, pela tela", () => {
     );
   });
 
-  it("modelo guardado que não está mais na lista aparece como indisponível, e não some", () => {
+  it("modelo guardado que não está mais na lista aparece como indisponível, e não some", async () => {
     montar({ tiposIniciais: [{ ...TIPO, reminder_enabled: true, reminder_meta_template_id: "apagado" }], modelos: MODELOS });
-    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+    await abrirEdicao();
     const seletor = screen.getByTestId(`editar-lembrete-modelo-${TIPO.id}`) as HTMLSelectElement;
     expect(seletor.value).toBe("apagado");
     expect(screen.getByText("Modelo configurado indisponível — escolha outro")).toBeTruthy();
   });
 
-  it("falha de leitura preserva o modelo guardado", () => {
+  it("falha de leitura preserva o modelo guardado", async () => {
     montar({
       tiposIniciais: [{ ...TIPO, reminder_enabled: true, reminder_meta_template_id: "modelo-a" }],
       erroModelos: "falha",
     });
-    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+    await abrirEdicao();
     const seletor = screen.getByTestId(`editar-lembrete-modelo-${TIPO.id}`) as HTMLSelectElement;
     expect(seletor.value).toBe("modelo-a");
     expect(seletor.disabled).toBe(true);
@@ -197,9 +204,9 @@ describe("modelo do lembrete fora da janela, pela tela", () => {
     expect(screen.getByText(/Não foi possível carregar os modelos aprovados/)).toBeTruthy();
   });
 
-  it("sem modelo que sirva, o seletor continua na tela e diz onde criar", () => {
+  it("sem modelo que sirva, o seletor continua na tela e diz onde criar", async () => {
     montar({ tiposIniciais: [{ ...TIPO, reminder_enabled: true }] });
-    fireEvent.click(screen.getByTestId(`editar-${TIPO.id}`));
+    await abrirEdicao();
     expect(screen.getByTestId(`editar-lembrete-modelo-${TIPO.id}`)).toBeTruthy();
     expect(screen.getByText(/Crie um em Conexões → Modelos/)).toBeTruthy();
   });

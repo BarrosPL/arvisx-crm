@@ -15,6 +15,7 @@ import { useActiveOrg } from "@/hooks/auth/AuthProvider";
 import { exemploDoCampoDeMoeda, lerCampoDeMoeda, semAMoeda, valorDoCampoDeMoeda } from "@/lib/leads/campo-de-moeda";
 import { MOEDA_PADRAO } from "@/lib/money";
 import { Input } from "@/components/ui/input";
+import { CampoDeDataNoIdioma } from "@/components/contacts/CampoDeDataNoIdioma";
 import { perfilDoPais } from "@/lib/legal/perfil-do-pais";
 import { Textarea } from "@/components/ui/textarea";
 import {
@@ -88,9 +89,24 @@ interface Props {
   disabled?: boolean;
   className?: string;
   leadId?: string;
+  /**
+   * Data escrita no idioma da organização (`CampoDeDataNoIdioma`) em vez do
+   * `<input type="date">`, que segue o idioma do navegador. Só a ficha do
+   * contato passa (fidelidade, 22/12/2026); as outras telas não mudam.
+   */
+  dataNoIdioma?: boolean;
 }
 
-export function CustomFieldsEditor({ fields, value, onChange, mode, disabled, className, leadId }: Props) {
+export function CustomFieldsEditor({
+  fields,
+  value,
+  onChange,
+  mode,
+  disabled,
+  className,
+  leadId,
+  dataNoIdioma = false,
+}: Props) {
   const t = useT();
   const [rascunhosDeMoeda, setRascunhosDeMoeda] = useState<Record<string, string>>({});
   // O rascunho do `searchable_select`: enquanto a pessoa digita, o input mostra
@@ -255,13 +271,22 @@ export function CustomFieldsEditor({ fields, value, onChange, mode, disabled, cl
             return (
               <div key={f.key} className="space-y-2">
                 {labelEl}
-                <Input
-                  id={id}
-                  type="date"
-                  value={typeof v === "string" ? v : ""}
-                  onChange={(e) => set(f.key, e.target.value)}
-                  disabled={disabled}
-                />
+                {dataNoIdioma ? (
+                  <CampoDeDataNoIdioma
+                    id={id}
+                    valor={typeof v === "string" ? v : ""}
+                    aoMudar={(iso) => set(f.key, iso)}
+                    disabled={disabled}
+                  />
+                ) : (
+                  <Input
+                    id={id}
+                    type="date"
+                    value={typeof v === "string" ? v : ""}
+                    onChange={(e) => set(f.key, e.target.value)}
+                    disabled={disabled}
+                  />
+                )}
               </div>
             );
           case "select":

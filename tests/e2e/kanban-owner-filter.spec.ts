@@ -60,8 +60,8 @@ test("filtro por responsável reflete na URL e esconde leads com dono", async ({
   const unowned = page.getByRole("heading", { name: "Pedido E2E sem responsavel" });
   await expect(owned).toBeVisible();
   await expect(unowned).toBeVisible();
-  // A badge de ausência de dono está presente em ao menos um card.
-  await expect(page.getByText("Sem responsável").first()).toBeVisible();
+  // Rodada de fidelidade: o responsável saiu do cartão (fica na gaveta do lead,
+  // como o protótipo); quem separa os dois cards aqui é só o filtro.
 
   // Abre o filtro de responsável e escolhe "Sem responsável".
   await page.getByRole("button", { name: /^Responsável:/ }).click();
@@ -221,7 +221,7 @@ test.describe("arrastar o mesmo card duas vezes seguidas (#916)", () => {
 });
 
 /**
- * #2547 — no modo "Só os seus", o Atendente cria negócio pelo "Novo negócio".
+ * #2547 — no modo "Só os seus", o Atendente cria negócio pelo "Novo lead".
  *
  * Antes, a tela recusava (500 e, desde o #2556, 403 explicado): o negócio nascia
  * sem responsável e ficaria fora do que o Atendente vê. Decisão do mantenedor
@@ -261,16 +261,16 @@ test.describe("Atendente cria negócio no modo 'Só os seus' (#2547)", () => {
     await gravarModo(modoOriginal);
   });
 
-  test("o botão 'Novo negócio' cria, e o negócio aparece no quadro do Atendente como dele", async ({ page }) => {
+  test("o botão 'Novo lead' cria, e o negócio aparece no quadro do Atendente como dele", async ({ page }) => {
     await login(page, creds.users.agent!.email);
     await page.goto(`/app/pipelines/${creds.kanban!.pipeline_id}`);
 
-    await page.getByRole("button", { name: "Novo negócio", exact: true }).click();
+    await page.getByRole("button", { name: "Novo lead", exact: true }).click();
     await page.locator("#title").fill(TITULO);
     const resposta = page.waitForResponse(
       (r) => r.url().endsWith("/api/v1/leads") && r.request().method() === "POST",
     );
-    await page.getByRole("button", { name: "Criar negócio" }).click();
+    await page.getByRole("button", { name: "Criar lead" }).click();
     expect((await resposta).status(), "a criação não pode ser recusada").toBe(201);
 
     await expect(page.getByRole("heading", { name: TITULO })).toBeVisible({ timeout: 30_000 });

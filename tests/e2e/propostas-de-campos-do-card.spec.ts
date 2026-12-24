@@ -132,11 +132,16 @@ async function abrir(page: Page, titulo: string): Promise<Locator> {
   const card = page.getByRole("group", { name: `Negócio: ${titulo}` });
   await expect(card).toBeVisible();
   await card.getByRole("button", { name: titulo, exact: true }).click();
-  const dialog = page.getByRole("dialog");
-  const secao = dialog.getByRole("button", { name: /Dados do negócio/ });
+  // A gaveta do lead segue o protótipo (`dealBody`) e não mostra os dados do
+  // negócio: eles, com a revisão do documento, moram no "Dossiê completo"
+  // (a página do negócio), alcançado pelo botão da gaveta.
+  await page.getByRole("dialog").getByTestId("dossie-expandir").click();
+  await expect(page).toHaveURL(/\/app\/leads\/[^/]+\/pagina/);
+  const dossie = page.getByRole("main");
+  const secao = dossie.getByRole("button", { name: /Dados do (lead|negócio)/ });
   if (await secao.getAttribute("aria-expanded") === "false") await secao.click();
-  await expect(dialog.locator('[data-peca="revisao-do-documento"]')).toBeVisible();
-  return dialog;
+  await expect(dossie.locator('[data-peca="revisao-do-documento"]')).toBeVisible();
+  return dossie;
 }
 
 async function gravado(leadId: string): Promise<unknown> {

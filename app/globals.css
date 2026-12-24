@@ -35,6 +35,8 @@
   --color-bg: #eff0f2;
   --color-surface: #ffffff;
   --color-surface-elevated: #e7e9ec;
+  /* protótipo `--c-surface-3` (trilho do interruptor desligado) */
+  --color-surface-3: #dde0e4;
   --color-overlay: rgba(15, 18, 22, 0.36);
 
   /* Text (light) */
@@ -103,6 +105,26 @@
   --color-ouro-fundo: #e7f5ee;
   --color-ouro-linha: #bde2cf;
   --color-on-status: #ffffff;
+
+  /* Órbita (2ª passada): cor do avatar do contato (`.avatar` com `--_c` no
+     protótipo). Uma cor por contato, escolhida pelo ID em
+     `lib/ui/cor-do-avatar.ts`; letra sempre `--color-avatar-fg`. As doze são
+     escuras o bastante para o branco passar AA em 13px semibold, nos dois temas,
+     por isso não mudam com o tema. Uso: `style={{ background: "var(--color-avatar-3)" }}`.
+     Fora do `@theme` de propósito: não há utilitário `bg-avatar-*`. */
+  --color-avatar-fg: #ffffff;
+  --color-avatar-1: #b14e3a;
+  --color-avatar-2: #3f6e9c;
+  --color-avatar-3: #8e4f8b;
+  --color-avatar-4: #2f6b5e;
+  --color-avatar-5: #7a5a2e;
+  --color-avatar-6: #6a5a9e;
+  --color-avatar-7: #2e7e86;
+  --color-avatar-8: #9b6b1e;
+  --color-avatar-9: #4f6286;
+  --color-avatar-10: #a8475b;
+  --color-avatar-11: #3d7f5a;
+  --color-avatar-12: #3b5ba9;
   --color-sidebar: #ffffff;
   --color-sidebar-fg: #474c54;
   --color-sidebar-muted: #5e636b;
@@ -124,18 +146,19 @@
   --color-neutral-900: #1a1d21;
   --color-neutral-950: #0f1113;
 
-  /* States (light) */
+  /* States (light). Os fundos `-bg` são opacos, como o `--c-*-soft` da
+     paleta b-cinza-verde do protótipo (translúcido ficava acinzentado no fundo cinza). */
   --color-success: #1b7650;
-  --color-success-bg: rgba(27, 118, 80, 0.12);
+  --color-success-bg: #eaf6ef;
   --color-success-fg: #14593c;
   --color-warning: #9a5e0c;
-  --color-warning-bg: rgba(154, 94, 12, 0.12);
+  --color-warning-bg: #fdf4e6;
   --color-warning-fg: #6f4409;
   --color-error: #b42f2f;
-  --color-error-bg: rgba(180, 47, 47, 0.1);
+  --color-error-bg: #fcedeb;
   --color-error-fg: #8a2222;
   --color-info: #2860c0;
-  --color-info-bg: rgba(40, 96, 192, 0.1);
+  --color-info-bg: #edf2fc;
   --color-info-fg: #1d4790;
 
   /* Spacing (4-base) */
@@ -340,6 +363,7 @@
   --color-bg: #eff0f2;
   --color-surface: #ffffff;
   --color-surface-elevated: #e7e9ec;
+  --color-surface-3: #dde0e4;
   --color-overlay: rgba(15, 18, 22, 0.36);
   --color-text: #1a1d21;
   --color-text-muted: #474c54;
@@ -409,16 +433,16 @@
   --color-neutral-900: #1a1d21;
   --color-neutral-950: #0f1113;
   --color-success: #1b7650;
-  --color-success-bg: rgba(27, 118, 80, 0.12);
+  --color-success-bg: #eaf6ef;
   --color-success-fg: #14593c;
   --color-warning: #9a5e0c;
-  --color-warning-bg: rgba(154, 94, 12, 0.12);
+  --color-warning-bg: #fdf4e6;
   --color-warning-fg: #6f4409;
   --color-error: #b42f2f;
-  --color-error-bg: rgba(180, 47, 47, 0.1);
+  --color-error-bg: #fcedeb;
   --color-error-fg: #8a2222;
   --color-info: #2860c0;
-  --color-info-bg: rgba(40, 96, 192, 0.1);
+  --color-info-bg: #edf2fc;
   --color-info-fg: #1d4790;
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.04);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.05), 0 1px 1px rgba(0, 0, 0, 0.03);
@@ -465,6 +489,7 @@
   --color-bg: #121315;
   --color-surface: #1a1b1e;
   --color-surface-elevated: #212327;
+  --color-surface-3: #2a2c31;
   --color-overlay: rgba(0, 0, 0, 0.62);
 
   /* Text (dark) */
@@ -551,16 +576,16 @@
 
   /* States (dark) */
   --color-success: #4fa877;
-  --color-success-bg: rgba(79, 168, 119, 0.18);
+  --color-success-bg: #112319;
   --color-success-fg: #8fd4a8;
   --color-warning: #e0a14a;
-  --color-warning-bg: rgba(224, 161, 74, 0.18);
+  --color-warning-bg: #251b0e;
   --color-warning-fg: #f0c27b;
   --color-error: #e07070;
-  --color-error-bg: rgba(224, 112, 112, 0.18);
+  --color-error-bg: #2a1513;
   --color-error-fg: #f0a0a0;
   --color-info: #4ea8ff;
-  --color-info-bg: rgba(78, 168, 255, 0.18);
+  --color-info-bg: #131c33;
   --color-info-fg: #8ec8ff;
 
   /* Shadows — heavier in dark */
@@ -634,6 +659,7 @@
   --color-bg: var(--color-bg);
   --color-surface: var(--color-surface);
   --color-surface-elevated: var(--color-surface-elevated);
+  --color-surface-3: var(--color-surface-3);
   --color-overlay: var(--color-overlay);
 
   --color-text: var(--color-text);
@@ -810,6 +836,31 @@
   padding-bottom: max(var(--space-6), env(safe-area-inset-bottom, 0px));
 }
 
+/* ---- O respiro da página (protótipo `.page`) --------------------------------
+   16px em volta abaixo de 1024px; de `lg` para cima 32px em cima e 40px dos
+   lados e embaixo (`.page { padding: 32px 40px 40px }`). O `<main>` da casca
+   usa `respiro-da-pagina`; a tela que ocupa tudo (Inbox, editor de canvas,
+   Meta Ads) usa `tela-cheia`, que cancela exatamente esse respiro. */
+html {
+  --respiro-da-pagina-topo: 16px;
+  --respiro-da-pagina-lado: 16px;
+  --respiro-da-pagina-fim: max(var(--space-6), env(safe-area-inset-bottom, 0px));
+}
+@media (width >= 64rem) {
+  html {
+    --respiro-da-pagina-topo: 32px;
+    --respiro-da-pagina-lado: 40px;
+    --respiro-da-pagina-fim: max(40px, env(safe-area-inset-bottom, 0px));
+  }
+}
+@utility respiro-da-pagina {
+  padding: var(--respiro-da-pagina-topo) var(--respiro-da-pagina-lado) var(--respiro-da-pagina-fim);
+}
+@utility tela-cheia {
+  margin: calc(var(--respiro-da-pagina-topo) * -1) calc(var(--respiro-da-pagina-lado) * -1)
+    calc(var(--respiro-da-pagina-fim) * -1);
+}
+
 /* ---- Alvo de 44px SEM mexer no desenho -------------------------------------
    Para o controle cujo tamanho visível é parte do desenho e não pode crescer.
 
@@ -955,10 +1006,11 @@
       "Helvetica Neue",
       Arial,
       sans-serif;
-    font-feature-settings:
-      "rlig" 1,
-      "calt" 1,
-      "ss01" 1;
+    /* Protótipo (`ds.css`, body): 400 14px/1.5 na Onest, sem conjunto
+       estilístico alternativo (o `ss01` trocava o desenho de letras da Onest). */
+    font-size: 0.875rem;
+    line-height: 1.5;
+    font-feature-settings: "tnum" 0;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
@@ -971,7 +1023,9 @@
   h2,
   h3 {
     font-family: var(--font-familjen), var(--font-onest), ui-sans-serif, system-ui, sans-serif;
+    font-weight: 650;
     letter-spacing: -0.015em;
+    line-height: 1.15;
   }
 
   code,
@@ -985,6 +1039,9 @@
   }
 
   ::selection {
+    /* Protótipo: `::selection { background: var(--c-gold-soft) }` (verde
+       claro). Fica na rampa do accent, do mesmo verde, porque a marca do
+       cliente (white-label) recalcula este par: `ouro-fundo` não segue a marca. */
     background-color: var(--color-accent-200);
     color: var(--color-accent-950);
   }
@@ -1757,30 +1814,50 @@ html {
   --folha-vao: 0px;
   /* A altura do cabeçalho do celular (`TopBar`, `h-14`). No computador não há
      barra no topo (etapa 1b: os controles moram na coluna do menu), então ela
-     vale zero de `md` para cima. Telas que se dimensionam por `100dvh` descontam
+     vale zero de `lg` (1024px, o corte do protótipo) para cima. Telas que se dimensionam por `100dvh` descontam
      esta variável, e não um `3.5rem` literal. */
   --altura-do-topo: 3.5rem;
 }
-@media (width >= 48rem) {
+@media (width >= 64rem) {
   html {
     --altura-do-topo: 0px;
   }
 }
+/* No celular o título da tela mora no cabeçalho (`TopBar`, o `.mhead` do
+   protótipo): o `<h1>` que ele emprestou sai da vista, como o `.page__head`
+   do protótipo abaixo de 1024px, e continua para o leitor de tela. */
+@media (width < 64rem) {
+  [data-casca="conteudo"] main h1[data-titulo-no-topo] {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+    border: 0;
+  }
+}
+/* O cabeçalho do celular (`TopBar`) é o `.top` do protótipo `mobile-novo`:
+   fundo `--color-bg` sólido, que continua o fundo da tela; o fio só aparece
+   quando a tela rola (`data-rolou`). */
 .folha-topo {
-  background-color: color-mix(in srgb, var(--color-bg) 92%, transparent);
-  -webkit-backdrop-filter: blur(10px);
-  backdrop-filter: blur(10px);
+  background-color: var(--color-bg);
 }
 
-/* O título de página na folha: 30px, como no desenho. As telas escrevem
-   `text-2xl` (24px) no `<h1>`; de `lg` para cima a folha sobe um degrau da
-   régua (24 → 30) aqui, num lugar só, em vez de tela por tela. O `:where()`
+/* O título de página: 36px, como o `.page__title` do protótipo. As telas
+   escrevem `text-2xl` (24px) no `<h1>`; de `lg` para cima ele vira o título do
+   protótipo aqui, num lugar só, em vez de tela por tela. O `:where()`
    mantém a regra restrita a quem já usa o tamanho de título de página — `<h1>`
    de painel lateral (`text-xl`, `text-sm`) fica como está. */
 @media (width >= 64rem) {
   .folha main h1:where(.text-2xl) {
-    font-size: 30px;
-    line-height: 1.1;
+    /* Protótipo `.page__title`: 650 36px/1.05 Familjen, -0.03em. */
+    font-size: 36px;
+    font-weight: 650;
+    line-height: 1.05;
+    letter-spacing: -0.03em;
   }
 }
 
@@ -2123,33 +2200,6 @@ html {
   animation: vix-hud-entra 300ms ease-out both;
 }
 
-/* O botão do Vix com o painel fechado: o orbe numa pílula na cor do botão
-   principal do CRM, que se abre ao passar o mouse. */
-.vix-lancador {
-  background: var(--vix-h);
-  border: 1px solid var(--vix-h);
-  color: var(--vix-sobre-h);
-  box-shadow: 0 10px 24px -10px rgb(14 32 35 / 0.55);
-}
-.vix-lancador-rotulo {
-  max-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  transition:
-    max-width 250ms ease,
-    padding 250ms ease;
-}
-.vix-lancador:hover .vix-lancador-rotulo,
-.vix-lancador:focus-visible .vix-lancador-rotulo,
-.vix-lancador[data-rotulo-fixo="sim"] .vix-lancador-rotulo {
-  max-width: 180px;
-  padding: 0 14px 0 6px;
-}
-.vix-lancador-aviso {
-  background: var(--vix-ambar);
-  border: 2px solid var(--vix-h);
-  animation: vix-hud-pisca 1.6s ease-in-out infinite;
-}
 .vix-balao[data-tom="aviso"] {
   border-color: color-mix(in srgb, var(--vix-ambar) 60%, transparent);
 }
@@ -2509,11 +2559,269 @@ html {
 
 @media (prefers-reduced-motion: reduce) {
   .vix-hud-ponto,
-  .vix-lancador-aviso,
   .vix-hud-entra {
     animation: none;
   }
-  .vix-lancador-rotulo {
-    transition: none;
+}
+
+/* =====================================================================
+   Rodada de fidelidade (casca): o orbe do "Perguntar ao Vix" no pé do menu,
+   igual ao `.orbe` do protótipo (`assets/app.css` + paleta b-cinza-verde).
+   ===================================================================== */
+.orbe { position: relative; width: 36px; height: 36px; flex: none; display: grid; place-items: center; }
+.orbe__core { width: 16px; height: 16px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffffff, var(--color-ouro) 55%, var(--color-ouro-texto)); box-shadow: 0 0 12px color-mix(in srgb, var(--color-ouro) 60%, transparent); }
+.orbe::before { content: ""; position: absolute; inset: 2px; border-radius: 50%; border: 1.5px solid var(--color-ouro); border-left-color: transparent; transform: rotateX(62deg) rotate(0); animation: orbe-anel 5s linear infinite; }
+.orbe::after { content: ""; position: absolute; inset: 6px; border-radius: 50%; border: 1px solid color-mix(in srgb, var(--color-ouro) 55%, transparent); border-top-color: transparent; transform: rotate(40deg); animation: orbe-anel 8s linear infinite reverse; }
+@keyframes orbe-anel { to { transform: rotate(340deg); } }
+@media (prefers-reduced-motion: reduce) { .orbe::before, .orbe::after { animation: none; } }
+
+/* =====================================================================
+   Rodada de fidelidade (casca): o `<select>` nativo com a seta do
+   protótipo (`.select` do ds.css: sem a seta do navegador, chevron de 16px
+   a 12px da borda, 36px de respiro à direita). Fora de `@layer` de
+   propósito: o respiro precisa vencer o `px-*` de quem monta o campo, senão
+   o texto passa por baixo da seta. Lista (`multiple`/`size`) fica nativa.
+   ===================================================================== */
+select:not([multiple]):not([size]) {
+  appearance: none;
+  -webkit-appearance: none;
+  padding-right: 36px;
+  cursor: pointer;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%235E636B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 12px center;
+  background-size: 16px 16px;
+}
+[data-theme="dark"] select:not([multiple]):not([size]) {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%238E939B' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m4 6 4 4 4-4'/%3E%3C/svg%3E");
+}
+select:not([multiple]):not([size]):disabled {
+  cursor: not-allowed;
+}
+
+/* =====================================================================
+   CASCA DO CELULAR — protótipo `mobile-novo` (`assets/m.css`, `m-refino.css`).
+   Tudo aqui vive abaixo de `lg` (64rem, o corte do protótipo): do laptop
+   para cima nada muda. Fora de `@layer` de propósito: a folha de baixo
+   precisa vencer as classes de centralização (`top-[50%]`, `translate-*`,
+   `max-w-*`) que cada diálogo traz para o computador.
+   ===================================================================== */
+@keyframes ds-folha-entra {
+  from { translate: 0 100%; }
+  to { translate: 0 0; }
+}
+@keyframes ds-folha-sai {
+  from { translate: 0 0; }
+  to { translate: 0 100%; }
+}
+@media (width < 64rem) {
+  /* A cortina do protótipo (`--c-overlay`): mais leve que o preto a 80%. */
+  .ds-cortina { background-color: var(--color-overlay); }
+
+  /* `.sheet`: o modal pequeno do computador vira FOLHA DE BAIXO — presa à
+     borda de baixo, largura toda, cantos de 24px em cima, até 92% da altura,
+     com a alça de arrastar e a sombra para cima (`--sh-3`). */
+  .ds-modal {
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    --ds-modal-x: 0;
+    --ds-modal-y: 0;
+    translate: 0 0;
+    width: 100%;
+    max-width: none;
+    max-height: 92dvh;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    padding: 28px 16px max(16px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.14), 0 -2px 8px rgba(0, 0, 0, 0.05);
   }
+  .ds-modal::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 3px;
+    background: var(--color-border-strong);
+    pointer-events: none;
+  }
+  .ds-modal[data-state="open"] {
+    animation: ds-folha-entra 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  .ds-modal[data-state="closed"] {
+    animation: ds-folha-sai 220ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  /* Título da folha: 19px na fonte de título (`.sheet__head h2`). */
+  .ds-modal :is(h2, [role="heading"]):first-of-type { font-size: 19px; }
+
+  /* `.sheet__foot`: ações irmãs lado a lado quando cabem; o rótulo nunca
+     quebra linha — quando não cabe, cada botão desce para a sua linha de
+     largura toda, na ordem do protótipo (Cancelar antes da ação). */
+  [data-rodape-da-folha] {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  [data-rodape-da-folha] > * {
+    flex: 1 1 max-content;
+    margin: 0 !important;
+    white-space: nowrap;
+  }
+
+  /* A gaveta de baixo ganha os mesmos cantos e a alça. */
+  .ds-gaveta[data-lado="bottom"] {
+    border-radius: 24px 24px 0 0;
+    max-height: 92dvh;
+  }
+}
+@media (width < 64rem) and (prefers-reduced-motion: reduce) {
+  .ds-modal[data-state="open"], .ds-modal[data-state="closed"] { animation-duration: 1ms; }
+}
+@media (width < 64rem) {
+  .ds-modal [data-cabeca-da-folha] { text-align: left; padding-right: 36px; }
+}
+/* Com botões da própria tela no cabeçalho do celular (`AcoesDoTopo`), a busca
+   geral sai de lá — como no `.top__row` do protótipo `mobile-novo`. */
+[data-casca="topo"]:has([data-acoes-da-tela] > *) [data-busca-geral] { display: none; }
+/* A lupa da busca geral no cabeçalho do celular: o `.iconbtn` do protótipo
+   (40px) com a CAIXA de 44px, o piso de toque que `celular-cabe-na-tela`
+   mede pelo `getBoundingClientRect` (o `::before` não conta na medida). */
+@media (width < 64rem) {
+  [data-casca="topo"] [data-busca-geral] > button {
+    width: 44px;
+    height: 44px;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    box-shadow: none;
+    color: var(--color-text-muted);
+    position: relative;
+  }
+  [data-casca="topo"] [data-busca-geral] > button svg { width: 22px; height: 22px; }
+}
+
+/* A BARRA DA SUB-TELA NO CELULAR (`components/shell/BarraDaSubtela.tsx`): o
+   `.bar.bar--fixed` do protótipo `mobile-novo`. Com ela dentro do cabeçalho, o
+   título grande, a busca e o Vix saem, e o fundo vira o branco com fio. */
+@media (width < 64rem) {
+  [data-casca="topo"]:has([data-barra-da-subtela] > *) {
+    background-color: var(--color-surface);
+    box-shadow: 0 1px 0 var(--color-border);
+    padding: 0 4px;
+    gap: 2px;
+  }
+  [data-casca="topo"]:has([data-barra-da-subtela] > *) > :not([data-barra-da-subtela]) {
+    display: none;
+  }
+}
+
+/* A FOLHA "AÇÕES DA CONVERSA" NO CELULAR — o `MX.SHEETS.acoes` do protótipo
+   `mobile-novo`. É o MESMO menu "…" do computador (`ConversationHeader`,
+   `data-folha-no-celular`): abaixo do `md` (a conversa ocupa a tela inteira)
+   ele deixa de ser um menu flutuante e vira folha alta presa à borda de baixo,
+   com a alça, cantos de 24px e a cortina em volta. O submenu ("Lembrar") abre
+   como outra folha por cima. Do `md` para cima nada muda. */
+@media (width < 48rem) {
+  [data-radix-popper-content-wrapper]:has(> [data-folha-no-celular]),
+  body:has([data-folha-no-celular]) [data-radix-popper-content-wrapper]:has(> [data-radix-menu-content]:not([data-folha-no-celular])) {
+    position: fixed !important;
+    inset: auto 0 0 0 !important;
+    transform: none !important;
+    min-width: 0 !important;
+  }
+  body:has([data-folha-no-celular]) [data-radix-popper-content-wrapper]:has(> [data-radix-menu-content]:not([data-folha-no-celular])) {
+    z-index: 61 !important;
+  }
+  [data-folha-no-celular],
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular]) {
+    width: 100%;
+    max-width: none;
+    max-height: 90dvh;
+    border: 0;
+    border-radius: 24px 24px 0 0;
+    padding: 28px 8px max(12px, env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 0 0 100vmax var(--color-overlay), 0 -10px 40px rgba(0, 0, 0, 0.14);
+    animation: ds-folha-entra 340ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular]) {
+    box-shadow: 0 -10px 40px rgba(0, 0, 0, 0.18);
+  }
+  [data-folha-no-celular]::before,
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular])::before {
+    content: "";
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    width: 40px;
+    height: 5px;
+    margin-left: -20px;
+    border-radius: 3px;
+    background: var(--color-border-strong);
+    pointer-events: none;
+  }
+  /* `.opt`: linha de 52px, rótulo de 16px, ícone de 22px no tom secundário e
+     a sub-linha (`small`) embaixo do rótulo. */
+  [data-folha-no-celular] [role^="menuitem"]:not([data-ladrilho]),
+  body:has([data-folha-no-celular]) [data-radix-menu-content]:not([data-folha-no-celular]) [role^="menuitem"] {
+    min-height: 52px;
+    align-items: center;
+    gap: 14px;
+    padding: 6px 8px;
+    border-radius: 12px;
+    font-size: 16px;
+    line-height: 1.25;
+  }
+  [data-folha-no-celular] [role^="menuitem"]:not([data-ladrilho]) > svg:first-child {
+    width: 22px;
+    height: 22px;
+    margin-right: 0;
+    flex: none;
+    color: var(--color-text-muted);
+  }
+  [data-folha-no-celular] [role="separator"] { display: none; }
+}
+@media (width < 48rem) and (prefers-reduced-motion: reduce) {
+  [data-folha-no-celular] { animation-duration: 1ms; }
+}
+
+/* A FICHA DO CONTATO NO CELULAR — a página `#/conversas/c/{id}/contato` do
+   protótipo `mobile-novo`. É a MESMA gaveta e o MESMO `CRMSidePanel` do
+   computador (`InboxLayout`, `data-ficha-no-celular`): abaixo do `md` ela ocupa
+   a tela inteira, no fundo da tela, com cada seção num cartão branco de 16px de
+   raio (`.card` + `.sec`), título de 15px e a seta à direita. As seções
+   secundárias nascem recolhidas (`SECOES_ABERTAS_NO_CELULAR`). */
+@media (width < 48rem) {
+  [data-ficha-no-celular] { background: var(--color-bg); }
+  [data-ficha-no-celular] > button.absolute { display: none; }
+  [data-ficha-no-celular] aside {
+    height: auto;
+    overflow: visible;
+    border: 0;
+    background: transparent;
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px));
+  }
+  [data-ficha-no-celular] [data-testid="inbox-identidade-do-contato"] { padding-top: 0; }
+  [data-ficha-no-celular] [data-testid="inbox-identidade-do-contato"] h2 { font-size: 22px; }
+  [data-ficha-no-celular] [data-secao] {
+    margin: 0 16px 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 16px;
+    background: var(--color-surface);
+  }
+  [data-ficha-no-celular] [data-secao-botao] {
+    font-size: 15px;
+    font-weight: 650;
+    color: var(--color-text);
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    width: 100%;
+  }
+  [data-ficha-no-celular] [data-secao] > div:first-child > h2 { flex: 1 1 auto; }
+  [data-ficha-no-celular] [data-secao-botao] > svg { width: 18px; height: 18px; color: var(--color-text-muted); }
 }

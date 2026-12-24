@@ -1,5 +1,6 @@
 "use client";
 
+import { cn } from "@/lib/utils";
 import { useT } from "@/hooks/i18n/useT";
 import { useRef, useState } from "react";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
@@ -42,9 +43,13 @@ function nomeDoAnexo(disposicao: string | null): string {
  * cru quando dá certo e o envelope de erro quando não dá — um link navegaria
  * até o JSON do 409 em vez de mostrar a frase.
  */
-export function ExportarRespostasButton() {
+/**
+ * A exportação em si (a MESMA do botão), para o "…" da barra do celular
+ * chamar sem desenhar outro botão.
+ */
+export function useExportarRespostas() {
   const t = useT();
-  const exportar = useMutation({
+  return useMutation({
     mutationKey: ["message-templates", "exportar"],
     mutationFn: async () => {
       const res = await fetch("/api/v1/message-templates/exportar", {
@@ -87,6 +92,11 @@ export function ExportarRespostasButton() {
     // A frase já vem traduzida do servidor.
     onError: (erro: Error) => toast.error(erro.message),
   });
+}
+
+export function ExportarRespostasButton({ className }: { className?: string } = {}) {
+  const t = useT();
+  const exportar = useExportarRespostas();
 
   return (
     <Button
@@ -94,7 +104,7 @@ export function ExportarRespostasButton() {
       variant="outline"
       disabled={exportar.isPending}
       onClick={() => exportar.mutate()}
-      className="w-full sm:w-auto"
+      className={cn("w-full sm:w-auto", className)}
       data-testid="exportar-respostas"
     >
       <DownloadSimple aria-hidden />
@@ -108,11 +118,25 @@ interface ResultadoDoImport {
   sem_texto: number;
 }
 
-export function ImportarRespostasDialog() {
+export function ImportarRespostasDialog({
+  aberto: abertoDeFora,
+  aoMudarAberto,
+  classeDoGatilho,
+}: {
+  /** Aberto por fora (o "…" da barra do celular abre o MESMO diálogo). */
+  aberto?: boolean;
+  aoMudarAberto?: (aberto: boolean) => void;
+  classeDoGatilho?: string;
+} = {}) {
   const t = useT();
   const qc = useQueryClient();
   const arquivoRef = useRef<HTMLInputElement>(null);
-  const [aberto, setAberto] = useState(false);
+  const [abertoAqui, setAbertoAqui] = useState(false);
+  const aberto = abertoDeFora ?? abertoAqui;
+  const setAberto = (proximo: boolean) => {
+    setAbertoAqui(proximo);
+    aoMudarAberto?.(proximo);
+  };
   const [texto, setTexto] = useState<string | null>(null);
   const [erro, setErro] = useState<string | null>(null);
   const [resultado, setResultado] = useState<ResultadoDoImport | null>(null);
@@ -175,10 +199,10 @@ export function ImportarRespostasDialog() {
         type="button"
         variant="outline"
         onClick={() => setAberto(true)}
-        className="w-full sm:w-auto"
+        className={cn("w-full sm:w-auto", classeDoGatilho)}
         data-testid="importar-respostas"
       >
-        <UploadSimple aria-hidden /> {t("Importar")}
+        <UploadSimple aria-hidden /> {t("Importar respostas rápidas")}
       </Button>
       <Dialog
         open={aberto}

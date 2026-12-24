@@ -77,7 +77,7 @@ function Pendentes({
   if (itens.length === 0) {
     return (
       <Vazio
-        titulo={t("Nenhuma proposta esperando você")}
+        titulo={t("Nenhuma sugestão esperando você")}
         detalhe={t(
           "Quando o assistente sugerir um próximo passo, ele aparece aqui — e some daqui assim que você decidir.",
         )}
@@ -102,7 +102,7 @@ function Pendentes({
             {/* Há quanto tempo espera é a informação que decide a ORDEM de quem
                 olha — por isso fica na linha do título, não escondida embaixo. */}
             <span className="text-xs text-muted-foreground">
-              {t("proposta")} {quando(p.proposed_at, localeDaData)}
+              {t("sugerida")} {quando(p.proposed_at, localeDaData)}
             </span>
           </div>
 

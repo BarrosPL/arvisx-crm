@@ -61,9 +61,11 @@ export function AdminThreadClient({ conversationId }: Props) {
   const statusVariant = STATUS_VARIANT[conversation.status] ?? "outline";
 
   return (
-    <div className="flex min-w-0 flex-1 overflow-hidden">
+    // `.adm-inbox3` do protótipo: a conversa e o painel são cartões próprios,
+    // nas colunas 2 e 3 da grade do layout (`display: contents`).
+    <div className="contents" data-conversa-aberta>
       {/* ── Thread area ── */}
-      <div className="flex min-w-0 flex-1 flex-col">
+      <div className="flex min-h-[420px] min-w-0 flex-col overflow-hidden rounded-md border border-border bg-surface">
         {/* Header */}
         <div className="flex items-center gap-3 border-b border-border px-4 py-3">
           <div className="min-w-0 flex-1">

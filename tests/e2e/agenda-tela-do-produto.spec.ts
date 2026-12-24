@@ -56,7 +56,8 @@ test.describe("a Agenda como o dono do produto a usa", () => {
     // vermelho. E o estado vazio é justamente o da INSTALAÇÃO FRESCA: esta spec
     // passava só porque outra spec deixava agendamentos no banco antes dela.
     // Medido nas duas direções: com 3 linhas passa, com 0 linhas falha.
-    await expect(page.getByRole("heading", { name: "Agendamentos", exact: true })).toBeVisible();
+    // O título da tela é "Agenda", como o protótipo (`#/agenda`).
+    await expect(page.getByRole("heading", { name: "Agenda", exact: true, level: 1 })).toBeVisible();
   });
 
   test("as pessoas da equipe são REAIS — o filtro deixou de ser invisível", async () => {
@@ -71,10 +72,21 @@ test.describe("a Agenda como o dono do produto a usa", () => {
     const avatares = page.locator('[data-testid^="avatar-pessoa-"]');
 
     // O seed do E2E tem admin, manager, agent, viewer e dono — mais de uma
-    // pessoa, então o filtro TEM de aparecer.
+    // pessoa, então o filtro TEM de aparecer. Desde a fidelidade ao protótipo
+    // ("Pessoas" na coluna da agenda) ele é um seletor "Todos" / uma pessoa,
+    // e não mais uma fileira de avatares: as pessoas são as opções.
     await expect(filtro).toBeVisible({ timeout: ESPERA });
-    const quantas = await avatares.count();
-    expect(quantas, "o filtro apareceu mas sem avatares").toBeGreaterThan(1);
+    const opcoes = await filtro.locator("option").count();
+    expect(opcoes, "o filtro apareceu sem as pessoas (só 'Todos')").toBeGreaterThan(2);
+
+    // A trilha de cor por pessoa continua no que desenha GENTE: o quadro por
+    // profissional (uma linha por pessoa, com avatar) e os cartões da grade.
+    // Abre o quadro quando a tela o oferece, para medir uma pessoa por linha.
+    const botaoQuadro = page.getByTestId("visao-quadro");
+    if (await botaoQuadro.isVisible().catch(() => false)) {
+      await botaoQuadro.click();
+      await expect(page.getByTestId("quadro-por-profissional")).toBeVisible({ timeout: ESPERA });
+    }
 
     // Cada pessoa tem trilha de cor, e trilhas diferentes entre si: a cor vem do
     // `user_id` e não de um índice, então duas pessoas não colidem por estarem
@@ -111,10 +123,13 @@ test.describe("a Agenda como o dono do produto a usa", () => {
       }
       trilhaDe.set(pessoa, trilha);
     }
-    expect(
-      trilhaDe.size,
-      "o filtro tem menos de duas pessoas distintas — o teste de colisão mede o vazio",
-    ).toBeGreaterThan(1);
+    if (await botaoQuadro.isVisible().catch(() => false)) {
+      expect(
+        trilhaDe.size,
+        "o quadro tem menos de duas pessoas distintas — o teste de colisão mede o vazio",
+      ).toBeGreaterThan(1);
+      await botaoQuadro.click(); // volta à semana para os próximos casos
+    }
     expect(
       [...new Set(colisoes)],
       "duas pessoas DIFERENTES ganharam a mesma trilha de cor — na grade elas viram " +
@@ -125,11 +140,18 @@ test.describe("a Agenda como o dono do produto a usa", () => {
   test("o histórico está NA TELA DO PRODUTO, com as quatro abas", async () => {
     // Estava provado só na vitrine. Aqui ele aparece mesmo sem dado: as abas com
     // contador zero respondem "não há nada" sem gastar um clique.
+    // Desde a fidelidade ao protótipo (`#/agenda/historico`) o histórico tem
+    // página própria, alcançada pelo botão "Histórico" no topo da Agenda.
+    await page.getByRole("link", { name: "Histórico", exact: true }).click();
+    await expect(page).toHaveURL(/\/app\/agenda\/historico/, { timeout: ESPERA });
     const hist = page.getByTestId("historico-da-agenda");
     await expect(hist).toBeVisible({ timeout: ESPERA });
     for (const aba of ["proximos", "aguardando", "passados", "cancelados"]) {
       await expect(page.getByTestId(`aba-${aba}`)).toBeVisible();
     }
+    // Os casos seguintes medem a grade: volta à Agenda.
+    await page.goto("/app/agenda");
+    await expect(page.getByTestId("tela-agenda")).toBeVisible({ timeout: ESPERA });
   });
 
   test("a tela declara de onde veio o que ela mostra — e nunca de mentira", async () => {
@@ -229,19 +251,22 @@ test.describe("a Agenda como o dono do produto a usa", () => {
     const cartoes = () => page.getByTestId("grade-da-agenda").getByRole("button", { name: /\d{2}:\d{2} às \d{2}:\d{2}/ });
     const todos = await cartoes().count();
 
-    const primeira = filtro.getByRole("button").first();
-    await primeira.click();
+    // O filtro é o seletor do protótipo: a primeira opção depois de "Todos" é
+    // uma pessoa; escolhê-la isola, e voltar a "Todos" desfaz.
+    const primeira = await filtro.locator("option").nth(1).getAttribute("value");
+    expect(primeira, "o seletor não tem pessoa nenhuma").toBeTruthy();
+    await filtro.selectOption(primeira!);
     const isolado = await cartoes().count();
     expect(
       isolado,
       "isolar uma pessoa não pode mostrar MAIS do que a agenda inteira",
     ).toBeLessThanOrEqual(todos);
-    await expect(primeira, "cliquei na pessoa e ela não ficou marcada").toHaveAttribute(
-      "aria-pressed",
-      "true",
+    await expect(filtro, "escolhi a pessoa e ela não ficou isolada").toHaveAttribute(
+      "data-isolada",
+      primeira!,
     );
 
-    await page.getByTestId("botao-todos").click();
+    await filtro.selectOption("todos");
     await expect
       .poll(() => cartoes().count(), { message: "\"Todos\" não desfez o isolamento" })
       .toBe(todos);

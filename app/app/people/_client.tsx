@@ -1,8 +1,11 @@
 "use client";
 
+import { CabecalhoDaPagina } from "@/components/ui/cabecalho-da-pagina";
+import { BuscaDoKit } from "@/components/ui/kit-do-prototipo";
+import { VazioDoKit, useDataCurta } from "@/components/crm-b2b/kit-da-ficha";
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
-import { MagnifyingGlass, Plus, UserCircle } from "@/lib/ui/icons";
+import { Plus } from "@/lib/ui/icons";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card } from "@/components/ui/card";
@@ -23,6 +26,8 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import { useT } from "@/hooks/i18n/useT";
+import { useTelaDeCelular } from "@/hooks/ui/useTelaDeCelular";
+import { ListaDoCadastroNoCelular } from "@/components/crm-celular/ListaDoCadastroNoCelular";
 import { CamposDoVinculo, VINCULO_VAZIO, type Vinculo } from "@/components/crm-b2b/CamposDoVinculo";
 
 interface EmpresaEscolhida {
@@ -126,6 +131,8 @@ interface PersonRow {
 
 export function PeopleListClient() {
   const t = useT();
+  const dataCurta = useDataCurta();
+  const celular = useTelaDeCelular();
   const [rows, setRows] = useState<PersonRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchInput, setSearchInput] = useState("");
@@ -189,31 +196,59 @@ export function PeopleListClient() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 md:p-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Pessoas")}</h1>
-          <p className="text-sm text-muted-foreground">
-            {t("Decisores e contatos — telefones ficam em Contatos.")}
-          </p>
-        </div>
-        <Button onClick={() => setCreateOpen(true)}>
-          <Plus className="mr-2 size-4" />
-          {t("Nova pessoa")}
-        </Button>
-      </div>
-
-      <div className="relative max-w-sm">
-        <MagnifyingGlass className="absolute left-2.5 top-2.5 size-4 text-muted-foreground" />
-        <Input
-          className="pl-8"
-          value={searchInput}
-          onChange={(e) => setSearchInput(e.target.value)}
-          placeholder={t("Buscar por nome ou e-mail")}
-          autoComplete="new-password"
+    // Fidelidade (`#/pessoas`): 24px entre os blocos, a busca do kit, a tabela
+    // Nome · E-mail · Atualizado; vazio = `APP.empty` com "Nova pessoa".
+    <div className="flex flex-col gap-6">
+      {celular ? (
+        <ListaDoCadastroNoCelular
+          titulo={t("Pessoas")}
+          sub={t("Decisores e contatos — telefones ficam em Contatos.")}
+          atual="pessoas"
+          rotuloDaBusca={t("Buscar por nome ou e-mail")}
+          busca={searchInput}
+          aoBuscar={setSearchInput}
+          carregando={loading}
+          vazio={
+            <VazioDoKit
+              titulo={search ? t("Nada encontrado.") : t("Nenhuma pessoa ainda.")}
+              acao={<Button onClick={() => setCreateOpen(true)}>{t("Nova pessoa")}</Button>}
+            />
+          }
+          itens={rows.map((p) => ({
+            id: p.id,
+            href: `/app/people/${p.id}`,
+            titulo: p.full_name,
+            linha: (p.emails ?? (p.email ? [p.email] : [])).join(" · ") || undefined,
+            rodape: (
+              <span>
+                {t("Atualizado")} {dataCurta(p.updated_at)}
+              </span>
+            ),
+          }))}
+          rotuloDoNovo={t("Nova pessoa")}
+          aoNovo={() => setCreateOpen(true)}
         />
-      </div>
+      ) : (
+      <>
+      <CabecalhoDaPagina
+        titulo={t("Pessoas")}
+        sub={t("Decisores e contatos — telefones ficam em Contatos.")}
+        acoes={
+          <Button onClick={() => setCreateOpen(true)}>
+            <Plus className="size-4" />
+            {t("Nova pessoa")}
+          </Button>
+        }
+      />
 
+      <BuscaDoKit rotulo={t("Buscar por nome ou e-mail")} valor={searchInput} aoMudar={setSearchInput} />
+
+      {!loading && rows.length === 0 ? (
+        <VazioDoKit
+          titulo={search ? t("Nada encontrado.") : t("Nenhuma pessoa ainda.")}
+          acao={<Button onClick={() => setCreateOpen(true)}>{t("Nova pessoa")}</Button>}
+        />
+      ) : (
       <Card className="overflow-hidden">
         <Table>
           <TableHeader>
@@ -228,26 +263,19 @@ export function PeopleListClient() {
               <TableRow>
                 <TableCell colSpan={3}>{t("Carregando…")}</TableCell>
               </TableRow>
-            ) : rows.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={3} className="py-10 text-center text-muted-foreground">
-                  <UserCircle className="mx-auto mb-2 size-8 opacity-40" />
-                  {t("Nenhuma pessoa ainda.")}
-                </TableCell>
-              </TableRow>
             ) : (
               rows.map((p) => (
                 <TableRow key={p.id}>
                   <TableCell>
-                    <Link className="font-medium hover:underline" href={`/app/people/${p.id}`}>
+                    <Link className="font-semibold hover:underline" href={`/app/people/${p.id}`}>
                       {p.full_name}
                     </Link>
                   </TableCell>
                   <TableCell>
                     {(p.emails ?? (p.email ? [p.email] : [])).join(" · ") || "—"}
                   </TableCell>
-                  <TableCell className="text-xs text-muted-foreground">
-                    {new Date(p.updated_at).toLocaleString()}
+                  <TableCell title={new Date(p.updated_at).toLocaleString()}>
+                    {dataCurta(p.updated_at)}
                   </TableCell>
                 </TableRow>
               ))
@@ -255,6 +283,9 @@ export function PeopleListClient() {
           </TableBody>
         </Table>
       </Card>
+      )}
+      </>
+      )}
 
       <Dialog
         open={createOpen}

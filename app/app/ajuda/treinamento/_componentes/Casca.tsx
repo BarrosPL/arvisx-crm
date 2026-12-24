@@ -8,6 +8,7 @@ import { useState } from "react";
 import type { GrupoDoMenu } from "@/lib/ajuda/treinamento/menu";
 import { menuVisivel } from "@/lib/ajuda/treinamento/menu";
 import { RAIZ_DO_TREINAMENTO, hrefDoModulo, hrefDoNicho } from "@/lib/ajuda/treinamento/busca";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 import { useT } from "@/hooks/i18n/useT";
 import { cn } from "@/lib/utils";
 
@@ -60,6 +61,9 @@ export function CascaDoTreinamento({
 
   return (
     <div className="flex min-w-0 flex-col gap-4 md:flex-row md:items-start md:gap-6">
+      {/* Celular: barra da sub-tela em todo o guia (início, módulo e história),
+          com "Guia de uso" no meio e voltar para a Ajuda (protótipo `#/ajuda/treinamento`). */}
+      <BarraDaSubtela voltar={{ href: "/app/ajuda", rotulo: t("Ajuda e treinamento") }} titulo={t("Guia de uso")} />
       <aside className="md:sticky md:top-0 md:max-h-[calc(100dvh-6rem)] md:w-72 md:shrink-0 md:overflow-y-auto">
         <button
           type="button"

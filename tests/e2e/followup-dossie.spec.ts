@@ -284,7 +284,8 @@ test.describe("dossiê do follow-up — ler a história e intervir", () => {
     await page.goto(`/app/pipelines/${cenario.pipelineId}`);
     const card = page.getByRole("group", { name: `Negócio: ${cenario.contactName}` });
     await expect(card).toBeVisible({ timeout: 30_000 });
-    await card.getByRole("button", { name: cenario.contactName }).click();
+    // `exact`: o botão "Mover … para outra etapa" do card também leva o nome no rótulo.
+    await card.getByRole("button", { name: cenario.contactName, exact: true }).click();
     // O dossiê do negócio é um Sheet — `role=dialog` no Radix.
     const dossieDoNegocio = page.getByRole("dialog");
     await expect(dossieDoNegocio).toContainText("Follow-up pausado");

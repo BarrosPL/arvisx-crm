@@ -13,7 +13,7 @@
 import { randomUUID } from "node:crypto";
 
 import { test } from "./helpers/test";
-import { abrirAbaDoBloco } from "./helpers/abas-do-contato";
+import { abrirSecaoDoBloco } from "./helpers/secoes-do-contato";
 import { randomInt } from "node:crypto";
 
 import {
@@ -196,7 +196,9 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     registra(`#944 · GET /crm-summary = ${rr.status()}`);
 
     // ── #909: o rótulo do botão é o TÍTULO do diálogo que ele abre ─────────
-    const botao = page.getByRole("button", { name: "Novo negócio" });
+    // O botão mora na seção "Lead em destaque" do painel (protótipo).
+    await abrirSecaoDoBloco(page, "leads");
+    const botao = page.getByRole("button", { name: "Novo lead" });
     await expect(botao).toBeVisible({ timeout: 30_000 });
     registra(`#909 · rótulo do botão = "${await botao.innerText()}"`);
     await captura(page, "909-01-painel-com-botao-novo-lead");
@@ -205,18 +207,20 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     await expect(dialogo).toBeVisible();
     const titulo = await dialogo.getByRole("heading").first().innerText();
     registra(`#909 · título do diálogo = "${titulo}"`);
-    expect(titulo.trim()).toBe("Novo negócio");
+    expect(titulo.trim()).toBe("Novo lead");
     await captura(page, "909-02-dialogo-mesmo-nome");
     await page.keyboard.press("Escape");
     await expect(dialogo).toHaveCount(0);
 
     // ── #944: Funil · Etapa e o desfecho pelas PALAVRAS FIXAS ─────────────
-    // "Negócios recentes" mora na aba Negócio do painel do contato (#5472).
-    await abrirAbaDoBloco(page, "leads");
-    const secao = page.locator('[data-testid="inbox-campos-lead"]');
-    await expect(secao.getByText("Negócios recentes")).toBeVisible();
+    // A lista dos negócios do contato é a "Leads recentes", que mora na seção
+    // "Últimas compras e pedidos" do painel do contato (protótipo; rodada de
+    // fidelidade — antes ficava em "Lead em destaque").
+    await abrirSecaoDoBloco(page, "compras");
+    const secao = page.locator('[data-testid="inbox-compras"]');
+    await expect(secao.getByText("Leads recentes")).toBeVisible();
     const texto = await secao.innerText();
-    registra(`#944 · seção "Negócios recentes" = ${JSON.stringify(texto)}`);
+    registra(`#944 · seção "Últimas compras e pedidos" = ${JSON.stringify(texto)}`);
 
     expect(texto, "o lead do funil ARQUIVADO não pode aparecer").not.toContain(`Fantasma ${SUFIXO}`);
     expect(texto).toContain(`Funil de Vendas Consultivas B2B Enterprise ${SUFIXO} · Proposta enviada ao comitê`);
@@ -252,7 +256,9 @@ test.describe("Lote 12 — painel do contato no Inbox", () => {
     await abreConversa(page, conversaId);
     await expect(page.getByText(`Cliente L12 ${SUFIXO}`).first()).toBeVisible({ timeout: 60_000 });
 
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
+    // 2ª passada do inbox: "Tags do contato" virou rótulo no topo do painel, e
+    // quem abre o editor é o "+" ao lado ("Adicionar tag ao contato").
+    await page.getByRole("button", { name: "Adicionar tag ao contato", exact: true }).click();
     const rt = await respostaTags;
     const corpoTags = await rt.text();
     registra(`L12.G2.1 · GET /api/v1/contact-tags = ${rt.status()} · corpo = ${corpoTags.slice(0, 400)}`);
@@ -454,7 +460,9 @@ test("resposta rápida usa a reserva sem nome e preserva o nome preenchido no en
     // O admin do seed tem uma organização: não existe seletor para trocar
     // para a própria empresa. O recibo real da criação confirma o escopo.
     await page.goto("/app/templates");
-    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).click();
+    // Com a lista vazia há dois "Nova resposta rápida" (cabeçalho e estado vazio,
+    // como no protótipo `#/respostas`), e os dois abrem o mesmo diálogo.
+    await page.getByRole("button", { name: "Nova resposta rápida", exact: true }).first().click();
     const dialog = page.getByRole("dialog");
     await expect(dialog.getByText('Para não depender do dado, ponha um texto de reserva: {{primeiro_nome|"aluno"}}.')).toBeVisible();
     await dialog.getByLabel("Título", { exact: true }).fill(titulo);

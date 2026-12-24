@@ -250,3 +250,53 @@ it("ressincroniza o webhook do canal social pela origem atual, sem desconectar",
     }),
   );
 });
+it("celular: na conta com canal ficam Renomear e Verificar conexão; as outras 5 vão para 'Mais ações (5)' e chamam o mesmo", async () => {
+  h.get.mockResolvedValue({
+    data: {
+      configured: true,
+      label: "Partner",
+      networks: [{ id: "instagram", label: "Instagram" }],
+      accounts: [
+        {
+          id: "a",
+          platform: "instagram",
+          username: "brand",
+          active: true,
+          inbox_supported: true,
+          channel: { id: "c", status: "WORKING", metadata: {} },
+        },
+      ],
+    },
+  });
+  h.post.mockResolvedValue({ data: { channel_id: "c", resynced: true } });
+  mount();
+  const mais = await screen.findByTestId("conta-social-mais-acoes-a");
+  expect(mais).toHaveTextContent("Mais ações (5)");
+  expect(screen.getByRole("button", { name: "Verificar conexão" }).className).not.toContain("max-lg:hidden");
+  for (const nome of ["Pausar", "Ressincronizar webhook", "Remover do atendimento", "Desconectar conta"]) {
+    expect(screen.getByRole("button", { name: nome }).className).toContain("max-lg:hidden");
+  }
+  fireEvent.click(mais);
+  const folha = await screen.findByTestId("conta-social-mais-acoes-a-folha");
+  expect(Array.from(folha.querySelectorAll("a, button")).map((e) => e.textContent)).toEqual(
+    expect.arrayContaining(["Pausar", "Abrir atendimento", "Ressincronizar webhook", "Remover do atendimento", "Desconectar conta"]),
+  );
+  fireEvent.click(Array.from(folha.querySelectorAll("button")).find((b) => b.textContent === "Ressincronizar webhook")!);
+  await vi.waitFor(() =>
+    expect(h.post).toHaveBeenCalledWith("/api/v1/channels/social", { action: "resync", account_id: "a" }),
+  );
+});
+it("celular: conta sem canal tem poucos botões e nenhum 'Mais ações'", async () => {
+  h.get.mockResolvedValue({
+    data: {
+      configured: true,
+      label: "Partner",
+      networks: [{ id: "instagram", label: "Instagram" }],
+      accounts: [{ id: "b", platform: "instagram", username: "brand", active: true, inbox_supported: true, channel: null }],
+    },
+  });
+  mount();
+  expect(await screen.findByRole("button", { name: "Desconectar conta" })).toBeTruthy();
+  expect(screen.queryByTestId("conta-social-mais-acoes-b")).toBeNull();
+  expect(screen.getByRole("button", { name: "Desconectar conta" }).className).not.toContain("max-lg:hidden");
+});

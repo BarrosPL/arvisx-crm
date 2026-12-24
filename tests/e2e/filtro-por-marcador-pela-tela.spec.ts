@@ -24,7 +24,7 @@
 import { randomInt, randomUUID } from "node:crypto";
 
 import { test, type Page } from "./helpers/test";
-import { abrirAbaDoBloco } from "./helpers/abas-do-contato";
+import { abrirSecaoDoBloco } from "./helpers/secoes-do-contato";
 
 import {
   abreConversa,
@@ -211,21 +211,26 @@ test.describe("filtro por marcador, pela tela", () => {
 
     // 1. Caixa da CONVERSA, pelo editor da conversa. Desde a #5212 (item 3)
     // as etiquetas do contato e as da conversa moram no MESMO bloco (`tags`),
-    // na aba Resumo — o `abrirAbaDoBloco` continua no caminho porque é ele que
+    // na seção do bloco — o `abrirSecaoDoBloco` continua no caminho porque é ele que
     // garante a aba certa se o mapa do produto mudar de novo. Lição do #5792:
     // campo de aba não ativa ESTÁ no DOM e o `fill` consome o prazo inteiro do
     // spec (5 min) em vez de falhar rápido.
-    await abrirAbaDoBloco(page, "tags");
+    await abrirSecaoDoBloco(page, "tags");
+    // No painel o campo fica atrás do "Adicionar tag" (protótipo).
+    await page.getByTestId("abrir-nova-tag-da-conversa").filter({ visible: true }).click();
     await marcar(page, "Adicionar tag à conversa", `/conversations/${a.conversa}`, tagDaConversa);
 
     // 2. Caixa do CONTATO, noutra conversa — sem recarregar. O editor do
-    // contato é o mesmo bloco `tags`, aberto pelo botão "Tags do contato".
+    // contato mora no topo do painel, aberto pelo "+" "Adicionar tag ao contato".
     await irPelaLista(page, nomeContato, b.conversa);
-    await abrirAbaDoBloco(page, "tags");
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
+    await abrirSecaoDoBloco(page, "tags");
+    await page.getByRole("button", { name: "Adicionar tag ao contato", exact: true }).click();
     await marcar(page, "Adicionar tag ao contato", "/contacts/", tagDoContato);
 
-    // 3. O seletor oferece a UNIÃO dos dois vocabulários.
+    // 3. O seletor oferece a UNIÃO dos dois vocabulários. Os seletores moram
+    // na gaveta "Filtros" (o funil ao lado da busca, desenho aprovado).
+    const abrirFiltros = page.getByTestId("abrir-filtros");
+    await abrirFiltros.click();
     const seletor = page.getByRole("button", { name: "Filtrar por tag" });
     await seletor.click();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true })).toBeVisible({
@@ -276,7 +281,9 @@ test.describe("filtro por marcador, pela tela", () => {
     for (const linha of erros) registra(`filtro-instrumento ·   ${linha}`);
     await olha("depois-do-clique");
     // O menu de checkbox marca e NÃO fecha (#1274): fecha-se para a lista voltar
-    // a ser alcançável (o Radix marca o resto da página com aria-hidden).
+    // a ser alcançável (o Radix marca o resto da página com aria-hidden). O
+    // segundo Escape fecha a gaveta de filtros, que também é modal.
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(itemDaLista(page, b.conversa)).toBeVisible({ timeout: 30_000 });
     await expect(itemDaLista(page, a.conversa)).toHaveCount(0);
@@ -286,9 +293,11 @@ test.describe("filtro por marcador, pela tela", () => {
     // 5. O marcador da CONVERSA acha a outra — e só ela.
     // Com várias etiquetas o padrão é E na MESMA caixa: marcar a da conversa
     // sem desmarcar a do contato zeraria a lista. Troca-se, como antes.
+    await abrirFiltros.click();
     await seletor.click();
     await page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true }).click();
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(itemDaLista(page, a.conversa)).toBeVisible({ timeout: 30_000 });
     await expect(itemDaLista(page, b.conversa)).toHaveCount(0);
@@ -390,21 +399,26 @@ test.describe("filtro por marcador, pela tela", () => {
 
     // 1. Caixa da CONVERSA, pelo editor da conversa. Desde a #5212 (item 3)
     // as etiquetas do contato e as da conversa moram no MESMO bloco (`tags`),
-    // na aba Resumo — o `abrirAbaDoBloco` continua no caminho porque é ele que
+    // na seção do bloco — o `abrirSecaoDoBloco` continua no caminho porque é ele que
     // garante a aba certa se o mapa do produto mudar de novo. Lição do #5792:
     // campo de aba não ativa ESTÁ no DOM e o `fill` consome o prazo inteiro do
     // spec (5 min) em vez de falhar rápido.
-    await abrirAbaDoBloco(page, "tags");
+    await abrirSecaoDoBloco(page, "tags");
+    // No painel o campo fica atrás do "Adicionar tag" (protótipo).
+    await page.getByTestId("abrir-nova-tag-da-conversa").filter({ visible: true }).click();
     await marcar(page, "Adicionar tag à conversa", `/conversations/${a.conversa}`, tagDaConversa);
 
     // 2. Caixa do CONTATO, noutra conversa — sem recarregar. O editor do
-    // contato é o mesmo bloco `tags`, aberto pelo botão "Tags do contato".
+    // contato mora no topo do painel, aberto pelo "+" "Adicionar tag ao contato".
     await irPelaLista(page, nomeContato, b.conversa);
-    await abrirAbaDoBloco(page, "tags");
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
+    await abrirSecaoDoBloco(page, "tags");
+    await page.getByRole("button", { name: "Adicionar tag ao contato", exact: true }).click();
     await marcar(page, "Adicionar tag ao contato", "/contacts/", tagDoContato);
 
-    // 3. O seletor oferece a UNIÃO dos dois vocabulários.
+    // 3. O seletor oferece a UNIÃO dos dois vocabulários. Os seletores moram
+    // na gaveta "Filtros" (o funil ao lado da busca, desenho aprovado).
+    const abrirFiltros = page.getByTestId("abrir-filtros");
+    await abrirFiltros.click();
     const seletor = page.getByRole("button", { name: "Filtrar por tag" });
     await seletor.click();
     await expect(page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true })).toBeVisible({
@@ -460,7 +474,9 @@ test.describe("filtro por marcador, pela tela", () => {
     await captura(page, "ablacao-filtro-tela-01-uniao-dos-vocabularios-tardia");
     if (falhaDoClique) throw falhaDoClique;
     // O menu de checkbox marca e NÃO fecha (#1274): fecha-se para a lista voltar
-    // a ser alcançável (o Radix marca o resto da página com aria-hidden).
+    // a ser alcançável (o Radix marca o resto da página com aria-hidden). O
+    // segundo Escape fecha a gaveta de filtros, que também é modal.
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(itemDaLista(page, b.conversa)).toBeVisible({ timeout: 30_000 });
     await expect(itemDaLista(page, a.conversa)).toHaveCount(0);
@@ -470,9 +486,11 @@ test.describe("filtro por marcador, pela tela", () => {
     // 5. O marcador da CONVERSA acha a outra — e só ela.
     // Com várias etiquetas o padrão é E na MESMA caixa: marcar a da conversa
     // sem desmarcar a do contato zeraria a lista. Troca-se, como antes.
+    await abrirFiltros.click();
     await seletor.click();
     await page.getByRole("menuitemcheckbox", { name: tagDoContato, exact: true }).click();
     await page.getByRole("menuitemcheckbox", { name: tagDaConversa, exact: true }).click();
+    await page.keyboard.press("Escape");
     await page.keyboard.press("Escape");
     await expect(itemDaLista(page, a.conversa)).toBeVisible({ timeout: 30_000 });
     await expect(itemDaLista(page, b.conversa)).toHaveCount(0);
@@ -522,10 +540,12 @@ test.describe("filtro por marcador, pela tela", () => {
     // Marca pelo Inbox: a PESSOA em "Tags do contato", e a CONVERSA à parte.
     await login(page, c.users.manager!.email, c.password);
     await abreConversa(page, alvo.conversa);
-    await page.getByRole("button", { name: "Tags do contato", exact: true }).click();
+    await page.getByRole("button", { name: "Adicionar tag ao contato", exact: true }).click();
     await marcar(page, "Adicionar tag ao contato", "/contacts/", tagDoContato);
     // O editor da conversa vive no bloco `tags` da aba Resumo (#5212, item 3).
-    await abrirAbaDoBloco(page, "tags");
+    await abrirSecaoDoBloco(page, "tags");
+    // No painel o campo fica atrás do "Adicionar tag" (protótipo).
+    await page.getByTestId("abrir-nova-tag-da-conversa").filter({ visible: true }).click();
     await marcar(page, "Adicionar tag à conversa", `/conversations/${alvo.conversa}`, soNaConversa);
 
     // O quadro, com os dois cards.

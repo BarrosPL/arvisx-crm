@@ -1,0 +1,2 @@
+# Frente funil-etapas (rodada de fidelidade): Configurar do Funil › Etapas
+/app/settings/tenant/pipelines ::rolar=main

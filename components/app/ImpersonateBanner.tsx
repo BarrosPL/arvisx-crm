@@ -4,6 +4,8 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { useMarcaDaInstalacao } from "@/lib/branding/contexto";
+import { Eye } from "@/lib/ui/icons";
 import {
   AVISO,
   useOrganizationTransition,
@@ -34,6 +36,7 @@ export function ImpersonateBanner({
   ended?: boolean;
 }) {
   const t = useT();
+  const marca = useMarcaDaInstalacao();
   const [busy, setBusy] = useState(false);
   const hidratado = useSyncExternalStore(assinarHidratacao, hidratadoNoCliente, hidratadoNoServidor);
   const transition = useOrganizationTransition();
@@ -70,24 +73,36 @@ export function ImpersonateBanner({
       toast.error(error instanceof Error ? error.message : "Falha de conexão.");
     }
   }
+  // Desenho do protótipo (`#/estados`): tarja azul cheia, texto branco em
+  // mono maiúsculo com o olho, e o botão de contorno na cor do texto.
+  const frase = ended
+    ? t("Acompanhamento encerrado")
+    : impersonating.agencyId
+      ? t("Agência administrando esta organização")
+      : t("Suporte da {marca} acompanhando esta organização").replace("{marca}", marca.name);
+  const modo = ended
+    ? ""
+    : impersonating.accessMode === "support_readonly"
+      ? ` (${t("somente leitura")})`
+      : ` (${t("edição permitida")})`;
   return (
     <div
       role="alert"
-      className="sticky top-0 z-50 flex items-center justify-between gap-4 border-b border-amber-300 bg-amber-100 px-4 py-2 text-sm text-amber-950"
+      className="flex flex-wrap items-center gap-2.5 bg-info px-4 py-1.5 font-mono text-[11px] font-semibold uppercase leading-snug tracking-[0.06em] text-white"
     >
+      <Eye size={14} aria-hidden className="shrink-0" />
       <span>
-        {ended
-          ? t("Acompanhamento encerrado")
-          : impersonating.agencyId
-            ? t("Administrando cliente da agência")
-            : t("Suporte à organização")}{" "}
-        <strong>{impersonating.tenantName}</strong>
-        {!ended &&
-          (impersonating.accessMode === "support_readonly"
-            ? ` — ${t("Somente leitura")}`
-            : ` — ${t("Edição permitida")}`)}
+        {frase}
+        {modo}
+        <span className="sr-only"> · {impersonating.tenantName}</span>
       </span>
-      <Button size="sm" variant="outline" onClick={handleEnd} disabled={busy || !hidratado}>
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={handleEnd}
+        disabled={busy || !hidratado}
+        className="ml-auto border-current font-sans normal-case tracking-normal text-white hover:bg-white/10 hover:text-white"
+      >
         {impersonating.agencyId ? t("Voltar à agência") : t("Sair do acompanhamento")}
       </Button>
     </div>

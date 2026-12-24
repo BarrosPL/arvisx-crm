@@ -159,7 +159,7 @@ function Escolha({
       data-testid={`opcao-${nome}-${valor}`}
       data-marcada={marcado ? "sim" : "nao"}
       className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 transition-colors ${
-        marcado ? "border-primary bg-primary/5" : "border-border hover:bg-muted/40"
+        marcado ? "border-text bg-surface-elevated" : "border-border hover:bg-surface-elevated"
       }`}
     >
       <input
@@ -225,10 +225,10 @@ export function AtendimentoForm({
   }
 
   return (
-    <form onSubmit={salvar} className="flex max-w-3xl flex-col gap-6" data-testid="form-atendimento">
-      <Card className="space-y-4 p-4">
+    <form onSubmit={salvar} className="flex flex-col gap-6" data-testid="form-atendimento">
+      <Card className="space-y-4 p-5">
         <div>
-          <h2 className="text-sm font-semibold">{t("Quem recebe o cliente novo")}</h2>
+          <h2 className="text-base font-semibold">{t("Quem recebe o cliente novo")}</h2>
           <p className="text-xs text-muted-foreground">
             {t("Vale para conversa que chega sem dono.")}
           </p>
@@ -289,9 +289,9 @@ export function AtendimentoForm({
         ) : null}
       </Card>
 
-      <Card className="space-y-4 p-4">
+      <Card className="space-y-4 p-5">
         <div>
-          <h2 className="text-sm font-semibold">{t("O que cada atendente enxerga")}</h2>
+          <h2 className="text-base font-semibold">{t("O que cada atendente enxerga")}</h2>
           <p className="text-xs text-muted-foreground">
             {t("Restringe apenas quem tem o papel")} <strong>{t("Atendente")}</strong>.{" "}
             {t("Gerente e administrador continuam vendo a operação inteira.")}
@@ -338,9 +338,9 @@ export function AtendimentoForm({
         ) : null}
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="devolucao-ao-agente">
+      <Card className="space-y-4 p-5" data-testid="devolucao-ao-agente">
         <div>
-          <h2 className="text-sm font-semibold">{t("Quando a pessoa some, a IA volta?")}</h2>
+          <h2 className="text-base font-semibold">{t("Quando a pessoa some, a IA volta?")}</h2>
           <p className="text-xs text-muted-foreground">
             {t(
               "Quando alguém assume uma conversa, o agente de IA para de responder nela até ser devolvido. Se ninguém devolve, o cliente que escreve de novo fica sem resposta.",
@@ -394,9 +394,9 @@ export function AtendimentoForm({
         ) : null}
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="silencio-apos-resposta-pelo-celular">
+      <Card className="space-y-4 p-5" data-testid="silencio-apos-resposta-pelo-celular">
         <div>
-          <h2 className="text-sm font-semibold">
+          <h2 className="text-base font-semibold">
             {t("Quando alguém responde pelo celular, a IA espera quanto tempo?")}
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -428,9 +428,9 @@ export function AtendimentoForm({
         </div>
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="conversa-fica-com-quem-atendeu">
+      <Card className="space-y-4 p-5" data-testid="conversa-fica-com-quem-atendeu">
         <div>
-          <h2 className="text-sm font-semibold">
+          <h2 className="text-base font-semibold">
             {t("Quando alguém responde, a conversa fica com essa pessoa?")}
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -461,9 +461,9 @@ export function AtendimentoForm({
         </label>
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="assumir-preenche-carteira">
+      <Card className="space-y-4 p-5" data-testid="assumir-preenche-carteira">
         <div>
-          <h2 className="text-sm font-semibold">
+          <h2 className="text-base font-semibold">
             {t("Quem assume a conversa vira o dono do cliente?")}
           </h2>
           <p className="text-xs text-muted-foreground">
@@ -496,9 +496,9 @@ export function AtendimentoForm({
         </label>
       </Card>
 
-      <Card className="space-y-4 p-4" data-testid="destino-do-handoff">
+      <Card className="space-y-4 p-5" data-testid="destino-do-handoff">
         <div>
-          <h2 className="text-sm font-semibold">
+          <h2 className="text-base font-semibold">
             {t("Quando a IA passa a conversa para uma pessoa, para quem ela vai?")}
           </h2>
           <p className="text-xs text-muted-foreground">

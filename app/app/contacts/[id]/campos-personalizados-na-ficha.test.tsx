@@ -14,11 +14,16 @@
  *
  * A ordem das linhas é a do funil: a definição manda na ordem, não o objeto do
  * banco.
+ *
+ * Fidelidade (22/12/2026, decisão do dono): quem pode editar a ficha edita os
+ * campos no próprio cartão, como no protótipo. A LEITURA acima continua sendo o
+ * que vê quem só lê — por isso os três casos rodam como `viewer` —, e o último
+ * caso prova o cartão editável.
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ContactDetailClient } from "@/app/app/contacts/[id]/_client";
 import type { Contact } from "@/lib/types/contacts";
@@ -118,6 +123,13 @@ function rotulosDasLinhas(secao: HTMLElement): string[] {
 }
 
 describe("os campos personalizados na ficha do contato", () => {
+  beforeEach(() => {
+    ORG.role = "viewer";
+  });
+  afterEach(() => {
+    ORG.role = "admin";
+  });
+
   it("⭐ texto, dinheiro e data aparecem com rótulo e valor formatado, na ordem do funil", () => {
     abrirFicha({
       // Um campo vazio ANTES dos preenchidos: ele não pode nem aparecer nem
@@ -164,5 +176,14 @@ describe("os campos personalizados na ficha do contato", () => {
 
     expect(secaoDosCampos()).toBeNull();
     expect(screen.queryByText("Campos personalizados")).toBeNull();
+  });
+
+  it("quem edita vê os campos no cartão, com o valor gravado, mesmo sem nada preenchido", () => {
+    ORG.role = "admin";
+    abrirFicha({ profissao: "Dentista" });
+    const secao = secaoDosCampos();
+    expect(secao).not.toBeNull();
+    expect((screen.getByLabelText(/Profissão/) as HTMLInputElement).value).toBe("Dentista");
+    expect(screen.getByLabelText(/Data de retorno/)).toBeInTheDocument();
   });
 });

@@ -45,6 +45,8 @@ vi.mock("@/app/app/ai/agents/[id]/_actions", () => ({
 }));
 
 import { AgentForm, temConfiguracaoAvancada } from "@/app/app/ai/agents/[id]/_components/AgentForm";
+import { MenuDoAgenteNoCelular } from "@/app/app/ai/agents/[id]/_components/MenuDoAgenteNoCelular";
+import { Sheet } from "@/components/ui/sheet";
 import { versionCreateSchema } from "@/lib/ai/agents/validation";
 
 const AGENTE_ROW = {
@@ -121,6 +123,12 @@ function abrirEditor(followup: Record<string, unknown>, avancado = true) {
         base={v as never}
         draftObsoleto={null}
       />
+      {/* jsdom é "tela estreita" (`useTelaLarga`): no celular, Salvar rascunho mora no
+          "…" da barra da sub-tela, que a página desenha ao lado do formulário (a
+          folha da barra é um `Sheet`; aqui só a raiz, para as linhas fecharem). */}
+      <Sheet>
+        <MenuDoAgenteNoCelular />
+      </Sheet>
     </QueryClientProvider>,
   );
   return {
@@ -249,6 +257,9 @@ function editar(v: Record<string, unknown>, extra: Record<string, unknown> = {})
         draftObsoleto={null}
         {...extra}
       />
+      <Sheet>
+        <MenuDoAgenteNoCelular />
+      </Sheet>
     </QueryClientProvider>,
   );
 }
@@ -262,14 +273,16 @@ describe("modo em que o editor abre (doc 434, opção C)", () => {
     acoes.salvar.mockResolvedValue({ ok: true, data: { version_id: "v1", version_number: 1 } });
   });
 
-  it("agente NOVO abre no modo simples", () => {
+  it("agente NOVO abre no formulário curto do protótipo", () => {
     const qc = new QueryClient({ defaultOptions: { queries: { retry: false } } });
     render(
       <QueryClientProvider client={qc}>
         <AgentForm mode="create" credentials={[]} channelSessions={[]} />
       </QueryClientProvider>,
     );
-    expect(screen.getByText("Configuração simples")).toBeInTheDocument();
+    // Protótipo `#/agentes/novo`: o formulário curto, sem a troca de modo.
+    expect(screen.getByTestId("novo-agente")).toBeInTheDocument();
+    expect(screen.getByText("Quem é este agente")).toBeInTheDocument();
     expect(screen.queryByText("Freios de segurança")).not.toBeInTheDocument();
   });
 

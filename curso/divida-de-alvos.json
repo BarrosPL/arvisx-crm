@@ -1219,30 +1219,6 @@
   {
    "modulo": "contatos",
    "licao": "editar-e-excluir",
-   "passo": "p1",
-   "campo": "destaque",
-   "indice": 0,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "contatos",
-   "licao": "editar-e-excluir",
-   "passo": "p1",
-   "campo": "clicar",
-   "indice": 0,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "contatos",
-   "licao": "editar-e-excluir",
-   "passo": "p2",
-   "campo": "antes",
-   "indice": 0,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "contatos",
-   "licao": "editar-e-excluir",
    "passo": "p3",
    "campo": "clicar",
    "indice": 0,
@@ -1665,14 +1641,6 @@
    "tipo": "css-texto"
   },
   {
-   "modulo": "etapas-do-funil",
-   "licao": "etapas-do-funil-motivos-de-perda",
-   "passo": "p4",
-   "campo": "antes",
-   "indice": 7,
-   "tipo": "role-nome"
-  },
-  {
    "modulo": "financeiro",
    "licao": "todo-mes",
    "passo": "p1",
@@ -1859,24 +1827,8 @@
   {
    "modulo": "funis",
    "licao": "novo-negocio",
-   "passo": "p3",
-   "campo": "clicar",
-   "indice": 0,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "funis",
-   "licao": "novo-negocio",
    "passo": "p4",
    "campo": "destaque",
-   "indice": 0,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "funis",
-   "licao": "novo-negocio",
-   "passo": "p4",
-   "campo": "antes",
    "indice": 0,
    "tipo": "role-nome"
   },
@@ -1886,14 +1838,6 @@
    "passo": "p4",
    "campo": "antes",
    "indice": 1,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "funis",
-   "licao": "mover-e-fechar",
-   "passo": "p1",
-   "campo": "destaque",
-   "indice": 0,
    "tipo": "role-nome"
   },
   {
@@ -1915,33 +1859,9 @@
   {
    "modulo": "funis",
    "licao": "mover-e-fechar",
-   "passo": "p1",
-   "campo": "clicar",
-   "indice": 0,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "funis",
-   "licao": "mover-e-fechar",
-   "passo": "p2",
-   "campo": "antes",
-   "indice": 0,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "funis",
-   "licao": "mover-e-fechar",
    "passo": "p4",
    "campo": "antes",
    "indice": 2,
-   "tipo": "role-nome"
-  },
-  {
-   "modulo": "funis",
-   "licao": "mover-e-fechar",
-   "passo": "p4",
-   "campo": "antes",
-   "indice": 3,
    "tipo": "role-nome"
   },
   {

@@ -11,6 +11,7 @@ const showApiError = vi.hoisted(() => vi.fn());
 vi.mock("@/lib/api/client", () => ({ apiClient: api }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
+vi.mock("@/components/area/ConfigurarDaArea", () => ({ CONFIGURAR_PROPOSTAS: [], ConfigurarDaArea: () => null }));
 vi.mock("@/components/feedback/ApiErrorToast", () => ({ showApiError }));
 
 const negocio = (id: string, title: string) => ({
@@ -113,5 +114,24 @@ describe("Nova proposta", () => {
     await enviar();
     expect(await screen.findByRole("button", { name: "Abrir rascunho existente" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Descartar e criar novo" })).not.toBeInTheDocument();
+  });
+
+  it("como o protótipo: sem o quadro 'Como funciona'; a dica do lead diz a quem a proposta fica ligada", () => {
+    montar();
+    expect(screen.queryByText("Como funciona")).not.toBeInTheDocument();
+    expect(screen.getByText("A proposta será vinculada ao lead e ao contato correspondente.")).toBeInTheDocument();
+  });
+
+  it("sem negócio no funil: diz o que fazer e leva aos funis", () => {
+    montar({ initialLeads: [], preselectedLead: null });
+    const alerta = screen.getByRole("alert");
+    expect(alerta).toHaveTextContent("Nenhum negócio elegível encontrado");
+    expect(alerta).toHaveTextContent(/Crie o negócio no funil primeiro/);
+    expect(screen.getByRole("link", { name: "Abrir os funis" })).toHaveAttribute("href", "/app/kanban");
+  });
+
+  it("com negócios, o aviso de lista vazia não aparece", () => {
+    montar();
+    expect(screen.queryByRole("link", { name: "Abrir os funis" })).toBeNull();
   });
 });

@@ -38,27 +38,24 @@ import {
 } from "@/hooks/campanhas/useConfiguracao";
 import { useT } from "@/hooks/i18n/useT";
 import { useTelefoneExemplo } from "@/hooks/contacts/useTelefoneExemplo";
-import { ArrowBendUpLeft } from "@/lib/ui/icons";
+import { CabecalhoDaTela, VoltarPara } from "@/components/operacao/kit";
+import { BarraDaSubtela } from "@/components/shell/BarraDaSubtela";
 
 export function ConfiguracaoDeCampanhas() {
   const t = useT();
   return (
-    <div className="mx-auto max-w-3xl space-y-4 p-6">
-      <div>
-        <Link
-          href="/app/campaigns"
-          className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-text"
-        >
-          <ArrowBendUpLeft size={14} aria-hidden />
-          {t("Campanhas")}
-        </Link>
+    <div className="mx-auto max-w-[860px] space-y-6">
+      {/* Celular (protótipo `mobile-novo`): a barra da sub-tela da casca no
+          lugar do "‹ Voltar" e do título grande. */}
+      <BarraDaSubtela voltar={{ href: "/app/campaigns", rotulo: t("Campanhas") }} titulo={t("Configuração de campanhas")} />
+      <div className="max-lg:hidden">
+        <VoltarPara href="/app/campaigns" rotulo={t("Campanhas")} />
       </div>
-      <header>
-        <h1 className="text-2xl font-semibold tracking-tight lg:text-4xl lg:leading-[1.05]">{t("Configuração de campanhas")}</h1>
-        <p className="text-sm text-muted-foreground">
-          {t("O que vale para todas as campanhas, e não para uma só.")}
-        </p>
-      </header>
+      <CabecalhoDaTela
+        className="max-lg:[&_h1]:sr-only"
+        titulo={t("Configuração de campanhas")}
+        subtitulo={t("O que vale para todas as campanhas, e não para uma só.")}
+      />
 
       <Padroes />
       <TextosSalvos />
@@ -94,9 +91,9 @@ function Padroes() {
   if (q.isLoading || !carregado) return <Skeleton className="h-64 w-full" />;
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 rounded-md p-5">
       <div>
-        <h2 className="font-medium">{t("Padrões desta organização")}</h2>
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Padrões desta organização")}</h2>
         <p className="text-sm text-muted-foreground">
           {t("Campo vazio significa herdar o número. Toda campanha nova nasce com estes valores e pode ficar mais devagar, nunca mais rápida.")}
         </p>
@@ -168,9 +165,9 @@ function TextosSalvos() {
   const [corpo, setCorpo] = useState("");
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 rounded-md p-5">
       <div>
-        <h2 className="font-medium">{t("Textos salvos")}</h2>
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Textos salvos")}</h2>
         <p className="text-sm text-muted-foreground">
           {t("Copy que você reusa entre campanhas. Mudar um texto aqui não muda mensagem que já foi preparada nem que já foi enviada.")}
         </p>
@@ -224,9 +221,9 @@ function ListaDeExclusao() {
   const [motivo, setMotivo] = useState("");
 
   return (
-    <Card className="space-y-4 p-4">
+    <Card className="space-y-4 rounded-md p-5">
       <div>
-        <h2 className="font-medium">{t("Lista de exclusão")}</h2>
+        <h2 className="font-display text-lg font-semibold leading-tight">{t("Lista de exclusão")}</h2>
         <p className="text-sm text-muted-foreground">
           {t("Números que nenhuma campanha alcança. Diferente de quem pediu para parar: aqui o atendimento continua normal se a pessoa escrever — isto é uma decisão sua, não dela.")}
         </p>

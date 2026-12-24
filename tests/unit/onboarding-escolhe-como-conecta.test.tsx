@@ -148,10 +148,13 @@ describe("o passo do telefone pergunta como a pessoa já usa o número", () => {
 
     for (const forma of ["forma-qr", "forma-oficial"]) {
       fireEvent.click(screen.getByTestId(forma).querySelector("input")!);
-      await waitFor(() => expect(screen.queryByTestId("forma-qr")).toBeNull());
+      // Protótipo: a pergunta continua em cima (com a forma marcada) e o
+      // caminho escolhido abre embaixo, com o "Escolher outra forma".
+      await waitFor(() => expect(screen.getByTestId("voltar-para-escolha")).toBeTruthy());
       expect(screen.queryByTestId("dublê-parceiro")).toBeNull();
       fireEvent.click(screen.getByText(/Escolher outra forma/));
-      await waitFor(() => expect(screen.getByTestId("forma-qr")).toBeTruthy());
+      await waitFor(() => expect(screen.queryByTestId("voltar-para-escolha")).toBeNull());
+      expect(screen.getByTestId("forma-qr")).toBeTruthy();
     }
   });
 

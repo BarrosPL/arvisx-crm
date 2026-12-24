@@ -3,6 +3,7 @@
 import { useT } from "@/hooks/i18n/useT";
 import { useCases } from "@/hooks/ai/useCases";
 import { cn } from "@/lib/utils";
+import { SELO_DO_MENU, SELO_DO_MENU_COMPACTO } from "@/components/shell/selo-do-menu";
 
 /**
  * Quantos casos esperam uma PESSOA — o número ao lado de "Casos" no menu.
@@ -25,8 +26,7 @@ export function ContadorDeCasos({ compacto }: { compacto: boolean }) {
       aria-label={rotulo}
       title={rotulo}
       className={cn(
-        "text-[11px] leading-[18px] font-semibold tabular-nums",
-        compacto ? "absolute top-1 right-1 h-2 w-2 rounded-full bg-brand" : "ml-auto h-[18px] min-w-[18px] rounded-full px-[5px] text-center bg-brand/15 text-warning-fg",
+        compacto ? SELO_DO_MENU_COMPACTO : SELO_DO_MENU,
       )}
     >
       {compacto ? null : pendentes}

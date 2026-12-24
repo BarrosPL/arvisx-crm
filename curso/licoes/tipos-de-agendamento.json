@@ -239,7 +239,7 @@
         {
           "id": "p2",
           "titulo": "O formulário",
-          "texto": "Abre um formulário curto. \"Nome\" é o que o cliente e a equipe vão ler. \"Categoria\" agrupa o tipo (consulta, retorno, procedimento…). \"Duração (minutos)\" diz quanto tempo o horário ocupa na agenda. \"Onde acontece\" pode ser presencial, por telefone, WhatsApp, link de vídeo ou Google Meet; o Google Meet só gera o link com a agenda do Google conectada. \"Criar como serviço em rascunho\" é para quem vai montar horários próprios antes de abrir as reservas: o tipo nasce desativado e sem quem atende, e você o ajusta depois pelo botão \"Configurar\" da linha dele.",
+          "texto": "Abre um formulário curto. \"Nome\" é o que o cliente e a equipe vão ler. \"Categoria\" agrupa o tipo (consulta, retorno, procedimento…). \"Duração (minutos)\" diz quanto tempo o horário ocupa na agenda. \"Onde acontece\" pode ser presencial, por telefone, WhatsApp, link de vídeo, Google Meet ou Microsoft Teams; o Google Meet só gera o link com a agenda do Google conectada. O campo ao lado muda conforme a escolha: \"Endereço\" no presencial, \"Link da sala\" no link de vídeo e, nos outros, um detalhe opcional. \"Criar como serviço em rascunho\" é para quem vai montar horários próprios antes de abrir as reservas: o tipo nasce desativado e sem quem atende, e você o ajusta depois pelo botão \"Configurar\" da linha dele.",
           "antes": [
             {
               "acao": "click",
@@ -335,7 +335,7 @@
         {
           "id": "p4",
           "titulo": "Pronto para marcar",
-          "texto": "Ao clicar em \"Criar tipo\", o formulário fecha e o \"Retorno de fisioterapia\" entra na lista, já com a categoria, a duração e o local. Como a Ana atende, a agenda já oferece horários desse tipo dentro da jornada de trabalho dela. Não dá para criar dois tipos com o mesmo nome, nem se o outro estiver desativado: o sistema avisa que já existe. Nesse caso, reative o antigo.",
+          "texto": "Ao clicar em \"Criar tipo\", o formulário fecha e o \"Retorno de fisioterapia\" entra na lista, já com a categoria, a duração e o local. Como a Ana atende, a agenda já oferece horários desse tipo dentro da jornada de trabalho dela. Não dá para ter dois tipos ativos com o mesmo nome: o sistema avisa que já existe um tipo ativo com esse nome. Já o nome de um tipo desativado pode ser usado de novo: o tipo novo nasce separado, e o antigo continua desativado, com o histórico dele.",
           "antes": [
             {
               "acao": "click",
@@ -373,7 +373,12 @@
         "avisar cliente antes da consulta",
         "preço padrão do serviço",
         "sem responsável na agenda",
-        "mudar duração"
+        "mudar duração",
+        "online",
+        "presencial",
+        "modalidade",
+        "local",
+        "consulta"
       ],
       "passos": [
         {
@@ -398,7 +403,7 @@
         {
           "id": "p2",
           "titulo": "Quem atende e preço",
-          "texto": "O ajuste abre logo abaixo da linha. Em \"Quem atende\", escolha o Carlos Mendes. \"Preço padrão\" é opcional: ele vira o valor sugerido na comanda e pode ser mudado lá. Aqui também dá para trocar o nome e a duração. Enquanto o ajuste está aberto, o botão \"Editar\" da linha vira \"Fechar\", que recolhe o ajuste.",
+          "texto": "O ajuste abre logo abaixo da linha. Em \"Quem atende\", escolha o Carlos Mendes. \"Preço padrão\" é opcional: ele vira o valor sugerido na comanda e pode ser mudado lá. Aqui também dá para trocar o nome, a duração e \"Onde acontece\": por exemplo, passar uma consulta de presencial para Google Meet. A troca vale para os próximos compromissos; os que já estão marcados continuam como foram marcados. Enquanto o ajuste está aberto, o botão \"Editar\" da linha vira \"Fechar\", que recolhe o ajuste.",
           "antes": [
             {
               "acao": "click",

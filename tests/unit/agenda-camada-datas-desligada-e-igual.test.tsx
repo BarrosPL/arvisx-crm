@@ -185,7 +185,10 @@ describe("Agenda — a camada 'Datas dos negócios' desligada não muda a tela",
     // O CONTROLE, na letra: o resto da tela é idêntico ao de antes da entrega.
     const semBloco = container.cloneNode(true) as HTMLElement;
     semBloco.querySelector('[data-testid="camada-datas-dos-negocios"]')!.remove();
-    expect(semBloco.innerHTML).toBe(semCamada);
+    // Os ids que o React gera (`useId`, ex.: o menu do Configurar da área)
+    // mudam de uma montagem para outra; não são a tela, então saem da conta.
+    const semIds = (html: string) => html.replace(/_r_[a-z0-9]+_/g, "_r_");
+    expect(semIds(semBloco.innerHTML)).toBe(semIds(semCamada));
   });
 
   it("desligada não faz busca nenhuma — nem para saber se há o que mostrar", () => {

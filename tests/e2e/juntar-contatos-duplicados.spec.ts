@@ -127,8 +127,10 @@ async function captura(page: Page, nome: string): Promise<void> {
  * Ancorar no nome + no botão pega o cartão inteiro.
  */
 function grupoDoRun(page: Page, dialogo: Locator): Locator {
+  // Fidelidade: cada grupo é um cartão (`<section>`) com o título
+  // "Agrupados por: …", os cadastros e o botão Juntar.
   return dialogo
-    .locator("div")
+    .locator("section")
     .filter({ hasText: NOME_PRINCIPAL })
     .filter({ has: page.getByRole("button", { name: /^juntar$/i }) })
     .last();
@@ -373,13 +375,14 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     await page.goto("/app/contacts");
 
     // 1. A PORTA. Botão presente na barra de ações da tela que já existe.
-    const botao = page.getByRole("button", { name: /duplicados/i });
+    const botao = page.getByRole("link", { name: /duplicados/i });
     await expect(botao).toBeVisible({ timeout: 20_000 });
     expect(await botao.count(), "a porta é UMA, não duas").toBe(1);
 
     await botao.click();
 
-    const dialogo = page.getByRole("dialog");
+    // Fidelidade (22/12/2026): Duplicados virou página própria (`#/contatos/duplicados`).
+    const dialogo = page.getByTestId("contatos-duplicados");
     await expect(dialogo).toBeVisible({ timeout: 20_000 });
     await expect(dialogo.getByText(/contatos duplicados/i).first()).toBeVisible();
 
@@ -391,7 +394,7 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
 
     // O grupo do run: o <div> que contém os dois nomes.
     const grupo = grupoDoRun(page, dialogo);
-    await expect(grupo.getByText(/mesmo telefone/i)).toBeVisible();
+    await expect(grupo.getByText(/agrupados por: telefone/i)).toBeVisible();
 
     // 3. A ESCOLHA É EXPLÍCITA. Dois rádios, exatamente um marcado.
     const radios = grupo.locator('input[type="radio"]');
@@ -405,8 +408,10 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     await expect(grupo.getByText(/este fica/i)).toHaveCount(1);
     await expect(grupo.getByText(/ser[áa] absorvido/i)).toHaveCount(1);
 
-    // 4. O AVISO DE IRREVERSIBILIDADE está na frente de quem decide.
-    await expect(dialogo.getByText(/n[ãa]o h[áa] como desfazer/i)).toBeVisible();
+    // 4. O AVISO DE IRREVERSIBILIDADE fica na confirmação do "Juntar" (fidelidade
+    //    22/12/2026: o cartão do protótipo não tem o parágrafo); o teste da
+    //    confirmação, abaixo, confere que ele aparece antes de fundir.
+    await expect(grupo.getByRole("button", { name: /^juntar$/i })).toBeVisible();
 
     await captura(page, "01-dialogo-duplicados");
 
@@ -427,8 +432,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
   }) => {
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
-    const dialogo = page.getByRole("dialog");
+    await page.getByRole("link", { name: /duplicados/i }).click();
+    const dialogo = page.getByTestId("contatos-duplicados");
     await expect(dialogo.getByText(NOME_ABSORVIDO, { exact: false })).toBeVisible({
       timeout: 20_000,
     });
@@ -454,8 +459,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
   test("fundir exige confirmação explícita — desistir não funde nada", async ({ page }) => {
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
-    const dialogo = page.getByRole("dialog");
+    await page.getByRole("link", { name: /duplicados/i }).click();
+    const dialogo = page.getByTestId("contatos-duplicados");
     await expect(dialogo.getByText(NOME_PRINCIPAL, { exact: false })).toBeVisible({
       timeout: 20_000,
     });
@@ -491,8 +496,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
   test("agent não funde: o pedido é recusado e o banco não muda", async ({ page }) => {
     await login(page, creds.users.agent!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
-    const dialogo = page.getByRole("dialog");
+    await page.getByRole("link", { name: /duplicados/i }).click();
+    const dialogo = page.getByTestId("contatos-duplicados");
     await expect(dialogo.getByText(NOME_PRINCIPAL, { exact: false })).toBeVisible({
       timeout: 20_000,
     });
@@ -541,8 +546,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     // precisa do par vivo. Ao fim, a dispensa é apagada para não vazar.
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
-    const dialogo = page.getByRole("dialog");
+    await page.getByRole("link", { name: /duplicados/i }).click();
+    const dialogo = page.getByTestId("contatos-duplicados");
     await expect(dialogo.getByText("Parecidos — confira")).toBeVisible({ timeout: 20_000 });
     await expect(dialogo.getByText(NOME_SORRISO_A, { exact: true }).first()).toBeVisible();
     await expect(dialogo.getByText(NOME_SORRISO_B, { exact: true }).first()).toBeVisible();
@@ -571,12 +576,12 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     // A espera pela resposta vem ANTES do clique: depois do recarregamento não há
     // cache, então o GET sai de verdade — e conferir "nenhum nome" antes de ele
     // chegar passaria sem medir nada (a lista ainda carregando também tem zero).
-    await page.reload();
     const listaRelida = page.waitForResponse(
       (r) => r.url().includes("/api/v1/contacts/duplicates") && r.request().method() === "GET",
       { timeout: 30_000 },
     );
-    await page.getByRole("button", { name: /duplicados/i }).click();
+    // A página de Duplicados já está aberta: recarregar é reabrir.
+    await page.reload();
     expect((await listaRelida).ok()).toBe(true);
     await expect(dialogo).toBeVisible({ timeout: 20_000 });
     await expect(dialogo.getByText(NOME_SORRISO_A, { exact: true })).toHaveCount(0);
@@ -599,17 +604,18 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     // Contatos → Duplicados: a seção "Parecidos — confira" com os dois nomes.
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
-    const dialogo = page.getByRole("dialog");
+    await page.getByRole("link", { name: /duplicados/i }).click();
+    const dialogo = page.getByTestId("contatos-duplicados");
     await expect(dialogo.getByText("Parecidos — confira")).toBeVisible({ timeout: 20_000 });
     await expect(dialogo.getByText(NOME_SORRISO_A, { exact: true }).first()).toBeVisible();
     await expect(dialogo.getByText(NOME_SORRISO_B, { exact: true }).first()).toBeVisible();
     await captura(page, "08-parecidos-confira");
-    await page.keyboard.press("Escape");
 
     // A ficha do primeiro: "Juntar com outra ficha", busca "Sorriso", escolhe o outro.
     // A ficha é aberta pela rota direta (o id já é conhecido pela fixture).
     await page.goto(`/app/contacts/${idSorrisoA}`);
+    // O "Juntar com outra ficha" mora no ⋯ do cabeçalho (fidelidade ao protótipo).
+    await page.getByTestId("ficha-mais-acoes").click();
     await page.getByTestId("juntar-com-outra-ficha").click();
     const dialogoDeJuntar = page.getByRole("dialog");
     await dialogoDeJuntar
@@ -662,8 +668,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
 
     await login(page, creds.users.manager!.email, creds.password);
     await page.goto("/app/contacts");
-    await page.getByRole("button", { name: /duplicados/i }).click();
-    const dialogo = page.getByRole("dialog");
+    await page.getByRole("link", { name: /duplicados/i }).click();
+    const dialogo = page.getByTestId("contatos-duplicados");
     await expect(dialogo.getByText(NOME_PRINCIPAL, { exact: false })).toBeVisible({
       timeout: 20_000,
     });
@@ -744,8 +750,10 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
       "o absorvido virou lápide apontando para quem ficou",
     ).toBe(idPrincipal);
 
-    // ── DEPOIS, NA TELA, com reload: o perdedor some da lista ──────────────
-    await page.reload();
+    // ── DEPOIS, NA TELA, com página nova: o perdedor some da lista ─────────
+    // Os duplicados são uma PÁGINA própria (protótipo `#/contatos/duplicados`):
+    // a lista de contatos, com a busca, é aberta de novo pelo endereço dela.
+    await page.goto("/app/contacts");
     await page.waitForLoadState("networkidle");
     const busca = page.getByPlaceholder(/buscar|pesquisar|search/i).first();
     await busca.fill(`Duplicado`);
@@ -758,8 +766,8 @@ test.describe("Contatos duplicados — juntar pela tela", () => {
     await captura(page, "05-lista-depois-da-fusao");
 
     // ── E o grupo de duplicados esvazia: o trabalho ficou feito ────────────
-    await page.getByRole("button", { name: /duplicados/i }).click();
-    const dialogoDepois = page.getByRole("dialog");
+    await page.getByRole("link", { name: /duplicados/i }).click();
+    const dialogoDepois = page.getByTestId("contatos-duplicados");
     await expect(dialogoDepois).toBeVisible({ timeout: 20_000 });
     await expect(dialogoDepois.getByText(NOME_ABSORVIDO, { exact: false })).toHaveCount(0);
     await captura(page, "06-duplicados-depois");

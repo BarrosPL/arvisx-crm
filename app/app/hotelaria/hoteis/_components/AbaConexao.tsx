@@ -26,6 +26,7 @@ import { comOCabecalho, HEADER_SEGREDO_DA_HOTELARIA } from "@/lib/hotelaria/cabe
 import { QuadroDoSegredo } from "./QuadroDoSegredo";
 import { mensagemDoErro, nomeDoAdaptador, URL_DOS_HOTEIS, type HotelDetalhado, type Recebimento } from "./tipos";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /** Uma reserva no contrato, para o exemplo de `curl` (o "mapeamento vazio" aceita assim). */
 const CORPO_DE_EXEMPLO = {
   id_externo: "R-1001",
@@ -136,7 +137,7 @@ export function AbaConexao({ hotel }: { hotel: HotelDetalhado }) {
         {hotel.recebimentos.length === 0 ? (
           <p className="text-sm text-text-muted">{t("Nada recebido ainda.")}</p>
         ) : (
-          <Table>
+          <Table className={TABELA_LISTA_NO_CELULAR}>
             <TableHeader>
               <TableRow>
                 <TableHead>{t("Quando")}</TableHead>

@@ -390,7 +390,7 @@ describe("Tarefas — Lista e Calendário continuam como estavam", () => {
     await waitFor(() => expect(fetchEspiao).toHaveBeenCalled());
 
     const lista = await screen.findByTestId("tarefas-lista");
-    expect(lista.className).not.toContain("md:hidden");
+    expect(lista.className).not.toContain("lg:hidden");
     // O controle positivo: a lista usa uma carga só, sem o limite do quadro.
     expect(urls().every((u) => !u.includes(`limite=${LIMITE_DO_QUADRO}`))).toBe(true);
 
@@ -399,7 +399,7 @@ describe("Tarefas — Lista e Calendário continuam como estavam", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Lista" }));
     await waitFor(() =>
-      expect(screen.getByTestId("tarefas-lista").className).not.toContain("md:hidden"),
+      expect(screen.getByTestId("tarefas-lista").className).not.toContain("lg:hidden"),
     );
     expect(screen.queryByTestId("tarefas-quadro")).toBeNull();
   });
@@ -410,8 +410,9 @@ describe("Tarefas — Lista e Calendário continuam como estavam", () => {
 
     await userEvent.click(screen.getByRole("button", { name: "Calendário" }));
     const calendario = await screen.findByTestId("tarefas-calendario");
-    expect(calendario.className).toContain("md:block");
-    expect(screen.getByTestId("tarefas-lista").className).toContain("md:hidden");
+    // O corte do desktop passou de md para lg (casca da rodada de fidelidade).
+    expect(calendario.className).toContain("lg:block");
+    expect(screen.getByTestId("tarefas-lista").className).toContain("lg:hidden");
   });
 });
 describe("Tarefas — o quadro segue o servidor depois de mover", () => {

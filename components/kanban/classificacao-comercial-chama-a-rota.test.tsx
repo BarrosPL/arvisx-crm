@@ -24,6 +24,10 @@ import { LeadDossier } from "./LeadDossier";
  * português — por isso a asserção do dicionário mora aqui, junto da tela.
  */
 
+// O "Dossiê do lead" (protótipo) traz o "Configurar" da casca e as ações do lead, que leem a
+// sessão e o react-query; aqui não são o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
+vi.mock("@/components/kanban/KanbanCardActions", () => ({ KanbanCardActions: () => null }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (chave: string) => chave }));
 vi.mock("@/hooks/i18n/useLocaleDeData", () => ({ useTagDeIdioma: () => "pt-BR" }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
@@ -96,6 +100,7 @@ function montar(over: Partial<Lead> = {}) {
   const lead = { ...leadBase, ...over } as unknown as Lead;
   return render(
     <LeadDossier
+      variante="pagina"
       open
       onOpenChange={() => undefined}
       lead={lead}

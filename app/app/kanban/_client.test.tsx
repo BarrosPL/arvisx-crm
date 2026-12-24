@@ -19,6 +19,8 @@ const { editar, arquivar, contagem } = vi.hoisted(() => ({
   },
 }));
 
+// O "Configurar" da casca lê a sessão; aqui não é o assunto.
+vi.mock("@/components/shell/BotaoConfigurarDaArea", () => ({ BotaoConfigurarDaArea: () => null }));
 vi.mock("next/navigation", () => ({ useRouter: () => ({ push: vi.fn(), refresh: vi.fn() }) }));
 vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (s: string) => s }));
 vi.mock("@/hooks/auth/AuthProvider", () => ({
@@ -219,6 +221,7 @@ describe("escolha sobre os negócios ao arquivar (#4802, item 3)", () => {
     const user = userEvent.setup();
     tela();
 
+    await user.click(screen.getByTestId("acoes-f-pedidos"));
     await user.click(screen.getByTestId("arquivar-f-pedidos"));
 
     expect(screen.getByTestId("contagem-de-negocios-f-pedidos").textContent).toContain(
@@ -238,6 +241,7 @@ describe("escolha sobre os negócios ao arquivar (#4802, item 3)", () => {
     const user = userEvent.setup();
     tela();
 
+    await user.click(screen.getByTestId("acoes-f-pedidos"));
     await user.click(screen.getByTestId("arquivar-f-pedidos"));
     await user.click(screen.getByTestId("arquivar-confirmar-f-pedidos"));
 
@@ -249,6 +253,7 @@ describe("escolha sobre os negócios ao arquivar (#4802, item 3)", () => {
     const user = userEvent.setup();
     tela();
 
+    await user.click(screen.getByTestId("acoes-f-pedidos"));
     await user.click(screen.getByTestId("arquivar-f-pedidos"));
 
     expect(screen.queryByTestId("negocios-do-funil-f-pedidos")).toBeNull();

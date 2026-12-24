@@ -8,7 +8,7 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { CaretDown, X } from "@/lib/ui/icons";
+import { CaretDown } from "@/lib/ui/icons";
 import type { AdminAuditFilters } from "@/hooks/useAdminAuditLog";
 // A lista vem do vocabulário canônico, não de uma cópia local. Havia uma
 // (`./action-codes.ts`), mantida à mão, e ela tinha ficado 120 códigos atrás do
@@ -18,6 +18,7 @@ import type { AdminAuditFilters } from "@/hooks/useAdminAuditLog";
 import { AUDIT_ACTIONS } from "@/lib/audit/actions";
 import { filtrarOpcoes } from "@/lib/audit/filtrar-opcoes";
 import { useT } from "@/hooks/i18n/useT";
+import { IconeDoAdmin } from "@/components/admin/IconeDoAdmin";
 
 // ---------------------------------------------------------------------------
 // Types
@@ -41,12 +42,15 @@ interface AuditFiltersAdminProps {
 
 function MultiSelectPopover({
   label,
+  largura,
   options,
   selected,
   onToggle,
   onClear,
 }: {
   label: string;
+  /** Largura mínima do `K.sel` do protótipo (cabe a opção mais longa). */
+  largura: string;
   options: { value: string; label: string }[];
   selected: string[];
   onToggle: (value: string) => void;
@@ -62,9 +66,8 @@ function MultiSelectPopover({
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
         <Button
-          variant="outline"
-          size="sm"
-          className="h-9 gap-1.5 text-sm font-normal"
+          variant="secondary"
+          className={`justify-between gap-1.5 px-3 text-sm font-normal ${largura}`}
           aria-label={label}
         >
           {label}
@@ -183,24 +186,19 @@ export function AuditFiltersAdmin({
 
   const handleFromChange = useCallback(
     (value: string) => {
-      onChange({ ...filters, from: value ? new Date(value).toISOString() : undefined });
+      // Dia inteiro no fuso de quem filtra: "De" começa à meia-noite.
+      onChange({ ...filters, from: value ? new Date(`${value}T00:00:00`).toISOString() : undefined });
     },
     [filters, onChange],
   );
 
   const handleToChange = useCallback(
     (value: string) => {
-      onChange({ ...filters, to: value ? new Date(value).toISOString() : undefined });
+      // "Até" inclui o dia escolhido inteiro.
+      onChange({ ...filters, to: value ? new Date(`${value}T23:59:59.999`).toISOString() : undefined });
     },
     [filters, onChange],
   );
-
-  const hasAnyFilter =
-    selectedTenants.length > 0 ||
-    selectedActions.length > 0 ||
-    !!filters.actor_user_id ||
-    !!filters.from ||
-    !!filters.to;
 
   const clearAll = () => {
     setActorInput("");
@@ -211,6 +209,7 @@ export function AuditFiltersAdmin({
     <div className="flex flex-wrap items-center gap-2">
       <MultiSelectPopover
         label="Tenants"
+        largura="min-w-[196px]"
         options={tenantOptions}
         selected={selectedTenants}
         onToggle={toggleTenant}
@@ -218,53 +217,57 @@ export function AuditFiltersAdmin({
       />
       <MultiSelectPopover
         label="Actions"
+        largura="min-w-[230px]"
         options={actionOptions}
         selected={selectedActions}
         onToggle={toggleAction}
         onClear={() => onChange({ ...filters, actions: undefined })}
       />
-      <Input
-        placeholder="Actor (user ID)"
-        value={actorInput}
-        onChange={(e) => handleActorChange(e.target.value)}
-        className="h-9 w-60 text-sm"
-        aria-label={t("Filtrar por actor user ID")}
-      />
-      <div className="flex items-center gap-1">
-        <label className="text-xs text-muted-foreground sr-only" htmlFor="audit-from">
+      {/* Busca do protótipo (lupa, fundo cinza) com o exemplo em mono. */}
+      <div className="relative min-w-[220px] flex-1 basis-[220px] sm:max-w-[314px] lg:flex-none lg:basis-[314px]">
+        <IconeDoAdmin
+          nome="search"
+          pequeno
+          className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 text-text-subtle"
+        />
+        <input
+          type="search"
+          autoComplete="off"
+          placeholder="Actor (user ID)"
+          value={actorInput}
+          onChange={(e) => handleActorChange(e.target.value)}
+          aria-label={t("Filtrar por actor user ID")}
+          className="h-10 w-full rounded-sm border border-transparent bg-surface-elevated pr-3 pl-[38px] font-mono text-sm text-text placeholder:text-text-subtle hover:border-border-strong focus-visible:ring-2 focus-visible:ring-accent-500 focus-visible:outline-hidden"
+        />
+      </div>
+      <div className="flex items-center gap-1.5">
+        <label className="text-sm text-text" htmlFor="audit-from">
           {t("De")}
         </label>
         <Input
           id="audit-from"
-          type="datetime-local"
-          className="h-9 w-48 text-sm"
+          type="date"
+          className="w-[150px] h-10 text-sm"
           onChange={(e) => handleFromChange(e.target.value)}
           aria-label={t("Data de início")}
         />
       </div>
-      <div className="flex items-center gap-1">
-        <label className="text-xs text-muted-foreground sr-only" htmlFor="audit-to">
+      <div className="flex items-center gap-1.5">
+        <label className="text-sm text-text" htmlFor="audit-to">
           {t("Até")}
         </label>
         <Input
           id="audit-to"
-          type="datetime-local"
-          className="h-9 w-48 text-sm"
+          type="date"
+          className="w-[150px] h-10 text-sm"
           onChange={(e) => handleToChange(e.target.value)}
           aria-label={t("Data de fim")}
         />
       </div>
-      {hasAnyFilter && (
-        <Button
-          variant="ghost"
-          size="sm"
-          className="h-9 gap-1 text-muted-foreground"
-          onClick={clearAll}
-        >
-          <X size={14} aria-hidden />
-          {t("Limpar")}
-        </Button>
-      )}
+      {/* "Limpar" sempre visível, como no protótipo; sem filtro, não faz nada. */}
+      <Button variant="ghost" size="sm" onClick={clearAll}>
+        {t("Limpar")}
+      </Button>
     </div>
   );
 }

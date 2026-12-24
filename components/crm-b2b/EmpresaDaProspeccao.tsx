@@ -3,7 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CartaoDoKit } from "@/components/ui/kit-do-prototipo";
+import { IconeDoMenu } from "@/components/shell/IconeDoMenu";
 import { mensagemDeErro } from "@/components/crm-b2b/BuscarEEscolher";
 import { useT } from "@/hooks/i18n/useT";
 
@@ -62,26 +63,43 @@ export function EmpresaDaProspeccao({
 
   if (!estado || (!estado.elegivel && !estado.empresa)) return null;
 
+  // Desenho do protótipo (`#/contatos/c1`, `cardsB2b`, fidelidade de 22/12/2026).
   return (
-    <Card className="space-y-2 p-4">
-      <h2 className="font-medium">{estado.empresa ? t("Empresa") : t("Empresa da prospecção")}</h2>
+    <CartaoDoKit
+      titulo={estado.empresa ? t("Empresa") : t("Empresa da prospecção")}
+      data-testid="empresa-da-prospeccao"
+    >
       {estado.empresa ? (
-        <Link href={`/app/companies/${estado.empresa.id}`} className="text-sm font-medium hover:underline">
+        <Link
+          href={`/app/companies/${estado.empresa.id}`}
+          className="text-sm font-semibold hover:underline"
+        >
           {estado.empresa.nome || estado.empresa.id}
         </Link>
       ) : (
         <>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-[13px] leading-[1.5] text-text-subtle">
             {t("Este contato veio da prospecção. Crie a empresa dele com o site, o endereço e o link do Maps.")}
           </p>
           {podeCriar ? (
-            <Button size="sm" variant="outline" disabled={enviando} onClick={() => void transformar()}>
+            <Button
+              size="sm"
+              variant="outline"
+              className="w-full"
+              disabled={enviando}
+              onClick={() => void transformar()}
+            >
+              <IconeDoMenu nome="building" pequeno />
               {t("Transformar em empresa")}
             </Button>
           ) : null}
         </>
       )}
-      {erro ? <p className="text-sm text-destructive">{erro}</p> : null}
-    </Card>
+      {erro ? (
+        <p className="text-sm text-error-fg" role="alert">
+          {erro}
+        </p>
+      ) : null}
+    </CartaoDoKit>
   );
 }

@@ -71,35 +71,38 @@ export function NegocioDaConversa({ channelId }: { channelId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-1">
-      <div className="flex items-center gap-2">
-        <Switch
-          id={id}
-          checked={ligado}
-          disabled={busy || query.isFetching || query.isError}
-          onCheckedChange={(v) => void trocar(v)}
-        />
-        <Label htmlFor={id} className="cursor-pointer text-xs font-normal">
-          {t("Conversas novas criam negócio no funil")}
-        </Label>
-      </div>
+    // Protótipo `#/conexoes`: seção do cartão com o título em negrito e o
+    // texto embaixo, o interruptor à direita.
+    <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 border-t border-border pt-3 text-[13px]">
+      <Label htmlFor={id} className="col-start-1 row-start-1 cursor-pointer text-[13px] font-semibold">
+        {t("Conversas novas criam lead no funil")}
+      </Label>
+      <Switch
+        id={id}
+        className="col-start-2 row-span-2 row-start-1 mt-1"
+        checked={ligado}
+        disabled={busy || query.isFetching || query.isError}
+        onCheckedChange={(v) => void trocar(v)}
+      />
+      <div className="col-start-1 grid gap-1">
       {/* Leitura que falhou não é "ligado": mostrar o padrão aqui afirmaria um estado que ninguém leu. */}
       {query.isError ? (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[13px] text-destructive">
           {t("Não foi possível ler esta opção.")}
         </p>
       ) : (
-        <p className="text-[11px] text-muted-foreground">
+        <p className="text-[13px] text-text-subtle">
           {ligado
             ? t("Ligado: cada conversa nova neste número abre um card no funil.")
-            : t("Desligado: a conversa chega, o contato nasce, a IA atende — só o card não nasce. Criar o negócio à mão continua igual.")}
+            : t("Desligado: a conversa chega, o contato nasce, a IA atende — só o card não nasce. Criar o lead à mão continua igual.")}
         </p>
       )}
       {erro && (
-        <p role="alert" className="text-[11px] text-destructive">
+        <p role="alert" className="text-[13px] text-destructive">
           {t("Não foi possível guardar esta opção.")}
         </p>
       )}
+      </div>
     </div>
   );
 }

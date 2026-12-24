@@ -33,7 +33,12 @@ import { ListaDeRespostas } from "@/app/app/templates/_components/ListaDeRespost
 import { BarraDeRecursos } from "@/components/inbox/composer/BarraDeRecursos";
 import type { GrupoDeRespostas, MessageTemplate } from "@/hooks/inbox/useMessageTemplates";
 
-/** A fixture de referência, gerada do componente anterior a esta mudança. */
+/**
+ * A fixture de referência, gerada do componente anterior a esta mudança.
+ * Regerada em 22/12/2026 na integração da fidelidade visual: só as CLASSES de
+ * tipografia da linha mudaram (protótipo `#/respostas`); conteúdo, ordem,
+ * atributos e estrutura seguem os de antes dos grupos.
+ */
 function referencia(arquivo: string): string {
   return normalizar(
     readFileSync(join(process.cwd(), "tests/fixtures", arquivo), "utf8"),
@@ -45,18 +50,6 @@ function normalizar(html: string): string {
   return html.replace(/_r_[a-z0-9]+_/g, "_r_X_").trim();
 }
 
-/**
- * A ÚNICA classe que o #3875 acrescenta a cada item da barra: `shrink-0`.
- *
- * A barra deixou de quebrar linha (`flex-wrap` → `flex-nowrap` + rolagem
- * lateral), e num contêiner que não quebra quem manda no tamanho é o
- * `shrink-0` — sem ele o navegador espreme as pílulas em vez de rolar. Fora
- * essa classe, o resto do conteúdo (ordem, rótulo, `title`, `data-recurso-*`,
- * texto) continua comparado byte a byte contra a fixture.
- */
-function semShrink(html: string): string {
-  return html.replace(/ class="shrink-0 /g, ' class="');
-}
 
 const TEMPLATES = [
   { id: "1", title: "Meu Pessoal", body: "Oi {{primeiro_nome}}", shortcut: "oi", owner_user_id: "u1" },
@@ -151,9 +144,20 @@ describe("#3245 — sem grupo, a lista é a de HOJE (byte a byte)", () => {
       ),
       "text/html",
     ).body.firstElementChild!;
-    expect(semShrink(normalizar(barra.innerHTML))).toBe(
-      semShrink(normalizar(referencia.innerHTML)),
-    );
+    // Design "Órbita": a CLASSE de cada pílula também mudou de propósito (o
+    // `.chip` do protótipo), e o "Ver todas" entrou no fim da fila. O que
+    // continua byte a byte é o conteúdo de cada botão: ordem, rótulo, `title` e
+    // `data-recurso-*`.
+    const conteudo = (raiz: Element) =>
+      [...raiz.querySelectorAll("button")].map((b) => ({
+        id: b.getAttribute("data-recurso-id"),
+        tipo: b.getAttribute("data-recurso-tipo"),
+        title: b.getAttribute("title"),
+        texto: b.textContent,
+      }));
+    expect(conteudo(barra)).toEqual(conteudo(referencia));
+    expect(conteudo(barra)).toHaveLength(3);
+    expect(barra.querySelector('a[href="/app/templates"]')?.textContent).toBe("Ver todas");
   });
 
   it("sem grupo não há seção, cabeçalho nem botão de grupo na tela", () => {

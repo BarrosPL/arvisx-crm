@@ -65,6 +65,11 @@ export interface LeadFilters {
    */
   valueCurrency?: string | null;
   overdueOnly?: boolean;
+  /**
+   * Só os negócios que um agente de IA conduz (`owner_kind = "ai"`) — o chip
+   * "Com IA" do protótipo. Na URL é `?ia=1`.
+   */
+  iaOnly?: boolean;
   /** O `lost_reason` exato do card — filtro de perda (issue #1537). */
   lostReason?: string;
   /** A categoria do motivo de perda (issue #1537), resolvida no funil. */
@@ -117,7 +122,9 @@ export function filtersFromParams(
     status:
       status === "open" || status === "won" || status === "lost" || status === "all"
         ? status
-        : "all",
+        : // Fidelidade ao protótipo: o filtro Status começa em "Abertos".
+          // "Todos" é pedido explícito (`?status=all`).
+          "open",
     tag: tag ?? undefined,
     // Um `modo` fora dos dois vira `e`, e não erro: a URL é deep-link e não
     // resposta de API. O `z.enum` do servidor recusa (422) porque ali o
@@ -126,6 +133,7 @@ export function filtersFromParams(
     ...(modoDeEtiqueta(modo) ? { tagMode: modoDeEtiqueta(modo) } : {}),
     search: search ?? undefined,
     overdueOnly: sp.get("overdue") === "1" || undefined,
+    iaOnly: sp.get("ia") === "1" || undefined,
     lostReason: sp.get("motivo") ?? undefined,
     lostCategory: sp.get("categoria") ?? undefined,
   };
@@ -134,13 +142,15 @@ export function filtersFromParams(
 export function filtersToParams(f: LeadFilters): string {
   const p = new URLSearchParams();
   if (f.owner && f.owner !== "any") p.set("owner", f.owner);
-  if (f.status && f.status !== "all") p.set("status", f.status);
+  // "Abertos" é o padrão (sem parâmetro); "Todos" vai escrito.
+  if (f.status && f.status !== "open") p.set("status", f.status);
   // `append`, e não `set`: o último venceria, e o filtro de duas etiquetas
   // viraria uma só — a tela mostraria duas escolhidas filtrando por uma.
   for (const marcador of marcadoresDoFiltro(f.tag)) p.append("tag", marcador);
   if (f.tagMode === "ou") p.set("modo", "ou");
   if (f.search?.trim()) p.set("q", f.search.trim());
   if (f.overdueOnly) p.set("overdue", "1");
+  if (f.iaOnly) p.set("ia", "1");
   if (f.lostReason) p.set("motivo", f.lostReason);
   if (f.lostCategory) p.set("categoria", f.lostCategory);
   return p.toString();
@@ -273,10 +283,21 @@ export function applyFilters(
       if (typeof f.valueCentsMin === "number" && valor < f.valueCentsMin) return false;
       if (typeof f.valueCentsMax === "number" && valor > f.valueCentsMax) return false;
     }
-    if (f.overdueOnly) {
-      if (l.status !== "open") return false;
-      if (!l.expected_close_date || l.expected_close_date >= today) return false;
-    }
+    if (f.overdueOnly && !estaAtrasado(l, today)) return false;
+    if (f.iaOnly && l.owner_kind !== "ai") return false;
     return true;
   });
+}
+
+/**
+ * O negócio aberto cujo fechamento previsto já passou — a MESMA régua do
+ * filtro "Atrasados" e da contagem que o chip e o resumo do funil mostram.
+ * `hoje` é o dia local de quem olha (`diaDeHojeLocal`, #2935).
+ */
+export function estaAtrasado(
+  l: Pick<Lead, "status" | "expected_close_date">,
+  hoje: string = diaDeHojeLocal(),
+): boolean {
+  if (l.status !== "open") return false;
+  return !!l.expected_close_date && l.expected_close_date < hoje;
 }

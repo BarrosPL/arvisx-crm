@@ -11,6 +11,7 @@ import { type NextRequest } from "next/server";
 import { ok, fail } from "@/lib/api/wrappers";
 import { audit } from "@/lib/audit";
 import { resolveAuthDual, tetoDeEscritaDoToken } from "@/lib/api/auth-dual";
+import { moduloSemContato, redigirContatoParaModulo } from "@/lib/modulo/redigir-contato";
 import { IDIOMA_PADRAO } from "@/lib/i18n/idiomas";
 import { emitLeadActivity } from "@/lib/leads/activity-emitter";
 import { resolverItensDaProposta } from "@/lib/propostas/itens";
@@ -43,7 +44,12 @@ export async function GET(req: NextRequest): Promise<Response> {
   const leadId = req.nextUrl.searchParams.get("lead_id");
   let q = supabase
     .from("crm_proposals")
-    .select("id, lead_id, titulo, status, total_cents, moeda, numero, ano, versao, valid_until, created_at, drafted_by_agent_id")
+    // A tela da lista (protótipo #/propostas) mostra o cliente sob o título, a
+    // coluna "Atualizada" e os números "Abertas pelo cliente" (a mensagem da
+    // proposta foi lida no WhatsApp) e "Aceitas no mês" (data da decisão).
+    .select(
+      "id, lead_id, titulo, status, total_cents, moeda, numero, ano, versao, valid_until, created_at, updated_at, decided_at, sent_at, drafted_by_agent_id, cliente:contacts(name), mensagem:messages(status)",
+    )
     .eq("organization_id", authz.organizationId)
     .order("created_at", { ascending: false })
     .limit(500);
@@ -54,7 +60,11 @@ export async function GET(req: NextRequest): Promise<Response> {
 
   const { data, error } = await q;
   if (error) return fail("internal_error", "Falha ao listar propostas.", 500, { requestId });
-  return ok(data ?? [], { requestId });
+  // Módulo sem a área `contatos` (Spec 33, F3) não recebe o nome do cliente:
+  // `cliente` sai nulo e o redator limpa o resto do registro.
+  const semContato = moduloSemContato(authz);
+  const lista = (data ?? []).map((p) => (semContato ? { ...p, cliente: null } : p));
+  return ok(redigirContatoParaModulo(authz, lista), { requestId });
 }
 
 export async function POST(req: NextRequest): Promise<Response> {

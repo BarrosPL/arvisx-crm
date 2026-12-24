@@ -6,7 +6,14 @@ import { execFileSync } from "node:child_process";
 import * as fs from "node:fs";
 import * as path from "node:path";
 
+import type { Locator, Page } from "@playwright/test";
 import { test, expect } from "./helpers/test";
+
+/** Editar e Desativar moram no menu "⋯" da linha (fidelidade ao protótipo, 22/12). */
+async function acaoDoTipo(page: Page, linha: Locator, acao: "Editar" | "Desativar") {
+  await linha.getByRole("button", { name: "Ações do tipo" }).click();
+  await page.getByRole("menuitem", { name: acao, exact: true }).click();
+}
 
 /**
  * TIPOS DE AGENDAMENTO PELA TELA — o que se pode marcar, e por quem.
@@ -194,7 +201,7 @@ test("o tipo NASCE com responsável — e quem escolhe 'Definir depois' recebe a
   // ── O seletor NOMEIA GENTE ────────────────────────────────────────────────
   // Ele oferecia `0c4f9a1e · admin`: escolher responsável entre fragmentos de
   // UUID não é escolha, é adivinhação.
-  await linhaComDono.getByRole("button", { name: "Editar" }).click();
+  await acaoDoTipo(page, linhaComDono, "Editar");
   const seletor = page.getByTestId(/^editar-dono-/).first();
   await expect(seletor).toBeVisible({ timeout: 15_000 });
   const rotulos = await seletor.locator("option").allInnerTexts();
@@ -221,7 +228,9 @@ test("o tipo NASCE com responsável — e quem escolhe 'Definir depois' recebe a
     .filter({ hasText: semDono });
   await expect(linhaSemDono).toBeVisible({ timeout: 20_000 });
 
-  const aviso = linhaSemDono.getByText("sem responsável");
+  // O aviso que AGE é o botão "sem responsável — definir quem atende"; o selo
+  // "Sem responsável" ao lado é só o estado (protótipo), e não abre nada.
+  const aviso = linhaSemDono.getByRole("button", { name: /^sem responsável/ });
   await expect(aviso, "escolhi 'Definir depois' e a tela não avisou").toBeVisible();
 
   // O AVISO ABRE O QUE RESOLVE. Antes era um `<span>`: acusava e a única saída
@@ -271,7 +280,7 @@ test("desativar tira o tipo da tela de marcar, e reativar o traz de volta", asyn
   const linha = page.getByTestId("lista-de-tipos").getByRole("listitem").filter({ hasText: nome });
   await expect(linha).toBeVisible({ timeout: 20_000 });
 
-  await linha.getByRole("button", { name: "Desativar" }).click();
+  await acaoDoTipo(page, linha, "Desativar");
 
   // Continua NA LISTA, marcado como desativado — `calendar_appointments` aponta
   // para o tipo, e apagar levaria junto a história de que consulta foi feita.
@@ -279,7 +288,8 @@ test("desativar tira o tipo da tela de marcar, e reativar o traz de volta", asyn
     linha,
     "o tipo sumiu da lista ao desativar — desativar não é apagar",
   ).toBeVisible({ timeout: 20_000 });
-  await expect(linha).toContainText("desativado");
+  // O selo do protótipo escreve "Desativado", com maiúscula.
+  await expect(linha).toContainText(/desativado/i);
   await expect(
     linha.getByRole("button", { name: "Reativar" }),
     "desativei e não há caminho de volta",
@@ -308,9 +318,12 @@ test("desativar tira o tipo da tela de marcar, e reativar o traz de volta", asyn
     "cliquei em Reativar e o tipo continua marcado como desativado",
   ).toHaveCount(0, { timeout: 20_000 });
   await expect(
-    linha.getByRole("button", { name: "Desativar" }),
+    linha.getByRole("button", { name: "Ações do tipo" }),
     "o tipo voltou mas a lista não oferece desligar de novo",
   ).toBeVisible();
+  await linha.getByRole("button", { name: "Ações do tipo" }).click();
+  await expect(page.getByRole("menuitem", { name: "Desativar" })).toBeVisible();
+  await page.keyboard.press("Escape");
 
   // E volta a aparecer onde importa — o mesmo lugar de onde saiu.
   await page.goto("/app/agenda");
@@ -356,7 +369,7 @@ test("ligo o aviso do compromisso pela tela, e ele fica ligado", async ({ page }
     "o tipo nasceu com o aviso LIGADO — ninguém escolheu isso",
   ).toHaveCount(0);
 
-  await linha.getByRole("button", { name: "Editar" }).click();
+  await acaoDoTipo(page, linha, "Editar");
   const caixa = linha.getByTestId(/^editar-lembrete-[0-9a-f]/).first();
   const minutos = linha.getByTestId(/^editar-lembrete-minutos-/).first();
   await expect(caixa).toBeVisible({ timeout: 15_000 });
@@ -390,7 +403,7 @@ test("ligo o aviso do compromisso pela tela, e ele fica ligado", async ({ page }
   ).toBeVisible({ timeout: 20_000 });
   await expect(depois).toContainText("60 min");
 
-  await depois.getByRole("button", { name: "Editar" }).click();
+  await acaoDoTipo(page, depois, "Editar");
   const texto = depois.getByTestId(/^editar-lembrete-texto-/).first();
   await expect(texto).toBeEnabled();
   await texto.fill("Oi {{nome}}, te espero {{dia}} às {{hora}}.");
@@ -400,7 +413,7 @@ test("ligo o aviso do compromisso pela tela, e ele fica ligado", async ({ page }
   await page.reload();
   const gravado = page.getByTestId("lista-de-tipos").getByRole("listitem").filter({ hasText: nome });
   await expect(gravado).toContainText("texto próprio", { timeout: 20_000 });
-  await gravado.getByRole("button", { name: "Editar" }).click();
+  await acaoDoTipo(page, gravado, "Editar");
   await expect(gravado.getByTestId(/^editar-lembrete-texto-/).first()).toHaveValue(
     "Oi {{nome}}, te espero {{dia}} às {{hora}}.",
   );
@@ -428,16 +441,16 @@ test("escolho o canal do lembrete, recarrego e volto ao automático", async ({ p
     await page.getByTestId("salvar-novo-tipo").click();
     const linha = page.getByTestId("lista-de-tipos").getByRole("listitem").filter({ hasText: nome });
     await expect(linha).toBeVisible();
-    await linha.getByRole("button", { name: "Editar", exact: true }).click();
+    await acaoDoTipo(page, linha, "Editar");
     const canal = linha.getByTestId(/^editar-lembrete-canal-/);
     await expect(canal).toBeDisabled();
     await linha.getByTestId(/^editar-lembrete-[0-9a-f]/).first().check();
     await expect(canal).toBeEnabled();
     await canal.selectOption(id);
     await linha.getByTestId(/^salvar-/).first().click();
-    await expect(linha.getByRole("button", { name: "Editar", exact: true })).toBeVisible();
+    await expect(linha.getByRole("button", { name: "Ações do tipo" })).toBeVisible();
     await page.reload();
-    await linha.getByRole("button", { name: "Editar", exact: true }).click();
+    await acaoDoTipo(page, linha, "Editar");
     await expect(canal).toHaveValue(id);
     const persistido = await db.from("calendar_event_types").select("reminder_channel_session_id")
       .eq("organization_id", creds.org_id).eq("name", nome).single();
@@ -446,9 +459,9 @@ test("escolho o canal do lembrete, recarrego e volto ao automático", async ({ p
     await page.screenshot({ path: "evidence/calendario/remetente-do-lembrete.png", fullPage: true });
     await canal.selectOption("");
     await linha.getByTestId(/^salvar-/).first().click();
-    await expect(linha.getByRole("button", { name: "Editar", exact: true })).toBeVisible();
+    await expect(linha.getByRole("button", { name: "Ações do tipo" })).toBeVisible();
     await page.reload();
-    await linha.getByRole("button", { name: "Editar", exact: true }).click();
+    await acaoDoTipo(page, linha, "Editar");
     await expect(canal).toHaveValue("");
     const limpo = await db.from("calendar_event_types").select("reminder_channel_session_id")
       .eq("organization_id", creds.org_id).eq("name", nome).single();

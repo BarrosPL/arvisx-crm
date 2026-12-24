@@ -35,6 +35,7 @@ import { expect, test } from "./helpers/test";
 import { carregarEnvLocal } from "../../scripts/lib/env-de-teste";
 import { lerCreds, loginComoDono } from "./helpers/login-admin";
 import { afirmarDonoDoServidor } from "./utils/precondicao";
+import { abrirSecaoDoBloco } from "./helpers/secoes-do-contato";
 
 const EVIDENCIA = path.join(process.cwd(), "evidence/hotelaria");
 const CREDS_PATH = path.join(process.cwd(), ".e2e-creds.json");
@@ -255,16 +256,17 @@ test.describe("Hotelaria: instalar, ligar, cadastrar o hotel e receber a reserva
     conversaId = (conversa as { id: string }).id;
 
     await page.goto(`/app/inbox/${conversaId}`);
-    const abas = page.getByTestId("inbox-abas-do-contato");
-    await expect(abas).toBeVisible({ timeout: 60_000 });
-    await abas.getByRole("tab", { name: "Negócio" }).click();
+    // O painel do contato é uma pilha de seções (protótipo); a da hospedagem
+    // é aberta pelo gesto da pessoa caso tenha ficado recolhida.
+    await expect(page.getByTestId("inbox-topo-do-contato").filter({ visible: true })).toBeVisible({ timeout: 60_000 });
+    await abrirSecaoDoBloco(page, "hospedagem");
     const bloco = page.locator('[data-modulo="hospedagem"] [data-testid="hospedagem-do-contato"]');
     await expect(bloco, "o bloco Hospedagem não mostra o hotel").toContainText(HOTEL, { timeout: 30_000 });
     await expect(bloco).toContainText("Reserva confirmada em");
     // Assert visual medido: o bloco não transborda a lateral.
     const transborda = await bloco.evaluate((el) => {
       const caixa = el.getBoundingClientRect();
-      const lateral = (el.closest('[role="tabpanel"]') ?? el.parentElement!).getBoundingClientRect();
+      const lateral = (el.closest("aside") ?? el.parentElement!).getBoundingClientRect();
       return el.scrollWidth > el.clientWidth + 1 || caixa.right > lateral.right + 1;
     });
     expect(transborda, "o bloco Hospedagem passa da largura da lateral").toBe(false);

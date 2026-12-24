@@ -17,6 +17,18 @@ vi.mock("@/hooks/i18n/useT", () => ({ useT: () => (text: string) => text }));
 import { ProspectingClient } from "./_client";
 import { ApiError } from "@/lib/api/types";
 
+/**
+ * Troca a campanha aberta pelo seletor ao lado de "Suas campanhas" (protótipo:
+ * a lista agrupada por nicho virou os grupos do seletor).
+ */
+async function escolherCampanha(nome: RegExp) {
+  const seletor = await screen.findByRole("combobox", { name: "Campanha aberta" });
+  const opcao = within(seletor).getByRole("option", { name: nome }) as HTMLOptionElement;
+  fireEvent.change(seletor, { target: { value: opcao.value } });
+}
+/** O botão da coluna Auditoria ("Score N" ou "A verificar") abre a gaveta da empresa. */
+const BOTAO_DA_AUDITORIA = /^(Score \d+|A verificar)$/;
+
 const COMPLETA = "11111111-1111-4111-8111-111111111111";
 const PARCIAL = "11111111-1111-4111-8111-111111111112";
 const AGENT = "55555555-5555-4555-8555-555555555555";
@@ -193,7 +205,7 @@ describe("A4: contador da verificação e o sem-site derivado", () => {
 
     const semSite = screen.getByRole("row", { name: /Sem site nenhum/ });
     expect(within(semSite).queryByText("A verificar")).toBeNull();
-    expect(within(semSite).getByRole("button", { name: "Ver detalhes" })).toBeVisible();
+    expect(within(semSite).getByRole("button", { name: BOTAO_DA_AUDITORIA })).toBeVisible();
   });
 });
 
@@ -231,7 +243,7 @@ describe("A2: o aviso da prévia e a troca de campanha", () => {
     api.post.mockRejectedValueOnce(new Error("A IA demorou demais."));
     openPage();
     const linha = await screen.findByRole("row", { name: /Com site saudável/ });
-    fireEvent.click(within(linha).getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(within(linha).getByRole("button", { name: BOTAO_DA_AUDITORIA }));
     const modal = await screen.findByRole("dialog");
     fireEvent.click(within(modal).getByRole("button", { name: "Prévia da abordagem" }));
     const alerta = await within(modal).findByRole("alert");
@@ -243,9 +255,11 @@ describe("A2: o aviso da prévia e a troca de campanha", () => {
   it("trocar de campanha limpa o aviso geral", async () => {
     api.post.mockRejectedValue(new Error("Falha ao marcar a fila."));
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: "Marcar todas" }));
+    fireEvent.click(
+      await screen.findByRole("checkbox", { name: "Alternar seleção de todas as empresas" }),
+    );
     expect(await screen.findByRole("alert")).toHaveTextContent("Falha ao marcar a fila.");
-    fireEvent.click(screen.getByRole("button", { name: /Imobiliária parcial/ }));
+    await escolherCampanha(/Imobiliária parcial/);
     await waitFor(() => expect(screen.queryByRole("alert")).toBeNull());
   });
 });
@@ -253,18 +267,18 @@ describe("A2: o aviso da prévia e a troca de campanha", () => {
 describe("A3: painel de configuração por estado do rascunho", () => {
   it("config parcial (sem agente) mostra o painel e o formulário não fica travado", async () => {
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Imobiliária parcial/ }));
-    expect(await screen.findByRole("button", { name: "Configurar por conversa" })).toBeVisible();
+    await escolherCampanha(/Imobiliária parcial/);
+    expect(await screen.findByRole("tab", { name: "Configurar por conversa" })).toBeVisible();
     fireEvent.click(
-      screen.getByRole("button", { name: "Usar agente existente / configurar manualmente" }),
+      screen.getByRole("tab", { name: "Usar agente existente" }),
     );
     expect(screen.getByLabelText("O que a IA deve oferecer e como iniciar")).toBeEnabled();
   });
 
   it("config completa continua travada e sem 'Configurar por conversa'", async () => {
     openPage();
-    expect(await screen.findByLabelText("Agente de IA")).toBeDisabled();
-    expect(screen.queryByRole("button", { name: "Configurar por conversa" })).toBeNull();
+    expect(await screen.findByLabelText("Agente")).toBeDisabled();
+    expect(screen.queryByRole("tab", { name: "Configurar por conversa" })).toBeNull();
   });
 });
 
@@ -326,7 +340,7 @@ describe("H: o preparo automático na lista", () => {
 
   it("campanha sem agente: 'Prévia: escolha o agente na etapa 2' e nunca 'Gerando prévia…'", async () => {
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Imobiliária parcial/ }));
+    await escolherCampanha(/Imobiliária parcial/);
     const linha = await screen.findByRole("row", { name: /Da campanha parcial/ });
     expect(within(linha).getByText("Prévia: escolha o agente na etapa 2")).toBeVisible();
     expect(within(linha).queryByText("Gerando prévia…")).toBeNull();
@@ -340,7 +354,7 @@ describe("H: o preparo automático na lista", () => {
       },
     }));
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Imobiliária parcial/ }));
+    await escolherCampanha(/Imobiliária parcial/);
     const linha = await screen.findByRole("row", { name: /Parcial com veredito/ });
     expect(within(linha).queryByText("Prévia: escolha o agente na etapa 2")).toBeNull();
     expect(within(linha).getByText("Gerando prévia…")).toBeVisible();
@@ -471,7 +485,7 @@ describe("H: o preparo automático na lista", () => {
 
   it("campanha sem agente conta só os sites (a prévia não tem como sair)", async () => {
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Imobiliária parcial/ }));
+    await escolherCampanha(/Imobiliária parcial/);
     const contador = await screen.findByText(/Sites verificados:/);
     expect(contador).toHaveTextContent("Sites verificados: 0 de 1");
     expect(contador).not.toHaveTextContent("Prévias");
@@ -492,7 +506,7 @@ describe("H: o preparo automático na lista", () => {
     });
     openPage();
     const linha = await screen.findByRole("row", { name: /Antiga com agente/ });
-    fireEvent.click(within(linha).getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(within(linha).getByRole("button", { name: BOTAO_DA_AUDITORIA }));
     const modal = await screen.findByRole("dialog");
     expect(within(modal).getByRole("button", { name: "Prévia da abordagem" })).toBeEnabled();
     expect(within(modal).queryByText("Escolha o agente na etapa 2 para ver a prévia.")).toBeNull();
@@ -514,7 +528,7 @@ describe("H: o preparo automático na lista", () => {
     }));
     openPage();
     const linha = await screen.findByRole("row", { name: /Site ruim nunca abordado/ });
-    fireEvent.click(within(linha).getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(within(linha).getByRole("button", { name: BOTAO_DA_AUDITORIA }));
     const modal = await screen.findByRole("dialog");
     // SITE_OK.verificado_em = 2026-10-10T12:00Z; o locale da sessão de teste é pt-BR.
     expect(within(modal).getByText(/Verificado em/)).toHaveTextContent("10/10/2026");
@@ -525,10 +539,10 @@ describe("H: o preparo automático na lista", () => {
   it("empresa sem site não mostra data de verificação: o veredito é derivado, ninguém verificou", async () => {
     openPage();
     const linha = await screen.findByRole("row", { name: /Sem site nenhum/ });
-    fireEvent.click(within(linha).getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(within(linha).getByRole("button", { name: BOTAO_DA_AUDITORIA }));
     const modal = await screen.findByRole("dialog");
     // Controle positivo: a auditoria do derivado está na janela.
-    expect(within(modal).getByText("Sem site próprio")).toBeVisible();
+    expect(within(modal).getAllByText("Sem site próprio")[0]).toBeVisible();
     expect(within(modal).queryByText(/Verificado em/)).toBeNull();
   });
 
@@ -543,16 +557,16 @@ describe("H: o preparo automático na lista", () => {
     });
     openPage();
     const linha = await screen.findByRole("row", { name: /Sem site nenhum/ });
-    fireEvent.click(within(linha).getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(within(linha).getByRole("button", { name: BOTAO_DA_AUDITORIA }));
     const modal = await screen.findByRole("dialog");
-    expect(within(modal).getByText("Sem site próprio")).toBeVisible();
+    expect(within(modal).getAllByText("Sem site próprio")[0]).toBeVisible();
     expect(within(modal).queryByText(/Verificado em/)).toBeNull();
   });
 
   it("o botão manual 'Prévia da abordagem' continua no detalhe", async () => {
     openPage();
     const linha = await screen.findByRole("row", { name: /Com site saudável/ });
-    fireEvent.click(within(linha).getByRole("button", { name: "Ver detalhes" }));
+    fireEvent.click(within(linha).getByRole("button", { name: BOTAO_DA_AUDITORIA }));
     const modal = await screen.findByRole("dialog");
     expect(within(modal).getByRole("button", { name: "Prévia da abordagem" })).toBeEnabled();
   });
@@ -695,8 +709,8 @@ describe("WhatsApp conferido antes da abordagem (lib/prospecting/whatsapp.ts)", 
     // 7 empresas com telefone na campanha (c1–c5, c7, c8); 2 conferidas, 1 sem WhatsApp.
     expect(
       await screen.findByText(/WhatsApp verificado: 2 de 7/),
-    ).toHaveTextContent("(1 sem WhatsApp, fora da abordagem)");
-    expect(within(screen.getByRole("row", { name: /Tem zap/ })).getByText("Tem WhatsApp")).toBeVisible();
+    ).toHaveTextContent("· 1 sem WhatsApp, fora da abordagem");
+    expect(within(screen.getByRole("row", { name: /Tem zap/ })).getByText(/WhatsApp verificado/)).toBeVisible();
   });
 
   it("sem nenhum veredito (módulo desligado ou sem conexão por QR), o contador do WhatsApp não aparece", async () => {
@@ -713,7 +727,7 @@ describe("WhatsApp conferido antes da abordagem (lib/prospecting/whatsapp.ts)", 
     expect(screen.queryByRole("row", { name: /Fixo sem zap/ })).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: /Mostrar desmarcadas/ }));
     const linha = await screen.findByRole("row", { name: /Fixo sem zap/ });
-    expect(within(linha).getByText("Sem WhatsApp")).toBeVisible();
+    expect(within(linha).getByText(/sem WhatsApp/)).toBeVisible();
     expect(within(linha).queryByRole("checkbox")).toBeNull();
     // A desmarcada pelo operador (c5) continua marcável: a trava é só de quem não tem WhatsApp.
     expect(within(screen.getByRole("row", { name: /Desmarcada/ })).getByRole("checkbox")).toBeVisible();
@@ -819,9 +833,9 @@ describe("voz e vocabulário à vista (issue #4360)", () => {
     expect(
       await screen.findByRole("heading", { name: "Voz e vocabulário" }),
     ).toBeVisible();
-    // A chave da busca continua atrás do botão: o card da voz saiu de lá, o
-    // painel inteiro não.
-    expect(screen.queryByLabelText("Chave da Apify")).toBeNull();
+    // Protótipo `#/prospeccao`: "Configurar busca" virou cartão sempre aberto,
+    // então a chave também está à vista.
+    expect(screen.getByLabelText("Chave da Apify")).toBeVisible();
   });
 
   it("salva pelo MESMO PATCH por organização (sem endpoint novo)", async () => {
@@ -910,12 +924,31 @@ describe("baixar a lista da campanha (issue #4360)", () => {
     return async (url: string) => (url === RESUMO_URL ? { data: resumo } : { data: estado });
   }
 
+  /** Protótipo: "Baixar lista" é item do menu ⋯ da campanha e abre uma janela. */
+  async function abrirJanela(user: ReturnType<typeof userEvent.setup>) {
+    await user.click(await screen.findByRole("button", { name: "Ações da campanha" }));
+    await user.click(await screen.findByTestId("baixar-lista"));
+    await screen.findByRole("dialog");
+  }
+
   async function abrirMenu() {
     const user = userEvent.setup({ delay: null });
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Clínicas de estética/ }));
-    await user.click(await screen.findByTestId("baixar-lista"));
+    await escolherCampanha(/Clínicas de estética/);
+    await abrirJanela(user);
     return user;
+  }
+
+  /** Escolhe a opção e devolve o botão que baixa (link só com contagem > 0). */
+  async function arquivoDa(user: ReturnType<typeof userEvent.setup>, opcao: HTMLElement) {
+    await user.click(opcao);
+    return screen.getByTestId("baixar-lista-arquivo");
+  }
+
+  function semArquivo() {
+    const arquivo = screen.getByTestId("baixar-lista-arquivo");
+    expect(arquivo).toBeDisabled();
+    expect(arquivo).not.toHaveAttribute("href");
   }
 
   it("campanha concluída: 'Incluir as empresas já abordadas (M)' baixa a lista inteira, e a tela diz quantas ficaram de fora", async () => {
@@ -939,14 +972,16 @@ describe("baixar a lista da campanha (issue #4360)", () => {
         truncada: false,
       }),
     );
-    await abrirMenu();
+    const user = await abrirMenu();
 
-    const todas = await screen.findByRole("menuitem", { name: "Incluir as empresas já abordadas (2)" });
-    expect(todas).toHaveAttribute("href", `/api/v1/prospecting/${COMPLETA}/exportar?quem=todas`);
-    // Nada para abordar: o item existe, diz zero e não vira link de arquivo vazio.
-    const soNaoAbordadas = screen.getByRole("menuitem", { name: "Só as não abordadas (0)" });
-    expect(soNaoAbordadas).toHaveAttribute("aria-disabled", "true");
-    expect(soNaoAbordadas).not.toHaveAttribute("href");
+    const todas = await screen.findByRole("radio", { name: "Incluir as empresas já abordadas (2)" });
+    expect(await arquivoDa(user, todas)).toHaveAttribute(
+      "href",
+      `/api/v1/prospecting/${COMPLETA}/exportar?quem=todas`,
+    );
+    // Nada para abordar: a opção existe, diz zero e não vira link de arquivo vazio.
+    await user.click(screen.getByRole("radio", { name: "Só as não abordadas (0)" }));
+    semArquivo();
     expect(screen.getByTestId("baixar-lista-fora")).toHaveTextContent(
       "1 empresa fica fora das duas listas porque pediu para parar, é contato pessoal ou teve os dados apagados.",
     );
@@ -967,41 +1002,42 @@ describe("baixar a lista da campanha (issue #4360)", () => {
         truncada: false,
       }),
     );
-    await abrirMenu();
+    const user = await abrirMenu();
 
-    const naoAbordadas = await screen.findByRole("menuitem", { name: "Só as não abordadas (3)" });
-    expect(naoAbordadas).toHaveAttribute(
+    const naoAbordadas = await screen.findByRole("radio", { name: "Só as não abordadas (3)" });
+    expect(await arquivoDa(user, naoAbordadas)).toHaveAttribute(
       "href",
       `/api/v1/prospecting/${COMPLETA}/exportar?quem=nao_abordadas`,
     );
-    expect(screen.getByRole("menuitem", { name: "Incluir as empresas já abordadas (3)" })).toBeVisible();
+    expect(screen.getByRole("radio", { name: "Incluir as empresas já abordadas (3)" })).toBeVisible();
     expect(screen.getByTestId("baixar-lista-fora")).toHaveTextContent(
       "2 empresas ficam fora das duas listas porque pediram para parar, são contatos pessoais ou tiveram os dados apagados.",
     );
   });
 
-  it("a contagem só é pedida quando o menu abre", async () => {
+  it("a contagem só é pedida quando a janela abre", async () => {
+    const user = userEvent.setup({ delay: null });
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Clínicas de estética/ }));
+    await escolherCampanha(/Clínicas de estética/);
+    await user.click(await screen.findByRole("button", { name: "Ações da campanha" }));
     expect(await screen.findByTestId("baixar-lista")).toHaveTextContent("Baixar lista");
     expect(api.get).not.toHaveBeenCalledWith(RESUMO_URL);
   });
 
-  it("sem conseguir contar, o menu avisa e nenhum dos dois vira link de arquivo", async () => {
+  it("sem conseguir contar, a janela avisa e nenhum dos dois vira link de arquivo", async () => {
     api.get.mockImplementation(async (url: string) => {
       if (url === RESUMO_URL) throw new Error("falhou");
       return { data: fixture() };
     });
-    await abrirMenu();
+    const user = await abrirMenu();
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Não foi possível contar as empresas. Feche e abra o menu para tentar de novo.",
     );
     // Sem a contagem ninguém sabe se há o que baixar: um `<a download>` ali
     // salvaria o corpo da recusa (422) como se fosse a planilha.
-    for (const nome of ["Incluir as empresas já abordadas", "Só as não abordadas"]) {
-      const item = screen.getByRole("menuitem", { name: nome });
-      expect(item).toHaveAttribute("aria-disabled", "true");
-      expect(item).not.toHaveAttribute("href");
+    for (const nome of [/^Incluir as empresas já abordadas/, /^Só as não abordadas/]) {
+      await user.click(screen.getByRole("radio", { name: nome }));
+      semArquivo();
     }
   });
 
@@ -1010,12 +1046,11 @@ describe("baixar a lista da campanha (issue #4360)", () => {
       if (url === RESUMO_URL) return new Promise(() => {});
       return { data: fixture() };
     });
-    await abrirMenu();
+    const user = await abrirMenu();
     expect(await screen.findByText("Contando as empresas…")).toBeVisible();
-    for (const nome of ["Incluir as empresas já abordadas", "Só as não abordadas"]) {
-      const item = screen.getByRole("menuitem", { name: nome });
-      expect(item).toHaveAttribute("aria-disabled", "true");
-      expect(item).not.toHaveAttribute("href");
+    for (const nome of [/^Incluir as empresas já abordadas/, /^Só as não abordadas/]) {
+      await user.click(screen.getByRole("radio", { name: nome }));
+      semArquivo();
     }
   });
 
@@ -1047,8 +1082,8 @@ describe("baixar a lista da campanha (issue #4360)", () => {
 
   async function fecharEReabrir(user: ReturnType<typeof userEvent.setup>) {
     await user.keyboard("{Escape}");
-    await waitFor(() => expect(screen.queryByRole("menuitem")).toBeNull());
-    await user.click(screen.getByTestId("baixar-lista"));
+    await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+    await abrirJanela(user);
   }
 
   it("ao reabrir, a contagem da abertura anterior não vira link enquanto conta de novo", async () => {
@@ -1056,24 +1091,22 @@ describe("baixar a lista da campanha (issue #4360)", () => {
     const user = await abrirMenu();
     await waitFor(() => expect(pedidos).toHaveLength(1));
     pedido(pedidos, 0).resolver(TRES_NAO_ABORDADAS);
-    expect(await screen.findByRole("menuitem", { name: "Só as não abordadas (3)" })).toHaveAttribute(
-      "href",
-    );
+    expect(
+      await arquivoDa(user, await screen.findByRole("radio", { name: "Só as não abordadas (3)" })),
+    ).toHaveAttribute("href");
 
     // Fechado o menu, o worker aborda as 3. Reaberto, o (3) antigo não pode baixar.
     await fecharEReabrir(user);
     await waitFor(() => expect(pedidos).toHaveLength(2));
     expect(await screen.findByText("Contando as empresas…")).toBeVisible();
-    for (const nome of ["Incluir as empresas já abordadas", "Só as não abordadas"]) {
-      const item = screen.getByRole("menuitem", { name: nome });
-      expect(item).toHaveAttribute("aria-disabled", "true");
-      expect(item).not.toHaveAttribute("href");
+    for (const nome of [/^Incluir as empresas já abordadas/, /^Só as não abordadas/]) {
+      await user.click(screen.getByRole("radio", { name: nome }));
+      semArquivo();
     }
 
     pedido(pedidos, 1).resolver({ ...TRES_NAO_ABORDADAS, nao_abordadas: 0 });
-    const soNaoAbordadas = await screen.findByRole("menuitem", { name: "Só as não abordadas (0)" });
-    expect(soNaoAbordadas).toHaveAttribute("aria-disabled", "true");
-    expect(soNaoAbordadas).not.toHaveAttribute("href");
+    await user.click(await screen.findByRole("radio", { name: "Só as não abordadas (0)" }));
+    semArquivo();
     expect(screen.queryByText("Contando as empresas…")).toBeNull();
   });
 
@@ -1082,7 +1115,7 @@ describe("baixar a lista da campanha (issue #4360)", () => {
     const user = await abrirMenu();
     await waitFor(() => expect(pedidos).toHaveLength(1));
     pedido(pedidos, 0).resolver(TRES_NAO_ABORDADAS);
-    await screen.findByRole("menuitem", { name: "Só as não abordadas (3)" });
+    await screen.findByRole("radio", { name: "Só as não abordadas (3)" });
 
     await fecharEReabrir(user);
     await waitFor(() => expect(pedidos).toHaveLength(2));
@@ -1090,10 +1123,9 @@ describe("baixar a lista da campanha (issue #4360)", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(
       "Não foi possível contar as empresas. Feche e abra o menu para tentar de novo.",
     );
-    for (const nome of ["Incluir as empresas já abordadas", "Só as não abordadas"]) {
-      const item = screen.getByRole("menuitem", { name: nome });
-      expect(item).toHaveAttribute("aria-disabled", "true");
-      expect(item).not.toHaveAttribute("href");
+    for (const nome of [/^Incluir as empresas já abordadas/, /^Só as não abordadas/]) {
+      await user.click(screen.getByRole("radio", { name: nome }));
+      semArquivo();
     }
   });
 
@@ -1104,7 +1136,7 @@ describe("baixar a lista da campanha (issue #4360)", () => {
     const user = await abrirMenu();
     await waitFor(() => expect(pedidos).toHaveLength(1));
     pedido(pedidos, 0).resolver(TRES_NAO_ABORDADAS);
-    await screen.findByRole("menuitem", { name: "Só as não abordadas (3)" });
+    await screen.findByRole("radio", { name: "Só as não abordadas (3)" });
     await fecharEReabrir(user);
     await waitFor(() => expect(pedidos).toHaveLength(2));
     pedido(pedidos, 1).falhar(new Error("falhou"));
@@ -1116,25 +1148,24 @@ describe("baixar a lista da campanha (issue #4360)", () => {
     expect(screen.queryByRole("alert")).toBeNull();
 
     pedido(pedidos, 2).resolver(TRES_NAO_ABORDADAS);
-    expect(await screen.findByRole("menuitem", { name: "Só as não abordadas (3)" })).toHaveAttribute(
-      "href",
-      `/api/v1/prospecting/${COMPLETA}/exportar?quem=nao_abordadas`,
-    );
+    expect(
+      await arquivoDa(user, await screen.findByRole("radio", { name: "Só as não abordadas (3)" })),
+    ).toHaveAttribute("href", `/api/v1/prospecting/${COMPLETA}/exportar?quem=nao_abordadas`);
     expect(screen.queryByRole("alert")).toBeNull();
   });
 
-  it("a frase sob o cartão promete que quem pediu para parar não entra no arquivo", async () => {
-    openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Clínicas de estética/ }));
-    expect(await screen.findByText(FRASE_DO_CARTAO)).toBeVisible();
+  it("a frase da janela promete que quem pediu para parar não entra no arquivo", async () => {
+    await abrirMenu();
+    expect(within(screen.getByRole("dialog")).getByText(FRASE_DO_CARTAO)).toBeVisible();
   });
 
-  it("campanha sem nenhuma empresa não mostra o botão nem a frase", async () => {
+  it("campanha sem nenhuma empresa não deixa abrir a janela nem mostra a frase", async () => {
+    const user = userEvent.setup({ delay: null });
     api.get.mockImplementation(async () => ({ data: { ...fixture(), candidates: [] } }));
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Clínicas de estética/ }));
-    await screen.findByRole("heading", { name: "Clínicas de estética" });
-    expect(screen.queryByTestId("baixar-lista")).toBeNull();
+    await escolherCampanha(/Clínicas de estética/);
+    await user.click(await screen.findByRole("button", { name: "Ações da campanha" }));
+    expect(await screen.findByTestId("baixar-lista")).toHaveAttribute("aria-disabled", "true");
     expect(screen.queryByText(FRASE_DO_CARTAO)).toBeNull();
   });
 });
@@ -1183,14 +1214,14 @@ describe("o cartão da campanha pausada pela janela (#4847)", () => {
   async function abrirCartao(marca: boolean | undefined) {
     api.get.mockImplementation(async () => ({ data: campanhaPausada(marca) }));
     openPage();
-    fireEvent.click(await screen.findByRole("button", { name: /Manhã — clínicas/ }));
-    await screen.findByRole("heading", { name: "Manhã — clínicas" });
+    await escolherCampanha(/Manhã — clínicas/);
+    await screen.findByText("Manhã — clínicas", { selector: "b" });
   }
 
   it("A5: com a marca da janela, o cartão oferece Pausar abordagens JUNTO de Retomar fila", async () => {
     await abrirCartao(true);
     const pausar = await screen.findByRole("button", { name: "Pausar abordagens" });
-    expect(pausar).toBeVisible();
+    expect(pausar).toBeEnabled();
     expect(screen.getByRole("button", { name: "Retomar fila" })).toBeVisible();
     expect(screen.getByRole("button", { name: "Editar ritmo" })).toBeVisible();
     // O gesto vai para a rota com a ação certa.
@@ -1203,10 +1234,12 @@ describe("o cartão da campanha pausada pela janela (#4847)", () => {
     );
   });
 
-  it("A5: sem a marca (pausa da pessoa), o botão NÃO aparece — nada mudou para quem já pausou", async () => {
+  it("A5: sem a marca (pausa da pessoa), o botão fica desabilitado — nada mudou para quem já pausou", async () => {
     await abrirCartao(false);
     await screen.findByRole("button", { name: "Retomar fila" });
-    expect(screen.queryByRole("button", { name: "Pausar abordagens" })).toBeNull();
+    // Protótipo: a fileira Pausar · Retomar · Editar ritmo fica sempre à vista;
+    // o que muda com a marca é poder clicar.
+    expect(screen.getByRole("button", { name: "Pausar abordagens" })).toBeDisabled();
   });
 
   it("A5: campanha pausada SEM a coluna no JSON (GET de antes do conserto) também não mostra o botão", async () => {
@@ -1214,7 +1247,7 @@ describe("o cartão da campanha pausada pela janela (#4847)", () => {
     // não é "sim": a marca verdadeira é o que autoriza o botão.
     await abrirCartao(undefined);
     await screen.findByRole("button", { name: "Retomar fila" });
-    expect(screen.queryByRole("button", { name: "Pausar abordagens" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Pausar abordagens" })).toBeDisabled();
   });
 });
 
@@ -1242,16 +1275,14 @@ describe("a janela invertida trava o iniciar (#5133)", () => {
     api.get.mockImplementation(async () => ({ data: rascunho() }));
     openPage();
     fireEvent.click(
-      await screen.findByRole("button", {
-        name: "Usar agente existente / configurar manualmente",
-      }),
+      await screen.findByRole("tab", { name: "Usar agente existente" }),
     );
     return screen.findByRole("button", { name: /Iniciar abordagens com IA/ });
   }
 
   function ligarJanela() {
     fireEvent.click(
-      screen.getByRole("checkbox", { name: /Esta campanha só dispara nos dias e horas abaixo/ }),
+      screen.getByRole("switch", { name: /Esta campanha só dispara nos dias e horas abaixo/ }),
     );
   }
 
@@ -1333,13 +1364,11 @@ describe("R4: 'Suas campanhas' agrupa por nicho (#4956/PR9)", () => {
       data: { ...fixture(), campaigns: campanhas, candidates: [] },
     }));
     openPage();
-    // O cabeçalho "Suas campanhas" existe ANTES de a resposta chegar; esperar o
-    // primeiro cartão é o que garante que os grupos já foram desenhados.
-    await screen.findByRole("button", { name: new RegExp(campanhas[0]!.name) });
-    // Só os grupos da LISTA: a página tem outros `role="group"` implícitos (o
-    // `<details>` de "Voz e vocabulário", os `<fieldset>` do detalhe).
-    const lista = screen.getByRole("heading", { name: "Suas campanhas" }).closest("section")!;
-    return within(lista).getAllByRole("group");
+    // Protótipo: a lista virou o seletor ao lado de "Suas campanhas", e cada
+    // nicho é um `<optgroup>` com as campanhas embaixo.
+    const seletor = await screen.findByRole("combobox", { name: "Campanha aberta" });
+    await waitFor(() => expect(seletor.querySelectorAll("optgroup").length).toBeGreaterThan(0));
+    return Array.from(seletor.querySelectorAll("optgroup"));
   }
 
   it("nicho repetido: um cabeçalho só, com as campanhas na ordem da lista", async () => {
@@ -1350,25 +1379,23 @@ describe("R4: 'Suas campanhas' agrupa por nicho (#4956/PR9)", () => {
     ]);
 
     // A ordem dos grupos é a da lista: "Padarias" apareceu primeiro e não é reordenado.
-    expect(todos.map((g) => g.getAttribute("aria-label"))).toEqual(["Padarias", "Clínicas"]);
-    expect(within(todos[0]!).getAllByRole("heading", { name: "Padarias" })).toHaveLength(1);
+    expect(todos.map((g) => g.getAttribute("label"))).toEqual(["Padarias", "Clínicas"]);
 
     const texto = todos[0]!.textContent ?? "";
     expect(texto).toContain("Padarias centro");
     expect(texto).toContain("Padarias zona sul");
     expect(texto.indexOf("Padarias centro")).toBeLessThan(texto.indexOf("Padarias zona sul"));
-    // Cada campanha aparece UMA vez na LISTA (o cartão aberto no detalhe repete o
-    // nome, e isso não é a lista): agrupar não duplica cartão.
-    expect(within(todos[0]!).getAllByText("Padarias centro")).toHaveLength(1);
-    expect(within(todos[1]!).queryByText("Padarias centro")).toBeNull();
+    // Cada campanha aparece UMA vez no seletor: agrupar não duplica a campanha.
+    expect(within(todos[0]!).getAllByRole("option", { name: /Padarias centro/ })).toHaveLength(1);
+    expect(within(todos[1]!).queryByRole("option", { name: /Padarias centro/ })).toBeNull();
   });
 
   it("nicho único: a campanha fica sob um cabeçalho com o nicho dela", async () => {
     const todos = await abrirCom([doGrupo("4", "Imobiliárias da serra", "Imobiliárias")]);
 
     expect(todos).toHaveLength(1);
-    expect(within(todos[0]!).getByRole("heading", { name: "Imobiliárias" })).toBeVisible();
-    expect(within(todos[0]!).getByText("Imobiliárias da serra")).toBeVisible();
+    expect(todos[0]!.getAttribute("label")).toBe("Imobiliárias");
+    expect(within(todos[0]!).getByRole("option", { name: /Imobiliárias da serra/ })).toBeInTheDocument();
   });
 
   it("campanha sem nicho cai num grupo próprio, nomeado, e não some da lista", async () => {
@@ -1377,8 +1404,8 @@ describe("R4: 'Suas campanhas' agrupa por nicho (#4956/PR9)", () => {
       doGrupo("6", "Padarias centro", "Padarias"),
     ]);
 
-    expect(todos.map((g) => g.getAttribute("aria-label"))).toEqual(["Sem nicho", "Padarias"]);
-    expect(within(todos[0]!).getByText("Sem busca nenhuma")).toBeVisible();
+    expect(todos.map((g) => g.getAttribute("label"))).toEqual(["Sem nicho", "Padarias"]);
+    expect(within(todos[0]!).getByRole("option", { name: /Sem busca nenhuma/ })).toBeInTheDocument();
   });
 
   it("a contagem e o status do cartão continuam exatamente os mesmos", async () => {
@@ -1387,7 +1414,59 @@ describe("R4: 'Suas campanhas' agrupa por nicho (#4956/PR9)", () => {
       doGrupo("8", "Padarias zona sul", "Padarias", 12),
     ]);
 
-    expect(within(todos[0]!).getByText("Preparar campanha · 5 empresas")).toBeVisible();
-    expect(within(todos[0]!).getByText("Preparar campanha · 12 empresas")).toBeVisible();
+    expect(within(todos[0]!).getByRole("option", { name: /Preparar campanha · 5 empresas$/ })).toBeInTheDocument();
+    expect(within(todos[0]!).getByRole("option", { name: /Preparar campanha · 12 empresas$/ })).toBeInTheDocument();
+  });
+});
+
+describe("Filtrar: o seletor do protótipo soma filtros (decisão de 22/12)", () => {
+  async function marcar(user: ReturnType<typeof userEvent.setup>, nome: RegExp | string) {
+    await user.click(screen.getByRole("button", { name: "Filtrar a lista" }));
+    await user.click(await screen.findByRole("menuitemcheckbox", { name: nome }));
+    await user.keyboard("{Escape}");
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull());
+  }
+
+  it("marca vários, o botão diz quantos e a lista cumpre todos ao mesmo tempo", async () => {
+    const user = userEvent.setup({ delay: null });
+    openPage();
+    await screen.findByRole("row", { name: /Sem site nenhum/ });
+    const botao = screen.getByRole("button", { name: "Filtrar a lista" });
+    expect(botao).toHaveTextContent("Todas");
+
+    await marcar(user, /^Sem site/);
+    expect(botao).toHaveTextContent("Sem site");
+    expect(screen.getByRole("row", { name: /Sem site nenhum/ })).toBeVisible();
+    expect(screen.queryByRole("row", { name: /Com site saudável/ })).toBeNull();
+
+    // A segunda marca soma (E) com a primeira: ninguém sem site tem e-mail aqui.
+    await marcar(user, /^Com e-mail/);
+    expect(botao).toHaveTextContent("2 filtros");
+    expect(screen.queryByRole("row", { name: /Sem site nenhum/ })).toBeNull();
+
+    await marcar(user, "Todas");
+    expect(botao).toHaveTextContent("Todas");
+    expect(screen.getByRole("row", { name: /Com site saudável/ })).toBeVisible();
+  });
+});
+
+describe("Motivo do primeiro contato (protótipo, decisão de 22/12)", () => {
+  it("a escolha vai para a configuração que o Iniciar grava", async () => {
+    const dados = fixture();
+    dados.campaigns[1]!.config = null as never;
+    api.get.mockImplementation(async () => ({ data: dados }));
+    openPage();
+    await escolherCampanha(/Imobiliária parcial/);
+    fireEvent.click(await screen.findByRole("tab", { name: "Usar agente existente" }));
+    const motivo = screen.getByLabelText("Motivo do primeiro contato") as HTMLSelectElement;
+    expect(motivo).toHaveValue("");
+    expect(
+      within(motivo).getByRole("option", { name: "Pela auditoria de cada empresa" }),
+    ).toBeInTheDocument();
+    fireEvent.change(motivo, { target: { value: "so_rede_social" } });
+    expect(motivo).toHaveValue("so_rede_social");
+    expect(
+      screen.getByText("A auditoria do site escolhe o melhor argumento por empresa, nesta ordem."),
+    ).toBeVisible();
   });
 });

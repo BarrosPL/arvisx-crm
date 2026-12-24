@@ -15,6 +15,7 @@
  */
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { NextRequest } from "next/server";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -271,7 +272,9 @@ function montarTabela() {
 
 async function abrirExclusao() {
   montarTabela();
-  fireEvent.click(screen.getByTitle("Excluir contato"));
+  // Fidelidade ao protótipo: "Excluir contato" mora no "⋯" da linha.
+  await userEvent.click(screen.getByTitle("Ações"));
+  await userEvent.click(await screen.findByRole("menuitem", { name: /Excluir contato/ }));
 }
 
 describe("diálogo 'Excluir contato?' — o aviso antes do clique", () => {

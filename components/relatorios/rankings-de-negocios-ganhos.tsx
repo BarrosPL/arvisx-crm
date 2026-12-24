@@ -43,6 +43,7 @@ import {
   type RespostaDoRelatorioComercial,
 } from "@/lib/relatorios/comercial";
 
+import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 // O número nunca quebra nem é cortado: quem encolhe é o nome (`CELULA_DE_NOME`).
 // Medido na prova do #4941: a 1280 px com a barra lateral aberta, o valor saía "R$ 300,".
 const CELULA_DE_NUMERO = "whitespace-nowrap text-right tabular-nums";
@@ -114,17 +115,23 @@ export function RankingsDeNegociosGanhos({
   }
 
   const moldura = (conteudo: ReactNode) => (
-    <section data-testid="rankings-de-negocios-ganhos" className="flex flex-col gap-3">
-      <div>
-        <h2 className="text-base font-semibold">{t("Negócios ganhos")}</h2>
-        <p className="text-xs text-text-muted">
+    <section data-testid="rankings-de-negocios-ganhos" className="flex flex-col gap-4 rounded-md border border-border bg-surface p-5">
+      <div className="flex flex-col gap-3">
+        <h2 className="text-base font-semibold">{t("Leads ganhos")}</h2>
+        {/* No Faturamento o protótipo (`#/faturamento`) mostra as duas frases. */}
+        {!controlado ? (
+          <p className="text-sm text-text-muted">
+            {t("As vendas do período, por tag, cliente e funil, com o mesmo recorte dos cartões.")}
+          </p>
+        ) : null}
+        <p className="text-sm text-text-muted">
           {/* "Os números acima" só existem no Faturamento (as comandas). No
               painel de vendas, acima estão os cartões dos MESMOS negócios —
               a frase do Faturamento ali diria o contrário do que a tela mostra. */}
           {controlado
             ? t("As vendas do período, por tag, cliente e funil, com o mesmo recorte dos cartões.")
             : t(
-                "Estes blocos somam os negócios marcados como ganhos no período — não as comandas dos números acima.",
+                "Estes blocos somam os leads marcados como ganhos no período — não as comandas dos números acima.",
               )}
         </p>
       </div>
@@ -140,7 +147,7 @@ export function RankingsDeNegociosGanhos({
 
   if (relatorio.sem_dados) {
     return moldura(
-      <p className="text-sm text-text-muted">{t("Nenhum negócio ganho no período.")}</p>,
+      <p className="text-sm text-text-muted">{t("Nenhum lead ganho no período.")}</p>,
     );
   }
 
@@ -170,9 +177,9 @@ export function RankingsDeNegociosGanhos({
   return moldura(
     <>
       {!controlado && (
-        <div className="flex flex-wrap items-end gap-3" data-testid="recorte-de-negocios-ganhos">
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Funil")}
+        <div className="flex flex-wrap items-center gap-2" data-testid="recorte-de-negocios-ganhos">
+          <label className="flex flex-col">
+            <span className="sr-only">{t("Funil")}</span>
             <select
               value={pipelineId}
               data-testid="recorte-funil"
@@ -187,8 +194,8 @@ export function RankingsDeNegociosGanhos({
               ))}
             </select>
           </label>
-          <label className="flex flex-col gap-1 text-xs text-text-muted">
-            {t("Tag")}
+          <label className="flex flex-col">
+            <span className="sr-only">{t("Tag")}</span>
             <select
               value={tag}
               data-testid="recorte-tag"
@@ -203,6 +210,7 @@ export function RankingsDeNegociosGanhos({
               ))}
             </select>
           </label>
+          {isFetching && <span className="text-xs text-text-muted">{t("Atualizando…")}</span>}
           {comRecorte && (
             <button
               type="button"
@@ -211,22 +219,21 @@ export function RankingsDeNegociosGanhos({
                 setPipelineId("");
                 setTag("");
               }}
-              className="rounded-md border border-border px-3 py-2 text-sm text-text hover:bg-surface-elevated max-md:min-h-11"
+              className="ml-auto rounded-sm px-3 py-2 text-sm font-semibold text-text hover:bg-surface-elevated max-md:min-h-11"
             >
               {t("Limpar filtros")}
             </button>
           )}
-          {isFetching && <span className="text-xs text-text-muted">{t("Atualizando…")}</span>}
         </div>
       )}
 
       {relatorio.negocios_ganhos === 0 ? (
         <p className="text-sm text-text-muted" data-testid="recorte-vazio">
-          {t("Nenhum negócio ganho neste recorte. Troque o funil ou a tag.")}
+          {t("Nenhum lead ganho neste recorte. Troque o funil ou a tag.")}
         </p>
       ) : (
         <>
-          <div className="grid gap-6 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-2">
             <Card>
               <CardHeader>
                 <CardTitle className="text-base">{t("Tags que mais vendem")}</CardTitle>
@@ -234,14 +241,14 @@ export function RankingsDeNegociosGanhos({
               <CardContent>
                 {relatorio.tags.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    {t("Nenhum negócio ganho no período tem tag.")}
+                    {t("Nenhum lead ganho no período tem tag.")}
                   </p>
                 ) : (
-                  <Table>
+                  <Table className={TABELA_LISTA_NO_CELULAR}>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("Tag")}</TableHead>
-                        <TableHead className="text-right">{t("Negócios")}</TableHead>
+                        <TableHead className="text-right">{t("Leads")}</TableHead>
                         <TableHead className="text-right">{t("Valor")}</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -277,14 +284,14 @@ export function RankingsDeNegociosGanhos({
               <CardContent>
                 {relatorio.clientes.length === 0 ? (
                   <p className="text-sm text-muted-foreground">
-                    {t("Nenhum negócio ganho no período tem contato.")}
+                    {t("Nenhum lead ganho no período tem contato.")}
                   </p>
                 ) : (
-                  <Table>
+                  <Table className={TABELA_LISTA_NO_CELULAR}>
                     <TableHeader>
                       <TableRow>
                         <TableHead>{t("Cliente")}</TableHead>
-                        <TableHead className="text-right">{t("Negócios")}</TableHead>
+                        <TableHead className="text-right">{t("Leads")}</TableHead>
                         <TableHead className="text-right">{t("Valor")}</TableHead>
                       </TableRow>
                     </TableHeader>
@@ -311,11 +318,11 @@ export function RankingsDeNegociosGanhos({
                 <CardTitle className="text-base">{t("Funis que mais vendem")}</CardTitle>
               </CardHeader>
               <CardContent>
-                <Table data-testid="ranking-de-funis">
+                <Table className={TABELA_LISTA_NO_CELULAR} data-testid="ranking-de-funis">
                   <TableHeader>
                     <TableRow>
                       <TableHead>{t("Funil")}</TableHead>
-                      <TableHead className="text-right">{t("Negócios")}</TableHead>
+                      <TableHead className="text-right">{t("Leads")}</TableHead>
                       <TableHead className="text-right">{t("Valor")}</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -340,7 +347,7 @@ export function RankingsDeNegociosGanhos({
           <Card data-testid="lista-de-vendas">
             <CardHeader>
               <CardTitle className="text-base">
-                {t("Vendas")} ({relatorio.vendas_no_filtro})
+                {t("Vendas")}
               </CardTitle>
               {relatorio.vendas_no_filtro > relatorio.vendas.length && (
                 <p className="text-xs text-text-muted">
@@ -350,12 +357,12 @@ export function RankingsDeNegociosGanhos({
               )}
             </CardHeader>
             <CardContent className="overflow-x-auto">
-              <Table>
+              <Table className={TABELA_LISTA_NO_CELULAR}>
                 <TableHeader>
                   <TableRow>
                     <TableHead>{t("Data")}</TableHead>
                     <TableHead>{t("Cliente")}</TableHead>
-                    <TableHead>{t("Negócio")}</TableHead>
+                    <TableHead>{t("Lead")}</TableHead>
                     <TableHead>{t("Funil")}</TableHead>
                     <TableHead>{t("Tags")}</TableHead>
                     <TableHead className="text-right">{t("Valor")}</TableHead>
@@ -415,17 +422,17 @@ function avisosDoRelatorio(
   }
   if (relatorio.negocios_sem_valor > 0) {
     avisos.push(
-      `${relatorio.negocios_sem_valor} ${t("negócio(s) sem valor preenchido somam zero — valor ausente, não venda de zero.")}`,
+      `${relatorio.negocios_sem_valor} ${t("lead(s) sem valor preenchido somam zero — valor ausente, não venda de zero.")}`,
     );
   }
   if (relatorio.excluidos.outra_moeda > 0) {
     avisos.push(
-      `${relatorio.excluidos.outra_moeda} ${t("negócio(s) em outra moeda ficaram fora: o painel soma na moeda da empresa e não converte.")}`,
+      `${relatorio.excluidos.outra_moeda} ${t("lead(s) em outra moeda ficaram fora: o painel soma na moeda da empresa e não converte.")}`,
     );
   }
   if (relatorio.excluidos.sem_data_de_ganho > 0) {
     avisos.push(
-      `${relatorio.excluidos.sem_data_de_ganho} ${t("negócio(s) ganho(s) sem data de fechamento não entram em nenhum recorte de período.")}`,
+      `${relatorio.excluidos.sem_data_de_ganho} ${t("lead(s) ganho(s) sem data de fechamento não entram em nenhum recorte de período.")}`,
     );
     if (relatorio.filtro.tag !== null) {
       avisos.push(t("Essa contagem respeita o funil escolhido, mas não a tag."));
@@ -433,7 +440,7 @@ function avisosDoRelatorio(
   }
   if (relatorio.negocios_sem_contato > 0) {
     avisos.push(
-      `${relatorio.negocios_sem_contato} ${t("negócio(s) ganho(s) sem contato não entram no ranking de clientes.")}`,
+      `${relatorio.negocios_sem_contato} ${t("lead(s) ganho(s) sem contato não entram no ranking de clientes.")}`,
     );
   }
   return avisos;

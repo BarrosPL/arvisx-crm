@@ -78,7 +78,9 @@ test("painel configura, bloqueia e reserva três pessoas pela conversa; publica�
   await page.getByTestId("novo-tipo-duracao").fill("40"); await page.getByRole("checkbox", { name: "Criar como serviço em rascunho" }).check();
   await clickAndAssert(page, "/api/v1/agenda/tipos", "Criar tipo", 201);
   const row = page.getByTestId("lista-de-tipos").locator(":scope > li").filter({ hasText: "Atividade coletiva fictícia" });
-  await row.getByRole("button", { name: "Configurar Atividade coletiva fictícia", exact: true }).click();
+  // "Configurar <tipo>" mora no menu "⋯" da linha (fidelidade ao protótipo, 22/12).
+  await row.getByRole("button", { name: "Ações do tipo" }).click();
+  await page.getByRole("menuitem", { name: "Configurar Atividade coletiva fictícia", exact: true }).click();
   const form = page.getByTestId("service-configuration"); await expect(form.getByText("Rascunho: novas reservas estão desativadas.", { exact: true })).toBeVisible();
   await form.getByLabel("Como reservar", { exact: true }).selectOption("collective_unlimited");
   await expect(form.getByLabel("Como reservar", { exact: true })).toHaveValue("collective_unlimited");
@@ -136,7 +138,9 @@ test("painel configura, bloqueia e reserva três pessoas pela conversa; publica�
   if (stored.error) throw stored.error; expect(stored.data).toHaveLength(3); expect(new Set(stored.data.map((r) => r.service_occurrence_id)).size).toBe(1);
   const messages = await db.from("messages").select("id", { count: "exact" }).eq("organization_id", f.org).eq("direction", "outbound");
   if (messages.error) throw messages.error; expect(messages.count).toBe(0);
-  await page.goto("/app/agenda"); await page.getByText("Turmas e reservas coletivas", { exact: true }).click();
+  // As turmas e reservas coletivas moram no Histórico (página própria desde a
+  // fidelidade ao protótipo, `#/agenda/historico`).
+  await page.goto("/app/agenda/historico"); await page.getByText("Turmas e reservas coletivas", { exact: true }).click();
   // A reserva aparece também no calendário quando o dia cai na semana visível,
   // e o nome da pessoa vem no título do cartão. O que este passo cobra é a lista
   // de turmas e reservas coletivas, cuja linha traz nome · estado · comunicação.
@@ -231,7 +235,7 @@ test("responsáveis da agenda usam nome ou e-mail, mantêm IDs e isolam membros 
   expect(JSON.stringify(body)).not.toContain(named.email);
   for (const row of rows) expect(Object.keys(row).sort()).toEqual(["user_id", "role", "full_name", "display_label"].sort());
   await page.goto("/app/settings/tenant/agenda");
-  await page.getByRole("button", { name: "Novo tipo de agendamento", exact: true }).click();
+  await page.getByRole("button", { name: "Novo tipo", exact: true }).click();
   const owner = page.getByLabel("Quem atende (sem isto, não há horário para oferecer)");
   await expect(owner.locator("option", { hasText: "Joana Fictícia" })).toHaveAttribute("value", named.id);
   await expect(owner.locator("option", { hasText: unnamed.email })).toHaveAttribute("value", unnamed.id);
@@ -240,14 +244,18 @@ test("responsáveis da agenda usam nome ou e-mail, mantêm IDs e isolam membros 
   await page.screenshot({ path: "evidence/agenda-responsaveis-seletor.png", fullPage: true });
   // Só leitura/rascunho: sair não salva o formulário nem muda o responsável do serviço.
   await page.goto("/app/settings/tenant/agenda");
-  await page.getByRole("button", { name: "Configurar Serviço de identidade fictício", exact: true }).click();
+  await page.getByTestId("lista-de-tipos").locator(":scope > li").filter({ hasText: "Serviço de identidade fictício" }).getByRole("button", { name: "Ações do tipo" }).click();
+  await page.getByRole("menuitem", { name: "Configurar Serviço de identidade fictício", exact: true }).click();
   await page.getByText("Opções adicionais · 0 profissionais · 0 recursos", { exact: true }).click();
   await expect(page.getByRole("checkbox", { name: "Joana Fictícia", exact: true })).toBeVisible();
   await expect(page.getByRole("checkbox", { name: unnamed.email, exact: true })).toBeVisible();
   await page.screenshot({ path: "evidence/agenda-responsaveis-profissionais.png", fullPage: true });
   await page.goto("/app/agenda");
-  await expect(page.getByRole("button", { name: `Ver só a agenda de ${unnamed.email}`, exact: true })).toBeVisible();
-  await expect(page.getByRole("button", { name: "Ver só a agenda de Joana Fictícia", exact: true })).toBeVisible();
+  // O filtro "Pessoas" é o seletor do protótipo: cada pessoa é uma opção, com o
+  // nome — ou o e-mail de quem não tem nome.
+  const pessoas = page.getByTestId("filtro-de-pessoas");
+  await expect(pessoas.getByRole("option", { name: unnamed.email, exact: true })).toBeAttached();
+  await expect(pessoas.getByRole("option", { name: "Joana Fictícia", exact: true })).toBeAttached();
   await page.screenshot({ path: "evidence/agenda-responsaveis-agenda.png", fullPage: true });
   const unchanged = await db.from("calendar_event_types").select("default_owner_user_id, is_active").eq("id", type).single();
   expect(unchanged.error).toBeNull(); expect(unchanged.data).toEqual({ default_owner_user_id: unnamed.id, is_active: false });

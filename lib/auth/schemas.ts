@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { NEGOCIOS_DO_CADASTRO } from "@/lib/onboarding/negocio-do-cadastro";
 
 export const loginSchema = z.object({
   email: z.string().email("Email inválido"),
@@ -92,6 +93,10 @@ export const signupSchema = z
     // wizard só repetia o que o cadastro já tinha e esta caixa. O CARIMBO não vem
     // do cliente — `signUp` o grava com o relógio do servidor.
     aceite_termos: z.literal(true, { message: "Aceite os Termos para criar a conta" }),
+    // "Qual é o seu negócio?" do cadastro: opcional (não trava ninguém). Vai para o
+    // `user_metadata` e o passo "Qual é o seu negócio?" dos Primeiros passos o lê
+    // para não perguntar de novo (`lib/onboarding/negocio-do-cadastro.ts`).
+    negocio: z.enum(NEGOCIOS_DO_CADASTRO).optional(),
   })
   .refine((v) => v.password === v.password_confirm, {
     path: ["password_confirm"],
