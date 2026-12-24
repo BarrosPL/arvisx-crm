@@ -35,6 +35,8 @@
  */
 import type pg from 'pg';
 
+import { promessaSemanticaDaInstalacao } from '../../instalacao/comportamento';
+
 /**
  * O vocabulário vive AQUI, não num CHECK do banco.
  *
@@ -131,10 +133,14 @@ export function escolhaDasLinhas(rows: ReadonlyArray<{ layer: string; enabled: b
  *    de Segurança lia a PRESENÇA da variável e dizia "Desligada" a quem pagava a
  *    consulta a cada mensagem. Cobrado contra o `turnKnobsFromEnv` de verdade em
  *    `./camadas-da-org.test.ts`.
- *  - `promessa_semantica`: `PROMISE_SEMANTIC_ENABLED=true`, como a rota da
- *    Segurança sempre leu. ponytail: o worker consulta ANTES o comportamento da
- *    instalação (`promessaSemanticaDaInstalacao`), que esta leitura não vê —
- *    alinhar quando a tela de Segurança precisar dizer isso.
+ *  - `promessa_semantica`: ligada, salvo `PROMISE_SEMANTIC_ENABLED=false` — e a
+ *    escolha salva pela instalação (`promessaSemanticaDaInstalacao`, /admin/sistema)
+ *    vence o `.env`, como no worker (`turnKnobsFromEnv`). Vazio ou ausente é `true`
+ *    lá (`loadEnv` trata vazio como ausente e o zod tem `default('true')`). Esta
+ *    leitura era `=== 'true'`: a tela dizia "Desligada — vem da configuração do
+ *    servidor" enquanto o worker barrava rascunhos com `semantic_promise` (teste da
+ *    conta modelo, 24/12/2026). Quem lê a instalação no Next precisa ter chamado
+ *    `carregarComportamentoDaInstalacao()` antes; sem isso vale o `.env`.
  *
  *  - `afirmacao_clinica`: desligada. Não há variável de ambiente — a camada só faz
  *    sentido em negócio de saúde, então quem decide é a organização, nunca a instalação.
@@ -146,7 +152,7 @@ export function padraoDasCamadasNoAmbiente(
   env: Readonly<Record<string, string | undefined>> = process.env,
 ): Record<CamadaConfiguravel, boolean> {
   return {
-    promessa_semantica: env.PROMISE_SEMANTIC_ENABLED === 'true',
+    promessa_semantica: promessaSemanticaDaInstalacao(env.PROMISE_SEMANTIC_ENABLED !== 'false'),
     jailbreak: true,
     afirmacao_clinica: false,
     // Sem variável de ambiente: proibir a IA de falar de preço é decisão do negócio.
@@ -167,8 +173,8 @@ export function padraoDasCamadasNoAmbiente(
  *
  * ⚠️ Isto LÊ; não muda padrão de camada nenhuma. A tela que passa a dizer
  * "desligada" é a consequência, não a causa: `afirmacao_clinica` e
- * `restricao_comercial` nascem desligadas, e `promessa_semantica` só liga com
- * `PROMISE_SEMANTIC_ENABLED=true` — ligar qualquer uma por padrão para a
+ * `restricao_comercial` nascem desligadas, e `promessa_semantica` nasce ligada
+ * (só desliga com `PROMISE_SEMANTIC_ENABLED=false` ou na tela) — ligar qualquer uma por padrão para a
  * promessa da tela ficar bonita seria comportamento novo sem pedido.
  */
 export function estadoEfetivoDasCamadas(
