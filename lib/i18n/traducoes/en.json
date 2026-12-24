@@ -16925,5 +16925,16 @@
   "Telefonia para chamadas": "Telephony for calls",
   "Chaves para outros sistemas": "Keys for other systems",
   "Ligar ferramentas de IA de fora": "Connect outside AI tools",
-  "Aprenda a usar o CRM passo a passo": "Learn to use the CRM step by step"
+  "Aprenda a usar o CRM passo a passo": "Learn to use the CRM step by step",
+  "Relatórios": "Reports",
+  "Dia a dia": "Day by day",
+  "As duas colunas da tabela abaixo, em linha.": "The two columns of the table below, as lines.",
+  "Conversas por dia nos relatórios": "Conversations per day in the reports",
+  "Soma dos {n} relatórios da tabela": "Sum of the {n} reports in the table",
+  "Nos últimos {dias} dias · {n} automáticos": "In the last {dias} days · {n} automatic",
+  "Só administrador.": "Admins only.",
+  "Relatórios do dia": "Daily reports",
+  "Relatórios salvos": "Saved reports",
+  "Conversas novas": "New conversations",
+  "Com mensagem do cliente": "With a customer message"
 }

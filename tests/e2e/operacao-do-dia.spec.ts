@@ -177,6 +177,9 @@ test("o administrador acompanha o dia, salva o relatório e quem só lê não al
     const hoje = hojeNoFuso();
     const lista = admin.getByTestId("relatorios-lista");
     await expect(lista.getByRole("link", { name: hoje })).toBeVisible({ timeout: ESPERA });
+    // Os números do topo são a soma das linhas da tabela: um relatório, com a conversa nova de hoje.
+    await expect(admin.getByTestId("relatorios-numero-salvos")).toContainText("1");
+    await expect(admin.getByTestId("relatorios-numero-novas")).toContainText("1");
     await captura(admin, "02-relatorios-do-dia");
     await lista.getByRole("link", { name: hoje }).click();
     await admin.waitForURL(new RegExp(`/app/operacao/relatorios/${hoje}$`), { timeout: ESPERA });
