@@ -29,6 +29,13 @@
  *    também: dinheiro da empresa não é assunto da conversa com um cliente. A
  *    listagem, no turno, só mostra os lançamentos do contato da conversa.
  *
+ * ─── Uma regra só (spec, F1) ────────────────────────────────────────────────
+ *
+ * Filtro, criação e baixa são as funções de `lib/financeiro/lancamentos.ts`, as
+ * MESMAS da API REST; o estorno é `lib/financeiro/estorno.ts`. Aqui fica só o que
+ * é da porta: permissão, turno, idempotência, auditoria e a tradução do desfecho
+ * numa recusa que o agente entende.
+ *
  * `organization_id` SEMPRE do contexto (linha do token), nunca do argumento. O
  * cliente é o admin (service role): TODA consulta filtra `organization_id` à mão.
  */
@@ -37,7 +44,20 @@ import { z } from "zod";
 import { ESCOPO_FINANCEIRO_ESCRITA } from "@/lib/api/escopos-do-token";
 import { audit } from "@/lib/audit";
 import { moedaDaOrganizacao } from "@/lib/catalogo/moeda-da-org";
-import { dataIsoNoFuso, fusoDaOrganizacao } from "@/lib/propostas/data-no-fuso";
+import { estornarLancamento } from "@/lib/financeiro/estorno";
+import {
+  aplicarFiltroDeLancamentos,
+  COLUNAS_DO_LANCAMENTO,
+  criarLancamento,
+  criarLancamentoSchema,
+  darBaixa,
+  darBaixaSchema,
+  filtroDeLancamentosSchema,
+  hojeNaOrganizacao,
+  LIMITE_DA_LISTAGEM,
+  PROVEDORES_EXTERNOS,
+  type Desfecho,
+} from "@/lib/financeiro/lancamentos";
 import { periodoPassaDoTeto, JANELA_MAXIMA_DIAS } from "@/lib/relatorios/janela";
 import { auditoriaDoContexto } from "../ator-do-contexto";
 import { exigeEscopoDoTokenDeIntegracao } from "../escopo-do-token";
@@ -52,14 +72,8 @@ import type { McpContext, McpToolDefinition } from "../types";
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const DATA = /^\d{4}-\d{2}-\d{2}$/;
 
-/** Teto da listagem, o mesmo da rota GET. */
-export const LIMITE_MAXIMO_DA_LISTA = 500;
+/** Padrão da listagem; o teto é o da API (`LIMITE_DA_LISTAGEM`). */
 const LIMITE_PADRAO_DA_LISTA = 100;
-
-/** As colunas que a listagem devolve (as da rota GET). */
-const COLUNAS_DO_LANCAMENTO =
-  "id, account_id, account_plan_id, sale_id, direction, amount_cents, currency, description, " +
-  "entry_date, status, paid_at, origin, reverses_entry_id, created_at";
 
 function ehUuid(v: unknown): v is string {
   return typeof v === "string" && UUID.test(v);
@@ -89,9 +103,22 @@ const LANCAMENTO_NAO_ENCONTRADO = recusa(
 );
 
 /** O dia de hoje no fuso da ORGANIZAÇÃO — é ele que decide o que está vencido. */
-async function hojeDaOrganizacao(ctx: McpContext): Promise<string> {
-  const fuso = await fusoDaOrganizacao(ctx.supabase, ctx.organizationId);
-  return dataIsoNoFuso(new Date(), fuso);
+function hojeDaOrganizacao(ctx: McpContext): Promise<string> {
+  return hojeNaOrganizacao(ctx.supabase, ctx.organizationId);
+}
+
+/** Um desfecho recusado da regra (`lib/financeiro`) virando recusa para o agente. */
+function recusaDoDesfecho(d: Extract<Desfecho<never>, { ok: false }>, naoEncontrado = LANCAMENTO_NAO_ENCONTRADO) {
+  if (d.status === 404) return naoEncontrado;
+  if (d.status === 422) return recusa("dados_invalidos", `${d.message} Nada foi gravado.`);
+  if (d.status === 409) return recusa("conflito", `${d.message} Nada foi alterado.`);
+  return recusa("nao_gravou", "não consegui gravar agora; nada foi alterado. Tente de novo em instantes.");
+}
+
+/** A primeira mensagem de um Zod que falhou, para a recusa dizer o campo. */
+function primeiroErro(e: z.ZodError): string {
+  const i = e.issues[0];
+  return i ? `${i.path.join(".") || "pedido"}: ${i.message}` : "pedido inválido";
 }
 
 /** Barra a escrita: permissão do token e turno de atendimento. Lança no 403. */
@@ -233,6 +260,8 @@ export const financeiroResumo: McpToolDefinition<typeof resumoInputShape> = {
 // financeiro_listar_lancamentos
 // ---------------------------------------------------------------------------
 
+const SITUACAO_PARA_STATUS = { pendente: "pending", pago: "paid", vencido: "overdue" } as const;
+
 const listarInputShape = {
   de: z.string().optional().describe("Desde esta data do lançamento, AAAA-MM-DD."),
   ate: z.string().optional().describe("Até esta data do lançamento (incluída), AAAA-MM-DD."),
@@ -241,7 +270,9 @@ const listarInputShape = {
     .optional()
     .describe("pendente = a pagar/receber; pago = já baixado; vencido = pendente com data antes de hoje."),
   direcao: z.enum(["in", "out"]).optional().describe("in = entrada (receber), out = saída (pagar)."),
-  limite: z.number().int().min(1).max(LIMITE_MAXIMO_DA_LISTA).optional().describe("Máximo de linhas. Padrão 100."),
+  contact_id: z.string().optional().describe("Só os lançamentos deste contato (cliente)."),
+  crm_lead_id: z.string().optional().describe("Só os lançamentos deste negócio."),
+  limite: z.number().int().min(1).max(LIMITE_DA_LISTAGEM).optional().describe("Máximo de linhas. Padrão 100."),
 };
 
 type LinhaDoLancamento = {
@@ -262,53 +293,58 @@ function totaisDasLinhas(linhas: LinhaDoLancamento[]) {
   return [...porMoeda.values()];
 }
 
+const OUTRO_CONTATO_NO_TURNO = recusa(
+  "fora_da_conversa",
+  "esta conversa é com outra pessoa — os lançamentos de outro cliente não são seus para ver; " +
+    "siga a conversa com quem está falando.",
+);
+
 export const financeiroListarLancamentos: McpToolDefinition<typeof listarInputShape> = {
   name: "financeiro_listar_lancamentos",
   description:
     "Lista os lançamentos financeiros (contas a pagar e a receber), do mais recente ao mais antigo, " +
-    "com filtros de período, situação (pendente, pago ou vencido) e direção. Use para achar o id " +
-    "antes de dar baixa ou estornar, e para responder o que está em aberto. Valores em centavos " +
-    "(_cents) com a moeda (currency); os totais vêm por moeda e somam só as linhas devolvidas " +
-    "(truncado = true quando há mais).",
+    "com filtros de período, situação (pendente, pago ou vencido), direção, contato e negócio. Use " +
+    "para achar o id antes de dar baixa ou estornar, e para responder o que está em aberto. Valores " +
+    "em centavos (_cents) com a moeda (currency); os totais vêm por moeda e somam só as linhas " +
+    "devolvidas (truncado = true quando há mais).",
   inputSchema: listarInputShape,
   category: "read",
   requiresRole: "agent",
   requiresScope: "mcp:read",
   handler: async (input, ctx) => {
-    for (const [campo, valor] of [
-      ["de", input.de],
-      ["ate", input.ate],
-    ] as const) {
-      if (valor !== undefined && !ehData(valor)) {
-        return recusa("filtro_invalido", `${campo} precisa ser uma data AAAA-MM-DD.`);
-      }
+    // Num turno de atendimento o caixa da empresa não aparece: só o que é do
+    // cliente da conversa. Pedir outro contato é recusado, não traduzido.
+    if (ctx.contatoDoTurno && input.contact_id && input.contact_id.toLowerCase() !== ctx.contatoDoTurno.toLowerCase()) {
+      return OUTRO_CONTATO_NO_TURNO;
     }
-    if (input.de && input.ate && input.de > input.ate) {
+    const lido = filtroDeLancamentosSchema.safeParse({
+      de: input.de,
+      ate: input.ate,
+      status: input.situacao ? SITUACAO_PARA_STATUS[input.situacao] : undefined,
+      contact_id: ctx.contatoDoTurno ?? input.contact_id,
+      crm_lead_id: input.crm_lead_id,
+    });
+    if (!lido.success) return recusa("filtro_invalido", primeiroErro(lido.error));
+    const filtro = lido.data;
+    if (filtro.de && filtro.ate && filtro.de > filtro.ate) {
       return recusa("filtro_invalido", "a data inicial (de) é depois da final (ate).");
     }
 
-    // Num turno de atendimento o caixa da empresa não aparece: só o que é do
-    // cliente da conversa — e isso exige o vínculo do lançamento com o contato.
-    if (ctx.contatoDoTurno) return NO_TURNO;
-
     const limite = input.limite ?? LIMITE_PADRAO_DA_LISTA;
-    let q = ctx.supabase
-      .from("financial_entries")
-      .select(COLUNAS_DO_LANCAMENTO)
-      .eq("organization_id", ctx.organizationId)
-      .order("entry_date", { ascending: false })
-      .order("created_at", { ascending: false })
-      // Um a mais, para saber se a lista foi cortada sem contar a tabela.
-      .limit(limite + 1);
-
-    if (input.de) q = q.gte("entry_date", input.de);
-    if (input.ate) q = q.lte("entry_date", input.ate);
+    const hoje = filtro.status === "overdue" ? await hojeDaOrganizacao(ctx) : null;
+    let q = aplicarFiltroDeLancamentos(
+      ctx.supabase
+        .from("financial_entries")
+        .select(COLUNAS_DO_LANCAMENTO)
+        .eq("organization_id", ctx.organizationId)
+        .order("entry_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        // Um a mais, para saber se a lista foi cortada sem contar a tabela.
+        .limit(limite + 1),
+      filtro,
+      hoje,
+    );
     if (input.direcao) q = q.eq("direction", input.direcao);
-    if (input.situacao === "pago") q = q.eq("status", "paid");
-    if (input.situacao === "pendente") q = q.eq("status", "pending");
-    if (input.situacao === "vencido") {
-      q = q.eq("status", "pending").lt("entry_date", await hojeDaOrganizacao(ctx));
-    }
 
     const { data, error } = await q;
     if (error) return CONSULTA_FALHOU;
@@ -346,16 +382,22 @@ const lancarInputShape = {
     .enum(["pending", "paid"])
     .optional()
     .describe("pending = a pagar/receber (padrão); paid = já pago. Pago não muda mais."),
+  contact_id: z.string().optional().describe("O cliente deste lançamento (opcional)."),
+  crm_lead_id: z
+    .string()
+    .optional()
+    .describe("O negócio deste lançamento (opcional); sem contact_id, o contato vem do negócio."),
 };
 
 export const financeiroLancar: McpToolDefinition<typeof lancarInputShape> = {
   name: "financeiro_lancar",
   description:
-    "Cria um lançamento financeiro manual: uma conta a receber (direction 'in') ou a pagar ('out'). " +
-    "Valor em centavos (amount_cents) na moeda da empresa. Nasce pendente, a não ser que " +
-    "status seja 'paid' — e pago não muda mais (para desfazer, financeiro_estornar). Pegue " +
-    "account_id e account_plan_id em financeiro_contas_e_categorias. Exige no token a permissão " +
-    "area.financeiro.escrita. Envie a Idempotency-Key para repetir com segurança.",
+    "Cria um lançamento financeiro manual: uma conta a receber (direction 'in') ou a pagar ('out'), " +
+    "opcionalmente ligada a um contato e a um negócio. Valor em centavos (amount_cents) na moeda " +
+    "da empresa. Nasce pendente, a não ser que status seja 'paid' — e pago não muda mais (para " +
+    "desfazer, financeiro_estornar). Pegue account_id e account_plan_id em " +
+    "financeiro_contas_e_categorias. Exige no token a permissão area.financeiro.escrita. Envie a " +
+    "Idempotency-Key para repetir com segurança.",
   inputSchema: lancarInputShape,
   category: "write",
   // Paridade com `POST /api/v1/financeiro/lancamentos`, que exige `agent`.
@@ -364,10 +406,6 @@ export const financeiroLancar: McpToolDefinition<typeof lancarInputShape> = {
   handler: async (input, ctx) => {
     const barrado = portaoDaEscrita(ctx);
     if (barrado) return barrado;
-
-    if (!ehUuid(input.account_id) || (input.account_plan_id !== undefined && !ehUuid(input.account_plan_id))) {
-      return recusa("conta_invalida", "account_id e account_plan_id são ids (de financeiro_contas_e_categorias).");
-    }
     if (input.entry_date !== undefined && !ehData(input.entry_date)) {
       return recusa("data_invalida", "entry_date precisa ser uma data AAAA-MM-DD.");
     }
@@ -377,73 +415,28 @@ export const financeiroLancar: McpToolDefinition<typeof lancarInputShape> = {
       "financeiro_lancar",
       input,
       async () => {
-        // ─── A CONTA E A CATEGORIA SÃO DESTA EMPRESA (#4845, mesma conferência da rota)
-        const { data: conta, error: contaErr } = await ctx.supabase
-          .from("financial_accounts")
-          .select("id")
-          .eq("organization_id", ctx.organizationId)
-          .eq("id", input.account_id)
-          .maybeSingle();
-        if (contaErr) return CONSULTA_FALHOU;
-        if (!conta) {
-          return recusa(
-            "conta_invalida",
-            "a conta não existe nesta empresa. Escolha uma em financeiro_contas_e_categorias.",
-          );
-        }
-        if (input.account_plan_id) {
-          const { data: plano, error: planoErr } = await ctx.supabase
-            .from("account_plans")
-            .select("id")
-            .eq("organization_id", ctx.organizationId)
-            .eq("id", input.account_plan_id)
-            .maybeSingle();
-          if (planoErr) return CONSULTA_FALHOU;
-          if (!plano) {
-            return recusa(
-              "categoria_invalida",
-              "a categoria não existe nesta empresa. Escolha uma em financeiro_contas_e_categorias.",
-            );
-          }
-        }
+        // A MESMA validação da rota POST (`criarLancamentoSchema`).
+        const lido = criarLancamentoSchema.safeParse({
+          ...input,
+          entry_date: input.entry_date ?? (await hojeDaOrganizacao(ctx)),
+        });
+        if (!lido.success) return recusa("dados_invalidos", `${primeiroErro(lido.error)}. Nada foi lançado.`);
 
-        const status = input.status ?? "pending";
-        const entryDate = input.entry_date ?? (await hojeDaOrganizacao(ctx));
-        // A moeda é da EMPRESA, nunca do argumento (#3379) — o esquema nem a declara.
-        const moeda = await moedaDaOrganizacao(ctx.supabase, ctx.organizationId);
-
-        const { data, error } = await ctx.supabase
-          .from("financial_entries")
-          .insert({
-            organization_id: ctx.organizationId,
-            currency: moeda,
-            account_id: input.account_id,
-            account_plan_id: input.account_plan_id ?? null,
-            direction: input.direction,
-            amount_cents: input.amount_cents,
-            description: input.description,
-            entry_date: entryDate,
-            status,
-            paid_at: status === "paid" ? new Date().toISOString() : null,
-            origin: "manual",
-            // Quem agiu é um token ou um agente, nunca `auth.users`: a autoria vai na auditoria.
-            created_by_user_id: null,
-          })
-          .select("id, direction, amount_cents, currency, status, entry_date, paid_at")
-          .single();
-
-        if (error) {
-          if (error.code === "23503") {
-            return recusa("conta_invalida", "conta ou categoria inválida; nada foi lançado.");
-          }
-          return recusa("nao_gravou", "não consegui gravar o lançamento agora; nada foi lançado.");
-        }
+        // Quem agiu é um token ou um agente, nunca `auth.users`: a autoria vai na auditoria.
+        const r = await criarLancamento(ctx.supabase, {
+          orgId: ctx.organizationId,
+          userId: null,
+          dados: lido.data,
+        });
+        if (!r.ok) return recusaDoDesfecho(r);
 
         const a = auditoriaDoContexto(ctx, {
-          direction: data.direction,
-          amount_cents: data.amount_cents,
-          currency: data.currency,
-          status: data.status,
+          direction: r.data.direction,
+          amount_cents: r.data.amount_cents,
+          currency: r.data.currency,
+          status: r.data.status,
+          contact_id: r.data.contact_id,
+          crm_lead_id: r.data.crm_lead_id,
         });
         await audit({
           action: "financeiro.lancamento_criado",
@@ -451,12 +444,12 @@ export const financeiroLancar: McpToolDefinition<typeof lancarInputShape> = {
           actorUserId: a.actorUserId,
           actorApiTokenId: a.actorApiTokenId,
           resourceType: "financial_entry",
-          resourceId: data.id,
+          resourceId: r.data.id,
           requestId: a.requestId,
           metadata: a.metadata,
         });
 
-        return { lancado: true, lancamento: data };
+        return { lancado: true, lancamento: r.data };
       },
       { derivarDe: input },
     );
@@ -469,14 +462,25 @@ export const financeiroLancar: McpToolDefinition<typeof lancarInputShape> = {
 
 const baixaInputShape = {
   entry_id: z.string().describe("O lançamento pendente que foi pago (id de financeiro_listar_lancamentos)."),
+  external_provider: z
+    .enum(PROVEDORES_EXTERNOS)
+    .optional()
+    .describe("Por onde o pagamento passou. Obrigatório quando houver external_ref."),
+  external_ref: z
+    .string()
+    .optional()
+    .describe("O identificador do pagamento no provedor (id da cobrança, end-to-end do Pix)."),
+  proof_url: z.string().optional().describe("Endereço http(s) do comprovante."),
 };
 
 export const financeiroDarBaixa: McpToolDefinition<typeof baixaInputShape> = {
   name: "financeiro_dar_baixa",
   description:
-    "Dá baixa num lançamento pendente: marca como pago agora. Pago não volta a pendente e não " +
-    "muda mais; se já estava pago, nada é alterado e o retorno diz motivo 'ja_pago'. Exige no " +
-    "token a permissão area.financeiro.escrita.",
+    "Dá baixa num lançamento pendente: marca como pago agora, gravando junto por onde o pagamento " +
+    "passou (external_provider), a referência dele no provedor (external_ref) e o comprovante " +
+    "(proof_url). Depois de pago nada disso muda. Se já estava pago, o retorno diz motivo " +
+    "'ja_pago'; se a mesma referência já deu baixa em outro lançamento, 'pagamento_ja_registrado' " +
+    "— não dê baixa de novo. Exige no token a permissão area.financeiro.escrita.",
   inputSchema: baixaInputShape,
   category: "write",
   // Paridade com `PATCH /api/v1/financeiro/lancamentos/[id]`, que exige `agent`.
@@ -487,33 +491,44 @@ export const financeiroDarBaixa: McpToolDefinition<typeof baixaInputShape> = {
     if (barrado) return barrado;
     if (!ehUuid(input.entry_id)) return LANCAMENTO_NAO_ENCONTRADO;
 
-    const { data: atual, error: atualErr } = await ctx.supabase
-      .from("financial_entries")
-      .select("id, status, paid_at, amount_cents, direction, currency")
-      .eq("organization_id", ctx.organizationId)
-      .eq("id", input.entry_id)
-      .maybeSingle();
-    if (atualErr) return CONSULTA_FALHOU;
-    if (!atual) return LANCAMENTO_NAO_ENCONTRADO;
-    if (atual.status === "paid") return jaPago(atual.id, atual.paid_at);
+    // A MESMA validação do PATCH (`darBaixaSchema`): provedor junto da referência, comprovante http(s).
+    const lido = darBaixaSchema.safeParse({
+      pay: true,
+      external_provider: input.external_provider,
+      external_ref: input.external_ref,
+      proof_url: input.proof_url,
+    });
+    if (!lido.success) return recusa("dados_invalidos", `${primeiroErro(lido.error)}. Nada foi alterado.`);
 
-    const agora = new Date().toISOString();
-    const { data: pago, error } = await ctx.supabase
-      .from("financial_entries")
-      .update({ status: "paid", paid_at: agora, updated_at: agora })
-      .eq("organization_id", ctx.organizationId)
-      .eq("id", atual.id)
-      // Só pendente vira pago: duas baixas ao mesmo tempo, uma só grava.
-      .eq("status", "pending")
-      .select("id, status, paid_at")
-      .maybeSingle();
-    if (error) return recusa("nao_gravou", "não consegui dar a baixa agora; nada foi alterado.");
-    if (!pago) return jaPago(atual.id, null);
+    const r = await darBaixa(ctx.supabase, { orgId: ctx.organizationId, id: input.entry_id, dados: lido.data });
+    if (!r.ok) {
+      if (r.status === 409) {
+        // O índice único (organização, provedor, referência) recusou: este
+        // pagamento já quitou OUTRO lançamento. Nomeia qual, para o agente não
+        // repetir nem procurar.
+        const outro = lido.data.external_ref
+          ? await lancamentoDaReferencia(ctx, lido.data.external_provider ?? null, lido.data.external_ref)
+          : null;
+        if (outro && outro !== input.entry_id) {
+          return recusa(
+            "pagamento_ja_registrado",
+            `este pagamento (${lido.data.external_provider} ${lido.data.external_ref}) já deu baixa em ` +
+              "outro lançamento; nada foi alterado. Não registre o mesmo pagamento duas vezes.",
+            { entry_id: input.entry_id, outro_lancamento_id: outro },
+          );
+        }
+        return recusa("ja_pago", `${r.message} Nada foi alterado.`, { entry_id: input.entry_id });
+      }
+      return recusaDoDesfecho(r);
+    }
+    if (r.data.ja_pago) return jaPago(r.data.id);
 
     const a = auditoriaDoContexto(ctx, {
-      amount_cents: atual.amount_cents,
-      direction: atual.direction,
-      currency: atual.currency,
+      amount_cents: r.data.amount_cents,
+      direction: r.data.direction,
+      external_provider: r.data.external_provider,
+      external_ref: r.data.external_ref,
+      has_proof: Boolean(r.data.proof_url),
     });
     await audit({
       action: "financeiro.lancamento_pago",
@@ -521,21 +536,37 @@ export const financeiroDarBaixa: McpToolDefinition<typeof baixaInputShape> = {
       actorUserId: a.actorUserId,
       actorApiTokenId: a.actorApiTokenId,
       resourceType: "financial_entry",
-      resourceId: atual.id,
+      resourceId: r.data.id,
       requestId: a.requestId,
       metadata: a.metadata,
     });
 
-    return { baixado: true, lancamento: pago };
+    return { baixado: true, lancamento: r.data };
   },
 };
 
-function jaPago(id: string, paidAt: string | null) {
+/** O lançamento DESTA organização que já carrega a referência externa. */
+async function lancamentoDaReferencia(
+  ctx: McpContext,
+  provedor: string | null,
+  referencia: string,
+): Promise<string | null> {
+  let q = ctx.supabase
+    .from("financial_entries")
+    .select("id")
+    .eq("organization_id", ctx.organizationId)
+    .eq("external_ref", referencia);
+  if (provedor) q = q.eq("external_provider", provedor);
+  const { data } = await q.limit(1).maybeSingle();
+  return (data as { id: string } | null)?.id ?? null;
+}
+
+function jaPago(id: string) {
   return recusa(
     "ja_pago",
     "este lançamento já estava pago; nada foi alterado. Não dê baixa de novo — se o pagamento " +
       "foi registrado errado, use financeiro_estornar.",
-    { entry_id: id, ...(paidAt ? { paid_at: paidAt } : {}) },
+    { entry_id: id },
   );
 }
 
@@ -548,6 +579,14 @@ const estornarInputShape = {
   motivo: z.string().min(1).max(200).describe("Por que está estornando (vai na descrição do estorno)."),
 };
 
+/** O nome de cada recusa do estorno, para o agente. */
+const MOTIVO_DO_ESTORNO = {
+  pendente: "pendente_nao_se_estorna",
+  ja_e_estorno: "estorno_nao_se_estorna",
+  de_comanda: "lancamento_de_comanda",
+  ja_estornado: "ja_estornado",
+} as const;
+
 export const financeiroEstornar: McpToolDefinition<typeof estornarInputShape> = {
   name: "financeiro_estornar",
   description:
@@ -558,6 +597,7 @@ export const financeiroEstornar: McpToolDefinition<typeof estornarInputShape> = 
     "area.financeiro.escrita.",
   inputSchema: estornarInputShape,
   category: "write",
+  // O mesmo degrau de quem lança: estornar é registrar o lançamento contrário.
   requiresRole: "agent",
   requiresScope: "mcp:write",
   handler: async (input, ctx) => {
@@ -565,82 +605,31 @@ export const financeiroEstornar: McpToolDefinition<typeof estornarInputShape> = 
     if (barrado) return barrado;
     if (!ehUuid(input.entry_id)) return LANCAMENTO_NAO_ENCONTRADO;
 
-    const { data: orig, error: origErr } = await ctx.supabase
-      .from("financial_entries")
-      .select("id, account_id, account_plan_id, direction, amount_cents, currency, description, status, origin")
-      .eq("organization_id", ctx.organizationId)
-      .eq("id", input.entry_id)
-      .maybeSingle();
-    if (origErr) return CONSULTA_FALHOU;
-    if (!orig) return LANCAMENTO_NAO_ENCONTRADO;
-
-    if (orig.status !== "paid") {
-      return recusa(
-        "pendente_nao_se_estorna",
-        "este lançamento ainda está pendente — não é dinheiro que passou, então não há o que " +
-          "estornar. Se foi lançado por engano, peça a uma pessoa para apagá-lo na tela Faturamento.",
-      );
-    }
-    if (orig.origin === "reversal") {
-      return recusa(
-        "estorno_nao_se_estorna",
-        "este lançamento já é um estorno. Para refazer o valor, crie um lançamento novo com financeiro_lancar.",
-      );
-    }
-    if (orig.origin === "sale") {
-      return recusa(
-        "lancamento_de_comanda",
-        "este lançamento veio de uma comanda: o estorno é da comanda inteira, feito por uma pessoa na tela de Comandas.",
-      );
-    }
-
-    const { data: anterior, error: anteriorErr } = await ctx.supabase
-      .from("financial_entries")
-      .select("id")
-      .eq("organization_id", ctx.organizationId)
-      .eq("reverses_entry_id", orig.id)
-      .limit(1)
-      .maybeSingle();
-    if (anteriorErr) return CONSULTA_FALHOU;
-    if (anterior) {
-      return recusa("ja_estornado", "este lançamento já foi estornado; nada foi feito de novo.", {
-        entry_id: orig.id,
-        estorno_id: anterior.id,
-      });
-    }
-
     return comChaveDoPedido(
       ctx,
       "financeiro_estornar",
       input,
       async () => {
-        const agora = new Date().toISOString();
-        const descricaoOriginal = orig.description ? `${orig.description} — ` : "";
-        const { data, error } = await ctx.supabase
-          .from("financial_entries")
-          .insert({
-            organization_id: ctx.organizationId,
-            account_id: orig.account_id,
-            account_plan_id: orig.account_plan_id,
-            direction: orig.direction === "in" ? "out" : "in",
-            amount_cents: orig.amount_cents,
-            currency: orig.currency,
-            description: `Estorno: ${descricaoOriginal}${input.motivo}`.slice(0, 300),
-            entry_date: await hojeDaOrganizacao(ctx),
-            status: "paid",
-            paid_at: agora,
-            origin: "reversal",
-            reverses_entry_id: orig.id,
-            created_by_user_id: null,
-          })
-          .select("id, direction, amount_cents, currency, status, entry_date, paid_at, reverses_entry_id")
-          .single();
-        if (error) return recusa("nao_gravou", "não consegui gravar o estorno agora; nada foi alterado.");
+        const r = await estornarLancamento(ctx.supabase, {
+          orgId: ctx.organizationId,
+          userId: null,
+          id: input.entry_id,
+          motivo: input.motivo,
+        });
+        if (!r.ok) {
+          if (r.motivo && r.motivo !== "nao_encontrado") {
+            return recusa(MOTIVO_DO_ESTORNO[r.motivo], `${r.message} Nada foi feito.`, {
+              entry_id: input.entry_id,
+              ...(r.estorno_id ? { estorno_id: r.estorno_id } : {}),
+            });
+          }
+          return recusaDoDesfecho(r);
+        }
 
         const a = auditoriaDoContexto(ctx, {
-          reverses_entry_id: orig.id,
-          amount_cents: orig.amount_cents,
-          currency: orig.currency,
+          reverses_entry_id: input.entry_id,
+          amount_cents: r.data.amount_cents,
+          currency: r.data.currency,
           motivo: input.motivo,
         });
         await audit({
@@ -649,12 +638,12 @@ export const financeiroEstornar: McpToolDefinition<typeof estornarInputShape> = 
           actorUserId: a.actorUserId,
           actorApiTokenId: a.actorApiTokenId,
           resourceType: "financial_entry",
-          resourceId: data.id,
+          resourceId: r.data.id,
           requestId: a.requestId,
           metadata: a.metadata,
         });
 
-        return { estornado: true, estorno: data, lancamento_original_id: orig.id };
+        return { estornado: true, estorno: r.data, lancamento_original_id: input.entry_id };
       },
       { derivarDe: input },
     );

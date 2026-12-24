@@ -6,7 +6,7 @@
  * empresa não aparece nem se altera), as recusas legíveis e as regras da casa:
  * pago é imutável, estorno é contra-lançamento.
  */
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { McpAuthError } from "@/lib/mcp/auth";
 import type { McpContext } from "@/lib/mcp/types";
@@ -19,13 +19,6 @@ vi.mock("../idempotencia", () => ({
     h.chave(...a);
     return (a[3] as () => Promise<unknown>)();
   },
-}));
-vi.mock("@/lib/propostas/data-no-fuso", () => ({
-  fusoDaOrganizacao: vi.fn(async () => "America/Sao_Paulo"),
-  dataIsoNoFuso: vi.fn(() => "2026-12-24"),
-}));
-vi.mock("@/lib/catalogo/moeda-da-org", () => ({
-  moedaDaOrganizacao: vi.fn(async () => "BRL"),
 }));
 
 import { allTools } from "./index";
@@ -50,6 +43,9 @@ const VENCIDO = "cccccccc-0000-4000-8000-000000000003";
 const DA_OUTRA = "cccccccc-0000-4000-8000-000000000004";
 const DE_COMANDA = "cccccccc-0000-4000-8000-000000000005";
 const CONTATO = "dddddddd-0000-4000-8000-000000000001";
+const CONTATO_DA_OUTRA = "dddddddd-0000-4000-8000-000000000002";
+const NEGOCIO = "ffffffff-0000-4000-8000-000000000001";
+const DO_CONTATO = "cccccccc-0000-4000-8000-000000000006";
 
 type Linha = Record<string, unknown>;
 
@@ -68,6 +64,11 @@ function lancamento(over: Linha): Linha {
     paid_at: null,
     origin: "manual",
     reverses_entry_id: null,
+    contact_id: null,
+    crm_lead_id: null,
+    external_provider: null,
+    external_ref: null,
+    proof_url: null,
     created_at: "2026-12-01T00:00:00Z",
     ...over,
   };
@@ -79,6 +80,12 @@ let falharInsertCom: { code: string } | null;
 
 function semear() {
   tabelas = {
+    organizations: [{ id: ORG, timezone: "America/Sao_Paulo", currency: "BRL" }],
+    contacts: [
+      { id: CONTATO, organization_id: ORG },
+      { id: CONTATO_DA_OUTRA, organization_id: OUTRA },
+    ],
+    crm_leads: [{ id: NEGOCIO, organization_id: ORG, contact_id: CONTATO }],
     financial_accounts: [
       { id: CONTA, organization_id: ORG, name: "Caixa", kind: "cash", currency: "BRL", is_active: true },
       { id: CONTA_DA_OUTRA, organization_id: OUTRA, name: "Banco B", kind: "bank", currency: "BRL", is_active: true },
@@ -91,6 +98,16 @@ function semear() {
       lancamento({ id: VENCIDO, entry_date: "2026-12-01", direction: "out", amount_cents: 5000 }),
       lancamento({ id: DA_OUTRA, organization_id: OUTRA }),
       lancamento({ id: DE_COMANDA, status: "paid", paid_at: "2026-12-02T00:00:00Z", origin: "sale" }),
+      lancamento({
+        id: DO_CONTATO,
+        contact_id: CONTATO,
+        crm_lead_id: NEGOCIO,
+        status: "paid",
+        paid_at: "2026-12-05T00:00:00Z",
+        entry_date: "2026-12-05",
+        external_provider: "asaas",
+        external_ref: "pay_123",
+      }),
     ],
   };
   falharInsertCom = null;
@@ -99,7 +116,7 @@ function semear() {
 /** Dublê do PostgREST que aplica os filtros e grava. */
 function bancoFalso() {
   const from = (tabela: string) => {
-    let filtros: Array<(l: Linha) => boolean> = [];
+    const filtros: Array<(l: Linha) => boolean> = [];
     let modo: "select" | "insert" | "update" = "select";
     let novo: Linha | null = null;
     let patch: Linha | null = null;
@@ -116,6 +133,11 @@ function bancoFalso() {
       }
       const alvo = linhas.filter((l) => filtros.every((f) => f(l)));
       if (modo === "update") {
+        // O índice único parcial (organização, provedor, referência) da migration 9850.
+        const ref = patch?.external_ref;
+        if (ref && linhas.some((o) => !alvo.includes(o) && o.organization_id === alvo[0]?.organization_id && o.external_ref === ref && o.external_provider === patch?.external_provider)) {
+          return { data: null, error: { code: "23505", message: "duplicate key" } };
+        }
         for (const l of alvo) Object.assign(l, patch);
       }
       return { data: alvo.slice(0, limite), error: null };
@@ -165,7 +187,6 @@ function bancoFalso() {
       then: (ok: (v: unknown) => unknown, falha?: (e: unknown) => unknown) =>
         Promise.resolve(resolver()).then(ok, falha),
     };
-    void filtros;
     return cadeia;
   };
   return { from, rpc: (...a: unknown[]) => rpc(...a) };
@@ -184,7 +205,14 @@ function ctx(over: Partial<McpContext> = {}): McpContext {
   };
 }
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
 beforeEach(() => {
+  // 24/12/2026 às 12h em São Paulo: "hoje" da empresa.
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-12-24T15:00:00Z"));
   semear();
   h.audit.mockReset().mockResolvedValue(undefined);
   h.chave.mockReset();
@@ -301,7 +329,7 @@ describe("financeiro_listar_lancamentos", () => {
       truncado: boolean;
     };
     expect(r.lancamentos.map((l) => l.id)).not.toContain(DA_OUTRA);
-    expect(r.lancamentos).toHaveLength(4);
+    expect(r.lancamentos).toHaveLength(5);
     expect(r.truncado).toBe(false);
   });
 
@@ -316,7 +344,7 @@ describe("financeiro_listar_lancamentos", () => {
 
   it("pago e pendente filtram pelo status; truncado quando passa do limite", async () => {
     const pagos = (await financeiroListarLancamentos.handler({ situacao: "pago" }, ctx())) as { lancamentos: Linha[] };
-    expect(pagos.lancamentos.map((l) => l.id).sort()).toEqual([PAGO, DE_COMANDA].sort());
+    expect(pagos.lancamentos.map((l) => l.id).sort()).toEqual([PAGO, DE_COMANDA, DO_CONTATO].sort());
     const um = (await financeiroListarLancamentos.handler({ limite: 1 }, ctx())) as { lancamentos: Linha[]; truncado: boolean };
     expect(um.lancamentos).toHaveLength(1);
     expect(um.truncado).toBe(true);
@@ -370,13 +398,14 @@ describe("financeiro_lancar", () => {
       { account_id: CONTA_DA_OUTRA, direction: "in", amount_cents: 100, description: "x" },
       ctx(),
     );
-    expect(r).toMatchObject({ permitido: false, motivo: "conta_invalida" });
+    expect(r).toMatchObject({ permitido: false, motivo: "dados_invalidos" });
+    expect((r as { mensagem: string }).mensagem).toMatch(/Conta ou plano de contas inválido/);
     expect(tabelas.financial_entries).toHaveLength(n);
     expect(h.audit).not.toHaveBeenCalled();
   });
 
   it("id que não é id e data torta recusam antes de tocar o banco", async () => {
-    expect(await financeiroLancar.handler({ account_id: "caixa", direction: "in", amount_cents: 1, description: "x" }, ctx())).toMatchObject({ motivo: "conta_invalida" });
+    expect(await financeiroLancar.handler({ account_id: "caixa", direction: "in", amount_cents: 1, description: "x" }, ctx())).toMatchObject({ motivo: "dados_invalidos" });
     expect(await financeiroLancar.handler({ account_id: CONTA, direction: "in", amount_cents: 1, description: "x", entry_date: "24/12" }, ctx())).toMatchObject({ motivo: "data_invalida" });
   });
 
@@ -385,7 +414,7 @@ describe("financeiro_lancar", () => {
       { account_id: CONTA, account_plan_id: "bbbbbbbb-0000-4000-8000-00000000000f", direction: "in", amount_cents: 1, description: "x" },
       ctx(),
     );
-    expect(r).toMatchObject({ permitido: false, motivo: "categoria_invalida" });
+    expect(r).toMatchObject({ permitido: false, motivo: "dados_invalidos" });
   });
 });
 
@@ -404,7 +433,8 @@ describe("financeiro_dar_baixa", () => {
     const pagoEm = tabelas.financial_entries!.find((x) => x.id === PENDENTE)!.paid_at;
     h.audit.mockClear();
     const r = await financeiroDarBaixa.handler({ entry_id: PENDENTE }, ctx());
-    expect(r).toMatchObject({ permitido: false, motivo: "ja_pago", entry_id: PENDENTE, paid_at: pagoEm });
+    expect(r).toMatchObject({ permitido: false, motivo: "ja_pago", entry_id: PENDENTE });
+    expect(tabelas.financial_entries!.find((x) => x.id === PENDENTE)!.paid_at).toBe(pagoEm);
     expect((r as { mensagem: string }).mensagem).toMatch(/já estava pago/);
     expect(h.audit).not.toHaveBeenCalled();
   });
@@ -466,5 +496,90 @@ describe("financeiro_estornar", () => {
     expect(await financeiroEstornar.handler({ entry_id: estorno.id as string, motivo: "y" }, ctx())).toMatchObject({
       motivo: "estorno_nao_se_estorna",
     });
+  });
+});
+
+describe("vínculo com contato e negócio, e prova do pagamento (migration 9850)", () => {
+  it("listar filtra por contato e por negócio", async () => {
+    const porContato = (await financeiroListarLancamentos.handler({ contact_id: CONTATO }, ctx())) as { lancamentos: Linha[] };
+    expect(porContato.lancamentos.map((l) => l.id)).toEqual([DO_CONTATO]);
+    const porNegocio = (await financeiroListarLancamentos.handler({ crm_lead_id: NEGOCIO }, ctx())) as { lancamentos: Linha[] };
+    expect(porNegocio.lancamentos.map((l) => l.id)).toEqual([DO_CONTATO]);
+    expect(await financeiroListarLancamentos.handler({ contact_id: "x" }, ctx())).toMatchObject({ motivo: "filtro_invalido" });
+  });
+
+  it("no turno de atendimento, listar mostra só o contato da conversa e recusa outro contato", async () => {
+    const turno = ctx({ contatoDoTurno: CONTATO, tokenScopes: undefined });
+    const r = (await financeiroListarLancamentos.handler({}, turno)) as { lancamentos: Linha[] };
+    expect(r.lancamentos.map((l) => l.id)).toEqual([DO_CONTATO]);
+    expect(await financeiroListarLancamentos.handler({ contact_id: CONTATO_DA_OUTRA }, turno)).toMatchObject({
+      permitido: false,
+      motivo: "fora_da_conversa",
+    });
+  });
+
+  it("lançar com contato e negócio grava os dois; contato de outra empresa recusa", async () => {
+    const r = (await financeiroLancar.handler(
+      { account_id: CONTA, direction: "in", amount_cents: 5000, description: "Parcela", contact_id: CONTATO, crm_lead_id: NEGOCIO },
+      ctx(),
+    )) as { lancado: boolean };
+    expect(r.lancado).toBe(true);
+    expect(tabelas.financial_entries!.at(-1)).toMatchObject({ contact_id: CONTATO, crm_lead_id: NEGOCIO, organization_id: ORG });
+
+    const n = tabelas.financial_entries!.length;
+    const alheio = await financeiroLancar.handler(
+      { account_id: CONTA, direction: "in", amount_cents: 5000, description: "x", contact_id: CONTATO_DA_OUTRA },
+      ctx(),
+    );
+    expect(alheio).toMatchObject({ permitido: false, motivo: "dados_invalidos" });
+    expect(tabelas.financial_entries).toHaveLength(n);
+  });
+
+  it("baixa grava provedor, referência e comprovante no mesmo passo", async () => {
+    const r = (await financeiroDarBaixa.handler(
+      { entry_id: PENDENTE, external_provider: "pix", external_ref: "E2E-1", proof_url: "https://x.test/c.pdf" },
+      ctx(),
+    )) as { baixado: boolean };
+    expect(r.baixado).toBe(true);
+    expect(tabelas.financial_entries!.find((x) => x.id === PENDENTE)).toMatchObject({
+      status: "paid",
+      external_provider: "pix",
+      external_ref: "E2E-1",
+      proof_url: "https://x.test/c.pdf",
+    });
+  });
+
+  it("a mesma referência em OUTRO lançamento (índice único, 23505) vira recusa legível com o id do outro", async () => {
+    const r = await financeiroDarBaixa.handler(
+      { entry_id: PENDENTE, external_provider: "asaas", external_ref: "pay_123" },
+      ctx(),
+    );
+    expect(r).toMatchObject({ permitido: false, motivo: "pagamento_ja_registrado", outro_lancamento_id: DO_CONTATO });
+    expect((r as { mensagem: string }).mensagem).toMatch(/já deu baixa em outro lançamento/);
+    expect(tabelas.financial_entries!.find((x) => x.id === PENDENTE)!.status).toBe("pending");
+    expect(h.audit).not.toHaveBeenCalled();
+  });
+
+  it("referência sem provedor e comprovante que não é http(s) recusam antes de gravar", async () => {
+    expect(await financeiroDarBaixa.handler({ entry_id: PENDENTE, external_ref: "abc" }, ctx())).toMatchObject({ motivo: "dados_invalidos" });
+    expect(await financeiroDarBaixa.handler({ entry_id: PENDENTE, proof_url: "javascript:alert(1)" }, ctx())).toMatchObject({ motivo: "dados_invalidos" });
+    expect(tabelas.financial_entries!.find((x) => x.id === PENDENTE)!.status).toBe("pending");
+  });
+
+  it("já pago com OUTRA prova: recusa 'ja_pago', a prova não muda", async () => {
+    const r = await financeiroDarBaixa.handler({ entry_id: DO_CONTATO, external_provider: "pix", external_ref: "outra" }, ctx());
+    expect(r).toMatchObject({ permitido: false, motivo: "ja_pago" });
+    expect(tabelas.financial_entries!.find((x) => x.id === DO_CONTATO)!.external_ref).toBe("pay_123");
+  });
+
+  it("o estorno leva o contato e o negócio, nunca a referência externa", async () => {
+    await financeiroEstornar.handler({ entry_id: DO_CONTATO, motivo: "devolvido" }, ctx());
+    expect(tabelas.financial_entries!.at(-1)).toMatchObject({
+      origin: "reversal",
+      reverses_entry_id: DO_CONTATO,
+      contact_id: CONTATO,
+      crm_lead_id: NEGOCIO,
+    });
+    expect(tabelas.financial_entries!.at(-1)!.external_ref).toBeUndefined();
   });
 });

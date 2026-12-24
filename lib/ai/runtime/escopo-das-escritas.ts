@@ -111,7 +111,7 @@ export const ESCOPO_DAS_ESCRITAS: Readonly<Record<string, Readonly<Record<string
   // (`financeiro_fora_do_atendimento`); a tabela é a segunda cerca. Conta e
   // categoria são configuração da empresa; o lançamento é do contato a que ele
   // está ligado.
-  financeiro_lancar: { account_id: "configuracao", account_plan_id: "configuracao" },
+  financeiro_lancar: { account_id: "configuracao", account_plan_id: "configuracao", contact_id: "contato", crm_lead_id: "negocio_do_contato" },
   financeiro_dar_baixa: { entry_id: "lancamento_financeiro" },
   financeiro_estornar: { entry_id: "lancamento_financeiro" },
   // Diagnóstico da empresa na ficha (decisão D7): grava direto, então a cerca
