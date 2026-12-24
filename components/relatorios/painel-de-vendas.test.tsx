@@ -130,6 +130,34 @@ describe("PainelDeVendas — cartões e período", () => {
     expect(vi.mocked(usePainelDeVendas)).toHaveBeenLastCalledWith({ de: "2026-10-01", ate: "2026-10-31", pipelineId: "", tag: "" });
   });
 
+  it("os atalhos ficam à vista ao lado do período e trocam o período; Restaurar filtros só liga com algo a restaurar", () => {
+    responder(resposta());
+    render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
+
+    expect(screen.getByTestId("atalho-visivel-mes").getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByTestId("painel-limpar") as HTMLButtonElement).disabled).toBe(true);
+
+    fireEvent.click(screen.getByTestId("atalho-visivel-mes_passado"));
+    expect(vi.mocked(usePainelDeVendas)).toHaveBeenLastCalledWith({ de: "2026-10-01", ate: "2026-10-31", pipelineId: "", tag: "" });
+    expect(screen.getByTestId("atalho-visivel-mes_passado").getAttribute("aria-pressed")).toBe("true");
+    expect((screen.getByTestId("painel-limpar") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("Valor vendido é o número em destaque, e Vendas e Valor vendido levam a curva do gráfico", () => {
+    const serie = [
+      { chave: "2026-11-01", vendas: 1, centavos: 10_000 },
+      { chave: "2026-11-02", vendas: 3, centavos: 40_000 },
+    ];
+    responder(resposta({ serie }));
+    render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
+
+    expect(screen.getByTestId("cartao-valor").hasAttribute("data-destaque")).toBe(true);
+    expect(screen.getByTestId("cartao-vendas").hasAttribute("data-destaque")).toBe(false);
+    expect(screen.getByTestId("cartao-vendas").querySelector("[data-mini-curva]")).toBeTruthy();
+    expect(screen.getByTestId("cartao-valor").querySelector("[data-mini-curva]")).toBeTruthy();
+    expect(screen.getByTestId("cartao-ticket").querySelector("[data-mini-curva]")).toBeNull();
+  });
+
   it("o que ficou fora é dito: venda sem valor e venda em outra moeda", () => {
     responder(resposta({ vendas_sem_valor: 2, excluidos: { outra_moeda: 1 } }));
     render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
@@ -206,6 +234,24 @@ describe("PainelDeVendas — recorte, rankings e lista", () => {
     // "Restaurar filtros" volta ao período inicial.
     fireEvent.click(screen.getByTestId("painel-limpar"));
     expect(vi.mocked(usePainelDeVendas)).toHaveBeenLastCalledWith({ ...NOVEMBRO, pipelineId: "", tag: "" });
+  });
+
+  it("no celular o cartão da venda mostra TODAS as colunas (Negócio e Funil não somem) e o valor não sai do cartão", () => {
+    responder(resposta());
+    render(<PainelDeVendas periodoInicial={NOVEMBRO} tz={TZ} />);
+
+    const lista = screen.getByTestId("lista-do-painel");
+    // Nenhuma célula ou cabeçalho escondido em largura nenhuma.
+    expect(lista.querySelector('[class*="hidden"]:is(td, th)')).toBeNull();
+    const celulas = [...lista.querySelectorAll("tbody tr:first-child td")];
+    expect(celulas).toHaveLength(7);
+    // O valor vai numa linha própria, sem o "·" do separador antes.
+    expect(celulas[6]!.className).toContain("max-lg:basis-full");
+    expect(celulas[6]!.className).toContain("max-lg:before:content-none!");
+    // O número em destaque pode quebrar e desce um tamanho no celular.
+    const valor = screen.getByTestId("cartao-valor").querySelector("[data-valor-que-cabe]")!;
+    expect(valor.className).toContain("[overflow-wrap:anywhere]");
+    expect(valor.className).toContain("max-lg:text-[1.375rem]");
   });
 
   it("a lista diz quem vendeu cada venda", () => {

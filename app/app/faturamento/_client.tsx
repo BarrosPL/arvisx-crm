@@ -47,6 +47,7 @@ import {
 } from "@/lib/financeiro/resumo-do-vinculo";
 import { formatCents, formatSomaPorMoeda } from "@/lib/money";
 
+import { classeDoNumeroQueCabe } from "./_numero-que-cabe";
 import { ListaDeLancamentos, NovoLancamento, type Conta, type Lancamento } from "./_lancamentos";
 import { rotuloDoMembro } from "@/lib/users/rotulo-do-atendente";
 
@@ -492,6 +493,7 @@ function BlocoDaMoeda({
         <CartaoDeNumero
           testId="numero-faturado"
           destaque
+          className={classeDoNumeroQueCabe(dinheiro(totais.faturado_cents), true)}
           rotulo={t("Faturado")}
           valor={dinheiro(totais.faturado_cents)}
           nota={
@@ -503,11 +505,12 @@ function BlocoDaMoeda({
             </span>
           }
         />
-        <CartaoDeNumero testId="numero-entrou" rotulo={t("Entrou")} valor={dinheiro(totais.entradas_cents)} />
-        <CartaoDeNumero testId="numero-saiu" rotulo={t("Saiu")} valor={dinheiro(totais.saidas_cents)} />
-        <CartaoDeNumero testId="numero-saldo" rotulo={t("Saldo")} valor={dinheiro(totais.saldo_cents)} />
+        <CartaoDeNumero testId="numero-entrou" className={classeDoNumeroQueCabe(dinheiro(totais.entradas_cents))} rotulo={t("Entrou")} valor={dinheiro(totais.entradas_cents)} />
+        <CartaoDeNumero testId="numero-saiu" className={classeDoNumeroQueCabe(dinheiro(totais.saidas_cents))} rotulo={t("Saiu")} valor={dinheiro(totais.saidas_cents)} />
+        <CartaoDeNumero testId="numero-saldo" className={classeDoNumeroQueCabe(dinheiro(totais.saldo_cents))} rotulo={t("Saldo")} valor={dinheiro(totais.saldo_cents)} />
         <CartaoDeNumero
           testId="numero-ticket-medio"
+          className={classeDoNumeroQueCabe(dinheiro(totais.ticket_medio_cents))}
           rotulo={t("Ticket médio")}
           valor={dinheiro(totais.ticket_medio_cents)}
         />

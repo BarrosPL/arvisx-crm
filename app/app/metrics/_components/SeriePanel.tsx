@@ -15,17 +15,15 @@
  * não sumir do gráfico. Aqui só se apresenta.
  */
 import { useState } from "react";
-import {
-  CartesianGrid,
-  Line,
-  LineChart,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from "recharts";
 
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  BarrasPorDia,
+  CartaoDoPainel,
+  corDaSerie,
+  CurvaDoPeriodo,
+  SeletorSegmentado,
+  VerEmTabela,
+} from "@/components/painel";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   Select,
@@ -34,22 +32,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import { useT } from "@/hooks/i18n/useT";
 import type { JanelaDeMetricas } from "@/lib/metrics/periodo-do-desempenho";
 import { ErroDoPainel } from "./ErroDoPainel";
 import { type FunilDaSerie, useSerieTemporal } from "@/hooks/metrics/useSerieTemporal";
-import { granularidadeValida, type Granularidade } from "@/lib/metrics/serie-temporal";
+import { type Granularidade } from "@/lib/metrics/serie-temporal";
 
-import { TABELA_LISTA_NO_CELULAR } from "@/components/area/lista-no-celular";
 /** A opção do seletor que NÃO é funil nenhum: a organização inteira. */
 const TODOS_OS_FUNIS = "__todos__";
 
@@ -80,29 +69,43 @@ export function SeriePanel({ funis, janela }: { funis: FunilDaSerie[]; janela: J
   const serie = janela === undefined || isError ? undefined : data?.data;
   const formatar = (n: number) => n.toLocaleString(tagDoIdioma);
 
+  const rotulos = serie ? serie.baldes.map((b) => rotuloDoBalde(b.balde, tagDoIdioma)) : [];
+  const valores = serie ? serie.baldes.map((b) => b.ganhos) : [];
+  const series = [{ nome: t("Ganhos"), valores, cor: corDaSerie(0) }];
+  const tituloDoGrafico = t("Ganhos por período");
+
+  // Desenho do protótipo dos painéis (`dashboards/desempenho`): o seletor de
+  // funil e Dia/Semana/Mês nas ferramentas do cartão, a curva no dia e barras na
+  // semana e no mês, e a tabela Período · Ganhos (todos os baldes, inclusive os
+  // zerados) no "Ver em tabela" logo abaixo, no MESMO cartão.
   return (
-    <Card>
-      <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2 space-y-0">
-        <div className="flex flex-col gap-0.5">
-          <CardTitle className="text-base">
-            {t("Ganhos por período")}{serie ? ` · ${serie.total}` : ""}
-          </CardTitle>
-          {/* O ESCOPO do número (#4918). O nome do funil vem da RESPOSTA, não do
-              seletor: é o conjunto que a rota de fato contou. Sem funil, o card
-              diz que a conta é a da organização inteira — antes ele não dizia
-              nada e dava a soma de todos os funis como se fosse uma coisa só. */}
-          {serie && (
-            <p data-testid="escopo-dos-ganhos" className="text-xs text-muted-foreground">
-              {serie.funil
-                ? `${t("Funil:")} ${serie.funil.name}`
-                : t("Organização inteira")}
-            </p>
-          )}
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <CartaoDoPainel
+      className="h-full"
+      titulo={
+        <>
+          {t("Ganhos por período")}
+          {serie ? ` · ${serie.total}` : ""}
+        </>
+      }
+      subtitulo={
+        // O ESCOPO do número (#4918). O nome do funil vem da RESPOSTA, não do
+        // seletor: é o conjunto que a rota de fato contou. Sem funil, o card
+        // diz que a conta é a da organização inteira — antes ele não dizia
+        // nada e dava a soma de todos os funis como se fosse uma coisa só.
+        serie ? (
+          <span data-testid="escopo-dos-ganhos">
+            {serie.funil ? `${t("Funil:")} ${serie.funil.name}` : t("Organização inteira")}
+          </span>
+        ) : undefined
+      }
+      ferramentas={
+        <>
           {funis.length > 0 ? (
             <Select value={funil} onValueChange={setFunil}>
-              <SelectTrigger className="w-40 md:w-48" aria-label={t("Funil selecionado")}>
+              <SelectTrigger
+                className="min-w-0 max-lg:basis-full lg:w-48"
+                aria-label={t("Funil selecionado")}
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -115,111 +118,62 @@ export function SeriePanel({ funis, janela }: { funis: FunilDaSerie[]; janela: J
               </SelectContent>
             </Select>
           ) : null}
-          <Select
-            value={granularidade}
-            onValueChange={(v) => {
-              if (granularidadeValida(v)) setGranularidade(v);
-            }}
-          >
-            <SelectTrigger className="w-32 md:w-40" aria-label={t("Granularidade")}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="dia">{t("Dia")}</SelectItem>
-              <SelectItem value="semana">{t("Semana")}</SelectItem>
-              <SelectItem value="mes">{t("Mês")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {janela === undefined || isLoading ? (
-          <Skeleton className="h-64 w-full" aria-busy="true" aria-label={t("Carregando…")} />
-        ) : !serie ? (
-          <ErroDoPainel
-            mensagem={t("Erro ao carregar a evolução dos ganhos.")}
-            tentando={isFetching}
-            onRetry={() => void refetch()}
+          <SeletorSegmentado<Granularidade>
+            rotulo={t("Granularidade")}
+            valor={granularidade}
+            aoMudar={setGranularidade}
+            opcoes={[
+              { valor: "dia", rotulo: t("Dia") },
+              { valor: "semana", rotulo: t("Semana") },
+              { valor: "mes", rotulo: t("Mês") },
+            ]}
           />
-        ) : serie.total === 0 && !serie.truncado ? (
-          <p className="text-sm text-muted-foreground">{t("Sem ganhos no período.")}</p>
-        ) : (
-          <>
-            <div data-testid="ganhos-no-tempo" className="h-64 w-full">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={serie.baldes}
-                  margin={{ top: 4, right: 8, bottom: 0, left: 0 }}
-                >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border/50" />
-                  <XAxis
-                    dataKey="balde"
-                    tickFormatter={(v: string) => rotuloDoBalde(v, tagDoIdioma)}
-                    tick={{ fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    interval="preserveStartEnd"
-                  />
-                  <YAxis
-                    tick={{ fontSize: 11 }}
-                    tickLine={false}
-                    axisLine={false}
-                    allowDecimals={false}
-                    tickFormatter={formatar}
-                    width={45}
-                  />
-                  <Tooltip
-                    formatter={(value) => [formatar(Number(value)), t("Ganhos")]}
-                    labelFormatter={(label) => rotuloDoBalde(String(label), tagDoIdioma)}
-                    contentStyle={{
-                      borderRadius: "8px",
-                      fontSize: "12px",
-                      // Tokens de verdade do globals.css: `--border` resolve
-                      // para hex e `hsl()` não aceita hex — a borda sumia.
-                      border: "1px solid var(--color-border)",
-                      background: "var(--color-surface)",
-                    }}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="ganhos"
-                    // `--accent` não existe no globals.css: o `hsl()` em volta dele
-                    // computava `none` e a linha não aparecia. `--color-accent`
-                    // segue a marca do revendedor.
-                    stroke="var(--color-accent)"
-                    strokeWidth={2}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
+        </>
+      }
+    >
+      {janela === undefined || isLoading ? (
+        <Skeleton className="h-[180px] w-full lg:h-[220px]" aria-busy="true" aria-label={t("Carregando…")} />
+      ) : !serie ? (
+        <ErroDoPainel
+          mensagem={t("Erro ao carregar a evolução dos ganhos.")}
+          tentando={isFetching}
+          onRetry={() => void refetch()}
+        />
+      ) : serie.total === 0 && !serie.truncado ? (
+        <p className="text-sm text-muted-foreground">{t("Sem ganhos no período.")}</p>
+      ) : (
+        <>
+          {granularidade === "dia" ? (
+            <CurvaDoPeriodo
+              testId="ganhos-no-tempo"
+              titulo={tituloDoGrafico}
+              rotulos={rotulos}
+              series={series}
+              semTabela
+            />
+          ) : (
+            <BarrasPorDia
+              testId="ganhos-no-tempo"
+              titulo={tituloDoGrafico}
+              rotulos={rotulos}
+              series={series}
+              semTabela
+            />
+          )}
 
-            <Table className={TABELA_LISTA_NO_CELULAR}>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>{t("Período")}</TableHead>
-                  <TableHead className="text-right">{t("Ganhos")}</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {serie.baldes.map((b) => (
-                  <TableRow key={b.balde}>
-                    <TableCell className="font-medium tabular-nums">
-                      {rotuloDoBalde(b.balde, tagDoIdioma)}
-                    </TableCell>
-                    <TableCell className="text-right tabular-nums">{formatar(b.ganhos)}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-            {serie.truncado && (
-              <p className="text-xs text-muted-foreground">
-                {t("Série cortada no teto de leitura.")}
-              </p>
-            )}
-          </>
-        )}
-      </CardContent>
-    </Card>
+          <VerEmTabela
+            rotulo={t("Ver em tabela (Período · Ganhos)")}
+            legenda={tituloDoGrafico}
+            colunas={[t("Período"), t("Ganhos")]}
+            linhas={serie.baldes.map((b) => [rotuloDoBalde(b.balde, tagDoIdioma), formatar(b.ganhos)])}
+          />
+          {serie.truncado && (
+            <p className="text-xs text-muted-foreground">
+              {t("Série cortada no teto de leitura.")}
+            </p>
+          )}
+        </>
+      )}
+    </CartaoDoPainel>
   );
 }

@@ -51,42 +51,43 @@ export function OperacaoDoDiaClient({
   }
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-center gap-2">
-        <label className="flex items-center gap-2 text-sm">
-          <span>{t("Dia")}</span>
-          <input
-            type="date"
-            value={dia}
-            max={hoje}
-            onChange={(e) => e.target.value && e.target.value <= hoje && setDia(e.target.value)}
-            className="h-10 rounded-sm border border-border-control bg-surface px-3 text-sm"
-            data-testid="operacao-dia"
-          />
-        </label>
-        <Button type="button" variant="outline" size="sm" onClick={() => setDia(hoje)}>
-          {t("Hoje")}
-        </Button>
-        <span className="text-[13px] text-text-muted" data-testid="operacao-atualizado">
-          {operacao
-            ? `${t("Atualizado às")} ${horaCurtaNoFuso(operacao.lido_em, operacao.fuso)} (${operacao.fuso})`
-            : t("Carregando…")}
-        </span>
-        <div className="ml-auto flex flex-wrap items-center gap-2">
+    <div className="flex flex-col gap-4">
+      {/* Painel `operacao.html`: a barra do dia num cartão (Dia, Hoje, Atualizado às | Gerar, Relatórios salvos). */}
+      <div className="rounded-md border border-border bg-surface px-3.5 py-3" data-testid="operacao-barra">
+        <div className="grid grid-cols-2 items-end gap-2 lg:flex lg:flex-wrap">
+          <label className="grid min-w-0 gap-1">
+            <span className="text-xs font-semibold text-text-muted">{t("Dia")}</span>
+            <input
+              type="date"
+              value={dia}
+              max={hoje}
+              onChange={(e) => e.target.value && e.target.value <= hoje && setDia(e.target.value)}
+              className="h-11 w-full min-w-0 rounded-sm border border-border-control bg-surface px-3 text-sm lg:h-[38px] lg:w-auto"
+              data-testid="operacao-dia"
+            />
+          </label>
+          <Button type="button" variant="outline" size="sm" className="h-11 lg:h-[38px]" onClick={() => setDia(hoje)}>
+            {t("Hoje")}
+          </Button>
+          <span className="col-span-2 self-center text-sm text-text-muted lg:col-auto" data-testid="operacao-atualizado">
+            {operacao
+              ? `${t("Atualizado às")} ${horaCurtaNoFuso(operacao.lido_em, operacao.fuso)} (${operacao.fuso})`
+              : t("Carregando…")}
+          </span>
           {podeGerar && (
-            <>
+            <div className="col-span-2 flex flex-wrap items-center gap-2 lg:col-auto lg:ml-auto max-lg:[&>*]:h-11 max-lg:[&>*]:flex-1">
               <Button type="button" size="sm" onClick={gerar} disabled={gerando} data-testid="operacao-gerar">
                 {gerando ? t("Gerando…") : t("Gerar relatório agora")}
               </Button>
               <Button asChild variant="outline" size="sm">
                 <Link href="/app/operacao/relatorios">{t("Relatórios salvos")}</Link>
               </Button>
-            </>
+            </div>
           )}
         </div>
       </div>
       {aviso && (
-        <p className={`text-sm ${aviso.tipo === "erro" ? "text-red-500" : "text-text-muted"}`} role="status">
+        <p className={`text-sm ${aviso.tipo === "erro" ? "text-error" : "text-text-muted"}`} role="status">
           {aviso.texto}{" "}
           {aviso.tipo === "ok" && (
             <Link href={`/app/operacao/relatorios/${dia}`} className="underline">
@@ -95,7 +96,7 @@ export function OperacaoDoDiaClient({
           )}
         </p>
       )}
-      {consulta.isError && <p className="text-sm text-red-500">{t("Não deu para carregar a operação do dia agora.")}</p>}
+      {consulta.isError && <p className="text-sm text-error">{t("Não deu para carregar a operação do dia agora.")}</p>}
       {operacao && <SecoesDaOperacao operacao={operacao} referencia={operacao.lido_em} />}
     </div>
   );

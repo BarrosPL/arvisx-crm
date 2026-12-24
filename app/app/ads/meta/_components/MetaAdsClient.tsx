@@ -18,6 +18,10 @@ import { ApiError } from "@/lib/api/types";
 import { useTagDeIdioma } from "@/hooks/i18n/useLocaleDeData";
 import type { Idioma } from "@/lib/i18n/idiomas";
 
+import { CartaoDoPainel, EsqueletoDoPainel } from "@/components/painel";
+import { ArrowClockwise } from "@/lib/ui/icons";
+
+import { PainelDasCampanhas } from "./PainelDasCampanhas";
 import { TabelaDeCampanhas } from "./TabelaDeCampanhas";
 
 /**
@@ -147,90 +151,104 @@ export function MetaAdsClient({ contaPadrao }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-wrap items-end gap-3">
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="conta">{t("Conta de anúncios")}</Label>
-          <Select
-            value={contaEfetiva ?? ""}
-            onValueChange={setConta}
-            disabled={listaDeContas.length === 0}
-          >
-            <SelectTrigger id="conta" className="w-72">
-              <SelectValue placeholder={t("Carregando…")} />
-            </SelectTrigger>
-            <SelectContent>
-              {listaDeContas.map((c) => {
-                const aviso = STATUS_DA_CONTA[c.status];
-                return (
-                  <SelectItem key={c.id} value={c.id}>
-                    {c.nome}
-                    {aviso ? ` — ${t(aviso)}` : ""}
-                  </SelectItem>
-                );
-              })}
-            </SelectContent>
-          </Select>
-        </div>
+      {/*
+        Painel (protótipo `docs/arvisx/prototipo/dashboards/meta-ads.html`):
+        filtros num cartão, números do período, barras por campanha e a tabela
+        inteira no fim. Tudo sai da mesma leitura de campanhas.
+      */}
+      <CartaoDoPainel className="lg:py-3" data-testid="meta-ads-filtros">
+        <div className="flex flex-wrap items-end gap-3 max-lg:[&>div]:w-full">
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="conta">{t("Conta de anúncios")}</Label>
+            <Select
+              value={contaEfetiva ?? ""}
+              onValueChange={setConta}
+              disabled={listaDeContas.length === 0}
+            >
+              <SelectTrigger id="conta" className="w-full max-lg:min-h-11 lg:w-72">
+                <SelectValue placeholder={t("Carregando…")} />
+              </SelectTrigger>
+              <SelectContent>
+                {listaDeContas.map((c) => {
+                  const aviso = STATUS_DA_CONTA[c.status];
+                  return (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.nome}
+                      {aviso ? ` — ${t(aviso)}` : ""}
+                    </SelectItem>
+                  );
+                })}
+              </SelectContent>
+            </Select>
+          </div>
 
-        <div className="flex flex-col gap-1.5">
-          <Label htmlFor="periodo">{t("Período")}</Label>
-          <Select value={preset} onValueChange={trocarPreset}>
-            <SelectTrigger id="periodo" className="w-52">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="7">{t("Últimos 7 dias")}</SelectItem>
-              <SelectItem value="14">{t("Últimos 14 dias")}</SelectItem>
-              <SelectItem value="30">{t("Últimos 30 dias")}</SelectItem>
-              <SelectItem value="90">{t("Últimos 90 dias")}</SelectItem>
-              <SelectItem value={PERSONALIZADO}>{t("Personalizado")}</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
+          <div className="flex flex-col gap-1.5">
+            <Label htmlFor="periodo">{t("Período")}</Label>
+            <Select value={preset} onValueChange={trocarPreset}>
+              <SelectTrigger id="periodo" className="w-full max-lg:min-h-11 lg:w-52">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="7">{t("Últimos 7 dias")}</SelectItem>
+                <SelectItem value="14">{t("Últimos 14 dias")}</SelectItem>
+                <SelectItem value="30">{t("Últimos 30 dias")}</SelectItem>
+                <SelectItem value="90">{t("Últimos 90 dias")}</SelectItem>
+                <SelectItem value={PERSONALIZADO}>{t("Personalizado")}</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-        {preset === PERSONALIZADO && (
-          <>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="de">{t("De")}</Label>
-              <Input
-                id="de"
-                type="date"
-                className="w-40"
-                value={intervalo.de}
-                max={intervalo.ate}
-                onChange={(e) => setIntervalo((i) => ({ ...i, de: e.target.value }))}
-              />
-            </div>
-            <div className="flex flex-col gap-1.5">
-              <Label htmlFor="ate">{t("Até")}</Label>
-              <Input
-                id="ate"
-                type="date"
-                className="w-40"
-                value={intervalo.ate}
-                min={intervalo.de}
-                max={comoData(ontem())}
-                onChange={(e) => setIntervalo((i) => ({ ...i, ate: e.target.value }))}
-              />
-            </div>
-          </>
-        )}
+          {preset === PERSONALIZADO && (
+            <>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="de">{t("De")}</Label>
+                <Input
+                  id="de"
+                  type="date"
+                  className="w-full max-lg:min-h-11 lg:w-40"
+                  value={intervalo.de}
+                  max={intervalo.ate}
+                  onChange={(e) => setIntervalo((i) => ({ ...i, de: e.target.value }))}
+                />
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label htmlFor="ate">{t("Até")}</Label>
+                <Input
+                  id="ate"
+                  type="date"
+                  className="w-full max-lg:min-h-11 lg:w-40"
+                  value={intervalo.ate}
+                  min={intervalo.de}
+                  max={comoData(ontem())}
+                  onChange={(e) => setIntervalo((i) => ({ ...i, ate: e.target.value }))}
+                />
+              </div>
+            </>
+          )}
 
-        {/*
+          {/*
           `disabled` enquanto busca não é polimento: cada clique gasta 2 chamadas
           na plataforma (campanhas + insights), e a conta sondada está em
           `development_access`, cuja cota é justa. Um botão clicável durante a
           busca convida ao clique repetido que provoca o próprio rate limit.
         */}
-        <Button onClick={() => campanhas.refetch()} disabled={carregando || !contaEfetiva}>
-          {carregando ? t("Atualizando…") : t("Atualizar")}
-        </Button>
-      </div>
+          <div className="lg:ml-auto">
+            <Button
+              onClick={() => campanhas.refetch()}
+              disabled={carregando || !contaEfetiva}
+              className="max-lg:min-h-11 max-lg:w-full"
+            >
+              <ArrowClockwise aria-hidden />
+              {carregando ? t("Atualizando…") : t("Atualizar")}
+            </Button>
+          </div>
+        </div>
+      </CartaoDoPainel>
 
       {erro && (
         <div
           role="alert"
-          className="rounded-md border border-red-500/40 bg-red-500/10 p-4 text-sm"
+          className="rounded-md border border-error/40 bg-error-bg p-4 text-sm text-error-fg"
         >
           <p className="font-medium">{mensagemDeErro(erro)}</p>
           {erro instanceof ApiError && (
@@ -245,25 +263,34 @@ export function MetaAdsClient({ contaPadrao }: Props) {
 
       {campanhas.data && !erro && (
         <>
+          {campanhas.data.data.campanhas.length > 0 && (
+            <PainelDasCampanhas linhas={campanhas.data.data.campanhas} moeda={moeda} />
+          )}
           <TabelaDeCampanhas
             linhas={campanhas.data.data.campanhas}
             moeda={moeda}
             avisos={campanhas.data.data.avisos}
+            /*
+              Sem carimbo, uma tabela que falhou ao atualizar é visualmente
+              idêntica a uma recém-atualizada — e a promessa desta tela é
+              justamente "número de agora".
+            */
+            rodape={
+              <>
+                {t("Período")}: {intervalo.de} {t("a")} {intervalo.ate} · {t("lido em")}{" "}
+                {new Date(campanhas.data.data.lido_em).toLocaleString(tagDoIdioma)}
+              </>
+            }
           />
-          {/*
-            Sem carimbo, uma tabela que falhou ao atualizar é visualmente
-            idêntica a uma recém-atualizada — e a promessa desta tela é
-            justamente "número de agora".
-          */}
-          <p className="text-xs text-muted-foreground">
-            {t("Período")}: {intervalo.de} {t("a")} {intervalo.ate} · {t("lido em")}{" "}
-            {new Date(campanhas.data.data.lido_em).toLocaleString(tagDoIdioma)}
-          </p>
         </>
       )}
 
       {campanhas.isLoading && !erro && (
-        <p className="text-sm text-muted-foreground">{t("Carregando campanhas…")}</p>
+        <>
+          <p className="sr-only">{t("Carregando campanhas…")}</p>
+          <EsqueletoDoPainel forma="numeros" />
+          <EsqueletoDoPainel forma="ranking" />
+        </>
       )}
     </div>
   );

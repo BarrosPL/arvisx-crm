@@ -35,6 +35,7 @@ import {
   dadosDoGrafico,
   DicaDoGrafico,
   larguraDoEixo,
+  marcasDoEixo,
   linhasDaTabela,
   temDado,
   type PropsDoGraficoDoPeriodo,
@@ -52,6 +53,7 @@ export function BarrasPorDia({
   formatarEixo,
   rotuloDoEixo,
   semTabela,
+  semLegenda,
   textoVazio,
   classeDaAltura = "h-[180px] lg:h-[220px]",
   className,
@@ -61,6 +63,8 @@ export function BarrasPorDia({
   empilhadas?: boolean;
   /** Índice da coluna em destaque (só com uma série). */
   destaque?: number;
+  /** Não desenha a legenda própria (a tela já mostra uma, por exemplo com totais). */
+  semLegenda?: boolean;
 }) {
   const t = useT();
   const f = useFormatosDoPainel();
@@ -85,7 +89,7 @@ export function BarrasPorDia({
 
   return (
     <div className={cn("grid min-w-0 gap-3", className)} data-testid={testId}>
-      {series.length > 1 ? (
+      {series.length > 1 && !semLegenda ? (
         <Legenda itens={series.map((s, k) => ({ rotulo: s.nome, cor: cores[k] ?? "" }))} />
       ) : null}
       <figure
@@ -116,8 +120,10 @@ export function BarrasPorDia({
               tickLine={false}
               axisLine={false}
               allowDecimals={false}
+              ticks={marcasDoEixo(maximo).ticks}
+              domain={marcasDoEixo(maximo).domain}
               tickFormatter={eixo}
-              width={larguraDoEixo(maximo, eixo)}
+              width={larguraDoEixo(marcasDoEixo(maximo).domain[1], eixo)}
             />
             <Tooltip
               cursor={{ fill: "var(--color-text)", fillOpacity: 0.05 }}

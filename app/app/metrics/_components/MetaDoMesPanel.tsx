@@ -22,7 +22,7 @@
  * dívida que não existe.
  */
 import { useT } from "@/hooks/i18n/useT";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { CartaoDoPainel, corDaSerie } from "@/components/painel";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { ValoresDoPeriodo } from "@/lib/metrics/valores-do-periodo";
 import { mesLegivel } from "@/lib/metas/periodo";
@@ -89,15 +89,38 @@ export function MetaDoMesPanel({
   const t = useT();
   const mes = mesLegivel(periodo);
 
+  // Desenho do `.goal` do protótipo dos painéis (`dashboards/desempenho`):
+  // nome e % grande na linha de cima, trilho grosso, "x de y" / "faltam z"
+  // embaixo e a projeção em nota. Os `data-meta` continuam os mesmos.
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">
+    <CartaoDoPainel
+      className="h-full"
+      titulo={
+        <>
           {t("Meta do mês")}
           {mes ? ` · ${mes}` : ""}
-        </CardTitle>
-      </CardHeader>
-      <CardContent className="flex flex-col gap-4">
+        </>
+      }
+      rodape={
+        estado === "ok" ? (
+          <>
+            {t("Fixo no mês corrente; não segue o filtro de atendente.")}
+            {podeConfigurar ? (
+              <>
+                {" "}
+                <Link
+                  href="/app/settings/metas"
+                  className="font-semibold text-primary underline-offset-4 hover:underline"
+                >
+                  {t("Definir a meta")}
+                </Link>
+              </>
+            ) : null}
+          </>
+        ) : undefined
+      }
+    >
+      <div className="flex flex-col">
         {estado === "carregando" ? (
           <div
             className="flex flex-col gap-2"
@@ -105,7 +128,7 @@ export function MetaDoMesPanel({
             aria-label={t("Carregando a meta do mês")}
           >
             <Skeleton className="h-4 w-48" />
-            <Skeleton className="h-2 w-full" />
+            <Skeleton className="h-3 w-full" />
           </div>
         ) : null}
 
@@ -144,33 +167,41 @@ export function MetaDoMesPanel({
 
         {estado === "ok"
           ? metas.map((m) => (
-              <div key={m.id} className="flex flex-col gap-2" data-meta={m.indicador}>
-                <div className="flex items-center justify-between gap-3">
-                  <span className="truncate text-sm">
+              <div
+                key={m.id}
+                className="grid gap-2 border-t border-border py-3 first:border-t-0 first:pt-0"
+                data-meta={m.indicador}
+              >
+                <div className="flex flex-wrap items-baseline justify-between gap-2.5">
+                  <span className="min-w-0 truncate font-bold">
                     {m.escopo === "vendedor"
                       ? (nomes?.[m.vendedor_id ?? ""] ?? t("Vendedor"))
                       : m.escopo === "funil"
                         ? (m.pipeline_nome ?? t("Funil"))
                         : t("Empresa (total)")}
                   </span>
-                  <span className="shrink-0 text-sm tabular-nums">
-                    <span data-meta="percentual">{m.percentual}%</span> {t("da meta")}
+                  <span className="shrink-0 font-display text-2xl leading-none font-[650] tabular-nums">
+                    <span data-meta="percentual">{m.percentual}%</span>
+                    <small className="ml-1 font-sans text-xs font-medium text-text-subtle">
+                      {t("da meta")}
+                    </small>
                   </span>
                 </div>
 
-                <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
+                <div className="relative h-3 w-full overflow-hidden rounded-md bg-surface-3">
                   <div
                     data-meta="barra"
-                    className={`h-full rounded-full transition-[width] ${
-                      m.atingida ? "bg-emerald-500" : "bg-primary"
-                    }`}
-                    style={{ width: `${Math.min(100, Math.max(0, m.percentual))}%` }}
+                    className="absolute inset-y-0 left-0 rounded-md transition-[width]"
+                    style={{
+                      width: `${Math.min(100, Math.max(0, m.percentual))}%`,
+                      background: m.atingida ? "var(--color-success)" : corDaSerie(0),
+                    }}
                   />
                 </div>
 
-                <div className="flex items-center justify-between gap-3 text-sm text-muted-foreground">
+                <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-[13px] text-text-muted">
                   <span>
-                    <span className="tabular-nums" data-meta="realizado">
+                    <span className="font-bold text-text tabular-nums" data-meta="realizado">
                       {numeroDaMeta(m, m.realizado)}
                     </span>{" "}
                     {t("de")}{" "}
@@ -179,7 +210,7 @@ export function MetaDoMesPanel({
                     </span>{" "}
                     {m.indicador === "valor_vendido" ? t("vendidos") : t("Vendas ganhas")}
                   </span>
-                  <span>
+                  <span className={m.atingida ? "font-bold text-success" : undefined}>
                     {m.atingida ? (
                       t("Meta atingida.")
                     ) : (
@@ -198,9 +229,9 @@ export function MetaDoMesPanel({
                     os dois indicadores: quantidade projetada em vendas, valor
                     projetado na moeda da organização. */}
                 {m.projecao !== null ? (
-                  <p className="text-xs text-muted-foreground">
+                  <p className="text-xs leading-normal text-text-subtle">
                     {t("No ritmo atual, o mês fecha em")}{" "}
-                    <span className="tabular-nums" data-meta="projecao">
+                    <span className="font-bold text-text tabular-nums" data-meta="projecao">
                       {numeroDaMeta(m, m.projecao)}
                     </span>
                     .
@@ -221,39 +252,39 @@ export function MetaDoMesPanel({
             vendo exatamente o painel de antes. Cada moeda na sua linha — somar
             dólar com real produziria um número que não existe (Régua 3). */}
         {valores && valores.negocios_com_recorrencia > 0 ? (
-          <div className="flex flex-col gap-2 border-t pt-3" data-valores="periodo">
+          <div className="flex flex-col gap-2 border-t border-border pt-2.5" data-valores="periodo">
             {valores.por_moeda.map((balde) => (
               <div
                 key={balde.moeda ?? "sem-moeda"}
-                className="flex flex-col gap-1 text-sm"
+                className="grid grid-cols-2 gap-3 text-sm"
                 data-valores="moeda"
               >
-                <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
-                  <span>
-                    <span className="text-muted-foreground">{t("Vendido único")}: </span>
-                    <span className="tabular-nums" data-valores="unico">
-                      {formatValorDoNegocio(balde.unico_centavos, balde.moeda ?? MOEDA_PADRAO)}
-                    </span>
-                  </span>
-                  <span>
-                    <span className="text-muted-foreground">
-                      {t("Recorrência nova (mensal)")}:{" "}
-                    </span>
-                    <span className="tabular-nums" data-valores="recorrente-mensal">
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <b className="font-display text-base font-[650] tabular-nums" data-valores="unico">
+                    {formatValorDoNegocio(balde.unico_centavos, balde.moeda ?? MOEDA_PADRAO)}
+                  </b>
+                  <span className="text-xs text-text-subtle">{t("Vendido único")}</span>
+                </div>
+                <div className="flex min-w-0 flex-col gap-0.5">
+                  <b className="font-display text-base font-[650] tabular-nums">
+                    <span data-valores="recorrente-mensal">
                       {formatValorDoNegocio(
                         balde.recorrente_mensal_centavos,
                         balde.moeda ?? MOEDA_PADRAO,
                       )}
                     </span>
-                    <span className="text-muted-foreground">{t("/mês")}</span>
+                    {t("/mês")}
+                  </b>
+                  <span className="text-xs text-text-subtle">
+                    {t("Recorrência nova (mensal)")} ·{" "}
+                    <span data-valores="com-recorrencia">
+                      {balde.negocios_com_recorrencia}{" "}
+                      {balde.negocios_com_recorrencia === 1
+                        ? t("negócio com recorrência")
+                        : t("leads com recorrência")}
+                    </span>
                   </span>
                 </div>
-                <span className="text-xs text-muted-foreground" data-valores="com-recorrencia">
-                  {balde.negocios_com_recorrencia}{" "}
-                  {balde.negocios_com_recorrencia === 1
-                    ? t("negócio com recorrência")
-                    : t("leads com recorrência")}
-                </span>
               </div>
             ))}
             {valores.truncado ? (
@@ -263,7 +294,7 @@ export function MetaDoMesPanel({
             ) : null}
           </div>
         ) : null}
-      </CardContent>
-    </Card>
+      </div>
+    </CartaoDoPainel>
   );
 }
