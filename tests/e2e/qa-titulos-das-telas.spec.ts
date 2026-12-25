@@ -43,7 +43,10 @@ const TELAS: ReadonlyArray<readonly [string, string]> = [
   ["/app/activities", "Atividades"],
   ["/app/settings", "Configurações"],
   ["/app/templates", "Respostas rápidas"],
-  ["/app/webhooks", "Webhooks"],
+  // O endereço ATUAL: `/app/webhooks` só redireciona (fidelidade, #100), e ler
+  // `page.title()` no meio do redirecionamento devolvia o "Loading <url>" do
+  // navegador em vez do título da tela.
+  ["/app/automacoes/webhooks", "Webhooks"],
   ["/app/metrics", "Desempenho"],
   ["/app/radar", "Radar"],
   ["/app/audit", "Auditoria"],
