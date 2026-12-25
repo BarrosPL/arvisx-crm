@@ -32,6 +32,7 @@ import { gatilhosQueFaltam, type GatilhoQueFalta } from "./gatilhos/fluxos";
 import { renderizarAgente } from "./renderizar";
 import { mapaPelasMarcas, type ChaveDeEtapa } from "./etapas";
 import type { PapelId } from "./tipos";
+import { lerModoDeConhecimento } from "@/lib/agent-engine/agent/modo-de-conhecimento";
 
 /** O slug do modelo genérico em `lib/propostas/modelos/catalogo-base.ts`. */
 export const MODELO_DE_PROPOSTA = "proposta_comercial";
@@ -125,11 +126,68 @@ async function itemDaCredencial(db: Db, orgId: string, portas: PortasDoEstado): 
   };
 }
 
-async function itemDaBase(
+/**
+ * Textos fixos (a tela os traduz por chave, `Painel.tsx`): por isso não levam
+ * o nome do agente — o link aponta para ele quando é um só.
+ */
+export const TEXTO_LEITURA_DIRETA =
+  'Os agentes leem a base de conhecimento direto (modo "Leitura direta"), com a mesma chave da conversa. Não precisa de chave de embedding.';
+export const TEXTO_SEM_CHAVE_DE_EMBEDDING =
+  'A base não está preparada. No modo "Busca por assunto" o agente precisa dela preparada, e preparar pede uma chave de embedding (OpenAI, OpenRouter ou Google). Sem essa chave, troque os agentes da equipe para "Leitura direta" (no agente, em "Como ele consulta esse material"): ela usa a mesma chave da conversa.';
+
+/** Um agente da equipe que lê a base, e como ele a lê. */
+interface LeitorDaBase {
+  id: string;
+  leituraDireta: boolean;
+}
+
+/**
+ * Os agentes da equipe cuja versão PUBLICADA tem a base da equipe na lista de
+ * materiais, com o modo de cada um (`ai_agents.config.knowledge_mode`, a mesma
+ * leitura do turno em `agent-config.ts`). Só eles dependem do preparo.
+ */
+async function leitoresDaBase(
   db: Db,
   orgId: string,
   instalacao: InstalacaoDaEquipe,
-  portas: PortasDoEstado,
+  fonteId: string,
+): Promise<LeitorDaBase[]> {
+  const ids = Object.values(instalacao.agentes).flatMap((a) => (a?.agent_id ? [a.agent_id] : []));
+  if (ids.length === 0) return [];
+  const { rows } = await db.query(
+    `select a.id, a.config->>'knowledge_mode' as modo
+       from ai_agents a
+       join ai_agent_versions v on v.id = a.published_version_id and v.organization_id = a.organization_id
+      where a.organization_id=$1 and a.id::text = any($2::text[]) and a.archived_at is null
+        and $3 = any(coalesce(v.knowledge_source_ids::text[], '{}'::text[]))
+      order by a.id`,
+    [orgId, ids, fonteId],
+  );
+  return rows.map((r) => ({
+    id: String(r.id),
+    leituraDireta: lerModoDeConhecimento({ knowledge_mode: r.modo }) === "leitura_direta",
+  }));
+}
+
+/**
+ * A base pronta para quem a lê. Dois caminhos, e o checklist aceita os dois:
+ *
+ *   • "Busca por assunto" (padrão) — precisa da base PREPARADA (indexada), e
+ *     preparar pede uma chave de embedding (OpenAI, OpenRouter ou Google). A
+ *     chave da plataforma (Anthropic) só cobre a conversa: a Anthropic não tem
+ *     embedding;
+ *   • "Leitura direta" — o agente vê a lista dos materiais e abre o texto
+ *     inteiro (`ler_documento`), sem busca por vetores e sem embedding. A base
+ *     não precisa estar preparada.
+ *
+ * Exigir o índice de quem está em leitura direta travava o Ativar da empresa
+ * que não tem chave de embedding, mesmo com os agentes respondendo certo.
+ */
+export async function itemDaBase(
+  db: Db,
+  orgId: string,
+  instalacao: InstalacaoDaEquipe,
+  portas: Pick<PortasDoEstado, "temChaveDeEmbedding">,
 ): Promise<ItemDoChecklist> {
   const link = "/app/ai/knowledge/sources";
   if (!instalacao.knowledge_source_id) {
@@ -148,13 +206,25 @@ async function itemDaBase(
   const fonte = rows[0];
   const ok = fonte?.last_index_status === "success" && Number(fonte?.chunks_count ?? 0) > 0;
   if (ok) return { id: "base_indexada", ok, texto: "A base de conhecimento está preparada.", link };
+
+  const leitores = fonte
+    ? await leitoresDaBase(db, orgId, instalacao, instalacao.knowledge_source_id)
+    : [];
+  const emBusca = leitores.filter((l) => !l.leituraDireta);
+  if (leitores.length > 0 && emBusca.length === 0) {
+    return {
+      id: "base_indexada",
+      ok: true,
+      texto: TEXTO_LEITURA_DIRETA,
+      link: "/app/ai/agents",
+    };
+  }
   if (!(await portas.temChaveDeEmbedding(orgId))) {
     return {
       id: "base_indexada",
       ok: false,
-      texto:
-        "Falta uma chave para preparar a base de conhecimento (OpenAI, OpenRouter ou Google). Cadastre a chave e a base é preparada sozinha.",
-      link: "/app/ai/providers",
+      texto: TEXTO_SEM_CHAVE_DE_EMBEDDING,
+      link: emBusca.length === 1 && emBusca[0] ? `/app/ai/agents/${emBusca[0].id}` : "/app/ai/agents",
     };
   }
   return {
