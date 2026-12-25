@@ -27174,7 +27174,7 @@ export const DICIONARIO: Traducoes = {
   "Juntar em outra": { es: "Unir con otra" },
   "Arquivar funil": { es: "Archivar embudo" },
   "Serviço e horários": { es: "Servicio y horarios" },
-  // Datas do teste grátis (9853) e relatório mensal ao cliente (9854).
+  // Datas do teste grátis (9855) e relatório mensal ao cliente (9856).
   "Abrir Avisos no WhatsApp": { es: "Abrir Avisos en WhatsApp" },
   "Abrir o relatório completo": { es: "Abrir el informe completo" },
   "Agendamento cancelado. A empresa continua isenta.": { es: "Programación cancelada. La empresa sigue exenta." },

@@ -95887,8 +95887,8 @@ create trigger trg_financial_entries_vinculo
   before insert or update of contact_id, crm_lead_id on public.financial_entries
   for each row execute function public.fn_lancamento_vinculo_da_organizacao();
 
--- ---- o teste grátis com datas escolhidas pelo dono (migration 9853) ----
--- Espelho idempotente de supabase/migrations/20261225090000_9853_cobranca_teste_agendado.sql. Cria função: fica ANTES da VARREDURA anon.
+-- ---- o teste grátis com datas escolhidas pelo dono (migration 9855) ----
+-- Espelho idempotente de supabase/migrations/20261225090000_9855_cobranca_teste_agendado.sql. Cria função: fica ANTES da VARREDURA anon.
 
 -- ═══ O TESTE GRÁTIS AGENDADO ═══
 --
@@ -95917,7 +95917,7 @@ begin
 end $$;
 
 comment on table public.cobranca_testes_agendados is
-  'Teste grátis agendado pelo dono da instalação (migration 9853): uma linha por empresa ISENTA. Enquanto existe, a empresa segue isenta; no inicia_em o cron cobranca cria a assinatura trial com trial_ate = termina_em e apaga a linha (fn_cobranca_iniciar_testes_agendados). Leitura: admin da própria org; escrita: só service_role.';
+  'Teste grátis agendado pelo dono da instalação (migration 9855): uma linha por empresa ISENTA. Enquanto existe, a empresa segue isenta; no inicia_em o cron cobranca cria a assinatura trial com trial_ate = termina_em e apaga a linha (fn_cobranca_iniciar_testes_agendados). Leitura: admin da própria org; escrita: só service_role.';
 
 create index if not exists cobranca_testes_agendados_inicia_em
   on public.cobranca_testes_agendados (inicia_em);
@@ -95976,10 +95976,10 @@ revoke execute on function public.fn_cobranca_iniciar_testes_agendados(timestamp
 grant execute on function public.fn_cobranca_iniciar_testes_agendados(timestamptz) to service_role;
 
 comment on function public.fn_cobranca_iniciar_testes_agendados(timestamptz) is
-  'Cron cobranca (migration 9853): cria a assinatura trial (trial_ate = termina_em) de cada teste agendado cujo inicia_em chegou e apaga o agendamento. Desfecho: iniciado | ja_tinha_assinatura | plano_arquivado. security invoker; só service_role.';
+  'Cron cobranca (migration 9855): cria a assinatura trial (trial_ate = termina_em) de cada teste agendado cujo inicia_em chegou e apaga o agendamento. Desfecho: iniciado | ja_tinha_assinatura | plano_arquivado. security invoker; só service_role.';
 
--- ---- o relatório mensal ao cliente (migration 9854) ----
--- Espelho idempotente de supabase/migrations/20261225100000_9854_relatorio_mensal.sql. Cria função: fica ANTES da VARREDURA anon.
+-- ---- o relatório mensal ao cliente (migration 9856) ----
+-- Espelho idempotente de supabase/migrations/20261225100000_9856_relatorio_mensal.sql. Cria função: fica ANTES da VARREDURA anon.
 
 -- ═══ O RELATÓRIO MENSAL ═══
 --
@@ -96027,7 +96027,7 @@ begin
 end $$;
 
 comment on table public.relatorios_mensais is
-  'Relatório mensal da organização (migration 9854): uma linha por mês, com SÓ números agregados em conteudo (mês e mês anterior). Gerado pelo cron relatorio-mensal no 1º dia útil e enviado por e-mail (e resumo por WhatsApp, se ligado). A sessão de manager ou acima só lê; quem escreve é o servidor.';
+  'Relatório mensal da organização (migration 9856): uma linha por mês, com SÓ números agregados em conteudo (mês e mês anterior). Gerado pelo cron relatorio-mensal no 1º dia útil e enviado por e-mail (e resumo por WhatsApp, se ligado). A sessão de manager ou acima só lê; quem escreve é o servidor.';
 
 alter table public.relatorios_mensais enable row level security;
 revoke all on public.relatorios_mensais from anon;
@@ -96067,7 +96067,7 @@ begin
 end $$;
 
 comment on table public.config_relatorio_mensal is
-  'Configuração do relatório mensal (migration 9854). Sem linha = ligado, só e-mail aos administradores. emails_extras: até 10 endereços de fora do CRM (ex.: contador). whatsapp_ligado: resumo curto no número do Aviso no WhatsApp (config_aviso_de_caso). A sessão de manager ou acima lê; quem grava é a rota de Configurações (admin).';
+  'Configuração do relatório mensal (migration 9856). Sem linha = ligado, só e-mail aos administradores. emails_extras: até 10 endereços de fora do CRM (ex.: contador). whatsapp_ligado: resumo curto no número do Aviso no WhatsApp (config_aviso_de_caso). A sessão de manager ou acima lê; quem grava é a rota de Configurações (admin).';
 
 alter table public.config_relatorio_mensal enable row level security;
 revoke all on public.config_relatorio_mensal from anon;
@@ -96212,7 +96212,7 @@ revoke execute on function public.fn_relatorio_mensal_numeros(uuid, timestamptz,
 grant execute on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) to service_role;
 
 comment on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) is
-  'Relatório mensal (migration 9854): números agregados do período [p_from, p_to) da organização — contatos novos, conversas e contatos atendidos pela IA, mensagens da IA, conversas da IA fora do horário (p_janelas {dow,start,end} no fuso p_fuso; nulo sem horário), mediana da 1ª resposta (geral e da IA) e agendamentos. Sem grupo. security invoker; só service_role.';
+  'Relatório mensal (migration 9856): números agregados do período [p_from, p_to) da organização — contatos novos, conversas e contatos atendidos pela IA, mensagens da IA, conversas da IA fora do horário (p_janelas {dow,start,end} no fuso p_fuso; nulo sem horário), mediana da 1ª resposta (geral e da IA) e agendamentos. Sem grupo. security invoker; só service_role.';
 
 -- ---- VARREDURA anon: função nova nasce exposta em quem ATUALIZA (migration 0116) ----
 --

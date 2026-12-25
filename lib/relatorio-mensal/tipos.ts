@@ -1,5 +1,5 @@
 /**
- * O formato de `relatorios_mensais.conteudo` (migration 9854). SÓ números
+ * O formato de `relatorios_mensais.conteudo` (migration 9856). SÓ números
  * agregados: nada de nome, telefone ou texto de cliente (a anonimização da
  * LGPD não alcança um jsonb guardado). `null` em qualquer número = SEM DADO
  * (não medido), nunca zero.

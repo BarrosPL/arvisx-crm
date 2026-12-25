@@ -1,5 +1,5 @@
 /**
- * O e-mail do relatório mensal ao cliente (migration 9854). Mesmo molde do
+ * O e-mail do relatório mensal ao cliente (migration 9856). Mesmo molde do
  * e-mail da cobrança (`./cobranca.ts`): estilo inline, tema claro sempre
  * (`marcaDaSaida`, nunca `MarcaResolvida`), nenhum asset externo além do logo
  * da marca. As linhas já chegam traduzidas e com "sem dado" onde faltou medida.

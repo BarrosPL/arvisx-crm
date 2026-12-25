@@ -3,21 +3,21 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { countAs, sql, writeCountAs } from "./gov-helpers";
 
 /**
- * Prova das migrations 9853 (teste grátis agendado) e 9854 (relatório mensal):
+ * Prova das migrations 9855 (teste grátis agendado) e 9856 (relatório mensal):
  * isolamento por JWT das três tabelas novas, a sessão sem escrita, e as duas
  * funções rodando de verdade no banco (a materialização do teste agendado e os
  * números do mês). Identificadores exclusivos desta fixture.
  */
-const ORG_A = "c9854000-0000-4000-8000-000000000001";
-const ORG_B = "c9854000-0000-4000-8000-000000000002";
-const ADMIN_A = "c9854000-1111-4000-8000-000000000001";
-const ADMIN_B = "c9854000-1111-4000-8000-000000000002";
-const MANAGER_A = "c9854000-1111-4000-8000-000000000003";
-const AGENT_A = "c9854000-1111-4000-8000-000000000004";
-const PLANO = "c9854000-2222-4000-8000-000000000001";
-const SESSION = "c9854000-3333-4000-8000-000000000001";
-const CONTACT = "c9854000-4444-4000-8000-000000000001";
-const CONV = "c9854000-5555-4000-8000-000000000001";
+const ORG_A = "c9856000-0000-4000-8000-000000000001";
+const ORG_B = "c9856000-0000-4000-8000-000000000002";
+const ADMIN_A = "c9856000-1111-4000-8000-000000000001";
+const ADMIN_B = "c9856000-1111-4000-8000-000000000002";
+const MANAGER_A = "c9856000-1111-4000-8000-000000000003";
+const AGENT_A = "c9856000-1111-4000-8000-000000000004";
+const PLANO = "c9856000-2222-4000-8000-000000000001";
+const SESSION = "c9856000-3333-4000-8000-000000000001";
+const CONTACT = "c9856000-4444-4000-8000-000000000001";
+const CONV = "c9856000-5555-4000-8000-000000000001";
 
 const ultima = (out: string) => out.split("\n").at(-1) ?? "";
 
@@ -29,14 +29,14 @@ beforeAll(() => {
       ('${MANAGER_A}','rm-gestor-a@invariant.test'),
       ('${AGENT_A}','rm-atendente-a@invariant.test');
     insert into organizations(id,slug,legal_name,display_name) values
-      ('${ORG_A}','rm-9854-a','RM A','RM A'),
-      ('${ORG_B}','rm-9854-b','RM B','RM B');
+      ('${ORG_A}','rm-9856-a','RM A','RM A'),
+      ('${ORG_B}','rm-9856-b','RM B','RM B');
     insert into user_organizations(user_id,organization_id,role,accepted_at) values
       ('${ADMIN_A}','${ORG_A}','admin',now()),
       ('${ADMIN_B}','${ORG_B}','admin',now()),
       ('${MANAGER_A}','${ORG_A}','manager',now()),
       ('${AGENT_A}','${ORG_A}','agent',now());
-    insert into cobranca_planos(id,nome,preco_cents,intervalo,trial_dias) values ('${PLANO}','Plano 9854',9900,'mes',7);
+    insert into cobranca_planos(id,nome,preco_cents,intervalo,trial_dias) values ('${PLANO}','Plano 9856',9900,'mes',7);
     insert into cobranca_testes_agendados(organization_id,plano_id,inicia_em,termina_em) values
       ('${ORG_A}','${PLANO}', now() + interval '3 days', now() + interval '10 days'),
       ('${ORG_B}','${PLANO}', now() + interval '3 days', now() + interval '10 days');
@@ -127,9 +127,9 @@ describe("fn_relatorio_mensal_numeros", () => {
   beforeAll(() => {
     sql(`
       insert into channel_sessions (id, organization_id, waha_session_name, status, webhook_secret_encrypted)
-        values ('${SESSION}','${ORG_A}','rm-9854-session','WORKING','\\x00'::bytea);
+        values ('${SESSION}','${ORG_A}','rm-9856-session','WORKING','\\x00'::bytea);
       insert into contacts (id, organization_id, name, phone_number, created_at)
-        values ('${CONTACT}','${ORG_A}','Cliente 9854','+5511900009854','2026-11-03T12:00:00Z');
+        values ('${CONTACT}','${ORG_A}','Cliente 9856','+5511900009856','2026-11-03T12:00:00Z');
       insert into conversations (id, organization_id, contact_id, channel_session_id, status, is_group)
         values ('${CONV}','${ORG_A}','${CONTACT}','${SESSION}','ai_handling',false);
       -- Terça 03/11/2026 23:00 em São Paulo (fora do horário 09-18), a IA responde em 30 s.

@@ -1,6 +1,6 @@
 /**
  * A configuração do relatório mensal (`config_relatorio_mensal`, migration
- * 9854). SEM linha = ligado, só e-mail aos administradores. O schema Zod é o
+ * 9856). SEM linha = ligado, só e-mail aos administradores. O schema Zod é o
  * contrato da rota de Configurações e da leitura: ninguém lê o jsonb/colunas
  * por fora dele.
  */

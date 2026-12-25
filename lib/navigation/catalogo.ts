@@ -1230,7 +1230,7 @@ export const NAV_CATALOG = [
     minRole: "manager",
   },
   {
-    // O relatório mensal ao cliente (migration 9854): o resultado do mês em
+    // O relatório mensal ao cliente (migration 9856): o resultado do mês em
     // linguagem de resultado, o mesmo que vai por e-mail no 1º dia útil.
     // `manager`, a régua da RLS de `relatorios_mensais`.
     href: "/app/relatorio-mensal",
@@ -1304,7 +1304,7 @@ export const NAV_CATALOG = [
   },
   {
     // Ligar/desligar o relatório mensal, os e-mails extras e o resumo no
-    // WhatsApp (migration 9854). Manager vê; a rota só deixa o admin mudar.
+    // WhatsApp (migration 9856). Manager vê; a rota só deixa o admin mudar.
     href: "/app/settings/relatorio-mensal",
     label: "Envio do relatório mensal",
     description: "Quem recebe o resultado do mês por e-mail, e o resumo no WhatsApp.",

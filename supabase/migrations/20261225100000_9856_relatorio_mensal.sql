@@ -46,7 +46,7 @@ begin
 end $$;
 
 comment on table public.relatorios_mensais is
-  'Relatório mensal da organização (migration 9854): uma linha por mês, com SÓ números agregados em conteudo (mês e mês anterior). Gerado pelo cron relatorio-mensal no 1º dia útil e enviado por e-mail (e resumo por WhatsApp, se ligado). A sessão de manager ou acima só lê; quem escreve é o servidor.';
+  'Relatório mensal da organização (migration 9856): uma linha por mês, com SÓ números agregados em conteudo (mês e mês anterior). Gerado pelo cron relatorio-mensal no 1º dia útil e enviado por e-mail (e resumo por WhatsApp, se ligado). A sessão de manager ou acima só lê; quem escreve é o servidor.';
 
 alter table public.relatorios_mensais enable row level security;
 revoke all on public.relatorios_mensais from anon;
@@ -86,7 +86,7 @@ begin
 end $$;
 
 comment on table public.config_relatorio_mensal is
-  'Configuração do relatório mensal (migration 9854). Sem linha = ligado, só e-mail aos administradores. emails_extras: até 10 endereços de fora do CRM (ex.: contador). whatsapp_ligado: resumo curto no número do Aviso no WhatsApp (config_aviso_de_caso). A sessão de manager ou acima lê; quem grava é a rota de Configurações (admin).';
+  'Configuração do relatório mensal (migration 9856). Sem linha = ligado, só e-mail aos administradores. emails_extras: até 10 endereços de fora do CRM (ex.: contador). whatsapp_ligado: resumo curto no número do Aviso no WhatsApp (config_aviso_de_caso). A sessão de manager ou acima lê; quem grava é a rota de Configurações (admin).';
 
 alter table public.config_relatorio_mensal enable row level security;
 revoke all on public.config_relatorio_mensal from anon;
@@ -231,4 +231,4 @@ revoke execute on function public.fn_relatorio_mensal_numeros(uuid, timestamptz,
 grant execute on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) to service_role;
 
 comment on function public.fn_relatorio_mensal_numeros(uuid, timestamptz, timestamptz, text, jsonb) is
-  'Relatório mensal (migration 9854): números agregados do período [p_from, p_to) da organização — contatos novos, conversas e contatos atendidos pela IA, mensagens da IA, conversas da IA fora do horário (p_janelas {dow,start,end} no fuso p_fuso; nulo sem horário), mediana da 1ª resposta (geral e da IA) e agendamentos. Sem grupo. security invoker; só service_role.';
+  'Relatório mensal (migration 9856): números agregados do período [p_from, p_to) da organização — contatos novos, conversas e contatos atendidos pela IA, mensagens da IA, conversas da IA fora do horário (p_janelas {dow,start,end} no fuso p_fuso; nulo sem horário), mediana da 1ª resposta (geral e da IA) e agendamentos. Sem grupo. security invoker; só service_role.';

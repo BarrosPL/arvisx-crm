@@ -27,7 +27,7 @@ begin
 end $$;
 
 comment on table public.cobranca_testes_agendados is
-  'Teste grátis agendado pelo dono da instalação (migration 9853): uma linha por empresa ISENTA. Enquanto existe, a empresa segue isenta; no inicia_em o cron cobranca cria a assinatura trial com trial_ate = termina_em e apaga a linha (fn_cobranca_iniciar_testes_agendados). Leitura: admin da própria org; escrita: só service_role.';
+  'Teste grátis agendado pelo dono da instalação (migration 9855): uma linha por empresa ISENTA. Enquanto existe, a empresa segue isenta; no inicia_em o cron cobranca cria a assinatura trial com trial_ate = termina_em e apaga a linha (fn_cobranca_iniciar_testes_agendados). Leitura: admin da própria org; escrita: só service_role.';
 
 create index if not exists cobranca_testes_agendados_inicia_em
   on public.cobranca_testes_agendados (inicia_em);
@@ -86,4 +86,4 @@ revoke execute on function public.fn_cobranca_iniciar_testes_agendados(timestamp
 grant execute on function public.fn_cobranca_iniciar_testes_agendados(timestamptz) to service_role;
 
 comment on function public.fn_cobranca_iniciar_testes_agendados(timestamptz) is
-  'Cron cobranca (migration 9853): cria a assinatura trial (trial_ate = termina_em) de cada teste agendado cujo inicia_em chegou e apaga o agendamento. Desfecho: iniciado | ja_tinha_assinatura | plano_arquivado. security invoker; só service_role.';
+  'Cron cobranca (migration 9855): cria a assinatura trial (trial_ate = termina_em) de cada teste agendado cujo inicia_em chegou e apaga o agendamento. Desfecho: iniciado | ja_tinha_assinatura | plano_arquivado. security invoker; só service_role.';

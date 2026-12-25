@@ -28,7 +28,7 @@ async function handle(req: NextRequest) {
   const admin = createAdminClient();
   if (!(await moduloLigado(admin, "cobranca"))) return ok({ pulado: "modulo_desligado" }, { requestId });
 
-  // Antes da régua: o teste agendado que começa agora já entra nesta rodada (migration 9853).
+  // Antes da régua: o teste agendado que começa agora já entra nesta rodada (migration 9855).
   for (const t of await iniciarTestesAgendados(admin)) {
     await audit({
       action: "cobranca.teste_iniciado",

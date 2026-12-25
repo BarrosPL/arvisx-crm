@@ -1,6 +1,6 @@
 /**
  * /api/v1/settings/relatorio-mensal — a configuração do relatório mensal
- * (migration 9854; Configurações › Relatório mensal).
+ * (migration 9856; Configurações › Relatório mensal).
  *
  *  - GET (manager+): a configuração, com o padrão quando não há linha.
  *  - PUT (admin): `{ ligado, emails_extras, whatsapp_ligado }`, validado pelo

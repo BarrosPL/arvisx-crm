@@ -1,6 +1,6 @@
 /**
  * /api/v1/admin/tenants/[id]/assinatura/teste — as DATAS do teste grátis,
- * escolhidas pelo dono da instalação (migration 9853).
+ * escolhidas pelo dono da instalação (migration 9855).
  *
  * O caso de uso: a empresa fica isenta durante a demonstração e o teste de 7
  * dias começa no dia em que o agente entra no ar.

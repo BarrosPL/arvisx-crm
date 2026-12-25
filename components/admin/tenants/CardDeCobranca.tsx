@@ -38,7 +38,7 @@ export interface AssinaturaDoCard {
   pagamento_manual_em: string | null;
 }
 
-/** O teste grátis agendado de uma empresa isenta (migration 9853). */
+/** O teste grátis agendado de uma empresa isenta (migration 9855). */
 export interface TesteAgendadoDoCard {
   plano_id: string;
   inicia_em: string;

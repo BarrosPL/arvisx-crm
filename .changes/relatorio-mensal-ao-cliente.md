@@ -14,4 +14,4 @@ aparece como "sem dado", nunca como zero. Todos os meses ficam em **Análise ›
 com os botões **Gerar** e **Gerar e enviar agora**.
 Em **Configurações › Envio do relatório mensal** dá para desligar o envio, acrescentar e-mails e ligar um resumo curto no WhatsApp, que
 vai para o número cadastrado em **Avisos no WhatsApp**. Ligado por padrão (só e-mail); o
-WhatsApp começa desligado. Migration 9854.
+WhatsApp começa desligado. Migration 9856.

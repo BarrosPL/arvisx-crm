@@ -1,7 +1,7 @@
 /**
  * GERAR o relatório do mês (servidor; client de serviço, a organização vai
  * escrita em cada consulta). As fontes são as dos painéis:
- *  - `fn_relatorio_mensal_numeros` (migration 9854): IA, 1ª resposta, fora do
+ *  - `fn_relatorio_mensal_numeros` (migration 9856): IA, 1ª resposta, fora do
  *    horário, contatos novos e agendamentos, com as réguas do `fn_atrito_metrics`
  *    (`sent_via = 'ai'`), do quadro de contatos novos e da agenda;
  *  - `lerVendasDoPeriodo` + `montarPainelDeVendas`: a MESMA leitura do painel de

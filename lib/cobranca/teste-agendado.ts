@@ -1,5 +1,5 @@
 /**
- * AS DATAS DO TESTE GRÁTIS escolhidas pelo dono da instalação (migration 9853).
+ * AS DATAS DO TESTE GRÁTIS escolhidas pelo dono da instalação (migration 9855).
  *
  * Regras puras (sem banco nem relógio: `agora` é injetado) usadas pela rota
  * `assinatura/teste`, e a materialização do agendamento chamada pelo cron

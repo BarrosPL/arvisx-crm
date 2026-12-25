@@ -12,4 +12,4 @@ vale a duração do plano). Em teste sem provedor de pagamento, **Mudar fim do t
 de fim e a régua volta a avisar três dias antes da nova data. Teste de no máximo 90 dias; início
 até 180 dias à frente. Cada ação fica na auditoria (`cobranca.teste_agendado`,
 `cobranca.teste_ajustado`, `cobranca.teste_agendado_cancelado`, `cobranca.teste_iniciado`).
-Migration 9853.
+Migration 9855.

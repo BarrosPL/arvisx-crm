@@ -164,7 +164,7 @@ CRONS="
 # relatório do dia local. Se a instalação estava parada na hora, sai na primeira
 # rodada depois. A linha única por organização e dia segura a repetição.
 */15 * * * *|90|api/v1/cron/relatorio-operacao-diario
-# O RELATÓRIO MENSAL AO CLIENTE (9854). De hora em hora, pelo mesmo motivo do
+# O RELATÓRIO MENSAL AO CLIENTE (9856). De hora em hora, pelo mesmo motivo do
 # relatório diário: o 1º dia útil e as 8h são os do relógio de CADA
 # organização. A linha única por organização e mês segura a repetição, e só
 # quem gravou envia o e-mail.
